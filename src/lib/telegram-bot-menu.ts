@@ -16,7 +16,6 @@ import { prisma } from "@/lib/db";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { wallClockInTz } from "@/lib/tz/wall-clock";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
-import { projectTodayIntakesAndRecompute } from "@/lib/medications/scheduling/project-today-intakes";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import type { Locale } from "@/lib/i18n/config";
 import type { TelegramInlineKeyboard } from "@/lib/telegram";
@@ -127,21 +126,60 @@ export function moodView(locale: Locale): MenuView {
 export type TodaySlotStatus = "TAKEN" | "SKIPPED" | "MISSED" | "PENDING";
 
 export interface TodaySlot {
-  eventId: string;
+  eventId: string | null;
   medicationId: string;
   name: string;
   dose: string;
   at: Date;
   status: TodaySlotStatus;
+  /** A taken/skipped fact recorded away from this slot's own time. */
+  unscheduled?: boolean;
+}
+
+const WEEKDAY_CODES = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"] as const;
+
+/** Does this schedule fire on the given local weekday (0 = Sunday)? */
+function scheduleRunsOn(
+  schedule: {
+    daysOfWeek: string | null;
+    rrule: string | null;
+    cyclicOnWeeks: number | null;
+    cyclicOffWeeks: number | null;
+  },
+  weekday: number,
+  dayIndex: number,
+): boolean {
+  if (schedule.daysOfWeek) {
+    const days = schedule.daysOfWeek
+      .split(",")
+      .map((part) => Number(part.trim()))
+      .filter((part) => Number.isFinite(part));
+    if (days.length > 0 && !days.includes(weekday)) return false;
+  }
+  const byDay = /BYDAY=([A-Z,]+)/.exec(schedule.rrule ?? "")?.[1];
+  if (byDay) {
+    const codes = byDay.split(",");
+    if (!codes.includes(WEEKDAY_CODES[weekday])) return false;
+  }
+  // Weekly on/off cycles: an "off" week is a week the dose is not taken.
+  const cycle = (schedule.cyclicOnWeeks ?? 0) + (schedule.cyclicOffWeeks ?? 0);
+  if (cycle > 0 && schedule.cyclicOnWeeks) {
+    if (Math.floor(dayIndex / 7) % cycle >= schedule.cyclicOnWeeks) return false;
+  }
+  return true;
 }
 
 /**
- * Today's doses in the user's local day, in clock order.
+ * Today's doses, built from the SCHEDULE and then reconciled with the intake
+ * ledger.
  *
- * The projection runs first (idempotent) so a daily medication whose pending
- * rows the reminder worker has not minted yet still appears — the same order
- * the dashboard's `buildMedsTodayBlock` uses, and the reason a freshly added
- * medication is visible in the bot without waiting for the next reminder cycle.
+ * Reading only `MedicationIntakeEvent` rows loses a dose whenever the ledger
+ * row was superseded: a dose logged by hand collapses the pending row and
+ * tombstones it, and a reader that skips tombstones then shows the medication
+ * as if it were not scheduled at all (that is how Trileptal — 22:00 daily —
+ * vanished from today's list while the web API reported 3 doses instead of 4).
+ * Enumerating the plan first is what makes "today" match what the person knows
+ * they have to take; the ledger only supplies the status.
  */
 export async function todaySlots(
   userId: string,
@@ -151,46 +189,140 @@ export async function todaySlots(
   const zone = tz || DEFAULT_TIMEZONE;
   const { start, end } = getUserTodayBounds(now, zone);
   const endExclusive = new Date(end.getTime() + 1);
+  const parts = wallClockInTz(now, zone);
+  const dayIndex = Math.floor(start.getTime() / (24 * 60 * 60 * 1000));
 
-  await projectTodayIntakesAndRecompute({
-    userId,
-    userTz: zone,
-    todayStart: start,
-    todayEnd: endExclusive,
+  const meds = await prisma.medication.findMany({
+    where: { userId, active: true, trackIntake: true, asNeeded: false },
+    select: {
+      id: true,
+      name: true,
+      dose: true,
+      startsOn: true,
+      endsOn: true,
+      pausedAt: true,
+      schedules: {
+        select: {
+          timesOfDay: true,
+          windowStart: true,
+          daysOfWeek: true,
+          rrule: true,
+          cyclicOnWeeks: true,
+          cyclicOffWeeks: true,
+          scheduleType: true,
+        },
+      },
+    },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
   });
 
   const events = await prisma.medicationIntakeEvent.findMany({
     where: {
       userId,
-      deletedAt: null,
+      // Tombstones included on purpose: a superseded row still records that
+      // the dose was taken, and dropping it is what hid the medication.
       scheduledFor: { gte: start, lt: endExclusive },
-      medication: { active: true, trackIntake: true },
     },
     select: {
       id: true,
+      medicationId: true,
       scheduledFor: true,
       takenAt: true,
       skipped: true,
       autoMissed: true,
-      medication: { select: { id: true, name: true, dose: true } },
+      deletedAt: true,
     },
     orderBy: { scheduledFor: "asc" },
   });
 
-  return events.map((event) => ({
-    eventId: event.id,
-    medicationId: event.medication.id,
-    name: event.medication.name,
-    dose: event.medication.dose,
-    at: event.scheduledFor,
-    status: event.skipped
-      ? "SKIPPED"
-      : event.takenAt
-        ? "TAKEN"
-        : event.autoMissed
-          ? "MISSED"
-          : "PENDING",
-  }));
+  const slots: TodaySlot[] = [];
+
+  for (const med of meds) {
+    if (med.pausedAt) continue;
+    if (med.startsOn && med.startsOn > end) continue;
+    if (med.endsOn && med.endsOn < start) continue;
+
+    for (const schedule of med.schedules) {
+      // PRN schedules are "as needed": nothing to enumerate for the day.
+      if (schedule.scheduleType === "PRN") continue;
+      if (!scheduleRunsOn(schedule, parts.weekday, dayIndex)) continue;
+      const times =
+        schedule.timesOfDay.length > 0
+          ? schedule.timesOfDay
+          : [schedule.windowStart];
+      for (const time of times) {
+        const [hour, minute] = time.split(":").map(Number);
+        if (!Number.isFinite(hour) || !Number.isFinite(minute)) continue;
+        // The slot's instant, from the local wall clock of this very day.
+        const at = new Date(start.getTime() + (hour * 60 + minute) * 60 * 1000);
+
+        // The ledger row for this slot: same wall-clock minute (a pending row
+        // is minted exactly on the slot), tolerating DST weirdness by also
+        // accepting anything within the hour.
+        const sameSlot = events.filter(
+          (event) =>
+            event.medicationId === med.id &&
+            Math.abs(event.scheduledFor.getTime() - at.getTime()) <=
+              60 * 60 * 1000,
+        );
+        const live = sameSlot.find((event) => event.deletedAt === null);
+        const taken = sameSlot.find((event) => event.takenAt !== null);
+        const skipped = sameSlot.find((event) => event.skipped);
+        const missed = sameSlot.find((event) => event.autoMissed);
+
+        let status: TodaySlotStatus = "PENDING";
+        if (taken) status = "TAKEN";
+        else if (skipped) status = "SKIPPED";
+        else if (missed) status = "MISSED";
+        else if (at.getTime() < now.getTime() - 2 * 60 * 60 * 1000) {
+          // Two hours past the slot with nothing recorded: treat it as
+          // missed rather than pretend it is still upcoming.
+          status = "MISSED";
+        }
+
+        slots.push({
+          eventId: (live ?? sameSlot[0])?.id ?? null,
+          medicationId: med.id,
+          name: med.name,
+          dose: med.dose,
+          at,
+          status,
+        });
+      }
+    }
+  }
+
+  // Taken doses recorded away from their slot (a hand-logged dose, a PRN dose
+  // that was actually scheduled): surfaced so the day is not silently short.
+  const scheduledKeys = new Set(
+    slots.map((slot) => `${slot.medicationId}|${slot.at.getTime()}`),
+  );
+  for (const event of events) {
+    if (event.takenAt === null) continue;
+    if (event.deletedAt !== null) continue;
+    const near = slots.find(
+      (slot) =>
+        slot.medicationId === event.medicationId &&
+        Math.abs(slot.at.getTime() - event.scheduledFor.getTime()) <=
+          3 * 60 * 60 * 1000,
+    );
+    if (near) {
+      if (scheduledKeys.has(`${near.medicationId}|${near.at.getTime()}`)) continue;
+    }
+    const med = meds.find((candidate) => candidate.id === event.medicationId);
+    if (!med) continue;
+    slots.push({
+      eventId: event.id,
+      medicationId: event.medicationId,
+      name: med.name,
+      dose: med.dose,
+      at: event.scheduledFor,
+      status: "TAKEN",
+      unscheduled: true,
+    });
+  }
+
+  return slots.sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 
 export async function todayView(
@@ -224,6 +356,7 @@ export async function todayView(
     }
   });
 
+
   const taken = slots.filter((slot) => slot.status === "TAKEN").length;
   const header = `${t("telegram.todayTitle", { date: ddmm(now, tz) })}\n`;
   const footer = `\n${t("telegram.todaySummary", { taken, total: slots.length })}`;
@@ -232,16 +365,20 @@ export async function todayView(
   // reminder offers), the ⏭ is the skip. Resolved doses need no buttons.
   const rows: TelegramInlineKeyboard["inline_keyboard"] = slots
     .filter((slot) => slot.status === "PENDING" || slot.status === "MISSED")
-    .map((slot) => [
-      {
-        text: t("telegram.todayTake", { name: slot.name.slice(0, 40) }),
-        callback_data: `taken:${slot.medicationId}`,
-      },
-      {
-        text: "⏭",
-        callback_data: `mskip:${slot.eventId}`,
-      },
-    ]);
+    .map((slot) => {
+      const row = [
+        {
+          text: t("telegram.todayTake", { name: slot.name.slice(0, 40) }),
+          callback_data: `taken:${slot.medicationId}`,
+        },
+      ];
+      // Skip needs a ledger row to skip; a slot the worker has not minted yet
+      // can only be taken.
+      if (slot.eventId) {
+        row.push({ text: "⏭", callback_data: `mskip:${slot.eventId}` });
+      }
+      return row;
+    });
   rows.push(backRow(locale));
 
   return {
