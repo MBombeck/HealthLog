@@ -79,6 +79,9 @@ import {
 } from "./unavailable";
 import {
   mapGarminDailySummary,
+  mapGarminFitnessAge,
+  mapGarminFoodLog,
+  mapGarminSpo2Acclimation,
   mapGarminHrv,
   mapGarminSleep,
   mapGarminWeightRange,
@@ -100,6 +103,9 @@ import {
 import type {
   GarminActivity,
   GarminDailySummaryEnvelope,
+  GarminFitnessAge,
+  GarminFoodLogDay,
+  GarminSpo2Acclimation,
   GarminHrvEnvelope,
   GarminSleepSummary,
   GarminWeightRangeEnvelope,

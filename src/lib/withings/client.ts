@@ -61,12 +61,21 @@ export const MEASURE_TYPE_MAP: Record<
   // Visceral fat rating (Withings 1–12 scale). Stored under the
   // canonical VISCERAL_FAT enum with `rating` as the unit string.
   170: { type: "VISCERAL_FAT" },
+  // v1.47.0+ru — BodyScan 2 extras: the water split, resting energy,
+  // metabolic age and the feet nerve reading.
+  168: { type: "EXTRACELLULAR_WATER" }, // Extracellular water (kg)
+  169: { type: "INTRACELLULAR_WATER" }, // Intracellular water (kg)
+  196: { type: "NERVE_RESPONSE_SCORE" }, // Nerve response score (0-100)
+  226: { type: "BASAL_METABOLIC_RATE" }, // Basal metabolic rate (kcal/day)
+  227: { type: "METABOLIC_AGE" }, // Metabolic age (years)
 };
 
 export interface WithingsMeasure {
   type: string;
   value: number;
   measuredAt: Date;
+  /** Set only on the AFib verdict rows (meastype 130). */
+  rhythmClassification?: "IRREGULAR" | "NOT_DETECTED" | "INCONCLUSIVE";
 }
 
 export interface WithingsMeasureGroup {
@@ -182,6 +191,28 @@ export async function fetchMeasurements(
       for (const group of groups) {
         const measuredAt = new Date(group.date * 1000);
         for (const m of group.measures) {
+          if (m.type === 130) {
+            // Withings' own AFib screening verdict from an on-device ECG
+            // (BodyScan 2 / BPM Vision). Codes: 0 negative, 1 positive,
+            // 2 inconclusive, 3 no signal, 4 other, 5 noise, 6 low HR,
+            // 7 high HR, 8 inconclusive US, 9 negative normal HR,
+            // 10 negative high HR, 11 positive normal HR,
+            // 12 positive high HR, 13 no diagnosis.
+            const code = Math.round(m.value * Math.pow(10, m.unit));
+            const verdict =
+              code === 0 || code === 9 || code === 10
+                ? "NOT_DETECTED"
+                : code === 1 || code === 11 || code === 12
+                  ? "IRREGULAR"
+                  : "INCONCLUSIVE";
+            items.push({
+              type: "IRREGULAR_RHYTHM_NOTIFICATION",
+              value: 1,
+              measuredAt,
+              rhythmClassification: verdict,
+            });
+            continue;
+          }
           const mapping = MEASURE_TYPE_MAP[m.type];
           if (!mapping) continue;
           // Withings stores value * 10^unit (unit is usually negative). A

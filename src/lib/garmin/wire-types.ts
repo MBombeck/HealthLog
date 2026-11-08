@@ -21,8 +21,17 @@ export interface GarminDailySummary {
   } | null;
   calories?: { burnedActive?: number | null } | null;
   heartRate?: { restingValue?: number | null } | null;
-  stress?: { avgLevel?: number | null } | null;
-  bodyBattery?: { maxValue?: number | null } | null;
+  stress?: { avgLevel?: number | null; maxLevel?: number | null } | null;
+  bodyBattery?: {
+    maxValue?: number | null;
+    minValue?: number | null;
+    chargedValue?: number | null;
+    drainedValue?: number | null;
+  } | null;
+  intensityMinutes?: {
+    moderate?: number | null;
+    vigorous?: number | null;
+  } | null;
 }
 
 export interface GarminDailySummaryEnvelope {
@@ -41,10 +50,49 @@ export interface GarminSleepSummary {
   awakeSleepSeconds?: number | null;
   averageSpO2Value?: number | null;
   averageRespirationValue?: number | null;
+  /** Daytime nap total, seconds. */
+  napTimeSeconds?: number | null;
+  /** Average stress through the night, 0–100 (Personal API: `avgSleepStress`). */
+  avgSleepStress?: number | null;
+  /** Nightly sleep need: `sleepNeed.actual` in minutes. */
+  sleepNeed?: { actual?: number | null; baseline?: number | null } | null;
   sleepScores?: Record<
     string,
     { value?: number | null; qualifierKey?: string | null } | null
   > | null;
+}
+
+/** `GET /fitnessage-service/fitnessage/v2/{calendarDate}`. */
+export interface GarminFitnessAge {
+  fitnessAge?: number | null;
+  achievableFitnessAge?: number | null;
+  chronologicalAge?: number | null;
+  lastUpdated?: GarminInstant;
+}
+
+/** `GET /wellness-service/wellness/daily/spo2acclimation/{calendarDate}`. */
+export interface GarminSpo2Acclimation {
+  calendarDate?: string | null;
+  averageSpO2?: number | null;
+  lowestSpO2?: number | null;
+  latestSpO2?: number | null;
+  lastSevenDaysAvgSpO2?: number | null;
+}
+
+/** One entry of Garmin's food diary (`/nutrition-service/food/logs/{date}`). */
+export interface GarminFoodEntry {
+  calories?: number | null;
+  carbs?: number | null;
+  protein?: number | null;
+  fat?: number | null;
+  fiber?: number | null;
+  servings?: number | null;
+}
+
+export interface GarminFoodLogDay {
+  mealDate?: string | null;
+  loggedFoodsWithServingSizes?: GarminFoodEntry[] | null;
+  mealDetails?: GarminFoodEntry[] | null;
 }
 
 /** `GET /hrv-service/hrv/daily/{fromDate}/{toDate}`. */
@@ -53,6 +101,8 @@ export interface GarminHrvEnvelope {
     calendarDate?: string | null;
     /** Average overnight HRV. Garmin measures RMSSD. */
     lastNightAvg?: number | null;
+    /** Rolling 7-night average of the same measure. */
+    weeklyAvg?: number | null;
   }> | null;
 }
 

@@ -118,13 +118,34 @@ export interface WithingsActivityEntry {
  * settles) is one row here plus no other code change.
  */
 const ACTIVITY_FIELD_MAP: ReadonlyArray<{
-  field: keyof Pick<WithingsActivityEntry, "steps" | "distance" | "calories">;
+  field: keyof Pick<
+    WithingsActivityEntry,
+    "steps" | "distance" | "calories" | "soft" | "moderate" | "intense"
+  >;
   type: MeasurementType;
+  /** Multiplier on the raw field value (the intensity durations arrive in seconds). */
+  scale?: number;
 }> = [
   { field: "steps", type: "ACTIVITY_STEPS" },
   { field: "distance", type: "WALKING_RUNNING_DISTANCE" },
   { field: "calories", type: "ACTIVE_ENERGY_BURNED" },
+  // v1.47.0+ru — the intensity split Withings always returned and HealthLog
+  // dropped. Stored in minutes.
+  { field: "soft", type: "LIGHT_ACTIVITY_MINUTES", scale: 1 / 60 },
+  { field: "moderate", type: "MODERATE_ACTIVITY_MINUTES", scale: 1 / 60 },
+  { field: "intense", type: "VIGOROUS_ACTIVITY_MINUTES", scale: 1 / 60 },
 ];
+
+/**
+ * Fields a duplicate-day skip suppresses: they are whole-day totals another
+ * step source already delivered, so writing them again double-counts. The
+ * intensity split is NOT among them (no other bridge sends it).
+ */
+const WHOLE_DAY_TOTAL_FIELDS = new Set<string>([
+  "steps",
+  "distance",
+  "calories",
+]);
 
 /**
  * Where the per-day activity rows sat up to v1.39.2: noon UTC of the date.
@@ -218,7 +239,7 @@ export async function fetchWithingsActivity(
     // when explicitly listed in `data_fields`. Steps + distance +
     // calories cover the W17b mapping; future expansion adds fields
     // here without touching the write path.
-    data_fields: "steps,distance,calories",
+    data_fields: "steps,distance,calories,soft,moderate,intense",
   };
 
   const walk = await walkPages<number, WithingsActivityEntry>(
@@ -438,29 +459,30 @@ export async function syncUserActivity(
   let external = 0;
   for (const entry of entries) {
     if (!entry.date) continue;
-    if (
-      entry.brand === WITHINGS_EXTERNAL_BRAND &&
-      duplicateDays.has(entry.date)
-    ) {
-      external++;
-      continue;
-    }
+    // A day whose step source is another app is skipped for its whole-day
+    // totals (steps/distance/calories would double-count the same walk), but
+    // the intensity split is HealthLog-only data — no other bridge sends
+    // brisk/exercise minutes — so those rows are written anyway.
+    const externalDuplicateDay =
+      entry.brand === WITHINGS_EXTERNAL_BRAND && duplicateDays.has(entry.date);
+    if (externalDuplicateDay) external++;
     // Local noon of the date in the user's zone: the instant reads the same
     // calendar day there. Noon UTC read as the next day from UTC+13 on
     // (Auckland in summer, Tonga, Samoa), so every daily total landed a day
     // late for those users.
     const measuredAt = canonicalDailyTimestamp(entry.date, timeZone);
-    for (const { field, type } of ACTIVITY_FIELD_MAP) {
+    for (const { field, type, scale } of ACTIVITY_FIELD_MAP) {
       const raw = entry[field];
       // Withings returns 0 for "active but no movement" — that's
       // valid (a day of rest still records 0 steps). Only skip
       // undefined / null / NaN.
       if (raw == null || !Number.isFinite(raw)) continue;
+      if (externalDuplicateDay && WHOLE_DAY_TOTAL_FIELDS.has(field)) continue;
       collected.push({
         type,
         measuredAt,
         legacyMeasuredAt: legacyActivityMeasuredAt(entry.date),
-        value: raw,
+        value: scale ? raw * scale : raw,
         externalId: `withings:activity:${userId}:${entry.date}:${field}`,
       });
     }
@@ -468,7 +490,7 @@ export async function syncUserActivity(
 
   if (external > 0) {
     getEvent()?.addWarning(
-      `withings activity: skipped ${external} day(s) Health Mate holds from another app that syncs its own steps`,
+      `withings activity: skipped ${external} day(s) of whole-day totals Health Mate holds from another app that syncs its own steps`,
     );
   }
 

@@ -303,6 +303,25 @@ const RECORD_AXIS: Record<MeasurementType, RecordAxis> = {
   PAIN_NRS: "none",
   WAIST_CIRCUMFERENCE: "none",
   WAIST_TO_HEIGHT: "none",
+  // Fork — Garmin / Withings extras.
+  LIGHT_ACTIVITY_MINUTES: "max",
+  MODERATE_ACTIVITY_MINUTES: "max",
+  VIGOROUS_ACTIVITY_MINUTES: "max",
+  NERVE_RESPONSE_SCORE: "max",
+  BASAL_METABOLIC_RATE: "max",
+  EXTRACELLULAR_WATER: "max",
+  INTRACELLULAR_WATER: "max",
+  METABOLIC_AGE: "min",
+  BODY_BATTERY_LOW: "none",
+  BODY_BATTERY_CHARGED: "none",
+  BODY_BATTERY_DRAINED: "none",
+  STRESS_LEVEL_MAX: "none",
+  SLEEP_STRESS: "none",
+  FITNESS_AGE: "none",
+  SLEEP_NAP: "none",
+  SPO2_DAY_AVERAGE: "none",
+  SPO2_LOWEST: "none",
+  HRV_WEEKLY_AVERAGE: "none",
 };
 
 export function getPRDirection(

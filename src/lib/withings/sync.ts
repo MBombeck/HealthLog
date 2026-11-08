@@ -367,6 +367,9 @@ export async function syncUserMeasurements(
           unit: getUnitForType(m.type),
           measuredAt: m.measuredAt,
           source: "WITHINGS" as const,
+          ...(m.rhythmClassification
+            ? { rhythmClassification: m.rhythmClassification }
+            : {}),
         })),
         skipDuplicates: true,
         select: { id: true, type: true, measuredAt: true },

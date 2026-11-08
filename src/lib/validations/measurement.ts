@@ -208,6 +208,33 @@ export const measurementTypeEnum = z.enum([
   "SCREEN_TIME",
   "SCREEN_TIME_EVENING",
   "PHONE_UNLOCKS",
+  // Fork — Garmin / Withings extras (basal, metabolic and fitness ages, the
+  // Body Battery trio, stress, weekly HRV, activity minutes, SpO2 day
+  // figures, body-water split, nerve response, naps) and the nutrition
+  // rows Garmin's food log writes.
+  "STRESS_LEVEL_MAX",
+  "SLEEP_STRESS",
+  "BODY_BATTERY_LOW",
+  "BODY_BATTERY_CHARGED",
+  "BODY_BATTERY_DRAINED",
+  "HRV_WEEKLY_AVERAGE",
+  "FITNESS_AGE",
+  "SLEEP_NAP",
+  "SPO2_DAY_AVERAGE",
+  "SPO2_LOWEST",
+  "ENERGY_CONSUMED",
+  "PROTEIN",
+  "CARBOHYDRATES",
+  "DIETARY_FAT",
+  "DIETARY_FIBER",
+  "EXTRACELLULAR_WATER",
+  "INTRACELLULAR_WATER",
+  "BASAL_METABOLIC_RATE",
+  "METABOLIC_AGE",
+  "NERVE_RESPONSE_SCORE",
+  "LIGHT_ACTIVITY_MINUTES",
+  "MODERATE_ACTIVITY_MINUTES",
+  "VIGOROUS_ACTIVITY_MINUTES",
 ]);
 
 /**

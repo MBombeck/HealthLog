@@ -89,6 +89,16 @@ export function WorkoutDetailHeader({ workout }: WorkoutDetailHeaderProps) {
             <p className="text-muted-foreground text-sm">
               {`${title ? `${sportName}, ` : ""}${fmt.dateWithWeekdaySmart(workout.startedAt)}, ${fmt.time(workout.startedAt)}–${fmt.time(workout.endedAt)}`}
             </p>
+            {/* Garmin keeps the device's own upload; the file is fetched on
+                demand and never stored. */}
+            {workout.source === "GARMIN" && workout.externalId ? (
+              <a
+                href={`/api/workouts/${workout.id}/fit`}
+                className="text-muted-foreground hover:text-foreground inline-block text-xs underline underline-offset-2"
+              >
+                {t("insights.workouts.downloadFit")}
+              </a>
+            ) : null}
           </div>
         </div>
         <div className="flex items-center gap-2 sm:flex-col sm:items-end sm:gap-0 sm:text-right">

@@ -1248,7 +1248,37 @@
     "deleteMatchingError": "Die Messwerte konnten nicht gelöscht werden",
     "typeScreenTime": "Bildschirmzeit",
     "typeScreenTimeEvening": "Bildschirmzeit nach 21 Uhr",
-    "typePhoneUnlocks": "Entsperrungen"
+    "typePhoneUnlocks": "Entsperrungen",
+    "pageInfo": null,
+    "previousPage": null,
+    "nextPage": null,
+    "typeExtracellularWater": "Extracellular water",
+    "typeIntracellularWater": "Intracellular water",
+    "typeBasalMetabolicRate": "Basal metabolic rate",
+    "typeMetabolicAge": "Metabolic age",
+    "typeNerveResponseScore": "Nerve response score",
+    "typeLightActivityMinutes": "Light activity",
+    "typeModerateActivityMinutes": "Moderate activity",
+    "typeVigorousActivityMinutes": "Vigorous activity",
+    "subtitle": "Werte erfassen und die vollständige Historie einsehen.",
+    "timestampBackdateHint": "Datum und Uhrzeit anpassen, um einen vergangenen Wert zu erfassen.",
+    "emptyFilteredDescription": "Wähle einen anderen Typ oder lösche den Filter, um alle Messwerte zu sehen.",
+    "lastValue": "Zuletzt {value}, {when}",
+    "typeStressLevelMax": "Stresslevel (Spitze)",
+    "typeSleepStress": "Schlafstress",
+    "typeBodyBatteryLow": "Body Battery (niedrig)",
+    "typeBodyBatteryCharged": "Body Battery aufgeladen",
+    "typeBodyBatteryDrained": "Body Battery entladen",
+    "typeHrvWeeklyAverage": "HRV-Wochendurchschnitt",
+    "typeFitnessAge": "Fitnessalter",
+    "typeSleepNap": "Nickerchen",
+    "typeSpo2DayAverage": "SpO2 (Tagesdurchschnitt)",
+    "typeSpo2Lowest": "SpO2 (niedrigster Wert)",
+    "typeEnergyConsumed": "Aufgenommene Kalorien",
+    "typeProtein": "Protein",
+    "typeCarbohydrates": "Kohlenhydrate",
+    "typeDietaryFat": "Fett",
+    "typeDietaryFiber": "Ballaststoffe"
   },
   "metricCatalog": {
     "title": "Was HealthLog erfassen kann",
@@ -1602,7 +1632,10 @@
     },
     "sourceNotification": "Benachrichtigung",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "Die Tags konnten nicht geladen werden."
+    "tagCatalogLoadError": "Die Tags konnten nicht geladen werden.",
+    "pageInfo": null,
+    "previousPage": null,
+    "nextPage": null
   },
   "medications": {
     "title": "Medikamente",
@@ -4253,7 +4286,8 @@
         "energy": "Energie",
         "pulse": "Puls",
         "duration": "Dauer"
-      }
+      },
+      "downloadFit": "FIT herunterladen"
     },
     "bloodGlucose": {
       "title": "Blutzucker",
@@ -5293,7 +5327,8 @@
         "evening": "Eine anhaltend erhöhte Ruhephase heute Abend, möglicherweise etwas Anspannung.",
         "night": "Eine anhaltend erhöhte Ruhephase in der Nacht, möglicherweise etwas Anspannung."
       },
-      "emptyOutsideWorkouts": "Außerhalb von Trainings gibt es für diesen Tag zu wenige Pulswerte, um seinen Verlauf zu zeigen."
+      "emptyOutsideWorkouts": "Außerhalb von Trainings gibt es für diesen Tag zu wenige Pulswerte, um seinen Verlauf zu zeigen.",
+      "caption": null
     },
     "intradayVital": {
       "spo2": {
@@ -6397,7 +6432,9 @@
           "copyId": "ID für Automationen kopieren",
           "remove": "Heimatort entfernen",
           "removeConfirmTitle": "Diesen Heimatort entfernen?",
-          "removeConfirmBody": "Tage, für die er schon galt, behalten ihr Wetter."
+          "removeConfirmBody": "Tage, für die er schon galt, behalten ihr Wetter.",
+          "current": null,
+          "since": null
         },
         "travel": {
           "title": "Ortszeiträume",
@@ -6433,7 +6470,8 @@
           "attribution": "Datenquellen und Lizenzen",
           "saveError": "Die Einstellung konnte nicht gespeichert werden.",
           "latest": "Jüngster Tag ({date})"
-        }
+        },
+        "use": null
       },
       "score": {
         "title": "Gesundheitsscore",
@@ -10195,7 +10233,42 @@
     "measureValueInvalid": "Antworte mit einer Zahl, um einen Messwert zu speichern.",
     "measureValueOutOfRange": "Dieser Wert liegt außerhalb des plausiblen Bereichs.",
     "measureValueExpired": "Diese Aufforderung ist abgelaufen.",
-    "snoozeMinutes": "{minutes} Min."
+    "snoozeMinutes": "{minutes} Min.",
+    "menuTitle": "💊 <b>HealthLog</b>\nPick a section, it opens in this same message.",
+    "menuToday": "📅 Today",
+    "menuMeds": "💊 Medications",
+    "menuAdherence": "📈 Adherence",
+    "menuLabs": "🧪 Labs",
+    "menuMood": "😊 Mood",
+    "menuApp": "🌐 Open the app",
+    "menuHelp": "❓ Help",
+    "menuBack": "‹ Menu",
+    "startIntro": "<b>HealthLog here.</b>\nThe buttons below are your shortcuts.",
+    "todayTitle": "📅 <b>Today</b>, {date}",
+    "todayEmpty": "Nothing scheduled for today.",
+    "todayLineTaken": "✅ {time}, {name} {dose}",
+    "todayLineSkipped": "⏭ {time}, {name} {dose}",
+    "todayLineMissed": "⚠️ {time}, {name} {dose}",
+    "todayLinePending": "⏳ {time}, {name} {dose}",
+    "todayTake": "✅ {name}",
+    "todaySummary": "Taken {taken} of {total}.",
+    "medsTitle": "💊 <b>Active medications</b>",
+    "medsEmpty": "No active medications.",
+    "medsLine": "• <b>{name}</b>, {dose}",
+    "medsSchedule": "   🕘 {times}",
+    "medsAsNeeded": "as needed",
+    "adherenceTitle": "📈 <b>Adherence</b>",
+    "adherence7": "Last 7 days: <b>{percent}%</b> ({taken} of {total})",
+    "adherence30": "Last 30 days: <b>{percent}%</b> ({taken} of {total})",
+    "adherenceEmpty": "Not enough data yet, no doses have been logged.",
+    "labsTitle": "🧪 <b>Labs</b>, {date}",
+    "labsEmpty": "No lab results yet.",
+    "labsAllNormal": "Every marker is within range.",
+    "labsLine": "• {name}: <b>{value}</b> {unit} (range {range})",
+    "moodTitle": "😊 <b>Mood</b>\nHow do you feel?",
+    "helpHint": "The buttons below open sections; all data lives in the app.",
+    "skipNoPending": "No open doses.",
+    "skippedSlot": "⏭ {name}, skipped."
   },
   "medicationReminders": {
     "phaseGreenTitle": "🟢 Fällig: {medName}",
@@ -10863,7 +10936,15 @@
       "PHQ9_SCORE": "PHQ-9 (Stimmung)",
       "GAD7_SCORE": "GAD-7 (Sorgen)",
       "WHO5_SCORE": "WHO-5 (Wohlbefinden)",
-      "SCI_SCORE": "SCI (Schlaf)"
+      "SCI_SCORE": "SCI (Schlaf)",
+      "EXTRACELLULAR_WATER": "Extrazelluläres Wasser",
+      "INTRACELLULAR_WATER": "Intrazelluläres Wasser",
+      "BASAL_METABOLIC_RATE": "Grundumsatz",
+      "METABOLIC_AGE": "Stoffwechselalter",
+      "NERVE_RESPONSE_SCORE": "Nervenreaktion",
+      "LIGHT_ACTIVITY_MINUTES": "Leichte Aktivität",
+      "MODERATE_ACTIVITY_MINUTES": "Mäßige Aktivität",
+      "VIGOROUS_ACTIVITY_MINUTES": "Intensive Aktivität"
     },
     "typeGroups": {
       "vitals": "Vitalwerte",
@@ -11272,7 +11353,8 @@
       "refTextPlaceholder": "z. B. 3,5 - 5,0",
       "aiUnavailable": "Das Scannen eines Befunds mit KI ist hier gerade nicht verfügbar.",
       "errorUnitMismatchNoUnit": "Dieser Marker wird ohne Einheit geführt. Setz das Häkchen bei Keine Einheit, falls der Befund falsch gelesen wurde, oder wähle den Wert ab.",
-      "unitDiffersBadgeNoUnit": "Ohne Einheit geführt; dieser Befund nennt {unit}"
+      "unitDiffersBadgeNoUnit": "Ohne Einheit geführt; dieser Befund nennt {unit}",
+      "unitConvertedBadge": null
     },
     "loadMoreReadings": "Weitere Werte laden",
     "documentsLink": "Befund-Dokumente",
@@ -11303,7 +11385,11 @@
     "match": {
       "chooseLabel": "Gehört zu",
       "suggestionOption": "{name} ({unit})",
-      "newMarkerOption": "Ein neuer Biomarker"
+      "newMarkerOption": "Ein neuer Biomarker",
+      "viaAlias": null,
+      "viaCatalog": null,
+      "rememberHint": null,
+      "chooseHint": null
     },
     "aliases": {
       "title": "Auch geschrieben als",
@@ -11378,7 +11464,8 @@
       "interval": "95-%-Intervall der jährlichen Veränderung: {lo} bis {hi} {unit}."
     },
     "unit": {
-      "none": "Keine Einheit"
+      "none": "Keine Einheit",
+      "noneHint": null
     },
     "filter": {
       "searchPlaceholder": "Biomarker suchen…",

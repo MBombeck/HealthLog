@@ -30,6 +30,10 @@ import type {
   GarminDailySummary,
   GarminHrvEnvelope,
   GarminInstant,
+  GarminFitnessAge,
+  GarminFoodEntry,
+  GarminFoodLogDay,
+  GarminSpo2Acclimation,
   GarminSleepSummary,
   GarminWeighIn,
   GarminWeightRangeEnvelope,
@@ -153,10 +157,48 @@ export function mapGarminDailySummary(
   );
   push("STRESS_LEVEL", scoreValue(num(d.stress?.avgLevel)), "score", "stress");
   push(
+    "STRESS_LEVEL_MAX",
+    scoreValue(num(d.stress?.maxLevel)),
+    "score",
+    "stress_max",
+  );
+  push(
     "BODY_BATTERY",
     scoreValue(num(d.bodyBattery?.maxValue)),
     "score",
     "body_battery",
+  );
+  push(
+    "BODY_BATTERY_LOW",
+    scoreValue(num(d.bodyBattery?.minValue)),
+    "score",
+    "body_battery_low",
+  );
+  push(
+    "BODY_BATTERY_CHARGED",
+    scoreValue(num(d.bodyBattery?.chargedValue)),
+    "score",
+    "body_battery_charged",
+  );
+  push(
+    "BODY_BATTERY_DRAINED",
+    scoreValue(num(d.bodyBattery?.drainedValue)),
+    "score",
+    "body_battery_drained",
+  );
+  const moderate = num(d.intensityMinutes?.moderate);
+  push(
+    "MODERATE_ACTIVITY_MINUTES",
+    moderate !== null && moderate >= 0 ? Math.round(moderate) : null,
+    "minutes",
+    "intensity_moderate",
+  );
+  const vigorous = num(d.intensityMinutes?.vigorous);
+  push(
+    "VIGOROUS_ACTIVITY_MINUTES",
+    vigorous !== null && vigorous >= 0 ? Math.round(vigorous) : null,
+    "minutes",
+    "intensity_vigorous",
   );
   return out;
 }
@@ -237,6 +279,39 @@ export function mapGarminSleep(
       deviceType: "watch",
     });
   }
+  const napSeconds = num(s.napTimeSeconds);
+  if (napSeconds !== null && napSeconds > 0) {
+    out.push({
+      type: "SLEEP_NAP",
+      value: importValue(napSeconds / 60),
+      unit: "minutes",
+      measuredAt,
+      externalId: `sleep:${day}:nap`,
+      deviceType: "watch",
+    });
+  }
+  const need = num(s.sleepNeed?.actual);
+  if (need !== null && need > 0) {
+    out.push({
+      type: "SLEEP_NEED",
+      value: importValue(need),
+      unit: "minutes",
+      measuredAt,
+      externalId: `sleep:${day}:sleep_need`,
+      deviceType: "watch",
+    });
+  }
+  const sleepStress = scoreValue(num(s.avgSleepStress));
+  if (sleepStress !== null) {
+    out.push({
+      type: "SLEEP_STRESS",
+      value: sleepStress,
+      unit: "score",
+      measuredAt,
+      externalId: `sleep:${day}:sleep_stress`,
+      deviceType: "watch",
+    });
+  }
   return out;
 }
 
@@ -260,6 +335,17 @@ export function mapGarminHrv(
       externalId: `hrv:${h.calendarDate}:hrv_rmssd`,
       deviceType: "watch",
     });
+    const weekly = num(h.weeklyAvg);
+    if (weekly !== null && weekly > 0) {
+      out.push({
+        type: "HRV_WEEKLY_AVERAGE",
+        value: importValue(weekly),
+        unit: "ms",
+        measuredAt,
+        externalId: `hrv:${h.calendarDate}:hrv_weekly`,
+        deviceType: "watch",
+      });
+    }
   }
   return out;
 }
@@ -391,6 +477,108 @@ export function mapGarminWeightRange(
   }
   if (Object.keys(dropped).length > 0) {
     annotate({ meta: { "garmin.weight.dropped": dropped } });
+  }
+  return out;
+}
+
+/** Garmin's Fitness Age for one day (`fitnessage/v2`). */
+export function mapGarminFitnessAge(
+  fa: GarminFitnessAge | null,
+  day: string,
+  tz?: string,
+): GarminMappedMeasurement[] {
+  if (!isDay(day)) return [];
+  const value = num(fa?.fitnessAge);
+  if (value === null || value <= 0) return [];
+  const measuredAt = dayAnchor(day, tz);
+  if (!measuredAt) return [];
+  return [
+    {
+      type: "FITNESS_AGE",
+      value: importValue(Math.round(value * 10) / 10),
+      unit: "years",
+      measuredAt,
+      externalId: `fitness_age:${day}`,
+      deviceType: "watch",
+    },
+  ];
+}
+
+/** Garmin's daytime pulse-ox day (`spo2acclimation`): average and lowest. */
+export function mapGarminSpo2Acclimation(
+  env: GarminSpo2Acclimation | null,
+  day: string,
+  tz?: string,
+): GarminMappedMeasurement[] {
+  if (!isDay(day)) return [];
+  const measuredAt = dayAnchor(day, tz);
+  if (!measuredAt) return [];
+  const out: GarminMappedMeasurement[] = [];
+  const avg = num(env?.averageSpO2);
+  if (avg !== null && avg > 0) {
+    out.push({
+      type: "SPO2_DAY_AVERAGE",
+      value: importValue(avg),
+      unit: "%",
+      measuredAt,
+      externalId: `spo2_day:${day}:average`,
+      deviceType: "watch",
+    });
+  }
+  const low = num(env?.lowestSpO2);
+  if (low !== null && low > 0) {
+    out.push({
+      type: "SPO2_LOWEST",
+      value: importValue(low),
+      unit: "%",
+      measuredAt,
+      externalId: `spo2_day:${day}:lowest`,
+      deviceType: "watch",
+    });
+  }
+  return out;
+}
+
+/**
+ * Garmin's food diary for one day: the four macros plus energy, summed over
+ * the day's logged entries. A day without entries maps to nothing, so an
+ * unused diary never writes zero rows into the record.
+ */
+export function mapGarminFoodLog(
+  log: GarminFoodLogDay | null,
+  day: string,
+  tz?: string,
+): GarminMappedMeasurement[] {
+  if (!isDay(day)) return [];
+  const entries: GarminFoodEntry[] = [
+    ...(log?.loggedFoodsWithServingSizes ?? []),
+    ...(log?.mealDetails ?? []),
+  ];
+  if (entries.length === 0) return [];
+  const measuredAt = dayAnchor(day, tz);
+  if (!measuredAt) return [];
+  const sum = (pick: (e: GarminFoodEntry) => number | null | undefined): number =>
+    entries.reduce((acc, e) => acc + (num(pick(e)) ?? 0), 0);
+  const fields: Array<
+    [GarminMappedMeasurement["type"], number, "kcal" | "g", string]
+  > = [
+    ["ENERGY_CONSUMED", sum((e) => e.calories), "kcal", "kcal"],
+    ["PROTEIN", sum((e) => e.protein), "g", "protein"],
+    ["CARBOHYDRATES", sum((e) => e.carbs), "g", "carbs"],
+    ["DIETARY_FAT", sum((e) => e.fat), "g", "fat"],
+    ["DIETARY_FIBER", sum((e) => e.fiber), "g", "fiber"],
+  ];
+  const out: GarminMappedMeasurement[] = [];
+  for (const [type, total, unit, tag] of fields) {
+    if (!(total > 0)) continue;
+    out.push({
+      type,
+      value: importValue(Math.round(total * 10) / 10),
+      unit,
+      measuredAt,
+      externalId: `food:${day}:${tag}`,
+      deviceType: "watch",
+    });
   }
   return out;
 }

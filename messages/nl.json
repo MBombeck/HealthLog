@@ -1248,7 +1248,37 @@
     "deleteMatchingError": "De metingen konden niet worden verwijderd",
     "typeScreenTime": "Schermtijd",
     "typeScreenTimeEvening": "Schermtijd na 21:00",
-    "typePhoneUnlocks": "Telefoon ontgrendeld"
+    "typePhoneUnlocks": "Telefoon ontgrendeld",
+    "pageInfo": null,
+    "previousPage": null,
+    "nextPage": null,
+    "typeExtracellularWater": "Extracellular water",
+    "typeIntracellularWater": "Intracellular water",
+    "typeBasalMetabolicRate": "Basal metabolic rate",
+    "typeMetabolicAge": "Metabolic age",
+    "typeNerveResponseScore": "Nerve response score",
+    "typeLightActivityMinutes": "Light activity",
+    "typeModerateActivityMinutes": "Moderate activity",
+    "typeVigorousActivityMinutes": "Vigorous activity",
+    "subtitle": "Leg meetwaarden vast en bekijk de volledige geschiedenis.",
+    "timestampBackdateHint": "Pas datum en tijd aan om een eerdere meting vast te leggen.",
+    "emptyFilteredDescription": "Probeer een ander type of wis het filter om alle metingen te zien.",
+    "lastValue": "Laatst {value}, {when}",
+    "typeStressLevelMax": "Stressniveau (piek)",
+    "typeSleepStress": "Slaapstress",
+    "typeBodyBatteryLow": "Body Battery (laag)",
+    "typeBodyBatteryCharged": "Body Battery opgeladen",
+    "typeBodyBatteryDrained": "Body Battery ontladen",
+    "typeHrvWeeklyAverage": "HRV weekgemiddelde",
+    "typeFitnessAge": "Fitheidsleeftijd",
+    "typeSleepNap": "Dutje",
+    "typeSpo2DayAverage": "SpO2 (daggemiddelde)",
+    "typeSpo2Lowest": "SpO2 (laagste)",
+    "typeEnergyConsumed": "Gegeten calorieën",
+    "typeProtein": "Eiwit",
+    "typeCarbohydrates": "Koolhydraten",
+    "typeDietaryFat": "Vet",
+    "typeDietaryFiber": "Vezels"
   },
   "metricCatalog": {
     "title": "Wat HealthLog kan bijhouden",
@@ -1602,7 +1632,10 @@
     },
     "sourceNotification": "Melding",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "De tags konden niet worden geladen."
+    "tagCatalogLoadError": "De tags konden niet worden geladen.",
+    "pageInfo": null,
+    "previousPage": null,
+    "nextPage": null
   },
   "medications": {
     "title": "Medicatie",
@@ -4253,7 +4286,8 @@
         "energy": "Energie",
         "pulse": "Hartslag",
         "duration": "Duur"
-      }
+      },
+      "downloadFit": "FIT downloaden"
     },
     "bloodGlucose": {
       "title": "Bloedglucose",
@@ -5293,7 +5327,8 @@
         "evening": "Vanavond een aanhoudende periode met een verhoogde hartslag in rust, mogelijk wat spanning.",
         "night": "Afgelopen nacht een aanhoudende periode met een verhoogde hartslag in rust, mogelijk wat spanning."
       },
-      "emptyOutsideWorkouts": "Buiten trainingen zijn er te weinig hartslagmetingen om het verloop van deze dag te tonen."
+      "emptyOutsideWorkouts": "Buiten trainingen zijn er te weinig hartslagmetingen om het verloop van deze dag te tonen.",
+      "caption": null
     },
     "intradayVital": {
       "spo2": {
@@ -6397,7 +6432,9 @@
           "copyId": "ID voor automatiseringen kopiëren",
           "remove": "Thuislocatie verwijderen",
           "removeConfirmTitle": "Deze thuislocatie verwijderen?",
-          "removeConfirmBody": "Dagen waarvoor ze al gold, houden hun weer."
+          "removeConfirmBody": "Dagen waarvoor ze al gold, houden hun weer.",
+          "current": null,
+          "since": null
         },
         "travel": {
           "title": "Locatieperiodes",
@@ -6433,7 +6470,8 @@
           "attribution": "Gegevensbronnen en licenties",
           "saveError": "De instelling kon niet worden opgeslagen.",
           "latest": "Nieuwste dag ({date})"
-        }
+        },
+        "use": null
       },
       "score": {
         "title": "Gezondheidsscore",
@@ -10195,7 +10233,42 @@
     "measureValueInvalid": "Antwoord met een getal om een meting vast te leggen.",
     "measureValueOutOfRange": "Die waarde ligt buiten het aannemelijke bereik.",
     "measureValueExpired": "Dit verzoek is verlopen.",
-    "snoozeMinutes": "{minutes} min"
+    "snoozeMinutes": "{minutes} min",
+    "menuTitle": "💊 <b>HealthLog</b>\nPick a section, it opens in this same message.",
+    "menuToday": "📅 Today",
+    "menuMeds": "💊 Medications",
+    "menuAdherence": "📈 Adherence",
+    "menuLabs": "🧪 Labs",
+    "menuMood": "😊 Mood",
+    "menuApp": "🌐 Open the app",
+    "menuHelp": "❓ Help",
+    "menuBack": "‹ Menu",
+    "startIntro": "<b>HealthLog here.</b>\nThe buttons below are your shortcuts.",
+    "todayTitle": "📅 <b>Today</b>, {date}",
+    "todayEmpty": "Nothing scheduled for today.",
+    "todayLineTaken": "✅ {time}, {name} {dose}",
+    "todayLineSkipped": "⏭ {time}, {name} {dose}",
+    "todayLineMissed": "⚠️ {time}, {name} {dose}",
+    "todayLinePending": "⏳ {time}, {name} {dose}",
+    "todayTake": "✅ {name}",
+    "todaySummary": "Taken {taken} of {total}.",
+    "medsTitle": "💊 <b>Active medications</b>",
+    "medsEmpty": "No active medications.",
+    "medsLine": "• <b>{name}</b>, {dose}",
+    "medsSchedule": "   🕘 {times}",
+    "medsAsNeeded": "as needed",
+    "adherenceTitle": "📈 <b>Adherence</b>",
+    "adherence7": "Last 7 days: <b>{percent}%</b> ({taken} of {total})",
+    "adherence30": "Last 30 days: <b>{percent}%</b> ({taken} of {total})",
+    "adherenceEmpty": "Not enough data yet, no doses have been logged.",
+    "labsTitle": "🧪 <b>Labs</b>, {date}",
+    "labsEmpty": "No lab results yet.",
+    "labsAllNormal": "Every marker is within range.",
+    "labsLine": "• {name}: <b>{value}</b> {unit} (range {range})",
+    "moodTitle": "😊 <b>Mood</b>\nHow do you feel?",
+    "helpHint": "The buttons below open sections; all data lives in the app.",
+    "skipNoPending": "No open doses.",
+    "skippedSlot": "⏭ {name}, skipped."
   },
   "medicationReminders": {
     "phaseGreenTitle": "🟢 Aan de beurt: {medName}",
@@ -10863,7 +10936,15 @@
       "PHQ9_SCORE": "PHQ-9 (stemming)",
       "GAD7_SCORE": "GAD-7 (piekeren)",
       "WHO5_SCORE": "WHO-5 (welzijn)",
-      "SCI_SCORE": "SCI (slaap)"
+      "SCI_SCORE": "SCI (slaap)",
+      "EXTRACELLULAR_WATER": "Extracellulair water",
+      "INTRACELLULAR_WATER": "Intracellulair water",
+      "BASAL_METABOLIC_RATE": "Basaalmetabolisme",
+      "METABOLIC_AGE": "Metabolische leeftijd",
+      "NERVE_RESPONSE_SCORE": "Zenuwresponsscore",
+      "LIGHT_ACTIVITY_MINUTES": "Lichte activiteit",
+      "MODERATE_ACTIVITY_MINUTES": "Matige activiteit",
+      "VIGOROUS_ACTIVITY_MINUTES": "Intensieve activiteit"
     },
     "typeGroups": {
       "vitals": "Vitale functies",
@@ -11272,7 +11353,8 @@
       "refTextPlaceholder": "bijv. 3,5 - 5,0",
       "aiUnavailable": "Een rapport scannen met AI is hier op dit moment niet beschikbaar.",
       "errorUnitMismatchNoUnit": "Deze marker wordt zonder eenheid bijgehouden. Vink Geen eenheid aan als het rapport verkeerd is gelezen, of deselecteer deze meting.",
-      "unitDiffersBadgeNoUnit": "Zonder eenheid bijgehouden; dit rapport vermeldt {unit}"
+      "unitDiffersBadgeNoUnit": "Zonder eenheid bijgehouden; dit rapport vermeldt {unit}",
+      "unitConvertedBadge": null
     },
     "loadMoreReadings": "Meer metingen laden",
     "documentsLink": "Documenten met labrapporten",
@@ -11303,7 +11385,11 @@
     "match": {
       "chooseLabel": "Hoort bij",
       "suggestionOption": "{name} ({unit})",
-      "newMarkerOption": "Een nieuwe biomarker"
+      "newMarkerOption": "Een nieuwe biomarker",
+      "viaAlias": null,
+      "viaCatalog": null,
+      "rememberHint": null,
+      "chooseHint": null
     },
     "aliases": {
       "title": "Ook geschreven als",
@@ -11378,7 +11464,8 @@
       "interval": "95%-interval van de jaarlijkse verandering: {lo} tot {hi} {unit}."
     },
     "unit": {
-      "none": "Geen eenheid"
+      "none": "Geen eenheid",
+      "noneHint": null
     },
     "filter": {
       "searchPlaceholder": "Biomarkers zoeken…",

@@ -2105,6 +2105,31 @@ enum MeasurementType {
   WHEELCHAIR_PUSHES // count — HealthKit `pushCount`, Health Connect `WheelchairPushesRecord`. Pushes per day; daily SUM.
   WHEELCHAIR_DISTANCE // m — HealthKit `distanceWheelchair`. Summed per day like walking + running distance.
 
+  // ── local fork: Garmin / Withings / food-diary extras (DB already has these) ──
+  STRESS_LEVEL_MAX // score (0–100) — Garmin's day peak stress. Source GARMIN.
+  SLEEP_STRESS // score (0–100) — Garmin's average stress during sleep. Source GARMIN.
+  BODY_BATTERY_LOW // score (0–100) — Garmin Body Battery, the day's low. Source GARMIN.
+  BODY_BATTERY_CHARGED // score — Body Battery charged over the day. Source GARMIN.
+  BODY_BATTERY_DRAINED // score — Body Battery drained over the day. Source GARMIN.
+  HRV_WEEKLY_AVERAGE // ms — Garmin's rolling 7-night HRV (RMSSD) average. Source GARMIN.
+  FITNESS_AGE // years — Garmin Fitness Age (fitnessage/v2). Source GARMIN.
+  SLEEP_NAP // minutes — Garmin's daytime nap total. Source GARMIN.
+  SPO2_DAY_AVERAGE // % — Garmin daytime pulse-ox average (spo2acclimation). Source GARMIN.
+  SPO2_LOWEST // % — Garmin daytime pulse-ox lowest reading. Source GARMIN.
+  ENERGY_CONSUMED // kcal — calories logged in Garmin's food diary. Source GARMIN.
+  PROTEIN // g — protein from Garmin's food diary. Source GARMIN.
+  CARBOHYDRATES // g — carbohydrates from Garmin's food diary. Source GARMIN.
+  DIETARY_FAT // g — fat from Garmin's food diary. Source GARMIN.
+  DIETARY_FIBER // g — fiber from Garmin's food diary. Source GARMIN.
+  EXTRACELLULAR_WATER // kg — Withings meastype 168 (BodyScan 2). Water outside the cells.
+  INTRACELLULAR_WATER // kg — Withings meastype 169 (BodyScan 2). Water inside the cells.
+  BASAL_METABOLIC_RATE // kcal/day — Withings meastype 226 (BodyScan 2). Resting energy need.
+  METABOLIC_AGE // years — Withings meastype 227 (BodyScan 2). Composition expressed as an age.
+  NERVE_RESPONSE_SCORE // score — Withings meastype 196 (BodyScan 2 nerve-health feet reading).
+  LIGHT_ACTIVITY_MINUTES // minutes/day — Withings `getactivity` soft duration.
+  MODERATE_ACTIVITY_MINUTES // minutes/day — Withings `getactivity` moderate duration.
+  VIGOROUS_ACTIVITY_MINUTES // minutes/day — Withings `getactivity` intense duration.
+
   @@map("measurement_type")
 }
 

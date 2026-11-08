@@ -1248,7 +1248,37 @@
     "deleteMatchingError": "Les mesures n'ont pas pu être supprimées",
     "typeScreenTime": "Temps d'écran",
     "typeScreenTimeEvening": "Temps d'écran après 21 h",
-    "typePhoneUnlocks": "Déverrouillages du téléphone"
+    "typePhoneUnlocks": "Déverrouillages du téléphone",
+    "pageInfo": null,
+    "previousPage": null,
+    "nextPage": null,
+    "typeExtracellularWater": "Extracellular water",
+    "typeIntracellularWater": "Intracellular water",
+    "typeBasalMetabolicRate": "Basal metabolic rate",
+    "typeMetabolicAge": "Metabolic age",
+    "typeNerveResponseScore": "Nerve response score",
+    "typeLightActivityMinutes": "Light activity",
+    "typeModerateActivityMinutes": "Moderate activity",
+    "typeVigorousActivityMinutes": "Vigorous activity",
+    "subtitle": "Saisissez vos mesures et consultez l'historique complet.",
+    "timestampBackdateHint": "Ajustez la date et l'heure pour enregistrer un relevé passé.",
+    "emptyFilteredDescription": "Choisissez un autre type ou supprimez le filtre pour voir toutes les mesures.",
+    "lastValue": "Dernière valeur : {value}, {when}",
+    "typeStressLevelMax": "Niveau de stress (pic)",
+    "typeSleepStress": "Stress pendant le sommeil",
+    "typeBodyBatteryLow": "Body Battery (faible)",
+    "typeBodyBatteryCharged": "Body Battery rechargée",
+    "typeBodyBatteryDrained": "Body Battery déchargée",
+    "typeHrvWeeklyAverage": "Moyenne hebdomadaire de la VFC",
+    "typeFitnessAge": "Âge de forme physique",
+    "typeSleepNap": "Sieste",
+    "typeSpo2DayAverage": "SpO2 (moyenne journalière)",
+    "typeSpo2Lowest": "SpO2 (valeur la plus basse)",
+    "typeEnergyConsumed": "Calories consommées",
+    "typeProtein": "Protéines",
+    "typeCarbohydrates": "Glucides",
+    "typeDietaryFat": "Lipides",
+    "typeDietaryFiber": "Fibres"
   },
   "metricCatalog": {
     "title": "Ce que HealthLog peut suivre",
@@ -1602,7 +1632,10 @@
     },
     "sourceNotification": "Notification",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "Impossible de charger les étiquettes."
+    "tagCatalogLoadError": "Impossible de charger les étiquettes.",
+    "pageInfo": null,
+    "previousPage": null,
+    "nextPage": null
   },
   "medications": {
     "title": "Médicaments",
@@ -4253,7 +4286,8 @@
         "energy": "Énergie",
         "pulse": "Pouls",
         "duration": "Durée"
-      }
+      },
+      "downloadFit": "Télécharger le FIT"
     },
     "bloodGlucose": {
       "title": "Glycémie",
@@ -5293,7 +5327,8 @@
         "evening": "Une période élevée au repos ce soir, peut-être un peu de tension.",
         "night": "Une période élevée au repos cette nuit, peut-être un peu de tension."
       },
-      "emptyOutsideWorkouts": "Pas assez de mesures de fréquence cardiaque en dehors des entraînements pour montrer l’allure de cette journée."
+      "emptyOutsideWorkouts": "Pas assez de mesures de fréquence cardiaque en dehors des entraînements pour montrer l’allure de cette journée.",
+      "caption": null
     },
     "intradayVital": {
       "spo2": {
@@ -6397,7 +6432,9 @@
           "copyId": "Copier l'ID pour les automatisations",
           "remove": "Supprimer le lieu",
           "removeConfirmTitle": "Supprimer ce lieu ?",
-          "removeConfirmBody": "Les jours pour lesquels il comptait déjà gardent leur météo."
+          "removeConfirmBody": "Les jours pour lesquels il comptait déjà gardent leur météo.",
+          "current": null,
+          "since": null
         },
         "travel": {
           "title": "Périodes de localisation",
@@ -6433,7 +6470,8 @@
           "attribution": "Sources de données et licences",
           "saveError": "Le réglage n’a pas pu être enregistré.",
           "latest": "Jour le plus récent ({date})"
-        }
+        },
+        "use": null
       },
       "score": {
         "title": "Score de santé",
@@ -10195,7 +10233,42 @@
     "measureValueInvalid": "Répondez avec un nombre pour enregistrer une mesure.",
     "measureValueOutOfRange": "Cette valeur est en dehors de la plage plausible.",
     "measureValueExpired": "Cette invite a expiré.",
-    "snoozeMinutes": "{minutes} min"
+    "snoozeMinutes": "{minutes} min",
+    "menuTitle": "💊 <b>HealthLog</b>\nPick a section, it opens in this same message.",
+    "menuToday": "📅 Today",
+    "menuMeds": "💊 Medications",
+    "menuAdherence": "📈 Adherence",
+    "menuLabs": "🧪 Labs",
+    "menuMood": "😊 Mood",
+    "menuApp": "🌐 Open the app",
+    "menuHelp": "❓ Help",
+    "menuBack": "‹ Menu",
+    "startIntro": "<b>HealthLog here.</b>\nThe buttons below are your shortcuts.",
+    "todayTitle": "📅 <b>Today</b>, {date}",
+    "todayEmpty": "Nothing scheduled for today.",
+    "todayLineTaken": "✅ {time}, {name} {dose}",
+    "todayLineSkipped": "⏭ {time}, {name} {dose}",
+    "todayLineMissed": "⚠️ {time}, {name} {dose}",
+    "todayLinePending": "⏳ {time}, {name} {dose}",
+    "todayTake": "✅ {name}",
+    "todaySummary": "Taken {taken} of {total}.",
+    "medsTitle": "💊 <b>Active medications</b>",
+    "medsEmpty": "No active medications.",
+    "medsLine": "• <b>{name}</b>, {dose}",
+    "medsSchedule": "   🕘 {times}",
+    "medsAsNeeded": "as needed",
+    "adherenceTitle": "📈 <b>Adherence</b>",
+    "adherence7": "Last 7 days: <b>{percent}%</b> ({taken} of {total})",
+    "adherence30": "Last 30 days: <b>{percent}%</b> ({taken} of {total})",
+    "adherenceEmpty": "Not enough data yet, no doses have been logged.",
+    "labsTitle": "🧪 <b>Labs</b>, {date}",
+    "labsEmpty": "No lab results yet.",
+    "labsAllNormal": "Every marker is within range.",
+    "labsLine": "• {name}: <b>{value}</b> {unit} (range {range})",
+    "moodTitle": "😊 <b>Mood</b>\nHow do you feel?",
+    "helpHint": "The buttons below open sections; all data lives in the app.",
+    "skipNoPending": "No open doses.",
+    "skippedSlot": "⏭ {name}, skipped."
   },
   "medicationReminders": {
     "phaseGreenTitle": "🟢 À prendre : {medName}",
@@ -10863,7 +10936,15 @@
       "PHQ9_SCORE": "PHQ-9 (humeur)",
       "GAD7_SCORE": "GAD-7 (inquiétude)",
       "WHO5_SCORE": "WHO-5 (bien-être)",
-      "SCI_SCORE": "SCI (sommeil)"
+      "SCI_SCORE": "SCI (sommeil)",
+      "EXTRACELLULAR_WATER": "Eau extracellulaire",
+      "INTRACELLULAR_WATER": "Eau intracellulaire",
+      "BASAL_METABOLIC_RATE": "Métabolisme de base",
+      "METABOLIC_AGE": "Âge métabolique",
+      "NERVE_RESPONSE_SCORE": "Score de réponse nerveuse",
+      "LIGHT_ACTIVITY_MINUTES": "Activité légère",
+      "MODERATE_ACTIVITY_MINUTES": "Activité modérée",
+      "VIGOROUS_ACTIVITY_MINUTES": "Activité intense"
     },
     "typeGroups": {
       "vitals": "Constantes vitales",
@@ -11272,7 +11353,8 @@
       "refTextPlaceholder": "p. ex. 3,5 - 5,0",
       "aiUnavailable": "La numérisation d'un compte rendu par IA n'est pas disponible ici pour le moment.",
       "errorUnitMismatchNoUnit": "Ce marqueur est suivi sans unité. Cochez Sans unité si le compte rendu a été mal lu, ou désélectionnez cette valeur.",
-      "unitDiffersBadgeNoUnit": "Suivi sans unité ; ce compte rendu indique {unit}"
+      "unitDiffersBadgeNoUnit": "Suivi sans unité ; ce compte rendu indique {unit}",
+      "unitConvertedBadge": null
     },
     "loadMoreReadings": "Charger plus de mesures",
     "documentsLink": "Documents de résultats",
@@ -11303,7 +11385,11 @@
     "match": {
       "chooseLabel": "Correspond à",
       "suggestionOption": "{name} ({unit})",
-      "newMarkerOption": "Un nouveau biomarqueur"
+      "newMarkerOption": "Un nouveau biomarqueur",
+      "viaAlias": null,
+      "viaCatalog": null,
+      "rememberHint": null,
+      "chooseHint": null
     },
     "aliases": {
       "title": "Aussi écrit",
@@ -11378,7 +11464,8 @@
       "interval": "Intervalle à 95 % de la variation annuelle : de {lo} à {hi} {unit}."
     },
     "unit": {
-      "none": "Sans unité"
+      "none": "Sans unité",
+      "noneHint": null
     },
     "filter": {
       "searchPlaceholder": "Rechercher des biomarqueurs…",
