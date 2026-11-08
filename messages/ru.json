@@ -4286,8 +4286,7 @@
         "energy": "Энергия",
         "pulse": "Пульс",
         "duration": "Длительность"
-      },
-      "downloadFit": "Скачать FIT"
+      }
     },
     "bloodGlucose": {
       "title": "Глюкоза крови",

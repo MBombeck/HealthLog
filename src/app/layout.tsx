@@ -15,6 +15,7 @@ import { toAccountSeed, type AccountSeed } from "@/lib/auth/account-seed";
 import { ACCOUNT_SEED_REQUEST_HEADER } from "@/lib/http/page-cache-headers";
 import { MonitoringBootstrap } from "@/components/monitoring/bootstrap";
 import { getPublicMonitoringSettings } from "@/lib/monitoring-settings";
+import { TelegramWebAppBootstrap } from "@/components/telegram/telegram-webapp-bootstrap";
 import { WebVitalsReporter } from "@/components/monitoring/web-vitals-reporter";
 import { resolveInitialLocale } from "@/lib/i18n/resolve-initial-locale";
 import { isKeyMismatch } from "@/lib/boot/key-mismatch-state";
@@ -148,6 +149,16 @@ export default async function RootLayout({
           // release: the service worker serves this URL cache-first.
           src={`/i18n/${initialLocale}.js?v=${process.env.NEXT_PUBLIC_I18N_CATALOG_VERSION || "dev"}`}
         />
+        {/* Telegram Mini App SDK, vendored into `public/vendor` so the strict
+            nonce CSP needs no third-party `script-src` entry and the file
+            comes from our own origin. Inert outside Telegram: the bootstrap
+            below does nothing when `window.Telegram` is absent. */}
+        <Script
+          id="telegram-web-app"
+          strategy="beforeInteractive"
+          nonce={nonce}
+          src="/vendor/telegram-web-app.js"
+        />
       </head>
       <body className="font-sans antialiased">
         {isKeyMismatch() ? (
@@ -165,6 +176,7 @@ export default async function RootLayout({
                 }
               }
             />
+            <TelegramWebAppBootstrap />
             <WebVitalsReporter />
             {/* `DEMO_MODE` is a server-only env var; the proxy uses it to
               block mutations. Resolve it here (server component) and

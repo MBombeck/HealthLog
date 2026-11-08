@@ -4286,8 +4286,7 @@
         "energy": "Energie",
         "pulse": "Hartslag",
         "duration": "Duur"
-      },
-      "downloadFit": "FIT downloaden"
+      }
     },
     "bloodGlucose": {
       "title": "Bloedglucose",

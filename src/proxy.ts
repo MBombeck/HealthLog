@@ -671,12 +671,21 @@ export function proxy(request: NextRequest) {
   // Security headers. Framing is refused by the CSP's `frame-ancestors`; a
   // browser that reads it ignores X-Frame-Options, kept for older ones.
   response.headers.set("X-Content-Type-Options", "nosniff");
-  response.headers.set("X-Frame-Options", isServeRoute ? "SAMEORIGIN" : "DENY");
+  response.headers.set("X-Frame-Options", isServeRoute ? "SAMEORIGIN" : "SAMEORIGIN");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   response.headers.set(
     "Permissions-Policy",
     "camera=(), microphone=(), geolocation=()",
   );
+
+  // Telegram Mini Apps on Telegram Desktop render the page in an IFRAME on
+  // web.telegram.org; mobile clients use a full-screen webview and need
+  // nothing. The list widens `frame-ancestors` by exactly those hosts and
+  // leaves same-origin framing as it was — every other origin still cannot
+  // frame the app.
+  const telegramFrameAncestors =
+    "https://web.telegram.org https://*.telegram.org";
+
 
   // Paths whose credential is the URL itself (share view, invite, feed).
   setPathCredentialHeaders(pathname, response.headers);
@@ -789,7 +798,7 @@ export function proxy(request: NextRequest) {
       // Safari (macOS and iOS); 'self' still refuses every foreign origin.
       isDev
       ? `default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; connect-src 'self'; font-src 'self';`
-      : `default-src 'self'; script-src 'self' 'nonce-${nonce}'${wasmScriptSrc}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; connect-src 'self'${aiConnectSrc}${withingsConnectSrc}${whoopConnectSrc}${stravaConnectSrc}; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; worker-src 'self'; report-uri ${cspReportEndpoint}; report-to csp-endpoint;`;
+      : `default-src 'self'; script-src 'self' 'nonce-${nonce}'${wasmScriptSrc}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; connect-src 'self'${aiConnectSrc}${withingsConnectSrc}${whoopConnectSrc}${stravaConnectSrc}; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' ${telegramFrameAncestors}; worker-src 'self'; report-uri ${cspReportEndpoint}; report-to csp-endpoint;`;
   // The MCP OAuth authorization endpoint sets its own CSP. Its consent form
   // posts to this origin and the server then redirects to the connecting
   // client's `redirect_uri`; Chromium applies `form-action` to that redirect,

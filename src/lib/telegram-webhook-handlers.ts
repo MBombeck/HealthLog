@@ -6,8 +6,20 @@ import { decrypt } from "@/lib/crypto";
 import {
   answerTelegramCallbackQuery,
   deleteMessage,
+  editMessageText,
   sendTelegramMessage,
+  type TelegramReplyKeyboard,
 } from "@/lib/telegram";
+import {
+  adherenceView,
+  helpView,
+  labsView,
+  mainMenu,
+  medsView,
+  moodView,
+  todayView,
+  type MenuView,
+} from "@/lib/telegram-bot-menu";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { locales, type Locale } from "@/lib/i18n/config";
 import { foldForMatch } from "@/lib/i18n/fold-for-match";
@@ -175,6 +187,348 @@ async function findTelegramUser(chatId: string) {
   });
 }
 
+// ── Button menu ─────────────────────────────────────────────────────────────
+//
+// One screen at a time: a section arrives as its own message and the buttons
+// inside it rewrite that message in place (`editMessageText`), so navigating
+// never fills the chat with dead menus. The reply keyboard under the input
+// field is the discovery surface — its labels are localized copies of the same
+// sections, matched on the folded text, so tapping a button and typing the
+// slash command reach the same renderer.
+
+type MenuSection =
+  | "main"
+  | "today"
+  | "meds"
+  | "adherence"
+  | "labs"
+  | "mood"
+  | "help";
+
+/**
+ * The Mini App origin, or null when this install cannot host one: Telegram
+ * only opens `web_app` buttons over public HTTPS, and silently does nothing on
+ * a plain-http self-host. Null drops the button instead of dangling.
+ */
+function publicWebAppUrl(): string | null {
+  const raw = process.env.APP_URL ?? process.env.NEXT_PUBLIC_APP_URL;
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:") return null;
+    if (["localhost", "127.0.0.1", "::1"].includes(url.hostname)) return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+/** Reply-keyboard labels, in the order they are laid out. */
+const REPLY_MENU_ENTRIES: { key: string; section: MenuSection }[] = [
+  { key: "telegram.menuToday", section: "today" },
+  { key: "telegram.menuMeds", section: "meds" },
+  { key: "telegram.menuAdherence", section: "adherence" },
+  { key: "telegram.menuLabs", section: "labs" },
+  { key: "telegram.menuMood", section: "mood" },
+  { key: "telegram.menuHelp", section: "help" },
+];
+
+/** Slash commands that open a section directly. */
+const SLASH_MENU: Record<string, MenuSection> = {
+  "/menu": "main",
+  "/today": "today",
+  "/meds": "meds",
+  "/stats": "adherence",
+  "/labs": "labs",
+  "/mood": "mood",
+  "/app": "main",
+  "/help": "help",
+};
+
+function replyKeyboardFor(locale: Locale): TelegramReplyKeyboard {
+  const { t } = getServerTranslator(locale);
+  return {
+    keyboard: [
+      [
+        { text: t("telegram.menuToday") },
+        { text: t("telegram.menuMeds") },
+      ],
+      [
+        { text: t("telegram.menuAdherence") },
+        { text: t("telegram.menuLabs") },
+      ],
+      [
+        { text: t("telegram.menuMood") },
+        { text: t("telegram.menuHelp") },
+      ],
+    ],
+    resize_keyboard: true,
+    is_persistent: true,
+  };
+}
+
+/** A tapped reply-keyboard label, folded like every other bare-word match. */
+function resolveMenuText(text: string, locale: Locale): MenuSection | null {
+  const folded = foldForMatch(text);
+  if (!folded) return null;
+  const { t } = getServerTranslator(locale);
+  for (const entry of REPLY_MENU_ENTRIES) {
+    if (foldForMatch(t(entry.key)) === folded) return entry.section;
+  }
+  return null;
+}
+
+async function renderMenuSection(
+  section: MenuSection,
+  user: { id: string; timezone: string | null },
+  locale: Locale,
+): Promise<MenuView> {
+  const webAppUrl = publicWebAppUrl();
+  switch (section) {
+    case "today":
+      return todayView(user.id, user.timezone, locale);
+    case "meds":
+      return medsView(user.id, locale);
+    case "adherence":
+      return adherenceView(user.id, locale);
+    case "labs":
+      return labsView(user.id, user.timezone, locale);
+    case "mood":
+      return moodView(locale);
+    case "help":
+      return helpView(locale, webAppUrl);
+    case "main":
+    default:
+      return mainMenu(locale, webAppUrl);
+  }
+}
+
+/**
+ * v1.16.9 — the slot a Telegram action should converge onto.
+ *
+ * The reminder context knows its own slot: the dispatcher records every
+ * reminder message as a `TelegramReminderMessage` row carrying the
+ * local `date` + `timeOfDay` of the dose it fired for. When the action
+ * callback carries the chat/message ids, that row names the EXACT slot
+ * — preferred over band attribution, which would orphan a confirmation
+ * tapped hours after the reminder (band closed → ad-hoc) even though
+ * the user is answering a specific dose prompt.
+ *
+ * Returns the canonical band anchor (validated against the schedule's
+ * real slots), or `null` when no reminder row matches / the instant is
+ * not a real slot — the caller then falls back to band attribution.
+ */
+async function resolveReminderSlot(input: {
+  userId: string;
+  medicationId: string;
+  userTz: string;
+  chatId: string;
+  messageId: number;
+}): Promise<Date | null> {
+  const reminder = await prisma.telegramReminderMessage.findFirst({
+    where: {
+      recipientUserId: input.userId,
+      medicationId: input.medicationId,
+      chatId: input.chatId,
+      messageId: input.messageId,
+    },
+    select: { date: true, timeOfDay: true },
+  });
+  if (!reminder) return null;
+  const instant = reminderLocalInstant(
+    reminder.date,
+    reminder.timeOfDay,
+    input.userTz,
+  );
+  if (!instant) return null;
+  // Validate against the medication's real band anchors so a stale or
+  // malformed reminder row can never park a dose on a non-slot instant.
+  return resolveForcedSlotForWrite({
+    userId: input.userId,
+    medicationId: input.medicationId,
+    userTz: input.userTz,
+    slotInstant: instant,
+  });
+}
+
+/**
+ * Mint the UTC instant of local `timeOfDay` on the local calendar day
+ * `date` (YYYY-MM-DD) in `tz`. Probes a reference instant a day either
+ * side of UTC noon so the result is correct in every zone offset, then
+ * derives the DST-correct instant via `localHmAsUtc`.
+ */
+function reminderLocalInstant(
+  date: string,
+  timeOfDay: string,
+  tz: string,
+): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(timeOfDay)) {
+    return null;
+  }
+  const [hour, minute] = timeOfDay.split(":").map(Number);
+  const base = new Date(`${date}T12:00:00.000Z`);
+  if (Number.isNaN(base.getTime())) return null;
+  for (const shiftDays of [0, -1, 1]) {
+    const ref = new Date(base.getTime() + shiftDays * 24 * 60 * 60 * 1000);
+    const parts = wallClockInTz(ref, tz);
+    const localDay = `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(
+      parts.day,
+    ).padStart(2, "0")}`;
+    if (localDay === date) return localHmAsUtc(ref, tz, hour, minute);
+  }
+  return null;
+}
+
+async function markMedicationTaken(
+  userId: string,
+  medicationId: string,
+  idempotencyKey: string,
+  locale: Locale,
+  userTz: string | null,
+  reminderRef?: { chatId: string; messageId: number },
+): Promise<{ ok: boolean; message: string; medicationName?: string }> {
+  const { t } = getServerTranslator(locale);
+  const medication = await prisma.medication.findFirst({
+    where: { id: medicationId, userId, active: true, ...TRACKED_INTAKE_WHERE },
+    select: { id: true, name: true },
+  });
+  if (!medication) {
+    return { ok: false, message: t("telegram.errorMedicationInactive") };
+  }
+
+  const existing = await prisma.medicationIntakeEvent.findFirst({
+    where: { userId, medicationId: medication.id, idempotencyKey },
+    select: { id: true },
+  });
+
+  let scheduledFor: Date | null = null;
+  if (!existing) {
+    const takenAt = new Date();
+    const tz = userTz || DEFAULT_TIMEZONE;
+
+    // v1.16.9 — converge onto the slot's canonical row instead of bare-
+    // creating a second row anchored at `now`. The old shape left the
+    // worker-minted pending REMINDER row open: the slot later auto-missed
+    // and compliance punished a dose the user explicitly confirmed.
+    // Prefer the reminder's own slot (the message names the dose it fired
+    // for); fall back to band attribution on the tap instant.
+    let canonicalSlot: Date | null = reminderRef
+      ? await resolveReminderSlot({
+          userId,
+          medicationId: medication.id,
+          userTz: tz,
+          chatId: reminderRef.chatId,
+          messageId: reminderRef.messageId,
+        })
+      : null;
+    if (canonicalSlot === null) {
+      const attribution = await resolveSlotForWriteByBand({
+        userId,
+        medicationId: medication.id,
+        userTz: tz,
+        takenAt,
+      });
+      canonicalSlot = attribution.slotInstant;
+    }
+
+    // The intake write and the snooze reset commit atomically — a
+    // recorded dose must never leave the medication snoozed-out of its
+    // own reminders, and a snooze reset must never land without the dose
+    // (the pre-band shape used a batch transaction here; the slot
+    // convergence dropped it). The canonical slot write accepts the
+    // transaction client; its P2002 race-recovery cannot continue inside
+    // an aborted Postgres transaction, so the rare create race rolls the
+    // whole write back instead of converging in place — Telegram
+    // redelivers the non-200 update and the retry finds the raced row.
+    const written = await prisma.$transaction(async (tx) => {
+      let slotScheduledFor: Date;
+      let eventId: string;
+      // v1.16.10 — only a genuine pending→taken transition may consume
+      // inventory units; a redelivered button press converging onto an
+      // already-taken slot row (including a pre-stamp row) must not.
+      let consumedTransition = true;
+      if (canonicalSlot) {
+        const applied = await applyCanonicalSlotWrite({
+          client: tx,
+          userId,
+          medicationId: medication.id,
+          canonicalSlot,
+          takenAt,
+          skipped: false,
+          isExplicitTaken: true,
+          isExplicitSkip: false,
+          idempotencyKey,
+          createSource: "REMINDER",
+          attributionSource: "AUTO",
+        });
+        slotScheduledFor = applied.row.scheduledFor;
+        eventId = applied.row.id;
+        consumedTransition = applied.consumedTransition;
+      } else {
+        // Ad-hoc / PRN — standalone row under the documented contract
+        // (`scheduledFor = takenAt`).
+        const created = await tx.medicationIntakeEvent.create({
+          data: {
+            userId,
+            medicationId: medication.id,
+            scheduledFor: takenAt,
+            takenAt,
+            skipped: false,
+            source: "REMINDER",
+            idempotencyKey,
+          },
+        });
+        slotScheduledFor = created.scheduledFor;
+        eventId = created.id;
+      }
+      await tx.medication.update({
+        where: { id: medication.id },
+        data: { snoozedUntil: null },
+      });
+      return { slotScheduledFor, eventId, consumedTransition };
+    });
+    scheduledFor = written.slotScheduledFor;
+    // v1.16.10 — the button confirmed a take; consume inventory units.
+    // Runs after the intake transaction committed (the dose record must
+    // never hinge on the stock write); the stamp keeps a Telegram
+    // redelivery exactly-once and the transition gate keeps a re-press
+    // on an already-taken slot from decrementing through a pre-stamp
+    // row.
+    if (written.consumedTransition) {
+      await consumeForIntake({
+        client: prisma,
+        userId,
+        medicationId: medication.id,
+        eventId: written.eventId,
+        intakeAt: takenAt,
+      });
+    }
+    // The confirmation must reflect on the next read (today feed, card
+    // pill, compliance) rather than wait out the cache TTL.
+    invalidateUserMedications(userId, { evict: true });
+  }
+
+  // v1.4.39 — refresh the compliance rollup for the
+  // affected day so the next read after the cache miss reflects the
+  // new dose. Only fires when the write landed a row.
+  if (scheduledFor) {
+    await refreshDoseSlot({
+      userId,
+      medicationId: medication.id,
+      scheduledFor,
+      tz: userTz,
+    });
+  }
+
+  return {
+    ok: true,
+    message: existing
+      ? t("telegram.alreadyRecorded", { name: medication.name })
+      : t("telegram.recordedAsTaken", { name: medication.name }),
+    medicationName: medication.name,
+  };
+}
+
 export async function handleCallback(update: TelegramUpdate) {
   const callback = update.callback_query;
   if (!callback) return;
@@ -206,6 +560,84 @@ export async function handleCallback(update: TelegramUpdate) {
       callback.id,
       t("telegram.errorInvalidAction"),
     );
+    return;
+  }
+
+  // ── Menu navigation: rewrite the same message ──────────────────────────
+  if (data.startsWith("menu:")) {
+    const section = data.slice("menu:".length) as MenuSection;
+    await answerTelegramCallbackQuery(botToken, callback.id);
+    if (messageId === undefined) return;
+    const view = await renderMenuSection(section, user, locale);
+    await editMessageText(botToken, chatId, messageId, view.text, {
+      parseMode: "HTML",
+      replyMarkup: view.keyboard,
+    });
+    return;
+  }
+
+  // ── "Skip this dose" from the menu's Today screen ──────────────────────
+  // Deliberately narrower than the reminder's `skip:` button: that one also
+  // snoozes the medication for the rest of the local day, which would silence
+  // the evening dose of a twice-daily medication. Here the person is looking
+  // at the whole day and skipping ONE slot.
+  if (data.startsWith("mskip:")) {
+    const eventId = data.slice("mskip:".length).trim();
+    const event = eventId
+      ? await prisma.medicationIntakeEvent.findFirst({
+          where: { id: eventId, userId: user.id, deletedAt: null },
+          select: {
+            id: true,
+            medicationId: true,
+            scheduledFor: true,
+            takenAt: true,
+            skipped: true,
+            medication: { select: { name: true } },
+          },
+        })
+      : null;
+
+    if (!event) {
+      await answerTelegramCallbackQuery(
+        botToken,
+        callback.id,
+        t("telegram.skipNoPending"),
+      );
+      return;
+    }
+
+    if (!event.skipped && !event.takenAt) {
+      await prisma.medicationIntakeEvent.update({
+        where: { id: event.id },
+        data: { skipped: true, takenAt: null },
+      });
+      // A previously-taken slot keeps its inventory consumption stamp; refund
+      // it, exactly like the reminder's skip path does.
+      await restoreForIntake({
+        client: prisma,
+        userId: user.id,
+        eventId: event.id,
+      });
+      invalidateUserMedications(user.id, { evict: true });
+      await refreshDoseSlot({
+        userId: user.id,
+        medicationId: event.medicationId,
+        scheduledFor: event.scheduledFor,
+        tz: user.timezone,
+      });
+    }
+
+    await answerTelegramCallbackQuery(
+      botToken,
+      callback.id,
+      t("telegram.skippedSlot", { name: event.medication.name }),
+    );
+    if (messageId === undefined) return;
+    const view = await todayView(user.id, user.timezone, locale);
+    await editMessageText(botToken, chatId, messageId, view.text, {
+      parseMode: "HTML",
+      replyMarkup: view.keyboard,
+    });
     return;
   }
 
@@ -630,6 +1062,36 @@ export async function handleTextMessage(update: TelegramUpdate) {
   const botToken = decrypt(user.telegramBotToken);
   const locale = resolveBotLocale(user.locale);
   const { t } = getServerTranslator(locale);
+
+  // ── Button menu: slash commands and reply-keyboard labels ─────────────
+  // Both surfaces land in the same renderer, so the menu is reachable by
+  // tapping a label or typing `/today`. A section reply is a NEW message (the
+  // buttons inside it then edit that message); `/start` additionally installs
+  // the persistent reply keyboard, which is the only surface that can put it
+  // under the input field.
+  const slash = /^\/[a-z]+/i.exec(text)?.[0].toLowerCase();
+  const menuSection =
+    (slash ? SLASH_MENU[slash] : undefined) ?? resolveMenuText(text, locale);
+  if (menuSection) {
+    if (slash === "/start") {
+      const view = await renderMenuSection("main", user, locale);
+      await sendTelegramMessage(botToken, chatId, t("telegram.startIntro"), {
+        parseMode: "HTML",
+        replyMarkup: replyKeyboardFor(locale),
+      });
+      await sendTelegramMessage(botToken, chatId, view.text, {
+        parseMode: "HTML",
+        replyMarkup: view.keyboard,
+      });
+      return;
+    }
+    const view = await renderMenuSection(menuSection, user, locale);
+    await sendTelegramMessage(botToken, chatId, view.text, {
+      parseMode: "HTML",
+      replyMarkup: view.keyboard,
+    });
+    return;
+  }
 
   // v1.19.0 — force-reply note capture. When this message replies to a
   // tracked mood-note prompt, attach the text to the just-logged mood entry

@@ -4286,8 +4286,7 @@
         "energy": "Energie",
         "pulse": "Puls",
         "duration": "Dauer"
-      },
-      "downloadFit": "FIT herunterladen"
+      }
     },
     "bloodGlucose": {
       "title": "Blutzucker",

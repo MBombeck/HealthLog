@@ -4286,8 +4286,7 @@
         "energy": "能量",
         "pulse": "脉搏",
         "duration": "时长"
-      },
-      "downloadFit": "下载 FIT"
+      }
     },
     "bloodGlucose": {
       "title": "血糖",

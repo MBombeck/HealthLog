@@ -4286,8 +4286,7 @@
         "energy": "Energía",
         "pulse": "Pulso",
         "duration": "Duración"
-      },
-      "downloadFit": "Descargar FIT"
+      }
     },
     "bloodGlucose": {
       "title": "Glucemia",
