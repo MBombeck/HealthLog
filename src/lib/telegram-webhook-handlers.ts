@@ -34,6 +34,13 @@ import {
   SATISFIABLE_REMINDER_SELECT,
   satisfyReminder,
 } from "@/lib/measurement-reminders/satisfy";
+import { replyWithAgent } from "@/lib/telegram-agent";
+  deleteDigestMessage,
+  dosesNaggedOn,
+  markDosesTaken,
+  sendEveningDigest,
+} from "@/lib/telegram-digest";
+import { satisfyReminder } from "@/lib/measurement-reminders/satisfy";
 import {
   isTelegramCapturableType,
   logTelegramMeasurement,
@@ -563,6 +570,32 @@ export async function handleCallback(update: TelegramUpdate) {
     return;
   }
 
+  // ── Evening digest: "сегодня принято всё" and per-dose answers ─────────
+  // The digest names the doses it saw; the tap records them against their
+  // own slot instants (not "now"), so a whole day of unlogged pills still
+  // lands on the right rows and the compliance rollup credits the day.
+  if (data.startsWith("dall:") || data.startsWith("dmed:")) {
+    const parts = data.split(":");
+    const dateStr = parts[1] ?? "";
+    const medicationId = data.startsWith("dmed:") ? parts[2] : undefined;
+    const slotHm = data.startsWith("dmed:")
+      ? parts.slice(3).join(":")
+      : undefined;
+    const tz = user.timezone || DEFAULT_TIMEZONE;
+    const doses = await dosesNaggedOn(user.id, dateStr, tz, {
+      medicationId: medicationId || undefined,
+      timeOfDay: slotHm || undefined,
+    });
+    const outcome = await markDosesTaken({ userId: user.id, tz, doses });
+    const answer =
+      outcome.marked === 0
+        ? "Уже отмечено"
+        : `✅ Отмечено: ${outcome.names.join(", ")}`;
+    await answerTelegramCallbackQuery(botToken, callback.id, answer);
+    await deleteDigestMessage(botToken, chatId, messageId);
+    return;
+  }
+
   // ── Menu navigation: rewrite the same message ──────────────────────────
   if (data.startsWith("menu:")) {
     const section = data.slice("menu:".length) as MenuSection;
@@ -1070,26 +1103,72 @@ export async function handleTextMessage(update: TelegramUpdate) {
   // the persistent reply keyboard, which is the only surface that can put it
   // under the input field.
   const slash = /^\/[a-z]+/i.exec(text)?.[0].toLowerCase();
+  const commandMsgId = message?.message_id;
+
+  // Local fork — `/digest` posts the evening digest on demand (the same
+  // message the 23:00 tick sends), so the household can test it or ask for
+  // the day's leftovers early.
+  if (slash === "/digest") {
+    const outcome = await sendEveningDigest(
+      {
+        id: user.id,
+        telegramChatId: chatId,
+        telegramBotToken: user.telegramBotToken,
+        timezone: user.timezone,
+        locale: user.locale,
+      },
+      { force: true },
+    );
+    const note =
+      outcome.status === "no-pending"
+        ? "✅ На сегодня всё отмечено."
+        : outcome.status === "sent"
+          ? `🌙 Отправил итог дня (не отмечено: ${outcome.pending}).`
+          : "Не смог собрать итог дня.";
+    const resp = await sendTelegramMessage(botToken, chatId, note);
+    const toDelete = [commandMsgId, resp.messageId].filter(
+      (id): id is number => id != null,
+    );
+    if (toDelete.length > 0) {
+      await scheduleAutoDelete(user.id, chatId, toDelete);
+    }
+    return;
+  }
+
   const menuSection =
     (slash ? SLASH_MENU[slash] : undefined) ?? resolveMenuText(text, locale);
   if (menuSection) {
     if (slash === "/start") {
       const view = await renderMenuSection("main", user, locale);
-      await sendTelegramMessage(botToken, chatId, t("telegram.startIntro"), {
+      const intro = await sendTelegramMessage(botToken, chatId, t("telegram.startIntro"), {
         parseMode: "HTML",
         replyMarkup: replyKeyboardFor(locale),
       });
-      await sendTelegramMessage(botToken, chatId, view.text, {
+      const menu = await sendTelegramMessage(botToken, chatId, view.text, {
         parseMode: "HTML",
         replyMarkup: view.keyboard,
       });
+      // Local fork — a menu is a way in, not a wall of dead screens: the
+      // command, the intro and the menu all self-clean in ~30 minutes.
+      await scheduleAutoDelete(
+        user.id,
+        chatId,
+        [commandMsgId, intro.messageId, menu.messageId].filter(
+          (id): id is number => id != null,
+        ),
+      );
       return;
     }
     const view = await renderMenuSection(menuSection, user, locale);
-    await sendTelegramMessage(botToken, chatId, view.text, {
+    const resp = await sendTelegramMessage(botToken, chatId, view.text, {
       parseMode: "HTML",
       replyMarkup: view.keyboard,
     });
+    await scheduleAutoDelete(
+      user.id,
+      chatId,
+      [commandMsgId, resp.messageId].filter((id): id is number => id != null),
+    );
     return;
   }
 
@@ -1331,19 +1410,52 @@ export async function handleTextMessage(update: TelegramUpdate) {
     return;
   }
 
-  // Accept both "genommen <name>" (DE) and "taken <name>" (EN) regardless of
-  // the user's UI locale — keeps backwards compatibility.
-  const intakeKeyword = /^(?:genommen|taken)\b/i;
-  if (!intakeKeyword.test(text)) return;
+  // Accept "genommen <name>" (DE), "taken <name>" (EN) and the Russian the
+  // household actually types ("принял метформин", "выпила таблетку") —
+  // regardless of the user's UI locale, for backwards compatibility.
+  const intakeKeyword = /^(?:genommen|taken|принял[аи]?|выпил[аи]?)(?=\s|$)/i;
+  if (!intakeKeyword.test(text)) {
+    // Local fork — free text is not a dead end any more: anything that is not
+    // one of the bot's own keywords goes to the Coach agent, which answers
+    // from the actual record and can talk back in plain language.
+    replyWithAgent({
+      userId: user.id,
+      chatId,
+      botToken,
+      locale,
+      text,
+    });
+    return;
+  }
 
   const userMsgId = message?.message_id;
   const nameInput = text.replace(intakeKeyword, "").trim();
 
   let medicationId: string | null = null;
   if (nameInput) {
-    const where = { name: textEquals(nameInput) };
-    const med = await findTelegramDoseMedication(user.id, user.timezone, where);
-    medicationId = med?.id ?? null;
+    // Exact name first, then a folded containment match so "принял метформин"
+    // finds "Метформин" and "принял триттико" finds "Триттико (тразодон)".
+    const candidates = await prisma.medication.findMany({
+      where: {
+        userId: user.id,
+        active: true,
+        ...TRACKED_INTAKE_WHERE,
+      },
+      select: { id: true, name: true },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+    });
+    const folded = foldForMatch(nameInput);
+    const exact = candidates.find(
+      (med) => med.name.toLowerCase() === nameInput.toLowerCase(),
+    );
+    const partial =
+      folded === ""
+        ? undefined
+        : candidates.find((med) => {
+            const name = foldForMatch(med.name);
+            return name.includes(folded) || folded.includes(name);
+          });
+    medicationId = exact?.id ?? partial?.id ?? null;
   } else {
     const meds = await listTelegramDoseMedications(user.id, user.timezone);
     if (meds.length === 1) {

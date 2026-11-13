@@ -591,6 +591,11 @@ services:
       - ALL
     ports:
       - "3000:3000"
+    # LAN shim 2026-11-12: home ISP (Rostelecom) cannot reach Withings AS4455
+    # (89.30.0.0/17). The SSH tunnel on the host (withings-tunnel.service)
+    # listens on 172.18.0.1:443 and forwards via VPS-2. Remove both together.
+    extra_hosts:
+      - "wbsapi.withings.net:172.18.0.1"
     environment:
       <<: *healthlog_env
     # The database dumps (DB_BACKUP_DIR). Without this mount the app still

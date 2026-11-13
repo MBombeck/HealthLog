@@ -62,6 +62,11 @@ import {
   type DateFormatPreference,
   type TimeFormatPreference,
 } from "@/lib/format-locale";
+  determineStartPhase,
+  getStartPhaseMessage,
+  reminderPhaseAnchor,
+} from "./reminder-start-phases";
+import { maybeSendEveningDigest } from "@/lib/telegram-digest";
 
 export interface ReminderCheckPayload {
   triggeredAt: string;
@@ -473,20 +478,29 @@ export async function handleReminderCheck(
                   phaseConfig,
                   windowDuration,
                 );
-                const currentPhase = determinePhase(
-                  minutesToEnd,
-                  minutesFromStart,
-                  thresholds,
-                );
+                // Local fork — REMINDER_PHASE_ANCHOR. Upstream anchors the
+                // phases to the span END (a 22:00–23:59 dose reminded at
+                // 22:59); "start" anchors them to the dose time itself.
+                const startAnchored = reminderPhaseAnchor() === "start";
+                const elapsedMinutes = minutesFromStart;
+                const currentPhase = startAnchored
+                  ? determineStartPhase(elapsedMinutes)
+                  : determinePhase(
+                      minutesToEnd,
+                      minutesFromStart,
+                      thresholds,
+                    );
                 return currentPhase
                   ? {
                       slotScheduledFor: occurrence.at,
                       windowStart: phaseWindow.start,
                       minutesToEnd,
+                      elapsedMinutes,
                       currentPhase,
-                      followUp:
-                        currentPhase !==
-                        openingPhase(thresholds, windowDuration),
+                      followUp: startAnchored
+                        ? currentPhase !== "GREEN"
+                        : currentPhase !==
+                          openingPhase(thresholds, windowDuration),
                     }
                   : null;
               })
@@ -495,15 +509,24 @@ export async function handleReminderCheck(
                 (a, b) =>
                   b.slotScheduledFor.getTime() - a.slotScheduledFor.getTime(),
               )[0];
-            if (!phaseCandidate) continue;
+            if (!phaseCandidate) {
+              console.warn(
+                `REMINDER_DEBUG no-phase med=${med.name} slot=${slotTime} now=${now.toISOString()}`,
+              );
+              continue;
+            }
 
             const {
               slotScheduledFor,
               windowStart,
               minutesToEnd,
+              elapsedMinutes,
               currentPhase,
               followUp,
             } = phaseCandidate;
+            console.warn(
+              `REMINDER_DEBUG phase med=${med.name} slot=${slotTime} phase=${currentPhase} elapsed=${Math.round(elapsedMinutes)} scheduledFor=${slotScheduledFor.toISOString()}`,
+            );
             const slotInstant = slotScheduledFor.getTime();
             // Not owed: before the live era, or before the medication existed.
             const early = predatesMedication(slotScheduledFor, med, rolling);
@@ -533,6 +556,9 @@ export async function handleReminderCheck(
             }
             if (anchoredActionIdx >= 0) {
               claimedAnchoredActionIndexes.add(anchoredActionIdx);
+              console.warn(
+                `REMINDER_DEBUG skip-anchored med=${med.name} slot=${slotTime}`,
+              );
               continue;
             }
 
@@ -557,9 +583,25 @@ export async function handleReminderCheck(
                 matchedIdx = li;
               }
             }
+            // Local fork — a take only suppresses the reminder of a slot on
+            // ITS OWN local day. Upstream pooled the bands of the whole
+            // lookback window, so yesterday's 22:00 take matched today's
+            // 22:00 band and silenced the evening reminder for a dose nobody
+            // had taken yet (the "Метформин never reminded" case).
             if (matchedIdx >= 0) {
-              claimedTakenDoseIndexes.add(matchedIdx);
-              continue;
+              const takenInstant = takenDoseInstants[matchedIdx];
+              const sameLocalDay =
+                localDayKey(takenInstant, userTz) ===
+                localDayKey(slotScheduledFor, userTz);
+              console.warn(
+                `REMINDER_DEBUG skip-taken med=${med.name} slot=${slotTime} takenAt=${takenInstant.toISOString()} sameDay=${sameLocalDay}`,
+              );
+              if (sameLocalDay) {
+                claimedTakenDoseIndexes.add(matchedIdx);
+                continue;
+              }
+              matchedIdx = -1;
+              matchedDist = Infinity;
             }
 
             // A snooze answers the reminder of the slot that was open when it
@@ -579,6 +621,9 @@ export async function handleReminderCheck(
                 heldNextWindowStart,
               )
             ) {
+              console.warn(
+                `REMINDER_DEBUG skip-snooze med=${med.name} slot=${slotTime}`,
+              );
               continue;
             }
 
@@ -602,6 +647,9 @@ export async function handleReminderCheck(
                 dedupKey: dedupReason,
                 since: new Date(now.getTime() - REMINDER_DEDUP_LOOKBACK_MS),
               });
+              console.warn(
+                `REMINDER_DEBUG claim med=${med.name} key=${dedupReason} claimed=${claimed}`,
+              );
               if (!claimed) continue;
             }
 
@@ -652,23 +700,31 @@ export async function handleReminderCheck(
             // the only place that knows whether an APNs send was on the table.
             if (sendsMedicationReminders(med, { now, timeZone: userTz })) {
               const recipientLocale = await resolveJobLocale(med.user.locale);
-              const { title, message } = getPhaseMessage(
-                currentPhase,
-                med.name,
-                doseInfo,
-                timeWindow(recipientLocale),
-                Math.ceil(minutesToEnd),
-                recipientLocale,
-              );
+              // Local fork — the start-anchored ladder has its own copy
+              // ("пора принять", "ещё не отмечено", …) instead of the
+              // upstream "окно закроется через N мин" wording.
+              const startAnchoredCopy = reminderPhaseAnchor() === "start";
+              const phaseCopy = (locale: Locale) =>
+                startAnchoredCopy
+                  ? getStartPhaseMessage(
+                      currentPhase,
+                      med.name,
+                      doseInfo,
+                      timeWindow,
+                      elapsedMinutes,
+                      locale,
+                    )
+                  : getPhaseMessage(
+                      currentPhase,
+                      med.name,
+                      doseInfo,
+                      timeWindow,
+                      Math.ceil(minutesToEnd),
+                      locale,
+                    );
+              const { title, message } = phaseCopy(recipientLocale);
               const renderForRecipient = (locale: Locale) =>
-                getPhaseMessage(
-                  currentPhase,
-                  med.name,
-                  doseInfo,
-                  timeWindow(locale),
-                  Math.ceil(minutesToEnd),
-                  locale,
-                );
+                phaseCopy(locale);
 
               const keyboard = getPhaseKeyboard(
                 currentPhase,
@@ -735,6 +791,12 @@ export async function handleReminderCheck(
           }
         }
       }
+
+      // Local fork — the 23:00 "всё принято" digest. Lives inside this tick
+      // because it already runs every 15 minutes and already cleans up the
+      // scheduled Telegram deletions; a second scheduler would only add a
+      // window in which the two disagree.
+      await maybeSendEveningDigest(now);
 
       return jobDone({
         medications: medications.length,
