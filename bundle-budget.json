@@ -35,6 +35,7 @@
     "/enroll-mfa/page": 310,
     "/illness/[id]/page": 394,
     "/illness/page": 370,
+    "/imaging/page": 363,
     "/insights/active-energy/page": 337,
     "/insights/audio-events/page": 337,
     "/insights/blood-glucose/page": 340,
