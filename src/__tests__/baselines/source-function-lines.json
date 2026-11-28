@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
-  "count": 305,
-  "total": 94977,
+  "count": 304,
+  "total": 94762,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 275,
     "app/api/admin/notifications/reminder-check/route.ts :: apiHandler(arg)": 206,
@@ -76,7 +76,6 @@
     "components/cycle/cycle-settings.tsx :: CycleSettings": 228,
     "components/cycle/cycle-view.tsx :: CycleView": 402,
     "components/cycle/log-day-sheet.tsx :: LogDaySheet": 756,
-    "components/dashboard/dashboard-header.tsx :: DashboardHeader": 214,
     "components/dashboard/medication-intake-quick-add.tsx :: MedicationIntakeQuickAdd": 217,
     "components/day/day-layer.tsx :: DayLayer": 358,
     "components/day/day-view.tsx :: DayView": 309,
@@ -124,7 +123,7 @@
     "components/labs/ocr-review-dialog.tsx :: OcrReviewDialog": 350,
     "components/labs/ocr-row-editor.tsx :: OcrRowEditor": 378,
     "components/layout/auth-shell.tsx :: AuthShell": 480,
-    "components/layout/bottom-nav.tsx :: BottomNav": 215,
+    "components/layout/bottom-nav.tsx :: BottomNav": 214,
     "components/layout/sidebar-nav.tsx :: SidebarNav": 305,
     "components/links/entity-link-picker.tsx :: EntityLinkPicker": 388,
     "components/measurement-reminders/vorsorge-dashboard-card.tsx :: VorsorgeDashboardCard": 215,
