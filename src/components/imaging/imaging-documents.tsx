@@ -20,7 +20,8 @@ import {
   useVaultDocumentOptions,
 } from "@/components/links/vault-document-options";
 import { showErrorToast } from "@/lib/errors/error-toast";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { useCalendarDate } from "@/hooks/use-calendar-date";
+import { useTranslations } from "@/lib/i18n/context";
 import { recordHref } from "@/lib/links/hrefs";
 import type { ImagingExamDocumentDTO } from "@/lib/imaging/shared";
 
@@ -44,7 +45,7 @@ export function ImagingDocuments({
   onUploadingChange: (uploading: boolean) => void;
 }) {
   const { t } = useTranslations();
-  const format = useFormatters();
+  const calendarDate = useCalendarDate();
   const fileInput = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [uploaded, setUploaded] = useState<EntityLinkOption[]>([]);
@@ -55,11 +56,11 @@ export function ImagingDocuments({
   const known = useMemo(
     () => [
       ...linked
-        .map((link) => linkedDocumentOption(link, (iso) => format.date(iso)))
+        .map((link) => linkedDocumentOption(link, calendarDate))
         .filter((option): option is EntityLinkOption => option !== null),
       ...uploaded,
     ],
-    [linked, uploaded, format],
+    [linked, uploaded, calendarDate],
   );
 
   const busy = (value: boolean) => {
@@ -87,7 +88,7 @@ export function ImagingDocuments({
           {
             id,
             label,
-            dateLabel: day ? format.date(day) : null,
+            dateLabel: day ? calendarDate(day) : null,
             href: recordHref("document", id),
           },
         ]);

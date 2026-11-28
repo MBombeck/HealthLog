@@ -106,6 +106,7 @@
 
 ### Fixed
 
+- A document linked to a visit, a procedure or a vaccination showed its filing date one day early west of UTC, in the chip and in the document picker. A filing date is a calendar date now wherever a document is linked, as it already was in the vault; only a document without a date of its own falls back to its upload time in the reader's zone.
 - A medication without its own on-time window was read three ways: the schedule closed a dose's window after the old window span or 60 minutes, the adherence count after 60 minutes, and the medication's reminder setting showed 30. All three follow the same rule now, and the setting shows the window that applies.
 - A guardian working in a managed profile who switches the navigation counts off, or closes a hint, changes their own screen. Both were stored on the profile, where nobody reads them, so the switch did nothing and the hint came back.
 - A score page's history chart always holds the number its headline shows. The Health score page could show a score with a weekly move above a chart that said no score was recorded in this range: on a day's first read the chart was asked before the score was computed and written down. The chart's newest point is now the score the headline shows, the health score's computed and recorded on the chart's own read when it has not been yet, and readiness's live morning value on its day before the nightly job stores it.
