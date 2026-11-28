@@ -72,7 +72,8 @@
     "status": {
       "active": "Aktywne",
       "error": "Błąd",
-      "off": "Wyłączone"
+      "off": "Wyłączone",
+      "running": "W toku"
     }
   },
   "apiErrors": {
@@ -396,6 +397,7 @@
     "practiceLabel": "Gabinet",
     "insurer": "Ubezpieczyciel zdrowotny",
     "insuranceNumber": "Nr ubezpieczonego",
+    "insuranceGroupNumber": "Nr grupy",
     "summaryTitle": "Podsumowanie kliniczne",
     "summaryReadings": "Zarejestrowano w ciągu {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}: {count, plural, one {# pomiar} few {# pomiary} many {# pomiarów} other {# pomiaru}} dla {params, plural, one {# parametru} few {# parametrów} many {# parametrów} other {# parametru}}.",
     "summaryTrend": "{label}: ostatnio {latest} {arrow}",
@@ -944,6 +946,10 @@
     "morning": {
       "heroItemsTitle": "Do zrobienia dziś",
       "heroItemsDescription": "Wybierz, jakie typy elementów mogą się pojawiać w sekcji „Do zrobienia dziś”."
+    },
+    "tileComparison": {
+      "above": "Powyżej zakresu",
+      "below": "Poniżej zakresu"
     }
   },
   "measurements": {
@@ -2207,38 +2213,37 @@
         "deleteRow": {
           "failed": "Nie udało się usunąć przyjęcia."
         },
-        "viewRecent90": "Ostatnie 90 dni",
-        "viewAll": "Pełna historia",
-        "viewToggleLabel": "Zakres historii"
+        "viewToggleLabel": "Zakres historii",
+        "viewRecentShort": "90 dni",
+        "viewAllShort": "Wszystko"
       },
       "verlauf": {
         "loading": "Wczytywanie historii …",
         "loadError": "Nie udało się wczytać historii.",
         "empty": "Brak przyjęć w tym okresie.",
         "summaryEmpty": "Brak dawek do oceny.",
-        "adherenceBarLabel": "{onTime} na czas, {late} z opóźnieniem, {missed} nieprzyjęte",
         "add": "Zarejestruj przyjęcie",
         "rowActionsLabel": "Akcje dla {time}",
         "markAsTaken": "Oznacz jako przyjętą",
         "markAsSkipped": "Oznacz jako pominiętą",
-        "adHocTag": "poza planem",
-        "takenDetail": "planowo {planned}, przyjęto {taken}",
         "doseTaken": "Dawka: {dose}",
-        "status": {
-          "ad_hoc": "Poza planem"
-        },
         "pin": {
           "action": "Przypisz do slotu {time}",
           "release": "Usuń przypisanie",
           "pinnedTag": "przypisana",
           "pinnedToast": "Dawka przypisana do slotu",
           "unpinnedToast": "Przypisanie usunięte",
-          "dueContext": "termin: {time} ({delta})",
           "confirmTitle": "Przypisać do slotu {time}?",
           "confirmBody": "Dawka zostanie policzona dla tego slotu tak, jakby została w nim zapisana: jako przyjęta na czas lub z opóźnieniem, zależnie od tego, kiedy ją przyjęto, więc wskaźnik nie jest zawyżany. Przypisanie można w każdej chwili usunąć.",
           "confirmCancel": "Anuluj",
           "confirmAction": "Przypisz"
-        }
+        },
+        "backfill": "Uzupełnij",
+        "extraColumn": "Dodatkowo",
+        "takenAt": "Przyjęto {time}",
+        "weekOf": "Tydzień od {date}",
+        "thisWeek": "Ten tydzień",
+        "showEarlier": "Pokaż wcześniejsze tygodnie"
       },
       "notifications": {
         "title": "Przypomnienia",
@@ -2351,33 +2356,24 @@
       },
       "tabs": {
         "uebersicht": "Przegląd",
-        "zeitplan": "Harmonogram",
-        "bestand": "Zapas",
         "verlauf": "Historia",
         "injektion": "Iniekcja",
-        "erweitert": "Zaawansowane",
-        "wirkung": "Działanie"
+        "wirkung": "Działanie",
+        "einstellungen": "Ustawienia"
       },
       "shell": {
         "loadFailed": "Nie udało się załadować tego leku.",
         "tablistLabel": "Sekcje szczegółów leku"
       },
       "uebersicht": {
-        "statusTitle": "Status",
         "nextDoseLabel": "Następna dawka",
-        "nextDoseNone": "Brak nadchodzącej dawki.",
-        "nextDoseAsNeeded": "W razie potrzeby, brak zaplanowanej dawki.",
         "nextDoseNotTracked": "Przyjęcia nie są rejestrowane, tylko zapis.",
         "pausedHint": "Wstrzymano, brak przypomnień.",
         "reminderLabel": "Przypomnienie",
-        "reminderOn": "Włączone",
         "reminderOff": "Wyłączone",
         "supplyLabel": "Zapas",
         "supplyRunway": "Wystarczy jeszcze na około {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
-        "jumpToZeitplan": "Otwórz harmonogram",
-        "jumpToBestand": "Otwórz zapas",
-        "complianceTitle": "Przestrzeganie",
-        "complianceEmpty": "Brak danych o przestrzeganiu."
+        "complianceTitle": "Przestrzeganie"
       },
       "bestand": {
         "title": "Zapas",
@@ -2459,15 +2455,7 @@
       },
       "erweitert": {
         "group": {
-          "lifecycle": "Cykl życia",
-          "externalApi": "Zewnętrzne API",
-          "data": "Dane",
-          "danger": "Strefa zagrożenia"
-        },
-        "editor": {
-          "title": "Edytuj lek w edytorze",
-          "helper": "Zmień nazwę, klasę leczenia, częstotliwość i harmonogramy w edytorze krok po kroku.",
-          "button": "Otwórz edytor"
+          "data": "Dane"
         }
       },
       "zeitplan": {
@@ -2477,8 +2465,6 @@
         "scheduleLabel": "Harmonogram {index}",
         "fullEditNote": "Częstotliwość, klasę leczenia i okres leczenia edytujesz w edytorze w sekcji Zaawansowane > Cykl życia.",
         "graceEcho": "Czas przypomnień: {minutes, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}}",
-        "reminderTitle": "Przypomnienie",
-        "manageChannels": "Zarządzaj kanałami powiadomień",
         "history": {
           "title": "Historia planu",
           "currentSince": "Aktualny plan od {date}",
@@ -2529,6 +2515,58 @@
           "orderError": "Początek musi być przed końcem.",
           "noTimes": "Nie ustawiono jeszcze godzin przyjęcia."
         }
+      },
+      "menu": {
+        "label": "Działania dla leku",
+        "resume": "Wznów"
+      },
+      "settingsTab": {
+        "groups": {
+          "period": "Okres"
+        },
+        "rows": {
+          "history": "Historia",
+          "medication": "Lek",
+          "export": "Eksport",
+          "import": "Import",
+          "api": "Dostęp do API",
+          "codes": "Kody kliniczne",
+          "channels": "Kanały powiadomień"
+        },
+        "intakeCount": "{count, plural, one {# przyjęcie} few {# przyjęcia} many {# przyjęć} other {# przyjęcia}}",
+        "withAllData": "ze wszystkimi danymi",
+        "courseCount": "{count, plural, one {# kuracja} few {# kuracje} many {# kuracji} other {# kuracji}}"
+      },
+      "overview": {
+        "changeMetric": "Zmień pomiar",
+        "metricField": "Pomiar",
+        "details": "Szczegóły",
+        "since": "od tego czasu",
+        "daysChip": "{days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+        "today": {
+          "progress": "{taken} z {total}",
+          "noneToday": "Na dziś nie zaplanowano dawki.",
+          "asNeededTaken": "Przyjęte dziś {count, plural, one {raz} few {# razy} many {# razy} other {# razy}}."
+        },
+        "intake": {
+          "title": "Przyjęcie",
+          "missedNone": "W ciągu {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}} nie było nieprzyjętej dawki.",
+          "missedSome": "W ciągu {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}: {count, plural, one {# nieprzyjęta dawka} few {# nieprzyjęte dawki} many {# nieprzyjętych dawek} other {# nieprzyjętej dawki}}.",
+          "asNeededCount": "{count, plural, =0 {Nieprzyjęte przez {days} dni.} one {Przyjęte raz w ciągu {days} dni.} few {Przyjęte # razy w ciągu {days} dni.} many {Przyjęte # razy w ciągu {days} dni.} other {Przyjęte # razy w ciągu {days} dni.}}"
+        },
+        "legend": {
+          "taken": "{count, plural, one {# przyjęta} few {# przyjęte} many {# przyjętych} other {# przyjętej}}",
+          "late": "{count, plural, one {# z opóźnieniem} few {# z opóźnieniem} many {# z opóźnieniem} other {# z opóźnieniem}}",
+          "missed": "{count, plural, one {# nieprzyjęta} few {# nieprzyjęte} many {# nieprzyjętych} other {# nieprzyjętej}}",
+          "skipped": "{count, plural, one {# pominięta} few {# pominięte} many {# pominiętych} other {# pominiętej}}"
+        },
+        "plan": {
+          "title": "Plan",
+          "since": "od {date}",
+          "range": "od {start} do {end}",
+          "autoRecorded": "zapisywane automatycznie",
+          "reminderOn": "włączone, {minutes, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}}"
+        }
       }
     },
     "logInjectionSiteTitle": "Zarejestruj miejsce iniekcji",
@@ -2569,7 +2607,6 @@
       "intro": "Jak zmieniały się pomiary, na które ma wpływać ten lek, w okolicach rozpoczęcia jego przyjmowania. Pokazuje to, co zbiega się w czasie, i nigdy porady dotyczącej leczenia ani dawki.",
       "notEligible": "Brak pomiaru, który można powiązać z tym lekiem.",
       "startFallback": "Nie ustawiono daty rozpoczęcia, więc porównanie używa pierwszego zapisanego pomiaru jako punktu odniesienia.",
-      "noStart": "Ustaw datę rozpoczęcia, aby porównać pomiary sprzed i po rozpoczęciu.",
       "primaryBadge": "Główny cel",
       "noSeries": "Brak zapisanych pomiarów dla tego celu.",
       "startMarker": "Początek",
@@ -2588,12 +2625,7 @@
         "error": "Nie udało się zapisać tej zmiany. Spróbuj ponownie."
       },
       "beforeAfter": {
-        "summary": "Ø {before} przedtem, Ø {after} od tego czasu, zmiana o {delta}.",
-        "counts": "Na podstawie {beforeCount, plural, one {# pomiaru} few {# pomiarów} many {# pomiarów} other {# pomiaru}} przedtem i {afterCount} od tego czasu.",
-        "needBefore": "Za mało pomiarów przed rozpoczęciem. Do porównania potrzeba około {weeks, plural, one {# tygodnia} few {# tygodni} many {# tygodni} other {# tygodnia}} przed i po.",
-        "needAfter": "Za mało pomiarów od rozpoczęcia. Do porównania potrzeba około {weeks, plural, one {# tygodnia} few {# tygodni} many {# tygodni} other {# tygodnia}} przed i po.",
-        "needStart": "Ustaw datę rozpoczęcia, aby porównać pomiary sprzed i po rozpoczęciu.",
-        "needData": "Za mało pomiarów. Do porównania potrzeba około {weeks, plural, one {# tygodnia} few {# tygodni} many {# tygodni} other {# tygodnia}} przed i po rozpoczęciu."
+        "counts": "Na podstawie {beforeCount, plural, one {# pomiaru} few {# pomiarów} many {# pomiarów} other {# pomiaru}} przedtem i {afterCount} od tego czasu."
       },
       "insights": {
         "title": "Działanie leków",
@@ -2627,7 +2659,8 @@
         "needAfter": "Do zmiany na początku potrzeba pomiarów z co najmniej {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}} rozłożonych na {span, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} od rozpoczęcia, w dni z przyjętymi dawkami.",
         "fitFailed": "Nie udało się dopasować tych pomiarów, więc zmiana na początku nie jest pokazana.",
         "autocorrelation": "Wartości dzienne silnie zależą od poprzedniego dnia, więc nawet te zakresy mogą być zbyt wąskie."
-      }
+      },
+      "method": "Jak to jest liczone"
     },
     "import": {
       "resultSuccess": "{imported, plural, one {Zaimportowano # przyjęcie} few {Zaimportowano # przyjęcia} many {Zaimportowano # przyjęć} other {Zaimportowano # przyjęcia}}",
@@ -2842,7 +2875,6 @@
     "leaflet": {
       "title": "Ulotka",
       "find": "Znajdź ulotkę",
-      "open": "Otwórz",
       "saved": "Oficjalna ulotka",
       "newTab": "(otwiera się w nowej karcie)",
       "opensIn": "Otwiera wyszukiwarkę {authority} z tym lekiem.",
@@ -2859,7 +2891,8 @@
       "urlInvalid": "Wpisz link zaczynający się od https://",
       "savedToast": "Zapisano link do ulotki",
       "removedToast": "Usunięto link do ulotki",
-      "saveError": "Nie udało się zapisać linku do ulotki."
+      "saveError": "Nie udało się zapisać linku do ulotki.",
+      "searchShort": "Szukaj"
     }
   },
   "charts": {
@@ -5524,85 +5557,17 @@
       "back": "Wstecz",
       "skip": "Pomiń",
       "next": "Dalej",
-      "stepOf": "Krok {current} z {total}",
-      "stepsLabel": "Kroki konfiguracji"
+      "stepOf": "Krok {current} z {total}"
     },
     "baseline": {
-      "title": "Kilka słów o Tobie",
-      "body": "Cztery opcjonalne pola doprecyzują wartości docelowe, BMI i przypomnienia. Wszystko możesz później zmienić w ustawieniach.",
       "displayNameLabel": "Nazwa wyświetlana",
       "displayNamePlaceholder": "Jak HealthLog ma się do Ciebie zwracać?",
-      "displayNameHint": "Pojawia się w powitaniu na pulpicie i w raportach.",
-      "heightLabel": "Wzrost (cm)",
-      "heightLabelFtIn": "Wzrost (ft, in)",
-      "genderLabel": "Płeć",
-      "genderNone": "Wolę nie podawać",
-      "genderMale": "Mężczyzna",
-      "genderFemale": "Kobieta",
-      "genderOther": "Inna",
-      "dateOfBirthLabel": "Data urodzenia",
-      "dateOfBirthHint": "Używana wyłącznie do analiz zależnych od wieku."
-    },
-    "done": {
-      "title": "Wszystko gotowe",
-      "body": "Witaj na pokładzie. Pulpit czeka na Ciebie.",
-      "returnCta": "Otwórz pulpit",
-      "learning": "Niektóre wnioski (glukoza, rytm snu, trendy ciśnienia, cykl) wyostrzają się w ciągu pierwszego tygodnia lub dwóch, w miarę gromadzenia danych. Puste kafelki oznaczają teraz tylko, że wciąż poznajemy Twój punkt odniesienia.",
-      "connectCta": "Połącz urządzenie",
-      "logCta": "Zapisz pierwszy pomiar",
-      "importCta": "Importuj istniejącą historię",
-      "modulesCta": "Wybierz swoje moduły",
-      "aiOptional": "AI jest opcjonalne. Wszystko działa także bez niego.",
-      "aiSetupCta": "Skonfiguruj AI",
-      "relayOptional": "Aplikacja na iPhone’a może dostawać powiadomienia z tego serwera przez opcjonalny przekaźnik push HealthLog, wyłączony, dopóki go nie włączysz.",
-      "relaySetupCta": "Ustawienia przekaźnika push",
-      "serverSetup": "Konfiguracja tego serwera jest wciąż otwarta: rejestracja, powiadomienia, AI i prywatność.",
-      "serverSetupCta": "Skonfiguruj serwer"
-    },
-    "welcomeBack": {
-      "title": "Witaj ponownie",
-      "cta": "Otwórz pulpit"
+      "displayNameHint": "Pojawia się w powitaniu na pulpicie i w raportach."
     },
     "disclaimer": {
-      "acknowledge": "Rozumiem: HealthLog to prywatne narzędzie do śledzenia, a nie ocena kliniczna ani diagnoza. Gdy się niepokoję, rozmawiam z lekarzem, a nie z tą aplikacją.",
-      "learnMore": "Dowiedz się więcej"
-    },
-    "anamnesis": {
-      "title": "O Twoim zdrowiu (opcjonalnie)",
-      "subtitle": "Trochę kontekstu, aby HealthLog rzetelniej odczytywał Twoje wyniki.",
-      "intro": "Podziel się tym, czym chcesz. Każde pole jest opcjonalne i możesz je zmienić w dowolnej chwili w Ustawieniach.",
-      "conditionsLabel": "Aktualne schorzenia",
-      "conditionsPlaceholder": "np. nadciśnienie, cukrzyca typu 2",
-      "conditionsHint": "Pomaga HealthLog ujmować Twoje pomiary w kontekście, zamiast oznaczać to, czego należy się spodziewać.",
-      "allergiesLabel": "Alergie lub nietolerancje",
-      "allergiesPlaceholder": "np. penicylina, laktoza",
-      "privacyNote": "Przechowywane w postaci zaszyfrowanej i używane tylko po to, by dać Ci lepszy kontekst. Nie pytamy tu o leki, dodasz je w dowolnej chwili na stronie Leki."
-    },
-    "steps": {
-      "who": "Dla kogo jest ta kartoteka",
-      "areas": "Co chcesz obserwować",
-      "medication": "Leki",
-      "sources": "Skąd pochodzą pomiary",
-      "visit": "Wizyta u lekarza",
-      "units": "Region i jednostki",
-      "confirm": "Potwierdzenie",
-      "first-result": "Pierwszy wynik",
-      "done": "Gotowe",
-      "reminders": "Przypomnienia",
-      "ai": "Coach"
+      "acknowledge": "Rozumiem: HealthLog to prywatne narzędzie do śledzenia, a nie ocena kliniczna ani diagnoza. Gdy się niepokoję, rozmawiam z lekarzem, a nie z tą aplikacją."
     },
     "flow": {
-      "welcome": {
-        "title": "Witaj w HealthLog",
-        "body": "Kilka krótkich pytań decyduje o tym, co HealthLog pokaże Ci najpierw. Zajmuje to około dwóch minut.",
-        "changeLater": "Nic nie jest ostateczne: każdy wybór można później zmienić w Ustawieniach.",
-        "setUp": "Skonfiguruj",
-        "skip": "Pomiń na razie",
-        "againBody": "Konfiguracja jest zakończona. Odpowiedz na pytania ponownie, aby zmienić, co HealthLog pokazuje najpierw, albo przejdź do panelu.",
-        "setUpAgain": "Skonfiguruj ponownie",
-        "serverSetup": "Prowadzisz ten serwer. Jego konfiguracja to osobny krótki przebieg, przed twoją albo po niej.",
-        "serverSetupCta": "Skonfiguruj serwer"
-      },
       "who": {
         "title": "Dla kogo jest ta kartoteka?",
         "body": "Kolejne odpowiedzi dotyczą tej kartoteki.",
@@ -5618,7 +5583,6 @@
       },
       "areas": {
         "title": "Co chcesz obserwować?",
-        "body": "Wybierz dowolną liczbę. Decydują o tym, które moduły są włączone i co panel pokazuje najpierw.",
         "options": {
           "blood-pressure": "Ciśnienie krwi",
           "weight-body": "Waga i ciało",
@@ -5631,18 +5595,7 @@
           "illness": "Choroby i objawy"
         }
       },
-      "medication": {
-        "title": "Czy bierzesz leki według stałego harmonogramu?",
-        "body": "Harmonogram włącza moduł leków. Przypomnienia ustawisz, gdy dodasz pierwszy lek.",
-        "options": {
-          "yes": "Tak",
-          "no": "Nie",
-          "sometimes": "Czasami"
-        }
-      },
       "sources": {
-        "title": "Skąd dziś pochodzą Twoje pomiary?",
-        "body": "Wybierz dowolną liczbę. Na końcu zostanie zaproponowane jedno połączenie; żadne nie jest wymagane.",
         "options": {
           "manual": "Wpisuję je ręcznie",
           "apple-health": "Apple Health na moim iPhonie",
@@ -5655,152 +5608,21 @@
           "strava": "Strava",
           "nightscout": "Nightscout",
           "file": "Plik, który już mam"
-        },
-        "hints": {
-          "apple-health": "Synchronizowane przez aplikację iOS lub importowane z eksportu.",
-          "file": "Import w Ustawieniach, gdy skończysz tutaj.",
-          "fitbit": "Teraz łączy się przez Google Health."
-        }
-      },
-      "visit": {
-        "title": "Czy zbliża się wizyta u lekarza?",
-        "body": "Wizyta włącza raport dla lekarza i dodaje przygotowanie do Twojej listy startowej.",
-        "options": {
-          "within-a-month": "Tak, w ciągu miesiąca",
-          "later": "Później",
-          "no": "Nie"
         }
       },
       "units": {
-        "title": "Twój region i jednostki",
-        "body": "Twój dzień i godziny przypomnień zależą od strefy czasowej. Pomiary są zapisywane raz i wyświetlane w wybranej jednostce. Wszystko możesz później zmienić w Ustawieniach.",
         "glucoseLegend": "Glikemia",
         "weightLegend": "Waga i wzrost",
         "options": {
           "metric": "kg i cm",
           "imperial": "lb i ft/in"
-        },
-        "timezoneHint": "Przejęta z tego konta. Twój dzień, wykresy i przypomnienia się do niej stosują.",
-        "registryLegend": "Rejestr leków dla ulotek"
-      },
-      "confirm": {
-        "title": "Oto co włączają Twoje odpowiedzi",
-        "body": "Jedno spojrzenie i HealthLog jest skonfigurowany. Nic tutaj nie jest ostateczne.",
-        "modulesTitle": "Moduły",
-        "switchedOn": "Włączone: {modules}.",
-        "nothingExtra": "Twoje odpowiedzi nie włączają żadnego dodatkowego modułu; podstawowe pomiary są zawsze dostępne.",
-        "alwaysOn": "Zawsze włączone: {modules} oraz podstawowe pomiary (waga, ciśnienie, tętno).",
-        "everythingElse": "Cała reszta jest o jedno kliknięcie w",
-        "modulesLink": "Ustawienia, Moduły",
-        "switchesOff": "Znika z nawigacji: {modules}. W każdej chwili możesz je włączyć w Ustawienia, Moduły.",
-        "glucoseUnit": "Glikemia",
-        "unitPreference": "Jednostki",
-        "language": "Język",
-        "timezone": "Strefa czasowa",
-        "changeInSettings": "Zmień w Ustawieniach, Konto",
-        "cta": "Potwierdź i kontynuuj",
-        "managedTitle": "Osoba, którą się opiekujesz",
-        "managedBody": "Jej kartoteka nie ma własnego logowania; zarządzasz nią ze swojego konta. Do jej utworzenia potrzebny jest drugi składnik albo klucz dostępu na Twoim koncie.",
-        "managedCreate": "Utwórz profil i zakończ",
-        "managedLater": "Możesz też utworzyć go później w Ustawieniach, Dostęp współdzielony.",
-        "finishWithoutProfile": "Zakończ bez profilu"
-      },
-      "first-result": {
-        "connect-source": {
-          "title": "Połącz {target}",
-          "body": "Jedno połączenie, wybrane na podstawie Twoich odpowiedzi. Potem pomiary przychodzą same.",
-          "howTo": "Połączenie z {target} nawiązuje się na stronie integracji. Wróć tutaj później; ten ekran zauważy, kiedy będzie gotowe.",
-          "cta": "Połącz {target}",
-          "checking": "Sprawdzanie połączenia.",
-          "waiting": "Jeszcze nie połączono.",
-          "openSettings": "Otwórz Ustawienia > Integracje",
-          "noDate": "nieznany",
-          "throughGoogleHealth": "Dane z {source} trafiają teraz przez {target}: klasyczne połączenie z {source} zostało wyłączone. Połącz {target} z kontem Google, na którym zalogowany jest Twój {source}, a pomiary zaczną napływać stamtąd.",
-          "needsCredentials": {
-            "title": "Ta instancja nie ma jeszcze zapisanej aplikacji {target}.",
-            "detail": "Wpisz własne dane dostępowe w Ustawieniach > Integracje, wtedy połączenie będzie mogło ruszyć."
-          },
-          "state": {
-            "pending_first_sync": {
-              "title": "{target} jest połączony.",
-              "detail": "Trwa pierwsza synchronizacja. Wartości pojawią się na pulpicie, gdy tylko dotrą."
-            },
-            "fresh": {
-              "title": "{target} jest już połączony.",
-              "detail": "Ostatnia wartość {when}. Tutaj nie ma już nic do zrobienia."
-            },
-            "stale": {
-              "title": "{target} jest połączony, ale w tej chwili nic nie przychodzi.",
-              "detail": "Ostatnia wartość {when}. Samo połączenie jest w porządku."
-            },
-            "stalled": {
-              "title": "{target} jest połączony, ale synchronizacja się zatrzymała.",
-              "detail": "Ostatnia próba {when}. Sprawdź połączenie w Ustawieniach > Integracje."
-            },
-            "failing": {
-              "title": "{target} jest połączony, ale synchronizacja się nie udaje.",
-              "detail": "Od {when} nic nie dotarło. Sprawdź połączenie w Ustawieniach > Integracje."
-            },
-            "reauth_required": {
-              "title": "Połączenie z {target} wymaga odnowienia.",
-              "detail": "Zaloguj się jeszcze raz, a wartości popłyną dalej."
-            },
-            "parked": {
-              "title": "Połączenie z {target} jest wstrzymane.",
-              "detail": "Sprawdź połączenie w Ustawieniach > Integracje."
-            }
-          }
-        },
-        "add-medication": {
-          "title": "Dodaj swój pierwszy lek",
-          "body": "Nazwa, dawka i harmonogram; przypomnienie podąża za ustawionym harmonogramem.",
-          "howTo": "Lek dodaje się w kilku krótkich krokach. Kolejne możesz dodać później na stronie leków.",
-          "cta": "Dodaj lek",
-          "done": "{name} został dodany.",
-          "doneUnnamed": "Twój pierwszy lek został dodany.",
-          "nextDose": "Następna dawka: {when}.",
-          "reminders": "Przypomnienia podążają za ustawionym harmonogramem.",
-          "recordOnly": "Tylko zapis: bez przypomnień, nic nie przypada.",
-          "asNeeded": "W razie potrzeby: bez przypomnień, zapisz dawkę, gdy ją przyjmiesz."
-        },
-        "log-reading": {
-          "title": "Wpisz jeden pomiar: {target}",
-          "body": "Jeden pomiar umieszcza pierwszą wartość na Twoim panelu. Trend rysuje się sam od piątego.",
-          "done": "Twój pierwszy pomiar jest na swoim kafelku.",
-          "doneElsewhere": "Twój pierwszy wpis dla {target} jest zapisany.",
-          "elsewhere": "{target} ma własną stronę. Otwórz ją, zrób pierwszy wpis, a potem wróć tutaj i oznacz go jako wykonany.",
-          "open": "Otwórz {target}",
-          "markDone": "Wpis zrobiony"
         }
       },
-      "done": {
-        "tourCta": "Zrób krótką wycieczkę",
-        "openRecord": "Otwórz kartotekę: {name}",
-        "createProfile": "Utwórz profil osoby, którą się opiekujesz"
-      },
       "reminders": {
-        "title": "Gdzie mają do ciebie trafiać przypomnienia?",
-        "body": "Tak ten serwer może do ciebie dotrzeć. Skonfiguruj jeden sposób, kilka albo na razie żaden.",
-        "app": "Korzystasz z aplikacji na iPhone’a? Ma własne przypomnienia, więc możesz pominąć ten krok."
+        "title": "Gdzie mają do ciebie trafiać przypomnienia?"
       },
       "ai": {
-        "title": "Korzystać z Coacha?",
-        "body": "Coach odpowiada na pytania o twoje wyniki za pomocą modelu AI.",
-        "whereServer": "Gdy o coś zapytasz, twoje pytanie i potrzebne wyniki trafią do {providers} przez konto tego serwera.",
-        "whereOwn": "Gdy o coś zapytasz, twoje pytanie i potrzebne wyniki trafią do usługi AI, którą skonfigurowano twoim własnym kluczem.",
-        "whereLocal": "Gdy o coś zapytasz, twoje pytanie i potrzebne wyniki trafią do modelu, który uruchamiasz sam.",
-        "whereNone": "Nie skonfigurowano jeszcze dla ciebie żadnej usługi AI, więc Coach nie może jeszcze odpowiadać.",
-        "setUp": "Skonfiguruj AI",
-        "nothingUntilAsked": "Nic nie jest wysyłane, dopóki nie zapytasz.",
-        "options": {
-          "yes": "Tak, korzystaj z Coacha",
-          "no": "Nie, wyłącz"
-        },
-        "hints": {
-          "yes": "Możesz pytać o swoje wyniki, kiedy chcesz.",
-          "no": "Coach znika. Wszystko inne działa jak dotąd."
-        },
-        "later": "W każdej chwili możesz to zmienić w Ustawieniach, w sekcji AI."
+        "title": "Korzystać z Coacha?"
       }
     }
   },
@@ -6046,9 +5868,7 @@
       },
       "integrations": {
         "title": "Integracje",
-        "connectionsHeading": "Połączenia",
-        "channelsHeading": "Kanały dostarczania",
-        "matrixLink": "Powiadomienia wg kanału"
+        "channelsHeading": "Kanały dostarczania"
       },
       "notifications": {
         "title": "Powiadomienia",
@@ -6217,7 +6037,6 @@
       },
       "export": {
         "title": "Eksport i import",
-        "otherOptionsHeading": "Inne opcje eksportu",
         "downloadFailed": "Nie udało się pobrać eksportu. Spróbuj ponownie.",
         "actions": {
           "download": "Pobierz"
@@ -6228,14 +6047,17 @@
         },
         "cards": {
           "measurementsCsv": {
-            "title": "Pomiary"
+            "title": "Pomiary (CSV)",
+            "description": "Wybierz okres"
           },
           "medicationsCsv": {
-            "title": "Leki",
-            "includeIntake": "Dołącz historię przyjęć"
+            "title": "Leki (CSV)",
+            "includeIntake": "Dołącz historię przyjęć",
+            "description": "Opcjonalnie z każdą dawką"
           },
           "moodCsv": {
-            "title": "Nastrój"
+            "title": "Nastrój (CSV)",
+            "description": "Wybierz okres"
           },
           "fullBackup": {
             "title": "Pełna kopia zapasowa",
@@ -6244,20 +6066,22 @@
             "passphrasePlaceholder": "Hasło-fraza (min. 12 znaków)",
             "passphraseHelp": "Wyprowadza klucz archiwum za pomocą Argon2id i pieczętuje je AES-256-GCM. Zapisz plik z rozszerzeniem .hlx.",
             "noRecoveryWarning": "Nie ma odzyskiwania: jeśli zgubisz tę frazę, archiwum nie da się otworzyć. Przechowuj ją bezpiecznie.",
-            "detail": "Przenośna kopia twojej dokumentacji do przechowywania i czytania: wartości w zwykłym JSON, dokumenty tylko jako metadane."
+            "detail": "Przenośna kopia twojej dokumentacji do przechowywania i czytania: wartości w zwykłym JSON, dokumenty tylko jako metadane.",
+            "description": "Wszystko, opcjonalnie zaszyfrowane"
+          },
+          "doctorReport": {
+            "title": "Raport dla lekarza",
+            "description": "PDF, FHIR lub ZIP"
           }
         },
         "import": {
           "heading": "Import",
-          "description": "Przesłane pliki są usuwane z serwera zaraz po zakończeniu importu, a ponowny import tego samego pliku niczego nie dodaje podwójnie.",
+          "description": "Serwer usuwa każdy plik po imporcie, a ten sam plik dwa razy nie dodaje niczego podwójnie.",
           "charCount": "{used} / {max, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}",
           "appleHealth": {
             "title": "Apple Health",
             "description": "Plik export.zip z aplikacji Zdrowie na iPhonie.",
-            "dropLabel": "Upuść tutaj export.zip",
-            "dropHint": "lub kliknij, aby wybrać plik",
             "fileInputLabel": "Wybierz plik export.zip z Apple Health",
-            "choose": "Wybierz plik",
             "idempotencyNote": "Duże archiwa są przetwarzane w tle.",
             "uploading": "Przesyłanie…",
             "uploadFailed": "Przesyłanie nie powiodło się. Spróbuj ponownie.",
@@ -6320,16 +6144,15 @@
             "skipBreakdownMore": "+ {count, plural, one {# kolejny typ} few {# kolejne typy} many {# kolejnych typów} other {# kolejnego typu}}",
             "cycleSummary": "{samples, plural, one {# próbkę cyklu połączono} few {# próbki cyklu połączono} many {# próbek cyklu połączono} other {# próbki cyklu połączono}} w {days, plural, one {# wpis dzienny} few {# wpisy dzienne} many {# wpisów dziennych} other {# wpisu dziennego}}.",
             "cycleModuleOff": "Pominięto {count, plural, one {# próbkę cyklu} few {# próbki cyklu} many {# próbek cyklu} other {# próbki cyklu}}, bo śledzenie cyklu jest wyłączone dla tego konta.",
-            "cycleDaysFailed": "Nie udało się zapisać {count, plural, one {# dnia cyklu} few {# dni cyklu} many {# dni cyklu} other {# dnia cyklu}}: {reason}"
+            "cycleDaysFailed": "Nie udało się zapisać {count, plural, one {# dnia cyklu} few {# dni cyklu} many {# dni cyklu} other {# dnia cyklu}}: {reason}",
+            "fileHint": "export.zip, do 1,5 GB"
           },
           "json": {
-            "title": "Pomiary i nastrój (JSON)",
+            "title": "Plik JSON",
             "description": "Pomiary i wpisy nastroju jako JSON.",
-            "pasteLabel": "Wklej JSON",
             "fileInputLabel": "Wybierz plik JSON do zaimportowania",
             "schemaHint": "Dwie tablice: measurements i moodEntries.",
             "docsLink": "Zobacz schemat i przykład.",
-            "uploadFile": "Wybierz plik",
             "downloadExample": "Pobierz przykład",
             "import": "Importuj",
             "invalidJson": "To nie jest prawidłowy JSON. Sprawdź składnię i spróbuj ponownie.",
@@ -6343,16 +6166,18 @@
             "keptLabels": "To konto ma już tagi lub grupy z tymi kluczami pod własną nazwą, więc zostały zachowane: {keys}",
             "resultNothing": "Nic nie zaimportowano. Pominięto {skipped, plural, one {# wpis} few {wszystkie # wpisy} many {wszystkie # wpisów} other {# wpisu}}.",
             "resultEmpty": "Ten plik nie zawierał pomiarów ani wpisów nastroju.",
-            "limitsHint": "Do {mb} MB i do {rows, plural, one {# wpisu} few {# wpisów} many {# wpisów} other {# wpisu}} na listę."
+            "limitsHint": "Do {mb} MB i do {rows, plural, one {# wpisu} few {# wpisów} many {# wpisów} other {# wpisu}} na listę.",
+            "rowMeta": "Pomiary i nastrój",
+            "fileMeta": ".json, do {mb} MB",
+            "partial": "Import przerwał się w połowie. Ponowny import jest bezpieczny, nic nie zostanie dodane dwa razy.",
+            "partialCounts": "Już zapisano: {measurements, plural, one {# pomiar} few {# pomiary} many {# pomiarów} other {# pomiaru}} i {moods, plural, one {# wpis nastroju} few {# wpisy nastroju} many {# wpisów nastroju} other {# wpisu nastroju}}."
           },
           "csv": {
             "title": "Plik CSV",
             "description": "Pomiary z arkusza lub eksportu z urządzenia.",
-            "pasteLabel": "Wklej CSV",
             "fileInputLabel": "Wybierz plik CSV do zaimportowania",
             "schemaHint": "Kolumny: type, value, unit, measuredAt (z przesunięciem strefy czasowej) oraz opcjonalnie glucoseContext, notes, externalId.",
             "docsLink": "Zobacz schemat kolumn i przykład.",
-            "uploadFile": "Wybierz plik",
             "downloadExample": "Pobierz przykład",
             "preview": "Podgląd",
             "import": "Importuj",
@@ -6388,14 +6213,15 @@
             "reasonUnstableExternalId": "identyfikator zewnętrzny nie jest stabilny między eksportami",
             "reasonDuplicate": "już zaimportowano",
             "reasonUnknown": "pominięto",
-            "detail": "Jeden wiersz na odczyt."
+            "detail": "Jeden wiersz na odczyt.",
+            "rowMeta": "Pomiary z arkusza",
+            "fileMeta": ".csv, do 16 MB",
+            "guideMeta": "type, value, unit, measuredAt z przesunięciem"
           },
           "doseHistory": {
             "title": "Historia dawek",
             "description": "Historia przyjęć z innej aplikacji do leków.",
-            "pasteLabel": "Wklej eksport",
             "fileInputLabel": "Wybierz plik z historią dawek",
-            "uploadFile": "Wybierz plik",
             "preview": "Podgląd",
             "import": "Importuj",
             "empty": "Najpierw wklej eksport albo wybierz plik.",
@@ -6444,12 +6270,13 @@
               "jsonNoIntakeTime": "Eksport JSON zapisuje, kiedy dawka była zaplanowana, a nie kiedy została przyjęta, i zaplanowana godzina nie zostanie zapisana jako godzina przyjęcia. Wyeksportuj CSV, który zawiera obie.",
               "tooManyRows": "Ten plik ma więcej wierszy, niż może przyjąć jeden import. Podziel go i zaimportuj części."
             },
-            "detail": "Jeden plik obejmuje wszystkie leki, które zawiera."
+            "detail": "Jeden plik obejmuje wszystkie leki, które zawiera.",
+            "rowMeta": "Z innej aplikacji",
+            "fileMeta": ".csv lub .json, do 16 MB"
           },
           "healthConnect": {
-            "title": "Eksport z Health Connect",
+            "title": "Health Connect",
             "description": "Plik ZIP zapisany przez Health Connect na Androidzie.",
-            "choose": "Wybierz plik",
             "uploading": "Przesyłanie…",
             "uploadFailed": "Przesyłanie nie powiodło się. Spróbuj ponownie.",
             "tooLarge": "Plik jest większy, niż przyjmuje ten serwer.",
@@ -6468,8 +6295,6 @@
               "cloud": "Health Connect zapisuje eksport tylko w aplikacji chmurowej, takiej jak Google Drive, Dropbox czy Nextcloud, nigdy w samym telefonie.",
               "upload": "Pobierz plik ZIP z tej chmury na to urządzenie i prześlij go tutaj."
             },
-            "dropLabel": "Upuść tutaj plik ZIP z Health Connect",
-            "dropHint": "lub kliknij, aby go wybrać. Do 1 GB.",
             "fileInputLabel": "Plik ZIP eksportu Health Connect",
             "privacyNote": "Dane z aplikacji, które łączysz już bezpośrednio, np. Withings, są pomijane, żeby nic nie trafiło podwójnie.",
             "rateLimited": "Za dużo przesyłań w krótkim czasie. Odczekaj minutę i spróbuj ponownie.",
@@ -6487,23 +6312,20 @@
               "tooLarge": "Eksport jest większy, niż ten serwer przyjmuje.",
               "stagingMissing": "Przesłanego pliku nie było już na serwerze. Prześlij go ponownie.",
               "interrupted": "Import został przerwany przez ponowne uruchomienie serwera. Prześlij plik ponownie."
-            }
+            },
+            "folderRow": "Automatycznie z folderu",
+            "folderMeta": "WebDAV lub Nextcloud, w Integracjach",
+            "fileHint": "ZIP, do 1 GB"
           },
           "fit": {
             "title": "Plik aktywności (FIT)",
-            "description": "Trening z zegarka lub licznika rowerowego.",
-            "choose": "Wybierz plik",
+            "description": "Treningi z zegarka lub licznika rowerowego.",
             "uploading": "Przesyłanie…",
             "uploadFailed": "Przesyłanie nie powiodło się. Spróbuj ponownie.",
-            "tooLarge": "Plik jest większy niż 10 MB.",
-            "rateLimited": "Zbyt wiele przesłań w krótkim czasie. Odczekaj minutę i spróbuj ponownie.",
-            "busy": "Dla Twojego konta trwa już import. Poczekaj, aż się zakończy.",
             "failed": "Import nie powiódł się. Spróbuj ponownie.",
             "doneSummary": "Plik aktywności został zaimportowany.",
             "doneNothing": "Import się zakończył, ale nie było nic nowego do dodania.",
-            "dropLabel": "Upuść tutaj plik aktywności",
-            "dropHint": "lub kliknij, aby go wybrać: plik .fit, .fit.gz lub .zip do 10 MB.",
-            "fileInputLabel": "Plik aktywności",
+            "fileInputLabel": "Pliki aktywności",
             "privacyNote": "Ślad GPS jest zapisywany tylko wtedy, gdy włączone są Trasy treningów.",
             "steps": {
               "garmin": "Garmin Connect: otwórz aktywność na stronie, wybierz menu z kołem zębatym, a potem Eksportuj oryginał.",
@@ -6534,16 +6356,34 @@
               "noSession": "Plik nie zawiera żadnego treningu, który dałoby się odczytać.",
               "stagingMissing": "Przesłanego pliku nie było już na serwerze. Prześlij go ponownie.",
               "interrupted": "Import przerwał restart serwera. Prześlij plik ponownie."
-            }
+            },
+            "batch": {
+              "waiting": "Oczekuje",
+              "imported": "Zaimportowano",
+              "duplicate": "Już zaimportowano",
+              "progress": "{done} z {total}",
+              "capped": "Importowanych jest tylko pierwszych 100 plików.",
+              "reason": {
+                "tooLarge": "Większy niż 10 MB",
+                "unsupported": "To nie jest plik FIT",
+                "damaged": "Plik uszkodzony",
+                "notActivity": "To nie jest aktywność",
+                "noWorkout": "Nie znaleziono treningu",
+                "busy": "Trwa inny import",
+                "retry": "Błąd, spróbuj ponownie"
+              }
+            },
+            "fileHint": ".fit, .fit.gz lub .zip, do 10 MB każdy"
           },
           "recordFile": {
             "gadgetbridge": {
-              "title": "Baza danych Gadgetbridge",
+              "title": "Gadgetbridge",
               "description": "Baza danych eksportowana przez Gadgetbridge na Androidzie.",
               "steps": {
                 "export": "W Gadgetbridge otwórz Ustawienia, potem Zarządzanie danymi, potem Eksportuj bazę danych.",
                 "upload": "Prześlij tutaj plik o nazwie Gadgetbridge. Do 512 MB."
-              }
+              },
+              "fileHint": "Baza danych, do 512 MB"
             },
             "fhirBundle": {
               "title": "Dokumentacja pacjenta (FHIR)",
@@ -6551,9 +6391,9 @@
               "steps": {
                 "export": "W portalu pacjenta wyeksportuj dokumentację jako FHIR R4 (JSON).",
                 "upload": "Prześlij tutaj plik .json. Do 32 MB."
-              }
+              },
+              "fileHint": ".json, do 32 MB"
             },
-            "choose": "Wybierz plik",
             "uploading": "Przesyłanie…",
             "running": "Import w tle…",
             "doneSummary": "Plik został zaimportowany.",
@@ -6618,8 +6458,18 @@
             "remove": "Usuń folder",
             "removeTitle": "Usunąć ten folder?",
             "removeBody": "HealthLog przestanie z niego pobierać i zapomni hasło. To, co już zaimportowano, zostaje."
-          }
-        }
+          },
+          "row": {
+            "done": "{date}, {count, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}",
+            "failed": "{date}, nie zaimportowano"
+          },
+          "pasteOr": "Lub wklej",
+          "guideTitle": "Przykład i kolumny",
+          "pickerFile": "Plik",
+          "pickerFiles": "Pliki",
+          "pickerChoose": "Wybierz"
+        },
+        "exportHeading": "Eksport"
       },
       "about": {
         "title": "O tej aplikacji"
@@ -6669,7 +6519,7 @@
         }
       },
       "health-record": {
-        "title": "Raport dla lekarza i eksport"
+        "title": "Raport dla lekarza"
       },
       "coach": {
         "title": "Coach"
@@ -6847,7 +6697,13 @@
       "other": "Ta wartość nie została przyjęta. Sprawdź ją i spróbuj ponownie.",
       "reproofRequired": "Wpisz obecne hasło, aby zmienić adres e-mail.",
       "reproofFailed": "Hasło jest nieprawidłowe, więc adres e-mail nie został zmieniony.",
-      "secondFactorRequired": "Potwierdź drugim składnikiem lub kluczem dostępu, aby zmienić adres e-mail."
+      "secondFactorRequired": "Potwierdź drugim składnikiem lub kluczem dostępu, aby zmienić adres e-mail.",
+      "invalidKvnr": "To nie jest prawidłowy KVNR. Sprawdź literę i dziewięć cyfr.",
+      "invalidSvnr": "To nie jest prawidłowy SVNR. Sprawdź dziesięć cyfr.",
+      "invalidAhv": "To nie jest prawidłowy numer AHV. Ma 13 cyfr i zaczyna się od 756.",
+      "invalidBsn": "To nie jest prawidłowy BSN. Sprawdź dziewięć cyfr.",
+      "invalidNir": "To nie jest prawidłowy NIR. Sprawdź 13 znaków i dwucyfrowy klucz.",
+      "invalidMemberId": "Użyj od 3 do 30 liter, cyfr, spacji, łączników lub kropek."
     },
     "avatar": {
       "title": "Zdjęcie profilowe",
@@ -7517,41 +7373,35 @@
       "description": "Skonfigurowane na tym koncie, ale bez własnej karty ustawień."
     },
     "healthConnectFolder": {
-      "name": "Health Connect z folderu",
-      "description": "Pobierane z folderu WebDAV lub Nextcloud co sześć godzin. Konfiguracja i zmiany w sekcji Import.",
-      "manage": "Otwórz ustawienia folderu"
+      "name": "Health Connect z folderu"
+    },
+    "healthConnectApp": {
+      "connect": "Połącz urządzenie z Androidem",
+      "disconnect": "Odłącz",
+      "newCode": "Nowy kod",
+      "validUntil": "Ważny do {time}",
+      "qrAlt": "Kod QR dla HealthLog Sync",
+      "preview": "HealthLog Sync na Androida, wersja zapoznawcza",
+      "disconnectTitle": "Odłączyć {device}?",
+      "disconnectBody": "Telefon przestanie synchronizować, dopóki nie połączysz go ponownie.",
+      "name": "HealthLog Sync"
     },
     "withingsViewData": "Zobacz swoje pomiary",
     "whoopViewData": "Zobacz swoją regenerację",
     "googleHealthViewData": "Zobacz swoje kroki",
-    "apiTokens": "Tokeny API",
     "measurementsToken": {
-      "title": "Tokeny pomiarów",
-      "description": "Utwórz token, aby waga, zegarek, aplikacja dietetyczna lub automatyka domowa mogły dodawać pomiary, wartości Twoich metryk własnych i dzienne sumy składników odżywczych.",
-      "scopeNote": "Może tylko dodawać pomiary do Twojej dokumentacji, wartości do już utworzonych metryk własnych oraz dzienne sumy składników odżywczych, dopóki moduł składników odżywczych jest włączony; niczego nie odczyta, nie zmieni ani nie usunie. Pomiary i sumy składników są oznaczane jako zewnętrzne. Identyfikator metryki własnej to część po /custom-metrics/ w adresie jej strony.",
-      "nutrientsLink": "Zobacz spożycie składników odżywczych",
-      "createFailed": "Nie udało się utworzyć tokenu. Spróbuj ponownie.",
       "namePlaceholder": "Nazwa, np. Home Assistant",
       "appleHealth": {
         "label": "Zapisuj pomiary w Apple Health",
         "createHint": "Aplikacja HealthLog na Twoim iPhonie doda wtedy pomiary z tego tokenu do Apple Health.",
-        "toggleAria": "Zapisuj pomiary z {name} w Apple Health",
         "updateFailed": "Nie udało się zmienić ustawienia Apple Health. Spróbuj ponownie.",
         "unattributed": "Pomiarów wysłanych, zanim pojawiło się to ustawienie, nie da się przypisać do żadnego tokenu, więc nie trafiają do Apple Health."
       }
     },
     "workoutsToken": {
-      "title": "Tokeny treningów",
-      "description": "Utwórz token, aby mostek zegarka lub skrypt synchronizacji mogły dodawać Twoje treningi.",
-      "scopeNote": "Może wyłącznie dodawać nowe treningi do Twojej dokumentacji. Nie odczyta danych, niczego nie zmieni ani nie usunie i nie utworzy kolejnego tokenu. Dodane przez niego treningi są oznaczane jako pochodzące z urządzenia zewnętrznego, a jeśli telefon zapisał tę samą sesję, widzisz zapis z telefonu.",
-      "createFailed": "Nie udało się utworzyć tokenu. Spróbuj ponownie.",
       "namePlaceholder": "Nazwa, np. Garmin"
     },
     "documentsToken": {
-      "title": "Tokeny dokumentów",
-      "description": "Utwórz token, aby Paperless-ngx, Papra lub skrypt importu mogły dodawać dokumenty do Twojego archiwum.",
-      "scopeNote": "Może wyłącznie dodawać nowe dokumenty do Twojego archiwum. Niczego nie wyświetli, nie otworzy, nie pobierze, nie zmieni ani nie usunie i nie utworzy kolejnego tokenu. Dowiaduje się tylko, czy plik został zapisany, a nie to, jak został opisany.",
-      "createFailed": "Nie udało się utworzyć tokenu. Spróbuj ponownie.",
       "namePlaceholder": "Nazwa, np. Paperless-ngx"
     },
     "tokenCreated": "Token utworzony. Skopiuj go teraz! Nie zostanie pokazany ponownie.",
@@ -7569,17 +7419,11 @@
     "revokedTokensTitle": "Cofnięte tokeny ({count})",
     "tokenTableName": "Nazwa",
     "tokenTablePermissions": "Uprawnienia",
-    "tokenTableStatus": "Status",
     "tokenTableCreated": "Utworzono",
     "tokenTableLastUsed": "Ostatnio użyto",
     "tokenTableActions": "Akcje",
     "noActiveTokens": "Brak aktywnych tokenów.",
     "tokenNeverUsed": "Nigdy",
-    "apiEndpointsTitle": "Punkty końcowe API",
-    "apiEndpointMethod": "Metoda",
-    "apiEndpointPath": "Ścieżka",
-    "apiEndpointAuth": "Uwierzytelnianie",
-    "apiEndpointExample": "Przykład treści",
     "dangerZone": "Usuń wszystkie dane",
     "dangerZoneDescription": "Kasuje całą Twoją dokumentację zdrowotną i wszystkie połączenia integracji.",
     "dangerZoneConfirm": "Usunąć wszystkie dane?",
@@ -7660,8 +7504,17 @@
       "fullNamePlaceholder": "np. Anna Kowalska",
       "insurer": "Ubezpieczyciel zdrowotny",
       "insurerPlaceholder": "np. AOK Bayern",
-      "insuranceNumber": "Numer ubezpieczonego (KVNR)",
-      "insuranceNumberHint": "10 znaków: jedna litera + dziewięć cyfr (np. A123456780)."
+      "insuranceNumber": "Numer ubezpieczonego",
+      "insuranceCountry": "Kraj",
+      "numberLabel": {
+        "DE": "Numer ubezpieczonego (KVNR)",
+        "AT": "Numer ubezpieczenia społecznego (SVNR)",
+        "CH": "Numer AHV",
+        "NL": "Numer usług obywatelskich (BSN)",
+        "FR": "Numer zabezpieczenia społecznego (NIR)",
+        "US": "Identyfikator członka"
+      },
+      "insuranceGroupNumber": "Numer grupy"
     },
     "healthRecord": {
       "title": "Eksportuj dokumentację zdrowotną",
@@ -8395,7 +8248,115 @@
     },
     "passkeyRenameFailed": "Nie udało się zmienić nazwy klucza dostępu.",
     "passkeyRemoveFailed": "Nie udało się usunąć klucza dostępu.",
-    "apiEndpointsShow": "Pokaż endpointy"
+    "integrationList": {
+      "channels": "Kanały dostarczania",
+      "sources": "Źródła danych",
+      "addTitle": "Dodaj",
+      "allAdded": "Wszystko, co oferuje ten serwer, jest skonfigurowane.",
+      "noSources": "Brak źródeł danych",
+      "noChannels": "Brak kanałów dostarczania",
+      "ownCredentials": "Wymaga własnych danych aplikacji",
+      "syncNow": "Synchronizuj teraz",
+      "lastAt": "Ostatnio: {when}",
+      "never": "Jeszcze nie",
+      "apns": "Aplikacja na iPhone’a",
+      "facts": {
+        "status": "Stan",
+        "reason": "Powód",
+        "lastSync": "Ostatnia synchronizacja",
+        "lastDelivery": "Ostatnie dostarczenie",
+        "brings": "Dostarcza",
+        "delivers": "Dostarcza do",
+        "lastFailure": "Ostatni błąd",
+        "lastFailureWith": "{when}, {reason}",
+        "setup": "Konfiguracja"
+      },
+      "reason": {
+        "dataArriving": "Dane napływają",
+        "firstSyncPending": "Oczekuje na pierwszą synchronizację",
+        "planLimited": "Plan nie obejmuje wszystkiego",
+        "permissionLimited": "Brakuje części uprawnień",
+        "providerErrors": "Dostawca odpowiada niestabilnie",
+        "syncStalled": "Synchronizacja stoi",
+        "noNewData": "Brak nowych danych",
+        "unexpectedSilence": "Od dawna brak danych",
+        "reauthRequired": "Logowanie wygasło",
+        "pausedAfterErrors": "Wstrzymano po błędach",
+        "notConnected": "Nie połączono",
+        "paused": "Wstrzymano",
+        "switchedOff": "Wyłączono",
+        "autoDisabled": "Wyłączono po odmowie",
+        "sendingPaused": "Wysyłanie wstrzymane",
+        "deliveryFailing": "Ostatnie dostarczenie nieudane"
+      },
+      "brings": {
+        "appleHealth": "Wszystko ze Zdrowia przez aplikację na iPhone’a",
+        "withings": "Waga, ciśnienie, sen",
+        "whoop": "Regeneracja, sen, obciążenie",
+        "googleHealth": "Fitbit i Pixel Watch",
+        "garmin": "Sen, HRV, stres, aktywność",
+        "oura": "Gotowość, sen, HRV",
+        "polar": "Regeneracja, sen, trening",
+        "strava": "Aktywności jako treningi",
+        "nightscout": "Ciągły pomiar glukozy",
+        "dawarich": "Miejsca i trasy jako kontekst",
+        "healthConnectFolder": "Eksport Health Connect z WebDAV lub Nextcloud",
+        "documentSources": "Dokumenty z Paperless-ngx lub Papra",
+        "telegram": "Czat Telegram przez twojego bota",
+        "ntfy": "Temat ntfy",
+        "webPush": "Ta przeglądarka",
+        "webhook": "JSON na własny adres",
+        "email": "Przypomnienia e-mailem",
+        "apns": "Powiadomienia na iPhonie",
+        "healthConnectApp": "Health Connect przez aplikację na Androida"
+      }
+    },
+    "tokenList": {
+      "title": "Tokeny",
+      "newToken": "Nowy token",
+      "empty": "Brak tokenów",
+      "caption": "Twoje tokeny",
+      "scopeColumn": "Dostęp",
+      "more": "Więcej",
+      "scopeMoreLabel": "Na co pozwala ten dostęp",
+      "mirrorMoreLabel": "Co oznacza zapis do Apple Zdrowie",
+      "revoked": "Unieważniony",
+      "hideRevoked": "Ukryj unieważnione",
+      "menuLabel": "Akcje dla {name}",
+      "copied": "Skopiowano",
+      "scope": {
+        "all": "Pełny dostęp",
+        "measurements": "Pomiary",
+        "workouts": "Treningi",
+        "documents": "Dokumenty",
+        "medication": "Lek",
+        "mcpRead": "MCP, odczyt",
+        "mcpWrite": "MCP, zapis",
+        "fhir": "FHIR",
+        "profile": "Profil"
+      },
+      "scopeInfo": {
+        "measurements": "Dodaje pomiary, wartości własnych metryk i dzienne sumy składników do twojej dokumentacji. Nie może niczego odczytać, zmienić ani usunąć.",
+        "workouts": "Dodaje nowe treningi do twojej dokumentacji. Nie może niczego odczytać, zmienić ani usunąć.",
+        "documents": "Dodaje nowe dokumenty do twojego archiwum. Nie może niczego wyświetlić, otworzyć, zmienić ani usunąć."
+      },
+      "create": {
+        "failed": "Nie udało się utworzyć tokena. Spróbuj ponownie.",
+        "createdTitle": "Token utworzony",
+        "done": "Gotowe",
+        "shownOnce": "Token jest wyświetlany tylko teraz.",
+        "expiry": "Ważny przez",
+        "expiryYear": "1 rok",
+        "expiryDays": "{days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}"
+      },
+      "api": {
+        "title": "API",
+        "address": "Adres",
+        "copyAddress": "Kopiuj adres API",
+        "endpoints": "Punkty końcowe",
+        "openReference": "Otwórz dokumentację"
+      }
+    }
   },
   "admin": {
     "title": "Administracja",
@@ -9698,70 +9659,11 @@
       "deliverySummary": "Szczegóły dostarczania"
     },
     "serverSetup": {
-      "stepsLabel": "Kroki konfiguracji serwera",
-      "finish": "Zakończ",
-      "steps": {
-        "accounts": "Konta",
-        "notifications": "Powiadomienia",
-        "ai": "AI",
-        "privacy": "Prywatność",
-        "health": "Sprawdzenie"
-      },
       "notice": {
         "title": "Skonfiguruj ten serwer",
         "body": "Pięć krótkich kroków o rejestracji, powiadomieniach, AI i prywatności; każdy możesz pominąć lub zmienić później.",
         "open": "Rozpocznij konfigurację",
         "dismiss": "Nie teraz"
-      },
-      "accounts": {
-        "title": "Kto może korzystać z tego serwera",
-        "body": "Zdecyduj, czy ludzie mogą rejestrować się sami i czy każde konto potrzebuje drugiego składnika.",
-        "invites": "Przy zamkniętej rejestracji ludzie nadal dołączają przez link z zaproszeniem.",
-        "invitesLink": "Utwórz zaproszenie"
-      },
-      "notifications": {
-        "title": "Jak powiadomienia opuszczają serwer",
-        "body": "Wybierz, z których kanałów można korzystać; przekaźnik push HealthLog pozostaje wyłączony, dopóki go nie włączysz."
-      },
-      "ai": {
-        "title": "Co wolno AI",
-        "body": "AI jest opcjonalna. HealthLog działa w pełni bez niej.",
-        "off": "Wyłączona: nic nie trafia do żadnej usługi AI.",
-        "ownKey": "Własne klucze: pytania danej osoby i potrzebne pomiary trafiają do dostawcy, którego ta osoba skonfigurowała.",
-        "serverKey": "Klucz tego serwera: pytania i pomiary trafiają do dostawcy, którego tu ustawisz, a każda osoba najpierw jest proszona o zgodę.",
-        "local": "Model lokalny: wszystko zostaje przy modelu wskazanym przez osobę, w twojej własnej sieci.",
-        "docs": "Jak działają dostawcy AI"
-      },
-      "privacy": {
-        "title": "Co jeszcze opuszcza serwer",
-        "body": "Oprócz powiadomień i AI dane na zewnątrz mogą wysyłać trzy rzeczy. O każdej decydujesz ty.",
-        "geoTitle": "Miejsca logowania",
-        "geoDescription": "Jak miejsce logowania jest ustalane na podstawie adresu IP.",
-        "geoBody": "Z podłączonymi bazami GeoLite2 wyszukiwanie odbywa się na tym serwerze. Bez nich każdy adres logowania jest wysyłany do usługi online. IP_GEO_LOOKUP_DISABLED=1 wyłącza wyszukiwanie.",
-        "geoDocs": "Skonfiguruj lokalne bazy",
-        "geoLoadError": "Nie udało się odczytać ustawienia wyszukiwania.",
-        "docs": "Co HealthLog wysyła i dokąd"
-      },
-      "health": {
-        "title": "Sprawdź konfigurację",
-        "body": "Widok tylko do odczytu, jak skonfigurowano ten serwer. Pozostaje w konsoli administratora w sekcji Stan systemu.",
-        "keys": "Klucze szyfrowania to jedyny sposób na odczytanie twoich danych z kopii zapasowej. Przechowuj ich kopię w innym miejscu niż ten serwer."
-      },
-      "facts": {
-        "title": "Ze środowiska serwera",
-        "description": "Ustawiane w środowisku, nie tutaj. Zmień to tam i uruchom ponownie.",
-        "oidc": "Logowanie jednokrotne (OIDC)",
-        "oidcOn": "Skonfigurowane, obok haseł i kluczy dostępu",
-        "oidcOnly": "Skonfigurowane, jedyny sposób logowania",
-        "oidcOff": "Nieskonfigurowane",
-        "oidcDocs": "Skonfiguruj logowanie jednokrotne",
-        "smtp": "E-mail (SMTP)",
-        "smtpOn": "Skonfigurowany",
-        "smtpMissing": "Nieskonfigurowany, brakuje: {names}",
-        "telegram": "Odpowiedzi w Telegramie",
-        "telegramOn": "Sekret webhooka ustawiony",
-        "telegramOff": "Brak sekretu webhooka, więc przyciski w wiadomościach Telegrama nie reagują",
-        "channelsDocs": "Jak działają kanały"
       }
     },
     "setupHealth": {
@@ -9845,7 +9747,6 @@
   },
   "achievements": {
     "title": "Osiągnięcia",
-    "subtitle": "Zdobywaj osiągnięcia, śledząc swoje zdrowie i przyjmując leki na czas.",
     "loginRequired": "Zaloguj się, aby zobaczyć osiągnięcia.",
     "points": "Punkty",
     "unlocked": "Odblokowano",
@@ -9853,7 +9754,6 @@
     "allCompleted": "Wszystkie osiągnięcia odblokowane!",
     "completed": "Ukończono",
     "goalReached": "Cel osiągnięty",
-    "remainingUnlocks": "Jeszcze {count} do odblokowania",
     "noneUnlockedYet": "Nie odblokowano jeszcze żadnego osiągnięcia.",
     "pointsValue": "{points, plural, one {# punkt} few {# punkty} many {# punktów} other {# punktu}}",
     "metricCount": "{count}",
@@ -10107,9 +10007,7 @@
         "description": "Dane o śnie zapisane przez 7 kolejnych dni."
       }
     },
-    "nextProgressLabel": "Postęp do odblokowania",
     "completedOn": "Ukończono {date}",
-    "locked": "Zablokowane",
     "criterionHint": "{current} / {target}",
     "progressPercent": "{percent}%",
     "categories": {
@@ -10137,7 +10035,6 @@
   "notifications": {
     "title": "Powiadomienia wg kanału",
     "eventColumn": "Zdarzenie",
-    "subtitle": "Wybierz, które powiadomienia chcesz otrzymywać i którym kanałem.",
     "loadError": "Nie udało się załadować ustawień powiadomień.",
     "noChannels": "Najpierw skonfiguruj kanał powiadomień w Ustawienia > Integracje.",
     "goToSettings": "Przejdź do ustawień kanału",
@@ -10735,7 +10632,6 @@
     },
     "disclaimer": "Te prognozy to opisowe szacunki na podstawie zapisanych danych, a nie metoda antykoncepcji ani porada medyczna. Nigdy nie oznaczają, że współżycie bez zabezpieczenia jest bezpieczne. W sprawach antykoncepcji lub decyzji medycznych skonsultuj się z pracownikiem ochrony zdrowia.",
     "title": "Cykl",
-    "subtitle": "Zapisuj miesiączkę i objawy oraz sprawdzaj, co dalej.",
     "tabs": {
       "calendar": "Kalendarz",
       "predictions": "Prognozy",
@@ -11969,7 +11865,6 @@
   },
   "illness": {
     "title": "Choroby",
-    "subtitle": "Retrospektywny zapis Twoich epizodów chorób i dolegliwości.",
     "settings": {
       "viewDescription": "Wybierz, czy epizody mają być wyświetlane jako karty czy zwarta lista.",
       "orderDescription": "Przeciągnij epizody w kolejność, w jakiej chcesz je widzieć."
@@ -12423,9 +12318,7 @@
   },
   "mentalHealth": {
     "pageTitle": "Dobrostan psychiczny",
-    "pageDescription": "Cztery zwalidowane, dobrowolne testy: liczy się przebieg w czasie, nie pojedynczy wynik.",
     "attributionLabel": "Źródło",
-    "attributionShow": "Źródło i licencja: {instrument}",
     "choosePrompt": "Wybierz sprawdzenie",
     "start": "Rozpocznij",
     "back": "Wstecz",
@@ -12438,12 +12331,6 @@
       "gad7": "GAD-7 (lęk)",
       "who5": "WHO-5 (samopoczucie)",
       "sci": "SCI (sen)"
-    },
-    "instrumentSub": {
-      "phq9": "Przesiew depresji, 9 pytań",
-      "gad7": "Przesiew lęku, 7 pytań",
-      "who5": "Test samopoczucia, 5 pytań",
-      "sci": "Test snu, 8 pytań"
     },
     "functionalOptionalHint": "Opcjonalne: możesz wysłać bez odpowiedzi na to pytanie.",
     "result": {
@@ -12482,7 +12369,6 @@
       "title": "Twoja historia",
       "empty": "Brak sprawdzeń. Twój trend pojawi się tutaj po ukończeniu pierwszego.",
       "flaggedBadge": "Pokazano wsparcie",
-      "chartTitle": "Przebieg wyniku",
       "totalLabel": "Wynik",
       "bandLabel": "Kategoria",
       "answersToggle": "Odpowiedzi",
@@ -13177,15 +13063,11 @@
       "titleRecord": "Sejf dokumentów {name} jest pusty"
     },
     "detail": {
-      "title": "Szczegóły dokumentu",
       "summary": {
         "title": "Podsumowanie",
         "pending": "Podsumowanie jest przygotowywane.",
-        "none": "Dla tego dokumentu nie wygenerowano jeszcze podsumowania.",
         "withheld": "Podsumowanie zostało wygenerowane, ale nie przeszło kontroli bezpieczeństwa, więc nie jest wyświetlane. Możesz spróbować ponownie lub przeczytać sam dokument.",
-        "unavailable": "Nie udało się wygenerować podsumowania dla tego dokumentu.",
-        "generate": "Wygeneruj podsumowanie",
-        "generating": "Generowanie…"
+        "unavailable": "Nie udało się wygenerować podsumowania dla tego dokumentu."
       },
       "index": {
         "outcome": {
@@ -13210,7 +13092,6 @@
       "titlePlaceholder": "Dodaj tytuł",
       "kindLabel": "Typ",
       "dateLabel": "Data dokumentu",
-      "previewUnavailable": "Brak podglądu dla tego typu pliku",
       "uploadedMeta": "Dodano {date}, {size}",
       "importedFrom": "Zaimportowano z: {system}",
       "importedFromWithId": "Zaimportowano z: {system}, ID {id}",
@@ -13220,8 +13101,7 @@
       "share": "Udostępnij",
       "labValuesLink": "Zobacz {count, plural, one {# wynik badania} few {# wyniki badań} many {# wyników badań} other {# wyniku badania}}",
       "saved": "Zmiany zapisane",
-      "saving": "Zapisywanie…",
-      "previewNotOnDevice": "Ta przeglądarka nie wyświetla plików PDF na stronie"
+      "saving": "Zapisywanie…"
     },
     "dropOverlay": {
       "title": "Upuść pliki, aby je przesłać",
@@ -15615,13 +15495,6 @@
     "metricLink": "Skąd pochodzą te wartości"
   },
   "recordImport": {
-    "title": "Wyniki badań i leki z arkusza kalkulacyjnego",
-    "description": "Zaimportuj wyniki badań z wielu lat lub listę leków z pliku CSV.",
-    "detail": "Ty wybierasz, która kolumna zawiera co; HealthLog najpierw sprawdza każdy wiersz i niczego nie importuje bez twojego potwierdzenia.",
-    "kind": {
-      "labs": "Wyniki badań",
-      "medications": "Leki"
-    },
     "sheetTitle": {
       "labs": "Importuj wyniki badań",
       "medications": "Importuj leki"
@@ -15713,7 +15586,12 @@
       "startsOn": "Początek",
       "endsOn": "Koniec"
     },
-    "unitlessHint": "Iloraz lub wskaźnik bez jednostki (INR, cholesterol/HDL): wpisz 1 w kolumnie jednostki. Pusta jednostka nadal jest błędem."
+    "unitlessHint": "Iloraz lub wskaźnik bez jednostki (INR, cholesterol/HDL): wpisz 1 w kolumnie jednostki. Pusta jednostka nadal jest błędem.",
+    "row": {
+      "labs": "Wyniki badań (CSV)",
+      "medications": "Leki (CSV)"
+    },
+    "rowMeta": "Sam przypisujesz kolumny"
   },
   "seizures": {
     "ilae": {
@@ -16231,7 +16109,7 @@
       "missBody": "Link mógł zostać cofnięty lub wygasnąć. Osoba, do której należy karta, może utworzyć nowy.",
       "title": "Link QR",
       "loadError": "Nie udało się wczytać stanu linku.",
-      "disclosure": "Każdy, kto zeskanuje kod, zobaczy zaznaczone pozycje bez logowania. Możesz ustawić koniec ważności i w każdej chwili cofnąć link; każde otwarcie jest zapisywane.",
+      "disclosure": "Każdy, kto zeskanuje kod, zobaczy zaznaczone pozycje bez logowania.",
       "fieldsLabel": "Co pokazuje link",
       "expiryLabel": "Koniec ważności linku",
       "expiry": {
@@ -16253,17 +16131,17 @@
       "revoke": "Cofnij link",
       "revokeTitle": "Cofnąć link do karty ratunkowej?",
       "revokeBody": "Wydrukowane karty z tym kodem przestaną działać. Możesz utworzyć nowy link i wydrukować kartę ponownie.",
-      "error": "Nie udało się zmienić linku. Spróbuj ponownie."
+      "error": "Nie udało się zmienić linku. Spróbuj ponownie.",
+      "disclosureMore": "Możesz ustawić koniec ważności i w każdej chwili cofnąć link; każde otwarcie jest zapisywane."
     },
     "page": {
       "title": "Karta ratunkowa",
-      "description": "Twoje dane ratunkowe na czas poza domem.",
       "loadError": "Nie udało się wczytać karty ratunkowej.",
       "offlineHint": "Aplikacja celowo nie działa offline. Zapisz kopię w telefonie, by mieć kartę bez połączenia; pokazuje stan z dnia zapisu.",
       "downloadError": "Pobieranie się nie udało. Spróbuj ponownie.",
-      "saveOffline": "Zapisz kopię offline",
-      "wallet": "Karta do portfela (PDF)",
-      "walletWithQr": "Karta z kodem QR (PDF)",
+      "saveOffline": "Kopia offline",
+      "wallet": "Karta w PDF",
+      "walletWithQr": "PDF z kodem QR",
       "preview": "Twoja karta"
     },
     "name": "Imię i nazwisko",
@@ -16365,7 +16243,8 @@
         "title": "Twoja karta ratunkowa jest gotowa",
         "body": "Dodaj ją do Apple Wallet na tym iPhonie."
       }
-    }
+    },
+    "fieldsCount": "{count} z {total}"
   },
   "treatmentSeries": {
     "heading": "Serie zabiegów",
@@ -16511,6 +16390,226 @@
     "metricLabels": {
       "systolicBloodPressure": "Ciśnienie skurczowe",
       "diastolicBloodPressure": "Ciśnienie rozkurczowe"
+    },
+    "efficacyResult": {
+      "lower": "Od rozpoczęcia średnia jest niższa o {amount}.",
+      "higher": "Od rozpoczęcia średnia jest wyższa o {amount}.",
+      "unchanged": "Od rozpoczęcia średnia pozostała mniej więcej taka sama.",
+      "needBefore": "Brakuje jeszcze wartości sprzed rozpoczęcia, by porównać.",
+      "needAfter": "Brakuje jeszcze wartości od rozpoczęcia, by porównać.",
+      "needStart": "Dodaj datę rozpoczęcia, aby porównać przed i po.",
+      "needData": "Brakuje jeszcze wartości, by porównać."
+    }
+  },
+  "setup": {
+    "finishLater": "Dokończ później",
+    "backToSetup": "Wróć do konfiguracji",
+    "notNow": "Nie teraz",
+    "later": "Później",
+    "done": "Gotowe",
+    "yes": "Tak",
+    "no": "Nie",
+    "person": {
+      "segments": {
+        "you": "Ty",
+        "profile": "Profil",
+        "sources": "Źródła",
+        "reminders": "Przypomnienia",
+        "ai": "AI"
+      },
+      "areas": {
+        "body": "Wybierz dowolnie wiele; od nich zależy, które moduły są włączone."
+      },
+      "units": {
+        "title": "Region i jednostki",
+        "body": "Według tych ustawień aplikacja pokazuje dni, godziny i jednostki.",
+        "name": "Nazwa wyświetlana",
+        "timezoneHint": "Pobrano z tej przeglądarki."
+      },
+      "profile": {
+        "title": "Utwórz profil drugiej osoby",
+        "body": "Osobna kartoteka, którą prowadzisz ze swojego konta.",
+        "create": "Utwórz profil"
+      },
+      "sources": {
+        "title": "Połącz źródła swoich pomiarów",
+        "body": "Każde połączenie od tej chwili samo się synchronizuje.",
+        "connect": "Połącz",
+        "connected": "Połączono",
+        "chooseFile": "Wybierz plik",
+        "showCode": "Pokaż kod",
+        "hideCode": "Ukryj kod",
+        "scan": "Zeskanuj aparatem iPhone'a, aby pobrać aplikację",
+        "signInWith": "Potem zaloguj się w aplikacji do {address}.",
+        "qrAlt": "Kod QR aplikacji HealthLog w App Store",
+        "adminMore": "Dodaj Withings, Oura i inne usługi",
+        "names": {
+          "withings": "Withings",
+          "oura": "Oura",
+          "whoop": "WHOOP",
+          "polar": "Polar",
+          "google-health": "Google Health",
+          "strava": "Strava"
+        },
+        "hints": {
+          "apple-health": "Przez aplikację na iPhone'a",
+          "withings": "Waga i ciśnieniomierz",
+          "oura": "Pierścień",
+          "whoop": "Opaska",
+          "polar": "Zegarek i pas na klatkę piersiową",
+          "google-health": "Fitbit i Pixel Watch",
+          "strava": "Treningi",
+          "file": "CSV lub eksport z Apple Health"
+        }
+      },
+      "reminders": {
+        "body": "Wybierz teraz jeden sposób; kolejne możesz dodać później.",
+        "app": "Aplikacja na iPhone'a",
+        "appRelay": "Przez przekaźnik push HealthLog",
+        "appLocal": "Aplikacja przypomina Ci bezpośrednio na iPhonie",
+        "browser": "Ta przeglądarka",
+        "browserHint": "Poprosi o zgodę, gdy przejdziesz dalej",
+        "tokens": "Telegram i ntfy potrzebują tokenu, więc czekają na Twojej liście konfiguracji."
+      },
+      "ai": {
+        "whereServer": "Wtedy Twoje pomiary trafiają przez konto tego serwera do {providers}, na potrzeby analiz i Twoich pytań.",
+        "whereOwn": "Wtedy Twoje pomiary trafiają do usługi AI, którą skonfigurowano z Twoim własnym kluczem, na potrzeby analiz i Twoich pytań.",
+        "whereLocal": "Wtedy Twoje pomiary trafiają do modelu, który uruchamiasz samodzielnie, na potrzeby analiz i Twoich pytań."
+      }
+    },
+    "server": {
+      "segments": {
+        "account": "Konto",
+        "signups": "Rejestracja",
+        "relay": "Powiadomienia",
+        "ai": "AI",
+        "recovery": "Zestaw odzyskiwania"
+      },
+      "claim": {
+        "body": "Serwer zapisuje kod konfiguracji w swoim logu przy każdym starcie albo jest to SETUP_TOKEN ustawiony w jego środowisku.",
+        "accepted": "Kod konfiguracji przyjęty. Teraz utworzysz konto administratora.",
+        "sso": "Kontynuuj z logowaniem jednokrotnym"
+      },
+      "account": {
+        "body": "To konto zarządza serwerem i prowadzi własną kartotekę.",
+        "create": "Utwórz konto"
+      },
+      "factor": {
+        "title": "Dodaj drugi składnik",
+        "due": "Konta administratorów potrzebują go do {date}.",
+        "body": "Chroni konto, nawet jeśli ktoś pozna hasło.",
+        "passkey": "Klucz dostępu",
+        "passkeyHint": "Face ID, Touch ID, Windows Hello lub klucz bezpieczeństwa",
+        "totp": "Aplikacja uwierzytelniająca",
+        "totpHint": "Sześciocyfrowy kod z aplikacji w telefonie",
+        "password": "Twoje hasło, aby potwierdzić",
+        "addPasskey": "Dodaj klucz dostępu",
+        "addTotp": "Skonfiguruj aplikację",
+        "scan": "Zeskanuj kod aplikacją uwierzytelniającą lub wpisz klucz poniżej.",
+        "code": "Kod z aplikacji",
+        "confirm": "Potwierdź"
+      },
+      "signups": {
+        "title": "Kto może założyć konto?",
+        "body": "Dopóki tego nie zmienisz, tylko osoby, które zaprosisz.",
+        "invited": "Tylko zaproszone osoby",
+        "invitedHint": "Każdej osobie wysyłasz link",
+        "anyone": "Każdy, kto ma dostęp do tego serwera"
+      },
+      "relay": {
+        "yesHint": "Przypomnienia, Aktywności na żywo i karty Wallet na iPhonie",
+        "noHint": "Przypomnienia zostają na samym iPhonie",
+        "unavailable": "Ten serwer wysyła powiadomienia push bez przekaźnika, więc nie ma tu nic do wyboru.",
+        "decidedOn": "Ten serwer korzysta z przekaźnika. Możesz to zmienić w Administracja, Push i kanały.",
+        "decidedOff": "Ten serwer nie korzysta z przekaźnika. Możesz to zmienić w Administracja, Push i kanały.",
+        "body": "Powiadomienia dla aplikacji z App Store.",
+        "more": "Więcej",
+        "detail": "Szyfrowane end-to-end: przekaźnik widzi tylko, kiedy jedno zostaje wysłane."
+      },
+      "ai": {
+        "title": "Czy ten serwer ma oferować AI?",
+        "body": "Każdy może nadal odmówić dla siebie.",
+        "off": "Wyłączone",
+        "own": "Każdy używa własnego klucza",
+        "ownHint": "Dodawany w Ustawienia, AI",
+        "server": "Jeden klucz dla wszystkich",
+        "serverHint": "Rozliczany z konta tego serwera",
+        "provider": "Dostawca",
+        "key": "Klucz API",
+        "test": "Testuj",
+        "testOk": "Klucz działa",
+        "testFailed": "Dostawca nie odpowiedział."
+      },
+      "recovery": {
+        "title": "Zapisz zestaw odzyskiwania",
+        "body": "Bez tych kluczy ponownie zainstalowany serwer nie otworzy swoich danych.",
+        "guide": "Jak przechowywać klucze",
+        "kept": "Przechowuję kopię każdego klucza w innym miejscu niż ten serwer."
+      }
+    },
+    "card": {
+      "title": "Dokończ konfigurację",
+      "progress": "Gotowe: {done} z {total}",
+      "showDone": "{count, plural, one {Pokaż ukończone zadanie} few {Pokaż # ukończone zadania} many {Pokaż # ukończonych zadań} other {Pokaż # ukończonego zadania}}",
+      "hideDone": "Ukryj ukończone",
+      "hide": "Ukryj tę kartę"
+    },
+    "admin": {
+      "title": "Konfiguracja serwera",
+      "subtitle": "Każda decyzja pokazuje swoją wartość; każdy wiersz otwiera swoje ustawienie.",
+      "cardTitle": "Pierwsze uruchomienie",
+      "progress": "Ustalono: {done} z {total}.",
+      "resume": "Kontynuuj konfigurację serwera",
+      "loadError": "Nie udało się wczytać konfiguracji.",
+      "link": "Konfiguracja serwera"
+    },
+    "tasks": {
+      "requiredHere": "Wymagane na tym serwerze",
+      "person": {
+        "resume": "Kontynuuj konfigurację",
+        "medication": "Dodaj pierwszy lek",
+        "second-factor": "Dodaj drugi składnik",
+        "about-you": "Wywiad medyczny",
+        "about-youSub": "Wzrost, data urodzenia, płeć",
+        "reading": "Zapisz pierwszy pomiar",
+        "source": "Połącz źródło danych",
+        "second-channel": "Drugi sposób na przypomnienia",
+        "second-channelSub": "Telegram lub ntfy",
+        "coach": "Coach",
+        "managed-profile": "Utwórz profil osoby, którą się opiekujesz"
+      },
+      "instance": {
+        "second-factor": "Drugi składnik",
+        "signups": "Rejestracja",
+        "relay": "Przekaźnik push",
+        "ai": "AI",
+        "recovery": "Zestaw odzyskiwania",
+        "recoveryKeyAdded": "Od zapisania dodano nowy klucz",
+        "email": "E-mail",
+        "sso": "Logowanie jednokrotne",
+        "services": "Withings, Oura i inne usługi",
+        "backups": "Zewnętrzne kopie zapasowe",
+        "error-reporting": "Raporty błędów"
+      }
+    },
+    "values": {
+      "on": "Włączone",
+      "off": "Wyłączone",
+      "passkey": "Klucz dostępu",
+      "authenticator": "Aplikacja uwierzytelniająca",
+      "invited": "Tylko zaproszeni",
+      "anyone": "Każdy",
+      "own-keys": "Własne klucze",
+      "server-key": "Jeden klucz dla wszystkich",
+      "central-account": "Konto centralne",
+      "saved": "Zapisano",
+      "key-added": "Do zrobienia",
+      "add-key": "Dodaj swój klucz",
+      "done": "Gotowe",
+      "notSetUp": "Nie skonfigurowano",
+      "continue": "Kontynuuj",
+      "count": "{done} z {total}",
+      "until": "Do {date}"
     }
   }
 }

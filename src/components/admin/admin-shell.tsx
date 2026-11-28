@@ -13,19 +13,30 @@
  *   - >=md: sticky 220px sidebar + content column with `max-w-screen-xl`.
  */
 
+import { SetupReturnLink } from "@/components/onboarding/setup-return-link";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { DESTINATION_ICONS as ICON } from "@/components/layout/destination-icons";
+import { ADMIN_ICONS } from "@/components/layout/destination-icons/admin";
+import { RAIL_ICONS } from "@/components/layout/destination-icons/rail";
+import { SHARED_ICONS } from "@/components/layout/destination-icons/shared";
 import { PageHeader } from "@/components/ui/page-header";
 import { SubNavLink, SubNavRow } from "@/components/ui/sub-nav";
 import { SUB_SHELL_GRID_FLOOR } from "@/components/layout/shell-metrics";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslations } from "@/lib/i18n/context";
 import { isAdminSectionSlug, type AdminSectionSlug } from "./section-slugs";
+
+/**
+ * The Admin rail's glyphs, the same ones `DESTINATION_ICONS` holds, read from
+ * the per-surface maps: the full map would bring the Settings and area glyphs
+ * onto every Admin page. The Coach's glyph comes from the main rail, which
+ * the app shell carries anyway.
+ */
+const ICON = { ...ADMIN_ICONS, ...SHARED_ICONS, coach: RAIL_ICONS.coach };
 
 const AdminOverviewIcon = ICON.adminOverview;
 
@@ -174,6 +185,9 @@ export interface AdminShellProps {
    * pass an explicit value so they don't need to mock the router.
    */
   active?: AdminSectionSlug;
+  /** A page outside the sections (Admin › Setup) names itself. */
+  title?: string;
+  subtitle?: string;
   children: React.ReactNode;
 }
 
@@ -226,7 +240,12 @@ function useActivePillInView(activeSlug: string | null) {
   return stripRef;
 }
 
-export function AdminShell({ active, children }: AdminShellProps) {
+export function AdminShell({
+  active,
+  title,
+  subtitle,
+  children,
+}: AdminShellProps) {
   const pathname = usePathname();
   const { t } = useTranslations();
   const { user } = useAuth();
@@ -251,13 +270,15 @@ export function AdminShell({ active, children }: AdminShellProps) {
   // with the top of the first card by construction. `/admin` overview
   // (activeSlug === null) shows the console title; each section shows its own.
   const headingTitle =
-    activeSlug === null
+    title ??
+    (activeSlug === null
       ? t("admin.title")
-      : t(`admin.section.${activeSlug}.title`);
+      : t(`admin.section.${activeSlug}.title`));
   const headingSubtitle =
-    activeSlug === null
+    subtitle ??
+    (activeSlug === null
       ? t("admin.subtitle")
-      : t(`admin.section.${activeSlug}.subtitle`);
+      : t(`admin.section.${activeSlug}.subtitle`));
 
   // Same two-copy heading as the Settings shell (mobile above the chip strip,
   // desktop inside the grid row) and the same primitive, so the two consoles
@@ -422,7 +443,10 @@ export function AdminShell({ active, children }: AdminShellProps) {
             to carry) over-reserves on short sections and on mobile, scrolling
             the page into a dark band below the last card. AuthShell already
             owns the page's single `<main>` landmark. */}
-        <div className="min-w-0 md:col-start-2">{children}</div>
+        <div className="min-w-0 md:col-start-2">
+          <SetupReturnLink />
+          {children}
+        </div>
       </div>
     </div>
   );

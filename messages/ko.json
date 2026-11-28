@@ -72,7 +72,8 @@
     "status": {
       "active": "사용 중",
       "error": "오류",
-      "off": "꺼짐"
+      "off": "꺼짐",
+      "running": "진행 중"
     }
   },
   "apiErrors": {
@@ -432,6 +433,7 @@
     "practiceLabel": "진료기관",
     "insurer": "건강보험사",
     "insuranceNumber": "보험 번호",
+    "insuranceGroupNumber": "그룹 번호",
     "summaryTitle": "임상 요약",
     "summaryReadings": "{days, plural, other {#일간}} 기록: {params, plural, other {#개}} 항목에서 측정 {count, plural, other {#건}}.",
     "summaryTrend": "{label}: 최근 {latest} {arrow}",
@@ -944,6 +946,10 @@
     "morning": {
       "heroItemsTitle": "오늘 할 일",
       "heroItemsDescription": "오늘 할 일에 표시할 항목 유형을 선택하세요."
+    },
+    "tileComparison": {
+      "above": "목표 범위 초과",
+      "below": "목표 범위 미만"
     }
   },
   "measurements": {
@@ -2207,38 +2213,37 @@
         "deleteRow": {
           "failed": "복용 기록을 삭제하지 못했어요."
         },
-        "viewRecent90": "최근 90일",
-        "viewAll": "전체 기록",
-        "viewToggleLabel": "기록 범위"
+        "viewToggleLabel": "기록 범위",
+        "viewRecentShort": "90일",
+        "viewAllShort": "전체"
       },
       "verlauf": {
         "loading": "기록을 불러오는 중…",
         "loadError": "기록을 불러오지 못했어요.",
         "empty": "이 기간에는 복용 기록이 아직 없어요.",
         "summaryEmpty": "아직 계산할 복용이 없어요.",
-        "adherenceBarLabel": "정시 {onTime}, 늦음 {late}, 놓침 {missed}",
         "add": "복용 기록",
         "rowActionsLabel": "{time} 작업",
         "markAsTaken": "복용함으로 표시",
         "markAsSkipped": "건너뜀으로 표시",
-        "adHocTag": "일정 외",
-        "takenDetail": "예정 {planned}, 복용 {taken}",
         "doseTaken": "용량: {dose}",
-        "status": {
-          "ad_hoc": "일정 외"
-        },
         "pin": {
           "action": "{time} 시간대에 배정",
           "release": "배정 해제",
           "pinnedTag": "배정됨",
           "pinnedToast": "복용 기록을 시간대에 배정했어요",
           "unpinnedToast": "배정을 해제했어요",
-          "dueContext": "예정 시각: {time} ({delta})",
           "confirmTitle": "{time} 시간대에 배정할까요?",
           "confirmBody": "이 복용은 처음부터 이 시간대에 기록한 것과 똑같이 계산돼요. 복용한 시각에 따라 제시간 또는 늦게 복용한 것으로 계산되어 순응도가 부풀려지지 않아요. 배정은 언제든 해제할 수 있어요.",
           "confirmCancel": "취소",
           "confirmAction": "배정"
-        }
+        },
+        "backfill": "나중에 기록",
+        "extraColumn": "추가",
+        "takenAt": "{time}에 복용",
+        "weekOf": "{date}부터 한 주",
+        "thisWeek": "이번 주",
+        "showEarlier": "이전 주 보기"
       },
       "notifications": {
         "title": "알림",
@@ -2351,33 +2356,24 @@
       },
       "tabs": {
         "uebersicht": "개요",
-        "zeitplan": "일정",
-        "bestand": "재고",
         "verlauf": "기록",
         "injektion": "주사",
-        "erweitert": "고급",
-        "wirkung": "효과"
+        "wirkung": "효과",
+        "einstellungen": "설정"
       },
       "shell": {
         "loadFailed": "이 약을 불러오지 못했어요.",
         "tablistLabel": "약 상세 섹션"
       },
       "uebersicht": {
-        "statusTitle": "상태",
         "nextDoseLabel": "다음 복용",
-        "nextDoseNone": "예정된 복용이 없어요.",
-        "nextDoseAsNeeded": "필요시 복용: 예정된 복용이 없어요.",
         "nextDoseNotTracked": "복용을 기록하지 않아요. 기록으로만 남겨요.",
         "pausedHint": "일시중지: 알림이 오지 않아요.",
         "reminderLabel": "알림",
-        "reminderOn": "켜짐",
         "reminderOff": "꺼짐",
         "supplyLabel": "재고",
         "supplyRunway": "약 {days, plural, other {#일}} 더 쓸 수 있어요",
-        "jumpToZeitplan": "일정 열기",
-        "jumpToBestand": "재고 열기",
-        "complianceTitle": "복약 순응도",
-        "complianceEmpty": "아직 복약 순응도 데이터가 없어요."
+        "complianceTitle": "복약 순응도"
       },
       "bestand": {
         "title": "재고",
@@ -2459,15 +2455,7 @@
       },
       "erweitert": {
         "group": {
-          "lifecycle": "수명 주기",
-          "externalApi": "외부 API",
-          "data": "데이터",
-          "danger": "위험 영역"
-        },
-        "editor": {
-          "title": "편집기에서 약 수정",
-          "helper": "단계별 편집기에서 이름, 치료 분류, 주기, 일정을 바꿀 수 있어요.",
-          "button": "편집기 열기"
+          "data": "데이터"
         }
       },
       "zeitplan": {
@@ -2477,8 +2465,6 @@
         "scheduleLabel": "일정 {index}",
         "fullEditNote": "주기, 치료 분류, 복용 기간은 고급 > 수명 주기의 편집기에서 바꿔요.",
         "graceEcho": "알림 유예 시간: {minutes, plural, other {#분}}",
-        "reminderTitle": "알림",
-        "manageChannels": "알림 채널 관리",
         "history": {
           "title": "일정 변경 이력",
           "currentSince": "{date}부터 현재 일정",
@@ -2529,6 +2515,58 @@
           "orderError": "시작이 종료보다 앞서야 해요.",
           "noTimes": "아직 설정된 복용 시각이 없어요."
         }
+      },
+      "menu": {
+        "label": "약 작업",
+        "resume": "다시 시작"
+      },
+      "settingsTab": {
+        "groups": {
+          "period": "기간"
+        },
+        "rows": {
+          "history": "기록",
+          "medication": "약",
+          "export": "내보내기",
+          "import": "가져오기",
+          "api": "API 접근",
+          "codes": "임상 코드",
+          "channels": "알림 채널"
+        },
+        "intakeCount": "{count, plural, other {#회 복용}}",
+        "withAllData": "모든 데이터 포함",
+        "courseCount": "{count, plural, other {#개 기간}}"
+      },
+      "overview": {
+        "changeMetric": "측정값 변경",
+        "metricField": "측정값",
+        "details": "자세히",
+        "since": "이후",
+        "daysChip": "{days, plural, other {#일}}",
+        "today": {
+          "progress": "{total}회 중 {taken}회",
+          "noneToday": "오늘 예정된 용량이 없어요.",
+          "asNeededTaken": "오늘 {count, plural, other {#회}} 복용했어요."
+        },
+        "intake": {
+          "title": "복용",
+          "missedNone": "{days, plural, other {#일}} 동안 놓친 용량이 없어요.",
+          "missedSome": "{days, plural, other {#일}} 동안 {count, plural, other {#회}} 놓쳤어요.",
+          "asNeededCount": "{count, plural, =0 {{days}일 동안 복용하지 않았어요.} other {{days}일 동안 #회 복용했어요.}}"
+        },
+        "legend": {
+          "taken": "{count, plural, other {#회 복용}}",
+          "late": "{count, plural, other {#회 늦음}}",
+          "missed": "{count, plural, other {#회 놓침}}",
+          "skipped": "{count, plural, other {#회 건너뜀}}"
+        },
+        "plan": {
+          "title": "계획",
+          "since": "{date}부터",
+          "range": "{start}~{end}",
+          "autoRecorded": "자동 기록",
+          "reminderOn": "켜짐, {minutes, plural, other {#분}}"
+        }
       }
     },
     "logInjectionSiteTitle": "주사 부위 기록",
@@ -2569,7 +2607,6 @@
       "intro": "이 약이 영향을 주려는 측정값이 복용을 시작한 무렵을 전후로 어떻게 움직였는지 보여줘요. 치료나 용량에 대한 조언은 아니에요.",
       "notEligible": "이 약과 연결할 결과 지표가 없어요.",
       "startFallback": "시작일이 설정되지 않아서 처음 기록한 측정값을 기준점으로 비교해요.",
-      "noStart": "이 약의 시작일을 설정하면 복용 전후 측정값을 비교할 수 있어요.",
       "primaryBadge": "주요 목표",
       "noSeries": "이 목표로 기록된 측정값이 아직 없어요.",
       "startMarker": "시작",
@@ -2588,12 +2625,7 @@
         "error": "변경 내용을 저장하지 못했어요. 다시 시도해 주세요."
       },
       "beforeAfter": {
-        "summary": "시작 전 평균 {before}, 이후 평균 {after}, {delta} 변화.",
-        "counts": "시작 전 {beforeCount, plural, other {#개}}, 이후 {afterCount}개 측정값을 기준으로 했어요.",
-        "needBefore": "시작 전 측정값이 아직 부족해요. 비교하려면 전후로 약 {weeks, plural, other {#주씩}} 필요해요.",
-        "needAfter": "시작 이후 측정값이 아직 부족해요. 비교하려면 전후로 약 {weeks, plural, other {#주씩}} 필요해요.",
-        "needStart": "시작일을 설정하면 복용 전후 측정값을 비교할 수 있어요.",
-        "needData": "측정값이 아직 부족해요. 비교하려면 시작 전후로 약 {weeks, plural, other {#주씩}} 필요해요."
+        "counts": "시작 전 {beforeCount, plural, other {#개}}, 이후 {afterCount}개 측정값을 기준으로 했어요."
       },
       "insights": {
         "title": "약 효과",
@@ -2627,7 +2659,8 @@
         "needAfter": "시작 시점의 변화를 보려면 시작 후 {span, plural, other {#일에}} 걸쳐, 용량을 복용한 날 기준으로 최소 {days, plural, other {#일의}} 측정값이 필요합니다.",
         "fitFailed": "이 측정값으로는 계산할 수 없어 시작 시점의 변화를 표시하지 않습니다.",
         "autocorrelation": "하루 값이 전날 값에 크게 좌우되므로 이 범위도 너무 좁을 수 있습니다."
-      }
+      },
+      "method": "계산 방법"
     },
     "import": {
       "resultSuccess": "복용 {imported, plural, other {#건을}} 불러왔어요",
@@ -2842,7 +2875,6 @@
     "leaflet": {
       "title": "첨부문서",
       "find": "첨부문서 찾기",
-      "open": "열기",
       "saved": "공식 첨부문서",
       "newTab": "(새 탭에서 열림)",
       "opensIn": "이 약으로 {authority} 검색을 엽니다.",
@@ -2859,7 +2891,8 @@
       "urlInvalid": "https://로 시작하는 링크를 입력하세요.",
       "savedToast": "첨부문서 링크를 저장했습니다",
       "removedToast": "첨부문서 링크를 삭제했습니다",
-      "saveError": "첨부문서 링크를 저장하지 못했습니다."
+      "saveError": "첨부문서 링크를 저장하지 못했습니다.",
+      "searchShort": "검색"
     }
   },
   "charts": {
@@ -5524,85 +5557,17 @@
       "back": "이전",
       "skip": "건너뛰기",
       "next": "계속",
-      "stepOf": "{total}단계 중 {current}단계",
-      "stepsLabel": "설정 단계"
+      "stepOf": "{total}단계 중 {current}단계"
     },
     "baseline": {
-      "title": "나에 대해 조금만",
-      "body": "선택 항목 네 가지가 목표 범위, BMI, 알림을 더 정확하게 만들어요. 나중에 설정에서 언제든 바꿀 수 있어요.",
       "displayNameLabel": "표시 이름",
       "displayNamePlaceholder": "HealthLog가 어떻게 부르면 좋을까요?",
-      "displayNameHint": "대시보드 인사말과 리포트에 표시돼요.",
-      "heightLabel": "키(cm)",
-      "heightLabelFtIn": "키(ft, in)",
-      "genderLabel": "성별",
-      "genderNone": "밝히지 않음",
-      "genderMale": "남성",
-      "genderFemale": "여성",
-      "genderOther": "기타",
-      "dateOfBirthLabel": "생년월일",
-      "dateOfBirthHint": "나이를 반영한 분석에만 써요."
-    },
-    "done": {
-      "title": "준비 끝났어요",
-      "body": "환영해요. 대시보드가 준비됐어요.",
-      "returnCta": "대시보드 열기",
-      "learning": "혈당, 수면 리듬, 혈압 추이, 주기 같은 인사이트는 데이터가 쌓이는 첫 한두 주 동안 점점 또렷해져요. 지금 비어 있는 타일은 아직 기준값을 익히는 중이라는 뜻이에요.",
-      "connectCta": "기기 연결",
-      "logCta": "첫 측정값 기록하기",
-      "importCta": "기존 기록 불러오기",
-      "modulesCta": "모듈 고르기",
-      "aiOptional": "AI는 선택 사항이에요. AI 없이도 모든 기능이 작동해요.",
-      "aiSetupCta": "AI 설정",
-      "relayOptional": "iPhone 앱은 선택 사항인 HealthLog 푸시 릴레이를 통해 이 서버의 알림을 받을 수 있어요. 직접 켜기 전까지는 꺼져 있어요.",
-      "relaySetupCta": "푸시 릴레이 설정",
-      "serverSetup": "이 서버의 설정이 아직 남아 있습니다: 가입, 알림, AI, 개인정보.",
-      "serverSetupCta": "서버 설정"
-    },
-    "welcomeBack": {
-      "title": "다시 오셨네요",
-      "cta": "대시보드 열기"
+      "displayNameHint": "대시보드 인사말과 리포트에 표시돼요."
     },
     "disclaimer": {
-      "acknowledge": "이해했어요. HealthLog는 개인 기록 도구일 뿐, 임상 평가나 진단이 아니에요. 걱정되는 일이 있으면 이 앱이 아니라 의사와 상의할게요.",
-      "learnMore": "자세히 보기"
-    },
-    "anamnesis": {
-      "title": "건강에 대해 (선택)",
-      "subtitle": "HealthLog가 내 숫자를 더 공정하게 읽도록 약간의 맥락을 알려 주세요.",
-      "intro": "원하는 만큼만 알려 주세요. 모든 항목은 선택이고, 설정에서 언제든 바꿀 수 있어요.",
-      "conditionsLabel": "앓고 있는 질환",
-      "conditionsPlaceholder": "예: 고혈압, 2형 당뇨",
-      "conditionsHint": "당연한 값을 경고로 띄우는 대신, 맥락 속에서 측정값을 보게 해 줘요.",
-      "allergiesLabel": "알레르기나 불내성",
-      "allergiesPlaceholder": "예: 페니실린, 유당",
-      "privacyNote": "암호화해 저장하고, 더 나은 맥락을 주는 데만 써요. 여기서 약은 묻지 않아요. 복약 페이지에서 언제든 추가하면 돼요."
-    },
-    "steps": {
-      "who": "이 기록의 대상",
-      "areas": "관심 있게 볼 항목",
-      "medication": "복약",
-      "sources": "측정값의 출처",
-      "visit": "진료 예정",
-      "units": "지역 및 단위",
-      "confirm": "확인",
-      "first-result": "첫 결과",
-      "done": "완료",
-      "reminders": "알림",
-      "ai": "코치"
+      "acknowledge": "이해했어요. HealthLog는 개인 기록 도구일 뿐, 임상 평가나 진단이 아니에요. 걱정되는 일이 있으면 이 앱이 아니라 의사와 상의할게요."
     },
     "flow": {
-      "welcome": {
-        "title": "HealthLog에 오신 것을 환영합니다",
-        "body": "몇 가지 짧은 질문으로 HealthLog가 먼저 보여 줄 내용이 정해집니다. 약 2분이 걸립니다.",
-        "changeLater": "확정되는 것은 없습니다. 모든 선택은 나중에 설정에서 바꿀 수 있습니다.",
-        "setUp": "설정 시작",
-        "skip": "지금은 건너뛰기",
-        "againBody": "설정이 완료되었습니다. HealthLog가 먼저 보여 줄 내용을 바꾸려면 질문에 다시 답하고, 아니면 대시보드로 이동하세요.",
-        "setUpAgain": "다시 설정하기",
-        "serverSetup": "이 서버를 운영하고 계십니다. 서버 설정은 본인 설정 전이나 후에 따로 짧게 진행합니다.",
-        "serverSetupCta": "서버 설정"
-      },
       "who": {
         "title": "이 기록은 누구의 것인가요?",
         "body": "이어지는 답변은 이 기록에 적용됩니다.",
@@ -5618,7 +5583,6 @@
       },
       "areas": {
         "title": "무엇을 관심 있게 보고 싶으신가요?",
-        "body": "원하는 만큼 고르세요. 어떤 모듈을 켤지와 대시보드에 먼저 보일 내용이 정해집니다.",
         "options": {
           "blood-pressure": "혈압",
           "weight-body": "체중과 신체",
@@ -5631,18 +5595,7 @@
           "illness": "질병과 증상"
         }
       },
-      "medication": {
-        "title": "정해진 일정에 따라 약을 복용하시나요?",
-        "body": "일정이 있으면 복약 모듈이 켜져요. 알림은 첫 약을 추가할 때 설정할 수 있어요.",
-        "options": {
-          "yes": "예",
-          "no": "아니요",
-          "sometimes": "가끔"
-        }
-      },
       "sources": {
-        "title": "현재 측정값은 어디에서 오나요?",
-        "body": "원하는 만큼 고르세요. 마지막에 연결 하나를 안내하며, 필수는 아닙니다.",
         "options": {
           "manual": "직접 입력합니다",
           "apple-health": "iPhone의 Apple 건강",
@@ -5655,152 +5608,21 @@
           "strava": "Strava",
           "nightscout": "Nightscout",
           "file": "이미 가지고 있는 파일"
-        },
-        "hints": {
-          "apple-health": "iOS 앱이 동기화하거나 내보내기 파일에서 가져옵니다.",
-          "file": "여기서 마친 뒤 설정에서 가져옵니다.",
-          "fitbit": "이제 Google Health를 통해 연결됩니다."
-        }
-      },
-      "visit": {
-        "title": "예정된 진료가 있나요?",
-        "body": "진료가 있으면 진료용 리포트가 켜지고 준비 항목이 체크리스트에 추가됩니다.",
-        "options": {
-          "within-a-month": "예, 한 달 안에",
-          "later": "나중에",
-          "no": "아니요"
         }
       },
       "units": {
-        "title": "지역과 단위",
-        "body": "하루의 기준과 알림 시간은 시간대를 따릅니다. 측정값은 한 번 저장되고 선택한 단위로 표시됩니다. 모두 나중에 설정에서 바꿀 수 있습니다.",
         "glucoseLegend": "혈당",
         "weightLegend": "체중과 키",
         "options": {
           "metric": "kg과 cm",
           "imperial": "lb와 ft/in"
-        },
-        "timezoneHint": "이 계정의 값을 가져왔습니다. 하루, 차트, 알림이 이 시간대를 따릅니다.",
-        "registryLegend": "첨부문서를 찾을 의약품 등록처"
-      },
-      "confirm": {
-        "title": "답변으로 켜지는 항목입니다",
-        "body": "한 번 확인하면 HealthLog 설정이 끝납니다. 여기서 확정되는 것은 없습니다.",
-        "modulesTitle": "모듈",
-        "switchedOn": "켜짐: {modules}.",
-        "nothingExtra": "답변으로 추가 모듈이 켜지지는 않습니다. 기본 측정값은 항상 있습니다.",
-        "alwaysOn": "항상 켜짐: {modules}, 그리고 기본 측정값(체중, 혈압, 맥박).",
-        "everythingElse": "나머지는 한 번의 클릭으로 열 수 있습니다:",
-        "modulesLink": "설정, 모듈",
-        "switchesOff": "탐색에서 빠집니다: {modules}. 설정, 모듈에서 언제든 다시 켤 수 있습니다.",
-        "glucoseUnit": "혈당",
-        "unitPreference": "단위",
-        "language": "언어",
-        "timezone": "시간대",
-        "changeInSettings": "설정, 계정에서 변경",
-        "cta": "확인하고 계속",
-        "managedTitle": "내가 돌보는 사람",
-        "managedBody": "이 기록에는 별도의 로그인이 없으며 내 계정에서 관리합니다. 만들려면 내 계정에 2차 인증 또는 패스키가 필요합니다.",
-        "managedCreate": "프로필 만들고 마치기",
-        "managedLater": "나중에 설정, 공유 접근에서 만들 수도 있습니다.",
-        "finishWithoutProfile": "프로필 없이 마치기"
-      },
-      "first-result": {
-        "connect-source": {
-          "title": "{target} 연결",
-          "body": "답변을 바탕으로 고른 연결 하나입니다. 이후 측정값은 저절로 들어옵니다.",
-          "howTo": "{target} 연결은 연동 페이지에서 합니다. 마친 뒤 이곳으로 돌아오면 이 화면이 연결을 감지합니다.",
-          "cta": "{target} 연결",
-          "checking": "연결을 확인하는 중입니다.",
-          "waiting": "아직 연결되지 않았습니다.",
-          "openSettings": "설정 > 연동 열기",
-          "noDate": "알 수 없음",
-          "throughGoogleHealth": "{source} 데이터는 이제 {target}를 통해 들어옵니다. 기존 {source} 연결은 종료되었습니다. {source}에 로그인한 Google 계정으로 {target}를 연결하면 측정값이 그곳에서 들어옵니다.",
-          "needsCredentials": {
-            "title": "이 인스턴스에는 아직 {target} 앱이 등록되어 있지 않습니다.",
-            "detail": "설정 > 연동에서 직접 발급받은 인증 정보를 입력하면 연결을 시작할 수 있습니다."
-          },
-          "state": {
-            "pending_first_sync": {
-              "title": "{target}이(가) 연결되었습니다.",
-              "detail": "첫 동기화가 진행 중입니다. 값이 도착하는 대로 대시보드에 표시됩니다."
-            },
-            "fresh": {
-              "title": "{target}은(는) 이미 연결되어 있습니다.",
-              "detail": "마지막 값 {when}. 여기서 더 할 일은 없습니다."
-            },
-            "stale": {
-              "title": "{target}은(는) 연결되어 있지만 지금은 값이 들어오지 않습니다.",
-              "detail": "마지막 값 {when}. 연결 자체에는 문제가 없습니다."
-            },
-            "stalled": {
-              "title": "{target}은(는) 연결되어 있지만 동기화가 멈췄습니다.",
-              "detail": "마지막 시도 {when}. 설정 > 연동에서 연결을 확인하세요."
-            },
-            "failing": {
-              "title": "{target}은(는) 연결되어 있지만 동기화가 계속 실패합니다.",
-              "detail": "{when} 이후로 아무것도 들어오지 않았습니다. 설정 > 연동에서 연결을 확인하세요."
-            },
-            "reauth_required": {
-              "title": "{target} 연결을 갱신해야 합니다.",
-              "detail": "한 번 다시 로그인하면 값이 계속 들어옵니다."
-            },
-            "parked": {
-              "title": "{target} 연결이 일시 중지되었습니다.",
-              "detail": "설정 > 연동에서 연결을 확인하세요."
-            }
-          }
-        },
-        "add-medication": {
-          "title": "첫 약 추가하기",
-          "body": "이름, 용량, 일정을 입력하면 알림이 그 일정을 따릅니다.",
-          "howTo": "약은 몇 단계로 짧게 추가합니다. 나중에 복약 페이지에서 더 추가할 수 있습니다.",
-          "cta": "약 추가",
-          "done": "{name}이(가) 추가되었습니다.",
-          "doneUnnamed": "첫 약이 추가되었습니다.",
-          "nextDose": "다음 복용: {when}.",
-          "reminders": "알림은 설정한 일정을 따릅니다.",
-          "recordOnly": "기록으로만 남겨요: 알림도, 예정된 복용도 없어요.",
-          "asNeeded": "필요시: 알림 없이, 복용할 때 기록하세요."
-        },
-        "log-reading": {
-          "title": "측정값 하나 입력: {target}",
-          "body": "측정값 하나로 대시보드에 첫 값이 표시됩니다. 다섯 번째부터는 추세가 저절로 그려집니다.",
-          "done": "첫 측정값이 타일에 표시되었습니다.",
-          "doneElsewhere": "{target}의 첫 기록이 저장되었습니다.",
-          "elsewhere": "{target}에는 전용 페이지가 있습니다. 열어서 첫 기록을 남긴 뒤 여기로 돌아와 완료로 표시하세요.",
-          "open": "{target} 열기",
-          "markDone": "기록을 남겼습니다"
         }
       },
-      "done": {
-        "tourCta": "짧은 둘러보기",
-        "openRecord": "{name}의 기록 열기",
-        "createProfile": "내가 돌보는 사람의 프로필 만들기"
-      },
       "reminders": {
-        "title": "알림을 어디로 받을까요?",
-        "body": "이 서버가 알림을 보낼 수 있는 방법입니다. 하나, 여러 개를 설정하거나 지금은 건너뛰어도 됩니다.",
-        "app": "iPhone 앱을 쓰시나요? 앱이 자체 알림을 보내므로 이 단계는 건너뛰어도 됩니다."
+        "title": "알림을 어디로 받을까요?"
       },
       "ai": {
-        "title": "코치를 사용할까요?",
-        "body": "코치는 AI 모델로 측정값에 관한 질문에 답합니다.",
-        "whereServer": "질문하면 질문과 필요한 측정값이 이 서버의 계정을 통해 {providers}(으)로 전송됩니다.",
-        "whereOwn": "질문하면 질문과 필요한 측정값이 직접 키로 설정한 AI 서비스로 전송됩니다.",
-        "whereLocal": "질문하면 질문과 필요한 측정값이 직접 운영하는 모델로 전송됩니다.",
-        "whereNone": "아직 설정된 AI 서비스가 없어서 코치가 답할 수 없습니다.",
-        "setUp": "AI 설정",
-        "nothingUntilAsked": "질문하기 전에는 아무것도 전송되지 않습니다.",
-        "options": {
-          "yes": "예, 코치를 사용합니다",
-          "no": "아니요, 끄겠습니다"
-        },
-        "hints": {
-          "yes": "언제든 측정값에 대해 물어볼 수 있습니다.",
-          "no": "코치가 사라집니다. 나머지는 그대로 작동합니다."
-        },
-        "later": "언제든 설정의 AI에서 바꿀 수 있습니다."
+        "title": "코치를 사용할까요?"
       }
     }
   },
@@ -6046,9 +5868,7 @@
       },
       "integrations": {
         "title": "연동",
-        "connectionsHeading": "연결",
-        "channelsHeading": "전송 채널",
-        "matrixLink": "채널별 알림"
+        "channelsHeading": "전송 채널"
       },
       "notifications": {
         "title": "알림",
@@ -6217,7 +6037,6 @@
       },
       "export": {
         "title": "내보내기와 불러오기",
-        "otherOptionsHeading": "다른 내보내기 옵션",
         "downloadFailed": "내보내기 파일을 내려받지 못했어요. 다시 시도해 주세요.",
         "actions": {
           "download": "내려받기"
@@ -6228,14 +6047,17 @@
         },
         "cards": {
           "measurementsCsv": {
-            "title": "측정"
+            "title": "측정(CSV)",
+            "description": "기간 선택 가능"
           },
           "medicationsCsv": {
-            "title": "복약",
-            "includeIntake": "복용 기록 포함"
+            "title": "복약(CSV)",
+            "includeIntake": "복용 기록 포함",
+            "description": "원하면 모든 복용 기록 포함"
           },
           "moodCsv": {
-            "title": "기분"
+            "title": "기분(CSV)",
+            "description": "기간 선택 가능"
           },
           "fullBackup": {
             "title": "전체 백업",
@@ -6244,20 +6066,22 @@
             "passphrasePlaceholder": "암호문구 (12자 이상)",
             "passphraseHelp": "Argon2id로 보관 파일 키를 만들고 AES-256-GCM으로 봉인해요. 파일은 .hlx 확장자로 저장해 주세요.",
             "noRecoveryWarning": "복구 수단이 없어요. 이 암호문구를 잃어버리면 보관 파일을 열 수 없어요. 안전한 곳에 보관해 주세요.",
-            "detail": "보관하고 읽기 위한 기록의 휴대용 사본으로, 값은 일반 JSON이고 문서는 메타데이터만 들어 있어요."
+            "detail": "보관하고 읽기 위한 기록의 휴대용 사본으로, 값은 일반 JSON이고 문서는 메타데이터만 들어 있어요.",
+            "description": "전체 데이터, 원하면 암호화"
+          },
+          "doctorReport": {
+            "title": "진료용 리포트",
+            "description": "PDF, FHIR 또는 ZIP"
           }
         },
         "import": {
           "heading": "불러오기",
-          "description": "올린 파일은 가져오기가 끝나면 서버에서 바로 삭제되고, 같은 파일을 다시 가져와도 중복으로 추가되지 않아요.",
+          "description": "서버는 가져오기 후 파일을 삭제하며, 같은 파일을 두 번 가져와도 중복되지 않습니다.",
           "charCount": "{used} / {max, plural, other {#자}}",
           "appleHealth": {
             "title": "Apple Health",
             "description": "iPhone 건강 앱의 export.zip.",
-            "dropLabel": "여기에 export.zip을 놓으세요",
-            "dropHint": "또는 눌러서 파일 선택",
             "fileInputLabel": "Apple Health export.zip 파일 선택",
-            "choose": "파일 선택",
             "idempotencyNote": "큰 파일은 백그라운드에서 처리해요.",
             "uploading": "올리는 중…",
             "uploadFailed": "올리지 못했어요. 다시 시도해 주세요.",
@@ -6320,16 +6144,15 @@
             "skipBreakdownMore": "+ {count, plural, other {#개}} 유형 더",
             "cycleSummary": "생리 주기 샘플 {samples, plural, other {#개를}} {days, plural, other {#일치}} 기록으로 합쳤어요.",
             "cycleModuleOff": "이 계정은 주기 기록이 꺼져 있어서 생리 주기 샘플 {count, plural, other {#개를}} 건너뛰었어요.",
-            "cycleDaysFailed": "생리 주기 {count, plural, other {#일치를}} 쓰지 못했어요: {reason}"
+            "cycleDaysFailed": "생리 주기 {count, plural, other {#일치를}} 쓰지 못했어요: {reason}",
+            "fileHint": "export.zip, 최대 1.5GB"
           },
           "json": {
-            "title": "측정값과 기분 (JSON)",
+            "title": "JSON 파일",
             "description": "측정값과 기분 기록을 JSON으로.",
-            "pasteLabel": "JSON 붙여 넣기",
             "fileInputLabel": "불러올 JSON 파일 선택",
             "schemaHint": "배열 두 개: measurements와 moodEntries.",
             "docsLink": "스키마와 예시 보기.",
-            "uploadFile": "파일 선택",
             "downloadExample": "예시 내려받기",
             "import": "불러오기",
             "invalidJson": "올바른 JSON이 아니에요. 문법을 확인하고 다시 시도해 주세요.",
@@ -6343,16 +6166,18 @@
             "keptLabels": "이 계정에는 이미 같은 키의 태그나 그룹이 자체 이름으로 있어서 그대로 유지했어요: {keys}",
             "resultNothing": "불러온 게 없어요. {skipped, plural, other {#개}} 기록을 모두 건너뛰었어요.",
             "resultEmpty": "그 파일에는 측정도 기분 기록도 없었어요.",
-            "limitsHint": "최대 {mb}MB, 목록마다 최대 {rows, plural, other {#개}} 항목까지 가능해요."
+            "limitsHint": "최대 {mb}MB, 목록마다 최대 {rows, plural, other {#개}} 항목까지 가능해요.",
+            "rowMeta": "측정값과 기분",
+            "fileMeta": ".json, 최대 {mb}MB",
+            "partial": "가져오기가 중간에 멈췄습니다. 다시 가져와도 안전하며 중복으로 추가되지 않습니다.",
+            "partialCounts": "이미 저장됨: 측정값 {measurements, plural, other {#개}}, 기분 기록 {moods, plural, other {#개}}."
           },
           "csv": {
             "title": "CSV 파일",
             "description": "스프레드시트나 측정기 내보내기의 측정값.",
-            "pasteLabel": "CSV 붙여 넣기",
             "fileInputLabel": "불러올 CSV 파일 선택",
             "schemaHint": "열: type, value, unit, measuredAt (시간대 오프셋 포함), 그리고 선택 항목인 glucoseContext, notes, externalId.",
             "docsLink": "열 스키마와 예시 보기.",
-            "uploadFile": "파일 선택",
             "downloadExample": "예시 내려받기",
             "preview": "미리 보기",
             "import": "불러오기",
@@ -6388,14 +6213,15 @@
             "reasonUnstableExternalId": "외부 ID가 내보내기마다 달라짐",
             "reasonDuplicate": "이미 불러온 항목",
             "reasonUnknown": "건너뜀",
-            "detail": "측정값 하나당 한 행."
+            "detail": "측정값 하나당 한 행.",
+            "rowMeta": "스프레드시트의 측정값",
+            "fileMeta": ".csv, 최대 16MB",
+            "guideMeta": "type, value, unit, 오프셋 포함 measuredAt"
           },
           "doseHistory": {
             "title": "약 복용 이력",
             "description": "다른 복약 앱의 복용 기록.",
-            "pasteLabel": "내보낸 내용 붙여 넣기",
             "fileInputLabel": "복용 이력 내보내기 파일 선택",
-            "uploadFile": "파일 선택",
             "preview": "미리 보기",
             "import": "불러오기",
             "empty": "먼저 내보낸 내용을 붙여 넣거나 파일을 선택해 주세요.",
@@ -6444,12 +6270,13 @@
               "jsonNoIntakeTime": "JSON 내보내기에는 복용 예정 시각만 있고 실제로 복용한 시각이 없어요. 예정 시각을 실제 복용처럼 저장하지는 않으니, 둘 다 담긴 CSV로 내보내 주세요.",
               "tooManyRows": "한 번에 불러올 수 있는 행 수를 넘었어요. 파일을 나눠서 불러와 주세요."
             },
-            "detail": "파일 하나에 담긴 모든 약을 함께 처리해요."
+            "detail": "파일 하나에 담긴 모든 약을 함께 처리해요.",
+            "rowMeta": "다른 앱에서",
+            "fileMeta": ".csv 또는 .json, 최대 16MB"
           },
           "healthConnect": {
-            "title": "Health Connect 내보내기",
+            "title": "Health Connect",
             "description": "Android의 Health Connect가 만든 ZIP.",
-            "choose": "파일 선택",
             "uploading": "업로드 중…",
             "uploadFailed": "업로드에 실패했습니다. 다시 시도해 주세요.",
             "tooLarge": "파일이 이 서버에서 허용하는 크기보다 큽니다.",
@@ -6468,8 +6295,6 @@
               "cloud": "Health Connect는 내보내기를 Google Drive, Dropbox, Nextcloud 같은 클라우드 저장소 앱에만 저장하고 휴대폰 자체에는 저장하지 않습니다.",
               "upload": "그 클라우드에서 ZIP 파일을 이 기기로 내려받아 여기에 업로드하세요."
             },
-            "dropLabel": "Health Connect ZIP 파일을 여기에 놓으세요",
-            "dropHint": "또는 클릭해서 선택하세요. 최대 1GB.",
             "fileInputLabel": "Health Connect 내보내기 ZIP 파일",
             "privacyNote": "Withings처럼 이미 직접 연결한 앱의 기록은 중복되지 않도록 제외됩니다.",
             "rateLimited": "짧은 시간에 업로드가 너무 많습니다. 1분 후 다시 시도하세요.",
@@ -6487,22 +6312,19 @@
               "tooLarge": "내보내기 파일이 이 서버가 받을 수 있는 크기보다 큽니다.",
               "stagingMissing": "업로드한 파일이 더 이상 서버에 없습니다. 다시 업로드하세요.",
               "interrupted": "서버 재시작으로 가져오기가 중단되었습니다. 파일을 다시 업로드하세요."
-            }
+            },
+            "folderRow": "폴더에서 자동으로",
+            "folderMeta": "WebDAV 또는 Nextcloud, 연동에서",
+            "fileHint": "ZIP, 최대 1GB"
           },
           "fit": {
             "title": "활동 파일(FIT)",
             "description": "시계나 자전거 컴퓨터의 운동 기록.",
-            "choose": "파일 선택",
             "uploading": "업로드 중…",
             "uploadFailed": "업로드에 실패했습니다. 다시 시도해 주세요.",
-            "tooLarge": "파일이 10MB보다 큽니다.",
-            "rateLimited": "짧은 시간에 업로드가 너무 많습니다. 1분 후에 다시 시도해 주세요.",
-            "busy": "계정에서 이미 가져오기가 진행 중입니다. 끝날 때까지 기다려 주세요.",
             "failed": "가져오기에 실패했습니다. 다시 시도해 주세요.",
             "doneSummary": "활동 파일을 가져왔습니다.",
             "doneNothing": "가져오기가 끝났지만 새로 추가할 항목이 없었습니다.",
-            "dropLabel": "활동 파일을 여기에 놓으세요",
-            "dropHint": "또는 클릭해서 선택하세요: 최대 10MB의 .fit, .fit.gz 또는 .zip 파일.",
             "fileInputLabel": "활동 파일",
             "privacyNote": "GPS 경로는 운동 경로가 켜져 있을 때만 저장됩니다.",
             "steps": {
@@ -6534,16 +6356,34 @@
               "noSession": "파일에 읽을 수 있는 운동이 없습니다.",
               "stagingMissing": "업로드한 파일이 서버에 더 이상 없습니다. 다시 업로드하세요.",
               "interrupted": "서버 재시작으로 가져오기가 중단되었습니다. 파일을 다시 업로드하세요."
-            }
+            },
+            "batch": {
+              "waiting": "대기 중",
+              "imported": "가져옴",
+              "duplicate": "이미 가져옴",
+              "progress": "{done}/{total}",
+              "capped": "처음 100개 파일만 가져옵니다.",
+              "reason": {
+                "tooLarge": "10MB 초과",
+                "unsupported": "FIT 파일이 아님",
+                "damaged": "손상된 파일",
+                "notActivity": "활동이 아님",
+                "noWorkout": "운동을 찾을 수 없음",
+                "busy": "다른 가져오기가 진행 중",
+                "retry": "실패, 다시 시도하세요"
+              }
+            },
+            "fileHint": ".fit, .fit.gz 또는 .zip, 파일당 최대 10MB"
           },
           "recordFile": {
             "gadgetbridge": {
-              "title": "Gadgetbridge 데이터베이스",
+              "title": "Gadgetbridge",
               "description": "Android의 Gadgetbridge가 내보낸 데이터베이스.",
               "steps": {
                 "export": "Gadgetbridge에서 설정, 데이터 관리, 데이터베이스 내보내기를 차례로 열어요.",
                 "upload": "Gadgetbridge라는 파일을 여기에 올려요. 최대 512MB."
-              }
+              },
+              "fileHint": "데이터베이스, 최대 512MB"
             },
             "fhirBundle": {
               "title": "진료 기록 (FHIR)",
@@ -6551,9 +6391,9 @@
               "steps": {
                 "export": "환자 포털에서 기록을 FHIR R4(JSON)로 내보내요.",
                 "upload": ".json 파일을 여기에 올려요. 최대 32MB."
-              }
+              },
+              "fileHint": ".json, 최대 32MB"
             },
-            "choose": "파일 선택",
             "uploading": "업로드 중…",
             "running": "백그라운드에서 가져오는 중…",
             "doneSummary": "파일을 가져왔어요.",
@@ -6618,8 +6458,18 @@
             "remove": "폴더 제거",
             "removeTitle": "이 폴더를 제거할까요?",
             "removeBody": "HealthLog가 더 이상 이 폴더에서 가져오지 않고 비밀번호를 잊어요. 이미 가져온 항목은 그대로 남아요."
-          }
-        }
+          },
+          "row": {
+            "done": "{date}, {count, plural, other {#개}} 항목",
+            "failed": "{date}, 가져오지 못함"
+          },
+          "pasteOr": "또는 붙여넣기",
+          "guideTitle": "예시와 열",
+          "pickerFile": "파일",
+          "pickerFiles": "파일",
+          "pickerChoose": "선택"
+        },
+        "exportHeading": "내보내기"
       },
       "about": {
         "title": "앱 정보"
@@ -6669,7 +6519,7 @@
         }
       },
       "health-record": {
-        "title": "진료용 리포트 및 내보내기"
+        "title": "진료용 리포트"
       },
       "coach": {
         "title": "코치"
@@ -6847,7 +6697,13 @@
       "other": "이 값은 저장하지 못했어요. 확인한 뒤 다시 시도해 주세요.",
       "reproofRequired": "이메일 주소를 변경하려면 현재 비밀번호를 입력하세요.",
       "reproofFailed": "비밀번호가 올바르지 않아 이메일 주소가 변경되지 않았습니다.",
-      "secondFactorRequired": "이메일 주소를 바꾸려면 2단계 인증 수단이나 패스키로 확인해 주세요."
+      "secondFactorRequired": "이메일 주소를 바꾸려면 2단계 인증 수단이나 패스키로 확인해 주세요.",
+      "invalidKvnr": "올바른 KVNR이 아니에요. 문자 하나와 숫자 아홉 자리를 확인해 주세요.",
+      "invalidSvnr": "올바른 SVNR이 아니에요. 숫자 열 자리를 확인해 주세요.",
+      "invalidAhv": "올바른 AHV 번호가 아니에요. 756으로 시작하는 13자리 숫자예요.",
+      "invalidBsn": "올바른 BSN이 아니에요. 숫자 아홉 자리를 확인해 주세요.",
+      "invalidNir": "올바른 NIR이 아니에요. 13자와 두 자리 키를 확인해 주세요.",
+      "invalidMemberId": "문자, 숫자, 공백, 하이픈, 마침표로 3~30자를 입력해 주세요."
     },
     "avatar": {
       "title": "프로필 사진",
@@ -7517,41 +7373,35 @@
       "description": "이 계정에 설정돼 있지만 전용 설정 카드는 없어요."
     },
     "healthConnectFolder": {
-      "name": "폴더에서 Health Connect 가져오기",
-      "description": "6시간마다 WebDAV 또는 Nextcloud 폴더에서 가져와요. 설정과 변경은 불러오기에서 해요.",
-      "manage": "폴더 설정 열기"
+      "name": "폴더에서 Health Connect 가져오기"
+    },
+    "healthConnectApp": {
+      "connect": "Android 기기 연결",
+      "disconnect": "연결 해제",
+      "newCode": "새 코드",
+      "validUntil": "{time}까지 유효",
+      "qrAlt": "HealthLog Sync용 QR 코드",
+      "preview": "Android용 HealthLog Sync, 미리 보기",
+      "disconnectTitle": "{device} 연결을 해제할까요?",
+      "disconnectBody": "다시 연결할 때까지 휴대폰이 동기화하지 않습니다.",
+      "name": "HealthLog Sync"
     },
     "withingsViewData": "측정값 보기",
     "whoopViewData": "회복도 보기",
     "googleHealthViewData": "걸음 수 보기",
-    "apiTokens": "API 토큰",
     "measurementsToken": {
-      "title": "측정 토큰",
-      "description": "체중계나 시계, 식단 기록 앱, 홈 오토메이션이 측정값, 사용자 지표 값, 하루 영양소 합계를 기록할 수 있도록 토큰을 만들어요.",
-      "scopeNote": "본인 기록에 측정값을, 이미 만든 사용자 지표에 값을, 영양소 모듈이 켜져 있는 동안 하루 영양소 합계를 추가하는 것만 할 수 있어요. 무엇도 읽거나 고치거나 지울 수 없어요. 측정값과 영양소 합계는 외부에서 온 것으로 표시돼요. 사용자 지표의 ID는 지표 페이지 주소에서 /custom-metrics/ 뒤에 오는 부분이에요.",
-      "nutrientsLink": "영양소 섭취 보기",
-      "createFailed": "토큰을 만들지 못했어요. 다시 시도해 주세요.",
       "namePlaceholder": "이름 (예: Home Assistant)",
       "appleHealth": {
         "label": "측정값을 Apple Health에 기록",
         "createHint": "그러면 iPhone의 HealthLog 앱이 이 토큰의 측정값을 Apple Health에 추가해요.",
-        "toggleAria": "{name}의 측정값을 Apple Health에 기록",
         "updateFailed": "Apple Health 설정을 바꾸지 못했어요. 다시 시도해 주세요.",
         "unattributed": "이 설정이 생기기 전에 보낸 측정값은 토큰과 연결할 수 없어서 Apple Health에 기록되지 않아요."
       }
     },
     "workoutsToken": {
-      "title": "운동 토큰",
-      "description": "시계 연동 브리지나 동기화 스크립트가 운동 기록을 추가할 수 있도록 토큰을 만들어요.",
-      "scopeNote": "본인 기록에 새 운동을 추가하는 것만 할 수 있어요. 데이터를 읽거나, 무언가를 고치거나 지우거나, 다른 토큰을 만들 수는 없어요. 이 토큰으로 추가된 운동은 외부 기기에서 온 것으로 표시되고, 휴대폰이 같은 운동을 기록했다면 휴대폰의 기록이 보여요.",
-      "createFailed": "토큰을 만들지 못했어요. 다시 시도해 주세요.",
       "namePlaceholder": "이름 (예: Garmin)"
     },
     "documentsToken": {
-      "title": "문서 토큰",
-      "description": "Paperless-ngx, Papra 또는 가져오기 스크립트가 문서함에 문서를 추가할 수 있도록 토큰을 만들어요.",
-      "scopeNote": "본인 문서함에 새 문서를 추가하는 것만 할 수 있어요. 목록을 보거나, 열거나, 내려받거나, 고치거나 지울 수 없고, 다른 토큰을 만들 수도 없어요. 파일이 저장됐는지만 알 수 있고, 어떻게 정리했는지는 알 수 없어요.",
-      "createFailed": "토큰을 만들지 못했어요. 다시 시도해 주세요.",
       "namePlaceholder": "이름 (예: Paperless-ngx)"
     },
     "tokenCreated": "토큰을 만들었어요. 지금 복사하세요! 다시 보여주지 않아요.",
@@ -7569,17 +7419,11 @@
     "revokedTokensTitle": "폐기된 토큰 ({count})",
     "tokenTableName": "이름",
     "tokenTablePermissions": "권한",
-    "tokenTableStatus": "상태",
     "tokenTableCreated": "생성일",
     "tokenTableLastUsed": "마지막 사용",
     "tokenTableActions": "작업",
     "noActiveTokens": "사용 중인 토큰이 없어요.",
     "tokenNeverUsed": "없음",
-    "apiEndpointsTitle": "API 엔드포인트",
-    "apiEndpointMethod": "메서드",
-    "apiEndpointPath": "경로",
-    "apiEndpointAuth": "인증",
-    "apiEndpointExample": "본문 예시",
     "dangerZone": "모든 데이터 삭제",
     "dangerZoneDescription": "건강 기록 전체와 모든 연동 연결을 지워요.",
     "dangerZoneConfirm": "모든 데이터를 삭제할까요?",
@@ -7660,8 +7504,17 @@
       "fullNamePlaceholder": "예: 홍길동",
       "insurer": "건강보험",
       "insurerPlaceholder": "예: AOK Bayern",
-      "insuranceNumber": "보험번호 (KVNR)",
-      "insuranceNumberHint": "10자: 영문 1자 + 숫자 9자 (예: A123456780)."
+      "insuranceNumber": "보험번호",
+      "insuranceCountry": "국가",
+      "numberLabel": {
+        "DE": "보험번호 (KVNR)",
+        "AT": "사회보험번호 (SVNR)",
+        "CH": "AHV 번호",
+        "NL": "시민 서비스 번호 (BSN)",
+        "FR": "사회보장번호 (NIR)",
+        "US": "가입자 ID"
+      },
+      "insuranceGroupNumber": "그룹 번호"
     },
     "healthRecord": {
       "title": "건강 기록 내보내기",
@@ -8395,7 +8248,115 @@
     },
     "passkeyRenameFailed": "패스키 이름을 변경하지 못했어요.",
     "passkeyRemoveFailed": "패스키를 삭제하지 못했어요.",
-    "apiEndpointsShow": "엔드포인트 보기"
+    "integrationList": {
+      "channels": "전송 채널",
+      "sources": "데이터 소스",
+      "addTitle": "추가",
+      "allAdded": "이 서버가 제공하는 항목이 모두 설정되었습니다.",
+      "noSources": "아직 데이터 소스가 없습니다",
+      "noChannels": "아직 전달 채널이 없습니다",
+      "ownCredentials": "자체 앱 자격 증명 필요",
+      "syncNow": "지금 동기화",
+      "lastAt": "최근: {when}",
+      "never": "아직 없음",
+      "apns": "iPhone 앱",
+      "facts": {
+        "status": "상태",
+        "reason": "이유",
+        "lastSync": "마지막 동기화",
+        "lastDelivery": "마지막 전달",
+        "brings": "가져오는 데이터",
+        "delivers": "전달 대상",
+        "lastFailure": "마지막 실패",
+        "lastFailureWith": "{when}, {reason}",
+        "setup": "설정"
+      },
+      "reason": {
+        "dataArriving": "데이터 수신 중",
+        "firstSyncPending": "첫 동기화 대기 중",
+        "planLimited": "요금제에 일부 데이터 없음",
+        "permissionLimited": "일부 권한 없음",
+        "providerErrors": "제공업체 응답 불안정",
+        "syncStalled": "동기화 중단됨",
+        "noNewData": "새 데이터 없음",
+        "unexpectedSilence": "한동안 데이터 없음",
+        "reauthRequired": "로그인 만료",
+        "pausedAfterErrors": "오류 후 일시 중지됨",
+        "notConnected": "연결되지 않음",
+        "paused": "일시 중지됨",
+        "switchedOff": "꺼짐",
+        "autoDisabled": "거부 후 꺼짐",
+        "sendingPaused": "전송 일시 중지됨",
+        "deliveryFailing": "마지막 전달 실패"
+      },
+      "brings": {
+        "appleHealth": "iPhone 앱을 통해 건강 앱의 모든 데이터",
+        "withings": "체중, 혈압, 수면",
+        "whoop": "회복, 수면, 스트레인",
+        "googleHealth": "Fitbit 및 Pixel Watch",
+        "garmin": "수면, HRV, 스트레스, 활동",
+        "oura": "준비도, 수면, HRV",
+        "polar": "회복, 수면, 운동",
+        "strava": "활동을 운동으로",
+        "nightscout": "연속 혈당",
+        "dawarich": "맥락을 위한 장소와 경로",
+        "healthConnectFolder": "WebDAV 또는 Nextcloud의 Health Connect 내보내기",
+        "documentSources": "Paperless-ngx 또는 Papra의 문서",
+        "telegram": "내 봇을 통한 Telegram 채팅",
+        "ntfy": "ntfy 토픽",
+        "webPush": "이 브라우저",
+        "webhook": "내 주소로 보내는 JSON",
+        "email": "이메일 알림",
+        "apns": "iPhone 알림",
+        "healthConnectApp": "Android 앱을 통한 Health Connect"
+      }
+    },
+    "tokenList": {
+      "title": "토큰",
+      "newToken": "새 토큰",
+      "empty": "아직 토큰이 없습니다",
+      "caption": "내 토큰",
+      "scopeColumn": "접근",
+      "more": "더 보기",
+      "scopeMoreLabel": "이 접근으로 할 수 있는 일",
+      "mirrorMoreLabel": "Apple 건강에 기록한다는 의미",
+      "revoked": "취소됨",
+      "hideRevoked": "취소된 토큰 숨기기",
+      "menuLabel": "{name} 작업",
+      "copied": "복사됨",
+      "scope": {
+        "all": "전체 접근",
+        "measurements": "측정값",
+        "workouts": "운동",
+        "documents": "문서",
+        "medication": "약",
+        "mcpRead": "MCP, 읽기",
+        "mcpWrite": "MCP, 쓰기",
+        "fhir": "FHIR",
+        "profile": "프로필"
+      },
+      "scopeInfo": {
+        "measurements": "측정값, 사용자 지표 값, 일일 영양소 합계를 기록에 추가합니다. 읽기, 변경, 삭제는 할 수 없습니다.",
+        "workouts": "새 운동을 기록에 추가합니다. 읽기, 변경, 삭제는 할 수 없습니다.",
+        "documents": "새 문서를 보관함에 추가합니다. 목록 보기, 열기, 변경, 삭제는 할 수 없습니다."
+      },
+      "create": {
+        "failed": "토큰을 만들지 못했습니다. 다시 시도하세요.",
+        "createdTitle": "토큰 생성됨",
+        "done": "완료",
+        "shownOnce": "토큰은 지금만 표시됩니다.",
+        "expiry": "유효 기간",
+        "expiryYear": "1년",
+        "expiryDays": "{days, plural, other {#일}}"
+      },
+      "api": {
+        "title": "API",
+        "address": "주소",
+        "copyAddress": "API 주소 복사",
+        "endpoints": "엔드포인트",
+        "openReference": "참조 열기"
+      }
+    }
   },
   "admin": {
     "title": "관리자",
@@ -9698,70 +9659,11 @@
       "deliverySummary": "전송 세부 정보"
     },
     "serverSetup": {
-      "stepsLabel": "서버 설정 단계",
-      "finish": "완료",
-      "steps": {
-        "accounts": "계정",
-        "notifications": "알림",
-        "ai": "AI",
-        "privacy": "개인정보",
-        "health": "점검"
-      },
       "notice": {
         "title": "이 서버 설정하기",
         "body": "가입, 알림, AI, 개인정보에 관한 짧은 다섯 단계이며, 어느 단계든 건너뛰거나 나중에 바꿀 수 있습니다.",
         "open": "설정 시작",
         "dismiss": "나중에"
-      },
-      "accounts": {
-        "title": "이 서버를 사용할 수 있는 사람",
-        "body": "사람들이 직접 가입할 수 있는지, 모든 계정에 2단계 인증이 필요한지 정하세요.",
-        "invites": "가입을 닫아도 초대 링크로는 계속 참여할 수 있습니다.",
-        "invitesLink": "초대 만들기"
-      },
-      "notifications": {
-        "title": "알림이 서버를 나가는 방법",
-        "body": "사용할 수 있는 채널을 정하세요. HealthLog 푸시 릴레이는 직접 켜기 전까지 꺼져 있습니다."
-      },
-      "ai": {
-        "title": "AI가 할 수 있는 일",
-        "body": "AI는 선택 사항입니다. HealthLog는 AI 없이도 모든 기능이 작동합니다.",
-        "off": "끄기: 어떤 AI 서비스로도 아무것도 전송되지 않습니다.",
-        "ownKey": "개인 키: 사용자의 질문과 필요한 측정값이 그 사용자가 설정한 제공자로 전송됩니다.",
-        "serverKey": "이 서버의 키: 질문과 측정값이 여기서 설정한 제공자로 전송되며, 각 사용자에게 먼저 동의를 받습니다.",
-        "local": "로컬 모델: 모든 것이 사용자가 지정한 모델, 즉 내 네트워크 안에 머뭅니다.",
-        "docs": "AI 제공자 작동 방식"
-      },
-      "privacy": {
-        "title": "그 밖에 서버를 나가는 것",
-        "body": "알림과 AI 외에도 세 가지가 데이터를 외부로 보낼 수 있습니다. 모두 직접 결정합니다.",
-        "geoTitle": "로그인 위치",
-        "geoDescription": "IP 주소로 로그인 위치를 알아내는 방법입니다.",
-        "geoBody": "GeoLite2 데이터베이스를 마운트하면 조회가 이 서버에서 이루어집니다. 없으면 모든 로그인 주소가 온라인 서비스로 전송됩니다. IP_GEO_LOOKUP_DISABLED=1로 조회를 끌 수 있습니다.",
-        "geoDocs": "로컬 데이터베이스 설정",
-        "geoLoadError": "조회 설정을 읽을 수 없습니다.",
-        "docs": "HealthLog가 무엇을 어디로 보내는지"
-      },
-      "health": {
-        "title": "설정 점검",
-        "body": "이 서버가 어떻게 설정되어 있는지 읽기 전용으로 보여 줍니다. 관리자 콘솔의 시스템 상태에 계속 남아 있습니다.",
-        "keys": "암호화 키가 있어야만 백업 속 데이터를 읽을 수 있습니다. 이 서버가 아닌 다른 곳에 사본을 보관하세요."
-      },
-      "facts": {
-        "title": "서버 환경 설정",
-        "description": "여기가 아니라 환경 변수에서 설정합니다. 그곳에서 바꾸고 다시 시작하세요.",
-        "oidc": "통합 로그인(OIDC)",
-        "oidcOn": "설정됨, 비밀번호 및 패스키와 함께",
-        "oidcOnly": "설정됨, 유일한 로그인 방법",
-        "oidcOff": "설정 안 됨",
-        "oidcDocs": "통합 로그인 설정",
-        "smtp": "이메일(SMTP)",
-        "smtpOn": "설정됨",
-        "smtpMissing": "설정 안 됨, 누락: {names}",
-        "telegram": "Telegram 응답",
-        "telegramOn": "웹훅 비밀 설정됨",
-        "telegramOff": "웹훅 비밀이 없어 Telegram 메시지의 버튼이 응답하지 않습니다",
-        "channelsDocs": "채널 작동 방식"
       }
     },
     "setupHealth": {
@@ -9845,7 +9747,6 @@
   },
   "achievements": {
     "title": "업적",
-    "subtitle": "건강을 기록하고 약을 제때 복용하면 업적을 얻어요.",
     "loginRequired": "업적을 보려면 로그인해 주세요.",
     "points": "포인트",
     "unlocked": "달성",
@@ -9853,7 +9754,6 @@
     "allCompleted": "모든 업적을 달성했어요!",
     "completed": "완료",
     "goalReached": "목표 달성",
-    "remainingUnlocks": "{count}개 더 달성 가능",
     "noneUnlockedYet": "아직 달성한 업적이 없어요.",
     "pointsValue": "{points, plural, other {#포인트}}",
     "metricCount": "{count}",
@@ -10107,9 +10007,7 @@
         "description": "7일 연속으로 수면 데이터를 기록해요."
       }
     },
-    "nextProgressLabel": "달성까지 진행률",
     "completedOn": "{date} 완료",
-    "locked": "잠김",
     "criterionHint": "{current} / {target}",
     "progressPercent": "{percent}%",
     "categories": {
@@ -10137,7 +10035,6 @@
   "notifications": {
     "title": "채널별 알림",
     "eventColumn": "이벤트",
-    "subtitle": "어떤 알림을 어떤 채널로 받을지 선택하세요.",
     "loadError": "알림 설정을 불러오지 못했어요.",
     "noChannels": "설정 > 연동에서 알림 채널을 먼저 설정해 주세요.",
     "goToSettings": "채널 설정으로 이동",
@@ -10735,7 +10632,6 @@
     },
     "disclaimer": "이 예측은 기록한 데이터로 추정한 설명일 뿐, 피임 방법도 의학적 조언도 아니에요. 피임 없는 성관계가 안전하다는 뜻은 절대 아니에요. 피임이나 의학적 결정은 의료 전문가와 상의해 주세요.",
     "title": "생리 주기",
-    "subtitle": "생리와 증상을 기록하고, 다음에 무엇이 올지 확인해 보세요.",
     "tabs": {
       "calendar": "캘린더",
       "predictions": "예측",
@@ -11969,7 +11865,6 @@
   },
   "illness": {
     "title": "아픈 날",
-    "subtitle": "아픈 기간과 컨디션 변화를 돌아보는 기록이에요.",
     "settings": {
       "viewDescription": "아픈 기간을 카드로 볼지 간단한 목록으로 볼지 선택하세요.",
       "orderDescription": "아픈 기간을 원하는 순서대로 끌어서 옮기세요."
@@ -12423,9 +12318,7 @@
   },
   "mentalHealth": {
     "pageTitle": "정신 건강",
-    "pageDescription": "검증된 자가 점검 네 가지예요. 한 번의 점수보다 시간에 따른 추이가 더 많은 걸 말해줘요.",
     "attributionLabel": "출처",
-    "attributionShow": "{instrument} 출처와 라이선스",
     "choosePrompt": "점검을 선택하세요",
     "start": "시작",
     "back": "뒤로",
@@ -12438,12 +12331,6 @@
       "gad7": "GAD-7 (걱정)",
       "who5": "WHO-5 (웰빙)",
       "sci": "SCI (수면)"
-    },
-    "instrumentSub": {
-      "phq9": "우울 선별, 9문항",
-      "gad7": "불안 선별, 7문항",
-      "who5": "웰빙 점검, 5문항",
-      "sci": "수면 점검, 8문항"
     },
     "functionalOptionalHint": "선택 사항이에요. 이 문항에 답하지 않아도 제출할 수 있어요.",
     "result": {
@@ -12482,7 +12369,6 @@
       "title": "내 기록",
       "empty": "아직 점검 기록이 없어요. 하나를 마치면 추이가 여기에 나타나요.",
       "flaggedBadge": "지원 안내 표시됨",
-      "chartTitle": "점수 추이",
       "totalLabel": "점수",
       "bandLabel": "분류",
       "answersToggle": "답변",
@@ -13177,15 +13063,11 @@
       "titleRecord": "{name}님의 문서 보관함이 비어 있어요"
     },
     "detail": {
-      "title": "문서 상세",
       "summary": {
         "title": "요약",
         "pending": "요약을 준비하고 있어요.",
-        "none": "이 문서는 아직 요약이 없어요.",
         "withheld": "요약을 만들었지만 안전 검사를 통과하지 못해 표시하지 않아요. 다시 시도하거나 문서를 직접 읽어 보세요.",
-        "unavailable": "이 문서는 요약을 만들 수 없었어요.",
-        "generate": "요약 생성",
-        "generating": "생성 중…"
+        "unavailable": "이 문서는 요약을 만들 수 없었어요."
       },
       "index": {
         "outcome": {
@@ -13210,7 +13092,6 @@
       "titlePlaceholder": "제목 입력",
       "kindLabel": "종류",
       "dateLabel": "문서 날짜",
-      "previewUnavailable": "이 파일 형식은 미리보기를 지원하지 않아요",
       "uploadedMeta": "{date} 추가, {size}",
       "importedFrom": "{system}에서 가져옴",
       "importedFromWithId": "{system}에서 가져옴, ID {id}",
@@ -13220,8 +13101,7 @@
       "share": "공유",
       "labValuesLink": "검사 결과 {count, plural, other {#개}} 보기",
       "saved": "변경 사항이 저장됨",
-      "saving": "저장 중…",
-      "previewNotOnDevice": "이 브라우저는 페이지 안에서 PDF를 표시할 수 없습니다"
+      "saving": "저장 중…"
     },
     "dropOverlay": {
       "title": "파일을 놓아 업로드",
@@ -15615,13 +15495,6 @@
     "metricLink": "이 값의 출처"
   },
   "recordImport": {
-    "title": "스프레드시트에서 검사 결과와 약 가져오기",
-    "description": "수년간의 검사 결과나 약 목록을 CSV 파일에서 가져옵니다.",
-    "detail": "어떤 열에 무엇이 있는지 직접 고르면, HealthLog가 모든 행을 먼저 확인하고 확인 전에는 아무것도 가져오지 않습니다.",
-    "kind": {
-      "labs": "검사 결과",
-      "medications": "복약"
-    },
     "sheetTitle": {
       "labs": "검사 결과 가져오기",
       "medications": "약 가져오기"
@@ -15713,7 +15586,12 @@
       "startsOn": "시작",
       "endsOn": "종료"
     },
-    "unitlessHint": "단위가 없는 비율이나 지수(INR, 콜레스테롤/HDL)는 단위 열에 1을 입력하세요. 단위 칸이 비어 있으면 여전히 오류예요."
+    "unitlessHint": "단위가 없는 비율이나 지수(INR, 콜레스테롤/HDL)는 단위 열에 1을 입력하세요. 단위 칸이 비어 있으면 여전히 오류예요.",
+    "row": {
+      "labs": "검사 결과(CSV)",
+      "medications": "약(CSV)"
+    },
+    "rowMeta": "열을 직접 지정"
   },
   "seizures": {
     "ilae": {
@@ -16231,7 +16109,7 @@
       "missBody": "링크가 철회되었거나 만료되었을 수 있습니다. 카드 소유자가 새 링크를 만들 수 있습니다.",
       "title": "QR 링크",
       "loadError": "링크 상태를 불러오지 못했습니다.",
-      "disclosure": "코드를 스캔하는 사람은 로그인 없이 선택한 항목을 볼 수 있습니다. 링크에 만료일을 정하고 언제든지 철회할 수 있으며, 열람 기록이 남습니다.",
+      "disclosure": "코드를 스캔하는 사람은 로그인 없이 선택한 항목을 볼 수 있습니다.",
       "fieldsLabel": "링크에 표시할 항목",
       "expiryLabel": "링크 만료",
       "expiry": {
@@ -16253,17 +16131,17 @@
       "revoke": "링크 철회",
       "revokeTitle": "응급 카드 링크를 철회할까요?",
       "revokeBody": "이 코드가 인쇄된 카드는 더 이상 작동하지 않습니다. 새 링크를 만들고 카드를 다시 인쇄할 수 있습니다.",
-      "error": "링크를 변경하지 못했습니다. 다시 시도하세요."
+      "error": "링크를 변경하지 못했습니다. 다시 시도하세요.",
+      "disclosureMore": "링크에 만료일을 정하고 언제든지 철회할 수 있으며, 열람 기록이 남습니다."
     },
     "page": {
       "title": "응급 카드",
-      "description": "외출 시를 위한 응급 정보입니다.",
       "loadError": "응급 카드를 불러오지 못했습니다.",
       "offlineHint": "앱은 의도적으로 오프라인에서 작동하지 않습니다. 연결 없이 카드를 가지고 다니려면 휴대폰에 사본을 저장하세요. 저장한 날의 내용이 표시됩니다.",
       "downloadError": "다운로드에 실패했습니다. 다시 시도하세요.",
-      "saveOffline": "오프라인 사본 저장",
-      "wallet": "지갑 카드 (PDF)",
-      "walletWithQr": "QR 코드 포함 지갑 카드 (PDF)",
+      "saveOffline": "오프라인 사본",
+      "wallet": "PDF 카드",
+      "walletWithQr": "QR 코드 포함 PDF",
       "preview": "내 카드"
     },
     "name": "이름",
@@ -16365,7 +16243,8 @@
         "title": "응급 카드가 준비됐어요",
         "body": "이 iPhone에서 Apple 지갑에 추가하세요."
       }
-    }
+    },
+    "fieldsCount": "{total}개 중 {count}개"
   },
   "treatmentSeries": {
     "heading": "치료 과정",
@@ -16511,6 +16390,226 @@
     "metricLabels": {
       "systolicBloodPressure": "수축기 혈압",
       "diastolicBloodPressure": "이완기 혈압"
+    },
+    "efficacyResult": {
+      "lower": "시작 이후 평균이 {amount} 낮아졌어요.",
+      "higher": "시작 이후 평균이 {amount} 높아졌어요.",
+      "unchanged": "시작 이후 평균은 거의 그대로예요.",
+      "needBefore": "비교하려면 시작 전 값이 더 필요해요.",
+      "needAfter": "비교하려면 시작 후 값이 더 필요해요.",
+      "needStart": "전후를 비교하려면 시작일을 입력하세요.",
+      "needData": "비교하려면 값이 더 필요해요."
+    }
+  },
+  "setup": {
+    "finishLater": "나중에 마치기",
+    "backToSetup": "설정으로 돌아가기",
+    "notNow": "나중에",
+    "later": "나중에",
+    "done": "완료",
+    "yes": "예",
+    "no": "아니요",
+    "person": {
+      "segments": {
+        "you": "나",
+        "profile": "프로필",
+        "sources": "소스",
+        "reminders": "알림",
+        "ai": "AI"
+      },
+      "areas": {
+        "body": "원하는 만큼 고르세요. 고른 항목에 따라 켜지는 모듈이 정해집니다."
+      },
+      "units": {
+        "title": "지역 및 단위",
+        "body": "앱 전체의 날짜, 시간, 단위가 이 설정을 따릅니다.",
+        "name": "표시 이름",
+        "timezoneHint": "이 브라우저에서 가져왔습니다."
+      },
+      "profile": {
+        "title": "다른 사람의 프로필 만들기",
+        "body": "내 계정에서 관리하는 별도의 기록입니다.",
+        "create": "프로필 만들기"
+      },
+      "sources": {
+        "title": "측정값을 가져올 곳을 연결하세요",
+        "body": "연결하면 이후에는 각각 알아서 동기화됩니다.",
+        "connect": "연결",
+        "connected": "연결됨",
+        "chooseFile": "파일 선택",
+        "showCode": "코드 보기",
+        "hideCode": "코드 숨기기",
+        "scan": "iPhone 카메라로 스캔해 앱을 받으세요",
+        "signInWith": "그다음 앱에서 {address}에 로그인하세요.",
+        "qrAlt": "App Store의 HealthLog 앱 QR 코드",
+        "adminMore": "Withings, Oura 및 기타 서비스 추가",
+        "names": {
+          "withings": "Withings",
+          "oura": "Oura",
+          "whoop": "WHOOP",
+          "polar": "Polar",
+          "google-health": "Google Health",
+          "strava": "Strava"
+        },
+        "hints": {
+          "apple-health": "iPhone 앱을 통해",
+          "withings": "체중계와 혈압계",
+          "oura": "링",
+          "whoop": "밴드",
+          "polar": "시계와 가슴 스트랩",
+          "google-health": "Fitbit 및 Pixel Watch",
+          "strava": "운동",
+          "file": "CSV 또는 Apple Health 내보내기"
+        }
+      },
+      "reminders": {
+        "body": "지금은 한 가지 방법을 고르세요. 나중에 더 추가할 수 있습니다.",
+        "app": "iPhone 앱",
+        "appRelay": "HealthLog 푸시 릴레이를 통해",
+        "appLocal": "앱이 iPhone에서 직접 알려 줍니다",
+        "browser": "이 브라우저",
+        "browserHint": "계속하면 권한을 요청합니다",
+        "tokens": "Telegram과 ntfy는 토큰이 필요해서 설정 목록에서 기다립니다."
+      },
+      "ai": {
+        "whereServer": "이 경우 측정값은 이 서버의 계정을 통해 {providers}(으)로 전송되며, 분석과 질문 답변에 쓰입니다.",
+        "whereOwn": "이 경우 측정값은 직접 키로 설정한 AI 서비스로 전송되며, 분석과 질문 답변에 쓰입니다.",
+        "whereLocal": "이 경우 측정값은 직접 운영하는 모델로 전송되며, 분석과 질문 답변에 쓰입니다."
+      }
+    },
+    "server": {
+      "segments": {
+        "account": "계정",
+        "signups": "가입",
+        "relay": "알림",
+        "ai": "AI",
+        "recovery": "복구 키트"
+      },
+      "claim": {
+        "body": "서버는 시작할 때마다 설정 코드를 로그에 기록합니다. 또는 환경 변수에 설정한 SETUP_TOKEN이 설정 코드입니다.",
+        "accepted": "설정 코드가 확인되었습니다. 이제 관리자 계정을 만듭니다.",
+        "sso": "통합 로그인으로 계속"
+      },
+      "account": {
+        "body": "이 계정은 서버를 관리하며 자체 기록도 가집니다.",
+        "create": "계정 만들기"
+      },
+      "factor": {
+        "title": "2단계 인증 수단 추가",
+        "due": "관리자 계정은 {date}까지 추가해야 합니다.",
+        "body": "누군가 비밀번호를 알게 되어도 계정을 안전하게 지켜 줍니다.",
+        "passkey": "패스키",
+        "passkeyHint": "Face ID, Touch ID, Windows Hello 또는 보안 키",
+        "totp": "인증 앱",
+        "totpHint": "휴대폰 앱의 6자리 코드",
+        "password": "확인을 위한 비밀번호",
+        "addPasskey": "패스키 추가",
+        "addTotp": "앱 설정",
+        "scan": "인증 앱으로 코드를 스캔하거나 아래 키를 입력하세요.",
+        "code": "앱의 코드",
+        "confirm": "확인"
+      },
+      "signups": {
+        "title": "누가 계정을 만들 수 있나요?",
+        "body": "바꾸기 전까지는 초대한 사람만 가능합니다.",
+        "invited": "초대한 사람만",
+        "invitedHint": "각자에게 링크를 보냅니다",
+        "anyone": "이 서버에 접속할 수 있는 누구나"
+      },
+      "relay": {
+        "yesHint": "iPhone의 알림, 실시간 현황, Wallet 카드",
+        "noHint": "알림은 iPhone 자체에서만 울립니다",
+        "unavailable": "이 서버는 릴레이 없이 푸시를 보내므로 여기서 정할 것이 없습니다.",
+        "decidedOn": "이 서버는 릴레이를 사용합니다. 관리자, 푸시와 채널에서 바꿀 수 있습니다.",
+        "decidedOff": "이 서버는 릴레이를 사용하지 않습니다. 관리자, 푸시와 채널에서 바꿀 수 있습니다.",
+        "body": "App Store 앱용 알림입니다.",
+        "more": "더 보기",
+        "detail": "종단 간 암호화: 릴레이는 알림이 언제 전송되는지만 봅니다."
+      },
+      "ai": {
+        "title": "이 서버에서 AI를 제공할까요?",
+        "body": "각자 자신에 대해서는 여전히 거절할 수 있습니다.",
+        "off": "끔",
+        "own": "각자 자신의 키 사용",
+        "ownHint": "설정, AI에서 추가",
+        "server": "모두를 위한 하나의 키",
+        "serverHint": "이 서버의 계정으로 청구",
+        "provider": "제공자",
+        "key": "API 키",
+        "test": "테스트",
+        "testOk": "키가 작동합니다",
+        "testFailed": "제공자가 응답하지 않았습니다."
+      },
+      "recovery": {
+        "title": "복구 키트 보관하기",
+        "body": "이 키가 없으면 다시 설치한 서버가 자신의 데이터를 열 수 없습니다.",
+        "guide": "키를 보관하는 방법",
+        "kept": "각 키의 사본을 이 서버가 아닌 다른 곳에 보관하고 있습니다."
+      }
+    },
+    "card": {
+      "title": "설정 마치기",
+      "progress": "{total}개 중 {done}개 완료",
+      "showDone": "{count, plural, other {완료된 항목 #개 보기}}",
+      "hideDone": "완료된 항목 숨기기",
+      "hide": "이 카드 숨기기"
+    },
+    "admin": {
+      "title": "서버 설정",
+      "subtitle": "결정한 항목은 값을 보여 주고, 각 행을 누르면 해당 설정이 열립니다.",
+      "cardTitle": "첫 시작",
+      "progress": "{total}개 중 {done}개 결정됨.",
+      "resume": "서버 설정 계속하기",
+      "loadError": "설정을 불러오지 못했습니다.",
+      "link": "서버 설정"
+    },
+    "tasks": {
+      "requiredHere": "이 서버에서 필수",
+      "person": {
+        "resume": "설정 계속하기",
+        "medication": "첫 약 추가",
+        "second-factor": "2단계 인증 수단 추가",
+        "about-you": "병력",
+        "about-youSub": "키, 생년월일, 성별",
+        "reading": "첫 측정 기록",
+        "source": "데이터 소스 연결",
+        "second-channel": "알림을 받을 두 번째 방법",
+        "second-channelSub": "Telegram 또는 ntfy",
+        "coach": "코치",
+        "managed-profile": "돌보는 사람의 프로필 만들기"
+      },
+      "instance": {
+        "second-factor": "2단계 인증 수단",
+        "signups": "가입",
+        "relay": "푸시 릴레이",
+        "ai": "AI",
+        "recovery": "복구 키트",
+        "recoveryKeyAdded": "보관한 뒤 키가 추가되었습니다",
+        "email": "이메일",
+        "sso": "통합 로그인",
+        "services": "Withings, Oura 및 기타 서비스",
+        "backups": "외부 백업",
+        "error-reporting": "오류 보고"
+      }
+    },
+    "values": {
+      "on": "켬",
+      "off": "끔",
+      "passkey": "패스키",
+      "authenticator": "인증 앱",
+      "invited": "초대한 사람만",
+      "anyone": "누구나",
+      "own-keys": "개인 키",
+      "server-key": "모두를 위한 하나의 키",
+      "central-account": "중앙 계정",
+      "saved": "보관됨",
+      "key-added": "미완료",
+      "add-key": "내 키 추가",
+      "done": "완료",
+      "notSetUp": "설정 안 됨",
+      "continue": "계속",
+      "count": "{done}/{total}",
+      "until": "{date}까지"
     }
   }
 }

@@ -15,6 +15,7 @@
  *     column with `max-w-screen-xl`.
  */
 
+import { SetupReturnLink } from "@/components/onboarding/setup-return-link";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -23,6 +24,8 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DESTINATION_ICONS as ICON } from "@/components/layout/destination-icons";
 import { PageHeader } from "@/components/ui/page-header";
+import { ApiNewTokenButton } from "@/components/settings/api-new-token-button";
+import { IntegrationsAddButton } from "@/components/settings/integrations/integrations-add-button";
 import { SUB_SHELL_GRID_FLOOR } from "@/components/layout/shell-metrics";
 import { useAuth } from "@/hooks/use-auth";
 import { useMounted } from "@/hooks/use-mounted";
@@ -284,6 +287,25 @@ function headingText(
   return { title: t(section.titleKey) };
 }
 
+/**
+ * The rail's groups in order, each with the entries it shows. A group whose
+ * entries are all hidden (module-gated, or not offered inside a shared
+ * record) is left out, so no heading ever stands over nothing. Entries of
+ * one group that are not adjacent in the list still render under one
+ * heading, in their list order.
+ */
+export function settingsNavGroups<T extends { group: SettingsSectionGroup }>(
+  sections: readonly T[],
+): Array<{ group: SettingsSectionGroup; sections: T[] }> {
+  const groups: Array<{ group: SettingsSectionGroup; sections: T[] }> = [];
+  for (const section of sections) {
+    const existing = groups.find((g) => g.group === section.group);
+    if (existing) existing.sections.push(section);
+    else groups.push({ group: section.group, sections: [section] });
+  }
+  return groups.filter((g) => g.sections.length > 0);
+}
+
 export interface SettingsShellProps {
   /**
    * Optional override for the active section. When omitted the shell reads
@@ -336,6 +358,16 @@ const LAYOUT_CHILD_SLUGS: ReadonlySet<string> = new Set([
   "illness",
   "vorsorge",
 ]);
+
+/**
+ * The page's one button, beside its title: Integrations and API & tokens are
+ * lists whose "add" lives there.
+ */
+function headingAccessoryFor(slug: SettingsSectionSlug): React.ReactNode {
+  if (slug === "integrations") return <IntegrationsAddButton />;
+  if (slug === "api") return <ApiNewTokenButton />;
+  return undefined;
+}
 
 /** Map a Layout child editor onto the Layout hub for nav highlighting. */
 function navHighlightSlug(slug: SettingsSectionSlug): SettingsSectionSlug {
@@ -438,7 +470,7 @@ export function SettingsShell({
               labelKey="settings.sections.layout.backToHub"
             />
           ) : undefined,
-          headingAccessory: undefined,
+          headingAccessory: headingAccessoryFor(activeSection.slug),
         }
       : null);
 
@@ -528,52 +560,49 @@ export function SettingsShell({
             offset `top-6` to clear the scroll viewport's padding — keeps the
             nav fixed while only the content column scrolls. `max-h` +
             `overflow-y-auto` let a long section list scroll within the
-            pinned panel on short viewports. */}
+            pinned panel on short viewports; the scrollbar stays visible
+            (thin), because with it hidden a list cut at the panel's edge
+            read as a group heading with nothing under it. */}
         <aside
           aria-label={t("settings.shell.sectionsNav")}
-          className="no-scrollbar hidden max-h-[calc(100dvh-5.5rem-var(--floating-action-clearance))] overflow-y-auto md:sticky md:top-6 md:col-start-1 md:row-span-2 md:row-start-1 md:block md:self-start"
+          className="hidden max-h-[calc(100dvh-5.5rem-var(--floating-action-clearance))] [scrollbar-width:thin] overflow-y-auto md:sticky md:top-6 md:col-start-1 md:row-span-2 md:row-start-1 md:block md:self-start"
         >
           <ul className="space-y-1">
-            {visibleSections.map((section, index) => {
-              const isActive = section.slug === activeSlug;
-              const Icon = section.icon;
-              // A non-interactive header
-              // precedes the first VISIBLE entry of each group so a
-              // module-gated entry never leaves an orphan header above an
-              // empty cluster.
-              const startsNewGroup =
-                index === 0 ||
-                visibleSections[index - 1].group !== section.group;
-              return (
-                <React.Fragment key={section.slug}>
-                  {startsNewGroup ? (
-                    <li
-                      className={cn(
-                        "text-muted-foreground px-3 pb-1 text-xs font-medium tracking-wide uppercase",
-                        index === 0 ? "" : "pt-4",
-                      )}
-                    >
-                      {t(SETTINGS_SECTION_GROUP_LABEL_KEYS[section.group])}
-                    </li>
-                  ) : null}
-                  <li>
-                    <Link
-                      href={`/settings/${section.slug}`}
-                      aria-current={isActive ? "page" : undefined}
-                      className={cn(
-                        "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                        isActive
-                          ? "bg-primary/10 text-primary"
-                          : "text-foreground hover:bg-accent",
-                      )}
-                    >
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                      {t(section.titleKey)}
-                    </Link>
+            {settingsNavGroups(visibleSections).map(
+              ({ group, sections }, groupIndex) => (
+                <React.Fragment key={group}>
+                  <li
+                    className={cn(
+                      "text-muted-foreground px-3 pb-1 text-xs font-medium tracking-wide uppercase",
+                      groupIndex === 0 ? "" : "pt-4",
+                    )}
+                  >
+                    {t(SETTINGS_SECTION_GROUP_LABEL_KEYS[group])}
                   </li>
+                  {sections.map((section) => {
+                    const isActive = section.slug === activeSlug;
+                    const Icon = section.icon;
+                    return (
+                      <li key={section.slug}>
+                        <Link
+                          href={`/settings/${section.slug}`}
+                          aria-current={isActive ? "page" : undefined}
+                          className={cn(
+                            "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                            isActive
+                              ? "bg-primary/10 text-primary"
+                              : "text-foreground hover:bg-accent",
+                          )}
+                        >
+                          <Icon className="h-4 w-4" aria-hidden="true" />
+                          {t(section.titleKey)}
+                        </Link>
+                      </li>
+                    );
+                  })}
                 </React.Fragment>
-              );
-            })}
+              ),
+            )}
           </ul>
         </aside>
 
@@ -603,7 +632,10 @@ export function SettingsShell({
             v1.16.4 — a `<div>`, not `<main>`: the surrounding AuthShell
             already provides the page's single `<main>` landmark and a
             nested second one is an a11y violation. */}
-        <div className="min-w-0 md:col-start-2">{children}</div>
+        <div className="min-w-0 md:col-start-2">
+          <SetupReturnLink />
+          {children}
+        </div>
       </div>
     </div>
   );

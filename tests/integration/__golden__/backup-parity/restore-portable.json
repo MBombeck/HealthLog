@@ -384,7 +384,7 @@
           "seizureTypes": 0,
           "seizureEvents": 0
         },
-        "accountSettingsApplied": 68,
+        "accountSettingsApplied": 70,
         "skipped": {
           "catalogueKeys": [
             {
@@ -2389,6 +2389,12 @@
         },
         "modulesDerivedAt": "2026-07-01T08:00:00.000Z",
         "completedAt": "2026-07-01T08:00:00.000Z",
+        "planJson": [
+          "you",
+          "sources",
+          "reminders"
+        ],
+        "cardDismissedAt": "2026-06-30T12:34:56.789Z",
         "createdAt": "<now>",
         "updatedAt": "<now>"
       }
@@ -2687,6 +2693,8 @@
       "fullName": "rt-User-fullName",
       "insurerName": "rt-User-insurerName",
       "insuranceNumberEncrypted": "<sealed:v2:rt-User-insuranceNumberEncrypted>",
+      "insuranceNumberCountry": "US",
+      "insuranceGroupNumber": "rt-User-insuranceGroupNumber",
       "insurerIkNumber": "rt-User-insurerIkNumber"
     },
     "AppSettings": {
@@ -2771,6 +2779,8 @@
       "fullName": "rt-User-fullName",
       "insurerName": "rt-User-insurerName",
       "insuranceNumber": "rt-User-insuranceNumberEncrypted",
+      "insuranceNumberCountry": "US",
+      "insuranceGroupNumber": "rt-User-insuranceGroupNumber",
       "insurerIkNumber": "rt-User-insurerIkNumber",
       "lastReportPracticeName": "rt-User-lastReportPracticeName",
       "avatarBytes": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
@@ -3855,7 +3865,13 @@
         "completedAt": "2026-07-01T08:30:00.000Z"
       },
       "modulesDerivedAt": "2026-07-01T08:00:00.000Z",
-      "completedAt": "2026-07-01T08:00:00.000Z"
+      "completedAt": "2026-07-01T08:00:00.000Z",
+      "plan": [
+        "you",
+        "sources",
+        "reminders"
+      ],
+      "cardDismissedAt": "2026-06-30T12:34:56.789Z"
     },
     "practitioners": [
       {

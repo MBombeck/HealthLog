@@ -70,6 +70,7 @@ import { documentSourcePaths } from "./document-sources";
 import { devicePaths } from "./devices";
 import { pushRelayAdminPaths } from "./push-relay";
 import { adminServerSetupPaths } from "./admin-server-setup";
+import { setupPaths } from "./setup";
 import { exportPaths } from "./export";
 import { familyHistoryPaths } from "./family-history";
 import { healthRecordPaths } from "./health-record";
@@ -79,6 +80,7 @@ import { vaccinationPaths } from "./vaccinations";
 import { illnessPaths } from "./illness";
 import { importPaths } from "./import";
 import { healthConnectRemotePaths, importFilePaths } from "./import-files";
+import { healthConnectPaths } from "./health-connect";
 import {
   insightsPaths,
   readinessValue,
@@ -139,6 +141,7 @@ const registeredPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   ...devicePaths,
   ...pushRelayAdminPaths,
   ...adminServerSetupPaths,
+  ...setupPaths,
   ...medicationPaths,
   ...profilePaths,
   ...coachPaths,
@@ -156,6 +159,7 @@ const registeredPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   ...importPaths,
   ...importFilePaths,
   ...healthConnectRemotePaths,
+  ...healthConnectPaths,
   ...measurementReminderPaths,
   ...labsPaths,
   ...ocrPaths,

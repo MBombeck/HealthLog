@@ -892,6 +892,8 @@ export async function seedEveryTwoEndedModel(
         { id: "areas", status: "done" },
         { id: "sources", status: "skipped" },
       ],
+      // 1.50 — the segments pinned on the answer to "who".
+      planJson: ["you", "sources", "reminders"],
       firstResultJson: {
         task: "connect-source",
         target: "withings",
@@ -1723,6 +1725,7 @@ export const USER_FILL_OVERRIDES: Readonly<Record<string, unknown>> = {
   "User.unitPreference": "imperial",
   "User.glucoseUnit": "mmol/L",
   "User.medicineRegistry": "GB",
+  "User.insuranceNumberCountry": "US",
   "User.insightsPrivacyMode": "raw",
   "User.aiProvider": "LOCAL",
   "User.aiLocalBaseUrl": "https://llm.example.com/v1",

@@ -50,7 +50,7 @@ import { digestScore, type DailyDigestScore } from "@/lib/daily/digest-score";
 export type { DailyDigestScore };
 import {
   asksFromDigest,
-  type AdminAskKind,
+  type AskLoadInputs,
   type DailyAsk,
 } from "@/lib/daily/asks";
 import {
@@ -295,7 +295,7 @@ export interface DailyDigestAi {
   reactionLines: AiCapabilityState;
 }
 
-export interface DailyDigestInput {
+export interface DailyDigestInput extends AskLoadInputs {
   now: Date;
   ai: DailyDigestAi;
   /**
@@ -395,11 +395,6 @@ export interface DailyDigestInput {
   cycle?: TodayCycle | null;
   /** How long the score has held; see `DailyDigestScore.steadyWeeks`. */
   scoreSteady?: SteadyRun | null;
-  /** The admin question open for this reader (`load-digest.ts`), if any. */
-  adminAsk?: AdminAskKind | null;
-  /** Dose item keys whose snooze is running (`load-digest.ts`). */
-  snoozedDoseItemKeys?: ReadonlySet<string>;
-  emergencyWalletAsk?: boolean; // the Wallet offer, `readEmergencyWalletAsk`
 }
 
 export interface DailyDigest {

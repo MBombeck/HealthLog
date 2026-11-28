@@ -72,7 +72,8 @@
     "status": {
       "active": "Actief",
       "error": "Fout",
-      "off": "Uit"
+      "off": "Uit",
+      "running": "Bezig"
     }
   },
   "apiErrors": {
@@ -432,6 +433,7 @@
     "practiceLabel": "Praktijk",
     "insurer": "Zorgverzekeraar",
     "insuranceNumber": "Verzekeringsnr.",
+    "insuranceGroupNumber": "Groepsnr.",
     "summaryTitle": "Klinische samenvatting",
     "summaryReadings": "Vastgelegd over {days, plural, one {# dag} other {# dagen}}: {count, plural, one {# meting} other {# metingen}} van {params, plural, one {# parameter} other {# parameters}}.",
     "summaryTrend": "{label}: laatste {latest} {arrow}",
@@ -944,6 +946,10 @@
     "morning": {
       "heroItemsTitle": "Vandaag te doen",
       "heroItemsDescription": "Kies welke soorten items in “Vandaag te doen” kunnen verschijnen."
+    },
+    "tileComparison": {
+      "above": "Boven het doelbereik",
+      "below": "Onder het doelbereik"
     }
   },
   "measurements": {
@@ -2207,38 +2213,37 @@
         "deleteRow": {
           "failed": "De inname kon niet worden verwijderd."
         },
-        "viewRecent90": "Afgelopen 90 dagen",
-        "viewAll": "Volledige geschiedenis",
-        "viewToggleLabel": "Periode van de geschiedenis"
+        "viewToggleLabel": "Periode van de geschiedenis",
+        "viewRecentShort": "90 dagen",
+        "viewAllShort": "Alles"
       },
       "verlauf": {
         "loading": "Geschiedenis laden…",
         "loadError": "De geschiedenis kon niet worden geladen.",
         "empty": "Nog geen innames in deze periode.",
         "summaryEmpty": "Nog geen doses om te beoordelen.",
-        "adherenceBarLabel": "{onTime} op tijd, {late} te laat, {missed} gemist",
         "add": "Inname vastleggen",
         "rowActionsLabel": "Acties voor {time}",
         "markAsTaken": "Markeren als ingenomen",
         "markAsSkipped": "Markeren als overgeslagen",
-        "adHocTag": "buiten schema",
-        "takenDetail": "gepland {planned}, ingenomen {taken}",
         "doseTaken": "Dosis: {dose}",
-        "status": {
-          "ad_hoc": "Buiten schema"
-        },
         "pin": {
           "action": "Toewijzen aan tijdstip {time}",
           "release": "Toewijzing opheffen",
           "pinnedTag": "toegewezen",
           "pinnedToast": "Inname toegewezen aan tijdstip",
           "unpinnedToast": "Toewijzing opgeheven",
-          "dueContext": "gepland om: {time} ({delta})",
           "confirmTitle": "Toewijzen aan tijdstip {time}?",
           "confirmBody": "De inname telt voor dit tijdstip precies zoals wanneer hij daar was vastgelegd: op tijd of te laat, afhankelijk van wanneer hij is ingenomen, zodat het percentage nooit mooier wordt voorgesteld. Je kunt de toewijzing op elk moment opheffen.",
           "confirmCancel": "Annuleren",
           "confirmAction": "Toewijzen"
-        }
+        },
+        "backfill": "Achteraf invoeren",
+        "extraColumn": "Extra",
+        "takenAt": "Ingenomen {time}",
+        "weekOf": "Week van {date}",
+        "thisWeek": "Deze week",
+        "showEarlier": "Eerdere weken tonen"
       },
       "notifications": {
         "title": "Meldingen",
@@ -2351,33 +2356,24 @@
       },
       "tabs": {
         "uebersicht": "Overzicht",
-        "zeitplan": "Schema",
-        "bestand": "Voorraad",
         "verlauf": "Geschiedenis",
         "injektion": "Injectie",
-        "erweitert": "Geavanceerd",
-        "wirkung": "Effect"
+        "wirkung": "Effect",
+        "einstellungen": "Instellingen"
       },
       "shell": {
         "loadFailed": "Dit medicijn kon niet worden geladen.",
         "tablistLabel": "Onderdelen van de medicijndetails"
       },
       "uebersicht": {
-        "statusTitle": "Status",
         "nextDoseLabel": "Volgende dosis",
-        "nextDoseNone": "Geen geplande dosis.",
-        "nextDoseAsNeeded": "Zo nodig, geen geplande dosis.",
         "nextDoseNotTracked": "Niet bijgehouden, alleen ter registratie.",
         "pausedHint": "Gepauzeerd: geen herinneringen.",
         "reminderLabel": "Herinnering",
-        "reminderOn": "Aan",
         "reminderOff": "Uit",
         "supplyLabel": "Voorraad",
         "supplyRunway": "Nog genoeg voor ongeveer {days, plural, one {# dag} other {# dagen}}",
-        "jumpToZeitplan": "Schema openen",
-        "jumpToBestand": "Voorraad openen",
-        "complianceTitle": "Therapietrouw",
-        "complianceEmpty": "Nog geen gegevens over therapietrouw."
+        "complianceTitle": "Therapietrouw"
       },
       "bestand": {
         "title": "Voorraad",
@@ -2459,15 +2455,7 @@
       },
       "erweitert": {
         "group": {
-          "lifecycle": "Levenscyclus",
-          "externalApi": "Externe API",
-          "data": "Gegevens",
-          "danger": "Gevarenzone"
-        },
-        "editor": {
-          "title": "Medicijn bewerken in de editor",
-          "helper": "Wijzig naam, behandelklasse, frequentie en schema's in de stapsgewijze editor.",
-          "button": "Editor openen"
+          "data": "Gegevens"
         }
       },
       "zeitplan": {
@@ -2477,8 +2465,6 @@
         "scheduleLabel": "Schema {index}",
         "fullEditNote": "Frequentie, behandelklasse en kuurperiode bewerk je in de editor onder Geavanceerd > Levenscyclus.",
         "graceEcho": "Herinneringsduur: {minutes, plural, one {# minuut} other {# minuten}}",
-        "reminderTitle": "Herinnering",
-        "manageChannels": "Meldingskanalen beheren",
         "history": {
           "title": "Schemageschiedenis",
           "currentSince": "Huidig schema sinds {date}",
@@ -2529,6 +2515,58 @@
           "orderError": "Het begin moet vóór het einde liggen.",
           "noTimes": "Nog geen innametijden ingesteld."
         }
+      },
+      "menu": {
+        "label": "Acties voor het medicijn",
+        "resume": "Hervatten"
+      },
+      "settingsTab": {
+        "groups": {
+          "period": "Periode"
+        },
+        "rows": {
+          "history": "Geschiedenis",
+          "medication": "Medicijn",
+          "export": "Exporteren",
+          "import": "Importeren",
+          "api": "API-toegang",
+          "codes": "Klinische codes",
+          "channels": "Meldingskanalen"
+        },
+        "intakeCount": "{count, plural, one {# inname} other {# innames}}",
+        "withAllData": "met alle gegevens",
+        "courseCount": "{count, plural, one {# kuur} other {# kuren}}"
+      },
+      "overview": {
+        "changeMetric": "Meting wijzigen",
+        "metricField": "Meting",
+        "details": "Details",
+        "since": "sindsdien",
+        "daysChip": "{days, plural, one {# dag} other {# dagen}}",
+        "today": {
+          "progress": "{taken} van {total}",
+          "noneToday": "Vandaag is er geen dosis gepland.",
+          "asNeededTaken": "Vandaag {count, plural, one {één keer} other {# keer}} ingenomen."
+        },
+        "intake": {
+          "title": "Inname",
+          "missedNone": "In {days, plural, one {# dag} other {# dagen}} heb je geen dosis gemist.",
+          "missedSome": "In {days, plural, one {# dag} other {# dagen}} heb je {count, plural, one {één dosis} other {# doses}} gemist.",
+          "asNeededCount": "{count, plural, =0 {In {days} dagen niet ingenomen.} one {In {days} dagen één keer ingenomen.} other {In {days} dagen # keer ingenomen.}}"
+        },
+        "legend": {
+          "taken": "{count, plural, one {# ingenomen} other {# ingenomen}}",
+          "late": "{count, plural, one {# te laat} other {# te laat}}",
+          "missed": "{count, plural, one {# gemist} other {# gemist}}",
+          "skipped": "{count, plural, one {# overgeslagen} other {# overgeslagen}}"
+        },
+        "plan": {
+          "title": "Plan",
+          "since": "sinds {date}",
+          "range": "{start} tot {end}",
+          "autoRecorded": "wordt automatisch vastgelegd",
+          "reminderOn": "aan, {minutes, plural, one {# minuut} other {# minuten}}"
+        }
       }
     },
     "logInjectionSiteTitle": "Injectieplaats vastleggen",
@@ -2569,7 +2607,6 @@
       "intro": "Hoe de metingen die dit medicijn zou moeten beïnvloeden zich hebben ontwikkeld rond het moment dat je ermee begon. Het laat zien wat in de tijd samenvalt en is nooit een advies over je behandeling of dosis.",
       "notEligible": "Er is geen uitkomst waaraan dit medicijn kan worden gerelateerd.",
       "startFallback": "Er is geen startdatum ingesteld, dus de vergelijking gebruikt je eerste vastgelegde meting als referentiepunt.",
-      "noStart": "Stel een startdatum in voor dit medicijn om de metingen van vóór en na de start te vergelijken.",
       "primaryBadge": "Hoofddoel",
       "noSeries": "Nog geen metingen vastgelegd voor dit doel.",
       "startMarker": "Start",
@@ -2588,12 +2625,7 @@
         "error": "Die wijziging kan niet worden opgeslagen. Probeer het opnieuw."
       },
       "beforeAfter": {
-        "summary": "Ø {before} ervoor, Ø {after} sindsdien, een verandering van {delta}.",
-        "counts": "Op basis van {beforeCount, plural, one {# meting} other {# metingen}} ervoor en {afterCount} sindsdien.",
-        "needBefore": "Nog niet genoeg metingen van vóór de start. Om te vergelijken zijn ongeveer {weeks, plural, one {# week} other {# weken}} ervoor en erna nodig.",
-        "needAfter": "Nog niet genoeg metingen sinds de start. Om te vergelijken zijn ongeveer {weeks, plural, one {# week} other {# weken}} ervoor en erna nodig.",
-        "needStart": "Stel een startdatum in om de metingen van vóór en na de start te vergelijken.",
-        "needData": "Nog niet genoeg metingen. Om te vergelijken zijn ongeveer {weeks, plural, one {# week} other {# weken}} vóór en na de start nodig."
+        "counts": "Op basis van {beforeCount, plural, one {# meting} other {# metingen}} ervoor en {afterCount} sindsdien."
       },
       "insights": {
         "title": "Effect van medicatie",
@@ -2627,7 +2659,8 @@
         "needAfter": "Voor de verandering bij de start zijn waarden op minstens {days, plural, one {# dag} other {# dagen}} nodig, verspreid over {span, plural, one {# dag} other {# dagen}} sinds de start en op dagen waarop de doses zijn ingenomen.",
         "fitFailed": "Deze waarden konden niet worden verwerkt, dus er wordt geen verandering bij de start getoond.",
         "autocorrelation": "De dagwaarden hangen sterk af van de vorige dag, dus zelfs deze bereiken kunnen te smal zijn."
-      }
+      },
+      "method": "Zo wordt het berekend"
     },
     "import": {
       "resultSuccess": "{imported, plural, one {# inname} other {# innames}} geïmporteerd",
@@ -2842,7 +2875,6 @@
     "leaflet": {
       "title": "Bijsluiter",
       "find": "Bijsluiter zoeken",
-      "open": "Openen",
       "saved": "Officiële bijsluiter",
       "newTab": "(opent in een nieuw tabblad)",
       "opensIn": "Opent de zoekfunctie van {authority} met dit geneesmiddel.",
@@ -2859,7 +2891,8 @@
       "urlInvalid": "Voer een link in die begint met https://",
       "savedToast": "Link naar bijsluiter opgeslagen",
       "removedToast": "Link naar bijsluiter verwijderd",
-      "saveError": "De link naar de bijsluiter kon niet worden opgeslagen."
+      "saveError": "De link naar de bijsluiter kon niet worden opgeslagen.",
+      "searchShort": "Zoeken"
     }
   },
   "charts": {
@@ -5524,85 +5557,17 @@
       "back": "Terug",
       "skip": "Overslaan",
       "next": "Doorgaan",
-      "stepOf": "Stap {current} van {total}",
-      "stepsLabel": "Installatiestappen"
+      "stepOf": "Stap {current} van {total}"
     },
     "baseline": {
-      "title": "Iets over jou",
-      "body": "Vier optionele velden maken streefbereiken, BMI en herinneringen nauwkeuriger. Je kunt ze later allemaal aanpassen in Instellingen.",
       "displayNameLabel": "Weergavenaam",
       "displayNamePlaceholder": "Hoe moet HealthLog je aanspreken?",
-      "displayNameHint": "Wordt getoond in de begroeting op het dashboard en in rapporten.",
-      "heightLabel": "Lengte (cm)",
-      "heightLabelFtIn": "Lengte (ft, in)",
-      "genderLabel": "Geslacht",
-      "genderNone": "Zeg ik liever niet",
-      "genderMale": "Man",
-      "genderFemale": "Vrouw",
-      "genderOther": "Anders",
-      "dateOfBirthLabel": "Geboortedatum",
-      "dateOfBirthHint": "Wordt alleen gebruikt voor leeftijdsafhankelijke analyses."
-    },
-    "done": {
-      "title": "Je bent er klaar voor",
-      "body": "Welkom. Je dashboard staat klaar.",
-      "returnCta": "Dashboard openen",
-      "learning": "Sommige inzichten (glucose, slaapritme, bloeddruktrends, cyclus) worden in de eerste week of twee nauwkeuriger naarmate je gegevens zich opbouwen. Lege tegels betekenen nu alleen dat we je basiswaarden nog aan het leren kennen zijn.",
-      "connectCta": "Een apparaat koppelen",
-      "logCta": "Je eerste meting vastleggen",
-      "importCta": "Bestaande geschiedenis importeren",
-      "modulesCta": "Je modules kiezen",
-      "aiOptional": "AI is optioneel. Alles werkt ook zonder.",
-      "aiSetupCta": "AI instellen",
-      "relayOptional": "De iPhone-app kan meldingen van deze server krijgen via de optionele HealthLog-pushrelay, die uit blijft tot je hem aanzet.",
-      "relaySetupCta": "Instellingen pushrelay",
-      "serverSetup": "De inrichting van deze server staat nog open: registratie, meldingen, AI en privacy.",
-      "serverSetupCta": "Server inrichten"
-    },
-    "welcomeBack": {
-      "title": "Welkom terug",
-      "cta": "Dashboard openen"
+      "displayNameHint": "Wordt getoond in de begroeting op het dashboard en in rapporten."
     },
     "disclaimer": {
-      "acknowledge": "Ik begrijp het: HealthLog is een persoonlijk hulpmiddel om gegevens bij te houden, geen klinische beoordeling of diagnose. Als ik me zorgen maak, praat ik met mijn arts, niet met deze app.",
-      "learnMore": "Meer informatie"
-    },
-    "anamnesis": {
-      "title": "Over je gezondheid (optioneel)",
-      "subtitle": "Een beetje context, zodat HealthLog je waarden eerlijker kan interpreteren.",
-      "intro": "Deel zoveel of zo weinig als je wilt. Elk veld is optioneel en je kunt het altijd aanpassen in Instellingen.",
-      "conditionsLabel": "Chronische aandoeningen",
-      "conditionsPlaceholder": "bijv. hoge bloeddruk, diabetes type 2",
-      "conditionsHint": "Helpt HealthLog je metingen in context te plaatsen in plaats van het verwachte te markeren.",
-      "allergiesLabel": "Allergieën of intoleranties",
-      "allergiesPlaceholder": "bijv. penicilline, lactose",
-      "privacyNote": "Versleuteld opgeslagen en alleen gebruikt om je betere context te geven. We vragen hier niet naar je medicatie. Die kun je altijd toevoegen via de pagina Medicatie."
-    },
-    "steps": {
-      "who": "Voor wie dit dossier is",
-      "areas": "Wat je in de gaten wilt houden",
-      "medication": "Medicatie",
-      "sources": "Waar metingen vandaan komen",
-      "visit": "Doktersbezoek",
-      "units": "Regio en eenheden",
-      "confirm": "Bevestigen",
-      "first-result": "Eerste resultaat",
-      "done": "Klaar",
-      "reminders": "Herinneringen",
-      "ai": "Coach"
+      "acknowledge": "Ik begrijp het: HealthLog is een persoonlijk hulpmiddel om gegevens bij te houden, geen klinische beoordeling of diagnose. Als ik me zorgen maak, praat ik met mijn arts, niet met deze app."
     },
     "flow": {
-      "welcome": {
-        "title": "Welkom bij HealthLog",
-        "body": "Een paar korte vragen bepalen wat HealthLog je als eerste laat zien. Het duurt ongeveer twee minuten.",
-        "changeLater": "Niets is definitief: elke keuze kun je later wijzigen onder Instellingen.",
-        "setUp": "Instellen",
-        "skip": "Nu overslaan",
-        "againBody": "Je installatie is voltooid. Beantwoord de vragen opnieuw om te wijzigen wat HealthLog als eerste laat zien, of ga naar het dashboard.",
-        "setUpAgain": "Opnieuw instellen",
-        "serverSetup": "Jij beheert deze server. Zijn eigen inrichting is een aparte korte ronde, voor of na die van jou.",
-        "serverSetupCta": "Server inrichten"
-      },
       "who": {
         "title": "Voor wie is dit dossier?",
         "body": "De antwoorden die volgen gelden voor dit dossier.",
@@ -5618,7 +5583,6 @@
       },
       "areas": {
         "title": "Wat wil je in de gaten houden?",
-        "body": "Kies er zoveel als je wilt. Deze keuzes bepalen welke modules worden aangezet en wat het dashboard als eerste laat zien.",
         "options": {
           "blood-pressure": "Bloeddruk",
           "weight-body": "Gewicht en lichaam",
@@ -5631,18 +5595,7 @@
           "illness": "Ziektes en symptomen"
         }
       },
-      "medication": {
-        "title": "Neem je medicatie volgens een schema in?",
-        "body": "Een schema zet de medicatiemodule aan. Herinneringen stel je in wanneer je je eerste medicijn toevoegt.",
-        "options": {
-          "yes": "Ja",
-          "no": "Nee",
-          "sometimes": "Soms"
-        }
-      },
       "sources": {
-        "title": "Waar komen je metingen nu vandaan?",
-        "body": "Kies er zoveel als je wilt. Aan het eind wordt één koppeling aangeboden; geen enkele is verplicht.",
         "options": {
           "manual": "Ik voer ze zelf in",
           "apple-health": "Apple Health op mijn iPhone",
@@ -5655,152 +5608,21 @@
           "strava": "Strava",
           "nightscout": "Nightscout",
           "file": "Een bestand dat ik al heb"
-        },
-        "hints": {
-          "apple-health": "Gesynchroniseerd door de iOS-app, of geïmporteerd uit een export.",
-          "file": "Te importeren onder Instellingen zodra je hier klaar bent.",
-          "fitbit": "Wordt nu gekoppeld via Google Health."
-        }
-      },
-      "visit": {
-        "title": "Staat er een doktersbezoek op de planning?",
-        "body": "Een bezoek zet het artsenrapport aan en voegt de voorbereiding ervan toe aan je checklist.",
-        "options": {
-          "within-a-month": "Ja, binnen een maand",
-          "later": "Later",
-          "no": "Nee"
         }
       },
       "units": {
-        "title": "Je regio en eenheden",
-        "body": "Je dag en je herinneringstijden volgen de tijdzone. Waarden worden één keer opgeslagen en getoond in de eenheid die je kiest. Je kunt alles later wijzigen onder Instellingen.",
         "glucoseLegend": "Bloedglucose",
         "weightLegend": "Gewicht en lengte",
         "options": {
           "metric": "kg en cm",
           "imperial": "lb en ft/in"
-        },
-        "timezoneHint": "Overgenomen van dit account. Je dag, je grafieken en je herinneringen volgen deze.",
-        "registryLegend": "Geneesmiddelenregister voor bijsluiters"
-      },
-      "confirm": {
-        "title": "Dit zetten je antwoorden aan",
-        "body": "Eén blik, en HealthLog is ingesteld. Niets hier is definitief.",
-        "modulesTitle": "Modules",
-        "switchedOn": "Aangezet: {modules}.",
-        "nothingExtra": "Je antwoorden zetten geen extra module aan; de basismetingen zijn er altijd.",
-        "alwaysOn": "Altijd aan: {modules}, en de basismetingen (gewicht, bloeddruk, hartslag).",
-        "everythingElse": "Al het andere staat op één klik afstand onder",
-        "modulesLink": "Instellingen, Modules",
-        "switchesOff": "Uit de navigatie gehaald: {modules}. Je kunt ze allemaal weer aanzetten onder Instellingen, Modules.",
-        "glucoseUnit": "Bloedglucose",
-        "unitPreference": "Eenheden",
-        "language": "Taal",
-        "timezone": "Tijdzone",
-        "changeInSettings": "Wijzig dit onder Instellingen, Account",
-        "cta": "Bevestigen en doorgaan",
-        "managedTitle": "De persoon voor wie je zorgt",
-        "managedBody": "Dit dossier heeft geen eigen login; je beheert het vanuit je eigen account. Om het aan te maken is een tweede factor of een passkey op je account vereist.",
-        "managedCreate": "Profiel aanmaken en afronden",
-        "managedLater": "Je kunt het ook later aanmaken onder Instellingen, Gedeelde toegang.",
-        "finishWithoutProfile": "Afronden zonder profiel"
-      },
-      "first-result": {
-        "connect-source": {
-          "title": "{target} koppelen",
-          "body": "Eén koppeling, gekozen op basis van je antwoorden. Metingen komen daarna vanzelf binnen.",
-          "howTo": "De koppeling met {target} maak je op de pagina Koppelingen. Kom daarna hier terug; dit scherm merkt het zodra het klaar is.",
-          "cta": "{target} koppelen",
-          "checking": "Koppeling wordt gecontroleerd.",
-          "waiting": "Nog niet gekoppeld.",
-          "openSettings": "Instellingen > Koppelingen openen",
-          "noDate": "onbekend",
-          "throughGoogleHealth": "{source}-gegevens komen nu binnen via {target}: de klassieke {source}-koppeling is stopgezet. Koppel {target} met het Google-account waarmee je {source} is aangemeld, dan komen je metingen daarvandaan.",
-          "needsCredentials": {
-            "title": "Deze instantie heeft nog geen {target}-app geregistreerd.",
-            "detail": "Voer je eigen inloggegevens in onder Instellingen > Koppelingen, daarna kan de koppeling starten."
-          },
-          "state": {
-            "pending_first_sync": {
-              "title": "{target} is gekoppeld.",
-              "detail": "De eerste synchronisatie is bezig. Metingen verschijnen op het dashboard zodra ze binnenkomen."
-            },
-            "fresh": {
-              "title": "{target} is al gekoppeld.",
-              "detail": "Laatste meting {when}. Hier hoef je niets meer te doen."
-            },
-            "stale": {
-              "title": "{target} is gekoppeld, maar er komt op dit moment niets binnen.",
-              "detail": "Laatste meting {when}. De koppeling zelf werkt prima."
-            },
-            "stalled": {
-              "title": "{target} is gekoppeld, maar synchroniseert niet meer.",
-              "detail": "Laatste poging {when}. Controleer de koppeling onder Instellingen > Koppelingen."
-            },
-            "failing": {
-              "title": "{target} is gekoppeld, maar de synchronisatie mislukt steeds.",
-              "detail": "Sinds {when} is er niets binnengekomen. Controleer de koppeling onder Instellingen > Koppelingen."
-            },
-            "reauth_required": {
-              "title": "De koppeling met {target} moet worden vernieuwd.",
-              "detail": "Log nog één keer in en de metingen lopen weer door."
-            },
-            "parked": {
-              "title": "De koppeling met {target} is gepauzeerd.",
-              "detail": "Controleer de koppeling onder Instellingen > Koppelingen."
-            }
-          }
-        },
-        "add-medication": {
-          "title": "Je eerste medicijn toevoegen",
-          "body": "Naam, dosis en schema; de herinnering volgt het schema dat je instelt.",
-          "howTo": "Het medicijn voeg je in een paar korte stappen toe. Meer kun je later toevoegen op de pagina Medicatie.",
-          "cta": "Medicijn toevoegen",
-          "done": "{name} is toegevoegd.",
-          "doneUnnamed": "Je eerste medicijn is toegevoegd.",
-          "nextDose": "Volgende dosis: {when}.",
-          "reminders": "Herinneringen volgen het schema dat je instelt.",
-          "recordOnly": "Alleen ter registratie: geen herinneringen, er wordt niets verwacht.",
-          "asNeeded": "Zo nodig: geen herinneringen, leg een dosis vast wanneer je die inneemt."
-        },
-        "log-reading": {
-          "title": "Voer één meting in: {target}",
-          "body": "Eén meting zet de eerste waarde op je dashboard. Vanaf de vijfde verschijnt de trend vanzelf.",
-          "done": "Je eerste meting staat op de tegel.",
-          "doneElsewhere": "Je eerste invoer voor {target} is vastgelegd.",
-          "elsewhere": "{target} heeft een eigen pagina. Open die, maak de eerste invoer en kom dan terug om het als klaar te markeren.",
-          "open": "{target} openen",
-          "markDone": "Ik heb de invoer gedaan"
         }
       },
-      "done": {
-        "tourCta": "Korte rondleiding volgen",
-        "openRecord": "Dossier van {name} openen",
-        "createProfile": "Profiel aanmaken voor de persoon voor wie je zorgt"
-      },
       "reminders": {
-        "title": "Waar wil je herinneringen ontvangen?",
-        "body": "Zo kan deze server je bereiken. Stel er één in, meerdere of voorlopig geen.",
-        "app": "Gebruik je de iPhone-app? Die heeft eigen herinneringen, dus je kunt deze stap overslaan."
+        "title": "Waar wil je herinneringen ontvangen?"
       },
       "ai": {
-        "title": "De Coach gebruiken?",
-        "body": "De Coach beantwoordt vragen over je waarden met een AI-model.",
-        "whereServer": "Als je iets vraagt, gaan je vraag en de benodigde waarden via het account van deze server naar {providers}.",
-        "whereOwn": "Als je iets vraagt, gaan je vraag en de benodigde waarden naar de AI-dienst die je met je eigen sleutel hebt ingesteld.",
-        "whereLocal": "Als je iets vraagt, gaan je vraag en de benodigde waarden naar het model dat je zelf draait.",
-        "whereNone": "Er is nog geen AI-dienst voor je ingesteld, dus de Coach kan nog niet antwoorden.",
-        "setUp": "AI instellen",
-        "nothingUntilAsked": "Er wordt niets verstuurd voordat je iets vraagt.",
-        "options": {
-          "yes": "Ja, de Coach gebruiken",
-          "no": "Nee, uitschakelen"
-        },
-        "hints": {
-          "yes": "Je kunt hem op elk moment vragen stellen over je waarden.",
-          "no": "De Coach verdwijnt. Al het andere werkt zoals voorheen."
-        },
-        "later": "Je kunt dit altijd wijzigen onder Instellingen, AI."
+        "title": "De Coach gebruiken?"
       }
     }
   },
@@ -6046,9 +5868,7 @@
       },
       "integrations": {
         "title": "Koppelingen",
-        "connectionsHeading": "Verbindingen",
-        "channelsHeading": "Bezorgkanalen",
-        "matrixLink": "Meldingen per kanaal"
+        "channelsHeading": "Bezorgkanalen"
       },
       "notifications": {
         "title": "Meldingen",
@@ -6217,7 +6037,6 @@
       },
       "export": {
         "title": "Exporteren en importeren",
-        "otherOptionsHeading": "Andere exportopties",
         "downloadFailed": "De export kon niet worden gedownload. Probeer het opnieuw.",
         "actions": {
           "download": "Downloaden"
@@ -6228,14 +6047,17 @@
         },
         "cards": {
           "measurementsCsv": {
-            "title": "Metingen"
+            "title": "Metingen (CSV)",
+            "description": "Periode naar keuze"
           },
           "medicationsCsv": {
-            "title": "Medicatie",
-            "includeIntake": "Innamegeschiedenis meenemen"
+            "title": "Medicatie (CSV)",
+            "includeIntake": "Innamegeschiedenis meenemen",
+            "description": "Desgewenst met elke inname"
           },
           "moodCsv": {
-            "title": "Stemming"
+            "title": "Stemming (CSV)",
+            "description": "Periode naar keuze"
           },
           "fullBackup": {
             "title": "Volledige back-up",
@@ -6244,20 +6066,22 @@
             "passphrasePlaceholder": "Wachtzin (min. 12 tekens)",
             "passphraseHelp": "Leidt de archiefsleutel af met Argon2id en versleutelt het archief met AES-256-GCM. Sla het bestand op met de extensie .hlx.",
             "noRecoveryWarning": "Herstellen is niet mogelijk. Als je deze wachtzin kwijtraakt, kan het archief niet worden geopend. Bewaar hem op een veilige plek.",
-            "detail": "Een draagbare kopie van je dossier om te bewaren en te lezen: waarden als gewone JSON, documenten alleen als metadata."
+            "detail": "Een draagbare kopie van je dossier om te bewaren en te lezen: waarden als gewone JSON, documenten alleen als metadata.",
+            "description": "Alles, desgewenst versleuteld"
+          },
+          "doctorReport": {
+            "title": "Artsenrapport",
+            "description": "PDF, FHIR of ZIP"
           }
         },
         "import": {
           "heading": "Importeren",
-          "description": "Geüploade bestanden worden van de server verwijderd zodra de import klaar is, en hetzelfde bestand opnieuw importeren voegt niets dubbel toe.",
+          "description": "De server wist elk bestand na de import, en hetzelfde bestand twee keer voegt niets dubbel toe.",
           "charCount": "{used} / {max, plural, one {# teken} other {# tekens}}",
           "appleHealth": {
             "title": "Apple Health",
             "description": "De export.zip uit de Gezondheid-app op de iPhone.",
-            "dropLabel": "Sleep export.zip hierheen",
-            "dropHint": "of klik om een bestand te kiezen",
             "fileInputLabel": "Kies een export.zip-bestand van Apple Health",
-            "choose": "Bestand kiezen",
             "idempotencyNote": "Grote archieven worden op de achtergrond verwerkt.",
             "uploading": "Uploaden…",
             "uploadFailed": "Uploaden mislukt. Probeer het opnieuw.",
@@ -6320,16 +6144,15 @@
             "skipBreakdownMore": "+ nog {count, plural, one {# type} other {# typen}}",
             "cycleSummary": "{samples, plural, one {# cyclussample} other {# cyclussamples}} samengevoegd in {days, plural, one {# dagregistratie} other {# dagregistraties}}.",
             "cycleModuleOff": "{count, plural, one {# cyclussample overgeslagen} other {# cyclussamples overgeslagen}} omdat cyclusregistratie voor dit account uitstaat.",
-            "cycleDaysFailed": "{count, plural, one {# cyclusdag kon niet worden opgeslagen} other {# cyclusdagen konden niet worden opgeslagen}}: {reason}"
+            "cycleDaysFailed": "{count, plural, one {# cyclusdag kon niet worden opgeslagen} other {# cyclusdagen konden niet worden opgeslagen}}: {reason}",
+            "fileHint": "export.zip, tot 1,5 GB"
           },
           "json": {
-            "title": "Metingen en stemming (JSON)",
+            "title": "JSON-bestand",
             "description": "Metingen en stemmingsregistraties als JSON.",
-            "pasteLabel": "JSON plakken",
             "fileInputLabel": "Kies een JSON-bestand om te importeren",
             "schemaHint": "Twee arrays: measurements en moodEntries.",
             "docsLink": "Bekijk het schema en een voorbeeld.",
-            "uploadFile": "Bestand kiezen",
             "downloadExample": "Voorbeeld downloaden",
             "import": "Importeren",
             "invalidJson": "Dat is geen geldige JSON. Controleer de syntaxis en probeer het opnieuw.",
@@ -6343,16 +6166,18 @@
             "keptLabels": "Dit account heeft al tags of groepen met deze sleutels onder een eigen naam, die zijn behouden: {keys}",
             "resultNothing": "Er is niets geïmporteerd. {skipped, plural, one {De # registratie is overgeslagen} other {Alle # registraties zijn overgeslagen}}.",
             "resultEmpty": "Dat bestand bevatte geen metingen en geen stemmingsregistraties.",
-            "limitsHint": "Tot {mb} MB en tot {rows, plural, one {# item} other {# items}} per lijst."
+            "limitsHint": "Tot {mb} MB en tot {rows, plural, one {# item} other {# items}} per lijst.",
+            "rowMeta": "Metingen en stemming",
+            "fileMeta": ".json, tot {mb} MB",
+            "partial": "De import stopte halverwege. Opnieuw importeren is veilig, er komt niets dubbel bij.",
+            "partialCounts": "Al opgeslagen: {measurements, plural, one {# meting} other {# metingen}} en {moods, plural, one {# stemmingsitem} other {# stemmingsitems}}."
           },
           "csv": {
             "title": "CSV-bestand",
             "description": "Metingen uit een spreadsheet of meterexport.",
-            "pasteLabel": "CSV plakken",
             "fileInputLabel": "Kies een CSV-bestand om te importeren",
             "schemaHint": "Kolommen: type, value, unit, measuredAt (met tijdzoneverschil), en optioneel glucoseContext, notes, externalId.",
             "docsLink": "Bekijk het kolomschema en een voorbeeld.",
-            "uploadFile": "Bestand kiezen",
             "downloadExample": "Voorbeeld downloaden",
             "preview": "Voorbeeld",
             "import": "Importeren",
@@ -6388,14 +6213,15 @@
             "reasonUnstableExternalId": "externe ID is niet stabiel tussen exports",
             "reasonDuplicate": "al geïmporteerd",
             "reasonUnknown": "overgeslagen",
-            "detail": "Eén rij per meting."
+            "detail": "Eén rij per meting.",
+            "rowMeta": "Metingen uit een spreadsheet",
+            "fileMeta": ".csv, tot 16 MB",
+            "guideMeta": "type, value, unit, measuredAt met offset"
           },
           "doseHistory": {
             "title": "Doseringsgeschiedenis medicatie",
             "description": "Een innamegeschiedenis uit een andere medicatie-app.",
-            "pasteLabel": "Export plakken",
             "fileInputLabel": "Kies een exportbestand met doseringsgeschiedenis",
-            "uploadFile": "Bestand kiezen",
             "preview": "Voorbeeld",
             "import": "Importeren",
             "empty": "Plak eerst de export of kies een bestand.",
@@ -6444,12 +6270,13 @@
               "jsonNoIntakeTime": "De JSON-export legt vast wanneer een dosis gepland was, maar niet wanneer die is ingenomen, en een gepland tijdstip wordt niet opgeslagen alsof het de inname was. Exporteer in plaats daarvan de CSV, die beide bevat.",
               "tooManyRows": "Dat bestand bevat meer rijen dan één import aankan. Splits het en importeer de delen."
             },
-            "detail": "Eén bestand omvat alle medicatie die erin staat."
+            "detail": "Eén bestand omvat alle medicatie die erin staat.",
+            "rowMeta": "Uit een andere app",
+            "fileMeta": ".csv of .json, tot 16 MB"
           },
           "healthConnect": {
-            "title": "Health Connect-export",
+            "title": "Health Connect",
             "description": "De ZIP die Health Connect op Android schrijft.",
-            "choose": "Bestand kiezen",
             "uploading": "Uploaden…",
             "uploadFailed": "Het uploaden is mislukt. Probeer het opnieuw.",
             "tooLarge": "Het bestand is groter dan deze server accepteert.",
@@ -6468,8 +6295,6 @@
               "cloud": "Health Connect slaat de export alleen op in een cloudopslag-app zoals Google Drive, Dropbox of Nextcloud, nooit op de telefoon zelf.",
               "upload": "Download het ZIP-bestand uit die cloud naar dit apparaat en upload het hier."
             },
-            "dropLabel": "Sleep het Health Connect-ZIP-bestand hierheen",
-            "dropHint": "of klik om het te kiezen. Maximaal 1 GB.",
             "fileInputLabel": "ZIP-bestand van Health Connect-export",
             "privacyNote": "Gegevens van apps die je al rechtstreeks koppelt, zoals Withings, worden overgeslagen, zodat niets dubbel binnenkomt.",
             "rateLimited": "Te veel uploads in korte tijd. Wacht een minuut en probeer het opnieuw.",
@@ -6487,23 +6312,20 @@
               "tooLarge": "De export is groter dan deze server accepteert.",
               "stagingMissing": "Het geüploade bestand stond niet meer op de server. Upload het opnieuw.",
               "interrupted": "De import is onderbroken doordat de server opnieuw is gestart. Upload het bestand opnieuw."
-            }
+            },
+            "folderRow": "Automatisch uit een map",
+            "folderMeta": "WebDAV of Nextcloud, onder Integraties",
+            "fileHint": "ZIP, tot 1 GB"
           },
           "fit": {
             "title": "Activiteitsbestand (FIT)",
-            "description": "Een training van een horloge of fietscomputer.",
-            "choose": "Bestand kiezen",
+            "description": "Trainingen van een horloge of fietscomputer.",
             "uploading": "Uploaden…",
             "uploadFailed": "Het uploaden is mislukt. Probeer het opnieuw.",
-            "tooLarge": "Het bestand is groter dan 10 MB.",
-            "rateLimited": "Te veel uploads in korte tijd. Wacht een minuut en probeer het opnieuw.",
-            "busy": "Er loopt al een import voor je account. Wacht tot die klaar is.",
             "failed": "De import is mislukt. Probeer het opnieuw.",
             "doneSummary": "Het activiteitsbestand is geïmporteerd.",
             "doneNothing": "De import is klaar, maar er was niets nieuws toe te voegen.",
-            "dropLabel": "Zet het activiteitsbestand hier neer",
-            "dropHint": "of klik om het te kiezen: een .fit-, .fit.gz- of .zip-bestand tot 10 MB.",
-            "fileInputLabel": "Activiteitsbestand",
+            "fileInputLabel": "Activiteitsbestanden",
             "privacyNote": "Het GPS-spoor wordt alleen bewaard als Trainingsroutes aan staat.",
             "steps": {
               "garmin": "Garmin Connect: open de activiteit op de website, kies het tandwielmenu en daarna Origineel exporteren.",
@@ -6534,16 +6356,34 @@
               "noSession": "Het bestand bevat geen leesbare training.",
               "stagingMissing": "Het geüploade bestand stond niet meer op de server. Upload het opnieuw.",
               "interrupted": "De import werd onderbroken door een herstart van de server. Upload het bestand opnieuw."
-            }
+            },
+            "batch": {
+              "waiting": "Wacht",
+              "imported": "Geïmporteerd",
+              "duplicate": "Al geïmporteerd",
+              "progress": "{done} van {total}",
+              "capped": "Alleen de eerste 100 bestanden worden geïmporteerd.",
+              "reason": {
+                "tooLarge": "Groter dan 10 MB",
+                "unsupported": "Geen FIT-bestand",
+                "damaged": "Bestand beschadigd",
+                "notActivity": "Geen activiteit",
+                "noWorkout": "Geen training gevonden",
+                "busy": "Er loopt al een andere import",
+                "retry": "Mislukt, probeer opnieuw"
+              }
+            },
+            "fileHint": ".fit, .fit.gz of .zip, elk tot 10 MB"
           },
           "recordFile": {
             "gadgetbridge": {
-              "title": "Gadgetbridge-database",
+              "title": "Gadgetbridge",
               "description": "De database die Gadgetbridge op Android exporteert.",
               "steps": {
                 "export": "Open in Gadgetbridge Instellingen, dan Gegevensbeheer, dan Database exporteren.",
                 "upload": "Upload hier het bestand met de naam Gadgetbridge. Tot 512 MB."
-              }
+              },
+              "fileHint": "Database, tot 512 MB"
             },
             "fhirBundle": {
               "title": "Patiëntendossier (FHIR)",
@@ -6551,9 +6391,9 @@
               "steps": {
                 "export": "Exporteer in je patiëntenportaal je dossier als FHIR R4 (JSON).",
                 "upload": "Upload hier het .json-bestand. Tot 32 MB."
-              }
+              },
+              "fileHint": ".json, tot 32 MB"
             },
-            "choose": "Bestand kiezen",
             "uploading": "Uploaden…",
             "running": "Importeren op de achtergrond…",
             "doneSummary": "Het bestand is geïmporteerd.",
@@ -6618,8 +6458,18 @@
             "remove": "Map verwijderen",
             "removeTitle": "Deze map verwijderen?",
             "removeBody": "HealthLog haalt daar niets meer op en vergeet het wachtwoord. Wat al geïmporteerd is, blijft."
-          }
-        }
+          },
+          "row": {
+            "done": "{date}, {count, plural, one {# item} other {# items}}",
+            "failed": "{date}, niet geïmporteerd"
+          },
+          "pasteOr": "Of plakken",
+          "guideTitle": "Voorbeeld en kolommen",
+          "pickerFile": "Bestand",
+          "pickerFiles": "Bestanden",
+          "pickerChoose": "Kiezen"
+        },
+        "exportHeading": "Exporteren"
       },
       "about": {
         "title": "Over deze app"
@@ -6669,7 +6519,7 @@
         }
       },
       "health-record": {
-        "title": "Artsenrapport en export"
+        "title": "Artsenrapport"
       },
       "coach": {
         "title": "Coach"
@@ -6847,7 +6697,13 @@
       "other": "Deze waarde is niet geaccepteerd. Controleer hem en probeer het opnieuw.",
       "reproofRequired": "Voer je huidige wachtwoord in om het e-mailadres te wijzigen.",
       "reproofFailed": "Dat wachtwoord is onjuist, dus het e-mailadres is niet gewijzigd.",
-      "secondFactorRequired": "Bevestig met je tweede factor of een passkey om het e-mailadres te wijzigen."
+      "secondFactorRequired": "Bevestig met je tweede factor of een passkey om het e-mailadres te wijzigen.",
+      "invalidKvnr": "Dat is geen geldig KVNR. Controleer de letter en de negen cijfers.",
+      "invalidSvnr": "Dat is geen geldig SVNR. Controleer de tien cijfers.",
+      "invalidAhv": "Dat is geen geldig AHV-nummer. Het heeft 13 cijfers en begint met 756.",
+      "invalidBsn": "Dat is geen geldig BSN. Controleer de negen cijfers.",
+      "invalidNir": "Dat is geen geldig NIR. Controleer de 13 tekens en de sleutel van twee cijfers.",
+      "invalidMemberId": "Gebruik 3 tot 30 letters, cijfers, spaties, streepjes of punten."
     },
     "avatar": {
       "title": "Profielfoto",
@@ -7517,41 +7373,35 @@
       "description": "Ingesteld op dit account zonder eigen instellingenkaart."
     },
     "healthConnectFolder": {
-      "name": "Health Connect uit een map",
-      "description": "Wordt elke zes uur uit je WebDAV- of Nextcloud-map opgehaald. Instellen en wijzigen doe je onder Importeren.",
-      "manage": "Mapinstellingen openen"
+      "name": "Health Connect uit een map"
+    },
+    "healthConnectApp": {
+      "connect": "Android-apparaat koppelen",
+      "disconnect": "Ontkoppelen",
+      "newCode": "Nieuwe code",
+      "validUntil": "Geldig tot {time}",
+      "qrAlt": "QR-code voor HealthLog Sync",
+      "preview": "HealthLog Sync voor Android, preview",
+      "disconnectTitle": "{device} ontkoppelen?",
+      "disconnectBody": "De telefoon synchroniseert niet meer tot je hem opnieuw koppelt.",
+      "name": "HealthLog Sync"
     },
     "withingsViewData": "Je metingen bekijken",
     "whoopViewData": "Je herstel bekijken",
     "googleHealthViewData": "Je stappen bekijken",
-    "apiTokens": "API-tokens",
     "measurementsToken": {
-      "title": "Metingtokens",
-      "description": "Maak een token aan zodat een weegschaal, een horlogekoppeling, een voedingsapp of je domotica metingen, waarden voor je eigen metingen en dagtotalen van voedingsstoffen kan toevoegen.",
-      "scopeNote": "Het kan alleen metingen aan je eigen dossier toevoegen, waarden aan eigen metingen die je al hebt aangemaakt, en dagtotalen van voedingsstoffen zolang de module voedingsstoffen aan staat; lezen, wijzigen of verwijderen kan het niet. Metingen en voedingstotalen worden als extern gemarkeerd. De ID van een eigen meting is het deel na /custom-metrics/ in het adres van de pagina ervan.",
-      "nutrientsLink": "Inname van voedingsstoffen bekijken",
-      "createFailed": "Het token kon niet worden aangemaakt. Probeer het opnieuw.",
       "namePlaceholder": "Naam, bijv. Home Assistant",
       "appleHealth": {
         "label": "Metingen naar Apple Health schrijven",
         "createHint": "De HealthLog-app op je iPhone zet de metingen van dit token dan in Apple Health.",
-        "toggleAria": "Metingen van {name} naar Apple Health schrijven",
         "updateFailed": "De Apple Health-instelling kon niet worden gewijzigd. Probeer het opnieuw.",
         "unattributed": "Metingen die zijn verstuurd voordat deze instelling bestond, kunnen niet aan een token worden gekoppeld en blijven daarom buiten Apple Health."
       }
     },
     "workoutsToken": {
-      "title": "Trainingstokens",
-      "description": "Maak een token aan zodat een horlogekoppeling of een synchronisatiescript je trainingen kan toevoegen.",
-      "scopeNote": "Het kan alleen nieuwe trainingen aan je eigen dossier toevoegen. Het kan je gegevens niet lezen, niets wijzigen of verwijderen en geen ander token aanmaken. Trainingen die het toevoegt, worden gemarkeerd als afkomstig van een extern apparaat, en als je telefoon dezelfde sessie heeft vastgelegd, zie je de versie van je telefoon.",
-      "createFailed": "Het token kon niet worden aangemaakt. Probeer het opnieuw.",
       "namePlaceholder": "Naam, bijv. Garmin"
     },
     "documentsToken": {
-      "title": "Documenttokens",
-      "description": "Maak een token aan zodat Paperless-ngx, Papra of het importscript documenten aan je kluis kan toevoegen.",
-      "scopeNote": "Het kan alleen nieuwe documenten aan je eigen kluis toevoegen. Het kan niets weergeven, openen, downloaden, wijzigen of verwijderen en kan geen ander token aanmaken. Het krijgt alleen terug of een bestand is opgeslagen, niet hoe je het hebt gearchiveerd.",
-      "createFailed": "Het token kon niet worden aangemaakt. Probeer het opnieuw.",
       "namePlaceholder": "Naam, bijv. Paperless-ngx"
     },
     "tokenCreated": "Token aangemaakt. Kopieer het nu! Het wordt niet opnieuw getoond.",
@@ -7569,17 +7419,11 @@
     "revokedTokensTitle": "Ingetrokken tokens ({count})",
     "tokenTableName": "Naam",
     "tokenTablePermissions": "Rechten",
-    "tokenTableStatus": "Status",
     "tokenTableCreated": "Aangemaakt",
     "tokenTableLastUsed": "Laatst gebruikt",
     "tokenTableActions": "Acties",
     "noActiveTokens": "Geen actieve tokens.",
     "tokenNeverUsed": "Nooit",
-    "apiEndpointsTitle": "API-endpoints",
-    "apiEndpointMethod": "Methode",
-    "apiEndpointPath": "Pad",
-    "apiEndpointAuth": "Authenticatie",
-    "apiEndpointExample": "Voorbeeld van de body",
     "dangerZone": "Alle gegevens verwijderen",
     "dangerZoneDescription": "Wist je volledige gezondheidsdossier en alle koppelingen.",
     "dangerZoneConfirm": "Alle gegevens verwijderen?",
@@ -7660,8 +7504,17 @@
       "fullNamePlaceholder": "bijv. Jan Jansen",
       "insurer": "Zorgverzekeraar",
       "insurerPlaceholder": "bijv. AOK Bayern",
-      "insuranceNumber": "Verzekeringsnummer (KVNR)",
-      "insuranceNumberHint": "10 tekens: één letter + negen cijfers (bijv. A123456780)."
+      "insuranceNumber": "Verzekeringsnummer",
+      "insuranceCountry": "Land",
+      "numberLabel": {
+        "DE": "Verzekeringsnummer (KVNR)",
+        "AT": "Socialeverzekeringsnummer (SVNR)",
+        "CH": "AHV-nummer",
+        "NL": "Burgerservicenummer (BSN)",
+        "FR": "Socialezekerheidsnummer (NIR)",
+        "US": "Lidnummer"
+      },
+      "insuranceGroupNumber": "Groepsnummer"
     },
     "healthRecord": {
       "title": "Gezondheidsdossier exporteren",
@@ -8395,7 +8248,115 @@
     },
     "passkeyRenameFailed": "De naam van de passkey kon niet worden gewijzigd.",
     "passkeyRemoveFailed": "De passkey kon niet worden verwijderd.",
-    "apiEndpointsShow": "Endpoints tonen"
+    "integrationList": {
+      "channels": "Bezorgkanalen",
+      "sources": "Gegevensbronnen",
+      "addTitle": "Toevoegen",
+      "allAdded": "Alles wat deze server aanbiedt, is ingesteld.",
+      "noSources": "Nog geen gegevensbron",
+      "noChannels": "Nog geen bezorgkanaal",
+      "ownCredentials": "Eigen app-gegevens nodig",
+      "syncNow": "Nu synchroniseren",
+      "lastAt": "Laatst {when}",
+      "never": "Nog niet",
+      "apns": "iPhone-app",
+      "facts": {
+        "status": "Status",
+        "reason": "Reden",
+        "lastSync": "Laatste synchronisatie",
+        "lastDelivery": "Laatste bezorging",
+        "brings": "Levert",
+        "delivers": "Bezorgt naar",
+        "lastFailure": "Laatste fout",
+        "lastFailureWith": "{when}, {reason}",
+        "setup": "Instellen"
+      },
+      "reason": {
+        "dataArriving": "Gegevens komen binnen",
+        "firstSyncPending": "Eerste synchronisatie volgt",
+        "planLimited": "Abonnement levert niet alles",
+        "permissionLimited": "Sommige toestemmingen ontbreken",
+        "providerErrors": "Aanbieder reageert onbetrouwbaar",
+        "syncStalled": "Synchronisatie hapert",
+        "noNewData": "Geen nieuwe gegevens",
+        "unexpectedSilence": "Al een tijd geen gegevens",
+        "reauthRequired": "Aanmelding verlopen",
+        "pausedAfterErrors": "Gepauzeerd na fouten",
+        "notConnected": "Niet verbonden",
+        "paused": "Gepauzeerd",
+        "switchedOff": "Uitgeschakeld",
+        "autoDisabled": "Uitgeschakeld na weigering",
+        "sendingPaused": "Verzenden gepauzeerd",
+        "deliveryFailing": "Laatste bezorging mislukt"
+      },
+      "brings": {
+        "appleHealth": "Alles uit Gezondheid, via de iPhone-app",
+        "withings": "Gewicht, bloeddruk, slaap",
+        "whoop": "Herstel, slaap, belasting",
+        "googleHealth": "Fitbit en Pixel Watch",
+        "garmin": "Slaap, HRV, stress, activiteit",
+        "oura": "Paraatheid, slaap, HRV",
+        "polar": "Herstel, slaap, training",
+        "strava": "Activiteiten als trainingen",
+        "nightscout": "Continue glucose",
+        "dawarich": "Plaatsen en routes als context",
+        "healthConnectFolder": "Health Connect-export uit WebDAV of Nextcloud",
+        "documentSources": "Documenten uit Paperless-ngx of Papra",
+        "telegram": "Een Telegram-chat via je bot",
+        "ntfy": "Een ntfy-onderwerp",
+        "webPush": "Deze browser",
+        "webhook": "JSON naar een eigen adres",
+        "email": "Herinneringen per e-mail",
+        "apns": "Meldingen op de iPhone",
+        "healthConnectApp": "Health Connect, via de Android-app"
+      }
+    },
+    "tokenList": {
+      "title": "Tokens",
+      "newToken": "Nieuw token",
+      "empty": "Nog geen token",
+      "caption": "Je tokens",
+      "scopeColumn": "Toegang",
+      "more": "Meer",
+      "scopeMoreLabel": "Wat deze toegang toestaat",
+      "mirrorMoreLabel": "Wat schrijven naar Apple Gezondheid betekent",
+      "revoked": "Ingetrokken",
+      "hideRevoked": "Ingetrokken verbergen",
+      "menuLabel": "Acties voor {name}",
+      "copied": "Gekopieerd",
+      "scope": {
+        "all": "Volledige toegang",
+        "measurements": "Meetwaarden",
+        "workouts": "Trainingen",
+        "documents": "Documenten",
+        "medication": "Medicijn",
+        "mcpRead": "MCP, lezen",
+        "mcpWrite": "MCP, schrijven",
+        "fhir": "FHIR",
+        "profile": "Profiel"
+      },
+      "scopeInfo": {
+        "measurements": "Voegt meetwaarden, waarden van eigen metrieken en dagtotalen van voedingsstoffen toe aan je dossier. Het kan niets lezen, wijzigen of verwijderen.",
+        "workouts": "Voegt nieuwe trainingen toe aan je dossier. Het kan niets lezen, wijzigen of verwijderen.",
+        "documents": "Voegt nieuwe documenten toe aan je kluis. Het kan niets tonen, openen, wijzigen of verwijderen."
+      },
+      "create": {
+        "failed": "Het token kon niet worden aangemaakt. Probeer het opnieuw.",
+        "createdTitle": "Token aangemaakt",
+        "done": "Klaar",
+        "shownOnce": "Het token wordt alleen nu getoond.",
+        "expiry": "Geldig voor",
+        "expiryYear": "1 jaar",
+        "expiryDays": "{days, plural, one {# dag} other {# dagen}}"
+      },
+      "api": {
+        "title": "API",
+        "address": "Adres",
+        "copyAddress": "API-adres kopiëren",
+        "endpoints": "Endpoints",
+        "openReference": "Referentie openen"
+      }
+    }
   },
   "admin": {
     "title": "Beheer",
@@ -9698,70 +9659,11 @@
       "deliverySummary": "Bezorgdetails"
     },
     "serverSetup": {
-      "stepsLabel": "Stappen van de serverinrichting",
-      "finish": "Klaar",
-      "steps": {
-        "accounts": "Accounts",
-        "notifications": "Meldingen",
-        "ai": "AI",
-        "privacy": "Privacy",
-        "health": "Controle"
-      },
       "notice": {
         "title": "Deze server inrichten",
         "body": "Vijf korte stappen over aanmeldingen, meldingen, AI en privacy; elke stap kun je overslaan of later wijzigen.",
         "open": "Inrichting starten",
         "dismiss": "Niet nu"
-      },
-      "accounts": {
-        "title": "Wie deze server kan gebruiken",
-        "body": "Bepaal of mensen zich zelf kunnen registreren en of elk account een tweede factor nodig heeft.",
-        "invites": "Met gesloten registratie komen mensen nog steeds binnen met een uitnodigingslink.",
-        "invitesLink": "Uitnodiging maken"
-      },
-      "notifications": {
-        "title": "Hoe meldingen de server verlaten",
-        "body": "Kies welke kanalen gebruikt mogen worden; de HealthLog-pushrelay blijft uit tot je hem aanzet."
-      },
-      "ai": {
-        "title": "Wat AI mag",
-        "body": "AI is optioneel. HealthLog werkt volledig zonder.",
-        "off": "Uit: er gaat niets naar een AI-dienst.",
-        "ownKey": "Eigen sleutels: de vragen van iemand en de benodigde waarden gaan naar de provider die die persoon heeft ingesteld.",
-        "serverKey": "Sleutel van deze server: vragen en waarden gaan naar de provider die je hier instelt, en iedereen wordt eerst om toestemming gevraagd.",
-        "local": "Lokaal model: alles blijft bij het model waar de persoon naar verwijst, in je eigen netwerk.",
-        "docs": "Zo werken de AI-providers"
-      },
-      "privacy": {
-        "title": "Wat de server verder verlaat",
-        "body": "Naast meldingen en AI kunnen drie dingen gegevens naar buiten sturen. Elk daarvan beslis jij.",
-        "geoTitle": "Aanmeldlocaties",
-        "geoDescription": "Hoe de plaats van een aanmelding uit het IP-adres wordt afgeleid.",
-        "geoBody": "Met gekoppelde GeoLite2-databases gebeurt het opzoeken op deze server. Zonder worden alle aanmeldadressen naar een onlinedienst gestuurd. IP_GEO_LOOKUP_DISABLED=1 zet het opzoeken uit.",
-        "geoDocs": "Lokale databases instellen",
-        "geoLoadError": "De instelling voor het opzoeken kon niet worden gelezen.",
-        "docs": "Wat HealthLog waarheen stuurt"
-      },
-      "health": {
-        "title": "Inrichting controleren",
-        "body": "Een alleen-lezen overzicht van hoe deze server is ingericht. Het blijft in de beheeromgeving onder Systeemstatus.",
-        "keys": "Je versleutelingssleutels zijn de enige manier om je gegevens in een back-up te lezen. Bewaar een kopie ergens anders dan op deze server."
-      },
-      "facts": {
-        "title": "Uit de omgeving van de server",
-        "description": "Ingesteld in de omgeving, niet hier. Wijzig het daar en herstart.",
-        "oidc": "Eenmalige aanmelding (OIDC)",
-        "oidcOn": "Ingesteld, naast wachtwoorden en passkeys",
-        "oidcOnly": "Ingesteld, de enige manier om aan te melden",
-        "oidcOff": "Niet ingesteld",
-        "oidcDocs": "Eenmalige aanmelding instellen",
-        "smtp": "E-mail (SMTP)",
-        "smtpOn": "Ingesteld",
-        "smtpMissing": "Niet ingesteld, ontbreekt: {names}",
-        "telegram": "Antwoorden in Telegram",
-        "telegramOn": "Webhookgeheim ingesteld",
-        "telegramOff": "Geen webhookgeheim, dus knoppen in Telegram-berichten reageren niet",
-        "channelsDocs": "Zo werken de kanalen"
       }
     },
     "setupHealth": {
@@ -9845,7 +9747,6 @@
   },
   "achievements": {
     "title": "Prestaties",
-    "subtitle": "Verdien prestaties door je gezondheid bij te houden en je medicatie op tijd in te nemen.",
     "loginRequired": "Log in om je prestaties te bekijken.",
     "points": "Punten",
     "unlocked": "Ontgrendeld",
@@ -9853,7 +9754,6 @@
     "allCompleted": "Alle prestaties ontgrendeld!",
     "completed": "Voltooid",
     "goalReached": "Doel bereikt",
-    "remainingUnlocks": "Nog {count} te ontgrendelen",
     "noneUnlockedYet": "Nog geen prestaties ontgrendeld.",
     "pointsValue": "{points, plural, one {# punt} other {# punten}}",
     "metricCount": "{count}",
@@ -10107,9 +10007,7 @@
         "description": "7 opeenvolgende dagen slaapgegevens geregistreerd."
       }
     },
-    "nextProgressLabel": "Voortgang tot ontgrendeling",
     "completedOn": "Voltooid op {date}",
-    "locked": "Vergrendeld",
     "criterionHint": "{current} / {target}",
     "progressPercent": "{percent}%",
     "categories": {
@@ -10137,7 +10035,6 @@
   "notifications": {
     "title": "Meldingen per kanaal",
     "eventColumn": "Gebeurtenis",
-    "subtitle": "Kies welke meldingen je via welk kanaal wilt ontvangen.",
     "loadError": "Je meldingsvoorkeuren konden niet worden geladen.",
     "noChannels": "Stel eerst een meldingskanaal in via Instellingen > Integraties.",
     "goToSettings": "Naar kanaalinstellingen",
@@ -10735,7 +10632,6 @@
     },
     "disclaimer": "Deze voorspellingen zijn beschrijvende schattingen op basis van je geregistreerde gegevens, geen anticonceptiemethode en geen medisch advies. Ze geven nooit aan dat onbeschermde seks veilig is. Raadpleeg voor anticonceptie of een medische beslissing een zorgverlener.",
     "title": "Cyclus",
-    "subtitle": "Registreer je menstruatie en symptomen en zie wat er komt.",
     "tabs": {
       "calendar": "Kalender",
       "predictions": "Voorspellingen",
@@ -11969,7 +11865,6 @@
   },
   "illness": {
     "title": "Ziekte",
-    "subtitle": "Een terugblikkend logboek van je ziekte- en aandoeningsepisodes.",
     "settings": {
       "viewDescription": "Kies of episodes als kaarten of als compacte lijst worden getoond.",
       "orderDescription": "Sleep je episodes in de volgorde waarin je ze wilt zien."
@@ -12423,9 +12318,7 @@
   },
   "mentalHealth": {
     "pageTitle": "Mentaal welzijn",
-    "pageDescription": "Vier gevalideerde, vrijwillige zelftests. De trend over langere tijd zegt meer dan één losse score.",
     "attributionLabel": "Bronvermelding",
-    "attributionShow": "Bron en licentie van {instrument}",
     "choosePrompt": "Kies een check-in",
     "start": "Starten",
     "back": "Terug",
@@ -12438,12 +12331,6 @@
       "gad7": "GAD-7 (piekeren)",
       "who5": "WHO-5 (welzijn)",
       "sci": "SCI (slaap)"
-    },
-    "instrumentSub": {
-      "phq9": "Screening op depressie, 9 vragen",
-      "gad7": "Screening op angst, 7 vragen",
-      "who5": "Welzijnscheck, 5 vragen",
-      "sci": "Slaapcheck, 8 vragen"
     },
     "functionalOptionalHint": "Optioneel: je kunt ook versturen zonder deze vraag te beantwoorden.",
     "result": {
@@ -12482,7 +12369,6 @@
       "title": "Je geschiedenis",
       "empty": "Nog geen check-ins. Je trend verschijnt hier zodra je er een hebt ingevuld.",
       "flaggedBadge": "Hulp getoond",
-      "chartTitle": "Scoreverloop",
       "totalLabel": "Score",
       "bandLabel": "Categorie",
       "answersToggle": "Antwoorden",
@@ -13177,15 +13063,11 @@
       "titleRecord": "De documentenkluis van {name} is leeg"
     },
     "detail": {
-      "title": "Documentdetails",
       "summary": {
         "title": "Samenvatting",
         "pending": "De samenvatting wordt voorbereid.",
-        "none": "Er is nog geen samenvatting voor dit document gemaakt.",
         "withheld": "Er is een samenvatting gemaakt, maar die kwam niet door de veiligheidscontrole en wordt daarom niet getoond. Je kunt het opnieuw proberen of het document zelf lezen.",
-        "unavailable": "Voor dit document kon geen samenvatting worden gemaakt.",
-        "generate": "Samenvatting genereren",
-        "generating": "Genereren…"
+        "unavailable": "Voor dit document kon geen samenvatting worden gemaakt."
       },
       "index": {
         "outcome": {
@@ -13210,7 +13092,6 @@
       "titlePlaceholder": "Titel toevoegen",
       "kindLabel": "Soort",
       "dateLabel": "Documentdatum",
-      "previewUnavailable": "Geen voorbeeld beschikbaar voor dit bestandstype",
       "uploadedMeta": "Toegevoegd op {date}, {size}",
       "importedFrom": "Geïmporteerd uit {system}",
       "importedFromWithId": "Geïmporteerd uit {system}, ID {id}",
@@ -13220,8 +13101,7 @@
       "share": "Delen",
       "labValuesLink": "{count, plural, one {# labuitslag} other {# labuitslagen}} bekijken",
       "saved": "Wijzigingen opgeslagen",
-      "saving": "Opslaan…",
-      "previewNotOnDevice": "Deze browser kan pdf's niet in de pagina tonen"
+      "saving": "Opslaan…"
     },
     "dropOverlay": {
       "title": "Zet bestanden neer om te uploaden",
@@ -15615,13 +15495,6 @@
     "metricLink": "Waar deze waarden vandaan komen"
   },
   "recordImport": {
-    "title": "Labuitslagen en medicijnen uit een spreadsheet",
-    "description": "Haal jaren aan labuitslagen of een medicijnlijst binnen uit een CSV-bestand.",
-    "detail": "Jij kiest welke kolom wat bevat; HealthLog controleert eerst elke rij en importeert pas als je bevestigt.",
-    "kind": {
-      "labs": "Labuitslagen",
-      "medications": "Medicijnen"
-    },
     "sheetTitle": {
       "labs": "Labuitslagen importeren",
       "medications": "Medicijnen importeren"
@@ -15713,7 +15586,12 @@
       "startsOn": "Begin",
       "endsOn": "Einde"
     },
-    "unitlessHint": "Een verhouding of index zonder eenheid (INR, cholesterol/HDL): vul 1 in de eenheidskolom in. Een lege eenheid blijft een fout."
+    "unitlessHint": "Een verhouding of index zonder eenheid (INR, cholesterol/HDL): vul 1 in de eenheidskolom in. Een lege eenheid blijft een fout.",
+    "row": {
+      "labs": "Labuitslagen (CSV)",
+      "medications": "Medicijnen (CSV)"
+    },
+    "rowMeta": "Je wijst de kolommen zelf toe"
   },
   "seizures": {
     "ilae": {
@@ -16231,7 +16109,7 @@
       "missBody": "De link is misschien ingetrokken of verlopen. De persoon van wie de kaart is, kan een nieuwe maken.",
       "title": "QR-link",
       "loadError": "De status van de link kon niet worden geladen.",
-      "disclosure": "Wie de code scant, ziet de aangevinkte onderdelen zonder in te loggen. Je kunt de link een einddatum geven en altijd intrekken; elke keer openen wordt voor je vastgelegd.",
+      "disclosure": "Wie de code scant, ziet de aangevinkte onderdelen zonder in te loggen.",
       "fieldsLabel": "Wat de link toont",
       "expiryLabel": "Link verloopt",
       "expiry": {
@@ -16253,17 +16131,17 @@
       "revoke": "Link intrekken",
       "revokeTitle": "De link van de noodkaart intrekken?",
       "revokeBody": "Geprinte kaarten met deze code werken dan niet meer. Je kunt een nieuwe link maken en de kaart opnieuw printen.",
-      "error": "De link kon niet worden gewijzigd. Probeer het opnieuw."
+      "error": "De link kon niet worden gewijzigd. Probeer het opnieuw.",
+      "disclosureMore": "Je kunt de link een einddatum geven en altijd intrekken; elke keer openen wordt voor je vastgelegd."
     },
     "page": {
       "title": "Noodkaart",
-      "description": "Je noodgegevens voor onderweg.",
       "loadError": "De noodkaart kon niet worden geladen.",
       "offlineHint": "De app werkt bewust niet offline. Sla een kopie op je telefoon op om de kaart zonder verbinding bij je te hebben; die toont de stand van de dag van opslaan.",
       "downloadError": "Downloaden is mislukt. Probeer het opnieuw.",
-      "saveOffline": "Offline kopie opslaan",
-      "wallet": "Portemonneekaart (PDF)",
-      "walletWithQr": "Portemonneekaart met QR-code (PDF)",
+      "saveOffline": "Offline kopie",
+      "wallet": "Kaart als pdf",
+      "walletWithQr": "Pdf met QR-code",
       "preview": "Jouw kaart"
     },
     "name": "Naam",
@@ -16365,7 +16243,8 @@
         "title": "Je noodkaart is klaar",
         "body": "Voeg hem op deze iPhone toe aan Apple Wallet."
       }
-    }
+    },
+    "fieldsCount": "{count} van {total}"
   },
   "treatmentSeries": {
     "heading": "Behandelreeksen",
@@ -16511,6 +16390,226 @@
     "metricLabels": {
       "systolicBloodPressure": "Systolische bloeddruk",
       "diastolicBloodPressure": "Diastolische bloeddruk"
+    },
+    "efficacyResult": {
+      "lower": "Sinds de start ligt het gemiddelde {amount} lager.",
+      "higher": "Sinds de start ligt het gemiddelde {amount} hoger.",
+      "unchanged": "Sinds de start is het gemiddelde ongeveer gelijk gebleven.",
+      "needBefore": "Er zijn nog te weinig waarden van vóór de start om te vergelijken.",
+      "needAfter": "Er zijn nog te weinig waarden sinds de start om te vergelijken.",
+      "needStart": "Voeg een startdatum toe om voor en na te vergelijken.",
+      "needData": "Er zijn nog te weinig waarden om te vergelijken."
+    }
+  },
+  "setup": {
+    "finishLater": "Later afmaken",
+    "backToSetup": "Terug naar de installatie",
+    "notNow": "Niet nu",
+    "later": "Later",
+    "done": "Klaar",
+    "yes": "Ja",
+    "no": "Nee",
+    "person": {
+      "segments": {
+        "you": "Jij",
+        "profile": "Profiel",
+        "sources": "Bronnen",
+        "reminders": "Herinneringen",
+        "ai": "AI"
+      },
+      "areas": {
+        "body": "Kies er zoveel als je wilt; ze bepalen welke modules aan staan."
+      },
+      "units": {
+        "title": "Regio en eenheden",
+        "body": "Dagen, tijden en eenheden in de hele app volgen deze instellingen.",
+        "name": "Weergavenaam",
+        "timezoneHint": "Overgenomen uit deze browser."
+      },
+      "profile": {
+        "title": "Profiel van de andere persoon aanmaken",
+        "body": "Een eigen dossier, dat je vanuit je eigen account beheert.",
+        "create": "Profiel aanmaken"
+      },
+      "sources": {
+        "title": "Koppel waar je metingen vandaan komen",
+        "body": "Elke koppeling houdt zichzelf daarna bij.",
+        "connect": "Koppelen",
+        "connected": "Gekoppeld",
+        "chooseFile": "Bestand kiezen",
+        "showCode": "Code tonen",
+        "hideCode": "Code verbergen",
+        "scan": "Scan met de iPhone-camera om de app te downloaden",
+        "signInWith": "Meld je daarna in de app aan bij {address}.",
+        "qrAlt": "QR-code voor de HealthLog-app in de App Store",
+        "adminMore": "Withings, Oura en andere diensten toevoegen",
+        "names": {
+          "withings": "Withings",
+          "oura": "Oura",
+          "whoop": "WHOOP",
+          "polar": "Polar",
+          "google-health": "Google Health",
+          "strava": "Strava"
+        },
+        "hints": {
+          "apple-health": "Via de iPhone-app",
+          "withings": "Weegschaal en bloeddrukmeter",
+          "oura": "Ring",
+          "whoop": "Band",
+          "polar": "Horloge en borstband",
+          "google-health": "Fitbit en Pixel Watch",
+          "strava": "Trainingen",
+          "file": "CSV of een Apple Health-export"
+        }
+      },
+      "reminders": {
+        "body": "Kies nu één manier; je kunt er later meer toevoegen.",
+        "app": "De iPhone-app",
+        "appRelay": "Via de HealthLog-pushrelay",
+        "appLocal": "De app herinnert je op de iPhone zelf",
+        "browser": "Deze browser",
+        "browserHint": "Vraagt om toestemming als je doorgaat",
+        "tokens": "Telegram en ntfy hebben een token nodig en wachten daarom op je installatielijst."
+      },
+      "ai": {
+        "whereServer": "Dan gaan je metingen via het account van deze server naar {providers}, voor analyses en voor je vragen.",
+        "whereOwn": "Dan gaan je metingen naar de AI-dienst die je met je eigen sleutel hebt ingesteld, voor analyses en voor je vragen.",
+        "whereLocal": "Dan gaan je metingen naar het model dat je zelf draait, voor analyses en voor je vragen."
+      }
+    },
+    "server": {
+      "segments": {
+        "account": "Account",
+        "signups": "Registratie",
+        "relay": "Meldingen",
+        "ai": "AI",
+        "recovery": "Herstelkit"
+      },
+      "claim": {
+        "body": "De server schrijft de installatiecode bij elke start naar zijn log, of het is de SETUP_TOKEN die in zijn omgeving is ingesteld.",
+        "accepted": "Installatiecode geaccepteerd. Nu maak je het beheerdersaccount aan.",
+        "sso": "Doorgaan met single sign-on"
+      },
+      "account": {
+        "body": "Dit account beheert de server en houdt een eigen dossier bij.",
+        "create": "Account aanmaken"
+      },
+      "factor": {
+        "title": "Tweede factor toevoegen",
+        "due": "Beheerdersaccounts hebben er een nodig vóór {date}.",
+        "body": "Zo blijft het account veilig, ook als iemand het wachtwoord kent.",
+        "passkey": "Passkey",
+        "passkeyHint": "Face ID, Touch ID, Windows Hello of een beveiligingssleutel",
+        "totp": "Authenticator-app",
+        "totpHint": "Een zescijferige code uit een app op je telefoon",
+        "password": "Je wachtwoord, ter bevestiging",
+        "addPasskey": "Passkey toevoegen",
+        "addTotp": "App instellen",
+        "scan": "Scan de code met de authenticator-app of voer hieronder de sleutel in.",
+        "code": "Code uit de app",
+        "confirm": "Bevestigen"
+      },
+      "signups": {
+        "title": "Wie mag een account aanmaken?",
+        "body": "Totdat je het wijzigt, alleen mensen die je uitnodigt.",
+        "invited": "Alleen uitgenodigde mensen",
+        "invitedHint": "Je stuurt iedereen een link",
+        "anyone": "Iedereen die deze server kan bereiken"
+      },
+      "relay": {
+        "yesHint": "Herinneringen, Live-activiteiten en Wallet-kaarten op de iPhone",
+        "noHint": "Herinneringen blijven op de iPhone zelf",
+        "unavailable": "Deze server verstuurt zijn pushmeldingen zonder de relay, dus hier valt niets te kiezen.",
+        "decidedOn": "Deze server gebruikt de relay. Je kunt dat wijzigen onder Beheer, Push en kanalen.",
+        "decidedOff": "Deze server gebruikt de relay niet. Je kunt dat wijzigen onder Beheer, Push en kanalen.",
+        "body": "Meldingen voor de app uit de App Store.",
+        "more": "Meer",
+        "detail": "End-to-end versleuteld: de relay ziet alleen wanneer er een wordt verstuurd."
+      },
+      "ai": {
+        "title": "Moet deze server AI aanbieden?",
+        "body": "Iedereen kan voor zichzelf alsnog nee zeggen.",
+        "off": "Uit",
+        "own": "Iedereen gebruikt een eigen sleutel",
+        "ownHint": "Toe te voegen onder Instellingen, AI",
+        "server": "Eén sleutel voor iedereen",
+        "serverHint": "Gefactureerd aan het account van deze server",
+        "provider": "Provider",
+        "key": "API-sleutel",
+        "test": "Testen",
+        "testOk": "Sleutel werkt",
+        "testFailed": "De provider gaf geen antwoord."
+      },
+      "recovery": {
+        "title": "Herstelkit bewaren",
+        "body": "Zonder deze sleutels kan een opnieuw geïnstalleerde server zijn gegevens niet openen.",
+        "guide": "Zo bewaar je de sleutels",
+        "kept": "Ik bewaar van elke sleutel een kopie ergens anders dan op deze server."
+      }
+    },
+    "card": {
+      "title": "Installatie afronden",
+      "progress": "{done} van {total} klaar",
+      "showDone": "{count, plural, one {Toon de afgeronde taak} other {Toon de # afgeronde taken}}",
+      "hideDone": "Afgeronde taken verbergen",
+      "hide": "Deze kaart verbergen"
+    },
+    "admin": {
+      "title": "Serverinstallatie",
+      "subtitle": "Elke beslissing toont haar waarde; elke rij opent de bijbehorende instelling.",
+      "cardTitle": "Eerste start",
+      "progress": "{done} van {total} beslist.",
+      "resume": "Serverinstallatie voortzetten",
+      "loadError": "De installatie kon niet worden geladen.",
+      "link": "Serverinstallatie"
+    },
+    "tasks": {
+      "requiredHere": "Verplicht op deze server",
+      "person": {
+        "resume": "Installatie voortzetten",
+        "medication": "Je eerste medicijn toevoegen",
+        "second-factor": "Tweede factor toevoegen",
+        "about-you": "Medische voorgeschiedenis",
+        "about-youSub": "Lengte, geboortedatum, geslacht",
+        "reading": "Je eerste meting vastleggen",
+        "source": "Een gegevensbron koppelen",
+        "second-channel": "Een tweede manier voor herinneringen",
+        "second-channelSub": "Telegram of ntfy",
+        "coach": "Coach",
+        "managed-profile": "Het profiel aanmaken dat je beheert"
+      },
+      "instance": {
+        "second-factor": "Tweede factor",
+        "signups": "Registratie",
+        "relay": "Pushrelay",
+        "ai": "AI",
+        "recovery": "Herstelkit",
+        "recoveryKeyAdded": "Sinds het bewaren is er een sleutel bijgekomen",
+        "email": "E-mail",
+        "sso": "Single sign-on",
+        "services": "Withings, Oura en andere diensten",
+        "backups": "Externe back-ups",
+        "error-reporting": "Foutrapporten"
+      }
+    },
+    "values": {
+      "on": "Aan",
+      "off": "Uit",
+      "passkey": "Passkey",
+      "authenticator": "Authenticator-app",
+      "invited": "Alleen uitgenodigden",
+      "anyone": "Iedereen",
+      "own-keys": "Eigen sleutels",
+      "server-key": "Eén sleutel voor iedereen",
+      "central-account": "Centraal account",
+      "saved": "Bewaard",
+      "key-added": "Open",
+      "add-key": "Je sleutel toevoegen",
+      "done": "Klaar",
+      "notSetUp": "Niet ingesteld",
+      "continue": "Doorgaan",
+      "count": "{done} van {total}",
+      "until": "Vóór {date}"
     }
   }
 }
