@@ -53,12 +53,16 @@ export const SERVER_FEATURES = [
   "medication.side-effect-headache",
   "medication.low-stock-trigger",
   "insights.score-origin",
+  "integrations.overview",
   "medication.efficacy-result",
   "account.dismissed-hints",
   "daily.asks",
+  "daily.asks-compact",
+  "setup.resolved-state",
   "daily.scores-short-labels",
   "insights.scores-short-labels",
   "profile.insurance-number-country",
+  "dashboard.tile-comparison-bands",
   "health-connect.sync",
 ] as const;
 
@@ -164,12 +168,20 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/medications/{id}/efficacy carries targets[].result: { direction (lower | higher | unchanged | null), text }, the before/after comparison in one sentence in the reader's language.",
   "daily.asks":
     "GET /api/daily/digest carries asks: every row the start page asks today, often none (kind, tier safety | decision | due, itemKey, title, body, subject, exactly two actions with the primary first, learnMore), ranked on the server, never capped or folded; render as delivered, no card when empty. Later is dose.snooze:<medicationId> on a dose and ask.later:<dismissKey> on other reminders; the admin rows (push_relay, server_setup) come only to a browser session.",
+  "daily.asks-compact":
+    "DailyAsk.title is the thing asked about (a medication's name, a check-up, who a visit is with, a source, the plan) and DailyAsk.body its state in a few words (Overdue 8:00 AM; Visit tomorrow; Disconnected): a server-worded title at most 14 characters and a state at most 16 in every language, one line each beside the icon and the button pair on a 360 px phone; learnMore is always null. The web renders each ask as one list row: icon, title over the state line, Later and the primary at the row's end. A consent row (kind push_relay, CONSENT_ASK_KINDS) carries exactly No and Yes and is never set aside.",
+  "integrations.overview":
+    "GET /api/integrations/overview returns one row per data source and delivery channel: key, group (source | channel), setUp, status (active | error | off, null when not set up), reason (a connection-health reason, or not_connected | paused | switched_off | auto_disabled | sending_paused | delivery_failing), lastAt, offered and setupNote (own_credentials | null). Render status as it comes.",
+  "setup.resolved-state":
+    "GET /api/setup resolves where the person setup stands (status, currentStep, the pinned segments with their screens and statuses) and the setup rows (tasks: id, status todo | done | declined | warning, value, deadline with deadlineDate and deadlineTimeZone in the profile zone, count), firstRunOwed (the first-run gate), and the card's shown and dismissed state; PATCH /api/setup takes cardDismissed. PATCH /api/onboarding/answers confirms the flow itself once nothing is owed (confirm takes managedRecordId) and merges sources additively. Ids are closed lists; skip an unknown one. instance is null on a Bearer token.",
   "daily.scores-short-labels":
     "Each start-page score carries shortLabel, its short name for a tile from the score registry, worded in the response language: GET /api/daily/morning scores.sleep and scores.readiness, and GET /api/daily/digest score (the Health score). Render it as is; the web shows the same words.",
   "insights.scores-short-labels":
     "Every score payload carries shortLabel, the score's short name for a tile from the glossary's short form through the score registry, worded in the response language: GET /api/insights/derived and each GET /api/insights/derived/batch entry (null for a metric that is no HealthLog score), GET /api/insights/score-history, healthScore on GET /api/analytics, and on GET /api/dashboard/snapshot healthScore and each scoreRings entry (null on MED_COMPLIANCE). Render it as given, never a short name of the client's own.",
   "profile.insurance-number-country":
     "The profile (GET/PATCH /api/user/profile, PUT /api/auth/profile, GET /api/auth/me) carries insuranceNumberCountry (ISO 3166-1 alpha-2; a number stored without one is DE) and insuranceGroupNumber (US only, else null); GET /api/user/profile also carries insuranceNumberDisplay, the number in its country's form. insuranceNumber is checked under its country: DE KVNR, AT SVNR, CH AHV number, NL BSN and FR NIR by check digit, every other country 3 to 30 letters, digits, spaces, hyphens or dots as entered. A refused value comes back in rejectedFields with code invalid_kvnr, invalid_svnr, invalid_ahv, invalid_bsn, invalid_nir or invalid_member_id; a country change the stored number would fail is refused on insuranceNumberCountry. The FHIR Patient identifier uses the country's national system where one is verified, else type MB with no system, and a US group number rides Coverage.class (group).",
+  "dashboard.tile-comparison-bands":
+    "GET /api/dashboard/snapshot carries tiles.comparison: per ranged tile (weight, bp, pulse when it shows the resting heart rate) avg7 and avg30 as { band: good | fair | low | null, side: above | below | null }, placed in targetBands by the same rule as tiles.attention (bp is the side further from its band), and line, the deviation line in the response language, non-null only while tiles.attention[id] is range (the side of the latest value). Colour the comparison lines and show the line as served.",
   "health-connect.sync":
     "The Android Health Connect sync: POST /api/health-connect/pairing mints a one-time code (QR healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item. Early preview.",
 };
