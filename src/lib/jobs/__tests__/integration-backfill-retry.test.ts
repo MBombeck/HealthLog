@@ -62,6 +62,7 @@ import {
   INTEGRATION_BACKFILL_RETRY_BASE_SECONDS,
   INTEGRATION_BACKFILL_RETRY_CAP_SECONDS,
   INTEGRATION_BACKFILL_TRANSIENT_ATTEMPTS,
+  narrowedBackfillWindowDays,
 } from "../integration-backfill-retry";
 
 function job(
@@ -178,6 +179,46 @@ describe("backfillRetryDelaySeconds", () => {
     expect(backfillRetryDelaySeconds(1, 2 * 60 * 60 * 1000, () => 0)).toBe(
       2 * 60 * 60,
     );
+  });
+});
+
+describe("narrowedBackfillWindowDays", () => {
+  const garmin = (httpStatus: number) =>
+    new GarminApiError({
+      verb: "dailySummaries",
+      classification:
+        httpStatus === 401
+          ? "reauth_required"
+          : httpStatus >= 500 || httpStatus === 429
+            ? "transient"
+            : "persistent",
+      httpStatus,
+      reason: `http_${httpStatus}`,
+    });
+
+  it("halves a window a server error refused, down to a month", () => {
+    expect(narrowedBackfillWindowDays(garmin(500), 365)).toBe(182);
+    expect(narrowedBackfillWindowDays(garmin(503), 45)).toBe(30);
+    expect(narrowedBackfillWindowDays(garmin(500), 30)).toBeNull();
+    expect(narrowedBackfillWindowDays(garmin(500), 93, 31)).toBe(46);
+  });
+
+  it("splits a timed-out window, wrapped or not", () => {
+    const timeout = Object.assign(new Error("timed out"), {
+      name: "TimeoutError",
+    });
+    expect(narrowedBackfillWindowDays(timeout, 365)).toBe(182);
+    expect(
+      narrowedBackfillWindowDays(new Error("slice", { cause: timeout }), 90),
+    ).toBe(45);
+  });
+
+  it("leaves a rate limit, a refusal and a bug to their own rules", () => {
+    expect(narrowedBackfillWindowDays(garmin(429), 365)).toBeNull();
+    expect(narrowedBackfillWindowDays(garmin(401), 365)).toBeNull();
+    expect(narrowedBackfillWindowDays(new Error("boom"), 365)).toBeNull();
+    const reset = Object.assign(new Error("reset"), { code: "ECONNRESET" });
+    expect(narrowedBackfillWindowDays(reset, 365)).toBeNull();
   });
 });
 
