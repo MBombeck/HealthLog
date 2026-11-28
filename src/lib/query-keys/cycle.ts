@@ -9,11 +9,21 @@ export const cycleKeys = {
    * cycle write invalidates through (`cycleDependentKeys` in `./index.ts`).
    * The calendar read is keyed by `(from, to)` so paging the month strip
    * caches each window independently; the history + profile reads each get
-   * their own slot. A day-log / period write evicts the whole `["cycle"]`
-   * prefix so the calendar, the wheel, the predictions panel, and the
-   * history stats repaint in lockstep.
+   * their own slot. A settings write evicts the whole `["cycle"]` prefix; a
+   * day-log / period write evicts the reads a day can change
+   * (`cycleDayWriteKeys`), so the calendar, the wheel, the predictions panel,
+   * and the history stats repaint together without refetching the profile
+   * and the custom-symptom list it cannot touch.
    */
   cycle: () => ["cycle"] as const,
+  /** Every calendar window, the prefix a day write evicts them through. */
+  cycleCalendarRoot: () => ["cycle", "calendar"] as const,
+  /** Every history read, whatever its limit. */
+  cycleHistoryRoot: () => ["cycle", "history"] as const,
+  /** Every insights read, whatever its locale. */
+  cycleInsightsRoot: () => ["cycle", "insights"] as const,
+  /** Every per-date day-log read. */
+  cycleDayLogRoot: () => ["cycle", "day-log"] as const,
   cycleCalendar: (from: string, to: string) =>
     ["cycle", "calendar", from, to] as const,
   cycleHistory: (limit: number) => ["cycle", "history", limit] as const,

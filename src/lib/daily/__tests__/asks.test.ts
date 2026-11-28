@@ -18,6 +18,7 @@ import {
   FEATURE_ASK_CATEGORY,
   FEATURE_ASK_KINDS,
   resolveDailyAsks,
+  sourceStalledAsks,
   type AskCandidate,
   type DailyAsk,
 } from "@/lib/daily/asks";
@@ -35,6 +36,7 @@ import { askLaterKey, EMERGENCY_WALLET_ASK_KEY } from "@/lib/daily/ask-intents";
 import { doseWindowItemKey } from "@/lib/daily/priority-item-key";
 import type { MedsTodayBlock } from "@/lib/dashboard/meds-today";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
+import type { DailyDigestQuietSource } from "@/lib/daily/quiet-source-items";
 import {
   aiUnavailable,
   DIGEST_AI_AVAILABLE,
@@ -800,6 +802,27 @@ describe("an ask says the thing in its title and its state in the body", () => {
 });
 
 describe("the browser test's asks are the builder's", () => {
+  it("sets aside for good only the Wallet offer; every other Later names today", () => {
+    const input = asksFixtureInput("en");
+    const asks = buildDailyDigest(input, getServerTranslator("en").t).asks;
+    const later = asks.flatMap((ask) =>
+      ask.actions
+        .filter((action) => action.intent?.startsWith("ask.later:"))
+        .map((action) => [ask.kind, action.intent!.slice("ask.later:".length)]),
+    );
+    // The fixture carries the Wallet offer and at least five other asks.
+    expect(later.length).toBeGreaterThanOrEqual(6);
+    for (const [kind, key] of later) {
+      if (kind === "emergency_wallet") {
+        expect(key).toBe(EMERGENCY_WALLET_ASK_KEY);
+      } else {
+        expect(key.startsWith(askLaterKey(input.todayLocalDate, ""))).toBe(
+          true,
+        );
+      }
+    }
+  });
+
   it("serverAsks equals buildDailyDigest for the same input, every language", () => {
     const pick = (asks: DailyAsk[]) =>
       asks.map((a) => [
@@ -813,8 +836,153 @@ describe("the browser test's asks are the builder's", () => {
       const input = asksFixtureInput(locale);
       const built = buildDailyDigest(input, getServerTranslator(locale).t).asks;
       expect(pick(serverAsks(locale))).toEqual(pick(built));
-      expect(built).toHaveLength(7);
+      expect(built).toHaveLength(8);
     }
+  });
+});
+
+describe("a source that went quiet (source_stalled)", () => {
+  /** A source the stall rule holds quiet, as the digest loader words it. */
+  const quiet = (
+    source: string,
+    provider: string,
+    days = 3,
+  ): DailyDigestQuietSource => ({
+    source,
+    provider,
+    sinceYesterday: days <= 1,
+    date: "13 Jul",
+    days,
+    href: `/settings/integrations#${source}`,
+  });
+  const stalled = (over: Partial<DailyDigestInput> = {}) =>
+    buildDailyDigest(
+      input({ quietSources: [quiet("oura", "Oura")], ...over }),
+      t,
+    ).asks.filter((a) => a.kind === "source_stalled");
+
+  it("asks about a source the stall rule holds quiet", () => {
+    const [ask] = stalled();
+    expect(ask).toMatchObject({
+      kind: "source_stalled",
+      tier: "due",
+      itemKey: "source_stalled:oura",
+      title: "Oura",
+      body: "3 days quiet",
+      learnMore: null,
+    });
+    expect(ask.actions).toEqual([
+      {
+        labelKey: "daily.action.open",
+        intent: "sync.reconnect",
+        href: "/settings/integrations#oura",
+      },
+      {
+        labelKey: "daily.action.later",
+        intent: `${ASK_INTENT.later}:ask-later:2026-07-16:source_stalled:oura`,
+      },
+    ]);
+  });
+
+  it("asks nothing without a quiet source: the rule decides, not the ask", () => {
+    expect(stalled({ quietSources: [] })).toEqual([]);
+    expect(stalled({ quietSources: undefined })).toEqual([]);
+  });
+
+  it("not for a source whose sign-in is asked for already", () => {
+    const digest = buildDailyDigest(
+      input({
+        quietSources: [quiet("oura", "Oura")],
+        syncIssues: [
+          {
+            integration: "oura",
+            state: "error_reauth",
+            lastSuccessAt: new Date(NOW.getTime() - 3 * DAY).toISOString(),
+          },
+        ],
+      }),
+      t,
+    );
+    expect(digest.asks.map((a) => [a.kind, a.itemKey])).toEqual([
+      ["sync_issue", "sync_issue:oura"],
+    ]);
+  });
+
+  it("not while it is set aside for the day", () => {
+    expect(
+      stalled({
+        snoozedDoseItemKeys: new Set(["source_stalled:oura"]),
+      }),
+    ).toEqual([]);
+  });
+
+  it("not when the sync category is switched off", () => {
+    expect(
+      stalled({
+        enabledHeroItemKinds: PRIORITY_ITEM_KINDS.filter(
+          (k) => k !== "sync_issue",
+        ),
+      }),
+    ).toEqual([]);
+  });
+
+  it("asks once per source, each under its own key", () => {
+    const asks = sourceStalledAsks(
+      {
+        quietSources: [
+          quiet("oura", "Oura"),
+          quiet("oura", "Oura", 5),
+          quiet("whoop", "WHOOP"),
+        ],
+        syncIssues: [],
+        todayLocalDate: "2026-07-16",
+        locale: "en",
+      },
+      t,
+    );
+    expect(asks.map((a) => a.itemKey)).toEqual([
+      "source_stalled:oura",
+      "source_stalled:whoop",
+    ]);
+  });
+
+  it("comes after a reconnect of another source, in the due tier", () => {
+    const digest = buildDailyDigest(
+      input({
+        quietSources: [quiet("oura", "Oura")],
+        syncIssues: [
+          {
+            integration: "withings",
+            state: "error_reauth",
+            lastSuccessAt: new Date(NOW.getTime() - 3 * DAY).toISOString(),
+          },
+        ],
+      }),
+      t,
+    );
+    expect(digest.asks.map((a) => a.itemKey)).toEqual([
+      "sync_issue:withings",
+      "source_stalled:oura",
+    ]);
+  });
+
+  it("counts the days in the reader's language", () => {
+    const de = getServerTranslator("de").t;
+    const ru = getServerTranslator("ru").t;
+    const one = (locale: "de" | "ru" | "en", tr: typeof t, days: number) =>
+      sourceStalledAsks(
+        {
+          quietSources: [quiet("oura", "Oura", days)],
+          syncIssues: [],
+          todayLocalDate: "2026-07-16",
+          locale,
+        },
+        tr,
+      )[0].body;
+    expect(one("en", t, 1)).toBe("1 day quiet");
+    expect(one("de", de, 2)).toBe("2 T. verstummt");
+    expect(one("ru", ru, 2)).toBe("Молчит 2 дня");
+    expect(one("ru", ru, 5)).toBe("Молчит 5 дней");
   });
 });
 

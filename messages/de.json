@@ -10141,10 +10141,10 @@
     "eventMedicationIntakeRecordedDesc": "Ein leiser Hinweis auf dem iPhone, wenn eine Dosis anderswo erfasst wird (Web, Telegram, ein verbundenes Gerät), damit eine schon angezeigte Erinnerung verschwindet. Standardmäßig an, wenn dein iPhone eigene Erinnerungen hält.",
     "intakeRecorded": {
       "title": "Dosis erfasst",
-      "bodyTaken": "Eine Dosis wurde auf einem anderen Gerät als genommen erfasst.",
-      "bodySkipped": "Eine Dosis wurde auf einem anderen Gerät als übersprungen erfasst.",
+      "bodyTaken": "Eine Dosis wurde als genommen erfasst.",
+      "bodySkipped": "Eine Dosis wurde als übersprungen erfasst.",
       "titleReopened": "Dosis geändert",
-      "bodyReopened": "Eine erfasste Dosis wurde auf einem anderen Gerät zurückgenommen."
+      "bodyReopened": "Eine erfasste Dosis wurde zurückgenommen."
     },
     "security": {
       "newDeviceTitle": "Neue Anmeldung bei deinem Konto",
@@ -13699,6 +13699,10 @@
       "visitToday": "Termin heute",
       "visitTomorrow": "Termin morgen",
       "signedOut": "Getrennt",
+      "quietDaysOne": "{count} T. verstummt",
+      "quietDaysFew": "{count} T. verstummt",
+      "quietDaysOther": "{count} T. verstummt",
+      "quiet": "Keine Daten",
       "planFallback": "Dein Plan",
       "planReview": "Rückblick fällig",
       "setupTitle": "Dieser Server",

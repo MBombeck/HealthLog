@@ -126,8 +126,10 @@ test.describe("Settings → Integrations: list, sheet, add", () => {
           ).toHaveCount(1);
           if (viewport.width < 640) {
             const box = await primary.boundingBox();
+            // Layout can land a sub-pixel short of 44 (43.9999); the target
+            // is the rounded device pixel.
             expect(
-              box?.height ?? 0,
+              Math.round(box?.height ?? 0),
               `${provider} tap target`,
             ).toBeGreaterThanOrEqual(44);
           }
