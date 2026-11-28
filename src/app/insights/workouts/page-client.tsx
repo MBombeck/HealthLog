@@ -122,8 +122,8 @@ export default function InsightsWorkoutsPageClient() {
         />
       ) : null}
 
-      {/* Where the training-load card belongs is still open; until it is
-          decided it stays on this page, between the summary and the list. */}
+      {/* The training load sits between the summary and the list; the
+          calendar leaves the figure to it. */}
       <TrainingLoadCard trainingLoad={trainingLoad} />
 
       {/* Zone 4: the records. */}
