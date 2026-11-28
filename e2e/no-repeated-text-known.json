@@ -1,7 +1,7 @@
 {
   "about": "Repeats that no-repeated-text.spec.ts still finds, per route, waiting for the change that removes it. The list only shrinks: a repeat that is gone fails the run until its line is deleted; a new one fails because it is not here. Measured on the e2e-mobile-routes record.",
   "routes": {
-    "/achievements": ["Record your first taken medication event."],
+    "/achievements": ["Login streak 7d"],
     "/admin": ["No off-host bucket is set up."],
     "/admin/backups": ["No off-host bucket is set up.", "h2: Backups"],
     "/admin/encryption": ["Not saved yet"],
@@ -9,7 +9,6 @@
     "/admin/system-status": ["How to fix it", "h2: System status"],
     "/care/practitioners": ["Allgemeinmedizin und Innere Medizin"],
     "/coach": ["Building your typical range: 6 of 7 days"],
-    "/emergency-card": ["Implants and devices", "Date of birth"],
     "/insights/catalog": ["Not tracked yet", "Connect a source"],
     "/insights/workouts": [
       "Not enough earlier weeks or months to compare with yet."

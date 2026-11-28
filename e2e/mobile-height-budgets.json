@@ -182,7 +182,7 @@
       "target": 1400
     },
     "/admin/login-overview": {
-      "budget": 3800,
+      "budget": 3350,
       "target": 3800
     },
     "/admin/integrations": {
@@ -190,7 +190,7 @@
       "target": 1200
     },
     "/settings/export": {
-      "budget": 1500,
+      "budget": 1300,
       "target": 1500
     }
   }
