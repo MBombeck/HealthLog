@@ -19,6 +19,10 @@
  *   - the history backfill walks back to the start of the history in slices
  *     and stamps its marker; a 429 in the middle sends the next slice after
  *     the wait Garmin named;
+ *   - a window Garmin answers with a 500 is read again in smaller pieces,
+ *     the narrower width is kept for the next slice, and a resource that
+ *     keeps failing holds back none of the others;
+ *   - an import an earlier version gave up on resumes from boot discovery;
  *   - a slice Garmin answers with a 500 is sent again after a backoff and
  *     the history still completes; a 500 that never passes gives up after
  *     the bounded attempts, on the card's ledger and in the job's error;
@@ -108,6 +112,11 @@ const fake = vi.hoisted(() => ({
   }>,
   /** The status the daily summaries answer with; 200 for the made-up days. */
   dailyStatus: 200,
+  /**
+   * The widest daily-summaries range (days, both ends) Garmin serves; a
+   * wider one is answered with a 500. Null for no limit.
+   */
+  dailyMaxDays: null as number | null,
   /** The original file of activity 777 (a ZIP), or null for a 404. */
   activityFile: null as Buffer | null,
 }));
@@ -200,6 +209,13 @@ function answer(path: string, q: URLSearchParams): unknown {
   const inHistory = (d: string) => d >= fake.historyFrom && d <= fake.today;
   if (path === "/usersummary-service/v2/dailysummaries") {
     if (fake.dailyStatus !== 200) return { status: fake.dailyStatus };
+    if (
+      fake.dailyMaxDays !== null &&
+      daysBetween(q.get("startDate")!, q.get("endDate")!).length >
+        fake.dailyMaxDays
+    ) {
+      return { status: 500 };
+    }
     return {
       data: daysBetween(q.get("startDate")!, q.get("endDate")!).map((d) =>
         inHistory(d)
@@ -409,6 +425,7 @@ beforeEach(async () => {
   fake.cycleStatus = 200;
   fake.hrvStatus = 200;
   fake.dailyStatus = 200;
+  fake.dailyMaxDays = null;
   fake.sleepGone = [];
   fake.hosts.length = 0;
   fake.onData = null;
@@ -1393,5 +1410,159 @@ describe("Garmin history backfill through a Garmin outage", () => {
     });
     expect(user?.garminBackfillCompletedAt).toBeNull();
     expect(user?.garminBackfillProgress).not.toBeNull();
+  });
+});
+
+describe("Garmin history backfill when a wide window keeps failing", () => {
+  const DAILY = "/usersummary-service/v2/dailysummaries";
+
+  /** Every daily-summaries request as its range, in order. */
+  function dailyRanges(): Array<{ from: string; to: string; days: number }> {
+    return fake.requests
+      .filter((r) => r.includes(DAILY))
+      .map((r) => {
+        const q = new URL(r.split(" ")[1]!, "http://fake").searchParams;
+        const from = q.get("startDate")!;
+        const to = q.get("endDate")!;
+        return { from, to, days: daysBetween(from, to).length };
+      });
+  }
+
+  async function runToEnd(fromSlice = 0) {
+    const { runGarminBackfillForUser } =
+      await import("@/lib/jobs/garmin-backfill");
+    const prisma = getPrismaClient();
+    for (let slice = fromSlice; slice < fromSlice + 30; slice++) {
+      const user = await prisma.user.findUnique({
+        where: { id: USER_ID },
+        select: { garminBackfillCompletedAt: true },
+      });
+      if (user?.garminBackfillCompletedAt) return;
+      await runGarminBackfillForUser(USER_ID, () => false, slice);
+    }
+    throw new Error("backfill did not finish");
+  }
+
+  async function storedProgress() {
+    const user = await getPrismaClient().user.findUnique({
+      where: { id: USER_ID },
+      select: { garminBackfillProgress: true },
+    });
+    return user?.garminBackfillProgress as {
+      historyStart?: string | null;
+      steps: Record<
+        string,
+        { before: string; done?: boolean; windowDays?: number }
+      >;
+    };
+  }
+
+  it("reads a year Garmin refuses in month-sized pieces and imports every day", async () => {
+    await connectUser();
+    fake.historyFrom = addDays(fake.today, -400);
+    fake.dailyMaxDays = 30;
+    const { runGarminBackfillForUser } =
+      await import("@/lib/jobs/garmin-backfill");
+
+    // The first slice stops after a few daily pieces, as a restart would.
+    const first = await runGarminBackfillForUser(
+      USER_ID,
+      () => dailyRanges().filter((r) => r.days <= 30).length >= 3,
+      0,
+    );
+    expect(first.continued).toBe(true);
+    expect((await storedProgress()).steps.daily!.windowDays).toBe(30);
+    const refused = dailyRanges().filter((r) => r.days > 30);
+    expect(refused.map((r) => r.days)).toEqual([365, 182, 91, 45]);
+
+    await runToEnd(1);
+    expect((await garminRowCounts()).ACTIVITY_STEPS).toBe(401);
+    expect((await storedProgress()).historyStart).toBe(fake.historyFrom);
+    // The next slices started at the kept width: no wide request again, and
+    // no piece read twice.
+    expect(dailyRanges().filter((r) => r.days > 30)).toEqual(refused);
+    const pieces = dailyRanges().map((r) => `${r.from}..${r.to}`);
+    expect(new Set(pieces).size).toBe(pieces.length);
+  });
+
+  it("walks sleep, HRV and weigh-ins while the daily summaries keep failing", async () => {
+    await connectUser();
+    fake.historyFrom = addDays(fake.today, -20);
+    fake.dailyStatus = 500;
+    const { runGarminBackfillForUser } =
+      await import("@/lib/jobs/garmin-backfill");
+
+    const run = await runGarminBackfillForUser(USER_ID, () => false, 0);
+    expect(run.continued).toBe(true);
+    const counts = await garminRowCounts();
+    expect(counts.ACTIVITY_STEPS).toBeUndefined();
+    expect(counts.HRV_RMSSD).toBeGreaterThan(0);
+    expect(counts.SLEEP_DURATION).toBeGreaterThan(0);
+    expect(counts.WEIGHT).toBe(1);
+    // Sleep waits a week before the oldest workout seen, not done, until
+    // the daily summaries say where history starts.
+    const progress = await storedProgress();
+    expect(progress.historyStart).toBeUndefined();
+    expect(progress.steps.sleep!.done).toBeUndefined();
+    expect(progress.steps.weight!.done).toBe(true);
+
+    // Garmin serves the daily summaries again: everything completes.
+    fake.dailyStatus = 200;
+    await runToEnd(1);
+    const after = await garminRowCounts();
+    expect(after.ACTIVITY_STEPS).toBe(21);
+    expect(after.HRV_RMSSD).toBe(21);
+  });
+
+  it("resumes an import an earlier version gave up on, from boot discovery, without a reconnect", async () => {
+    await connectUser();
+    fake.historyFrom = addDays(fake.today, -400);
+    fake.dailyMaxDays = 30;
+    // The note an earlier version left after its last failed attempt: the
+    // workouts walked, the first daily window never written, nothing else
+    // started, and the failure on the card's ledger.
+    const { recordSyncFailure } = await import("@/lib/integrations/status");
+    await getPrismaClient().user.update({
+      where: { id: USER_ID },
+      data: {
+        garminBackfillProgress: {
+          anchor: fake.today,
+          oldestSeen: addDays(fake.today, -2),
+          steps: {
+            daily: { before: fake.today },
+            activities: { before: "2008-01-01", done: true, windows: 19 },
+          },
+        },
+        garminBackfillCompletedAt: null,
+      },
+    });
+    await recordSyncFailure({
+      userId: USER_ID,
+      integration: "garmin",
+      kind: "transient",
+      message:
+        "History import paused after 8 failed attempts: Garmin dailySummaries error: 500",
+      errorCode: "500",
+      leg: "backfill",
+    });
+
+    const { enqueueBootTimeGarminBackfill } =
+      await import("@/lib/jobs/garmin-backfill");
+    const offered = await enqueueBootTimeGarminBackfill();
+    expect(offered).toMatchObject({ enqueued: 1, error: null });
+    expect(fake.sends.at(-1)).toMatchObject({
+      payload: { userId: USER_ID },
+    });
+
+    await runToEnd(0);
+    const counts = await garminRowCounts();
+    expect(counts.ACTIVITY_STEPS).toBe(401);
+    expect(counts.HRV_RMSSD).toBe(401);
+    // The workouts were not walked again.
+    expect(
+      fake.requests.filter((r) =>
+        r.includes("/activitylist-service/activities/search/activities"),
+      ),
+    ).toHaveLength(0);
   });
 });
