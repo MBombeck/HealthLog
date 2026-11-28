@@ -9,7 +9,12 @@
  */
 import { describe, it, expect } from "vitest";
 
-import { monthBounds, monthOf, monthWindowOutside } from "../calendar-window";
+import {
+  monthBounds,
+  monthOf,
+  monthWindowOutside,
+  shiftMonth,
+} from "../calendar-window";
 
 describe("monthBounds", () => {
   it("spans a 30-day month", () => {
@@ -89,5 +94,13 @@ describe("monthWindowOutside", () => {
 describe("monthOf", () => {
   it("takes the month a day key belongs to", () => {
     expect(monthOf("2026-04-18")).toBe("2026-04");
+  });
+});
+
+describe("shiftMonth", () => {
+  it("steps a month either way across a year end", () => {
+    expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+    expect(shiftMonth("2027-01", -1)).toBe("2026-12");
+    expect(shiftMonth("2026-04", -1)).toBe("2026-03");
   });
 });
