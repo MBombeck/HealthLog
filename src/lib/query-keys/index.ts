@@ -282,6 +282,30 @@ export const cycleDependentKeys = [
 ];
 
 /**
+ * Keys invalidated by a write to one day of the cycle record: a day-log
+ * capture, edit or delete, and a period start or end. It is
+ * `cycleDependentKeys` without the reads such a write cannot change: the
+ * profile (goal, typical lengths, pregnancy state; only the prefs route writes
+ * them), the prefs read, and the custom-symptom list (its own create and
+ * delete routes write it). Evicting those as well refetched them after every
+ * save, and each answer repainted the page once more while the sheet closed.
+ * Everything a day write does change is here: every calendar window (the
+ * grid, the ring's verdict, the forecast), the history stats, the insights,
+ * the per-date day logs, the calendar feed's status, and the roots outside
+ * the vertical.
+ */
+export const cycleDayWriteKeys = [
+  queryKeys.cycleCalendarRoot(),
+  queryKeys.cycleHistoryRoot(),
+  queryKeys.cycleInsightsRoot(),
+  queryKeys.cycleDayLogRoot(),
+  queryKeys.cycleFeedSubscription(),
+  queryKeys.insightsRoot(),
+  queryKeys.dayRoot(),
+  queryKeys.timelineRoot(),
+];
+
+/**
  * Keys invalidated when an illness episode starts, ends, is edited, deleted,
  * restored, or a day-log lands. Rest Mode derives from the active-episode set
  * and both daily reads annotate from it (the hero band's "unwell since" frame,

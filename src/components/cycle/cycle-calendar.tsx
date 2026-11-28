@@ -67,9 +67,10 @@ function mondayIndex(d: Date): number {
 }
 
 /**
- * The calendar's frame while the page's read is in flight: the month header
- * and the weeks of `today`'s month in the grid's own cell size, so the card
- * keeps the height the month takes instead of growing from a line of text.
+ * The calendar's frame while the page's read is in flight: the month header,
+ * the weeks of `today`'s month in the grid's own cell size and the legend, so
+ * the card keeps the height the month takes instead of growing from a line of
+ * text.
  * The loading text stays for screen readers.
  */
 export function CycleCalendarSkeleton({ today }: { today: string }) {
@@ -98,6 +99,10 @@ export function CycleCalendarSkeleton({ today }: { today: string }) {
             <Skeleton key={i} className="aspect-square min-h-11 rounded-lg" />
           ))}
         </div>
+        {/* The legend is static, so the frame carries the real one: without
+            it the card grew by the legend's height (three wrapped lines on a
+            phone) when the read landed, and pushed the wheel below it down. */}
+        <CalendarLegend />
       </div>
     </div>
   );
