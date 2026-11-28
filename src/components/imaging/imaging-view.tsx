@@ -142,7 +142,7 @@ export function ImagingView() {
                 // One rule for the whole group: no row carries a chevron,
                 // whether it shows a file count or not.
                 chevron={false}
-                onSelect={canManage ? () => openSheet(exam) : undefined}
+                onSelect={() => openSheet(exam)}
               />
             ))}
           </ListGroup>
@@ -155,6 +155,7 @@ export function ImagingView() {
         onOpenChange={setOpen}
         exam={editing}
         documentsEnabled={documentsEnabled}
+        readOnly={editing !== null && !canManage}
       />
     </div>
   );

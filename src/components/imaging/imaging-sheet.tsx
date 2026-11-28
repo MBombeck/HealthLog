@@ -9,7 +9,9 @@
  * the vault as kind `IMAGING` and selects them. Saving writes the links.
  *
  * Delete sits behind the footer's "⋯" in edit mode. The caller decides who
- * may reach edit mode (MANAGE on the labs section) and create (WRITE).
+ * may reach edit mode (MANAGE on the labs section) and create (WRITE); a
+ * reader below MANAGE opens the same sheet read-only, so the conclusion, the
+ * requesting doctor and the files are readable to everyone who may read.
  */
 import { useState } from "react";
 import { createPortal } from "react-dom";
@@ -36,7 +38,10 @@ import { localizedApiError } from "@/lib/api/localized-error";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
 
-import { ImagingDocuments } from "./imaging-documents";
+import {
+  ImagingDocuments,
+  ImagingDocumentsReadOnly,
+} from "./imaging-documents";
 import { ImagingFields, SIDE_NONE, type ImagingDraft } from "./imaging-fields";
 import {
   useImagingMutations,
@@ -76,6 +81,7 @@ export function ImagingSheet({
   onOpenChange,
   exam,
   documentsEnabled,
+  readOnly = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -83,6 +89,11 @@ export function ImagingSheet({
   exam: ImagingExam | null;
   /** The `inboundDocuments` module: off leaves the documents block out. */
   documentsEnabled: boolean;
+  /**
+   * A reader without MANAGE on the labs section: every field shows, nothing
+   * can be changed, and the sheet has no footer (it closes like any sheet).
+   */
+  readOnly?: boolean;
 }) {
   const { t } = useTranslations();
   const { create, update, remove } = useImagingMutations();
@@ -157,8 +168,14 @@ export function ImagingSheet({
       open={open}
       onOpenChange={onOpenChange}
       dirty={JSON.stringify(draft) !== JSON.stringify(seed)}
-      title={t(isEdit ? "imaging.editTitle" : "imaging.createTitle")}
-      footer={<div ref={setFooterEl} className="flex w-full" />}
+      title={
+        readOnly && isEdit
+          ? t(`imaging.modality.${exam.modality}`)
+          : t(isEdit ? "imaging.editTitle" : "imaging.createTitle")
+      }
+      footer={
+        readOnly ? undefined : <div ref={setFooterEl} className="flex w-full" />
+      }
     >
       <form
         id="imaging-form"
@@ -166,9 +183,13 @@ export function ImagingSheet({
         className="space-y-4"
         data-slot="imaging-form"
       >
-        <ImagingFields draft={draft} set={set} today={today} />
+        <fieldset disabled={readOnly} className="contents">
+          <ImagingFields draft={draft} set={set} today={today} />
+        </fieldset>
 
-        {documentsEnabled ? (
+        {documentsEnabled && readOnly ? (
+          <ImagingDocumentsReadOnly linked={exam?.documents ?? []} />
+        ) : documentsEnabled ? (
           <ImagingDocuments
             day={draft.day}
             open={open}
@@ -188,7 +209,7 @@ export function ImagingSheet({
         {footerEl ? createPortal(footer, footerEl) : null}
       </form>
 
-      {isEdit ? (
+      {isEdit && !readOnly ? (
         <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
           <AlertDialogContent>
             <AlertDialogHeader>

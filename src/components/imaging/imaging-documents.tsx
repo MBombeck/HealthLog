@@ -23,6 +23,7 @@ import { showErrorToast } from "@/lib/errors/error-toast";
 import { useCalendarDate } from "@/hooks/use-calendar-date";
 import { useTranslations } from "@/lib/i18n/context";
 import { recordHref } from "@/lib/links/hrefs";
+import { RecordLinkChip } from "@/components/links/record-links";
 import type { ImagingExamDocumentDTO } from "@/lib/imaging/shared";
 
 import { IMAGING_UPLOAD_ACCEPT, uploadImagingDocument } from "./imaging-upload";
@@ -149,6 +150,44 @@ export function ImagingDocuments({
           </>
         }
       />
+    </div>
+  );
+}
+
+/**
+ * The exam's files for a reader who may not change the exam: the chips only,
+ * each opening the document in the vault. A file the grant does not reach
+ * (no label) is left out, as in the editor.
+ */
+export function ImagingDocumentsReadOnly({
+  linked,
+}: {
+  linked: readonly ImagingExamDocumentDTO[];
+}) {
+  const { t } = useTranslations();
+  const calendarDate = useCalendarDate();
+  const chips = linked
+    .map((link) => linkedDocumentOption(link, calendarDate))
+    .filter((option) => option !== null);
+  if (chips.length === 0) return null;
+  return (
+    <div className="space-y-2 border-t pt-4" data-slot="imaging-documents">
+      <h3 className="text-sm font-semibold">{t("imaging.form.documents")}</h3>
+      <div className="flex flex-wrap gap-2">
+        {chips.map((chip) => (
+          <RecordLinkChip
+            key={chip.id}
+            slot="imaging-document-chip"
+            chip={{
+              kind: "document",
+              id: chip.id,
+              label: chip.label,
+              dateLabel: chip.dateLabel,
+              href: chip.href ?? null,
+            }}
+          />
+        ))}
+      </div>
     </div>
   );
 }
