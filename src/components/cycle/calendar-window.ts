@@ -56,3 +56,10 @@ export function monthWindowOutside(
 export function monthOf(date: string): string {
   return date.slice(0, 7);
 }
+
+/** The `YYYY-MM` `delta` months from `month`, across year ends. */
+export function shiftMonth(month: string, delta: number): string {
+  const [year, monthIndex] = month.split("-").map(Number);
+  const next = new Date(year, monthIndex - 1 + delta, 1);
+  return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`;
+}

@@ -168,7 +168,9 @@ export function ImportSource({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="relative z-10"
+                // The face stays 32 px on a touch screen too, so the row
+                // keeps the list's 56 px; `::before` grows the target to 44.
+                className="relative z-10 before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] pointer-coarse:min-h-8"
                 data-testid={chooseTestId}
                 onClick={() =>
                   file ? fileInputRef?.current?.click() : onOpenChange(true)

@@ -21,6 +21,7 @@ import {
 import { queryKeys } from "@/lib/query-keys";
 import { preferenceCellEnabled } from "@/lib/notifications/event-default-rule";
 import { apiGet, apiPut } from "@/lib/api/api-fetch";
+import { Hint } from "@/components/ui/hint";
 
 interface ChannelInfo {
   id: string;
@@ -388,9 +389,7 @@ function NoChannelPage() {
     <div className="space-y-6">
       <PageHeader title={t("notifications.title")} />
       <section className="space-y-2">
-        <p className="text-muted-foreground text-sm">
-          {t("notifications.noChannels")}
-        </p>
+        <Hint reason="operation">{t("notifications.noChannels")}</Hint>
         {/* Channel setup lives in Settings > Integrations since v1.25.7. */}
         <ListGroup
           empty={{
