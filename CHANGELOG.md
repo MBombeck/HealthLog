@@ -120,6 +120,7 @@
 
 - No sentence about the day calls it in range while the Health score flags something. "All 4 of today's values sit inside their usual range" could stand beside "Blood pressure: needs attention" under the score. The morning sentence now names the flagged area instead ("Blood pressure needs attention in your health score today."), the Today line says only how many values were checked, and "Nothing needs your attention today" is never said beside a flag. Every such sentence goes through one rule that reads the score's flagged pillar, and a test fails when a new one is added beside it.
 - A night 20 to 60 minutes off the usual is no longer called "close to your usual" in the morning sentence; it says the difference, as the night card already did.
+- The cycle page holds still. On a phone the wheel jumped down when the calendar arrived, because the calendar's loading frame left out its legend. A save refetched the profile and the custom-symptom list, which a logged day cannot change, and every answer repainted the whole page while the sheet closed; a save now refetches what the day changes and repaints only what moved. The forecast tab shows the temperature chart at once instead of holding its placeholder for half a second, and a month further back than three months opens with its days filled in rather than blank for a moment.
 
 ### Security
 
