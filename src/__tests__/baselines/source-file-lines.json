@@ -30,7 +30,7 @@
     "lib/analytics/summaries-slice.ts": 891,
     "lib/cache/server-cache.ts": 845,
     "lib/cycle/prediction.ts": 883,
-    "lib/daily/digest.ts": 1237,
+    "lib/daily/digest.ts": 1236,
     "lib/daily/load-digest.ts": 1007,
     "lib/dashboard/snapshot.ts": 1413,
     "lib/day/records.ts": 1154,
