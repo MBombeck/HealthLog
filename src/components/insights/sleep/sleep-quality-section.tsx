@@ -4,7 +4,6 @@ import { Activity, Gauge, Moon, Repeat, Target, Waves } from "lucide-react";
 
 import { useInsightsAnalytics } from "@/hooks/use-insights-analytics";
 import { useTranslations } from "@/lib/i18n/context";
-import { cn } from "@/lib/utils";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { DeviceScoreTile } from "@/components/insights/device-score-tile";
 import { DeviceScoreGridSkeleton } from "@/components/insights/device-score-tile-skeleton";
@@ -133,12 +132,9 @@ export function SleepQualitySection({ enabled }: { enabled: boolean }) {
         }
       />
       <div
-        className={cn(
-          "grid gap-4",
-          // Two-up only when more than one metric has data; a lone tile spans
-          // the full row rather than leaving a half-width orphan.
-          present.length > 1 && "sm:grid-cols-2",
-        )}
+        // Two-up at most, a chart needs the room; a tile left alone in the
+        // last row spans it (`cols-by-count-2`, globals.css).
+        className="cols-by-count-2 grid gap-4"
       >
         {present.map((tile) => (
           <DeviceScoreTile

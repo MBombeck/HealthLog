@@ -106,9 +106,14 @@ export function ScoreRingTile({
     <p
       data-slot="score-ring-tile-line"
       title={shownLine ?? undefined}
+      // `max-w-full`: in the centred column a line was as wide as its text,
+      // so it never truncated and ran past both edges of the tile. Under a
+      // compact ring it takes up to two lines rather than a cut word.
       className={cn(
-        "text-muted-foreground truncate leading-5",
-        size === "wide" ? "text-sm" : "text-xs",
+        "text-muted-foreground max-w-full leading-5",
+        size === "wide"
+          ? "truncate text-sm"
+          : "line-clamp-2 text-xs text-balance",
       )}
     >
       {shownLine ?? " "}

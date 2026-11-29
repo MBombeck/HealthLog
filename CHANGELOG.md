@@ -144,6 +144,9 @@
 - A night 20 to 60 minutes off the usual is no longer called "close to your usual" in the morning sentence; it says the difference, as the night card already did.
 - The cycle page holds still. On a phone the wheel jumped down when the calendar arrived, because the calendar's loading frame left out its legend. A save refetched the profile and the custom-symptom list, which a logged day cannot change, and every answer repainted the whole page while the sheet closed; a save now refetches what the day changes and repaints only what moved. The forecast tab shows the temperature chart at once instead of holding its placeholder for half a second, and a month further back than three months opens with its days filled in rather than blank for a moment.
 
+- On a phone, a sentence beside its button keeps room to be read. An empty list's add button no longer covers its title, and the Coach's data summary, the backup readiness rows and the document row of a share link put the button under the text instead of squeezing the text into a narrow column. A row of pills or score tiles that scrolls sideways fades at its edge instead of cutting the last one off, and the line under a score's ring stays inside its tile. Long step names in the setup flow wrap instead of ending in an ellipsis.
+- Grids of cards fill their rows: four tiles take two rows of two, three medication cards end in one spanning the row, a lone card spans the row, and the tablets-per-dose buttons end in full rows. The Insights tiles' links line up at the bottom of each row. While a chart's "View the whole day" is on screen, the Coach button steps aside.
+
 ### Security
 
 - The password strength meter can no longer be used to load the server. Its route is open to anyone; it now runs the same capped estimate as the password check since 1.49.1, allows 20 requests a minute per address and takes only a small body.

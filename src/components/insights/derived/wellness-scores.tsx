@@ -60,8 +60,9 @@ import type { HealthScoreReport } from "@/lib/analytics/score/types";
 /** The row: equal widths, one line of tiles, sideways scroll when narrow. */
 // The 4 px inset (`-m-1 p-1`) keeps the tiles' hover and focus rings inside
 // the scroller, which would otherwise clip them; the layout is unchanged.
+// The edge the row continues past fades rather than cutting a tile.
 const ROW_CLASS =
-  "-m-1 grid scroll-px-1 snap-x snap-mandatory auto-cols-[minmax(9rem,1fr)] grid-flow-col gap-4 overflow-x-auto overscroll-x-contain p-1 [scrollbar-width:none]";
+  "scroll-fade-x -m-1 grid scroll-px-1 snap-x snap-mandatory auto-cols-[minmax(9rem,1fr)] grid-flow-col gap-4 overflow-x-auto overscroll-x-contain p-1 [scrollbar-width:none]";
 
 interface ScoreHeadProps {
   /** The batched-read selector from the page's one derived query. */
