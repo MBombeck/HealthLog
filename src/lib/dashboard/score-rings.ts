@@ -35,14 +35,16 @@
  *
  * 1.50 — two rules from the score clean-up:
  *
- *   - READINESS carries `fresh` and `asOfDay` from the engine. A readiness
- *     that is not fresh rests on an earlier day: the ring keeps the score
- *     for "last 81 on Nov 24" but has no band (`null`), since a band is a
- *     statement about today. A client built before 1.50 skips a ring it
- *     cannot decode, so it shows no stale band either.
- *   - SLEEP_SCORE follows the same rule: only the night that ended this
- *     morning is today's ring; an older night keeps its score and its wake
- *     day as `asOfDay`, without a band.
+ *   - READINESS carries `fresh` and `asOfDay` from the engine. `fresh` on a
+ *     ring is the engine's `current` (`isScoreDayCurrent`): the value stays
+ *     the ring's until a newer one exists, at most through the day after
+ *     `asOfDay`, so midnight alone never empties it. Past that the ring
+ *     keeps the score for "last 81 on Nov 24" but has no band (`null`). A
+ *     client built before 1.50 skips a ring it cannot decode, so it shows no
+ *     stale band either.
+ *   - SLEEP_SCORE follows the same rule: the latest night's score is the
+ *     ring until a newer night is scored; an older night keeps its score and
+ *     its wake day as `asOfDay`, without a band.
  *   - RECOVERY_SCORE carries the `source` of the row it rests on. When that
  *     row is the computed proxy (`isProxyRecovery`) and a fresh READINESS
  *     ring (one with a band) is also served, the recovery ring is left out:
@@ -80,7 +82,10 @@ export interface DashboardScoreRing {
    * a band is a statement about today, an old blend makes none.
    */
   band: ScoreRingBand | null;
-  /** READINESS and SLEEP_SCORE only (1.50): true when it describes today. */
+  /**
+   * READINESS and SLEEP_SCORE only (1.50): true while the value is the
+   * current one (`ReadinessValue.current`, `SleepScoreValue.current`).
+   */
   fresh?: boolean;
   /** READINESS and SLEEP_SCORE only (1.50): the local day it rests on. */
   asOfDay?: string;
@@ -122,6 +127,8 @@ interface ScoreBandValue {
   band: ScoreRingBand;
   /** READINESS and SLEEP_SCORE. */
   fresh?: boolean;
+  /** READINESS and SLEEP_SCORE: still the current value. */
+  current?: boolean;
   /** READINESS only. */
   asOfDay?: string;
   /** SLEEP_SCORE only: the wake day of the scored night. */
@@ -199,7 +206,7 @@ export async function buildScoreRingsBlock(
         }
         const score = Math.round(value.score);
         if (id === "READINESS") {
-          const fresh = value.fresh === true;
+          const fresh = (value.current ?? value.fresh) === true;
           return {
             id,
             score,
@@ -211,10 +218,11 @@ export async function buildScoreRingsBlock(
           };
         }
         if (id === "SLEEP_SCORE" && typeof value.fresh === "boolean") {
-          // Only the night that ended this morning is today's ring; an
-          // older night's score is not a statement about today. A value
-          // cached before `fresh` existed keeps the ring it had.
-          const fresh = value.fresh;
+          // The latest night's score is the ring until a newer night is
+          // scored (`current`); a night older than that is no statement
+          // about today. A value cached before `fresh` existed keeps the
+          // ring it had.
+          const fresh = value.current ?? value.fresh;
           return {
             id,
             score,

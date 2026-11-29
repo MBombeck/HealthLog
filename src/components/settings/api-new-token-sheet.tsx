@@ -243,16 +243,8 @@ export function NewTokenSheet({
         }
         dirty={!created && name.trim().length > 0}
         footer={
-          created ? (
-            <Button
-              type="button"
-              size="sm"
-              className="min-h-11 sm:min-h-9"
-              onClick={close}
-            >
-              {t("settings.tokenList.create.done")}
-            </Button>
-          ) : (
+          // Once the token is shown, the X closes; nothing else is left to do.
+          created ? undefined : (
             <>
               <Button
                 type="button"

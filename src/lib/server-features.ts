@@ -60,10 +60,16 @@ export const SERVER_FEATURES = [
   "daily.asks-compact",
   "setup.resolved-state",
   "daily.scores-short-labels",
+  "daily.asks-source-stalled",
   "insights.scores-short-labels",
   "profile.insurance-number-country",
   "dashboard.tile-comparison-bands",
   "health-connect.sync",
+  "records.imaging",
+  "workouts.list-vocabulary",
+  "activity.calendar-change",
+  "settings.workouts-summary-layout",
+  "daily.scores-carry-over",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -176,12 +182,24 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/setup resolves where the person setup stands (status, currentStep, the pinned segments with their screens and statuses) and the setup rows (tasks: id, status todo | done | declined | warning, value, deadline with deadlineDate and deadlineTimeZone in the profile zone, count), firstRunOwed (the first-run gate), and the card's shown and dismissed state; PATCH /api/setup takes cardDismissed. PATCH /api/onboarding/answers confirms the flow itself once nothing is owed (confirm takes managedRecordId) and merges sources additively. Ids are closed lists; skip an unknown one. instance is null on a Bearer token.",
   "daily.scores-short-labels":
     "Each start-page score carries shortLabel, its short name for a tile from the score registry, worded in the response language: GET /api/daily/morning scores.sleep and scores.readiness, and GET /api/daily/digest score (the Health score). Render it as is; the web shows the same words.",
+  "daily.asks-source-stalled":
+    "GET /api/daily/digest asks may carry kind source_stalled (tier due, itemKey source_stalled:<source>): one per source that the SYNC_STALLED rule holds quiet now, never for a source with an error_reauth ask, never when its only module is off, and only while the sync category (sync_issue) is on. title is the provider's name, body the local days since its last delivery (3 days quiet), actions Open (sync.reconnect with href /settings/integrations#<source>, the source's card) and Later (ask.later:<dismissKey>).",
   "insights.scores-short-labels":
     "Every score payload carries shortLabel, the score's short name for a tile from the glossary's short form through the score registry, worded in the response language: GET /api/insights/derived and each GET /api/insights/derived/batch entry (null for a metric that is no HealthLog score), GET /api/insights/score-history, healthScore on GET /api/analytics, and on GET /api/dashboard/snapshot healthScore and each scoreRings entry (null on MED_COMPLIANCE). Render it as given, never a short name of the client's own.",
   "profile.insurance-number-country":
     "The profile (GET/PATCH /api/user/profile, PUT /api/auth/profile, GET /api/auth/me) carries insuranceNumberCountry (ISO 3166-1 alpha-2; a number stored without one is DE) and insuranceGroupNumber (US only, else null); GET /api/user/profile also carries insuranceNumberDisplay, the number in its country's form. insuranceNumber is checked under its country: DE KVNR, AT SVNR, CH AHV number, NL BSN and FR NIR by check digit, every other country 3 to 30 letters, digits, spaces, hyphens or dots as entered. A refused value comes back in rejectedFields with code invalid_kvnr, invalid_svnr, invalid_ahv, invalid_bsn, invalid_nir or invalid_member_id; a country change the stored number would fail is refused on insuranceNumberCountry. The FHIR Patient identifier uses the country's national system where one is verified, else type MB with no system, and a US group number rides Coverage.class (group).",
   "dashboard.tile-comparison-bands":
     "GET /api/dashboard/snapshot carries tiles.comparison: per ranged tile (weight, bp, pulse when it shows the resting heart rate) avg7 and avg30 as { band: good | fair | low | null, side: above | below | null }, placed in targetBands by the same rule as tiles.attention (bp is the side further from its band), and line, the deviation line in the response language, non-null only while tiles.attention[id] is range (the side of the latest value). Colour the comparison lines and show the line as served.",
+  "daily.scores-carry-over":
+    "A day score stays on its tile until a newer one exists: GET /api/daily/morning scores.sleep and scores.readiness keep ring.fresh true (the number shown) while the value is current, a sleep score until a newer night is scored and a readiness until a newer one exists, at most through the day after ring.asOfDay in the profile zone, so midnight alone never empties a ring. carriedOver says the number is from an earlier day; say it in the accessible name only. GET /api/insights/derived SLEEP_SCORE and READINESS carry the same rule as value.current beside the stricter value.fresh (about today), which sentences keep using.",
   "health-connect.sync":
     "The Android Health Connect sync: POST /api/health-connect/pairing mints a one-time code (QR healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item. Early preview.",
+  "records.imaging":
+    "Imaging exams: GET/POST /api/imaging and GET/PATCH/DELETE /api/imaging/{id}, one entry per exam with modality, day, side, body part, facility, requesting doctor, conclusion and the vault documents filed against it (documentIds); module key imaging on /api/auth/me.",
+  "workouts.list-vocabulary":
+    "GET /api/workouts carries, on the first page only (no cursor), sports (the account's sport types with their counts, most frequent first, over the whole history whatever the sport filter) and sources (the sources its workouts come from, most frequent first). Build the sport filter and the source list from them instead of from the loaded rows.",
+  "activity.calendar-change":
+    "GET /api/activity/calendar summary entries (ActivityPeriodComparison) carry change: completedValue against usualToDate as a signed fraction (0.18 = 18 % above the usual), null while either is null or the usual is zero. Show it as given; never derive it from the other fields.",
+  "settings.workouts-summary-layout":
+    "GET and PUT /api/settings/module-list-layout know the workouts list, and every list's layout now resolves with summary and summaryMeasure (only the workouts page reads them): the layout accepts summary (boolean, the activity calendar on the workouts page; absent means shown) and summaryMeasure (steps, activeMinutes or load). Unknown keys are refused, so send them only when this key is listed.",
 };

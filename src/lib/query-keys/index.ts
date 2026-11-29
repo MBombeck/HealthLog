@@ -48,6 +48,7 @@ import { searchKeys } from "./search";
 import { sharingKeys } from "./sharing";
 import { vaccinationKeys } from "./vaccinations";
 import { seizureKeys } from "./seizures";
+import { imagingKeys } from "./imaging";
 import { workoutKeys } from "./workouts";
 import { activityKeys } from "./activity";
 import { provenanceKeys } from "./provenance";
@@ -86,6 +87,7 @@ export const queryKeys = {
   ...sharingKeys,
   ...vaccinationKeys,
   ...seizureKeys,
+  ...imagingKeys,
   ...aiRunKeys,
   ...dayKeys,
   ...timelineKeys,
@@ -277,6 +279,30 @@ export const cycleDependentKeys = [
   queryKeys.insightsRoot(),
   // v1.42 — an open day and the timeline read every record table, so a
   // write to this one evicts both roots.
+  queryKeys.dayRoot(),
+  queryKeys.timelineRoot(),
+];
+
+/**
+ * Keys invalidated by a write to one day of the cycle record: a day-log
+ * capture, edit or delete, and a period start or end. It is
+ * `cycleDependentKeys` without the reads such a write cannot change: the
+ * profile (goal, typical lengths, pregnancy state; only the prefs route writes
+ * them), the prefs read, and the custom-symptom list (its own create and
+ * delete routes write it). Evicting those as well refetched them after every
+ * save, and each answer repainted the page once more while the sheet closed.
+ * Everything a day write does change is here: every calendar window (the
+ * grid, the ring's verdict, the forecast), the history stats, the insights,
+ * the per-date day logs, the calendar feed's status, and the roots outside
+ * the vertical.
+ */
+export const cycleDayWriteKeys = [
+  queryKeys.cycleCalendarRoot(),
+  queryKeys.cycleHistoryRoot(),
+  queryKeys.cycleInsightsRoot(),
+  queryKeys.cycleDayLogRoot(),
+  queryKeys.cycleFeedSubscription(),
+  queryKeys.insightsRoot(),
   queryKeys.dayRoot(),
   queryKeys.timelineRoot(),
 ];
@@ -566,4 +592,14 @@ export const seizureDependentKeys = [
   queryKeys.medications(),
   queryKeys.dayRoot(),
   queryKeys.timelineRoot(),
+];
+
+/**
+ * Keys invalidated by any imaging-exam write (#1672). An exam files vault
+ * documents, and a new upload from the exam lands in the vault, so the
+ * document reads evict with it.
+ */
+export const imagingDependentKeys = [
+  queryKeys.imaging(),
+  queryKeys.documents(),
 ];

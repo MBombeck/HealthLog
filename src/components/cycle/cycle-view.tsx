@@ -1,6 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import {
+  createElement,
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+} from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { Loader2, Plus, RefreshCw, Sparkles } from "lucide-react";
@@ -18,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { CycleRing } from "./cycle-ring";
 import { CycleCalendar, CycleCalendarSkeleton } from "./cycle-calendar";
 import { CycleHistoryChart } from "./cycle-history-chart";
+import type { BbtChartProps } from "./bbt-chart";
 import { LogDaySheet, sheetDayContext } from "./log-day-sheet";
 import { PhaseEducationCard } from "./phase-education-card";
 import { PredictionsPanel } from "./predictions-panel";
@@ -32,6 +42,7 @@ import {
   useCycleHistory,
   useCycleInsights,
   useCycleProfile,
+  usePrefetchCycleMonths,
 } from "./use-cycle";
 import { ListCapNotice } from "@/components/ui/list-cap-notice";
 import { CyclePregnancyBanner } from "./cycle-pregnancy-banner";
@@ -59,11 +70,22 @@ import { CyclePregnancyBanner } from "./cycle-pregnancy-banner";
 // the chart paints (header row + caption + 210 px chart band inside the
 // standard card chrome) so the tab layout holds still while the shared
 // chunk streams.
-const BbtChart = dynamic(
-  () =>
-    import("@/components/charts/chart-runtime").then((mod) => ({
-      default: mod.BbtChart,
-    })),
+//
+// The page fetches that chunk once it has settled and then renders the chart
+// directly. Through the lazy boundary alone the first visit to the forecast
+// tab waited on the download, and even with the chunk cached it suspended
+// and React held the skeleton for its fallback throttle (300 ms) before the
+// chart could paint.
+type BbtChartComponent = ComponentType<BbtChartProps>;
+let loadedBbtChart: BbtChartComponent | null = null;
+function loadBbtChart(): Promise<BbtChartComponent> {
+  return import("@/components/charts/chart-runtime").then((mod) => {
+    loadedBbtChart ??= memo(mod.BbtChart);
+    return loadedBbtChart;
+  });
+}
+const LazyBbtChart = dynamic(
+  () => loadBbtChart().then((chart) => ({ default: chart })),
   {
     ssr: false,
     loading: () => (
@@ -80,8 +102,72 @@ const BbtChart = dynamic(
   },
 );
 
+// Every section the page holds, held still while the page around it repaints.
+// Each read the page makes (and a save refetches four of them) answers on its
+// own, and each answer re-rendered every section, the wheel, the month grid
+// and the closed log sheet among them, whether its own data had moved or not.
+// A query's data keeps its identity when a refetch answers the same, so a
+// section whose props did not change now skips the pass; month steps and tab
+// switches repaint only what they change.
+const Ring = memo(CycleRing);
+const Calendar = memo(CycleCalendar);
+const PhaseCard = memo(PhaseEducationCard);
+const Predictions = memo(PredictionsPanel);
+const HistoryChart = memo(CycleHistoryChart);
+const DaySheet = memo(LogDaySheet);
+const NO_DAYS: never[] = [];
+const NO_SPANS: never[] = [];
+const NO_PATTERNS: never[] = [];
+
 const CYCLE_TABS = ["calendar", "predictions", "insights", "settings"] as const;
 type CycleTab = (typeof CYCLE_TABS)[number];
+
+/**
+ * The temperature chart, direct once its chunk is here (see `loadBbtChart`).
+ * The lazy boundary stays for a visit to the forecast tab that beats the idle
+ * fetch; the swap waits while that tab is showing, so a chart already on
+ * screen is never remounted under the reader.
+ */
+function useBbtChartDirect(tab: CycleTab): boolean {
+  const [direct, setDirect] = useState(() => loadedBbtChart !== null);
+  const tabRef = useRef(tab);
+  useEffect(() => {
+    tabRef.current = tab;
+  }, [tab]);
+  useEffect(() => {
+    if (loadedBbtChart) return;
+    let cancelled = false;
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void) => number;
+    };
+    const start = () =>
+      void loadBbtChart()
+        .then(() => {
+          if (!cancelled && tabRef.current !== "predictions") {
+            setDirect(true);
+          }
+        })
+        .catch(() => undefined);
+    if (w.requestIdleCallback) w.requestIdleCallback(start);
+    else setTimeout(start, 1500);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return direct;
+}
+
+/** The chart itself once loaded, the lazy boundary until then. */
+function BbtChartSlot({
+  direct,
+  ...props
+}: BbtChartProps & { direct: boolean }) {
+  return direct && loadedBbtChart ? (
+    createElement(loadedBbtChart, props)
+  ) : (
+    <LazyBbtChart {...props} />
+  );
+}
 
 export function CycleView() {
   const { t } = useTranslations();
@@ -137,6 +223,8 @@ export function CycleView() {
     () => [...(calendar.data?.days ?? []), ...(monthCalendar.data?.days ?? [])],
     [calendar.data?.days, monthCalendar.data?.days],
   );
+  usePrefetchCycleMonths(visibleMonth, { from, to });
+  const bbtDirect = useBbtChartDirect(tab);
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState(today);
@@ -159,10 +247,10 @@ export function CycleView() {
   // judgement and its day count. Nothing on this page recomputes any of it.
   const verdict = calendar.data?.verdict;
 
-  function openSheet(date: string) {
+  const openSheet = useCallback((date: string) => {
     setSelectedDate(date);
     setSheetOpen(true);
-  }
+  }, []);
 
   const loading = calendar.isLoading && !calendar.data;
   const calendarError = calendar.isError && !calendar.data;
@@ -243,11 +331,11 @@ export function CycleView() {
                   </Button>
                 </div>
               ) : (
-                <CycleRing
+                <Ring
                   dayOfCycle={verdict?.dayOfCycle ?? null}
                   cycleLength={verdict?.cycleLength ?? null}
                   phase={verdict?.phase ?? null}
-                  spans={verdict?.spans ?? []}
+                  spans={verdict?.spans ?? NO_SPANS}
                   animate={play}
                 />
               )}
@@ -296,10 +384,10 @@ export function CycleView() {
           {/* Phase-education card beneath the wheel, with the chip row from
               the user's own symptom-by-phase history; none while paused. */}
           {!loading && !calendarError && !paused ? (
-            <PhaseEducationCard
+            <PhaseCard
               animate={play}
               phase={verdict?.phase ?? null}
-              symptomPatterns={insights.data?.symptomPatterns ?? []}
+              symptomPatterns={insights.data?.symptomPatterns ?? NO_PATTERNS}
               predictionEnabled={calProfile?.predictionEnabled ?? false}
               rawChartMode={calProfile?.rawChartMode ?? false}
               cyclesObserved={calProfile?.cyclesObserved ?? 0}
@@ -375,7 +463,7 @@ export function CycleView() {
                         <span>{t("cycle.calendar.learning")}</span>
                       </div>
                     ) : null}
-                    <CycleCalendar
+                    <Calendar
                       days={calendarDays}
                       today={today}
                       confirmedOvulation={
@@ -402,20 +490,18 @@ export function CycleView() {
               />
             ) : (
               <>
-                <PredictionsPanel
+                <Predictions
                   prediction={calendar.data?.prediction ?? null}
                   rawChartMode={calendar.data?.profile.rawChartMode ?? false}
                   history={history.data?.data}
                   projection={calendar.data?.projection}
                   projectionState={calendar.data?.projectionState ?? null}
                 />
-                <CycleHistoryChart
-                  history={history.data?.data}
-                  animate={play}
-                />
+                <HistoryChart history={history.data?.data} animate={play} />
                 <ListCapNotice cap={history.data?.cap} />
-                <BbtChart
-                  days={calendar.data?.days ?? []}
+                <BbtChartSlot
+                  direct={bbtDirect}
+                  days={calendar.data?.days ?? NO_DAYS}
                   today={today}
                   cycleStartDate={verdict?.cycleStartDate ?? null}
                   predictedOvulation={
@@ -468,7 +554,7 @@ export function CycleView() {
         </Tabs>
       </div>
 
-      <LogDaySheet
+      <DaySheet
         open={sheetOpen}
         onOpenChange={setSheetOpen}
         date={selectedDate}

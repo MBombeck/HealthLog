@@ -12,6 +12,7 @@ import { invalidateSymptomReads } from "@/components/symptoms/use-symptoms";
 import {
   allergyDependentKeys,
   invalidateKeys,
+  cycleDayWriteKeys,
   cycleDependentKeys,
   documentDependentKeys,
   encounterDependentKeys,
@@ -28,6 +29,7 @@ import {
 const RECORD_BUNDLES = {
   allergy: allergyDependentKeys,
   cycle: cycleDependentKeys,
+  cycleDay: cycleDayWriteKeys,
   document: documentDependentKeys,
   encounter: encounterDependentKeys,
   illness: illnessDependentKeys,

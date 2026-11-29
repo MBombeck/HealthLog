@@ -30,6 +30,10 @@
  *
  * A slice that makes progress sends its follow-up without a retry count, so
  * the count is of failures in a row, not in all.
+ *
+ * Before any of that, a runner that walks history in date windows asks
+ * `narrowedBackfillWindowDays` whether a smaller window would help: a server
+ * error on a wide range is split, not resent unchanged.
  */
 import type { Job, JobWithMetadata } from "pg-boss";
 
@@ -136,6 +140,42 @@ export function classifyBackfillFailure(err: unknown): BackfillFailure {
     current = current.cause;
   }
   return { kind: "other" };
+}
+
+/**
+ * The narrowest window a history read is split down to. A month is what
+ * every provider's hourly sync reads in one request, so a provider that
+ * refuses even that is having an outage, not a size problem.
+ */
+export const INTEGRATION_BACKFILL_MIN_WINDOW_DAYS = 30;
+
+/**
+ * The window to read next after a history window failed with `err`, or null
+ * when a smaller window would not help.
+ *
+ * A provider can answer a wide range with a server error every time while it
+ * serves the same days in smaller pieces: Garmin's daily summaries for a whole
+ * year failed with a 500 on every attempt while the hourly sync's month went
+ * through. Resending the same window after a backoff never gets past that, so
+ * a 5xx (or a timeout, the same failure on a slower path) halves the window,
+ * down to `minDays`. The runner keeps the narrower width in its progress note,
+ * so a later slice reads at that width without failing its way down again.
+ * Below `minDays` the failure is the provider's and takes the backoff above.
+ */
+export function narrowedBackfillWindowDays(
+  err: unknown,
+  windowDays: number,
+  minDays: number = INTEGRATION_BACKFILL_MIN_WINDOW_DAYS,
+): number | null {
+  if (windowDays <= minDays) return null;
+  const failure = classifyBackfillFailure(err);
+  if (failure.kind !== "transient") return null;
+  const sizeBound =
+    failure.httpStatus !== undefined
+      ? failure.httpStatus >= 500
+      : failure.error.name === "TimeoutError";
+  if (!sizeBound) return null;
+  return Math.max(minDays, Math.floor(windowDays / 2));
 }
 
 /**

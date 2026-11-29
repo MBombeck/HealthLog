@@ -115,6 +115,7 @@ import { retiredPaths } from "./retired";
 import { settingsPaths } from "./settings";
 import { symptomPaths } from "./symptoms";
 import { seizurePaths } from "./seizures";
+import { imagingPaths } from "./imaging";
 import { syncPaths } from "./sync";
 import { workoutPaths } from "./workouts";
 import { externalIdDeletePaths } from "./external-id-deletes";
@@ -248,6 +249,8 @@ const registeredPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   // The seizure diary, behind its own module (appended, spread order
   // is load-bearing).
   ...seizurePaths,
+  // Imaging exams (appended, spread order is load-bearing).
+  ...imagingPaths,
   // The environmental-context overview. Its own module because nothing else
   // owns the surface (appended, spread order is load-bearing).
   //
