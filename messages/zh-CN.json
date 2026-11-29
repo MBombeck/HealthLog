@@ -869,7 +869,8 @@
       "ecg_new_recording": "新的心电记录",
       "tension_window": "血压波动时段",
       "same_time_baseline": "同时段活动",
-      "upcoming_visit": "就诊"
+      "upcoming_visit": "就诊",
+      "feature_offer": "功能"
     },
     "layoutReset": "恢复默认",
     "layoutResetTitle": "恢复默认总览布局？",
@@ -13640,7 +13641,8 @@
       "viewPulse": "查看脉搏",
       "viewEcg": "查看记录",
       "viewSteps": "查看步数",
-      "openSource": "打开"
+      "openSource": "打开",
+      "add": "添加"
     },
     "ask": {
       "medication": "药物",
@@ -13661,7 +13663,9 @@
       "setupTitle": "此服务器",
       "setupMeta": "未设置",
       "relayTitle": "推送中继？",
-      "relayMeta": "已加密"
+      "relayMeta": "已加密",
+      "walletTitle": "急救卡",
+      "walletMeta": "添加到 Wallet"
     },
     "today": {
       "deltaShort": "对比基线 {delta}",

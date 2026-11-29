@@ -65,6 +65,7 @@ export const SERVER_FEATURES = [
   "profile.insurance-number-country",
   "dashboard.tile-comparison-bands",
   "health-connect.sync",
+  "daily.ask-emergency-wallet",
   "records.imaging",
   "workouts.list-vocabulary",
   "activity.calendar-change",
@@ -194,6 +195,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "A day score stays on its tile until a newer one exists: GET /api/daily/morning scores.sleep and scores.readiness keep ring.fresh true (the number shown) while the value is current, a sleep score until a newer night is scored and a readiness until a newer one exists, at most through the day after ring.asOfDay in the profile zone, so midnight alone never empties a ring. carriedOver says the number is from an earlier day; say it in the accessible name only. GET /api/insights/derived SLEEP_SCORE and READINESS carry the same rule as value.current beside the stricter value.fresh (about today), which sentences keep using.",
   "health-connect.sync":
     "The Android Health Connect sync: POST /api/health-connect/pairing mints a one-time code (QR healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item. Early preview.",
+  "daily.ask-emergency-wallet":
+    "GET /api/daily/digest asks may carry kind emergency_wallet (tier due, itemKey emergency_wallet:offer, ranked last): the reader's own emergency card holds something beyond the name and date of birth, emergencyCard.wallet.apple.state is available, no Wallet pass was ever made for the record, the offer was not set aside, the feature_offer switch (enabledHeroItemKinds) is on and Rest mode is off. title Emergency card, body Add to Wallet. Actions: Add (intent emergency_wallet.add, href /emergency-card#wallet for the web; the app opens its own add flow) and Later (ask.later:emergency_wallet:offer, a dismiss key that names no day, so the offer does not return). Making a pass writes the same key. GET /api/daily/morning card lines now carry href to the metric they name (its page, else /insights); a line that names no metric keeps null. The today_different card never repeats a reading the lead sentence states (the lead wins; the card moves on to the next finding or has one row fewer).",
   "records.imaging":
     "Imaging exams: GET/POST /api/imaging and GET/PATCH/DELETE /api/imaging/{id}, one entry per exam with modality, day, side, body part, facility, requesting doctor, conclusion and the vault documents filed against it (documentIds); module key imaging on /api/auth/me.",
   "workouts.list-vocabulary":
