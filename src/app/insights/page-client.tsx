@@ -505,7 +505,7 @@ export default function InsightsPageClient() {
         updatedAt={heroStripUpdatedAt}
         loading={advisor.isLoading}
         onRegenerate={advisor.regenerate}
-        regenerating={advisor.isRegenerating}
+        regenerating={advisor.isRegenerating || advisor.regenerateSettling}
         // v1.25 — the last generation attempt failed. On a held briefing this
         // adds a discreet "couldn't refresh — retry" footer hint; on an empty
         // card it swaps the generic empty state for an honest "couldn't
