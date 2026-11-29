@@ -7,22 +7,19 @@
  * and the session dates are derived on the server and are not accepted here.
  */
 import { z } from "zod/v4";
+import { dateOnlyDayKey } from "@/lib/validations/date-only";
 
-import { isCalendarDateKey } from "@/lib/tz/date-only";
 import { encounterKindEnum } from "@/lib/validations/encounters";
 
 const id = z.string().min(1).max(40);
 
 /** A calendar day, `YYYY-MM-DD`, between 1900 and ten years ahead. */
-const day = z
-  .string()
-  .refine(isCalendarDateKey, { message: "must be a YYYY-MM-DD date" })
-  .refine(
-    (value) =>
-      value >= "1900-01-01" &&
-      value <= `${new Date().getUTCFullYear() + 10}-12-31`,
-    { message: "must be a plausible date" },
-  );
+const day = dateOnlyDayKey().refine(
+  (value) =>
+    value >= "1900-01-01" &&
+    value <= `${new Date().getUTCFullYear() + 10}-12-31`,
+  { message: "must be a plausible date" },
+);
 
 const title = z.string().trim().min(1).max(200);
 const note = z.string().max(4000).nullable().optional();

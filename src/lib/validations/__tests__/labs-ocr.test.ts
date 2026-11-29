@@ -126,14 +126,14 @@ describe("ocrCommitSchema (confirmed rows)", () => {
   };
 
   it("accepts a numeric row with a unit", () => {
-    const parsed = ocrCommitSchema.safeParse({
+    const parsed = ocrCommitSchema("Europe/Berlin").safeParse({
       rows: [{ ...base, value: 142, unit: "mg/dL", referenceHigh: 116 }],
     });
     expect(parsed.success).toBe(true);
   });
 
   it("accepts a qualitative row without a unit", () => {
-    const parsed = ocrCommitSchema.safeParse({
+    const parsed = ocrCommitSchema("Europe/Berlin").safeParse({
       rows: [
         {
           analyte: "Borrelia IgG",
@@ -146,28 +146,28 @@ describe("ocrCommitSchema (confirmed rows)", () => {
   });
 
   it("rejects a numeric row missing a unit", () => {
-    const parsed = ocrCommitSchema.safeParse({
+    const parsed = ocrCommitSchema("Europe/Berlin").safeParse({
       rows: [{ ...base, value: 142 }],
     });
     expect(parsed.success).toBe(false);
   });
 
   it("rejects a row with both value and valueText", () => {
-    const parsed = ocrCommitSchema.safeParse({
+    const parsed = ocrCommitSchema("Europe/Berlin").safeParse({
       rows: [{ ...base, value: 1, valueText: "x", unit: "u" }],
     });
     expect(parsed.success).toBe(false);
   });
 
   it("rejects a row with neither value nor valueText", () => {
-    const parsed = ocrCommitSchema.safeParse({
+    const parsed = ocrCommitSchema("Europe/Berlin").safeParse({
       rows: [{ ...base, unit: "u" }],
     });
     expect(parsed.success).toBe(false);
   });
 
   it("rejects a transposed reference range", () => {
-    const parsed = ocrCommitSchema.safeParse({
+    const parsed = ocrCommitSchema("Europe/Berlin").safeParse({
       rows: [
         { ...base, value: 1, unit: "u", referenceLow: 10, referenceHigh: 1 },
       ],
@@ -176,7 +176,9 @@ describe("ocrCommitSchema (confirmed rows)", () => {
   });
 
   it("rejects an empty rows array", () => {
-    expect(ocrCommitSchema.safeParse({ rows: [] }).success).toBe(false);
+    expect(
+      ocrCommitSchema("Europe/Berlin").safeParse({ rows: [] }).success,
+    ).toBe(false);
   });
 
   it("takes a 300-row report in one commit, and no more than OCR_MAX_ROWS", () => {
@@ -187,12 +189,17 @@ describe("ocrCommitSchema (confirmed rows)", () => {
         value: i,
         unit: "u",
       }));
-    expect(ocrCommitSchema.safeParse({ rows: rows(300) }).success).toBe(true);
     expect(
-      ocrCommitSchema.safeParse({ rows: rows(OCR_MAX_ROWS) }).success,
+      ocrCommitSchema("Europe/Berlin").safeParse({ rows: rows(300) }).success,
     ).toBe(true);
     expect(
-      ocrCommitSchema.safeParse({ rows: rows(OCR_MAX_ROWS + 1) }).success,
+      ocrCommitSchema("Europe/Berlin").safeParse({ rows: rows(OCR_MAX_ROWS) })
+        .success,
+    ).toBe(true);
+    expect(
+      ocrCommitSchema("Europe/Berlin").safeParse({
+        rows: rows(OCR_MAX_ROWS + 1),
+      }).success,
     ).toBe(false);
   });
 });

@@ -12,6 +12,7 @@
  */
 import { DISPLAY_NAME_MAX_LENGTH } from "@/lib/validations/display-name";
 import { z } from "zod/v4";
+import { dateOnlyDayKey } from "@/lib/validations/date-only";
 
 import { isValidTimezone } from "@/lib/tz/format";
 import { isoDateTime } from "@/lib/validations/datetime";
@@ -33,7 +34,7 @@ const managedProfileGenderSchema = z.enum(["MALE", "FEMALE", "OTHER"]);
 /** The fields both bodies below share, with their bounds stated once. */
 const managedProfileFields = {
   displayName: z.string().trim().min(1).max(DISPLAY_NAME_MAX_LENGTH),
-  dateOfBirth: z.iso.date().nullable(),
+  dateOfBirth: dateOnlyDayKey().nullable(),
   locale: z.enum(locales),
   timezone: z
     .string()
