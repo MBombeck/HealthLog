@@ -73,13 +73,6 @@ export function isHeroItemKind(value: unknown): value is HeroItemKind {
   );
 }
 
-export function isPriorityItemKind(value: unknown): value is PriorityItemKind {
-  return (
-    typeof value === "string" &&
-    (PRIORITY_ITEM_KINDS as readonly string[]).includes(value)
-  );
-}
-
 /**
  * The OBSERVATIONAL kinds — a durable-state reward, a new-ECG pointer, an
  * elevated-at-rest window, a same-time activity read. These carry no pending

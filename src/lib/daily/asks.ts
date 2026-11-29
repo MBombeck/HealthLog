@@ -182,7 +182,6 @@ export type SourceAskKind = (typeof SOURCE_ASK_KINDS)[number];
  * They follow one switch on Settings › Dashboard, {@link FEATURE_ASK_CATEGORY}.
  */
 export const FEATURE_ASK_KINDS = ["emergency_wallet"] as const;
-export type FeatureAskKind = (typeof FEATURE_ASK_KINDS)[number];
 
 /** The start-page switch the feature asks follow. */
 export const FEATURE_ASK_CATEGORY = "feature_offer" as const;
