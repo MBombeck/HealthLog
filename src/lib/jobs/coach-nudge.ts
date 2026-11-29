@@ -936,7 +936,7 @@ export async function runCoachNudgeTick(
         continue;
       }
 
-      // Gate 7 — Rest Mode pause (v1.18.1 P4). A user with an active
+      // Gate 7 — Rest Mode pause. A user with an active
       // illness episode should not be told to measure more often; the
       // cadence-nudge pauses for the duration of the episode. A chronic
       // ongoing condition alone does not pause it (#1216): it never ends, so

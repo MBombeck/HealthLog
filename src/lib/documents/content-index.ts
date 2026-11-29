@@ -13,12 +13,12 @@
  *      the same way and matched with a GIN-accelerated array-overlap; one-way
  *      (opaque without the server-held subkey), so nothing readable is stored.
  *
- * The index subkey is HKDF-derived from the ACTIVE encryption key (P2-D7), never
+ * The index subkey is HKDF-derived from the ACTIVE encryption key, never
  * the raw master key or the HMAC auth key. Because it follows the active key,
  * rotating the master key changes the subkey — the rotation script re-tokenises
  * every row from the decrypted `textEncrypted` so search keeps matching.
  *
- * Honest limit (P2-D6): the token index does WHOLE-TOKEN equality only — no
+ * Honest limit: the token index does WHOLE-TOKEN equality only — no
  * substring, prefix, or fuzzy matching. The vault list keeps the title/filename
  * ILIKE for substring on the short fields and unions the two result sets.
  */
@@ -36,7 +36,7 @@ import { expandQueryTokens } from "@/lib/documents/search-synonyms";
  */
 export const CONTENT_TOKENIZER_VERSION = "1";
 
-/** HKDF domain-separation label for the index HMAC subkey (P2-D7). */
+/** HKDF domain-separation label for the index HMAC subkey. */
 const INDEX_SUBKEY_INFO = "healthlog:document-content-index:v1";
 
 /** Minimum token length kept — drop 1-2 char noise ("mg", "x"). */
@@ -346,7 +346,7 @@ export interface UpsertContentIndexArgs {
  * Populate or refresh one document's content index. Normalises + caps the text,
  * encrypts it, tokenises + hashes it, and upserts the 1:1 sibling row. Storing
  * only ciphertext + opaque hashes preserves the vault's encryption-at-rest
- * promise (A4). Idempotent — a re-index overwrites both artefacts in place.
+ * promise. Idempotent — a re-index overwrites both artefacts in place.
  */
 export async function upsertContentIndex(
   args: UpsertContentIndexArgs,

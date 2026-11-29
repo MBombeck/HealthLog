@@ -1,5 +1,5 @@
 /**
- * Daily cleanup for the MCP OAuth surface (M2).
+ * Daily cleanup for the MCP OAuth surface.
  *
  * Every `authorization_code` exchange and every hourly refresh mints a fresh
  * 60-minute `hlk_` access-token row through the bridge. Nothing deleted the

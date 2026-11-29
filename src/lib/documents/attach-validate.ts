@@ -1,5 +1,5 @@
 /**
- * v1.29.x (S7) — the ONE place a candidate document id is validated before a
+ * v1.29.x — the ONE place a candidate document id is validated before a
  * coach-conversation attachment (join row) is created. Used by BOTH the
  * first-turn create path (`POST /api/insights/chat/fenced` with `attachmentIds`)
  * and the mid-conversation attach endpoint (`POST /api/insights/chat/{id}/

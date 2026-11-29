@@ -6,7 +6,7 @@
  *   - `POST /api/withings/webhook`           (legacy: secret via header or
  *                                             `?secret=` query, kept alive
  *                                             during the migration window)
- *   - `POST /api/withings/webhook/[token]`   (v1.4.25 W17a: secret as a
+ *   - `POST /api/withings/webhook/[token]` (v1.4.25: secret as a
  *                                             path segment so it never
  *                                             reaches a reverse-proxy
  *                                             `query_string` access-log

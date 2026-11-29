@@ -1,7 +1,7 @@
 /**
  * Concurrent-write race coverage for `POST /api/workouts/batch`.
  *
- * Mirrors the v1.4.25 W10 fix-C reconciliation pattern that landed for
+ * Mirrors the v1.4.25 fix-C reconciliation pattern that landed for
  * the measurements batch endpoint
  * (`tests/integration/measurements-batch.test.ts` — the
  * `keeps per-entry status in sync with aggregate counts under a
@@ -12,7 +12,7 @@
  * counts so the iOS sync cursor can advance unambiguously.
  *
  * Pulled into its own file so the contention assertion remains
- * isolated from the broader workout-batch surface — the W10 fix was a
+ * isolated from the broader workout-batch surface — the fix was a
  * one-line invariant that took two hours of audit work to expose, and
  * regressions on it would be near-invisible in a mixed-purpose file.
  */
@@ -96,7 +96,7 @@ function workout(
 }
 
 describe("POST /api/workouts/batch — concurrent-write race", () => {
-  // v1.4.25 W10 reconcile (senior-dev H-1 parity for workouts).
+  // v1.4.25 reconcile (senior-dev H-1 parity for workouts).
   //
   // Two batches with overlapping `(userId, source, externalId)` tuples
   // posted in parallel MUST resolve to exactly one DB row per tuple
@@ -135,7 +135,7 @@ describe("POST /api/workouts/batch — concurrent-write race", () => {
     const secondJson = (await second.json()) as typeof firstJson;
 
     // Invariant 1 — per-entry statuses sum to the aggregate counts.
-    // Before the W10 fix-C the comparable measurements test failed
+    // Before the fix-C the comparable measurements test failed
     // under contention because the no-op reconciliation left the
     // envelope out of sync with the counts.
     for (const json of [firstJson, secondJson]) {

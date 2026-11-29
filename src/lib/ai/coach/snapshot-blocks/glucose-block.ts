@@ -214,7 +214,7 @@ export function buildGlucoseBlock(ctx: Readonly<GlucoseBlockContext>): void {
     metrics.add("glucose");
     counts.glucose = glucoseRows.length;
     registerBlock("glucose", "glucose", () => dailyByContext);
-    // W7 grounding: fasting glucose mean in RAW mg/dL (the reference band's
+    // grounding: fasting glucose mean in RAW mg/dL (the reference band's
     // unit), independent of the user's mmol/L display preference. The
     // grounding line's band selection respects the W6 `hasDiabetes` opt-in;
     // here we only feed the representative fasting value. Fall back to the

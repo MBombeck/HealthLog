@@ -3975,7 +3975,7 @@
       },
       "anchors": [
         {
-          "key": "gettingStarted.items.dataSourceTitle",
+          "key": "setup.tasks.person.source",
           "form": "item",
           "match": "contains"
         }

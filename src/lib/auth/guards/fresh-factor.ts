@@ -29,7 +29,7 @@ export const MFA_STEP_UP_MAX_AGE_SECONDS = 5 * 60;
  *   protecting the passkey itself, because a passkey is a
  *   possession factor in its own right and this codebase already treats it as
  *   one in three places: `/api/auth/passkey/login-verify` stamps `mfaVerifiedAt`
- *   on a passkey login (v1.23, M-review M1), `passkey` is in
+ *   on a passkey login (v1.23, M-review), `passkey` is in
  *   `FRESH_FACTOR_METHODS` so a passkey-proved elevation reaches the fresh-factor
  *   routes, and `resolveMfaEnrollment` counts a primary passkey as
  *   satisfying the enforcement policy outright. A passkey-only account can

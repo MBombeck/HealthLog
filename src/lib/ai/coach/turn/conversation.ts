@@ -42,7 +42,7 @@ export async function resolveTurnConversation(args: {
     };
   }
 
-  // v1.29.x (S7) — the load-bearing prompt-injection fence, now a DUAL
+  // v1.29.x — the load-bearing prompt-injection fence, now a DUAL
   // predicate. Untrusted document text may only enter an LLM prompt on the
   // fenced pipeline (no tools, no snapshot). This tool route must never load a
   // fenced conversation:

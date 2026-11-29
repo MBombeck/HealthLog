@@ -13,7 +13,7 @@
  *   1. **Empty user.** A brand-new account with zero rows returns the
  *      empty `DataSummary` skeleton for every `MeasurementType` and
  *      `bmi: null`. No JS-side spread anywhere along the chain — the
- *      v1.4.33 P0 RangeError won't reach this path.
+ *      v1.4.33 RangeError won't reach this path.
  *
  *   2. **Populated WEIGHT series.** A 14-day descending-weight series
  *      lands `count`, `latest`, `avg7`, `avg30`, the negative-slope

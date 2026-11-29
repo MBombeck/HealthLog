@@ -16,7 +16,7 @@
  * caller with the module off, links nothing. Idempotent by construction — the
  * OCR commit only passes the rows it actually inserted (re-committing the same
  * scan inserts zero rows, so zero facts are created). Any PENDING facts the
- * auto-index cross-fire (S8) may have staged on the same row are superseded:
+ * auto-index cross-fire may have staged on the same row are superseded:
  * the user just committed these labs, so the document's facts become exactly
  * the committed set and the document is marked CONFIRMED.
  *

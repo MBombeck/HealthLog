@@ -6,7 +6,7 @@ import { LineChart as LineChartIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * Sparse-data empty-state for chart wrappers (B1a v1.4.16).
+ * Sparse-data empty-state for chart wrappers.
  *
  * Per the maintainer's research §1A — "personal-baseline framing first" — when a
  * user has only 1-2 data points there's nothing useful to plot, so we

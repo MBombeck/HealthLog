@@ -32,7 +32,7 @@ const EDIT_SELECT = {
   trackIntake: true,
   // `autoMarkTakenSince` is stamped only on an off→on flip.
   autoMarkTaken: true,
-  // The pre-image the audit row carries (C4).
+  // The pre-image the audit row carries.
   name: true,
   dose: true,
   endsOn: true,

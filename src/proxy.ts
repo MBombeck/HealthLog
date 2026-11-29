@@ -707,7 +707,7 @@ export function proxy(request: NextRequest) {
 
   // CSP — permissive in dev, strict in production. Third-party hosts in
   // `connect-src` are gated to the surfaces that actually need them so a
-  // DOM-XSS on an unrelated page can't exfiltrate to them (V3 audit:
+  // DOM-XSS on an unrelated page can't exfiltrate to them (audit:
   // blanket chatgpt.com on /auth/login was a DOM-XSS exfil channel).
   //
   // F-5 (mobile security audit, 2026-05-16): `wbsapi.withings.net` used

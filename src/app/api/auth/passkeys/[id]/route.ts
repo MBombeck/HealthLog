@@ -77,7 +77,7 @@ export const PATCH = apiHandler(
  *   — most accounts holding a passkey enrol no second factor beside it — and it
  *   is not, because a passkey IS a possession factor here, as this codebase
  *   already says in three places: a passkey login stamps `Session.mfaVerifiedAt`
- *   (`/api/auth/passkey/login-verify`, v1.23 M-review M1), `passkey` sits in
+ *   (`/api/auth/passkey/login-verify`, v1.23 M-review), `passkey` sits in
  *   `FRESH_FACTOR_METHODS`, and `resolveMfaEnrollment` counts a primary
  *   passkey as satisfying the enforcement policy outright. The only thing that
  *   would have refused such an account is the reachability pre-check inside

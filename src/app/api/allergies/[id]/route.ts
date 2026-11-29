@@ -55,7 +55,7 @@ export const PATCH = apiHandler(
     const { user } = await requireRecordAuth("manage", "profile");
 
     const { id } = await params;
-    // The pre-image the audit row needs (C4). Encrypted columns stay out of
+    // The pre-image the audit row needs. Encrypted columns stay out of
     // the select: the feed names them and never quotes them.
     const existing = await prisma.allergy.findUnique({
       where: { id },
@@ -160,7 +160,7 @@ export const DELETE = apiHandler(
     const { user } = await requireRecordAuth("manage", "profile");
 
     const { id } = await params;
-    // Widened for the audit row (C3): what was destroyed, in plaintext columns
+    // Widened for the audit row: what was destroyed, in plaintext columns
     // only. `reactionEncrypted` and `notesEncrypted` are deliberately absent —
     // lifting a decrypted reaction into the audit table would give it a second
     // retention story and no rotation.

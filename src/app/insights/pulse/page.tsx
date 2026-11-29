@@ -95,7 +95,7 @@ export default function InsightsPulsPage() {
   // Brand-new accounts (no manual logs, no Apple-Health upload yet)
   // see a one-line empty-state with a CTA into
   // `/measurements?add=PULSE` rather than a chart skeleton over a
-  // blank target band. v1.4.27 MB6 — query-param replaces the dead
+  // blank target band. v1.4.27 — query-param replaces the dead
   // `/measurements/new` route.
   if (isEmpty) {
     return (

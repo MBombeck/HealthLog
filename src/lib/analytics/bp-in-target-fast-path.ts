@@ -4,7 +4,7 @@
  * The `/api/analytics` default slice computes six BP-in-target
  * percentages (7 days, 30 days, all-time, prior month, prior year)
  * from chunked findMany walks over `BLOOD_PRESSURE_SYS` and
- * `BLOOD_PRESSURE_DIA`. v1.4.29 M1 already bounded the read to the
+ * `BLOOD_PRESSURE_DIA`. v1.4.29 already bounded the read to the
  * trailing 365 days, but for a power user with multi-year wearable
  * sync history the cold-pool round-trip still dominates the FULL-slice
  * critical path. Live-tenant numbers (v1.4.36 perf-verify): the

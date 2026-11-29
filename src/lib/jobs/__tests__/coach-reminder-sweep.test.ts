@@ -245,7 +245,7 @@ describe("runCoachReminderSweep", () => {
 
   // Watched red: with the context-backstop pass removed from the sweep this
   // fails on the evaluator assertion — the pre-fix sweep skipped context
-  // reminders entirely ("follow-on (F4)").
+  // reminders entirely ("follow-on").
   it("re-evaluates the measurement context cues as the daily backstop", async () => {
     const prisma = makePrisma({});
     contextEvaluateMock.mockClear();

@@ -58,7 +58,7 @@ export interface ApplyCanonicalSlotWriteInput {
    *
    * v1.37.0 — `IMPORT` joined the union because the per-event edit route
    * re-creates a moved dose and must carry the ORIGINAL row's provenance onto
-   * the converged row (C8). A dose that came in through a history import and
+   * the converged row. A dose that came in through a history import and
    * had its time corrected is still an imported dose; stamping it `WEB`
    * because a human moved it is a small lie the compliance history then
    * repeats forever.

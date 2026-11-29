@@ -2,7 +2,7 @@
  * v1.5.5 — `<IntakeHistoryListV2>` row-actions + selection
  * contract.
  *
- * Mirrors the SSR + `setQueryData` seed pattern the v1.4.36 W4a tests
+ * Mirrors the SSR + `setQueryData` seed pattern the v1.4.36 tests
  * use. We assert the rendered markup carries the kebab when the
  * caller passes `onEditIntake` / `onDeleteIntake`, the leading
  * checkbox when `selection.mode === "multi"`, and that the absence of

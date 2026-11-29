@@ -129,7 +129,7 @@ describe("<AdminShell>", () => {
   it("ADMIN_SECTIONS covers every slug in ADMIN_SECTION_SLUGS (drift guard)", () => {
     // Hand-maintained `ADMIN_SECTIONS` (sidebar nav) used to drift from
     // `ADMIN_SECTION_SLUGS` (slug list / generateStaticParams source of
-    // truth). v1.4.23 W6 design review CRIT C1 caught coach-feedback
+    // truth). v1.4.23 design review CRIT C1 caught coach-feedback
     // missing from the nav even though the slug + page + i18n shipped.
     const navSlugs = new Set(ADMIN_SECTIONS.map((s) => s.slug));
     for (const slug of ADMIN_SECTION_SLUGS) {

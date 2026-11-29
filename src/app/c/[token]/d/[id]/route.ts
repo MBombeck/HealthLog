@@ -1,5 +1,5 @@
 /**
- * v1.28 (document vault, Phase 3) — public share-scoped document serve route.
+ * v1.28 (document vault) — public share-scoped document serve route.
  *
  * The recipient of a clinician share link views/downloads a shared document
  * through this path. It is the share analogue of the owner-only

@@ -137,7 +137,7 @@ function inBatchKey(
   tz: string,
   biomarkerId: string | null,
 ): string {
-  // Two spellings of one marker in one document are one marker (D1223).
+  // Two spellings of one marker in one document are one marker.
   const analyte = biomarkerId
     ? `bm:${biomarkerId}`
     : row.analyte.trim().toLowerCase();

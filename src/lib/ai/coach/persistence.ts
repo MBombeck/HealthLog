@@ -406,12 +406,12 @@ export interface CreateConversationParams {
   userId: string;
   title: string;
   /**
-   * v1.29.x (S7) — create the conversation as a FENCED thread (sets the sticky
+   * v1.29.x — create the conversation as a FENCED thread (sets the sticky
    * `documentScoped` flag). Omitted / false = a normal Coach conversation.
    */
   documentScoped?: boolean;
   /**
-   * v1.29.x (S7) — the initial attachment set (join rows). The CALLER must have
+   * v1.29.x — the initial attachment set (join rows). The CALLER must have
    * validated every id (owned + live + indexed + within cap) before passing them
    * — this helper only writes the rows. Composite PK makes duplicates a no-op.
    */
@@ -561,7 +561,7 @@ export async function createConversation(
 }
 
 /**
- * v1.29.x (S7) — resolve a joined document's badge title: its user-given
+ * v1.29.x — resolve a joined document's badge title: its user-given
  * `title`, falling back to the `filename`, or null when neither is set. Both
  * columns are plaintext already (see the schema note on `InboundDocument.title`),
  * so this leaks no health values the row did not already carry in the clear.
@@ -574,7 +574,7 @@ function resolveDocumentTitle(
 }
 
 /**
- * v1.29.x (S7) — map a conversation's included join rows to the attachment DTO
+ * v1.29.x — map a conversation's included join rows to the attachment DTO
  * list (ordered by attach time), skipping any row whose document join is missing
  * (a corrupted/foreign row the owner-scoped `document` select could not resolve).
  */
@@ -714,7 +714,7 @@ export async function fetchConversationWithMessages(
   userId: string,
   conversationId: string,
   /**
-   * v1.29.x (S7) — optional surface isolation, fail-closed. The reader is always
+   * v1.29.x — optional surface isolation, fail-closed. The reader is always
    * `userId`-narrowed; these narrow further:
    *   - `documentScoped` — require the sticky flag to equal this value. The tool
    *     route passes `false` (a fenced thread 404s there); the fenced endpoint
@@ -763,7 +763,7 @@ export async function fetchConversationWithMessages(
         // v1.41 — and the trail, read the same way (`readMessageTrail`).
         omit: { resultsEncrypted: true, trailEncrypted: true },
       },
-      // v1.29.x (S7) — the LIVE attachment set (join → document label columns
+      // v1.29.x — the LIVE attachment set (join → document label columns
       // only; the encrypted body is untouched), ordered by attach time. Always
       // loaded: the tool route's drift guard reads the count, and the fenced
       // pipeline reads the ids as its grounding context.
@@ -939,7 +939,7 @@ export interface ListConversationsParams {
   cursor?: string | null;
   limit?: number;
   /**
-   * v1.29.x (S7) — optional surface filter. The Coach rail passes neither (a
+   * v1.29.x — optional surface filter. The Coach rail passes neither (a
    * union of health + fenced threads, badged client-side). The document sheet
    * passes `attachedDocumentId` (only conversations that hold that document via a
    * live join row). `userId` stays narrowed regardless.
@@ -994,7 +994,7 @@ export async function listConversations(
   };
   const include = {
     _count: { select: { messages: true } },
-    // v1.29.x (S7) — the live attachment set (label columns only) so the rail
+    // v1.29.x — the live attachment set (label columns only) so the rail
     // can badge a fenced thread with a paperclip + the first document's title.
     // Empty on a health thread.
     attachments: {
@@ -1116,7 +1116,7 @@ export async function deleteConversation(
 // ─── S7: coach-conversation attachments ─────────────────────────────────────
 
 /**
- * v1.29.x (S7) — the state the attach/detach routes need to decide the outcome:
+ * v1.29.x — the state the attach/detach routes need to decide the outcome:
  * the sticky flag (for the tool→fenced flip detection), the message count (a
  * flip only matters on a thread with prior turns), and the LIVE attachment ids
  * (for the cap + idempotency checks). Owner-scoped; null when the conversation
@@ -1152,7 +1152,7 @@ export async function fetchConversationAttachmentState(
 }
 
 /**
- * v1.29.x (S7) — attach a document: create the join row (idempotent via the
+ * v1.29.x — attach a document: create the join row (idempotent via the
  * composite PK) and set the sticky `documentScoped` flag TRUE. This is the ONE
  * legal, privilege-REDUCING tool→fenced flip. The flag is only ever set true
  * here — no code path clears it. The CALLER must have validated the document
@@ -1179,7 +1179,7 @@ export async function attachDocument(args: {
 }
 
 /**
- * v1.29.x (S7) — detach a document: delete the join row. Writes NO flag — a
+ * v1.29.x — detach a document: delete the join row. Writes NO flag — a
  * detached conversation stays fenced (the sticky-flag invariant). The absence of
  * any `documentScoped` write here is the guarantee, not a guarded branch.
  * Returns false when the conversation is not owned or the row did not exist
@@ -1202,7 +1202,7 @@ export async function detachDocument(args: {
 }
 
 /**
- * v1.29.x (S7) — the live attachment DTO list for a conversation (join → label
+ * v1.29.x — the live attachment DTO list for a conversation (join → label
  * columns, attach-time order). Used by the attach/detach routes to echo the
  * refreshed pill set back to the client.
  */

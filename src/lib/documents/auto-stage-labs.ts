@@ -15,7 +15,7 @@
  *     always eligible and an external pick needs the opt-in, IDENTICAL to the
  *     auto-index external-egress gate;
  *   - the document is still STORED with no staged facts — so a re-index, the
- *     manual path, or the labs→vault cross-link (S9) never double-stages;
+ *     manual path, or the labs→vault cross-link never double-stages;
  *   - the transcribed text reads like a lab report (a cheap keyword heuristic,
  *     or the user filed it under kind LAB_RESULT), so an arbitrary photo never
  *     burns an extraction call.
@@ -23,7 +23,7 @@
  * It reuses the transcription the auto-index already produced (the encrypted
  * content index) and runs the extraction in TEXT mode, so no second vision call
  * is spent. The staging transition is a guarded `STORED → EXTRACTED` update:
- * if the labs-filing cross-link (S9) or the manual path moved the document
+ * if the labs-filing cross-link or the manual path moved the document
  * first, the guard matches zero rows and the auto-stage aborts without touching
  * any fact — the two writers can never corrupt each other's facts.
  */

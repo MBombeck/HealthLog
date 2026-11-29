@@ -34,7 +34,7 @@ export type FreshMfaContext = AuthContext & { mfaVerifiedAt: Date };
  * rides beside a Bearer) and there is no Bearer fall-through. A token transport carries no `mfaVerifiedAt` and cannot
  * acquire one, so the boundary is structural, not a softenable runtime check.
  *
- * Consumed in Phase M by MFA disable + recovery-code regeneration; later
+ * Consumed by MFA disable + recovery-code regeneration; later
  * waves gate account deletion, key rotation, and passphrase export on it.
  *
  * @param proofSource which credentials count as "can prove a factor". Defaults

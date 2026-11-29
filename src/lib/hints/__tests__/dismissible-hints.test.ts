@@ -11,7 +11,7 @@ describe("dismissible hint ids", () => {
   it("accepts a family and a family member", () => {
     expect(isDismissibleHintId("timeline-readiness")).toBe(true);
     expect(isDismissibleHintId("i18n-banner.pt-BR")).toBe(true);
-    expect(isDismissibleHintId("getting-started.extra:visit")).toBe(true);
+    expect(isDismissibleHintId("labs-changes.2026-11-20")).toBe(true);
   });
 
   it("refuses anything else", () => {
@@ -34,17 +34,16 @@ describe("nextDismissedHints", () => {
 
   it("restores a family with its members", () => {
     expect(
-      nextDismissedHints(
-        ["getting-started", "getting-started.profile", "getting-started-x"],
-        { restore: ["getting-started"] },
-      ),
-    ).toEqual(["getting-started-x"]);
+      nextDismissedHints(["i18n-banner", "i18n-banner.fr", "i18n-banner-x"], {
+        restore: ["i18n-banner"],
+      }),
+    ).toEqual(["i18n-banner-x"]);
   });
 
   it("keeps at most the newest DISMISSED_HINTS_MAX", () => {
     const many = Array.from(
       { length: DISMISSED_HINTS_MAX },
-      (_, i) => `getting-started.r${i}`,
+      (_, i) => `labs-changes.r${i}`,
     );
     const next = nextDismissedHints(many, { dismiss: ["ai-setup"] });
     expect(next).toHaveLength(DISMISSED_HINTS_MAX);

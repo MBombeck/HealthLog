@@ -1,5 +1,5 @@
 /**
- * Refresh-token issuance + rotation (v1.4 G4).
+ * Refresh-token issuance + rotation.
  *
  * One-time-use semantics: every successful refresh marks the consumed
  * row's `usedAt`, sets `replacedById` to the new row, and sunsets the

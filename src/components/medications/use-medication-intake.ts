@@ -143,8 +143,8 @@ export function cardIntakeBody(
  * generic {@link MedicationCard} and the {@link Glp1MedicationCard}.
  *
  * Both cards used to inline their own `recordIntake`, and the two copies
- * drifted: the generic card gained the v1.11.3 failure-toast (C1) and the
- * Undo action (C2) while the GLP-1 card silently swallowed a failed POST
+ * drifted: the generic card gained the v1.11.3 failure-toast and the
+ * Undo action while the GLP-1 card silently swallowed a failed POST
  * and offered no Undo — same "Taken" button, two behaviours. Lifting the
  * logic here makes the two cards behave identically by construction.
  *

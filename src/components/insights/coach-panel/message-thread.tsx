@@ -572,7 +572,7 @@ export function MessageThread({
   }, [conversationId, hasMessages]);
 
   // Auto-scroll on new messages OR streaming-content growth, but only
-  // when the user was already at the bottom. v1.4.25 W5 — the
+  // when the user was already at the bottom. v1.4.25 — the
   // optimistic user bubble counts as a new message; scroll on its
   // localId so the user sees their own bubble land at the bottom.
   // v1.16.5 — guided bubbles count as new messages for the auto-scroll.

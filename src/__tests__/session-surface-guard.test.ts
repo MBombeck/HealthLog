@@ -198,7 +198,7 @@ describe("S1 — the direct session-resolution set is frozen", () => {
    * `getUnswitchedSession` (`lib/auth/acting-carrier.ts`) is listed for the
    * reason a wrapper is the easiest way to disappear from a guard: it returns
    * `getSession()`'s answer or null, so a caller of it derives an identity
-   * exactly as much as a caller of the thing it wraps. v1.39 (C2) —
+   * exactly as much as a caller of the thing it wraps. v1.39 —
    * `loadOnboardingFlowState` (`lib/onboarding/load-flow-state.ts`) is the
    * same shape: `getSession()` plus the caller's own setup row.
    */

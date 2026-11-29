@@ -1,7 +1,7 @@
 /**
  * Provider-error mapping for /api/insights/generate.
  *
- * v1.4.6 T5 fixed the parse-error path (502 → 422 to keep Cloudflare's
+ * v1.4.6 fixed the parse-error path (502 → 422 to keep Cloudflare's
  * HTML-error rewrite from breaking `await res.json()`). The provider-
  * error path still propagated upstream errors (e.g. `OpenAI request
  * failed (401)` for an invalid admin key) to the apiHandler's generic
@@ -132,7 +132,7 @@ vi.mock("@/lib/logging/context", () => ({
   getEvent: vi.fn(() => undefined),
 }));
 
-// The briefing's illness/cycle context (v1.18.11 P5) is module-gated and
+// The briefing's illness/cycle context is module-gated and
 // server-authoritative with its own gate tests; these cases exercise the
 // provider/cache path, so stub it to no context to keep the route isolated
 // from the cycle/illness DB queries.

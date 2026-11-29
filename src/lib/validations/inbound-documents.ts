@@ -255,7 +255,7 @@ export interface ExtractedFactDto {
   committedRecordId: string | null;
   committedRecordType: string | null;
   /**
-   * v1.43 (D1223), pending OBSERVATION facts only — the marker the label
+   * v1.43, pending OBSERVATION facts only — the marker the label
    * resolves to and how, or up to three markers to choose from.
    */
   biomarkerId?: string | null;
@@ -501,7 +501,7 @@ export const inboundConfirmSchema = z.object({
         factId: z.string().trim().min(1).max(40),
         action: z.enum(["approve", "reject"]),
         /**
-         * v1.43 (D1223), OBSERVATION only — the marker the person chose for
+         * v1.43, OBSERVATION only — the marker the person chose for
          * the fact; the reading is filed under it whatever the label says.
          * An id that is not one of the record's markers fails the fact with
          * `observation.unknownBiomarker`.
@@ -943,7 +943,7 @@ export type DocumentChatHistoryQuery = z.infer<
   typeof documentChatHistoryQuerySchema
 >;
 
-// ─── Fenced multi-document coach chat (S7) ──────────────────────────────────
+// ─── Fenced multi-document coach chat ──────────────────────────────────
 
 /**
  * Request body for `POST /api/insights/chat/fenced`. `.strict()` — the schema

@@ -133,7 +133,7 @@ async function buildPulseSnapshot(
 
   // Fetch mood context (optional — for enrichment only). Cap at 90
   // entries (~3 months); the bucket-series budget then summarises
-  // further. v1.4.28 FB-D2 — prevent unbounded reads for power users.
+  // further. v1.4.28 — prevent unbounded reads for power users.
   const moodEntries = await readRecentMoodScores(userId, 90);
 
   const moodPoints = moodEntries.map((entry) => ({

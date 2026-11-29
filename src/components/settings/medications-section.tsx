@@ -43,9 +43,9 @@ import { getMedicationCategoryLabel } from "@/lib/medications/category-label";
 import { useMedicationCategories } from "@/components/medications/use-medication-categories";
 
 /**
- * v1.16.10 — the "Medikamente" settings section. v1.18.0 (S5) promoted it
+ * v1.16.10 — the "Medikamente" settings section. v1.18.0 promoted it
  * from a Layout-hub child to its own standalone nav entry and gathered the
- * medication-specific preferences here. v1.18.1 (D3) made medications a
+ * medication-specific preferences here. v1.18.1 made medications a
  * toggleable fail-open module, so this nav entry hides when the account
  * turns the module off (the medication data routes stay live). Hosts:
  *   1. The list VIEW preference — cards vs table, written optimistically
