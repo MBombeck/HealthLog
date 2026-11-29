@@ -27,6 +27,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { textEquals } from "@/lib/db-like";
 import { activitySlotWindow } from "@/lib/push-relay/activity-slot";
+import { forgetGoneRegistrations } from "@/lib/notifications/gone-registrations";
 import { recordPushAttempt } from "@/lib/notifications/senders/push-attempt-record";
 
 export const LA_START_EVENT = "LIVE_ACTIVITY_START";
@@ -144,15 +145,27 @@ async function retireStartToken(
 ): Promise<void> {
   const { token } = activityOf(push.item);
   if (!token) return;
-  const retired = await prisma.device.updateMany({
-    where: { id: push.deviceId, laStartToken: textEquals(token) },
-    data: {
-      laStartToken: null,
-      laStartStatement: Prisma.DbNull,
-      laStartSignature: null,
-    },
-  });
-  if (retired.count === 0) return;
+  const where = { id: push.deviceId, laStartToken: textEquals(token) };
+  if (reason === "activity_gone") {
+    // Apple's verdict on the token: through the breaker, which holds every
+    // such retirement once a wrong topic makes all tokens look gone.
+    const holder = await prisma.device.findFirst({
+      where,
+      select: { id: true },
+    });
+    if (!holder) return;
+    if (!(await forgetGoneRegistrations("laStartToken", [holder.id]))) return;
+  } else {
+    const retired = await prisma.device.updateMany({
+      where,
+      data: {
+        laStartToken: null,
+        laStartStatement: Prisma.DbNull,
+        laStartSignature: null,
+      },
+    });
+    if (retired.count === 0) return;
+  }
   const device = await prisma.device.findUnique({
     where: { id: push.deviceId },
     select: { userId: true },

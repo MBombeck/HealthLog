@@ -33,6 +33,7 @@
  * verdict-driven deletion to this module. A new registration kind (the Wallet
  * pass tokens) is one more value of {@link GoneKind}.
  */
+import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { deleteDeviceRows } from "@/lib/devices/delete-devices";
 import { getEvent } from "@/lib/logging/context";
@@ -44,13 +45,18 @@ export type GoneChannel = "apns" | "live-activity" | "web-push";
  * What holds a registration a push service reported gone: a device row (an
  * APNs verdict on an alert, a silent push or a relayed push), a Live Activity
  * token row (the relay reported it gone on an update), a Web Push
- * subscription (404 / 410).
+ * subscription (404 / 410), a device's push-to-start token (the relay
+ * reported a start gone: the install it belonged to is no longer there; the
+ * ids are device ids, and the row stays).
  */
-export type GoneKind = "device" | "liveActivityToken" | "webPush";
+export type GoneKind =
+  "device" | "liveActivityToken" | "laStartToken" | "webPush";
 
 const CHANNEL: Record<GoneKind, GoneChannel> = {
   device: "apns",
   liveActivityToken: "live-activity",
+  laStartToken: "live-activity",
+
   webPush: "web-push",
 };
 
@@ -97,6 +103,15 @@ export async function forgetGoneRegistrations(
       await deleteDeviceRows({ id: { in: ids } });
     } else if (kind === "liveActivityToken") {
       await prisma.liveActivityToken.deleteMany({ where: { id: { in: ids } } });
+    } else if (kind === "laStartToken") {
+      await prisma.device.updateMany({
+        where: { id: { in: ids } },
+        data: {
+          laStartToken: null,
+          laStartStatement: Prisma.DbNull,
+          laStartSignature: null,
+        },
+      });
     } else {
       await prisma.pushSubscription.deleteMany({ where: { id: { in: ids } } });
     }
