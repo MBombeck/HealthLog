@@ -65,6 +65,7 @@ export const SERVER_FEATURES = [
   "profile.insurance-number-country",
   "dashboard.tile-comparison-bands",
   "health-connect.sync",
+  "records.imaging",
   "workouts.list-vocabulary",
   "activity.calendar-change",
   "settings.workouts-summary-layout",
@@ -193,6 +194,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "A day score stays on its tile until a newer one exists: GET /api/daily/morning scores.sleep and scores.readiness keep ring.fresh true (the number shown) while the value is current, a sleep score until a newer night is scored and a readiness until a newer one exists, at most through the day after ring.asOfDay in the profile zone, so midnight alone never empties a ring. carriedOver says the number is from an earlier day; say it in the accessible name only. GET /api/insights/derived SLEEP_SCORE and READINESS carry the same rule as value.current beside the stricter value.fresh (about today), which sentences keep using.",
   "health-connect.sync":
     "The Android Health Connect sync: POST /api/health-connect/pairing mints a one-time code (QR healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item. Early preview.",
+  "records.imaging":
+    "Imaging exams: GET/POST /api/imaging and GET/PATCH/DELETE /api/imaging/{id}, one entry per exam with modality, day, side, body part, facility, requesting doctor, conclusion and the vault documents filed against it (documentIds); module key imaging on /api/auth/me.",
   "workouts.list-vocabulary":
     "GET /api/workouts carries, on the first page only (no cursor), sports (the account's sport types with their counts, most frequent first, over the whole history whatever the sport filter) and sources (the sources its workouts come from, most frequent first). Build the sport filter and the source list from them instead of from the loaded rows.",
   "activity.calendar-change":
