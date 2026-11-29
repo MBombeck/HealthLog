@@ -3182,40 +3182,13 @@
     "heroActionAskCoach": "询问教练",
     "healthScore": {
       "label": "健康评分",
-      "band": {
-        "green": "在参考区间内",
-        "yellow": "部分方面需要关注",
-        "red": "一个或多个方面超出参考区间"
-      },
       "setter": {
         "outside": "{pillar}：超出参考区间",
         "attention": "{pillar}：需要关注"
       },
-      "insufficient": "目前还没有任何方面的近期数据足以评分。一个健康方面就足够开始，评分会说明它基于哪些方面。",
       "basis": "依据 {recommended, plural, other {# 个健康方面}}中的 {count} 个。",
-      "compositionNotice": {
-        "item": "{pillar}（{reason}）",
-        "left": "不再计入评分：{pillars}。",
-        "joined": "现在计入评分：{pillars}。"
-      },
-      "anatomyToggle": "这个评分是怎么得出的",
-      "notScored": "尚未评分（{count}）",
       "method": "评分是计入各方面等权平均的结果，范围为 0 到 100。每个方面都按已发布的参考区间评级。低于评分自身区间的方面会在旁边列出。近期数据不足的方面不会计入，也不会按零分处理。参考区间来自已发布的来源；哪些方面计入由你选择，因此合并后的数字本身并非临床标准。",
-      "versionAndNoise": "方法版本 {version}。周比较下限：{noise, plural, other {# 分}}。",
-      "methodVersion": "方法版本 {version}。",
-      "configured": "你已选择哪些方面计入此评分。",
       "none": "无",
-      "delta": "与上一个可比窗口相比 {delta}",
-      "deltaReason": {
-        "algorithm_changed": "评分方法已改变，因此不作比较。",
-        "config_changed": "你改变了计入评分的内容，因此不作比较。",
-        "composition_changed": "计入的方面发生了变化，因此不作比较。",
-        "first_eligibility_window": "这是第一个符合条件的窗口，因此不作比较。",
-        "below_noise_floor": "变化在综合测量噪声之内。",
-        "no_previous_window": "没有可比的更早窗口。",
-        "no_current_score": "当前窗口不符合条件，因此不作比较。"
-      },
-      "restMode": "休息模式自 {since} 起生效。评分仅作背景显示，不会被扣分。",
       "pillar": {
         "bloodPressure": "血压",
         "glycaemia": "血糖",
@@ -3225,33 +3198,10 @@
         "wellbeing": "身心状态",
         "lipids": "血脂"
       },
-      "observed": "实测：{value}",
-      "reference": "参考：{value}",
       "fastingObserved": "空腹血糖：{value} {unit}",
-      "fastingReference": "{low} 至 {high} {unit}（空腹）",
-      "personalReference": "你的目标：{value}",
-      "bpBasisAbove": "{axis} 决定了该评分：约高于其上限 {boundary} mmHg 达 {offset} mmHg。",
-      "bpBasisBelowFloor": "{axis} 决定了该评分：约低于其下限 {boundary} mmHg 达 {offset} mmHg。",
-      "bpBasisInBand": "两个数值均处于或低于各自的参考上限。",
-      "bpScale": "处于上限时评分为 85；100 表示约低于上限 12 mmHg。",
-      "bpRepresentative": "依据最近 {days, plural, other {# 天}}按时间加权的平均值，因此可能与任何单次读数不一致。",
-      "source": "来源：{source}，截至 {date}",
       "observedActivity": "每天 {value, plural, other {# 步}}",
       "observedSleep": "每晚 {value, plural, other {# 分钟}}",
       "observedAdiposity": "腰高比 {value}",
-      "referenceActivity": "每天约 {high, plural, other {# 步}}后收益趋于平台",
-      "referenceSleep": "每晚至少 {low, plural, other {# 分钟}}；更长的睡眠不会被扣分",
-      "referenceAdiposity": "腰高比低于 {high}",
-      "referenceHba1c": "HbA1c {low} 至 {high}%",
-      "referenceDetail": "{label}：{low} 至 {high}（{kind}，{source}）",
-      "openBound": "开区间",
-      "laboratoryReferenceSource": "出具报告的实验室参考范围",
-      "personalTargetSource": "个人目标",
-      "referenceKind": {
-        "clinical": "临床阈值",
-        "population": "人群百分位",
-        "guideline": "指南区间"
-      },
       "reason": {
         "readFailed": "无法加载数据",
         "notTracked": "未追踪",
@@ -3263,26 +3213,7 @@
         "unavailable": "该方面目前不符合条件"
       },
       "crisisWithheld": "上次自评之后，身心状态未计入。",
-      "crisisSupportLink": "在哪里可以找到帮助",
-      "tension": "各项准备度信号不一致。支持性：{positive}。处于压力：{negative}。",
-      "returnToBand": "{metric} 已恢复到你的常规区间内，持续 {days, plural, other {# 天}}。",
-      "weightGoal": {
-        "title": "个人体重目标",
-        "value": "当前 {current} {unit}。目标 {min} 至 {max} {unit}。距目标：{distance} {unit}。",
-        "delta": "距目标的变化较上次读数为 {delta} {unit}。",
-        "noDelta": "没有更早的体重读数可供比较。",
-        "no_personal_goal": "设置个人体重目标，即可在此查看进展。",
-        "weight_not_tracked": "记录一次体重，即可查看朝目标的进展。",
-        "read_failed": "无法加载体重数据，请重试。",
-        "notScored": "目标体重进展属于个人背景，不影响健康评分。",
-        "pregnancy_context": "怀孕期间与产后，体重作为数据显示，而不对照目标。"
-      },
-      "configureLink": "选择计入你评分的内容",
-      "coverage": {
-        "recommendedMet": "覆盖了评分建议的三个方面",
-        "areas": "{required, plural, other {# 个健康方面}}中有 {present} 个"
-      },
-      "historyLink": "历史"
+      "crisisSupportLink": "在哪里可以找到帮助"
     },
     "dailyBriefing": {
       "title": "每日简报",
@@ -5372,11 +5303,6 @@
     "medicationsEmpty": {
       "coachPrefill": "我还没有添加任何用药。在这里开始追踪服药依从性之前，我该知道什么？"
     },
-    "scoreHistory": {
-      "emptyDescription": "此范围内还没有记录评分。",
-      "usualRange": "阴影：你的常规范围，{lo} 至 {hi}。",
-      "seam": "线条在“计入评分的内容”发生改变处断开。"
-    },
     "bpTimeOfDay": {
       "title": "按时段",
       "part": {
@@ -5404,11 +5330,9 @@
     },
     "scores": {
       "staleLast": "上次为 {date} 的 {score}",
-      "valuesFrom": "数值来自 {date}",
       "loadError": "目前无法加载你的评分。",
       "loadingLabel": "正在加载你的评分",
       "regionLabel": "你的评分",
-      "bandNote": "自 1.50 起，50 至 69 读作{fair}，低于 50 读作{low}。",
       "loadBand": {
         "green": "低",
         "yellow": "中等",
@@ -5425,6 +5349,42 @@
       "title": "设备评分",
       "description": "你的穿戴设备按其自身名称报告的内容。",
       "valueOfScale": "{max} 中的 {value}"
+    },
+    "scorePage": {
+      "today": "今天，{date}",
+      "yesterday": "昨天，{date}",
+      "previousDay": "前一天",
+      "nextDay": "后一天",
+      "coverage": "{required} 项中的 {present} 项",
+      "mean30": "30 天平均 {value}",
+      "range": "时间范围",
+      "range7": "7 天",
+      "range30": "30 天",
+      "parts": "计入的内容",
+      "againstUsual": "{reading}，通常 {usual}",
+      "sleepScoreValue": "睡眠评分 {value}",
+      "stabilityValue": "稳定性 {value}",
+      "spreadMinutes": "±{value} 分钟",
+      "allValues": "所有数值",
+      "calculation": "计算方法",
+      "methodOrigin": "来源",
+      "methodInputs": "输入",
+      "methodCriteria": "标准",
+      "methodSource": "参考文献",
+      "origin": {
+        "computed": "由 HealthLog 计算"
+      },
+      "criterionRange": "{min} 至 {max}",
+      "minimum": "至少",
+      "workouts": "训练",
+      "window": {
+        "lastDay": "最近一天",
+        "lastNight": "昨晚",
+        "lastDayAgainst": "最近一天对比 {days, plural, other {# 天}}",
+        "lastNightAgainst": "昨晚对比 {days, plural, other {# 晚}}",
+        "days": "{count, plural, other {# 天}}",
+        "nights": "{count, plural, other {# 晚}}"
+      }
     }
   },
   "thresholds": {

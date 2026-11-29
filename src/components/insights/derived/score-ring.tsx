@@ -86,6 +86,8 @@ const SIZE: Record<
   compact: { px: 88, numberClass: "text-2xl", labelClass: "text-xs" },
   // An Insights row of five or six compact tiles at 1440.
   row: { px: 80, numberClass: "text-2xl", labelClass: "text-xs" },
+  // A score page's head: the small dial beside the day's two lines.
+  detail: { px: 64, numberClass: "text-xl", labelClass: "hidden" },
   // The Insights score tiles: 80 px beside the tile's text on a phone, the
   // `sm` 120 px dial from the md breakpoint up.
   tile: {
@@ -126,7 +128,8 @@ export interface ScoreRingProps {
     | "tile"
     | "dashboard"
     | "compact"
-    | "row";
+    | "row"
+    | "detail";
   /** Disable the sweep + count-up (e.g. when already revealed this session). */
   animate?: boolean;
   /**

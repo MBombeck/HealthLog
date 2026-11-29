@@ -3182,40 +3182,13 @@
     "heroActionAskCoach": "Zapytaj coacha",
     "healthScore": {
       "label": "Wynik zdrowia",
-      "band": {
-        "green": "W zakresie referencyjnym",
-        "yellow": "Niektóre filary wymagają uwagi",
-        "red": "Co najmniej jeden filar jest poza zakresem referencyjnym"
-      },
       "setter": {
         "outside": "{pillar}: poza zakresem referencyjnym",
         "attention": "{pillar}: wymaga uwagi"
       },
-      "insufficient": "Nic nie ma jeszcze wystarczająco świeżych danych, żeby to ocenić. Na początek wystarczy jeden obszar zdrowia, a wynik sam powie, na których obszarach się opiera.",
       "basis": "Opiera się na {count} z {recommended, plural, one {# obszaru} few {# obszarów} many {# obszarów} other {# obszaru}} zdrowia.",
-      "compositionNotice": {
-        "item": "{pillar} ({reason})",
-        "left": "Nie liczy się już do wyniku: {pillars}.",
-        "joined": "Teraz liczy się do wyniku: {pillars}."
-      },
-      "anatomyToggle": "Jak powstaje ten wynik",
-      "notScored": "Jeszcze bez oceny ({count})",
       "method": "Wynik to średnia o równych wagach z filarów, które się do niego liczą, w skali od 0 do 100. Każdy filar jest porównywany z opublikowanym zakresem referencyjnym. Filar poniżej zakresu wyniku jest wskazany obok niego. Filar bez wystarczających aktualnych danych jest pomijany, a nie liczony jako zero. Zakresy referencyjne pochodzą z opublikowanych źródeł; to ty decydujesz, które filary się liczą, więc łączna liczba sama w sobie nie jest standardem klinicznym.",
-      "versionAndNoise": "Wersja metody {version}. Próg porównania tygodniowego: {noise, plural, one {# punkt} few {# punkty} many {# punktów} other {# punktu}}.",
-      "methodVersion": "Wersja metody {version}.",
-      "configured": "Wybrane przez Ciebie filary decydują o tym wyniku.",
       "none": "brak",
-      "delta": "{delta} względem poprzedniego porównywalnego okresu",
-      "deltaReason": {
-        "algorithm_changed": "Brak porównania, ponieważ zmieniła się metoda obliczeń.",
-        "config_changed": "Brak porównania, ponieważ zmieniono, co wlicza się do wyniku.",
-        "composition_changed": "Brak porównania, ponieważ zmieniły się uwzględnione filary.",
-        "first_eligibility_window": "Brak porównania, ponieważ to pierwszy kwalifikujący się okres.",
-        "below_noise_floor": "Zmiana mieści się w łącznej zmienności pomiarów.",
-        "no_previous_window": "Brak wcześniejszego porównywalnego okresu.",
-        "no_current_score": "Brak porównania, ponieważ bieżący okres nie spełnia warunków."
-      },
-      "restMode": "Tryb odpoczynku aktywny od {since}. Wynik służy jako kontekst i nie jest obniżany.",
       "pillar": {
         "bloodPressure": "Ciśnienie krwi",
         "glycaemia": "Glikemia",
@@ -3225,33 +3198,10 @@
         "wellbeing": "Samopoczucie",
         "lipids": "Lipidy"
       },
-      "observed": "Zaobserwowano: {value}",
-      "reference": "Zakres referencyjny: {value}",
       "fastingObserved": "Glukoza na czczo: {value} {unit}",
-      "fastingReference": "Od {low} do {high} {unit} na czczo",
-      "personalReference": "Twój cel: {value}",
-      "bpBasisAbove": "Decyduje: {axis}, około {offset} mmHg powyżej swojej granicy {boundary} mmHg.",
-      "bpBasisBelowFloor": "Decyduje: {axis}, około {offset} mmHg poniżej granicy niskiego ciśnienia {boundary} mmHg.",
-      "bpBasisInBand": "Obie wartości są na poziomie swoich granic referencyjnych lub poniżej.",
-      "bpScale": "Przy granicy wynik to 85; 100 oznacza około 12 mmHg poniżej.",
-      "bpRepresentative": "Opiera się na średniej z {days, plural, one {ostatniego # dnia} few {ostatnich # dni} many {ostatnich # dni} other {ostatnich # dnia}}, która mocniej waży nowsze pomiary, więc może nie odpowiadać żadnemu pojedynczemu pomiarowi.",
-      "source": "Źródło: {source}, stan na {date}",
       "observedActivity": "{value, plural, one {# krok} few {# kroki} many {# kroków} other {# kroku}} dziennie",
       "observedSleep": "{value, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}} na noc",
       "observedAdiposity": "Stosunek obwodu talii do wzrostu {value}",
-      "referenceActivity": "Korzyść stabilizuje się przy {high, plural, one {# kroku} few {# krokach} many {# krokach} other {# kroku}} dziennie",
-      "referenceSleep": "Co najmniej {low, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}} na noc; dłuższy sen nie obniża wyniku",
-      "referenceAdiposity": "Stosunek obwodu talii do wzrostu poniżej {high}",
-      "referenceHba1c": "HbA1c od {low} do {high}%",
-      "referenceDetail": "{label}: od {low} do {high} ({kind}, {source})",
-      "openBound": "otwarty",
-      "laboratoryReferenceSource": "Zakresy referencyjne laboratorium",
-      "personalTargetSource": "Osobisty cel",
-      "referenceKind": {
-        "clinical": "Próg kliniczny",
-        "population": "Percentyl populacji",
-        "guideline": "Zakres wytycznych"
-      },
       "reason": {
         "readFailed": "Nie udało się wczytać danych",
         "notTracked": "Brak pomiarów",
@@ -3263,26 +3213,7 @@
         "unavailable": "Ten filar obecnie nie spełnia kryteriów"
       },
       "crisisWithheld": "Samopoczucie nie liczy się po ostatnim sprawdzianie.",
-      "crisisSupportLink": "Gdzie szukać pomocy",
-      "tension": "Sygnały gotowości są rozbieżne. Sprzyjające: {positive}. Obciążone: {negative}.",
-      "returnToBand": "{metric} od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}} ponownie mieści się w typowym zakresie.",
-      "weightGoal": {
-        "title": "Osobisty cel wagowy",
-        "value": "Obecnie {current} {unit}. Cel od {min} do {max} {unit}. Odległość od celu: {distance} {unit}.",
-        "delta": "Odległość od celu zmieniła się o {delta} {unit} od poprzedniego pomiaru.",
-        "noDelta": "Brak wcześniejszego pomiaru masy ciała do porównania.",
-        "no_personal_goal": "Ustaw osobisty cel wagowy, aby zobaczyć tutaj postęp.",
-        "weight_not_tracked": "Zapisz pomiar masy ciała, aby zobaczyć postęp w kierunku celu.",
-        "read_failed": "Nie udało się wczytać danych masy ciała. Spróbuj ponownie.",
-        "notScored": "Postęp celu wagowego jest osobistym kontekstem i nie wpływa na wynik zdrowia.",
-        "pregnancy_context": "W ciąży i po porodzie waga jest pokazywana jako dane, a nie względem celu."
-      },
-      "configureLink": "Wybierz, co liczy się do Twojego wyniku",
-      "coverage": {
-        "recommendedMet": "Pokrywa trzy obszary zalecane przez wynik",
-        "areas": "{present} z {required, plural, one {# obszaru} few {# obszarów} many {# obszarów} other {# obszaru}} zdrowia"
-      },
-      "historyLink": "Przebieg"
+      "crisisSupportLink": "Gdzie szukać pomocy"
     },
     "dailyBriefing": {
       "title": "Briefing dnia",
@@ -5372,11 +5303,6 @@
     "medicationsEmpty": {
       "coachPrefill": "Nie dodałem jeszcze żadnych leków. Co powinienem wiedzieć, zanim zacznę tu śledzić przestrzeganie zaleceń?"
     },
-    "scoreHistory": {
-      "emptyDescription": "W tym okresie nie zapisano jeszcze żadnego wyniku.",
-      "usualRange": "Zacieniowane: twój zwykły zakres, od {lo} do {hi}.",
-      "seam": "Linia przerywa się tam, gdzie zmieniło się to, co liczy się do wyniku."
-    },
     "bpTimeOfDay": {
       "title": "Według pory dnia",
       "part": {
@@ -5404,11 +5330,9 @@
     },
     "scores": {
       "staleLast": "Ostatnio {score} dnia {date}",
-      "valuesFrom": "Wartości z {date}",
       "loadError": "Nie udało się teraz wczytać Twoich wyników.",
       "loadingLabel": "Wczytywanie Twoich wyników",
       "regionLabel": "Twoje wyniki",
-      "bandNote": "Od wersji 1.50 wynik od 50 do 69 to {fair}, a poniżej 50 to {low}.",
       "loadBand": {
         "green": "niski",
         "yellow": "umiarkowany",
@@ -5425,6 +5349,42 @@
       "title": "Wyniki urządzeń",
       "description": "To, co zgłasza Twoje urządzenie, pod jego własnymi nazwami.",
       "valueOfScale": "{value} z {max}"
+    },
+    "scorePage": {
+      "today": "Dziś, {date}",
+      "yesterday": "Wczoraj, {date}",
+      "previousDay": "Poprzedni dzień",
+      "nextDay": "Następny dzień",
+      "coverage": "{present} z {required, plural, one {# wartości} few {# wartości} many {# wartości} other {# wartości}}",
+      "mean30": "Średnia z 30 dni {value}",
+      "range": "Okres",
+      "range7": "7 d",
+      "range30": "30 d",
+      "parts": "Co się tu liczy",
+      "againstUsual": "{reading}, zwykle {usual}",
+      "sleepScoreValue": "Wynik snu {value}",
+      "stabilityValue": "Stabilność {value}",
+      "spreadMinutes": "±{value} min",
+      "allValues": "Wszystkie wartości",
+      "calculation": "Obliczenie",
+      "methodOrigin": "Pochodzenie",
+      "methodInputs": "Dane wejściowe",
+      "methodCriteria": "Kryteria",
+      "methodSource": "Źródło",
+      "origin": {
+        "computed": "Obliczone przez HealthLog"
+      },
+      "criterionRange": "Od {min} do {max}",
+      "minimum": "Co najmniej",
+      "workouts": "Treningi",
+      "window": {
+        "lastDay": "Ostatni dzień",
+        "lastNight": "Ostatnia noc",
+        "lastDayAgainst": "Ostatni dzień wobec {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}",
+        "lastNightAgainst": "Ostatnia noc wobec {days, plural, one {# nocy} few {# nocy} many {# nocy} other {# nocy}}",
+        "days": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+        "nights": "{count, plural, one {# noc} few {# noce} many {# nocy} other {# nocy}}"
+      }
     }
   },
   "thresholds": {

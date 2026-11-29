@@ -135,6 +135,47 @@ export const DERIVED_TYPE_PARAM_VALUES: string[] = [
   ...SAME_TIME_BASELINE_TYPES,
 ];
 
+/** 1.50 (`insights.score-detail-v2`) — the reading behind one part of a score. */
+export const scoreObserved = z
+  .object({
+    value: z.number().describe("The reading, in `unit`."),
+    unit: z
+      .string()
+      .describe(
+        "Unit token: `bpm`, `ms`, `breaths/min`, `score`, `min` (a duration), `%`, `clock` (minutes after local midnight), `sd-min` (a spread in minutes), or a pillar's own unit (`mmHg`, `mmol/L`, `mg/dL`, `steps/day`, `min/night`, `ratio`).",
+      ),
+    asOf: z
+      .string()
+      .describe(
+        "When the reading is from: an ISO 8601 instant, or the local day / wake day (`YYYY-MM-DD`) for a night or a day figure.",
+      ),
+  })
+  .meta({ id: "ScoreObserved" });
+
+/** 1.50 (`insights.score-detail-v2`) — the person's usual for one part. */
+export const scoreUsual = z
+  .object({
+    value: z
+      .number()
+      .describe("The person's usual, in the part's `observed.unit`."),
+  })
+  .meta({ id: "ScoreUsual" });
+
+const scorePartReadingFields = {
+  observed: scoreObserved
+    .nullable()
+    .optional()
+    .describe(
+      "1.50 (`insights.score-detail-v2`) — what the part was scored from; null when the part has no value.",
+    ),
+  usual: scoreUsual
+    .nullable()
+    .optional()
+    .describe(
+      "1.50 (`insights.score-detail-v2`) — the person's usual in the same unit (baseline centre, window mean, habitual midpoint); null where there is none.",
+    ),
+};
+
 export const derivedMetricQuery = z
   .object({
     metric: z
@@ -156,6 +197,13 @@ export const derivedMetricQuery = z
       .optional()
       .describe(
         `Trailing window the metric summarises, in days (1–${DERIVED_MAX_WINDOW_DAYS}). Omit it and each metric keeps its own default — 14 days for the wellness-score trend, 30 for the vitals baselines, 90 for BMI, 180 for cardio fitness, 365 for the vascular-age delta. A value outside the range is a 422, never a silent clamp; the ceiling is where the derived tier stops resolving against DAY rollup buckets and would fall back to an uncapped raw read. Always read \`provenance.windowDays\` back: it is the window the engine ACTUALLY used, and \`HEALTH_SCORE\` composes fixed per-pillar windows and reports the widest of them rather than the one you asked for. The window is a request, not a promise about coverage — \`coverage.historyDays\` is how many days of record actually backed the answer, and it is smaller than \`windowDays\` for anyone whose history is shorter than the window. Not accepted on the batch route, which always runs the engine defaults.`,
+      ),
+    day: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional()
+      .describe(
+        "1.50 (`insights.score-detail-v2`) — the local calendar day (`YYYY-MM-DD`, the account's zone) a score page shows, for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE: `detail` then describes that day. Absent: the newest scored day. A day outside the page's 30-day window (today and the 29 days before it), or on another metric, is a 422. The rest of the response is the score as it stands now either way.",
       ),
   })
   .meta({ id: "DerivedMetricQuery" });
@@ -319,6 +367,7 @@ export const sleepScoreValue = z
             .describe(
               "Only on a null `consistency` / `timing`: why it is withheld. `few_nights` — fewer than `rhythmMinNights` nights in the window have a main sleep on the clock (count in `rhythmNights`); `no_main_sleep` — the latest day had only a daytime nap. Absent otherwise.",
             ),
+          ...scorePartReadingFields,
         }),
       )
       .describe("All five sub-scores, present and dropped."),
@@ -379,6 +428,7 @@ export const readinessValue = z
             .describe(
               "Effective weight after redistributing missing contributors.",
             ),
+          ...scorePartReadingFields,
         }),
       )
       .describe(
@@ -622,6 +672,183 @@ export const derivedAssessment = z
   })
   .meta({ id: "DerivedAssessment" });
 
+const scoreDetailBand = z.enum(["green", "yellow", "red"]);
+
+/** A score page part's reading: `ScoreObserved` plus its display label. */
+export const scoreDetailObserved = z
+  .object({
+    value: z.number().describe("The reading, in `unit`."),
+    unit: z
+      .string()
+      .describe("Unit token, as on `ScoreObserved`, or a pillar's own unit."),
+    asOf: z
+      .string()
+      .describe("ISO 8601 instant, or the local day (`YYYY-MM-DD`)."),
+    label: z
+      .string()
+      .nullable()
+      .describe(
+        "Set only where one number cannot say the reading (a blood pressure pair, a lipid panel, a questionnaire total); show it as given.",
+      ),
+  })
+  .meta({ id: "ScoreDetailObserved" });
+
+/** 1.50 (`insights.score-detail-v2`) — the score page's payload. */
+export const scoreDetail = z
+  .object({
+    metric: z
+      .enum([
+        "READINESS",
+        "SLEEP_SCORE",
+        "HEALTH_SCORE",
+        "STRESS_SCORE",
+        "STRAIN_SCORE",
+      ])
+      .describe("The score."),
+    day: z
+      .string()
+      .describe(
+        "The day the page describes (`YYYY-MM-DD`): the `day` asked for, else the newest day with a score, else today.",
+      ),
+    today: z
+      .string()
+      .describe("The reader's local today: the last day a page can pick."),
+    score: z
+      .number()
+      .int()
+      .nullable()
+      .describe(
+        "The day's score, the same number as its bar in `days`; null when the day has none.",
+      ),
+    band: scoreDetailBand
+      .nullable()
+      .describe(
+        "The day's band; colour the ring with it, never re-band. Null with no score, and for a device's own number.",
+      ),
+    coverage: z
+      .object({
+        present: z.number().int().describe("Parts that counted that day."),
+        required: z.number().int().describe("Parts the score knows."),
+      })
+      .describe("How many parts made the day's score."),
+    comparison: z
+      .object({
+        mean30: z
+          .number()
+          .int()
+          .nullable()
+          .describe("Mean of the window's daily values; null without any."),
+      })
+      .describe("The one comparison the page shows beside the score."),
+    components: z
+      .array(
+        z.object({
+          key: z
+            .string()
+            .describe(
+              "The part: a readiness contributor (`rhr`, `hrv`, `sleep`, `respiratory`, `mood`), a sleep sub-score, or a health score pillar id.",
+            ),
+          value: z
+            .number()
+            .nullable()
+            .describe("The part's own 0–100 that day."),
+          weight: z
+            .number()
+            .nullable()
+            .describe(
+              "Its weight in that day's blend, 0–1; null when not known for a past day.",
+            ),
+          observed: scoreDetailObserved
+            .nullable()
+            .describe(
+              "What the part was scored from; null when the day keeps no reading (a past health score day).",
+            ),
+          usual: scoreUsual
+            .nullable()
+            .describe("The person's usual in the same unit, or null."),
+          valuesRoute: z
+            .string()
+            .nullable()
+            .describe(
+              "The web path of the part's own page or value list (level 2); the app maps it to its own screen.",
+            ),
+        }),
+      )
+      .describe(
+        "The day's parts that counted, heaviest first. Empty for stress and strain, which have no parts.",
+      ),
+    days: z
+      .array(
+        z.object({
+          day: z.string().describe("Local day, `YYYY-MM-DD`."),
+          value: z.number().int().describe("The day's score, 0–100."),
+        }),
+      )
+      .describe(
+        "The 30-day window's daily values for the bars, oldest first; a day without a score is absent.",
+      ),
+    method: z
+      .object({
+        origin: z
+          .enum(["computed", "estimate", "device"])
+          .describe("Who made the number."),
+        inputs: z
+          .array(
+            z.object({
+              key: z.string().describe("The part, as in `components[].key`."),
+              weight: z
+                .number()
+                .nullable()
+                .describe("Base weight 0–1; null when parts are not weighted."),
+              window: z
+                .object({
+                  unit: z.enum(["day", "night"]),
+                  count: z
+                    .number()
+                    .int()
+                    .describe("The latest days or nights the part reads."),
+                  against: z
+                    .number()
+                    .int()
+                    .nullable()
+                    .describe(
+                      "The days of the person's own baseline it is scored against, or null.",
+                    ),
+                })
+                .describe("What the part reads."),
+            }),
+          )
+          .describe("The inputs, as the criteria rows list them."),
+        criteria: z
+          .array(
+            z.object({
+              range: z.object({
+                min: z.number().int(),
+                max: z.number().int(),
+              }),
+              band: scoreDetailBand,
+            }),
+          )
+          .describe("The bands, best first; empty for a device's number."),
+        minimum: z
+          .object({ count: z.number().int(), of: z.number().int() })
+          .nullable()
+          .describe("The fewest parts a score is made from, or null."),
+        standard: z
+          .object({ name: z.string(), url: z.string() })
+          .nullable()
+          .describe("The cited standard."),
+      })
+      .describe(
+        "How the score is made, as criteria rows. Replaces the method prose; render the rows, write no sentence around them.",
+      ),
+  })
+  .meta({
+    id: "ScoreDetail",
+    description:
+      "1.50 (`insights.score-detail-v2`) — one score page for one day, resolved on the server: the day's score and band, the 30-day mean, the window's bars, the day's parts with their reading against the person's usual and a link to their values, and the method. Both clients draw only these values.",
+  });
+
 export const derivedMetricResponse = z
   .object({
     metric: z
@@ -664,6 +891,12 @@ export const derivedMetricResponse = z
       .nullable()
       .describe(
         `${SCORE_SHORT_LABEL_DESCRIPTION} Set for READINESS, SLEEP_SCORE, RECOVERY_SCORE, STRESS_SCORE and STRAIN_SCORE; null for every other metric.`,
+      ),
+    detail: scoreDetail
+      .nullable()
+      .optional()
+      .describe(
+        "1.50 (`insights.score-detail-v2`) — the score page's payload for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE, for `day` when one is asked; null for every other metric. Present on the single-metric route only.",
       ),
   })
   .meta({

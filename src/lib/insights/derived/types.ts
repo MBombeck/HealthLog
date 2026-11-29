@@ -45,6 +45,25 @@ export interface DerivedProvenance {
   computedAt: string;
 }
 
+/**
+ * 1.50 — the reading behind one part of a score, as a score page shows it
+ * beside the part ("54 bpm, usual 58"). `unit` is a token the clients label
+ * (`bpm`, `ms`, `breaths/min`, `score`, `min`, `%`, `clock` for minutes after
+ * local midnight, `sd-min` for a spread in minutes); `asOf` is the instant or
+ * local day the reading describes. Server-resolved: a client formats it and
+ * never derives it.
+ */
+export interface ScoreObserved {
+  value: number;
+  unit: string;
+  asOf: string;
+}
+
+/** 1.50 — the person's usual value for a score part, in `observed.unit`. */
+export interface ScoreUsual {
+  value: number;
+}
+
 export interface DerivedCoverage {
   /** Inputs the metric WANTS (its full input set). */
   requiredInputs: number;

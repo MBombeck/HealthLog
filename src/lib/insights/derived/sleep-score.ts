@@ -56,7 +56,12 @@ import {
   nowProvenanceTimestamp,
 } from "./coverage";
 import type { BaselineProfile } from "./baseline";
-import { SPARKLINE_MAX_POINTS, type Derived } from "./types";
+import {
+  SPARKLINE_MAX_POINTS,
+  type Derived,
+  type ScoreObserved,
+  type ScoreUsual,
+} from "./types";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 /** Default trailing window for the consistency/timing baseline (days). */
@@ -88,6 +93,19 @@ export interface SleepSubScore {
    * client names the gap instead of reading it as "no data", and never as 0.
    */
   gap?: SleepSubScoreGap;
+  /**
+   * 1.50 — what the part was scored from on that night: asleep minutes
+   * (`min`), efficiency and REM plus deep share (`%`), the asleep midpoint
+   * (`clock`, minutes after local midnight) and the spread of midpoints over
+   * the window (`sd-min`). Null when the part has no value. Additive.
+   */
+  observed?: ScoreObserved | null;
+  /**
+   * 1.50 — the window's usual in the same unit: the mean over the window's
+   * nights, the habitual midpoint for timing. Null for consistency, which
+   * is itself a window figure. Additive.
+   */
+  usual?: ScoreUsual | null;
 }
 
 /** The two reasons a rhythm sub-score is withheld. See `SleepSubScore.gap`. */
@@ -285,6 +303,94 @@ export function scoreConsistency(midpointMinutes: number[]): number | null {
  * window is not yet established (< 3 nights). Uses circular distance so a
  * midnight-straddling night is measured by its true clock offset.
  */
+/** The spread of the midpoints around their circular mean, in minutes. */
+export function midpointSpreadMinutes(
+  midpointMinutes: number[],
+): number | null {
+  if (midpointMinutes.length < RHYTHM_MIN_NIGHTS) return null;
+  const mean = circularMeanMinutes(midpointMinutes);
+  if (mean == null) return null;
+  const variance =
+    midpointMinutes.reduce(
+      (s, v) => s + circularMinuteDistance(v, mean) ** 2,
+      0,
+    ) / midpointMinutes.length;
+  return Math.sqrt(variance);
+}
+
+/**
+ * Each sleep part's reading on `latest` and the window's usual for it, the
+ * figures a score page shows beside the part. Pure; exported for tests.
+ */
+export function sleepPartReadings(
+  latest: NightSummary,
+  nights: readonly NightSummary[],
+  habitualMidpoint: number | null,
+  midpoints: number[],
+): Record<
+  SleepSubScoreKey,
+  { observed: ScoreObserved | null; usual: ScoreUsual | null }
+> {
+  const asOf = latest.night;
+  const mean = (values: number[]): ScoreUsual | null =>
+    values.length > 0
+      ? { value: Math.round(values.reduce((a, b) => a + b, 0) / values.length) }
+      : null;
+  const efficiencyOf = (n: NightSummary): number | null =>
+    n.inBedMinutes != null && n.inBedMinutes > 0
+      ? Math.min(100, (n.asleepMinutes / n.inBedMinutes) * 100)
+      : null;
+  const compositionOf = (n: NightSummary): number | null =>
+    n.hasStageBreakdown && n.asleepMinutes > 0
+      ? ((n.remMinutes + n.deepMinutes) / n.asleepMinutes) * 100
+      : null;
+  const present = (v: number | null): v is number => v !== null;
+  const efficiency = efficiencyOf(latest);
+  const composition = compositionOf(latest);
+  const spread = midpointSpreadMinutes(midpoints);
+  return {
+    sufficiency: {
+      observed: {
+        value: Math.round(latest.asleepMinutes),
+        unit: "min",
+        asOf,
+      },
+      usual: mean(nights.map((n) => n.asleepMinutes)),
+    },
+    efficiency: {
+      observed:
+        efficiency === null
+          ? null
+          : { value: Math.round(efficiency), unit: "%", asOf },
+      usual: mean(nights.map(efficiencyOf).filter(present)),
+    },
+    composition: {
+      observed:
+        composition === null
+          ? null
+          : { value: Math.round(composition), unit: "%", asOf },
+      usual: mean(nights.map(compositionOf).filter(present)),
+    },
+    timing: {
+      observed:
+        latest.midpoint === null
+          ? null
+          : { value: Math.round(latest.midpoint), unit: "clock", asOf },
+      usual:
+        habitualMidpoint === null
+          ? null
+          : { value: Math.round(habitualMidpoint) % 1440 },
+    },
+    consistency: {
+      observed:
+        spread === null
+          ? null
+          : { value: Math.round(spread), unit: "sd-min", asOf },
+      usual: null,
+    },
+  };
+}
+
 export function scoreTiming(
   nightMidpoint: number | null,
   habitualMidpoint: number | null,
@@ -616,9 +722,21 @@ export async function computeSleepScore(
 
   const blended = blendSleepSubScores(raw);
   const score = blended.score;
+  const readings = sleepPartReadings(
+    latest,
+    scorableNights,
+    habitualMidpoint,
+    midpoints,
+  );
   const subScores = blended.subScores.map((s) => {
     const gap = rhythmGap(s, midpoints.length, latest.midpoint);
-    return gap ? { ...s, gap } : s;
+    const reading = s.value === null ? null : readings[s.key];
+    return {
+      ...s,
+      ...(gap ? { gap } : {}),
+      observed: reading?.observed ?? null,
+      usual: reading?.observed ? reading.usual : null,
+    };
   });
 
   // The same blend over every scorable night in the window. Consistency is a

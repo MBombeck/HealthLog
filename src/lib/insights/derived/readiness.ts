@@ -59,6 +59,8 @@ import {
   SPARKLINE_MAX_POINTS,
   type Derived,
   type DerivedProvenanceSource,
+  type ScoreObserved,
+  type ScoreUsual,
 } from "./types";
 
 const DEFAULT_WINDOW_DAYS = 30;
@@ -83,6 +85,35 @@ export interface ReadinessComponent {
   value: number | null;
   /** Effective weight after null-redistribution, 0..1. */
   weight: number;
+  /**
+   * 1.50 — the reading the part was scored from (today's resting pulse, the
+   * sleep score of the night, the mood stability), null when the part has
+   * no value. Additive.
+   */
+  observed?: ScoreObserved | null;
+  /**
+   * 1.50 — the person's usual value in the same unit: the vitals' baseline
+   * centre, the sleep score's mean over the window. Null where there is no
+   * usual to compare against (mood stability is itself a window figure).
+   * Additive.
+   */
+  usual?: ScoreUsual | null;
+}
+
+/** The unit token each readiness part's reading is served in. */
+const READINESS_UNITS: Record<ReadinessComponentKey, string> = {
+  rhr: "bpm",
+  hrv: "ms",
+  sleep: "score",
+  respiratory: "breaths/min",
+  mood: "score",
+};
+
+/** Whole beats and milliseconds; breaths to one decimal. */
+function roundReading(key: ReadinessComponentKey, value: number): number {
+  return key === "respiratory"
+    ? Math.round(value * 10) / 10
+    : Math.round(value);
 }
 
 export interface ReadinessValue {
@@ -240,6 +271,7 @@ async function scoreVitalDeviation(
   now: Date,
   coverage: RollupCoverageMap,
   tz: string,
+  untilNow = false,
 ): Promise<{
   value: number | null;
   source: DerivedProvenanceSource;
@@ -247,12 +279,15 @@ async function scoreVitalDeviation(
   historyDays: number;
   /** Local day of the day mean that was scored; null when nothing scored. */
   day: string | null;
+  /** The scored day mean, its last reading's instant, and the baseline centre. */
+  reading: { today: number; lastAt: Date; center: number } | null;
 }> {
   const baseline = await computeVitalsBaseline(userId, profile, {
     type,
     windowDays,
     now,
     coverage,
+    untilNow,
   });
   if (baseline.status !== "ok") {
     return {
@@ -260,10 +295,12 @@ async function scoreVitalDeviation(
       source: baseline.provenance.source,
       historyDays: baseline.coverage.historyDays,
       day: null,
+      reading: null,
     };
   }
   const latest = await readLatestDayMean(userId, type, windowDays, now, tz, {
     plausibleOnly: false,
+    untilNow,
   });
   const today = latest?.value ?? null;
   // No recent reading, or a non-finite baseline center / today value: there
@@ -280,6 +317,7 @@ async function scoreVitalDeviation(
       source: baseline.provenance.source,
       historyDays: baseline.coverage.historyDays,
       day: null,
+      reading: null,
     };
   }
   const value = scoreDeviation(
@@ -293,6 +331,22 @@ async function scoreVitalDeviation(
     source: baseline.provenance.source,
     historyDays: baseline.coverage.historyDays,
     day: latest?.day ?? null,
+    reading: latest
+      ? { today, lastAt: latest.lastAt, center: baseline.value.center }
+      : null,
+  };
+}
+
+/** A scored vital's reading for the part's `observed` and `usual`. */
+function vitalReading(vital: {
+  value: number | null;
+  reading: { today: number; lastAt: Date; center: number } | null;
+}): { value: number; asOf: string; usual: number | null } | null {
+  if (vital.value === null || vital.reading === null) return null;
+  return {
+    value: vital.reading.today,
+    asOf: vital.reading.lastAt.toISOString(),
+    usual: Number.isFinite(vital.reading.center) ? vital.reading.center : null,
   };
 }
 
@@ -317,6 +371,12 @@ export interface ReadinessOpts {
    * instead (`fresh`, `asOfDay`).
    */
   blendOnly?: boolean;
+  /**
+   * 1.50 — read nothing after `now`: the parts of a past day, as a score
+   * page shows them when that day is picked. Implies `blendOnly`, since the
+   * blend of that day is what is asked for.
+   */
+  untilNow?: boolean;
 }
 
 /**
@@ -333,6 +393,8 @@ export async function computeReadiness(
   const tz = opts.tz ?? (await resolveUserTimezone(userId));
   const computedAt = nowProvenanceTimestamp(now);
   const coverage = opts.coverage ?? (await probeRollupCoverage(userId));
+  const untilNow = opts.untilNow === true;
+  const blendOnly = opts.blendOnly === true || untilNow;
 
   const inputNames = [
     "RESTING_HEART_RATE",
@@ -353,6 +415,7 @@ export async function computeReadiness(
       now,
       coverage,
       tz,
+      untilNow,
     ),
     scoreVitalDeviation(
       userId,
@@ -363,6 +426,7 @@ export async function computeReadiness(
       now,
       coverage,
       tz,
+      untilNow,
     ),
     scoreVitalDeviation(
       userId,
@@ -373,6 +437,7 @@ export async function computeReadiness(
       now,
       coverage,
       tz,
+      untilNow,
     ),
   ]);
 
@@ -382,6 +447,7 @@ export async function computeReadiness(
     windowDays,
     now,
     tz,
+    ...(untilNow ? { until: now } : {}),
   });
 
   const todayKey = userDayKey(now, tz);
@@ -401,7 +467,7 @@ export async function computeReadiness(
 
   // Mood stability — reuse the shipped mood-aggregate stability score over
   // the window's daily means.
-  const mood = await readMoodStability(userId, windowDays, now);
+  const mood = await readMoodStability(userId, windowDays, now, untilNow);
   const moodValue = mood.value;
 
   const raw: Record<ReadinessComponentKey, number | null> = {
@@ -412,7 +478,53 @@ export async function computeReadiness(
     mood: moodValue,
   };
 
-  const { score, components } = blendReadinessComponents(raw);
+  const blended = blendReadinessComponents(raw);
+  const score = blended.score;
+  // What each part was scored from, and the person's usual in the same
+  // unit. The vitals carry their day mean against the baseline centre; the
+  // sleep part its night's score against the window's mean; mood its
+  // stability alone.
+  const sleepSeries = sleep.status === "ok" ? sleep.value.series : [];
+  const readings: Record<
+    ReadinessComponentKey,
+    { value: number; asOf: string; usual: number | null } | null
+  > = {
+    rhr: vitalReading(rhr),
+    hrv: vitalReading(hrv),
+    respiratory: vitalReading(resp),
+    sleep:
+      sleepValue !== null && sleepNight !== null
+        ? {
+            value: sleepValue,
+            asOf: sleepNight,
+            usual:
+              sleepSeries.length > 0
+                ? sleepSeries.reduce((a, b) => a + b, 0) / sleepSeries.length
+                : null,
+          }
+        : null,
+    mood:
+      moodValue !== null
+        ? { value: moodValue, asOf: userDayKey(now, tz), usual: null }
+        : null,
+  };
+  const components: ReadinessComponent[] = blended.components.map((c) => {
+    const reading = c.value === null ? null : readings[c.key];
+    return {
+      ...c,
+      observed: reading
+        ? {
+            value: roundReading(c.key, reading.value),
+            unit: READINESS_UNITS[c.key],
+            asOf: reading.asOf,
+          }
+        : null,
+      usual:
+        reading && reading.usual !== null
+          ? { value: roundReading(c.key, reading.usual) }
+          : null,
+    };
+  });
   const presentCount = components.filter((c) => c.value !== null).length;
   const missing = components.filter((c) => c.value === null).map((c) => c.key);
 
@@ -454,7 +566,7 @@ export async function computeReadiness(
 
   if (presentCount < READINESS_MIN_COMPONENTS) {
     return tooFewInputs(
-      opts.blendOnly ? null : await past(),
+      blendOnly ? null : await past(),
       deriveCoverage({
         requiredInputs: components.length,
         presentInputs: presentCount,
@@ -494,7 +606,7 @@ export async function computeReadiness(
   // value that was computed for a day is the row the nightly job stored for
   // it; name that one, or nothing.
   const shown =
-    fresh || opts.blendOnly
+    fresh || blendOnly
       ? { score, asOfDay: blendDay.asOfDay, components }
       : await past();
   if (shown === null) {
@@ -635,7 +747,13 @@ async function storedReadiness(
   return {
     score: last.score,
     asOfDay: last.day,
-    components: components.map((c) => ({ key: c.key, value: null, weight: 0 })),
+    components: components.map((c) => ({
+      key: c.key,
+      value: null,
+      weight: 0,
+      observed: null,
+      usual: null,
+    })),
   };
 }
 
@@ -711,10 +829,15 @@ async function readMoodStability(
   userId: string,
   windowDays: number,
   now: Date,
+  untilNow = false,
 ): Promise<{ value: number | null; historyDays: number }> {
   const since = new Date(now.getTime() - windowDays * MS_PER_DAY);
   const rows = await prisma.moodEntry.findMany({
-    where: { userId, deletedAt: null, moodLoggedAt: { gte: since } },
+    where: {
+      userId,
+      deletedAt: null,
+      moodLoggedAt: { gte: since, ...(untilNow ? { lte: now } : {}) },
+    },
     orderBy: { moodLoggedAt: "asc" },
     take: 2000,
     select: { score: true, moodLoggedAt: true },

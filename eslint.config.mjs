@@ -153,7 +153,6 @@ const eslintConfig = defineConfig([
             "src/components/charts/chart-skeleton.tsx",
             "src/components/charts/chart-error-state.tsx",
             "src/components/charts/medication-compliance-chart.tsx",
-            "src/components/insights/derived/score-trend-chart.tsx",
             "src/components/insights/intraday-pulse-chart.tsx",
             // Table frames: a clipped, unpadded border around a table.
             "src/components/medications/medication-table.tsx",
@@ -419,7 +418,7 @@ const eslintConfig = defineConfig([
       "src/components/charts/workout-hr-chart.tsx",
       "src/components/charts/workout-elevation-chart.tsx",
       "src/components/insights/coach-panel/result-chart.tsx",
-      "src/components/insights/derived/score-trend-chart.tsx",
+      "src/components/insights/score-page/score-day-bars.tsx",
       // Browser tests draw a chart with Recharts itself to pin what it lays
       // out; a test file is never bundled, so it mints no chunk.
       "src/**/*.browser.test.tsx",
