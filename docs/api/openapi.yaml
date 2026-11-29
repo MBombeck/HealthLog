@@ -16468,7 +16468,6 @@ paths:
                           - 76
                         asOfDay: 2026-11-25
                         fresh: true
-                        current: true
                       coverage:
                         requiredInputs: 5
                         presentInputs: 4
@@ -16526,9 +16525,8 @@ paths:
                           - 66
                           - 64
                           - 61
-                        asOfDay: 2026-11-23
+                        asOfDay: 2026-11-24
                         fresh: false
-                        current: false
                       coverage:
                         requiredInputs: 5
                         presentInputs: 4
@@ -51089,7 +51087,6 @@ components:
               - workouts.list-vocabulary
               - activity.calendar-change
               - settings.workouts-summary-layout
-              - daily.scores-carry-over
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -51312,13 +51309,7 @@ components:
             workouts list, and every list's layout now resolves with summary and summaryMeasure (only the workouts page
             reads them): the layout accepts summary (boolean, the activity calendar on the workouts page; absent means
             shown) and summaryMeasure (steps, activeMinutes or load). Unknown keys are refused, so send them only when
-            this key is listed. `daily.scores-carry-over`: A day score stays on its tile until a newer one exists: GET
-            /api/daily/morning scores.sleep and scores.readiness keep ring.fresh true (the number shown) while the value
-            is current, a sleep score until a newer night is scored and a readiness until a newer one exists, at most
-            through the day after ring.asOfDay in the profile zone, so midnight alone never empties a ring. carriedOver
-            says the number is from an earlier day; say it in the accessible name only. GET /api/insights/derived
-            SLEEP_SCORE and READINESS carry the same rule as value.current beside the stricter value.fresh (about
-            today), which sentences keep using."
+            this key is listed."
       required:
         - version
         - buildSha
@@ -81885,10 +81876,9 @@ components:
                   (1.50): a band is a statement about today. A RECOVERY_SCORE ring from a device keeps the colour it has
                   always had until the ring is rebuilt on the vendor's thresholds (1.51)."
               fresh:
-                description: "1.50, READINESS and SLEEP_SCORE only: true while the value is the current one (`ReadinessValue.current`,
-                  `SleepScoreValue.current`): it stays the ring's until a newer value exists, at most through the day
-                  after `asOfDay`, so midnight alone never empties it. False: show an empty ring face, no band, no
-                  sentence, at most 'last {score} on {asOfDay}'."
+                description: "1.50, READINESS and SLEEP_SCORE only: true when the value describes today (`ReadinessValue.fresh`,
+                  `SleepScoreValue.fresh`: the night that ended this morning). False: show an empty ring face, no band,
+                  no sentence, at most 'last {score} on {asOfDay}'."
                 type: boolean
               asOfDay:
                 description: "1.50, READINESS and SLEEP_SCORE only: the local day (YYYY-MM-DD) the score belongs to
@@ -104741,16 +104731,8 @@ components:
           description: The score's short name for the tile, from the score registry and worded in the response language
             ("Schlafscore", "Bereitschaft"). Render it as is. Feature key `daily.scores-short-labels`.
         ring:
-          description: "The ring as the cards carry it, with one difference: on a score tile `fresh` means the value is the
-            current one, so the tile shows the number. A sleep score stays current until a newer night is scored and a
-            readiness until a newer one exists, at most through the day after `asOfDay` in the profile's zone; midnight
-            alone never ends it. Not fresh means an empty ring."
+          description: "The ring as the cards carry it: no number when not fresh."
           $ref: "#/components/schemas/DailyMorningRing"
-        carriedOver:
-          type: boolean
-          description: The number shown is carried over from `ring.asOfDay`, an earlier day, because no newer value exists yet.
-            Say it in the ring's accessible name only; the tile carries no extra line for it. Feature key
-            `daily.scores-carry-over`.
         line:
           description: "One line beside the ring, worded on the server: the night's time asleep, the heaviest pull on readiness,
             or when the last value was."
@@ -104763,7 +104745,6 @@ components:
       required:
         - shortLabel
         - ring
-        - carriedOver
         - line
         - href
       additionalProperties: false
@@ -116427,12 +116408,7 @@ components:
         fresh:
           type: boolean
           description: True when `night` is the night that ended this morning (its wake day is the user's local today). Otherwise
-            the score is the last scorable night's, never a statement about today.
-        current:
-          type: boolean
-          description: "1.50 — the score is still the current one: `night` is last night, or the night before while no newer night
-            is scored. A tile shows the number while this is true and an empty ring once it is false; midnight alone
-            never ends it. Feature key `daily.scores-carry-over`."
+            the score is the last scorable night's, shown with its date and without a band, never as today's.
         asleepMinutes:
           type: integer
           minimum: -9007199254740991
@@ -116508,7 +116484,6 @@ components:
         - band
         - night
         - fresh
-        - current
         - asleepMinutes
         - inBedMinutes
         - subScores
@@ -116524,8 +116499,8 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
-          description: The 0–100 readiness blend. Only a statement about today when `fresh` is true. When not fresh but `current`,
-            the blend of the inputs still current; otherwise the readiness the nightly job stored for `asOfDay`.
+          description: The 0–100 readiness blend. Only a statement about today when `fresh` is true; otherwise it is the readiness
+            the nightly job stored for `asOfDay`, never a live blend of inputs from different days.
         band:
           type: string
           enum:
@@ -116561,8 +116536,8 @@ components:
               - value
               - weight
             additionalProperties: false
-          description: "All five contributors, present and dropped. When neither `fresh` nor `current` holds none carries a value:
-            the stored day keeps no breakdown."
+          description: "All five contributors, present and dropped. When `fresh` is false none carries a value: the stored day
+            keeps no breakdown."
         series:
           description: The blend's stored nightly course, oldest → newest, capped at 30 points.
           type: array
@@ -116570,29 +116545,21 @@ components:
             type: number
         asOfDay:
           type: string
-          description: 1.50 — the local day (YYYY-MM-DD, the account's zone) `score` belongs to. Today when `fresh` is true; when
-            only `current`, the oldest day of the inputs carried; otherwise the wake day of the last readiness stored
-            for a day before today, never today. A readiness that is not fresh stays on the wire all day, also once too
-            few inputs remain to blend.
+          description: 1.50 — the local day (YYYY-MM-DD, the account's zone) `score` belongs to. Today when `fresh` is true;
+            otherwise the wake day of the last readiness stored for a day before today, never today. A readiness that is
+            not fresh stays on the wire all day, also once too few inputs remain to blend.
         fresh:
           type: boolean
           description: 1.50 — true when every input the account still delivers (resting pulse, HRV, respiratory rate, the scored
             night) is from the reader's today. An input last seen before yesterday, or yesterday after local noon, is
-            left out of the blend instead of holding it stale; mood never counts. When false, no sentence calls
-            readiness today's.
-        current:
-          type: boolean
-          description: '1.50 — the score is still the current readiness: a fresh blend, or, until a newer one exists, the blend of
-            the latest inputs that are from today or yesterday (`asOfDay` the oldest of them). A tile shows the number
-            while this is true; when false, an empty ring with at most "last {score} on {asOfDay}". Midnight alone never
-            ends it. Feature key `daily.scores-carry-over`.'
+            left out of the blend instead of holding it stale; mood never counts. When false, show no number, no band
+            and no sentence about readiness, at most "last {score} on {asOfDay}".
       required:
         - score
         - band
         - components
         - asOfDay
         - fresh
-        - current
       additionalProperties: false
   parameters:
     AccountSelector:
