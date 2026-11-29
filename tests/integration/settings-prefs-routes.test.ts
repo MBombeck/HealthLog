@@ -127,6 +127,10 @@ describe("/api/settings/module-list-layout — integration", () => {
       groupBy: "none",
       groupsOpen: "expanded",
       categoryOrder: [],
+      // Every list resolves to the whole shape; only the workouts page reads
+      // its summary fields.
+      summary: true,
+      summaryMeasure: "steps",
       saved: true,
     });
     expect(body.data.lists.illness).toMatchObject({
