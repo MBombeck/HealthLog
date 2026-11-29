@@ -13,7 +13,8 @@
  *   sets `laStartedAt`, and only then does `push.device.liveActivityStarted`
  *   name the dose. A start that failed for good (refused, or dropped at its
  *   deadline) clears the device's dose again, and its row no longer holds
- *   it, so a later pass starts it anew.
+ *   it, so a later pass starts it anew. A start refused or reported gone
+ *   also retires the push-to-start token it used ({@link retireStartToken}).
  * - an update: `accepted` stores its content state as the Activity's
  *   `lastRelayState`; a failed one leaves the state that is really showing,
  *   so the next pass sends the change again.
@@ -26,6 +27,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { textEquals } from "@/lib/db-like";
 import { activitySlotWindow } from "@/lib/push-relay/activity-slot";
+import { forgetGoneRegistrations } from "@/lib/notifications/gone-registrations";
 import { recordPushAttempt } from "@/lib/notifications/senders/push-attempt-record";
 
 export const LA_START_EVENT = "LIVE_ACTIVITY_START";
@@ -74,6 +76,13 @@ export async function settleLiveActivityPush(
   if (status === "failed" && reason === "activity_refused") {
     await dropRefusedStatement(push);
   }
+  if (
+    push.eventType === LA_START_EVENT &&
+    status === "failed" &&
+    (reason === "activity_refused" || reason === "activity_gone")
+  ) {
+    await retireStartToken(push, reason);
+  }
   if (push.eventType === LA_START_EVENT) {
     await prisma.device.updateMany({
       where: { id: push.deviceId, laStartRef: push.ref },
@@ -100,6 +109,74 @@ export async function settleLiveActivityPush(
       pushToken: textEquals(token),
     },
     data: { lastRelayState: { ...state } as Prisma.InputJsonObject },
+  });
+}
+
+/** The `push_attempts` reason of a push-to-start token the relay or Apple will not take any more. */
+export const LA_START_RETIRED_REASON = "live_activity_start_retired";
+
+/**
+ * A start the relay refused (`activity_refused`: its statement or key does
+ * not hold for the binding) or that Apple reported gone (`activity_gone`:
+ * the push-to-start token belongs to an install that no longer exists)
+ * retires the device's push-to-start token and its statement. Without this,
+ * a row left behind by a reinstall that also got a new APNs token went on
+ * starting an Activity for every dose through a token nothing answers, and
+ * the cool-down only spaced the attempts out.
+ *
+ * Why not retire the old row by matching it to the new install: nothing the
+ * server holds names one physical device across a reinstall. The install id
+ * (`Device.token`), the APNs token, the push-to-start token, the binding key
+ * and the refresh-token family are all new after it, and one account
+ * routinely has two live devices of the same platform and model (an iPhone
+ * and an iPad, or two phones). A rule on any of them would sooner or later
+ * silence a device someone is using. What does name a dead install is the
+ * answer to a push sent to it, so that is what retires it: here for the
+ * start, `dropRefusedStatement` for an update or end, and Apple's
+ * `410 unregistered` for the whole row (`releaseUnregistered`).
+ *
+ * Keyed on the token the start carried, so a newer token the app registered
+ * meanwhile stays. A live app sends its push-to-start token again with its
+ * next registration.
+ */
+async function retireStartToken(
+  push: SettledPush,
+  reason: string,
+): Promise<void> {
+  const { token } = activityOf(push.item);
+  if (!token) return;
+  const where = { id: push.deviceId, laStartToken: textEquals(token) };
+  if (reason === "activity_gone") {
+    // Apple's verdict on the token: through the breaker, which holds every
+    // such retirement once a wrong topic makes all tokens look gone.
+    const holder = await prisma.device.findFirst({
+      where,
+      select: { id: true },
+    });
+    if (!holder) return;
+    if (!(await forgetGoneRegistrations("laStartToken", [holder.id]))) return;
+  } else {
+    const retired = await prisma.device.updateMany({
+      where,
+      data: {
+        laStartToken: null,
+        laStartStatement: Prisma.DbNull,
+        laStartSignature: null,
+      },
+    });
+    if (retired.count === 0) return;
+  }
+  const device = await prisma.device.findUnique({
+    where: { id: push.deviceId },
+    select: { userId: true },
+  });
+  if (!device) return;
+  recordPushAttempt({
+    userId: device.userId,
+    channel: "APNS",
+    eventType: push.eventType,
+    result: "error",
+    reason: `${LA_START_RETIRED_REASON}:${reason}`,
   });
 }
 
