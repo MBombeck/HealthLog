@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, List, Sigma } from "lucide-react";
 
 import { ChartSkeleton } from "@/components/charts/chart-skeleton";
 import { ScoreRing } from "@/components/insights/derived/score-ring";
+import { HealthScoreWithheldLine } from "@/components/insights/health-score-withheld-line";
 import { bandWordKey } from "@/components/insights/derived/band-tokens";
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 import { BackLink } from "@/components/ui/back-link";
@@ -27,6 +29,8 @@ import type {
   ScoreMethod,
   ScoreMethodInput,
 } from "@/lib/insights/score-detail/types";
+import { DAY_QUERY_PARAM } from "@/lib/day/contract";
+import { SCORE_HISTORY_MAX_DAYS } from "@/lib/insights/score-history-ids";
 import { pageHref } from "@/lib/links/hrefs";
 import { queryKeys } from "@/lib/query-keys";
 import { importWithRetry } from "@/lib/retry-import";
@@ -36,7 +40,7 @@ import { scorePartLook } from "./score-parts";
 import { scorePartMeta, type Translate } from "./score-reading";
 
 /**
- * A score's own page (concept C, "Verlauf"): the day picker, one card with
+ * A score's own page: the day picker, one card with
  * the day's ring, how many parts made it and the 30-day mean beside the
  * bars of the window, then the day's parts with their reading against the
  * person's usual, each leading to its readings, and the two closing rows,
@@ -157,6 +161,9 @@ export function ScorePage({ metric, title }: ScorePageProps) {
               onPick={setDay}
               title={title}
             />
+            {detail.withheld.length > 0 ? (
+              <HealthScoreWithheldLine pillars={detail.withheld} />
+            ) : null}
             <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-6">
               {detail.components.length > 0 ? (
                 <section
@@ -218,6 +225,7 @@ export function ScorePage({ metric, title }: ScorePageProps) {
             <ValuesSheet
               open={sheet === "values"}
               onOpenChange={(open) => setSheet(open ? "values" : null)}
+              metric={metric}
               detail={detail}
               onPick={(picked) => {
                 setDay(picked);
@@ -455,37 +463,100 @@ function ScoreHead({
   );
 }
 
-/** "All values": every scored day of the window, newest first; a tap picks it. */
+type HistoryRange = "30" | "90" | "all";
+
+const HISTORY_DAYS: Record<HistoryRange, number> = {
+  "30": 30,
+  "90": 90,
+  all: SCORE_HISTORY_MAX_DAYS,
+};
+
+interface ScoreHistoryResponse {
+  points: Array<{ day: string; value: number }>;
+}
+
+/**
+ * "All values": every scored day, newest first, over 30 or 90 days or the
+ * whole record (`/api/insights/score-history`). A day of the page's window
+ * picks it on the page; an older day opens in the day view.
+ */
 function ValuesSheet({
   open,
   onOpenChange,
+  metric,
   detail,
   onPick,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  metric: ScoreDetailId;
   detail: ScoreDetail;
   onPick: (day: string) => void;
 }) {
   const { t } = useTranslations();
   const fmt = useFormatters();
+  const pathname = usePathname();
+  const [range, setRange] = useState<HistoryRange>("30");
+  const days = HISTORY_DAYS[range];
+  const history = useQuery({
+    queryKey: queryKeys.insightsScoreHistory(metric, days),
+    queryFn: () =>
+      apiGet<ScoreHistoryResponse>(
+        `/api/insights/score-history?${new URLSearchParams({
+          score: metric,
+          days: String(days),
+        }).toString()}`,
+        { signal: AbortSignal.timeout(TIMEOUT_MS) },
+      ),
+    enabled: open,
+    staleTime: 60_000,
+    retry: 0,
+    placeholderData: keepPreviousData,
+  });
+  const from = shiftDateKey(detail.today, -29);
+  const points = range === "30" ? detail.days : (history.data?.points ?? []);
   return (
     <ResponsiveSheet
       open={open}
       onOpenChange={onOpenChange}
       title={t("insights.scorePage.allValues")}
     >
-      <ListGroup data-slot="score-page-values">
-        {[...detail.days].reverse().map((d) => (
-          <ListItem
-            key={d.day}
-            data-day={d.day}
-            title={fmt.dateWithWeekdaySmart(`${d.day}T12:00:00Z`)}
-            trailing={fmt.integer(d.value)}
-            onSelect={() => onPick(d.day)}
+      <div className="space-y-3">
+        <Segmented<HistoryRange>
+          size="sm"
+          stretch
+          slot="score-page-values-range"
+          label={t("insights.scorePage.range")}
+          value={range}
+          onChange={setRange}
+          options={[
+            { value: "30", label: t("insights.scorePage.range30") },
+            { value: "90", label: t("insights.scorePage.range90") },
+            { value: "all", label: t("insights.scorePage.rangeAll") },
+          ]}
+        />
+        {range !== "30" && history.isError ? (
+          <QueryErrorRow
+            error={history.error}
+            slot="score-page-values-error"
+            onRetry={() => void history.refetch()}
           />
-        ))}
-      </ListGroup>
+        ) : (
+          <ListGroup data-slot="score-page-values" data-range={range}>
+            {[...points].reverse().map((d) => (
+              <ListItem
+                key={d.day}
+                data-day={d.day}
+                title={fmt.dateWithWeekdaySmart(`${d.day}T12:00:00Z`)}
+                trailing={fmt.integer(d.value)}
+                {...(d.day >= from
+                  ? { onSelect: () => onPick(d.day) }
+                  : { href: `${pathname}?${DAY_QUERY_PARAM}=${d.day}` })}
+              />
+            ))}
+          </ListGroup>
+        )}
+      </div>
     </ResponsiveSheet>
   );
 }

@@ -37,9 +37,11 @@ const ANCHOR = FIXED_ANCHOR_DAY;
 const NOW = new Date(ANCHOR.getTime() + 12 * 60 * 60 * 1000);
 const TZ = "UTC";
 const OWNER_ID = parityId("scoredetail", 1);
+const DEVICE_ID = parityId("scoredetail", 2);
 const DAY_MS = 86_400_000;
 
 let owner: RouteAuth;
+let deviceOnly: RouteAuth;
 
 function dayKey(offset: number): string {
   return new Date(ANCHOR.getTime() - offset * DAY_MS)
@@ -50,12 +52,13 @@ function dayKey(offset: number): string {
 async function step(
   name: string,
   query: Record<string, string>,
+  auth: () => RouteAuth = () => owner,
 ): Promise<{ status: number }> {
   const res = await callRoute(GET, {
     method: "GET",
     route: "/api/insights/derived",
     query,
-    auth: owner,
+    auth: auth(),
   });
   await settleBackgroundTasks();
   const body = res.body as { data?: { detail?: unknown } } | null;
@@ -111,6 +114,37 @@ beforeAll(async () => {
   }
   await prisma.measurement.createMany({ data: stored });
   owner = await makeSession(row);
+  // An account whose strain only comes from its band: DAY_STRAIN on the
+  // band's 0 to 21 scale, two cycles on some days, no computed strain.
+  const deviceRow = await makeUser({
+    id: DEVICE_ID,
+    timezone: TZ,
+    locale: "en",
+  });
+  const band = [];
+  for (let d = 0; d <= 12; d += 1) {
+    const start = new Date(ANCHOR.getTime() - d * DAY_MS + 6 * 60 * 60 * 1000);
+    band.push({
+      userId: DEVICE_ID,
+      type: "DAY_STRAIN" as const,
+      source: "WHOOP" as const,
+      value: 6 + (d % 9),
+      unit: "score",
+      measuredAt: start,
+    });
+    if (d % 4 === 0) {
+      band.push({
+        userId: DEVICE_ID,
+        type: "DAY_STRAIN" as const,
+        source: "WHOOP" as const,
+        value: 12,
+        unit: "score",
+        measuredAt: new Date(start.getTime() + 15 * 60 * 60 * 1000),
+      });
+    }
+  }
+  await prisma.measurement.createMany({ data: band });
+  deviceOnly = await makeSession(deviceRow);
 });
 
 afterAll(() => {
@@ -148,6 +182,14 @@ describe("GET /api/insights/derived detail parity", { shuffle: false }, () => {
 
   it("06 stress, a score without parts", async () => {
     await step("06-stress", { metric: "STRESS_SCORE" });
+  });
+
+  it("06b strain from the band alone draws the band's days", async () => {
+    await step(
+      "06b-strain-device",
+      { metric: "STRAIN_SCORE" },
+      () => deviceOnly,
+    );
   });
 
   it("07 a day outside the window is refused", async () => {

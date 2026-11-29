@@ -5356,7 +5356,6 @@
         "estimate": "Schatting",
         "device": "Apparaatwaarde"
       },
-      "estimateNoFactors": "Berekend uit je hartgegevens, niet door een apparaat gemeld.",
       "deviceNoFactors": "Deze waarde komt kant-en-klaar van je apparaat. Losse factoren levert het niet mee."
     },
     "deviceScores": {
@@ -5374,6 +5373,8 @@
       "range": "Periode",
       "range7": "7 d",
       "range30": "30 d",
+      "range90": "90 d",
+      "rangeAll": "Alles",
       "parts": "Wat hier telt",
       "againstUsual": "{reading}, gebruikelijk {usual}",
       "sleepScoreValue": "Slaapscore {value}",

@@ -106,6 +106,12 @@ export interface ScoreDetail {
   coverage: { present: number; required: number };
   /** The mean of the window's daily values. */
   comparison: { mean30: number | null };
+  /**
+   * The health score's pillars held back that day for safety signposting
+   * (a questionnaire answer that points to support); the page says so with
+   * the way to that support. Empty for every other score and day.
+   */
+  withheld: string[];
   /** The day's parts, heaviest first. Empty for a score without parts. */
   components: ScoreDetailComponent[];
   /** The window's daily values, oldest first; a day without a score is absent. */

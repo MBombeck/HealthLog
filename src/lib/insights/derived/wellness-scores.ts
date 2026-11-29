@@ -372,7 +372,7 @@ export async function computeWellnessScore(
 }
 
 /** A device day-strain reading as a 0–100 share of the device scale. */
-function deviceStrainShare(value: number): number {
+export function deviceStrainShare(value: number): number {
   const clamped = Math.min(Math.max(value, 0), DEVICE_STRAIN_SCALE_MAX);
   return Math.round((clamped / DEVICE_STRAIN_SCALE_MAX) * 100);
 }

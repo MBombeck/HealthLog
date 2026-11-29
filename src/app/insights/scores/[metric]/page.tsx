@@ -17,7 +17,7 @@ import { metricHref } from "@/lib/links/hrefs";
 
 /**
  * `/insights/scores/<metric>` — a score's own page, one page for every
- * HealthLog score (`ScorePage`, concept C): readiness, the sleep score, the
+ * HealthLog score (`ScorePage`): readiness, the sleep score, the
  * health score, stress and strain.
  *
  * `recovery` has no page of its own any more. The web drew the readiness

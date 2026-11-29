@@ -13,6 +13,7 @@
     "comparison": {
       "mean30": 75
     },
+    "withheld": [],
     "components": [
       {
         "key": "rhr",

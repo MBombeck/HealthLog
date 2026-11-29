@@ -13,6 +13,7 @@
     "comparison": {
       "mean30": 86
     },
+    "withheld": [],
     "components": [
       {
         "key": "BLOOD_PRESSURE",

@@ -5356,7 +5356,6 @@
         "estimate": "估算值",
         "device": "设备值"
       },
-      "estimateNoFactors": "由你的心脏数据推算得出，并非设备报告。",
       "deviceNoFactors": "该数值由你的设备直接给出，它不报告各个分项因素。"
     },
     "deviceScores": {
@@ -5374,6 +5373,8 @@
       "range": "时间范围",
       "range7": "7 天",
       "range30": "30 天",
+      "range90": "90 天",
+      "rangeAll": "全部",
       "parts": "计入的内容",
       "againstUsual": "{reading}，通常 {usual}",
       "sleepScoreValue": "睡眠评分 {value}",

@@ -87,8 +87,8 @@ const SCOPED_DIRS = [
  * list, keyed `<file>::<type expression>`, with why each stays bounded.
  */
 const ALLOWED: Record<string, string> = {
-  "lib/insights/score-detail/read.ts::args.metric satisfies MeasurementType":
-    "STRESS_SCORE or STRAIN_SCORE, the COMPUTED rows the nightly jobs write, one a day, over the score page's 30 days.",
+  "lib/insights/score-history.ts::(shorthand)":
+    "STRESS_SCORE or STRAIN_SCORE (the `type` argument), the COMPUTED rows the nightly jobs write, one a day, over the history window.",
   "lib/analytics/summaries-slice-passes.ts::(shorthand)":
     "one hourly-mean type (pulse) over one local day, the latest: the same rows the day view reads for that day, bounded by a day, not by the sampling history",
   "lib/insights/comprehensive-generate.ts::(shorthand)":

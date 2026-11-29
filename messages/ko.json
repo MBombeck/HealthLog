@@ -5356,7 +5356,6 @@
         "estimate": "추정치",
         "device": "기기 값"
       },
-      "estimateNoFactors": "기기가 보고한 값이 아니라 심장 데이터로 계산했어요.",
       "deviceNoFactors": "이 값은 기기에서 계산된 그대로 들어와요. 개별 요인은 제공되지 않아요."
     },
     "deviceScores": {
@@ -5374,6 +5373,8 @@
       "range": "기간",
       "range7": "7 일",
       "range30": "30 일",
+      "range90": "90 일",
+      "rangeAll": "전체",
       "parts": "여기에 반영되는 항목",
       "againstUsual": "{reading}, 평소 {usual}",
       "sleepScoreValue": "수면 점수 {value}",

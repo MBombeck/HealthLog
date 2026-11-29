@@ -5356,7 +5356,6 @@
         "estimate": "Estimate",
         "device": "Device value"
       },
-      "estimateNoFactors": "Worked out from your heart data, not reported by a device.",
       "deviceNoFactors": "This value comes ready-made from your device. It does not report individual factors."
     },
     "deviceScores": {
@@ -5374,6 +5373,8 @@
       "range": "Range",
       "range7": "7 d",
       "range30": "30 d",
+      "range90": "90 d",
+      "rangeAll": "All",
       "parts": "What counts here",
       "againstUsual": "{reading}, usual {usual}",
       "sleepScoreValue": "Sleep score {value}",

@@ -41,6 +41,7 @@ import { prisma } from "@/lib/db";
 import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
 import { loadBaselineProfile } from "@/lib/insights/derived";
 import { resolveStoredTimezone } from "@/lib/tz/resolver";
+import { isCalendarDateKey } from "@/lib/tz/date-only";
 import { isScoreDetailId } from "@/lib/insights/score-detail/types";
 import type { ScoreDetail } from "@/lib/insights/score-detail/types";
 import {
@@ -95,10 +96,7 @@ const derivedQuerySchema = z.object({
   // 1.50 — the day a score page shows (`YYYY-MM-DD`, the account's local
   // calendar), for the scores that serve `detail`. Absent: the newest scored
   // day. A day outside the page's 30-day window is a 422.
-  day: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional(),
+  day: z.string().refine(isCalendarDateKey).optional(),
 });
 
 export const GET = apiHandler(async (request: NextRequest) => {
@@ -210,6 +208,9 @@ export const GET = apiHandler(async (request: NextRequest) => {
     derived,
     locale: resolvedLocale,
     aiAvailable: ai.available,
+    // A score page paging through its days reads `detail` only: a day
+    // query serves what is cached and never queues model work.
+    warm: pickedDay === null,
   });
 
   // The score's short name for a tile, from the glossary through the score

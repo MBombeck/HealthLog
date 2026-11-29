@@ -135,6 +135,7 @@ function detailFor(metric: string, picked: string | null) {
       ? { present: 1, required: 1 }
       : { present: parts.length, required: parts.length || 5 },
     comparison: { mean30: 80 },
+    withheld: [],
     components: parts,
     days,
     method: {

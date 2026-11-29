@@ -5356,7 +5356,6 @@
         "estimate": "Stima",
         "device": "Valore del dispositivo"
       },
-      "estimateNoFactors": "Calcolato dai tuoi dati cardiaci, non fornito da un dispositivo.",
       "deviceNoFactors": "Questo valore arriva già calcolato dal tuo dispositivo. Non fornisce i singoli fattori."
     },
     "deviceScores": {
@@ -5374,6 +5373,8 @@
       "range": "Periodo",
       "range7": "7 g",
       "range30": "30 g",
+      "range90": "90 g",
+      "rangeAll": "Tutto",
       "parts": "Cosa conta qui",
       "againstUsual": "{reading}, abituale {usual}",
       "sleepScoreValue": "Punteggio del sonno {value}",

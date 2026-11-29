@@ -7,6 +7,8 @@ export const SCORE_HISTORY_IDS = [
   "HEALTH_SCORE",
   "READINESS",
   "SLEEP_SCORE",
+  "STRESS_SCORE",
+  "STRAIN_SCORE",
 ] as const;
 export type ScoreHistoryId = (typeof SCORE_HISTORY_IDS)[number];
 

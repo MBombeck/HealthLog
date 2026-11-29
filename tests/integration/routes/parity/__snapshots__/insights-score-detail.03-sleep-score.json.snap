@@ -13,6 +13,7 @@
     "comparison": {
       "mean30": 94
     },
+    "withheld": [],
     "components": [
       {
         "key": "sufficiency",

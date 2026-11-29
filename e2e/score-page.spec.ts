@@ -10,7 +10,7 @@ import {
 } from "./utils/horizontal-overflow";
 
 /**
- * The score page (concept C): one page for readiness, the sleep score, the
+ * The score page: one page for readiness, the sleep score, the
  * health score, stress and strain.
  *
  *   - the day picker, the card with the ring and 30 bars, the day's parts

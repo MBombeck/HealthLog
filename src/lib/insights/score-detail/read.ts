@@ -21,7 +21,6 @@
  *
  * Server-only.
  */
-import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { bandForScoreKind } from "@/lib/analytics/score/shared";
 import { shownHealthScoreReport } from "@/lib/analytics/score/derived";
@@ -45,7 +44,6 @@ import { readScoreHistory } from "@/lib/insights/score-history";
 import { shownScoreFor } from "@/lib/insights/score-history-shown";
 import { measurementTypeHref, metricHref, pageHref } from "@/lib/links/hrefs";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
-import { dateOnlyKey } from "@/lib/tz/date-only";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 
@@ -58,8 +56,6 @@ import {
   type ScoreDetailDay,
   type ScoreDetailId,
 } from "./types";
-
-const MS_PER_DAY = 86_400_000;
 
 /** Where a readiness part's readings live (level 2). */
 const READINESS_ROUTES: Record<ReadinessComponentKey, string | null> = {
@@ -124,35 +120,7 @@ function dayEnd(day: string, tz: string, now: Date): Date {
 
 async function historyDays(
   args: ReadScoreDetailArgs,
-  from: string,
-  today: string,
 ): Promise<ScoreDetailDay[]> {
-  if (args.metric === "STRESS_SCORE" || args.metric === "STRAIN_SCORE") {
-    // The computed rows, stamped at noon UTC of the day they describe; a
-    // re-score of a day is the later row.
-    const rows = await prisma.measurement.findMany({
-      where: {
-        userId: args.userId,
-        type: args.metric satisfies MeasurementType,
-        source: "COMPUTED",
-        deletedAt: null,
-        measuredAt: {
-          gte: new Date(
-            startOfLocalDayKey(from, args.tz).getTime() - MS_PER_DAY,
-          ),
-          lte: args.now,
-        },
-      },
-      orderBy: { measuredAt: "asc" },
-      select: { value: true, measuredAt: true },
-    });
-    const byDay = new Map<string, number>();
-    for (const row of rows) byDay.set(dateOnlyKey(row.measuredAt), row.value);
-    return [...byDay]
-      .filter(([day]) => day >= from && day <= today)
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      .map(([day, value]) => ({ day, value: Math.round(value) }));
-  }
   const history = await readScoreHistory({
     userId: args.userId,
     score: args.metric,
@@ -222,8 +190,8 @@ async function sleepParts(
 export async function readScoreDetail(
   args: ReadScoreDetailArgs,
 ): Promise<ScoreDetail> {
-  const { from, today } = scoreDetailWindow(args.now, args.tz);
-  const days = await historyDays(args, from, today);
+  const { today } = scoreDetailWindow(args.now, args.tz);
+  const days = await historyDays(args);
   const day = args.day ?? days.at(-1)?.day ?? today;
   const point = days.find((d) => d.day === day) ?? null;
   const mean30 =
@@ -238,6 +206,7 @@ export async function readScoreDetail(
     score === null ? null : bandForScoreKind(kind, score);
 
   let components: ScoreDetailComponent[] = [];
+  let withheld: string[] = [];
   let coverage = { present: score === null ? 0 : 1, required: 1 };
   let method = scoreMethod(args.metric);
 
@@ -273,6 +242,7 @@ export async function readScoreDetail(
     case "HEALTH_SCORE": {
       const health = await healthParts(args, day);
       components = health.components;
+      withheld = health.withheld;
       coverage = health.coverage;
       method = scoreMethod("HEALTH_SCORE", {
         healthWeights: health.weights,
@@ -301,6 +271,7 @@ export async function readScoreDetail(
     band,
     coverage,
     comparison: { mean30 },
+    withheld,
     components: byWeight(components),
     days,
     method,
@@ -315,6 +286,7 @@ async function healthParts(
   coverage: { present: number; required: number };
   weights: { id: ScorePillarId; weight: number }[];
   windows: Map<string, number>;
+  withheld: string[];
 }> {
   const [report, user] = await Promise.all([
     shownHealthScoreReport(args.userId),
@@ -370,6 +342,13 @@ async function healthParts(
       },
       weights,
       windows,
+      withheld: report.pillars
+        .filter(
+          (p) =>
+            p.result.status === "insufficient" &&
+            p.result.reason === "crisis_signposting",
+        )
+        .map((p) => p.id),
     };
   }
 
@@ -384,6 +363,7 @@ async function healthParts(
       coverage: { present: 0, required: weights.length },
       weights,
       windows,
+      withheld: [],
     };
   }
   const scores = (record.pillarScores ?? {}) as Record<string, unknown>;
@@ -408,5 +388,6 @@ async function healthParts(
     },
     weights,
     windows,
+    withheld: [],
   };
 }

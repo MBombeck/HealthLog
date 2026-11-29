@@ -750,6 +750,11 @@ export const scoreDetail = z
           .describe("Mean of the window's daily values; null without any."),
       })
       .describe("The one comparison the page shows beside the score."),
+    withheld: z
+      .array(z.string())
+      .describe(
+        "The health score's pillar ids held back that day for safety signposting (a questionnaire answer pointing to support). Say so on the page with the way to that support (the mental wellbeing page). Empty for every other score and day.",
+      ),
     components: z
       .array(
         z.object({
@@ -3882,7 +3887,7 @@ export const scoreHistoryQuery = z
     score: z
       .enum(SCORE_HISTORY_IDS)
       .describe(
-        "The score to chart. `HEALTH_SCORE` reads the stored day scores, `READINESS` the nightly readiness blend, `SLEEP_SCORE` the per-night sleep score. The nightly recovery, stress and strain scores are stored measurements and chart through the measurement series instead.",
+        "The score. `HEALTH_SCORE` reads the stored day scores, `READINESS` the nightly readiness blend, `SLEEP_SCORE` the per-night sleep score, `STRESS_SCORE` and `STRAIN_SCORE` (1.50, `insights.score-detail-v2`) the nightly jobs' day scores, a strain from a band alone as a share of the band's scale.",
       ),
     days: z.coerce
       .number()
@@ -3890,7 +3895,7 @@ export const scoreHistoryQuery = z
       .min(1)
       .max(SCORE_HISTORY_MAX_DAYS)
       .describe(
-        `Trailing window in local calendar days ending today (1–${SCORE_HISTORY_MAX_DAYS}). The web chart sends 7, 30, 90, or ${SCORE_HISTORY_MAX_DAYS} for its "All" tab. Out of range is a 422, never a silent clamp.`,
+        `Trailing window in local calendar days ending today (1–${SCORE_HISTORY_MAX_DAYS}). The score page's "All values" sends 30, 90, or ${SCORE_HISTORY_MAX_DAYS} for "All". Out of range is a 422, never a silent clamp.`,
       ),
   })
   .meta({ id: "ScoreHistoryQuery" });

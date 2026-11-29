@@ -953,6 +953,10 @@ const CONSUMERS: Readonly<Record<string, ConsumerBinding>> = {
     file: SCORE_READING,
     accesses: ["part.usual.value"],
   },
+  "detail.withheld": {
+    file: SCORE_PAGE,
+    accesses: ["detail.withheld"],
+  },
   "detail.days.day": {
     file: SCORE_PAGE,
     accesses: ["d.day"],
@@ -1081,6 +1085,7 @@ describe("derived response consumer guard", () => {
       "detail.days",
       "detail.method.criteria",
       "detail.method.inputs",
+      "detail.withheld",
       "provenance.inputs",
     ]);
     const responseFields = [

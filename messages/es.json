@@ -5356,7 +5356,6 @@
         "estimate": "Estimación",
         "device": "Valor del dispositivo"
       },
-      "estimateNoFactors": "Calculado a partir de tus datos cardíacos, no informado por un dispositivo.",
       "deviceNoFactors": "Este valor llega ya calculado de tu dispositivo. No incluye factores individuales."
     },
     "deviceScores": {
@@ -5374,6 +5373,8 @@
       "range": "Periodo",
       "range7": "7 d",
       "range30": "30 d",
+      "range90": "90 d",
+      "rangeAll": "Todo",
       "parts": "Qué cuenta aquí",
       "againstUsual": "{reading}, habitual {usual}",
       "sleepScoreValue": "Puntuación de sueño {value}",

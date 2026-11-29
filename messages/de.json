@@ -5356,7 +5356,6 @@
         "estimate": "Schätzwert",
         "device": "Gerätewert"
       },
-      "estimateNoFactors": "Aus deinen Herzdaten berechnet, nicht von einem Gerät gemeldet.",
       "deviceNoFactors": "Dieser Wert kommt fertig von deinem Gerät. Einzelne Faktoren liefert es nicht mit."
     },
     "deviceScores": {
@@ -5374,6 +5373,8 @@
       "range": "Zeitraum",
       "range7": "7 T",
       "range30": "30 T",
+      "range90": "90 T",
+      "rangeAll": "Alle",
       "parts": "Was hier zählt",
       "againstUsual": "{reading}, üblich {usual}",
       "sleepScoreValue": "Schlafscore {value}",
