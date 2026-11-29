@@ -137,7 +137,9 @@ export interface TargetStatusPillProps {
 /**
  * Verbal status pill; a tap shows the target range + the guideline source.
  * The pill colour is derived from the classification category's semantic
- * group; unmapped categories paint amber.
+ * group; unmapped categories paint amber. A reading inside the band shows no
+ * pill: a chip marks a deviation, never the normal case ("Normal",
+ * "Optimal", "On target" said nothing the range bar beside it does not).
  */
 export function TargetStatusPill({
   classification,
@@ -148,6 +150,7 @@ export function TargetStatusPill({
   const { t } = useTranslations();
 
   const statusGroup = statusGroupForCategory(classification.category);
+  if (statusGroup === "in") return null;
   const statusPillStyle = STATUS_PILL_STYLES[statusGroup];
   const statusLabel = translateStatus(classification.category, t);
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Minus } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 
 import { ScorePill } from "@/components/ui/score-pill";
 import { useTranslations } from "@/lib/i18n/context";
@@ -19,7 +19,9 @@ import type { ReferenceRangeStatus } from "@/lib/validations/labs";
  * user, who may be perfectly aware of (and managing) the value.
  *
  * `unknown` (the lab reported no usable bounds) renders nothing — there is
- * no verdict to show, and an empty badge would be noise.
+ * no verdict to show, and an empty badge would be noise. `in-range` renders
+ * nothing either: a chip shows a deviation, never the normal case (the same
+ * rule as `TargetStatusPill`; guard `in-range-chip-guard.test.tsx`).
  */
 export function ReferenceRangeBadge({
   status,
@@ -37,20 +39,11 @@ export function ReferenceRangeBadge({
 }) {
   const { t } = useTranslations();
 
-  if (status === "unknown") return null;
+  if (status === "unknown" || status === "in-range") return null;
 
   // Compact: a quieter, smaller pill beside the analyte heading, so it reads
   // as a qualifier of the heading rather than a second focal point.
   const compactClass = compact ? "gap-0.5 px-1.5 py-0 font-normal" : "";
-
-  if (status === "in-range") {
-    return (
-      <ScorePill tone="neutral" className={cn(compactClass, className)}>
-        {compact ? null : <Minus aria-hidden />}
-        {t("labs.range.inRange")}
-      </ScorePill>
-    );
-  }
 
   // Below / above use a restrained semantic tint, distinguished by the
   // arrow direction and label rather than an alarm treatment.
