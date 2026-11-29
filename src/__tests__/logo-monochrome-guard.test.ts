@@ -1,17 +1,21 @@
 /**
- * The brand mark is ink (1.50): the in-app `Logo`, the favicon and the web
- * app manifest carry no purple. The two hex values are the dark and light
- * purple the mark had before; a copy of the mark that brings either back
- * would put the old colour on one surface while the others are ink.
+ * The brand mark is ink (1.50): the rendered `Logo`, the favicon, the web
+ * app manifest and the README marks carry no purple. The two hex values are
+ * the dark and light purple the mark had before; a copy of the mark that
+ * brings either back would put the old colour on one surface while the
+ * others are ink.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 import { describe, expect, it } from "vitest";
 
+import { Logo } from "@/components/ui/logo";
+
 const ROOT = join(__dirname, "..", "..");
-const FILES = [
-  "src/components/ui/logo.tsx",
+const ASSETS = [
   "public/favicon.svg",
   "public/manifest.json",
   "public/logo-readme.svg",
@@ -20,16 +24,17 @@ const FILES = [
 const PURPLE = /#(?:bd93f9|644ac9)\b/i;
 
 describe("brand mark is monochrome", () => {
-  it.each(FILES)("%s holds no purple hex", (file) => {
+  it("the Logo draws heart and pulse line in the ink token", () => {
+    const html = renderToStaticMarkup(createElement(Logo));
+    expect(html).not.toMatch(PURPLE);
+    expect(html).not.toMatch(/var\(--brand\)/);
+    expect(html.match(/var\(--primary\)/g)?.length).toBe(3);
+  });
+
+  it.each(ASSETS)("%s holds no purple hex", (file) => {
     const text = readFileSync(join(ROOT, file), "utf8");
     expect(text.length).toBeGreaterThan(0);
     expect(text).not.toMatch(PURPLE);
-  });
-
-  it("the Logo draws in the ink token", () => {
-    const text = readFileSync(join(ROOT, "src/components/ui/logo.tsx"), "utf8");
-    expect(text.match(/var\(--primary\)/g)?.length).toBe(3);
-    expect(text).not.toMatch(/var\(--brand\)/);
   });
 
   it("the favicon switches its ink with the colour scheme", () => {
