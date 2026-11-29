@@ -32,6 +32,7 @@ import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { Loader2 } from "lucide-react";
 
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -307,9 +308,9 @@ function PhaseConfigForm({
           );
         })}
       </div>
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <ActionPair>
         <Button
-          variant="ghost"
+          variant="outline"
           onClick={() => setCfg(DEFAULT_CONFIG)}
           disabled={saving}
           className="min-h-11 sm:min-h-9"
@@ -332,7 +333,7 @@ function PhaseConfigForm({
           )}
           {t("common.save")}
         </Button>
-      </div>
+      </ActionPair>
     </div>
   );
 }
