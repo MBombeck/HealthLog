@@ -29,6 +29,7 @@ import { relayConfig } from "@/lib/push-relay/config";
 import { tokenTagHex } from "@/lib/push-relay/encoding";
 import { loadRegistration, relayCall } from "@/lib/push-relay/registration";
 import {
+  activityText,
   laConsentText,
   laStartText,
   laWithdrawText,
@@ -39,6 +40,8 @@ import {
 const SKEW_S = 300;
 /** The relay accepts a start statement at most 30 days old. */
 const START_MAX_AGE_S = 30 * 24 * 3600;
+/** The relay accepts an update or end statement at most 12 hours old. */
+const ACTIVITY_MAX_AGE_S = 12 * 3600;
 
 export interface LiveActivityInput {
   apnsToken?: string;
@@ -132,6 +135,106 @@ export async function checkLiveActivityFields(
     }
   }
   return null;
+}
+
+/** One `liveActivityTokens` entry, as far as its statement goes. */
+export interface ActivityProofEntry {
+  token: string;
+  statement?: {
+    instanceId: string;
+    tokenTag: string;
+    laTokenTag: string;
+    iat: number;
+  };
+  signature?: string;
+}
+
+/** A `liveActivityTokens` entry whose statement does not hold. */
+export interface RefusedActivityProof {
+  index: number;
+  refusal: Exclude<LiveActivityRefusal, "relay_consent_required">;
+}
+
+/**
+ * Check each `hl-activity-v1` statement on `liveActivityTokens` exactly as
+ * the relay will (`VerifyActivity`): this instance, the device token, the
+ * Activity's own token, an `iat` neither ahead of the clock nor older than
+ * the relay's window, and a signature by the binding key this server will
+ * send with the update or end. A statement that does not hold is taken off
+ * its entry, which still registers its Activity, and returned: the relay
+ * would refuse every push carrying it (`403 activity_refused`), so keeping
+ * it only produced refusals.
+ *
+ * The key is the one this request binds, else the one the device row holds.
+ * Without a key or a registered instance nothing is checked or taken off:
+ * no relay push carries the statements then.
+ */
+export async function checkActivityProofs(
+  input: LiveActivityInput & { liveActivityTokens?: ActivityProofEntry[] },
+  stored: { apnsToken: string | null; relayBindingKey?: string | null } | null,
+  nowS: number = Math.floor(Date.now() / 1000),
+): Promise<RefusedActivityProof[]> {
+  const entries = input.liveActivityTokens;
+  if (!entries?.some((e) => e.statement && e.signature)) return [];
+  const bindingKey = input.relayBinding?.bindingKey ?? stored?.relayBindingKey;
+  const apnsToken = input.apnsToken ?? stored?.apnsToken;
+  if (!bindingKey || !apnsToken) return [];
+  const config = relayConfig();
+  const registration = config.available ? await loadRegistration(config) : null;
+  const instanceId = registration?.instanceId;
+  if (!instanceId) return [];
+  const tokenTag = tokenTagHex(apnsToken) as string;
+  const refused: RefusedActivityProof[] = [];
+  entries.forEach((entry, index) => {
+    const st = entry.statement;
+    if (!st || !entry.signature) return;
+    const refusal = activityProofRefusal(
+      st,
+      entry.signature,
+      entry.token,
+      { host: config.host, instanceId, tokenTag, bindingKey },
+      nowS,
+    );
+    if (!refusal) return;
+    refused.push({ index, refusal });
+    delete entry.statement;
+    delete entry.signature;
+  });
+  return refused;
+}
+
+function activityProofRefusal(
+  st: NonNullable<ActivityProofEntry["statement"]>,
+  signature: string,
+  laToken: string,
+  base: {
+    host: string;
+    instanceId: string;
+    tokenTag: string;
+    bindingKey: string;
+  },
+  nowS: number,
+): RefusedActivityProof["refusal"] | null {
+  if (st.instanceId !== base.instanceId) return "instance_mismatch";
+  if (
+    st.tokenTag !== base.tokenTag ||
+    st.laTokenTag !== tokenTagHex(laToken.toLowerCase())
+  ) {
+    return "token_mismatch";
+  }
+  if (st.iat > nowS + SKEW_S || nowS - st.iat > ACTIVITY_MAX_AGE_S) {
+    return "statement_stale";
+  }
+  const text = activityText({
+    host: base.host,
+    instanceId: base.instanceId,
+    tokenTag: base.tokenTag,
+    laTokenTag: st.laTokenTag,
+    iat: st.iat,
+  });
+  return verifyEncoded(base.bindingKey, text, signature)
+    ? null
+    : "bad_signature";
 }
 
 /** The UTC day the relay stores with a consent. */
