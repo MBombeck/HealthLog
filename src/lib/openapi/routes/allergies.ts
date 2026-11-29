@@ -14,6 +14,8 @@
 import type { ZodOpenApiObject } from "zod-openapi";
 import { z } from "zod/v4";
 
+import { DATE_ONLY_DOC_TIME_ZONE } from "@/lib/validations/date-only";
+
 import {
   allergyCreateSchema,
   allergyUpdateSchema,
@@ -39,13 +41,13 @@ import {
 // schema has to be captured and referenced. A bare `schema.meta({...})`
 // statement registers nothing and the component id it names never reaches the
 // emitted document.
-const createAllergyRequest = allergyCreateSchema.meta({
+const createAllergyRequest = allergyCreateSchema(DATE_ONLY_DOC_TIME_ZONE).meta({
   id: "CreateAllergyRequest",
   description:
-    "Record an allergy/intolerance. `substance` is the user-facing allergen name (the FHIR AllergyIntolerance `code.text` anchor — never a machine-guessed code). The free-text `reaction` + `note` are encrypted at rest. `onsetAt` is optional (unknown when omitted). Patient-reported.",
+    "Record an allergy/intolerance. `substance` is the user-facing allergen name (the FHIR AllergyIntolerance `code.text` anchor — never a machine-guessed code). The free-text `reaction` + `note` are encrypted at rest. `onsetAt` is optional (unknown when omitted) and date-only: send `YYYY-MM-DD` (an ISO instant is still accepted and read as its day); it is stored at 12:00 UTC of that day and refused only when the day is after today in the profile's time zone. Patient-reported.",
 });
 
-const updateAllergyRequest = allergyUpdateSchema.meta({
+const updateAllergyRequest = allergyUpdateSchema(DATE_ONLY_DOC_TIME_ZONE).meta({
   id: "UpdateAllergyRequest",
   description:
     "Partial edit of an allergy; an omitted key leaves the column untouched. A `null` `severity`/`onsetAt`/`reaction`/`note` clears that field. Rejects unknown keys.",

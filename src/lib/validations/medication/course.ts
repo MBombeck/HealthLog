@@ -1,11 +1,13 @@
 import { z } from "zod/v4";
+import { dateOnlyDayKey } from "@/lib/validations/date-only";
+import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 
 /**
  * v1.40 (#1024) — the bodies of `POST /api/medications/{id}/courses` and
  * `PATCH /api/medications/{id}/courses/{courseId}`. A course carries a
  * calendar span and an optional note; no schedule or dose of its own.
  */
-const courseDate = z.iso.date().transform((s) => new Date(s));
+const courseDate = dateOnlyDayKey().transform(dayKeyAsUtcMidnight);
 
 const courseNote = z
   .string()
