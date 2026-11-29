@@ -1,7 +1,8 @@
 /**
  * The request schemas of the emergency card's link and Wallet routes. The
  * field lists and their order are in `./field-constants` (zod-free, read by
- * the client); re-exported here for the server.
+ * the client); the list and its normaliser are re-exported here for the
+ * server.
  */
 import { z } from "zod/v4";
 
@@ -11,10 +12,7 @@ import {
 } from "./field-constants";
 
 export {
-  DEFAULT_LINK_FIELDS,
-  DEFAULT_WALLET_FIELDS,
   EMERGENCY_CARD_FIELDS,
-  EMERGENCY_LINK_MAX_DAYS,
   normaliseFields,
   type EmergencyCardField,
 } from "./field-constants";
