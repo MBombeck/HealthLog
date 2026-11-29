@@ -4,7 +4,7 @@ import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
 import { userDayKey } from "@/lib/tz/format";
 
 /**
- * Wearable daily-record anchoring (H-TZ1 / H-TZ2). Day-grained (date-only)
+ * Wearable daily-record anchoring. Day-grained (date-only)
  * daily records from Oura / Polar / Fitbit must anchor at NOON, not UTC
  * midnight: a UTC-midnight anchor (`${day}T00:00:00.000Z`) double-shifts the
  * calendar day for west-of-UTC users on read, because the read path

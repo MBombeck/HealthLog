@@ -89,7 +89,7 @@ export async function resolveFeedbackAttribution(
  *   - `recommendationId` carries the Coach message id
  *   - `coachMessageId` (added in 0042) FKs the source message so the
  *     prose stays encrypted-at-rest in `coach_messages`. The senior-
- *     dev review (Sr-H3) flagged the original H7 design that
+ *     dev review flagged the original design that
  *     snapshotted decrypted prose into `recommendationText` as a
  *     silent break of the Coach surface's encryption invariant.
  *   - `recommendationText` is always NULL for coach rows

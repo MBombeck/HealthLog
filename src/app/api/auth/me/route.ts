@@ -57,7 +57,7 @@ export const GET = apiHandler(async (request?: Request) => {
 
   annotate({ action: { name: "auth.me" } });
 
-  // Overlapped, not sequential: the two cookie resyncs (v1.4.22 W5 Sr-H1 —
+  // Overlapped, not sequential: the two cookie resyncs (v1.4.22 —
   // the onboarding fall-back for sessions that predate the cookie; new ones
   // anchor it inside `createSession`) touch only the cookie store, while the
   // access resolution is a Postgres round-trip. Running them one after the

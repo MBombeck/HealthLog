@@ -2,7 +2,7 @@
  * v1.11.0 — period-narrative CONTEXT assembler (Pillar 1, no LLM).
  *
  * `buildPeriodNarrativeContext(userId, { period, now })` assembles the
- * structured, compact, provenance-carrying data a LATER wave (B-W3) narrates.
+ * structured, compact, provenance-carrying data a LATER wave narrates.
  * This wave produces NO prose and makes NO LLM call: it is a pure assembly
  * over the rollup tier + derived layer + the existing FDR-controlled
  * correlation engine. Every beat in the context is `label + number + source`

@@ -7,7 +7,7 @@
  * that predate the write-time canonical mappers (`mapWhoopSportType` /
  * `mapStravaSportType`). They are the thinnest-tested class in the tree —
  * one-shot SQL that rewrites real rows with no seed→apply→assert harness
- * (data-integrity audit L2 / senior-dev audit L2). This test seeds
+ * (data-integrity audit / senior-dev audit). This test seeds
  * pre-backfill rows, applies the EXACT migration SQL from disk, and asserts
  * the canonical relabel, the source guard, and idempotency.
  *

@@ -869,7 +869,8 @@
       "ecg_new_recording": "Nouveaux enregistrements ECG",
       "tension_window": "Périodes de tension",
       "same_time_baseline": "Activité à la même heure",
-      "upcoming_visit": "Rendez-vous"
+      "upcoming_visit": "Rendez-vous",
+      "feature_offer": "Fonctionnalités"
     },
     "layoutReset": "Rétablir les valeurs par défaut",
     "layoutResetTitle": "Réinitialiser la disposition du tableau de bord ?",
@@ -5591,16 +5592,7 @@
       },
       "sources": {
         "options": {
-          "manual": "Je les saisis moi-même",
           "apple-health": "Apple Santé sur mon iPhone",
-          "withings": "Withings",
-          "oura": "Oura",
-          "whoop": "WHOOP",
-          "polar": "Polar",
-          "garmin": "Garmin",
-          "fitbit": "Fitbit",
-          "strava": "Strava",
-          "nightscout": "Nightscout",
           "file": "Un fichier que j'ai déjà"
         }
       },
@@ -5617,77 +5609,6 @@
       },
       "ai": {
         "title": "Utiliser le Coach ?"
-      }
-    }
-  },
-  "gettingStarted": {
-    "title": "Premiers pas",
-    "subtitle": "Petites victoires pour tirer le meilleur de HealthLog.",
-    "progress": "{done} sur {total} faits",
-    "dismissAll": "Masquer la liste",
-    "dismissTooltip": "Masquer ce point",
-    "items": {
-      "profileTitle": "Configurer le profil",
-      "profileDescription": "Taille, date de naissance et sexe débloquent des objectifs personnalisés.",
-      "profileCta": "Ouvrir le profil",
-      "measurementTitle": "Saisir la première mesure",
-      "measurementDescription": "Une mesure suffit à activer la tuile ; la tendance se dessine à partir de la 5ᵉ mesure.",
-      "measurementCta": "Ajouter une mesure",
-      "medicationTitle": "Ajouter un médicament",
-      "medicationDescription": "Suivez l’observance et recevez des rappels au moment où vous en avez besoin.",
-      "medicationCta": "Ajouter un médicament",
-      "dataSourceTitle": "Connecter une source de données (facultatif)",
-      "dataSourceDescription": "Synchronisez poids, tension, sommeil et plus depuis Withings, WHOOP, Oura, Polar, Nightscout, Google Health ou Apple Health.",
-      "dataSourceCta": "Connecter",
-      "notificationsTitle": "Configurer les notifications",
-      "notificationsDescription": "Choisissez comment HealthLog vous prévient : Telegram, ntfy ou Web Push.",
-      "notificationsCta": "Ouvrir les notifications",
-      "insightsTitle": "Activer les analyses (facultatif)",
-      "insightsDescription": "Ajoutez un modèle local ou votre propre clé IA pour débloquer le briefing quotidien et Coach.",
-      "insightsCta": "Activer les analyses",
-      "visitTitle": "Préparer le rendez-vous",
-      "visitDescription": "Notez le rendez-vous dans le calendrier ; le rapport médical rassemble ce qu'il faut apporter.",
-      "visitCta": "Ouvrir les rendez-vous",
-      "dataSourceNamedTitle": "Connecter {source}",
-      "managedProfileTitle": "Créer le profil de la personne dont vous vous occupez",
-      "managedProfileDescription": "Vos réponses concernaient le dossier d'une autre personne ; il se crée dans Accès partagé.",
-      "managedProfileCta": "Créer le profil"
-    },
-    "extras": {
-      "toggle": "D'autres choses à configurer",
-      "hint": "Tout est facultatif. Rien de cela ne compte dans la liste ci-dessus.",
-      "loadError": "Ces suggestions n'ont pas pu être chargées.",
-      "items": {
-        "emergencyCard": {
-          "title": "Carte d'urgence",
-          "description": "Allergies, médicaments et contacts pour qui devra aider.",
-          "cta": "Ouvrir"
-        },
-        "careFeed": {
-          "title": "Abonnement agenda des rendez-vous",
-          "description": "Rendez-vous et examens dans l'app de calendrier que vous utilisez déjà.",
-          "cta": "S'abonner"
-        },
-        "sharing": {
-          "title": "Partager avec quelqu'un",
-          "description": "Donner accès à un autre compte, ou gérer le dossier de quelqu'un.",
-          "cta": "Configurer"
-        },
-        "imports": {
-          "title": "Importer des données plus anciennes",
-          "description": "Gadgetbridge, Health Connect, fichiers FHIR et plus.",
-          "cta": "Importer"
-        },
-        "reportSchedule": {
-          "title": "Rapport médical régulier",
-          "description": "Un rapport classé dans vos documents chaque mois, trimestre ou année.",
-          "cta": "Planifier"
-        },
-        "iosApp": {
-          "title": "L'app iPhone",
-          "description": "Synchronisation avec Apple Santé, et rappels via le relais push si ce serveur le propose.",
-          "cta": "En savoir plus"
-        }
       }
     }
   },
@@ -13640,7 +13561,8 @@
       "viewPulse": "Voir le pouls",
       "viewEcg": "Voir l’enregistrement",
       "viewSteps": "Voir les pas",
-      "openSource": "Ouvrir"
+      "openSource": "Ouvrir",
+      "add": "Ajouter"
     },
     "ask": {
       "medication": "Médicament",
@@ -13661,7 +13583,9 @@
       "setupTitle": "Ce serveur",
       "setupMeta": "Pas configuré",
       "relayTitle": "Relais push ?",
-      "relayMeta": "Chiffré"
+      "relayMeta": "Chiffré",
+      "walletTitle": "Carte SOS",
+      "walletMeta": "Ajouter à Wallet"
     },
     "today": {
       "deltaShort": "{delta} vs référence",

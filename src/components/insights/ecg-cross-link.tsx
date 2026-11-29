@@ -10,7 +10,7 @@ import { useEcgList } from "./use-ecg-list";
  * ECG cross-link, the pointer from the resting-HR / pulse context into
  * the ECG viewer (`/insights/ecg`). Points at the routed sub-page, which
  * always mounts, rather than the overview `#ecg` fragment, which is absent
- * until the overview section's own fetch resolves (UX-flows finding F1-1).
+ * until the overview section's own fetch resolves (UX-flows finding).
  *
  * NON-DIAGNOSTIC (load-bearing, mirrors `EcgSection` / `RhythmEventsCard`): the
  * card surfaces ONLY that recordings exist + the RECORDING DEVICE's OWN latest

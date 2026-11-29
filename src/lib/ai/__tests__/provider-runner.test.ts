@@ -459,7 +459,7 @@ describe("runRawCompletionWithFallback — empty input", () => {
   });
 });
 
-// ── v1.11.0 W1 — durable provider-health ledger integration ──────────
+// ── v1.11.0 — durable provider-health ledger integration ──────────
 
 describe("provider-health ledger — auth-failure negative cache", () => {
   it("records the auth failure and deprioritises the dead provider on the next call", async () => {

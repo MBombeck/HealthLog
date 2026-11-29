@@ -1,5 +1,5 @@
 /**
- * Document vault — the "chat about a document" entry point (v1.28.52, R3).
+ * Document vault — the "chat about a document" entry point.
  *
  * The bespoke in-sheet chat drawer is gone (Documents R3). Asking the Coach
  * about a document now opens the REAL Coach conversation, scoped to that

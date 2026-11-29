@@ -236,7 +236,7 @@ export function userDayKey(date: Date, tz: string): string {
  * calendar-day arithmetic, UTC-anchored so it never touches a timezone
  * offset or DST edge — the key is already a resolved local calendar date,
  * not an instant, so incrementing it needs no `tz` argument. Used by the
- * intraday-pulse day navigator (S11) to page `?date=` a day at a time
+ * intraday-pulse day navigator to page `?date=` a day at a time
  * without re-deriving the viewer's timezone for a pure string increment.
  */
 export function shiftDateKey(dateKey: string, deltaDays: number): string {

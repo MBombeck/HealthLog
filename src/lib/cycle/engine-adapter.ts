@@ -422,7 +422,7 @@ export interface CalendarBuildResult {
  * `isPredictedOvulation` at the grid level (the prediction's own window
  * fields are nulled upstream by the engine for those goals).
  *
- * Cold-start honesty (C1): while the engine reports `stillLearning` (< 3
+ * Cold-start honesty: while the engine reports `stillLearning` (< 3
  * observed cycles), the grid suppresses the fertile window, the predicted-
  * ovulation dot, AND the phase band — all of which would otherwise be painted
  * from a population 28/14 prior at ~0.20 confidence. The predicted-period bar

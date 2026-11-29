@@ -56,8 +56,6 @@ import { ownValue } from "@/lib/own-key";
  *    readiness inventory leaves it out the same way.
  *  - `search`: a source the in-app record search reads, by its
  *    `SearchSourceKey`. A source whose owner is off is not read at all.
- *  - `checklist`: an optional row of the getting-started checklist's "More"
- *    group (1.49), by its `ChecklistExtraId`.
  *  - `stall-source`: a source the SYNC_STALLED rule watches, by its
  *    connection key. A source whose data reaches one module only goes
  *    unmentioned while that module is off: the ask, the Today line and the
@@ -80,7 +78,6 @@ export const SURFACE_KINDS = [
   "day-section",
   "timeline-lane",
   "search",
-  "checklist",
   "stall-source",
 ] as const;
 
@@ -313,11 +310,6 @@ const STATIC_SURFACE_MODULE = {
   "search:workout": "workouts",
   "search:moodNote": "mood",
   "search:illnessNote": "illness",
-
-  // ── Getting-started checklist, optional rows (1.49) ──
-  // The emergency card, the care feed, sharing, imports and the iPhone app
-  // belong to no module; the report schedule is the doctor report's.
-  "checklist:reportSchedule": "doctorReport",
 
   // ── Quiet sources (1.50) ──
   // Nightscout brings glucose and nothing else; every other source feeds a

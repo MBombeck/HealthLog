@@ -220,9 +220,8 @@ body,
 
   /*
    * Brand accent tokens — identity colours with no semantic (status)
-   * twin. `--brand-pink` is the Coach-gradient / Apple-Health accent
-   * (`from-primary to-brand-pink`, the iOS-source badge, the recording
-   * mic). Per-theme values ride the `--dracula-pink` primitive, which
+   * twin. `--brand-pink` is the Apple-Health accent (the iOS-source
+   * badge, the ECG grid, one correlation hue). The Coach is ink. Per-theme values ride the `--dracula-pink` primitive, which
    * the light theme overrides to its AA-tuned counterpart:
    * dark #ff79c6 — 6.86:1 card / 5.97:1 bg; light #a3134d — 7.32:1
    * card / 6.83:1 bg (WCAG relative-luminance, computed).
@@ -512,7 +511,7 @@ body,
   --accent: #e9e6e0;
   --accent-foreground: #42403c;
   /* The app's error red: the earlier #cb3a2a fell to 4.4:1 on the warm page
-   * and 4.0:1 on the fill; #b23e3b reads 5.1:1 and 4.6:1 (contract D3). */
+   * and 4.0:1 on the fill; #b23e3b reads 5.1:1 and 4.6:1. */
   --destructive: #b23e3b;
   /*
    * Alucard light-mode overrides for the semantic tokens — straight Dracula

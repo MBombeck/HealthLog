@@ -107,7 +107,7 @@ describe("GET /api/insights/provider-chain", () => {
   });
 
   it("surfaces disabled entries on the wire so the user can re-enable them", async () => {
-    // v1.4.16 (code-review H2) — the GET response
+    // v1.4.16 (code-review) — the GET response
     // used to filter through resolveProviderChain which DROPS disabled
     // entries; the UI then lost them on next refetch. The persisted
     // chain is the source of truth on the wire.

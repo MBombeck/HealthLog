@@ -1,6 +1,6 @@
 /**
  * `POST /api/custom-metrics/{id}/entries/restore` — un-tombstone for the
- * entry delete-Undo affordance (v1.37.20, A3-11).
+ * entry delete-Undo affordance.
  *
  * Body: `{ ids: string[] }` — 1..200 entry ids, scoped to the caller and the
  * parent metric.

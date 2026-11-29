@@ -489,7 +489,7 @@ describe("multi-schedule — bands built PER SCHEDULE (no cross-clip)", () => {
 });
 
 // ────────────────────────────────────────────────────────────────────
-// 9. Per-dose configurable window (the maintainer's "07:00–09:00" lever, v1.15.18 W7)
+// 9. Per-dose configurable window (the maintainer's "07:00–09:00" lever, v1.15.18)
 // ────────────────────────────────────────────────────────────────────
 
 describe("explicit per-dose window from schedule.doseWindows", () => {

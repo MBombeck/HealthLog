@@ -91,7 +91,7 @@ export function TrendCaptionCard({
       />
       <div className="min-w-0 flex-1 space-y-1">
         {/* v1.4.28 — `line-clamp-3` bounds caption
-            variance (FB-K2). A 1-sentence BP annotation paints
+            variance. A 1-sentence BP annotation paints
             ~3 lines wrapped; a 4-line mood annotation used to push
             the cell taller, which `auto-rows-fr` propagated to
             every neighbour cell. With the clamp the longest

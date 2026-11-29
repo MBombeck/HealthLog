@@ -41,7 +41,7 @@ export const POST = apiHandler(withIdempotency<[NextRequest]>(postPeriod));
 
 /**
  * v1.37.0 — the anchors a boundary write moves, carried out of the
- * transaction so the audit row can name them (C4). The `start` arm's own
+ * transaction so the audit row can name them. The `start` arm's own
  * anchors live with the shared boundary helper; the `end` arm adds the one
  * column it overwrites.
  */
@@ -53,7 +53,7 @@ type PeriodMovedAnchors = MovedAnchors & {
 async function postPeriod(request: NextRequest): Promise<Response> {
   // v1.37.0 — MANAGE. Setting a boundary re-anchors the neighbouring cycles,
   // which is the destructive part of it: a handful of dates move and nothing
-  // else records what they were. The audit row below carries them (C4).
+  // else records what they were. The audit row below carries them.
   const { user } = await requireRecordAuth("manage", "cycle");
 
   const gate = await requireCycleEnabled(user.id, user.gender);

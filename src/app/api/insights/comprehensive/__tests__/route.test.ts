@@ -159,7 +159,7 @@ beforeEach(() => {
   });
   (prisma.moodEntry.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
   vi.mocked(readRestingPulseProxy).mockResolvedValue([]);
-  // The resting-pulse pairing (M-CS2) reads RESTING_HEART_RATE rows straight
+  // The resting-pulse pairing reads RESTING_HEART_RATE rows straight
   // from the measurement table (the raw-PULSE proxy is mocked above).
   (prisma.measurement.findMany as ReturnType<typeof vi.fn>).mockResolvedValue(
     [],

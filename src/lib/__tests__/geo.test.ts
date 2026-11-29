@@ -44,7 +44,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// V3 audit: /api/auth events were leaking IP + timestamp via plaintext
+// audit: /api/auth events were leaking IP + timestamp via plaintext
 // HTTP to ip-api.com (GDPR Art. 32 + Art. 44). The lookup helper now
 // (a) only egresses over HTTPS, (b) supports an opt-out env, and
 // (c) accepts both ipwho.is and ip-api.com pro response shapes.

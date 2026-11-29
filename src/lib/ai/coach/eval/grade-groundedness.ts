@@ -1,5 +1,5 @@
 /**
- * Coach evaluation grader (B0, v1.21.3).
+ * Coach evaluation grader.
  *
  * Grades a {prose, toolPayloads} capture against a golden case's
  * behaviour-anchored criteria. Each criterion is BINARY and weighted: a

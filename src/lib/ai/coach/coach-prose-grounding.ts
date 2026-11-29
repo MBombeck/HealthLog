@@ -42,7 +42,7 @@
  * every source the model was legitimately shown — this turn's tool payloads,
  * PRIOR-turn tool figures, coach-memory goals, the medication schedule, the
  * reference-grounding block and guided blocks. Assistant prose is NEVER a
- * registration source (D3), so a figure that slips a rung cannot self-launder
+ * registration source, so a figure that slips a rung cannot self-launder
  * into authoritative on the next turn.
  *
  * G3 completes the FOUR-RUNG action ladder:
@@ -327,8 +327,8 @@ const MAX_AGGREGATE_POINTS = 12;
 
 /**
  * The provenance a ledger entry was registered from. Named so the disagreement
- * telemetry (D10) can attribute which source grounded a token, and so the
- * structural completeness test (D9) can assert every known source contributes.
+ * telemetry can attribute which source grounded a token, and so the
+ * structural completeness test can assert every known source contributes.
  */
 export type LedgerSource =
   | "tool:this-turn"

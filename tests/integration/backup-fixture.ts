@@ -529,7 +529,7 @@ export async function seedEveryTwoEndedModel(
     data: { userId: OWNER_ID, name: "Ferritin", unit: "ng/mL" },
   });
   // Another spelling of the marker, and the ledger row of a marker that was
-  // merged into it: both ride the marker (D1223).
+  // merged into it: both ride the marker.
   await prisma.biomarkerAlias.create({
     data: {
       userId: OWNER_ID,

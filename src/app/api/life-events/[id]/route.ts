@@ -4,7 +4,7 @@
  * delegate at any level, and no guardian acting for a managed profile. A
  * foreign, unknown or already deleted id is the same 404.
  *
- * The edit files the replaced dates, category and precision (C4) and names a
+ * The edit files the replaced dates, category and precision and names a
  * changed title or note without quoting either. The delete tombstones the
  * row, so the audit row names it and the restore of a backup keeps it.
  */

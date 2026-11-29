@@ -107,7 +107,7 @@ export const POST = apiHandler(async (req: Request) => {
     await tx.mfaRecoveryCode.deleteMany({ where: { userId: user.id } });
   });
 
-  // v1.23 (M-review L3) — removing the second factor is a security-state
+  // v1.23 (M-review) — removing the second factor is a security-state
   // change: drop every OTHER web session, every native refresh token, and
   // every "remember this device" trusted device (all handled by
   // destroyOtherSessions), keeping only the caller's current session. A stale

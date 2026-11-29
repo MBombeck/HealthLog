@@ -81,7 +81,7 @@ export type IntegrationKey =
  *                          integration stops attempting until the user
  *                          / operator reconnects.
  *
- * v1.4.42 W6 extended this union from `transient | reauth_required` to
+ * v1.4.42 extended this union from `transient | reauth_required` to
  * the three-state taxonomy above; the state-mapping function turns
  * `persistent` into `error_transient` for now (a Withings 293 still
  * lets the next sync run), but the audit detail carries the explicit
@@ -154,7 +154,7 @@ export function isSyncFailureRecorded(err: unknown): boolean {
 /**
  * Recognised IntegrationStatus states.
  *
- * `parked` (v1.4.43 W14) is set when an integration's persistent
+ * `parked` is set when an integration's persistent
  * failure streak has exceeded `PARK_PERSISTENT_FAILURE_AFTER_MS` (24h
  * by default). A parked integration STOPS RETRYING — the next
  * scheduled sync skips, and the Settings UI surfaces a "Paused —
@@ -289,7 +289,7 @@ export interface IntegrationStatusSnapshot {
   lastAttemptAt: string | null;
   lastError: string | null;
   /** v1.4.43 — per-kind bucketed counters; `null` for rows
-   *  that have never recorded a write yet. v1.4.47 W1 — sole source
+   *  that have never recorded a write yet. v1.4.47 — sole source
    *  of truth now that the legacy `consecutiveFailures` column is
    *  gone. */
   consecutiveFailuresByKind: ConsecutiveFailuresByKind | null;

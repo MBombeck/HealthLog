@@ -26,7 +26,7 @@ export const KJ_TO_KCAL = 1 / 4.184;
 /**
  * A single mapped reading destined for one `Measurement` row. The `source`
  * (`WHOOP`) and `externalId` (`<resource-uuid>:<fieldTag>`) are stamped by the
- * sync layer (W3); the mapper only emits the type/value/unit/measuredAt and
+ * sync layer; the mapper only emits the type/value/unit/measuredAt and
  * the field-tag that disambiguates the several rows derived from one resource.
  */
 export interface MappedMeasurement {

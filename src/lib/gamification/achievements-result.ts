@@ -9,7 +9,7 @@
  *
  * The builder returns the locale-agnostic web payload plus an internal
  * `pendingUnlocks` carrier the handler persists after the cache read (the write
- * stays OUT of the cached factory — see v1.18.0 B5 notes on the route).
+ * stays OUT of the cached factory — see v1.18.0 notes on the route).
  */
 import { prisma } from "@/lib/db";
 import { pregnancyDayTest } from "@/lib/cycle/pregnancy-context";
@@ -470,7 +470,7 @@ export async function buildAchievementsResult(
     // `VitalsHourBucket` doc for the semantics argument. Filters mirror the
     // previous findMany exactly: the type allowlist is a closed literal set
     // (never user input), source ≠ IMPORT, and soft-deleted rows stay
-    // excluded (v1.4.41 W-DELETED-2) so deleting a row immediately rolls
+    // excluded (v1.4.41) so deleting a row immediately rolls
     // back any streak / count badge it earned. `AT TIME ZONE 'UTC' AT TIME
     // ZONE ${tz}` re-tags the naive UTC `measured_at` and converts it to the
     // BADGE OWNER's own wall clock (DATAINT M4 — was hardcoded

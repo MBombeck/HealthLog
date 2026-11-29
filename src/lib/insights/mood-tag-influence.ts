@@ -133,7 +133,7 @@ export function computeStructuredTagSummary(
     .sort((a, b) => b.count - a.count || a.labelKey.localeCompare(b.labelKey));
 }
 
-// --- Tag "Influence on Mood" — with-vs-without daily-mean delta (F1) ---
+// --- Tag "Influence on Mood" — with-vs-without daily-mean delta ---
 
 /**
  * Minimum days a tag must be PRESENT on, and minimum days it must be

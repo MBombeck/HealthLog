@@ -308,7 +308,7 @@ export function BbtChart({
                       x={ovulationMs}
                       stroke={OVULATION_HUE}
                       // Solid line for a confirmed ovulation (signal-detected),
-                      // dashed for the calendar estimate (QA M1).
+                      // dashed for the calendar estimate.
                       strokeDasharray={ovulationConfirmed ? undefined : "4 3"}
                       strokeWidth={1.5}
                       label={{
@@ -318,7 +318,7 @@ export function BbtChart({
                         position: "insideTopRight",
                         fontSize: 10,
                         // Muted text (not the amber hue) so the tiny label keeps
-                        // AA contrast on the card; the line carries the colour (L1).
+                        // AA contrast on the card; the line carries the colour.
                         fill: "var(--muted-foreground)",
                       }}
                     />

@@ -35,7 +35,7 @@
  *        concentration", never with a unit (research §2.3).
  *
  *   If a future maintainer needs the two-compartment model
- *   (deferred to v1.5 / R8 per research §12.2), it must ship
+ *   (deferred to v1.5 per research §12.2), it must ship
  *   alongside (a) the v1.5 medical-device review, (b) a renewed
  *   Coach refusal-layer audit, and (c) an explicit maintainer
  *   decision to keep the y-axis unit-less. Do NOT add it as a

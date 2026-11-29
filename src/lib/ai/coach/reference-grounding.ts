@@ -1,5 +1,5 @@
 /**
- * v1.18.6 — Coach reference-range grounding (W7).
+ * v1.18.6 — Coach reference-range grounding.
  *
  * Turns the population reference bands W5 landed in
  * `src/lib/reference-ranges.ts` into a compact, citation-aware text block

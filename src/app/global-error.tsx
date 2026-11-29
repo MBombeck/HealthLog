@@ -90,7 +90,7 @@ export default function GlobalError({
             bad-state moment. The root layout has failed by the time
             this fires, so no i18n provider is available; the static
             DE/EN pairing covers the dominant audience without a
-            runtime cost. Copy tightened per the v1.4.43 audit (L1)
+            runtime cost. Copy tightened per the v1.4.43 audit
             to drop the verbose secondary sentence.
           */}
           <h1 style={{ fontSize: 20, marginBottom: 12 }}>

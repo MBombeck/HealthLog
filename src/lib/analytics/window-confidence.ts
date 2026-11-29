@@ -1,5 +1,5 @@
 /**
- * Shared window-confidence helper (v1.17 W1b).
+ * Shared window-confidence helper.
  *
  * Several insight tiles narrate a metric over a fixed trailing window —
  * the BD-Zielbereich tile reports the BP in-target share over the last

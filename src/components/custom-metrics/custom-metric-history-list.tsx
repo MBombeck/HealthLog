@@ -50,7 +50,7 @@ function parseDecimal(raw: string): number | null {
 /**
  * v1.25.5 — reverse-chronological value history for one custom metric, with
  * full edit + delete. An edit overwrites in place; delete tombstones with an
- * Undo toast (v1.37.20, A3-11 — parity with every other entry surface).
+ * Undo toast (v1.37.20 — parity with every other entry surface).
  */
 export function CustomMetricHistoryList({
   customMetricId,

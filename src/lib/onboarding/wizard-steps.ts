@@ -27,7 +27,6 @@
  * `visit`) and the retired first-result task are passed on the ledger when
  * the answers are confirmed.
  */
-import type { OnboardingSourceKey } from "./needs";
 import {
   hasEnteredOnboardingFlow,
   ONBOARDING_SKIPPABLE_STEP_IDS,
@@ -36,30 +35,6 @@ import {
   type OnboardingStateDto,
   type OnboardingStepId,
 } from "./needs";
-
-/**
- * The Q4 sources whose connection the browser can finish on its own, an
- * OAuth handshake or a URL-plus-secret form on Settings › Integrations.
- */
-export const BROWSER_CONNECTABLE_SOURCES = [
-  "withings",
-  "oura",
-  "whoop",
-  "polar",
-  "garmin",
-  "fitbit",
-  "strava",
-  "nightscout",
-] as const satisfies readonly OnboardingSourceKey[];
-
-export type BrowserConnectableSource =
-  (typeof BROWSER_CONNECTABLE_SOURCES)[number];
-
-export function isBrowserConnectableSource(
-  source: string,
-): source is BrowserConnectableSource {
-  return (BROWSER_CONNECTABLE_SOURCES as readonly string[]).includes(source);
-}
 
 /** The segments a person flow can have, in the order they are shown. */
 export const PERSON_SEGMENT_IDS = [

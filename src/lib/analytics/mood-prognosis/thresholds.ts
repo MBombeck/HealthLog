@@ -31,7 +31,7 @@
  * imports it from there; a second constant for the same idea is how two
  * surfaces start disagreeing about what counts as enough. The occurrence floor
  * below is the crosstab's own floor by assignment rather than by coincidence,
- * for the same reason — Phase 2's context comparison says at its declaration
+ * for the same reason — the context comparison says at its declaration
  * that this file would import it, and this file does.
  */
 import { CONTEXT_MIN_PRESENT_DAYS } from "@/lib/insights/mood-context-crosstab";

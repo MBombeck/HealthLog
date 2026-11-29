@@ -847,7 +847,7 @@ export interface CoachProvenance {
    * model's own prose). A later turn re-registers them into the Grounding
    * Ledger as `transcript:tool-trace`, so a figure the model fetched earlier
    * reconciles when it is recalled — without the ledger ever reading assistant
-   * prose (D3). Label-less: strictly less identifying than `keyValues`, which
+   * prose. Label-less: strictly less identifying than `keyValues`, which
    * already persists cited values. Absent when the turn fetched no figures.
    */
   groundedFigures?: ReadonlyArray<number>;
@@ -906,7 +906,7 @@ export interface CoachProvenance {
  * Decryption deliberately deferred — the rail only needs metadata.
  */
 /**
- * v1.29.x (S7) — one document attached to a coach conversation. `documentId` is
+ * v1.29.x — one document attached to a coach conversation. `documentId` is
  * the join row's document; `title` is its resolved label (its `title`, falling
  * back to `filename`), plaintext (same posture as the document title column), no
  * health values. The client renders one pill per attachment.
@@ -925,7 +925,7 @@ export interface CoachConversationDTO {
   updatedAt: string;
   messageCount: number;
   /**
-   * v1.29.x (S7) — the sticky fence flag (`coach_conversations.document_scoped`).
+   * v1.29.x — the sticky fence flag (`coach_conversations.document_scoped`).
    * true = a FENCED thread: its turns route through the hardened fenced endpoint
    * (no tools, no health snapshot), never the tool route. false = a normal Coach
    * thread (health-record surface). Server-derived from the row; never a client
@@ -934,14 +934,14 @@ export interface CoachConversationDTO {
    */
   fenced: boolean;
   /**
-   * v1.29.x (S7) — the LIVE set of documents attached to this thread (join rows).
+   * v1.29.x — the LIVE set of documents attached to this thread (join rows).
    * Empty on a health thread, and possibly empty on a fenced thread whose
    * attachments were all detached/deleted (the flag stays true). Absent on the
    * lightweight create DTO (the reads resolve the labels).
    */
   attachments?: CoachConversationAttachmentDTO[];
   /**
-   * v1.29.x (S7) — the FIRST attachment's resolved title, kept for the rail's
+   * v1.29.x — the FIRST attachment's resolved title, kept for the rail's
    * single-line badge (paperclip + title). Null on a health thread or a fenced
    * thread with no live attachment.
    */
@@ -984,7 +984,7 @@ export interface CoachConversationDetailDTO extends CoachConversationDTO {
    */
   summary?: string | null;
   /**
-   * v1.29.x (S7) — the count of LIVE attachment rows. The tool route's
+   * v1.29.x — the count of LIVE attachment rows. The tool route's
    * defense-in-depth guard reads this: a `documentScoped: false` fetch that
    * nonetheless carries an attachment is flag/join drift → fail closed (404 +
    * `insights.coach.fence_drift` audit). Equal to `attachments.length`.

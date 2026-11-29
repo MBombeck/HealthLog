@@ -309,7 +309,7 @@ describe("rotateRefreshToken", () => {
   it("v1.4.23 — per-device replay does NOT revoke another device's tokens", async () => {
     // Two-device legitimate scenario: an iPad and an iPhone both
     // refresh independently. A replay attempt on dev-1 must NOT sign
-    // dev-2 out — that was the v1.4.22 behaviour the W4 brief
+    // dev-2 out — that was the v1.4.22 behaviour the brief
     // explicitly called out as broken.
     const dev1 = await issueAccessAndRefresh({
       userId: "u1",

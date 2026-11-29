@@ -401,7 +401,7 @@ function resolveClinicalSignal(key: string): RichMetric | null {
   return null;
 }
 
-// ── v1.30 coverage review (G5/C4) — metric-status-only discovery ─────
+// ── v1.30 coverage review — metric-status-only discovery ─────
 //
 // `resolveRichMetric` already resolves any `metric-status-registry` id via an
 // exact-id or display-name match (steps 3–4 above), so `compare_metric` /

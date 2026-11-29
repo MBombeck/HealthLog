@@ -8,7 +8,7 @@ import { PROMPT_VERSION } from "@/lib/ai/prompts/insight-generator";
 describe("pickProviderType", () => {
   it("prefers chainProviderType when present", () => {
     // chainProviderType captures the runner's chosen entry across the
-    // multi-provider chain (B5b). When a fallback fires, the working
+    // multi-provider chain. When a fallback fires, the working
     // provider differs from the user's primary — the feedback row must
     // reflect the working provider, not the configured one.
     const got = pickProviderType({

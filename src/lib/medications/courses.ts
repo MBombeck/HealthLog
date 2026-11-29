@@ -526,7 +526,7 @@ function keptEndedAt(
 export async function endCurrentCourse(args: WriteContext): Promise<{
   /** The window the medication reads after the end. */
   window: ProjectedWindow;
-  /** The window it read before, for the audit row's overwrite (C4). */
+  /** The window it read before, for the audit row's overwrite. */
   previous: ProjectedWindow;
   /** How many pending placeholders at or after the moment were tombstoned. */
   droppedPlaceholders: number;

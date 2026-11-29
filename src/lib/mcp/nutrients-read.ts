@@ -1,6 +1,6 @@
 /**
  * `get_nutrients` — MCP read for the `NutrientIntakeDay` pipeline (v1.30
- * coverage review G1).
+ * coverage review).
  *
  * Thin façade over the SAME two reads `GET /api/nutrients` (presence
  * overview) and `GET /api/nutrients/daily` (per-day series + the resolved

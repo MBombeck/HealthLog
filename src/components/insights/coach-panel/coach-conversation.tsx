@@ -202,7 +202,7 @@ export interface CoachConversationProps {
    */
   autoOpenMostRecent?: boolean;
   /**
-   * v1.28.51 (Documents R3) / v1.29.x (S7) — seed a fresh chat with ONE stored
+   * v1.28.51 (Documents R3) / v1.29.x — seed a fresh chat with ONE stored
    * document attached. The `/coach?doc=<id>` deep-link (the detail sheet's "Ask
    * the Coach" action) passes it so the first turn is created + sent FENCED
    * (through the hardened `/api/insights/chat/fenced` endpoint) with that
@@ -331,7 +331,7 @@ export function CoachConversation({
 
   const { data: conversation } = useCoachConversation(currentConversationId);
 
-  // v1.29.x (S7) — multi-document attachments. `pendingAttachmentIds` holds the
+  // v1.29.x — multi-document attachments. `pendingAttachmentIds` holds the
   // documents STAGED locally in the composer:
   //   • a not-yet-created chat → the full set to send FENCED on the first turn;
   //   • an existing conversation → uploads still being indexed, which auto-attach
@@ -365,7 +365,7 @@ export function CoachConversation({
     },
   });
 
-  // v1.29.x (S7) — the SERVER-AUTHORITATIVE fence. For an existing conversation
+  // v1.29.x — the SERVER-AUTHORITATIVE fence. For an existing conversation
   // the sticky `fenced` flag on the loaded DTO decides; for a not-yet-created
   // chat the presence of any staged attachment makes it fenced. A stale client
   // can never mis-route an already-fenced conversation to the tool route because
@@ -485,7 +485,7 @@ export function CoachConversation({
     ...serverAttachments.map((a) => a.documentId),
   ];
 
-  // v1.29.x (S7) — once a staged UPLOAD finishes indexing on an EXISTING
+  // v1.29.x — once a staged UPLOAD finishes indexing on an EXISTING
   // conversation, promote it to a real attachment via the attach endpoint and
   // drop it from the local staging set. The ref guards against a double-mutate
   // while the request is in flight. The effect is keyed on a stable string of
@@ -648,7 +648,7 @@ export function CoachConversation({
     setCurrentConversationId(null);
     setInputValue("");
     setPendingAdopt(null);
-    // v1.29.x (S7) — a new chat is always a health thread; drop any staged
+    // v1.29.x — a new chat is always a health thread; drop any staged
     // attachments so a fenced scope can never leak onto a fresh health thread.
     setPendingAttachmentIds([]);
     setActiveWorkoutId(null);
@@ -663,7 +663,7 @@ export function CoachConversation({
     setCurrentConversationId(id);
     setHistoryTrayOpen(false);
     setPendingAdopt(null);
-    // v1.29.x (S7) — the selected thread's own `fenced` flag + `attachments`
+    // v1.29.x — the selected thread's own `fenced` flag + `attachments`
     // are authoritative; drop any staged `?doc=` seed so a pending attachment
     // can't leak across a thread switch.
     setPendingAttachmentIds([]);
@@ -724,7 +724,7 @@ export function CoachConversation({
   // forking any composer logic (dictation, auto-grow, send/stop, the
   // guided-question placeholder all behave identically in both spots).
   //
-  // v1.29.x (S7) — the composer with its attachment chrome: the pills row + the
+  // v1.29.x — the composer with its attachment chrome: the pills row + the
   // "still indexing" hint stack directly above the input, so they travel with
   // the composer into BOTH the new-chat hero and the docked conversation view.
   const composerNode = (
@@ -855,7 +855,7 @@ export function CoachConversation({
     </div>
   );
 
-  // v1.29.x (S7) — the fenced-conversation banner. The moment a conversation is
+  // v1.29.x — the fenced-conversation banner. The moment a conversation is
   // fenced (server sticky flag, or ≥1 staged attachment on a fresh chat) this
   // states plainly that the coach runs WITHOUT access to health data and reads
   // ONLY the attached documents, and counts the attachments. Rendered in BOTH
@@ -1149,7 +1149,7 @@ function renderDrawerSurface({
         ) : null}
         <div
           aria-hidden="true"
-          className="from-primary to-brand-pink flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br shadow-sm"
+          className="bg-primary flex size-9 shrink-0 items-center justify-center rounded-full shadow-sm"
         >
           <Sparkles className="text-background size-4" />
         </div>

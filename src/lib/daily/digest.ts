@@ -11,7 +11,7 @@
  * tested spine.
  *
  * The emitted `DailyDigest` is the single source of truth every later consumer
- * reads: the Today surface (S2), the daily push line (S5), and a future iOS
+ * reads: the Today surface, the daily push line, and a future iOS
  * widget — none recompute, none fork a second digest path.
  *
  * Freshness (§2.4): S1 derives `phase` / `sleepPending` DETERMINISTICALLY from
@@ -32,7 +32,7 @@ import {
   MAX_PRIORITY_ACTIONS,
   isDismissibleKind,
   type PriorityItem,
-  type PriorityItemKind,
+  type HeroItemKind,
 } from "@/lib/daily/priority-item";
 import {
   coachCheckinItemKey,
@@ -50,7 +50,7 @@ import { digestScore, type DailyDigestScore } from "@/lib/daily/digest-score";
 export type { DailyDigestScore };
 import {
   asksFromDigest,
-  type AdminAskKind,
+  type AskLoadInputs,
   type DailyAsk,
 } from "@/lib/daily/asks";
 import {
@@ -295,7 +295,7 @@ export interface DailyDigestAi {
   reactionLines: AiCapabilityState;
 }
 
-export interface DailyDigestInput {
+export interface DailyDigestInput extends AskLoadInputs {
   now: Date;
   ai: DailyDigestAi;
   /**
@@ -309,7 +309,7 @@ export interface DailyDigestInput {
   todayEndExclusive: Date;
   modules: DigestModuleMap;
   /** Item kinds allowed to appear in the Today hero rail. */
-  enabledHeroItemKinds: readonly PriorityItemKind[];
+  enabledHeroItemKinds: readonly HeroItemKind[];
   score: DailyDigestScore | null;
   /** The cached daily briefing (paragraph + signals-of-day), or null. */
   briefing: DailyBriefing | null;
@@ -395,10 +395,6 @@ export interface DailyDigestInput {
   cycle?: TodayCycle | null;
   /** How long the score has held; see `DailyDigestScore.steadyWeeks`. */
   scoreSteady?: SteadyRun | null;
-  /** The admin question open for this reader (`load-digest.ts`), if any. */
-  adminAsk?: AdminAskKind | null;
-  /** Dose item keys whose snooze is running (`load-digest.ts`). */
-  snoozedDoseItemKeys?: ReadonlySet<string>;
 }
 
 export interface DailyDigest {
@@ -845,7 +841,7 @@ function buildCoachCheckinItem(
     ? t("daily.item.coachCheckin.bodyPlan", { plan: plan.planText })
     : t("daily.item.coachCheckin.body");
 
-  // 2026-07-17 UX-flows audit F1-2 — "Adjust" used to be a bare `/coach`
+  // 2026-07-17 UX-flows audit — "Adjust" used to be a bare `/coach`
   // link carrying no plan context: keep/let-go both thread the plan id
   // into their intent, but adjust dropped the user into an empty new chat
   // with no memory of which plan prompted the tap. The coach route's
