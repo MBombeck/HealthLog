@@ -298,4 +298,99 @@ describe("runOuraBackfillForUser", () => {
     ).rejects.toThrow(/oura backfill incomplete/);
     expect(h.completedAt).toBeNull();
   });
+
+  it("reads a window Oura answers with a server error in smaller pieces, and keeps the width", async () => {
+    const days = (w: { startDate: string; endDate: string }) =>
+      (Date.parse(w.endDate) - Date.parse(w.startDate)) / 86_400_000;
+    const fromJune = activityFrom("2026-06-01");
+    h.behave.activity = async (w) => {
+      if (days(w) > 30) {
+        throw new OuraApiError({
+          verb: "fetchDailyActivity",
+          classification: "transient",
+          httpStatus: 500,
+          reason: "http_500",
+        });
+      }
+      return fromJune(w);
+    };
+    let slice = 0;
+    let continued = true;
+    while (continued) {
+      continued = (
+        await runOuraBackfillForUser("u1", () => false, slice++, {
+          sliceMs: 60_000,
+          now: clock(),
+        })
+      ).continued;
+      expect(slice).toBeLessThan(200);
+    }
+    expect(h.completedAt).not.toBeNull();
+    const saved = h.stored as {
+      historyStart: string;
+      collections: Record<string, { windowDays?: number }>;
+    };
+    expect(saved.historyStart).toBe("2026-06-01");
+    expect(saved.collections.activity!.windowDays).toBe(30);
+    // The wide window failed once per width on the way down, never again.
+    const wide = h.windows.filter(
+      (w) =>
+        w.startsWith("activity:") &&
+        days({
+          startDate: w.split(":")[1]!.split("..")[0]!,
+          endDate: w.split("..")[1]!,
+        }) > 30,
+    );
+    expect(wide).toHaveLength(2);
+  });
+
+  it("walks the other collections while a history probe keeps failing", async () => {
+    h.behave.sleep = async () => {
+      throw new OuraApiError({
+        verb: "fetchSleep",
+        classification: "transient",
+        httpStatus: 500,
+        reason: "http_500",
+      });
+    };
+    h.behave.readiness = activityFrom("2026-06-01");
+    let slice = 0;
+    let continued = true;
+    while (continued && slice < 50) {
+      // A slice where nothing but the failing probe is left throws, for the
+      // drain's retry.
+      continued = (
+        await runOuraBackfillForUser("u1", () => false, slice++, {
+          sliceMs: 600_000,
+          now: clock(),
+        }).catch(() => ({ continued: false }))
+      ).continued;
+    }
+    // Readiness walked to a week before the oldest activity seen, and waits
+    // there for the sleep probe: not done, not stamped.
+    const saved = h.stored as {
+      historyStart?: string;
+      collections: Record<string, { done?: boolean; before: string }>;
+    };
+    expect(saved.historyStart).toBeUndefined();
+    expect(saved.collections.readiness!.before).toBe("2026-05-25");
+    expect(saved.collections.readiness!.done).toBeUndefined();
+    expect(h.completedAt).toBeNull();
+
+    // The probe recovers: everything finishes, nothing is read twice.
+    delete h.behave.sleep;
+    continued = true;
+    while (continued) {
+      continued = (
+        await runOuraBackfillForUser("u1", () => false, slice++, {
+          sliceMs: 600_000,
+          now: clock(),
+        })
+      ).continued;
+      expect(slice).toBeLessThan(200);
+    }
+    expect(h.completedAt).not.toBeNull();
+    const readiness = h.windows.filter((w) => w.startsWith("readiness:"));
+    expect(new Set(readiness).size).toBe(readiness.length);
+  });
 });

@@ -38,7 +38,12 @@ import {
   integrationBackfillSourceOptions,
 } from "@/lib/jobs/integration-backfill-admission";
 import { LANE_YIELD_DELAY_SECONDS, laneWanted } from "@/lib/jobs/heavy-lane";
+import { narrowedBackfillWindowDays } from "@/lib/jobs/integration-backfill-retry";
 import { reportJobProgress } from "@/lib/jobs/job-observer";
+import {
+  learnedHistoryFloor,
+  type BackfillFloor,
+} from "@/lib/integrations/backfill-history-floor";
 import { isReauthRequired } from "@/lib/integrations/status";
 import { backfillIncomplete } from "@/lib/integrations/page-walk";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
@@ -68,6 +73,7 @@ import {
   ouraBackfillProgressJson,
   readOuraBackfillProgress,
   withoutDenied,
+  type OuraBackfillCollectionState,
   type OuraBackfillProgress,
 } from "@/lib/oura/backfill-progress";
 import { OURA_BACKFILL_QUEUE } from "./oura-backfill-queue";
@@ -132,13 +138,11 @@ function minDay(a: string | undefined, b: string): string {
 function floorFor(
   name: OuraCollectionName,
   progress: OuraBackfillProgress,
-): string | undefined {
-  if (HISTORY_PROBES.includes(name)) return OURA_HISTORY_FLOOR;
-  if (progress.historyStart === undefined) return undefined;
-  // No activity and no sleep anywhere: there is no history to read.
-  if (progress.historyStart === null) return progress.anchor;
-  const margin = shiftDateKey(progress.historyStart, -HISTORY_MARGIN_DAYS);
-  return margin < OURA_HISTORY_FLOOR ? OURA_HISTORY_FLOOR : margin;
+): BackfillFloor | undefined {
+  if (HISTORY_PROBES.includes(name)) {
+    return { day: OURA_HISTORY_FLOOR, final: true };
+  }
+  return learnedHistoryFloor(progress, OURA_HISTORY_FLOOR, HISTORY_MARGIN_DAYS);
 }
 
 /** Settle `historyStart` once both probes are finished. */
@@ -149,6 +153,56 @@ function settleHistoryStart(progress: OuraBackfillProgress): void {
     return s?.done || s?.denied;
   });
   if (finished) progress.historyStart = progress.oldestSeen ?? null;
+}
+
+/**
+ * After a failed window: narrow the collection's window when a smaller one
+ * may get through (`narrowedBackfillWindowDays`), so the same days are read
+ * again at once in smaller pieces and the next slice starts at that width.
+ * Returns whether it narrowed.
+ */
+async function narrowWindow(
+  userId: string,
+  progress: OuraBackfillProgress,
+  name: OuraCollectionName,
+  err: unknown,
+): Promise<boolean> {
+  const state = progress.collections[name]!;
+  const narrower = narrowedBackfillWindowDays(err, windowDaysOf(name, state));
+  if (narrower === null) return false;
+  annotate({
+    meta: {
+      "oura.backfill.narrowed": {
+        collection: name,
+        before: state.before,
+        windowDays: narrower,
+      },
+    },
+  });
+  state.windowDays = narrower;
+  await saveProgress(userId, progress);
+  return true;
+}
+
+/** The window width a collection is read at: the narrowed one, else its own. */
+function windowDaysOf(
+  name: OuraCollectionName,
+  state: OuraBackfillCollectionState,
+): number {
+  return state.windowDays ?? WINDOW_DAYS[name] ?? DEFAULT_WINDOW_DAYS;
+}
+
+/** Mark a collection done or denied and save; returns 1, the count it adds. */
+async function markSettled(
+  userId: string,
+  progress: OuraBackfillProgress,
+  state: OuraBackfillCollectionState,
+  mark: "done" | "denied",
+): Promise<1> {
+  state[mark] = true;
+  settleHistoryStart(progress);
+  await saveProgress(userId, progress);
+  return 1;
 }
 
 async function saveProgress(
@@ -275,6 +329,7 @@ export async function runOuraBackfillForUser(
   let imported = 0;
   let windowsWritten = 0;
   let newlySettled = 0;
+  let narrowed = 0;
   let stopReason: StopReason | null = null;
   let retryAfterMs: number | undefined;
   let failure: unknown;
@@ -284,17 +339,14 @@ export async function runOuraBackfillForUser(
     const state = progress.collections[name] ?? { before: progress.anchor };
     progress.collections[name] = state;
     if (state.done || state.denied) continue;
-    const floor = floorFor(name, progress);
-    // The other collections wait for the probes to say where history starts;
-    // the probes come first, so this is only a slice that ended in them.
-    if (floor === undefined) break;
+    const edge = floorFor(name, progress);
+    if (edge === undefined) continue; // waits; the ones after it do not
+    const floor = edge.day;
 
     while (!state.done && !state.denied) {
       if (state.before <= floor) {
-        state.done = true;
-        newlySettled += 1;
-        settleHistoryStart(progress);
-        await saveProgress(userId, progress);
+        if (!edge.final) break; // as far as the probes have seen: wait there
+        newlySettled += await markSettled(userId, progress, state, "done");
         break;
       }
       if (shouldStop() || now() >= deadline) {
@@ -305,8 +357,7 @@ export async function runOuraBackfillForUser(
         stopReason = "lane_wanted";
         break walk;
       }
-      const windowDays = WINDOW_DAYS[name] ?? DEFAULT_WINDOW_DAYS;
-      const shifted = shiftDateKey(state.before, -windowDays);
+      const shifted = shiftDateKey(state.before, -windowDaysOf(name, state));
       const startDate = shifted < floor ? floor : shifted;
       const window = { startDate, endDate: state.before };
 
@@ -339,10 +390,7 @@ export async function runOuraBackfillForUser(
         ) {
           // The grant does not cover this collection: a scope note, not a
           // failure. The others go on; a reconnect reopens it.
-          state.denied = true;
-          newlySettled += 1;
-          settleHistoryStart(progress);
-          await saveProgress(userId, progress);
+          newlySettled += await markSettled(userId, progress, state, "denied");
           annotate({ meta: { "oura.backfill.denied": name } });
           break;
         }
@@ -350,6 +398,10 @@ export async function runOuraBackfillForUser(
           stopReason = "rate_limited";
           retryAfterMs = err.retryAfterMs;
           break walk;
+        }
+        if (await narrowWindow(userId, progress, name, err)) {
+          narrowed += 1;
+          continue;
         }
         // One collection's failure stays with it: the slice goes on with the
         // next one, and the failed window is read again next slice.
@@ -410,7 +462,7 @@ export async function runOuraBackfillForUser(
     return { imported, continued: false };
   }
 
-  const progressed = windowsWritten > 0 || newlySettled > 0;
+  const progressed = windowsWritten > 0 || newlySettled > 0 || narrowed > 0;
   // A rate limit passes on its own: the next slice goes after it, progress
   // or not, as Strava's backfill does. Anything else needs progress to go on.
   if (progressed || stopReason === "rate_limited") {
