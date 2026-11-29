@@ -65,6 +65,9 @@ export const SERVER_FEATURES = [
   "profile.insurance-number-country",
   "dashboard.tile-comparison-bands",
   "health-connect.sync",
+  "workouts.list-vocabulary",
+  "activity.calendar-change",
+  "settings.workouts-summary-layout",
   "daily.scores-carry-over",
   "insights.score-detail-v2",
 ] as const;
@@ -193,4 +196,10 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "The Android Health Connect sync: POST /api/health-connect/pairing mints a one-time code (QR healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item. Early preview.",
   "insights.score-detail-v2":
     "GET /api/insights/derived for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE carries detail (ScoreDetail): the day's score, band and coverage, comparison.mean30, the 30-day window's daily values (days), the day's parts (components: key, value, weight, observed { value, unit, asOf, label }, usual { value }, valuesRoute) and the method as criteria rows (method: origin, inputs with weight and window, criteria with range and band, minimum, standard); a day=YYYY-MM-DD within the window picks the day. READINESS components and SLEEP_SCORE subScores carry observed and usual too. Render only these values; the method replaces the explanation prose.",
+  "workouts.list-vocabulary":
+    "GET /api/workouts carries, on the first page only (no cursor), sports (the account's sport types with their counts, most frequent first, over the whole history whatever the sport filter) and sources (the sources its workouts come from, most frequent first). Build the sport filter and the source list from them instead of from the loaded rows.",
+  "activity.calendar-change":
+    "GET /api/activity/calendar summary entries (ActivityPeriodComparison) carry change: completedValue against usualToDate as a signed fraction (0.18 = 18 % above the usual), null while either is null or the usual is zero. Show it as given; never derive it from the other fields.",
+  "settings.workouts-summary-layout":
+    "GET and PUT /api/settings/module-list-layout know the workouts list, and every list's layout now resolves with summary and summaryMeasure (only the workouts page reads them): the layout accepts summary (boolean, the activity calendar on the workouts page; absent means shown) and summaryMeasure (steps, activeMinutes or load). Unknown keys are refused, so send them only when this key is listed.",
 };
