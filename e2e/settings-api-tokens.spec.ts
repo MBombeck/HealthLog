@@ -164,7 +164,11 @@ test.describe("Settings → API & tokens", () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
       MINTED,
     );
-    await page.getByRole("button", { name: /done|fertig/i }).click();
+    // Once the token is shown, the header X is the one way out.
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /^(close|schließen)$/i })
+      .click();
     await expect(page.getByTestId("api-new-token-value")).toHaveCount(0);
     await expect(page).not.toHaveURL(/new-token=/);
   });

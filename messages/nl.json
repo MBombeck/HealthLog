@@ -73,7 +73,8 @@
       "active": "Actief",
       "error": "Fout",
       "off": "Uit",
-      "running": "Bezig"
+      "running": "Bezig",
+      "done": "Klaar"
     }
   },
   "apiErrors": {
@@ -579,7 +580,12 @@
       "postpartumWeek": "Na de bevalling, week {weeks} op de rapportdatum",
       "deliveryDate": "Datum van de bevalling",
       "predictionsPaused": "Zelf opgegeven. Cyclusvoorspellingen staan stil."
-    }
+    },
+    "imagingTitle": "Beeldvorming",
+    "imagingColDate": "Datum",
+    "imagingColExam": "Onderzoek",
+    "imagingColFacility": "Praktijk",
+    "imagingColConclusion": "Conclusie"
   },
   "errorBoundary": {
     "title": "Er is iets misgegaan",
@@ -664,7 +670,8 @@
       "record": "Gezondheidsdossier",
       "analysis": "Analyse"
     },
-    "dueCount": "{label}, {count} open"
+    "dueCount": "{label}, {count} open",
+    "imaging": "Beeldvorming"
   },
   "auth": {
     "login": "Inloggen",
@@ -886,7 +893,6 @@
     "dragHandle": "Slepen om te herschikken",
     "dragHandleHint": "Sleep de greep om deze widget te verplaatsen. Je kunt ook de pijlknoppen Omhoog en Omlaag gebruiken, of de greep selecteren en op Spatie en de pijltjestoetsen drukken.",
     "emptyTitle": "Je dashboard is leeg",
-    "emptyDescription": "Leg je eerste meting of stemming vast. Tegels en grafieken verschijnen automatisch zodra er gegevens binnenkomen.",
     "emptyAddMeasurement": "Je eerste meting toevoegen",
     "staleHint": "Laatste meting {count} d geleden",
     "staleHintWeeksOne": "Laatste meting 1 week geleden",
@@ -953,7 +959,6 @@
   },
   "measurements": {
     "title": "Metingen",
-    "subtitle": "Leg meetwaarden vast en bekijk de volledige geschiedenis.",
     "addMeasurement": "Toevoegen",
     "editMeasurement": "Meting bewerken",
     "type": "Type",
@@ -1049,7 +1054,6 @@
     "emptyTitle": "Nog geen metingen",
     "emptyDescription": "Leg je gewicht, bloeddruk, hartslag of andere vitale waarden vast om trends te volgen.",
     "emptyFilteredTitle": "Geen metingen die aan dit filter voldoen",
-    "emptyFilteredDescription": "Probeer een ander type of wis het filter om alle metingen te zien.",
     "emptyAddFirst": "Je eerste meting toevoegen",
     "emptyResetFilter": "Alle types tonen",
     "comment": "Opmerking",
@@ -1244,7 +1248,6 @@
   },
   "mood": {
     "title": "Stemming",
-    "subtitle": "Hoe je je voelde, dag na dag.",
     "mentalWellbeingLink": "Doe een check-in voor mentaal welzijn",
     "addEntry": "Toevoegen",
     "editEntry": "Registratie bewerken",
@@ -1268,9 +1271,7 @@
     "allMoods": "Alle stemmingen",
     "entryCount": "{count, plural, one {# registratie} other {# registraties}}",
     "emptyTitle": "Nog geen stemmingsregistraties",
-    "emptyDescription": "Leg vast hoe je je vandaag voelt om na verloop van tijd patronen te ontdekken.",
     "emptyFilteredTitle": "Geen stemmingsregistraties die aan dit filter voldoen",
-    "emptyFilteredDescription": "Probeer een ander stemmingsniveau of wis het filter om alle registraties te zien.",
     "emptyAddFirst": "Je eerste stemming vastleggen",
     "emptyResetFilter": "Alle stemmingen tonen",
     "actions": "Acties",
@@ -1587,7 +1588,6 @@
   },
   "medications": {
     "title": "Medicatie",
-    "subtitle": "Je medicatie, de schema's en elke inname.",
     "loginRequired": "Log in om je medicatie te beheren.",
     "addMedication": "Toevoegen",
     "firstMedication": "Eerste medicijn toevoegen",
@@ -1605,7 +1605,6 @@
       "failedToast": "Geen inname geregistreerd. Probeer het opnieuw"
     },
     "emptyTitle": "Nog geen medicatie",
-    "emptyDescription": "Voeg medicijnen, doseringen en innametijden toe om je therapietrouw bij te houden.",
     "loadFailed": "Medicatie kon niet worden geladen",
     "retryLoad": "Opnieuw proberen",
     "inactive": "Gepauzeerd",
@@ -2136,7 +2135,6 @@
     "intakeSourceVia": "via {origin}",
     "intakeRecordedAutomatically": "Automatisch geregistreerd",
     "intakeHistoryEmptyTitle": "Nog geen innames geregistreerd",
-    "intakeHistoryEmptyDescription": "Leg een dosis vast op de pagina met dagelijkse innames om de geschiedenis op te bouwen.",
     "intakeHistoryEmptyAction": "Dagelijkse inname openen",
     "intakeHistoryColTaken": "Ingenomen",
     "intakeHistoryColScheduled": "Gepland",
@@ -2387,7 +2385,6 @@
           "USED_UP": "Op"
         },
         "empty": "Geen voorraad geregistreerd.",
-        "emptyHelper": "Registreer een verpakking of houder om de resterende voorraad en hoelang die nog meegaat bij te houden.",
         "emptyCta": "Verpakking registreren",
         "addButton": "Registreren",
         "lowStockLinkOn": "Melding bij lage voorraad: onder {days, plural, one {# dag} other {# dagen}}",
@@ -2852,7 +2849,6 @@
       "clearSearch": "Zoekopdracht wissen",
       "treatmentPeriod": "Behandelperiode",
       "noMatchesTitle": "Geen passende medicijnen",
-      "noMatchesDescription": "Probeer je zoekopdracht of filters aan te passen.",
       "countOne": "{count} medicijn",
       "countFew": "{count} medicijnen",
       "countOther": "{count} medicijnen"
@@ -3156,7 +3152,6 @@
     "noAnalysisYet": "Nog geen beoordeling.",
     "assessmentPreparing": "Je beoordeling wordt voorbereid…",
     "emptyTitle": "Nog niet genoeg gegevens",
-    "emptyDescription": "Inzichten verschijnen zodra je een handvol metingen hebt vastgelegd. Begin met gewicht of bloeddruk.",
     "emptyAddMeasurement": "Meting toevoegen",
     "editMode": {
       "done": "Klaar",
@@ -3178,11 +3173,9 @@
       "saveSuccess": "Indeling van overzicht opgeslagen",
       "saveError": "De indeling van je overzicht kan niet worden opgeslagen",
       "resetSuccess": "Overzicht teruggezet naar standaard",
-      "emptyTitle": "Alle kaarten zijn verborgen",
-      "emptyDescription": "Je hebt alle secties verborgen. Open Aanpassen om kaarten terug te halen."
+      "emptyTitle": "Alle kaarten zijn verborgen"
     },
     "bmiEmptyTitle": "Stel je lengte in om je BMI te zien",
-    "bmiEmptyDescription": "Voor de BMI is je lengte nodig. Voeg die toe onder Instellingen > Account.",
     "bmiEmptyAction": "Accountinstellingen openen",
     "loadError": "Inzichten kunnen niet worden geladen",
     "heroRegenerating": "Opnieuw genereren",
@@ -3302,7 +3295,6 @@
       "keyFindingsTitle": "Belangrijkste bevindingen",
       "signalsTitle": "Signalen van de dag",
       "emptyTitle": "Nog geen briefing",
-      "emptyDescription": "Genereer de briefing van vandaag voor een beschrijvende kijk op je trends.",
       "emptyAction": "Briefing genereren",
       "loadingLabel": "De briefing van vandaag wordt samengesteld",
       "refreshFailedHint": "De briefing kan niet worden vernieuwd. De laatste wordt getoond.",
@@ -4180,11 +4172,8 @@
     "navRecovery": "Apparaatscores",
     "workouts": {
       "title": "Trainingen",
-      "description": "Recente hardloop-, fiets-, wandel- en krachttrainingen, ontdubbeld over bronnen van Apple Watch en Withings.",
       "emptyState": {
-        "title": "Nog geen trainingen",
-        "description": "Trainingen worden gesynchroniseerd vanuit Apple Health op je iPhone en vanuit Withings. Je kunt er ook zelf een vastleggen.",
-        "coachPrefill": "Ik heb nog geen trainingen vastgelegd. Waarom is bijhouden belangrijk, en waar moet ik me eerst op richten?"
+        "title": "Nog geen trainingen"
       },
       "detail": {
         "backToList": "Terug naar trainingen",
@@ -4265,7 +4254,6 @@
         "other": "Overig"
       },
       "loadError": "Je trainingen konden niet worden geladen",
-      "loadMore": "Meer trainingen laden",
       "loadingMore": "Meer trainingen worden geladen",
       "loadMoreError": "Meer trainingen konden niet worden geladen",
       "countOne": "{count} training",
@@ -4273,7 +4261,6 @@
       "countFew": "{count} trainingen",
       "filterLabel": "Filteren op sport",
       "filterAll": "Alle sporten",
-      "filterEmpty": "Geen sessies van deze sport in je geschiedenis.",
       "manual": {
         "logWorkout": "Training vastleggen",
         "sheetTitle": "Training vastleggen",
@@ -4316,6 +4303,17 @@
         "warmingUp": "Op basis van {days, plural, one {# dag} other {# dagen}} tot nu toe: tot zes weken gedekt zijn, valt de fitheid lager uit dan ze is.",
         "coverage": "{rated} van de laatste {days, plural, one {# dag} other {# dagen}} konden worden beoordeeld. Een dag zonder activiteitsgegevens, of met een training die niet kon worden beoordeeld, wordt weggelaten in plaats van als rustdag te tellen.",
         "asOf": "Stand van {date}, de laatste dag die kon worden beoordeeld."
+      },
+      "customize": {
+        "calendar": "Kalender",
+        "calendarShows": "Kalender toont"
+      },
+      "column": {
+        "workout": "Training",
+        "distance": "Afstand",
+        "energy": "Energie",
+        "pulse": "Hartslag",
+        "duration": "Duur"
       }
     },
     "bloodGlucose": {
@@ -5350,7 +5348,6 @@
         "cta": "Opnamen bekijken"
       },
       "emptyTitle": "Nog geen ECG-opnamen",
-      "emptyDescription": "ECG-opnamen worden gesynchroniseerd vanaf een compatibel apparaat met één afleiding. Zodra je apparaat een opname uploadt, verschijnt die hier.",
       "emptyCta": "Apparaat koppelen"
     },
     "intradayPulse": {
@@ -5388,7 +5385,6 @@
       "coachPrefill": "Ik heb nog geen medicatie toegevoegd. Wat moet ik weten voordat ik hier begin met het bijhouden van mijn medicatietrouw?"
     },
     "scoreHistory": {
-      "healthDescription": "Je gezondheidsscore per dag, zoals die op elke dag werd getoond.",
       "emptyDescription": "In deze periode is nog geen score vastgelegd.",
       "usualRange": "Gearceerd: je gebruikelijke bereik, {lo} tot {hi}.",
       "seam": "De lijn wordt onderbroken op het moment dat veranderde wat meetelt voor de score."
@@ -5405,7 +5401,6 @@
       "notEnough": "Te weinig metingen",
       "hourRange": "{start}–{end}",
       "emptyTitle": "Geen volledige metingen in deze periode",
-      "emptyDescription": "Metingen met zowel een systolische als een diastolische waarde verschijnen hier.",
       "error": "De gemiddelden per moment van de dag konden niet worden geladen.",
       "chartTitle": {
         "morning": "Bloeddruk 's ochtends",
@@ -7590,7 +7585,6 @@
       "pickerDescription": "Doorzoek je kluis en selecteer documenten om te delen. Maximaal {max}.",
       "pickerSearch": "Documenten zoeken",
       "pickerEmpty": "Geen documenten gevonden.",
-      "pickerDone": "Klaar",
       "pickerSelectedCount": "{count} van {max} geselecteerd",
       "pickerMaxReached": "Je hebt het maximum van {max, plural, one {# document} other {# documenten}} bereikt.",
       "scopeTitle": "Wat deze link bevat",
@@ -8342,7 +8336,6 @@
       "create": {
         "failed": "Het token kon niet worden aangemaakt. Probeer het opnieuw.",
         "createdTitle": "Token aangemaakt",
-        "done": "Klaar",
         "shownOnce": "Het token wordt alleen nu getoond.",
         "expiry": "Geldig voor",
         "expiryYear": "1 jaar",
@@ -8359,7 +8352,6 @@
   },
   "admin": {
     "title": "Beheer",
-    "subtitle": "Systeemstatus, gebruikers en instellingen",
     "settingsSaveError": "Instellingen opslaan mislukt",
     "systemStatus": "Systeemstatus",
     "systemStatusDescription": "Runtimestatus van deze instantie: database, worker en aantallen records.",
@@ -8390,8 +8382,6 @@
       "byokHint": "De eigen sleutel van een gebruiker (BYOK, ChatGPT-login of lokale provider) gaat altijd voor; de serversleutel is de laatste stap in de providerketen.",
       "consentHint": "Verzoeken via de serversleutel vereisen de actieve AI-toestemming van de gebruiker; zonder toestemmingsbewijs wordt niets verzonden.",
       "baseUrlHint": "De basis-URL bepaalt de API: een Anthropic-URL zoals https://api.anthropic.com/v1 wordt herkend, elke andere host wordt aangesproken via de OpenAI-compatibele API.",
-      "statusConfigured": "Geconfigureerd",
-      "statusNotConfigured": "Niet geconfigureerd",
       "keyLabel": "API-sleutel",
       "keyPlaceholder": "sk-...",
       "keyPlaceholderSet": "Opgeslagen ({preview}). Voer een nieuwe sleutel in om deze te vervangen",
@@ -8591,7 +8581,6 @@
       "qrAlt": "QR-code voor de uitnodigingslink",
       "loadError": "De uitnodigingen konden niet worden geladen.",
       "emptyTitle": "Nog geen uitnodigingen",
-      "emptyDescription": "Maak een uitnodigingslink om iemand toe te laten terwijl de registratie gesloten is.",
       "colStatus": "Status",
       "colCreated": "Gemaakt",
       "colExpires": "Verloopt",
@@ -8651,14 +8640,11 @@
     "tokenCreated": "Aangemaakt",
     "tokenNeverUsed": "Nooit",
     "tokensEmptyTitle": "Nog geen API-tokens",
-    "tokensEmptyDescription": "Tokens worden uitgegeven wanneer een native client inlogt of via Instellingen > Account.",
     "loginOverviewDescription": "Inlog- en authenticatiegebeurtenissen van alle accounts, te filteren en te exporteren als CSV.",
     "loginOverviewFilterLabel": "Gebeurtenissen filteren",
     "allAuthEvents": "Alle authenticatiegebeurtenissen",
     "failedOnly": "Alleen mislukte",
-    "loginEmptyDescription": "Inlogs, uitlogs en wijzigingen aan passkeys verschijnen hier.",
     "loginEmptyFailedTitle": "Geen mislukte inlogpogingen",
-    "loginEmptyFailedDescription": "Zo hoort het. Schakel over naar alle gebeurtenissen om geslaagde inlogs te zien.",
     "loginEmptyResetFilter": "Alle gebeurtenissen tonen",
     "showingEntries": "{count} van {total} authenticatieregistraties weergegeven",
     "status": "Status",
@@ -8752,32 +8738,25 @@
     },
     "section": {
       "system-status": {
-        "title": "Systeemstatus",
-        "subtitle": "De status van worker, database en koppelingen in één oogopslag."
+        "title": "Systeemstatus"
       },
       "general": {
-        "title": "Algemeen",
-        "subtitle": "Registratie, standaardtaal en andere appbrede schakelaars."
+        "title": "Algemeen"
       },
       "services": {
-        "title": "Push en kanalen",
-        "subtitle": "Meldingskanalen, Web Push-sleutels, de pushrelay en de bezorgstatus voor de hele server."
+        "title": "Push en kanalen"
       },
       "integrations": {
-        "title": "Bewaking",
-        "subtitle": "Umami, GlitchTip en foutrapporten instellen."
+        "title": "Bewaking"
       },
       "coach": {
-        "title": "Coach",
-        "subtitle": "Assistentonderdelen, de serversleutel en feedbackkwaliteit op één plek."
+        "title": "Coach"
       },
       "reminders": {
-        "title": "Herinneringen",
-        "subtitle": "Stel de drempelwaarden voor medicatieherinneringen af en voer handmatig een controle uit."
+        "title": "Herinneringen"
       },
       "users": {
         "title": "Gebruikers",
-        "subtitle": "Beheer gebruikersaccounts, rollen en actieve sessies.",
         "filter": {
           "all": "Alle",
           "admin": "Beheerders",
@@ -8791,7 +8770,6 @@
         "forceLogoutFailed": "Geforceerd uitloggen mislukt",
         "cannotLogoutSelf": "Je kunt jezelf niet geforceerd uitloggen",
         "emptyTitle": "Geen gebruikers in deze weergave",
-        "emptyDescription": "Er zijn geen gebruikers die aan het huidige filter voldoen.",
         "emptyResetFilter": "Alle gebruikers tonen",
         "deletionPending": "Verwijdering op {date}",
         "deletionPendingNoDate": "Verwijdering gepland",
@@ -8812,16 +8790,13 @@
         "deleteUserFailed": "Het account kon niet worden verwijderd"
       },
       "invites": {
-        "title": "Uitnodigingen",
-        "subtitle": "Registratie-uitnodigingslinks aanmaken, volgen en intrekken."
+        "title": "Uitnodigingen"
       },
       "api-tokens": {
-        "title": "API en tokens",
-        "subtitle": "Actieve bearertokens die zijn uitgegeven aan native clients en koppelingen."
+        "title": "API en tokens"
       },
       "login-overview": {
-        "title": "Inlogoverzicht",
-        "subtitle": "Audittrail van authenticatie- en beheergebeurtenissen."
+        "title": "Inlogoverzicht"
       },
       "auditLog": {
         "filterActor": "Uitvoerder (gebruikers-ID of gebruikersnaam)",
@@ -8854,7 +8829,6 @@
       },
       "app-logs": {
         "title": "Applogs",
-        "subtitle": "Volg de meest recente gestructureerde wide events die dit proces heeft uitgestuurd.",
         "processNote": "Alleen logs van het app-proces worden getoond; logs van het worker-proces gaan naar Loki als die koppeling is geconfigureerd.",
         "filterTraceId": "Trace-ID",
         "filterAction": "Actie bevat…",
@@ -8876,7 +8850,6 @@
         "emptyDescription": "Nog geen gebeurtenissen die aan de huidige filters voldoen. Klik op vernieuwen nadat je wat verkeer hebt veroorzaakt.",
         "refresh": "Vernieuwen",
         "eventDetails": "Gebeurtenisdetails",
-        "closeDetails": "Details sluiten",
         "processDetail": "De buffer is vluchtig en heeft een maximum van 500 registraties.",
         "cardTitle": "Recente gebeurtenissen",
         "filterErrorId": "Fout-ID"
@@ -9106,23 +9079,20 @@
         },
         "restoreSkippedSeizureMedicationReference": "Noodplan of nooddosis van een aanval gekoppeld aan een medicijn dat niet in het bestand staat (bewaard zonder de koppeling)",
         "restoreSkippedSeizureTypeReference": "Aanval gekoppeld aan een aanvalstype dat niet in het bestand staat (bewaard zonder het type)",
-        "restoreSkippedSeizureIntakeReference": "Nooddosis van een aanval gekoppeld aan een inname die niet in het bestand staat (bewaard zonder de koppeling)"
+        "restoreSkippedSeizureIntakeReference": "Nooddosis van een aanval gekoppeld aan een inname die niet in het bestand staat (bewaard zonder de koppeling)",
+        "restoreSkippedImagingCiphertext": "Tekst van een beeldvormingsonderzoek, verzegeld met een sleutel die deze server niet heeft (onderzoek zonder tekst behouden)"
       },
       "danger-zone": {
-        "title": "Gevarenzone",
-        "subtitle": "Destructieve bewerkingen voor het hele systeem."
+        "title": "Gevarenzone"
       },
       "about": {
-        "title": "Over",
-        "subtitle": "Versie, licentie en updatestatus."
+        "title": "Over"
       },
       "module-availability": {
-        "title": "Modules",
-        "subtitle": "Zet modules aan of uit voor elk account op deze server."
+        "title": "Modules"
       },
       "encryption": {
         "title": "Versleuteling",
-        "subtitle": "Versleutelingsdekking en status van sleutelrotatie voor opgeslagen gegevens.",
         "loadError": "Versleutelingsstatus laden mislukt.",
         "coverageTitle": "Dekking",
         "coverageDescription": "Hoeveel versleutelde rijen er onder elke sleutel-ID vallen.",
@@ -11026,7 +10996,6 @@
   },
   "measurementReminders": {
     "sectionTitle": "Controles",
-    "sectionDescription": "Herinneringen voor wat je wanneer en waar moet meten of laten controleren.",
     "markDone": "Gedaan",
     "delete": "Verwijderen",
     "deleteConfirmTitle": "Herinnering verwijderen?",
@@ -11164,13 +11133,11 @@
   },
   "labs": {
     "title": "Labuitslagen",
-    "subtitle": "Je bloedonderzoek en biomarkerwaarden.",
     "addResult": "Waarde toevoegen",
     "addDescription": "Leg een biomarkerwaarde uit een labrapport vast.",
     "addFirst": "Je eerste uitslag toevoegen",
     "importAction": "Importeren uit Apple Health of csv",
     "emptyTitle": "Nog geen labuitslagen",
-    "emptyDescription": "Leg bloedwaarden zoals HbA1c, LDL of ferritine vast om ze in de tijd te volgen en met je arts te delen.",
     "referenceLabel": "Referentie",
     "readingsCount": "{count, plural, one {# meting} other {# metingen}}",
     "deleteConfirmTitle": "Labuitslag verwijderen?",
@@ -11242,7 +11209,6 @@
     "restoreError": "De meting kon niet worden hersteld",
     "detail": {
       "emptyTitle": "Nog geen metingen",
-      "emptyDescription": "Voeg een waarde toe om deze biomarker in de tijd te volgen.",
       "title": "Biomarker",
       "genericDescription": "Een labbiomarker die je bijhoudt. Voeg metingen toe om de trend ten opzichte van het referentiebereik te volgen.",
       "valuesTitle": "{marker}: alle metingen",
@@ -11282,7 +11248,6 @@
       "deleteConfirmTitle": "Biomarker verwijderen?",
       "deleteConfirmDescription": "De biomarker en alle vastgelegde waarden worden definitief verwijderd. Dit kan niet ongedaan worden gemaakt.",
       "emptyTitle": "Nog geen biomarkers",
-      "emptyDescription": "Definieer markers zoals LDL of HbA1c om er waarden voor vast te leggen.",
       "loadError": "Biomarkers konden niet worden geladen",
       "noRange": "Geen referentiebereik",
       "form": {
@@ -11591,8 +11556,7 @@
       "markerCountOne": "{count} biomarker",
       "markerCountFew": "{count} biomarkers",
       "markerCountOther": "{count} biomarkers",
-      "noMatchesTitle": "Geen passende biomarkers",
-      "noMatchesDescription": "Probeer je zoekopdracht of filters aan te passen."
+      "noMatchesTitle": "Geen passende biomarkers"
     },
     "source": {
       "OCR": "Gescand verslag",
@@ -11683,26 +11647,26 @@
     "seizures": {
       "label": "Aanvalsdagboek",
       "description": "Leg aanvallen vast met type, duur en noodmedicatie, bekijk clusters en aanvalsvrije dagen, en voeg een onderdeel over aanvallen toe aan het artsenrapport."
+    },
+    "imaging": {
+      "label": "Beeldvorming",
+      "description": "MRI, CT, röntgen en echo met verslag en beelden."
     }
   },
   "moduleOff": {
     "disabled": {
-      "description": "{module} staat uit voor dit dossier, dus de pagina's ervan blijven verborgen. Zet de module weer aan om ze terug te halen.",
       "title": "{module} is uitgeschakeld"
     },
     "notGranted": {
-      "description": "{module} valt buiten de onderdelen die met je zijn gedeeld. Wat een gedeeld dossier omvat, bepaalt de eigenaar ervan.",
       "title": "Geen onderdeel van de gedeelde toegang"
     },
     "unavailable": {
-      "description": "De beheerder heeft {module} voor alle accounts op deze server uitgeschakeld. Met je eigen instellingen kun je de module niet terugzetten.",
       "title": "Niet beschikbaar op deze server"
     },
-    "openModules": "Instellingen, Modules openen"
+    "turnOn": "Inschakelen"
   },
   "vaccinations": {
     "title": "Vaccinaties",
-    "subtitle": "Je vaccinatieoverzicht, dosis voor dosis.",
     "listLoadError": "De vaccinaties konden niet worden geladen.",
     "series": {
       "booster": "Booster",
@@ -12558,7 +12522,6 @@
       "editTitle": "Allergie bewerken",
       "formDescription": "De stof wordt als platte tekst opgeslagen; de reactie en de notitie worden versleuteld.",
       "emptyTitle": "Geen allergieën vastgelegd",
-      "emptyDescription": "Voeg stoffen toe waarop je reageert, met je reacties erop.",
       "loadError": "Je allergieën konden niet worden geladen.",
       "deletedToast": "Allergie verwijderd",
       "deleteError": "De allergie kon niet worden verwijderd.",
@@ -12620,7 +12583,6 @@
       "editTitle": "Familiegeschiedenis bewerken",
       "formDescription": "De familierelatie en de aandoening worden als platte tekst opgeslagen; de notitie wordt versleuteld.",
       "emptyTitle": "Geen familiegeschiedenis vastgelegd",
-      "emptyDescription": "Voeg aandoeningen toe die in je familie voorkomen.",
       "loadError": "Je familiegeschiedenis kon niet worden geladen.",
       "deletedToast": "Registratie verwijderd",
       "deleteError": "De registratie kon niet worden verwijderd.",
@@ -12978,7 +12940,6 @@
   },
   "documents": {
     "title": "Documenten",
-    "subtitle": "Alle brieven, verslagen en scans op één doorzoekbare plek, versleuteld opgeslagen.",
     "pageUpload": "Uploaden",
     "ownerOnlyUpload": "Alleen de eigenaar van het dossier kan documenten toevoegen.",
     "kind": {
@@ -13058,7 +13019,6 @@
       "description": "Bewaar artsenbrieven, labverslagen, beeldvorming, recepten en vaccinatiebewijzen. Ze worden versleuteld en zijn doorzoekbaar op type, aandoening en jaar.",
       "action": "Een eerste document uploaden",
       "noMatchesTitle": "Geen overeenkomende documenten",
-      "noMatchesDescription": "Niets komt overeen met de huidige zoekopdracht en filters.",
       "titleRecord": "De documentenkluis van {name} is leeg"
     },
     "detail": {
@@ -13271,7 +13231,6 @@
       "selectedCount": "{count} van maximaal {max} geselecteerd",
       "importAction": "{count} importeren",
       "importing": "Importeren, één document tegelijk…",
-      "done": "Klaar",
       "summary": "Geïmporteerd: {imported}. Al aanwezig: {present}. Niet geïmporteerd: {failed}.",
       "stopped": "Gestopt: {reason}",
       "result": {
@@ -13312,8 +13271,7 @@
       },
       "pickMore": "Meer kiezen",
       "finishedHint": "Zoek opnieuw of wijzig een filter om meer documenten te kiezen.",
-      "maxReached": "Je kunt maximaal {max, plural, one {# document} other {# documenten}} tegelijk importeren.",
-      "noMatchHint": "Probeer een deel van de naam, of wis het label en de datums."
+      "maxReached": "Je kunt maximaal {max, plural, one {# document} other {# documenten}} tegelijk importeren."
     },
     "customize": "Weergave aanpassen",
     "layout": {
@@ -13337,7 +13295,6 @@
       "entryLabel": "Recent verwijderd ({count})",
       "loadError": "Recent verwijderd kon niet worden geladen.",
       "emptyTitle": "Niets in Recent verwijderd",
-      "emptyDescription": "Wat je verwijdert, wacht hier {days, plural, one {# dag} other {# dagen}} voordat het definitief wordt verwijderd.",
       "count": "Verwijderde documenten ({count})",
       "restoreAll": "Alles herstellen",
       "restore": "Herstellen",
@@ -13446,9 +13403,7 @@
     },
     "detail": {
       "title": "Eigen meting",
-      "genericDescription": "Een meting die je bijhoudt. Voeg waarden toe om het verloop te volgen.",
       "emptyTitle": "Nog geen waarden",
-      "emptyDescription": "Voeg je eerste waarde toe om deze meting in een grafiek te zien.",
       "valuesTitle": "{metric}: alle waarden",
       "valuesDescription": "Alle vastgelegde waarden voor deze meting.",
       "backToMetric": "Terug naar {metric}"
@@ -13966,7 +13921,8 @@
     "leafEmergency": "Noodinformatie (bloedgroep, contactpersonen, wilsverklaringen)",
     "leafMedicationEffect": "Verandering rond de start van elk medicijn (vereist de medicatielijst)",
     "leafWorkouts": "Trainingen (overzicht per sport)",
-    "leafSeizures": "Aanvalsdagboek"
+    "leafSeizures": "Aanvalsdagboek",
+    "leafImagingExams": "Beeldvormingsonderzoeken"
   },
   "recordSharing": {
     "banner": {
@@ -14060,7 +14016,6 @@
       "title": "Wie mijn dossier kan openen",
       "description": "Beëindigde toegang blijft in de lijst staan, zodat je altijd kunt zien wie toegang had en wanneer.",
       "emptyTitle": "Niemand anders kan je dossier openen",
-      "emptyDescription": "Nodig hierboven iemand uit als je wilt dat die het kan lezen.",
       "loadError": "De lijst kon niet worden geladen.",
       "revoke": "Toegang beëindigen",
       "withdrawInvite": "Intrekken",
@@ -14074,7 +14029,6 @@
       "title": "Dossiers die ik kan openen",
       "description": "Een uitnodiging geeft je niets totdat je die accepteert.",
       "emptyTitle": "Niemand heeft een dossier met je gedeeld",
-      "emptyDescription": "Als iemand je uitnodigt, verschijnt de uitnodiging hier.",
       "loadError": "De lijst kon niet worden geladen.",
       "accept": "Accepteren",
       "accepting": "Accepteren…",
@@ -14092,7 +14046,6 @@
       "description": "Elke keer dat iemand anders je dossier heeft geopend.",
       "retention": "Dit beslaat de afgelopen {days, plural, one {# dag} other {# dagen}}. Oudere vermeldingen worden verwijderd.",
       "emptyTitle": "Niemand heeft je dossier geopend",
-      "emptyDescription": "Openingen door anderen dan jij verschijnen hier, één regel per persoon per dag.",
       "loadError": "De activiteit kon niet worden geladen.",
       "opened": "{name} heeft je dossier {count}× geopend",
       "acted": "{name} heeft iets gewijzigd in je dossier",
@@ -14103,7 +14056,6 @@
       "hint": "Wie wat deed in dit profiel: de wijzigingen van elke verzorger, die van jou inbegrepen.",
       "action": "Activiteit tonen",
       "emptyTitle": "Nog niets vastgelegd",
-      "emptyDescription": "Wijzigingen die een verzorger in dit profiel maakt verschijnen hier, en openingen als één regel per verzorger per dag.",
       "you": "Jij",
       "opened": "{name} opende het profiel {count}×",
       "acted": "{name} heeft iets gewijzigd in het profiel",
@@ -14397,7 +14349,10 @@
       "treatmentSeriesCreate": "{name} heeft een behandelreeks toegevoegd",
       "treatmentSeriesUpdate": "{name} heeft een behandelreeks bewerkt",
       "treatmentSeriesDelete": "{name} heeft een behandelreeks verwijderd",
-      "treatmentSeriesRestore": "{name} heeft een behandelreeks hersteld"
+      "treatmentSeriesRestore": "{name} heeft een behandelreeks hersteld",
+      "imagingExamCreate": "{name} heeft een beeldvormingsonderzoek vastgelegd",
+      "imagingExamUpdate": "{name} heeft een beeldvormingsonderzoek bewerkt",
+      "imagingExamDelete": "{name} heeft een beeldvormingsonderzoek verwijderd"
     },
     "section": {
       "measurements": {
@@ -14491,11 +14446,9 @@
     },
     "bodySiteWithSide": "{site} ({side})",
     "sectionTitle": "Bezoeken",
-    "sectionDescription": "Doktersbezoeken, gedaan en gepland, op één plek.",
     "add": "Bezoek",
     "loadError": "Bezoeken konden niet worden geladen.",
     "emptyTitle": "Nog geen bezoek vastgelegd",
-    "emptyDescription": "Een datum is genoeg. Al het andere is optioneel.",
     "upcomingHeading": "Gepland",
     "pastHeading": "Eerder",
     "createTitle": "Bezoek vastleggen",
@@ -14593,9 +14546,7 @@
     "searchPlaceholder": "Zoek op naam, praktijk of specialisme",
     "loadError": "Het adresboek kon niet worden geladen.",
     "emptyTitle": "Nog geen vermelding",
-    "emptyDescription": "Voeg een praktijk toe, zodat je die kunt kiezen wanneer je een bezoek vastlegt.",
     "noMatchTitle": "Geen resultaat",
-    "noMatchDescription": "Geen vermelding komt overeen met deze zoekopdracht.",
     "createTitle": "Vermelding toevoegen",
     "editTitle": "Vermelding bewerken",
     "formDescription": "Alleen de naam is verplicht.",
@@ -14617,7 +14568,6 @@
   "links": {
     "picker": {
       "add": "Toevoegen",
-      "done": "Klaar",
       "selectAll": "Alles selecteren",
       "searchPlaceholder": "Zoeken",
       "searchNoMatch": "Geen resultaat",
@@ -14981,7 +14931,6 @@
   },
   "timeline": {
     "title": "Tijdlijn",
-    "subtitle": "Wat er wanneer gebeurde, naast je waarden.",
     "standing": "Lopend",
     "startUnknown": "begin onbekend",
     "zoom": {
@@ -15382,26 +15331,15 @@
     }
   },
   "activityCalendar": {
-    "title": "Activiteitenkalender",
-    "periodLabel": "Kalenderperiode",
-    "period": {
-      "week": "Week",
-      "month": "Maand"
-    },
-    "weekRange": "{start} t/m {end}",
     "previous": "Vorige periode",
     "next": "Volgende periode",
-    "metricLabel": "Dagen kleuren op",
     "metric": {
       "steps": "Stappen",
       "activeMinutes": "Actieve minuten",
-      "load": "Trainingsbelasting"
+      "load": "Trainingsbelasting",
+      "workouts": "Trainingen"
     },
-    "empty": "Nog geen stappen, actieve minuten of trainingen in deze periode.",
     "loadError": "De activiteitenkalender kon niet worden geladen.",
-    "weekGoalsColumn": "Weekdoelen",
-    "weekGoalsMet": "Alle weekdoelen gehaald",
-    "weekGoalsNotMet": "Niet alle weekdoelen gehaald",
     "cell": {
       "steps": "{value, plural, one {# stap} other {# stappen}}",
       "activeMinutes": "{value} actieve minuten",
@@ -15417,19 +15355,7 @@
       "high": "Ver boven je gewone niveau",
       "in_progress": "Vandaag, nog bezig"
     },
-    "legend": "Vergeleken met je 12 weken daarvoor:",
     "noBaseline": "Je gebruikelijke bereik verschijnt na 14 dagen met gegevens.",
-    "summary": {
-      "steps": "{value, plural, one {# stap} other {# stappen}}",
-      "activeMinutes": "{value} actieve minuten",
-      "workouts": "{value} trainingen",
-      "load": "Gemiddelde trainingsbelasting {value}",
-      "usual": "Gebruikelijk tot dit punt: {value}",
-      "noUsual": "Nog niet genoeg eerdere weken of maanden om mee te vergelijken.",
-      "usualThroughYesterday": "Tot en met gisteren {value}, je gebruikelijke tot dan {usual}",
-      "firstDay": "Vergeleken met je gebruikelijke zodra de eerste dag voorbij is."
-    },
-    "sportCount": "{sport}: {count}",
     "goal": {
       "workoutsPerWeek": "Trainingen per week",
       "activeMinutesPerWeek": "Actieve minuten per week",
@@ -15437,20 +15363,19 @@
       "stepsPerMonth": "Stappen per maand"
     },
     "goalOf": "{value} van {target}",
-    "setGoals": "Doelen instellen",
-    "editGoals": "Doelen wijzigen",
     "goalsSheet": {
-      "title": "Activiteitsdoelen",
-      "description": "Laat een veld leeg als je geen doel wilt.",
       "none": "Geen doel",
       "invalid": "Een heel getal van {min} tot {max}.",
       "saveError": "De doelen konden niet worden opgeslagen."
     },
     "crossLink": {
       "title": "Activiteitenkalender",
-      "body": "Je stappen per week of maand, vergeleken met wat gewoon is voor jou.",
+      "body": "Je stappen per maand, vergeleken met wat gewoon is voor jou.",
       "cta": "Kalender openen"
-    }
+    },
+    "caption": "Tegenover je 12 weken ervoor",
+    "legendLess": "minder",
+    "legendMore": "meer"
   },
   "sourceProvenance": {
     "title": "Waar de waarden vandaan komen",
@@ -15533,7 +15458,6 @@
     "check": "Bestand controleren",
     "runIdle": "Importeren",
     "run": "{count, plural, one {# rij} other {# rijen}} importeren",
-    "close": "Sluiten",
     "summaryCheck": "{rows, plural, one {# rij} other {# rijen}} gelezen: {inserted} te importeren, {duplicates} al aanwezig, {failed} met een probleem.",
     "summaryDone": "{inserted, plural, one {# rij} other {# rijen}} geïmporteerd. Overgeslagen: {duplicates} die er al waren en {failed} met een probleem.",
     "markersMatched": "Gekoppeld aan je markers:",
@@ -15794,7 +15718,6 @@
       "seizureDaysValue": "op {count, plural, one {# dag} other {# dagen}}"
     },
     "title": "Aanvalsdagboek",
-    "subtitle": "Aanvallen zoals ze zijn waargenomen, met het type, de duur en de gegeven noodmedicatie.",
     "loadError": "Het aanvalsdagboek kon niet worden geladen.",
     "saveError": "Opslaan is niet gelukt. Probeer het opnieuw.",
     "untyped": "Geen type",
@@ -15984,7 +15907,6 @@
     "types": {
       "title": "Aanvalstypen",
       "emptyTitle": "Nog geen aanvalstypen",
-      "emptyDescription": "Stel de aanvalstypen van de persoon één keer in, het liefst samen met het behandelteam.",
       "newTitle": "Aanvalstype toevoegen",
       "editTitle": "Aanvalstype bewerken",
       "description": "De classificatie kies jij of het behandelteam; HealthLog classificeert niet.",
@@ -16556,7 +16478,6 @@
     },
     "admin": {
       "title": "Serverinstallatie",
-      "subtitle": "Elke beslissing toont haar waarde; elke rij opent de bijbehorende instelling.",
       "cardTitle": "Eerste start",
       "progress": "{done} van {total} beslist.",
       "resume": "Serverinstallatie voortzetten",
@@ -16610,6 +16531,69 @@
       "continue": "Doorgaan",
       "count": "{done} van {total}",
       "until": "Vóór {date}"
+    }
+  },
+  "pageCustomize": {
+    "title": "Pagina aanpassen",
+    "back": "Terug",
+    "group": {
+      "display": "Weergave",
+      "capture": "Vastleggen",
+      "reminders": "Herinneringen",
+      "data": "Gegevens"
+    },
+    "goals": "Doelen",
+    "goalsSet": "{count, plural, one {# ingesteld} other {# ingesteld}}",
+    "sources": "Bronnen",
+    "import": "Importeren",
+    "export": "Exporteren"
+  },
+  "list": {
+    "showMore": "{count, plural, one {Nog # tonen} other {Nog # tonen}}",
+    "noMatches": "Geen resultaten",
+    "resetFilter": "Filter wissen"
+  },
+  "imaging": {
+    "title": "Beeldvorming",
+    "examsHeading": "Onderzoeken",
+    "addFirst": "Eerste onderzoek toevoegen",
+    "createTitle": "Nieuw onderzoek",
+    "editTitle": "Onderzoek bewerken",
+    "created": "Onderzoek opgeslagen",
+    "updated": "Onderzoek bijgewerkt",
+    "deleted": "Onderzoek verwijderd",
+    "saveFailed": "Het onderzoek kon niet worden opgeslagen.",
+    "deleteFailed": "Het onderzoek kon niet worden verwijderd.",
+    "loadError": "Beeldvormingsonderzoeken konden niet worden geladen.",
+    "uploadFailed": "Het bestand kon niet worden geüpload.",
+    "deleteTitle": "Dit onderzoek verwijderen?",
+    "deleteDescription": "Het verslag en de beelden blijven in je documenten.",
+    "fileCount": "{count, plural, one {# bestand} other {# bestanden}}",
+    "form": {
+      "modality": "Soort",
+      "date": "Datum",
+      "bodyPart": "Lichaamsdeel",
+      "side": "Zijde",
+      "sideNone": "Niet van toepassing",
+      "facility": "Praktijk of kliniek",
+      "requestingDoctor": "Aangevraagd door",
+      "conclusion": "Conclusie",
+      "documents": "Verslag en beelden",
+      "upload": "Uploaden",
+      "noDocuments": "Nog geen documenten"
+    },
+    "modality": {
+      "MRI": "MRI",
+      "CT": "CT-scan",
+      "X_RAY": "Röntgenfoto",
+      "ULTRASOUND": "Echo",
+      "MAMMOGRAPHY": "Mammografie",
+      "OTHER": "Andere beeldvorming"
+    },
+    "side": {
+      "LEFT": "links",
+      "RIGHT": "rechts",
+      "BOTH": "beide zijden"
     }
   }
 }

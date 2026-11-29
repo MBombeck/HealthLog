@@ -25,6 +25,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
 import { Disclosure } from "@/components/ui/disclosure";
+import { Hint } from "@/components/ui/hint";
 import { Label } from "@/components/ui/label";
 import { ListGroup, ListItem } from "@/components/ui/list-row";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -92,9 +93,9 @@ export function ExportSection() {
           >
             {t("settings.sections.export.import.heading")}
           </h2>
-          <p className="text-muted-foreground text-sm">
+          <Hint reason="safety">
             {t("settings.sections.export.import.description")}
-          </p>
+          </Hint>
         </div>
         <ListGroup data-testid="import-sources">
           <ImportSources />
@@ -194,26 +195,17 @@ function ExportRow({
         contentWidth="lg"
         title={title}
         footer={
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              {t("common.close")}
-            </Button>
-            <Button
-              type="button"
-              data-testid={actionTestId}
-              onClick={onDownload}
-              disabled={busy || disabled}
-            >
-              {busy ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-              ) : null}
-              {t("settings.sections.export.actions.download")}
-            </Button>
-          </>
+          <Button
+            type="button"
+            data-testid={actionTestId}
+            onClick={onDownload}
+            disabled={busy || disabled}
+          >
+            {busy ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+            ) : null}
+            {t("settings.sections.export.actions.download")}
+          </Button>
         }
       >
         <div data-testid={`${testId}-sheet`} className="space-y-4">

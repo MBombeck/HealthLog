@@ -180,7 +180,7 @@ async function readReadiness(
     if (derived.status !== "ok" || !derived.value) return null;
     // Not fresh means no number, no band and no sentence (`fresh`, `asOfDay`).
     const value = derived.value as ReadinessValue;
-    const { fresh, asOfDay } = value;
+    const { fresh, current, asOfDay } = value;
     return {
       score: value.score,
       band: value.band as Band,
@@ -190,6 +190,7 @@ async function readReadiness(
         weight: c.weight,
       })),
       fresh,
+      current,
       asOfDay,
     };
   } catch {
@@ -218,6 +219,7 @@ async function readSleepScore(
       band: value.band,
       night: value.night,
       asleepMinutes: value.asleepMinutes,
+      current: value.current,
     };
   } catch {
     return null;
