@@ -433,7 +433,9 @@ self.addEventListener("push", (event) => {
       // Set by the sender for urgent events, where the browser honours it.
       requireInteraction: requireInteraction === true,
       icon: "/logo-192.png",
-      badge: "/logo-192.png",
+      // Android draws the badge from its alpha alone; the app icon is an
+      // opaque tile, so the badge is the bare mark on transparency.
+      badge: "/badge-96.png",
       data: { url },
     }),
   );

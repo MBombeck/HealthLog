@@ -253,13 +253,6 @@ body,
    * either client is one line here.
    */
   --color-primary-tonal: var(--primary-tonal);
-
-  /*
-   * The brand mark (the heart in the header and on the sign-in card). A
-   * brand question, not a UI accent: it keeps the purple the accent had
-   * before 1.50. Nothing else may read it.
-   */
-  --color-brand: var(--brand);
 }
 
 /*
@@ -409,7 +402,6 @@ body,
   --sidebar-accent-foreground: #f8f8f2;
   --sidebar-border: rgb(120 120 128 / 0.32);
   --sidebar-ring: #ebebf5;
-  --brand: #bd93f9;
 
   /*
    * Status-pill text in dark mode. "in" / "near" keep the Dracula
@@ -581,7 +573,6 @@ body,
   --sidebar-accent-foreground: #42403c;
   --sidebar-border: rgb(120 120 128 / 0.24);
   --sidebar-ring: #1f1d1a;
-  --brand: #644ac9;
 
   /*
    * v1.18.7 — wellness-ring per-metric arc colours (Alucard light), CALM pass.
