@@ -85,19 +85,6 @@ test.describe("text budgets on a phone", () => {
  */
 const EXPLAINER_ROUTES = Object.keys(heights.pages);
 const EXPLAINERS = budgets.explainers as Record<string, number>;
-/**
- * Routes whose explainer count follows the clock the run starts at, with the
- * lowest count the route may show and why. The budget in the map is the
- * highest; the exact ratchet does not apply below it, only this floor.
- */
-const CLOCK_DEPENDENT_FLOOR: Record<string, { floor: number; reason: string }> =
-  {
-    "/medications": {
-      floor: 2,
-      reason:
-        "the extra-dose line under Take (medications.dose.extraHint) shows only while Take would record an extra dose, which depends on the hour against the seeded schedule",
-    },
-  };
 
 test.describe("explainers per route on a phone", () => {
   test.use({
@@ -137,14 +124,6 @@ test.describe("explainers per route on a phone", () => {
         count,
         `${route}: ${count} explainers, budget ${budget} (${detail})`,
       ).toBeLessThanOrEqual(budget);
-      const clock = CLOCK_DEPENDENT_FLOOR[route];
-      if (clock) {
-        expect(
-          count,
-          `${route}: ${count} explainers, under its floor of ${clock.floor} (${clock.reason}; ${detail})`,
-        ).toBeGreaterThanOrEqual(clock.floor);
-        return;
-      }
       expect(
         count,
         `${route}: ${count} explainers, under its budget of ${budget}; lower it (${detail})`,
