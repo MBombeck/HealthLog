@@ -19,9 +19,18 @@ import { describe, expect, it } from "vitest";
 
 import { boundInstantSql, instantLiteralSql } from "../request-clock-sql";
 import {
+  RANKED_TYPES,
+  buildSourceRankCase,
   canonicalMeasurementsCte,
   canonicalMeasurementsFrom,
+  isSourceRankedType,
+  sourceLadderOfType,
+  sourceRankOfTypeSql,
 } from "../source-rank-sql";
+import {
+  getSourceLadder,
+  parseSourcePriority,
+} from "@/lib/validations/source-priority";
 
 const RANK = "90";
 const NINETY_DAYS = { from: boundInstantSql(2), interval: "90 days" };
@@ -98,5 +107,106 @@ describe("canonicalMeasurementsCte / canonicalMeasurementsFrom", () => {
         canonicalMeasurementsCte(RANK, { from, interval: "90 days" }),
       ).toThrow(/unsafe instant/);
     }
+  });
+});
+
+/** Every type a day read picks a source for, pinned so none drops out. */
+const LADDER_TYPES = [
+  "RESTING_HEART_RATE",
+  "HEART_RATE_VARIABILITY",
+  "HRV_RMSSD",
+  "RESPIRATORY_RATE",
+  "OXYGEN_SATURATION",
+  "BODY_TEMPERATURE",
+  "SKIN_TEMPERATURE",
+  "WEIGHT",
+  "BODY_FAT",
+  "BLOOD_PRESSURE_SYS",
+  "BLOOD_PRESSURE_DIA",
+  "PULSE",
+  "VO2_MAX",
+  "RECOVERY_SCORE",
+  "STRESS_SCORE",
+  "BODY_BATTERY",
+  "STRESS_LEVEL",
+  "TRAINING_READINESS",
+  "ACUTE_TRAINING_LOAD",
+  "SLEEP_DURATION",
+  "ACTIVITY_STEPS",
+  "ACTIVE_ENERGY_BURNED",
+  "WALKING_RUNNING_DISTANCE",
+  "FLIGHTS_CLIMBED",
+] as const;
+
+const DEFAULT_PULSE = getSourceLadder(parseSourcePriority(null), "pulse");
+const MANUAL_FIRST = { pulse: ["MANUAL", "WITHINGS"] };
+
+describe("the ranked types", () => {
+  it("are exactly the types with a source ladder", () => {
+    expect([...RANKED_TYPES].sort()).toEqual([...LADDER_TYPES].sort());
+    for (const type of LADDER_TYPES) {
+      expect(isSourceRankedType(type), type).toBe(true);
+    }
+    expect(isSourceRankedType("BLOOD_GLUCOSE")).toBe(false);
+  });
+});
+
+describe("sourceLadderOfType", () => {
+  it("reads the default ladder when no priority is saved", () => {
+    expect(sourceLadderOfType("PULSE", null)).toEqual(DEFAULT_PULSE);
+    expect(DEFAULT_PULSE.length).toBeGreaterThan(1);
+  });
+
+  it("reads the person's own ladder", () => {
+    const ladder = sourceLadderOfType("PULSE", MANUAL_FIRST);
+    expect(ladder.slice(0, 2)).toEqual(["MANUAL", "WITHINGS"]);
+    expect(ladder).not.toEqual(DEFAULT_PULSE);
+  });
+
+  it("is empty for a type without a ladder", () => {
+    expect(sourceLadderOfType("BLOOD_GLUCOSE", null)).toEqual([]);
+  });
+});
+
+describe("sourceRankOfTypeSql", () => {
+  it("ranks the column by the ladder, best source first, off-ladder last", () => {
+    const whens = DEFAULT_PULSE.map((s, i) => `WHEN '${s}' THEN ${i}`).join(
+      " ",
+    );
+    expect(sourceRankOfTypeSql("PULSE", null, "m.source")).toBe(
+      `CASE m.source::text ${whens} ELSE 90 END`,
+    );
+  });
+
+  it("follows the person's own ladder", () => {
+    expect(sourceRankOfTypeSql("PULSE", MANUAL_FIRST, "src")).toMatch(
+      /^CASE src::text WHEN 'MANUAL' THEN 0 WHEN 'WITHINGS' THEN 1 /,
+    );
+  });
+
+  it("is null for a type without a ladder", () => {
+    expect(sourceRankOfTypeSql("BLOOD_GLUCOSE", null, "src")).toBeNull();
+  });
+});
+
+describe("buildSourceRankCase", () => {
+  it("carries one branch per ranked type, each ranking by that type's ladder", () => {
+    const sql = buildSourceRankCase(null, "t", "s");
+    expect(sql.startsWith("CASE WHEN t = '")).toBe(true);
+    expect(sql.endsWith(" ELSE 90 END")).toBe(true);
+    for (const type of LADDER_TYPES) {
+      const ladder = sourceLadderOfType(type, null);
+      const whens = ladder.map((s, i) => `WHEN '${s}' THEN ${i}`).join(" ");
+      expect(sql, type).toContain(
+        `WHEN t = '${type}' THEN (CASE s ${whens} ELSE 90 END)`,
+      );
+    }
+    expect(sql).not.toContain("BLOOD_GLUCOSE");
+  });
+
+  it("follows the person's own ladder", () => {
+    expect(buildSourceRankCase(MANUAL_FIRST, "t", "s")).toContain(
+      "WHEN t = 'PULSE' THEN (CASE s WHEN 'MANUAL' THEN 0 WHEN 'WITHINGS' THEN 1 ",
+    );
   });
 });
