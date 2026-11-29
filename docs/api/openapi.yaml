@@ -16469,6 +16469,7 @@ paths:
                         asOfDay: 2026-11-25
                         fresh: true
                         current: true
+                        carriedOver: false
                       coverage:
                         requiredInputs: 5
                         presentInputs: 4
@@ -16529,6 +16530,7 @@ paths:
                         asOfDay: 2026-11-23
                         fresh: false
                         current: false
+                        carriedOver: false
                       coverage:
                         requiredInputs: 5
                         presentInputs: 4
@@ -51330,24 +51332,27 @@ components:
             from the loaded rows. `activity.calendar-change`: GET /api/activity/calendar summary entries
             (ActivityPeriodComparison) carry change: completedValue against usualToDate as a signed fraction (0.18 = 18
             % above the usual), null while either is null or the usual is zero. Show it as given; never derive it from
-            the other fields. `settings.workouts-summary-layout`: GET and PUT /api/settings/module-list-layout know the
-            workouts list, and every list's layout now resolves with summary and summaryMeasure (only the workouts page
-            reads them): the layout accepts summary (boolean, the activity calendar on the workouts page; absent means
-            shown) and summaryMeasure (steps, activeMinutes or load). Unknown keys are refused, so send them only when
-            this key is listed. `daily.scores-carry-over`: A day score stays on its tile until a newer one exists: GET
+            the other fields. The calendar also serves measure, the measure its summary shows: the stored choice when
+            the period has data for it, else the first of steps, activeMinutes and load with data, else null.
+            `settings.workouts-summary-layout`: GET and PUT /api/settings/module-list-layout know the workouts list, and
+            every list's layout now resolves with summary and summaryMeasure (only the workouts page reads them): the
+            layout accepts summary (boolean, the activity calendar on the workouts page; absent means shown) and
+            summaryMeasure (steps, activeMinutes or load). Unknown keys are refused, so send them only when this key is
+            listed. `daily.scores-carry-over`: A day score stays on its tile until a newer one exists: GET
             /api/daily/morning scores.sleep and scores.readiness keep ring.fresh true (the number shown) while the value
             is current, a sleep score until a newer night is scored and a readiness until a newer one exists, at most
             through the day after ring.asOfDay in the profile zone, so midnight alone never empties a ring. carriedOver
             says the number is from an earlier day; say it in the accessible name only. GET /api/insights/derived
             SLEEP_SCORE and READINESS carry the same rule as value.current beside the stricter value.fresh (about
-            today), which sentences keep using. `records.date-only-input`: Every date-only field a client writes
-            (allergy onset, vaccination dose day, date of birth, a lab result or report date, the dates on a filed
-            document, medication course and treatment-series days, an illness day log, the imaging exam day) accepts
-            YYYY-MM-DD. Where such a field took an ISO instant before, the instant stays accepted: at UTC midnight or
-            noon it names its UTC date, otherwise the day it falls on in the profile's zone. 'Not in the future' means
-            not after today in the profile's zone, and a day stored in a timestamp column sits at 12:00 UTC.
-            `dashboard.hero-item-kinds-declared`: PUT /api/dashboard/widgets over Bearer keeps the stored state of every
-            ask-only category in enabledHeroItemKinds (feature_offer) unless the request names it in the
+            today), which sentences keep using, and value.carriedOver (current, from an earlier day); the dashboard
+            snapshot's scoreRings carry carriedOver too. `records.date-only-input`: Every date-only field a client
+            writes (allergy onset, vaccination dose day, date of birth, a lab result or report date, the dates on a
+            filed document, medication course and treatment-series days, an illness day log, the imaging exam day)
+            accepts YYYY-MM-DD. Where such a field took an ISO instant before, the instant stays accepted: at UTC
+            midnight or noon it names its UTC date, otherwise the day it falls on in the profile's zone. 'Not in the
+            future' means not after today in the profile's zone, and a day stored in a timestamp column sits at 12:00
+            UTC. `dashboard.hero-item-kinds-declared`: PUT /api/dashboard/widgets over Bearer keeps the stored state of
+            every ask-only category in enabledHeroItemKinds (feature_offer) unless the request names it in the
             X-HealthLog-Hero-Item-Kinds header (comma-separated). A client that shows the feature-offer switch sends the
             header; one that does not know it can write back the rail kinds it knows without switching the offers off."
       required:
@@ -64712,6 +64717,17 @@ components:
             - workouts
             - load
           additionalProperties: false
+        measure:
+          anyOf:
+            - type: string
+              enum:
+                - steps
+                - activeMinutes
+                - load
+            - type: "null"
+          description: "The measure the summary shows, resolved: the person's choice (the workouts list's `summaryMeasure` in
+            `/api/settings/module-list-layout`) when this period has data for it, otherwise the first of steps,
+            activeMinutes and load that has data; null when none has. Render it as served."
         previous:
           type: string
           format: date
@@ -64741,6 +64757,7 @@ components:
         - goals
         - goalProgress
         - available
+        - measure
         - previous
         - next
       additionalProperties: false
@@ -81920,6 +81937,10 @@ components:
                   `SleepScoreValue.current`): it stays the ring's until a newer value exists, at most through the day
                   after `asOfDay`, so midnight alone never empties it. False: show an empty ring face, no band, no
                   sentence, at most 'last {score} on {asOfDay}'."
+                type: boolean
+              carriedOver:
+                description: "1.50, READINESS and SLEEP_SCORE only: `fresh` holds but the number is from an earlier day
+                  (`ReadinessValue.carriedOver`, `SleepScoreValue.carriedOver`). Say it in the accessible name only."
                 type: boolean
               asOfDay:
                 description: "1.50, READINESS and SLEEP_SCORE only: the local day (YYYY-MM-DD) the score belongs to
@@ -116464,6 +116485,11 @@ components:
           description: "1.50 — the score is still the current one: `night` is last night, or the night before while no newer night
             is scored. A tile shows the number while this is true and an empty ring once it is false; midnight alone
             never ends it. Feature key `daily.scores-carry-over`."
+        carriedOver:
+          type: boolean
+          description: "1.50 — `current` but not `fresh`: the score shown is of an earlier night than the one that ended this
+            morning. Say it in the accessible name only; never combine `current` and `fresh` client-side. Feature key
+            `daily.scores-carry-over`."
         asleepMinutes:
           type: integer
           minimum: -9007199254740991
@@ -116540,6 +116566,7 @@ components:
         - night
         - fresh
         - current
+        - carriedOver
         - asleepMinutes
         - inBedMinutes
         - subScores
@@ -116617,6 +116644,11 @@ components:
             the latest inputs that are from today or yesterday (`asOfDay` the oldest of them). A tile shows the number
             while this is true; when false, an empty ring with at most "last {score} on {asOfDay}". Midnight alone never
             ends it. Feature key `daily.scores-carry-over`.'
+        carriedOver:
+          type: boolean
+          description: "1.50 — `current` but not `fresh`: the number shown is the carried readiness of an earlier day. Say it in
+            the accessible name only; never combine `current` and `fresh` client-side. Feature key
+            `daily.scores-carry-over`."
       required:
         - score
         - band
@@ -116624,6 +116656,7 @@ components:
         - asOfDay
         - fresh
         - current
+        - carriedOver
       additionalProperties: false
   parameters:
     AccountSelector:
