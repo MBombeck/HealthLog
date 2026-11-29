@@ -27133,7 +27133,18 @@ paths:
         advanced `updatedAt` token. Optimistic concurrency (v1.32.16): send `baseUpdatedAt` (the token from a prior
         read) and the write 409s if the stored layout changed since — so a committed Save can never be silently reverted
         by a later request that started from an older snapshot; omit it for the legacy unconditional write. Invalid
-        bodies return the multi-issue 422 envelope."
+        bodies return the multi-issue 422 envelope. On a Bearer write, an ask-only category in `enabledHeroItemKinds`
+        (`feature_offer`) keeps its stored state unless the client names it in `X-HealthLog-Hero-Item-Kinds`; a client
+        that does not know the category cannot switch it off by leaving it out."
+      parameters:
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: Comma-separated ask-only categories the client knows (`feature_offer`). Bearer only; the web always owns
+              every kind.
+            type: string
+          description: Comma-separated ask-only categories the client knows (`feature_offer`). Bearer only; the web always owns
+            every kind.
       requestBody:
         required: true
         content:
@@ -47294,9 +47305,13 @@ components:
             - MAMMOGRAPHY
             - OTHER
         performedAt:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          anyOf:
+            - type: string
+              format: date
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
         bodyPart:
           anyOf:
             - type: string
@@ -47335,11 +47350,12 @@ components:
       required:
         - modality
         - performedAt
-      description: Record one imaging exam. `modality` and `performedAt` (the exam day; the time is dropped, stored at UTC
-        midnight, from 1900 and not in the future) are required. `bodyPart` (80), `facility` (120), `requestingDoctor`
-        (120) and `conclusion` (2000) are the person's own words, trimmed and encrypted at rest; an empty string stores
-        nothing. `documentIds` files vault documents (the report and the pictures, at most 100) against the exam; ids
-        the record does not own are dropped.
+      description: Record one imaging exam. `modality` and `performedAt` (the exam day as `YYYY-MM-DD`; an ISO instant is
+        still accepted and names the day it falls on in the profile's zone; stored at 12:00 UTC, from 1900 and not after
+        today in the profile's zone) are required. `bodyPart` (80), `facility` (120), `requestingDoctor` (120) and
+        `conclusion` (2000) are the person's own words, trimmed and encrypted at rest; an empty string stores nothing.
+        `documentIds` files vault documents (the report and the pictures, at most 100) against the exam; ids the record
+        does not own are dropped.
     UpdateImagingExamRequest:
       type: object
       properties:
@@ -47353,9 +47369,13 @@ components:
             - MAMMOGRAPHY
             - OTHER
         performedAt:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          anyOf:
+            - type: string
+              format: date
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
         bodyPart:
           anyOf:
             - type: string
@@ -47393,7 +47413,7 @@ components:
             maxLength: 40
       description: Partial edit. An omitted key is left alone; `null`, or an empty string for text, clears it. A present
         `documentIds` replaces the filed documents (an empty array unfiles all of them; the documents stay in the
-        vault).
+        vault). A filed document in the trash is not listed and keeps its filing; it reappears when restored.
     MedicationTreatmentClass:
       type: string
       enum:
@@ -51090,6 +51110,8 @@ components:
               - activity.calendar-change
               - settings.workouts-summary-layout
               - daily.scores-carry-over
+              - records.date-only-input
+              - dashboard.hero-item-kinds-declared
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -51318,7 +51340,16 @@ components:
             through the day after ring.asOfDay in the profile zone, so midnight alone never empties a ring. carriedOver
             says the number is from an earlier day; say it in the accessible name only. GET /api/insights/derived
             SLEEP_SCORE and READINESS carry the same rule as value.current beside the stricter value.fresh (about
-            today), which sentences keep using."
+            today), which sentences keep using. `records.date-only-input`: Every date-only field a client writes
+            (allergy onset, vaccination dose day, date of birth, a lab result or report date, the dates on a filed
+            document, medication course and treatment-series days, an illness day log, the imaging exam day) accepts
+            YYYY-MM-DD. Where such a field took an ISO instant before, the instant stays accepted: at UTC midnight or
+            noon it names its UTC date, otherwise the day it falls on in the profile's zone. 'Not in the future' means
+            not after today in the profile's zone, and a day stored in a timestamp column sits at 12:00 UTC.
+            `dashboard.hero-item-kinds-declared`: PUT /api/dashboard/widgets over Bearer keeps the stored state of every
+            ask-only category in enabledHeroItemKinds (feature_offer) unless the request names it in the
+            X-HealthLog-Hero-Item-Kinds header (comma-separated). A client that shows the feature-offer switch sends the
+            header; one that does not know it can write back the rail kinds it knows without switching the offers off."
       required:
         - version
         - buildSha

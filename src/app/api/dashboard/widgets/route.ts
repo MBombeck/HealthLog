@@ -35,7 +35,11 @@ import { buildDashboardLayout } from "@/lib/dashboard/widgets/read-layout";
 import { resolveUnavailableWidgetIds } from "@/lib/dashboard/widgets/unavailable-widgets";
 import { dropUnknownWidgetIds } from "@/lib/dashboard/widgets/unknown-ids";
 import { reportLayoutValidationFailure } from "@/lib/dashboard/widgets/validation-report";
-import { layoutToStore } from "@/lib/dashboard/widgets/merge-stored";
+import {
+  HERO_ITEM_KINDS_HEADER,
+  heldHeroItemKinds,
+  layoutToStore,
+} from "@/lib/dashboard/widgets/merge-stored";
 import { resetDashboardLayout } from "@/lib/dashboard/widgets/reset-layout";
 import { HERO_ITEM_KINDS } from "@/lib/daily/priority-item";
 import {
@@ -245,7 +249,7 @@ export const PUT = apiHandler(async (request: NextRequest) => {
   // which persists through here and therefore 403s under a switch. That is the
   // right refusal: the baseline is stored on the owner's row and a delegate
   // flipping it would change what the owner sees on their own next visit.
-  const { user } = await requireAuth();
+  const { user, authMethod } = await requireAuth();
 
   const { data: rawBody, error: jsonError } = await safeJson(request, {
     maxBytes: 256 * 1024,
@@ -287,6 +291,10 @@ export const PUT = apiHandler(async (request: NextRequest) => {
     const normalized = await layoutToStore(
       user.id,
       parsed.data as Partial<DashboardLayout>,
+      heldHeroItemKinds(
+        authMethod,
+        request.headers.get(HERO_ITEM_KINDS_HEADER),
+      ),
     );
 
     // Optimistic concurrency through the shared `guardedUserDocumentUpdate`
