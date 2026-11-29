@@ -10106,10 +10106,10 @@
     "eventMedicationIntakeRecordedDesc": "当某次剂量在别处（网页、Telegram 或已连接的设备）被记录时，在你的 iPhone 上发出一个安静的通知，以便撤销屏幕上已有的提醒。当你的手机自带提醒时，此功能默认开启。",
     "intakeRecorded": {
       "title": "已记录一次剂量",
-      "bodyTaken": "有剂量在另一台设备上被记录为已服用。",
-      "bodySkipped": "有剂量在另一台设备上被记录为已跳过。",
+      "bodyTaken": "有剂量被记录为已服用。",
+      "bodySkipped": "有剂量被记录为已跳过。",
       "titleReopened": "剂量已更新",
-      "bodyReopened": "有一条已记录的剂量在另一台设备上被撤销。"
+      "bodyReopened": "有一条已记录的剂量被撤回。"
     },
     "security": {
       "newDeviceTitle": "你的账户有新的登录",
