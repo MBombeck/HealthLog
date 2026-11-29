@@ -9,7 +9,7 @@ import { auditLog } from "@/lib/auth/audit";
 import { findUserIdByEmail } from "@/lib/auth/identity-lookup";
 import { isP2002 } from "@/lib/prisma-errors";
 import { profileSchema } from "@/lib/validations/auth";
-import { dateOfBirthForStorage } from "@/lib/tz/date-only";
+import { dateOnlyInput } from "@/lib/validations/date-only";
 import { isValidTimezone } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { encrypt } from "@/lib/crypto";
@@ -206,18 +206,32 @@ export interface ApplyProfileError {
 }
 
 /**
- * The date of birth to store: the owner's calendar day (the iOS app sends an
- * instant, read in the zone this request sets or the stored one), null to
- * clear, and undefined, which leaves the column alone, for a string that
- * names no date.
+ * The date of birth to store: the owner's calendar day in the zone this
+ * request sets or the stored one (the iOS app sent an instant), at noon UTC.
+ * "" and null clear it. A value that names no day, or a day after today
+ * there, drops the field alone and says why; the rest of the save goes on.
+ * Resolved here rather than in the schema because the zone can arrive in the
+ * same request.
  */
-async function storedDateOfBirth(
+async function applyDateOfBirthRule(
   userId: string,
   data: Partial<ExtendedProfileInput>,
-): Promise<Date | null | undefined> {
-  if (!data.dateOfBirth) return null;
+): Promise<{
+  data: Partial<ExtendedProfileInput>;
+  rejected: SanitisedZodIssue[];
+  value: Date | null;
+}> {
+  if (!data.dateOfBirth) return { data, rejected: [], value: null };
   const timezone = data.timezone ?? (await resolveUserTimezone(userId));
-  return dateOfBirthForStorage(data.dateOfBirth, timezone) ?? undefined;
+  const parsed = dateOnlyInput(timezone).safeParse(data.dateOfBirth);
+  if (parsed.success) return { data, rejected: [], value: parsed.data };
+  const { dateOfBirth: _refusedDate, ...keepable } = data;
+  const message = parsed.error.issues[0]?.message ?? "Invalid date";
+  return {
+    data: keepable,
+    rejected: [{ path: "dateOfBirth", code: "custom", message }],
+    value: null,
+  };
 }
 
 /**
@@ -457,6 +471,13 @@ export async function applyProfileUpdate(
     return nothingSaved(rejectedFields);
   }
 
+  const dob = await applyDateOfBirthRule(userId, data);
+  data = dob.data;
+  rejectedFields = [...rejectedFields, ...dob.rejected];
+  if (dob.rejected.length > 0 && Object.keys(data).length === 0) {
+    return nothingSaved(rejectedFields);
+  }
+
   const normalizedEmail = data.email ? data.email.trim().toLowerCase() : null;
 
   if (data.email !== undefined && normalizedEmail) {
@@ -605,9 +626,7 @@ export async function applyProfileUpdate(
   const updates: Record<string, unknown> = {};
   if (data.email !== undefined) updates.email = normalizedEmail;
   if (data.heightCm !== undefined) updates.heightCm = data.heightCm ?? null;
-  if (data.dateOfBirth !== undefined) {
-    updates.dateOfBirth = await storedDateOfBirth(userId, data);
-  }
+  if (data.dateOfBirth !== undefined) updates.dateOfBirth = dob.value;
   if (data.gender !== undefined) updates.gender = data.gender;
   if (data.displayName !== undefined) {
     updates.displayName =

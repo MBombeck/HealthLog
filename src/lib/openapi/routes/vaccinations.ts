@@ -22,6 +22,8 @@ import { withRelated } from "./relation-links";
 import type { ZodOpenApiObject } from "zod-openapi";
 import { z } from "zod/v4";
 
+import { DATE_ONLY_DOC_TIME_ZONE } from "@/lib/validations/date-only";
+
 import {
   vaccinationCreateSchema,
   vaccinationUpdateSchema,
@@ -50,13 +52,17 @@ import { isoDateTime } from "@/lib/validations/datetime";
 // Zod 4's `.meta()` returns a NEW instance carrying the id rather than
 // annotating in place, so each annotated schema is bound to a const and the
 // route table below references that const — a bare call would register nothing.
-const createVaccinationRequest = vaccinationCreateSchema.meta({
+const createVaccinationRequest = vaccinationCreateSchema(
+  DATE_ONLY_DOC_TIME_ZONE,
+).meta({
   id: "CreateVaccinationRequest",
   description:
-    "Log one administered dose. `occurredAt` is required and must not be in the future — a vaccination is recorded after the fact, and a planned booster is a reminder rather than a record. At least one identity arm is required: `antigenSlug` (a slug the catalogue offers), `customVaccineId` (one of the record's own vaccine definitions, see `/api/vaccinations/custom`; an id the record does not hold live is a 404 `vaccination.custom-vaccine-not-found`) or `vaccineName` (whatever the person's own record says, verbatim, which may be a trade name). When both a slug and a definition are given, the catalogue is the answer. Everything else is optional, so a decades-old paper entry with nothing but a date and a name is loggable. `note` is encrypted at rest. `documentIds` pre-links the scanned pages; an id naming nothing the caller owns is dropped rather than refused, so a link never blocks a save. Logging a dose satisfies any booster reminder keyed to one of its component antigens, the antigens of an own definition included.",
+    "Log one administered dose. `occurredAt` is required and date-only: send `YYYY-MM-DD` (an ISO instant is still accepted and read as its day); it is stored at 12:00 UTC of that day and must not be after today in the profile's time zone — a vaccination is recorded after the fact, and a planned booster is a reminder rather than a record. At least one identity arm is required: `antigenSlug` (a slug the catalogue offers), `customVaccineId` (one of the record's own vaccine definitions, see `/api/vaccinations/custom`; an id the record does not hold live is a 404 `vaccination.custom-vaccine-not-found`) or `vaccineName` (whatever the person's own record says, verbatim, which may be a trade name). When both a slug and a definition are given, the catalogue is the answer. Everything else is optional, so a decades-old paper entry with nothing but a date and a name is loggable. `note` is encrypted at rest. `documentIds` pre-links the scanned pages; an id naming nothing the caller owns is dropped rather than refused, so a link never blocks a save. Logging a dose satisfies any booster reminder keyed to one of its component antigens, the antigens of an own definition included.",
 });
 
-const updateVaccinationRequest = vaccinationUpdateSchema.meta({
+const updateVaccinationRequest = vaccinationUpdateSchema(
+  DATE_ONLY_DOC_TIME_ZONE,
+).meta({
   id: "UpdateVaccinationRequest",
   description:
     "Partial edit of a dose; an omitted key leaves the column untouched, and a body naming nothing is a 422. `occurredAt` is editable because a transcription typo is the common case — and editing it deliberately does NOT re-run the booster satisfaction, so correcting a date can never move a reminder's due date. An edit that would leave the record with no identity arm (slug, own definition or name) is refused. `customVaccineId: null` unlinks the dose from its own definition. A present `documentIds` array replaces the links, empty array included.",

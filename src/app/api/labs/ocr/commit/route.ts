@@ -15,6 +15,7 @@
  * confirmed row turned out to be a duplicate reported "saved 0 readings" under
  * a tick. The verdict is the server's to compute; the dialog only renders it.
  */
+import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { textEquals } from "@/lib/db-like";
 import { NextRequest } from "next/server";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
@@ -155,21 +156,25 @@ async function commitOcrRows(request: NextRequest) {
 
   // OCR_MAX_ROWS rows at every field's longest bound run past 256 KB; 512
   // keeps a full report in one body with room to spare.
-  const parsed = await parseJsonBody(request, ocrCommitSchema, {
-    maxBytes: 512 * 1024,
-    action: "labs.ocr.commit.validation-failed",
-    countIssues: true,
-    onInvalid: (error) => {
-      // Free-text analyte / unit could land in a Zod issue message — strip values.
-      const auditIssues = sanitiseZodIssues(error.issues, {
-        stripValuesFromMessage: true,
-      });
-      auditLog("labs.ocr.commit.validation-failed", {
-        userId: user.id,
-        details: { issues: auditIssues },
-      }).catch(() => {});
+  const parsed = await parseJsonBody(
+    request,
+    ocrCommitSchema(user.timezone ?? DEFAULT_TIMEZONE),
+    {
+      maxBytes: 512 * 1024,
+      action: "labs.ocr.commit.validation-failed",
+      countIssues: true,
+      onInvalid: (error) => {
+        // Free-text analyte / unit could land in a Zod issue message — strip values.
+        const auditIssues = sanitiseZodIssues(error.issues, {
+          stripValuesFromMessage: true,
+        });
+        auditLog("labs.ocr.commit.validation-failed", {
+          userId: user.id,
+          details: { issues: auditIssues },
+        }).catch(() => {});
+      },
     },
-  });
+  );
   if (!parsed.ok) return parsed.error;
 
   const inserted: ReturnType<typeof serialiseLabResult>[] = [];

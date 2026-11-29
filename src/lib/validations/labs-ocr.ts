@@ -23,6 +23,7 @@ import { LAB_UNIT_DESCRIPTION } from "@/lib/labs/dimensionless";
 import type { WrittenOutcome } from "@/lib/outcome/written-outcome";
 
 import { validateEntryInstant } from "@/lib/validations/entry-instant";
+import { dateOnlyOrInstant } from "@/lib/validations/date-only";
 import { isoDateTime } from "@/lib/validations/datetime";
 
 /**
@@ -49,7 +50,7 @@ export const OCR_UNIT_MAX = 40;
 const LAB_TAKEN_AT_MAX_AGE_MS = 50 * 365.25 * 24 * 60 * 60 * 1000;
 
 /** Shared committed-row `takenAt`: ISO string → Date, plausibility-bounded. */
-const takenAtField = validateEntryInstant(
+const takenAtInstant = validateEntryInstant(
   isoDateTime({
     offset: false,
     message: "takenAt must be an ISO 8601 datetime",
@@ -59,6 +60,14 @@ const takenAtField = validateEntryInstant(
     pastMessage: "Sample date is too far in the past",
   },
 );
+
+/**
+ * `takenAt`: a `YYYY-MM-DD` (or the noon-UTC anchor) is a date-only reading
+ * and may be any day up to today in the profile zone; any other instant keeps
+ * the instant bound above.
+ */
+const takenAtField = (timeZone: string) =>
+  dateOnlyOrInstant(timeZone, takenAtInstant, { offset: false });
 
 /**
  * Per-field extraction confidence (0..1). The model self-reports how legible
@@ -247,103 +256,105 @@ const requiredAnalyte = z.string().trim().min(1).max(OCR_ANALYTE_MAX);
 const referenceLow = z.number().finite().optional();
 const referenceHigh = z.number().finite().optional();
 
-export const ocrCommitRowSchema = z
-  .object({
-    analyte: requiredAnalyte,
-    panel: z
-      .string()
-      .trim()
-      .min(1)
-      .max(120)
-      .optional()
-      .or(z.literal("").transform(() => undefined)),
-    value: z.number().finite().optional(),
-    valueText: z.string().trim().min(1).max(OCR_VALUE_TEXT_MAX).optional(),
-    unit: z
-      .string()
-      .trim()
-      .min(1)
-      .max(OCR_UNIT_MAX)
-      .optional()
-      .describe(LAB_UNIT_DESCRIPTION),
-    referenceLow,
-    referenceHigh,
-    /**
-     * The window the scanned report printed for this row. Confirmed by the
-     * human on the review screen alongside everything else, and written onto
-     * the reading rather than only used to seed a new catalog marker.
-     */
-    referenceText: z
-      .string()
-      .trim()
-      .max(120)
-      .optional()
-      .or(z.literal("").transform(() => undefined)),
-    takenAt: takenAtField,
-    /**
-     * v1.43 — the marker the person chose for this row on the review
-     * screen. The row is written under it whatever `analyte` says; an id that
-     * is not one of the record's markers skips the row (`unknown_biomarker`).
-     */
-    biomarkerId: z.string().trim().min(1).max(64).optional(),
-    /**
-     * With `biomarkerId`: remember `analyte` as another spelling of that
-     * marker, so the next report with the same name matches on its own.
-     * Default true. Ignored when the name is the marker's own.
-     */
-    rememberAlias: z.boolean().optional(),
-  })
-  // Numeric XOR qualitative: exactly one of value / valueText.
-  .refine((d) => (d.value !== undefined) !== (d.valueText !== undefined), {
-    message:
-      "Provide exactly one of value (numeric) or valueText (qualitative)",
-    path: ["value"],
-  })
-  // A numeric reading needs a unit (the catalog otherwise has nothing to mint
-  // it with); a qualitative reading needs none.
-  .refine((d) => d.valueText !== undefined || d.unit !== undefined, {
-    message: "unit is required for a numeric reading",
-    path: ["unit"],
-  })
-  // Reference bounds apply to the numeric path only; reject a transposed range.
-  .refine(
-    (d) =>
-      d.valueText !== undefined ||
-      d.referenceLow === undefined ||
-      d.referenceHigh === undefined ||
-      d.referenceLow <= d.referenceHigh,
-    {
-      message: "referenceLow must not exceed referenceHigh",
-      path: ["referenceLow"],
-    },
-  );
+export const ocrCommitRowSchema = (timeZone: string) =>
+  z
+    .object({
+      analyte: requiredAnalyte,
+      panel: z
+        .string()
+        .trim()
+        .min(1)
+        .max(120)
+        .optional()
+        .or(z.literal("").transform(() => undefined)),
+      value: z.number().finite().optional(),
+      valueText: z.string().trim().min(1).max(OCR_VALUE_TEXT_MAX).optional(),
+      unit: z
+        .string()
+        .trim()
+        .min(1)
+        .max(OCR_UNIT_MAX)
+        .optional()
+        .describe(LAB_UNIT_DESCRIPTION),
+      referenceLow,
+      referenceHigh,
+      /**
+       * The window the scanned report printed for this row. Confirmed by the
+       * human on the review screen alongside everything else, and written onto
+       * the reading rather than only used to seed a new catalog marker.
+       */
+      referenceText: z
+        .string()
+        .trim()
+        .max(120)
+        .optional()
+        .or(z.literal("").transform(() => undefined)),
+      takenAt: takenAtField(timeZone),
+      /**
+       * v1.43 — the marker the person chose for this row on the review
+       * screen. The row is written under it whatever `analyte` says; an id that
+       * is not one of the record's markers skips the row (`unknown_biomarker`).
+       */
+      biomarkerId: z.string().trim().min(1).max(64).optional(),
+      /**
+       * With `biomarkerId`: remember `analyte` as another spelling of that
+       * marker, so the next report with the same name matches on its own.
+       * Default true. Ignored when the name is the marker's own.
+       */
+      rememberAlias: z.boolean().optional(),
+    })
+    // Numeric XOR qualitative: exactly one of value / valueText.
+    .refine((d) => (d.value !== undefined) !== (d.valueText !== undefined), {
+      message:
+        "Provide exactly one of value (numeric) or valueText (qualitative)",
+      path: ["value"],
+    })
+    // A numeric reading needs a unit (the catalog otherwise has nothing to mint
+    // it with); a qualitative reading needs none.
+    .refine((d) => d.valueText !== undefined || d.unit !== undefined, {
+      message: "unit is required for a numeric reading",
+      path: ["unit"],
+    })
+    // Reference bounds apply to the numeric path only; reject a transposed range.
+    .refine(
+      (d) =>
+        d.valueText !== undefined ||
+        d.referenceLow === undefined ||
+        d.referenceHigh === undefined ||
+        d.referenceLow <= d.referenceHigh,
+      {
+        message: "referenceLow must not exceed referenceHigh",
+        path: ["referenceLow"],
+      },
+    );
 
-export type OcrCommitRow = z.infer<typeof ocrCommitRowSchema>;
+export type OcrCommitRow = z.infer<ReturnType<typeof ocrCommitRowSchema>>;
 
-export const ocrCommitSchema = z.object({
-  rows: z.array(ocrCommitRowSchema).min(1).max(OCR_MAX_ROWS),
-  /**
-   * The vault document the client filed the scanned bytes into (kind
-   * LAB_RESULT), so the committed labs can be cross-linked back to their source
-   * (`inboundDocuments` module on). Optional: text-mode scans keep the image
-   * on-device and file nothing, and a module-off account never files. Ownership
-   * is verified server-side before any link is written.
-   */
-  documentId: z.string().trim().min(1).max(64).optional(),
-  /**
-   * The visit this panel came out of, when the review step offered one.
-   *
-   * Optional, always. A panel commits with no visit named and the commit
-   * succeeds unchanged — the link is the by-the-way half of the flow, never
-   * a condition of the write. Ownership is verified server-side, and one link
-   * is written PER RESULT ROW rather than one for the panel: a re-run panel on
-   * a different day links to its own visit, which is why the join is m:n and
-   * not a scalar column on the result.
-   */
-  encounterId: z.string().trim().min(1).max(40).optional(),
-});
+export const ocrCommitSchema = (timeZone: string) =>
+  z.object({
+    rows: z.array(ocrCommitRowSchema(timeZone)).min(1).max(OCR_MAX_ROWS),
+    /**
+     * The vault document the client filed the scanned bytes into (kind
+     * LAB_RESULT), so the committed labs can be cross-linked back to their source
+     * (`inboundDocuments` module on). Optional: text-mode scans keep the image
+     * on-device and file nothing, and a module-off account never files. Ownership
+     * is verified server-side before any link is written.
+     */
+    documentId: z.string().trim().min(1).max(64).optional(),
+    /**
+     * The visit this panel came out of, when the review step offered one.
+     *
+     * Optional, always. A panel commits with no visit named and the commit
+     * succeeds unchanged — the link is the by-the-way half of the flow, never
+     * a condition of the write. Ownership is verified server-side, and one link
+     * is written PER RESULT ROW rather than one for the panel: a re-run panel on
+     * a different day links to its own visit, which is why the join is m:n and
+     * not a scalar column on the result.
+     */
+    encounterId: z.string().trim().min(1).max(40).optional(),
+  });
 
-export type OcrCommitInput = z.infer<typeof ocrCommitSchema>;
+export type OcrCommitInput = z.infer<ReturnType<typeof ocrCommitSchema>>;
 
 /**
  * A row the commit route did not write. `duplicate`: it matched a live reading

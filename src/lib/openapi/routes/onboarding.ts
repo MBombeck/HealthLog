@@ -34,6 +34,7 @@ import { CHECKLIST_EXTRA_IDS } from "@/lib/onboarding/checklist-extras";
 import { MEDICINE_REGISTRY_CHOICES } from "@/lib/medications/leaflet-registries";
 import { ONBOARDING_AREA_KEYS } from "@/lib/modules/registry";
 import { onboardingCompleteSchema } from "@/lib/validations/onboarding";
+import { DATE_ONLY_DOC_TIME_ZONE } from "@/lib/validations/date-only";
 import {
   onboardingAnswerSchema,
   onboardingRestartSchema,
@@ -241,7 +242,9 @@ const disclaimerAckResponse = z
     description: "The persisted disclaimer acknowledgment version.",
   });
 
-const onboardingCompleteRequest = onboardingCompleteSchema.meta({
+const onboardingCompleteRequest = onboardingCompleteSchema(
+  DATE_ONLY_DOC_TIME_ZONE,
+).meta({
   id: "OnboardingCompleteRequest",
   description:
     "The completion stamp's body. `managedRecordId` (v1.39) names the managed record the answers were given for — see the field. The profile fields are the legacy half: every one optional, only a truthy value is written — sending `heightCm: 0` or an empty `displayName` leaves the column alone rather than clearing it, and there is no way to CLEAR a field through this endpoint. `dateOfBirth` is a free string parsed with `new Date(...)`: an unparseable value is silently ignored, not refused. The web flow writes its profile through `PUT /api/auth/profile` instead.",

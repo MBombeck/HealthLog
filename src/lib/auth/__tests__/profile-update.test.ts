@@ -122,11 +122,25 @@ describe("applyProfileUpdate date of birth", () => {
     );
   });
 
-  it("clears on null and leaves the column alone for a string that names no date", async () => {
+  it("clears on null and refuses a string that names no date", async () => {
     await applyProfileUpdate(USER_ID, { dateOfBirth: null });
     expect(writtenDateOfBirth()).toBeNull();
     vi.mocked(prisma.user.update).mockClear();
-    await applyProfileUpdate(USER_ID, { dateOfBirth: "2012-02-30" });
+    const result = await applyProfileUpdate(USER_ID, {
+      dateOfBirth: "2012-02-30",
+    });
+    expect(result.ok).toBe(false);
+    expect(vi.mocked(prisma.user.update)).not.toHaveBeenCalled();
+  });
+
+  it("refuses a day after today and still saves the other fields", async () => {
+    const result = await applyProfileUpdate(USER_ID, {
+      dateOfBirth: "2999-01-01",
+      heightCm: 180,
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.rejectedFields?.map((f) => f.path)).toEqual(["dateOfBirth"]);
     expect(writtenDateOfBirth()).toBeUndefined();
   });
 });
@@ -214,13 +228,19 @@ describe("applyProfileUpdate display name", () => {
   it("takes a name the setup flow accepts, at the same bound", () => {
     const name = "x".repeat(DISPLAY_NAME_MAX_LENGTH);
     expect(
-      onboardingCompleteSchema.shape.displayName.safeParse(name).success,
+      onboardingCompleteSchema("Europe/Berlin").shape.displayName.safeParse(
+        name,
+      ).success,
     ).toBe(true);
     expect(
-      onboardingCompleteSchema.shape.displayName.safeParse(`${name}x`).success,
+      onboardingCompleteSchema("Europe/Berlin").shape.displayName.safeParse(
+        `${name}x`,
+      ).success,
     ).toBe(false);
     // Only spaces reaches the route as "", which it leaves unset.
-    expect(onboardingCompleteSchema.shape.displayName.parse("   ")).toBe("");
+    expect(
+      onboardingCompleteSchema("Europe/Berlin").shape.displayName.parse("   "),
+    ).toBe("");
   });
 });
 
