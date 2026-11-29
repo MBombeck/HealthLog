@@ -313,4 +313,77 @@ test.describe("authenticated dashboard render", () => {
     );
     expect(significant, significant.join("\n")).toEqual([]);
   });
+
+  // Every top-level section of the page (header, ask card, score row, tile
+  // strip, each chart) stands one section gap from the next: the page
+  // root's rhythm, not a tighter group inside it. Gaps inside a section
+  // (tile to tile, score to score) are the section's own business.
+  for (const [width, height] of [
+    [1440, 1000],
+    [390, 844],
+  ] as const) {
+    test(`top-level sections are one gap apart at ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+
+      await expect(page.locator('[data-slot="today-asks"]')).toBeVisible({
+        timeout: 15_000,
+      });
+      await expect(page.locator('[data-slot="today-scores"]')).toBeVisible();
+      await expect(
+        page.locator('[data-slot="dashboard-tile-strip"]'),
+      ).toBeVisible();
+      await expect(
+        page.locator(".recharts-wrapper, .recharts-surface").first(),
+      ).toBeVisible({ timeout: 15_000 });
+      await expect(
+        page.locator('[data-slot="dashboard-chart-row-skeleton"]'),
+      ).toHaveCount(0);
+
+      const sections = await page
+        .locator("[data-today-card]")
+        .evaluate((root) =>
+          [...root.children]
+            .filter((el) => {
+              const style = getComputedStyle(el);
+              return (
+                style.display !== "none" &&
+                style.position !== "fixed" &&
+                el.getBoundingClientRect().height > 0
+              );
+            })
+            .map((el) => {
+              const box = el.getBoundingClientRect();
+              return {
+                top: box.top,
+                bottom: box.bottom,
+                slot:
+                  el.getAttribute("data-slot") ??
+                  el.querySelector("[data-slot]")?.getAttribute("data-slot") ??
+                  el.tagName,
+              };
+            }),
+        );
+      const slots = sections.map((section) => section.slot);
+      // The ask card, the score row and the strip are sections of their
+      // own, not one group: the gap rule has to see each of them.
+      expect(slots).toContain("today-asks");
+      expect(slots).toContain("today-scores");
+      expect(slots).toContain("dashboard-tile-strip");
+      // Header, asks, scores, strip and at least one chart.
+      expect(sections.length).toBeGreaterThanOrEqual(5);
+
+      const gaps = sections
+        .slice(1)
+        .map((section, index) => section.top - sections[index].bottom);
+      const spread = Math.max(...gaps) - Math.min(...gaps);
+      expect(
+        spread,
+        `gaps ${slots.join(" > ")}: ${gaps.map((gap) => gap.toFixed(1)).join(", ")}`,
+      ).toBeLessThanOrEqual(1);
+      expect(Math.min(...gaps)).toBeGreaterThan(0);
+    });
+  }
 });
