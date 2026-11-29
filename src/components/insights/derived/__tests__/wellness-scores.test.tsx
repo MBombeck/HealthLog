@@ -160,6 +160,8 @@ describe("<WellnessScores> (the Insights head)", () => {
             score: 81,
             band: "green",
             fresh: false,
+            current: false,
+            carriedOver: false,
             asOfDay: "2026-11-24",
           }),
         })}
@@ -191,6 +193,8 @@ describe("<WellnessScores> (the Insights head)", () => {
             band: "green",
             night: "2026-11-21",
             fresh: false,
+            current: false,
+            carriedOver: false,
           }),
         })}
         isLoading={false}
@@ -218,6 +222,7 @@ describe("<WellnessScores> (the Insights head)", () => {
             night: "2026-11-21",
             fresh: false,
             current: true,
+            carriedOver: true,
           }),
         })}
         isLoading={false}

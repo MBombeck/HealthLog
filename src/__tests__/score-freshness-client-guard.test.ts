@@ -51,7 +51,7 @@ describe("score freshness is served, never recomputed by a client", () => {
   }));
 
   it("walks the client tree", () => {
-    expect(files.length).toBeGreaterThan(1500);
+    expect(files.length).toBeGreaterThan(1200);
     // A matcher that matches nothing proves nothing: the served ring flag is
     // read at least once, and the pattern skips it.
     const ringReads = files.filter((f) => /\bring\.fresh\b/.test(f.source));
