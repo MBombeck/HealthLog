@@ -102,7 +102,10 @@ jobs:
   push-suite:
     name: Run the main push checks after the merge
     needs: auto-merge
-    if: needs.auto-merge.outputs.auto-merge == 'true'
+    if: >-
+      !cancelled() &&
+      needs.auto-merge.result == 'success' &&
+      needs.auto-merge.outputs.auto-merge == 'true'
     runs-on: ubuntu-24.04
     # Auto-merge waits for the required checks, about an hour today.
     timeout-minutes: 240
