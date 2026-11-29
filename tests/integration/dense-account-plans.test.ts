@@ -370,7 +370,10 @@ describe.each<StatisticsState>(["none", "predate", "analysed"])(
     });
 
     it("probes a lapsed dense stream without aggregating its history", async () => {
-      const ledger = await explainStatements(() =>
+      // The probe reads the closed block too. Measured cold, it counted the
+      // fold instead of the probe whenever no case before it had read the
+      // block since the caches were last emptied, as a shuffled order can.
+      const ledger = await explainWarm(() =>
         probeCoachAvailability(
           ACCOUNT,
           new Map([
