@@ -12,6 +12,9 @@ import {
   GLUCOSE_FASTING_CUT_POINTS,
   GLUCOSE_TIR_CUT_POINTS,
   glucoseBandParams,
+  glucoseForFile,
+  storedGlucoseUnit,
+  MGDL_PER_MMOL,
 } from "../glucose";
 import { makeFormatters } from "../format-locale";
 
@@ -200,6 +203,36 @@ describe("glucose band parameters", () => {
     }
     for (const point of Object.values(GLUCOSE_FASTING_CUT_POINTS)) {
       expect(Math.abs(point.mmol - point.mgdl / 18.0182)).toBeLessThan(0.1);
+    }
+  });
+});
+
+describe("glucose in a data file", () => {
+  it("writes mmol/L at three places and converts back to the stored tenth", () => {
+    expect(glucoseForFile(100, "mmol/L")).toBe(5.55);
+    expect(glucoseForFile(126, "mmol/L")).toBe(6.993);
+    expect(glucoseForFile(72.5, "mmol/L")).toBe(4.024);
+    for (const mgdl of [54, 70, 99.1, 100, 126, 180.4, 250]) {
+      const back = glucoseForFile(mgdl, "mmol/L") * MGDL_PER_MMOL;
+      expect(Math.round(back * 10) / 10, String(mgdl)).toBe(mgdl);
+    }
+  });
+
+  it("writes mg/dL as stored, not rounded", () => {
+    expect(glucoseForFile(99.1, "mg/dL")).toBe(99.1);
+    expect(glucoseForFile(100, "mg/dL")).toBe(100);
+  });
+});
+
+describe("storedGlucoseUnit", () => {
+  it("keeps either unit of the pair", () => {
+    expect(storedGlucoseUnit("mg/dL")).toBe("mg/dL");
+    expect(storedGlucoseUnit("mmol/L")).toBe("mmol/L");
+  });
+
+  it("reads anything else as no choice", () => {
+    for (const value of [null, undefined, "", "mmol", "MG/DL", "mg/dl "]) {
+      expect(storedGlucoseUnit(value), String(value)).toBeNull();
     }
   });
 });
