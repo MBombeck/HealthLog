@@ -86,6 +86,7 @@ export function RecordActivityCard() {
         )}
         {!isLoading && !isError && entries.length === 0 && (
           <EmptyState
+            variant="plain"
             icon={<History className="size-6" />}
             title={t("recordSharing.activity.emptyTitle")}
           />

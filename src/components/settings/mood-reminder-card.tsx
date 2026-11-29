@@ -200,19 +200,12 @@ export function MoodReminderCard({
         titleId="settings-mood-reminder-title"
         description={t("notifications.moodReminder.description")}
         status={
-          <label className="flex min-h-11 items-center gap-3">
-            <Switch
-              checked={enabled}
-              onCheckedChange={handleToggle}
-              disabled={!isAuthenticated || saving}
-              aria-label={t("notifications.moodReminder.toggleAria")}
-            />
-            <span className="text-muted-foreground text-xs">
-              {enabled
-                ? t("notifications.moodReminder.statusOn")
-                : t("notifications.moodReminder.statusOff")}
-            </span>
-          </label>
+          <Switch
+            checked={enabled}
+            onCheckedChange={handleToggle}
+            disabled={!isAuthenticated || saving}
+            aria-label={t("notifications.moodReminder.toggleAria")}
+          />
         }
       />
       {enabled && (
