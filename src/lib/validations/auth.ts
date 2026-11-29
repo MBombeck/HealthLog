@@ -1,4 +1,5 @@
 import { z } from "zod/v4";
+import { dateOnlyInputShape } from "@/lib/validations/date-only";
 import { isIsoCountryCode } from "@/lib/validations/insurance-number";
 import { webauthnKeyNameSchema } from "@/lib/validations/mfa";
 import { clientTransportSchema } from "@/lib/validations/client-transport";
@@ -111,7 +112,10 @@ export const passkeyLoginOptionsSchema = z
 export const profileSchema = z.object({
   email: z.email("Invalid email address").nullable().optional(),
   heightCm: z.number().min(50).max(300).nullable().optional(),
-  dateOfBirth: z.string().nullable().optional(), // ISO date string
+  // Date-only: `YYYY-MM-DD`, or the instant the iOS app sent before. Resolved
+  // to its day in the profile zone, which this same request can set, by
+  // `src/lib/auth/profile-update.ts`. "" and null clear it.
+  dateOfBirth: dateOnlyInputShape().or(z.literal("")).nullable().optional(),
   // Three stored values, and the same clearing contract every other
   // profile field honours: null OR an empty string clears it. A client
   // that renders "no answer" as "" was otherwise 422'd on a field the

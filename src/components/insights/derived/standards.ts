@@ -23,7 +23,7 @@
  * covers has to live in `insights.healthScore.method` — the standard entry
  * alone would say it to nobody.
  */
-import { HEALTH_SCORE_PROVENANCE } from "./health-score-provenance";
+import { SCORE_STANDARDS } from "@/lib/insights/score-detail/standards";
 import type { ProvenanceStandard } from "./provenance-explainer";
 import type { DerivedMetricId } from "@/lib/insights/derived/registry";
 
@@ -92,17 +92,11 @@ export const METRIC_PROVENANCE: Record<DerivedMetricId, MetricProvenanceMeta> =
     },
     SLEEP_SCORE: {
       methodKey: "insights.derived.composite.SLEEP_SCORE.method",
-      standard: {
-        name: "Hirshkowitz et al. 2015, Sleep Health",
-        url: "https://doi.org/10.1016/j.sleh.2014.12.010",
-      },
+      standard: SCORE_STANDARDS.SLEEP_SCORE,
     },
     READINESS: {
       methodKey: "insights.derived.composite.READINESS.method",
-      standard: {
-        name: "Plews et al. 2013, Sports Medicine",
-        url: "https://doi.org/10.1007/s40279-013-0071-8",
-      },
+      standard: SCORE_STANDARDS.READINESS,
     },
     RECOVERY_SCORE: {
       methodKey: "insights.derived.composite.RECOVERY_SCORE.method",
@@ -114,19 +108,11 @@ export const METRIC_PROVENANCE: Record<DerivedMetricId, MetricProvenanceMeta> =
     },
     STRESS_SCORE: {
       methodKey: "insights.derived.composite.STRESS_SCORE.method",
-      standard: {
-        // Neurovisceral-integration / HRV-as-stress-index basis.
-        name: "Kim et al. 2018, Psychiatry Investig.",
-        url: "https://doi.org/10.30773/pi.2017.08.17",
-      },
+      standard: SCORE_STANDARDS.STRESS_SCORE,
     },
     STRAIN_SCORE: {
       methodKey: "insights.derived.composite.STRAIN_SCORE.method",
-      standard: {
-        // Banister TRIMP training-load model (HR-reserve weighting).
-        name: "Banister 1991, TRIMP model",
-        url: "https://en.wikipedia.org/wiki/Training_Impulse",
-      },
+      standard: SCORE_STANDARDS.STRAIN_SCORE,
     },
     WRIST_TEMPERATURE_BASELINE: {
       methodKey: "insights.derived.composite.WRIST_TEMPERATURE_BASELINE.method",
@@ -179,10 +165,13 @@ export const METRIC_PROVENANCE: Record<DerivedMetricId, MetricProvenanceMeta> =
         url: "https://doi.org/10.1016/j.jesp.2013.03.013",
       },
     },
-    // The HEALTH_SCORE entry lives in its own module so the eager insights
-    // overview can import just this metric's citation without pulling the whole
-    // map; the rationale for its wording is documented there.
-    HEALTH_SCORE: HEALTH_SCORE_PROVENANCE,
+    // Cited for the risk-factor set the pillars are drawn from, and for
+    // nothing beyond it: which pillars enter the average is the account's own
+    // selection, so the composite itself is no clinical standard.
+    HEALTH_SCORE: {
+      methodKey: "insights.healthScore.method",
+      standard: SCORE_STANDARDS.HEALTH_SCORE,
+    },
   };
 
 /**

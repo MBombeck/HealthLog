@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   ageInYears,
-  dateOfBirthForStorage,
   dateOfBirthKey,
   isNoonUtcAnchor,
   dateOnlyAtNoonUtc,
@@ -89,33 +88,6 @@ describe("date of birth", () => {
     expect(dateOfBirthKey(new Date("2012-05-13T20:30:00.000Z"), EAST)).toBe(
       "2012-05-14",
     );
-  });
-
-  it("stores a typed date and an iOS instant as the same calendar date", () => {
-    const noon = "2012-05-14T12:00:00.000Z";
-    expect(dateOfBirthForStorage("2012-05-14", WEST)?.toISOString()).toBe(noon);
-    expect(
-      dateOfBirthForStorage("2012-05-15T06:00:00.000Z", WEST)?.toISOString(),
-    ).toBe(noon);
-    expect(
-      dateOfBirthForStorage("2012-05-13T20:30:00+00:00", EAST)?.toISOString(),
-    ).toBe(noon);
-  });
-
-  it("keeps a stored value that comes back unchanged", () => {
-    for (const echoed of [
-      "2012-05-14T00:00:00.000Z",
-      "2012-05-14T12:00:00.000Z",
-    ]) {
-      expect(dateOfBirthForStorage(echoed, WEST)?.toISOString()).toBe(
-        "2012-05-14T12:00:00.000Z",
-      );
-    }
-  });
-
-  it("stores nothing for a string that names no date", () => {
-    expect(dateOfBirthForStorage("2012-02-30", WEST)).toBeNull();
-    expect(dateOfBirthForStorage("not a date", WEST)).toBeNull();
   });
 
   it("counts the age from the birthday on the owner's calendar", () => {

@@ -1,14 +1,13 @@
 {
   "$comment": "Production files over 800 lines and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
-  "count": 72,
-  "total": 77729,
+  "count": 70,
+  "total": 75998,
   "entries": {
     "components/cycle/log-day-sheet.tsx": 1645,
     "components/insights/coach-panel/chat-bubble.tsx": 821,
     "components/insights/coach-panel/coach-conversation.tsx": 1241,
     "components/insights/coach-panel/use-coach.ts": 1486,
     "components/insights/derived/vitals-dashboard.tsx": 826,
-    "components/insights/health-score-card.tsx": 912,
     "components/insights/insights-tab-strip.tsx": 1070,
     "components/medications/wizard/wizard-payload.ts": 1347,
     "components/mood/mood-list.tsx": 1106,
@@ -33,7 +32,6 @@
     "lib/daily/asks.ts": 900,
     "lib/daily/digest.ts": 1232,
     "lib/daily/load-digest.ts": 1008,
-    "lib/daily/morning.ts": 816,
     "lib/dashboard/snapshot.ts": 1413,
     "lib/day/records.ts": 1154,
     "lib/export/coach-backup.ts": 1070,
@@ -71,7 +69,7 @@
     "lib/sharing/grants.ts": 806,
     "lib/support/report.ts": 903,
     "lib/telegram-webhook-handlers.ts": 942,
-    "lib/validations/inbound-documents.ts": 990,
+    "lib/validations/inbound-documents.ts": 987,
     "lib/withings/sync-sleep.ts": 879,
     "lib/withings/sync.ts": 926,
     "proxy.ts": 835

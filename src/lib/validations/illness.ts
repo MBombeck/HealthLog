@@ -14,6 +14,7 @@
  * queryable plaintext.
  */
 import { z } from "zod/v4";
+import { dateOnlyDayKey } from "@/lib/validations/date-only";
 import { isPlausibleEntryInstant } from "@/lib/validations/entry-instant";
 import { lateralityEnum } from "@/lib/validations/encounters";
 import { isoDateTime } from "@/lib/validations/datetime";
@@ -30,9 +31,7 @@ const boundedInstant = isoDateTime().refine(
   },
 );
 
-const dateString = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "Expected a YYYY-MM-DD date");
+const dateString = dateOnlyDayKey("Expected a YYYY-MM-DD date");
 
 /* ── enums (mirror the Prisma enums) ─────────────────────────────── */
 

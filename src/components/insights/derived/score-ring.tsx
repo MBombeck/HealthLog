@@ -86,6 +86,8 @@ const SIZE: Record<
   compact: { px: 88, numberClass: "text-2xl", labelClass: "text-xs" },
   // An Insights row of five or six compact tiles at 1440.
   row: { px: 80, numberClass: "text-2xl", labelClass: "text-xs" },
+  // A score page's head: the small dial beside the day's two lines.
+  detail: { px: 64, numberClass: "text-xl", labelClass: "hidden" },
   // The Insights score tiles: 80 px beside the tile's text on a phone, the
   // `sm` 120 px dial from the md breakpoint up.
   tile: {
@@ -126,7 +128,8 @@ export interface ScoreRingProps {
     | "tile"
     | "dashboard"
     | "compact"
-    | "row";
+    | "row"
+    | "detail";
   /** Disable the sweep + count-up (e.g. when already revealed this session). */
   animate?: boolean;
   /**
@@ -173,11 +176,6 @@ export interface ScoreRingProps {
   valueText?: string;
   /** Optional aria-label override (see `valueText`). */
   ariaLabel?: string;
-  /**
-   * Said after the ring's accessible name, never painted: a number carried
-   * over from an earlier day ("Values from Nov 28").
-   */
-  ariaNote?: string;
   className?: string;
 }
 
@@ -194,7 +192,6 @@ export function ScoreRing({
   flat = false,
   valueText,
   ariaLabel: ariaLabelOverride,
-  ariaNote,
   className,
 }: ScoreRingProps) {
   const { t } = useTranslations();
@@ -242,7 +239,7 @@ export function ScoreRing({
   // A stale ring is named "not from today" first; a caller's override (when
   // the last value was) follows it, so the date is still said, only not on
   // the tile.
-  const baseLabel = stale
+  const ariaLabel = stale
     ? [t("insights.derived.scoreRing.notToday"), ariaLabelOverride]
         .filter(Boolean)
         .join(". ")
@@ -255,8 +252,6 @@ export function ScoreRing({
               band: t(bandWordKey(resolvedBand, load)),
             })
           : t("insights.derived.scoreRing.ariaProvisional")));
-  const ariaLabel =
-    ariaNote && !stale ? `${baseLabel}. ${ariaNote}` : baseLabel;
 
   return (
     <div

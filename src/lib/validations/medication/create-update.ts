@@ -1,4 +1,6 @@
 import { z } from "zod/v4";
+import { dateOnlyDayKey } from "@/lib/validations/date-only";
+import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 
 import {
   medicationCategoryInputSchema,
@@ -29,9 +31,8 @@ const courseWindowFields = {
    * Date the medication course begins. ISO YYYY-MM-DD. NULL = "from
    * creation" (the legacy implicit anchor).
    */
-  startsOn: z.iso
-    .date()
-    .transform((s) => new Date(s))
+  startsOn: dateOnlyDayKey()
+    .transform(dayKeyAsUtcMidnight)
     .nullable()
     .optional()
     .describe(
@@ -43,9 +44,8 @@ const courseWindowFields = {
    * normalises this; the schema doesn't because they're sister
    * fields and the cross-field refine is enforced at the route).
    */
-  endsOn: z.iso
-    .date()
-    .transform((s) => new Date(s))
+  endsOn: dateOnlyDayKey()
+    .transform(dayKeyAsUtcMidnight)
     .nullable()
     .optional()
     .describe(
