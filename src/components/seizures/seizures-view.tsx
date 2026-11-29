@@ -322,6 +322,7 @@ function SeizureTypeList({
       <CardContent>
         {types.length === 0 ? (
           <EmptyState
+            variant="plain"
             icon={<BrainCircuit className="size-6" />}
             title={t("seizures.types.emptyTitle")}
           />

@@ -173,6 +173,7 @@ export function BackupsSection() {
         // pick without anything failing.
         <div>
           <EmptyState
+            variant="plain"
             icon={<Database className="size-6" />}
             title={t("admin.section.backups.emptyTitle")}
             action={

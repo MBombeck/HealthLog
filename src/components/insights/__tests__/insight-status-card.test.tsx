@@ -175,9 +175,13 @@ describe("<InsightStatusCard>", () => {
     expect(empty).toContain("No assessment yet.");
     expect(populated).toContain('data-slot="insight-assessment"');
 
-    // Loading and preparing paint no card; a queued generation is one line.
+    // Loading and preparing paint no card; a queued generation is spoken,
+    // not drawn.
     expect(preparing).not.toContain('data-slot="card"');
     expect(preparing).toContain("Preparing");
+    expect(preparing).toMatch(
+      /data-testid="insight-status-card-preparing" class="sr-only"/,
+    );
     for (const html of [empty]) {
       expect(html).toContain("gap-2");
       expect(html).toContain("py-3");

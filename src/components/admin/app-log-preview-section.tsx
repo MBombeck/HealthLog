@@ -265,6 +265,7 @@ export function AppLogPreviewSection() {
         </div>
       ) : events.length === 0 ? (
         <EmptyState
+          variant="plain"
           icon={<FileText className="size-6" />}
           title={t("admin.section.app-logs.empty")}
         />

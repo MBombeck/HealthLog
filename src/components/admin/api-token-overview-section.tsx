@@ -169,6 +169,7 @@ export function ApiTokenOverviewSection() {
           // from (native client sign-in / Settings → Account) so a
           // fresh admin doesn't think they need to create them here.
           <EmptyState
+            variant="plain"
             icon={<Key className="size-6" />}
             title={t("admin.tokensEmptyTitle")}
           />

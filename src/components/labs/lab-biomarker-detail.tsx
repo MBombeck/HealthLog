@@ -397,6 +397,7 @@ export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
         <Card>
           <CardContent>
             <EmptyState
+              variant="plain"
               icon={<FlaskConical className="size-6" />}
               title={t("labs.detail.emptyTitle")}
               action={

@@ -335,6 +335,7 @@ export function UserManagementSection() {
           // copy + "Show all users" CTA make the state explicit.
           <div>
             <EmptyState
+              variant="plain"
               icon={<Users className="size-6" />}
               title={t("admin.section.users.emptyTitle")}
               action={
