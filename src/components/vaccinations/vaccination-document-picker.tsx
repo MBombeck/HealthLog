@@ -27,7 +27,8 @@
 import { useMemo } from "react";
 import { FolderOpen } from "lucide-react";
 
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { useCalendarDate } from "@/hooks/use-calendar-date";
+import { useTranslations } from "@/lib/i18n/context";
 import { EntityLinkPicker } from "@/components/links/entity-link-picker";
 import {
   linkedDocumentOption,
@@ -68,14 +69,14 @@ export function VaccinationDocumentPicker({
   onChange: (documentIds: string[]) => void;
 }) {
   const { t } = useTranslations();
-  const format = useFormatters();
+  const calendarDate = useCalendarDate();
   const vault = useVaultDocumentOptions({ enabled, anchor });
   const known = useMemo(
     () =>
       (linkedDocuments ?? [])
-        .map((link) => linkedDocumentOption(link, (iso) => format.date(iso)))
+        .map((link) => linkedDocumentOption(link, calendarDate))
         .filter((option) => option !== null),
-    [linkedDocuments, format],
+    [linkedDocuments, calendarDate],
   );
 
   if (!enabled) return null;

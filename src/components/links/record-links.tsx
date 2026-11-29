@@ -121,8 +121,9 @@ export function relatedChips(
       id: row.id,
       label: relatedRowLabel(t, row),
       dateLabel: row.date
-        ? // A dose date is a calendar date at UTC midnight.
-          row.kind === "vaccination"
+        ? // A dose date and a document's filing date are calendar dates at
+          // UTC midnight; read in the reader's zone they slip a day west of UTC.
+          row.kind === "vaccination" || row.kind === "document"
           ? calendarDate(row.date)
           : format.date(row.date)
         : null,
