@@ -4,6 +4,7 @@ import * as React from "react";
 import { Label as LabelPrimitive } from "radix-ui";
 
 import { cn } from "@/lib/utils";
+import { OptionalMark } from "@/components/ui/optional-mark";
 
 /**
  * Form label. A field name, never followed by a colon: the field sits under
@@ -21,8 +22,13 @@ import { cn } from "@/lib/utils";
  */
 function Label({
   className,
+  optional = false,
+  children,
   ...props
-}: React.ComponentProps<typeof LabelPrimitive.Root>) {
+}: React.ComponentProps<typeof LabelPrimitive.Root> & {
+  /** Marks the field optional with the one shared mark, after the name. */
+  optional?: boolean;
+}) {
   return (
     <LabelPrimitive.Root
       data-slot="label"
@@ -31,7 +37,18 @@ function Label({
         className,
       )}
       {...props}
-    />
+    >
+      {/* Children pass through untouched without the mark, so `asChild`
+          keeps its single child to slot onto. */}
+      {optional ? (
+        <>
+          {children}
+          <OptionalMark />
+        </>
+      ) : (
+        children
+      )}
+    </LabelPrimitive.Root>
   );
 }
 

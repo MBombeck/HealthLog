@@ -163,14 +163,8 @@ export function EditSymptomEventSheet({
         />
         <FieldGroup
           htmlFor="symptom-event-note"
-          label={
-            <>
-              {t("common.note")}
-              <span className="text-muted-foreground ml-1 font-normal">
-                ({t("common.optional")})
-              </span>
-            </>
-          }
+          label={t("common.note")}
+          optional
         >
           <Input
             id="symptom-event-note"

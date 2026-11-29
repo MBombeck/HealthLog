@@ -79,7 +79,6 @@ export function HealthStatusCard({
       <SectionHeading
         icon={Activity}
         title={t("insights.healthStatus.sectionTitle")}
-        subtitle={t("insights.healthStatus.subtitle")}
       />
       <InsightSectionCard slot="health-status-card">
         {data.deviations.map((d) => (

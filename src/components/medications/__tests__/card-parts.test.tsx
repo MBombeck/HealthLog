@@ -552,8 +552,8 @@ describe("medication card body — shared shell + dose-state presentation", () =
 
   it("renders the decisive next + last lines exactly once each", () => {
     const html = renderBody("pending");
-    expect((html.match(/Next intake:/g) ?? []).length).toBe(1);
-    expect((html.match(/Last intake:/g) ?? []).length).toBe(1);
+    expect((html.match(/Next intake/g) ?? []).length).toBe(1);
+    expect((html.match(/Last intake/g) ?? []).length).toBe(1);
     expect(html).toContain("Tomorrow, 08:00");
     expect(html).toContain("Today, 07:30");
   });

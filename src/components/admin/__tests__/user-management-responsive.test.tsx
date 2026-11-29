@@ -105,7 +105,7 @@ describe("UserManagementSection — mobile responsive", () => {
     // ADMIN badge text appears at least twice — once in desktop table,
     // once in the mobile card list. Both occurrences mean neither side
     // accidentally lost the column.
-    const adminMatches = (html.match(/>ADMIN</g) ?? []).length;
+    const adminMatches = (html.match(/>Admin</g) ?? []).length;
     expect(adminMatches).toBeGreaterThanOrEqual(2);
   });
 

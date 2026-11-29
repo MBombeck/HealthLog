@@ -75,7 +75,8 @@
       "off": "Off",
       "running": "Running",
       "done": "Done"
-    }
+    },
+    "optionalMark": "(optional)"
   },
   "apiErrors": {
     "measurement": {
@@ -551,8 +552,8 @@
       "title": "Change around each medication start",
       "colMedication": "Medication / measure",
       "colStart": "Start",
-      "colLevel": "Level change (95 % CI)",
-      "colSlope": "Trend change (95 % CI)",
+      "colLevel": "Level change (95% CI)",
+      "colSlope": "Trend change (95% CI)",
       "colDays": "Days before / after",
       "to": "to",
       "week": "week",
@@ -560,12 +561,12 @@
       "reasonBefore": "Too few readings before the start",
       "reasonAfter": "Too few readings since the start",
       "reasonFit": "Could not be computed",
-      "excludedAdherence": "{count, plural, one {# day} other {# days}} after the start left out (under {floor} % of doses taken)",
+      "excludedAdherence": "{count, plural, one {# day} other {# days}} after the start left out (under {floor}% of doses taken)",
       "excludedNotTaking": "{count, plural, one {# day} other {# days}} left out (paused or between courses)",
       "notTracked": "intake not tracked, so no days left out for missed doses",
       "endDoseChange": "window ends {date}, before the first dose change",
       "days": "{before, plural, one {# day} other {# days}} before, {after, plural, one {# day} other {# days}} after the start, {excluded, plural, one {# day} other {# days}} left out",
-      "method": "Segmented regression on daily values from 90 days before to at most 180 days after the start, with Newey-West intervals. Days after the start on which fewer than 80 % of the doses of the preceding 14 days were taken are left out. Describes an association over time, not a proven effect of the medication.",
+      "method": "Segmented regression on daily values from 90 days before to at most 180 days after the start, with Newey-West intervals. Days after the start on which fewer than 80% of the doses of the preceding 14 days were taken are left out. Describes an association over time, not a proven effect of the medication.",
       "autocorrelation": "strong day-to-day carry-over, so the ranges may still be too narrow",
       "window": "analyzed {from} to {to}, which can reach beyond the report period",
       "windowLine": "Analyzed {from} to {to}. This window can reach beyond the report period."
@@ -637,7 +638,6 @@
     "moreSheetDescription": "Jump to the rest of HealthLog.",
     "capture": {
       "title": "Log",
-      "description": "What would you like to record?",
       "measurement": "Measurement",
       "measurementDescription": "Weight, blood pressure, pulse and more",
       "medication": "Medication",
@@ -1682,8 +1682,8 @@
     "complianceNotApplicableReason": "No local schedule is stored in HealthLog.",
     "complianceInfo": "Share of expected doses you logged. Weekly schedules count week by week.",
     "complianceInfoLabel": "What does adherence mean?",
-    "lastIntake": "Last intake:",
-    "nextIntake": "Next intake:",
+    "lastIntake": "Last intake",
+    "nextIntake": "Next intake",
     "dayStreak": "day streak",
     "dayStreakOne": "day streak",
     "cycleDueToday": "Due today",
@@ -1934,7 +1934,7 @@
           "dosesPerUnitHint": "What one new pack holds, e.g. 28 tablets.",
           "unitsPerDoseLabel": "Tablets or units per dose",
           "unitsPerDoseHint": "E.g. 2 tablets of 2 mg for a 4 mg dose.",
-          "packSizeToggle": "Pack size (optional)"
+          "packSizeToggle": "Pack size"
         },
         "step4": {
           "title": "Over what period are you taking it?",
@@ -1976,7 +1976,7 @@
           "overrideToggle": "Different dose at this time?"
         },
         "step8": {
-          "title": "All done. Should HealthLog remind you?",
+          "title": "Review and save",
           "remindersLabel": "Reminders on",
           "remindersDescription": "Reminders arrive the way you set them up under Notifications: web push, Telegram or ntfy. The iPhone app plans its own reminders.",
           "noChannelHint": "Reminders need a notification channel, and none is active right now.",
@@ -2031,7 +2031,6 @@
         }
       },
       "summary": {
-        "title": "Summary",
         "cadence": {
           "daily": "Every day",
           "weekdays": "On selected days of the week",
@@ -2635,12 +2634,12 @@
       "scaleToggleLabel": "Chart scale",
       "segmented": {
         "title": "Change at the start",
-        "level": "Right at the start, the level moved by {value} {unit} (95 % range {low} to {high}).",
-        "slope": "After the start, the weekly trend changed by {value} {unit} per week (95 % range {low} to {high}).",
+        "level": "Right at the start, the level moved by {value} {unit} (95% range {low} to {high}).",
+        "slope": "After the start, the weekly trend changed by {value} {unit} per week (95% range {low} to {high}).",
         "preSlope": "Before the start, the trend was {value} {unit} per week.",
         "includesZero": "Where a range includes zero, these readings are also consistent with no change.",
         "basis": "Based on {before, plural, one {# day} other {# days}} before and {after, plural, one {# day} other {# days}} after the start ({from} to {to}).",
-        "excludedAdherence": "{count, plural, one {# day after the start was left out because fewer than {floor} % of the doses in the {lookback, plural, one {# day} other {# days}} before it were taken.} other {# days after the start were left out because fewer than {floor} % of the doses in the {lookback, plural, one {# day} other {# days}} before them were taken.}}",
+        "excludedAdherence": "{count, plural, one {# day after the start was left out because fewer than {floor}% of the doses in the {lookback, plural, one {# day} other {# days}} before it were taken.} other {# days after the start were left out because fewer than {floor}% of the doses in the {lookback, plural, one {# day} other {# days}} before them were taken.}}",
         "excludedNotTaking": "{count, plural, one {# day was left out} other {# days were left out}} because the medication was paused or between courses.",
         "notTracked": "Intake is not tracked for this medication, so no days were left out for missed doses.",
         "endDoseChange": "The window ends before the first dose change, so this describes the starting dose.",
@@ -3207,7 +3206,7 @@
       },
       "fastingObserved": "Fasting glucose: {value} {unit}",
       "observedActivity": "{value, plural, one {# step} other {# steps}} per day",
-      "observedSleep": "{value, plural, one {# minute} other {# minutes}} per night",
+      "observedSleep": "{value} per night",
       "observedAdiposity": "Waist-to-height ratio {value}",
       "reason": {
         "readFailed": "Data could not be loaded",
@@ -3242,7 +3241,6 @@
     },
     "trendsRow": {
       "title": "Trends",
-      "subtitle": "Last 30 days at a glance",
       "caption": {
         "bp": "Systolic and diastolic readings over the last 30 days.",
         "weight": "Body-weight trend over the last 30 days.",
@@ -3543,7 +3541,6 @@
         "componentLine": "{component}: {line}",
         "insufficient": "Still learning your usual range. Keep logging for a few more days.",
         "loadError": "Could not load your usual range.",
-        "range": "Range",
         "todayValue": "today {value}",
         "latestValue": "{date}: {value}",
         "soFarValue": "so far today {value}"
@@ -3797,7 +3794,7 @@
     },
     "oxygenSaturation": {
       "title": "Oxygen saturation",
-      "description": "Blood oxygen (SpO₂): clinical normal is 95–100 %, with target zones shaded on the chart.",
+      "description": "Blood oxygen (SpO₂): clinical normal is 95–100%, with target zones shaded on the chart.",
       "chartTitle": "Oxygen saturation",
       "emptyState": {
         "title": "No SpO₂ samples yet",
@@ -3950,7 +3947,6 @@
       "mainSleep": "Main sleep",
       "totalSleep": "Total sleep",
       "compositionTitle": "Stage composition",
-      "compositionSubtitle": "Last {nights, plural, one {# night} other {# nights}}",
       "compositionAriaLabel": "Sleep stage composition over {nights, plural, one {# night} other {# nights}}",
       "sourceDiscrepancy": {
         "tooltipTitle": "Sources disagree"
@@ -4128,7 +4124,7 @@
         "statsVerticalOscillation": "Vertical oscillation",
         "statsGroundContactTime": "Ground contact time",
         "statsGroundContactBalance": "Ground contact balance",
-        "statsGroundContactBalanceValue": "{left} % L, {right} % R",
+        "statsGroundContactBalanceValue": "{left}% L, {right}% R",
         "routeTitle": "Route",
         "hrChartTitle": "Heart rate",
         "notFound": "Workout not found.",
@@ -4139,7 +4135,7 @@
         "hrRangeValue": "{low} to {high} bpm",
         "hrRangeLabel": "Range",
         "hrNoProfile": "No reading-by-reading heart-rate data covers this session.",
-        "sportAverageLabel": "Your recent average:",
+        "sportAverageLabel": "Your recent average",
         "zonesTitle": "Effort zones",
         "zonesCaption": "How your effort was distributed across heart-rate zones.",
         "zonesCaptionDevice": "Time in zone as reported by your device.",
@@ -4625,7 +4621,6 @@
         "bloodPressureAxis": "Systolic (mmHg)"
       },
       "structuredTagsTitle": "Tag breakdown",
-      "inTargetValue": "{pct}%",
       "inTargetCaption": "of recent days in your good-mood range",
       "narrative": {
         "title": "What stands out",
@@ -4793,12 +4788,11 @@
       },
       "vitals": {
         "sectionTitle": "Your vitals",
-        "sectionSubtitle": "Resting cardiovascular and respiratory signals against your own baseline",
         "loadingLabel": "Loading your vitals",
         "loadError": "Could not load your vitals right now.",
         "infoLabel": "How is this calculated?",
         "building": "Building your typical range: {count} of {target, plural, one {# day} other {# days}}",
-        "typicalRange": "Typical for you: {low}–{high}",
+        "typicalRange": "Typical for you {low}–{high}",
         "fitnessYounger": "Cardio fitness of someone ~{years} yr younger",
         "fitnessOlder": "Cardio fitness ~{years} yr above your age",
         "fitnessTypical": "Cardio fitness typical for your age",
@@ -4952,12 +4946,9 @@
       },
       "sameTime": {
         "sectionTitle": "Today so far",
-        "sectionSubtitle": "Your running totals against what is usual for you at this hour",
         "learning": "Learning your usual day: {count} of {target, plural, one {# day} other {# days}}",
         "framing": "Typical by {time}: {typical} {unit}",
         "comparisonLabel": "Your typical day",
-        "sectionSubtitleDailyTotal": "Your running totals against your usual full day",
-        "sectionSubtitleMixed": "Your running totals against what is usual for you",
         "dailyFraming": "Usual full day: {low}–{high} {unit}",
         "dailyStamp": "{updated} ({source})"
       }
@@ -5108,8 +5099,7 @@
       "unitLoad": "load"
     },
     "sleepQuality": {
-      "title": "Sleep quality",
-      "subtitle": "Nightly scores from your wearable"
+      "title": "Sleep quality"
     },
     "recovery": {
       "title": "Recovery",
@@ -5135,8 +5125,7 @@
       "loadError": "Your recovery readings could not be loaded."
     },
     "bodyTempDeviation": {
-      "title": "Body temperature deviation",
-      "subtitle": "Overnight delta from your baseline"
+      "title": "Body temperature deviation"
     },
     "resilience": {
       "explainer": "How well your body is balancing daily strain with recovery, read from your overnight signals across recent days.",
@@ -5165,7 +5154,6 @@
     "updatedOn": "Updated on {date}",
     "healthStatus": {
       "sectionTitle": "What's changed",
-      "subtitle": "Signals drifting from your usual range.",
       "deviationAbove": "{vital} is above your typical range.",
       "deviationBelow": "{vital} is below your typical range.",
       "shiftUp": "{vital} has shifted up from your recent normal.",
@@ -5177,7 +5165,6 @@
     },
     "breathingScreening": {
       "sectionTitle": "Breathing during sleep",
-      "subtitle": "A screening signal from your sleep data.",
       "classificationElevated": "Your device flagged elevated breathing disturbances.",
       "classificationNotElevated": "Your device's classification is not elevated.",
       "trendUp": "Trending higher than your earlier nights.",
@@ -5190,7 +5177,6 @@
     },
     "labsChanges": {
       "sectionTitle": "Since your last panel",
-      "subtitle": "How your latest results compare with the panel before.",
       "statusInRange": "in range",
       "statusBelow": "below range",
       "statusAbove": "above range",
@@ -5370,15 +5356,12 @@
       "coverage": "{present} of {required, plural, one {# value} other {# values}}",
       "mean30": "30-day average {value}",
       "range": "Range",
-      "range7": "7 d",
-      "range30": "30 d",
-      "range90": "90 d",
       "rangeAll": "All",
       "parts": "What counts here",
       "againstUsual": "{reading}, usual {usual}",
       "sleepScoreValue": "Sleep score {value}",
       "stabilityValue": "Stability {value}",
-      "spreadMinutes": "±{value} min",
+      "spreadMinutes": "±{value}",
       "allValues": "All values",
       "calculation": "Calculation",
       "methodOrigin": "Origin",
@@ -5402,8 +5385,7 @@
     }
   },
   "thresholds": {
-    "defaultLabel": "Default",
-    "overrideToggleLabel": "Custom range",
+    "overrideToggleLabel": "Custom range for {metric}",
     "resetAction": "Reset to default",
     "resetAllAction": "Reset all to default",
     "resetAllTitle": "Reset every custom range?",
@@ -5449,7 +5431,7 @@
       "steps": {
         "dashboardOverview": {
           "title": "Your dashboard",
-          "body": "The dashboard pulls every module together at a glance. Long-press a tile to reorder or hide it (Settings > Dashboard layout). Each tile is only as telling as the data behind it, and the modules ahead fill them."
+          "body": "The dashboard pulls every module together at a glance. Long-press a tile to reorder or hide it. Each tile is only as telling as the data behind it, and the modules ahead fill them."
         },
         "quickAdd": {
           "title": "Logged in seconds",
@@ -5511,7 +5493,6 @@
     },
     "shell": {
       "back": "Back",
-      "skip": "Skip",
       "next": "Continue",
       "stepOf": "Step {current} of {total}"
     },
@@ -5727,7 +5708,6 @@
       },
       "unavailableTitle": "Unavailable in this shared record",
       "unavailableDescription": "This Settings area is intentionally unavailable while viewing another person's record.",
-      "integrationStatusDescription": "Connection status for this managed record.",
       "integrationStatusDetail": "Services you connect here send their data to {name}'s record, not to yours. Without a provider app of its own, the profile uses yours.",
       "integrationStatusDocs": "How sharing works",
       "integrationConnectsFor": "Connects for {name}",
@@ -6351,8 +6331,7 @@
         "title": "About this app"
       },
       "sharing": {
-        "title": "Sharing",
-        "subtitle": "Share read-only access to your data."
+        "title": "Sharing"
       },
       "medications": {
         "registry": {
@@ -6485,7 +6464,6 @@
           "countsFor": "Count {pillar} toward the score"
         },
         "state": {
-          "counting": "Counting toward your score",
           "waiting": "Selected, waiting for data",
           "crisis": "Not counted after your last check-in. Your selection is fine.",
           "readFailed": "This pillar could not be read on the last run."
@@ -7403,7 +7381,7 @@
       "range90": "Last 90 days",
       "range180": "Last 6 months",
       "range365": "Last 12 months",
-      "practiceName": "Practice (optional)",
+      "practiceName": "Practice",
       "practiceNamePlaceholder": "e.g. Dr. Smith",
       "includedData": "Included data",
       "includeCharts": "Embed trend charts (PDF only)",
@@ -8235,8 +8213,6 @@
   "admin": {
     "title": "Administration",
     "settingsSaveError": "Failed to save settings",
-    "systemStatus": "System status",
-    "systemStatusDescription": "Runtime state of this instance: database, worker, and record counts.",
     "database": "Database",
     "databaseConnected": "Connected",
     "databaseError": "Error",
@@ -9594,7 +9570,8 @@
     "mfaGraceDays": "Grace period",
     "mfaGraceDaysDescription": "How long an account a policy newly covers has to add a second factor.",
     "mfaGraceDaysNone": "None",
-    "mfaGraceDaysOption": "{count, plural, one {# day} other {# days}}"
+    "mfaGraceDaysOption": "{count, plural, one {# day} other {# days}}",
+    "roleAdmin": "Admin"
   },
   "achievements": {
     "title": "Achievements",
@@ -9611,7 +9588,6 @@
     "metricDaysOne": "{count} day",
     "metricDaysFew": "{count} days",
     "metricDaysOther": "{count} days",
-    "metricPercent": "{count}%",
     "badges": {
       "intakeTotal1": {
         "title": "First intake",
@@ -9860,7 +9836,6 @@
     },
     "completedOn": "Completed on {date}",
     "criterionHint": "{current} / {target}",
-    "progressPercent": "{percent}%",
     "categories": {
       "medication": "Medication",
       "vitals": "Vitals",
@@ -10118,7 +10093,7 @@
   },
   "targets": {
     "bmi": "BMI",
-    "average30d": "30-day average:",
+    "average30d": "30-day average",
     "consistency": {
       "ariaLabel": "Last 7 days, in-range status per day",
       "daysInRange": "{count} of {total} in range",
@@ -10161,7 +10136,7 @@
     },
     "currentValue": "Current: {value} {unit}",
     "targetRangeValue": "Target: {min}–{max} {unit}",
-    "sourceLabel": "Source: {source}",
+    "sourceLabel": "Source {source}",
     "sourceNames": {
       "moodEntries": "Mood entries",
       "sevenDays": "7 days"
@@ -10614,7 +10589,6 @@
     },
     "sheet": {
       "title": "Log your day",
-      "description": "Flow, symptoms and notes for this day.",
       "flow": "Flow",
       "symptoms": "Symptoms",
       "temperature": "Basal body temperature",
@@ -10651,7 +10625,6 @@
       "phaseDayHeader": "Day {day}, {phase}",
       "bbtHint": "Take it first thing in the morning, before getting up.",
       "titleForDate": "Log for {date}",
-      "descriptionToday": "Today. Flow, symptoms and notes.",
       "deleteBodyCycleStart": "This day opens a cycle. Deleting it takes the period start with it, so the previous cycle runs on as before. Everything logged here goes too: flow, temperature, symptoms and your note. There is no way to bring it back."
     },
     "testResult": {
@@ -10915,7 +10888,7 @@
       "rruleOption": "Custom rule (RRULE)"
     },
     "location": {
-      "prefix": "At: {location}"
+      "prefix": "At {location}"
     },
     "types": {
       "WEIGHT": "Weight",
@@ -10958,7 +10931,7 @@
       "measurementType": "Measurement",
       "cadence": "Repeat",
       "notifyHour": "Remind at",
-      "location": "Where (optional)",
+      "location": "Where",
       "locationPlaceholder": "e.g. GP, Lab",
       "save": "Save",
       "createTitle": "New reminder",
@@ -10966,7 +10939,7 @@
       "customInterval": "Repeat every (days)",
       "rrule": "Recurrence rule (RRULE)",
       "rruleHint": "RFC-5545, e.g. FREQ=YEARLY for an annual check.",
-      "firstDue": "First due (optional)"
+      "firstDue": "First due"
     },
     "pushTitle": "Check-up reminder",
     "pushBody": "Time for: {label}",
@@ -10978,8 +10951,8 @@
     "captureValue": "Log value",
     "measureNow": "Measure now",
     "startCheckIn": "Start check-in",
-    "nextDueLabel": "Next due:",
-    "lastDoneLabel": "Last done:",
+    "nextDueLabel": "Next due",
+    "lastDoneLabel": "Last done",
     "customize": "Customize Care",
     "adherence": {
       "label": "Within interval",
@@ -11106,8 +11079,6 @@
       "empty": "No readings in this period.",
       "valueLabel": "Value",
       "range": {
-        "30": "30d",
-        "90": "90d",
         "365": "1y",
         "all": "All"
       },
@@ -11326,7 +11297,6 @@
     },
     "loadMoreReadings": "Load more readings",
     "documentsLink": "Lab report documents",
-    "notLinkedYet": "Not linked to a biomarker yet",
     "groups": {
       "other": "Other",
       "allInRange": "All in range",
@@ -11419,7 +11389,7 @@
         "no_clear_trend": "Across these readings the change is not clearly different from no change, so no projection is drawn.",
         "stale": "The newest reading is from {date}, more than a year ago. The line is shown as of then, without a projection."
       },
-      "interval": "95 % interval of the yearly change: {lo} to {hi} {unit}."
+      "interval": "95% interval of the yearly change: {lo} to {hi} {unit}."
     },
     "unit": {
       "none": "No unit",
@@ -11590,7 +11560,6 @@
     },
     "createTitle": "Log a vaccination",
     "editTitle": "Edit vaccination",
-    "formDescription": "A date and the vaccine are enough; everything else is optional.",
     "created": "Vaccination saved",
     "updated": "Vaccination updated",
     "saveFailed": "The vaccination could not be saved.",
@@ -11609,7 +11578,7 @@
       "boosterMonthsFew": "Booster typically every {count} months",
       "boosterMonthsOther": "Booster typically every {count} months",
       "standard60": "Standard vaccination from age 60",
-      "sourceLabel": "Source: {source}",
+      "sourceLabel": "Source {source}",
       "affordanceLabel": "Schedule info"
     },
     "booster": {
@@ -11702,7 +11671,6 @@
       "boosterHint": "Leave empty if there is no booster.",
       "protectsAgainst": "Protects against {list}.",
       "deleteTitle": "Remove own vaccine?",
-      "sectionDescription": "Vaccines you added yourself because the catalog does not list them.",
       "catalogGroup": "Catalog"
     },
     "deleted": "Vaccination deleted",
@@ -11748,7 +11716,6 @@
     },
     "new": {
       "title": "New episode",
-      "description": "Record an illness or condition. You can log daily symptoms afterwards.",
       "label": "Name",
       "labelPlaceholder": "e.g. Common cold",
       "type": "Type",
@@ -11850,8 +11817,7 @@
       "note": "Note"
     },
     "edit": {
-      "title": "Edit episode",
-      "description": "Update this episode's details."
+      "title": "Edit episode"
     },
     "menu": {
       "label": "Episode actions"
@@ -11920,8 +11886,8 @@
       "pageDescription": "If-then plans agreed in your Coach conversations. Confirm a proposal to make it part of the Coach's memory.",
       "readOnlyNote": "The Coach is not available right now, but you can still read and delete your plans.",
       "ifThen": "If {cue}, then {action}.",
-      "targetPrefix": "Target: {target}",
-      "reviewPrefix": "Check-in: {when}",
+      "targetPrefix": "Target {target}",
+      "reviewPrefix": "Check-in {when}",
       "accept": "Accept plan",
       "decline": "Decline",
       "accepted": "Plan accepted. The Coach will keep it in mind.",
@@ -12716,7 +12682,7 @@
         "above": "At or above the screening cut-off of {cutoff}.",
         "below": "Below the screening cut-off of {cutoff}.",
         "noCutoff": "Without a sex in your profile only the sum is shown.",
-        "source": "Source: {source}",
+        "source": "Source {source}",
         "history": "Earlier entries",
         "remove": "Remove entry",
         "removeConfirmTitle": "Remove this entry?",
@@ -12724,7 +12690,7 @@
         "removedToast": "Entry removed",
         "removeError": "The entry could not be removed.",
         "historyEntry": "{date}: {score} of 12",
-        "legacyLabel": "Earlier answer: {value}",
+        "legacyLabel": "Earlier answer {value}",
         "legacyHint": "From the short alcohol question asked before this questionnaire. Once a questionnaire result is on file, the Coach no longer reads it.",
         "legacyRemove": "Remove earlier answer",
         "legacyRemoveConfirmTitle": "Remove the earlier answer?",
@@ -12754,7 +12720,7 @@
         "cardTitle": "Screening hints",
         "cardDescription": "From your life circumstances, with the rule and the country it comes from.",
         "noReminder": "This is a hint only; set a reminder yourself if you want one.",
-        "source": "Source: {source}",
+        "source": "Source {source}",
         "titles": {
           "lung_ldct": "Low-dose CT for lung cancer",
           "aaa_ultrasound": "Ultrasound of the abdominal aorta"
@@ -12887,7 +12853,7 @@
       "quotaAlmostFull": "Storage almost full",
       "quotaUsed": "{used} of {quota} used",
       "queuedAnnouncement": "{count, plural, one {# file added} other {# files added}} to the upload queue",
-      "storageUsed": "Storage: {used} of {quota} used"
+      "storageUsed": "Storage {used} of {quota} used"
     },
     "selection": {
       "count": "{count} selected",
@@ -13209,7 +13175,6 @@
   },
   "customMetrics": {
     "sectionTitle": "Custom metrics",
-    "sectionSubtitle": "Measurements you define and track yourself.",
     "add": "Add custom metric",
     "addValue": "Add value",
     "defineTitle": "Define a custom metric",
@@ -13277,8 +13242,6 @@
       "empty": "No values in this range",
       "valueLabel": "Value",
       "range": {
-        "30": "30d",
-        "90": "90d",
         "365": "1y",
         "all": "All"
       }
@@ -14338,7 +14301,6 @@
     "pastHeading": "Past",
     "createTitle": "Record a visit",
     "editTitle": "Edit visit",
-    "formDescription": "Only the date is required.",
     "created": "Visit saved",
     "updated": "Visit updated",
     "saveFailed": "The visit could not be saved.",
@@ -15011,8 +14973,7 @@
         "extremeLow": "Lowest value in a long while",
         "firstValue": "First value of a measure",
         "gap": "A longer gap in the values"
-      },
-      "notableMeta": "Open the day for details"
+      }
     },
     "standingAllergiesOne": "{count} allergy",
     "standingAllergiesFew": "{count} allergies",
@@ -15834,7 +15795,6 @@
   },
   "careFeed": {
     "sectionTitle": "Calendar",
-    "sectionSubtitle": "Your visits and what is coming due, in the calendar app you already use.",
     "title": "Care calendar",
     "description": "Booked visits at their time, and check-ups and vaccination boosters on the day they come due.",
     "loadError": "The calendar subscription could not be loaded.",
@@ -16211,7 +16171,6 @@
   "setup": {
     "finishLater": "Finish later",
     "backToSetup": "Back to setup",
-    "notNow": "Not now",
     "later": "Later",
     "done": "Done",
     "yes": "Yes",

@@ -75,7 +75,8 @@
       "off": "Aus",
       "running": "Läuft",
       "done": "Fertig"
-    }
+    },
+    "optionalMark": "(optional)"
   },
   "apiErrors": {
     "measurement": {
@@ -347,7 +348,7 @@
     "glp1Title": "GLP-1-Therapie",
     "glp1WeightSummary": "Gewicht im Berichtszeitraum: von {start} kg auf {end} kg ({delta} kg)",
     "glp1CurrentDose": "Aktuelle Dosis: {value} {unit} (seit {since})",
-    "glp1Compliance": "Therapietreue: {taken} / {total} ({rate}%)",
+    "glp1Compliance": "Therapietreue: {taken} / {total} ({rate} %)",
     "glp1SideEffectsTitle": "Erfasste Nebenwirkungen",
     "colGlp1Date": "Datum",
     "colGlp1Dose": "Dosis",
@@ -402,7 +403,7 @@
     "summaryTitle": "Klinische Zusammenfassung",
     "summaryReadings": "Über {days, plural, one {# Tag} other {# Tage}} erfasst: {count, plural, one {# Messwert} other {# Messwerte}} über {params, plural, one {# Parameter} other {# Parameter}}.",
     "summaryTrend": "{label}: zuletzt {latest} {arrow}",
-    "summaryAdherence": "Medikamenten-Therapietreue: {rate}% (gewichteter Mittelwert).",
+    "summaryAdherence": "Medikamenten-Therapietreue: {rate} % (gewichteter Mittelwert).",
     "chartsTitle": "Trend-Diagramme",
     "packageReadme": "HealthLog Arztbericht\n\nDieses Paket enthält:\n- report.pdf: den Arztbericht als PDF.\n- bundle.json: dieselben Daten als HL7-FHIR-R4-Dokument (Bundle), ePA-kompatibel.\n\nErstellt mit HealthLog.",
     "wellnessTitle": "Wellness-Zusammenfassung",
@@ -637,7 +638,6 @@
     "moreSheetDescription": "Zum Rest von HealthLog springen.",
     "capture": {
       "title": "Erfassen",
-      "description": "Was möchtest du erfassen?",
       "measurement": "Messwert",
       "measurementDescription": "Gewicht, Blutdruck, Puls und mehr",
       "medication": "Medikament",
@@ -1682,8 +1682,8 @@
     "complianceNotApplicableReason": "In HealthLog ist kein lokaler Zeitplan gespeichert.",
     "complianceInfo": "Anteil der erfassten an den erwarteten Dosen. Wöchentliche Pläne zählen wochenweise.",
     "complianceInfoLabel": "Was bedeutet Therapietreue?",
-    "lastIntake": "Letzte Einnahme:",
-    "nextIntake": "Nächste Einnahme:",
+    "lastIntake": "Letzte Einnahme",
+    "nextIntake": "Nächste Einnahme",
     "dayStreak": "Tage Serie",
     "dayStreakOne": "Tag Serie",
     "cycleDueToday": "Heute fällig",
@@ -1934,7 +1934,7 @@
           "dosesPerUnitHint": "Was eine neue Packung enthält, z. B. 28 Tabletten.",
           "unitsPerDoseLabel": "Tabletten oder Einheiten pro Dosis",
           "unitsPerDoseHint": "Z. B. 2 Tabletten à 2 mg für 4 mg.",
-          "packSizeToggle": "Packungsgröße (optional)"
+          "packSizeToggle": "Packungsgröße"
         },
         "step4": {
           "title": "Über welchen Zeitraum nimmst du es?",
@@ -1976,7 +1976,7 @@
           "overrideToggle": "Andere Dosis zu dieser Uhrzeit?"
         },
         "step8": {
-          "title": "Fertig! Soll HealthLog dich erinnern?",
+          "title": "Prüfen und speichern",
           "remindersLabel": "Erinnerungen aktiv",
           "remindersDescription": "Erinnerungen kommen so an, wie du sie unter Benachrichtigungen eingerichtet hast: Web-Push, Telegram oder ntfy. Die iPhone-App plant ihre Erinnerungen selbst.",
           "noChannelHint": "Erinnerungen brauchen einen Benachrichtigungskanal, aktuell ist keiner aktiv.",
@@ -2031,7 +2031,6 @@
         }
       },
       "summary": {
-        "title": "Übersicht",
         "cadence": {
           "daily": "Jeden Tag",
           "weekdays": "An ausgewählten Wochentagen",
@@ -3207,7 +3206,7 @@
       },
       "fastingObserved": "Nüchternglukose: {value} {unit}",
       "observedActivity": "{value, plural, one {# Schritt} other {# Schritte}} pro Tag",
-      "observedSleep": "{value, plural, one {# Minute} other {# Minuten}} pro Nacht",
+      "observedSleep": "{value} pro Nacht",
       "observedAdiposity": "Taille-zu-Körpergröße-Verhältnis {value}",
       "reason": {
         "readFailed": "Daten konnten nicht geladen werden",
@@ -3242,7 +3241,6 @@
     },
     "trendsRow": {
       "title": "Trends",
-      "subtitle": "Die letzten 30 Tage auf einen Blick",
       "caption": {
         "bp": "Systolische und diastolische Werte der letzten 30 Tage.",
         "weight": "Gewichtsverlauf der letzten 30 Tage.",
@@ -3543,7 +3541,6 @@
         "componentLine": "{component}: {line}",
         "insufficient": "Lerne noch deinen üblichen Bereich. Protokolliere noch ein paar Tage weiter.",
         "loadError": "Dein üblicher Bereich konnte nicht geladen werden.",
-        "range": "Bereich",
         "todayValue": "heute {value}",
         "latestValue": "{date}: {value}",
         "soFarValue": "heute bisher {value}"
@@ -3950,7 +3947,6 @@
       "mainSleep": "Hauptschlaf",
       "totalSleep": "Schlaf gesamt",
       "compositionTitle": "Phasen-Verteilung",
-      "compositionSubtitle": "{nights, plural, =1 {Letzte Nacht} other {Letzte # Nächte}}",
       "compositionAriaLabel": "Schlafphasen-Verteilung über {nights, plural, one {# Nacht} other {# Nächte}}",
       "sourceDiscrepancy": {
         "tooltipTitle": "Quellen weichen ab"
@@ -4139,7 +4135,7 @@
         "hrRangeValue": "{low} bis {high} bpm",
         "hrRangeLabel": "Spanne",
         "hrNoProfile": "Für diese Einheit liegen keine einzelnen Pulswerte vor.",
-        "sportAverageLabel": "Dein aktueller Durchschnitt:",
+        "sportAverageLabel": "Dein aktueller Durchschnitt",
         "zonesTitle": "Belastungszonen",
         "zonesCaption": "Wie sich deine Belastung auf die Herzfrequenzzonen verteilt hat.",
         "zonesCaptionDevice": "Zeit pro Zone laut deinem Gerät.",
@@ -4277,7 +4273,7 @@
           "inRange": "Im Zielbereich",
           "high": "Hoch",
           "veryHigh": "Sehr hoch",
-          "ariaLabel": "Zeit im Zielbereich: {tir}% im Ziel, {below}% darunter, {above}% darüber.",
+          "ariaLabel": "Zeit im Zielbereich: {tir} % im Ziel, {below} % darunter, {above} % darüber.",
           "empty": "Noch keine Messungen für das Diagramm."
         },
         "gmi": {
@@ -4625,7 +4621,6 @@
         "sourceLabel": "Wie das berechnet wurde"
       },
       "structuredTagsTitle": "Tag-Auswertung",
-      "inTargetValue": "{pct} %",
       "inTargetCaption": "der letzten Tage im guten Stimmungsbereich",
       "narrative": {
         "title": "Das fällt auf",
@@ -4764,11 +4759,11 @@
     },
     "derived": {
       "coverage": {
-        "summary": "{present} von {required, plural, one {# Eingabe} other {# Eingaben}} ({percent}%)",
+        "summary": "{present} von {required, plural, one {# Eingabe} other {# Eingaben}} ({percent} %)",
         "ratioLabel": "{present}/{required}",
         "historyDays": "Basiert auf {count, plural, one {# Tag} other {# Tagen}} Verlauf",
         "missing": "Erfasse diese, um den Wert zu schärfen: {list}",
-        "summaryLabelled": "{label} ({percent}%)"
+        "summaryLabelled": "{label} ({percent} %)"
       },
       "scoreRing": {
         "aria": "Wert {score} von 100, {band}",
@@ -4793,12 +4788,11 @@
       },
       "vitals": {
         "sectionTitle": "Deine Vitalwerte",
-        "sectionSubtitle": "Ruhewerte von Herz-Kreislauf und Atmung im Vergleich zu deiner eigenen Baseline",
         "loadingLabel": "Vitalwerte werden geladen",
         "loadError": "Deine Vitalwerte konnten gerade nicht geladen werden.",
         "infoLabel": "Wie wird das berechnet?",
         "building": "Typischer Bereich entsteht: {count} von {target, plural, one {# Tag} other {# Tagen}}",
-        "typicalRange": "Typisch für dich: {low}–{high}",
+        "typicalRange": "Typisch für dich {low}–{high}",
         "fitnessYounger": "Ausdauer wie ~{years} J. jünger",
         "fitnessOlder": "Ausdauer ~{years} J. über deinem Alter",
         "fitnessTypical": "Ausdauer typisch für dein Alter",
@@ -4819,9 +4813,9 @@
           "obese": "Adipositas (WHO)"
         },
         "sixMinuteBand": {
-          "green": "{percent}% des für dein Profil vorhergesagten Werts",
-          "yellow": "{percent}% des für dein Profil vorhergesagten Werts",
-          "red": "{percent}% des für dein Profil vorhergesagten Werts"
+          "green": "{percent} % des für dein Profil vorhergesagten Werts",
+          "yellow": "{percent} % des für dein Profil vorhergesagten Werts",
+          "red": "{percent} % des für dein Profil vorhergesagten Werts"
         },
         "sixMinuteNoBand": "Ergänze Alter, Größe, Gewicht und Geschlecht, um dies einzuordnen",
         "mobilitySectionTitle": "Mobilität & Körper"
@@ -4829,7 +4823,7 @@
       "anatomy": {
         "outOf": "/100",
         "contributorsLabel": "Faktoren",
-        "contributorValue": "{value}, Gewichtung {weight}%",
+        "contributorValue": "{value}, Gewichtung {weight} %",
         "contributorMissing": "keine Daten",
         "insufficient": "Noch nicht genug Daten für eine Bewertung. Tracke weiter, dann erscheint sie hier."
       },
@@ -4952,12 +4946,9 @@
       },
       "sameTime": {
         "sectionTitle": "Heute bisher",
-        "sectionSubtitle": "Deine laufenden Summen im Vergleich zu dem, was zu dieser Stunde für dich üblich ist",
         "learning": "Lernt deinen üblichen Tag: {count} von {target, plural, one {# Tag} other {# Tagen}}",
         "framing": "Üblich bis {time}: {typical} {unit}",
         "comparisonLabel": "Dein üblicher Tag",
-        "sectionSubtitleDailyTotal": "Deine laufenden Summen im Vergleich zu deinem üblichen ganzen Tag",
-        "sectionSubtitleMixed": "Deine laufenden Summen im Vergleich zu dem, was für dich üblich ist",
         "dailyFraming": "Üblicher ganzer Tag: {low}–{high} {unit}",
         "dailyStamp": "{updated} ({source})"
       }
@@ -5108,8 +5099,7 @@
       "unitLoad": "Belastung"
     },
     "sleepQuality": {
-      "title": "Schlafqualität",
-      "subtitle": "Nächtliche Werte deines Wearables"
+      "title": "Schlafqualität"
     },
     "recovery": {
       "title": "Erholung",
@@ -5135,8 +5125,7 @@
       "loadError": "Deine Erholungswerte konnten nicht geladen werden."
     },
     "bodyTempDeviation": {
-      "title": "Körpertemperatur-Abweichung",
-      "subtitle": "Nächtliche Abweichung von deiner Basislinie"
+      "title": "Körpertemperatur-Abweichung"
     },
     "resilience": {
       "explainer": "Wie gut dein Körper die tägliche Belastung mit der Erholung ausbalanciert, aus deinen nächtlichen Signalen der letzten Tage abgelesen.",
@@ -5165,7 +5154,6 @@
     "updatedOn": "Aktualisiert am {date}",
     "healthStatus": {
       "sectionTitle": "Was sich verändert hat",
-      "subtitle": "Werte, die von deinem üblichen Bereich abweichen.",
       "deviationAbove": "{vital} liegt über deinem üblichen Bereich.",
       "deviationBelow": "{vital} liegt unter deinem üblichen Bereich.",
       "shiftUp": "{vital} hat sich gegenüber deiner jüngsten Norm nach oben verschoben.",
@@ -5177,7 +5165,6 @@
     },
     "breathingScreening": {
       "sectionTitle": "Atmung im Schlaf",
-      "subtitle": "Ein Screening-Signal aus deinen Schlafdaten.",
       "classificationElevated": "Dein Gerät hat erhöhte Atemstörungen gemeldet.",
       "classificationNotElevated": "Die Einstufung deines Geräts ist nicht erhöht.",
       "trendUp": "Höher als an deinen früheren Nächten.",
@@ -5190,7 +5177,6 @@
     },
     "labsChanges": {
       "sectionTitle": "Seit deinem letzten Laborbefund",
-      "subtitle": "Wie deine neuesten Werte im Vergleich zum vorherigen Befund stehen.",
       "statusInRange": "im Normbereich",
       "statusBelow": "unter dem Bereich",
       "statusAbove": "über dem Bereich",
@@ -5370,15 +5356,12 @@
       "coverage": "{present} von {required, plural, one {# Wert} other {# Werten}}",
       "mean30": "Ø 30 Tage {value}",
       "range": "Zeitraum",
-      "range7": "7 T",
-      "range30": "30 T",
-      "range90": "90 T",
       "rangeAll": "Alle",
       "parts": "Was hier zählt",
       "againstUsual": "{reading}, üblich {usual}",
       "sleepScoreValue": "Schlafscore {value}",
       "stabilityValue": "Stabilität {value}",
-      "spreadMinutes": "±{value} min",
+      "spreadMinutes": "±{value}",
       "allValues": "Alle Werte",
       "calculation": "Berechnung",
       "methodOrigin": "Herkunft",
@@ -5402,8 +5385,7 @@
     }
   },
   "thresholds": {
-    "defaultLabel": "Standard",
-    "overrideToggleLabel": "Eigene Werte",
+    "overrideToggleLabel": "Eigene Werte für {metric}",
     "resetAction": "Auf Standard zurücksetzen",
     "resetAllAction": "Alle auf Standard zurücksetzen",
     "resetAllTitle": "Alle eigenen Bereiche zurücksetzen?",
@@ -5449,7 +5431,7 @@
       "steps": {
         "dashboardOverview": {
           "title": "Dein Dashboard",
-          "body": "Das Dashboard bündelt alle Module auf einen Blick. Halte eine Kachel lange gedrückt, um sie neu anzuordnen oder auszublenden (Einstellungen > Dashboard-Layout). Jede Kachel ist nur so aussagekräftig wie die Daten dahinter. Die folgenden Module füllen sie."
+          "body": "Das Dashboard bündelt alle Module auf einen Blick. Halte eine Kachel lange gedrückt, um sie neu anzuordnen oder auszublenden. Jede Kachel ist nur so aussagekräftig wie die Daten dahinter. Die folgenden Module füllen sie."
         },
         "quickAdd": {
           "title": "In Sekunden erfasst",
@@ -5511,7 +5493,6 @@
     },
     "shell": {
       "back": "Zurück",
-      "skip": "Überspringen",
       "next": "Weiter",
       "stepOf": "Schritt {current} von {total}"
     },
@@ -5727,7 +5708,6 @@
       },
       "unavailableTitle": "In diesem geteilten Datensatz nicht verfügbar",
       "unavailableDescription": "Dieser Einstellungsbereich ist beim Anzeigen des Datensatzes einer anderen Person bewusst nicht verfügbar.",
-      "integrationStatusDescription": "Verbindungsstatus für diesen verwalteten Datensatz.",
       "integrationStatusDetail": "Dienste, die du hier verbindest, schicken ihre Daten in das Profil von {name}, nicht in deins. Ohne eigene Anbieter-App nutzt das Profil deine.",
       "integrationStatusDocs": "So funktioniert das Teilen",
       "integrationConnectsFor": "Verbindet für {name}",
@@ -6351,8 +6331,7 @@
         "title": "Über diese App"
       },
       "sharing": {
-        "title": "Freigabe",
-        "subtitle": "Teile schreibgeschützten Zugriff auf deine Daten."
+        "title": "Freigabe"
       },
       "medications": {
         "registry": {
@@ -6485,7 +6464,6 @@
           "countsFor": "{pillar} in den Score einrechnen"
         },
         "state": {
-          "counting": "Zählt in deinen Score",
           "waiting": "Ausgewählt, wartet auf Daten",
           "crisis": "Zählt nach deinem letzten Check-in nicht mit. An deiner Auswahl liegt es nicht.",
           "readFailed": "Dieser Bereich konnte beim letzten Durchlauf nicht gelesen werden."
@@ -7403,7 +7381,7 @@
       "range90": "Letzte 90 Tage",
       "range180": "Letzte 6 Monate",
       "range365": "Letzte 12 Monate",
-      "practiceName": "Praxis (optional)",
+      "practiceName": "Praxis",
       "practiceNamePlaceholder": "z. B. Dr. med. Mustermann",
       "includedData": "Enthaltene Daten",
       "includeCharts": "Trend-Diagramme einbetten (nur PDF)",
@@ -8235,8 +8213,6 @@
   "admin": {
     "title": "Administration",
     "settingsSaveError": "Einstellungen konnten nicht gespeichert werden",
-    "systemStatus": "Systemstatus",
-    "systemStatusDescription": "Laufzeitdaten der Instanz: Datenbank, Worker und Bestandszähler.",
     "database": "Datenbank",
     "databaseConnected": "Verbunden",
     "databaseError": "Fehler",
@@ -9594,7 +9570,8 @@
     "mfaGraceDays": "Schonfrist",
     "mfaGraceDaysDescription": "Wie lange ein Konto, das eine Regel neu erfasst, Zeit hat, einen zweiten Faktor hinzuzufügen.",
     "mfaGraceDaysNone": "Keine",
-    "mfaGraceDaysOption": "{count, plural, one {# Tag} other {# Tage}}"
+    "mfaGraceDaysOption": "{count, plural, one {# Tag} other {# Tage}}",
+    "roleAdmin": "Admin"
   },
   "achievements": {
     "title": "Erfolge",
@@ -9611,7 +9588,6 @@
     "metricDaysOne": "{count} Tag",
     "metricDaysFew": "{count} Tage",
     "metricDaysOther": "{count} Tage",
-    "metricPercent": "{count}%",
     "badges": {
       "intakeTotal1": {
         "title": "Erste Einnahme",
@@ -9658,8 +9634,8 @@
         "description": "Nimm an einem Tag alle Medikamente im Zeitfenster ein."
       },
       "compliance801": {
-        "title": "80% Treue für 1 Tag",
-        "description": "Erreiche an einem Tag eine 30-Tage-Therapietreue von mindestens 80%."
+        "title": "80 % Treue für 1 Tag",
+        "description": "Erreiche an einem Tag eine 30-Tage-Therapietreue von mindestens 80 %."
       },
       "bmiGreen1": {
         "title": "BMI 1 Tag im Grün",
@@ -9678,8 +9654,8 @@
         "description": "Nimm 7 Tage in Folge alle Medikamente im Zeitfenster ein."
       },
       "compliance807": {
-        "title": "80% Treue für 7 Tage",
-        "description": "Erreiche 7 Tage in Folge eine 30-Tage-Therapietreue von mindestens 80%."
+        "title": "80 % Treue für 7 Tage",
+        "description": "Erreiche 7 Tage in Folge eine 30-Tage-Therapietreue von mindestens 80 %."
       },
       "bmiGreen7": {
         "title": "BMI 7 Tage im Grün",
@@ -9698,8 +9674,8 @@
         "description": "Nimm 30 Tage in Folge alle Medikamente im Zeitfenster ein."
       },
       "compliance8030": {
-        "title": "80% Treue für 30 Tage",
-        "description": "Erreiche 30 Tage in Folge eine 30-Tage-Therapietreue von mindestens 80%."
+        "title": "80 % Treue für 30 Tage",
+        "description": "Erreiche 30 Tage in Folge eine 30-Tage-Therapietreue von mindestens 80 %."
       },
       "bmiGreen30": {
         "title": "BMI 30 Tage im Grün",
@@ -9718,8 +9694,8 @@
         "description": "Nimm 180 Tage in Folge alle Medikamente im Zeitfenster ein."
       },
       "compliance80180": {
-        "title": "80% Treue für 180 Tage",
-        "description": "Erreiche 180 Tage in Folge eine 30-Tage-Therapietreue von mindestens 80%."
+        "title": "80 % Treue für 180 Tage",
+        "description": "Erreiche 180 Tage in Folge eine 30-Tage-Therapietreue von mindestens 80 %."
       },
       "bmiGreen180": {
         "title": "BMI 180 Tage im Grün",
@@ -9738,8 +9714,8 @@
         "description": "Nimm 360 Tage in Folge alle Medikamente im Zeitfenster ein."
       },
       "compliance80360": {
-        "title": "80% Treue für 360 Tage",
-        "description": "Erreiche 360 Tage in Folge eine 30-Tage-Therapietreue von mindestens 80%."
+        "title": "80 % Treue für 360 Tage",
+        "description": "Erreiche 360 Tage in Folge eine 30-Tage-Therapietreue von mindestens 80 %."
       },
       "bmiGreen360": {
         "title": "BMI 360 Tage im Grün",
@@ -9860,7 +9836,6 @@
     },
     "completedOn": "Abgeschlossen am {date}",
     "criterionHint": "{current} / {target}",
-    "progressPercent": "{percent}%",
     "categories": {
       "medication": "Medikation",
       "vitals": "Vitalwerte",
@@ -10118,7 +10093,7 @@
   },
   "targets": {
     "bmi": "BMI",
-    "average30d": "30-Tage-Schnitt:",
+    "average30d": "30-Tage-Schnitt",
     "consistency": {
       "ariaLabel": "Letzte 7 Tage, im-Zielbereich-Status pro Tag",
       "daysInRange": "{count} von {total} im Bereich",
@@ -10161,7 +10136,7 @@
     },
     "currentValue": "Aktuell: {value} {unit}",
     "targetRangeValue": "Zielbereich: {min}–{max} {unit}",
-    "sourceLabel": "Quelle: {source}",
+    "sourceLabel": "Quelle {source}",
     "sourceNames": {
       "moodEntries": "Stimmungseinträge",
       "sevenDays": "7 Tage"
@@ -10614,7 +10589,6 @@
     },
     "sheet": {
       "title": "Tag erfassen",
-      "description": "Stärke, Symptome und Notizen für diesen Tag.",
       "flow": "Stärke",
       "symptoms": "Symptome",
       "temperature": "Basaltemperatur",
@@ -10651,7 +10625,6 @@
       "phaseDayHeader": "Tag {day}, {phase}",
       "bbtHint": "Miss sie morgens als Erstes, noch vor dem Aufstehen.",
       "titleForDate": "Eintrag für {date}",
-      "descriptionToday": "Heute. Stärke, Symptome und Notizen.",
       "deleteBodyCycleStart": "Dieser Tag eröffnet einen Zyklus. Beim Löschen geht der Periodenbeginn mit, sodass der vorherige Zyklus wie zuvor weiterläuft. Alles hier Erfasste geht ebenfalls: Stärke, Temperatur, Symptome und deine Notiz. Es gibt keinen Weg zurück."
     },
     "settings": {
@@ -10915,7 +10888,7 @@
       "rruleOption": "Eigene Regel (RRULE)"
     },
     "location": {
-      "prefix": "Bei: {location}"
+      "prefix": "Bei {location}"
     },
     "types": {
       "WEIGHT": "Gewicht",
@@ -10958,7 +10931,7 @@
       "measurementType": "Messwert",
       "cadence": "Wiederholung",
       "notifyHour": "Erinnern um",
-      "location": "Wo (optional)",
+      "location": "Wo",
       "locationPlaceholder": "z. B. Hausarzt, Labor",
       "save": "Speichern",
       "createTitle": "Neue Erinnerung",
@@ -10966,7 +10939,7 @@
       "customInterval": "Wiederholen alle (Tage)",
       "rrule": "Wiederholungsregel (RRULE)",
       "rruleHint": "RFC-5545, z. B. FREQ=YEARLY für eine jährliche Untersuchung.",
-      "firstDue": "Erste Fälligkeit (optional)"
+      "firstDue": "Erste Fälligkeit"
     },
     "pushTitle": "Vorsorge-Erinnerung",
     "pushBody": "Fällig: {label}",
@@ -10978,8 +10951,8 @@
     "captureValue": "Wert erfassen",
     "measureNow": "Jetzt messen",
     "startCheckIn": "Check-in starten",
-    "nextDueLabel": "Nächste Fälligkeit:",
-    "lastDoneLabel": "Zuletzt erledigt:",
+    "nextDueLabel": "Nächste Fälligkeit",
+    "lastDoneLabel": "Zuletzt erledigt",
     "customize": "Vorsorge anpassen",
     "adherence": {
       "label": "Im Intervall",
@@ -11106,9 +11079,7 @@
       "empty": "Keine Werte in diesem Zeitraum.",
       "valueLabel": "Wert",
       "range": {
-        "30": "30 T",
-        "90": "90 T",
-        "365": "1 J",
+        "365": "1J",
         "all": "Alle"
       },
       "sourceRangeLabel": "Laborbereich",
@@ -11326,7 +11297,6 @@
     },
     "loadMoreReadings": "Weitere Werte laden",
     "documentsLink": "Befund-Dokumente",
-    "notLinkedYet": "Noch keinem Biomarker zugeordnet",
     "groups": {
       "other": "Sonstige",
       "allInRange": "Alle im Bereich",
@@ -11590,7 +11560,6 @@
     },
     "createTitle": "Impfung erfassen",
     "editTitle": "Impfung bearbeiten",
-    "formDescription": "Datum und Impfstoff genügen; alles andere ist optional.",
     "created": "Impfung gespeichert",
     "updated": "Impfung aktualisiert",
     "saveFailed": "Impfung konnte nicht gespeichert werden.",
@@ -11609,7 +11578,7 @@
       "boosterMonthsFew": "Auffrischung üblicherweise alle {count} Monate",
       "boosterMonthsOther": "Auffrischung üblicherweise alle {count} Monate",
       "standard60": "Standardimpfung ab 60",
-      "sourceLabel": "Quelle: {source}",
+      "sourceLabel": "Quelle {source}",
       "affordanceLabel": "Impfschema-Info"
     },
     "booster": {
@@ -11702,7 +11671,6 @@
       "boosterHint": "Leer lassen, wenn keine Auffrischung nötig ist.",
       "protectsAgainst": "Schützt vor {list}.",
       "deleteTitle": "Eigenen Impfstoff entfernen?",
-      "sectionDescription": "Selbst angelegte Impfstoffe, die der Katalog nicht kennt.",
       "catalogGroup": "Katalog"
     },
     "deleted": "Impfung gelöscht",
@@ -11748,7 +11716,6 @@
     },
     "new": {
       "title": "Neue Episode",
-      "description": "Erfasse eine Krankheit oder Beschwerde. Tägliche Symptome kannst du danach festhalten.",
       "label": "Bezeichnung",
       "labelPlaceholder": "z. B. Erkältung",
       "type": "Art",
@@ -11850,8 +11817,7 @@
       "note": "Notiz"
     },
     "edit": {
-      "title": "Episode bearbeiten",
-      "description": "Aktualisiere die Details dieser Episode."
+      "title": "Episode bearbeiten"
     },
     "menu": {
       "label": "Episodenaktionen"
@@ -11920,8 +11886,8 @@
       "pageDescription": "Wenn-dann-Pläne aus deinen Coach-Gesprächen. Bestätige einen Vorschlag, damit der Coach ihn sich merkt.",
       "readOnlyNote": "Der Coach ist gerade nicht verfügbar, deine Pläne kannst du aber weiter lesen und löschen.",
       "ifThen": "Wenn {cue}, dann {action}.",
-      "targetPrefix": "Ziel: {target}",
-      "reviewPrefix": "Check-in: {when}",
+      "targetPrefix": "Ziel {target}",
+      "reviewPrefix": "Check-in {when}",
       "accept": "Plan übernehmen",
       "decline": "Ablehnen",
       "accepted": "Plan übernommen. Der Coach behält ihn im Blick.",
@@ -12716,7 +12682,7 @@
         "above": "Am oder über dem Screening-Grenzwert von {cutoff}.",
         "below": "Unter dem Screening-Grenzwert von {cutoff}.",
         "noCutoff": "Ohne Angabe zum Geschlecht im Profil zeigen wir nur die Summe.",
-        "source": "Quelle: {source}",
+        "source": "Quelle {source}",
         "history": "Frühere Einträge",
         "remove": "Eintrag entfernen",
         "removeConfirmTitle": "Diesen Eintrag entfernen?",
@@ -12724,7 +12690,7 @@
         "removedToast": "Eintrag entfernt",
         "removeError": "Der Eintrag konnte nicht entfernt werden.",
         "historyEntry": "{date}: {score} von 12",
-        "legacyLabel": "Frühere Angabe: {value}",
+        "legacyLabel": "Frühere Angabe {value}",
         "legacyHint": "Aus der kurzen Alkoholfrage vor diesem Fragebogen. Sobald ein Fragebogen-Ergebnis vorliegt, liest der Coach sie nicht mehr.",
         "legacyRemove": "Frühere Angabe entfernen",
         "legacyRemoveConfirmTitle": "Frühere Angabe entfernen?",
@@ -12754,7 +12720,7 @@
         "cardTitle": "Hinweise zur Früherkennung",
         "cardDescription": "Aus deinen Lebensumständen, mit Regel und Land, aus dem sie stammt.",
         "noReminder": "Nur ein Hinweis; eine Erinnerung legst du bei Bedarf selbst an.",
-        "source": "Quelle: {source}",
+        "source": "Quelle {source}",
         "titles": {
           "lung_ldct": "Niedrigdosis-CT zur Lungenkrebs-Früherkennung",
           "aaa_ultrasound": "Ultraschall der Bauchschlagader"
@@ -12887,7 +12853,7 @@
       "quotaAlmostFull": "Speicher fast voll",
       "quotaUsed": "{used} von {quota} belegt",
       "queuedAnnouncement": "{count, plural, one {# Datei} other {# Dateien}} zur Upload-Warteschlange hinzugefügt",
-      "storageUsed": "Speicher: {used} von {quota} belegt"
+      "storageUsed": "Speicher {used} von {quota} belegt"
     },
     "selection": {
       "count": "{count} ausgewählt",
@@ -13209,7 +13175,6 @@
   },
   "customMetrics": {
     "sectionTitle": "Eigene Metriken",
-    "sectionSubtitle": "Messwerte, die du selbst definierst und verfolgst.",
     "add": "Eigene Metrik hinzufügen",
     "addValue": "Wert hinzufügen",
     "defineTitle": "Eigene Metrik definieren",
@@ -13277,8 +13242,6 @@
       "empty": "Keine Werte in diesem Zeitraum",
       "valueLabel": "Wert",
       "range": {
-        "30": "30T",
-        "90": "90T",
         "365": "1J",
         "all": "Alle"
       }
@@ -14338,7 +14301,6 @@
     "pastHeading": "Vergangen",
     "createTitle": "Termin erfassen",
     "editTitle": "Termin bearbeiten",
-    "formDescription": "Nur das Datum ist Pflicht.",
     "created": "Termin gespeichert",
     "updated": "Termin aktualisiert",
     "saveFailed": "Termin konnte nicht gespeichert werden.",
@@ -15011,8 +14973,7 @@
         "extremeLow": "Niedrigster Wert seit Langem",
         "firstValue": "Erster Wert einer Messgröße",
         "gap": "Längere Lücke in den Werten"
-      },
-      "notableMeta": "Tag öffnen für Einzelheiten"
+      }
     },
     "standingAllergiesOne": "{count} Allergie",
     "standingAllergiesFew": "{count} Allergien",
@@ -15834,7 +15795,6 @@
   },
   "careFeed": {
     "sectionTitle": "Kalender",
-    "sectionSubtitle": "Deine Termine und was fällig wird, in der Kalender-App, die du schon nutzt.",
     "title": "Gesundheitskalender",
     "description": "Gebuchte Termine zu ihrer Uhrzeit, Vorsorge und Impfauffrischungen am Tag ihrer Fälligkeit.",
     "loadError": "Das Kalender-Abo konnte nicht geladen werden.",
@@ -16211,7 +16171,6 @@
   "setup": {
     "finishLater": "Später fertig machen",
     "backToSetup": "Zurück zur Einrichtung",
-    "notNow": "Nicht jetzt",
     "later": "Später",
     "done": "Fertig",
     "yes": "Ja",

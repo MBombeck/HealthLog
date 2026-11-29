@@ -75,7 +75,8 @@
       "off": "关闭",
       "running": "运行中",
       "done": "完成"
-    }
+    },
+    "optionalMark": "（可选）"
   },
   "apiErrors": {
     "measurement": {
@@ -637,7 +638,6 @@
     "moreSheetDescription": "前往 HealthLog 的其他功能。",
     "capture": {
       "title": "记录",
-      "description": "你想记录什么？",
       "measurement": "测量",
       "measurementDescription": "体重、血压、脉搏等",
       "medication": "用药",
@@ -1682,8 +1682,8 @@
     "complianceNotApplicableReason": "HealthLog 中没有保存本地计划。",
     "complianceInfo": "你已记录的服药占应服次数的比例。每周计划按周计算。",
     "complianceInfoLabel": "依从性是什么意思？",
-    "lastIntake": "上次服药：",
-    "nextIntake": "下次服药：",
+    "lastIntake": "上次服药",
+    "nextIntake": "下次服药",
     "dayStreak": "天连续",
     "dayStreakOne": "天连续",
     "cycleDueToday": "今天到期",
@@ -1934,7 +1934,7 @@
           "dosesPerUnitHint": "一盒新包装装多少，例如 28 片。",
           "unitsPerDoseLabel": "每剂片数或单位数",
           "unitsPerDoseHint": "例如 4 mg 的剂量用两片 2 mg。",
-          "packSizeToggle": "包装规格（可选）"
+          "packSizeToggle": "包装规格"
         },
         "step4": {
           "title": "你要服用多长时间？",
@@ -1976,7 +1976,7 @@
           "overrideToggle": "这个时段用不同剂量？"
         },
         "step8": {
-          "title": "都设置好了。要让 HealthLog 提醒你吗？",
+          "title": "检查并保存",
           "remindersLabel": "开启提醒",
           "remindersDescription": "提醒会按你在“通知”中的设置送达：Web 推送、Telegram 或 ntfy。iPhone 应用会自行安排提醒。",
           "noChannelHint": "提醒需要一个通知渠道，当前没有可用的渠道。",
@@ -2031,7 +2031,6 @@
         }
       },
       "summary": {
-        "title": "摘要",
         "cadence": {
           "daily": "每天",
           "weekdays": "每周选定的几天",
@@ -3207,7 +3206,7 @@
       },
       "fastingObserved": "空腹血糖：{value} {unit}",
       "observedActivity": "每天 {value, plural, other {# 步}}",
-      "observedSleep": "每晚 {value, plural, other {# 分钟}}",
+      "observedSleep": "每晚 {value}",
       "observedAdiposity": "腰高比 {value}",
       "reason": {
         "readFailed": "无法加载数据",
@@ -3242,7 +3241,6 @@
     },
     "trendsRow": {
       "title": "趋势",
-      "subtitle": "最近 30 天一览",
       "caption": {
         "bp": "最近 30 天的收缩压与舒张压读数。",
         "weight": "最近 30 天的体重趋势。",
@@ -3543,7 +3541,6 @@
         "componentLine": "{component}：{line}",
         "insufficient": "仍在了解你的常规范围。再记录几天。",
         "loadError": "无法加载你的常规范围。",
-        "range": "范围",
         "todayValue": "今天 {value}",
         "latestValue": "{date}：{value}",
         "soFarValue": "今天到目前为止 {value}"
@@ -3950,7 +3947,6 @@
       "mainSleep": "主睡眠",
       "totalSleep": "总睡眠",
       "compositionTitle": "阶段构成",
-      "compositionSubtitle": "最近 {nights, plural, other {# 晚}}",
       "compositionAriaLabel": "最近 {nights, plural, other {# 晚}}的睡眠阶段构成",
       "sourceDiscrepancy": {
         "tooltipTitle": "来源不一致"
@@ -4139,7 +4135,7 @@
         "hrRangeValue": "{low} 至 {high} bpm",
         "hrRangeLabel": "范围",
         "hrNoProfile": "没有逐次读数的心率数据覆盖此次运动。",
-        "sportAverageLabel": "你近期的平均：",
+        "sportAverageLabel": "你近期的平均",
         "zonesTitle": "强度区间",
         "zonesCaption": "你的强度在心率区间中的分布。",
         "zonesCaptionDevice": "设备报告的区间时间。",
@@ -4625,7 +4621,6 @@
         "bloodPressureAxis": "收缩压（mmHg）"
       },
       "structuredTagsTitle": "标签明细",
-      "inTargetValue": "{pct}%",
       "inTargetCaption": "最近的日子中处于良好心情区间的比例",
       "narrative": {
         "title": "值得注意的地方",
@@ -4793,12 +4788,11 @@
       },
       "vitals": {
         "sectionTitle": "你的生命体征",
-        "sectionSubtitle": "静息心血管与呼吸信号，与你自己基线的对照",
         "loadingLabel": "正在加载你的生命体征",
         "loadError": "目前无法加载你的生命体征。",
         "infoLabel": "这是怎么算出来的？",
         "building": "正在建立你的典型范围：{target, plural, other {# 天}}中已完成 {count} 天",
-        "typicalRange": "对你而言的典型：{low}–{high}",
+        "typicalRange": "对你而言的典型 {low}–{high}",
         "fitnessYounger": "心肺适能约相当于年轻 {years} 岁的人",
         "fitnessOlder": "心肺适能约高于你年龄 {years} 岁的水平",
         "fitnessTypical": "心肺适能处于你年龄的典型水平",
@@ -4952,12 +4946,9 @@
       },
       "sameTime": {
         "sectionTitle": "今天的目前进展",
-        "sectionSubtitle": "你的累计值对比这个时刻对你而言的常规水平",
         "learning": "正在学习你的日常：{target, plural, other {# 天}}中已完成 {count} 天",
         "framing": "到 {time} 的典型值：{typical} {unit}",
         "comparisonLabel": "你的典型一天",
-        "sectionSubtitleDailyTotal": "你的累计值对比你通常的一整天",
-        "sectionSubtitleMixed": "你的累计值对比对你而言的常规水平",
         "dailyFraming": "通常的一整天：{low}–{high} {unit}",
         "dailyStamp": "{updated}（{source}）"
       }
@@ -5108,8 +5099,7 @@
       "unitLoad": "负荷"
     },
     "sleepQuality": {
-      "title": "睡眠质量",
-      "subtitle": "来自你穿戴设备的每晚评分"
+      "title": "睡眠质量"
     },
     "recovery": {
       "title": "恢复",
@@ -5135,8 +5125,7 @@
       "loadError": "无法加载你的恢复读数。"
     },
     "bodyTempDeviation": {
-      "title": "体温偏差",
-      "subtitle": "相对你基线的夜间差值"
+      "title": "体温偏差"
     },
     "resilience": {
       "explainer": "你的身体在多大程度上平衡了日常压力与恢复，依据最近数日的夜间信号得出。",
@@ -5165,7 +5154,6 @@
     "updatedOn": "{date} 更新",
     "healthStatus": {
       "sectionTitle": "有什么变化",
-      "subtitle": "偏离你常规范围的信号。",
       "deviationAbove": "{vital} 高于你的典型范围。",
       "deviationBelow": "{vital} 低于你的典型范围。",
       "shiftUp": "{vital} 相对你近期的正常水平上移了。",
@@ -5177,7 +5165,6 @@
     },
     "breathingScreening": {
       "sectionTitle": "睡眠期间的呼吸",
-      "subtitle": "来自你睡眠数据的筛查信号。",
       "classificationElevated": "你的设备标记了升高的呼吸紊乱。",
       "classificationNotElevated": "你的设备给出的分级为未升高。",
       "trendUp": "高于你此前几晚。",
@@ -5190,7 +5177,6 @@
     },
     "labsChanges": {
       "sectionTitle": "自上次组合化验以来",
-      "subtitle": "你最近的结果与上一次组合化验相比。",
       "statusInRange": "在范围内",
       "statusBelow": "低于范围",
       "statusAbove": "高于范围",
@@ -5370,15 +5356,12 @@
       "coverage": "{required, plural, other {# 项}}中的 {present} 项",
       "mean30": "30天平均 {value}",
       "range": "时间范围",
-      "range7": "7天",
-      "range30": "30天",
-      "range90": "90天",
       "rangeAll": "全部",
       "parts": "计入的内容",
       "againstUsual": "{reading}，通常 {usual}",
       "sleepScoreValue": "睡眠评分 {value}",
       "stabilityValue": "稳定性 {value}",
-      "spreadMinutes": "±{value}分钟",
+      "spreadMinutes": "±{value}",
       "allValues": "所有数值",
       "calculation": "计算方法",
       "methodOrigin": "来源",
@@ -5402,8 +5385,7 @@
     }
   },
   "thresholds": {
-    "defaultLabel": "默认",
-    "overrideToggleLabel": "自定义范围",
+    "overrideToggleLabel": "{metric} 的自定义范围",
     "resetAction": "恢复默认",
     "resetAllAction": "全部恢复默认",
     "resetAllTitle": "重置所有自定义范围？",
@@ -5449,7 +5431,7 @@
       "steps": {
         "dashboardOverview": {
           "title": "你的面板",
-          "body": "面板把每个模块汇总成一眼可见。长按卡片可重新排序或隐藏（“设置 > 面板布局”）。每张卡片的信息量取决于它背后的数据，后续模块会逐步填满它们。"
+          "body": "面板把每个模块汇总成一眼可见。长按卡片可重新排序或隐藏。每张卡片的信息量取决于它背后的数据，后续模块会逐步填满它们。"
         },
         "quickAdd": {
           "title": "几秒完成记录",
@@ -5511,7 +5493,6 @@
     },
     "shell": {
       "back": "上一步",
-      "skip": "跳过",
       "next": "继续",
       "stepOf": "第 {current} 步，共 {total} 步"
     },
@@ -5727,7 +5708,6 @@
       },
       "unavailableTitle": "在此共享记录中不可用",
       "unavailableDescription": "在查看他人的记录时，此设置区域会刻意保持不可用。",
-      "integrationStatusDescription": "此受管记录的连接状态。",
       "integrationStatusDetail": "你在此连接的服务会把数据发送到 {name} 的记录，而不是你的记录。若该档案没有自己的提供商应用，则使用你的。",
       "integrationStatusDocs": "共享如何工作",
       "integrationConnectsFor": "为 {name} 连接",
@@ -6351,8 +6331,7 @@
         "title": "关于此应用"
       },
       "sharing": {
-        "title": "共享",
-        "subtitle": "分享对你数据的只读访问。"
+        "title": "共享"
       },
       "medications": {
         "registry": {
@@ -6485,7 +6464,6 @@
           "countsFor": "将{pillar}计入评分"
         },
         "state": {
-          "counting": "已计入你的评分",
           "waiting": "已选中，等待数据",
           "crisis": "上次自评之后未计入。你的选择没有问题。",
           "readFailed": "上次运行时无法读取这个方面。"
@@ -7403,7 +7381,7 @@
       "range90": "最近 90 天",
       "range180": "最近 6 个月",
       "range365": "最近 12 个月",
-      "practiceName": "诊所（可选）",
+      "practiceName": "诊所",
       "practiceNamePlaceholder": "例如：王医生",
       "includedData": "包含的数据",
       "includeCharts": "嵌入趋势图（仅 PDF）",
@@ -8235,8 +8213,6 @@
   "admin": {
     "title": "管理",
     "settingsSaveError": "无法保存设置",
-    "systemStatus": "系统状态",
-    "systemStatusDescription": "此实例的运行状态：数据库、任务进程与记录计数。",
     "database": "数据库",
     "databaseConnected": "已连接",
     "databaseError": "错误",
@@ -9594,7 +9570,8 @@
     "mfaGraceDays": "宽限期",
     "mfaGraceDaysDescription": "一条策略新覆盖的账户有多长时间来添加第二因素。",
     "mfaGraceDaysNone": "无",
-    "mfaGraceDaysOption": "{count, plural, other {# 天}}"
+    "mfaGraceDaysOption": "{count, plural, other {# 天}}",
+    "roleAdmin": "管理员"
   },
   "achievements": {
     "title": "成就",
@@ -9611,7 +9588,6 @@
     "metricDaysOne": "{count} 天",
     "metricDaysFew": "{count} 天",
     "metricDaysOther": "{count} 天",
-    "metricPercent": "{count}%",
     "badges": {
       "intakeTotal1": {
         "title": "第一次服药",
@@ -9860,7 +9836,6 @@
     },
     "completedOn": "完成于 {date}",
     "criterionHint": "{current} / {target}",
-    "progressPercent": "{percent}%",
     "categories": {
       "medication": "用药",
       "vitals": "生命体征",
@@ -10118,7 +10093,7 @@
   },
   "targets": {
     "bmi": "BMI",
-    "average30d": "30 天平均：",
+    "average30d": "30 天平均",
     "consistency": {
       "ariaLabel": "最近 7 天，每天的范围状态",
       "daysInRange": "{total} 天中有 {count} 天在范围内",
@@ -10161,7 +10136,7 @@
     },
     "currentValue": "当前：{value} {unit}",
     "targetRangeValue": "目标：{min}–{max} {unit}",
-    "sourceLabel": "来源：{source}",
+    "sourceLabel": "来源 {source}",
     "sourceNames": {
       "moodEntries": "心情记录",
       "sevenDays": "7 天"
@@ -10614,7 +10589,6 @@
     },
     "sheet": {
       "title": "记录这一天",
-      "description": "这一天的经量、症状与备注。",
       "flow": "经量",
       "symptoms": "症状",
       "temperature": "基础体温",
@@ -10651,7 +10625,6 @@
       "phaseDayHeader": "第 {day} 天，{phase}",
       "bbtHint": "早上醒来、起床之前测量。",
       "titleForDate": "记录 {date}",
-      "descriptionToday": "今天。经量、症状与备注。",
       "deleteBodyCycleStart": "这一天开启了一个周期。删除它也会一并去掉月经开始标记，于是上一个周期会像原来那样继续。这里记录的全部内容也会消失：经量、体温、症状和备注，且无法恢复。"
     },
     "testResult": {
@@ -10915,7 +10888,7 @@
       "rruleOption": "自定义规则（RRULE）"
     },
     "location": {
-      "prefix": "在：{location}"
+      "prefix": "在 {location}"
     },
     "types": {
       "WEIGHT": "体重",
@@ -10958,7 +10931,7 @@
       "measurementType": "测量",
       "cadence": "重复",
       "notifyHour": "提醒时间",
-      "location": "地点（可选）",
+      "location": "地点",
       "locationPlaceholder": "例如：全科诊所、化验室",
       "save": "保存",
       "createTitle": "新提醒",
@@ -10966,7 +10939,7 @@
       "customInterval": "重复间隔（天）",
       "rrule": "重复规则（RRULE）",
       "rruleHint": "RFC-5545，例如每年一次检查用 FREQ=YEARLY。",
-      "firstDue": "首次到期（可选）"
+      "firstDue": "首次到期"
     },
     "pushTitle": "体检提醒",
     "pushBody": "该做了：{label}",
@@ -10978,8 +10951,8 @@
     "captureValue": "记录数值",
     "measureNow": "立即测量",
     "startCheckIn": "开始自评",
-    "nextDueLabel": "下次到期：",
-    "lastDoneLabel": "上次完成：",
+    "nextDueLabel": "下次到期",
+    "lastDoneLabel": "上次完成",
     "customize": "自定义保健模块",
     "adherence": {
       "label": "间隔内",
@@ -11106,8 +11079,6 @@
       "empty": "此期间没有读数。",
       "valueLabel": "数值",
       "range": {
-        "30": "30 天",
-        "90": "90 天",
         "365": "1 年",
         "all": "全部"
       },
@@ -11326,7 +11297,6 @@
     },
     "loadMoreReadings": "加载更多读数",
     "documentsLink": "化验单文档",
-    "notLinkedYet": "尚未关联到生物标志物",
     "groups": {
       "other": "其他",
       "allInRange": "全部在范围内",
@@ -11590,7 +11560,6 @@
     },
     "createTitle": "记录一次接种",
     "editTitle": "编辑接种记录",
-    "formDescription": "日期和疫苗就够了，其余都可选。",
     "created": "接种记录已保存",
     "updated": "接种记录已更新",
     "saveFailed": "无法保存接种记录。",
@@ -11609,7 +11578,7 @@
       "boosterMonthsFew": "通常每 {count} 个月加强一次",
       "boosterMonthsOther": "通常每 {count} 个月加强一次",
       "standard60": "60 岁起的标准接种",
-      "sourceLabel": "来源：{source}",
+      "sourceLabel": "来源 {source}",
       "affordanceLabel": "接种计划信息"
     },
     "booster": {
@@ -11702,7 +11671,6 @@
       "boosterHint": "没有加强针就留空。",
       "protectsAgainst": "预防{list}。",
       "deleteTitle": "移除自建疫苗？",
-      "sectionDescription": "因目录未收录而由你自己添加的疫苗。",
       "catalogGroup": "目录"
     },
     "deleted": "接种记录已删除",
@@ -11748,7 +11716,6 @@
     },
     "new": {
       "title": "新发作记录",
-      "description": "记录一次疾病或病况。之后可以记录每日症状。",
       "label": "名称",
       "labelPlaceholder": "例如：普通感冒",
       "type": "类型",
@@ -11850,8 +11817,7 @@
       "note": "备注"
     },
     "edit": {
-      "title": "编辑发作记录",
-      "description": "更新这次发作的详情。"
+      "title": "编辑发作记录"
     },
     "menu": {
       "label": "发作记录操作"
@@ -11920,8 +11886,8 @@
       "pageDescription": "在教练对话中约定的“如果……那么”计划。确认一条建议后，它才会进入教练的记忆。",
       "readOnlyNote": "教练目前不可用，但你仍然可以查看和删除你的计划。",
       "ifThen": "如果{cue}，那么{action}。",
-      "targetPrefix": "目标：{target}",
-      "reviewPrefix": "回顾：{when}",
+      "targetPrefix": "目标 {target}",
+      "reviewPrefix": "回顾 {when}",
       "accept": "接受计划",
       "decline": "拒绝",
       "accepted": "计划已接受。教练会记住它。",
@@ -12716,7 +12682,7 @@
         "above": "达到或超过 {cutoff} 的筛查界值。",
         "below": "低于 {cutoff} 的筛查界值。",
         "noCutoff": "档案中没有性别时，只显示总分。",
-        "source": "来源：{source}",
+        "source": "来源 {source}",
         "history": "更早的记录",
         "remove": "移除记录",
         "removeConfirmTitle": "移除这条记录？",
@@ -12724,7 +12690,7 @@
         "removedToast": "记录已移除",
         "removeError": "无法移除该记录。",
         "historyEntry": "{date}：12 分中的 {score} 分",
-        "legacyLabel": "更早的回答：{value}",
+        "legacyLabel": "更早的回答 {value}",
         "legacyHint": "来自本问卷之前那个简短的饮酒问题。一旦存档里有问卷结果，教练就不再读取它。",
         "legacyRemove": "移除更早的回答",
         "legacyRemoveConfirmTitle": "移除更早的回答？",
@@ -12754,7 +12720,7 @@
         "cardTitle": "筛查提示",
         "cardDescription": "依据你的生活状况推算，并附上所用规则及其来源国家。",
         "noReminder": "这只是提示；需要提醒的话请自行设置。",
-        "source": "来源：{source}",
+        "source": "来源 {source}",
         "titles": {
           "lung_ldct": "肺癌低剂量 CT",
           "aaa_ultrasound": "腹主动脉超声"
@@ -13209,7 +13175,6 @@
   },
   "customMetrics": {
     "sectionTitle": "自定义指标",
-    "sectionSubtitle": "你自己定义并追踪的测量。",
     "add": "添加自定义指标",
     "addValue": "添加数值",
     "defineTitle": "定义自定义指标",
@@ -13277,8 +13242,6 @@
       "empty": "此范围内没有数值",
       "valueLabel": "数值",
       "range": {
-        "30": "30 天",
-        "90": "90 天",
         "365": "1 年",
         "all": "全部"
       }
@@ -14338,7 +14301,6 @@
     "pastHeading": "以往",
     "createTitle": "记录一次就诊",
     "editTitle": "编辑就诊",
-    "formDescription": "只有日期是必填的。",
     "created": "就诊已保存",
     "updated": "就诊已更新",
     "saveFailed": "无法保存该就诊。",
@@ -15011,8 +14973,7 @@
         "extremeLow": "很长一段时间内的最低值",
         "firstValue": "某项测量的第一个数值",
         "gap": "数值中一段较长的空白"
-      },
-      "notableMeta": "打开当天查看详情"
+      }
     },
     "standingAllergiesOne": "{count} 项过敏",
     "standingAllergiesFew": "{count} 项过敏",
@@ -15834,7 +15795,6 @@
   },
   "careFeed": {
     "sectionTitle": "日历",
-    "sectionSubtitle": "你的就诊与即将到期的事项，就在你已经在用的日历应用里。",
     "title": "保健日历",
     "description": "已预约的就诊按时间显示，体检与疫苗加强针在到期当天显示。",
     "loadError": "无法加载日历订阅。",
@@ -16211,7 +16171,6 @@
   "setup": {
     "finishLater": "稍后完成",
     "backToSetup": "返回设置",
-    "notNow": "暂不",
     "later": "稍后",
     "done": "完成",
     "yes": "是",

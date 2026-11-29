@@ -130,7 +130,6 @@ export default function InsightsPulsPage() {
           pending={analyticsLoading}
           summary={pulseSummary}
           unit="bpm"
-          seriesLabel={t("insights.pulseSectionTitle")}
           icon={Heart}
           windowStats={statsByType?.PULSE ?? null}
           windowPending={!statsSettled}

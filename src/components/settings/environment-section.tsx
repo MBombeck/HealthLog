@@ -774,8 +774,8 @@ export function EnvironmentSection() {
         </SettingsCard>
       )}
 
-      {/* Attribution (CC BY 4.0 for Open-Meteo; Copernicus notice for the
-          air-quality values), one line per source. */}
+      {/* Attribution (CC BY 4.0, Copernicus), one line per source, kept in
+          the providers' own English wording as their licences state it. */}
       <ul
         className="text-muted-foreground space-y-0.5 text-xs"
         aria-label={t("settings.sections.environment.airQuality.attribution")}

@@ -75,7 +75,8 @@
       "off": "꺼짐",
       "running": "진행 중",
       "done": "완료"
-    }
+    },
+    "optionalMark": "(선택)"
   },
   "apiErrors": {
     "measurement": {
@@ -637,7 +638,6 @@
     "moreSheetDescription": "HealthLog의 나머지 기능으로 이동해요.",
     "capture": {
       "title": "기록",
-      "description": "무엇을 기록할까요?",
       "measurement": "측정",
       "measurementDescription": "체중, 혈압, 맥박 등",
       "medication": "약",
@@ -1682,8 +1682,8 @@
     "complianceNotApplicableReason": "HealthLog에 로컬 복용 일정이 저장되어 있지 않습니다.",
     "complianceInfo": "예정된 복용 중 기록한 비율이에요. 주간 일정은 주 단위로 계산해요.",
     "complianceInfoLabel": "복약 순응도란?",
-    "lastIntake": "마지막 복용:",
-    "nextIntake": "다음 복용:",
+    "lastIntake": "마지막 복용",
+    "nextIntake": "다음 복용",
     "dayStreak": "일 연속 기록",
     "dayStreakOne": "일 연속 기록",
     "cycleDueToday": "오늘 예정",
@@ -1934,7 +1934,7 @@
           "dosesPerUnitHint": "새 포장 하나의 양, 예: 정제 28개.",
           "unitsPerDoseLabel": "1회 용량당 정제 또는 단위 수",
           "unitsPerDoseHint": "예: 4mg이면 2mg 2정.",
-          "packSizeToggle": "포장 크기(선택)"
+          "packSizeToggle": "포장 크기"
         },
         "step4": {
           "title": "언제부터 언제까지 복용하나요?",
@@ -1976,7 +1976,7 @@
           "overrideToggle": "이 시간에는 다른 용량인가요?"
         },
         "step8": {
-          "title": "다 됐어요. HealthLog가 알림을 보낼까요?",
+          "title": "확인 후 저장",
           "remindersLabel": "알림 켜기",
           "remindersDescription": "알림은 알림 설정에서 정한 방식으로 와요: 웹 푸시, Telegram, ntfy. iPhone 앱은 알림을 직접 예약해요.",
           "noChannelHint": "알림을 보내려면 알림 채널이 필요한데, 지금은 켜진 채널이 없어요.",
@@ -2031,7 +2031,6 @@
         }
       },
       "summary": {
-        "title": "요약",
         "cadence": {
           "daily": "매일",
           "weekdays": "선택한 요일에",
@@ -3207,7 +3206,7 @@
       },
       "fastingObserved": "공복 혈당: {value}{unit}",
       "observedActivity": "하루 {value, plural, other {#걸음}}",
-      "observedSleep": "하룻밤 {value, plural, other {#분}}",
+      "observedSleep": "하룻밤 {value}",
       "observedAdiposity": "허리-키 비율 {value}",
       "reason": {
         "readFailed": "데이터를 불러오지 못했어요",
@@ -3242,7 +3241,6 @@
     },
     "trendsRow": {
       "title": "추이",
-      "subtitle": "최근 30일 한눈에 보기",
       "caption": {
         "bp": "최근 30일 동안의 수축기·이완기 측정값이에요.",
         "weight": "최근 30일 동안의 체중 추이예요.",
@@ -3543,13 +3541,12 @@
         "componentLine": "{component}: {line}",
         "insufficient": "아직 평소 범위를 배우는 중이에요. 며칠 더 기록해 주세요.",
         "loadError": "평소 범위를 불러오지 못했어요.",
-        "range": "범위",
         "todayValue": "오늘 {value}",
         "latestValue": "{date}: {value}",
         "soFarValue": "오늘 지금까지 {value}"
       },
       "scope": {
-        "prefix": "코치가 이미 보고 있어요: {metric}"
+        "prefix": "코치가 이미 {metric}을(를) 보고 있어요"
       },
       "settings": "설정",
       "history": {
@@ -3797,7 +3794,7 @@
     },
     "oxygenSaturation": {
       "title": "산소포화도",
-      "description": "혈중 산소(SpO₂)예요. 임상 정상 범위는 95–100 %이고, 목표 구간을 차트에 음영으로 표시해요.",
+      "description": "혈중 산소(SpO₂)예요. 임상 정상 범위는 95–100%이고, 목표 구간을 차트에 음영으로 표시해요.",
       "chartTitle": "산소포화도",
       "emptyState": {
         "title": "아직 SpO₂ 기록이 없어요",
@@ -3950,7 +3947,6 @@
       "mainSleep": "주 수면",
       "totalSleep": "총 수면",
       "compositionTitle": "단계 구성",
-      "compositionSubtitle": "최근 {nights, plural, other {#일}} 밤",
       "compositionAriaLabel": "{nights, plural, other {#일}} 밤 동안의 수면 단계 구성",
       "sourceDiscrepancy": {
         "tooltipTitle": "소스가 서로 달라요"
@@ -4128,7 +4124,7 @@
         "statsVerticalOscillation": "수직 진폭",
         "statsGroundContactTime": "지면 접촉 시간",
         "statsGroundContactBalance": "지면 접촉 균형",
-        "statsGroundContactBalanceValue": "왼쪽 {left} %, 오른쪽 {right} %",
+        "statsGroundContactBalanceValue": "왼쪽 {left}%, 오른쪽 {right}%",
         "routeTitle": "경로",
         "hrChartTitle": "심박수",
         "notFound": "운동을 찾을 수 없어요.",
@@ -4139,7 +4135,7 @@
         "hrRangeValue": "{low}~{high}bpm",
         "hrRangeLabel": "범위",
         "hrNoProfile": "이 세션을 포함하는 개별 심박수 데이터가 없어요.",
-        "sportAverageLabel": "최근 평균:",
+        "sportAverageLabel": "최근 평균",
         "zonesTitle": "운동 강도 구간",
         "zonesCaption": "심박수 구간별로 운동 강도가 어떻게 나뉘었는지예요.",
         "zonesCaptionDevice": "기기가 보고한 구간별 시간이에요.",
@@ -4625,7 +4621,6 @@
         "bloodPressureAxis": "수축기(mmHg)"
       },
       "structuredTagsTitle": "태그별 상세",
-      "inTargetValue": "{pct}%",
       "inTargetCaption": "최근 날들 중 기분 좋음 범위에 든 비율",
       "narrative": {
         "title": "눈에 띄는 점",
@@ -4793,12 +4788,11 @@
       },
       "vitals": {
         "sectionTitle": "내 생체 지표",
-        "sectionSubtitle": "내 기준값과 비교한 안정 시 심혈관·호흡 신호",
         "loadingLabel": "생체 지표 불러오는 중",
         "loadError": "지금은 생체 지표를 불러오지 못했어요.",
         "infoLabel": "어떻게 계산하나요?",
         "building": "내 일반 범위를 만드는 중: {target, plural, other {#일}} 중 {count}일",
-        "typicalRange": "내 일반 범위: {low}–{high}",
+        "typicalRange": "내 일반 범위 {low}–{high}",
         "fitnessYounger": "약 {years}세 젊은 사람 수준의 심폐 체력",
         "fitnessOlder": "실제 나이보다 약 {years}세 높은 심폐 체력",
         "fitnessTypical": "나이에 걸맞은 심폐 체력",
@@ -4952,12 +4946,9 @@
       },
       "sameTime": {
         "sectionTitle": "오늘 지금까지",
-        "sectionSubtitle": "이 시각의 평소 수준과 비교한 오늘 누적값",
         "learning": "평소 하루를 익히는 중: {target, plural, other {#일}} 중 {count}일",
         "framing": "{time}까지 평소: {typical} {unit}",
         "comparisonLabel": "평소 하루",
-        "sectionSubtitleDailyTotal": "평소 하루 전체와 비교한 오늘 누적값",
-        "sectionSubtitleMixed": "평소 수준과 비교한 오늘 누적값",
         "dailyFraming": "평소 하루 전체: {low}–{high} {unit}",
         "dailyStamp": "{updated} ({source})"
       }
@@ -5108,8 +5099,7 @@
       "unitLoad": "부하"
     },
     "sleepQuality": {
-      "title": "수면 품질",
-      "subtitle": "웨어러블이 매일 밤 매긴 점수"
+      "title": "수면 품질"
     },
     "recovery": {
       "title": "회복",
@@ -5135,8 +5125,7 @@
       "loadError": "회복 값을 불러오지 못했어요."
     },
     "bodyTempDeviation": {
-      "title": "체온 편차",
-      "subtitle": "기준값 대비 밤사이 변화"
+      "title": "체온 편차"
     },
     "resilience": {
       "explainer": "최근 며칠간의 밤사이 신호로 읽은, 몸이 하루의 부하와 회복을 얼마나 잘 맞추고 있는지예요.",
@@ -5165,7 +5154,6 @@
     "updatedOn": "{date} 업데이트",
     "healthStatus": {
       "sectionTitle": "달라진 점",
-      "subtitle": "평소 범위에서 벗어나고 있는 신호예요.",
       "deviationAbove": "{vital}: 일반 범위보다 높아요.",
       "deviationBelow": "{vital}: 일반 범위보다 낮아요.",
       "shiftUp": "{vital}: 최근 평소 수준보다 올라갔어요.",
@@ -5177,7 +5165,6 @@
     },
     "breathingScreening": {
       "sectionTitle": "수면 중 호흡",
-      "subtitle": "수면 데이터에서 나온 선별 신호예요.",
       "classificationElevated": "기기가 호흡 장애가 높다고 표시했어요.",
       "classificationNotElevated": "기기 분류는 '높지 않음'이에요.",
       "trendUp": "이전 밤들보다 높아지는 흐름이에요.",
@@ -5190,7 +5177,6 @@
     },
     "labsChanges": {
       "sectionTitle": "지난 검사 이후",
-      "subtitle": "가장 최근 검사 결과를 그 전 검사와 비교했어요.",
       "statusInRange": "범위 내",
       "statusBelow": "범위 아래",
       "statusAbove": "범위 위",
@@ -5370,15 +5356,12 @@
       "coverage": "{required, plural, other {#개}} 중 {present}개 값",
       "mean30": "30 일 평균 {value}",
       "range": "기간",
-      "range7": "7 일",
-      "range30": "30 일",
-      "range90": "90 일",
       "rangeAll": "전체",
       "parts": "여기에 반영되는 항목",
       "againstUsual": "{reading}, 평소 {usual}",
       "sleepScoreValue": "수면 점수 {value}",
       "stabilityValue": "안정성 {value}",
-      "spreadMinutes": "±{value} 분",
+      "spreadMinutes": "±{value}",
       "allValues": "모든 값",
       "calculation": "계산",
       "methodOrigin": "출처",
@@ -5402,8 +5385,7 @@
     }
   },
   "thresholds": {
-    "defaultLabel": "기본값",
-    "overrideToggleLabel": "사용자 범위",
+    "overrideToggleLabel": "{metric} 사용자 지정 범위",
     "resetAction": "기본값으로 초기화",
     "resetAllAction": "전체 기본값으로 초기화",
     "resetAllTitle": "모든 사용자 범위를 초기화할까요?",
@@ -5449,7 +5431,7 @@
       "steps": {
         "dashboardOverview": {
           "title": "내 대시보드",
-          "body": "대시보드는 모든 모듈을 한눈에 모아 보여줘요. 타일을 길게 누르면 순서를 바꾸거나 숨길 수 있어요(설정 > 대시보드 레이아웃). 타일은 그 뒤에 쌓인 데이터만큼만 말해 줘요. 앞으로 나올 모듈들이 그 데이터를 채워요."
+          "body": "대시보드는 모든 모듈을 한눈에 모아 보여줘요. 타일을 길게 누르면 순서를 바꾸거나 숨길 수 있어요. 타일은 그 뒤에 쌓인 데이터만큼만 말해 줘요. 앞으로 나올 모듈들이 그 데이터를 채워요."
         },
         "quickAdd": {
           "title": "몇 초면 기록 끝",
@@ -5511,7 +5493,6 @@
     },
     "shell": {
       "back": "이전",
-      "skip": "건너뛰기",
       "next": "계속",
       "stepOf": "{total}단계 중 {current}단계"
     },
@@ -5727,7 +5708,6 @@
       },
       "unavailableTitle": "이 공유 기록에서는 사용할 수 없어요",
       "unavailableDescription": "다른 사람의 기록을 보는 동안에는 이 설정 영역을 사용할 수 없어요.",
-      "integrationStatusDescription": "이 관리 기록의 연결 상태예요.",
       "integrationStatusDetail": "여기서 연결한 서비스의 데이터는 내 기록이 아니라 {name}의 기록으로 들어가요. 프로필에 자체 앱이 없으면 내 앱을 사용해요.",
       "integrationStatusDocs": "공유 방식 알아보기",
       "integrationConnectsFor": "{name}을(를) 위해 연결",
@@ -6351,8 +6331,7 @@
         "title": "앱 정보"
       },
       "sharing": {
-        "title": "공유",
-        "subtitle": "데이터를 읽기 전용으로 공유해요."
+        "title": "공유"
       },
       "medications": {
         "registry": {
@@ -6485,7 +6464,6 @@
           "countsFor": "{pillar} 점수에 반영"
         },
         "state": {
-          "counting": "점수에 반영 중",
           "waiting": "선택됨, 데이터 기다리는 중",
           "crisis": "마지막 체크인 이후 점수에 넣지 않아요. 선택은 그대로 괜찮아요.",
           "readFailed": "지난번 계산에서 이 항목을 읽지 못했어요."
@@ -6838,7 +6816,7 @@
       "coachMemory": {
         "title": "코치가 기억하는 것",
         "empty": "코치가 아직 기억하는 정보가 없어요. 대화하면서 알려준 목표, 질환, 선호처럼 오래 유지되는 내용을 기억하고, 여기서 언제든 지울 수 있어요.",
-        "learnedPrefix": "학습: {when}",
+        "learnedPrefix": "{when} 학습",
         "categoryPreference": "선호",
         "categoryCondition": "질환",
         "categoryGoal": "목표",
@@ -7403,7 +7381,7 @@
       "range90": "최근 90일",
       "range180": "최근 6개월",
       "range365": "최근 12개월",
-      "practiceName": "병원 (선택)",
+      "practiceName": "병원",
       "practiceNamePlaceholder": "예: 서울내과의원",
       "includedData": "포함할 데이터",
       "includeCharts": "추이 차트 넣기 (PDF만)",
@@ -8235,8 +8213,6 @@
   "admin": {
     "title": "관리자",
     "settingsSaveError": "설정을 저장하지 못했어요",
-    "systemStatus": "시스템 상태",
-    "systemStatusDescription": "이 인스턴스의 실행 상태: 데이터베이스, 워커, 기록 수.",
     "database": "데이터베이스",
     "databaseConnected": "연결됨",
     "databaseError": "오류",
@@ -9594,7 +9570,8 @@
     "mfaGraceDays": "유예 기간",
     "mfaGraceDaysDescription": "새로 정책 대상이 된 계정이 2단계 인증을 추가할 수 있는 기간입니다.",
     "mfaGraceDaysNone": "없음",
-    "mfaGraceDaysOption": "{count, plural, other {#일}}"
+    "mfaGraceDaysOption": "{count, plural, other {#일}}",
+    "roleAdmin": "관리자"
   },
   "achievements": {
     "title": "업적",
@@ -9611,7 +9588,6 @@
     "metricDaysOne": "{count}일",
     "metricDaysFew": "{count}일",
     "metricDaysOther": "{count}일",
-    "metricPercent": "{count}%",
     "badges": {
       "intakeTotal1": {
         "title": "첫 복용",
@@ -9860,7 +9836,6 @@
     },
     "completedOn": "{date} 완료",
     "criterionHint": "{current} / {target}",
-    "progressPercent": "{percent}%",
     "categories": {
       "medication": "복약",
       "vitals": "활력징후",
@@ -10118,7 +10093,7 @@
   },
   "targets": {
     "bmi": "BMI",
-    "average30d": "30일 평균:",
+    "average30d": "30일 평균",
     "consistency": {
       "ariaLabel": "최근 7일, 하루별 목표 범위 상태",
       "daysInRange": "{total}일 중 {count}일 범위 안",
@@ -10161,7 +10136,7 @@
     },
     "currentValue": "현재: {value} {unit}",
     "targetRangeValue": "목표: {min}–{max} {unit}",
-    "sourceLabel": "출처: {source}",
+    "sourceLabel": "출처 {source}",
     "sourceNames": {
       "moodEntries": "기분 기록",
       "sevenDays": "7일"
@@ -10614,7 +10589,6 @@
     },
     "sheet": {
       "title": "하루 기록하기",
-      "description": "이 날의 생리량, 증상, 메모예요.",
       "flow": "생리량",
       "symptoms": "증상",
       "temperature": "기초 체온",
@@ -10651,7 +10625,6 @@
       "phaseDayHeader": "{day}일째, {phase}",
       "bbtHint": "아침에 일어나기 전, 가장 먼저 재 주세요.",
       "titleForDate": "{date} 기록",
-      "descriptionToday": "오늘. 생리량, 증상, 메모예요.",
       "deleteBodyCycleStart": "이 날은 주기가 시작되는 날이에요. 삭제하면 생리 시작도 함께 사라져서 이전 주기가 그대로 이어져요. 여기 기록한 생리량, 체온, 증상, 메모도 모두 사라지고요. 되돌릴 방법은 없어요."
     },
     "testResult": {
@@ -10915,7 +10888,7 @@
       "rruleOption": "사용자 지정 규칙(RRULE)"
     },
     "location": {
-      "prefix": "장소: {location}"
+      "prefix": "장소 {location}"
     },
     "types": {
       "WEIGHT": "체중",
@@ -10958,7 +10931,7 @@
       "measurementType": "측정",
       "cadence": "반복",
       "notifyHour": "알림 시각",
-      "location": "장소(선택)",
+      "location": "장소",
       "locationPlaceholder": "예: 동네 병원, 검사실",
       "save": "저장",
       "createTitle": "새 알림",
@@ -10966,7 +10939,7 @@
       "customInterval": "반복 간격(일)",
       "rrule": "반복 규칙(RRULE)",
       "rruleHint": "RFC-5545 형식이에요. 매년 점검은 FREQ=YEARLY.",
-      "firstDue": "첫 예정일(선택)"
+      "firstDue": "첫 예정일"
     },
     "pushTitle": "건강검진 알림",
     "pushBody": "이제 할 시간이에요: {label}",
@@ -10978,8 +10951,8 @@
     "captureValue": "값 기록",
     "measureNow": "지금 측정",
     "startCheckIn": "체크인 시작",
-    "nextDueLabel": "다음 예정:",
-    "lastDoneLabel": "마지막 완료:",
+    "nextDueLabel": "다음 예정",
+    "lastDoneLabel": "마지막 완료",
     "customize": "건강검진 설정",
     "adherence": {
       "label": "주기 내",
@@ -11106,8 +11079,6 @@
       "empty": "이 기간에는 측정값이 없어요.",
       "valueLabel": "값",
       "range": {
-        "30": "30일",
-        "90": "90일",
         "365": "1년",
         "all": "전체"
       },
@@ -11326,7 +11297,6 @@
     },
     "loadMoreReadings": "측정값 더 보기",
     "documentsLink": "검사 결과지 문서",
-    "notLinkedYet": "아직 바이오마커에 연결되지 않았어요",
     "groups": {
       "other": "기타",
       "allInRange": "모두 범위 내",
@@ -11590,7 +11560,6 @@
     },
     "createTitle": "예방접종 기록 추가",
     "editTitle": "예방접종 기록 편집",
-    "formDescription": "날짜와 백신만 있으면 충분해요. 나머지는 모두 선택이에요.",
     "created": "예방접종 기록을 저장했어요",
     "updated": "예방접종 기록을 수정했어요",
     "saveFailed": "예방접종 기록을 저장하지 못했어요.",
@@ -11609,7 +11578,7 @@
       "boosterMonthsFew": "보통 {count}개월마다 추가 접종",
       "boosterMonthsOther": "보통 {count}개월마다 추가 접종",
       "standard60": "60세부터 표준 접종",
-      "sourceLabel": "출처: {source}",
+      "sourceLabel": "출처 {source}",
       "affordanceLabel": "접종 일정 정보"
     },
     "booster": {
@@ -11702,7 +11671,6 @@
       "boosterHint": "추가 접종이 없으면 비워 두세요.",
       "protectsAgainst": "{list} 예방",
       "deleteTitle": "직접 추가한 백신을 삭제할까요?",
-      "sectionDescription": "목록에 없어서 직접 추가한 백신이에요.",
       "catalogGroup": "목록"
     },
     "deleted": "예방접종 기록을 삭제했어요",
@@ -11748,7 +11716,6 @@
     },
     "new": {
       "title": "아픈 기간 추가",
-      "description": "아픈 날이나 컨디션을 기록하세요. 이후 매일 증상을 기록할 수 있어요.",
       "label": "이름",
       "labelPlaceholder": "예: 감기",
       "type": "유형",
@@ -11850,8 +11817,7 @@
       "note": "메모"
     },
     "edit": {
-      "title": "아픈 기간 편집",
-      "description": "이 아픈 기간의 정보를 수정하세요."
+      "title": "아픈 기간 편집"
     },
     "menu": {
       "label": "아픈 기간 작업"
@@ -11920,8 +11886,8 @@
       "pageDescription": "코치와의 대화에서 합의한 조건-실행 계획이에요. 제안을 확정하면 코치가 기억해요.",
       "readOnlyNote": "지금은 코치를 사용할 수 없지만 계획은 계속 읽고 삭제할 수 있습니다.",
       "ifThen": "만약 {cue}, 그러면 {action}.",
-      "targetPrefix": "목표: {target}",
-      "reviewPrefix": "점검: {when}",
+      "targetPrefix": "목표 {target}",
+      "reviewPrefix": "점검 {when}",
       "accept": "계획 수락",
       "decline": "거절",
       "accepted": "계획을 수락했어요. 코치가 기억할게요.",
@@ -12716,7 +12682,7 @@
         "above": "선별 기준점 {cutoff}점 이상이에요.",
         "below": "선별 기준점 {cutoff}점 미만이에요.",
         "noCutoff": "프로필에 성별이 없어 합계만 보여 드려요.",
-        "source": "출처: {source}",
+        "source": "출처 {source}",
         "history": "이전 기록",
         "remove": "기록 삭제",
         "removeConfirmTitle": "이 기록을 삭제할까요?",
@@ -12724,7 +12690,7 @@
         "removedToast": "기록을 삭제했어요",
         "removeError": "기록을 삭제하지 못했어요.",
         "historyEntry": "{date}: 12점 중 {score}점",
-        "legacyLabel": "이전 답변: {value}",
+        "legacyLabel": "이전 답변 {value}",
         "legacyHint": "이 설문 전에 묻던 짧은 음주 질문의 답변입니다. 설문 결과가 있으면 코치는 더 이상 이 답변을 읽지 않습니다.",
         "legacyRemove": "이전 답변 삭제",
         "legacyRemoveConfirmTitle": "이전 답변을 삭제할까요?",
@@ -12754,7 +12720,7 @@
         "cardTitle": "검진 안내",
         "cardDescription": "생활 환경에서 나온 안내로, 기준과 그 기준을 만든 나라를 함께 보여 줘요.",
         "noReminder": "안내일 뿐이에요. 알림이 필요하면 직접 만들어 주세요.",
-        "source": "출처: {source}",
+        "source": "출처 {source}",
         "titles": {
           "lung_ldct": "폐암 저선량 CT",
           "aaa_ultrasound": "복부 대동맥 초음파"
@@ -12887,7 +12853,7 @@
       "quotaAlmostFull": "저장 공간이 거의 찼어요",
       "quotaUsed": "{quota} 중 {used} 사용",
       "queuedAnnouncement": "{count, plural, other {#개}} 파일을 업로드 대기열에 추가했어요",
-      "storageUsed": "저장 공간: {quota} 중 {used} 사용"
+      "storageUsed": "저장 공간 {quota} 중 {used} 사용"
     },
     "selection": {
       "count": "{count}개 선택함",
@@ -13209,7 +13175,6 @@
   },
   "customMetrics": {
     "sectionTitle": "사용자 지표",
-    "sectionSubtitle": "직접 정의하고 기록하는 측정이에요.",
     "add": "사용자 지표 추가",
     "addValue": "값 추가",
     "defineTitle": "사용자 지표 정의",
@@ -13277,8 +13242,6 @@
       "empty": "이 범위에는 값이 없어요",
       "valueLabel": "값",
       "range": {
-        "30": "30일",
-        "90": "90일",
         "365": "1년",
         "all": "전체"
       }
@@ -14338,7 +14301,6 @@
     "pastHeading": "지난 기록",
     "createTitle": "진료 기록하기",
     "editTitle": "진료 편집",
-    "formDescription": "날짜만 필수예요.",
     "created": "진료를 저장했어요",
     "updated": "진료를 수정했어요",
     "saveFailed": "진료를 저장하지 못했어요.",
@@ -15011,8 +14973,7 @@
         "extremeLow": "오랜만의 최저값",
         "firstValue": "측정 항목의 첫 수치",
         "gap": "수치에 긴 공백"
-      },
-      "notableMeta": "자세한 내용은 그날을 열어 보세요"
+      }
     },
     "standingAllergiesOne": "알레르기 {count}개",
     "standingAllergiesFew": "알레르기 {count}개",
@@ -15834,7 +15795,6 @@
   },
   "careFeed": {
     "sectionTitle": "캘린더",
-    "sectionSubtitle": "진료와 다가오는 일정을 이미 쓰는 캘린더 앱에서 확인하세요.",
     "title": "건강 캘린더",
     "description": "예정된 진료는 해당 시간에, 검진과 백신 추가 접종은 예정일에 표시됩니다.",
     "loadError": "캘린더 구독을 불러오지 못했습니다.",
@@ -16211,7 +16171,6 @@
   "setup": {
     "finishLater": "나중에 마치기",
     "backToSetup": "설정으로 돌아가기",
-    "notNow": "나중에",
     "later": "나중에",
     "done": "완료",
     "yes": "예",

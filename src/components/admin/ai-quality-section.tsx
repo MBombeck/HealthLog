@@ -170,7 +170,7 @@ export function AiQualitySection() {
                         bucket.helpfulRate,
                       )}`}
                     >
-                      {ratePct}%
+                      {fmt.percent(ratePct / 100)}
                     </td>
                   </tr>
                 );

@@ -285,7 +285,7 @@ export function HostMetricsChart() {
               axisLine={false}
               width={40}
               domain={[0, 100]}
-              tickFormatter={(value: number) => `${Math.round(value)}%`}
+              tickFormatter={(v: number) => fmt.percent(v / 100)}
             />
             <Tooltip
               contentStyle={{

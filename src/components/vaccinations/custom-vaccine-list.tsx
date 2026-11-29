@@ -54,7 +54,6 @@ export function CustomVaccineList({
       <SectionHeading
         icon={Syringe}
         title={t("vaccinations.custom.title")}
-        subtitle={t("vaccinations.custom.sectionDescription")}
         action={
           canAdd ? (
             <Button

@@ -75,7 +75,8 @@
       "off": "Desligado",
       "running": "Em andamento",
       "done": "Concluído"
-    }
+    },
+    "optionalMark": "(opcional)"
   },
   "apiErrors": {
     "measurement": {
@@ -551,8 +552,8 @@
       "title": "Mudança em torno do início de cada medicamento",
       "colMedication": "Medicamento / medida",
       "colStart": "Início",
-      "colLevel": "Mudança de nível (IC 95 %)",
-      "colSlope": "Mudança de tendência (IC 95 %)",
+      "colLevel": "Mudança de nível (IC 95%)",
+      "colSlope": "Mudança de tendência (IC 95%)",
       "colDays": "Dias antes / depois",
       "to": "a",
       "week": "semana",
@@ -560,12 +561,12 @@
       "reasonBefore": "Poucas medições antes do início",
       "reasonAfter": "Poucas medições desde o início",
       "reasonFit": "Não foi possível calcular",
-      "excludedAdherence": "{count, plural, one {# dia após o início deixado de fora} other {# dias após o início deixados de fora}} (menos de {floor} % das doses tomadas)",
+      "excludedAdherence": "{count, plural, one {# dia após o início deixado de fora} other {# dias após o início deixados de fora}} (menos de {floor}% das doses tomadas)",
       "excludedNotTaking": "{count, plural, one {# dia deixado de fora} other {# dias deixados de fora}} (pausa ou intervalo entre ciclos)",
       "notTracked": "tomadas não acompanhadas, então nenhum dia foi deixado de fora por doses esquecidas",
       "endDoseChange": "a janela termina em {date}, antes da primeira mudança de dose",
       "days": "{before, plural, one {# dia} other {# dias}} antes, {after, plural, one {# dia} other {# dias}} depois do início, {excluded, plural, one {# dia deixado de fora} other {# dias deixados de fora}}",
-      "method": "Regressão segmentada sobre valores diários de 90 dias antes até no máximo 180 dias depois do início, com intervalos de Newey-West. Dias após o início em que menos de 80 % das doses dos 14 dias anteriores foram tomadas ficam de fora. Descreve uma associação ao longo do tempo, não um efeito comprovado do medicamento.",
+      "method": "Regressão segmentada sobre valores diários de 90 dias antes até no máximo 180 dias depois do início, com intervalos de Newey-West. Dias após o início em que menos de 80% das doses dos 14 dias anteriores foram tomadas ficam de fora. Descreve uma associação ao longo do tempo, não um efeito comprovado do medicamento.",
       "autocorrelation": "forte arrasto de um dia para o outro, então as faixas ainda podem estar estreitas demais",
       "window": "analisado de {from} a {to}, o que pode ir além do período do relatório",
       "windowLine": "Analisado de {from} a {to}. Esta janela pode ir além do período do relatório."
@@ -637,7 +638,6 @@
     "moreSheetDescription": "Ir para o restante do HealthLog.",
     "capture": {
       "title": "Registrar",
-      "description": "O que você gostaria de registrar?",
       "measurement": "Medição",
       "measurementDescription": "Peso, pressão arterial, pulso e mais",
       "medication": "Medicamento",
@@ -1682,8 +1682,8 @@
     "complianceNotApplicableReason": "Nenhum cronograma local está armazenado no HealthLog.",
     "complianceInfo": "Parcela das doses esperadas que você registrou. Cronogramas semanais contam semana por semana.",
     "complianceInfoLabel": "O que significa adesão?",
-    "lastIntake": "Última tomada:",
-    "nextIntake": "Próxima tomada:",
+    "lastIntake": "Última tomada",
+    "nextIntake": "Próxima tomada",
     "dayStreak": "dias seguidos",
     "dayStreakOne": "dia seguido",
     "cycleDueToday": "Previsto para hoje",
@@ -1934,7 +1934,7 @@
           "dosesPerUnitHint": "O que vem numa embalagem nova, ex.: 28 comprimidos.",
           "unitsPerDoseLabel": "Comprimidos ou unidades por dose",
           "unitsPerDoseHint": "Ex.: 2 comprimidos de 2 mg para 4 mg.",
-          "packSizeToggle": "Tamanho da embalagem (opcional)"
+          "packSizeToggle": "Tamanho da embalagem"
         },
         "step4": {
           "title": "Por quanto período você está tomando?",
@@ -1976,7 +1976,7 @@
           "overrideToggle": "Outra dose neste horário?"
         },
         "step8": {
-          "title": "Tudo pronto. O HealthLog deve lembrar você?",
+          "title": "Revisar e salvar",
           "remindersLabel": "Lembretes ligados",
           "remindersDescription": "Os lembretes chegam como você os configurou em Notificações: push web, Telegram ou ntfy. O app para iPhone agenda os próprios lembretes.",
           "noChannelHint": "Os lembretes precisam de um canal de notificação, e nenhum está ativo agora.",
@@ -2031,7 +2031,6 @@
         }
       },
       "summary": {
-        "title": "Resumo",
         "cadence": {
           "daily": "Todos os dias",
           "weekdays": "Nos dias da semana selecionados",
@@ -2635,12 +2634,12 @@
       "scaleToggleLabel": "Escala do gráfico",
       "segmented": {
         "title": "Mudança no início",
-        "level": "Logo no início, o nível mudou {value} {unit} (faixa de 95 % de {low} a {high}).",
-        "slope": "Depois do início, a tendência semanal mudou {value} {unit} por semana (faixa de 95 % de {low} a {high}).",
+        "level": "Logo no início, o nível mudou {value} {unit} (faixa de 95% de {low} a {high}).",
+        "slope": "Depois do início, a tendência semanal mudou {value} {unit} por semana (faixa de 95% de {low} a {high}).",
         "preSlope": "Antes do início, a tendência era de {value} {unit} por semana.",
         "includesZero": "Quando uma faixa inclui o zero, estas medições também são compatíveis com nenhuma mudança.",
         "basis": "Com base em {before, plural, one {# dia} other {# dias}} antes e {after, plural, one {# dia} other {# dias}} depois do início ({from} a {to}).",
-        "excludedAdherence": "{count, plural, one {# dia após o início ficou de fora} other {# dias após o início ficaram de fora}} porque menos de {floor} % das doses {lookback, plural, one {do # dia anterior} other {dos # dias anteriores}} foram tomadas.",
+        "excludedAdherence": "{count, plural, one {# dia após o início ficou de fora} other {# dias após o início ficaram de fora}} porque menos de {floor}% das doses {lookback, plural, one {do # dia anterior} other {dos # dias anteriores}} foram tomadas.",
         "excludedNotTaking": "{count, plural, one {# dia ficou de fora} other {# dias ficaram de fora}} porque o medicamento estava pausado ou entre ciclos.",
         "notTracked": "As tomadas deste medicamento não são acompanhadas, então nenhum dia ficou de fora por doses esquecidas.",
         "endDoseChange": "A janela termina antes da primeira mudança de dose, então isto descreve a dose inicial.",
@@ -3207,7 +3206,7 @@
       },
       "fastingObserved": "Glicemia em jejum: {value} {unit}",
       "observedActivity": "{value, plural, one {# passo} other {# passos}} por dia",
-      "observedSleep": "{value, plural, one {# minuto} other {# minutos}} por noite",
+      "observedSleep": "{value} por noite",
       "observedAdiposity": "Relação cintura-altura {value}",
       "reason": {
         "readFailed": "Não foi possível carregar os dados",
@@ -3242,7 +3241,6 @@
     },
     "trendsRow": {
       "title": "Tendências",
-      "subtitle": "Últimos 30 dias de relance",
       "caption": {
         "bp": "Leituras sistólicas e diastólicas nos últimos 30 dias.",
         "weight": "Tendência do peso corporal nos últimos 30 dias.",
@@ -3543,7 +3541,6 @@
         "componentLine": "{component}: {line}",
         "insufficient": "Ainda aprendendo sua faixa habitual. Continue registrando por mais alguns dias.",
         "loadError": "Não foi possível carregar a sua faixa habitual.",
-        "range": "Faixa",
         "todayValue": "hoje {value}",
         "latestValue": "{date}: {value}",
         "soFarValue": "hoje até agora {value}"
@@ -3797,7 +3794,7 @@
     },
     "oxygenSaturation": {
       "title": "Saturação de oxigênio",
-      "description": "Oxigenação do sangue (SpO₂): o normal clínico é 95–100 %, com faixas-alvo sombreadas no gráfico.",
+      "description": "Oxigenação do sangue (SpO₂): o normal clínico é 95–100%, com faixas-alvo sombreadas no gráfico.",
       "chartTitle": "Saturação de oxigênio",
       "emptyState": {
         "title": "Ainda não há amostras de SpO₂",
@@ -3950,7 +3947,6 @@
       "mainSleep": "Sono principal",
       "totalSleep": "Sono total",
       "compositionTitle": "Composição por estágio",
-      "compositionSubtitle": "{nights, plural, one {Última # noite} other {Últimas # noites}}",
       "compositionAriaLabel": "Composição dos estágios do sono ao longo de {nights, plural, one {# noite} other {# noites}}",
       "sourceDiscrepancy": {
         "tooltipTitle": "As fontes discordam"
@@ -4128,7 +4124,7 @@
         "statsVerticalOscillation": "Oscilação vertical",
         "statsGroundContactTime": "Tempo de contato com o solo",
         "statsGroundContactBalance": "Equilíbrio de contato",
-        "statsGroundContactBalanceValue": "{left} % E, {right} % D",
+        "statsGroundContactBalanceValue": "{left}% E, {right}% D",
         "routeTitle": "Rota",
         "hrChartTitle": "Frequência cardíaca",
         "notFound": "Treino não encontrado.",
@@ -4139,7 +4135,7 @@
         "hrRangeValue": "{low} a {high} bpm",
         "hrRangeLabel": "Faixa",
         "hrNoProfile": "Não há dados de frequência cardíaca leitura por leitura cobrindo esta sessão.",
-        "sportAverageLabel": "Sua média recente:",
+        "sportAverageLabel": "Sua média recente",
         "zonesTitle": "Zonas de esforço",
         "zonesCaption": "Como seu esforço foi distribuído pelas zonas de frequência cardíaca.",
         "zonesCaptionDevice": "Tempo na zona conforme relatado pelo seu dispositivo.",
@@ -4625,7 +4621,6 @@
         "bloodPressureAxis": "Sistólica (mmHg)"
       },
       "structuredTagsTitle": "Divisão por marcador",
-      "inTargetValue": "{pct}%",
       "inTargetCaption": "dos dias recentes na sua faixa de bom humor",
       "narrative": {
         "title": "O que se destaca",
@@ -4793,12 +4788,11 @@
       },
       "vitals": {
         "sectionTitle": "Seus sinais vitais",
-        "sectionSubtitle": "Sinais cardiovasculares e respiratórios em repouso contra a sua própria base",
         "loadingLabel": "Carregando seus sinais vitais",
         "loadError": "Não foi possível carregar seus sinais vitais agora.",
         "infoLabel": "Como isto é calculado?",
         "building": "Construindo sua faixa típica: {count} de {target, plural, one {# dia} other {# dias}}",
-        "typicalRange": "Típico para você: {low}–{high}",
+        "typicalRange": "Típico para você {low}–{high}",
         "fitnessYounger": "Aptidão cardiorrespiratória de alguém ~{years} anos mais jovem",
         "fitnessOlder": "Aptidão cardiorrespiratória ~{years} anos acima da sua idade",
         "fitnessTypical": "Aptidão cardiorrespiratória típica para a sua idade",
@@ -4952,12 +4946,9 @@
       },
       "sameTime": {
         "sectionTitle": "Hoje até agora",
-        "sectionSubtitle": "Seus totais acumulados contra o que é habitual para você nesta hora",
         "learning": "Aprendendo seu dia habitual: {count} de {target, plural, one {# dia} other {# dias}}",
         "framing": "Típico às {time}: {typical} {unit}",
         "comparisonLabel": "Seu dia típico",
-        "sectionSubtitleDailyTotal": "Seus totais acumulados contra o seu dia completo habitual",
-        "sectionSubtitleMixed": "Seus totais acumulados contra o que é habitual para você",
         "dailyFraming": "Dia completo habitual: {low}–{high} {unit}",
         "dailyStamp": "{updated} ({source})"
       }
@@ -5108,8 +5099,7 @@
       "unitLoad": "carga"
     },
     "sleepQuality": {
-      "title": "Qualidade do sono",
-      "subtitle": "Pontuações noturnas do seu wearable"
+      "title": "Qualidade do sono"
     },
     "recovery": {
       "title": "Recuperação",
@@ -5135,8 +5125,7 @@
       "loadError": "Não foi possível carregar as suas leituras de recuperação."
     },
     "bodyTempDeviation": {
-      "title": "Desvio de temperatura corporal",
-      "subtitle": "Diferença noturna da sua base"
+      "title": "Desvio de temperatura corporal"
     },
     "resilience": {
       "explainer": "Quão bem seu corpo equilibra a tensão diária com a recuperação, lido dos seus sinais noturnos ao longo dos dias recentes.",
@@ -5165,7 +5154,6 @@
     "updatedOn": "Atualizado em {date}",
     "healthStatus": {
       "sectionTitle": "O que mudou",
-      "subtitle": "Sinais se afastando da sua faixa habitual.",
       "deviationAbove": "{vital} está acima da sua faixa típica.",
       "deviationBelow": "{vital} está abaixo da sua faixa típica.",
       "shiftUp": "{vital} subiu em relação ao seu normal recente.",
@@ -5177,7 +5165,6 @@
     },
     "breathingScreening": {
       "sectionTitle": "Respiração durante o sono",
-      "subtitle": "Um sinal de triagem a partir dos seus dados de sono.",
       "classificationElevated": "Seu dispositivo sinalizou perturbações respiratórias elevadas.",
       "classificationNotElevated": "A classificação do seu dispositivo não está elevada.",
       "trendUp": "Em tendência mais alta que suas noites anteriores.",
@@ -5190,7 +5177,6 @@
     },
     "labsChanges": {
       "sectionTitle": "Desde o seu último painel",
-      "subtitle": "Como seus resultados mais recentes se comparam com o painel anterior.",
       "statusInRange": "na faixa",
       "statusBelow": "abaixo da faixa",
       "statusAbove": "acima da faixa",
@@ -5370,15 +5356,12 @@
       "coverage": "{present} de {required, plural, one {# valor} other {# valores}}",
       "mean30": "Média de 30 dias {value}",
       "range": "Período",
-      "range7": "7 d",
-      "range30": "30 d",
-      "range90": "90 d",
       "rangeAll": "Tudo",
       "parts": "O que conta aqui",
       "againstUsual": "{reading}, habitual {usual}",
       "sleepScoreValue": "Pontuação de sono {value}",
       "stabilityValue": "Estabilidade {value}",
-      "spreadMinutes": "±{value} min",
+      "spreadMinutes": "±{value}",
       "allValues": "Todos os valores",
       "calculation": "Cálculo",
       "methodOrigin": "Origem",
@@ -5402,8 +5385,7 @@
     }
   },
   "thresholds": {
-    "defaultLabel": "Padrão",
-    "overrideToggleLabel": "Faixa personalizada",
+    "overrideToggleLabel": "Valores próprios para {metric}",
     "resetAction": "Redefinir para o padrão",
     "resetAllAction": "Redefinir tudo para o padrão",
     "resetAllTitle": "Redefinir todas as faixas personalizadas?",
@@ -5449,7 +5431,7 @@
       "steps": {
         "dashboardOverview": {
           "title": "Seu painel",
-          "body": "O painel reúne todos os módulos de relance. Pressione longamente um bloco para reordenar ou ocultá-lo (Configurações > Layout do painel). Cada bloco só é tão informativo quanto os dados por trás dele, e os módulos à frente os preenchem."
+          "body": "O painel reúne todos os módulos de relance. Pressione longamente um bloco para reordenar ou ocultá-lo. Cada bloco só é tão informativo quanto os dados por trás dele, e os módulos à frente os preenchem."
         },
         "quickAdd": {
           "title": "Registrado em segundos",
@@ -5511,7 +5493,6 @@
     },
     "shell": {
       "back": "Voltar",
-      "skip": "Pular",
       "next": "Continuar",
       "stepOf": "Etapa {current} de {total}"
     },
@@ -5727,7 +5708,6 @@
       },
       "unavailableTitle": "Indisponível neste registro compartilhado",
       "unavailableDescription": "Esta área de configurações está intencionalmente indisponível ao visualizar o registro de outra pessoa.",
-      "integrationStatusDescription": "Status de conexão deste registro gerenciado.",
       "integrationStatusDetail": "Os serviços que você conecta aqui enviam os dados para o registro de {name}, não para o seu. Sem um app de provedor próprio, o perfil usa o seu.",
       "integrationStatusDocs": "Como funciona o compartilhamento",
       "integrationConnectsFor": "Conecta para {name}",
@@ -6351,8 +6331,7 @@
         "title": "Sobre este aplicativo"
       },
       "sharing": {
-        "title": "Compartilhamento",
-        "subtitle": "Compartilhe acesso somente leitura aos seus dados."
+        "title": "Compartilhamento"
       },
       "medications": {
         "registry": {
@@ -6485,7 +6464,6 @@
           "countsFor": "Contar {pillar} para a pontuação"
         },
         "state": {
-          "counting": "Contando para sua pontuação",
           "waiting": "Selecionado, aguardando dados",
           "crisis": "Não conta após seu último check-in. Sua seleção está correta.",
           "readFailed": "Este pilar não pôde ser lido na última execução."
@@ -7403,7 +7381,7 @@
       "range90": "Últimos 90 dias",
       "range180": "Últimos 6 meses",
       "range365": "Últimos 12 meses",
-      "practiceName": "Clínica (opcional)",
+      "practiceName": "Clínica",
       "practiceNamePlaceholder": "ex.: Dr. Silva",
       "includedData": "Dados incluídos",
       "includeCharts": "Incluir gráficos de tendência (somente PDF)",
@@ -8235,8 +8213,6 @@
   "admin": {
     "title": "Administração",
     "settingsSaveError": "Falha ao salvar as configurações",
-    "systemStatus": "Status do sistema",
-    "systemStatusDescription": "Estado de execução desta instância: banco de dados, worker e contagem de registros.",
     "database": "Banco de dados",
     "databaseConnected": "Conectado",
     "databaseError": "Erro",
@@ -9594,7 +9570,8 @@
     "mfaGraceDays": "Período de carência",
     "mfaGraceDaysDescription": "Quanto tempo uma conta recém-coberta por uma regra tem para adicionar um segundo fator.",
     "mfaGraceDaysNone": "Nenhum",
-    "mfaGraceDaysOption": "{count, plural, one {# dia} other {# dias}}"
+    "mfaGraceDaysOption": "{count, plural, one {# dia} other {# dias}}",
+    "roleAdmin": "Admin"
   },
   "achievements": {
     "title": "Conquistas",
@@ -9611,7 +9588,6 @@
     "metricDaysOne": "{count} dia",
     "metricDaysFew": "{count} dias",
     "metricDaysOther": "{count} dias",
-    "metricPercent": "{count}%",
     "badges": {
       "intakeTotal1": {
         "title": "Primeira tomada",
@@ -9860,7 +9836,6 @@
     },
     "completedOn": "Concluída em {date}",
     "criterionHint": "{current} / {target}",
-    "progressPercent": "{percent}%",
     "categories": {
       "medication": "Medicamentos",
       "vitals": "Sinais vitais",
@@ -10118,7 +10093,7 @@
   },
   "targets": {
     "bmi": "IMC",
-    "average30d": "Média de 30 dias:",
+    "average30d": "Média de 30 dias",
     "consistency": {
       "ariaLabel": "Últimos 7 dias, status de faixa por dia",
       "daysInRange": "{count} de {total} na faixa",
@@ -10161,7 +10136,7 @@
     },
     "currentValue": "Atual: {value} {unit}",
     "targetRangeValue": "Meta: {min}–{max} {unit}",
-    "sourceLabel": "Fonte: {source}",
+    "sourceLabel": "Fonte {source}",
     "sourceNames": {
       "moodEntries": "Entradas de humor",
       "sevenDays": "7 dias"
@@ -10614,7 +10589,6 @@
     },
     "sheet": {
       "title": "Registre seu dia",
-      "description": "Fluxo, sintomas e notas para este dia.",
       "flow": "Fluxo",
       "symptoms": "Sintomas",
       "temperature": "Temperatura basal corporal",
@@ -10651,7 +10625,6 @@
       "phaseDayHeader": "Dia {day}, {phase}",
       "bbtHint": "Meça logo ao acordar, antes de levantar.",
       "titleForDate": "Registro de {date}",
-      "descriptionToday": "Hoje. Fluxo, sintomas e notas.",
       "deleteBodyCycleStart": "Este dia abre um ciclo. Excluí-lo leva embora o início da menstruação, então o ciclo anterior continua como antes. Tudo o que foi registrado aqui vai também: fluxo, temperatura, sintomas e sua nota. Não há como trazê-lo de volta."
     },
     "testResult": {
@@ -10915,7 +10888,7 @@
       "rruleOption": "Regra personalizada (RRULE)"
     },
     "location": {
-      "prefix": "Em: {location}"
+      "prefix": "Em {location}"
     },
     "types": {
       "WEIGHT": "Peso",
@@ -10958,7 +10931,7 @@
       "measurementType": "Medição",
       "cadence": "Repetição",
       "notifyHour": "Lembrar às",
-      "location": "Onde (opcional)",
+      "location": "Onde",
       "locationPlaceholder": "ex.: Clínica, Laboratório",
       "save": "Salvar",
       "createTitle": "Novo lembrete",
@@ -10966,7 +10939,7 @@
       "customInterval": "Repetir a cada (dias)",
       "rrule": "Regra de recorrência (RRULE)",
       "rruleHint": "RFC-5545, ex.: FREQ=YEARLY para um check-up anual.",
-      "firstDue": "Primeiro vencimento (opcional)"
+      "firstDue": "Primeiro vencimento"
     },
     "pushTitle": "Lembrete de check-up",
     "pushBody": "Hora de: {label}",
@@ -10978,8 +10951,8 @@
     "captureValue": "Registrar valor",
     "measureNow": "Medir agora",
     "startCheckIn": "Iniciar check-in",
-    "nextDueLabel": "Próximo vencimento:",
-    "lastDoneLabel": "Última conclusão:",
+    "nextDueLabel": "Próximo vencimento",
+    "lastDoneLabel": "Última conclusão",
     "customize": "Personalizar prevenção",
     "adherence": {
       "label": "Dentro do intervalo",
@@ -11106,8 +11079,6 @@
       "empty": "Nenhuma leitura neste período.",
       "valueLabel": "Valor",
       "range": {
-        "30": "30d",
-        "90": "90d",
         "365": "1a",
         "all": "Tudo"
       },
@@ -11326,7 +11297,6 @@
     },
     "loadMoreReadings": "Carregar mais leituras",
     "documentsLink": "Documentos de laudos laboratoriais",
-    "notLinkedYet": "Ainda não vinculado a um biomarcador",
     "groups": {
       "other": "Outros",
       "allInRange": "Tudo na faixa",
@@ -11419,7 +11389,7 @@
         "no_clear_trend": "Ao longo destes resultados, a mudança não é claramente diferente de nenhuma mudança, então nenhuma projeção é traçada.",
         "stale": "O resultado mais recente é de {date}, há mais de um ano. A linha é mostrada até essa data, sem projeção."
       },
-      "interval": "Intervalo de 95 % da mudança anual: {lo} a {hi} {unit}."
+      "interval": "Intervalo de 95% da mudança anual: {lo} a {hi} {unit}."
     },
     "unit": {
       "none": "Sem unidade",
@@ -11590,7 +11560,6 @@
     },
     "createTitle": "Registrar uma vacina",
     "editTitle": "Editar vacina",
-    "formDescription": "Uma data e a vacina são suficientes; todo o resto é opcional.",
     "created": "Vacina salva",
     "updated": "Vacina atualizada",
     "saveFailed": "Não foi possível salvar a vacina.",
@@ -11609,7 +11578,7 @@
       "boosterMonthsFew": "Reforço tipicamente a cada {count} meses",
       "boosterMonthsOther": "Reforço tipicamente a cada {count} meses",
       "standard60": "Vacinação padrão a partir dos 60 anos",
-      "sourceLabel": "Fonte: {source}",
+      "sourceLabel": "Fonte {source}",
       "affordanceLabel": "Informações de cronograma"
     },
     "booster": {
@@ -11702,7 +11671,6 @@
       "boosterHint": "Deixe em branco se não houver reforço.",
       "protectsAgainst": "Protege contra {list}.",
       "deleteTitle": "Remover vacina própria?",
-      "sectionDescription": "Vacinas que você adicionou porque o catálogo não as lista.",
       "catalogGroup": "Catálogo"
     },
     "deleted": "Vacina excluída",
@@ -11748,7 +11716,6 @@
     },
     "new": {
       "title": "Novo episódio",
-      "description": "Registre uma doença ou condição. Você pode registrar sintomas diários depois.",
       "label": "Nome",
       "labelPlaceholder": "ex.: Resfriado comum",
       "type": "Tipo",
@@ -11850,8 +11817,7 @@
       "note": "Nota"
     },
     "edit": {
-      "title": "Editar episódio",
-      "description": "Atualize os detalhes deste episódio."
+      "title": "Editar episódio"
     },
     "menu": {
       "label": "Ações do episódio"
@@ -11920,8 +11886,8 @@
       "pageDescription": "Planos do tipo “se… então…” acordados nas suas conversas com o Coach. Confirme uma proposta para torná-la parte da memória do Coach.",
       "readOnlyNote": "O Coach não está disponível agora, mas você ainda pode ler e excluir seus planos.",
       "ifThen": "Se {cue}, então {action}.",
-      "targetPrefix": "Alvo: {target}",
-      "reviewPrefix": "Revisão: {when}",
+      "targetPrefix": "Alvo {target}",
+      "reviewPrefix": "Revisão {when}",
       "accept": "Aceitar plano",
       "decline": "Recusar",
       "accepted": "Plano aceito. O Coach o terá em mente.",
@@ -12716,7 +12682,7 @@
         "above": "No ou acima do ponto de corte de triagem de {cutoff}.",
         "below": "Abaixo do ponto de corte de triagem de {cutoff}.",
         "noCutoff": "Sem um sexo no seu perfil, apenas a soma é exibida.",
-        "source": "Fonte: {source}",
+        "source": "Fonte {source}",
         "history": "Entradas anteriores",
         "remove": "Remover entrada",
         "removeConfirmTitle": "Remover esta entrada?",
@@ -12724,7 +12690,7 @@
         "removedToast": "Entrada removida",
         "removeError": "A entrada não pôde ser removida.",
         "historyEntry": "{date}: {score} de 12",
-        "legacyLabel": "Resposta anterior: {value}",
+        "legacyLabel": "Resposta anterior {value}",
         "legacyHint": "Da pergunta curta sobre álcool feita antes deste questionário. Quando um resultado de questionário está registrado, o Coach não o lê mais.",
         "legacyRemove": "Remover resposta anterior",
         "legacyRemoveConfirmTitle": "Remover a resposta anterior?",
@@ -12754,7 +12720,7 @@
         "cardTitle": "Dicas de triagem",
         "cardDescription": "Das suas circunstâncias de vida, com a regra e o país de origem.",
         "noReminder": "Isto é apenas uma dica; defina um lembrete você mesmo se quiser.",
-        "source": "Fonte: {source}",
+        "source": "Fonte {source}",
         "titles": {
           "lung_ldct": "TC de baixa dose para câncer de pulmão",
           "aaa_ultrasound": "Ultrassom da aorta abdominal"
@@ -12887,7 +12853,7 @@
       "quotaAlmostFull": "Armazenamento quase cheio",
       "quotaUsed": "{used} de {quota} usados",
       "queuedAnnouncement": "{count, plural, one {# arquivo adicionado} other {# arquivos adicionados}} à fila de envio",
-      "storageUsed": "Armazenamento: {used} de {quota} em uso"
+      "storageUsed": "Armazenamento {used} de {quota} em uso"
     },
     "selection": {
       "count": "{count} selecionados",
@@ -13209,7 +13175,6 @@
   },
   "customMetrics": {
     "sectionTitle": "Métricas personalizadas",
-    "sectionSubtitle": "Medições que você define e acompanha por conta própria.",
     "add": "Adicionar métrica personalizada",
     "addValue": "Adicionar valor",
     "defineTitle": "Definir uma métrica personalizada",
@@ -13277,8 +13242,6 @@
       "empty": "Nenhum valor nesta faixa",
       "valueLabel": "Valor",
       "range": {
-        "30": "30d",
-        "90": "90d",
         "365": "1a",
         "all": "Tudo"
       }
@@ -14338,7 +14301,6 @@
     "pastHeading": "Passadas",
     "createTitle": "Registrar uma consulta",
     "editTitle": "Editar consulta",
-    "formDescription": "Apenas a data é obrigatória.",
     "created": "Consulta salva",
     "updated": "Consulta atualizada",
     "saveFailed": "Não foi possível salvar a consulta.",
@@ -15011,8 +14973,7 @@
         "extremeLow": "Menor valor em muito tempo",
         "firstValue": "Primeiro valor de uma medição",
         "gap": "Uma lacuna mais longa nos valores"
-      },
-      "notableMeta": "Abra o dia para detalhes"
+      }
     },
     "standingAllergiesOne": "{count} alergia",
     "standingAllergiesFew": "{count} alergias",
@@ -15834,7 +15795,6 @@
   },
   "careFeed": {
     "sectionTitle": "Calendário",
-    "sectionSubtitle": "Suas consultas e o que está para vencer, no app de calendário que você já usa.",
     "title": "Calendário de saúde",
     "description": "Consultas marcadas no horário, e check-ups e reforços de vacina no dia em que vencem.",
     "loadError": "Não foi possível carregar a assinatura do calendário.",
@@ -16211,7 +16171,6 @@
   "setup": {
     "finishLater": "Terminar depois",
     "backToSetup": "Voltar à configuração",
-    "notNow": "Agora não",
     "later": "Depois",
     "done": "Concluído",
     "yes": "Sim",

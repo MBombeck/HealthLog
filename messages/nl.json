@@ -75,7 +75,8 @@
       "off": "Uit",
       "running": "Bezig",
       "done": "Klaar"
-    }
+    },
+    "optionalMark": "(optioneel)"
   },
   "apiErrors": {
     "measurement": {
@@ -637,7 +638,6 @@
     "moreSheetDescription": "Ga naar de rest van HealthLog.",
     "capture": {
       "title": "Vastleggen",
-      "description": "Wat wil je vastleggen?",
       "measurement": "Meting",
       "measurementDescription": "Gewicht, bloeddruk, hartslag en meer",
       "medication": "Medicijn",
@@ -1682,8 +1682,8 @@
     "complianceNotApplicableReason": "Er is geen lokaal schema opgeslagen in HealthLog.",
     "complianceInfo": "Aandeel van de verwachte doses dat je hebt vastgelegd. Wekelijkse schema's tellen per week.",
     "complianceInfoLabel": "Wat betekent therapietrouw?",
-    "lastIntake": "Laatste inname:",
-    "nextIntake": "Volgende inname:",
+    "lastIntake": "Laatste inname",
+    "nextIntake": "Volgende inname",
     "dayStreak": "dagen op rij",
     "dayStreakOne": "dag op rij",
     "cycleDueToday": "Vandaag gepland",
@@ -1934,7 +1934,7 @@
           "dosesPerUnitHint": "Wat een nieuwe verpakking bevat, bijv. 28 tabletten.",
           "unitsPerDoseLabel": "Tabletten of eenheden per dosis",
           "unitsPerDoseHint": "Bijv. 2 tabletten van 2 mg voor 4 mg.",
-          "packSizeToggle": "Verpakkingsgrootte (optioneel)"
+          "packSizeToggle": "Verpakkingsgrootte"
         },
         "step4": {
           "title": "Over welke periode neem je het in?",
@@ -1976,7 +1976,7 @@
           "overrideToggle": "Een andere dosis op dit tijdstip?"
         },
         "step8": {
-          "title": "Klaar. Moet HealthLog je eraan herinneren?",
+          "title": "Controleren en opslaan",
           "remindersLabel": "Herinneringen aan",
           "remindersDescription": "Herinneringen komen aan zoals je ze bij Meldingen hebt ingesteld: webpush, Telegram of ntfy. De iPhone-app plant zijn herinneringen zelf.",
           "noChannelHint": "Voor herinneringen is een meldingskanaal nodig, en er is er op dit moment geen actief.",
@@ -2031,7 +2031,6 @@
         }
       },
       "summary": {
-        "title": "Samenvatting",
         "cadence": {
           "daily": "Elke dag",
           "weekdays": "Op bepaalde dagen van de week",
@@ -3207,7 +3206,7 @@
       },
       "fastingObserved": "Nuchtere glucose: {value} {unit}",
       "observedActivity": "{value, plural, one {# stap} other {# stappen}} per dag",
-      "observedSleep": "{value, plural, one {# minuut} other {# minuten}} per nacht",
+      "observedSleep": "{value} per nacht",
       "observedAdiposity": "Taille-lengteratio {value}",
       "reason": {
         "readFailed": "Gegevens kunnen niet worden geladen",
@@ -3242,7 +3241,6 @@
     },
     "trendsRow": {
       "title": "Trends",
-      "subtitle": "De afgelopen 30 dagen in één oogopslag",
       "caption": {
         "bp": "Systolische en diastolische metingen van de afgelopen 30 dagen.",
         "weight": "Trend van het lichaamsgewicht over de afgelopen 30 dagen.",
@@ -3543,7 +3541,6 @@
         "componentLine": "{component}: {line}",
         "insufficient": "Je gebruikelijke bereik wordt nog bepaald. Blijf nog een paar dagen metingen vastleggen.",
         "loadError": "Je gebruikelijke bereik kon niet worden geladen.",
-        "range": "Bereik",
         "todayValue": "vandaag {value}",
         "latestValue": "{date}: {value}",
         "soFarValue": "vandaag tot nu {value}"
@@ -3797,7 +3794,7 @@
     },
     "oxygenSaturation": {
       "title": "Zuurstofsaturatie",
-      "description": "Zuurstofsaturatie (SpO₂): klinisch normaal is 95–100 %, met de streefzones gearceerd in de grafiek.",
+      "description": "Zuurstofsaturatie (SpO₂): klinisch normaal is 95–100%, met de streefzones gearceerd in de grafiek.",
       "chartTitle": "Zuurstofsaturatie",
       "emptyState": {
         "title": "Nog geen SpO₂-metingen",
@@ -3950,7 +3947,6 @@
       "mainSleep": "Hoofdslaap",
       "totalSleep": "Totale slaap",
       "compositionTitle": "Samenstelling slaapfasen",
-      "compositionSubtitle": "Afgelopen {nights, plural, one {# nacht} other {# nachten}}",
       "compositionAriaLabel": "Samenstelling van slaapfasen over {nights, plural, one {# nacht} other {# nachten}}",
       "sourceDiscrepancy": {
         "tooltipTitle": "Bronnen spreken elkaar tegen"
@@ -4128,7 +4124,7 @@
         "statsVerticalOscillation": "Verticale oscillatie",
         "statsGroundContactTime": "Grondcontacttijd",
         "statsGroundContactBalance": "Grondcontactbalans",
-        "statsGroundContactBalanceValue": "{left} % L, {right} % R",
+        "statsGroundContactBalanceValue": "{left}% L, {right}% R",
         "routeTitle": "Route",
         "hrChartTitle": "Hartslag",
         "notFound": "Training niet gevonden.",
@@ -4139,7 +4135,7 @@
         "hrRangeValue": "{low} tot {high} bpm",
         "hrRangeLabel": "Bereik",
         "hrNoProfile": "Er zijn geen gedetailleerde hartslagmetingen voor deze sessie.",
-        "sportAverageLabel": "Je recente gemiddelde:",
+        "sportAverageLabel": "Je recente gemiddelde",
         "zonesTitle": "Inspanningszones",
         "zonesCaption": "Hoe je inspanning verdeeld was over de hartslagzones.",
         "zonesCaptionDevice": "Tijd per zone zoals gerapporteerd door je apparaat.",
@@ -4625,7 +4621,6 @@
         "bloodPressureAxis": "Systolisch (mmHg)"
       },
       "structuredTagsTitle": "Uitsplitsing per tag",
-      "inTargetValue": "{pct}%",
       "inTargetCaption": "van de recente dagen binnen je bereik voor een goede stemming",
       "narrative": {
         "title": "Wat opvalt",
@@ -4793,12 +4788,11 @@
       },
       "vitals": {
         "sectionTitle": "Je vitale waarden",
-        "sectionSubtitle": "Cardiovasculaire en ademhalingssignalen in rust, vergeleken met je eigen basislijn",
         "loadingLabel": "Je vitale waarden laden",
         "loadError": "Je vitale waarden kunnen nu niet worden geladen.",
         "infoLabel": "Hoe wordt dit berekend?",
         "building": "Je typische bereik wordt opgebouwd: {count} van {target, plural, one {# dag} other {# dagen}}",
-        "typicalRange": "Typisch voor jou: {low}–{high}",
+        "typicalRange": "Typisch voor jou {low}–{high}",
         "fitnessYounger": "Cardiofitheid van iemand die ~{years} jaar jonger is",
         "fitnessOlder": "Cardiofitheid ~{years} jaar boven je leeftijd",
         "fitnessTypical": "Cardiofitheid typisch voor je leeftijd",
@@ -4952,12 +4946,9 @@
       },
       "sameTime": {
         "sectionTitle": "Vandaag tot nu toe",
-        "sectionSubtitle": "Je lopende totalen vergeleken met wat op dit uur gebruikelijk is voor jou",
         "learning": "Je gebruikelijke dag leren kennen: {count} van {target, plural, one {# dag} other {# dagen}}",
         "framing": "Gebruikelijk tot {time}: {typical} {unit}",
         "comparisonLabel": "Je gebruikelijke dag",
-        "sectionSubtitleDailyTotal": "Je lopende totalen vergeleken met je gebruikelijke volle dag",
-        "sectionSubtitleMixed": "Je lopende totalen vergeleken met wat gebruikelijk is voor jou",
         "dailyFraming": "Gebruikelijke volle dag: {low}–{high} {unit}",
         "dailyStamp": "{updated} ({source})"
       }
@@ -5108,8 +5099,7 @@
       "unitLoad": "belasting"
     },
     "sleepQuality": {
-      "title": "Slaapkwaliteit",
-      "subtitle": "Nachtelijke scores van je wearable"
+      "title": "Slaapkwaliteit"
     },
     "recovery": {
       "title": "Herstel",
@@ -5135,8 +5125,7 @@
       "loadError": "Je herstelwaarden konden niet worden geladen."
     },
     "bodyTempDeviation": {
-      "title": "Afwijking lichaamstemperatuur",
-      "subtitle": "Nachtelijk verschil ten opzichte van je basislijn"
+      "title": "Afwijking lichaamstemperatuur"
     },
     "resilience": {
       "explainer": "Hoe goed je lichaam de dagelijkse belasting in balans houdt met herstel, afgeleid uit je nachtelijke signalen van de afgelopen dagen.",
@@ -5165,7 +5154,6 @@
     "updatedOn": "Bijgewerkt op {date}",
     "healthStatus": {
       "sectionTitle": "Wat is er veranderd",
-      "subtitle": "Signalen die afwijken van je gebruikelijke bereik.",
       "deviationAbove": "{vital} ligt boven je typische bereik.",
       "deviationBelow": "{vital} ligt onder je typische bereik.",
       "shiftUp": "{vital} is gestegen ten opzichte van wat recent normaal was voor jou.",
@@ -5177,7 +5165,6 @@
     },
     "breathingScreening": {
       "sectionTitle": "Ademhaling tijdens de slaap",
-      "subtitle": "Een screeningssignaal uit je slaapgegevens.",
       "classificationElevated": "Je apparaat heeft verhoogde ademhalingsstoornissen gesignaleerd.",
       "classificationNotElevated": "De classificatie van je apparaat is niet verhoogd.",
       "trendUp": "Hoger dan in je eerdere nachten.",
@@ -5190,7 +5177,6 @@
     },
     "labsChanges": {
       "sectionTitle": "Sinds je vorige labonderzoek",
-      "subtitle": "Hoe je nieuwste uitslagen zich verhouden tot het vorige labonderzoek.",
       "statusInRange": "binnen het bereik",
       "statusBelow": "onder het bereik",
       "statusAbove": "boven het bereik",
@@ -5370,15 +5356,12 @@
       "coverage": "{present} van {required, plural, one {# waarde} other {# waarden}}",
       "mean30": "Gemiddelde 30 dagen {value}",
       "range": "Periode",
-      "range7": "7 d",
-      "range30": "30 d",
-      "range90": "90 d",
       "rangeAll": "Alles",
       "parts": "Wat hier telt",
       "againstUsual": "{reading}, gebruikelijk {usual}",
       "sleepScoreValue": "Slaapscore {value}",
       "stabilityValue": "Stabiliteit {value}",
-      "spreadMinutes": "±{value} min",
+      "spreadMinutes": "±{value}",
       "allValues": "Alle waarden",
       "calculation": "Berekening",
       "methodOrigin": "Herkomst",
@@ -5402,8 +5385,7 @@
     }
   },
   "thresholds": {
-    "defaultLabel": "Standaard",
-    "overrideToggleLabel": "Aangepast bereik",
+    "overrideToggleLabel": "Eigen waarden voor {metric}",
     "resetAction": "Terugzetten naar standaard",
     "resetAllAction": "Alles terugzetten naar standaard",
     "resetAllTitle": "Alle aangepaste bereiken terugzetten?",
@@ -5449,7 +5431,7 @@
       "steps": {
         "dashboardOverview": {
           "title": "Je dashboard",
-          "body": "Het dashboard brengt alle modules in één oogopslag samen. Houd een tegel lang ingedrukt om hem te verplaatsen of te verbergen (Instellingen > Dashboardindeling). Elke tegel is maar zo veelzeggend als de gegevens erachter, en de modules die nu volgen vullen ze."
+          "body": "Het dashboard brengt alle modules in één oogopslag samen. Houd een tegel lang ingedrukt om hem te verplaatsen of te verbergen. Elke tegel is maar zo veelzeggend als de gegevens erachter, en de modules die nu volgen vullen ze."
         },
         "quickAdd": {
           "title": "In enkele seconden vastgelegd",
@@ -5511,7 +5493,6 @@
     },
     "shell": {
       "back": "Terug",
-      "skip": "Overslaan",
       "next": "Doorgaan",
       "stepOf": "Stap {current} van {total}"
     },
@@ -5727,7 +5708,6 @@
       },
       "unavailableTitle": "Niet beschikbaar in dit gedeelde dossier",
       "unavailableDescription": "Dit deel van Instellingen is bewust niet beschikbaar terwijl je het dossier van iemand anders bekijkt.",
-      "integrationStatusDescription": "Koppelingsstatus voor dit beheerde dossier.",
       "integrationStatusDetail": "Diensten die je hier koppelt, sturen hun gegevens naar het dossier van {name}, niet naar het jouwe. Zonder eigen app bij de aanbieder gebruikt het profiel de jouwe.",
       "integrationStatusDocs": "Hoe delen werkt",
       "integrationConnectsFor": "Koppelt voor {name}",
@@ -6351,8 +6331,7 @@
         "title": "Over deze app"
       },
       "sharing": {
-        "title": "Delen",
-        "subtitle": "Geef alleen-lezentoegang tot je gegevens."
+        "title": "Delen"
       },
       "medications": {
         "registry": {
@@ -6485,7 +6464,6 @@
           "countsFor": "{pillar} laten meetellen voor de score"
         },
         "state": {
-          "counting": "Telt mee voor je score",
           "waiting": "Geselecteerd, wacht op gegevens",
           "crisis": "Telt niet mee na je laatste check-in. Je selectie is in orde.",
           "readFailed": "Deze pijler kon bij de laatste berekening niet worden gelezen."
@@ -6869,7 +6847,7 @@
         "loadError": "Je herinneringen konden niet worden geladen.",
         "dueHeading": "Nu aan de beurt",
         "allHeading": "Opgeslagen",
-        "duePrefix": "gepland: {when}",
+        "duePrefix": "gepland {when}",
         "confirm": "Bewaren",
         "markDone": "Klaar",
         "dismiss": "Sluiten",
@@ -7403,7 +7381,7 @@
       "range90": "Afgelopen 90 dagen",
       "range180": "Afgelopen 6 maanden",
       "range365": "Afgelopen 12 maanden",
-      "practiceName": "Praktijk (optioneel)",
+      "practiceName": "Praktijk",
       "practiceNamePlaceholder": "bijv. dr. Jansen",
       "includedData": "Opgenomen gegevens",
       "includeCharts": "Trendgrafieken insluiten (alleen PDF)",
@@ -8235,8 +8213,6 @@
   "admin": {
     "title": "Beheer",
     "settingsSaveError": "Instellingen opslaan mislukt",
-    "systemStatus": "Systeemstatus",
-    "systemStatusDescription": "Runtimestatus van deze instantie: database, worker en aantallen records.",
     "database": "Database",
     "databaseConnected": "Verbonden",
     "databaseError": "Fout",
@@ -9594,7 +9570,8 @@
     "mfaGraceDays": "Respijtperiode",
     "mfaGraceDaysDescription": "Hoe lang een account dat een regel nieuw dekt de tijd heeft om een tweede factor toe te voegen.",
     "mfaGraceDaysNone": "Geen",
-    "mfaGraceDaysOption": "{count, plural, one {# dag} other {# dagen}}"
+    "mfaGraceDaysOption": "{count, plural, one {# dag} other {# dagen}}",
+    "roleAdmin": "Admin"
   },
   "achievements": {
     "title": "Prestaties",
@@ -9611,7 +9588,6 @@
     "metricDaysOne": "{count} dag",
     "metricDaysFew": "{count} dagen",
     "metricDaysOther": "{count} dagen",
-    "metricPercent": "{count}%",
     "badges": {
       "intakeTotal1": {
         "title": "Eerste inname",
@@ -9860,7 +9836,6 @@
     },
     "completedOn": "Voltooid op {date}",
     "criterionHint": "{current} / {target}",
-    "progressPercent": "{percent}%",
     "categories": {
       "medication": "Medicatie",
       "vitals": "Vitale waarden",
@@ -10118,7 +10093,7 @@
   },
   "targets": {
     "bmi": "BMI",
-    "average30d": "Gemiddelde over 30 dagen:",
+    "average30d": "Gemiddelde over 30 dagen",
     "consistency": {
       "ariaLabel": "Afgelopen 7 dagen, per dag of de waarde binnen het bereik lag",
       "daysInRange": "{count} van {total} binnen het bereik",
@@ -10161,7 +10136,7 @@
     },
     "currentValue": "Huidig: {value} {unit}",
     "targetRangeValue": "Doel: {min}–{max} {unit}",
-    "sourceLabel": "Bron: {source}",
+    "sourceLabel": "Bron {source}",
     "sourceNames": {
       "moodEntries": "Stemmingsregistraties",
       "sevenDays": "7 dagen"
@@ -10614,7 +10589,6 @@
     },
     "sheet": {
       "title": "Je dag registreren",
-      "description": "Bloedverlies, symptomen en notities voor deze dag.",
       "flow": "Bloedverlies",
       "symptoms": "Symptomen",
       "temperature": "Basale lichaamstemperatuur",
@@ -10651,7 +10625,6 @@
       "phaseDayHeader": "Dag {day}, {phase}",
       "bbtHint": "Meet direct na het wakker worden, voordat je opstaat.",
       "titleForDate": "Registratie voor {date}",
-      "descriptionToday": "Vandaag. Bloedverlies, symptomen en notities.",
       "deleteBodyCycleStart": "Deze dag opent een cyclus. Als je hem verwijdert, verdwijnt ook het begin van de menstruatie, zodat de vorige cyclus doorloopt zoals voorheen. Alles wat hier is geregistreerd verdwijnt ook: bloedverlies, temperatuur, symptomen en je notitie. Dit kan niet worden teruggezet."
     },
     "testResult": {
@@ -10915,7 +10888,7 @@
       "rruleOption": "Aangepaste regel (RRULE)"
     },
     "location": {
-      "prefix": "Locatie: {location}"
+      "prefix": "Locatie {location}"
     },
     "types": {
       "WEIGHT": "Gewicht",
@@ -10958,7 +10931,7 @@
       "measurementType": "Meting",
       "cadence": "Herhalen",
       "notifyHour": "Herinneren om",
-      "location": "Waar (optioneel)",
+      "location": "Waar",
       "locationPlaceholder": "bijv. huisarts, lab",
       "save": "Opslaan",
       "createTitle": "Nieuwe herinnering",
@@ -10966,7 +10939,7 @@
       "customInterval": "Herhalen elke (dagen)",
       "rrule": "Herhalingsregel (RRULE)",
       "rruleHint": "RFC-5545, bijv. FREQ=YEARLY voor een jaarlijkse controle.",
-      "firstDue": "Eerste datum (optioneel)"
+      "firstDue": "Eerste datum"
     },
     "pushTitle": "Controleherinnering",
     "pushBody": "Tijd voor: {label}",
@@ -10978,8 +10951,8 @@
     "captureValue": "Waarde vastleggen",
     "measureNow": "Nu meten",
     "startCheckIn": "Check-in starten",
-    "nextDueLabel": "Volgende keer:",
-    "lastDoneLabel": "Laatst gedaan:",
+    "nextDueLabel": "Volgende keer",
+    "lastDoneLabel": "Laatst gedaan",
     "customize": "Controles aanpassen",
     "adherence": {
       "label": "Binnen interval",
@@ -11106,8 +11079,6 @@
       "empty": "Geen metingen in deze periode.",
       "valueLabel": "Waarde",
       "range": {
-        "30": "30 d",
-        "90": "90 d",
         "365": "1 j",
         "all": "Alles"
       },
@@ -11326,7 +11297,6 @@
     },
     "loadMoreReadings": "Meer metingen laden",
     "documentsLink": "Documenten met labrapporten",
-    "notLinkedYet": "Nog niet gekoppeld aan een biomarker",
     "groups": {
       "other": "Overig",
       "allInRange": "Alles binnen bereik",
@@ -11590,7 +11560,6 @@
     },
     "createTitle": "Vaccinatie vastleggen",
     "editTitle": "Vaccinatie bewerken",
-    "formDescription": "Een datum en het vaccin zijn genoeg; al het andere is optioneel.",
     "created": "Vaccinatie opgeslagen",
     "updated": "Vaccinatie bijgewerkt",
     "saveFailed": "De vaccinatie kon niet worden opgeslagen.",
@@ -11609,7 +11578,7 @@
       "boosterMonthsFew": "Booster doorgaans om de {count} maanden",
       "boosterMonthsOther": "Booster doorgaans om de {count} maanden",
       "standard60": "Standaardvaccinatie vanaf 60 jaar",
-      "sourceLabel": "Bron: {source}",
+      "sourceLabel": "Bron {source}",
       "affordanceLabel": "Schema-informatie"
     },
     "booster": {
@@ -11702,7 +11671,6 @@
       "boosterHint": "Laat leeg als er geen booster is.",
       "protectsAgainst": "Beschermt tegen {list}.",
       "deleteTitle": "Eigen vaccin verwijderen?",
-      "sectionDescription": "Vaccins die je zelf hebt toegevoegd omdat ze niet in de catalogus staan.",
       "catalogGroup": "Catalogus"
     },
     "deleted": "Vaccinatie verwijderd",
@@ -11748,7 +11716,6 @@
     },
     "new": {
       "title": "Nieuwe episode",
-      "description": "Leg een ziekte of aandoening vast. Daarna kun je dagelijks symptomen registreren.",
       "label": "Naam",
       "labelPlaceholder": "bijv. Verkoudheid",
       "type": "Type",
@@ -11850,8 +11817,7 @@
       "note": "Notitie"
     },
     "edit": {
-      "title": "Episode bewerken",
-      "description": "Werk de gegevens van deze episode bij."
+      "title": "Episode bewerken"
     },
     "menu": {
       "label": "Acties voor episode"
@@ -11920,8 +11886,8 @@
       "pageDescription": "Als-dan-plannen die je in je gesprekken met de Coach hebt afgesproken. Bevestig een voorstel om het onderdeel te maken van het geheugen van de Coach.",
       "readOnlyNote": "De Coach is nu niet beschikbaar, maar je kunt je plannen nog wel lezen en verwijderen.",
       "ifThen": "Als {cue}, dan {action}.",
-      "targetPrefix": "Doel: {target}",
-      "reviewPrefix": "Evaluatie: {when}",
+      "targetPrefix": "Doel {target}",
+      "reviewPrefix": "Evaluatie {when}",
       "accept": "Plan accepteren",
       "decline": "Afwijzen",
       "accepted": "Plan geaccepteerd. De Coach houdt er rekening mee.",
@@ -12716,7 +12682,7 @@
         "above": "Op of boven de screeningsgrens van {cutoff}.",
         "below": "Onder de screeningsgrens van {cutoff}.",
         "noCutoff": "Zonder geslacht in je profiel wordt alleen de totaalscore getoond.",
-        "source": "Bron: {source}",
+        "source": "Bron {source}",
         "history": "Eerdere registraties",
         "remove": "Registratie verwijderen",
         "removeConfirmTitle": "Deze registratie verwijderen?",
@@ -12724,7 +12690,7 @@
         "removedToast": "Registratie verwijderd",
         "removeError": "De registratie kon niet worden verwijderd.",
         "historyEntry": "{date}: {score} van 12",
-        "legacyLabel": "Eerder antwoord: {value}",
+        "legacyLabel": "Eerder antwoord {value}",
         "legacyHint": "Van de korte alcoholvraag die vóór deze vragenlijst werd gesteld. Zodra er een vragenlijstresultaat is opgeslagen, leest de Coach dit niet meer.",
         "legacyRemove": "Eerder antwoord verwijderen",
         "legacyRemoveConfirmTitle": "Het eerdere antwoord verwijderen?",
@@ -12754,7 +12720,7 @@
         "cardTitle": "Screeningstips",
         "cardDescription": "Op basis van je leefomstandigheden, met de regel en het land waar die vandaan komt.",
         "noReminder": "Dit is alleen een tip; stel zelf een herinnering in als je die wilt.",
-        "source": "Bron: {source}",
+        "source": "Bron {source}",
         "titles": {
           "lung_ldct": "Lagedosis-CT-scan voor longkanker",
           "aaa_ultrasound": "Echografie van de buikaorta"
@@ -12887,7 +12853,7 @@
       "quotaAlmostFull": "Opslag bijna vol",
       "quotaUsed": "{used} van {quota} gebruikt",
       "queuedAnnouncement": "{count, plural, one {# bestand} other {# bestanden}} toegevoegd aan de uploadwachtrij",
-      "storageUsed": "Opslag: {used} van {quota} in gebruik"
+      "storageUsed": "Opslag {used} van {quota} in gebruik"
     },
     "selection": {
       "count": "{count} geselecteerd",
@@ -13209,7 +13175,6 @@
   },
   "customMetrics": {
     "sectionTitle": "Eigen metingen",
-    "sectionSubtitle": "Metingen die je zelf definieert en bijhoudt.",
     "add": "Eigen meting toevoegen",
     "addValue": "Waarde toevoegen",
     "defineTitle": "Een eigen meting definiëren",
@@ -13277,8 +13242,6 @@
       "empty": "Geen waarden in deze periode",
       "valueLabel": "Waarde",
       "range": {
-        "30": "30 d",
-        "90": "90 d",
         "365": "1 j",
         "all": "Alles"
       }
@@ -14338,7 +14301,6 @@
     "pastHeading": "Eerder",
     "createTitle": "Bezoek vastleggen",
     "editTitle": "Bezoek bewerken",
-    "formDescription": "Alleen de datum is verplicht.",
     "created": "Bezoek opgeslagen",
     "updated": "Bezoek bijgewerkt",
     "saveFailed": "Het bezoek kon niet worden opgeslagen.",
@@ -15011,8 +14973,7 @@
         "extremeLow": "Laagste waarde in lange tijd",
         "firstValue": "Eerste waarde van een soort meting",
         "gap": "Een langere onderbreking in de waarden"
-      },
-      "notableMeta": "Open de dag voor details"
+      }
     },
     "standingAllergiesOne": "{count} allergie",
     "standingAllergiesFew": "{count} allergieën",
@@ -15834,7 +15795,6 @@
   },
   "careFeed": {
     "sectionTitle": "Agenda",
-    "sectionSubtitle": "Je bezoeken en wat eraan komt, in de agenda-app die je al gebruikt.",
     "title": "Zorgagenda",
     "description": "Geboekte bezoeken op hun tijd, controles en boosters op de dag dat ze aan de beurt zijn.",
     "loadError": "Het agenda-abonnement kon niet worden geladen.",
@@ -16211,7 +16171,6 @@
   "setup": {
     "finishLater": "Later afmaken",
     "backToSetup": "Terug naar de installatie",
-    "notNow": "Niet nu",
     "later": "Later",
     "done": "Klaar",
     "yes": "Ja",

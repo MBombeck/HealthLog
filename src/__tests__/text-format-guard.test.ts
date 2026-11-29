@@ -1,0 +1,172 @@
+import { describe, it, expect } from "vitest";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+
+import { locales } from "@/lib/i18n/config";
+import { resolveIntlLocale } from "@/lib/format-locale";
+
+import { readSourceFolder, readSourceText } from "./helpers/source-files";
+
+/**
+ * Three ways the same text used to be written differently from one surface
+ * to the next, each held at its source.
+ *
+ * 1. A percent is written the locale's way. A message bundle sets between a
+ *    number and "%" exactly the space `Intl.NumberFormat` sets for its locale
+ *    (a no-break space in German, none in English), and a component prints a
+ *    share through `fmt.percent`, never as `${n}%` by hand. "100%" on the
+ *    medication card stood beside "100 %" on its detail page.
+ * 2. A row label has no colon. "Nächste Einnahme:", "Quelle: WHO" read as a
+ *    form from another app beside every label that has none (ui-standards
+ *    §20). A key named as a label or a prefix carries no colon at its end or
+ *    before its value.
+ * 3. "Optional" is one mark, `OptionalMark`, not a word inside a label
+ *    string. The label strings that still carry it are counted; the count
+ *    only falls.
+ */
+
+const ROOT = join(__dirname, "../..");
+const MESSAGES_DIR = join(ROOT, "messages");
+
+type Entry = { key: string; value: string };
+
+function entries(file: string): Entry[] {
+  const out: Entry[] = [];
+  const walk = (node: unknown, prefix: string) => {
+    if (typeof node === "string") {
+      out.push({ key: prefix, value: node });
+      return;
+    }
+    if (node && typeof node === "object") {
+      for (const [k, v] of Object.entries(node)) {
+        walk(v, prefix ? `${prefix}.${k}` : k);
+      }
+    }
+  };
+  walk(JSON.parse(readSourceText(join(MESSAGES_DIR, file))), "");
+  return out;
+}
+
+const BUNDLES = readdirSync(MESSAGES_DIR).filter((f) => f.endsWith(".json"));
+
+describe("a percent is written the locale's way", () => {
+  it("reads every locale the app ships", () => {
+    expect(BUNDLES.length).toBe(locales.length);
+  });
+
+  for (const locale of locales) {
+    it(`${locale}.json sets the locale's own space before "%"`, () => {
+      const formatted = new Intl.NumberFormat(resolveIntlLocale(locale), {
+        style: "percent",
+      }).format(0.8);
+      const sep = formatted.slice(formatted.indexOf("0") + 1, -1);
+      const found = entries(`${locale}.json`).filter((e) =>
+        /[\d}#][   ]?%/.test(e.value),
+      );
+      // The rule cannot pass on a bundle that holds no percent at all.
+      expect(found.length).toBeGreaterThan(0);
+      const offenders = found
+        .filter((e) =>
+          [...e.value.matchAll(/[\d}#]([   ]?)%/g)].some((m) => m[1] !== sep),
+        )
+        .map((e) => e.key);
+      expect(offenders).toEqual([]);
+    });
+  }
+
+  /**
+   * `${n}%` in a component. A `%` in a CSS length (a bar's width, a gradient
+   * stop) is geometry, not text, and is told apart by the property it sits
+   * in; the two files below build only such lengths.
+   */
+  const GEOMETRY_ONLY = new Set([
+    "src/components/insights/derived/usual-day-track.tsx",
+    "src/components/targets/range-bar.tsx",
+  ]);
+  const HAND_BUILT = /\$\{[^`]*\}%(?=[`,)])|\}%<|\}%\s*$/;
+  const CSS_CONTEXT =
+    /\b(width|height|left|right|top|bottom|translate\w*|inset|offset|flexBasis|maxWidth|minWidth|transform|startOffset)\b|calc\(|%\)/;
+
+  it("no component builds a percent by hand", () => {
+    const files = ["src/components", "src/app"].flatMap((dir) =>
+      readSourceFolder(dir, {
+        floor: 100,
+        include: (rel) => !rel.includes("__tests__/"),
+      }).map(([rel, text]) => [`${dir}/${rel}`, text] as const),
+    );
+    const offenders: string[] = [];
+    for (const [rel, text] of files) {
+      if (GEOMETRY_ONLY.has(rel)) continue;
+      text.split("\n").forEach((line, i) => {
+        if (HAND_BUILT.test(line) && !CSS_CONTEXT.test(line)) {
+          offenders.push(`${rel}:${i + 1}`);
+        }
+      });
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("the source matcher sees a hand-built percent", () => {
+    expect(HAND_BUILT.test("{rate}%</span>")).toBe(true);
+    expect(HAND_BUILT.test("label: `${n}%`,")).toBe(true);
+    expect(HAND_BUILT.test("{fmt.percent(rate / 100)}")).toBe(false);
+  });
+});
+
+describe("a row label has no colon", () => {
+  /** Keys that name a row's label though their name does not say so. */
+  const ROW_LABEL_KEYS = new Set([
+    "medications.nextIntake",
+    "measurementReminders.nextDueLabel",
+    "measurementReminders.lastDoneLabel",
+    "targets.sourceLabel",
+    "vaccinations.info.sourceLabel",
+    "insights.workouts.detail.sportAverageLabel",
+    "records.life.auditC.legacyLabel",
+    "medications.lastIntake",
+    "targets.average30d",
+    "documents.upload.storageUsed",
+    "insights.derived.vitals.typicalRange",
+    "records.life.auditC.source",
+    "records.life.screening.source",
+  ]);
+  // A key named `…Label` is as often a button's aria label ("Open: {title}")
+  // as a row label, so only the named row labels and the visible prefixes
+  // are held here.
+  const isRowLabel = (key: string) =>
+    ROW_LABEL_KEYS.has(key) || /[pP]refix$/.test(key);
+  const COLON = /[:：][\s ]*(\{|$)/;
+
+  for (const file of BUNDLES) {
+    it(`${file} has no label ending in a colon`, () => {
+      const labels = entries(file).filter((e) => isRowLabel(e.key));
+      expect(labels.length).toBeGreaterThan(15);
+      const offenders = labels
+        .filter((e) => COLON.test(e.value))
+        .map((e) => `${e.key}: ${e.value}`);
+      expect(offenders).toEqual([]);
+    });
+  }
+});
+
+describe("optional is one mark", () => {
+  /**
+   * Label strings that still write the word themselves, in German. Lower
+   * this when one moves to `OptionalMark`; never raise it.
+   */
+  const REMAINING = 18;
+
+  it("the German bundle carries no more than the known remainder", () => {
+    const inLabel = entries("de.json").filter((e) =>
+      /\((o|O)ptional\)/.test(e.value),
+    );
+    expect(inLabel.length).toBeLessThanOrEqual(REMAINING);
+  });
+
+  it("every locale has the mark", () => {
+    for (const file of BUNDLES) {
+      const mark = entries(file).find((e) => e.key === "common.optionalMark");
+      expect(mark?.value, file).toBeTruthy();
+    }
+  });
+});

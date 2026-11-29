@@ -252,7 +252,7 @@ export function MedicationDetailTabs({
         : served,
     [served],
   );
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const recordCaps = useRecordCapabilities();
   const { canManageDomain, canWriteDomain, inSharedRecord } = recordCaps;
   const canManageMedications = canManageDomain("medications");
@@ -475,7 +475,7 @@ export function MedicationDetailTabs({
 
       <MedicationDetailSummary
         name={medication.name}
-        dose={formatDose(medication.dose, t)}
+        dose={formatDose(medication.dose, t, locale)}
         active={medication.active}
         courseStatus={served.courseStatus}
         payload={payload}
