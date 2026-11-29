@@ -32,7 +32,7 @@ jobs:
   edge:
     name: Build and push :edge
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     permissions:
       contents: read
       packages: write

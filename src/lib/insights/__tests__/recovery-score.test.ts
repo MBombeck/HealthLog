@@ -63,6 +63,7 @@ function okReadiness(score: number): Derived<ReadinessValue> {
       components: [],
       asOfDay: "2026-06-02",
       fresh: true,
+      current: true,
     },
     coverage: {
       requiredInputs: 5,

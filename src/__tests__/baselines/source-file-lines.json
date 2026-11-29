@@ -1,7 +1,7 @@
 {
   "$comment": "Production files over 800 lines and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 71,
-  "total": 76842,
+  "total": 76840,
   "entries": {
     "components/cycle/log-day-sheet.tsx": 1645,
     "components/insights/coach-panel/chat-bubble.tsx": 821,
@@ -17,7 +17,7 @@
     "components/timeline/timeline-geometry.ts": 1291,
     "lib/ai/anthropic-client.ts": 804,
     "lib/ai/coach/about-me.ts": 1001,
-    "lib/ai/coach/coach-prose-grounding.ts": 1076,
+    "lib/ai/coach/coach-prose-grounding.ts": 1074,
     "lib/ai/coach/persistence.ts": 1218,
     "lib/ai/coach/results/metric-table-tool.ts": 1102,
     "lib/ai/coach/stream-events.ts": 811,
