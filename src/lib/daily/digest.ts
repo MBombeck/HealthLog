@@ -32,7 +32,7 @@ import {
   MAX_PRIORITY_ACTIONS,
   isDismissibleKind,
   type PriorityItem,
-  type PriorityItemKind,
+  type HeroItemKind,
 } from "@/lib/daily/priority-item";
 import {
   coachCheckinItemKey,
@@ -50,7 +50,7 @@ import { digestScore, type DailyDigestScore } from "@/lib/daily/digest-score";
 export type { DailyDigestScore };
 import {
   asksFromDigest,
-  type AdminAskKind,
+  type AskLoadInputs,
   type DailyAsk,
 } from "@/lib/daily/asks";
 import {
@@ -295,7 +295,7 @@ export interface DailyDigestAi {
   reactionLines: AiCapabilityState;
 }
 
-export interface DailyDigestInput {
+export interface DailyDigestInput extends AskLoadInputs {
   now: Date;
   ai: DailyDigestAi;
   /**
@@ -309,7 +309,7 @@ export interface DailyDigestInput {
   todayEndExclusive: Date;
   modules: DigestModuleMap;
   /** Item kinds allowed to appear in the Today hero rail. */
-  enabledHeroItemKinds: readonly PriorityItemKind[];
+  enabledHeroItemKinds: readonly HeroItemKind[];
   score: DailyDigestScore | null;
   /** The cached daily briefing (paragraph + signals-of-day), or null. */
   briefing: DailyBriefing | null;
@@ -395,10 +395,6 @@ export interface DailyDigestInput {
   cycle?: TodayCycle | null;
   /** How long the score has held; see `DailyDigestScore.steadyWeeks`. */
   scoreSteady?: SteadyRun | null;
-  /** The admin question open for this reader (`load-digest.ts`), if any. */
-  adminAsk?: AdminAskKind | null;
-  /** Dose item keys whose snooze is running (`load-digest.ts`). */
-  snoozedDoseItemKeys?: ReadonlySet<string>;
 }
 
 export interface DailyDigest {
