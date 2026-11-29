@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
-  "count": 2763,
-  "total": 8550,
+  "count": 2762,
+  "total": 8544,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -80,7 +80,6 @@
     "app/about/page.tsx": 1,
     "app/achievements/__tests__/page.test.tsx": 2,
     "app/achievements/page.tsx": 2,
-    "app/admin/[section]/renderer.tsx": 6,
     "app/api/__tests__/ai-route-inventory.ts": 1,
     "app/api/__tests__/module-route-gate-inventory.test.ts": 23,
     "app/api/account/grants/route.ts": 3,
