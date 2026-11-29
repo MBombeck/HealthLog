@@ -32,7 +32,6 @@
  * are not rolled up by stage, so the night reconstruction reads raw, but
  * bounded to the window). The pure scorers are exported for unit tests.
  */
-import { isScoreDayCurrent } from "@/lib/scores/carry-over";
 import type {
   MeasurementSource,
   MeasurementType,
@@ -113,13 +112,6 @@ export interface SleepScoreValue {
    * is not fresh, never as today's ring. Additive.
    */
   fresh: boolean;
-  /**
-   * 1.50 — the score is still the current one (`isScoreDayCurrent`): `night`
-   * is last night, or the night before when no newer night is scored yet. A
-   * tile shows the number while this holds, and an empty ring once it does
-   * not; midnight alone never ends it. Additive.
-   */
-  current: boolean;
   /** Total asleep minutes that night. */
   asleepMinutes: number;
   /** Total in-bed minutes that night (asleep + awake-in-bed), when known. */
@@ -679,7 +671,6 @@ export async function computeSleepScore(
       band: bandForScoreKind("sleep", score),
       night: latest.night,
       fresh: isLastNight(latest, userDayKey(now, tz)),
-      current: isScoreDayCurrent(latest.night, userDayKey(now, tz)),
       // Emit whole minutes (iOS #18) — the canonical totals sum second-
       // precision segments and can otherwise serialise as e.g. 433.4999.
       // Null-preserving on the in-bed signal.

@@ -5343,7 +5343,6 @@
     },
     "scores": {
       "staleLast": "Laatst {score} op {date}",
-      "valuesFrom": "Waarden van {date}",
       "loadError": "Je scores konden nu niet worden geladen.",
       "loadingLabel": "Je scores worden geladen",
       "regionLabel": "Je scores",

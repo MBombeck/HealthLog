@@ -5343,7 +5343,6 @@
     },
     "scores": {
       "staleLast": "上次为 {date} 的 {score}",
-      "valuesFrom": "数值来自 {date}",
       "loadError": "目前无法加载你的评分。",
       "loadingLabel": "正在加载你的评分",
       "regionLabel": "你的评分",

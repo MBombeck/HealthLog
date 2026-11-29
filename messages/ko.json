@@ -5343,7 +5343,6 @@
     },
     "scores": {
       "staleLast": "{date} 마지막 값 {score}",
-      "valuesFrom": "{date} 값",
       "loadError": "지금은 점수를 불러올 수 없어요.",
       "loadingLabel": "점수를 불러오는 중",
       "regionLabel": "내 점수",
