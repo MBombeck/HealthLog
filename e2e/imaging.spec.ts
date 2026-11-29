@@ -115,9 +115,9 @@ test.describe("imaging exams", () => {
     await expect(page.locator('[data-tour-id="nav-imaging"]')).toHaveCount(0);
 
     await page.goto("/imaging");
-    await expect(
-      page.locator('[data-slot="module-off-open-settings"]'),
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[data-slot="module-off-turn-on"]')).toBeVisible({
+      timeout: 15_000,
+    });
     await expect(page.locator('[data-slot="imaging-page"]')).toHaveCount(0);
   });
 
