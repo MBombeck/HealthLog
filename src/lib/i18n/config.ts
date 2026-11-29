@@ -16,6 +16,20 @@ export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = "en";
 
 /**
+ * Locales that write "." as the decimal point and "," between thousands,
+ * read from each locale's own number format, so a new locale is placed
+ * without a hand-kept list. The Coach's number check parses by it.
+ */
+export const DECIMAL_POINT_LOCALES: ReadonlySet<Locale> = new Set(
+  locales.filter(
+    (l) =>
+      new Intl.NumberFormat(l)
+        .formatToParts(1.5)
+        .find((part) => part.type === "decimal")?.value === ".",
+  ),
+);
+
+/**
  * Narrow an arbitrary stored / request-supplied string to a shipped locale,
  * falling back to the app default.
  *

@@ -54,6 +54,7 @@ const readiness: ReadinessValue = {
   band: "yellow",
   asOfDay: "2026-06-02",
   fresh: true,
+  current: true,
   components: [
     { key: "rhr", value: 40, weight: 0.3 },
     { key: "hrv", value: 80, weight: 0.3 },
@@ -68,6 +69,7 @@ const sleepScore: SleepScoreValue = {
   band: "green",
   night: "2026-06-04",
   fresh: true,
+  current: true,
   asleepMinutes: 440,
   inBedMinutes: 470,
   subScores: [
@@ -174,6 +176,7 @@ describe("resolveDeterministicAssessment", () => {
       band: "yellow",
       asOfDay: "2026-06-02",
       fresh: true,
+      current: true,
       components: [
         { key: "rhr", value: 80, weight: 0.3 },
         { key: "hrv", value: 75, weight: 0.3 },
