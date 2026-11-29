@@ -464,7 +464,17 @@ export const dashboardWidgetPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Dashboard"],
       summary: "Replace the calling user's dashboard widget layout",
       description:
-        "Persists the layout with preserve-when-absent semantics and returns the normalised layout plus the advanced `updatedAt` token. Optimistic concurrency (v1.32.16): send `baseUpdatedAt` (the token from a prior read) and the write 409s if the stored layout changed since — so a committed Save can never be silently reverted by a later request that started from an older snapshot; omit it for the legacy unconditional write. Invalid bodies return the multi-issue 422 envelope.",
+        "Persists the layout with preserve-when-absent semantics and returns the normalised layout plus the advanced `updatedAt` token. Optimistic concurrency (v1.32.16): send `baseUpdatedAt` (the token from a prior read) and the write 409s if the stored layout changed since — so a committed Save can never be silently reverted by a later request that started from an older snapshot; omit it for the legacy unconditional write. Invalid bodies return the multi-issue 422 envelope. On a Bearer write, an ask-only category in `enabledHeroItemKinds` (`feature_offer`) keeps its stored state unless the client names it in `X-HealthLog-Hero-Item-Kinds`; a client that does not know the category cannot switch it off by leaving it out.",
+      requestParams: {
+        header: z.object({
+          "x-healthlog-hero-item-kinds": z
+            .string()
+            .optional()
+            .describe(
+              "Comma-separated ask-only categories the client knows (`feature_offer`). Bearer only; the web always owns every kind.",
+            ),
+        }),
+      },
       requestBody: {
         required: true,
         content: {

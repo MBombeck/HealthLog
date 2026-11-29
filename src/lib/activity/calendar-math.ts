@@ -65,6 +65,26 @@ export const MIN_REFERENCE_PERIODS = 3;
 
 export type ActivityPeriod = "week" | "month";
 export type RatedMetric = "steps" | "activeMinutes" | "load";
+
+/** The measures the summary can show, in the order a fallback takes them. */
+export const CALENDAR_MEASURES: readonly RatedMetric[] = [
+  "steps",
+  "activeMinutes",
+  "load",
+];
+
+/**
+ * The measure the summary shows: the person's choice when the period has data
+ * for it, else the first measure that has data, else none. The one place the
+ * rule lives; the calendar serves its answer as `measure`.
+ */
+export function resolveCalendarMeasure(
+  chosen: RatedMetric,
+  available: Readonly<Record<RatedMetric, boolean>>,
+): RatedMetric | null {
+  if (available[chosen]) return chosen;
+  return CALENDAR_MEASURES.find((m) => available[m]) ?? null;
+}
 export type DayLevel =
   | "none"
   | "unrated"

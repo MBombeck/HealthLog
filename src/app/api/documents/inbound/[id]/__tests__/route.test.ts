@@ -280,10 +280,24 @@ describe("PATCH /api/documents/inbound/[id]", () => {
     vi.mocked(prisma.inboundDocument.findFirst).mockResolvedValue({
       id: "doc-1",
     } as never);
-    vi.mocked(prisma.illnessEpisode.findMany).mockResolvedValue([
-      { id: "ep-1" },
-      { id: "ep-2" },
-    ] as never);
+    // The named set, then of the two links outside it the one still live
+    // (the other episode is in the trash). Later reads see none.
+    type Episodes = Awaited<ReturnType<typeof prisma.illnessEpisode.findMany>>;
+    type Links = Awaited<
+      ReturnType<typeof prisma.documentConditionLink.findMany>
+    >;
+    const episodes = (...ids: string[]) =>
+      ids.map((id) => ({ id })) as unknown as Episodes;
+    vi.mocked(prisma.illnessEpisode.findMany)
+      .mockResolvedValue([] as never)
+      // The route's own ownership read, then the link service's.
+      .mockResolvedValueOnce(episodes("ep-1", "ep-2"))
+      .mockResolvedValueOnce(episodes("ep-1", "ep-2"))
+      .mockResolvedValueOnce(episodes("ep-old"));
+    vi.mocked(prisma.documentConditionLink.findMany).mockResolvedValueOnce([
+      { episodeId: "ep-old" },
+      { episodeId: "ep-trash" },
+    ] as unknown as Links);
     vi.mocked(prisma.inboundDocument.findFirstOrThrow).mockResolvedValue(
       docRow() as never,
     );
@@ -294,12 +308,22 @@ describe("PATCH /api/documents/inbound/[id]", () => {
     );
     expect(res.status).toBe(200);
 
-    // Replace-set: everything outside the set is deleted, the set is upserted.
+    // Replace-set: a live link outside the set is deleted, a trashed one
+    // stays, the set is upserted.
+    expect(prisma.documentConditionLink.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId: "user-1",
+          documentId: "doc-1",
+          episodeId: { notIn: ["ep-1", "ep-2"] },
+        },
+      }),
+    );
     expect(prisma.documentConditionLink.deleteMany).toHaveBeenCalledWith({
       where: {
         userId: "user-1",
         documentId: "doc-1",
-        episodeId: { notIn: ["ep-1", "ep-2"] },
+        episodeId: { in: ["ep-old"] },
       },
     });
     expect(prisma.documentConditionLink.createMany).toHaveBeenCalledWith({
@@ -351,11 +375,21 @@ describe("PATCH /api/documents/inbound/[id]", () => {
     const narrowWhere = vi.mocked(prisma.vaccinationRecord.findMany).mock
       .calls[0]![0]!.where!;
     expect(narrowWhere).toMatchObject({ userId: "user-1", deletedAt: null });
+    expect(prisma.vaccinationDocumentLink.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId: "user-1",
+          documentId: "doc-1",
+          vaccinationId: { notIn: ["dose-1", "dose-2"] },
+        },
+      }),
+    );
+    // No link outside the set, so nothing is deleted.
     expect(prisma.vaccinationDocumentLink.deleteMany).toHaveBeenCalledWith({
       where: {
         userId: "user-1",
         documentId: "doc-1",
-        vaccinationId: { notIn: ["dose-1", "dose-2"] },
+        vaccinationId: { in: [] },
       },
     });
     expect(prisma.vaccinationDocumentLink.createMany).toHaveBeenCalledWith({
