@@ -87,9 +87,12 @@ describe("no band word beside a score ring", () => {
         rel.startsWith("components/") && !rel.includes("__tests__/"),
     });
     const files = [...new Set(matches.map((m) => m.file))].sort();
+    // The score page names a band once, in its Calculation sheet, as the
+    // word of each criterion row ("70 to 100: good"); no ring stands there.
     expect(files).toEqual([
       "components/insights/derived/band-tokens.ts",
       "components/insights/derived/score-ring.tsx",
+      "components/insights/score-page/score-page.tsx",
     ]);
   });
 });
