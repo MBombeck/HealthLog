@@ -2407,6 +2407,8 @@ const GUARDIAN_ROUTES: Record<string, string> = {
     "The caller's no to the Wallet relay prompt on the card (v1.50). It writes only the caller's own interface flag, never the record; admitted wherever the card's Wallet action is, so a guardian on a managed profile's card can answer it there, and refused on an adult record at every grant level like the rest of the card.",
   "app/api/emergency-card/wallet/apple/ready-push/dismiss/route.ts":
     "The caller's no to the Wallet ready push (v1.50), reported by the app. It writes only the caller's own notification flag, never the record; admitted where the card's other Wallet routes are, and refused on an adult record at every grant level like the rest of the card.",
+  "app/api/onboarding/extras/route.ts":
+    "Presence only (counts, never contents) of the optional parts of a first setup, deprecated and removed in 2.0: the emergency card, care calendar and report schedule a managed profile's guardian holds, plus the person-only parts on one's own record. Read only. Refused on an adult record at every grant level.",
   "app/api/care/feed-subscription/route.ts":
     "The record's care calendar subscription (appointments, check-ups, booster dates), a standing URL credential whose contents land in a third party's calendar cloud. Like the cycle feed: the person the dates are about, or the guardian of a managed profile, whose appointments they keep; refused on an adult record at every grant level, MANAGE included. Cookie-only, fresh proof on the mint.",
 };
@@ -2676,7 +2678,7 @@ const ACTOR_ROUTES: Record<string, string> = {
  * (`requireAuth`), so the medication DELETE and the custom category and
  * symptom edits join no list here.
  */
-const FROZEN_ENTRY_COUNT = 359;
+const FROZEN_ENTRY_COUNT = 360;
 
 /**
  * The two surfaces that authenticate a Bearer token outside `requireAuth` —

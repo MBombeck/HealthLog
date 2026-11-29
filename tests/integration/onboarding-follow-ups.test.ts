@@ -9,6 +9,8 @@
  *   * A ledger a 1.48 server wrote for a finished flow stays finished: the
  *     account payload publishes both follow-ups as passed and the record reads
  *     settled, so nobody is sent back into the flow.
+ *   * The checklist's optional rows: presence for one's own record, the
+ *     guardian's rows inside a managed profile, and a delegate refused.
  */
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -45,6 +47,7 @@ import {
   isOnboardingSettled,
   type OnboardingStateDto,
 } from "@/lib/onboarding/needs";
+import type { ChecklistExtrasDto } from "@/lib/onboarding/checklist-extras";
 
 const db = () => getPrismaClient();
 let counter = 0;
@@ -92,6 +95,13 @@ async function readMe(): Promise<OnboardingStateDto> {
   );
   return ((await res.json()) as { data: { onboarding: OnboardingStateDto } })
     .data.onboarding;
+}
+
+async function getExtras(): Promise<Response> {
+  const { GET } = await import("@/app/api/onboarding/extras/route");
+  return (GET as (r: NextRequest) => Promise<Response>)(
+    new NextRequest("http://localhost/api/onboarding/extras"),
+  );
 }
 
 function statusOf(state: OnboardingStateDto, id: string) {
@@ -345,5 +355,65 @@ describe("a ledger written by 1.48", () => {
       }),
     );
     expect(response.headers.get("location") ?? "").not.toContain("/onboarding");
+  });
+});
+
+describe("GET /api/onboarding/extras", () => {
+  it("answers presence for one's own record", async () => {
+    const user = await makeUser("extras");
+    await db().device.create({
+      data: {
+        userId: user.id,
+        platform: "ios",
+        token: `tok-${user.id}`,
+        bundleId: "dev.healthlog.app",
+      },
+    });
+    await signInAs(user.id);
+    const res = await getExtras();
+    expect(res.status).toBe(200);
+    const extras = ((await res.json()) as { data: ChecklistExtrasDto }).data;
+    expect(Object.values(extras).every((row) => row.applies)).toBe(true);
+    expect(extras.iosApp.done).toBe(true);
+    expect(extras.emergencyCard.done).toBe(false);
+    expect(extras.reportSchedule.done).toBe(false);
+  });
+
+  it("keeps only the guardian's rows inside a managed profile", async () => {
+    const guardian = await makeUser("guardian");
+    const child = await makeUser("child", { managedProfileAt: new Date() });
+    const { inviteGrant, acceptGrant } = await import("@/lib/sharing/grants");
+    const invited = await inviteGrant({
+      grantorId: child.id,
+      granteeId: guardian.id,
+      access: "MANAGE",
+      scope: null,
+    });
+    await acceptGrant({ grantId: invited.id, granteeId: guardian.id });
+    await signInAs(guardian.id, child.id);
+
+    const res = await getExtras();
+    expect(res.status).toBe(200);
+    const extras = ((await res.json()) as { data: ChecklistExtrasDto }).data;
+    const applying = Object.entries(extras)
+      .filter(([, row]) => row.applies)
+      .map(([id]) => id)
+      .sort();
+    expect(applying).toEqual(["careFeed", "emergencyCard", "reportSchedule"]);
+  });
+
+  it("refuses a delegate on an adult's record", async () => {
+    const owner = await makeUser("owner");
+    const delegate = await makeUser("delegate");
+    const { inviteGrant, acceptGrant } = await import("@/lib/sharing/grants");
+    const invited = await inviteGrant({
+      grantorId: owner.id,
+      granteeId: delegate.id,
+      access: "MANAGE",
+      scope: null,
+    });
+    await acceptGrant({ grantId: invited.id, granteeId: delegate.id });
+    await signInAs(delegate.id, owner.id);
+    expect((await getExtras()).status).toBe(403);
   });
 });

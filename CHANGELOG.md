@@ -104,9 +104,13 @@
 - A dose is overdue only once its on-time window has closed, everywhere. The medication list and detail called a dose overdue the minute its scheduled time passed, while its current dose, the today list and the Live Activity still called it due for the rest of the on-time window. `nextDueOverdue` now follows the same rule as `currentDose.state`: the slot it names stays the same, and it turns true only past the on-time window.
 - A reference range printed in Chinese or Japanese is read instead of passing through unread. A report sets its digits, decimal dot, range dash and unit in the fullwidth block ("３．５～５．０", "ｍｍｏｌ／Ｌ"), which matched no number at all, so the window was stored and the reading was then judged against no band, with nothing anywhere saying the window had been printed. The comparison now folds the fullwidth rendering of ASCII onto ASCII, while the stored text keeps exactly the digits the lab set; the fullwidth "、" and "。" are left alone, Han and Kana are untouched, and the halfwidth notation every other report prints reads as before. This is the first step of zh-CN. ([#1528](https://github.com/MBombeck/HealthLog/issues/1528))
 
+### Deprecated
+
+- `GET /api/onboarding/extras` is deprecated and will be removed in 2.0. Its only reader was the getting-started checklist, which is gone; the route answers as before until then.
+
 ### Removed
 
-- `GET /api/onboarding/extras`, the presence read behind the getting-started checklist's optional rows. The checklist is gone and no other client read it. The `getting-started` hint family goes with it: `PATCH /api/auth/me/dismissed-hints` refuses it as an unknown hint.
+- The `getting-started` hint family, which only the removed checklist used: `PATCH /api/auth/me/dismissed-hints` refuses it as an unknown hint.
 
 ### Fixed
 
