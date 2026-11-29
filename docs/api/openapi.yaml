@@ -50782,6 +50782,9 @@ components:
               - profile.insurance-number-country
               - dashboard.tile-comparison-bands
               - health-connect.sync
+              - workouts.list-vocabulary
+              - activity.calendar-change
+              - settings.workouts-summary-layout
               - daily.scores-carry-over
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
@@ -50982,13 +50985,22 @@ components:
             healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a
             health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and
             limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item.
-            Early preview. `daily.scores-carry-over`: A day score stays on its tile until a newer one exists: GET
-            /api/daily/morning scores.sleep and scores.readiness keep ring.fresh true (the number shown) while the value
-            is current, a sleep score until a newer night is scored and a readiness until a newer one exists, at most
-            through the day after ring.asOfDay in the profile zone, so midnight alone never empties a ring. carriedOver
-            says the number is from an earlier day; say it in the accessible name only. GET /api/insights/derived
-            SLEEP_SCORE and READINESS carry the same rule as value.current beside the stricter value.fresh (about
-            today), which sentences keep using."
+            Early preview. `workouts.list-vocabulary`: GET /api/workouts carries, on the first page only (no cursor),
+            sports (the account's sport types with their counts, most frequent first, over the whole history whatever
+            the sport filter) and sources (the sources its workouts come from, most frequent first). Build the sport
+            filter and the source list from them instead of from the loaded rows. `activity.calendar-change`: GET
+            /api/activity/calendar summary entries (ActivityPeriodComparison) carry change: completedValue against
+            usualToDate as a signed fraction (0.18 = 18 % above the usual), null while either is null or the usual is
+            zero. Show it as given; never derive it from the other fields. `settings.workouts-summary-layout`: GET and
+            PUT /api/settings/module-list-layout know the workouts list: its layout accepts summary (boolean, the
+            activity calendar on the workouts page; absent means shown) and summaryMeasure (steps, activeMinutes or
+            load). Unknown keys are refused, so send them only when this key is listed. `daily.scores-carry-over`: A day
+            score stays on its tile until a newer one exists: GET /api/daily/morning scores.sleep and scores.readiness
+            keep ring.fresh true (the number shown) while the value is current, a sleep score until a newer night is
+            scored and a readiness until a newer one exists, at most through the day after ring.asOfDay in the profile
+            zone, so midnight alone never empties a ring. carriedOver says the number is from an earlier day; say it in
+            the accessible name only. GET /api/insights/derived SLEEP_SCORE and READINESS carry the same rule as
+            value.current beside the stricter value.fresh (about today), which sentences keep using."
       required:
         - version
         - buildSha
