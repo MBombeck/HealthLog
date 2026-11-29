@@ -22,7 +22,9 @@ import { requireModuleEnabled } from "@/lib/modules/gate";
 import {
   buildActivityCalendar,
   periodBounds,
+  resolveCalendarMeasure,
 } from "@/lib/activity/calendar-math";
+import { resolveModuleListLayout } from "@/lib/settings/module-list-layout";
 import { readActivityDays } from "@/lib/activity/calendar-read";
 import { daysBetweenDateKeys, userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
@@ -75,7 +77,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
     }),
     prisma.user.findUnique({
       where: { id: user.id },
-      select: { activityGoalsJson: true },
+      select: { activityGoalsJson: true, moduleListLayoutJson: true },
     }),
   ]);
 
@@ -93,5 +95,8 @@ export const GET = apiHandler(async (request: NextRequest) => {
       activity_calendar_load_type: loadType ?? "none",
     },
   });
-  return apiSuccess({ ...calendar, timezone: tz, loadType });
+  const chosen = resolveModuleListLayout(goalRow?.moduleListLayoutJson).lists
+    .workouts.summaryMeasure;
+  const measure = resolveCalendarMeasure(chosen, calendar.available);
+  return apiSuccess({ ...calendar, measure, timezone: tz, loadType });
 });

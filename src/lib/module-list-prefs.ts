@@ -237,6 +237,17 @@ export async function runSetModuleListPrefs(deps: {
           : cached,
     );
   }
+  // The calendar serves the measure it shows; the choice shows at once, and
+  // the server's resolution replaces it once the write landed.
+  const calendarKey = queryKeys.activityCalendarAll();
+  const summaryMeasure = patch.summaryMeasure;
+  if (summaryMeasure !== undefined) {
+    await queryClient.cancelQueries({ queryKey: calendarKey });
+    queryClient.setQueriesData<{ measure?: ModuleSummaryMeasure | null }>(
+      { queryKey: calendarKey },
+      (cached) => (cached ? { ...cached, measure: summaryMeasure } : cached),
+    );
+  }
   const previous = queryClient.getQueryData<ModuleListLayout>(key);
   const base = previous ?? resolveModuleListLayout(null);
   queryClient.setQueryData<ModuleListLayout>(key, {
@@ -267,6 +278,9 @@ export async function runSetModuleListPrefs(deps: {
   } finally {
     if (categoryOrder !== undefined) {
       void queryClient.invalidateQueries({ queryKey: overviewKey });
+    }
+    if (summaryMeasure !== undefined) {
+      void queryClient.invalidateQueries({ queryKey: calendarKey });
     }
   }
 }

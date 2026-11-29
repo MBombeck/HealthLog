@@ -39,7 +39,6 @@ export function WorkoutsCustomizeSheet({
   onOpenChange,
   summary,
   onSummaryChange,
-  measure,
   onMeasureChange,
   sources,
 }: {
@@ -47,7 +46,6 @@ export function WorkoutsCustomizeSheet({
   onOpenChange: (open: boolean) => void;
   summary: boolean;
   onSummaryChange: (summary: boolean) => void;
-  measure: ModuleSummaryMeasure;
   onMeasureChange: (measure: ModuleSummaryMeasure) => void;
   /** Source codes of the workouts, most frequent first (server-resolved). */
   sources: readonly string[];
@@ -59,7 +57,7 @@ export function WorkoutsCustomizeSheet({
   const calendar = useActivityCalendar("month", null, { enabled: open });
   const data = calendar.data;
   const measures = availableMeasures(data);
-  const shownMeasure = measures.includes(measure) ? measure : measures[0];
+  const shownMeasure = data?.measure ?? null;
   const [level, setLevel] = useState<Level>(null);
   const goalsFormId = useId();
 
