@@ -208,31 +208,6 @@ describe("<WellnessScores> (the Insights head)", () => {
     expect(tile).not.toMatch(/tabular-nums[^>]*>84</);
   });
 
-  it("keeps the number of a score carried over midnight, its day in the name only", () => {
-    const html = render(
-      <WellnessScores
-        read={readFrom({
-          SLEEP_SCORE: ok({
-            score: 84,
-            band: "green",
-            night: "2026-11-21",
-            fresh: false,
-            current: true,
-          }),
-        })}
-        isLoading={false}
-        {...none}
-      />,
-    );
-    const tile = html.slice(html.indexOf('data-score="SLEEP_SCORE"'));
-    expect(tile).not.toContain('data-stale="true"');
-    expect(tile).toContain('data-band="green"');
-    // The date's form follows the reader's calendar distance to it.
-    expect(tile).toMatch(/aria-label="[^"]*\. Values from [^"]+"/);
-    expect(tile).not.toMatch(/>not from today</);
-    expect(tile.replace(/<[^>]*>/g, " ")).not.toContain("Values from");
-  });
-
   it("says nothing on the Health score's tile about a withheld pillar", () => {
     // A one-line slot cannot carry a safety result without sounding like a
     // fault; the score's page says it, with the way to support.

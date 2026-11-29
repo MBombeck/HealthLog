@@ -1,0 +1,143 @@
+{
+  "status": 200,
+  "detail": {
+    "metric": "STRESS_SCORE",
+    "day": "day-1",
+    "today": "day+0",
+    "score": 31,
+    "band": "yellow",
+    "coverage": {
+      "present": 1,
+      "required": 1
+    },
+    "comparison": {
+      "mean30": 46
+    },
+    "withheld": [],
+    "components": [],
+    "days": [
+      {
+        "day": "day-20",
+        "value": 40
+      },
+      {
+        "day": "day-19",
+        "value": 29
+      },
+      {
+        "day": "day-18",
+        "value": 68
+      },
+      {
+        "day": "day-17",
+        "value": 57
+      },
+      {
+        "day": "day-16",
+        "value": 46
+      },
+      {
+        "day": "day-15",
+        "value": 35
+      },
+      {
+        "day": "day-14",
+        "value": 24
+      },
+      {
+        "day": "day-13",
+        "value": 63
+      },
+      {
+        "day": "day-12",
+        "value": 52
+      },
+      {
+        "day": "day-11",
+        "value": 41
+      },
+      {
+        "day": "day-10",
+        "value": 30
+      },
+      {
+        "day": "day-9",
+        "value": 69
+      },
+      {
+        "day": "day-8",
+        "value": 58
+      },
+      {
+        "day": "day-7",
+        "value": 47
+      },
+      {
+        "day": "day-6",
+        "value": 36
+      },
+      {
+        "day": "day-5",
+        "value": 25
+      },
+      {
+        "day": "day-4",
+        "value": 64
+      },
+      {
+        "day": "day-3",
+        "value": 53
+      },
+      {
+        "day": "day-2",
+        "value": 42
+      },
+      {
+        "day": "day-1",
+        "value": 31
+      }
+    ],
+    "method": {
+      "origin": "estimate",
+      "inputs": [
+        {
+          "key": "hrv",
+          "weight": null,
+          "window": {
+            "unit": "day",
+            "count": 1,
+            "against": 7
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "range": {
+            "min": 0,
+            "max": 30
+          },
+          "band": "green"
+        },
+        {
+          "range": {
+            "min": 31,
+            "max": 50
+          },
+          "band": "yellow"
+        },
+        {
+          "range": {
+            "min": 51,
+            "max": 100
+          },
+          "band": "red"
+        }
+      ],
+      "minimum": null,
+      "standard": {
+        "name": "Kim et al. 2018, Psychiatry Investig.",
+        "url": "https://doi.org/10.30773/pi.2017.08.17"
+      }
+    }
+  }
+}

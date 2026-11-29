@@ -270,7 +270,6 @@ const PINNED_AFFORDANCES: Record<
     "text-success": 1,
   },
   "src/components/insights/daily-briefing.tsx": { "text-success": 1 },
-  "src/components/insights/derived/band-tokens.ts": { "text-success": 1 },
   "src/components/insights/insights-edit-mode.tsx": { "toast.success": 2 },
   "src/components/insights/insights-tab-strip.tsx": { "toast.success": 1 },
   "src/components/labs/biomarker-form.tsx": { "toast.success": 1 },

@@ -3189,40 +3189,13 @@
     "heroActionAskCoach": "Chiedi al coach",
     "healthScore": {
       "label": "Punteggio di salute",
-      "band": {
-        "green": "Nell'intervallo di riferimento",
-        "yellow": "Alcuni pilastri richiedono attenzione",
-        "red": "Uno o più pilastri sono fuori dall'intervallo di riferimento"
-      },
       "setter": {
         "outside": "{pillar}: fuori dall'intervallo di riferimento",
         "attention": "{pillar}: richiede attenzione"
       },
-      "insufficient": "Non c'è ancora niente con abbastanza dati recenti da valutare. Un solo ambito di salute basta per iniziare, e il punteggio dirà su quali ambiti si basa.",
       "basis": "Basato su {count, plural, one {# ambito} other {# ambiti}} di salute su {recommended, plural, other {#}}.",
-      "compositionNotice": {
-        "item": "{pillar} ({reason})",
-        "left": "Non conta più nel punteggio: {pillars}.",
-        "joined": "Ora conta nel punteggio: {pillars}."
-      },
-      "anatomyToggle": "Come nasce questo punteggio",
-      "notScored": "Non ancora valutato ({count})",
       "method": "Il punteggio è la media a peso uguale dei pilastri che contano per esso, su una scala da 0 a 100. Ogni pilastro viene confrontato con un intervallo di riferimento pubblicato. Un pilastro sotto la fascia del punteggio viene indicato accanto. Un pilastro senza dati recenti sufficienti resta escluso invece di contare come zero. Gli intervalli di riferimento provengono da fonti pubblicate; quali pilastri contano lo scegli tu, quindi il numero combinato non è di per sé uno standard clinico.",
-      "versionAndNoise": "Versione del metodo {version}. Soglia del confronto settimanale: {noise, plural, one {# punto} other {# punti}}.",
-      "methodVersion": "Versione del metodo {version}.",
-      "configured": "Hai scelto quali pilastri contano per questo punteggio.",
       "none": "nessuno",
-      "delta": "{delta} rispetto al periodo precedente confrontabile",
-      "deltaReason": {
-        "algorithm_changed": "Nessun confronto perché è cambiato il metodo di calcolo.",
-        "config_changed": "Nessun confronto perché hai cambiato ciò che conta per il tuo punteggio.",
-        "composition_changed": "Nessun confronto perché sono cambiati i pilastri inclusi.",
-        "first_eligibility_window": "Nessun confronto perché questo è il primo periodo idoneo.",
-        "below_noise_floor": "La variazione rientra nella fluttuazione combinata delle misurazioni.",
-        "no_previous_window": "Non è disponibile un periodo precedente confrontabile.",
-        "no_current_score": "Nessun confronto perché il periodo attuale non è idoneo."
-      },
-      "restMode": "Modalità riposo attiva dal {since}. Il punteggio è mostrato come contesto e non viene penalizzato.",
       "pillar": {
         "bloodPressure": "Pressione arteriosa",
         "glycaemia": "Glicemia",
@@ -3232,33 +3205,10 @@
         "wellbeing": "Benessere",
         "lipids": "Lipidi"
       },
-      "observed": "Osservato: {value}",
-      "reference": "Riferimento: {value}",
       "fastingObserved": "Glicemia a digiuno: {value} {unit}",
-      "fastingReference": "Da {low} a {high} {unit} a digiuno",
-      "personalReference": "Il tuo obiettivo: {value}",
-      "bpBasisAbove": "Determinante: {axis}, circa {offset} mmHg sopra il suo limite di {boundary} mmHg.",
-      "bpBasisBelowFloor": "Determinante: {axis}, circa {offset} mmHg sotto la soglia di pressione bassa di {boundary} mmHg.",
-      "bpBasisInBand": "Entrambi i valori sono pari o inferiori ai loro limiti di riferimento.",
-      "bpScale": "Al limite il punteggio è 85; 100 significa circa 12 mmHg più in basso.",
-      "bpRepresentative": "Si basa su una media {days, plural, =1 {dell'ultimo giorno} other {degli ultimi # giorni}} che pesa di più le misurazioni recenti, quindi può non corrispondere a nessuna singola misurazione.",
-      "source": "Fonte: {source}, al {date}",
       "observedActivity": "{value, plural, one {# passo} other {# passi}} al giorno",
       "observedSleep": "{value, plural, one {# minuto} other {# minuti}} per notte",
       "observedAdiposity": "Rapporto vita-altezza {value}",
-      "referenceActivity": "Il beneficio si stabilizza a {high, plural, one {# passo} other {# passi}} al giorno",
-      "referenceSleep": "Almeno {low, plural, one {# minuto} other {# minuti}} per notte; il sonno più lungo non viene penalizzato",
-      "referenceAdiposity": "Rapporto vita-altezza inferiore a {high}",
-      "referenceHba1c": "HbA1c da {low} a {high}%",
-      "referenceDetail": "{label}: da {low} a {high} ({kind}, {source})",
-      "openBound": "aperto",
-      "laboratoryReferenceSource": "Intervalli di riferimento del laboratorio",
-      "personalTargetSource": "Obiettivo personale",
-      "referenceKind": {
-        "clinical": "Soglia clinica",
-        "population": "Percentile della popolazione",
-        "guideline": "Intervallo delle linee guida"
-      },
       "reason": {
         "readFailed": "Impossibile caricare i dati",
         "notTracked": "Non monitorato",
@@ -3270,26 +3220,7 @@
         "unavailable": "Questo pilastro non è attualmente idoneo"
       },
       "crisisWithheld": "Il benessere non viene conteggiato dopo il tuo ultimo check-in.",
-      "crisisSupportLink": "Dove trovare aiuto",
-      "tension": "I segnali di preparazione differiscono. Favorevoli: {positive}. Sotto sforzo: {negative}.",
-      "returnToBand": "{metric} è di nuovo nel tuo intervallo abituale da {days, plural, one {# giorno} other {# giorni}}.",
-      "weightGoal": {
-        "title": "Obiettivo di peso personale",
-        "value": "Ora {current} {unit}. Obiettivo da {min} a {max} {unit}. Distanza dall'obiettivo: {distance} {unit}.",
-        "delta": "La distanza dall'obiettivo è cambiata di {delta} {unit} dalla misurazione precedente.",
-        "noDelta": "Non è disponibile una misurazione del peso precedente per il confronto.",
-        "no_personal_goal": "Imposta un obiettivo di peso personale per vedere qui i progressi.",
-        "weight_not_tracked": "Registra il peso per vedere i progressi verso il tuo obiettivo.",
-        "read_failed": "Non è stato possibile caricare i dati del peso. Riprova.",
-        "notScored": "I progressi verso l'obiettivo di peso sono un contesto personale e non influenzano il punteggio di salute.",
-        "pregnancy_context": "In gravidanza e dopo il parto il peso appare come dato, non rispetto a un obiettivo."
-      },
-      "configureLink": "Scegli cosa conta nel tuo punteggio",
-      "coverage": {
-        "recommendedMet": "Copre i tre ambiti consigliati dal punteggio",
-        "areas": "{present} ambiti di salute su {required, plural, other {#}}"
-      },
-      "historyLink": "Andamento"
+      "crisisSupportLink": "Dove trovare aiuto"
     },
     "dailyBriefing": {
       "title": "Briefing del giorno",
@@ -5385,11 +5316,6 @@
     "medicationsEmpty": {
       "coachPrefill": "Non ho ancora aggiunto farmaci: cosa dovrei sapere prima di iniziare a monitorare qui l’aderenza?"
     },
-    "scoreHistory": {
-      "emptyDescription": "In questo periodo non è ancora stato registrato alcun punteggio.",
-      "usualRange": "In ombra: il tuo intervallo abituale, da {lo} a {hi}.",
-      "seam": "La linea si interrompe dove è cambiato ciò che conta per il punteggio."
-    },
     "bpTimeOfDay": {
       "title": "Per momento della giornata",
       "part": {
@@ -5417,11 +5343,9 @@
     },
     "scores": {
       "staleLast": "Ultimo: {score} il {date}",
-      "valuesFrom": "Valori del {date}",
       "loadError": "Al momento non è stato possibile caricare i tuoi punteggi.",
       "loadingLabel": "Caricamento dei tuoi punteggi",
       "regionLabel": "I tuoi punteggi",
-      "bandNote": "Dalla 1.50, da 50 a 69 si legge {fair} e sotto 50 {low}.",
       "loadBand": {
         "green": "basso",
         "yellow": "moderato",
@@ -5431,13 +5355,50 @@
         "estimate": "Stima",
         "device": "Valore del dispositivo"
       },
-      "estimateNoFactors": "Calcolato dai tuoi dati cardiaci, non fornito da un dispositivo.",
       "deviceNoFactors": "Questo valore arriva già calcolato dal tuo dispositivo. Non fornisce i singoli fattori."
     },
     "deviceScores": {
       "title": "Punteggi del dispositivo",
       "description": "Ciò che il tuo dispositivo indossabile registra, con i suoi nomi.",
       "valueOfScale": "{value} su {max}"
+    },
+    "scorePage": {
+      "today": "Oggi, {date}",
+      "yesterday": "Ieri, {date}",
+      "previousDay": "Giorno precedente",
+      "nextDay": "Giorno successivo",
+      "coverage": "{present} di {required, plural, one {# valore} other {# valori}}",
+      "mean30": "Media 30 giorni {value}",
+      "range": "Periodo",
+      "range7": "7 g",
+      "range30": "30 g",
+      "range90": "90 g",
+      "rangeAll": "Tutto",
+      "parts": "Cosa conta qui",
+      "againstUsual": "{reading}, abituale {usual}",
+      "sleepScoreValue": "Punteggio del sonno {value}",
+      "stabilityValue": "Stabilità {value}",
+      "spreadMinutes": "±{value} min",
+      "allValues": "Tutti i valori",
+      "calculation": "Calcolo",
+      "methodOrigin": "Origine",
+      "methodInputs": "Dati usati",
+      "methodCriteria": "Criteri",
+      "methodSource": "Fonte",
+      "origin": {
+        "computed": "Calcolato da HealthLog"
+      },
+      "criterionRange": "Da {min} a {max}",
+      "minimum": "Almeno",
+      "workouts": "Allenamenti",
+      "window": {
+        "lastDay": "Ultimo giorno",
+        "lastNight": "Ultima notte",
+        "lastDayAgainst": "Ultimo giorno rispetto a {days, plural, one {# giorno} other {# giorni}}",
+        "lastNightAgainst": "Ultima notte rispetto a {days, plural, one {# notte} other {# notti}}",
+        "days": "{count, plural, one {# giorno} other {# giorni}}",
+        "nights": "{count, plural, one {# notte} other {# notti}}"
+      }
     }
   },
   "thresholds": {
