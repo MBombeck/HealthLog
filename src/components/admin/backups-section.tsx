@@ -174,7 +174,6 @@ export function BackupsSection() {
         <div>
           <EmptyState
             variant="plain"
-            icon={<Database className="size-6" />}
             title={t("admin.section.backups.emptyTitle")}
             action={
               <Button

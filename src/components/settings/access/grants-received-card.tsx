@@ -89,7 +89,6 @@ export function GrantsReceivedCard() {
         {!isLoading && !isError && received.length === 0 && (
           <EmptyState
             variant="plain"
-            icon={<FolderOpen className="size-6" />}
             title={t("recordSharing.received.emptyTitle")}
           />
         )}

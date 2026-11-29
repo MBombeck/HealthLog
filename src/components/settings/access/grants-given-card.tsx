@@ -71,7 +71,6 @@ export function GrantsGivenCard() {
         {!isLoading && !isError && given.length === 0 && (
           <EmptyState
             variant="plain"
-            icon={<Users className="size-6" />}
             title={t("recordSharing.given.emptyTitle")}
           />
         )}

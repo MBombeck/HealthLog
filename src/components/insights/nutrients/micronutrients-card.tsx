@@ -215,7 +215,6 @@ export function MicronutrientsCard() {
         ) : rows.length === 0 ? (
           <EmptyState
             variant="plain"
-            icon={<Leaf className="size-6" />}
             title={t("nutrients.micronutrients.emptyTitle")}
           />
         ) : (

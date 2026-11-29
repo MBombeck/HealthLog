@@ -264,11 +264,7 @@ export function AppLogPreviewSection() {
           <Loader2 className="text-muted-foreground h-5 w-5 animate-spin motion-reduce:animate-none" />
         </div>
       ) : events.length === 0 ? (
-        <EmptyState
-          variant="plain"
-          icon={<FileText className="size-6" />}
-          title={t("admin.section.app-logs.empty")}
-        />
+        <EmptyState variant="plain" title={t("admin.section.app-logs.empty")} />
       ) : (
         // v1.4.27 — keep the table scroll container, but lift the
         // "showing X of Y" summary line out into a sibling `<div>` so

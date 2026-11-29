@@ -336,7 +336,6 @@ export function UserManagementSection() {
           <div>
             <EmptyState
               variant="plain"
-              icon={<Users className="size-6" />}
               title={t("admin.section.users.emptyTitle")}
               action={
                 filter !== "all" ? (
