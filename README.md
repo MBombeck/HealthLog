@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="public/logo-readme.svg" alt="HealthLog logo" width="120" height="120" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/logo-readme-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="public/logo-readme.svg" />
+    <img src="public/logo-readme.png" alt="HealthLog logo" width="120" height="120" />
+  </picture>
 </p>
 
 <h1 align="center">HealthLog</h1>
