@@ -182,7 +182,18 @@ export interface DailyMorningScore {
    * from the score registry (`scoreShortLabel`). Additive since 1.50.
    */
   shortLabel: string;
+  /**
+   * On a score tile `ring.fresh` means "show the number": the value is the
+   * current one (`isScoreDayCurrent`), which may be yesterday's until a newer
+   * one exists.
+   */
   ring: DailyMorningRing;
+  /**
+   * The number shown is carried over from an earlier day (`ring.asOfDay`)
+   * because no newer value exists yet. Said in the ring's accessible name
+   * only, never as a line on the tile. Additive since 1.50.
+   */
+  carriedOver: boolean;
   /** One line beside the ring, or null. */
   line: string | null;
   /** The score's own page. */
@@ -233,6 +244,11 @@ export interface MorningReadiness {
   components: MorningReadinessComponent[];
   /** Every counted vital is from today and the night is last night. */
   fresh: boolean;
+  /**
+   * Still the current readiness (`ReadinessValue.current`): the tile keeps
+   * its number. Absent on a value cached before 1.50 carried it.
+   */
+  current?: boolean;
   asOfDay: string | null;
 }
 
@@ -243,6 +259,11 @@ export interface MorningSleepScore {
   night: string;
   /** That night's time asleep; absent on an older cached value. */
   asleepMinutes?: number;
+  /**
+   * Still the current sleep score (`SleepScoreValue.current`): the tile
+   * keeps its number. Absent on an older cached value.
+   */
+  current?: boolean;
 }
 
 export interface MorningInput {
