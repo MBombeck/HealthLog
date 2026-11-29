@@ -501,6 +501,34 @@ async function ownedTargetIds(
   return new Set(rows.map((row) => String(row.id)));
 }
 
+/** The targets linked to the source, outside `except`, that are in the trash. */
+async function tombstonedLinkedTargetIds(
+  tx: Prisma.TransactionClient,
+  request: LinkRequest,
+  spec: LinkTableSpec,
+  except: string[],
+): Promise<string[]> {
+  if (!spec.target.softDeletes) return [];
+  const links = await spec.delegate(tx).findMany({
+    where: {
+      userId: request.userId,
+      [spec.sourceColumn]: request.sourceId,
+      [spec.targetColumn]: { notIn: except },
+    },
+    select: { [spec.targetColumn]: true },
+  });
+  if (links.length === 0) return [];
+  const rows = await spec.target.delegate(tx).findMany({
+    where: {
+      id: { in: links.map((link) => String(link[spec.targetColumn])) },
+      userId: request.userId,
+      deletedAt: { not: null },
+    },
+    select: { id: true },
+  });
+  return rows.map((row) => String(row.id));
+}
+
 /**
  * Split a requested id list into the ones that may be written and the ones
  * that named nothing. Deduplicated first: a list naming the same document
@@ -597,6 +625,11 @@ export async function unlinkTargets(
  * always allowed (see {@link unlinkTargets}), and doing it first means a
  * request naming one unknown id still applies the part of itself that was
  * valid, rather than leaving the set in a state the caller did not ask for.
+ *
+ * A link to a target in the trash survives. Every read hides such a target,
+ * so a caller that sends back the list it was shown never names it, and its
+ * absence says nothing. Dropping it would leave a restored document unfiled.
+ * Removing that link on purpose is {@link unlinkTargets}.
  */
 export async function replaceTargets(
   tx: Prisma.TransactionClient,
@@ -609,12 +642,16 @@ export async function replaceTargets(
     return { changed: 0, unknownTargetIds: [], unknownSource: true };
   }
   const { owned, unknown } = await resolveTargets(tx, request, spec);
+  const keep = [
+    ...owned,
+    ...(await tombstonedLinkedTargetIds(tx, request, spec, owned)),
+  ];
 
   const removed = await spec.delegate(tx).deleteMany({
     where: {
       userId: request.userId,
       [spec.sourceColumn]: request.sourceId,
-      [spec.targetColumn]: { notIn: owned },
+      [spec.targetColumn]: { notIn: keep },
     },
   });
 
