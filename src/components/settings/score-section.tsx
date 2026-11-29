@@ -67,7 +67,7 @@ import { ScorePillarRow } from "@/components/settings/score-pillar-row";
 import {
   markAlgorithmNoticeDismissed,
   markCompositionNoticeDismissed,
-} from "@/components/insights/health-score-card";
+} from "@/components/settings/score-notice-dismiss";
 import { useAuth } from "@/hooks/use-auth";
 import { ApiError, apiGet, apiPatch, apiPost } from "@/lib/api/api-fetch";
 import {

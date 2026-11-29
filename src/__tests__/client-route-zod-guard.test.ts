@@ -1,6 +1,6 @@
 /**
- * The documents vault, the Coach and the metric pages load no schema library
- * in the browser.
+ * The documents vault, the Coach, the metric pages, the emergency card and
+ * the admin sections load no schema library in the browser.
  *
  * Both routes reached zod through a constant: the list of document kinds, the
  * bulk limit, the attachment cap, the Coach data clusters, a conversation
@@ -128,6 +128,15 @@ describe("client routes without the schema library", () => {
     // checks its segment against the type label map.
     "src/app/insights/pulse/page.tsx",
     "src/app/insights/values/[type]/page.tsx",
+    // The emergency card read its field list from the schema module of its
+    // link and Wallet routes (about 30 KB gzip of zod on the card's first
+    // load); the list is in `src/lib/emergency-card/field-constants.ts` now.
+    "src/app/emergency-card/page.tsx",
+    // The admin route loads its sections lazily; its own frame stays
+    // zod-free, and the audit log writes its CSV through `src/lib/csv.ts`
+    // rather than the export formatters.
+    "src/app/admin/[section]/renderer.tsx",
+    "src/components/admin/login-overview-section.tsx",
   ]) {
     it(`${route} ships no zod in its static client graph`, () => {
       const hits = clientZodImports(route);

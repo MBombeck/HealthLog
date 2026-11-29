@@ -68,7 +68,7 @@ describe("pillar bands are served, never derived on the client", () => {
     );
     requireFloor("client files that speak of pillars", pillarFiles, 3);
     expect(pillarFiles).toContain(
-      "components/insights/health-score-pillars.tsx",
+      "components/insights/score-page/score-parts.ts",
     );
 
     const offenders = pillarFiles.filter((rel) =>

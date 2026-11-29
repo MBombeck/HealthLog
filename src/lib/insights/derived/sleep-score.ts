@@ -32,7 +32,6 @@
  * are not rolled up by stage, so the night reconstruction reads raw, but
  * bounded to the window). The pure scorers are exported for unit tests.
  */
-import { isScoreDayCurrent } from "@/lib/scores/carry-over";
 import type {
   MeasurementSource,
   MeasurementType,
@@ -57,7 +56,9 @@ import {
   nowProvenanceTimestamp,
 } from "./coverage";
 import type { BaselineProfile } from "./baseline";
+import { withSleepReadings } from "./sleep-part-readings";
 import { SPARKLINE_MAX_POINTS, type Derived } from "./types";
+import type { ScorePartReading } from "./types";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 /** Default trailing window for the consistency/timing baseline (days). */
@@ -75,7 +76,7 @@ export const SLEEP_SUBSCORE_WEIGHTS = {
 export type SleepSubScoreKey = keyof typeof SLEEP_SUBSCORE_WEIGHTS;
 
 /** One sub-score row the anatomy view renders as a contributor. */
-export interface SleepSubScore {
+export interface SleepSubScore extends ScorePartReading {
   key: SleepSubScoreKey;
   /** 0..100, or null when the night lacks the inputs (drops from the blend). */
   value: number | null;
@@ -111,13 +112,6 @@ export interface SleepScoreValue {
    * is not fresh, never as today's ring. Additive.
    */
   fresh: boolean;
-  /**
-   * 1.50 — the score is still the current one (`isScoreDayCurrent`): `night`
-   * is last night, or the night before when no newer night is scored yet. A
-   * tile shows the number while this holds, and an empty ring once it does
-   * not; midnight alone never ends it. Additive.
-   */
-  current: boolean;
   /** Total asleep minutes that night. */
   asleepMinutes: number;
   /** Total in-bed minutes that night (asleep + awake-in-bed), when known. */
@@ -274,15 +268,8 @@ export function circularMeanMinutes(minutes: number[]): number | null {
  * not penalised for a spurious ~24-hour spread.
  */
 export function scoreConsistency(midpointMinutes: number[]): number | null {
-  if (midpointMinutes.length < RHYTHM_MIN_NIGHTS) return null;
-  const mean = circularMeanMinutes(midpointMinutes);
-  if (mean == null) return null;
-  const variance =
-    midpointMinutes.reduce(
-      (s, v) => s + circularMinuteDistance(v, mean) ** 2,
-      0,
-    ) / midpointMinutes.length;
-  const sd = Math.sqrt(variance);
+  const sd = midpointSpreadMinutes(midpointMinutes);
+  if (sd === null) return null;
   const FULL_SCALE = 90; // minutes — beyond this the rhythm reads erratic.
   return clamp100(100 * (1 - Math.min(sd, FULL_SCALE) / FULL_SCALE));
 }
@@ -293,6 +280,14 @@ export function scoreConsistency(midpointMinutes: number[]): number | null {
  * window is not yet established (< 3 nights). Uses circular distance so a
  * midnight-straddling night is measured by its true clock offset.
  */
+/** The spread of the midpoints around their circular mean, in minutes. */
+export function midpointSpreadMinutes(minutes: number[]): number | null {
+  const mean = circularMeanMinutes(minutes);
+  if (minutes.length < RHYTHM_MIN_NIGHTS || mean == null) return null;
+  const distances = minutes.map((v) => circularMinuteDistance(v, mean) ** 2);
+  return Math.sqrt(distances.reduce((a, b) => a + b, 0) / minutes.length);
+}
+
 export function scoreTiming(
   nightMidpoint: number | null,
   habitualMidpoint: number | null,
@@ -624,10 +619,18 @@ export async function computeSleepScore(
 
   const blended = blendSleepSubScores(raw);
   const score = blended.score;
-  const subScores = blended.subScores.map((s) => {
-    const gap = rhythmGap(s, midpoints.length, latest.midpoint);
-    return gap ? { ...s, gap } : s;
-  });
+  const subScores = withSleepReadings(
+    blended.subScores.map((s) => {
+      const gap = rhythmGap(s, midpoints.length, latest.midpoint);
+      return gap ? { ...s, gap } : s;
+    }),
+    {
+      latest,
+      nights: scorableNights,
+      habitualMidpoint,
+      spread: midpointSpreadMinutes(midpoints),
+    },
+  );
 
   // The same blend over every scorable night in the window. Consistency is a
   // window-level figure and timing reads against the window's habitual
@@ -668,7 +671,6 @@ export async function computeSleepScore(
       band: bandForScoreKind("sleep", score),
       night: latest.night,
       fresh: isLastNight(latest, userDayKey(now, tz)),
-      current: isScoreDayCurrent(latest.night, userDayKey(now, tz)),
       // Emit whole minutes (iOS #18) — the canonical totals sum second-
       // precision segments and can otherwise serialise as e.g. 433.4999.
       // Null-preserving on the in-bed signal.

@@ -174,6 +174,12 @@ export async function resolveDerivedAssessment(args: {
    * forget the question.
    */
   aiAvailable: boolean;
+  /**
+   * False: serve cached model text or the deterministic text, and queue no
+   * generation. A score page asking for one of its days sets it, so paging
+   * through days never starts model work.
+   */
+  warm?: boolean;
   now?: Date;
 }): Promise<DerivedAssessment | null> {
   const now = args.now ?? new Date();
@@ -213,6 +219,7 @@ export async function resolveDerivedAssessment(args: {
   // read-only resolver enqueues a generation when a provider is usable and
   // de-dupes per (user, scope, locale). Serve the deterministic text now; the
   // next read upgrades to the warmed prose.
+  if (args.warm === false) return deterministic;
   await resolveReadOnlyStatusMiss({
     userId: args.userId,
     metric: scope,

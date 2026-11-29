@@ -315,8 +315,8 @@ const UNIT_LITERAL_ALLOWLIST: Record<
     lines: 1,
     reason: "branches on the resolved glucose unit for its decimals",
   },
-  "components/insights/health-score-pillar-detail.ts": {
-    lines: 2,
+  "lib/insights/score-detail/read.ts": {
+    lines: 1,
     reason:
       "branches on the canonical observed unit before converting to the reader's",
   },

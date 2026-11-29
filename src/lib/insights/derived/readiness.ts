@@ -54,18 +54,13 @@ import {
 import { computeVitalsBaseline, type BaselineProfile } from "./baseline";
 import { readLatestDayMean } from "./coincident-deviation";
 import { wakeDayKeyOf } from "./recovery-resolve";
-import {
-  carriedOk,
-  currentInputs,
-  type CarriedReadiness,
-  type CurrentInputs,
-} from "./readiness-carry";
-import { blendSource, deepestHistory } from "./readiness-provenance";
 import { computeSleepScore } from "./sleep-score";
+import { withReadings } from "./readiness-readings";
 import {
   SPARKLINE_MAX_POINTS,
   type Derived,
   type DerivedProvenanceSource,
+  type ScorePartReading,
 } from "./types";
 
 const DEFAULT_WINDOW_DAYS = 30;
@@ -84,7 +79,7 @@ export const READINESS_WEIGHTS = {
 export type ReadinessComponentKey = keyof typeof READINESS_WEIGHTS;
 
 /** One readiness contributor the anatomy view ranks by impact. */
-export interface ReadinessComponent {
+export interface ReadinessComponent extends ScorePartReading {
   key: ReadinessComponentKey;
   /** 0..100, or null when the input is missing (drops from the blend). */
   value: number | null;
@@ -123,15 +118,6 @@ export interface ReadinessValue {
    * Additive.
    */
   fresh: boolean;
-  /**
-   * 1.50 — the score is still the current readiness (`isScoreDayCurrent`):
-   * a fresh blend, or, until a newer one exists, the blend of the latest
-   * inputs that are from today or yesterday. A tile shows the number while
-   * this holds and an empty ring once it does not; midnight alone never ends
-   * it. `fresh` stays the stricter "about today" that a sentence needs.
-   * Additive.
-   */
-  current: boolean;
 }
 
 /**
@@ -256,6 +242,7 @@ async function scoreVitalDeviation(
   now: Date,
   coverage: RollupCoverageMap,
   tz: string,
+  untilNow = false,
 ): Promise<{
   value: number | null;
   source: DerivedProvenanceSource;
@@ -263,12 +250,14 @@ async function scoreVitalDeviation(
   historyDays: number;
   /** Local day of the day mean that was scored; null when nothing scored. */
   day: string | null;
+  reading: { today: number; lastAt: Date; center: number } | null;
 }> {
   const baseline = await computeVitalsBaseline(userId, profile, {
     type,
     windowDays,
     now,
     coverage,
+    untilNow,
   });
   if (baseline.status !== "ok") {
     return {
@@ -276,10 +265,12 @@ async function scoreVitalDeviation(
       source: baseline.provenance.source,
       historyDays: baseline.coverage.historyDays,
       day: null,
+      reading: null,
     };
   }
   const latest = await readLatestDayMean(userId, type, windowDays, now, tz, {
     plausibleOnly: false,
+    untilNow,
   });
   const today = latest?.value ?? null;
   // No recent reading, or a non-finite baseline center / today value: there
@@ -296,6 +287,7 @@ async function scoreVitalDeviation(
       source: baseline.provenance.source,
       historyDays: baseline.coverage.historyDays,
       day: null,
+      reading: null,
     };
   }
   const value = scoreDeviation(
@@ -309,6 +301,9 @@ async function scoreVitalDeviation(
     source: baseline.provenance.source,
     historyDays: baseline.coverage.historyDays,
     day: latest?.day ?? null,
+    reading: latest
+      ? { today, lastAt: latest.lastAt, center: baseline.value.center }
+      : null,
   };
 }
 
@@ -333,6 +328,8 @@ export interface ReadinessOpts {
    * instead (`fresh`, `asOfDay`).
    */
   blendOnly?: boolean;
+  /** 1.50 — a past day's parts: nothing read after `now`; implies `blendOnly`. */
+  untilNow?: boolean;
 }
 
 /**
@@ -349,6 +346,8 @@ export async function computeReadiness(
   const tz = opts.tz ?? (await resolveUserTimezone(userId));
   const computedAt = nowProvenanceTimestamp(now);
   const coverage = opts.coverage ?? (await probeRollupCoverage(userId));
+  const untilNow = opts.untilNow === true;
+  const blendOnly = opts.blendOnly === true || untilNow;
 
   const inputNames = [
     "RESTING_HEART_RATE",
@@ -359,37 +358,25 @@ export async function computeReadiness(
   ];
 
   // Vital deviations (shared coverage map → one probe per request).
+  const vital = (
+    type: MeasurementType,
+    direction: "lower-better" | "higher-better",
+  ) =>
+    scoreVitalDeviation(
+      userId,
+      profile,
+      type,
+      direction,
+      windowDays,
+      now,
+      coverage,
+      tz,
+      untilNow,
+    );
   const [rhr, hrv, resp] = await Promise.all([
-    scoreVitalDeviation(
-      userId,
-      profile,
-      "RESTING_HEART_RATE",
-      "lower-better",
-      windowDays,
-      now,
-      coverage,
-      tz,
-    ),
-    scoreVitalDeviation(
-      userId,
-      profile,
-      "HEART_RATE_VARIABILITY",
-      "higher-better",
-      windowDays,
-      now,
-      coverage,
-      tz,
-    ),
-    scoreVitalDeviation(
-      userId,
-      profile,
-      "RESPIRATORY_RATE",
-      "lower-better",
-      windowDays,
-      now,
-      coverage,
-      tz,
-    ),
+    vital("RESTING_HEART_RATE", "lower-better"),
+    vital("HEART_RATE_VARIABILITY", "higher-better"),
+    vital("RESPIRATORY_RATE", "lower-better"),
   ]);
 
   // Sleep adequacy — folds the Sleep Score in (stubbed behind coverage:
@@ -398,12 +385,11 @@ export async function computeReadiness(
     windowDays,
     now,
     tz,
+    ...(untilNow ? { until: now } : {}),
   });
 
   const todayKey = userDayKey(now, tz);
   const past = () => storedReadiness(userId, now, windowDays, tz, components);
-  // Before the quiet inputs drop out: what carries readiness until a newer one.
-  const carriedInputs = currentInputs([rhr, hrv, resp], sleep, todayKey);
   const sleepNight = dropQuietInputs(
     [rhr, hrv, resp],
     sleep.status === "ok" ? sleep.value.night : null,
@@ -419,7 +405,7 @@ export async function computeReadiness(
 
   // Mood stability — reuse the shipped mood-aggregate stability score over
   // the window's daily means.
-  const mood = await readMoodStability(userId, windowDays, now);
+  const mood = await readMoodStability(userId, windowDays, now, untilNow);
   const moodValue = mood.value;
 
   const raw: Record<ReadinessComponentKey, number | null> = {
@@ -430,7 +416,16 @@ export async function computeReadiness(
     mood: moodValue,
   };
 
-  const { score, components } = blendReadinessComponents(raw);
+  const { score, components: parts } = blendReadinessComponents(raw);
+  const components: ReadinessComponent[] = withReadings(parts, {
+    rhr,
+    hrv,
+    respiratory: resp,
+    sleep: sleep.status === "ok" ? sleep.value : null,
+    sleepNight,
+    mood: moodValue,
+    today: todayKey,
+  });
   const presentCount = components.filter((c) => c.value !== null).length;
   const missing = components.filter((c) => c.value === null).map((c) => c.key);
 
@@ -440,46 +435,39 @@ export async function computeReadiness(
   // history of the deepest PRESENT component — the blend is at least as
   // well-backed as its best-supported contributor — so confidence reflects
   // actual depth.
-  const compositeHistoryDays = deepestHistory([
-    [rhr.value, rhr.historyDays],
-    [hrv.value, hrv.historyDays],
-    [resp.value, resp.historyDays],
-    [sleepValue, sleepHistoryDays],
-    [moodValue, mood.historyDays],
-  ]);
+  const presentHistories: number[] = [];
+  if (rhr.value !== null) presentHistories.push(rhr.historyDays);
+  if (hrv.value !== null) presentHistories.push(hrv.historyDays);
+  if (resp.value !== null) presentHistories.push(resp.historyDays);
+  if (sleepValue !== null) presentHistories.push(sleepHistoryDays);
+  if (moodValue !== null) presentHistories.push(mood.historyDays);
+  const compositeHistoryDays =
+    presentHistories.length > 0 ? Math.max(...presentHistories) : 0;
 
-  const source = blendSource(
-    [rhr, hrv, resp],
-    sleepValue !== null ? sleep.provenance.source : null,
-    moodValue !== null,
-    presentCount,
-  );
+  // Provenance source (#6): DAY when any PRESENT input read the rollup tier,
+  // else live. The previous form looked only at RHR/HRV/resp; a blend backed
+  // solely by sleep + mood (both live reads) mislabelled as DAY whenever one
+  // of the three gated vitals happened to resolve to DAY despite contributing
+  // nothing. Fold sleep + mood provenance in so the chip matches what
+  // actually backed the headline.
+  const presentSources: DerivedProvenanceSource[] = [];
+  if (rhr.value !== null) presentSources.push(rhr.source);
+  if (hrv.value !== null) presentSources.push(hrv.source);
+  if (resp.value !== null) presentSources.push(resp.source);
+  // Sleep + mood are live-SQL reads (no rollup tier for per-stage sleep rows
+  // or mood entries), so a present sleep/mood component contributes "live".
+  if (sleepValue !== null) presentSources.push(sleep.provenance.source);
+  if (moodValue !== null) presentSources.push("live");
+  const source: DerivedProvenanceSource =
+    presentCount === 0
+      ? "none"
+      : presentSources.includes("DAY")
+        ? "DAY"
+        : "live";
 
-  const blendDay = readinessFreshness({
-    vitalDays: [rhr, hrv, resp]
-      .filter((v) => v.value !== null)
-      .map((v) => v.day),
-    sleepNight,
-    todayKey,
-  });
-  const fresh = blendDay.fresh;
-
-  // Not fresh, or too few inputs: until a newer readiness exists the current
-  // inputs carry it; past those, the stored row of a day is named, or nothing.
-  const carried =
-    opts.blendOnly || (fresh && presentCount >= READINESS_MIN_COMPONENTS)
-      ? null
-      : carriedReadiness(carriedInputs, moodValue);
-  if (carried !== null) {
-    return carriedOk(carried, {
-      required: components.length,
-      historyDays: compositeHistoryDays,
-      provenance: { inputs: inputNames, source, windowDays, computedAt },
-    });
-  }
   if (presentCount < READINESS_MIN_COMPONENTS) {
     return tooFewInputs(
-      opts.blendOnly ? null : await past(),
+      blendOnly ? null : await past(),
       deriveCoverage({
         requiredInputs: components.length,
         presentInputs: presentCount,
@@ -506,10 +494,20 @@ export async function computeReadiness(
     return raw[key] !== null;
   });
 
-  // Not fresh and nothing current: the value computed for a day is the row
-  // the nightly job stored for it; name that one, or nothing.
+  const blendDay = readinessFreshness({
+    vitalDays: [rhr, hrv, resp]
+      .filter((v) => v.value !== null)
+      .map((v) => v.day),
+    sleepNight,
+    todayKey,
+  });
+  const fresh = blendDay.fresh;
+
+  // Not fresh: the live blend mixes days, so no surface may print it. The
+  // value that was computed for a day is the row the nightly job stored for
+  // it; name that one, or nothing.
   const shown =
-    fresh || opts.blendOnly
+    fresh || blendOnly
       ? { score, asOfDay: blendDay.asOfDay, components }
       : await past();
   if (shown === null) {
@@ -527,7 +525,6 @@ export async function computeReadiness(
       components: shown.components,
       asOfDay: shown.asOfDay,
       fresh,
-      current: fresh,
     },
     coverage: cov,
     confidence,
@@ -569,36 +566,11 @@ function tooFewInputs(
       components: last.components,
       asOfDay: last.asOfDay,
       fresh: false,
-      current: false,
     },
     coverage,
     confidence,
     provenance,
   });
-}
-
-/**
- * The readiness a surface carries until a newer one exists: the blend of the
- * current inputs, resting on the oldest of their days. Null when too few are
- * current, or none carries a day. Pure; exported for tests.
- */
-export function carriedReadiness(
-  inputs: CurrentInputs,
-  mood: number | null,
-): CarriedReadiness | null {
-  if (inputs.days.length === 0) return null;
-  const { score, components } = blendReadinessComponents({
-    ...inputs.raw,
-    mood,
-  });
-  const present = components.filter((c) => c.value !== null).length;
-  if (present < READINESS_MIN_COMPONENTS) return null;
-  return {
-    score,
-    components,
-    asOfDay: inputs.days.reduce((a, b) => (b < a ? b : a)),
-    present,
-  };
 }
 
 /**
@@ -752,10 +724,12 @@ async function readMoodStability(
   userId: string,
   windowDays: number,
   now: Date,
+  untilNow = false,
 ): Promise<{ value: number | null; historyDays: number }> {
   const since = new Date(now.getTime() - windowDays * MS_PER_DAY);
+  const logged = untilNow ? { gte: since, lte: now } : { gte: since };
   const rows = await prisma.moodEntry.findMany({
-    where: { userId, deletedAt: null, moodLoggedAt: { gte: since } },
+    where: { userId, deletedAt: null, moodLoggedAt: logged },
     orderBy: { moodLoggedAt: "asc" },
     take: 2000,
     select: { score: true, moodLoggedAt: true },

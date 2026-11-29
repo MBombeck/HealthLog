@@ -7,8 +7,6 @@
  * (low-to-mid 50s), not in the catastrophic band.
  */
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import {
   gradeBpScore,
   gradeBpScoreFromSeries,
@@ -485,7 +483,7 @@ describe("gradeBpScoreFromSeries — the basis travels with the score", () => {
  * each other: re-anchoring the curve turns this red and the six strings
  * have to follow.
  */
-describe("the scale the popover quotes", () => {
+describe("the blood pressure scale", () => {
   const AT_CEILING_SCORE = 85;
   const OPTIMAL_OFFSET_MMHG = 12;
 
@@ -509,20 +507,4 @@ describe("the scale the popover quotes", () => {
       }),
     ).toBeLessThan(100);
   });
-
-  it.each(["en", "de", "fr", "es", "it", "pl", "ko", "nl", "pt-BR"])(
-    "quotes those same two numbers in %s",
-    (locale) => {
-      const bundle = JSON.parse(
-        readFileSync(
-          join(__dirname, "../../../../messages", `${locale}.json`),
-          "utf8",
-        ),
-      ) as { insights: { healthScore: Record<string, string> } };
-      const line = bundle.insights.healthScore.bpScale;
-      expect(line).toContain(String(AT_CEILING_SCORE));
-      expect(line).toContain(String(OPTIMAL_OFFSET_MMHG));
-      expect(line).toContain("100");
-    },
-  );
 });

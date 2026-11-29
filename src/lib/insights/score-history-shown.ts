@@ -36,6 +36,8 @@ export function shownScoreFor(
         return { day: value.asOfDay, value: value.score };
       };
     case "SLEEP_SCORE":
+    case "STRESS_SCORE":
+    case "STRAIN_SCORE":
       return null;
   }
 }

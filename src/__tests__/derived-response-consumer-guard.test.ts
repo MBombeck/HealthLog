@@ -36,6 +36,9 @@ const ASSESSMENT_TYPES_FILE = join(
 const DERIVED_COMPONENTS = join(ROOT, "src/components/insights/derived");
 const DERIVED_BATCH_CLIENT = join(DERIVED_COMPONENTS, "use-derived-metric.ts");
 const VITALS_DASHBOARD = join(DERIVED_COMPONENTS, "vitals-dashboard.tsx");
+const SCORE_PAGE_DIR = join(ROOT, "src/components/insights/score-page");
+const SCORE_PAGE = join(SCORE_PAGE_DIR, "score-page.tsx");
+const SCORE_READING = join(SCORE_PAGE_DIR, "score-reading.ts");
 
 function source(path: string): string {
   return readFileSync(path, "utf8");
@@ -893,13 +896,126 @@ const CONSUMERS: Readonly<Record<string, ConsumerBinding>> = {
     file: join(DERIVED_COMPONENTS, "coverage-meter.tsx"),
     accesses: ["confidence.band"],
   },
-  "assessment.text": {
-    file: join(DERIVED_COMPONENTS, "composite-score-anatomy.tsx"),
-    accesses: ["assessment.text"],
+  // 1.50 — the score page (`insights.score-detail-v2`).
+  "detail.day": {
+    file: SCORE_PAGE,
+    accesses: ["detail.day"],
   },
-  "assessment.updatedAt": {
-    file: join(DERIVED_COMPONENTS, "composite-score-anatomy.tsx"),
-    accesses: ["assessment.updatedAt"],
+  "detail.today": {
+    file: SCORE_PAGE,
+    accesses: ["detail.today"],
+  },
+  "detail.score": {
+    file: SCORE_PAGE,
+    accesses: ["detail.score"],
+  },
+  "detail.band": {
+    file: SCORE_PAGE,
+    accesses: ["detail.band"],
+  },
+  "detail.coverage.present": {
+    file: SCORE_PAGE,
+    accesses: ["detail.coverage.present"],
+  },
+  "detail.coverage.required": {
+    file: SCORE_PAGE,
+    accesses: ["detail.coverage.required"],
+  },
+  "detail.comparison.mean30": {
+    file: SCORE_PAGE,
+    accesses: ["detail.comparison.mean30"],
+  },
+  "detail.components.key": {
+    file: SCORE_PAGE,
+    accesses: ["part.key"],
+  },
+  "detail.components.value": {
+    file: SCORE_PAGE,
+    accesses: ["part.value"],
+  },
+  "detail.components.valuesRoute": {
+    file: SCORE_PAGE,
+    accesses: ["part.valuesRoute"],
+  },
+  "detail.components.observed.value": {
+    file: SCORE_READING,
+    accesses: ["observed.value"],
+  },
+  "detail.components.observed.unit": {
+    file: SCORE_READING,
+    accesses: ["observed.unit"],
+  },
+  "detail.components.observed.label": {
+    file: SCORE_READING,
+    accesses: ["observed.label"],
+  },
+  "detail.components.usual.value": {
+    file: SCORE_READING,
+    accesses: ["part.usual.value"],
+  },
+  "detail.withheld": {
+    file: SCORE_PAGE,
+    accesses: ["detail.withheld"],
+  },
+  "detail.days.day": {
+    file: SCORE_PAGE,
+    accesses: ["d.day"],
+  },
+  "detail.days.value": {
+    file: SCORE_PAGE,
+    accesses: ["d.value"],
+  },
+  "detail.method.origin": {
+    file: SCORE_PAGE,
+    accesses: ["method.origin"],
+  },
+  "detail.method.inputs.key": {
+    file: SCORE_PAGE,
+    accesses: ["input.key"],
+  },
+  "detail.method.inputs.weight": {
+    file: SCORE_PAGE,
+    accesses: ["input.weight"],
+  },
+  "detail.method.inputs.window.unit": {
+    file: SCORE_PAGE,
+    accesses: ["input.window.unit"],
+  },
+  "detail.method.inputs.window.count": {
+    file: SCORE_PAGE,
+    accesses: ["input.window.count"],
+  },
+  "detail.method.inputs.window.against": {
+    file: SCORE_PAGE,
+    accesses: ["input.window.against"],
+  },
+  "detail.method.criteria.band": {
+    file: SCORE_PAGE,
+    accesses: ["criterion.band"],
+  },
+  "detail.method.criteria.range.min": {
+    file: SCORE_PAGE,
+    accesses: ["criterion.range.min"],
+  },
+  "detail.method.criteria.range.max": {
+    file: SCORE_PAGE,
+    accesses: ["criterion.range.max"],
+  },
+  "detail.method.minimum.count": {
+    file: SCORE_PAGE,
+    accesses: ["method.minimum.count"],
+  },
+  "detail.method.minimum.of": {
+    file: SCORE_PAGE,
+    accesses: ["method.minimum.of"],
+  },
+  "detail.method.standard.name": {
+    file: SCORE_PAGE,
+    accesses: ["method.standard.name"],
+  },
+  "detail.method.standard.url": {
+    file: SCORE_PAGE,
+    accesses: ["method.standard.url"],
   },
   shortLabel: {
     file: join(DERIVED_COMPONENTS, "wellness-scores.tsx"),
@@ -914,6 +1030,15 @@ const WIRE_ONLY_PROVENANCE =
 const WIRE_ONLY_ASSESSMENT_SOURCE =
   "The public response intentionally identifies deterministic versus cached assessment prose for programmatic and native callers. The web presents the prose and timestamp without exposing its implementation source.";
 
+const WIRE_ONLY_ASSESSMENT_PROSE =
+  "Since 1.50 the score pages show the method as criteria rows (`detail.method`) and no explanation prose; the assessment stays on the wire for the released native builds that still print it, until they read `detail`.";
+const WIRE_ONLY_DETAIL_ECHO =
+  "The score id echoes the request for programmatic and native callers; the web page already knows which score it asked for.";
+const WIRE_ONLY_DETAIL_WEIGHT =
+  "A part's weight on the day is served for native callers that list it beside the part; the web page shows the weights once, in the Calculation sheet, from `detail.method.inputs`.";
+const WIRE_ONLY_DETAIL_AS_OF =
+  "When a part's reading was taken is served for native callers; the web page names the day once, in its day picker, and every part on it belongs to that day.";
+
 const WIRE_ONLY_AI =
   "The web reads AI availability from the account payload (`ai` on `/api/auth/me`) for every surface at once; the per-response state is for native and programmatic callers that read one route.";
 
@@ -927,6 +1052,11 @@ const EXCEPTIONS: Readonly<Record<string, string>> = {
   "provenance.windowDays": WIRE_ONLY_PROVENANCE,
   "provenance.computedAt": WIRE_ONLY_PROVENANCE,
   "assessment.source": WIRE_ONLY_ASSESSMENT_SOURCE,
+  "assessment.text": WIRE_ONLY_ASSESSMENT_PROSE,
+  "assessment.updatedAt": WIRE_ONLY_ASSESSMENT_PROSE,
+  "detail.metric": WIRE_ONLY_DETAIL_ECHO,
+  "detail.components.weight": WIRE_ONLY_DETAIL_WEIGHT,
+  "detail.components.observed.asOf": WIRE_ONLY_DETAIL_AS_OF,
 };
 
 describe("derived response consumer guard", () => {
@@ -949,7 +1079,15 @@ describe("derived response consumer guard", () => {
       "DerivedBatchResponseEnvelope",
     );
     expect(leaves.length).toBeGreaterThan(15);
-    expect(arrays).toEqual(["coverage.missing", "provenance.inputs"]);
+    expect(arrays).toEqual([
+      "coverage.missing",
+      "detail.components",
+      "detail.days",
+      "detail.method.criteria",
+      "detail.method.inputs",
+      "detail.withheld",
+      "provenance.inputs",
+    ]);
     const responseFields = [
       ...new Set(leaves.map((leaf) => leaf.split(".", 1)[0])),
     ].sort();
@@ -973,6 +1111,7 @@ describe("derived response consumer guard", () => {
       assessment: ["assessment"],
       ai: ["ai"],
       shortLabel: ["shortLabel"],
+      detail: ["detail"],
     };
     for (const [index, lineage] of apiSuccessLineageBranches(
       ROUTE_FILE,
@@ -1008,6 +1147,11 @@ describe("derived response consumer guard", () => {
     expect(variableCall(ROUTE_FILE, "shortLabel")).toBe(
       "scoreShortLabelOrNull",
     );
+    // 1.50 — the score page's payload comes from its one reader, through
+    // the derived cache bucket.
+    expect(readFileSync(ROUTE_FILE, "utf8")).toMatch(
+      /const detail = isScoreDetailId\(metric\)[\s\S]*?cachedSwr\([\s\S]*?readScoreDetail\(/,
+    );
 
     const nestedShapes = [
       ["derivedCoverage", DERIVED_TYPES_FILE, "DerivedCoverage"],
@@ -1022,30 +1166,21 @@ describe("derived response consumer guard", () => {
       ).toEqual(interfaceShape(typeFile, interfaceName));
     }
 
-    assertJsxHandoff(
-      join(DERIVED_COMPONENTS, "composite-score-anatomy.tsx"),
-      "ScoreAnatomyView",
-      {
-        coverage: ["data.coverage"],
-        confidence: ["data.confidence"],
-      },
-    );
-    assertJsxHandoff(
-      join(DERIVED_COMPONENTS, "score-anatomy-view.tsx"),
-      "CoverageMeter",
-      {
-        coverage: ["coverage"],
-        confidence: ["confidence"],
-      },
-    );
+    // The score page hands the served score and band to its ring as they
+    // come: the ring never bands the number itself.
+    assertJsxHandoff(SCORE_PAGE, "ScoreRing", {
+      score: ["detail.score"],
+      band: ["detail.band"],
+    });
     assertBatchSchemaReferencesSingleShape(SCHEMA_FILE);
     // `ai` rides the single-metric route only: the batch serves the
     // deterministic assessment and resolves no capability. The schema marks
     // the field optional for exactly this reason. `shortLabel` is worded in
     // the reader's full locale, so the batch handler adds it after the cache
     // (whose cell keys on the two-way assessment locale), not in the cached
-    // payload; the handler's own assertion is below.
-    const singleRouteOnly = ["ai", "shortLabel"];
+    // payload; the handler's own assertion is below. `detail` (1.50) is one
+    // score page's payload for one day: a page reads it alone, never a grid.
+    const singleRouteOnly = ["ai", "shortLabel", "detail"];
     assertBatchProducerLineage(
       BATCH_ROUTE_FILE,
       responseFields.filter((field) => !singleRouteOnly.includes(field)),

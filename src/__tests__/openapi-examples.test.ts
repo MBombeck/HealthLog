@@ -14,10 +14,8 @@ import { buildDailyTotalBaseline } from "@/lib/insights/derived/same-time-baseli
 import type { CumulativeDayTotal } from "@/lib/measurements/cumulative-day-totals";
 import {
   blendReadinessComponents,
-  carriedReadiness,
   readinessFreshness,
 } from "@/lib/insights/derived/readiness";
-import { currentInputs } from "@/lib/insights/derived/readiness-carry";
 import { deriveCoverage } from "@/lib/insights/derived/coverage";
 import { bandForScoreKind } from "@/lib/analytics/score/shared";
 import {
@@ -109,26 +107,6 @@ describe("published response examples", () => {
       });
       expect(data.value.fresh).toBe(freshness.fresh);
       expect(data.value.fresh).toBe(fresh);
-      // Current: fresh, or enough inputs from today or yesterday to carry.
-      const day = (i: number) => input.vitalDays[i] ?? null;
-      const carried = carriedReadiness(
-        currentInputs(
-          [
-            { value: input.raw.rhr, day: day(0) },
-            { value: input.raw.hrv, day: day(1) },
-            { value: input.raw.respiratory, day: day(2) },
-          ],
-          input.raw.sleep === null
-            ? { status: "insufficient" }
-            : {
-                status: "ok",
-                value: { score: input.raw.sleep, night: input.sleepNight },
-              },
-          READINESS_EXAMPLE_INPUT.todayKey,
-        ),
-        input.raw.mood,
-      );
-      expect(data.value.current).toBe(fresh || carried !== null);
       // A stale readiness names the stored value of its day, never the live
       // blend, and carries no breakdown.
       const shown =
