@@ -869,7 +869,8 @@
       "ecg_new_recording": "Novas gravações de ECG",
       "tension_window": "Janelas de tensão",
       "same_time_baseline": "Atividade no mesmo horário",
-      "upcoming_visit": "Consultas"
+      "upcoming_visit": "Consultas",
+      "feature_offer": "Recursos"
     },
     "layoutReset": "Redefinir para padrões",
     "layoutResetTitle": "Redefinir o layout do painel?",
@@ -13640,7 +13641,8 @@
       "viewPulse": "Ver pulso",
       "viewEcg": "Ver gravação",
       "viewSteps": "Ver passos",
-      "openSource": "Abrir"
+      "openSource": "Abrir",
+      "add": "Adicionar"
     },
     "ask": {
       "medication": "Medicamento",
@@ -13661,7 +13663,9 @@
       "setupTitle": "Este servidor",
       "setupMeta": "Pendente",
       "relayTitle": "Usar relay?",
-      "relayMeta": "Criptografado"
+      "relayMeta": "Criptografado",
+      "walletTitle": "Cartão SOS",
+      "walletMeta": "Salvar na Wallet"
     },
     "today": {
       "deltaShort": "{delta} vs. baseline",
