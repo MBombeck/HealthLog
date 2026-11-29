@@ -39,8 +39,6 @@ const EVERY_PURPOSE: Record<string, string> = {
     "A password change or an admin reset ends every standing door to the record, the printed card's link and a wallet pass's alike.",
   "lib/managed-profiles/lifecycle.ts updateMany":
     "A handover ends every link a guardian made for the profile, whatever it is for.",
-  "lib/onboarding/checklist-extras-load.ts count":
-    "The checklist asks whether the card is carried at all; a printed card's link and a wallet pass both count.",
 };
 
 /** The argument text of the call that opens at `open` (the `(`). */
