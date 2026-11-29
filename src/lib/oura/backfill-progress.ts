@@ -15,7 +15,9 @@
  * walked first, back to `OURA_HISTORY_FLOOR`, and the oldest day either
  * returned (`oldestSeen`) becomes `historyStart`. Every other collection stops
  * a week before it, so an account with two years of history costs two years of
- * requests, not eleven.
+ * requests, not eleven. Until it settles they walk as far as the probes have
+ * seen so far and wait there (`learnedHistoryFloor`), so a probe that keeps
+ * failing does not hold their history back.
  *
  * The column is JSON the code wrote, read leniently: a malformed entry is
  * dropped on its own and that collection starts over from the anchor, which
@@ -35,6 +37,12 @@ export interface OuraBackfillCollectionState {
   denied?: boolean;
   /** Windows written across every slice, for the record only. */
   windows?: number;
+  /**
+   * The window width this collection is read at, when Oura refused the
+   * default with a server error and it was narrowed
+   * (`narrowedBackfillWindowDays`). Absent: the default width.
+   */
+  windowDays?: number;
 }
 
 export interface OuraBackfillProgress {
@@ -58,6 +66,7 @@ const stateSchema = z.object({
   done: z.boolean().optional().catch(undefined),
   denied: z.boolean().optional().catch(undefined),
   windows: z.number().int().min(0).optional().catch(undefined),
+  windowDays: z.number().int().min(1).max(366).optional().catch(undefined),
 });
 
 /** Read the column; null when there is no usable progress yet. */
@@ -83,6 +92,7 @@ export function readOuraBackfillProgress(
         ...(s.done ? { done: true } : {}),
         ...(s.denied ? { denied: true } : {}),
         ...(s.windows !== undefined ? { windows: s.windows } : {}),
+        ...(s.windowDays !== undefined ? { windowDays: s.windowDays } : {}),
       };
     }
   }
@@ -119,6 +129,7 @@ export function ouraBackfillProgressJson(progress: OuraBackfillProgress) {
           ...(s!.done ? { done: true } : {}),
           ...(s!.denied ? { denied: true } : {}),
           ...(s!.windows !== undefined ? { windows: s!.windows } : {}),
+          ...(s!.windowDays !== undefined ? { windowDays: s!.windowDays } : {}),
         },
       ]),
     ),

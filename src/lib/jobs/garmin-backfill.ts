@@ -10,9 +10,15 @@
  * (`../garmin/backfill-progress.ts`). It ends on its own budget, on the
  * job's, when another heavy job wants the lane, or on Garmin's rate limit
  * (waiting at least as long as `Retry-After` asks), and the next slice picks
- * up at the window it stopped before. A slice that made no progress because
- * Garmin answered with a server error is sent again by the drain after a
- * growing wait (`integration-backfill-retry.ts`), from the same window.
+ * up at the window it stopped before. A window Garmin answers with a server
+ * error is halved and read again at once, down to a month
+ * (`narrowedBackfillWindowDays`), and the narrower width is kept in the note.
+ * A slice that made no progress because Garmin answered even that with a
+ * server error is sent again by the drain after a growing wait
+ * (`integration-backfill-retry.ts`), from the same window.
+ *
+ * Each resource walks on its own: one that keeps failing holds back none of
+ * the others, the history probes included (`learnedHistoryFloor`).
  *
  * A refused key ends the chain: the connection is parked at
  * `reauth_required` and a reconnect starts a new chain where this one
@@ -28,7 +34,12 @@ import {
   integrationBackfillSourceOptions,
 } from "@/lib/jobs/integration-backfill-admission";
 import { LANE_YIELD_DELAY_SECONDS, laneWanted } from "@/lib/jobs/heavy-lane";
+import { narrowedBackfillWindowDays } from "@/lib/jobs/integration-backfill-retry";
 import { reportJobProgress } from "@/lib/jobs/job-observer";
+import {
+  learnedHistoryFloor,
+  type BackfillFloor,
+} from "@/lib/integrations/backfill-history-floor";
 import { isReauthRequired } from "@/lib/integrations/status";
 import { backfillIncomplete } from "@/lib/integrations/page-walk";
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
@@ -127,17 +138,26 @@ function minDay(
 function floorFor(
   step: GarminBackfillStep,
   progress: GarminBackfillProgress,
-): string | undefined {
+): BackfillFloor | undefined {
   // Weigh-ins can predate the first watch (a scale-only account has no watch
   // at all), so the weight walk goes to the floor on its own and does not
   // wait for, or move, the learned history start.
   if (HISTORY_PROBES.includes(step) || step === "weight") {
-    return GARMIN_HISTORY_FLOOR;
+    return { day: GARMIN_HISTORY_FLOOR, final: true };
   }
-  if (progress.historyStart === undefined) return undefined;
-  if (progress.historyStart === null) return progress.anchor;
-  const margin = shiftDateKey(progress.historyStart, -HISTORY_MARGIN_DAYS);
-  return margin < GARMIN_HISTORY_FLOOR ? GARMIN_HISTORY_FLOOR : margin;
+  return learnedHistoryFloor(
+    progress,
+    GARMIN_HISTORY_FLOOR,
+    HISTORY_MARGIN_DAYS,
+  );
+}
+
+/** The window width a step is read at: the narrowed one, else the default. */
+function windowDaysFor(
+  step: Exclude<GarminBackfillStep, "cycle">,
+  state: GarminBackfillStepState,
+): number {
+  return state.windowDays ?? BACKFILL_WINDOW_DAYS[step];
 }
 
 function settleHistoryStart(progress: GarminBackfillProgress): void {
@@ -191,6 +211,8 @@ interface SliceWalk {
   imported: number;
   windowsWritten: number;
   newlySettled: number;
+  /** Windows narrowed after a server error (each is read again at once). */
+  narrowed: number;
   stopReason: StopReason | null;
   retryAfterMs: number | undefined;
   failure: unknown;
@@ -219,7 +241,7 @@ async function readStepWindow(
     state.before = shiftDateKey(period.start, -1);
     return 0;
   }
-  const shifted = shiftDateKey(state.before, -(BACKFILL_WINDOW_DAYS[step] - 1));
+  const shifted = shiftDateKey(state.before, -(windowDaysFor(step, state) - 1));
   const startDate = shifted < floor ? floor : shifted;
   const read = await readGarminWindow(
     session,
@@ -249,6 +271,7 @@ async function walkSlice(ctx: SliceContext): Promise<SliceWalk> {
     imported: 0,
     windowsWritten: 0,
     newlySettled: 0,
+    narrowed: 0,
     stopReason: null,
     retryAfterMs: undefined,
     failure: undefined,
@@ -271,8 +294,11 @@ async function walkSlice(ctx: SliceContext): Promise<SliceWalk> {
     const state = progress.steps[step] ?? { before: progress.anchor };
     progress.steps[step] = state;
     if (state.done) continue;
-    const floor = floorFor(step, progress);
-    if (floor === undefined) break;
+    const edge = floorFor(step, progress);
+    // Nothing seen yet that says where history starts: this resource waits,
+    // the ones after it do not.
+    if (edge === undefined) continue;
+    const floor = edge.day;
     if (
       (step === "cycle" && !ctx.cycleAvailable) ||
       progress.unavailable?.[step]
@@ -283,6 +309,9 @@ async function walkSlice(ctx: SliceContext): Promise<SliceWalk> {
     let windows = 0;
     while (!state.done) {
       if (state.before <= floor) {
+        // As far as the probes have seen so far: wait there until they reach
+        // further or settle where history starts.
+        if (!edge.final) break;
         if (!(await settle(state))) break walk;
         break;
       }
@@ -331,6 +360,27 @@ async function walkSlice(ctx: SliceContext): Promise<SliceWalk> {
           out.stopReason = "rate_limited";
           out.retryAfterMs = err.retryAfterMs;
           break walk;
+        }
+        const narrower =
+          step === "cycle"
+            ? null
+            : narrowedBackfillWindowDays(err, windowDaysFor(step, state));
+        if (narrower !== null) {
+          // Too wide for Garmin today: read the same days in smaller pieces,
+          // and keep the width so the next slice starts there.
+          annotate({
+            meta: {
+              "garmin.backfill.narrowed": {
+                resource: step,
+                before: state.before,
+                windowDays: narrower,
+              },
+            },
+          });
+          state.windowDays = narrower;
+          out.narrowed += 1;
+          if (!(await save())) break walk;
+          continue;
         }
         // One resource's failure stays with it; the window is read again
         // next slice.
@@ -403,8 +453,8 @@ export async function runGarminBackfillForUser(
     now,
     deadline: now() + (options.sliceMs ?? GARMIN_BACKFILL_SLICE_MS),
   });
-  const { imported, windowsWritten, newlySettled, stopReason, failures } =
-    walked;
+  const { imported, windowsWritten, newlySettled, narrowed } = walked;
+  const { stopReason, failures } = walked;
   const { retryAfterMs, failure } = walked;
   if (walked.replaced) {
     // Disconnected or given a new key mid-slice: the new connection's own
@@ -476,7 +526,7 @@ export async function runGarminBackfillForUser(
     return { imported, continued: false };
   }
 
-  const progressed = windowsWritten > 0 || newlySettled > 0;
+  const progressed = windowsWritten > 0 || newlySettled > 0 || narrowed > 0;
   if (progressed || stopReason === "rate_limited") {
     const delaySeconds =
       stopReason === "rate_limited"

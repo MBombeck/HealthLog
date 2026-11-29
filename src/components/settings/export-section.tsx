@@ -25,6 +25,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
 import { Disclosure } from "@/components/ui/disclosure";
+import { Hint } from "@/components/ui/hint";
 import { Label } from "@/components/ui/label";
 import { ListGroup, ListItem } from "@/components/ui/list-row";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -92,9 +93,9 @@ export function ExportSection() {
           >
             {t("settings.sections.export.import.heading")}
           </h2>
-          <p className="text-muted-foreground text-sm">
+          <Hint reason="safety">
             {t("settings.sections.export.import.description")}
-          </p>
+          </Hint>
         </div>
         <ListGroup data-testid="import-sources">
           <ImportSources />
