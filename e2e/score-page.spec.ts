@@ -108,6 +108,50 @@ test.describe("score page", () => {
     await values.nth(2).locator("button").click();
     await expect.poll(() => asked.at(-1)).toBe(berlinDay(-2));
     await expect(values).toHaveCount(0);
+
+    // The long history stays a tap away: 90 days and the whole record.
+    const history: number[] = [];
+    await page.route(/\/api\/insights\/score-history\?/, (route) => {
+      const days = Number(
+        new URL(route.request().url()).searchParams.get("days"),
+      );
+      history.push(days);
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: {
+            score: "READINESS",
+            days,
+            points: Array.from({ length: 60 }, (_, i) => ({
+              day: berlinDay(i - 89),
+              value: 70,
+              seamBreak: false,
+            })),
+            band: null,
+            shortLabel: "Readiness",
+          },
+          error: null,
+        }),
+      });
+    });
+    await page.locator('[data-row="all-values"] button').click();
+    const range = page.locator('[data-slot="score-page-values-range"] button');
+    await range.nth(1).click();
+    await expect.poll(() => history.at(-1)).toBe(90);
+    await expect(
+      page.locator('[data-slot="score-page-values"]'),
+    ).toHaveAttribute("data-range", "90");
+    // A day before the page's window opens in the day view.
+    await expect(
+      page
+        .locator(
+          '[data-slot="score-page-values"] [data-slot="list-item-action"]',
+        )
+        .last(),
+    ).toHaveAttribute("href", new RegExp(`\\?day=${berlinDay(-89)}$`));
+    await range.nth(2).click();
+    await expect.poll(() => history.at(-1)).toBe(3650);
   });
 
   test("the Calculation sheet is criteria rows with one close control", async ({
