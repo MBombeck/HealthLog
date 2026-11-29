@@ -33,7 +33,7 @@ import {
   readHeldUnitPreferences,
 } from "@/lib/onboarding/needs";
 import {
-  loadOnboardingRecordRow,
+  ONBOARDING_RECORD_SELECT,
   toOnboardingStateDto,
 } from "@/lib/onboarding/needs-store";
 import {
@@ -125,21 +125,55 @@ const ACCOUNT_SELECT = {
   timezone: true,
 } as const;
 
+/**
+ * Whether the account holds each thing a setup row is about, in one
+ * statement: each an indexed `EXISTS` probe, so a large account costs the
+ * same as an empty one. Read once per request and shared by the person rows
+ * and the instance rows (both carry the second factor).
+ */
+interface SetupPresence {
+  passkey: boolean;
+  securityKey: boolean;
+  medication: boolean;
+  reading: boolean;
+  connection: boolean;
+  secondChannel: boolean;
+}
+
+async function readSetupPresence(userId: string): Promise<SetupPresence> {
+  const [row] = await prisma.$queryRaw<SetupPresence[]>`
+    SELECT
+      EXISTS (SELECT 1 FROM passkeys WHERE user_id = ${userId}) AS "passkey",
+      EXISTS (SELECT 1 FROM webauthn_mfa_credentials WHERE user_id = ${userId}) AS "securityKey",
+      EXISTS (SELECT 1 FROM medications WHERE user_id = ${userId}) AS "medication",
+      EXISTS (
+        SELECT 1 FROM measurements WHERE user_id = ${userId} AND deleted_at IS NULL
+      ) AS "reading",
+      (
+        EXISTS (SELECT 1 FROM withings_connections WHERE user_id = ${userId})
+        OR EXISTS (SELECT 1 FROM whoop_connections WHERE user_id = ${userId})
+        OR EXISTS (SELECT 1 FROM google_health_connections WHERE user_id = ${userId})
+      ) AS "connection",
+      EXISTS (
+        SELECT 1 FROM notification_channels
+        WHERE user_id = ${userId} AND enabled AND type IN ('TELEGRAM', 'NTFY')
+      ) AS "secondChannel"
+  `;
+  return row!;
+}
+
 async function secondFactorTask<Id extends "second-factor">(
   account: AccountRow,
+  presence: SetupPresence,
   now: Date,
 ): Promise<SetupTask<Id>> {
-  const [passkeys, keys, enrollment] = await Promise.all([
-    prisma.passkey.count({ where: { userId: account.id } }),
-    prisma.webauthnMfaCredential.count({ where: { userId: account.id } }),
-    resolveMfaEnrollment(account.id, account),
-  ]);
-  if (passkeys > 0 || keys > 0) {
+  if (presence.passkey || presence.securityKey) {
     return task("second-factor" as Id, "done", { value: "passkey" });
   }
   if (account.totpConfirmedAt) {
     return task("second-factor" as Id, "done", { value: "authenticator" });
   }
+  const enrollment = await resolveMfaEnrollment(account.id, account);
   const deadline =
     enrollment.state === "grace" && enrollment.dueAt
       ? new Date(enrollment.dueAt).toISOString()
@@ -157,51 +191,38 @@ async function secondFactorTask<Id extends "second-factor">(
 async function personTasks(
   account: AccountRow,
   flow: FlowState,
+  presence: SetupPresence,
+  secondFactor: SetupTask<"second-factor">,
   now: Date,
 ): Promise<Array<SetupTask<PersonTaskId>>> {
   const userId = account.id;
   const forSomeoneElse = flow.needs.recordTarget === "someone-else";
-  const [
-    medication,
-    reading,
-    connections,
-    channels,
-    managed,
-    secondFactor,
-    ai,
-  ] = await Promise.all([
-    prisma.medication.findFirst({ where: { userId }, select: { id: true } }),
-    prisma.measurement.findFirst({
-      where: { userId, deletedAt: null },
-      select: { id: true },
-    }),
-    Promise.all([
-      prisma.withingsConnection.count({ where: { userId } }),
-      prisma.whoopConnection.count({ where: { userId } }),
-      prisma.googleHealthConnection.count({ where: { userId } }),
-    ]),
-    prisma.notificationChannel.count({
-      where: { userId, enabled: true, type: { in: ["TELEGRAM", "NTFY"] } },
-    }),
-    prisma.accountGrant.count({
-      where: {
-        granteeId: userId,
-        grantor: { managedProfileAt: { not: null } },
-        ...activeGuardianWhere(now),
-      },
-    }),
-    secondFactorTask(account, now),
-    loadAiCapabilities({
-      recordId: userId,
-      authority: {
-        origin: "owner",
-        recordUserId: userId,
-        actorUserId: userId,
-        grantId: null,
-      },
-      sections: null,
-      recordKind: "self",
-    }).catch(() => null),
+  const wantsProfile =
+    flow.needs.recordTarget === "someone-else" ||
+    flow.needs.recordTarget === "both";
+  const [managed, ai] = await Promise.all([
+    wantsProfile
+      ? prisma.accountGrant.count({
+          where: {
+            granteeId: userId,
+            grantor: { managedProfileAt: { not: null } },
+            ...activeGuardianWhere(now),
+          },
+        })
+      : 0,
+    forSomeoneElse
+      ? null
+      : loadAiCapabilities({
+          recordId: userId,
+          authority: {
+            origin: "owner",
+            recordUserId: userId,
+            actorUserId: userId,
+            grantId: null,
+          },
+          sections: null,
+          recordKind: "self",
+        }).catch(() => null),
   ]);
 
   const tasks: Array<SetupTask<PersonTaskId>> = [];
@@ -210,7 +231,7 @@ async function personTasks(
     if (resume) tasks.push(task("resume", "todo"));
   }
   if (!forSomeoneElse) {
-    tasks.push(task("medication", medication ? "done" : "todo"));
+    tasks.push(task("medication", presence.medication ? "done" : "todo"));
   }
   tasks.push(secondFactor as SetupTask<PersonTaskId>);
   if (!forSomeoneElse) {
@@ -219,7 +240,7 @@ async function personTasks(
       account.dateOfBirth !== null &&
       account.gender !== null;
     tasks.push(task("about-you", aboutYou ? "done" : "todo"));
-    tasks.push(task("reading", reading ? "done" : "todo"));
+    tasks.push(task("reading", presence.reading ? "done" : "todo"));
     const sourceConnected =
       account.healthKitLastSyncedAt !== null ||
       account.polarAccessTokenEncrypted !== null ||
@@ -227,9 +248,11 @@ async function personTasks(
       account.stravaAccessTokenEncrypted !== null ||
       account.garminApiKeyEncrypted !== null ||
       account.nightscoutUrlEncrypted !== null ||
-      connections.some((count) => count > 0);
+      presence.connection;
     tasks.push(task("source", sourceConnected ? "done" : "todo"));
-    tasks.push(task("second-channel", channels > 0 ? "done" : "todo"));
+    tasks.push(
+      task("second-channel", presence.secondChannel ? "done" : "todo"),
+    );
     const coach = ai?.capabilities.coach;
     if (coach && coach.reason !== "operator_disabled") {
       if (coach.available) {
@@ -243,9 +266,6 @@ async function personTasks(
       }
     }
   }
-  const wantsProfile =
-    flow.needs.recordTarget === "someone-else" ||
-    flow.needs.recordTarget === "both";
   if (wantsProfile) {
     tasks.push(task("managed-profile", managed > 0 ? "done" : "todo"));
   }
@@ -254,15 +274,20 @@ async function personTasks(
 
 async function resolvePerson(
   account: AccountRow,
+  presence: SetupPresence,
+  secondFactor: SetupTask<"second-factor">,
   now: Date,
 ): Promise<{ person: PersonSetupState; aiOffered: boolean }> {
-  const [row, offers, extra] = await Promise.all([
-    loadOnboardingRecordRow(prisma, account.id),
-    loadOnboardingOffers(account.id),
+  const [row, offers] = await Promise.all([
     prisma.onboardingRecord.findUnique({
       where: { userId: account.id },
-      select: { planJson: true, cardDismissedAt: true },
+      select: {
+        ...ONBOARDING_RECORD_SELECT,
+        planJson: true,
+        cardDismissedAt: true,
+      },
     }),
+    loadOnboardingOffers(account.id),
   ]);
   const demo = process.env.DEMO_MODE === "true";
   const state = toOnboardingStateDto(
@@ -272,12 +297,14 @@ async function resolvePerson(
   );
   const pinned = demo
     ? (["you"] as const).slice()
-    : parsePinnedPlan(extra?.planJson ?? null);
+    : parsePinnedPlan(row?.planJson ?? null);
   const flow: FlowState = { ...state, plan: pinned };
   const currentStep = resumeScreen(flow);
   const order = screenOrder(flow);
-  const tasks = demo ? [] : await personTasks(account, flow, now);
-  const cardDismissed = extra?.cardDismissedAt != null;
+  const tasks = demo
+    ? []
+    : await personTasks(account, flow, presence, secondFactor, now);
+  const cardDismissed = row?.cardDismissedAt != null;
   const openTasks = tasks.some(
     (row) => row.status === "todo" || row.status === "warning",
   );
@@ -313,9 +340,9 @@ async function resolvePerson(
 async function resolveInstance(
   account: AccountRow,
   relayDecision: "on" | "off" | "undecided",
-  now: Date,
+  secondFactor: SetupTask<"second-factor">,
 ): Promise<InstanceSetupState> {
-  const [settings, kit, shared, secondFactor] = await Promise.all([
+  const [settings, kit, shared] = await Promise.all([
     prisma.appSettings.findUnique({
       where: { id: "singleton" },
       select: {
@@ -333,7 +360,6 @@ async function resolveInstance(
       getOuraClientCredentials(account.id).then(Boolean),
       getStravaClientCredentials(account.id).then(Boolean),
     ]).catch(() => [false, false, false]),
-    secondFactorTask(account, now),
   ]);
   const steps = parseServerSetupSteps(settings?.serverSetupStepsJson ?? null);
   const stepStatus = (id: ServerSetupStepId) =>
@@ -420,14 +446,16 @@ export async function resolveSetupState(
     select: ACCOUNT_SELECT,
   });
   const isAdmin = account.role === "ADMIN";
+  const presence = await readSetupPresence(userId);
+  const secondFactor = await secondFactorTask(account, presence, now);
   const [{ person, aiOffered }, push] = await Promise.all([
-    resolvePerson(account, now),
+    resolvePerson(account, presence, secondFactor, now),
     accountPushState(userId, undefined, { isAdmin }),
   ]);
   const relay = push.relay.operatorDecision;
   const instance =
     isAdmin && options.browser && serverSetupOfferedHere()
-      ? await resolveInstance(account, relay, now)
+      ? await resolveInstance(account, relay, secondFactor)
       : null;
   return { person, instance, offers: { relay, ai: aiOffered } };
 }
