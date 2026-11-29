@@ -32,6 +32,7 @@ import {
   resolveOwnedCustomVaccine,
   resolveOwnedEncounter,
   resolveOwnedPractitioner,
+  resolveOwnerTimezone,
   resolveSeriesFor,
 } from "@/lib/vaccinations/service";
 import type { Prisma } from "@/generated/prisma/client";
@@ -93,10 +94,14 @@ export const PATCH = apiHandler(
       return apiError("Vaccination not found", 404);
     }
 
-    const parsed = await parseJsonBody(request, vaccinationUpdateSchema, {
-      maxBytes: 32 * 1024,
-      errorCode: "vaccination.invalid",
-    });
+    const parsed = await parseJsonBody(
+      request,
+      vaccinationUpdateSchema(await resolveOwnerTimezone(user.id)),
+      {
+        maxBytes: 32 * 1024,
+        errorCode: "vaccination.invalid",
+      },
+    );
     if (!parsed.ok) return parsed.error;
 
     const entry = parsed.data;
@@ -153,7 +158,7 @@ export const PATCH = apiHandler(
 
       const data: Prisma.VaccinationRecordUpdateInput = {};
       if (entry.occurredAt !== undefined) {
-        data.occurredAt = new Date(entry.occurredAt);
+        data.occurredAt = entry.occurredAt;
       }
       if (entry.antigenSlug !== undefined) data.antigenSlug = entry.antigenSlug;
       if (entry.vaccineName !== undefined) data.vaccineName = entry.vaccineName;

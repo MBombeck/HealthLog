@@ -29,6 +29,7 @@ import {
 import { toAllergyDTO } from "@/lib/records/dto";
 import { apiListSuccess } from "@/lib/api/list-cap";
 import { listPage } from "@/lib/http/list-query";
+import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 
 export const GET = apiHandler(async (request: NextRequest) => {
@@ -93,12 +94,16 @@ async function postAllergy(request: NextRequest): Promise<Response> {
   // regardless.
   const { user } = await requireRecordAuth("manage", "profile");
 
-  const parsed = await parseJsonBody(request, allergyCreateSchema, {
-    maxBytes: 16 * 1024,
-    action: "allergy.validation-failed",
-    countIssues: true,
-    errorCode: "allergy.invalid",
-  });
+  const parsed = await parseJsonBody(
+    request,
+    allergyCreateSchema(user.timezone ?? DEFAULT_TIMEZONE),
+    {
+      maxBytes: 16 * 1024,
+      action: "allergy.validation-failed",
+      countIssues: true,
+      errorCode: "allergy.invalid",
+    },
+  );
   if (!parsed.ok) return parsed.error;
 
   const entry = parsed.data;
@@ -112,7 +117,7 @@ async function postAllergy(request: NextRequest): Promise<Response> {
       type: entry.type,
       severity: entry.severity ?? null,
       status: entry.status,
-      onsetAt: entry.onsetAt ? new Date(entry.onsetAt) : null,
+      onsetAt: entry.onsetAt ?? null,
       reactionEncrypted: entry.reaction ? encryptToBytes(entry.reaction) : null,
       notesEncrypted: entry.note ? encryptToBytes(entry.note) : null,
     },

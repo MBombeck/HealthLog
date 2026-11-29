@@ -23,6 +23,7 @@ import { apiSuccess, apiError, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import { allergyUpdateSchema } from "@/lib/validations/allergy";
+import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { toAllergyDTO } from "@/lib/records/dto";
 import type { Prisma } from "@/generated/prisma/client";
 import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
@@ -78,10 +79,14 @@ export const PATCH = apiHandler(
       return apiError("Allergy not found", 404);
     }
 
-    const parsed = await parseJsonBody(request, allergyUpdateSchema, {
-      maxBytes: 16 * 1024,
-      errorCode: "allergy.invalid",
-    });
+    const parsed = await parseJsonBody(
+      request,
+      allergyUpdateSchema(user.timezone ?? DEFAULT_TIMEZONE),
+      {
+        maxBytes: 16 * 1024,
+        errorCode: "allergy.invalid",
+      },
+    );
     if (!parsed.ok) return parsed.error;
     const entry = parsed.data;
 
@@ -93,7 +98,7 @@ export const PATCH = apiHandler(
     if (entry.severity !== undefined) data.severity = entry.severity;
     if (entry.status !== undefined) data.status = entry.status;
     if (entry.onsetAt !== undefined) {
-      data.onsetAt = entry.onsetAt ? new Date(entry.onsetAt) : null;
+      data.onsetAt = entry.onsetAt ?? null;
     }
     if (entry.reaction !== undefined) {
       data.reactionEncrypted = entry.reaction

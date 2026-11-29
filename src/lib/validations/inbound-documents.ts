@@ -25,6 +25,7 @@
  */
 import type { AiJobFailureDto } from "@/lib/ai/job-failure/types";
 import { z } from "zod/v4";
+import { dateOnlyDayKey } from "@/lib/validations/date-only";
 import { locales } from "@/lib/i18n/config";
 import { LAB_UNIT_DESCRIPTION } from "@/lib/labs/dimensionless";
 import {
@@ -405,9 +406,7 @@ const optText = (max: number) =>
     .optional()
     .transform((v) => (v === "" ? null : v));
 const optCode = z.enum(INBOUND_CODE_SYSTEMS).nullable().optional();
-const isoDate = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/u, "Expected a YYYY-MM-DD date")
+const isoDate = dateOnlyDayKey("Expected a YYYY-MM-DD date")
   .nullable()
   .optional();
 
@@ -548,9 +547,7 @@ export type InboundStoredExtractInput = z.infer<
 // ─── Library: store / edit / list ──────────────────────────────────────────
 
 /** A bare YYYY-MM-DD date string (no time component). */
-const isoDateString = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/u, "Expected a YYYY-MM-DD date");
+const isoDateString = dateOnlyDayKey("Expected a YYYY-MM-DD date");
 
 export const DOCUMENT_TITLE_MAX = 200;
 
