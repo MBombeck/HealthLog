@@ -227,7 +227,8 @@ describe("<WellnessScores> (the Insights head)", () => {
     const tile = html.slice(html.indexOf('data-score="SLEEP_SCORE"'));
     expect(tile).not.toContain('data-stale="true"');
     expect(tile).toContain('data-band="green"');
-    expect(tile).toMatch(/aria-label="[^"]*\. Values from 11\/21"/);
+    // The date's form follows the reader's calendar distance to it.
+    expect(tile).toMatch(/aria-label="[^"]*\. Values from [^"]+"/);
     expect(tile).not.toMatch(/>not from today</);
     expect(tile.replace(/<[^>]*>/g, " ")).not.toContain("Values from");
   });
