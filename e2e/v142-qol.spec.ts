@@ -244,12 +244,12 @@ test.describe("wellness scores", () => {
     for (const tile of await tiles.all()) {
       const ring = tile.locator('[data-slot="score-ring"]');
       await expect(ring).toHaveCount(1);
-      // The ring's name says how the score stands; the line keeps its slot
-      // even when a fresh score has nothing to add, so the row lines up.
+      // The ring's name says how the score stands; nothing is drawn under
+      // the name, so the row lines up by itself.
       await expect(ring).toHaveAttribute("aria-label", /\S/);
       await expect(
         tile.locator('[data-slot="score-ring-tile-line"]'),
-      ).toHaveCount(1);
+      ).toHaveCount(0);
     }
     // The course lives on the score's page, not on the row.
     await expect(

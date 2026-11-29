@@ -178,11 +178,10 @@ describe("<MetricTargetSummary>", () => {
     expect(html).not.toContain("of logged days within target");
   });
 
-  it("renders the verbal status pill + the guideline source", () => {
+  it("shows no status pill inside the band, and the guideline source", () => {
     const html = renderWith("weight", WEIGHT_DATA);
-    expect(html).toContain('data-slot="target-status-pill"');
-    // EN label for the "Normal" classification category.
-    expect(html).toContain("Normal");
+    // "Normal" is the normal case: a chip shows a deviation only.
+    expect(html).not.toContain('data-slot="target-status-pill"');
     // Source citation + external-link.
     expect(html).toContain("Source: WHO BMI");
     // The WHO obesity fact-sheet URL resolves for WEIGHT.

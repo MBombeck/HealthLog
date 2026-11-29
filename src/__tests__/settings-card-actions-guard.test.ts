@@ -28,8 +28,6 @@ import { readSource, readSourceFolder } from "./helpers/source-files";
  * form block, not a card's action row. Shrink this list; never grow it.
  */
 const FROZEN = new Set([
-  "components/settings/coach-memory-section.tsx",
-  "components/settings/medications-section.tsx",
   "components/admin/invite-tokens-section.tsx",
   "components/admin/user-management-section.tsx",
   "components/admin/backups/backup-rows.tsx",

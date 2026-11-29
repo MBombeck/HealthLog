@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { History, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -90,7 +90,7 @@ function ManagedProfileActivityList({ profileId }: { profileId: string }) {
       )}
       {!isLoading && !isError && entries.length === 0 && (
         <EmptyState
-          icon={<History className="size-6" />}
+          variant="plain"
           title={t("recordSharing.managedActivity.emptyTitle")}
         />
       )}

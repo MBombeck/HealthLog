@@ -9,6 +9,7 @@
 import { useState } from "react";
 import { Loader2, Plus } from "lucide-react";
 
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -120,9 +121,9 @@ export function AddSymptomChip({
               : t("symptoms.saveError")}
           </p>
         ) : null}
-        <div className="flex justify-end gap-2">
+        <ActionPair>
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={() => {
               reset();
@@ -141,7 +142,7 @@ export function AddSymptomChip({
             ) : null}
             {t("symptoms.add")}
           </Button>
-        </div>
+        </ActionPair>
       </PopoverContent>
     </Popover>
   );

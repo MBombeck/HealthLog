@@ -198,9 +198,13 @@ describe("medication card-parts — shared presentational components", () => {
         onRecordIntake={() => {}}
       />,
     );
-    expect(html).toContain("lucide-check");
-    expect(html).toContain("lucide-skip-forward");
-    expect(html).toContain("min-h-11");
+    // The shared footer pair: skip first, take last, no icons.
+    expect(html).toContain('data-slot="action-pair"');
+    expect(html.match(/<button/g)).toHaveLength(2);
+    expect(html.indexOf('data-slot="medication-intake-skip"')).toBeLessThan(
+      html.indexOf('data-slot="medication-intake-take"'),
+    );
+    expect(html).not.toContain("lucide-");
   });
 
   it("state badges surface the without-notification + paused labels", () => {

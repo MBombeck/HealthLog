@@ -54,12 +54,11 @@ for (const theme of ["light", "dark"] as const) {
         "STRESS_SCORE",
         "STRAIN_SCORE",
       ]);
-      // The estimates say so on their line, not in a section of their own.
+      // Ring and name only: no line under the estimates, and no section of
+      // their own.
       await expect(
-        grid.locator(
-          '[data-score="STRESS_SCORE"] [data-slot="score-ring-tile-line"]',
-        ),
-      ).toContainText("Estimate");
+        grid.locator('[data-slot="score-ring-tile-line"]'),
+      ).toHaveCount(0);
       await expect(page.locator('[data-slot="estimates-section"]')).toHaveCount(
         0,
       );
