@@ -1,54 +1,21 @@
 /**
- * The items an emergency card can show (v1.49). Mirrors the Prisma enum
- * `EmergencyCardField` one for one; the order is the card's reading order:
- * who the card is about, then what a first responder needs first.
+ * The request schemas of the emergency card's link and Wallet routes. The
+ * field lists and their order are in `./field-constants` (zod-free, read by
+ * the client); the list and its normaliser are re-exported here for the
+ * server.
  */
 import { z } from "zod/v4";
 
-export const EMERGENCY_CARD_FIELDS = [
-  "NAME",
-  "BLOOD_TYPE",
-  "ALLERGIES",
-  "CONDITIONS",
-  "MEDICATIONS",
-  "PREGNANCY",
-  "IMPLANTS",
-  "CONTACTS",
-  "ADVANCE_DIRECTIVE",
-  "ORGAN_DONOR",
-  "NOTE",
-  "DATE_OF_BIRTH",
-] as const;
+import {
+  EMERGENCY_CARD_FIELDS,
+  EMERGENCY_LINK_MAX_DAYS,
+} from "./field-constants";
 
-export type EmergencyCardField = (typeof EMERGENCY_CARD_FIELDS)[number];
-
-/**
- * What the link form ticks before the owner changes anything: what a first
- * responder acts on. The name, the birth date, the note and the declarations
- * are left for the owner to add on purpose: a lost printed card should not
- * name its owner unless they chose that.
- */
-export const DEFAULT_LINK_FIELDS: readonly EmergencyCardField[] = [
-  "BLOOD_TYPE",
-  "ALLERGIES",
-  "CONDITIONS",
-  "MEDICATIONS",
-  "PREGNANCY",
-  "IMPLANTS",
-  "CONTACTS",
-];
-
-/**
- * What an Apple Wallet pass ticks first (v1.50): the link's items and the
- * name, which is the pass's title. The owner can untick it.
- */
-export const DEFAULT_WALLET_FIELDS: readonly EmergencyCardField[] = [
-  "NAME",
-  ...DEFAULT_LINK_FIELDS,
-];
-
-/** Longest expiry a link may be given, in days. */
-export const EMERGENCY_LINK_MAX_DAYS = 3660;
+export {
+  EMERGENCY_CARD_FIELDS,
+  normaliseFields,
+  type EmergencyCardField,
+} from "./field-constants";
 
 export const emergencyCardFieldSchema = z.enum(EMERGENCY_CARD_FIELDS);
 
@@ -66,14 +33,6 @@ export const emergencyCardLinkCreateSchema = z
       .optional(),
   })
   .strict();
-
-/** The ticked items in the card's reading order, each once. */
-export function normaliseFields(
-  fields: readonly EmergencyCardField[],
-): EmergencyCardField[] {
-  const picked = new Set(fields);
-  return EMERGENCY_CARD_FIELDS.filter((f) => picked.has(f));
-}
 
 /** `POST /api/emergency-card/wallet`: the live link's raw token, if in hand. */
 export const emergencyWalletBodySchema = z
