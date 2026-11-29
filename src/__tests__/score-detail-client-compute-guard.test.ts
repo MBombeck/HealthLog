@@ -30,29 +30,25 @@
  * into a neutrally named local first and computed with afterwards slips
  * past; review catches that.
  */
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
-const ROOT = process.cwd();
+import { readSource, readSourceFolder } from "./helpers/source-files";
+
 const PAGE_DIR = "src/components/insights/score-page";
 const ROUTE = "src/app/insights/scores/[metric]/page.tsx";
 
-function pageFiles(): string[] {
-  return [
-    ...readdirSync(join(ROOT, PAGE_DIR))
-      .filter((name) => /\.(ts|tsx)$/.test(name))
-      .map((name) => `${PAGE_DIR}/${name}`),
-    ROUTE,
-  ];
-}
-
-/** Comments blanked, so prose about the rule is not read as code. */
-function code(path: string): string {
-  return readFileSync(join(ROOT, path), "utf8")
-    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
-    .replace(/\/\/[^\n]*/g, "");
+/** Every file of the page, comments blanked so prose is not read as code. */
+function pageSources(): Map<string, string> {
+  const blank = (text: string) =>
+    text
+      .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
+      .replace(/\/\/[^\n]*/g, "");
+  const out = new Map<string, string>();
+  for (const [rel, text] of readSourceFolder(PAGE_DIR, { floor: 4 })) {
+    out.set(`${PAGE_DIR}/${rel}`, blank(text));
+  }
+  out.set(ROUTE, blank(readSource(ROUTE, "ScorePage")));
+  return out;
 }
 
 const SERVED =
@@ -89,7 +85,9 @@ function matches(text: string, pattern: RegExp): string[] {
 }
 
 describe("score page: no client-side comparison", () => {
-  const files = pageFiles();
+  const sources = pageSources();
+  const files = [...sources.keys()];
+  const code = (file: string) => sources.get(file) ?? "";
 
   it("reads the page's files", () => {
     expect(files).toContain(`${PAGE_DIR}/score-page.tsx`);

@@ -5362,7 +5362,7 @@
       "range30": "30 d",
       "parts": "O que conta aqui",
       "againstUsual": "{reading}, habitual {usual}",
-      "sleepScoreValue": "Pontuação do sono {value}",
+      "sleepScoreValue": "Pontuação de sono {value}",
       "stabilityValue": "Estabilidade {value}",
       "spreadMinutes": "±{value} min",
       "allValues": "Todos os valores",

@@ -5355,7 +5355,7 @@
       "yesterday": "昨天，{date}",
       "previousDay": "前一天",
       "nextDay": "后一天",
-      "coverage": "{required} 项中的 {present} 项",
+      "coverage": "{required, plural, other {# 项}}中的 {present} 项",
       "mean30": "30 天平均 {value}",
       "range": "时间范围",
       "range7": "7 天",

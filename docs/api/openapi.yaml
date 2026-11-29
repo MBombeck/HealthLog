@@ -16381,6 +16381,20 @@ paths:
             request, not a promise about coverage — `coverage.historyDays` is how many days of record actually backed
             the answer, and it is smaller than `windowDays` for anyone whose history is shorter than the window. Not
             accepted on the batch route, which always runs the engine defaults."
+        - in: query
+          name: day
+          schema:
+            description: "1.50 (`insights.score-detail-v2`) — the local calendar day (`YYYY-MM-DD`, the account's zone) a score page
+              shows, for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE: `detail` then describes
+              that day. Absent: the newest scored day. A day outside the page's 30-day window (today and the 29 days
+              before it), or on another metric, is a 422. The rest of the response is the score as it stands now either
+              way."
+            type: string
+            pattern: ^\d{4}-\d{2}-\d{2}$
+          description: "1.50 (`insights.score-detail-v2`) — the local calendar day (`YYYY-MM-DD`, the account's zone) a score page
+            shows, for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE: `detail` then describes that
+            day. Absent: the newest scored day. A day outside the page's 30-day window (today and the 29 days before
+            it), or on another metric, is a 422. The rest of the response is the score as it stands now either way."
       responses:
         "200":
           description: The flat derived-metric value (ok or insufficient).
@@ -47211,6 +47225,33 @@ components:
         primitives are mutually exclusive — enforced by the Zod refine on writes, the route layer, and a DB CHECK
         constraint (`medication_schedules_rrule_xor_rolling`). v1.7.0 adds `scheduleType` (SCHEDULED / PRN / CYCLIC) and
         the cyclic on/off-week fields.
+    ScoreObserved:
+      type: object
+      properties:
+        value:
+          type: number
+          description: The reading, in `unit`.
+        unit:
+          type: string
+          description: "Unit token: `bpm`, `ms`, `breaths/min`, `score`, `min` (a duration), `%`, `clock` (minutes after local
+            midnight), `sd-min` (a spread in minutes), or a pillar's own unit (`mmHg`, `mmol/L`, `mg/dL`, `steps/day`,
+            `min/night`, `ratio`)."
+        asOf:
+          type: string
+          description: "When the reading is from: an ISO 8601 instant, or the local day / wake day (`YYYY-MM-DD`) for a night or a
+            day figure."
+      required:
+        - value
+        - unit
+        - asOf
+    ScoreUsual:
+      type: object
+      properties:
+        value:
+          type: number
+          description: The person's usual, in the part's `observed.unit`.
+      required:
+        - value
     CycleCustomSymptomListEnvelope:
       type: object
       properties:
@@ -50771,6 +50812,7 @@ components:
               - profile.insurance-number-country
               - dashboard.tile-comparison-bands
               - health-connect.sync
+              - insights.score-detail-v2
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -50970,7 +51012,13 @@ components:
             healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a
             health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and
             limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item.
-            Early preview."
+            Early preview. `insights.score-detail-v2`: GET /api/insights/derived for READINESS, SLEEP_SCORE,
+            HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE carries detail (ScoreDetail): the day's score, band and
+            coverage, comparison.mean30, the 30-day window's daily values (days), the day's parts (components: key,
+            value, weight, observed { value, unit, asOf, label }, usual { value }, valuesRoute) and the method as
+            criteria rows (method: origin, inputs with weight and window, criteria with range and band, minimum,
+            standard); a day=YYYY-MM-DD within the window picks the day. READINESS components and SLEEP_SCORE subScores
+            carry observed and usual too. Render only these values; the method replaces the explanation prose."
       required:
         - version
         - buildSha
@@ -85490,6 +85538,13 @@ components:
           type:
             - string
             - "null"
+        detail:
+          description: 1.50 (`insights.score-detail-v2`) — the score page's payload for READINESS, SLEEP_SCORE, HEALTH_SCORE,
+            STRESS_SCORE and STRAIN_SCORE, for `day` when one is asked; null for every other metric. Present on the
+            single-metric route only.
+          anyOf:
+            - $ref: "#/components/schemas/ScoreDetail"
+            - type: "null"
       required:
         - metric
         - status
@@ -85522,6 +85577,300 @@ components:
         - text
         - source
         - updatedAt
+      additionalProperties: false
+    ScoreDetail:
+      type: object
+      properties:
+        metric:
+          type: string
+          enum:
+            - READINESS
+            - SLEEP_SCORE
+            - HEALTH_SCORE
+            - STRESS_SCORE
+            - STRAIN_SCORE
+          description: The score.
+        day:
+          type: string
+          description: "The day the page describes (`YYYY-MM-DD`): the `day` asked for, else the newest day with a score, else
+            today."
+        today:
+          type: string
+          description: "The reader's local today: the last day a page can pick."
+        score:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+          description: The day's score, the same number as its bar in `days`; null when the day has none.
+        band:
+          anyOf:
+            - type: string
+              enum:
+                - green
+                - yellow
+                - red
+            - type: "null"
+          description: The day's band; colour the ring with it, never re-band. Null with no score, and for a device's own number.
+        coverage:
+          type: object
+          properties:
+            present:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+              description: Parts that counted that day.
+            required:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+              description: Parts the score knows.
+          required:
+            - present
+            - required
+          additionalProperties: false
+          description: How many parts made the day's score.
+        comparison:
+          type: object
+          properties:
+            mean30:
+              anyOf:
+                - type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                - type: "null"
+              description: Mean of the window's daily values; null without any.
+          required:
+            - mean30
+          additionalProperties: false
+          description: The one comparison the page shows beside the score.
+        components:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+                description: "The part: a readiness contributor (`rhr`, `hrv`, `sleep`, `respiratory`, `mood`), a sleep sub-score, or a
+                  health score pillar id."
+              value:
+                description: The part's own 0–100 that day.
+                type:
+                  - number
+                  - "null"
+              weight:
+                description: Its weight in that day's blend, 0–1; null when not known for a past day.
+                type:
+                  - number
+                  - "null"
+              observed:
+                anyOf:
+                  - $ref: "#/components/schemas/ScoreDetailObserved"
+                  - type: "null"
+                description: What the part was scored from; null when the day keeps no reading (a past health score day).
+              usual:
+                anyOf:
+                  - $ref: "#/components/schemas/ScoreUsualOutput"
+                  - type: "null"
+                description: The person's usual in the same unit, or null.
+              valuesRoute:
+                description: The web path of the part's own page or value list (level 2); the app maps it to its own screen.
+                type:
+                  - string
+                  - "null"
+            required:
+              - key
+              - value
+              - weight
+              - observed
+              - usual
+              - valuesRoute
+            additionalProperties: false
+          description: The day's parts that counted, heaviest first. Empty for stress and strain, which have no parts.
+        days:
+          type: array
+          items:
+            type: object
+            properties:
+              day:
+                type: string
+                description: Local day, `YYYY-MM-DD`.
+              value:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+                description: The day's score, 0–100.
+            required:
+              - day
+              - value
+            additionalProperties: false
+          description: The 30-day window's daily values for the bars, oldest first; a day without a score is absent.
+        method:
+          type: object
+          properties:
+            origin:
+              type: string
+              enum:
+                - computed
+                - estimate
+                - device
+              description: Who made the number.
+            inputs:
+              type: array
+              items:
+                type: object
+                properties:
+                  key:
+                    type: string
+                    description: The part, as in `components[].key`.
+                  weight:
+                    description: Base weight 0–1; null when parts are not weighted.
+                    type:
+                      - number
+                      - "null"
+                  window:
+                    type: object
+                    properties:
+                      unit:
+                        type: string
+                        enum:
+                          - day
+                          - night
+                      count:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                        description: The latest days or nights the part reads.
+                      against:
+                        anyOf:
+                          - type: integer
+                            minimum: -9007199254740991
+                            maximum: 9007199254740991
+                          - type: "null"
+                        description: The days of the person's own baseline it is scored against, or null.
+                    required:
+                      - unit
+                      - count
+                      - against
+                    additionalProperties: false
+                    description: What the part reads.
+                required:
+                  - key
+                  - weight
+                  - window
+                additionalProperties: false
+              description: The inputs, as the criteria rows list them.
+            criteria:
+              type: array
+              items:
+                type: object
+                properties:
+                  range:
+                    type: object
+                    properties:
+                      min:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      max:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                    required:
+                      - min
+                      - max
+                    additionalProperties: false
+                  band:
+                    type: string
+                    enum:
+                      - green
+                      - yellow
+                      - red
+                required:
+                  - range
+                  - band
+                additionalProperties: false
+              description: The bands, best first; empty for a device's number.
+            minimum:
+              anyOf:
+                - type: object
+                  properties:
+                    count:
+                      type: integer
+                      minimum: -9007199254740991
+                      maximum: 9007199254740991
+                    of:
+                      type: integer
+                      minimum: -9007199254740991
+                      maximum: 9007199254740991
+                  required:
+                    - count
+                    - of
+                  additionalProperties: false
+                - type: "null"
+              description: The fewest parts a score is made from, or null.
+            standard:
+              anyOf:
+                - type: object
+                  properties:
+                    name:
+                      type: string
+                    url:
+                      type: string
+                  required:
+                    - name
+                    - url
+                  additionalProperties: false
+                - type: "null"
+              description: The cited standard.
+          required:
+            - origin
+            - inputs
+            - criteria
+            - minimum
+            - standard
+          additionalProperties: false
+          description: How the score is made, as criteria rows. Replaces the method prose; render the rows, write no sentence
+            around them.
+      required:
+        - metric
+        - day
+        - today
+        - score
+        - band
+        - coverage
+        - comparison
+        - components
+        - days
+        - method
+      additionalProperties: false
+      description: "1.50 (`insights.score-detail-v2`) — one score page for one day, resolved on the server: the day's score
+        and band, the 30-day mean, the window's bars, the day's parts with their reading against the person's usual and
+        a link to their values, and the method. Both clients draw only these values."
+    ScoreDetailObserved:
+      type: object
+      properties:
+        value:
+          type: number
+          description: The reading, in `unit`.
+        unit:
+          type: string
+          description: Unit token, as on `ScoreObserved`, or a pillar's own unit.
+        asOf:
+          type: string
+          description: ISO 8601 instant, or the local day (`YYYY-MM-DD`).
+        label:
+          description: Set only where one number cannot say the reading (a blood pressure pair, a lipid panel, a questionnaire
+            total); show it as given.
+          type:
+            - string
+            - "null"
+      required:
+        - value
+        - unit
+        - asOf
+        - label
       additionalProperties: false
     DerivedBatchResponseEnvelope:
       type: object
@@ -115086,6 +115435,15 @@ components:
       description: Per-account diabetes opt-in (v1.18.6). `true` selects the ADA glycemic GOAL bands (fasting 80–130,
         postprandial < 180) for glucose targets instead of the general non-diabetic bands. A user-declared preference
         only — never inferred from a value, never a diagnosis.
+    ScoreUsualOutput:
+      type: object
+      properties:
+        value:
+          type: number
+          description: The person's usual, in the part's `observed.unit`.
+      required:
+        - value
+      additionalProperties: false
     TourProgressOutput:
       type: object
       properties:
@@ -115121,6 +115479,26 @@ components:
       additionalProperties: false
       description: Resumable module-tour progress point. `lastStopId` seeds the resume index; `status` is the running/terminal
         state.
+    ScoreObservedOutput:
+      type: object
+      properties:
+        value:
+          type: number
+          description: The reading, in `unit`.
+        unit:
+          type: string
+          description: "Unit token: `bpm`, `ms`, `breaths/min`, `score`, `min` (a duration), `%`, `clock` (minutes after local
+            midnight), `sd-min` (a spread in minutes), or a pillar's own unit (`mmHg`, `mmol/L`, `mg/dL`, `steps/day`,
+            `min/night`, `ratio`)."
+        asOf:
+          type: string
+          description: "When the reading is from: an ISO 8601 instant, or the local day / wake day (`YYYY-MM-DD`) for a night or a
+            day figure."
+      required:
+        - value
+        - unit
+        - asOf
+      additionalProperties: false
     Medication:
       type: object
       properties:
@@ -115742,6 +116120,17 @@ components:
                 enum:
                   - few_nights
                   - no_main_sleep
+              observed:
+                description: 1.50 (`insights.score-detail-v2`) — what the part was scored from; null when the part has no value.
+                anyOf:
+                  - $ref: "#/components/schemas/ScoreObservedOutput"
+                  - type: "null"
+              usual:
+                description: 1.50 (`insights.score-detail-v2`) — the person's usual in the same unit (baseline centre, window mean,
+                  habitual midpoint); null where there is none.
+                anyOf:
+                  - $ref: "#/components/schemas/ScoreUsualOutput"
+                  - type: "null"
             required:
               - key
               - value
@@ -115822,6 +116211,17 @@ components:
               weight:
                 type: number
                 description: Effective weight after redistributing missing contributors.
+              observed:
+                description: 1.50 (`insights.score-detail-v2`) — what the part was scored from; null when the part has no value.
+                anyOf:
+                  - $ref: "#/components/schemas/ScoreObservedOutput"
+                  - type: "null"
+              usual:
+                description: 1.50 (`insights.score-detail-v2`) — the person's usual in the same unit (baseline centre, window mean,
+                  habitual midpoint); null where there is none.
+                anyOf:
+                  - $ref: "#/components/schemas/ScoreUsualOutput"
+                  - type: "null"
             required:
               - key
               - value

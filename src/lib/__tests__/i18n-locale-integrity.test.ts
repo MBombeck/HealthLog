@@ -495,12 +495,9 @@ describe("i18n locale file integrity", () => {
     const transparencyKeys = [
       "insights.healthScore.setter.outside",
       "insights.healthScore.setter.attention",
-      "insights.healthScore.versionAndNoise",
-      "insights.healthScore.methodVersion",
-      "insights.healthScore.observed",
-      "insights.healthScore.reference",
-      "insights.healthScore.source",
-      "insights.healthScore.weightGoal.notScored",
+      "insights.healthScore.observedActivity",
+      "insights.healthScore.observedSleep",
+      "insights.healthScore.fastingObserved",
     ] as const;
     for (const { locale, path } of ALL_LOCALES) {
       const data = JSON.parse(readFileSync(path, "utf8")) as Record<

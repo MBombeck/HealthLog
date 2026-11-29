@@ -1,0 +1,146 @@
+{
+  "status": 200,
+  "detail": {
+    "metric": "HEALTH_SCORE",
+    "day": "day+0",
+    "today": "day+0",
+    "score": 86,
+    "band": "green",
+    "coverage": {
+      "present": 4,
+      "required": 4
+    },
+    "comparison": {
+      "mean30": 86
+    },
+    "components": [
+      {
+        "key": "BLOOD_PRESSURE",
+        "value": 73,
+        "weight": 0.25,
+        "observed": {
+          "value": 130,
+          "unit": "mmHg",
+          "asOf": "anchor+0d+07:00:00",
+          "label": "130/82 mmHg"
+        },
+        "usual": null,
+        "valuesRoute": "/insights/blood-pressure"
+      },
+      {
+        "key": "GLYCAEMIA",
+        "value": 100,
+        "weight": 0.25,
+        "observed": {
+          "value": 95,
+          "unit": "mg/dL",
+          "asOf": "anchor+0d+06:15:00",
+          "label": null
+        },
+        "usual": null,
+        "valuesRoute": "/insights/blood-glucose"
+      },
+      {
+        "key": "ACTIVITY",
+        "value": 78,
+        "weight": 0.25,
+        "observed": {
+          "value": 7837,
+          "unit": "steps/day",
+          "asOf": "anchor-1d+00:00:00",
+          "label": null
+        },
+        "usual": null,
+        "valuesRoute": "/insights/steps"
+      },
+      {
+        "key": "SLEEP",
+        "value": 92,
+        "weight": 0.25,
+        "observed": {
+          "value": 388,
+          "unit": "minutes/night",
+          "asOf": "anchor+0d+00:00:00",
+          "label": null
+        },
+        "usual": null,
+        "valuesRoute": "/insights/sleep"
+      }
+    ],
+    "days": [
+      {
+        "day": "day+0",
+        "value": 86
+      }
+    ],
+    "method": {
+      "origin": "computed",
+      "inputs": [
+        {
+          "key": "BLOOD_PRESSURE",
+          "weight": 0.25,
+          "window": {
+            "unit": "day",
+            "count": 90,
+            "against": null
+          }
+        },
+        {
+          "key": "GLYCAEMIA",
+          "weight": 0.25,
+          "window": {
+            "unit": "day",
+            "count": 90,
+            "against": null
+          }
+        },
+        {
+          "key": "ACTIVITY",
+          "weight": 0.25,
+          "window": {
+            "unit": "day",
+            "count": 28,
+            "against": null
+          }
+        },
+        {
+          "key": "SLEEP",
+          "weight": 0.25,
+          "window": {
+            "unit": "day",
+            "count": 28,
+            "against": null
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "range": {
+            "min": 70,
+            "max": 100
+          },
+          "band": "green"
+        },
+        {
+          "range": {
+            "min": 50,
+            "max": 69
+          },
+          "band": "yellow"
+        },
+        {
+          "range": {
+            "min": 0,
+            "max": 49
+          },
+          "band": "red"
+        }
+      ],
+      "minimum": null,
+      "standard": {
+        "name": "WHO HEARTS technical package (risk-factor set)",
+        "url": "https://www.who.int/publications/i/item/9789240001367"
+      }
+    }
+  }
+}

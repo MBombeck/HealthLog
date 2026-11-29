@@ -27,6 +27,7 @@ import type {
   ScoreMethod,
   ScoreMethodInput,
 } from "@/lib/insights/score-detail/types";
+import { pageHref } from "@/lib/links/hrefs";
 import { queryKeys } from "@/lib/query-keys";
 import { importWithRetry } from "@/lib/retry-import";
 import { shiftDateKey } from "@/lib/tz/format";
@@ -115,7 +116,7 @@ export function ScorePage({ metric, title }: ScorePageProps) {
       title={title}
       backLink={
         <BackLink
-          href="/insights"
+          href={pageHref("insights")}
           label={t("insights.subPage.scoresBack")}
           dataSlot="score-page-back"
         />
@@ -331,14 +332,24 @@ function DayPicker({
   );
 }
 
-/** The band floors to draw, read from the served criteria (best two bands). */
-function bandFloors(method: ScoreMethod): number[] {
+/**
+ * The lines the bars are drawn against, read from the served criteria: the
+ * edges of the best two bands, and the top of the scale.
+ */
+function bandLines(method: ScoreMethod): {
+  floors: number[];
+  ceiling: number | null;
+} {
   const [best, middle] = method.criteria;
-  if (!best || !middle) return [];
+  if (!best || !middle) return { floors: [], ceiling: null };
+  const ceiling = Math.max(...method.criteria.map((c) => c.range.max));
   const higherBetter = best.range.max >= middle.range.max;
-  return higherBetter
-    ? [best.range.min, middle.range.min]
-    : [best.range.max, middle.range.max];
+  return {
+    floors: higherBetter
+      ? [best.range.min, middle.range.min]
+      : [best.range.max, middle.range.max],
+    ceiling,
+  };
 }
 
 /** The card at the top: ring, the day's two lines, the range, the bars. */
@@ -435,7 +446,7 @@ function ScoreHead({
             to={to}
             selected={detail.day}
             onSelect={onPick}
-            floors={bandFloors(detail.method)}
+            {...bandLines(detail.method)}
             label={title}
           />
         ) : null}

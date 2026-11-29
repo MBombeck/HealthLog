@@ -36,6 +36,8 @@ export interface ScoreDayBarsProps {
   onSelect: (day: string) => void;
   /** The band floors to draw (served criteria), e.g. 70 and 50. */
   floors: readonly number[];
+  /** The top of the scale (the served criteria's best range ends there). */
+  ceiling: number | null;
   /** The chart's accessible name. */
   label: string;
 }
@@ -61,6 +63,7 @@ export function ScoreDayBars({
   selected,
   onSelect,
   floors,
+  ceiling,
   label,
 }: ScoreDayBarsProps) {
   const fmt = useFormatters();
@@ -126,8 +129,8 @@ export function ScoreDayBars({
             tickMargin={8}
           />
           <YAxis
-            domain={[min, 100]}
-            ticks={[...floors, 100]}
+            domain={[min, ceiling ?? "auto"]}
+            ticks={ceiling === null ? undefined : [...floors, ceiling]}
             tick={AXIS_TICK}
             tickLine={false}
             axisLine={false}
@@ -135,7 +138,9 @@ export function ScoreDayBars({
             tickMargin={6}
             allowDataOverflow
           />
-          <ReferenceLine y={100} stroke="var(--border)" />
+          {ceiling === null ? null : (
+            <ReferenceLine y={ceiling} stroke="var(--border)" />
+          )}
           {floors.map((floor) => (
             <ReferenceLine
               key={floor}

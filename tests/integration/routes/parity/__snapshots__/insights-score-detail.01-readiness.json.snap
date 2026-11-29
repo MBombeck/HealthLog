@@ -1,0 +1,244 @@
+{
+  "status": 200,
+  "detail": {
+    "metric": "READINESS",
+    "day": "day+0",
+    "today": "day+0",
+    "score": 77,
+    "band": "green",
+    "coverage": {
+      "present": 4,
+      "required": 5
+    },
+    "comparison": {
+      "mean30": 75
+    },
+    "components": [
+      {
+        "key": "rhr",
+        "value": 100,
+        "weight": 0.2777777777777778,
+        "observed": {
+          "value": 58,
+          "unit": "bpm",
+          "asOf": "anchor+0d+05:00:00",
+          "label": null
+        },
+        "usual": {
+          "value": 59
+        },
+        "valuesRoute": "/insights/resting-pulse"
+      },
+      {
+        "key": "hrv",
+        "value": 83,
+        "weight": 0.2777777777777778,
+        "observed": {
+          "value": 45,
+          "unit": "ms",
+          "asOf": "anchor+0d+04:30:00",
+          "label": null
+        },
+        "usual": {
+          "value": 48
+        },
+        "valuesRoute": "/insights/hrv"
+      },
+      {
+        "key": "sleep",
+        "value": 91,
+        "weight": 0.2777777777777778,
+        "observed": {
+          "value": 91,
+          "unit": "score",
+          "asOf": "day+0",
+          "label": null
+        },
+        "usual": {
+          "value": 94
+        },
+        "valuesRoute": "/insights/scores/sleep"
+      },
+      {
+        "key": "mood",
+        "value": 6,
+        "weight": 0.16666666666666666,
+        "observed": {
+          "value": 6,
+          "unit": "score",
+          "asOf": "day+0",
+          "label": null
+        },
+        "usual": null,
+        "valuesRoute": "/insights/mood"
+      }
+    ],
+    "days": [
+      {
+        "day": "day-20",
+        "value": 80
+      },
+      {
+        "day": "day-19",
+        "value": 73
+      },
+      {
+        "day": "day-18",
+        "value": 66
+      },
+      {
+        "day": "day-17",
+        "value": 89
+      },
+      {
+        "day": "day-16",
+        "value": 82
+      },
+      {
+        "day": "day-15",
+        "value": 75
+      },
+      {
+        "day": "day-14",
+        "value": 68
+      },
+      {
+        "day": "day-13",
+        "value": 61
+      },
+      {
+        "day": "day-12",
+        "value": 84
+      },
+      {
+        "day": "day-11",
+        "value": 77
+      },
+      {
+        "day": "day-10",
+        "value": 70
+      },
+      {
+        "day": "day-9",
+        "value": 63
+      },
+      {
+        "day": "day-8",
+        "value": 86
+      },
+      {
+        "day": "day-7",
+        "value": 79
+      },
+      {
+        "day": "day-6",
+        "value": 72
+      },
+      {
+        "day": "day-5",
+        "value": 65
+      },
+      {
+        "day": "day-4",
+        "value": 88
+      },
+      {
+        "day": "day-3",
+        "value": 81
+      },
+      {
+        "day": "day-2",
+        "value": 74
+      },
+      {
+        "day": "day-1",
+        "value": 67
+      },
+      {
+        "day": "day+0",
+        "value": 77
+      }
+    ],
+    "method": {
+      "origin": "computed",
+      "inputs": [
+        {
+          "key": "rhr",
+          "weight": 0.25,
+          "window": {
+            "unit": "day",
+            "count": 1,
+            "against": 30
+          }
+        },
+        {
+          "key": "hrv",
+          "weight": 0.25,
+          "window": {
+            "unit": "day",
+            "count": 1,
+            "against": 30
+          }
+        },
+        {
+          "key": "sleep",
+          "weight": 0.25,
+          "window": {
+            "unit": "night",
+            "count": 1,
+            "against": null
+          }
+        },
+        {
+          "key": "mood",
+          "weight": 0.15,
+          "window": {
+            "unit": "day",
+            "count": 30,
+            "against": null
+          }
+        },
+        {
+          "key": "respiratory",
+          "weight": 0.1,
+          "window": {
+            "unit": "day",
+            "count": 1,
+            "against": 30
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "range": {
+            "min": 70,
+            "max": 100
+          },
+          "band": "green"
+        },
+        {
+          "range": {
+            "min": 50,
+            "max": 69
+          },
+          "band": "yellow"
+        },
+        {
+          "range": {
+            "min": 0,
+            "max": 49
+          },
+          "band": "red"
+        }
+      ],
+      "minimum": {
+        "count": 2,
+        "of": 5
+      },
+      "standard": {
+        "name": "Plews et al. 2013, Sports Medicine",
+        "url": "https://doi.org/10.1007/s40279-013-0071-8"
+      }
+    }
+  }
+}

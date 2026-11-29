@@ -43,7 +43,7 @@ import {
 import type { WellnessScoreValue } from "@/lib/insights/derived/wellness-scores";
 import { readScoreHistory } from "@/lib/insights/score-history";
 import { shownScoreFor } from "@/lib/insights/score-history-shown";
-import { measurementTypeHref, metricHref } from "@/lib/links/hrefs";
+import { measurementTypeHref, metricHref, pageHref } from "@/lib/links/hrefs";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
@@ -80,8 +80,8 @@ const PILLAR_ROUTES: Record<ScorePillarId, string | null> = {
   ACTIVITY: metricHref("steps"),
   SLEEP: metricHref("sleep"),
   ADIPOSITY: metricHref("WAIST_CIRCUMFERENCE"),
-  WELLBEING: "/mental-wellbeing",
-  LIPIDS: "/labs",
+  WELLBEING: pageHref("mentalWellbeing"),
+  LIPIDS: pageHref("labs"),
 };
 
 /** The pillars whose reading one number with a unit says; the rest keep their label. */
@@ -232,6 +232,8 @@ export async function readScoreDetail(
       : null;
   const kind = SCORE_DETAIL_KIND[args.metric];
   const score = point?.value ?? null;
+  // The ring takes the number's band, as the score tiles draw it; the
+  // health score's weakest pillar stands in the parts below.
   let band: ScoreDetailBand | null =
     score === null ? null : bandForScoreKind(kind, score);
 
@@ -272,7 +274,6 @@ export async function readScoreDetail(
       const health = await healthParts(args, day);
       components = health.components;
       coverage = health.coverage;
-      if (health.band !== undefined && score !== null) band = health.band;
       method = scoreMethod("HEALTH_SCORE", {
         healthWeights: health.weights,
         healthWindows: health.windows,
@@ -312,7 +313,6 @@ async function healthParts(
 ): Promise<{
   components: ScoreDetailComponent[];
   coverage: { present: number; required: number };
-  band: ScoreDetailBand | undefined;
   weights: { id: ScorePillarId; weight: number }[];
   windows: Map<string, number>;
 }> {
@@ -368,7 +368,6 @@ async function healthParts(
         present: components.length,
         required: composite.composition.length,
       },
-      band: composite.band,
       weights,
       windows,
     };
@@ -377,13 +376,12 @@ async function healthParts(
   const record = await prisma.healthScoreRecord.findFirst({
     where: { userId: args.userId, dayKey: day },
     orderBy: { id: "desc" },
-    select: { composition: true, pillarScores: true, band: true },
+    select: { composition: true, pillarScores: true },
   });
   if (!record) {
     return {
       components: [],
       coverage: { present: 0, required: weights.length },
-      band: undefined,
       weights,
       windows,
     };
@@ -408,7 +406,6 @@ async function healthParts(
       present: components.length,
       required: record.composition.length,
     },
-    band: record.band,
     weights,
     windows,
   };

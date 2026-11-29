@@ -55,6 +55,7 @@ import { computeVitalsBaseline, type BaselineProfile } from "./baseline";
 import { readLatestDayMean } from "./coincident-deviation";
 import { wakeDayKeyOf } from "./recovery-resolve";
 import { computeSleepScore } from "./sleep-score";
+import { withReadings } from "./readiness-readings";
 import {
   SPARKLINE_MAX_POINTS,
   type Derived,
@@ -98,22 +99,6 @@ export interface ReadinessComponent {
    * Additive.
    */
   usual?: ScoreUsual | null;
-}
-
-/** The unit token each readiness part's reading is served in. */
-const READINESS_UNITS: Record<ReadinessComponentKey, string> = {
-  rhr: "bpm",
-  hrv: "ms",
-  sleep: "score",
-  respiratory: "breaths/min",
-  mood: "score",
-};
-
-/** Whole beats and milliseconds; breaths to one decimal. */
-function roundReading(key: ReadinessComponentKey, value: number): number {
-  return key === "respiratory"
-    ? Math.round(value * 10) / 10
-    : Math.round(value);
 }
 
 export interface ReadinessValue {
@@ -337,19 +322,6 @@ async function scoreVitalDeviation(
   };
 }
 
-/** A scored vital's reading for the part's `observed` and `usual`. */
-function vitalReading(vital: {
-  value: number | null;
-  reading: { today: number; lastAt: Date; center: number } | null;
-}): { value: number; asOf: string; usual: number | null } | null {
-  if (vital.value === null || vital.reading === null) return null;
-  return {
-    value: vital.reading.today,
-    asOf: vital.reading.lastAt.toISOString(),
-    usual: Number.isFinite(vital.reading.center) ? vital.reading.center : null,
-  };
-}
-
 // ── compute ─────────────────────────────────────────────────────────────
 
 export interface ReadinessOpts {
@@ -405,40 +377,25 @@ export async function computeReadiness(
   ];
 
   // Vital deviations (shared coverage map → one probe per request).
+  const vital = (
+    type: MeasurementType,
+    direction: "lower-better" | "higher-better",
+  ) =>
+    scoreVitalDeviation(
+      userId,
+      profile,
+      type,
+      direction,
+      windowDays,
+      now,
+      coverage,
+      tz,
+      untilNow,
+    );
   const [rhr, hrv, resp] = await Promise.all([
-    scoreVitalDeviation(
-      userId,
-      profile,
-      "RESTING_HEART_RATE",
-      "lower-better",
-      windowDays,
-      now,
-      coverage,
-      tz,
-      untilNow,
-    ),
-    scoreVitalDeviation(
-      userId,
-      profile,
-      "HEART_RATE_VARIABILITY",
-      "higher-better",
-      windowDays,
-      now,
-      coverage,
-      tz,
-      untilNow,
-    ),
-    scoreVitalDeviation(
-      userId,
-      profile,
-      "RESPIRATORY_RATE",
-      "lower-better",
-      windowDays,
-      now,
-      coverage,
-      tz,
-      untilNow,
-    ),
+    vital("RESTING_HEART_RATE", "lower-better"),
+    vital("HEART_RATE_VARIABILITY", "higher-better"),
+    vital("RESPIRATORY_RATE", "lower-better"),
   ]);
 
   // Sleep adequacy — folds the Sleep Score in (stubbed behind coverage:
@@ -478,52 +435,15 @@ export async function computeReadiness(
     mood: moodValue,
   };
 
-  const blended = blendReadinessComponents(raw);
-  const score = blended.score;
-  // What each part was scored from, and the person's usual in the same
-  // unit. The vitals carry their day mean against the baseline centre; the
-  // sleep part its night's score against the window's mean; mood its
-  // stability alone.
-  const sleepSeries = sleep.status === "ok" ? sleep.value.series : [];
-  const readings: Record<
-    ReadinessComponentKey,
-    { value: number; asOf: string; usual: number | null } | null
-  > = {
-    rhr: vitalReading(rhr),
-    hrv: vitalReading(hrv),
-    respiratory: vitalReading(resp),
-    sleep:
-      sleepValue !== null && sleepNight !== null
-        ? {
-            value: sleepValue,
-            asOf: sleepNight,
-            usual:
-              sleepSeries.length > 0
-                ? sleepSeries.reduce((a, b) => a + b, 0) / sleepSeries.length
-                : null,
-          }
-        : null,
-    mood:
-      moodValue !== null
-        ? { value: moodValue, asOf: userDayKey(now, tz), usual: null }
-        : null,
-  };
-  const components: ReadinessComponent[] = blended.components.map((c) => {
-    const reading = c.value === null ? null : readings[c.key];
-    return {
-      ...c,
-      observed: reading
-        ? {
-            value: roundReading(c.key, reading.value),
-            unit: READINESS_UNITS[c.key],
-            asOf: reading.asOf,
-          }
-        : null,
-      usual:
-        reading && reading.usual !== null
-          ? { value: roundReading(c.key, reading.usual) }
-          : null,
-    };
+  const { score, components: parts } = blendReadinessComponents(raw);
+  const components: ReadinessComponent[] = withReadings(parts, {
+    rhr,
+    hrv,
+    respiratory: resp,
+    sleep: sleep.status === "ok" ? sleep.value : null,
+    sleepNight,
+    mood: moodValue,
+    today: todayKey,
   });
   const presentCount = components.filter((c) => c.value !== null).length;
   const missing = components.filter((c) => c.value === null).map((c) => c.key);

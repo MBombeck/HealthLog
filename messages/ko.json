@@ -5355,7 +5355,7 @@
       "yesterday": "어제, {date}",
       "previousDay": "이전 날",
       "nextDay": "다음 날",
-      "coverage": "{required}개 중 {present}개 값",
+      "coverage": "{required, plural, other {#개}} 중 {present}개 값",
       "mean30": "30 일 평균 {value}",
       "range": "기간",
       "range7": "7 일",
