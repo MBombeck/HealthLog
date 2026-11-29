@@ -24,12 +24,13 @@ import {
 const RAIL_ONLY = ["dose_window", "preventive_care"] as const;
 
 function storeWith(kinds: DashboardLayout["enabledHeroItemKinds"]) {
-  vi.mocked(prisma.user.findUnique).mockResolvedValue({
+  const row = {
     dashboardWidgetsJson: serializeDashboardLayout({
       ...DEFAULT_DASHBOARD_LAYOUT,
       enabledHeroItemKinds: kinds,
     }),
-  } as never);
+  } as unknown as Awaited<ReturnType<typeof prisma.user.findUnique>>;
+  vi.mocked(prisma.user.findUnique).mockResolvedValue(row);
 }
 
 beforeEach(() => {

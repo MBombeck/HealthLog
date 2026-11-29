@@ -190,7 +190,6 @@ describe("buildScoreRingsBlock() — derived rings", () => {
         score: 72,
         band: "green",
         fresh: true,
-        carriedOver: false,
         asOfDay: "2026-07-01",
       },
     ]);
@@ -256,7 +255,6 @@ describe("buildScoreRingsBlock() — 1.50 freshness and the proxy rule", () => {
         score: 81,
         band: null,
         fresh: false,
-        carriedOver: false,
         asOfDay: "2026-06-30",
       },
     ]);
@@ -282,7 +280,6 @@ describe("buildScoreRingsBlock() — 1.50 freshness and the proxy rule", () => {
         score: 84,
         band: null,
         fresh: false,
-        carriedOver: false,
         asOfDay: "2026-06-26",
       },
     ]);
@@ -308,7 +305,6 @@ describe("buildScoreRingsBlock() — 1.50 freshness and the proxy rule", () => {
         score: 84,
         band: "green",
         fresh: true,
-        carriedOver: false,
         asOfDay: "2026-07-01",
       },
     ]);

@@ -109,7 +109,7 @@ const dashboardLayoutSchema = z
       .boolean()
       .optional()
       .describe(
-        'v1.50 — whether "All values" under the dashboard\'s one tile row is open. Missing resolves to `false` (one row); the stored default is omitted. Additive.',
+        'v1.50 — whether "All values" under the iPhone app\'s one tile row is open. Missing resolves to `false` (one row); the stored default is omitted. The web keeps its own choice per browser and neither reads nor writes it. Additive.',
       ),
   })
   .meta({

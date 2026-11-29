@@ -32,7 +32,6 @@
  * are not rolled up by stage, so the night reconstruction reads raw, but
  * bounded to the window). The pure scorers are exported for unit tests.
  */
-import { isScoreDayCurrent } from "@/lib/scores/carry-over";
 import type {
   MeasurementSource,
   MeasurementType,
@@ -97,16 +96,6 @@ export type SleepSubScoreGap = "few_nights" | "no_main_sleep";
 /** Nights with a main sleep the rhythm sub-scores need before they score. */
 export const RHYTHM_MIN_NIGHTS = 3;
 
-/** The day flags of a scored night on `todayKey`, the one place they are set. */
-export function sleepDayFlags(
-  night: Parameters<typeof isLastNight>[0] & { night: string },
-  todayKey: string,
-): Pick<SleepScoreValue, "fresh" | "current" | "carriedOver"> {
-  const fresh = isLastNight(night, todayKey);
-  const current = isScoreDayCurrent(night.night, todayKey);
-  return { fresh, current, carriedOver: current && !fresh };
-}
-
 export interface SleepScoreValue {
   /** The composite 0..100. */
   score: number;
@@ -121,18 +110,6 @@ export interface SleepScoreValue {
    * is not fresh, never as today's ring. Additive.
    */
   fresh: boolean;
-  /**
-   * 1.50 — the score is still the current one (`isScoreDayCurrent`): `night`
-   * is last night, or the night before when no newer night is scored yet. A
-   * tile shows the number while this holds, and an empty ring once it does
-   * not; midnight alone never ends it. Additive.
-   */
-  current: boolean;
-  /**
-   * 1.50 — `current` but not `fresh`: the score shown is of an earlier night
-   * than the one that ended this morning. Said in the accessible name only.
-   */
-  carriedOver: boolean;
   /** Total asleep minutes that night. */
   asleepMinutes: number;
   /** Total in-bed minutes that night (asleep + awake-in-bed), when known. */
@@ -682,7 +659,7 @@ export async function computeSleepScore(
       score,
       band: bandForScoreKind("sleep", score),
       night: latest.night,
-      ...sleepDayFlags(latest, userDayKey(now, tz)),
+      fresh: isLastNight(latest, userDayKey(now, tz)),
       // Emit whole minutes (iOS #18) — the canonical totals sum second-
       // precision segments and can otherwise serialise as e.g. 433.4999.
       // Null-preserving on the in-bed signal.

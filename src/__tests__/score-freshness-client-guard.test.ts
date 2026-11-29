@@ -1,20 +1,16 @@
 /**
- * No client decides whether a day score is current or carried over.
+ * No client decides whether a day score is about today.
  *
- * The server serves both answers for the sleep score and the readiness:
- * `current` (the number still shows), `carriedOver` (it is from an earlier
- * day), and `fresh` (about today, which only a sentence needs, and every
- * sentence is written on the server). A client that rebuilt one of them from
- * the others drifted: the score page went on gating on `fresh` while the
- * tiles had moved to `current`, so a carried readiness showed its number on
- * the tile and an empty ring on the page the tile opens; the tiles in turn
- * inferred "carried over" from `!stale && fresh === false`, which the app
- * would have had to rebuild a third time.
+ * The server answers it for the sleep score and the readiness: `fresh` on
+ * `SleepScoreValue`, `ReadinessValue`, the dashboard snapshot's `scoreRings`
+ * and the morning card's rings, judged in the profile's zone. A client that
+ * rebuilt the answer from the day the value names (`night`, `asOfDay`) would
+ * judge it in the viewer's zone, and the app would have to build the same
+ * rule a second time. The tiles once inferred "carried over" from two flags
+ * that way; the rule here keeps that class from coming back.
  *
- * So client code (components, pages, hooks) reads `current` and
- * `carriedOver`, never a score's `fresh`, and imports none of the server's
- * day rules. The one `fresh` it may read is the served display flag of a ring
- * (`DailyMorningRing.fresh`, `DashboardScoreRing.fresh`), named `ring.fresh`.
+ * So client code (components, pages, hooks) imports none of the server's day
+ * rules, and compares a score's `night` or `asOfDay` with nothing but null.
  */
 import { describe, expect, it } from "vitest";
 import { join } from "node:path";
@@ -29,10 +25,11 @@ const SRC = join(__dirname, "..");
 
 /** Server-side day rules a client must not run. */
 const SERVER_DAY_RULES =
-  /from\s+["']@\/lib\/(?:scores\/carry-over|sleep\/last-night|insights\/measurement-freshness)["']/;
+  /from\s+["']@\/lib\/(?:sleep\/last-night|insights\/measurement-freshness)["']/;
 
-/** A member read of `fresh`, except a ring's served flag. */
-const FRESH_READ = /(?<![\w$])(?!ring\.)([\w$]+)\??\.fresh\b/g;
+/** A score's day compared with anything but null. */
+const DAY_COMPARE =
+  /\.(?:night|asOfDay)\s*(?:===|!==|<=?|>=?)\s*(?!null\b)[\w$"'`]|(?:===|!==|<=?|>=?)\s*[\w$.]+\.(?:night|asOfDay)\b/g;
 
 function clientFiles(): string[] {
   return walkSourceFiles(SRC, { floor: 2500 }).filter(
@@ -44,18 +41,16 @@ function clientFiles(): string[] {
   );
 }
 
-describe("score freshness is served, never recomputed by a client", () => {
+describe("score freshness is served, never derived by a client", () => {
   const files = clientFiles().map((path) => ({
     path,
     source: stripComments(readSourceText(join(SRC, path)), path),
   }));
 
-  it("walks the client tree", () => {
+  it("walks the client tree, and reads the served flag somewhere", () => {
     expect(files.length).toBeGreaterThan(1200);
-    // A matcher that matches nothing proves nothing: the served ring flag is
-    // read at least once, and the pattern skips it.
-    const ringReads = files.filter((f) => /\bring\.fresh\b/.test(f.source));
-    expect(ringReads.length).toBeGreaterThan(0);
+    // A sweep that finds no reader of the served flag proves nothing.
+    expect(files.some((f) => /\.fresh\b/.test(f.source))).toBe(true);
   });
 
   it("imports no server day rule", () => {
@@ -65,10 +60,10 @@ describe("score freshness is served, never recomputed by a client", () => {
     expect(hits).toEqual([]);
   });
 
-  it("reads no score's fresh flag", () => {
+  it("compares no score day with a day", () => {
     const hits: string[] = [];
     for (const { path, source } of files) {
-      for (const m of source.matchAll(FRESH_READ)) {
+      for (const m of source.matchAll(DAY_COMPARE)) {
         const line = source.slice(0, m.index).split("\n").length;
         hits.push(`${path}:${line} ${m[0]}`);
       }
@@ -78,16 +73,18 @@ describe("score freshness is served, never recomputed by a client", () => {
 
   it("would catch the reads it was written for", () => {
     const planted = [
-      "const stale = (v.current ?? v.fresh) === false;",
-      "if (v.fresh !== false) return;",
-      "carriedNote: !stale && value?.fresh === false ? a : b,",
+      "const carried = v.fresh === false && v.night !== todayKey;",
+      "if (ring.asOfDay === today) return;",
+      "const stale = today > value.asOfDay;",
     ];
     for (const line of planted) {
-      expect([...line.matchAll(FRESH_READ)].length, line).toBeGreaterThan(0);
+      expect([...line.matchAll(DAY_COMPARE)].length, line).toBeGreaterThan(0);
     }
-    expect([..."tile.ring.fresh && x".matchAll(FRESH_READ)]).toEqual([]);
+    expect([
+      ..."!fresh && tile.ring.asOfDay !== null".matchAll(DAY_COMPARE),
+    ]).toEqual([]);
     expect(
-      SERVER_DAY_RULES.test('import { a } from "@/lib/scores/carry-over";'),
+      SERVER_DAY_RULES.test('import { a } from "@/lib/sleep/last-night";'),
     ).toBe(true);
   });
 });

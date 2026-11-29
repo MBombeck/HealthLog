@@ -231,8 +231,8 @@ export const inboundLabValuesExample: {
 /**
  * The contributor scores behind the two READINESS examples, and the days
  * each counted input rests on. Fresh: every vital and the scored night are
- * from the reader's today. Stale: nothing newer than two days ago has
- * synced, so no input is current and the ring is "last 61 on Nov 23".
+ * from the reader's today. Stale: resting pulse and the night still rest on
+ * the day before, so the blend is "last 61 on Nov 24", not today's.
  */
 export const READINESS_EXAMPLE_INPUT = {
   todayKey: "2026-11-25",
@@ -243,10 +243,10 @@ export const READINESS_EXAMPLE_INPUT = {
   },
   stale: {
     raw: { rhr: 61, hrv: 48, sleep: 66, respiratory: null, mood: 72 },
-    vitalDays: ["2026-11-23", "2026-11-23"],
-    sleepNight: "2026-11-23",
+    vitalDays: ["2026-11-24", "2026-11-25"],
+    sleepNight: "2026-11-24",
     /** The row the nightly job stored for the day the line names. */
-    stored: { score: 61, day: "2026-11-23" },
+    stored: { score: 61, day: "2026-11-24" },
   },
 } as const;
 
@@ -280,8 +280,6 @@ export const readinessFreshExample = {
       series: [68, 71, 74, 70, 72, 76],
       asOfDay: "2026-11-25",
       fresh: true,
-      current: true,
-      carriedOver: false,
     } satisfies ReadinessValue,
     coverage: {
       requiredInputs: 5,
@@ -300,10 +298,10 @@ export const readinessFreshExample = {
 };
 
 /**
- * `GET /api/insights/derived?metric=READINESS` after a whole day with no new
- * night and no new vitals. Nothing is current any more: the score is the one
+ * `GET /api/insights/derived?metric=READINESS` early in the morning, before
+ * the night and the day's resting pulse have synced. The score is the one
  * stored for `asOfDay`, no component carries a value; a client shows "last 61
- * on Nov 23" under an empty ring and neither the band nor a sentence about
+ * on Nov 24" under an empty ring and neither the band nor a sentence about
  * today.
  */
 export const readinessStaleExample = {
@@ -321,10 +319,8 @@ export const readinessStaleExample = {
         { key: "mood", value: null, weight: 0 },
       ],
       series: [70, 66, 64, 61],
-      asOfDay: "2026-11-23",
+      asOfDay: "2026-11-24",
       fresh: false,
-      current: false,
-      carriedOver: false,
     } satisfies ReadinessValue,
     coverage: {
       requiredInputs: 5,
