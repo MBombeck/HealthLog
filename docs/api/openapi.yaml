@@ -18790,6 +18790,8 @@ paths:
         - Import
       summary: The caller's latest activity file import
       description: The most recent activity FIT file import job of the caller, or `null` when there has never been one.
+        `importRunning` is true while an import of any kind holds the account, the same rule an upload is refused on
+        with 409; a client waits on this read instead of sending the file again.
       responses:
         "200":
           description: The latest job, or null.
@@ -44783,9 +44785,10 @@ components:
               - SLEEP_SCORE
               - MED_COMPLIANCE
         enabledHeroItemKinds:
-          description: Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array
-            disables all kinds.
-          maxItems: 9
+          description: "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array
+            disables all kinds. `feature_offer` is no rail kind: it is the start-page switch of the asks that offer a
+            feature not used yet (`DailyAsk.kind` `emergency_wallet`)."
+          maxItems: 10
           type: array
           items:
             type: string
@@ -44799,6 +44802,7 @@ components:
               - tension_window
               - same_time_baseline
               - upcoming_visit
+              - feature_offer
         hero:
           description: 'Primary hero-card content on the dashboard: "score" (the health-score read, default) or "reminders" (the
             Today-highlight rail promoted into the hero slot). Missing resolves to "score"; the stored default is
@@ -51066,6 +51070,7 @@ components:
               - profile.insurance-number-country
               - dashboard.tile-comparison-bands
               - health-connect.sync
+              - daily.ask-emergency-wallet
               - records.imaging
               - workouts.list-vocabulary
               - activity.calendar-change
@@ -51271,33 +51276,42 @@ components:
             healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a
             health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and
             limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item.
-            Early preview. `records.imaging`: Imaging exams: GET/POST /api/imaging and GET/PATCH/DELETE
-            /api/imaging/{id}, one entry per exam with modality, day, side, body part, facility, requesting doctor,
-            conclusion and the vault documents filed against it (documentIds); module key imaging on /api/auth/me.
-            `workouts.list-vocabulary`: GET /api/workouts carries, on the first page only (no cursor), sports (the
-            account's sport types with their counts, most frequent first, over the whole history whatever the sport
-            filter) and sources (the sources its workouts come from, most frequent first). Build the sport filter and
-            the source list from them instead of from the loaded rows. `activity.calendar-change`: GET
-            /api/activity/calendar summary entries (ActivityPeriodComparison) carry change: completedValue against
-            usualToDate as a signed fraction (0.18 = 18 % above the usual), null while either is null or the usual is
-            zero. Show it as given; never derive it from the other fields. `settings.workouts-summary-layout`: GET and
-            PUT /api/settings/module-list-layout know the workouts list, and every list's layout now resolves with
-            summary and summaryMeasure (only the workouts page reads them): the layout accepts summary (boolean, the
-            activity calendar on the workouts page; absent means shown) and summaryMeasure (steps, activeMinutes or
-            load). Unknown keys are refused, so send them only when this key is listed. `daily.scores-carry-over`: A day
-            score stays on its tile until a newer one exists: GET /api/daily/morning scores.sleep and scores.readiness
-            keep ring.fresh true (the number shown) while the value is current, a sleep score until a newer night is
-            scored and a readiness until a newer one exists, at most through the day after ring.asOfDay in the profile
-            zone, so midnight alone never empties a ring. carriedOver says the number is from an earlier day; say it in
-            the accessible name only. GET /api/insights/derived SLEEP_SCORE and READINESS carry the same rule as
-            value.current beside the stricter value.fresh (about today), which sentences keep using.
-            `insights.score-detail-v2`: GET /api/insights/derived for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE
-            and STRAIN_SCORE carries detail (ScoreDetail): the day's score, band and coverage, comparison.mean30, the
-            30-day window's daily values (days), the day's parts (components: key, value, weight, observed { value,
-            unit, asOf, label }, usual { value }, valuesRoute) and the method as criteria rows (method: origin, inputs
-            with weight and window, criteria with range and band, minimum, standard); a day=YYYY-MM-DD within the window
-            picks the day. READINESS components and SLEEP_SCORE subScores carry observed and usual too. Render only
-            these values; the method replaces the explanation prose."
+            Early preview. `daily.ask-emergency-wallet`: GET /api/daily/digest asks may carry kind emergency_wallet
+            (tier due, itemKey emergency_wallet:offer, ranked last): the reader's own emergency card holds something
+            beyond the name and date of birth, emergencyCard.wallet.apple.state is available, no Wallet pass was ever
+            made for the record, the offer was not set aside, the feature_offer switch (enabledHeroItemKinds) is on and
+            Rest mode is off. title Emergency card, body Add to Wallet. Actions: Add (intent emergency_wallet.add, href
+            /emergency-card#wallet for the web; the app opens its own add flow) and Later
+            (ask.later:emergency_wallet:offer, a dismiss key that names no day, so the offer does not return). Making a
+            pass writes the same key. GET /api/daily/morning card lines now carry href to the metric they name (its
+            page, else /insights); a line that names no metric keeps null. The today_different card never repeats a
+            reading the lead sentence states (the lead wins; the card moves on to the next finding or has one row
+            fewer). `records.imaging`: Imaging exams: GET/POST /api/imaging and GET/PATCH/DELETE /api/imaging/{id}, one
+            entry per exam with modality, day, side, body part, facility, requesting doctor, conclusion and the vault
+            documents filed against it (documentIds); module key imaging on /api/auth/me. `workouts.list-vocabulary`:
+            GET /api/workouts carries, on the first page only (no cursor), sports (the account's sport types with their
+            counts, most frequent first, over the whole history whatever the sport filter) and sources (the sources its
+            workouts come from, most frequent first). Build the sport filter and the source list from them instead of
+            from the loaded rows. `activity.calendar-change`: GET /api/activity/calendar summary entries
+            (ActivityPeriodComparison) carry change: completedValue against usualToDate as a signed fraction (0.18 = 18
+            % above the usual), null while either is null or the usual is zero. Show it as given; never derive it from
+            the other fields. `settings.workouts-summary-layout`: GET and PUT /api/settings/module-list-layout know the
+            workouts list, and every list's layout now resolves with summary and summaryMeasure (only the workouts page
+            reads them): the layout accepts summary (boolean, the activity calendar on the workouts page; absent means
+            shown) and summaryMeasure (steps, activeMinutes or load). Unknown keys are refused, so send them only when
+            this key is listed. `daily.scores-carry-over`: A day score stays on its tile until a newer one exists: GET
+            /api/daily/morning scores.sleep and scores.readiness keep ring.fresh true (the number shown) while the value
+            is current, a sleep score until a newer night is scored and a readiness until a newer one exists, at most
+            through the day after ring.asOfDay in the profile zone, so midnight alone never empties a ring. carriedOver
+            says the number is from an earlier day; say it in the accessible name only. GET /api/insights/derived
+            SLEEP_SCORE and READINESS carry the same rule as value.current beside the stricter value.fresh (about
+            today), which sentences keep using. `insights.score-detail-v2`: GET /api/insights/derived for READINESS,
+            SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE carries detail (ScoreDetail): the day's score, band
+            and coverage, comparison.mean30, the 30-day window's daily values (days), the day's parts (components: key,
+            value, weight, observed { value, unit, asOf, label }, usual { value }, valuesRoute) and the method as
+            criteria rows (method: origin, inputs with weight and window, criteria with range and band, minimum,
+            standard); a day=YYYY-MM-DD within the window picks the day. READINESS components and SLEEP_SCORE subScores
+            carry observed and usual too. Render only these values; the method replaces the explanation prose."
       required:
         - version
         - buildSha
@@ -91053,8 +91067,11 @@ components:
               anyOf:
                 - $ref: "#/components/schemas/FitImportJob"
                 - type: "null"
+            importRunning:
+              type: boolean
           required:
             - job
+            - importRunning
           additionalProperties: false
         error:
           type: "null"
@@ -104650,12 +104667,15 @@ components:
             - source_stalled
             - push_relay
             - server_setup
+            - emergency_wallet
           description: What is asked. `dose_window`, `coach_checkin`, `preventive_care`, `upcoming_visit` and `sync_issue` (a
             reconnect only, never a quiet source) are the rail's own kinds; `source_stalled` is a source the
             SYNC_STALLED rule holds quiet now, one per source (`itemKey` `source_stalled:<source>`), never beside a
-            reconnect ask for the same source (feature `daily.asks-source-stalled`); `push_relay` and `server_setup` are
-            the admin question the admin start page asks (only on a browser session on the admin's own record, never on
-            a Bearer request).
+            reconnect ask for the same source (feature `daily.asks-source-stalled`); `emergency_wallet` offers the
+            reader's emergency card for Apple Wallet once (`itemKey` `emergency_wallet:offer`, follows the
+            `feature_offer` switch, feature `daily.ask-emergency-wallet`); `push_relay` and `server_setup` are the admin
+            question the admin start page asks (only on a browser session on the admin's own record, never on a Bearer
+            request).
         tier:
           type: string
           enum:
@@ -104665,7 +104685,8 @@ components:
           description: "Why it is asked, in the order asks are ranked: `safety` (a dose past its on-time window), `decision` (a
             question only the reader can answer: the admin question, a coach check-in), `due` (a dose takeable now,
             check-ups due now, a visit today or tomorrow, a source whose sign-in expired or was refused and that has
-            delivered nothing for a day, a source that went quiet)."
+            delivered nothing for a day, a source that went quiet, and last a feature offer such as
+            `emergency_wallet`)."
         itemKey:
           type: string
           description: Stable identity, namespaced `<kind>:...`; the rail item's own key for the rail kinds.
@@ -104706,9 +104727,11 @@ components:
                 description: "Stable action token. Beside the rail's tokens: `dose.snooze:<medicationId>` (the medication's own snooze,
                   `POST /api/medications/intake` with status `snoozed`), `relay.yes` / `relay.no` (the relay question),
                   `admin.setup.open` (with `href`), `ask.later:<dismissKey>` (sets the ask aside until the next local
-                  day: `POST /api/daily/digest/dismiss` with that key, `ask-later:<YYYY-MM-DD>:<itemKey>`). Labels are
-                  the short verbs under `daily.action.*`. A consent row (`push_relay`) carries exactly No and Yes, never
-                  a later."
+                  day: `POST /api/daily/digest/dismiss` with that key, `ask-later:<YYYY-MM-DD>:<itemKey>`; for
+                  `emergency_wallet` the key is `emergency_wallet:offer`, which names no day and sets the offer aside
+                  for good), `emergency_wallet.add` (with `href` the card's Wallet section: the web opens the card's
+                  Wallet section, the app its own add flow). Labels are the short verbs under `daily.action.*`. A
+                  consent row (`push_relay`) carries exactly No and Yes, never a later."
               href:
                 description: Deep-link when navigational.
                 type: string
@@ -104884,7 +104907,8 @@ components:
             - today_different
           description: "`night`: last night (sleep score ring only for last night, duration against the usual, the device's own
             sleep score). `today_different`: readiness, or the values outside their usual range today when there are
-            any."
+            any, never a reading the lead sentence already states (the lead wins; with nothing else outside, the card
+            shows readiness)."
         titleKey:
           type: string
           enum:
@@ -104912,7 +104936,9 @@ components:
                 type: string
                 description: Localised, resolved server-side.
               href:
-                description: Null where the card's own `href` is the target, which is the usual case.
+                description: The page of the metric the line names (a vital, the sleep score, readiness, a readiness contributor), or
+                  the Insights page when that metric has no page of its own. Null when the line names no metric (the
+                  night not in yet).
                 type:
                   - string
                   - "null"
@@ -105608,9 +105634,10 @@ components:
               - SLEEP_SCORE
               - MED_COMPLIANCE
         enabledHeroItemKinds:
-          description: Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array
-            disables all kinds.
-          maxItems: 9
+          description: "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array
+            disables all kinds. `feature_offer` is no rail kind: it is the start-page switch of the asks that offer a
+            feature not used yet (`DailyAsk.kind` `emergency_wallet`)."
+          maxItems: 10
           type: array
           items:
             type: string
@@ -105624,6 +105651,7 @@ components:
               - tension_window
               - same_time_baseline
               - upcoming_visit
+              - feature_offer
         hero:
           description: 'Primary hero-card content on the dashboard: "score" (the health-score read, default) or "reminders" (the
             Today-highlight rail promoted into the hero slot). Missing resolves to "score"; the stored default is
@@ -105900,9 +105928,10 @@ components:
               - SLEEP_SCORE
               - MED_COMPLIANCE
         enabledHeroItemKinds:
-          description: Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array
-            disables all kinds.
-          maxItems: 9
+          description: "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array
+            disables all kinds. `feature_offer` is no rail kind: it is the start-page switch of the asks that offer a
+            feature not used yet (`DailyAsk.kind` `emergency_wallet`)."
+          maxItems: 10
           type: array
           items:
             type: string
@@ -105916,6 +105945,7 @@ components:
               - tension_window
               - same_time_baseline
               - upcoming_visit
+              - feature_offer
         hero:
           description: 'Primary hero-card content on the dashboard: "score" (the health-score read, default) or "reminders" (the
             Today-highlight rail promoted into the hero slot). Missing resolves to "score"; the stored default is

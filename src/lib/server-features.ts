@@ -65,6 +65,7 @@ export const SERVER_FEATURES = [
   "profile.insurance-number-country",
   "dashboard.tile-comparison-bands",
   "health-connect.sync",
+  "daily.ask-emergency-wallet",
   "records.imaging",
   "workouts.list-vocabulary",
   "activity.calendar-change",
@@ -197,6 +198,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "The Android Health Connect sync: POST /api/health-connect/pairing mints a one-time code (QR healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item. Early preview.",
   "insights.score-detail-v2":
     "GET /api/insights/derived for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE carries detail (ScoreDetail): the day's score, band and coverage, comparison.mean30, the 30-day window's daily values (days), the day's parts (components: key, value, weight, observed { value, unit, asOf, label }, usual { value }, valuesRoute) and the method as criteria rows (method: origin, inputs with weight and window, criteria with range and band, minimum, standard); a day=YYYY-MM-DD within the window picks the day. READINESS components and SLEEP_SCORE subScores carry observed and usual too. Render only these values; the method replaces the explanation prose.",
+  "daily.ask-emergency-wallet":
+    "GET /api/daily/digest asks may carry kind emergency_wallet (tier due, itemKey emergency_wallet:offer, ranked last): the reader's own emergency card holds something beyond the name and date of birth, emergencyCard.wallet.apple.state is available, no Wallet pass was ever made for the record, the offer was not set aside, the feature_offer switch (enabledHeroItemKinds) is on and Rest mode is off. title Emergency card, body Add to Wallet. Actions: Add (intent emergency_wallet.add, href /emergency-card#wallet for the web; the app opens its own add flow) and Later (ask.later:emergency_wallet:offer, a dismiss key that names no day, so the offer does not return). Making a pass writes the same key. GET /api/daily/morning card lines now carry href to the metric they name (its page, else /insights); a line that names no metric keeps null. The today_different card never repeats a reading the lead sentence states (the lead wins; the card moves on to the next finding or has one row fewer).",
   "records.imaging":
     "Imaging exams: GET/POST /api/imaging and GET/PATCH/DELETE /api/imaging/{id}, one entry per exam with modality, day, side, body part, facility, requesting doctor, conclusion and the vault documents filed against it (documentIds); module key imaging on /api/auth/me.",
   "workouts.list-vocabulary":
