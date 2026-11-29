@@ -174,7 +174,7 @@ RUN node /tmp/third-party-notices.mjs --bundle-npm /opt/prisma-cli \
 # and Dependabot proposes its next minor the way it does for the bundled
 # database. The libpq file is found through the loader rather than by an
 # architecture path, so the step is the same on amd64 and arm64.
-FROM postgres:19.0-trixie@sha256:bb6e70add742cd868fb62cb3b2f67d1dd2bdd2b65a521e778420748753687c60 AS pgclient
+FROM postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e AS pgclient
 RUN set -eu; \
     mkdir -p /out/bin /out/lib; \
     cp /usr/lib/postgresql/19/bin/pg_dump /usr/lib/postgresql/19/bin/pg_restore /out/bin/; \
