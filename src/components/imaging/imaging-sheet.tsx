@@ -62,17 +62,26 @@ function draftFrom(exam: ImagingExam | null, today: string): ImagingDraft {
   };
 }
 
-function bodyFrom(draft: ImagingDraft): ImagingWriteBody | null {
+/**
+ * The write body. `documentIds` replaces the filed set, so it goes only when
+ * the selection changed: a correction to the text leaves the filing alone.
+ */
+function bodyFrom(
+  draft: ImagingDraft,
+  seed: ImagingDraft,
+): ImagingWriteBody | null {
   if (!draft.modality || !/^\d{4}-\d{2}-\d{2}$/.test(draft.day)) return null;
+  const documentsChanged =
+    JSON.stringify(draft.documentIds) !== JSON.stringify(seed.documentIds);
   return {
     modality: draft.modality,
-    performedAt: `${draft.day}T00:00:00.000Z`,
+    performedAt: draft.day,
     side: draft.side === SIDE_NONE ? null : draft.side,
     bodyPart: draft.bodyPart.trim() || null,
     facility: draft.facility.trim() || null,
     requestingDoctor: draft.requestingDoctor.trim() || null,
     conclusion: draft.conclusion.trim() || null,
-    documentIds: draft.documentIds,
+    ...(documentsChanged ? { documentIds: draft.documentIds } : {}),
   };
 }
 
@@ -106,7 +115,7 @@ export function ImagingSheet({
   const [footerEl, setFooterEl] = useState<HTMLDivElement | null>(null);
 
   const isEdit = exam !== null;
-  const body = bodyFrom(draft);
+  const body = bodyFrom(draft, seed);
   const busy = create.isPending || update.isPending || remove.isPending;
   const set = <K extends keyof ImagingDraft>(key: K, value: ImagingDraft[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));

@@ -96,6 +96,7 @@ function calendar() {
         stepsPerMonth: 100000,
       },
     }),
+    measure: "steps" as const,
     timezone: "Europe/Berlin",
     loadType: null,
   };
@@ -104,7 +105,7 @@ function calendar() {
 function render() {
   return renderToStaticMarkup(
     <I18nProvider initialLocale="en">
-      <ActivityCalendarCard measure="steps" onMeasureChange={() => {}} />
+      <ActivityCalendarCard onMeasureChange={() => {}} />
     </I18nProvider>,
   );
 }

@@ -8,6 +8,7 @@
  */
 import type { ZodOpenApiObject } from "zod-openapi";
 import { z } from "zod/v4";
+import { DATE_ONLY_DOC_TIME_ZONE } from "@/lib/validations/date-only";
 
 import {
   IMAGING_MODALITIES,
@@ -26,16 +27,16 @@ import {
   stdResponses,
 } from "./shared";
 
-const createRequest = imagingExamCreateSchema.meta({
+const createRequest = imagingExamCreateSchema(DATE_ONLY_DOC_TIME_ZONE).meta({
   id: "CreateImagingExamRequest",
   description:
-    "Record one imaging exam. `modality` and `performedAt` (the exam day; the time is dropped, stored at UTC midnight, from 1900 and not in the future) are required. `bodyPart` (80), `facility` (120), `requestingDoctor` (120) and `conclusion` (2000) are the person's own words, trimmed and encrypted at rest; an empty string stores nothing. `documentIds` files vault documents (the report and the pictures, at most 100) against the exam; ids the record does not own are dropped.",
+    "Record one imaging exam. `modality` and `performedAt` (the exam day as `YYYY-MM-DD`; an ISO instant is still accepted and names the day it falls on in the profile's zone; stored at 12:00 UTC, from 1900 and not after today in the profile's zone) are required. `bodyPart` (80), `facility` (120), `requestingDoctor` (120) and `conclusion` (2000) are the person's own words, trimmed and encrypted at rest; an empty string stores nothing. `documentIds` files vault documents (the report and the pictures, at most 100) against the exam; ids the record does not own are dropped.",
 });
 
-const updateRequest = imagingExamUpdateSchema.meta({
+const updateRequest = imagingExamUpdateSchema(DATE_ONLY_DOC_TIME_ZONE).meta({
   id: "UpdateImagingExamRequest",
   description:
-    "Partial edit. An omitted key is left alone; `null`, or an empty string for text, clears it. A present `documentIds` replaces the filed documents (an empty array unfiles all of them; the documents stay in the vault).",
+    "Partial edit. An omitted key is left alone; `null`, or an empty string for text, clears it. A present `documentIds` replaces the filed documents (an empty array unfiles all of them; the documents stay in the vault). A filed document in the trash is not listed and keeps its filing; it reappears when restored.",
 });
 
 const examDocument = z

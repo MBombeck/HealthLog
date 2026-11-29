@@ -13,6 +13,7 @@ import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { translateOrNull } from "@/lib/i18n/translate-code";
 import type { ModuleSummaryMeasure } from "@/lib/settings/module-list-layout";
 import { cn } from "@/lib/utils";
+import { CALENDAR_MEASURES } from "@/lib/activity/calendar-math";
 import type { ActivityCalendarResponse } from "@/lib/validations/activity-calendar";
 
 type CalendarDay = ActivityCalendarResponse["days"][number];
@@ -37,12 +38,6 @@ const LEVEL_BAR: Record<DayLevel, string> = {
 };
 
 const LEGEND_LEVELS: DayLevel[] = ["low", "below", "usual", "above", "high"];
-
-export const CALENDAR_MEASURES: readonly ModuleSummaryMeasure[] = [
-  "steps",
-  "activeMinutes",
-  "load",
-];
 
 /**
  * The figures of the period. The training load has none: the training-load
@@ -83,11 +78,9 @@ export function availableMeasures(
  * not compute.
  */
 export function ActivityCalendarCard({
-  measure: storedMeasure,
   onMeasureChange,
 }: {
-  /** The person's chosen measure ("Seite anpassen" › Anzeige). */
-  measure: ModuleSummaryMeasure;
+  /** Stores the person's choice; the calendar serves what it shows. */
   onMeasureChange: (measure: ModuleSummaryMeasure) => void;
 }) {
   const { t, locale } = useTranslations();
@@ -110,10 +103,8 @@ export function ActivityCalendarCard({
   );
 
   const measures = availableMeasures(data);
-  // A measure the account has no data for falls back to the first it has.
-  const measure: ModuleSummaryMeasure | null = measures.includes(storedMeasure)
-    ? storedMeasure
-    : (measures[0] ?? null);
+  // Resolved on the server (the choice, else the first measure with data).
+  const measure: ModuleSummaryMeasure | null = data?.measure ?? null;
 
   const periodLabel = data
     ? new Intl.DateTimeFormat(locale, {
