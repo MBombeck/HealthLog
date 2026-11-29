@@ -51,16 +51,25 @@ describe("statusGroupForCategory", () => {
 });
 
 describe("<TargetStatusPill>", () => {
-  it("renders the translated label + the in/out status attribute", () => {
+  it("shows nothing for a reading inside the band", () => {
     const html = render({
       classification: { category: "Optimal", color: "#50fa7b" },
       range: { min: 120, max: 129 },
       unit: "mmHg",
       source: "ESH 2023",
     });
+    expect(html).toBe("");
+  });
+
+  it("renders the translated label + the out status attribute", () => {
+    const html = render({
+      classification: { category: "Hypertension Grade 3", color: "#ff5555" },
+      range: { min: 120, max: 129 },
+      unit: "mmHg",
+      source: "ESH 2023",
+    });
     expect(html).toContain('data-slot="target-status-pill"');
-    expect(html).toContain('data-status="in"');
-    expect(html).toContain("Optimal");
+    expect(html).toContain('data-status="out"');
     // The pill sits in a button that opens the range and source on a tap;
     // the popover is closed, so its content is not in static markup.
     expect(html).toMatch(/<button type="button"[^>]*aria-haspopup="dialog"/);

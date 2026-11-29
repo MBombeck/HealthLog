@@ -36,6 +36,7 @@ import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
 import { Badge } from "@/components/ui/badge";
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -349,7 +350,7 @@ export function TagManagerCard({ catalog }: TagManagerCardProps) {
       </p>
 
       {dirty && (
-        <div className="flex items-center justify-end gap-2">
+        <ActionPair>
           <Button
             variant="outline"
             size="sm"
@@ -364,7 +365,7 @@ export function TagManagerCard({ catalog }: TagManagerCardProps) {
             )}
             {t("mood.manage.orderSave")}
           </Button>
-        </div>
+        </ActionPair>
       )}
 
       {editorOpen && (

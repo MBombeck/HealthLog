@@ -137,7 +137,7 @@ describe("imaging exams", () => {
     const exam = await data<ExamDto>(res);
     expect(exam).toMatchObject({
       modality: "MRI",
-      performedAt: "2026-05-14T00:00:00.000Z",
+      performedAt: "2026-05-14T12:00:00.000Z",
       side: "LEFT",
       bodyPart: "Knee",
       conclusion: "Small meniscus tear",
@@ -159,6 +159,26 @@ describe("imaging exams", () => {
         where: { documentId: foreign.id },
       }),
     ).toBe(0);
+  });
+
+  it("reads the day as a date-only value in the owner's zone", async () => {
+    signIn(await person("owner"));
+    const cases: Array<[string, string]> = [
+      ["2026-05-14", "2026-05-14T12:00:00.000Z"],
+      // Local midnight in Berlin is the previous evening in UTC.
+      ["2026-05-14T00:00:00+02:00", "2026-05-14T12:00:00.000Z"],
+      ["2026-05-14T00:00:00.000Z", "2026-05-14T12:00:00.000Z"],
+    ];
+    for (const [sent, stored] of cases) {
+      const res = await createExam(
+        json("POST", "/api/imaging", {
+          modality: "CT",
+          performedAt: sent,
+        }) as never,
+      );
+      expect(res.status, sent).toBe(201);
+      expect((await data<ExamDto>(res)).performedAt, sent).toBe(stored);
+    }
   });
 
   it("refuses an exam without a modality or with a future day", async () => {

@@ -590,13 +590,9 @@ export async function unlinkTargets(
 }
 
 /**
- * Make the link set exactly `targetIds`: drop what is no longer named, add
- * what is missing.
- *
- * The delete runs before the ownership check on purpose. Clearing a link is
- * always allowed (see {@link unlinkTargets}), and doing it first means a
- * request naming one unknown id still applies the part of itself that was
- * valid, rather than leaving the set in a state the caller did not ask for.
+ * Make the link set exactly `targetIds`, applying the valid part of a request
+ * that names an unknown id. A link to a target in the trash stays: no reader
+ * shows it, so a list without it says nothing ({@link unlinkTargets} does).
  */
 export async function replaceTargets(
   tx: Prisma.TransactionClient,
@@ -609,15 +605,19 @@ export async function replaceTargets(
     return { changed: 0, unknownTargetIds: [], unknownSource: true };
   }
   const { owned, unknown } = await resolveTargets(tx, request, spec);
-
-  const removed = await spec.delegate(tx).deleteMany({
-    where: {
-      userId: request.userId,
-      [spec.sourceColumn]: request.sourceId,
-      [spec.targetColumn]: { notIn: owned },
-    },
+  const where = {
+    userId: request.userId,
+    [spec.sourceColumn]: request.sourceId,
+  };
+  const linked = await spec.delegate(tx).findMany({
+    where: { ...where, [spec.targetColumn]: { notIn: owned } },
+    select: { [spec.targetColumn]: true },
   });
-
+  const ids = linked.map((link) => String(link[spec.targetColumn]));
+  const drop = await ownedTargetIds(tx, request.userId, spec, ids);
+  const removed = await spec.delegate(tx).deleteMany({
+    where: { ...where, [spec.targetColumn]: { in: [...drop] } },
+  });
   let created = 0;
   if (owned.length > 0) {
     const result = await spec.delegate(tx).createMany({

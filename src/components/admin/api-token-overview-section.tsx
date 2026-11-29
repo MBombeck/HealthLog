@@ -168,10 +168,7 @@ export function ApiTokenOverviewSection() {
           // v1.4.15: empty state explains where tokens come
           // from (native client sign-in / Settings → Account) so a
           // fresh admin doesn't think they need to create them here.
-          <EmptyState
-            icon={<Key className="size-6" />}
-            title={t("admin.tokensEmptyTitle")}
-          />
+          <EmptyState variant="plain" title={t("admin.tokensEmptyTitle")} />
         ) : (
           <>
             {/* Desktop table — verbatim layout for md+. The wrapping

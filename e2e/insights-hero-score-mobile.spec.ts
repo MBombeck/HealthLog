@@ -37,10 +37,12 @@ test.describe("the Health score ring at phone width", () => {
     );
     await expect(tile).toBeVisible();
     await expect(tile).toHaveAttribute("href", "/insights/scores/health");
-    // The ring names the pillar that sets its band, never the withheld one.
-    const note = tile.locator('[data-slot="score-ring-tile-line"]');
-    await expect(note).toBeVisible();
-    await expect(note).not.toContainText(/check-in|safety/i);
+    // Ring and name only: nothing under the ring, and never the withheld
+    // pillar.
+    await expect(
+      tile.locator('[data-slot="score-ring-tile-line"]'),
+    ).toHaveCount(0);
+    await expect(tile).not.toContainText(/check-in|safety/i);
     await settleForOverflowMeasurement(page);
     await expectNoHorizontalOverflow(page, "/insights score rings @360px");
   });

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
 import { DeleteButton, SortableHead } from "@/components/data-list";
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { DateTimeField } from "@/components/ui/date-time-field";
 import { Input } from "@/components/ui/input";
@@ -584,7 +585,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
               {editError}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <ActionPair>
             <Button
               type="button"
               variant="outline"
@@ -599,7 +600,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
               ) : null}
               {t("common.save")}
             </Button>
-          </div>
+          </ActionPair>
         </form>
         {editingId ? (
           <LabResultRelatedLinks

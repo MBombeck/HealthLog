@@ -28,9 +28,9 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
   icons: {
     icon: "/favicon.svg",
-    // Pre-flattened 180×180 on the app background — Safari ignores PNG
-    // alpha in favourites/home-screen tiles and would render the
-    // transparent logo on a white slab otherwise.
+    // Pre-flattened 180×180 on the light page tone: Safari ignores PNG
+    // alpha in favourites/home-screen tiles, and one opaque variant is
+    // the only one a home screen reliably keeps.
     apple: "/apple-touch-icon.png",
   },
   appleWebApp: {

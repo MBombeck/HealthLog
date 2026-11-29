@@ -479,6 +479,11 @@ test.describe("the top of the dashboard", () => {
         .locator('[data-slot="today-ask"]')
         .evaluateAll((els) =>
           els.map((row) => {
+            // Probe each row clear of the fixed chrome: the card's lower rows
+            // reach the phone's bottom bar or the Coach button, depending on
+            // what has painted above the card by now, and a probe that lands
+            // on the bar measures the bar, not the button.
+            row.scrollIntoView({ block: "center", behavior: "instant" });
             const title = row
               .querySelector('[data-slot="today-ask-title"]')!
               .getBoundingClientRect();

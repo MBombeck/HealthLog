@@ -19,8 +19,7 @@ import { cn } from "@/lib/utils";
  * passes its buttons and nothing else. A footer that portals its buttons in
  * from the form (a lone host `<div>` as the only child) gets the whole row,
  * and the form renders its own `ActionPair` into it; so does a footer whose
- * only child is an `ActionPair` of its own (the medication wizard spans the
- * row, Back at the left edge, Next at the right).
+ * only child is an `ActionPair` of its own.
  *
  * Labels are written to fit half a phone row. Should one not (a long locale
  * on a narrow phone), the two buttons stack, each the full width, the

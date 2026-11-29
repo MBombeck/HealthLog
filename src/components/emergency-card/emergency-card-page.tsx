@@ -24,7 +24,7 @@ import {
   DEFAULT_LINK_FIELDS,
   EMERGENCY_CARD_FIELDS,
   type EmergencyCardField,
-} from "@/lib/emergency-card/fields";
+} from "@/lib/emergency-card/field-constants";
 import type { CardLinkSummary } from "@/lib/emergency-card/manage";
 import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
 import { formatRelativeTime } from "@/lib/i18n/relative-time";

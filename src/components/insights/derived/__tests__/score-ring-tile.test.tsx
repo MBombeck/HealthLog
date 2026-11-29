@@ -34,21 +34,17 @@ function render(props: Partial<ScoreRingTileProps> = {}): string {
 
 describe("<ScoreRingTile>", () => {
   for (const size of ["wide", "compact"] as const) {
-    it(`${size}: one link with name, ${size === "wide" ? "no" : "one"} line, no band word`, () => {
+    it(`${size}: one link with name, no line, no band word`, () => {
       const html = render({ size });
       expect(html.match(/<a /g)).toHaveLength(1);
       expect(html).toContain('href="/insights/scores/readiness"');
       expect(html).toContain(`data-size="${size}"`);
       expect(html).not.toContain('data-slot="score-band-word"');
       expect(html).not.toContain(">low<");
-      if (size === "wide") {
-        // The start page's row: ring, number and name. The line is spoken
-        // only where a band-less ring needs it.
-        expect(html).not.toContain('data-slot="score-ring-tile-line"');
-        expect(html).not.toContain("Resting HR 40/100");
-      } else {
-        expect(html).toContain("Resting HR 40/100");
-      }
+      // Ring, number and name on every size (UI standards §14). The line
+      // is spoken only where a band-less ring needs it.
+      expect(html).not.toContain('data-slot="score-ring-tile-line"');
+      expect(html).not.toContain("Resting HR 40/100");
       // The ring's accessible name carries the number and the band.
       expect(html).toMatch(/role="img" aria-label="[^"]*42[^"]*low/);
     });
@@ -66,15 +62,9 @@ describe("<ScoreRingTile>", () => {
         /role="img" aria-label="not from today\. Last 81 on Nov 24"/,
       );
       expect(html).toContain(">\u2014</span>");
-      if (size === "wide") {
-        // No line on the start page's row; the ring's name says it.
-        expect(html).not.toContain('data-slot="score-ring-tile-line"');
-      } else {
-        // The tile's line reads "not from today"; the date is only in the name.
-        expect(html).toMatch(
-          /data-slot="score-ring-tile-line"[^>]*>not from today</,
-        );
-      }
+      // No line on any size; the ring's name says it.
+      expect(html).not.toContain('data-slot="score-ring-tile-line"');
+      expect(html).not.toMatch(/>not from today</);
       expect(html.match(/Last 81 on Nov 24/g)).toHaveLength(1);
     });
   }

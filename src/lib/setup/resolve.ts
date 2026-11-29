@@ -10,6 +10,8 @@
  */
 import { prisma } from "@/lib/db";
 import { loadAiCapabilities } from "@/lib/ai/capabilities/load";
+import { resolveModuleMap } from "@/lib/modules/gate";
+import { isSurfaceVisible } from "@/lib/modules/surface";
 import {
   parseServerSetupSteps,
   type ServerSetupStepId,
@@ -200,7 +202,7 @@ async function personTasks(
   const wantsProfile =
     flow.needs.recordTarget === "someone-else" ||
     flow.needs.recordTarget === "both";
-  const [managed, ai] = await Promise.all([
+  const [managed, ai, modules] = await Promise.all([
     wantsProfile
       ? prisma.accountGrant.count({
           where: {
@@ -223,6 +225,7 @@ async function personTasks(
           sections: null,
           recordKind: "self",
         }).catch(() => null),
+    resolveModuleMap(userId),
   ]);
 
   const tasks: Array<SetupTask<PersonTaskId>> = [];
@@ -269,7 +272,11 @@ async function personTasks(
   if (wantsProfile) {
     tasks.push(task("managed-profile", managed > 0 ? "done" : "todo"));
   }
-  return tasks;
+  // A switched-off module leaves no task behind (`setup-task:<id>` in the
+  // surface map).
+  return tasks.filter((entry) =>
+    isSurfaceVisible(`setup-task:${entry.id}`, modules),
+  );
 }
 
 async function resolvePerson(

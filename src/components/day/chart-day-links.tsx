@@ -6,6 +6,7 @@ import type { DateKey } from "@/lib/day/contract";
 import { prefersReducedMotion } from "@/lib/charts/reduced-motion";
 
 import {
+  chartPointDoorDays,
   DayRug,
   TooltipDayAction,
   useCoarsePointer,
@@ -36,9 +37,9 @@ import { useTodayKey } from "./use-today-key";
  *   - `ChartDayFooter` draws the row of day dots.
  *
  * The caller says, per drawn point and in data order, which calendar day the
- * point stands for, or `null` when it stands for none (a week or month
- * average, a synthetic "now" point, a day with nothing on it). A day in the
- * future never opens.
+ * point opens, or `null` when it opens none (a synthetic "now" point, a day
+ * with nothing on it). A week or month average opens the newest day in it
+ * with a reading (`chartPointDoorDays`). A day in the future never opens.
  */
 
 /** The props of the dashed line through the open day, for `<ReferenceLine>`. */
@@ -185,6 +186,31 @@ export function useChartDayLinks({
         <TooltipDayAction onOpen={() => open(index)} />
       ) : undefined,
   };
+}
+
+/**
+ * `useChartDayLinks` for a chart that can draw weeks or months: every point
+ * opens a day (`chartPointDoorDays`), and the day is headed by its own record
+ * from `daily`, the window's days with a reading, never by a week's mean.
+ */
+export function useChartPointDoors<R>({
+  enabled,
+  points,
+  daily,
+  focusFor,
+}: {
+  enabled: boolean;
+  points: ReadonlyArray<{ timestamp: number }>;
+  daily: ReadonlyArray<readonly [DateKey, R]>;
+  focusFor: (record: R | undefined) => Omit<DayFocus, "date"> | null;
+}): ChartDayLinks {
+  const byDay = new Map(daily);
+  const days = enabled ? chartPointDoorDays(points, [...byDay.keys()]) : [];
+  return useChartDayLinks({
+    enabled,
+    days,
+    focusFor: (index) => focusFor(byDay.get(days[index] as DateKey)),
+  });
 }
 
 /**
