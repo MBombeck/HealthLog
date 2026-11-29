@@ -65,6 +65,7 @@ export const SERVER_FEATURES = [
   "profile.insurance-number-country",
   "dashboard.tile-comparison-bands",
   "health-connect.sync",
+  "records.imaging",
   "workouts.list-vocabulary",
   "activity.calendar-change",
   "settings.workouts-summary-layout",
@@ -196,6 +197,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "The Android Health Connect sync: POST /api/health-connect/pairing mints a one-time code (QR healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item. Early preview.",
   "insights.score-detail-v2":
     "GET /api/insights/derived for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE carries detail (ScoreDetail): the day's score, band and coverage, comparison.mean30, the 30-day window's daily values (days), the day's parts (components: key, value, weight, observed { value, unit, asOf, label }, usual { value }, valuesRoute) and the method as criteria rows (method: origin, inputs with weight and window, criteria with range and band, minimum, standard); a day=YYYY-MM-DD within the window picks the day. READINESS components and SLEEP_SCORE subScores carry observed and usual too. Render only these values; the method replaces the explanation prose.",
+  "records.imaging":
+    "Imaging exams: GET/POST /api/imaging and GET/PATCH/DELETE /api/imaging/{id}, one entry per exam with modality, day, side, body part, facility, requesting doctor, conclusion and the vault documents filed against it (documentIds); module key imaging on /api/auth/me.",
   "workouts.list-vocabulary":
     "GET /api/workouts carries, on the first page only (no cursor), sports (the account's sport types with their counts, most frequent first, over the whole history whatever the sport filter) and sources (the sources its workouts come from, most frequent first). Build the sport filter and the source list from them instead of from the loaded rows.",
   "activity.calendar-change":
