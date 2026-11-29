@@ -15,8 +15,12 @@
  *
  * Nothing is decided here. The Health score is the digest's, the sleep and
  * readiness tiles the morning's (`DailyMorning.scores`), worded and resolved
- * on the server. A value that is not fresh shows no number: the ring keeps
- * its bare track, and its accessible name says when the last value was.
+ * on the server. A sleep score or readiness stays on its tile until a newer
+ * one exists (`isScoreDayCurrent`, server-side); midnight alone never empties
+ * a ring. A number carried over from an earlier day (`carriedOver`) looks
+ * the same and says its day in the ring's accessible name only. A value
+ * past that shows no number: the ring keeps its bare track, and its
+ * accessible name says when the last value was.
  *
  * `line` is still resolved: it feeds the rings' accessible names, and the
  * morning payload's `line` is read by the iOS client too, so the server
@@ -32,7 +36,7 @@ import type { ScoreBand } from "@/components/insights/derived/band-tokens";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TrendTile } from "@/components/ui/trend-tile";
 import type { Locale } from "@/lib/i18n/config";
-import { useTranslations } from "@/lib/i18n/context";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { pluralKey } from "@/lib/i18n/plural";
 import { metricHref, pageHref } from "@/lib/links/hrefs";
 import { scoreShortLabel } from "@/lib/scores/registry";
@@ -54,6 +58,8 @@ export interface ScoreTileView {
   /** A past value exists: the stale face ("—", "not from today"). */
   stale: boolean;
   line: string | null;
+  /** The number is carried over: its day, for the accessible name only. */
+  carriedNote: string | null;
 }
 
 type Translate = ReturnType<typeof useTranslations>["t"];
@@ -99,8 +105,11 @@ function morningTile(
   tile: DailyMorningScore,
   label: string,
   fallbackShort: string,
+  t: Translate,
+  formatDay: (day: string) => string,
 ): ScoreTileView {
   const fresh = tile.ring.fresh && tile.ring.score !== null;
+  const carried = fresh && tile.carriedOver === true && tile.ring.asOfDay;
   return {
     id,
     label,
@@ -113,6 +122,9 @@ function morningTile(
     band: fresh && tile.ring.band ? (tile.ring.band as ScoreBand) : undefined,
     stale: !fresh && tile.ring.asOfDay !== null,
     line: tile.line,
+    carriedNote: carried
+      ? t("insights.scores.valuesFrom", { date: formatDay(carried) })
+      : null,
   };
 }
 
@@ -122,6 +134,7 @@ export function scoreTiles(
   morning: DailyMorning | null | undefined,
   t: Translate,
   locale: Locale,
+  formatDay: (day: string) => string = (day) => day,
 ): ScoreTileView[] {
   const score = digest.score;
   const tiles: ScoreTileView[] = [
@@ -135,6 +148,7 @@ export function scoreTiles(
       band: score ? ((score.numberBand ?? score.band) as ScoreBand) : undefined,
       stale: false,
       line: healthLine(score, t, locale),
+      carriedNote: null,
     },
   ];
   // A morning cached before the scores existed reads as "no tiles".
@@ -146,6 +160,8 @@ export function scoreTiles(
         scores.sleep,
         t("insights.derived.composite.SLEEP_SCORE.title"),
         scoreShortLabel("SLEEP_SCORE", t),
+        t,
+        formatDay,
       ),
     );
   }
@@ -156,6 +172,8 @@ export function scoreTiles(
         scores.readiness,
         t("insights.derived.composite.READINESS.title"),
         scoreShortLabel("READINESS", t),
+        t,
+        formatDay,
       ),
     );
   }
@@ -187,6 +205,7 @@ function compactRing(tile: ScoreTileView) {
       flat
       emptyFace={tile.stale}
       ariaLabel={tile.stale ? (tile.line ?? undefined) : undefined}
+      ariaNote={tile.carriedNote ?? undefined}
     />
   );
 }
@@ -199,7 +218,14 @@ export function TodayScores({
   morning: DailyMorning | null | undefined;
 }) {
   const { t, locale } = useTranslations();
-  const tiles = scoreTiles(digest, morning, t, locale);
+  const fmt = useFormatters();
+  const tiles = scoreTiles(
+    digest,
+    morning,
+    t,
+    locale,
+    fmt.dateShortSmartCalendar,
+  );
 
   return (
     <section
@@ -229,6 +255,7 @@ export function TodayScores({
               band={tile.band}
               stale={tile.stale}
               line={tile.line}
+              carriedNote={tile.carriedNote}
             />
           </div>
         ))}
