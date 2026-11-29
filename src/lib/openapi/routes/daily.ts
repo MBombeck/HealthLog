@@ -463,13 +463,8 @@ const morningScoreSchema = z
         'The score\'s short name for the tile, from the score registry and worded in the response language ("Schlafscore", "Bereitschaft"). Render it as is. Feature key `daily.scores-short-labels`.',
       ),
     ring: morningRingSchema.describe(
-      "The ring as the cards carry it, with one difference: on a score tile `fresh` means the value is the current one, so the tile shows the number. A sleep score stays current until a newer night is scored and a readiness until a newer one exists, at most through the day after `asOfDay` in the profile's zone; midnight alone never ends it. Not fresh means an empty ring.",
+      "The ring as the cards carry it: no number when not fresh.",
     ),
-    carriedOver: z
-      .boolean()
-      .describe(
-        "The number shown is carried over from `ring.asOfDay`, an earlier day, because no newer value exists yet. Say it in the ring's accessible name only; the tile carries no extra line for it. Feature key `daily.scores-carry-over`.",
-      ),
     line: z
       .string()
       .nullable()

@@ -279,12 +279,7 @@ export const sleepScoreValue = z
     fresh: z
       .boolean()
       .describe(
-        "True when `night` is the night that ended this morning (its wake day is the user's local today). Otherwise the score is the last scorable night's, never a statement about today.",
-      ),
-    current: z
-      .boolean()
-      .describe(
-        "1.50 — the score is still the current one: `night` is last night, or the night before while no newer night is scored. A tile shows the number while this is true and an empty ring once it is false; midnight alone never ends it. Feature key `daily.scores-carry-over`.",
+        "True when `night` is the night that ended this morning (its wake day is the user's local today). Otherwise the score is the last scorable night's, shown with its date and without a band, never as today's.",
       ),
     asleepMinutes: z
       .number()
@@ -360,7 +355,7 @@ export const readinessValue = z
       .number()
       .int()
       .describe(
-        "The 0–100 readiness blend. Only a statement about today when `fresh` is true. When not fresh but `current`, the blend of the inputs still current; otherwise the readiness the nightly job stored for `asOfDay`.",
+        "The 0–100 readiness blend. Only a statement about today when `fresh` is true; otherwise it is the readiness the nightly job stored for `asOfDay`, never a live blend of inputs from different days.",
       ),
     band: z
       .enum(["green", "yellow", "red"])
@@ -387,7 +382,7 @@ export const readinessValue = z
         }),
       )
       .describe(
-        "All five contributors, present and dropped. When neither `fresh` nor `current` holds none carries a value: the stored day keeps no breakdown.",
+        "All five contributors, present and dropped. When `fresh` is false none carries a value: the stored day keeps no breakdown.",
       ),
     series: z
       .array(z.number())
@@ -398,17 +393,12 @@ export const readinessValue = z
     asOfDay: z
       .string()
       .describe(
-        "1.50 — the local day (YYYY-MM-DD, the account's zone) `score` belongs to. Today when `fresh` is true; when only `current`, the oldest day of the inputs carried; otherwise the wake day of the last readiness stored for a day before today, never today. A readiness that is not fresh stays on the wire all day, also once too few inputs remain to blend.",
+        "1.50 — the local day (YYYY-MM-DD, the account's zone) `score` belongs to. Today when `fresh` is true; otherwise the wake day of the last readiness stored for a day before today, never today. A readiness that is not fresh stays on the wire all day, also once too few inputs remain to blend.",
       ),
     fresh: z
       .boolean()
       .describe(
-        "1.50 — true when every input the account still delivers (resting pulse, HRV, respiratory rate, the scored night) is from the reader's today. An input last seen before yesterday, or yesterday after local noon, is left out of the blend instead of holding it stale; mood never counts. When false, no sentence calls readiness today's.",
-      ),
-    current: z
-      .boolean()
-      .describe(
-        '1.50 — the score is still the current readiness: a fresh blend, or, until a newer one exists, the blend of the latest inputs that are from today or yesterday (`asOfDay` the oldest of them). A tile shows the number while this is true; when false, an empty ring with at most "last {score} on {asOfDay}". Midnight alone never ends it. Feature key `daily.scores-carry-over`.',
+        '1.50 — true when every input the account still delivers (resting pulse, HRV, respiratory rate, the scored night) is from the reader\'s today. An input last seen before yesterday, or yesterday after local noon, is left out of the blend instead of holding it stale; mood never counts. When false, show no number, no band and no sentence about readiness, at most "last {score} on {asOfDay}".',
       ),
   })
   .meta({ id: "ReadinessValue" });
@@ -1537,7 +1527,7 @@ export const dashboardSnapshotResponse = z
         .array(z.string())
         .optional()
         .describe(
-          'v1.50 — every widget whose tile is switched on, in the order the tile row shows them: pinned widgets (`widgets[].pinned`) first, then those in `attention` (range, change, today), then the rest; each group by saved order. A client shows as many as fit one row and puts the rest behind "All values" (open state in `layout.tilesExpanded`). The web counts columns as max(2, floor((width + 12) / 188)) for the strip width in CSS px (11 rem tiles, 0.75 rem gap): two on a phone, three from about 600 px, six at 1440 px; never one tile alone, never a partial second row. Widgets without data are not removed here; skip them when rendering.',
+          'v1.50 — every widget whose tile is switched on, in the order the tile row shows them: pinned widgets (`widgets[].pinned`) first, then those in `attention` (range, change, today), then the rest; each group by saved order. A client shows as many as fit one row and puts the rest behind "All values", closed by default (the web keeps its choice per browser; the iPhone app keeps its own in `layout.tilesExpanded`). The web counts columns as max(2, floor((width + 12) / 188)) for the strip width in CSS px (11 rem tiles, 0.75 rem gap): two on a phone, three from about 600 px, six at 1440 px; never one tile alone, never a partial second row. Widgets without data are not removed here; skip them when rendering.',
         ),
       comparison: z
         .record(
@@ -1835,7 +1825,7 @@ export const dashboardSnapshotResponse = z
             .boolean()
             .optional()
             .describe(
-              "1.50, READINESS and SLEEP_SCORE only: true while the value is the current one (`ReadinessValue.current`, `SleepScoreValue.current`): it stays the ring's until a newer value exists, at most through the day after `asOfDay`, so midnight alone never empties it. False: show an empty ring face, no band, no sentence, at most 'last {score} on {asOfDay}'.",
+              "1.50, READINESS and SLEEP_SCORE only: true when the value describes today (`ReadinessValue.fresh`, `SleepScoreValue.fresh`: the night that ended this morning). False: show an empty ring face, no band, no sentence, at most 'last {score} on {asOfDay}'.",
             ),
           asOfDay: z
             .string()

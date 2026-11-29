@@ -190,52 +190,54 @@ describe("readiness freshness", () => {
     expect(value.asOfDay).toBe("2026-06-01");
   });
 
-  it("carries the current inputs while today's blend mixes days", async () => {
-    // Pulse and HRV from today, the night still yesterday's: no sentence may
-    // call the blend today's, but it is the current readiness until a newer
-    // one exists, so the tile keeps a number and its breakdown.
+  it("names the value stored for that day, never today's mix", async () => {
+    // Pulse and HRV from today, the night still yesterday's: the live blend
+    // mixes two days. The line must carry what was computed for the day it
+    // names, and moving vitals must not move it.
     seed({ lastDay: "2026-06-02", lastNight: "2026-06-01" });
     stored(74, "2026-06-01");
-    const value = await readiness(NOW, "UTC");
-    expect(value.fresh).toBe(false);
-    expect(value.current).toBe(true);
-    expect(value.score).not.toBe(74);
-    expect(value.asOfDay).toBe("2026-06-01");
-    expect(value.components.some((c) => c.value !== null)).toBe(true);
-    expect(findFirst).not.toHaveBeenCalled();
+    const first = await readiness(NOW, "UTC");
+    seed({ lastDay: "2026-06-02", lastNight: "2026-06-01", hrv: 30 });
+    const second = await readiness(NOW, "UTC");
+    for (const value of [first, second]) {
+      expect(value.fresh).toBe(false);
+      expect(value.score).toBe(74);
+      expect(value.asOfDay).toBe("2026-06-01");
+      expect(value.components.every((c) => c.value === null)).toBe(true);
+    }
+    const where = findFirst.mock.calls[0][0].where;
+    expect(where).toMatchObject({ type: "RECOVERY_SCORE", source: "COMPUTED" });
   });
 
   it("never names today: the early nightly row is passed over", async () => {
     // The nightly job runs before the morning's readings sync and stores a
     // blend of yesterday's values under today's wake day. "Last 81 on" with
     // today's date beside an empty ring is the line this must never show.
-    // Nothing is current (the inputs are two days old), so the stored day is
-    // named.
-    seed({ lastDay: "2026-05-31", lastNight: "2026-05-31" });
-    stored(77, "2026-05-31");
+    seed({ lastDay: "2026-06-01", lastNight: "2026-06-01" });
+    stored(77, "2026-06-01");
     stored(81, "2026-06-02", 4);
     const value = await readiness(NOW, "UTC");
     expect(value.fresh).toBe(false);
-    expect(value.current).toBe(false);
-    expect(value.asOfDay).toBe("2026-05-31");
+    expect(value.asOfDay).toBe("2026-06-01");
     expect(value.score).toBe(77);
-    const where = findFirst.mock.calls[0][0].where;
-    expect(where).toMatchObject({ type: "RECOVERY_SCORE", source: "COMPUTED" });
   });
 
-  it("keeps the stored line once nothing is current", async () => {
-    seed({ lastDay: "2026-05-31", lastNight: "2026-05-31" });
-    stored(77, "2026-05-31");
+  it("keeps the stored line after noon when too few inputs remain", async () => {
+    // At 13:00 yesterday's pulse, HRV and night have gone quiet and drop
+    // out, leaving no input. The tile keeps "Last 77 on Jun 1" all day
+    // instead of vanishing.
+    seed({ lastDay: "2026-06-01", lastNight: "2026-06-01" });
+    stored(77, "2026-06-01");
+    stored(81, "2026-06-02", 4);
     const value = await readiness(new Date("2026-06-02T13:00:00Z"), "UTC");
     expect(value.fresh).toBe(false);
-    expect(value.current).toBe(false);
     expect(value.score).toBe(77);
-    expect(value.asOfDay).toBe("2026-05-31");
+    expect(value.asOfDay).toBe("2026-06-01");
     expect(value.components.every((c) => c.value === null)).toBe(true);
   });
 
-  it("says nothing when nothing is current and no stored day exists", async () => {
-    seed({ lastDay: "2026-05-31", lastNight: "2026-05-31" });
+  it("says nothing when no stored day exists to name", async () => {
+    seed({ lastDay: "2026-06-02", lastNight: "2026-06-01" });
     const result = await computeReadiness("u1", PROFILE, {
       now: NOW,
       tz: "UTC",
