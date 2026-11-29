@@ -14,7 +14,7 @@ import {
 import { chartPointDayKey } from "@/components/day/chart-day";
 import {
   ChartDayFooter,
-  useChartDayLinks,
+  useChartPointDoors,
 } from "@/components/day/chart-day-links";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
@@ -250,17 +250,17 @@ export function HealthChart({
     chartData,
   );
 
-  // The days as doors: daily points only (a week or month point averages
-  // many days and has no one day to open).
+  // Each point opens a day (a week or month point its newest logged one).
   const dayLinksActive = dayLinks && !mini && activeBucket === "day";
   const dayLinkSource = chartDataWithCompare ?? chartData;
-  const chartDays = useChartDayLinks({
-    enabled: dayLinksActive,
-    days: dayLinksActive
-      ? (dayLinkSource ?? []).map((point) => chartPointDayKey(point.timestamp))
-      : [],
-    focusFor: (index) =>
-      dayFocusFor(dayLinkSource?.[index], {
+  const chartDays = useChartPointDoors({
+    enabled: dayLinks && !mini,
+    points: dayLinkSource ?? [],
+    daily: (visibleSlice?.sliced ?? [])
+      .filter((point) => types.some((type) => point[type] !== undefined))
+      .map((point) => [chartPointDayKey(point.timestamp), point] as const),
+    focusFor: (point) =>
+      dayFocusFor(point, {
         types,
         title,
         unit,
@@ -507,7 +507,7 @@ export function HealthChart({
           </div>
           {chartData ? (
             <ChartDayFooter
-              links={chartDays}
+              links={{ ...chartDays, active: dayLinksActive }}
               points={chartData}
               // The plot's margin (8) + the y axis + the x axis padding (10)
               // on the left, margin + padding on the right.
