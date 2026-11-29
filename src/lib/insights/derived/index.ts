@@ -34,14 +34,10 @@ export type { BaselineProfile } from "./baseline";
 
 export { computeDerivedMetric } from "./dispatch";
 
-export type { SleepScoreValue } from "./sleep-score";
-
 export { computeReadiness } from "./readiness";
-export type { ReadinessValue, ReadinessComponentKey } from "./readiness";
+export type { ReadinessComponentKey } from "./readiness";
 
 export { computeCoincidentDeviation } from "./coincident-deviation";
-
-export type { WellnessScoreValue } from "./wellness-scores";
 
 export {
   computeTrajectory,

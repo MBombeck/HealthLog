@@ -3189,40 +3189,13 @@
     "heroActionAskCoach": "코치에게 묻기",
     "healthScore": {
       "label": "건강 점수",
-      "band": {
-        "green": "참고 범위 안이에요",
-        "yellow": "일부 항목은 주의가 필요해요",
-        "red": "참고 범위를 벗어난 항목이 하나 이상 있어요"
-      },
       "setter": {
         "outside": "{pillar}: 참고 범위를 벗어났어요",
         "attention": "{pillar}: 주의가 필요해요"
       },
-      "insufficient": "아직 점수를 매길 만큼 최근 데이터가 쌓인 곳이 없어요. 건강 영역 하나면 시작할 수 있고, 점수가 어떤 영역을 바탕으로 하는지 알려 줘요.",
       "basis": "건강 영역 {recommended, plural, other {#개}} 중 {count}개를 바탕으로 해요.",
-      "compositionNotice": {
-        "item": "{pillar}({reason})",
-        "left": "점수에 더 이상 반영하지 않아요: {pillars}.",
-        "joined": "이제 점수에 반영해요: {pillars}."
-      },
-      "anatomyToggle": "이 점수가 만들어지는 방식",
-      "notScored": "아직 반영되지 않음 ({count})",
       "method": "점수는 반영 대상 항목을 같은 비중으로 평균 낸 값이고, 0에서 100까지예요. 각 항목은 공개된 참고 구간에 맞춰 채점돼요. 점수의 구간보다 낮은 항목은 점수 옆에 따로 알려 드려요. 최근 데이터가 부족한 항목은 0점으로 세지 않고 빼 둬요. 참고 구간은 공개된 출처에서 가져왔고, 어떤 항목을 반영할지는 직접 고르는 값이라 합쳐진 숫자 자체가 임상 기준은 아니에요.",
-      "versionAndNoise": "산출 방식 버전 {version}. 주간 비교 최소 변화폭: {noise, plural, other {#점}}.",
-      "methodVersion": "산출 방식 버전 {version}.",
-      "configured": "이 점수에 반영할 항목을 직접 골랐어요.",
       "none": "없음",
-      "delta": "이전 비교 구간 대비 {delta}",
-      "deltaReason": {
-        "algorithm_changed": "점수 산출 방식이 바뀌어서 비교하지 않아요.",
-        "config_changed": "점수에 반영되는 항목을 바꿔서 비교하지 않아요.",
-        "composition_changed": "포함된 항목이 달라져서 비교하지 않아요.",
-        "first_eligibility_window": "첫 유효 구간이라 비교하지 않아요.",
-        "below_noise_floor": "변화가 측정 오차 범위 안이에요.",
-        "no_previous_window": "비교할 만한 이전 구간이 없어요.",
-        "no_current_score": "지금 구간이 유효하지 않아 비교하지 않아요."
-      },
-      "restMode": "{since}부터 휴식 모드예요. 점수는 참고용으로만 보여 주고 감점하지 않아요.",
       "pillar": {
         "bloodPressure": "혈압",
         "glycaemia": "혈당",
@@ -3232,33 +3205,10 @@
         "wellbeing": "마음 건강",
         "lipids": "지질"
       },
-      "observed": "측정: {value}",
-      "reference": "참고: {value}",
       "fastingObserved": "공복 혈당: {value}{unit}",
-      "fastingReference": "공복 {low}~{high}{unit}",
-      "personalReference": "내 목표: {value}",
-      "bpBasisAbove": "{axis} 기준으로 정해진 점수예요. 상한 {boundary}mmHg보다 약 {offset}mmHg 높아요.",
-      "bpBasisBelowFloor": "{axis} 기준으로 정해진 점수예요. 저혈압 하한 {boundary}mmHg보다 약 {offset}mmHg 낮아요.",
-      "bpBasisInBand": "두 값 모두 참고 상한 이하예요.",
-      "bpScale": "상한에서는 85점이고, 100점은 그보다 약 12mmHg 낮다는 뜻이에요.",
-      "bpRepresentative": "최근 {days, plural, other {#일에}} 가중치를 둔 평균이라 개별 측정값과 다를 수 있어요.",
-      "source": "출처: {source}, {date} 기준",
       "observedActivity": "하루 {value, plural, other {#걸음}}",
       "observedSleep": "하룻밤 {value, plural, other {#분}}",
       "observedAdiposity": "허리-키 비율 {value}",
-      "referenceActivity": "하루 {high, plural, other {#걸음쯤에서}} 이득이 평평해져요",
-      "referenceSleep": "하룻밤 최소 {low, plural, other {#분}}, 더 자는 건 감점하지 않아요",
-      "referenceAdiposity": "허리-키 비율 {high} 미만",
-      "referenceHba1c": "HbA1c {low}~{high}%",
-      "referenceDetail": "{label}: {low}~{high} ({kind}, {source})",
-      "openBound": "제한 없음",
-      "laboratoryReferenceSource": "검사 기관 참고 범위",
-      "personalTargetSource": "개인 목표",
-      "referenceKind": {
-        "clinical": "임상 기준선",
-        "population": "인구 백분위",
-        "guideline": "지침 구간"
-      },
       "reason": {
         "readFailed": "데이터를 불러오지 못했어요",
         "notTracked": "기록하지 않음",
@@ -3270,26 +3220,7 @@
         "unavailable": "이 항목은 지금 반영 대상이 아니에요"
       },
       "crisisWithheld": "마지막 체크인 이후 마음 건강은 점수에 넣지 않아요.",
-      "crisisSupportLink": "도움받을 수 있는 곳",
-      "tension": "컨디션 신호가 엇갈려요. 좋은 쪽: {positive}. 부담이 큰 쪽: {negative}.",
-      "returnToBand": "{metric}: {days, plural, other {#일째}} 평소 범위 안으로 돌아와 있어요.",
-      "weightGoal": {
-        "title": "개인 체중 목표",
-        "value": "지금 {current}{unit}. 목표 {min}~{max}{unit}. 목표까지 {distance}{unit}.",
-        "delta": "직전 측정값 이후 목표까지 거리가 {delta}{unit} 바뀌었어요.",
-        "noDelta": "비교할 이전 체중 측정값이 없어요.",
-        "no_personal_goal": "개인 체중 목표를 정하면 여기에서 진행 상황을 볼 수 있어요.",
-        "weight_not_tracked": "체중을 기록하면 목표까지 진행 상황을 볼 수 있어요.",
-        "read_failed": "체중 데이터를 불러오지 못했어요. 다시 시도해 주세요.",
-        "notScored": "체중 목표 진행 상황은 개인 참고용이라 건강 점수에는 영향을 주지 않아요.",
-        "pregnancy_context": "임신 중과 출산 후에는 체중이 목표 대비가 아닌 데이터로만 표시됩니다."
-      },
-      "configureLink": "점수에 반영할 항목 고르기",
-      "coverage": {
-        "recommendedMet": "점수가 권장하는 세 영역을 모두 채웠어요",
-        "areas": "건강 영역 {required, plural, other {#개}} 중 {present}개"
-      },
-      "historyLink": "추이"
+      "crisisSupportLink": "도움받을 수 있는 곳"
     },
     "dailyBriefing": {
       "title": "데일리 브리핑",
@@ -5385,11 +5316,6 @@
     "medicationsEmpty": {
       "coachPrefill": "아직 약을 추가하지 않았어요. 여기서 복약 순응도를 기록하기 전에 무엇을 알아야 하나요?"
     },
-    "scoreHistory": {
-      "emptyDescription": "이 기간에는 아직 기록된 점수가 없습니다.",
-      "usualRange": "음영: 평소 범위 {lo}에서 {hi}까지.",
-      "seam": "점수에 반영되는 항목이 바뀐 지점에서 선이 끊깁니다."
-    },
     "bpTimeOfDay": {
       "title": "시간대별",
       "part": {
@@ -5417,11 +5343,9 @@
     },
     "scores": {
       "staleLast": "{date} 마지막 값 {score}",
-      "valuesFrom": "{date} 값",
       "loadError": "지금은 점수를 불러올 수 없어요.",
       "loadingLabel": "점수를 불러오는 중",
       "regionLabel": "내 점수",
-      "bandNote": "1.50부터 50에서 69는 {fair}, 50 미만은 {low}(으)로 표시해요.",
       "loadBand": {
         "green": "낮음",
         "yellow": "보통",
@@ -5431,13 +5355,50 @@
         "estimate": "추정치",
         "device": "기기 값"
       },
-      "estimateNoFactors": "기기가 보고한 값이 아니라 심장 데이터로 계산했어요.",
       "deviceNoFactors": "이 값은 기기에서 계산된 그대로 들어와요. 개별 요인은 제공되지 않아요."
     },
     "deviceScores": {
       "title": "기기 점수",
       "description": "웨어러블이 자체 이름으로 보고하는 값이에요.",
       "valueOfScale": "{max} 중 {value}"
+    },
+    "scorePage": {
+      "today": "오늘, {date}",
+      "yesterday": "어제, {date}",
+      "previousDay": "이전 날",
+      "nextDay": "다음 날",
+      "coverage": "{required, plural, other {#개}} 중 {present}개 값",
+      "mean30": "30 일 평균 {value}",
+      "range": "기간",
+      "range7": "7 일",
+      "range30": "30 일",
+      "range90": "90 일",
+      "rangeAll": "전체",
+      "parts": "여기에 반영되는 항목",
+      "againstUsual": "{reading}, 평소 {usual}",
+      "sleepScoreValue": "수면 점수 {value}",
+      "stabilityValue": "안정성 {value}",
+      "spreadMinutes": "±{value} 분",
+      "allValues": "모든 값",
+      "calculation": "계산",
+      "methodOrigin": "출처",
+      "methodInputs": "입력값",
+      "methodCriteria": "기준",
+      "methodSource": "참고 문헌",
+      "origin": {
+        "computed": "HealthLog 계산"
+      },
+      "criterionRange": "{min}~{max}",
+      "minimum": "최소",
+      "workouts": "운동",
+      "window": {
+        "lastDay": "최근 하루",
+        "lastNight": "지난밤",
+        "lastDayAgainst": "최근 하루와 {days, plural, other {# 일}} 비교",
+        "lastNightAgainst": "지난밤과 {days, plural, other {# 박}} 비교",
+        "days": "{count, plural, other {# 일}}",
+        "nights": "{count, plural, other {# 박}}"
+      }
     }
   },
   "thresholds": {

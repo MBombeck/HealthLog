@@ -1,0 +1,102 @@
+{
+  "status": 200,
+  "detail": {
+    "metric": "STRAIN_SCORE",
+    "day": "day+0",
+    "today": "day+0",
+    "score": 29,
+    "band": null,
+    "coverage": {
+      "present": 1,
+      "required": 1
+    },
+    "comparison": {
+      "mean30": 44
+    },
+    "withheld": [],
+    "components": [],
+    "days": [
+      {
+        "day": "day-12",
+        "value": 50
+      },
+      {
+        "day": "day-11",
+        "value": 38
+      },
+      {
+        "day": "day-10",
+        "value": 33
+      },
+      {
+        "day": "day-9",
+        "value": 29
+      },
+      {
+        "day": "day-8",
+        "value": 62
+      },
+      {
+        "day": "day-7",
+        "value": 62
+      },
+      {
+        "day": "day-6",
+        "value": 57
+      },
+      {
+        "day": "day-5",
+        "value": 52
+      },
+      {
+        "day": "day-4",
+        "value": 52
+      },
+      {
+        "day": "day-3",
+        "value": 43
+      },
+      {
+        "day": "day-2",
+        "value": 38
+      },
+      {
+        "day": "day-1",
+        "value": 33
+      },
+      {
+        "day": "day+0",
+        "value": 29
+      }
+    ],
+    "method": {
+      "origin": "device",
+      "inputs": [
+        {
+          "key": "workouts",
+          "weight": null,
+          "window": {
+            "unit": "day",
+            "count": 1,
+            "against": 42
+          }
+        },
+        {
+          "key": "resting_hr",
+          "weight": null,
+          "window": {
+            "unit": "day",
+            "count": 1,
+            "against": null
+          }
+        }
+      ],
+      "criteria": [],
+      "minimum": null,
+      "standard": {
+        "name": "Banister 1991, TRIMP model",
+        "url": "https://en.wikipedia.org/wiki/Training_Impulse"
+      }
+    }
+  }
+}
