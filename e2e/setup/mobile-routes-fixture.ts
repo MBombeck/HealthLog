@@ -111,10 +111,31 @@ export async function seedMobileRoutesRecord(
       takenAt: daysAgo(5),
     });
 
+    // The dose window sits nine hours from now on the browser's clock
+    // (Europe/Berlin, `playwright.config.ts`), so for the whole run the next
+    // slot is past the near-slot ceiling (`NEAR_SLOT_CEILING_MINUTES`, six
+    // hours): the card always offers Take as an extra dose and no dose is
+    // ever due. A fixed 08:00 made what the page says depend on the hour the
+    // run started (the extra-dose line came and went, and a due dose added
+    // asks elsewhere).
+    const berlinHour = Number(
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Europe/Berlin",
+        hour: "2-digit",
+        hourCycle: "h23",
+      }).format(new Date()),
+    );
+    const startHour = (berlinHour + 9) % 24;
+    const hh = (h: number) => String(h).padStart(2, "0");
     await post("/api/medications", {
       name: "Ramipril",
       dose: "5 mg",
-      schedules: [{ windowStart: "08:00", windowEnd: "09:00" }],
+      schedules: [
+        {
+          windowStart: `${hh(startHour)}:00`,
+          windowEnd: `${hh((startHour + 1) % 24)}:00`,
+        },
+      ],
     });
 
     const practitioner = (await post("/api/practitioners", {
