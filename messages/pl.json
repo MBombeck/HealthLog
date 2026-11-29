@@ -5330,6 +5330,7 @@
     },
     "scores": {
       "staleLast": "Ostatnio {score} dnia {date}",
+      "valuesFrom": "Wartości z {date}",
       "loadError": "Nie udało się teraz wczytać Twoich wyników.",
       "loadingLabel": "Wczytywanie Twoich wyników",
       "regionLabel": "Twoje wyniki",

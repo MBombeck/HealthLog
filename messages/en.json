@@ -5330,6 +5330,7 @@
     },
     "scores": {
       "staleLast": "Last {score} on {date}",
+      "valuesFrom": "Values from {date}",
       "loadError": "Your scores could not be loaded right now.",
       "loadingLabel": "Loading your scores",
       "regionLabel": "Your scores",

@@ -5330,6 +5330,7 @@
     },
     "scores": {
       "staleLast": "Último: {score} el {date}",
+      "valuesFrom": "Valores del {date}",
       "loadError": "No se pudieron cargar tus puntuaciones en este momento.",
       "loadingLabel": "Cargando tus puntuaciones",
       "regionLabel": "Tus puntuaciones",
