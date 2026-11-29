@@ -66,11 +66,15 @@ import { bindDevice, enableRelay, registerDevice } from "./push-relay-kit";
 import { tokenTagHex } from "@/lib/push-relay/encoding";
 import {
   activityText,
+  bindText,
+  generateEd25519,
   laConsentText,
   laStartText,
   laWithdrawText,
   signText,
 } from "@/lib/push-relay/statements";
+import { RELAY_CONSENT_TEXT_VERSION } from "@/lib/push-relay/config";
+import { generateX25519 } from "@/lib/push-relay/hpke";
 import { runLiveActivityRelayPass } from "@/lib/push-relay/live-activity";
 
 let fake: FakeRelay;
@@ -193,7 +197,15 @@ async function setUp() {
       ...extra,
     };
   };
-  return { ...bound, reg, consent, withdraw, startField, activityEntry };
+  return {
+    ...bound,
+    instanceId,
+    reg,
+    consent,
+    withdraw,
+    startField,
+    activityEntry,
+  };
 }
 
 /**
@@ -2017,5 +2029,231 @@ describe("one relay-started Activity per device", () => {
     await runLiveActivityRelayPass();
     expect(events()).toEqual([[LA_TOKEN, "end"]]);
     expect(await tokens()).toEqual([]);
+  });
+});
+
+describe("a reinstall that made a new binding key", () => {
+  const NEW_DEVICE = "device-reinstalled";
+
+  /** The relay's update and end items, as `[event, bindingKey]`. */
+  const activityItems = () =>
+    fake.wire
+      .filter((i) => i.class === "liveactivity")
+      .map((i) => {
+        const a = i.activity as { event?: string; bindingKey: string };
+        return [a.event ?? "end", a.bindingKey] as const;
+      })
+      .filter(([event]) => event !== "start");
+
+  /** An `hl-activity-v1` entry signed by `seed` for `instanceId`. */
+  function entrySignedBy(
+    seed: Buffer,
+    instanceId: string,
+    extra: Record<string, unknown>,
+  ) {
+    const statement = {
+      instanceId,
+      tokenTag: tokenTagHex(TOKEN) as string,
+      laTokenTag: tokenTagHex(LA_TOKEN) as string,
+      iat: now(),
+    };
+    return {
+      token: LA_TOKEN,
+      statement,
+      signature: signText(
+        seed,
+        activityText({ host: RELAY_HOST, ...statement }),
+      ).toString("base64url"),
+      ...extra,
+    };
+  }
+
+  /** The new install's relay binding by `key`, as the app sends it at Turn on. */
+  function bindingBy(
+    key: { seed: Buffer; publicKey: Buffer },
+    instanceId: string,
+    seq: number,
+  ) {
+    const statement = {
+      instanceId,
+      tokenTag: tokenTagHex(TOKEN) as string,
+      kind: "device" as const,
+      seq,
+      iat: now(),
+    };
+    return {
+      relayConsent: { granted: true, textVersion: RELAY_CONSENT_TEXT_VERSION },
+      relayBinding: {
+        bindingKey: key.publicKey.toString("base64url"),
+        statement,
+        signature: signText(
+          key.seed,
+          bindText({ host: RELAY_HOST, ...statement }),
+        ).toString("base64url"),
+      },
+    };
+  }
+
+  async function device() {
+    return getPrismaClient().device.findFirstOrThrow({
+      where: { apnsToken: TOKEN },
+      select: {
+        token: true,
+        relayState: true,
+        relayBindingKey: true,
+        liveActivityConsentAt: true,
+        laStartToken: true,
+        liveActivities: { select: { activitySignature: true } },
+      },
+    });
+  }
+
+  it("keeps no Activity statement the bound key did not sign, and asks the device to bind again", async () => {
+    const t = await setUp();
+    await t.reg({ liveActivityConsent: t.consent() });
+    const { medication, slot } = await dueDose(t.session.userId, -90);
+    const { instanceId } = t;
+    // The reinstalled app signs with its new key and has not bound it yet.
+    const fresh = generateEd25519();
+    const res = await t.reg({
+      liveActivityTokens: [
+        entrySignedBy(fresh.seed, instanceId, {
+          relayStart: true,
+          medicationId: medication.id,
+          slotInstant: slot.toISOString(),
+        }),
+      ],
+    });
+    expect(res.data.push.relayState).toBe("rebind_needed");
+    const row = await device();
+    expect(row.liveActivities).toEqual([{ activitySignature: null }]);
+    await runLiveActivityRelayPass();
+    // Nothing the relay would refuse goes out.
+    expect(activityItems()).toEqual([]);
+  });
+
+  it("binds the new key, retires what the old key signed, and updates through the new one", async () => {
+    const t = await setUp();
+    await t.reg({
+      liveActivityConsent: t.consent(),
+      liveActivityStart: t.startField(),
+    });
+    const { medication, slot } = await dueDose(t.session.userId, -90);
+    const { instanceId } = t;
+    const oldKey = t.binding.publicKey.toString("base64url");
+    // The reinstall: a new install id, a new push key and binding key, the
+    // same APNs token. The relay holds the old key and sends a challenge.
+    const fresh = generateEd25519();
+    const newKey = fresh.publicKey.toString("base64url");
+    const register = (extra: Record<string, unknown>) =>
+      registerDevice(t.session, {
+        token: NEW_DEVICE,
+        bundleId: "dev.healthlog.app",
+        apnsToken: TOKEN,
+        apnsEnvironment: "production",
+        ...extra,
+      });
+    const pushKey = generateX25519();
+    const conflict = await register({
+      pushKey: {
+        v: 1,
+        suites: [1],
+        publicKey: pushKey.publicKey.toString("base64url"),
+      },
+      ...bindingBy(fresh, instanceId, 1),
+    });
+    expect(conflict.data.push.relayState).toBe("conflict");
+    // The old key's consent and start statement are retired with it.
+    expect(await device()).toMatchObject({
+      token: NEW_DEVICE,
+      relayBindingKey: newKey,
+      liveActivityConsentAt: null,
+      laStartToken: null,
+    });
+    await runLiveActivityRelayPass();
+    expect(
+      fake.wire.filter(
+        (i) =>
+          i.class === "liveactivity" &&
+          (i.activity as { bindingKey: string }).bindingKey === oldKey,
+      ),
+    ).toEqual([]);
+
+    // The device answered the challenge at the relay, then binds again.
+    fake.bindings.set(TOKEN, { instanceId, bindingKey: newKey, seq: 1 });
+    const bound = await register(bindingBy(fresh, instanceId, 2));
+    expect(bound.data.push.relayState).toBe("bound");
+    const base = {
+      host: RELAY_HOST,
+      instanceId,
+      tokenTag: tokenTagHex(TOKEN) as string,
+    };
+    const iat = now();
+    await register({
+      liveActivityConsent: {
+        textVersion: "2026-11-21",
+        iat,
+        signature: signText(
+          fresh.seed,
+          laConsentText({ ...base, textVersion: "2026-11-21", iat }),
+        ).toString("base64url"),
+      },
+      liveActivityTokens: [
+        entrySignedBy(fresh.seed, instanceId, {
+          relayStart: true,
+          medicationId: medication.id,
+          slotInstant: slot.toISOString(),
+        }),
+      ],
+    });
+    expect(await runLiveActivityRelayPass()).toMatchObject({ updated: 1 });
+    expect(activityItems()).toEqual([["update", newKey]]);
+  });
+
+  it("sends a refused statement once, records why, and never again", async () => {
+    const t = await setUp();
+    await t.reg({ liveActivityConsent: t.consent() });
+    const { medication, slot } = await dueDose(t.session.userId, -90);
+    await t.reg({
+      liveActivityTokens: [
+        t.activityEntry({
+          relayStart: true,
+          medicationId: medication.id,
+          slotInstant: slot.toISOString(),
+        }),
+      ],
+    });
+    fake.itemAnswer = (item) =>
+      item.class === "liveactivity"
+        ? { status: 403, error: "activity_refused" }
+        : null;
+    expect(await runLiveActivityRelayPass()).toMatchObject({ updated: 0 });
+    expect(activityItems()).toHaveLength(1);
+    const row = await device();
+    expect(row.liveActivities).toEqual([{ activitySignature: null }]);
+    let attempts: Array<{ eventType: string; reason: string | null }> = [];
+    for (let i = 0; i < 40 && attempts.length === 0; i++) {
+      attempts = await getPrismaClient().pushAttempt.findMany({
+        where: {
+          userId: t.session.userId,
+          reason: { startsWith: "live_activity" },
+        },
+        select: { eventType: true, reason: true },
+      });
+      if (attempts.length === 0) await new Promise((r) => setTimeout(r, 50));
+    }
+    expect(attempts).toEqual([
+      {
+        eventType: "LIVE_ACTIVITY_UPDATE",
+        reason: "live_activity_statement_refused",
+      },
+    ]);
+    // Past the cool-down, the same refused statement does not go again.
+    await getPrismaClient().pushRelayDelivery.updateMany({
+      data: { createdAt: new Date(Date.now() - 60 * 60_000) },
+    });
+    fake.itemAnswer = null;
+    await runLiveActivityRelayPass();
+    expect(activityItems()).toHaveLength(1);
   });
 });
