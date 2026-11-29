@@ -40,6 +40,26 @@ export async function shownHealthScore(
     : null;
 }
 
+/**
+ * The whole report behind the headline the account shows now (the kept
+ * report while no write made it stale, else computed and recorded): the
+ * score page reads the day's pillars from it.
+ */
+export async function shownHealthScoreReport(
+  userId: string,
+): Promise<HealthScoreReport> {
+  const now = new Date();
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: { timezone: true },
+  });
+  const timezone = user.timezone ?? DEFAULT_TIMEZONE;
+  return (
+    keptHealthScoreReport(userId, timezone, now) ??
+    (await computeHealthScoreReportFor(userId, now))
+  );
+}
+
 async function computeHealthScoreReportFor(
   userId: string,
   now: Date,

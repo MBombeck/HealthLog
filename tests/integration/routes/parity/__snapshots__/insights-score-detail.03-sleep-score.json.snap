@@ -1,0 +1,257 @@
+{
+  "status": 200,
+  "detail": {
+    "metric": "SLEEP_SCORE",
+    "day": "day+0",
+    "today": "day+0",
+    "score": 91,
+    "band": "green",
+    "coverage": {
+      "present": 5,
+      "required": 5
+    },
+    "comparison": {
+      "mean30": 94
+    },
+    "withheld": [],
+    "components": [
+      {
+        "key": "sufficiency",
+        "value": 85,
+        "weight": 0.3,
+        "observed": {
+          "value": 355,
+          "unit": "min",
+          "asOf": "day+0",
+          "label": null
+        },
+        "usual": {
+          "value": 388
+        },
+        "valuesRoute": "/insights/sleep"
+      },
+      {
+        "key": "efficiency",
+        "value": 97,
+        "weight": 0.25,
+        "observed": {
+          "value": 97,
+          "unit": "%",
+          "asOf": "day+0",
+          "label": null
+        },
+        "usual": {
+          "value": 97
+        },
+        "valuesRoute": "/insights/sleep"
+      },
+      {
+        "key": "consistency",
+        "value": 91,
+        "weight": 0.2,
+        "observed": {
+          "value": 8,
+          "unit": "sd-min",
+          "asOf": "day+0",
+          "label": null
+        },
+        "usual": null,
+        "valuesRoute": "/insights/sleep"
+      },
+      {
+        "key": "composition",
+        "value": 100,
+        "weight": 0.15,
+        "observed": {
+          "value": 44,
+          "unit": "%",
+          "asOf": "day+0",
+          "label": null
+        },
+        "usual": {
+          "value": 43
+        },
+        "valuesRoute": "/insights/sleep"
+      },
+      {
+        "key": "timing",
+        "value": 83,
+        "weight": 0.1,
+        "observed": {
+          "value": 77,
+          "unit": "clock",
+          "asOf": "day+0",
+          "label": null
+        },
+        "usual": {
+          "value": 62
+        },
+        "valuesRoute": "/insights/sleep"
+      }
+    ],
+    "days": [
+      {
+        "day": "day-20",
+        "value": 93
+      },
+      {
+        "day": "day-19",
+        "value": 98
+      },
+      {
+        "day": "day-18",
+        "value": 95
+      },
+      {
+        "day": "day-17",
+        "value": 95
+      },
+      {
+        "day": "day-16",
+        "value": 93
+      },
+      {
+        "day": "day-15",
+        "value": 93
+      },
+      {
+        "day": "day-14",
+        "value": 95
+      },
+      {
+        "day": "day-13",
+        "value": 95
+      },
+      {
+        "day": "day-12",
+        "value": 93
+      },
+      {
+        "day": "day-11",
+        "value": 95
+      },
+      {
+        "day": "day-10",
+        "value": 93
+      },
+      {
+        "day": "day-9",
+        "value": 95
+      },
+      {
+        "day": "day-8",
+        "value": 95
+      },
+      {
+        "day": "day-7",
+        "value": 95
+      },
+      {
+        "day": "day-6",
+        "value": 93
+      },
+      {
+        "day": "day-5",
+        "value": 93
+      },
+      {
+        "day": "day-4",
+        "value": 95
+      },
+      {
+        "day": "day-3",
+        "value": 95
+      },
+      {
+        "day": "day-2",
+        "value": 97
+      },
+      {
+        "day": "day-1",
+        "value": 94
+      },
+      {
+        "day": "day+0",
+        "value": 91
+      }
+    ],
+    "method": {
+      "origin": "computed",
+      "inputs": [
+        {
+          "key": "sufficiency",
+          "weight": 0.3,
+          "window": {
+            "unit": "night",
+            "count": 1,
+            "against": null
+          }
+        },
+        {
+          "key": "efficiency",
+          "weight": 0.25,
+          "window": {
+            "unit": "night",
+            "count": 1,
+            "against": null
+          }
+        },
+        {
+          "key": "consistency",
+          "weight": 0.2,
+          "window": {
+            "unit": "night",
+            "count": 30,
+            "against": null
+          }
+        },
+        {
+          "key": "composition",
+          "weight": 0.15,
+          "window": {
+            "unit": "night",
+            "count": 1,
+            "against": null
+          }
+        },
+        {
+          "key": "timing",
+          "weight": 0.1,
+          "window": {
+            "unit": "night",
+            "count": 1,
+            "against": 30
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "range": {
+            "min": 70,
+            "max": 100
+          },
+          "band": "green"
+        },
+        {
+          "range": {
+            "min": 50,
+            "max": 69
+          },
+          "band": "yellow"
+        },
+        {
+          "range": {
+            "min": 0,
+            "max": 49
+          },
+          "band": "red"
+        }
+      ],
+      "minimum": null,
+      "standard": {
+        "name": "Hirshkowitz et al. 2015, Sleep Health",
+        "url": "https://doi.org/10.1016/j.sleh.2014.12.010"
+      }
+    }
+  }
+}

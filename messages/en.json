@@ -3189,40 +3189,13 @@
     "heroActionAskCoach": "Ask the coach",
     "healthScore": {
       "label": "Health score",
-      "band": {
-        "green": "In the reference range",
-        "yellow": "Some pillars need attention",
-        "red": "One or more pillars are outside the reference range"
-      },
       "setter": {
         "outside": "{pillar}: outside the reference range",
         "attention": "{pillar}: needs attention"
       },
-      "insufficient": "Nothing has enough recent data to score yet. One area of health is enough to start, and the score will say which areas it rests on.",
       "basis": "Based on {count} of {recommended, plural, one {# area of health} other {# areas of health}}.",
-      "compositionNotice": {
-        "item": "{pillar} ({reason})",
-        "left": "No longer counting toward the score: {pillars}.",
-        "joined": "Now counting toward the score: {pillars}."
-      },
-      "anatomyToggle": "How this score comes about",
-      "notScored": "Not scored yet ({count})",
       "method": "The score is the equal-weighted average of the pillars that count toward it, on a 0 to 100 scale. Each pillar is graded against a published reference band. A pillar below the score's own band is named beside it. A pillar without enough recent data is left out rather than counted as a zero. The reference bands come from published sources; which pillars count is yours to choose, so the combined number is not itself a clinical standard.",
-      "versionAndNoise": "Method version {version}. Weekly comparison floor: {noise, plural, one {# point} other {# points}}.",
-      "methodVersion": "Method version {version}.",
-      "configured": "You chose which pillars count toward this score.",
       "none": "none",
-      "delta": "{delta} vs the previous comparable window",
-      "deltaReason": {
-        "algorithm_changed": "No comparison because the score method changed.",
-        "config_changed": "No comparison because you changed what counts toward your score.",
-        "composition_changed": "No comparison because the included pillars changed.",
-        "first_eligibility_window": "No comparison because this is the first eligible window.",
-        "below_noise_floor": "Change is within the combined measurement noise.",
-        "no_previous_window": "No comparable earlier window is available.",
-        "no_current_score": "No comparison because the current window is not eligible."
-      },
-      "restMode": "Rest Mode active since {since}. The score is shown for context and is not penalized.",
       "pillar": {
         "bloodPressure": "Blood pressure",
         "glycaemia": "Glycemia",
@@ -3232,33 +3205,10 @@
         "wellbeing": "Wellbeing",
         "lipids": "Lipids"
       },
-      "observed": "Observed: {value}",
-      "reference": "Reference: {value}",
       "fastingObserved": "Fasting glucose: {value} {unit}",
-      "fastingReference": "{low} to {high} {unit} fasting",
-      "personalReference": "Your target: {value}",
-      "bpBasisAbove": "{axis} sets this score: about {offset} mmHg over its ceiling of {boundary} mmHg.",
-      "bpBasisBelowFloor": "{axis} sets this score: about {offset} mmHg under the low-pressure floor of {boundary} mmHg.",
-      "bpBasisInBand": "Both values are at or below their reference ceilings.",
-      "bpScale": "At the ceiling the score is 85; 100 means roughly 12 mmHg below it.",
-      "bpRepresentative": "Based on a recency-weighted average of the last {days, plural, one {# day} other {# days}}, so it may not match any single reading.",
-      "source": "Source: {source}, as of {date}",
       "observedActivity": "{value, plural, one {# step} other {# steps}} per day",
       "observedSleep": "{value, plural, one {# minute} other {# minutes}} per night",
       "observedAdiposity": "Waist-to-height ratio {value}",
-      "referenceActivity": "Benefit plateaus by {high, plural, one {# step} other {# steps}} per day",
-      "referenceSleep": "At least {low, plural, one {# minute} other {# minutes}} per night; longer sleep is not penalized",
-      "referenceAdiposity": "Waist-to-height ratio below {high}",
-      "referenceHba1c": "HbA1c {low} to {high}%",
-      "referenceDetail": "{label}: {low} to {high} ({kind}, {source})",
-      "openBound": "open",
-      "laboratoryReferenceSource": "Reporting laboratory reference ranges",
-      "personalTargetSource": "Personal target",
-      "referenceKind": {
-        "clinical": "Clinical threshold",
-        "population": "Population percentile",
-        "guideline": "Guideline band"
-      },
       "reason": {
         "readFailed": "Data could not be loaded",
         "notTracked": "Not tracked",
@@ -3270,26 +3220,7 @@
         "unavailable": "This pillar is not currently eligible"
       },
       "crisisWithheld": "Wellbeing is not counted after your last check-in.",
-      "crisisSupportLink": "Where to find help",
-      "tension": "Readiness signals differ. Supportive: {positive}. Under strain: {negative}.",
-      "returnToBand": "{metric} has been back inside your usual range for {days, plural, one {# day} other {# days}}.",
-      "weightGoal": {
-        "title": "Personal weight goal",
-        "value": "{current} {unit} now. Goal {min} to {max} {unit}. Distance to goal: {distance} {unit}.",
-        "delta": "Distance to goal changed by {delta} {unit} since the prior reading.",
-        "noDelta": "No earlier weight reading is available for comparison.",
-        "no_personal_goal": "Set a personal weight goal to see progress here.",
-        "weight_not_tracked": "Log a weight reading to see progress toward your goal.",
-        "read_failed": "Weight data could not be loaded. Try again.",
-        "notScored": "Weight-goal progress is personal context and does not affect the Health score.",
-        "pregnancy_context": "During a pregnancy and after the birth, weight is shown as data, not against a goal."
-      },
-      "configureLink": "Choose what counts toward your score",
-      "coverage": {
-        "recommendedMet": "Covers the three areas the score recommends",
-        "areas": "{present} of {required, plural, one {# area of health} other {# areas of health}}"
-      },
-      "historyLink": "History"
+      "crisisSupportLink": "Where to find help"
     },
     "dailyBriefing": {
       "title": "Daily briefing",
@@ -5385,11 +5316,6 @@
     "medicationsEmpty": {
       "coachPrefill": "I haven’t added any medications yet. What should I know before I start tracking medication compliance here?"
     },
-    "scoreHistory": {
-      "emptyDescription": "No score was recorded in this range yet.",
-      "usualRange": "Shaded: your usual range, {lo} to {hi}.",
-      "seam": "The line breaks where what counts toward the score changed."
-    },
     "bpTimeOfDay": {
       "title": "By time of day",
       "part": {
@@ -5417,11 +5343,9 @@
     },
     "scores": {
       "staleLast": "Last {score} on {date}",
-      "valuesFrom": "Values from {date}",
       "loadError": "Your scores could not be loaded right now.",
       "loadingLabel": "Loading your scores",
       "regionLabel": "Your scores",
-      "bandNote": "Since 1.50, 50 to 69 reads {fair} and below 50 reads {low}.",
       "loadBand": {
         "green": "low",
         "yellow": "moderate",
@@ -5431,13 +5355,50 @@
         "estimate": "Estimate",
         "device": "Device value"
       },
-      "estimateNoFactors": "Worked out from your heart data, not reported by a device.",
       "deviceNoFactors": "This value comes ready-made from your device. It does not report individual factors."
     },
     "deviceScores": {
       "title": "Device scores",
       "description": "What your wearable reports, under its own names.",
       "valueOfScale": "{value} of {max}"
+    },
+    "scorePage": {
+      "today": "Today, {date}",
+      "yesterday": "Yesterday, {date}",
+      "previousDay": "Previous day",
+      "nextDay": "Next day",
+      "coverage": "{present} of {required, plural, one {# value} other {# values}}",
+      "mean30": "30-day average {value}",
+      "range": "Range",
+      "range7": "7 d",
+      "range30": "30 d",
+      "range90": "90 d",
+      "rangeAll": "All",
+      "parts": "What counts here",
+      "againstUsual": "{reading}, usual {usual}",
+      "sleepScoreValue": "Sleep score {value}",
+      "stabilityValue": "Stability {value}",
+      "spreadMinutes": "±{value} min",
+      "allValues": "All values",
+      "calculation": "Calculation",
+      "methodOrigin": "Origin",
+      "methodInputs": "Inputs",
+      "methodCriteria": "Criteria",
+      "methodSource": "Source",
+      "origin": {
+        "computed": "Calculated by HealthLog"
+      },
+      "criterionRange": "{min} to {max}",
+      "minimum": "At least",
+      "workouts": "Workouts",
+      "window": {
+        "lastDay": "Latest day",
+        "lastNight": "Last night",
+        "lastDayAgainst": "Latest day against {days, plural, one {# day} other {# days}}",
+        "lastNightAgainst": "Last night against {days, plural, one {# night} other {# nights}}",
+        "days": "{count, plural, one {# day} other {# days}}",
+        "nights": "{count, plural, one {# night} other {# nights}}"
+      }
     }
   },
   "thresholds": {
