@@ -134,7 +134,11 @@ function ListItem({
   children,
   ...props
 }: Omit<React.ComponentProps<"li">, "title"> & {
-  /** Where the row leads; wins over `onSelect`. */
+  /**
+   * Where the row leads; wins over `onSelect` as the destination. With both,
+   * `onSelect` runs on the tap before the navigation (to remember where the
+   * person came from).
+   */
   href?: string;
   /** What a tap on the row does. */
   onSelect?: () => void;
@@ -161,6 +165,7 @@ function ListItem({
   const titleNode = href ? (
     <Link
       href={href}
+      onClick={onSelect}
       data-slot="list-item-action"
       aria-label={actionLabel}
       className={actionClass}

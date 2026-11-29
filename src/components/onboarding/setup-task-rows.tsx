@@ -1,8 +1,6 @@
 "use client";
 
-import Link from "next/link";
 import {
-  ChevronRight,
   Cloud,
   Fingerprint,
   KeyRound,
@@ -24,6 +22,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { ListItem } from "@/components/ui/list-row";
+import { RowValue } from "@/components/ui/row-value";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { pageHref } from "@/lib/links/hrefs";
 import { markSetupReturn } from "@/lib/onboarding/setup-return";
@@ -32,7 +32,6 @@ import type {
   PersonTaskId,
   SetupTask,
 } from "@/lib/setup/types";
-import { cn } from "@/lib/utils";
 
 /** Where each row of the setup card leads, and its glyph. */
 export const PERSON_TASK_ROWS: Record<
@@ -79,10 +78,11 @@ export function isSettled(task: SetupTask): boolean {
 }
 
 /**
- * One row: the glyph, the name (and one line under it where the row needs
- * one), the value on the right and a chevron. The whole row is the link.
- * Values in foreground; "Not set up" in muted; a deadline under seven days
- * or a detected problem in the warning colour.
+ * One row, a `ListItem`: the glyph, the name (and one line under it where the
+ * row needs one) and the value on the right; a row with a value carries no
+ * chevron. The whole row is the link. Values in foreground; "Not set up" in
+ * muted; a deadline under seven days or a detected problem in the warning
+ * colour.
  */
 export function SetupTaskRow({
   task,
@@ -134,25 +134,16 @@ export function SetupTaskRow({
         : "text-muted-foreground";
 
   return (
-    <li data-slot="setup-task" data-task={task.id} data-status={task.status}>
-      <Link
-        href={href}
-        onClick={returnTo ? () => markSetupReturn(returnTo) : undefined}
-        className="hover:bg-accent/50 focus-visible:ring-ring/50 flex min-h-14 items-center gap-3 px-4 py-3 focus-visible:ring-[3px] focus-visible:outline-none md:px-6"
-      >
-        <Icon aria-hidden="true" className="text-foreground size-5 shrink-0" />
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium">{t(base)}</span>
-          {sub ? (
-            <span className="text-muted-foreground block text-xs">{sub}</span>
-          ) : null}
-        </span>
-        <span className={cn("shrink-0 text-right text-sm", tone)}>{value}</span>
-        <ChevronRight
-          aria-hidden="true"
-          className="text-muted-foreground size-4 shrink-0"
-        />
-      </Link>
-    </li>
+    <ListItem
+      data-slot="setup-task"
+      data-task={task.id}
+      data-status={task.status}
+      icon={<Icon aria-hidden="true" className="text-foreground size-5" />}
+      title={t(base)}
+      meta={sub}
+      trailing={<RowValue className={tone}>{value}</RowValue>}
+      href={href}
+      onSelect={returnTo ? () => markSetupReturn(returnTo) : undefined}
+    />
   );
 }
