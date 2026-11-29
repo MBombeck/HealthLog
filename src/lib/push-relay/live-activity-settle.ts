@@ -26,9 +26,14 @@ import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { textEquals } from "@/lib/db-like";
 import { activitySlotWindow } from "@/lib/push-relay/activity-slot";
+import { recordPushAttempt } from "@/lib/notifications/senders/push-attempt-record";
 
 export const LA_START_EVENT = "LIVE_ACTIVITY_START";
 export const LA_UPDATE_EVENT = "LIVE_ACTIVITY_UPDATE";
+const LA_END_EVENT = "LIVE_ACTIVITY_END";
+
+/** The `push_attempts` reason of an update or end whose statement the relay refused. */
+export const LA_STATEMENT_REFUSED_REASON = "live_activity_statement_refused";
 
 /**
  * How long a start or update the relay refused waits before the pass tries
@@ -63,7 +68,11 @@ function activityOf(item: unknown): {
 export async function settleLiveActivityPush(
   push: SettledPush,
   status: "accepted" | "dropped" | "failed",
+  reason: string | null = null,
 ): Promise<void> {
+  if (status === "failed" && reason === "activity_refused") {
+    await dropRefusedStatement(push);
+  }
   if (push.eventType !== LA_UPDATE_EVENT || status !== "accepted") return;
   const { token, state } = activityOf(push.item);
   if (!token || !state) return;
@@ -75,6 +84,45 @@ export async function settleLiveActivityPush(
       pushToken: textEquals(token),
     },
     data: { lastRelayState: { ...state } as Prisma.InputJsonObject },
+  });
+}
+
+/**
+ * The relay refused an update or end of an Activity (`403 activity_refused`):
+ * the statement it carried does not verify for this binding (a key the relay
+ * does not hold, a statement signed for another instance), or the binding is
+ * not usable. Sending the same statement again cannot change that, so it is
+ * dropped from the Activity: no later pass sends an update or end with it,
+ * and the next registration that brings a fresh statement makes the Activity
+ * reachable again. The refusal is recorded once in `push_attempts` with its
+ * reason, so the device's diagnostic names it.
+ */
+async function dropRefusedStatement(push: SettledPush): Promise<void> {
+  if (push.eventType !== LA_UPDATE_EVENT && push.eventType !== LA_END_EVENT) {
+    return;
+  }
+  const { token } = activityOf(push.item);
+  if (!token) return;
+  const dropped = await prisma.liveActivityToken.updateMany({
+    where: {
+      deviceId: push.deviceId,
+      pushToken: textEquals(token),
+      activitySignature: { not: null },
+    },
+    data: { activityStatement: Prisma.DbNull, activitySignature: null },
+  });
+  if (dropped.count === 0) return;
+  const device = await prisma.device.findUnique({
+    where: { id: push.deviceId },
+    select: { userId: true },
+  });
+  if (!device) return;
+  recordPushAttempt({
+    userId: device.userId,
+    channel: "APNS",
+    eventType: push.eventType,
+    result: "error",
+    reason: LA_STATEMENT_REFUSED_REASON,
   });
 }
 
