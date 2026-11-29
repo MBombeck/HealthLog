@@ -244,6 +244,10 @@ export const ROUTE_PATTERNS: Record<string, RouteEntry> = {
     textBudget: TEXT_NOT_MEASURED,
     heightBudget: DYNAMIC,
   },
+  "/imaging": {
+    pattern: "A",
+    textBudget: TEXT_NOT_MEASURED,
+  },
   "/insights": {
     pattern: "H",
     textBudget: INSIGHTS_WORDS,
