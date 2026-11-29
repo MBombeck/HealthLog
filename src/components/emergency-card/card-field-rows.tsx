@@ -10,7 +10,7 @@ import { RowValue, RowValueSelect } from "@/components/ui/row-value";
 import {
   EMERGENCY_CARD_FIELDS,
   type EmergencyCardField,
-} from "@/lib/emergency-card/fields";
+} from "@/lib/emergency-card/field-constants";
 import { useTranslations } from "@/lib/i18n/context";
 
 /**
