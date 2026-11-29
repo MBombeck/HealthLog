@@ -65,7 +65,6 @@ export function IntegrationAddSheet({
           <div className="px-4">
             <EmptyState
               variant="plain"
-              size="compact"
               title={t("settings.integrationList.allAdded")}
             />
           </div>

@@ -45,6 +45,7 @@ import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutati
 import type { SyncWriteResult } from "@/lib/outcome/written-outcome";
 import { maybeEnqueueMorningRefresh } from "@/lib/daily/morning-refresh-trigger";
 import { walkPages } from "@/lib/integrations/page-walk";
+import { narrowedBackfillWindowDays } from "@/lib/jobs/integration-backfill-retry";
 import {
   MeasurementReconciliationError,
   reconcileExternalMeasurements,
@@ -273,96 +274,135 @@ async function readActivities(
 
 /**
  * Read and map one window of one resource. The window may be wider than the
- * resource's maximum; it is chunked here.
+ * resource's maximum; it is chunked here, newest first.
+ *
+ * With `narrowOnFailure`, a piece that fails the way a too-wide range fails
+ * (`narrowedBackfillWindowDays`: a 5xx or a timeout) is read again at the
+ * narrower width, and the rest of the window keeps that width. The hourly
+ * sync asks for this, because its catch-up after an outage can span a year
+ * of daily summaries. The history import leaves it off: it narrows by the
+ * same rule itself and keeps the width in its progress note.
  */
 export async function readGarminWindow(
   session: GarminSession,
   resource: GarminResource,
   window: { startDate: string; endDate: string },
   tz: string,
+  opts: { narrowOnFailure?: boolean } = {},
 ): Promise<GarminWindowRead> {
   const out: GarminWindowRead = {
     measurements: [],
     workouts: [],
     sleepEmptyDays: [],
   };
-  const chunks = chunkGarminRange(
-    window.startDate,
-    window.endDate,
-    GARMIN_RESOURCE_WINDOW_DAYS[resource],
-  );
-  for (const chunk of chunks) {
-    switch (resource) {
-      case "daily": {
-        const env = await session.get<GarminDailySummaryEnvelope>(
-          "dailySummaries",
-          GARMIN_PATHS.dailySummaries,
-          chunk,
-        );
-        for (const d of env?.data ?? []) {
-          const rows = mapGarminDailySummary(d, tz);
-          if (rows.length > 0) {
-            out.measurements.push(...rows);
-            out.oldestDay = minDay(out.oldestDay, d.calendarDate ?? undefined);
-          }
-        }
-        break;
-      }
-      case "sleep": {
-        const nights = await session.get<
-          GarminSleepSummary[] | GarminSleepSummary
-        >("sleepSummaries", GARMIN_PATHS.sleepSummaries, chunk);
-        const list = Array.isArray(nights) ? nights : nights ? [nights] : [];
-        const nightDays = new Set<string>();
-        for (const night of list) {
-          const rows = mapGarminSleep(night, tz);
-          if (rows.length > 0) {
-            out.measurements.push(...rows);
-            nightDays.add(night.calendarDate!);
-            out.oldestDay = minDay(
-              out.oldestDay,
-              night.calendarDate ?? undefined,
-            );
-          }
-        }
-        // Garmin answers one entry per day, a night or an empty placeholder.
-        // An answer with no entries at all is not trusted to say anything.
-        if (list.length > 0) {
-          for (const day of garminDaysBetween(chunk.startDate, chunk.endDate)) {
-            if (!nightDays.has(day)) out.sleepEmptyDays.push(day);
-          }
-        }
-        break;
-      }
-      case "hrv": {
-        const env = await session.get<GarminHrvEnvelope>(
-          "hrvDaily",
-          `${GARMIN_PATHS.hrvDaily}/${chunk.startDate}/${chunk.endDate}`,
-        );
-        out.measurements.push(...mapGarminHrv(env, tz));
-        break;
-      }
-      case "weight": {
-        const env = await session.get<GarminWeightRangeEnvelope>(
-          "weightRange",
-          `${GARMIN_PATHS.weightRange}/${chunk.startDate}/${chunk.endDate}`,
-          { includeAll: true },
-        );
-        out.measurements.push(...mapGarminWeightRange(env));
-        break;
-      }
-      case "activities": {
-        for (const a of await readActivities(session, chunk)) {
-          const row = mapGarminActivity(a);
-          if (!row) continue;
-          out.workouts.push(row);
-          out.oldestDay = minDay(out.oldestDay, userDayKey(row.startedAt, tz));
-        }
-        break;
-      }
+  let width = GARMIN_RESOURCE_WINDOW_DAYS[resource];
+  let end = window.endDate;
+  while (end >= window.startDate) {
+    const chunk = chunkGarminRange(window.startDate, end, width)[0]!;
+    try {
+      await readGarminChunk(session, resource, chunk, tz, out);
+    } catch (err) {
+      const narrower = opts.narrowOnFailure
+        ? narrowedBackfillWindowDays(
+            err,
+            garminDaysBetween(chunk.startDate, chunk.endDate).length,
+          )
+        : null;
+      if (narrower === null) throw err;
+      annotate({
+        meta: {
+          "garmin.sync.narrowed": {
+            resource,
+            endDate: chunk.endDate,
+            windowDays: narrower,
+          },
+        },
+      });
+      width = narrower;
+      continue;
     }
+    end = shiftGarminDay(chunk.startDate, -1);
   }
   return out;
+}
+
+/** Read one piece no wider than the resource's maximum into `out`. */
+async function readGarminChunk(
+  session: GarminSession,
+  resource: GarminResource,
+  chunk: { startDate: string; endDate: string },
+  tz: string,
+  out: GarminWindowRead,
+): Promise<void> {
+  switch (resource) {
+    case "daily": {
+      const env = await session.get<GarminDailySummaryEnvelope>(
+        "dailySummaries",
+        GARMIN_PATHS.dailySummaries,
+        chunk,
+      );
+      for (const d of env?.data ?? []) {
+        const rows = mapGarminDailySummary(d, tz);
+        if (rows.length > 0) {
+          out.measurements.push(...rows);
+          out.oldestDay = minDay(out.oldestDay, d.calendarDate ?? undefined);
+        }
+      }
+      break;
+    }
+    case "sleep": {
+      const nights = await session.get<
+        GarminSleepSummary[] | GarminSleepSummary
+      >("sleepSummaries", GARMIN_PATHS.sleepSummaries, chunk);
+      const list = Array.isArray(nights) ? nights : nights ? [nights] : [];
+      const nightDays = new Set<string>();
+      for (const night of list) {
+        const rows = mapGarminSleep(night, tz);
+        if (rows.length > 0) {
+          out.measurements.push(...rows);
+          nightDays.add(night.calendarDate!);
+          out.oldestDay = minDay(
+            out.oldestDay,
+            night.calendarDate ?? undefined,
+          );
+        }
+      }
+      // Garmin answers one entry per day, a night or an empty placeholder.
+      // An answer with no entries at all is not trusted to say anything.
+      if (list.length > 0) {
+        for (const day of garminDaysBetween(chunk.startDate, chunk.endDate)) {
+          if (!nightDays.has(day)) out.sleepEmptyDays.push(day);
+        }
+      }
+      break;
+    }
+    case "hrv": {
+      const env = await session.get<GarminHrvEnvelope>(
+        "hrvDaily",
+        `${GARMIN_PATHS.hrvDaily}/${chunk.startDate}/${chunk.endDate}`,
+      );
+      out.measurements.push(...mapGarminHrv(env, tz));
+      break;
+    }
+    case "weight": {
+      const env = await session.get<GarminWeightRangeEnvelope>(
+        "weightRange",
+        `${GARMIN_PATHS.weightRange}/${chunk.startDate}/${chunk.endDate}`,
+        { includeAll: true },
+      );
+      out.measurements.push(...mapGarminWeightRange(env));
+      break;
+    }
+    case "activities": {
+      for (const a of await readActivities(session, chunk)) {
+        const row = mapGarminActivity(a);
+        if (!row) continue;
+        out.workouts.push(row);
+        out.oldestDay = minDay(out.oldestDay, userDayKey(row.startedAt, tz));
+      }
+      break;
+    }
+  }
 }
 
 /**
@@ -528,7 +568,9 @@ export async function syncUserGarmin(
   for (const resource of GARMIN_RESOURCES) {
     if (unavailable.has(resource)) continue;
     try {
-      const read = await readGarminWindow(session, resource, window, tz);
+      const read = await readGarminWindow(session, resource, window, tz, {
+        narrowOnFailure: true,
+      });
       if (resource === "sleep") {
         await retireGarminSleepDays(userId, read.sleepEmptyDays);
       }

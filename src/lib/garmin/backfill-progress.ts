@@ -13,7 +13,9 @@
  * are walked first, back to `GARMIN_HISTORY_FLOOR`, and the oldest day either
  * returned (`oldestSeen`) becomes `historyStart`. The other resources stop a
  * week before it, so an account with three years of history costs three
- * years of requests, not eighteen.
+ * years of requests, not eighteen. Until it settles they walk as far as the
+ * probes have seen so far and wait there (`learnedHistoryFloor`), so a probe
+ * that keeps failing does not hold their history back.
  *
  * Read leniently: a malformed entry is dropped and that resource starts over
  * from the anchor, which is safe because every write is keyed.
@@ -39,6 +41,12 @@ export interface GarminBackfillStepState {
   before: string;
   done?: boolean;
   windows?: number;
+  /**
+   * The window width this resource is read at, when Garmin refused the
+   * default with a server error and it was narrowed
+   * (`narrowedBackfillWindowDays`). Absent: the default width.
+   */
+  windowDays?: number;
 }
 
 export interface GarminBackfillProgress {
@@ -62,6 +70,7 @@ const stateSchema = z.object({
   before: day,
   done: z.boolean().optional().catch(undefined),
   windows: z.number().int().min(0).optional().catch(undefined),
+  windowDays: z.number().int().min(1).max(366).optional().catch(undefined),
 });
 
 export function readGarminBackfillProgress(
@@ -84,6 +93,9 @@ export function readGarminBackfillProgress(
       ...(parsed.data.done ? { done: true } : {}),
       ...(parsed.data.windows !== undefined
         ? { windows: parsed.data.windows }
+        : {}),
+      ...(parsed.data.windowDays !== undefined
+        ? { windowDays: parsed.data.windowDays }
         : {}),
     };
   }
@@ -129,6 +141,7 @@ export function garminBackfillProgressJson(progress: GarminBackfillProgress) {
           before: s!.before,
           ...(s!.done ? { done: true } : {}),
           ...(s!.windows !== undefined ? { windows: s!.windows } : {}),
+          ...(s!.windowDays !== undefined ? { windowDays: s!.windowDays } : {}),
         },
       ]),
     ),

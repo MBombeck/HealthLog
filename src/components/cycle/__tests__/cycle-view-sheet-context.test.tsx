@@ -95,6 +95,7 @@ const idleQuery = {
 const mutationStub = { mutate: vi.fn(), isPending: false, isError: false };
 
 vi.mock("../use-cycle", () => ({
+  usePrefetchCycleMonths: () => undefined,
   useCycleWindow: () => ({ today: TODAY, from: TODAY, to: TODAY }),
   useCycleCalendar: () => calendarQuery,
   useCycleHistory: () => idleQuery,
