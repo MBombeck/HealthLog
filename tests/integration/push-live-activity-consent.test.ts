@@ -869,7 +869,7 @@ describe("a start or update counts once the relay accepted it", () => {
     expect(await startsOn(t.session)).toEqual({ started: null, starts: [] });
   });
 
-  it("forgets a refused start and tries it again after the cool-down", async () => {
+  it("forgets a refused start and starts again once the app brings a fresh statement", async () => {
     const t = await setUp();
     await t.reg({
       liveActivityConsent: t.consent(),
@@ -884,11 +884,17 @@ describe("a start or update counts once the relay accepted it", () => {
     expect((await lastStart())?.status).toBe("failed");
     expect(await startedOnMe(t.session)).toBeNull();
 
-    // Within the cool-down nothing is tried again.
+    // The refused statement is retired: past the cool-down nothing is tried
+    // with it again.
     fake.itemAnswer = null;
+    await getPrismaClient().pushRelayDelivery.updateMany({
+      data: { createdAt: new Date(Date.now() - 31 * 60_000) },
+    });
     expect(await runLiveActivityRelayPass()).toMatchObject({ started: 0 });
     expect(startsOnWire()).toBe(1);
-    // After it, the dose starts.
+    // The app's next registration brings the token again; within the
+    // cool-down it still waits, after it the dose starts.
+    await t.reg({ liveActivityStart: t.startField() });
     await getPrismaClient().pushRelayDelivery.updateMany({
       data: { createdAt: new Date(Date.now() - 31 * 60_000) },
     });
@@ -2655,5 +2661,82 @@ describe("a reinstall that made a new binding key", () => {
     fake.itemAnswer = null;
     await runLiveActivityRelayPass();
     expect(activityItems()).toHaveLength(1);
+  });
+  it("retires the old install's row once its starts come back gone or refused", async () => {
+    const t = await setUp();
+    await t.reg({
+      liveActivityConsent: t.consent(),
+      liveActivityStart: t.startField(),
+    });
+    await dueDose(t.session.userId, 90);
+    const oldRow = () =>
+      getPrismaClient().device.findFirstOrThrow({
+        where: { apnsToken: TOKEN },
+        select: { laStartToken: true, laStartSignature: true },
+      });
+    // The reinstall got a new APNs token as well: a second row, bound with
+    // its own key, and the old row stays behind with its start token.
+    const NEW_TOKEN = "c3".repeat(32);
+    const fresh = await bindDevice(t.instanceId, NEW_TOKEN, t.session);
+    expect(fresh.deviceId).not.toBe(t.deviceId);
+    expect((await oldRow()).laStartToken).toBe(START_TOKEN);
+
+    // Apple no longer knows the old install's push-to-start token.
+    fake.itemAnswer = (item) =>
+      item.class === "liveactivity"
+        ? { status: 200, result: "activity_gone" }
+        : null;
+    expect(await runLiveActivityRelayPass()).toMatchObject({ started: 0 });
+    const starts = () =>
+      fake.wire.filter(
+        (i) =>
+          i.class === "liveactivity" &&
+          (i.activity as { event?: string }).event === "start",
+      ).length;
+    expect(starts()).toBe(1);
+    expect(await oldRow()).toEqual({
+      laStartToken: null,
+      laStartSignature: null,
+    });
+    let attempts: Array<{ reason: string | null }> = [];
+    for (let i = 0; i < 40 && attempts.length === 0; i++) {
+      attempts = await getPrismaClient().pushAttempt.findMany({
+        where: {
+          userId: t.session.userId,
+          reason: { startsWith: "live_activity_start_retired" },
+        },
+        select: { reason: true },
+      });
+      if (attempts.length === 0) await new Promise((r) => setTimeout(r, 50));
+    }
+    expect(attempts).toEqual([
+      { reason: "live_activity_start_retired:activity_gone" },
+    ]);
+    // Past the cool-down nothing starts through the old row again.
+    await getPrismaClient().pushRelayDelivery.updateMany({
+      data: { createdAt: new Date(Date.now() - 60 * 60_000) },
+    });
+    fake.itemAnswer = null;
+    await runLiveActivityRelayPass();
+    expect(starts()).toBe(1);
+  });
+
+  it("retires a push-to-start statement the relay refuses", async () => {
+    const t = await setUp();
+    await t.reg({
+      liveActivityConsent: t.consent(),
+      liveActivityStart: t.startField(),
+    });
+    await dueDose(t.session.userId, 90);
+    fake.itemAnswer = (item) =>
+      item.class === "liveactivity"
+        ? { status: 403, error: "activity_refused" }
+        : null;
+    await runLiveActivityRelayPass();
+    const row = await getPrismaClient().device.findFirstOrThrow({
+      where: { apnsToken: TOKEN },
+      select: { laStartToken: true },
+    });
+    expect(row.laStartToken).toBeNull();
   });
 });

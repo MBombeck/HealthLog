@@ -33,6 +33,7 @@
  * verdict-driven deletion to this module. The Wallet pass registrations are
  * one more value of {@link GoneKind}; a new registration kind is another.
  */
+import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { deleteDeviceRows } from "@/lib/devices/delete-devices";
 import { getEvent } from "@/lib/logging/context";
@@ -44,14 +45,18 @@ export type GoneChannel = "apns" | "live-activity" | "web-push" | "wallet";
  * What holds a registration a push service reported gone: a device row (an
  * APNs verdict on an alert, a silent push or a relayed push), a Live Activity
  * token row (the relay reported it gone on an update), a Web Push
- * subscription (404 / 410).
+ * subscription (404 / 410), a device's push-to-start token (the relay
+ * reported a start gone: the install it belonged to is no longer there; the
+ * ids are device ids, and the row stays).
  */
 export type GoneKind =
-  "device" | "liveActivityToken" | "webPush" | "walletPass";
+  "device" | "liveActivityToken" | "laStartToken" | "webPush" | "walletPass";
 
 const CHANNEL: Record<GoneKind, GoneChannel> = {
   device: "apns",
   liveActivityToken: "live-activity",
+  laStartToken: "live-activity",
+
   webPush: "web-push",
   // A Wallet pass registration: Apple called its push token dead
   // (`apnsTokenGone` on the local sender, the relay's `unregistered`). A
@@ -105,6 +110,15 @@ export async function forgetGoneRegistrations(
     } else if (kind === "walletPass") {
       await prisma.walletPassRegistration.deleteMany({
         where: { id: { in: ids } },
+      });
+    } else if (kind === "laStartToken") {
+      await prisma.device.updateMany({
+        where: { id: { in: ids } },
+        data: {
+          laStartToken: null,
+          laStartStatement: Prisma.DbNull,
+          laStartSignature: null,
+        },
       });
     } else {
       await prisma.pushSubscription.deleteMany({ where: { id: { in: ids } } });
