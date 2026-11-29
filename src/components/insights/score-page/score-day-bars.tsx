@@ -47,7 +47,7 @@ interface Row {
   value: number | null;
 }
 
-const MARGIN = { top: 8, right: 4, bottom: 0, left: 0 } as const;
+const MARGIN = { top: 12, right: 16, bottom: 0, left: 0 } as const;
 const AXIS_TICK = { fontSize: 11, fill: "var(--muted-foreground)" } as const;
 
 /** The lowest value drawn: 40, or lower when a day or a floor sits below it. */
@@ -102,16 +102,6 @@ export function ScoreDayBars({
           barCategoryGap="28%"
           accessibilityLayer
           aria-label={label}
-          onClick={(state) => {
-            const index = state?.activeTooltipIndex;
-            const row =
-              typeof index === "number"
-                ? rows[index]
-                : typeof index === "string"
-                  ? rows[Number(index)]
-                  : undefined;
-            if (row && row.value !== null) onSelect(row.day);
-          }}
         >
           <CartesianGrid
             vertical={false}
@@ -131,6 +121,7 @@ export function ScoreDayBars({
           <YAxis
             domain={[min, ceiling ?? "auto"]}
             ticks={ceiling === null ? undefined : [...floors, ceiling]}
+            interval={0}
             tick={AXIS_TICK}
             tickLine={false}
             axisLine={false}
@@ -154,6 +145,10 @@ export function ScoreDayBars({
             radius={[2, 2, 0, 0]}
             isAnimationActive={false}
             cursor="pointer"
+            onClick={(_, index) => {
+              const row = rows[index];
+              if (row && row.value !== null) onSelect(row.day);
+            }}
           >
             {rows.map((row) => (
               <Cell

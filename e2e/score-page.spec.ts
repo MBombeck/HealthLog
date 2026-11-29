@@ -100,7 +100,7 @@ test.describe("score page", () => {
     await expect.poll(() => asked.at(-1)).toBe(berlinDay(-19));
 
     // All values: every day, newest first; a row picks it.
-    await page.locator('[data-slot="score-page-all-values"] button').click();
+    await page.locator('[data-row="all-values"] button').click();
     const values = page.locator(
       '[data-slot="score-page-values"] [data-slot="list-item"]',
     );
@@ -115,22 +115,22 @@ test.describe("score page", () => {
   }) => {
     await mockScoreDetail(page);
     await page.goto("/insights/scores/readiness");
-    await page.locator('[data-slot="score-page-method"] button').click();
+    await page.locator('[data-row="method"] button').click();
     const sheet = page.locator('[data-slot="score-method-sheet"]');
     await expect(sheet).toBeVisible();
-    await expect(
-      sheet.locator('[data-slot="score-method-origin"]'),
-    ).toBeVisible();
+    await expect(sheet.locator('[data-row="origin"]')).toBeVisible();
     await expect(sheet.locator("[data-input]")).toHaveCount(2);
     await expect(sheet.locator("[data-band]")).toHaveCount(3);
-    await expect(
-      sheet.locator('[data-slot="score-method-minimum"]'),
-    ).toBeVisible();
-    await expect(
-      sheet.locator('[data-slot="score-method-standard"]'),
-    ).toBeVisible();
+    await expect(sheet.locator('[data-row="minimum"]')).toBeVisible();
+    await expect(sheet.locator('[data-row="standard"]')).toBeVisible();
     // No sentence: every text in the sheet sits in a row or a heading.
-    await expect(sheet.locator("p")).toHaveCount(0);
+    const loose = await sheet.evaluate(
+      (el) =>
+        [...el.querySelectorAll("p")].filter(
+          (p) => !p.closest('[data-slot="list-item"]'),
+        ).length,
+    );
+    expect(loose).toBe(0);
     // One way out: the X, no "Close" button beside it.
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByRole("button", { name: /close/i })).toHaveCount(1);

@@ -157,7 +157,7 @@ export function ScorePage({ metric, title }: ScorePageProps) {
               onPick={setDay}
               title={title}
             />
-            <div className="grid items-start gap-4 md:grid-cols-2 md:gap-6">
+            <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-6">
               {detail.components.length > 0 ? (
                 <section
                   data-slot="score-page-parts"
@@ -200,14 +200,14 @@ export function ScorePage({ metric, title }: ScorePageProps) {
                 ) : null}
                 <ListGroup data-slot="score-page-closing">
                   <ListItem
-                    data-slot="score-page-all-values"
+                    data-row="all-values"
                     icon={<RowIcon icon={List} />}
                     title={t("insights.scorePage.allValues")}
                     trailing={fmt.integer(detail.days.length)}
                     onSelect={() => setSheet("values")}
                   />
                   <ListItem
-                    data-slot="score-page-method"
+                    data-row="method"
                     icon={<RowIcon icon={Sigma} />}
                     title={t("insights.scorePage.calculation")}
                     onSelect={() => setSheet("method")}
@@ -546,7 +546,7 @@ function MethodSheet({
     >
       <div data-slot="score-method-sheet" className="space-y-4">
         <MethodGroup title={t("insights.scorePage.methodOrigin")}>
-          <ListItem data-slot="score-method-origin" title={origin} />
+          <ListItem data-row="origin" title={origin} />
         </MethodGroup>
         {method.inputs.length > 0 ? (
           <MethodGroup title={t("insights.scorePage.methodInputs")}>
@@ -583,7 +583,7 @@ function MethodSheet({
             ))}
             {method.minimum ? (
               <ListItem
-                data-slot="score-method-minimum"
+                data-row="minimum"
                 title={t("insights.scorePage.minimum")}
                 trailing={t("insights.scorePage.coverage", {
                   present: method.minimum.count,
@@ -596,7 +596,7 @@ function MethodSheet({
         {method.standard ? (
           <MethodGroup title={t("insights.scorePage.methodSource")}>
             <ListItem
-              data-slot="score-method-standard"
+              data-row="standard"
               title={method.standard.name}
               onSelect={() => {
                 if (method.standard) {
