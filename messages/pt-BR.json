@@ -7579,7 +7579,6 @@
       "pickerDescription": "Pesquise no seu cofre e selecione documentos para compartilhar. Até {max}.",
       "pickerSearch": "Pesquisar documentos",
       "pickerEmpty": "Nenhum documento encontrado.",
-      "pickerDone": "Concluído",
       "pickerSelectedCount": "{count} de {max} selecionados",
       "pickerMaxReached": "Você atingiu o máximo de {max, plural, one {# documento} other {# documentos}}.",
       "scopeTitle": "O que este link contém",
@@ -8331,7 +8330,6 @@
       "create": {
         "failed": "Não foi possível criar o token. Tente novamente.",
         "createdTitle": "Token criado",
-        "done": "Concluído",
         "shownOnce": "O token só é exibido agora.",
         "expiry": "Válido por",
         "expiryYear": "1 ano",
@@ -8846,7 +8844,6 @@
         "emptyDescription": "Nenhum evento corresponde aos filtros atuais ainda. Pressione atualizar depois de gerar algum tráfego.",
         "refresh": "Atualizar",
         "eventDetails": "Detalhes do evento",
-        "closeDetails": "Fechar detalhes",
         "processDetail": "O buffer é volátil e limitado a 500 entradas.",
         "cardTitle": "Eventos recentes",
         "filterErrorId": "ID do erro"
@@ -13223,7 +13220,6 @@
       "selectedCount": "{count} de até {max} selecionados",
       "importAction": "Importar {count}",
       "importing": "Importando, um documento por vez…",
-      "done": "Concluído",
       "summary": "Importados: {imported}. Já lá: {present}. Não importados: {failed}.",
       "stopped": "Parado: {reason}",
       "result": {
@@ -14557,7 +14553,6 @@
   "links": {
     "picker": {
       "add": "Adicionar",
-      "done": "Concluído",
       "selectAll": "Selecionar tudo",
       "searchPlaceholder": "Buscar",
       "searchNoMatch": "Nenhuma correspondência",
@@ -15448,7 +15443,6 @@
     "check": "Conferir arquivo",
     "runIdle": "Importar",
     "run": "Importar {count, plural, one {# linha} other {# linhas}}",
-    "close": "Fechar",
     "summaryCheck": "{rows, plural, one {# linha lida} other {# linhas lidas}}: {inserted} podem ser importadas, {duplicates} já estão no seu registro, {failed} com problema.",
     "summaryDone": "{inserted, plural, one {# linha importada} other {# linhas importadas}}. Ignoradas: {duplicates} já no seu registro, {failed} com problema.",
     "markersMatched": "Associados aos seus marcadores:",
