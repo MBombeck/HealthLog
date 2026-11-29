@@ -50,7 +50,7 @@ describe("admin section renderer", () => {
     const loaders = src.slice(src.indexOf("const LOADERS"));
     for (const slug of ADMIN_SECTION_SLUGS) {
       const key = new RegExp(
-        `(?:^|\\s)["']?${slug.replace(/-/g, "\\-")}["']?: \\(\\) =>\\s*(?:Promise\\.all\\(\\[\\s*)?import\\(`,
+        `(?:^|\\s)["']?${slug.replace(/[.*+?^${}()|[\]\\-]/g, "\\$&")}["']?: \\(\\) =>\\s*(?:Promise\\.all\\(\\[\\s*)?import\\(`,
         "m",
       );
       expect(loaders, `no lazy loader for ${slug}`).toMatch(key);
