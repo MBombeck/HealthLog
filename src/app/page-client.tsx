@@ -26,7 +26,6 @@ import {
   TodayScoresSkeleton,
   todaySlot as resolveTodaySlot,
 } from "@/components/dashboard/today-scores";
-import { GettingStartedChecklist } from "@/components/onboarding/getting-started-checklist";
 import { SetupCard } from "@/components/onboarding/setup-card";
 import { useSetupState } from "@/components/onboarding/use-setup-state";
 import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh-indicator";
@@ -56,8 +55,8 @@ export default function DashboardPageClient({
   batchWindow?: BatchWindow;
   /**
    * True on a `DEMO_MODE` instance. The demo is one shared, read-only
-   * account a visitor cannot set up, so the setup checklist has nothing to
-   * offer there, as the shell already leaves out the tour.
+   * account a visitor cannot set up, so the setup card has nothing to offer
+   * there, as the shell already leaves out the tour.
    */
   demoMode?: boolean;
 } = {}) {
@@ -134,8 +133,8 @@ export default function DashboardPageClient({
       <PullToRefreshIndicator {...pull} />
       <DashboardHeader onQuickEntry={setQuickEntryDialog} />
       <RecoveryKitBanner isAdmin={user?.role === "ADMIN"} />
-      {/* 1.50 — the setup card of an account that went through the new
-          setup flow; older accounts keep the checklist further down. */}
+      {/* The setup card of an account that went through the setup flow;
+          every account finds the same rows in Settings › Account › Setup. */}
       {setup.data?.person.cardShown ? <SetupCard state={setup.data} /> : null}
 
       {/* A quiet note about the newest stored environment day (high pollen, a
@@ -204,14 +203,6 @@ export default function DashboardPageClient({
         canAddMeasurement={canAddMeasurement}
         onAddMeasurement={() => setQuickEntryDialog("measurement")}
       />
-
-      {/* The getting-started checklist sits below the tiles and charts: it
-          mounts only once the snapshot resolves, and above the strip its late
-          arrival pushed every tile down. It gates itself on onboarding state
-          and disappears once dismissed or complete. */}
-      {demoMode || setup.data?.person.planned !== false ? null : (
-        <GettingStartedChecklist />
-      )}
     </div>
   );
 }

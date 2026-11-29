@@ -11,7 +11,7 @@
  * The ledger is the fix. It is a per-CONVERSATION, TYPED registry of every
  * numeric fact the model was actually shown, assembled where the prompt is
  * assembled — the briefing's "walk the payload, never hand-list" invariant,
- * enforced here by a structural completeness test (D9) rather than by review.
+ * enforced here by a structural completeness test rather than by review.
  *
  * The registration sources (the D9 list — every one of these must contribute,
  * and the test fails if a known source is dropped):
@@ -48,7 +48,7 @@ import {
 } from "./coach-prose-grounding";
 
 /**
- * The full set of registration sources. The structural completeness test (D9)
+ * The full set of registration sources. The structural completeness test
  * asserts `buildGroundingLedger` can emit every one of these — so wiring a new
  * prompt block without registering it fails the test rather than silently
  * shipping ungraded figures.
@@ -158,7 +158,7 @@ const MAX_PERSISTED_FIGURES = 64;
  * The bare magnitudes THIS turn's tool trace produced, for persistence onto the
  * assistant message's provenance. A later turn registers them as
  * `transcript:tool-trace` so a figure the model fetched earlier reconciles when
- * it is recalled — without ever reading the assistant's PROSE (D3). No labels,
+ * it is recalled — without ever reading the assistant's PROSE. No labels,
  * no keys: less identifying than the `keyValues` block already persisted, and
  * never the model's own narration.
  */

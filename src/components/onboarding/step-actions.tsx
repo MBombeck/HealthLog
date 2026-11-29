@@ -3,19 +3,19 @@
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 
+import { ActionPair, actionPairButton } from "@/components/ui/action-pair";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
- * The action row every setup screen ends on (1.50): at most two buttons, of
- * equal width, the primary on the right. Back and "Finish later" live in the
- * frame's top row, so this row is only ever the step's own pair: "Skip" or
- * "Not now" beside "Continue", "No" beside "Yes", "Later" beside "Add a
- * passkey".
+ * Where every setup screen ends: the step's own pair, laid out by
+ * `ActionPair` like a sheet's footer (two buttons of equal width, the primary
+ * on the right). Back and "Finish later" live in the frame's top row, so this
+ * row is only ever the step's own pair: "Skip" or "Not now" beside
+ * "Continue", "No" beside "Yes", "Later" beside "Add a passkey".
  *
- * On a phone the row holds the bottom edge, split into two halves (one
- * button takes the whole width); from `md` it sits right under the content,
- * right-aligned, both buttons as wide as the longer label.
+ * On a phone the row holds the bottom edge and the pair fills it; from `md`
+ * it sits right under the content, at the right edge.
  *
  * A consent with two answers ("No" / "Yes") is the pair itself.
  */
@@ -43,10 +43,7 @@ export function StepActions({
   /** Id of a line that says why the primary is disabled. */
   describedBy?: string;
 }) {
-  const actions = [secondary, primary].filter(
-    (action): action is StepAction => action !== undefined,
-  );
-  if (actions.length === 0) return null;
+  if (!secondary && !primary) return null;
   return (
     <div
       data-slot="onboarding-step-actions"
@@ -57,17 +54,11 @@ export function StepActions({
         "md:static md:mx-0 md:mt-8 md:bg-transparent md:p-0",
       )}
     >
-      <div
-        className={cn(
-          "grid gap-2",
-          actions.length === 2 ? "grid-cols-2" : "grid-cols-1",
-          "md:ml-auto md:w-fit",
-        )}
-      >
+      <ActionPair>
         {secondary ? (
           <ActionButton
             action={secondary}
-            variant="outline"
+            side="secondary"
             slot={secondary.slot ?? "onboarding-skip"}
             pending={pending}
           />
@@ -75,40 +66,38 @@ export function StepActions({
         {primary ? (
           <ActionButton
             action={primary}
-            variant="default"
+            side="primary"
             slot={primary.slot ?? "onboarding-next"}
             pending={pending}
-            spinner
             describedBy={describedBy}
           />
         ) : null}
-      </div>
+      </ActionPair>
     </div>
   );
 }
 
 function ActionButton({
   action,
-  variant,
+  side,
   slot,
   pending,
-  spinner = false,
   describedBy,
 }: {
   action: StepAction;
-  variant: "default" | "outline";
+  side: "primary" | "secondary";
   slot: string;
   pending: boolean;
-  spinner?: boolean;
   describedBy?: string;
 }) {
-  const className = "min-h-11 w-full md:min-w-32 md:px-6";
+  const look = actionPairButton("footer", side);
+  const spinner = side === "primary";
   if (action.href) {
     return (
       <Link
         href={action.href}
         data-slot={slot}
-        className={cn(buttonVariants({ variant }), className)}
+        className={buttonVariants(look)}
       >
         {action.label}
       </Link>
@@ -117,13 +106,12 @@ function ActionButton({
   return (
     <Button
       type={action.submit ? "submit" : "button"}
-      variant={variant}
+      {...look}
       onClick={action.onClick}
       disabled={pending || action.disabled}
       aria-busy={(pending && spinner) || undefined}
       aria-describedby={describedBy}
       data-slot={slot}
-      className={className}
     >
       {pending && spinner ? (
         <Loader2

@@ -15,7 +15,7 @@
  *     individual predictions; GROUND RULE 9 still applies.
  *   - Retatrutide is deliberately excluded — no EMA approval as of
  *     2026-05; including it would imply endorsement of unauthorised
- *     use (N7).
+ *     use.
  *
  * Sources:
  *   - EMA EPAR PDFs linked per drug below.

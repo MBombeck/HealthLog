@@ -137,7 +137,7 @@ import {
  * window stay raw so the Stress engine has its intra-day inputs.
  *
  * 90 days comfortably covers the Stress engine's 7-day reference window and
- * lets the intraday pulse day-navigator (S11) page back through a full
+ * lets the intraday pulse day-navigator page back through a full
  * quarter of true 10-minute-resolution days before it hits the coarser
  * hourly fold. Raised from the original 14-day bound deliberately: a
  * self-hoster's own Postgres volume is the trade-off, not a shared resource,

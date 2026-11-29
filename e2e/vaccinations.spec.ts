@@ -234,7 +234,7 @@ test.describe("vaccinations", () => {
       page.locator('[data-slot="vorsorge-file-visit"]').first(),
     ).toBeVisible({ timeout: 15_000 });
 
-    // Log the next dose today. The Phase 1 satisfy matcher re-anchors the
+    // Log the next dose today. The satisfy matcher re-anchors the
     // minted reminder on this dose during the create, so its due date moves
     // forward off the years-old anchor.
     await page.goto("/vaccinations");

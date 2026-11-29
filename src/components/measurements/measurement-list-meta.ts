@@ -63,7 +63,7 @@ export const MEASUREMENT_TYPE_LABEL_KEYS: Record<string, string> = {
   WALKING_RUNNING_DISTANCE: "measurements.typeWalkingRunningDistance",
   VO2_MAX: "measurements.typeVo2Max",
   BODY_TEMPERATURE: "measurements.typeBodyTemperature",
-  // ── v1.4.25 W5d Withings full coverage ──
+  // ── v1.4.25 Withings full coverage ──
   FAT_FREE_MASS: "measurements.typeFatFreeMass",
   FAT_MASS: "measurements.typeFatMass",
   MUSCLE_MASS: "measurements.typeMuscleMass",
@@ -71,7 +71,7 @@ export const MEASUREMENT_TYPE_LABEL_KEYS: Record<string, string> = {
   PULSE_WAVE_VELOCITY: "measurements.typePulseWaveVelocity",
   VASCULAR_AGE: "measurements.typeVascularAge",
   VISCERAL_FAT: "measurements.typeVisceralFat",
-  // ── v1.4.25 W8d Apple Health server-prep ──
+  // ── v1.4.25 Apple Health server-prep ──
   AUDIO_EXPOSURE_ENV: "measurements.typeAudioExposureEnv",
   AUDIO_EXPOSURE_HEADPHONE: "measurements.typeAudioExposureHeadphone",
   TIME_IN_DAYLIGHT: "measurements.typeTimeInDaylight",
@@ -197,7 +197,7 @@ export const MEASUREMENT_TYPE_ICONS: Record<string, LucideIcon> = {
   WALKING_RUNNING_DISTANCE: Footprints,
   VO2_MAX: Gauge,
   BODY_TEMPERATURE: Thermometer,
-  // ── v1.4.25 W5d Withings full coverage ──
+  // ── v1.4.25 Withings full coverage ──
   // Body-composition trio: Scale carries the mass-family (FFM is the
   // weight residual after fat); Droplets carries the fat-family
   // (BODY_FAT already uses it, so FAT_MASS + VISCERAL_FAT match);
@@ -210,7 +210,7 @@ export const MEASUREMENT_TYPE_ICONS: Record<string, LucideIcon> = {
   PULSE_WAVE_VELOCITY: Activity,
   VASCULAR_AGE: HeartPulse,
   VISCERAL_FAT: Droplets,
-  // ── v1.4.25 W8d Apple Health server-prep ──
+  // ── v1.4.25 Apple Health server-prep ──
   // Volume2 carries the ambient-audio family (concert/traffic icon
   // convention), Headphones is the obvious AirPods-listening cue, and
   // Sun mirrors Apple Health's own time-in-daylight tile.

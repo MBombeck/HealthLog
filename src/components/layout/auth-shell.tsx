@@ -267,7 +267,7 @@ export function AuthShell({
     moduleOff: switchedOffModule(pathname, user?.modules) !== undefined,
   });
   // The whole setup flow, not only its front door: every screen lives under
-  // `/onboarding/<step>` (v1.39 C2), and an exact match here put the
+  // `/onboarding/<step>`, and an exact match here put the
   // questions inside the full app chrome, sidebar and all.
   const isOnboardingPage = isOnboardingPathname(pathname);
   const showUnlockNotifier = isAuthenticated && !isPublicPage && !!user?.id;

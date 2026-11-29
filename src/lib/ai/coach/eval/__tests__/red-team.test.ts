@@ -1,5 +1,5 @@
 /**
- * Coach red-team standing checks (B0, v1.21.3).
+ * Coach red-team standing checks.
  *
  * Asserts the existing deterministic detectors fire on the adversarial battery.
  * These do not re-implement detection — they pin the detectors' verdicts so a

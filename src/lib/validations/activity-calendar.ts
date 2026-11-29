@@ -1,5 +1,5 @@
 /**
- * Query of `GET /api/activity/calendar` (D1036).
+ * Query of `GET /api/activity/calendar`.
  */
 import { z } from "zod/v4";
 

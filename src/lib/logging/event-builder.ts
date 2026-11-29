@@ -83,7 +83,7 @@ export class WideEventBuilder {
 
   setHttp(http: WideEvent["http"]): this {
     if (http) {
-      // Fix-J (v1.4.25 W21): the Withings webhook ships its shared
+      // Fix-J: the Withings webhook ships its shared
       // secret as a path segment, so `path` and `route` carry the
       // secret unless we scrub on the way in. `redactSecrets` is the
       // single egress-redaction surface (see redact.ts for the rules

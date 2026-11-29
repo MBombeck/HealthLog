@@ -278,7 +278,7 @@ describe("POST — security model (no tools, no snapshot, fenced)", () => {
     // NO tools reachable — a single completion, one user turn, no tool defs.
     expect(params.tools).toBeUndefined();
     expect(params.messages).toHaveLength(1);
-    // NO health snapshot injected (D3) — the Coach's snapshot header is absent
+    // NO health snapshot injected — the Coach's snapshot header is absent
     // and no health-record figures ride the prompt.
     expect(params.system).not.toContain("SNAPSHOT");
   });

@@ -22,7 +22,7 @@ import { updateCustomMetricEntrySchema } from "@/lib/validations/custom-metrics"
  *
  * PATCH applies a partial edit (`data` built field-by-field; an explicit `null`
  * on `note` clears it, an omitted key leaves the column untouched). DELETE
- * tombstones the value (v1.37.20, A3-11 — undo parity with every peer entry
+ * tombstones the value (v1.37.20 — undo parity with every peer entry
  * surface; the sibling `restore` route clears the tombstone for the toast's
  * Undo). Every read/write is narrowed by both `userId` and the parent
  * `customMetricId`; a cross-user, tombstoned or mismatched-parent id surfaces

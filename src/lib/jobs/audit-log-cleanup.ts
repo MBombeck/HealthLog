@@ -1,7 +1,7 @@
 /**
  * Daily cleanup for the `audit_logs` table.
  *
- * V3 audit (GDPR Art. 5(1)(e) "storage limitation"): audit log accumulates
+ * audit (GDPR Art. 5(1)(e) "storage limitation"): audit log accumulates
  * IP + city + login events forever. Without retention, a self-hosted
  * deployment is non-compliant with the principle that personal data must
  * not be stored "longer than is necessary".

@@ -26,7 +26,7 @@
  * separate read-only "always on" group — locked switches with a short note —
  * so the always-on measurement engine reads as deliberately fixed, never
  * disableable. Palette stays neutral throughout; this is a calm
- * configuration surface, not an alarm panel. (v1.18.1 D3 — medications
+ * configuration surface, not an alarm panel. (v1.18.1 — medications
  * graduated to the toggleable group above.)
  *
  * State source is `useAuth().user.modules` (the resolved `/auth/me` map).

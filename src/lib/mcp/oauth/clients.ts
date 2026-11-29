@@ -1,6 +1,5 @@
 /**
- * OAuth client resolution — CIMD-first, DCR fallback (Phase 3 of the MCP
- * milestone; changes B's DCR-first plan per the deep-value research).
+ * OAuth client resolution — CIMD-first, DCR fallback.
  *
  * Both Claude.ai and ChatGPT now prefer **CIMD** (Client ID Metadata Documents,
  * SEP-991): the `client_id` IS an HTTPS URL that resolves to a JSON metadata

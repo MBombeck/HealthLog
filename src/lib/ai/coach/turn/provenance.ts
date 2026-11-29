@@ -264,7 +264,7 @@ export function buildTurnProvenance(args: {
   if (sentinel.malformed) {
     // Graceful degrade: log so ops can spot a provider whose
     // sentinel format has drifted, but pass the prose through
-    // unchanged. v1.4.23 H1 — split the annotation:
+    // unchanged. v1.4.23 — split the annotation:
     //   - parse_partial: at least one row parsed AND at least one
     //     row failed (mixed-format drift on a single reply)
     //   - parse_failed: the whole block was unusable

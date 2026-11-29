@@ -13,7 +13,7 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     nutrientIntakeDay: {
       // v1.37.0 — the route reads the day total before the upsert so the
-      // audit row can name what a `set` replaced (C4).
+      // audit row can name what a `set` replaced.
       findUnique: vi.fn(),
       upsert: vi.fn(),
       update: vi.fn(),

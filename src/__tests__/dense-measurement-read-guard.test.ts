@@ -133,6 +133,8 @@ const ALLOWED: Record<string, string> = {
  * stays bounded.
  */
 const ALLOWED_SQL: Record<string, string> = {
+  "lib/setup/resolve.ts::1":
+    "One `EXISTS` probe per setup row: whether the account holds any reading at all, answered by the first index hit.",
   "lib/analytics/bp-in-target-fast-path.ts::1":
     "Canonical-source blood pressure, one type over 365 days: a cuff, a few readings a day. The in-target pairing needs the individual readings.",
   "lib/insights/comprehensive-aggregator.ts::1":

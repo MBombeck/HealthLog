@@ -130,7 +130,7 @@ export const grantDependentKeys = [
  * prefix matches every key returned from `queryKeys.chartData(…)` via
  * TanStack's hierarchical-prefix semantics — adding a measurement now
  * refreshes the tile strip *and* the chart row in lockstep instead of
- * leaving the chart row 60 s stale (audit C2).
+ * leaving the chart row 60 s stale.
  *
  * v1.18.9 — `dashboardSnapshot` joins the bundle, mirroring the
  * v1.16.11 medication fix. The dashboard hero band, score ring, and
@@ -214,7 +214,7 @@ export const moodDependentKeys = [
  * rides the factory under `dashboardMedicationCompliance`. The prefix
  * `["dashboard-medication-compliance"]` lands in the bundle so an
  * intake POST refreshes the chart immediately rather than waiting for
- * `staleTime` (audit L4).
+ * `staleTime`.
  *
  * v1.5.5 D-3 §10 invariant 20 (was C-E2-1 / H-cluster-G) — the
  * per-medication inline compliance chart used to mount under

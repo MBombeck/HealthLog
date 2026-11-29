@@ -279,7 +279,7 @@ export const MCP_RESOURCES: McpResourceDefinition[] = [
     async read(ctx) {
       const [inventory, statusDiscoveryRows] = await Promise.all([
         buildMcpDataInventory(ctx.userId),
-        // v1.30 coverage review (G5/C4) — mirrors the same supplement rows
+        // v1.30 coverage review — mirrors the same supplement rows
         // `list_metrics` appends, so the two discovery surfaces stay in sync.
         metricStatusDiscoveryRows(ctx.userId),
       ]);
@@ -433,7 +433,7 @@ async function completeAnalyte(
 }
 
 /**
- * The user's own logged nutrient codes (v1.30 coverage review G1). Gated on
+ * The user's own logged nutrient codes (v1.30 coverage review). Gated on
  * the opt-in `nutrients` module exactly like `get_nutrients` — an account
  * with the module off sees an empty template, never a leaked code list.
  */

@@ -30,7 +30,6 @@ import {
   ONBOARDING_VISIT_ANSWERS,
 } from "@/lib/onboarding/needs";
 import { tourProgressSchema } from "@/lib/onboarding/tour-progress";
-import { CHECKLIST_EXTRA_IDS } from "@/lib/onboarding/checklist-extras";
 import { MEDICINE_REGISTRY_CHOICES } from "@/lib/medications/leaflet-registries";
 import { ONBOARDING_AREA_KEYS } from "@/lib/modules/registry";
 import { onboardingCompleteSchema } from "@/lib/validations/onboarding";
@@ -45,8 +44,9 @@ import {
   stdResponses,
 } from "./shared";
 import { isoDateTime } from "@/lib/validations/datetime";
+import { CHECKLIST_EXTRA_IDS } from "@/lib/onboarding/checklist-extras";
 
-/* ── v1.39 (C1): the needs-based flow ─────────────────────────────────────── */
+/* ── v1.39: the needs-based flow ─────────────────────────────────────── */
 
 const onboardingNeedsResource = z
   .object({
@@ -251,7 +251,7 @@ const checklistExtraPresence = z.object({
   applies: z
     .boolean()
     .describe(
-      "Whether the row means anything for this record: inside a managed profile only the guardian's rows (emergency card, care feed, report schedule) apply.",
+      "Whether the part means anything for this record: inside a managed profile only the guardian's parts (emergency card, care feed, report schedule) apply.",
     ),
   done: z.boolean().describe("Whether it is already set up."),
 });
@@ -268,19 +268,20 @@ const checklistExtrasResource = z
   .meta({
     id: "OnboardingChecklistExtras",
     description:
-      "1.49 — presence behind the getting-started checklist's optional rows. Existence and counts only, never contents.",
+      "Presence of the optional parts of a first setup. Existence and counts only, never contents.",
   });
 
 export const onboardingPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/onboarding/extras": {
     get: {
       tags: ["Onboarding"],
-      summary: "Presence behind the checklist's optional rows",
+      summary: "Presence of the optional parts of a first setup",
+      deprecated: true,
       description:
-        "Whether each optional getting-started row applies to the active record and whether it is set up: emergency card, care calendar feed, sharing, imports, doctor report schedule, the iPhone app. The record's owner, or a managed profile's guardian; a delegate on an adult's record is refused (403).",
+        "Deprecated, removed in 2.0: the web app no longer reads it, and it answers as before until then. Whether each optional part of a first setup applies to the active record and whether it is set up: emergency card, care calendar feed, sharing, imports, doctor report schedule, the iPhone app. The record's owner, or a managed profile's guardian; a delegate on an adult's record is refused (403).",
       responses: {
         "200": {
-          description: "One entry per row.",
+          description: "One entry per part.",
           content: {
             "application/json": {
               schema: dataEnvelope(

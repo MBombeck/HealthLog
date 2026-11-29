@@ -1,6 +1,6 @@
 /**
- * v1.28 (document vault, Phase 3) — dependency-free metadata stripper for the
- * share egress boundary (P3-D4).
+ * v1.28 (document vault) — dependency-free metadata stripper for the
+ * share egress boundary.
  *
  * A recipient of a shared document should not inadvertently receive the
  * owner's camera EXIF / GPS / XMP metadata. This module removes those markers

@@ -7,7 +7,7 @@
  * `DocumentContentIndex`. Consent + budget gated, exactly like extract.
  *
  * TEXT (`application/json`, opt-in local OCR): `{ mode: "text", text }` — the
- * browser OCR'd the image on-device and posts only the TEXT (P2-D9). No provider
+ * browser OCR'd the image on-device and posts only the TEXT. No provider
  * egress, so no consent / budget; the server just tokenises + encrypts it. The
  * raw image never leaves the device on this path.
  *
@@ -18,7 +18,7 @@
  * receipt; a local pick stays ungated); the text path rides the local-OCR opt-in
  * the lab / extract text mode already uses — no provider egress at all.
  *
- * Persists ONLY AES-256-GCM ciphertext text + opaque HMAC token hashes (A4).
+ * Persists ONLY AES-256-GCM ciphertext text + opaque HMAC token hashes.
  *
  * v1.40 — `Prefer: respond-async` (RFC 7240) runs the read in the background
  * worker: every refusal that can be answered quickly is still answered here,

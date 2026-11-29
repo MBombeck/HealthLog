@@ -5553,16 +5553,7 @@
       },
       "sources": {
         "options": {
-          "manual": "직접 입력합니다",
           "apple-health": "iPhone의 Apple 건강",
-          "withings": "Withings",
-          "oura": "Oura",
-          "whoop": "WHOOP",
-          "polar": "Polar",
-          "garmin": "Garmin",
-          "fitbit": "Fitbit",
-          "strava": "Strava",
-          "nightscout": "Nightscout",
           "file": "이미 가지고 있는 파일"
         }
       },
@@ -5579,77 +5570,6 @@
       },
       "ai": {
         "title": "코치를 사용할까요?"
-      }
-    }
-  },
-  "gettingStarted": {
-    "title": "시작하기",
-    "subtitle": "HealthLog를 200% 활용하는 빠른 단계예요.",
-    "progress": "{total}개 중 {done}개 완료",
-    "dismissAll": "체크리스트 숨기기",
-    "dismissTooltip": "이 항목 숨기기",
-    "items": {
-      "profileTitle": "프로필 설정하기",
-      "profileDescription": "키, 생년월일, 성별을 넣으면 맞춤 목표가 열려요.",
-      "profileCta": "프로필 열기",
-      "measurementTitle": "첫 측정 기록하기",
-      "measurementDescription": "한 번만 기록해도 타일이 열리고, 추이는 5번째 측정값부터 그려져요.",
-      "measurementCta": "측정 추가",
-      "medicationTitle": "약 추가하기",
-      "medicationDescription": "복약 순응도를 기록하고 필요한 때에 알림을 받아요.",
-      "medicationCta": "약 추가",
-      "dataSourceTitle": "데이터 소스 연결하기(선택)",
-      "dataSourceDescription": "Withings, WHOOP, Oura, Polar, Nightscout, Google Health, Apple Health에서 체중·혈압·수면 등을 자동으로 동기화해요.",
-      "dataSourceCta": "연결",
-      "notificationsTitle": "알림 설정하기",
-      "notificationsDescription": "HealthLog가 어떻게 알려줄지 고르세요: Telegram, ntfy, 웹 푸시.",
-      "notificationsCta": "알림 열기",
-      "insightsTitle": "인사이트 켜기(선택)",
-      "insightsDescription": "로컬 모델이나 내 AI 키를 넣으면 일일 브리핑과 코치가 열려요.",
-      "insightsCta": "인사이트 켜기",
-      "visitTitle": "진료 준비하기",
-      "visitDescription": "진료 일정을 달력에 넣으세요. 진료용 리포트가 가져갈 내용을 모아 줍니다.",
-      "visitCta": "진료 열기",
-      "dataSourceNamedTitle": "{source} 연결",
-      "managedProfileTitle": "돌보는 사람의 프로필 만들기",
-      "managedProfileDescription": "답변은 다른 사람의 기록에 대한 것이었습니다. 프로필은 공유 접근에서 만듭니다.",
-      "managedProfileCta": "프로필 만들기"
-    },
-    "extras": {
-      "toggle": "추가로 설정할 수 있는 것",
-      "hint": "모두 선택 사항입니다. 위 목록의 진행에는 포함되지 않습니다.",
-      "loadError": "이 제안을 불러올 수 없습니다.",
-      "items": {
-        "emergencyCard": {
-          "title": "응급 카드",
-          "description": "도움을 줘야 하는 사람을 위한 알레르기, 약, 연락처.",
-          "cta": "열기"
-        },
-        "careFeed": {
-          "title": "진료 캘린더 구독",
-          "description": "이미 쓰는 캘린더 앱에 진료와 검진을 표시합니다.",
-          "cta": "구독"
-        },
-        "sharing": {
-          "title": "다른 사람과 공유",
-          "description": "다른 계정에 접근 권한을 주거나 다른 사람의 기록을 관리합니다.",
-          "cta": "설정"
-        },
-        "imports": {
-          "title": "이전 데이터 가져오기",
-          "description": "Gadgetbridge, Health Connect, FHIR 파일 등.",
-          "cta": "가져오기"
-        },
-        "reportSchedule": {
-          "title": "정기 진료용 리포트",
-          "description": "매월, 분기 또는 매년 문서함에 리포트를 보관합니다.",
-          "cta": "예약"
-        },
-        "iosApp": {
-          "title": "iPhone 앱",
-          "description": "Apple 건강 동기화, 그리고 이 서버가 제공하면 푸시 릴레이를 통한 알림.",
-          "cta": "자세히 보기"
-        }
       }
     }
   },

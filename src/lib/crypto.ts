@@ -433,7 +433,7 @@ export function reencryptBytesToActive(payload: Buffer, aad?: string): Buffer {
 // A purpose-bound key derived from the master key material via HKDF-SHA256.
 // Used where a deterministic secondary key is needed that must NEVER be the raw
 // master key, the HMAC auth key, or a stored column — the document vault's blind
-// content-search index derives its HMAC token subkey this way (P2-D7). The
+// content-search index derives its HMAC token subkey this way. The
 // derivation follows the ACTIVE key: rotating the master key changes the subkey,
 // which is why the index rotation re-tokenises from the stored ciphertext.
 

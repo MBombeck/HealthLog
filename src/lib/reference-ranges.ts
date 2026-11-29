@@ -232,7 +232,7 @@ export const REFERENCE_RANGES: Record<ReferenceMetric, ReferenceRange> = {
       "There is no universal 'normal' — only your own trend is meaningful. Single-night swings of about ±10% are routine; track a 7-day rolling average and read changes smaller than that as noise.",
   },
 
-  // ── SpO2 — healthy room-air band + darker-skin over-read caveat (C4). ──
+  // ── SpO2 — healthy room-air band + darker-skin over-read caveat. ──
   OXYGEN_SATURATION: {
     unit: "%",
     bands: [
@@ -272,7 +272,7 @@ export const REFERENCE_RANGES: Record<ReferenceMetric, ReferenceRange> = {
       "Meaningful only truly at rest or asleep. A sustained rise of about +3 above your own nightly baseline can be an early illness signal; clinical escalation cutoffs are hospital tools, not self-alarms.",
   },
 
-  // ── Body temperature — evidence-based 36.6 °C mean, fever ≥38 (C6). ──
+  // ── Body temperature — evidence-based 36.6 °C mean, fever ≥38. ──
   BODY_TEMPERATURE: {
     unit: "°C",
     bands: [
@@ -364,7 +364,7 @@ export const REFERENCE_RANGES: Record<ReferenceMetric, ReferenceRange> = {
       "A population-level screen, not a diagnosis — it does not distinguish muscle from fat or where fat sits. Asian-population risk rises at lower cut-offs.",
   },
 
-  // ── Steps — canonical green floor = 8,000 (C2/D4 reconcile). ──
+  // ── Steps — canonical green floor = 8,000. ──
   STEPS: {
     unit: "steps/day",
     bands: [

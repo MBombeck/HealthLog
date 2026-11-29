@@ -138,7 +138,7 @@ export function buildSleepTimelineBlock(
         value: Math.round(n.asleepMinutes),
       })),
     }));
-    // W7 grounding: recent nightly asleep duration in HOURS against the
+    // grounding: recent nightly asleep duration in HOURS against the
     // AASM 7–9 h band (the reference unit is hours; the snapshot stores
     // minutes). Mean over the recent nights the block already reconstructed.
     if (recentNights.length > 0) {

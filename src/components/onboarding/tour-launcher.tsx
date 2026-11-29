@@ -29,7 +29,7 @@
  *      races with an in-flight `/api/auth/me` refetch, the cached
  *      response could re-open the tour. The localStorage guard
  *      blocks that for the rest of the session.
- *   5. v1.4.47 W5 — make the tour "the second-visit thing". The
+ *   5. v1.4.47 — make the tour "the second-visit thing". The
  *      welcome carousel runs immediately after the wizard; piling
  *      the tour on top of that consumes ~90 s of forced onboarding
  *      before the user gets to touch the dashboard. The tour now

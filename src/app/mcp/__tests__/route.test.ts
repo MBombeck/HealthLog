@@ -26,7 +26,7 @@ const { createMcpServerSpy, executeCoachTool } = vi.hoisted(() => ({
   executeCoachTool: vi.fn(async () => ({ present: false, reason: "no_data" })),
 }));
 
-// The surface fails closed without a pinned origin (M1); pin it for the suite.
+// The surface fails closed without a pinned origin; pin it for the suite.
 process.env.APP_URL = "http://localhost";
 
 vi.mock("@/lib/logging/transports", () => ({ emitIfSampled: vi.fn() }));

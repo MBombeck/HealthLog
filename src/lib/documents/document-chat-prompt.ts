@@ -18,7 +18,7 @@
  * splicing, so a hostile title cannot fabricate an out-of-fence instruction line
  * (the one new injection surface N-doc adds over 1-doc).
  *
- * The context is the attached documents' text ONLY (research D3): no health
+ * The context is the attached documents' text ONLY: no health
  * snapshot, no tools. The safety spine (`safetyAcute` + `safetyGlp1` +
  * `toneContract` + `formattingContract`) is composed verbatim from the shared
  * cross-surface contracts so a fenced chat holds the same medical-safety boundary
@@ -153,7 +153,7 @@ function capCombinedText(
 
 /**
  * The fenced-chat persona + grounding + injection frame, per locale. Worded for
- * one OR MORE independent documents (S7): structure is defined only by the
+ * one OR MORE independent documents: structure is defined only by the
  * marker pairs, and the model must name WHICH document a cited value comes from.
  *
  * Why the shared `["grounding", …]` fragments are not reused: the

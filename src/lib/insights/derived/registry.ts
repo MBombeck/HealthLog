@@ -25,7 +25,7 @@ import type { MeasurementType } from "@/generated/prisma/client";
  * query param, the OpenAPI enum, and the cache scope all speak.
  */
 export type DerivedMetricId =
-  /** FLAGSHIP (W1): personal typical-range band for one vital. */
+  /** FLAGSHIP: personal typical-range band for one vital. */
   | "VITALS_BASELINE"
   /** W2: VO₂max → age/sex band + chronological-age delta (passthrough re-frame). */
   | "FITNESS_AGE"

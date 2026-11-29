@@ -28,7 +28,7 @@ import { hashToken } from "@/lib/auth/hmac";
 import { prisma } from "@/lib/db";
 import { assertAccountNotPendingDeletion } from "@/lib/account-deletion/pending";
 
-/** Login step-up: the only `kind` Phase M exercises. */
+/** Login step-up: the only `kind` in use. */
 export type MfaChallengeKind = "login";
 
 /** 5-minute ticket life — long enough to read a code, short enough to bound replay. */

@@ -1,5 +1,5 @@
 /**
- * The other spellings of a marker (D1223), stored per account in
+ * The other spellings of a marker, stored per account in
  * `biomarker_aliases`.
  *
  * `nameFolded` is `foldForMatch(name)` and unique per account, so one spelling

@@ -1,7 +1,7 @@
 /**
  * GET /api/insights/pulse/intraday?date=YYYY-MM-DD
  *
- * The on-demand read for the intraday pulse / tension layer (S11). Returns one
+ * The on-demand read for the intraday pulse / tension layer. Returns one
  * local day's 10-minute mean heart-rate shape plus, when every confidence gate
  * holds, a single cautious elevated-at-rest ("tension") window. Computed from
  * raw samples via the read-swap pattern — NOT persisted as 10-min rollups for

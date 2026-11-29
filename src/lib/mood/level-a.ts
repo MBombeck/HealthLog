@@ -3,7 +3,7 @@
  *
  * Five writers reach `MoodEntry`, and every one of them sends exactly what it
  * sent before this existed: a five-point label and nothing else. The server
- * derives pleasantness (A1) from that label so a quick check-in is a full
+ * derives pleasantness from that label so a quick check-in is a full
  * entry rather than a degraded one, and so a Telegram row, an imported row and
  * a row typed into the web form all carry the same value for the same day.
  *

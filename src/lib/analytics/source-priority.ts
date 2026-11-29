@@ -47,7 +47,7 @@ import {
  * fine, the helper just narrows the type so it composes with the
  * existing Measurement reads without a transform step.
  *
- * `deviceType` is the v1.4.25 W8c nullable column. Legacy rows + every
+ * `deviceType` is the v1.4.25 nullable column. Legacy rows + every
  * pre-W8c Measurement leaves it `null`; the picker maps null → unknown
  * via `normalizeDeviceType()` so the picker never branches on
  * presence.
@@ -69,7 +69,7 @@ export interface SourcePickerRow {
 /**
  * Pick the canonical-source rows for a per-day cumulative metric.
  *
- * Algorithm (v1.4.25 W8c two-axis):
+ * Algorithm (v1.4.25 two-axis):
  *   1. Bucket rows by `dayKey(measuredAt)`.
  *   2. For each day, walk the SOURCE priority list in order and pick
  *      the FIRST source that has any row in that bucket.

@@ -79,7 +79,7 @@ function parseDecimal(raw: string): number | null {
 
 /**
  * v1.18.1 — reverse-chronological reading history for one biomarker, with
- * full edit + delete (L5). Edit opens a sheet that loads the decrypted note
+ * full edit + delete. Edit opens a sheet that loads the decrypted note
  * from the single-resource GET; delete soft-deletes with an Undo toast that
  * restores via `/api/labs/restore` (the measurement pattern). An edit
  * overwrites in place — there is no append-only amendment trail.

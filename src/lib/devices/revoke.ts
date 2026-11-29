@@ -72,7 +72,7 @@ export async function revokeDeviceCascade(
 
   // Build the write set as a `$transaction` array so all writes
   // commit together or none of them do. Avoids the "tokens revoked
-  // but device row alive" half-state the W6 review flagged.
+  // but device row alive" half-state.
   // The array uses `unknown` because Prisma's overloaded
   // $transaction type narrows on the literal array shape; the
   // operations are still strongly typed at construction.

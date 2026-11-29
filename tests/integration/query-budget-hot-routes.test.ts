@@ -198,6 +198,14 @@ const BUDGET = {
   // metric, folded per bucket in Postgres, whatever the density of the
   // streams; the module check for HRV shares the sleep gate's read.
   sleepNight: 10,
+  // The setup state, read on every start page by every account: the session
+  // and the account, its onboarding record (one read for the answers, the
+  // pinned plan and the card), the push relay, the second-factor policy, the
+  // AI capability, and whether the account holds each thing a row is about
+  // (a medication, a reading, a connection, a channel, a passkey) in one
+  // statement of `EXISTS` probes. 22 before: the record read twice, one
+  // count per row, and the factor counts again for an admin.
+  setupState: 13,
 } as const;
 
 type Handler = (
@@ -690,6 +698,37 @@ describe("statement budgets on the hot routes (real Postgres)", () => {
       data: { overlays: { metrics: Array<{ kind: string }> } | null };
     };
     expect(body.data.overlays?.metrics.map((x) => x.kind)).toContain("pulse");
+  });
+
+  it("GET /api/setup, a pinned plan", async () => {
+    await getPrismaClient().onboardingRecord.upsert({
+      where: { userId: USER_ID },
+      create: { userId: USER_ID, planJson: ["you"] },
+      update: { planJson: ["you"] },
+    });
+    const { GET } = await import("@/app/api/setup/route");
+    const m = await measureRead(
+      GET as unknown as Handler,
+      "http://localhost/api/setup",
+    );
+    expectWithin("/api/setup", m, BUDGET.setupState);
+    // The one presence statement answers what the per-row reads did.
+    const res = await (GET as unknown as Handler)(
+      new NextRequest("http://localhost/api/setup"),
+      { params: Promise.resolve({}) },
+    );
+    const body = (await res.json()) as {
+      data: { person: { tasks: Array<{ id: string; status: string }> } };
+    };
+    const status = Object.fromEntries(
+      body.data.person.tasks.map((row) => [row.id, row.status]),
+    );
+    expect(status).toMatchObject({
+      medication: "done",
+      reading: "done",
+      "second-channel": "todo",
+      "second-factor": "todo",
+    });
   });
 
   it("POST /api/measurements/batch, 500 fresh rows", async () => {

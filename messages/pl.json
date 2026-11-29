@@ -5553,16 +5553,7 @@
       },
       "sources": {
         "options": {
-          "manual": "Wpisuję je ręcznie",
           "apple-health": "Apple Health na moim iPhonie",
-          "withings": "Withings",
-          "oura": "Oura",
-          "whoop": "WHOOP",
-          "polar": "Polar",
-          "garmin": "Garmin",
-          "fitbit": "Fitbit",
-          "strava": "Strava",
-          "nightscout": "Nightscout",
           "file": "Plik, który już mam"
         }
       },
@@ -5579,77 +5570,6 @@
       },
       "ai": {
         "title": "Korzystać z Coacha?"
-      }
-    }
-  },
-  "gettingStarted": {
-    "title": "Pierwsze kroki",
-    "subtitle": "Szybkie zwycięstwa, aby wycisnąć z HealthLog maksimum.",
-    "progress": "{done} z {total} wykonanych",
-    "dismissAll": "Ukryj listę",
-    "dismissTooltip": "Ukryj ten punkt",
-    "items": {
-      "profileTitle": "Skonfiguruj profil",
-      "profileDescription": "Wzrost, data urodzenia i płeć odblokowują spersonalizowane cele.",
-      "profileCta": "Otwórz profil",
-      "measurementTitle": "Zarejestruj pierwszy pomiar",
-      "measurementDescription": "Jeden pomiar aktywuje kafelek, a trend rysuje się od 5. pomiaru.",
-      "measurementCta": "Dodaj pomiar",
-      "medicationTitle": "Dodaj lek",
-      "medicationDescription": "Śledź przestrzeganie i otrzymuj przypomnienia dokładnie wtedy, kiedy ich potrzebujesz.",
-      "medicationCta": "Dodaj lek",
-      "dataSourceTitle": "Połącz źródło danych (opcjonalnie)",
-      "dataSourceDescription": "Automatycznie synchronizuj wagę, ciśnienie, sen i więcej z Withings, WHOOP, Oura, Polar, Nightscout, Google Health lub Apple Health.",
-      "dataSourceCta": "Połącz",
-      "notificationsTitle": "Skonfiguruj powiadomienia",
-      "notificationsDescription": "Wybierz, jak HealthLog ma ci przypominać: Telegram, ntfy lub Web Push.",
-      "notificationsCta": "Otwórz powiadomienia",
-      "insightsTitle": "Włącz insighty (opcjonalnie)",
-      "insightsDescription": "Dodaj model lokalny lub własny klucz AI, aby odblokować codzienny briefing i Coach.",
-      "insightsCta": "Włącz insighty",
-      "visitTitle": "Przygotuj się do wizyty",
-      "visitDescription": "Wpisz termin do kalendarza; raport dla lekarza zbiera to, co warto zabrać.",
-      "visitCta": "Otwórz wizyty",
-      "dataSourceNamedTitle": "Połącz {source}",
-      "managedProfileTitle": "Utwórz profil osoby, którą się opiekujesz",
-      "managedProfileDescription": "Twoje odpowiedzi dotyczyły kartoteki innej osoby; tworzy się ją w Dostępie współdzielonym.",
-      "managedProfileCta": "Utwórz profil"
-    },
-    "extras": {
-      "toggle": "Co jeszcze możesz skonfigurować",
-      "hint": "Wszystko opcjonalne. Nic z tego nie liczy się do listy powyżej.",
-      "loadError": "Nie udało się wczytać tych propozycji.",
-      "items": {
-        "emergencyCard": {
-          "title": "Karta ratunkowa",
-          "description": "Alergie, leki i kontakty dla kogoś, kto ma pomóc.",
-          "cta": "Otwórz"
-        },
-        "careFeed": {
-          "title": "Subskrypcja kalendarza wizyt",
-          "description": "Wizyty i badania w aplikacji kalendarza, której już używasz.",
-          "cta": "Subskrybuj"
-        },
-        "sharing": {
-          "title": "Udostępnij komuś",
-          "description": "Daj dostęp innemu kontu albo opiekuj się czyimś profilem.",
-          "cta": "Skonfiguruj"
-        },
-        "imports": {
-          "title": "Przenieś starsze dane",
-          "description": "Gadgetbridge, Health Connect, pliki FHIR i więcej.",
-          "cta": "Importuj"
-        },
-        "reportSchedule": {
-          "title": "Regularny raport dla lekarza",
-          "description": "Raport zapisywany w twoich dokumentach co miesiąc, kwartał lub rok.",
-          "cta": "Zaplanuj"
-        },
-        "iosApp": {
-          "title": "Aplikacja na iPhone'a",
-          "description": "Synchronizacja z Apple Zdrowie i przypomnienia przez przekaźnik push, jeśli ten serwer go oferuje.",
-          "cta": "Dowiedz się więcej"
-        }
       }
     }
   },

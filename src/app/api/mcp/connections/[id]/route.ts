@@ -1,5 +1,5 @@
 /**
- * Revoke an MCP OAuth connection (H2).
+ * Revoke an MCP OAuth connection.
  *
  * Revoking a connection terminates its whole refresh chain: it stamps
  * `revokedAt` (so every future refresh fails) and revokes every access token

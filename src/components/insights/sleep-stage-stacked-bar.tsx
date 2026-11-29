@@ -32,7 +32,7 @@ import { resolveIntlLocale } from "@/lib/format-locale";
 import type { Locale } from "@/lib/i18n/config";
 
 /**
- * v1.4.25 W4c → W3f — sleep-stage composition chart.
+ * v1.4.25 → W3f — sleep-stage composition chart.
  *
  * The maintainer directive 2026-05-14: switch from "30-day average composition"
  * to a per-night stacked column chart so the user sees nightly stage
@@ -43,7 +43,7 @@ import type { Locale } from "@/lib/i18n/config";
  * Window toggle: 7 / 14 / 30 days, default 7. The toggle pill above
  * the chart matches the per-chart cog pattern in the rest of the app.
  * Backed by `/api/analytics`'s `sleepStages.perNight` field (added in
- * v1.4.25 W3f); the parent threads the full per-night array and the
+ * v1.4.25); the parent threads the full per-night array and the
  * chart slices it down to the active window.
  *
  * Accessibility: the Recharts wrapper sets `role="img"` and an

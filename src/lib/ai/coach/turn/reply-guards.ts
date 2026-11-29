@@ -246,7 +246,7 @@ export async function guardReply(args: {
   // cross-turn, memory, schedule, reference, and guided sources only WIDEN an
   // active grading — they never ACTIVATE it, so a snapshot figure the model
   // cited on a no-tool turn is still left alone (the v1.32.1 regression guard
-  // holds). Assistant prose is never a ledger source (D3).
+  // holds). Assistant prose is never a ledger source.
   //
   // The turn that CALLED tools and got nothing back is graded too. It used to
   // be the one turn the verifier sat out: a pure miss carries no `data` and no

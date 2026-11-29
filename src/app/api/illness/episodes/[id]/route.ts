@@ -78,7 +78,7 @@ export const PATCH = apiHandler(
         deletedAt: true,
         onsetAt: true,
         resolvedAt: true,
-        // v1.37.0 — the pre-image the audit row carries (C4).
+        // v1.37.0 — the pre-image the audit row carries.
         label: true,
         type: true,
         lifecycle: true,

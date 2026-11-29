@@ -17,7 +17,7 @@ import { ThresholdsEditorSection } from "@/components/settings/thresholds-editor
  *
  * Visual structure on this page:
  *   1. Section heading + subtitle — supplied by the shared
- *      `<SettingsSectionFrame>` in the route (v1.18.6 W9).
+ *      `<SettingsSectionFrame>` in the route.
  *   2. `<ThresholdsEditorSection>` — per-metric range inputs. The editor
  *      card keeps its own affordance row (icon, reset-all button).
  *

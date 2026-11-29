@@ -15,7 +15,7 @@
  * finding. The BH correction is the difference between a board that means
  * something and a board that always has something on it.
  *
- * The floors are constants with names because Phase 3's model will import
+ * The floors are constants with names because a later model will import
  * them rather than declare a second set that drifts from these.
  */
 import {

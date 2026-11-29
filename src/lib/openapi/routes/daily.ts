@@ -1,5 +1,5 @@
 /**
- * OpenAPI route module — the unified daily digest (P3).
+ * OpenAPI route module — the unified daily digest.
  *
  * GET /api/daily/digest returns the `DailyDigest` DTO the Today surface, the
  * daily push, and a future iOS widget all consume. It is a pure read of
