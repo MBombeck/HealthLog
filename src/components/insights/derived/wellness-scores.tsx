@@ -202,9 +202,8 @@ export function WellnessScores({
     if (r?.status !== "ok" || !r.value) continue;
     const v = r.value;
     const title = t(`insights.derived.composite.${tile.id}.title`);
-    // `current` (1.50): the value is still the one to show; a value cached
-    // before it existed falls back to `fresh`.
-    const stale = (v.current ?? v.fresh) === false;
+    // Both flags are served (`current`, `carriedOver`); none is derived here.
+    const stale = v.current === false;
     const day = "asOfDay" in v ? v.asOfDay : v.night;
     tiles.push({
       id: tile.id,
@@ -222,7 +221,7 @@ export function WellnessScores({
           })
         : null,
       carriedNote:
-        !stale && v.fresh === false
+        !stale && v.carriedOver === true
           ? t("insights.scores.valuesFrom", {
               date: fmt.dateShortSmartCalendar(day),
             })

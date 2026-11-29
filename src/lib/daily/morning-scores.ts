@@ -120,7 +120,8 @@ function sleepScoreTile(
   return {
     shortLabel: scoreShortLabel("SLEEP_SCORE", t),
     ring,
-    carriedOver: current && score.night !== input.todayKey,
+    carriedOver:
+      current && (score.carriedOver ?? score.night !== input.todayKey),
     line,
     href: metricHref("sleep_score") ?? pageHref("insights"),
   };
@@ -174,7 +175,7 @@ function readinessScoreTile(
       : null;
   return {
     shortLabel,
-    carriedOver: !readiness.fresh,
+    carriedOver: readiness.carriedOver ?? !readiness.fresh,
     ring: {
       score: Math.round(readiness.score),
       band: banded ? readiness.band : null,

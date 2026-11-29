@@ -249,6 +249,8 @@ export interface MorningReadiness {
    * its number. Absent on a value cached before 1.50 carried it.
    */
   current?: boolean;
+  /** `ReadinessValue.carriedOver`; absent on an older cached value. */
+  carriedOver?: boolean;
   asOfDay: string | null;
 }
 
@@ -264,6 +266,8 @@ export interface MorningSleepScore {
    * keeps its number. Absent on an older cached value.
    */
   current?: boolean;
+  /** `SleepScoreValue.carriedOver`; absent on an older cached value. */
+  carriedOver?: boolean;
 }
 
 export interface MorningInput {

@@ -286,6 +286,11 @@ export const sleepScoreValue = z
       .describe(
         "1.50 — the score is still the current one: `night` is last night, or the night before while no newer night is scored. A tile shows the number while this is true and an empty ring once it is false; midnight alone never ends it. Feature key `daily.scores-carry-over`.",
       ),
+    carriedOver: z
+      .boolean()
+      .describe(
+        "1.50 — `current` but not `fresh`: the score shown is of an earlier night than the one that ended this morning. Say it in the accessible name only; never combine `current` and `fresh` client-side. Feature key `daily.scores-carry-over`.",
+      ),
     asleepMinutes: z
       .number()
       .int()
@@ -409,6 +414,11 @@ export const readinessValue = z
       .boolean()
       .describe(
         '1.50 — the score is still the current readiness: a fresh blend, or, until a newer one exists, the blend of the latest inputs that are from today or yesterday (`asOfDay` the oldest of them). A tile shows the number while this is true; when false, an empty ring with at most "last {score} on {asOfDay}". Midnight alone never ends it. Feature key `daily.scores-carry-over`.',
+      ),
+    carriedOver: z
+      .boolean()
+      .describe(
+        "1.50 — `current` but not `fresh`: the number shown is the carried readiness of an earlier day. Say it in the accessible name only; never combine `current` and `fresh` client-side. Feature key `daily.scores-carry-over`.",
       ),
   })
   .meta({ id: "ReadinessValue" });
@@ -1836,6 +1846,12 @@ export const dashboardSnapshotResponse = z
             .optional()
             .describe(
               "1.50, READINESS and SLEEP_SCORE only: true while the value is the current one (`ReadinessValue.current`, `SleepScoreValue.current`): it stays the ring's until a newer value exists, at most through the day after `asOfDay`, so midnight alone never empties it. False: show an empty ring face, no band, no sentence, at most 'last {score} on {asOfDay}'.",
+            ),
+          carriedOver: z
+            .boolean()
+            .optional()
+            .describe(
+              "1.50, READINESS and SLEEP_SCORE only: `fresh` holds but the number is from an earlier day (`ReadinessValue.carriedOver`, `SleepScoreValue.carriedOver`). Say it in the accessible name only.",
             ),
           asOfDay: z
             .string()

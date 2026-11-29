@@ -64,6 +64,7 @@ function okReadiness(score: number): Derived<ReadinessValue> {
       asOfDay: "2026-06-02",
       fresh: true,
       current: true,
+      carriedOver: false,
     },
     coverage: {
       requiredInputs: 5,

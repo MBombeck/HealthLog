@@ -97,6 +97,16 @@ export type SleepSubScoreGap = "few_nights" | "no_main_sleep";
 /** Nights with a main sleep the rhythm sub-scores need before they score. */
 export const RHYTHM_MIN_NIGHTS = 3;
 
+/** The day flags of a scored night on `todayKey`, the one place they are set. */
+export function sleepDayFlags(
+  night: Parameters<typeof isLastNight>[0] & { night: string },
+  todayKey: string,
+): Pick<SleepScoreValue, "fresh" | "current" | "carriedOver"> {
+  const fresh = isLastNight(night, todayKey);
+  const current = isScoreDayCurrent(night.night, todayKey);
+  return { fresh, current, carriedOver: current && !fresh };
+}
+
 export interface SleepScoreValue {
   /** The composite 0..100. */
   score: number;
@@ -118,6 +128,11 @@ export interface SleepScoreValue {
    * not; midnight alone never ends it. Additive.
    */
   current: boolean;
+  /**
+   * 1.50 — `current` but not `fresh`: the score shown is of an earlier night
+   * than the one that ended this morning. Said in the accessible name only.
+   */
+  carriedOver: boolean;
   /** Total asleep minutes that night. */
   asleepMinutes: number;
   /** Total in-bed minutes that night (asleep + awake-in-bed), when known. */
@@ -667,8 +682,7 @@ export async function computeSleepScore(
       score,
       band: bandForScoreKind("sleep", score),
       night: latest.night,
-      fresh: isLastNight(latest, userDayKey(now, tz)),
-      current: isScoreDayCurrent(latest.night, userDayKey(now, tz)),
+      ...sleepDayFlags(latest, userDayKey(now, tz)),
       // Emit whole minutes (iOS #18) — the canonical totals sum second-
       // precision segments and can otherwise serialise as e.g. 433.4999.
       // Null-preserving on the in-bed signal.

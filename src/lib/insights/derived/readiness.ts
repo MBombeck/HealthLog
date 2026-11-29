@@ -132,6 +132,12 @@ export interface ReadinessValue {
    * Additive.
    */
   current: boolean;
+  /**
+   * 1.50 — `current` but not `fresh`: the number shown is the carried
+   * readiness of an earlier day. Said in the accessible name, never as a
+   * claim about today. Served so no client combines the two flags itself.
+   */
+  carriedOver: boolean;
 }
 
 /**
@@ -528,6 +534,7 @@ export async function computeReadiness(
       asOfDay: shown.asOfDay,
       fresh,
       current: fresh,
+      carriedOver: false,
     },
     coverage: cov,
     confidence,
@@ -570,6 +577,7 @@ function tooFewInputs(
       asOfDay: last.asOfDay,
       fresh: false,
       current: false,
+      carriedOver: false,
     },
     coverage,
     confidence,

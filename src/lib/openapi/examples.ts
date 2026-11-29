@@ -281,6 +281,7 @@ export const readinessFreshExample = {
       asOfDay: "2026-11-25",
       fresh: true,
       current: true,
+      carriedOver: false,
     } satisfies ReadinessValue,
     coverage: {
       requiredInputs: 5,
@@ -323,6 +324,7 @@ export const readinessStaleExample = {
       asOfDay: "2026-11-23",
       fresh: false,
       current: false,
+      carriedOver: false,
     } satisfies ReadinessValue,
     coverage: {
       requiredInputs: 5,

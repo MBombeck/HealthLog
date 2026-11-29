@@ -87,6 +87,11 @@ export interface DashboardScoreRing {
    * current one (`ReadinessValue.current`, `SleepScoreValue.current`).
    */
   fresh?: boolean;
+  /**
+   * READINESS and SLEEP_SCORE only (1.50): `fresh` holds but the number is
+   * from an earlier day (`ReadinessValue.carriedOver`).
+   */
+  carriedOver?: boolean;
   /** READINESS and SLEEP_SCORE only (1.50): the local day it rests on. */
   asOfDay?: string;
   /**
@@ -129,6 +134,8 @@ interface ScoreBandValue {
   fresh?: boolean;
   /** READINESS and SLEEP_SCORE: still the current value. */
   current?: boolean;
+  /** READINESS and SLEEP_SCORE: current, from an earlier day. */
+  carriedOver?: boolean;
   /** READINESS only. */
   asOfDay?: string;
   /** SLEEP_SCORE only: the wake day of the scored night. */
@@ -212,6 +219,7 @@ export async function buildScoreRingsBlock(
             score,
             band: fresh ? value.band : null,
             fresh,
+            carriedOver: value.carriedOver === true,
             ...(typeof value.asOfDay === "string"
               ? { asOfDay: value.asOfDay }
               : {}),
@@ -228,6 +236,7 @@ export async function buildScoreRingsBlock(
             score,
             band: fresh ? value.band : null,
             fresh,
+            carriedOver: value.carriedOver === true,
             ...(typeof value.night === "string"
               ? { asOfDay: value.night }
               : {}),

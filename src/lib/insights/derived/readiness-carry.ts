@@ -84,6 +84,7 @@ export function carriedOk(
       asOfDay: carried.asOfDay,
       fresh: false,
       current: true,
+      carriedOver: true,
     },
     coverage,
     confidence,

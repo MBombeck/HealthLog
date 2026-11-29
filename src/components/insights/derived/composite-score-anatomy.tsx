@@ -263,7 +263,7 @@ export function CompositeScoreAnatomy({
       ));
       // A stale readiness is a stored day without a breakdown.
       contributors = v.components
-        .filter((c) => v.fresh !== false || c.value !== null)
+        .filter((c) => v.current !== false || c.value !== null)
         .map((c) => ({
           key: c.key,
           label: t(`insights.derived.composite.READINESS.component.${c.key}`),
@@ -425,10 +425,11 @@ function methodNode(
 }
 
 /**
- * The head of the readiness card. A readiness resting on values from before
- * today is no statement about today: no number, no band, no sentence; the
- * caption says when its values are from ("Last 81 on Nov 24") and the
- * contributors stay under that day.
+ * The head of the readiness card. A readiness that is no longer current
+ * (`ReadinessValue.current`, served) shows no number, no band, no sentence;
+ * the caption says when its values are from ("Last 81 on Nov 24") and the
+ * contributors stay under that day. A carried readiness is current and keeps
+ * its number, as on the tiles.
  */
 function readinessHead(
   v: ReadinessValue,
@@ -441,7 +442,7 @@ function readinessHead(
   staleLabel: string | undefined;
   contributorsHeading: string | undefined;
 } {
-  if (v.fresh !== false) {
+  if (v.current !== false) {
     return {
       score: v.score,
       caption: undefined,
