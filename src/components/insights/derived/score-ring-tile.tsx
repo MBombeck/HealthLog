@@ -57,6 +57,11 @@ export interface ScoreRingTileProps {
    * value was) moves into the ring's accessible name.
    */
   line: string | null;
+  /**
+   * The number is carried over from an earlier day: said after the ring's
+   * accessible name ("Values from Nov 28"), never as a line on the tile.
+   */
+  carriedNote?: string | null;
   /** Replaces the ScoreRing. */
   ring?: ReactNode;
   /** A load (stress, strain): the ring's spoken band reads high, not low. */
@@ -75,6 +80,7 @@ export function ScoreRingTile({
   band,
   stale,
   line,
+  carriedNote = null,
   ring,
   load = false,
   titleAs = "h3",
@@ -89,6 +95,7 @@ export function ScoreRingTile({
       size={size === "wide" ? "dashboard" : "row"}
       flat
       emptyFace={stale}
+      ariaNote={carriedNote ?? undefined}
       ariaLabel={
         // A stale ring names itself ("not from today") and then says when
         // the last value was.
