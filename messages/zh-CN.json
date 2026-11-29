@@ -5596,16 +5596,7 @@
       },
       "sources": {
         "options": {
-          "manual": "我手动输入",
           "apple-health": "我 iPhone 上的 Apple Health",
-          "withings": "Withings",
-          "oura": "Oura",
-          "whoop": "WHOOP",
-          "polar": "Polar",
-          "garmin": "Garmin",
-          "fitbit": "Fitbit",
-          "strava": "Strava",
-          "nightscout": "Nightscout",
           "file": "我已经有的文件"
         }
       },

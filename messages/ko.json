@@ -5596,16 +5596,7 @@
       },
       "sources": {
         "options": {
-          "manual": "직접 입력합니다",
           "apple-health": "iPhone의 Apple 건강",
-          "withings": "Withings",
-          "oura": "Oura",
-          "whoop": "WHOOP",
-          "polar": "Polar",
-          "garmin": "Garmin",
-          "fitbit": "Fitbit",
-          "strava": "Strava",
-          "nightscout": "Nightscout",
           "file": "이미 가지고 있는 파일"
         }
       },

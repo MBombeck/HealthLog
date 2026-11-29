@@ -162,6 +162,12 @@ export function MedicationSettingsTab({
   const times = schedules.flatMap((s) =>
     s.timesOfDay && s.timesOfDay.length > 0 ? s.timesOfDay : [s.windowStart],
   );
+  const timesValue = joinTimes(
+    [...new Set(times)].sort().map((time) => fmt.wallTime(time)),
+  );
+  const nameValue = [medication.name, formatDose(medication.dose, t)]
+    .filter(Boolean)
+    .join(", ");
   const scheduleSnapshots = scheduleSnapshotsOf(schedules);
 
   return (
@@ -179,11 +185,7 @@ export function MedicationSettingsTab({
                 className={OPEN_ROW}
                 data-slot="medication-detail-full-edit"
                 title={t("medications.detail.settingsTab.rows.medication")}
-                trailing={rowValue(
-                  [medication.name, formatDose(medication.dose, t)]
-                    .filter(Boolean)
-                    .join(", "),
-                )}
+                trailing={rowValue(nameValue)}
                 onSelect={onEdit}
               />
             )}
@@ -192,13 +194,7 @@ export function MedicationSettingsTab({
                 className={OPEN_ROW}
                 data-slot="medication-settings-times"
                 title={t("medications.detail.zeitplan.timesTitle")}
-                trailing={rowValue(
-                  joinTimes(
-                    [...new Set(times)]
-                      .sort()
-                      .map((time) => fmt.wallTime(time)),
-                  ),
-                )}
+                trailing={rowValue(timesValue)}
                 onSelect={() => setSheet("times")}
               />
             )}

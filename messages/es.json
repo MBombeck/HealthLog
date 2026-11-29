@@ -5596,16 +5596,7 @@
       },
       "sources": {
         "options": {
-          "manual": "Las escribo a mano",
           "apple-health": "Apple Health en mi iPhone",
-          "withings": "Withings",
-          "oura": "Oura",
-          "whoop": "WHOOP",
-          "polar": "Polar",
-          "garmin": "Garmin",
-          "fitbit": "Fitbit",
-          "strava": "Strava",
-          "nightscout": "Nightscout",
           "file": "Un archivo que ya tengo"
         }
       },
