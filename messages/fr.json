@@ -888,7 +888,6 @@
     "layoutChartColumn": "Graphique",
     "layoutPinColumn": "Toujours dans la rangée",
     "layoutPinShort": "Fixe",
-    "tilesAll": "Toutes les valeurs",
     "layoutNativeOnlyTitle": "Affiché dans l'application mobile",
     "layoutNativeOnlyHint": "Ces widgets sont dessinés par l'application mobile, pas par cette page. Ils sont enregistrés dans la même disposition : c'est ici que leur visibilité se règle.",
     "dragHandle": "Glisser pour réordonner",

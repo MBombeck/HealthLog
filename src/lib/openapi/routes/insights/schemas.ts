@@ -1523,11 +1523,18 @@ export const dashboardSnapshotResponse = z
         .describe(
           "v1.50 — per tile widget id (`weight`, `bp`, `pulse`, …), the strongest reason it has something to say today: `range` (latest reading outside the person's target band), `change` (the past week moved clearly: a fit of at least 0.7 adding up to 5 % of the monthly mean), `today` (a reading arrived on the local today). Widgets without one are absent. Readings older than seven days never count.",
         ),
+      defaultTiles: z
+        .array(z.string())
+        .nullable()
+        .optional()
+        .describe(
+          "Server feature `dashboard.default-six-tiles`: the default tile set while the owner has not chosen the tiles (`layout.tilesCustomized`, a pinned tile, or a tile switched on that the default leaves off), null once they have. At most six widget ids, picked in a fixed order (bp, pulse, sleep, steps, weight, mood, glucose, oxygenSaturation, hrv, respiratoryRate, bodyFat, vo2Max, then the rest) among the tiles switched on with a reading from the last 90 days; an odd count above one drops its last id. The published `layout` already has every other tile switched off. A settings screen shows these as the switched-on tiles and sends `tilesCustomized: true` with the first tile edit.",
+        ),
       order: z
         .array(z.string())
         .optional()
         .describe(
-          'v1.50 — every widget whose tile is switched on, in the order the tile row shows them: pinned widgets (`widgets[].pinned`) first, then those in `attention` (range, change, today), then the rest; each group by saved order. A client shows as many as fit one row and puts the rest behind "All values", closed by default (the web keeps its choice per browser; the iPhone app keeps its own in `layout.tilesExpanded`). The web counts columns as max(2, floor((width + 12) / 188)) for the strip width in CSS px (11 rem tiles, 0.75 rem gap): two on a phone, three from about 600 px, six at 1440 px; never one tile alone, never a partial second row. Widgets without data are not removed here; skip them when rendering.',
+          'v1.50 — every widget whose tile is switched on, in the order the tile row shows them: pinned widgets (`widgets[].pinned`) first, then those in `attention` (range, change, today), then the rest; each group by saved order. Show every one: the web lays them out six to a row on a wide screen, three where six do not fit, two on a phone, with four, five or fewer tiles one row where they fit. There is no "All values" switch. Widgets without data are not removed here; skip them when rendering.',
         ),
       comparison: z
         .record(

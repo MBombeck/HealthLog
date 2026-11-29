@@ -559,7 +559,7 @@ export const STRIP_TILES: readonly StripTile[] = [
  * whose own rule passes, sorted by layout order.
  */
 export function buildStripEntries(ctx: DashboardTileContext): StripEntry[] {
-  // The server's one-row order (`tiles.order`): the row shows the front of
+  // The server's tile order (`tiles.order`), in which the strip shows
   // this list. A snapshot without it keeps the saved order.
   const priority = ctx.tileOrder;
   const entries: StripEntry[] = [];

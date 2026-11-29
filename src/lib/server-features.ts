@@ -64,6 +64,7 @@ export const SERVER_FEATURES = [
   "insights.scores-short-labels",
   "profile.insurance-number-country",
   "dashboard.tile-comparison-bands",
+  "dashboard.default-six-tiles",
   "health-connect.sync",
   "daily.ask-emergency-wallet",
   "records.imaging",
@@ -190,6 +191,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "The profile (GET/PATCH /api/user/profile, PUT /api/auth/profile, GET /api/auth/me) carries insuranceNumberCountry (ISO 3166-1 alpha-2; a number stored without one is DE) and insuranceGroupNumber (US only, else null); GET /api/user/profile also carries insuranceNumberDisplay, the number in its country's form. insuranceNumber is checked under its country: DE KVNR, AT SVNR, CH AHV number, NL BSN and FR NIR by check digit, every other country 3 to 30 letters, digits, spaces, hyphens or dots as entered. A refused value comes back in rejectedFields with code invalid_kvnr, invalid_svnr, invalid_ahv, invalid_bsn, invalid_nir or invalid_member_id; a country change the stored number would fail is refused on insuranceNumberCountry. The FHIR Patient identifier uses the country's national system where one is verified, else type MB with no system, and a US group number rides Coverage.class (group).",
   "dashboard.tile-comparison-bands":
     "GET /api/dashboard/snapshot carries tiles.comparison: per ranged tile (weight, bp, pulse when it shows the resting heart rate) avg7 and avg30 as { band: good | fair | low | null, side: above | below | null }, placed in targetBands by the same rule as tiles.attention (bp is the side further from its band), and line, the deviation line in the response language, non-null only while tiles.attention[id] is range (the side of the latest value). Colour the comparison lines and show the line as served.",
+  "dashboard.default-six-tiles":
+    "GET /api/dashboard/snapshot carries tiles.defaultTiles: while the owner has not chosen the tiles, at most six widget ids (bp, pulse, sleep, steps, weight, mood, glucose, oxygenSaturation, hrv, respiratoryRate, bodyFat, vo2Max, then the rest, among the switched-on tiles with a reading from the last 90 days, an even count unless one), and the published layout switches every other tile off, so tiles.order is that set; null once the owner chose. The layout carries tilesCustomized: send true with a save that changes a tile. Show every tile in tiles.order (two to a row on a phone); there is no All values switch.",
   "health-connect.sync":
     "The Android Health Connect sync: POST /api/health-connect/pairing mints a one-time code (QR healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item. Early preview.",
   "daily.ask-emergency-wallet":

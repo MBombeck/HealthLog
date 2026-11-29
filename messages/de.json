@@ -888,7 +888,6 @@
     "layoutChartColumn": "Diagramm",
     "layoutPinColumn": "Immer in der Reihe",
     "layoutPinShort": "Fest",
-    "tilesAll": "Alle Werte",
     "layoutNativeOnlyTitle": "In der mobilen App sichtbar",
     "layoutNativeOnlyHint": "Diese Widgets zeichnet die mobile App, nicht diese Seite. Sie liegen im selben gespeicherten Layout, hier wird ihre Sichtbarkeit gesetzt.",
     "dragHandle": "Zum Verschieben ziehen",

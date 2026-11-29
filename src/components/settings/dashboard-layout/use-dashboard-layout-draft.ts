@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { apiDelete, apiGet, apiPut, ApiError } from "@/lib/api/api-fetch";
 import type { HeroItemKind } from "@/lib/daily/priority-item";
+import { applyDefaultTiles } from "@/lib/dashboard/default-tiles";
 import type {
   DashboardLayout,
   DashboardLayoutWithToken,
@@ -15,6 +16,7 @@ import type {
 } from "@/lib/dashboard-layout";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
+import { useDashboardSnapshot } from "@/lib/queries/use-dashboard-snapshot";
 import { queryKeys } from "@/lib/query-keys";
 
 import {
@@ -82,11 +84,35 @@ export function useDashboardLayoutDraft() {
   // flushes it, Cancel clears it. Avoids a setState-in-effect (eslint
   // react-hooks/set-state-in-effect is strict in this repo).
   const [draft, setDraft] = useState<DashboardLayout | null>(null);
-  const layout = draft ?? remote ?? null;
+
+  // An account that has not chosen its tiles sees the start page's default
+  // set as its switched-on tiles (`tiles.defaultTiles`, resolved by the
+  // server). The first tile edit makes that set the owner's own; a save that
+  // touches no tile leaves the stored tiles alone.
+  const { data: snapshot } = useDashboardSnapshot();
+  const defaultTiles = remote?.tilesCustomized
+    ? null
+    : (snapshot?.tiles?.defaultTiles ?? null);
+  const shown = useMemo(
+    () =>
+      remote && defaultTiles ? applyDefaultTiles(remote, defaultTiles) : remote,
+    [remote, defaultTiles],
+  );
+  const layout = draft ?? shown ?? null;
 
   const saveMutation = useMutation({
     scope: { id: DASHBOARD_WIDGETS_MUTATION_SCOPE },
-    mutationFn: async (next: DashboardLayout) => {
+    mutationFn: async (edited: DashboardLayout) => {
+      const stored = new Map(remote?.widgets.map((w) => [w.id, w.tileVisible]));
+      const next = edited.tilesCustomized
+        ? edited
+        : {
+            ...edited,
+            widgets: edited.widgets.map((w) => ({
+              ...w,
+              tileVisible: stored.get(w.id) ?? w.tileVisible,
+            })),
+          };
       return apiPut<DashboardLayoutWithToken>("/api/dashboard/widgets", {
         ...next,
         // Guard the write on the token this edit was based on.
@@ -214,6 +240,7 @@ function layoutEdits(
     if (!layout) return;
     setDraft({
       ...layout,
+      tilesCustomized: true,
       widgets: layout.widgets.map((w) =>
         w.id === widgetId ? { ...w, tileVisible } : w,
       ),
@@ -221,13 +248,14 @@ function layoutEdits(
   }
 
   /**
-   * Pin a tile: it always makes the dashboard's one row, ahead of the tiles
-   * with something to say (`orderStripWidgets`).
+   * Pin a tile: it leads the dashboard's tiles, ahead of the tiles with
+   * something to say (`orderStripWidgets`).
    */
   function togglePin(widgetId: DashboardWidgetCatalogueId, pinned: boolean) {
     if (!layout) return;
     setDraft({
       ...layout,
+      tilesCustomized: true,
       widgets: layout.widgets.map((w) =>
         w.id === widgetId ? { ...w, pinned } : w,
       ),
@@ -270,6 +298,7 @@ function layoutEdits(
     const reordered = reorderWidgets(layout.widgets, widgetId, neighbourId);
     setDraft({
       ...layout,
+      tilesCustomized: true,
       widgets: mergeReorderIntoLayout(layout.widgets, reordered),
     });
   }
@@ -293,6 +322,7 @@ function layoutEdits(
     );
     setDraft({
       ...layout,
+      tilesCustomized: true,
       widgets: mergeReorderIntoLayout(layout.widgets, reordered),
     });
   }

@@ -44857,8 +44857,14 @@ components:
           type: boolean
         tilesExpanded:
           description: v1.50 — whether "All values" under the iPhone app's one tile row is open. Missing resolves to `false` (one
-            row); the stored default is omitted. The web keeps its own choice per browser and neither reads nor writes
-            it. Additive.
+            row); the stored default is omitted. The web neither reads nor writes it. Additive.
+          type: boolean
+        tilesCustomized:
+          description: v1.50 — whether the owner chose the tile set. Send `true` with a save that changes a tile (switched on or
+            off, pinned, moved); never send `false`. Missing means the start page shows the default set the snapshot
+            serves in `tiles.defaultTiles`, unless the stored widgets already show a choice (a pinned tile, or a tile
+            switched on that the default leaves off). A layout reset (DELETE) clears it. Only `true` is stored.
+            Additive.
           type: boolean
         baseUpdatedAt:
           description: "Optimistic-concurrency base token: the `updatedAt` the client last read for this resource. Omit it for the
@@ -51082,6 +51088,7 @@ components:
               - insights.scores-short-labels
               - profile.insurance-number-country
               - dashboard.tile-comparison-bands
+              - dashboard.default-six-tiles
               - health-connect.sync
               - daily.ask-emergency-wallet
               - records.imaging
@@ -51282,8 +51289,14 @@ components:
             resting heart rate) avg7 and avg30 as { band: good | fair | low | null, side: above | below | null }, placed
             in targetBands by the same rule as tiles.attention (bp is the side further from its band), and line, the
             deviation line in the response language, non-null only while tiles.attention[id] is range (the side of the
-            latest value). Colour the comparison lines and show the line as served. `health-connect.sync`: The Android
-            Health Connect sync: POST /api/health-connect/pairing mints a one-time code (QR
+            latest value). Colour the comparison lines and show the line as served. `dashboard.default-six-tiles`: GET
+            /api/dashboard/snapshot carries tiles.defaultTiles: while the owner has not chosen the tiles, at most six
+            widget ids (bp, pulse, sleep, steps, weight, mood, glucose, oxygenSaturation, hrv, respiratoryRate, bodyFat,
+            vo2Max, then the rest, among the switched-on tiles with a reading from the last 90 days, an even count
+            unless one), and the published layout switches every other tile off, so tiles.order is that set; null once
+            the owner chose. The layout carries tilesCustomized: send true with a save that changes a tile. Show every
+            tile in tiles.order (two to a row on a phone); there is no All values switch. `health-connect.sync`: The
+            Android Health Connect sync: POST /api/health-connect/pairing mints a one-time code (QR
             healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a
             health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and
             limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item.
@@ -81286,14 +81299,25 @@ components:
                   - range
                   - change
                   - today
+            defaultTiles:
+              description: "Server feature `dashboard.default-six-tiles`: the default tile set while the owner has not chosen the
+                tiles (`layout.tilesCustomized`, a pinned tile, or a tile switched on that the default leaves off), null
+                once they have. At most six widget ids, picked in a fixed order (bp, pulse, sleep, steps, weight, mood,
+                glucose, oxygenSaturation, hrv, respiratoryRate, bodyFat, vo2Max, then the rest) among the tiles
+                switched on with a reading from the last 90 days; an odd count above one drops its last id. The
+                published `layout` already has every other tile switched off. A settings screen shows these as the
+                switched-on tiles and sends `tilesCustomized: true` with the first tile edit."
+              anyOf:
+                - type: array
+                  items:
+                    type: string
+                - type: "null"
             order:
               description: 'v1.50 — every widget whose tile is switched on, in the order the tile row shows them: pinned widgets
                 (`widgets[].pinned`) first, then those in `attention` (range, change, today), then the rest; each group
-                by saved order. A client shows as many as fit one row and puts the rest behind "All values", closed by
-                default (the web keeps its choice per browser; the iPhone app keeps its own in `layout.tilesExpanded`).
-                The web counts columns as max(2, floor((width + 12) / 188)) for the strip width in CSS px (11 rem tiles,
-                0.75 rem gap): two on a phone, three from about 600 px, six at 1440 px; never one tile alone, never a
-                partial second row. Widgets without data are not removed here; skip them when rendering.'
+                by saved order. Show every one: the web lays them out six to a row on a wide screen, three where six do
+                not fit, two on a phone, with four, five or fewer tiles one row where they fit. There is no "All values"
+                switch. Widgets without data are not removed here; skip them when rendering.'
               type: array
               items:
                 type: string
@@ -105355,8 +105379,14 @@ components:
           type: boolean
         tilesExpanded:
           description: v1.50 — whether "All values" under the iPhone app's one tile row is open. Missing resolves to `false` (one
-            row); the stored default is omitted. The web keeps its own choice per browser and neither reads nor writes
-            it. Additive.
+            row); the stored default is omitted. The web neither reads nor writes it. Additive.
+          type: boolean
+        tilesCustomized:
+          description: v1.50 — whether the owner chose the tile set. Send `true` with a save that changes a tile (switched on or
+            off, pinned, moved); never send `false`. Missing means the start page shows the default set the snapshot
+            serves in `tiles.defaultTiles`, unless the stored widgets already show a choice (a pinned tile, or a tile
+            switched on that the default leaves off). A layout reset (DELETE) clears it. Only `true` is stored.
+            Additive.
           type: boolean
         updatedAt:
           description: "Optimistic-concurrency token: this resource's own revision at read/write time, which moves only when this
@@ -105650,8 +105680,14 @@ components:
           type: boolean
         tilesExpanded:
           description: v1.50 — whether "All values" under the iPhone app's one tile row is open. Missing resolves to `false` (one
-            row); the stored default is omitted. The web keeps its own choice per browser and neither reads nor writes
-            it. Additive.
+            row); the stored default is omitted. The web neither reads nor writes it. Additive.
+          type: boolean
+        tilesCustomized:
+          description: v1.50 — whether the owner chose the tile set. Send `true` with a save that changes a tile (switched on or
+            off, pinned, moved); never send `false`. Missing means the start page shows the default set the snapshot
+            serves in `tiles.defaultTiles`, unless the stored widgets already show a choice (a pinned tile, or a tile
+            switched on that the default leaves off). A layout reset (DELETE) clears it. Only `true` is stored.
+            Additive.
           type: boolean
         updatedAt:
           description: "Optimistic-concurrency token: this resource's own revision at read/write time, which moves only when this

@@ -12,6 +12,10 @@ import {
   type GlucoseContextBucket,
 } from "@/lib/glucose";
 import type { DashboardLayout } from "@/lib/dashboard-layout";
+import {
+  isTileChoiceDeliberate,
+  MAX_DEFAULT_TILES,
+} from "@/lib/dashboard/default-tiles";
 import { TILE_CAPABLE_WIDGET_IDS } from "@/lib/dashboard/tile-widgets";
 
 /**
@@ -54,11 +58,15 @@ const TILE_CAPABLE_WIDGET_ID_SET: ReadonlySet<string> = new Set(
  * Pure + exported for direct unit coverage.
  */
 export function resolveConfiguredTileCount(layout: DashboardLayout): number {
-  return layout.widgets.filter(
+  const count = layout.widgets.filter(
     (widget) =>
       TILE_CAPABLE_WIDGET_ID_SET.has(widget.id) &&
       (widget.tileVisible ?? widget.visible),
   ).length;
+  // An account on the default set shows at most six tiles.
+  return isTileChoiceDeliberate(layout)
+    ? count
+    : Math.min(count, MAX_DEFAULT_TILES);
 }
 
 /**

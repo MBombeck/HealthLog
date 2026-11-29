@@ -186,6 +186,9 @@ const layoutSchema = z.object({
   // preserve-when-absent contract; the default (closed) is omitted from
   // storage.
   tilesExpanded: z.boolean().optional(),
+  // Whether the owner chose the tile set (`isTileChoiceDeliberate`). Same
+  // additive, preserve-when-absent contract; only `true` is stored.
+  tilesCustomized: z.boolean().optional(),
   // v1.32.16 (issue #581) — the optimistic-concurrency base token used to
   // live here. v1.32.21 moved it to the shared `takeBaseToken` helper,
   // which strips it BEFORE this parse: the token is transport, not a layout
