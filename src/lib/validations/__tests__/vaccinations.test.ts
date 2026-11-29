@@ -8,7 +8,7 @@
  * absence of `userId` (which is narrowed from auth in every route and must
  * never be something a body can name).
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   vaccinationCreateSchema,
@@ -81,14 +81,41 @@ describe("a dose is logged after the fact", () => {
     expect(JSON.stringify(parsed.error.issues)).toMatch(/after today/);
   });
 
-  it("allows a day's worth of clock skew, so a client east of here works", () => {
-    const inSixHours = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString();
-    expect(
-      vaccinationCreateSchema("Europe/Berlin").safeParse({
-        occurredAt: inSixHours,
-        antigenSlug: "tetanus",
-      }).success,
-    ).toBe(true);
+  // The day is judged in the profile's zone (date-only input), so the clock
+  // is pinned: an instant later today in Berlin is today, one past Berlin's
+  // midnight is tomorrow, whatever hour the suite runs at.
+  describe("judges the day in the profile's zone", () => {
+    afterEach(() => vi.useRealTimers());
+
+    it("takes an instant later today in the profile's zone", () => {
+      vi.useFakeTimers({ now: new Date("2026-11-29T10:00:00.000Z") });
+      expect(
+        vaccinationCreateSchema("Europe/Berlin").safeParse({
+          occurredAt: "2026-11-29T16:00:00.000Z",
+          antigenSlug: "tetanus",
+        }).success,
+      ).toBe(true);
+    });
+
+    it("refuses an instant that is already tomorrow in the profile's zone", () => {
+      vi.useFakeTimers({ now: new Date("2026-11-29T18:00:00.000Z") });
+      expect(
+        vaccinationCreateSchema("Europe/Berlin").safeParse({
+          occurredAt: "2026-11-29T23:30:00.000Z",
+          antigenSlug: "tetanus",
+        }).success,
+      ).toBe(false);
+    });
+
+    it("takes the profile's today as a plain date", () => {
+      vi.useFakeTimers({ now: new Date("2026-11-29T23:30:00.000Z") });
+      expect(
+        vaccinationCreateSchema("Europe/Berlin").safeParse({
+          occurredAt: "2026-11-30",
+          antigenSlug: "tetanus",
+        }).success,
+      ).toBe(true);
+    });
   });
 
   it("refuses a date before there were records to keep", () => {
