@@ -416,14 +416,13 @@ test.describe.serial("scoped sharing browser journeys", () => {
       expect(ownerOnlyReads).toEqual([]);
       expect(targetPreloads).toEqual([]);
 
-      // Leave the refused record, then demand fresh own-record reads. This
+      // Leave the refused record, then demand a fresh own-record read. This
       // catches a response that was parked under the owner hash while the
       // refusal was on screen and would otherwise paint without a new request.
-      // Both reads are the own record's first after the leave: the dashboard
-      // snapshot, and the medication list the shell's preloader asks for on
-      // the dashboard (this account has the medications module off, so its
-      // own medications page reads nothing). Each is awaited before anything
-      // navigates away and cancels it.
+      // The dashboard snapshot is the own record's first read after the leave;
+      // the dashboard no longer reads the medication list (the setup
+      // checklist that did is gone). It is awaited before anything navigates
+      // away and cancels it.
       corruptAuthPayload = false;
       const freshRead = (path: string) =>
         page.waitForResponse(
@@ -432,13 +431,11 @@ test.describe.serial("scoped sharing browser journeys", () => {
             new URL(response.url()).pathname === path,
         );
       const freshDashboard = freshRead("/api/dashboard/snapshot");
-      const freshMedications = freshRead("/api/medications");
       await page
         .locator('[data-slot="shared-record-unavailable-leave"]')
         .click();
       await expect(page).toHaveURL(/\/$/);
       await freshDashboard;
-      await freshMedications;
     } finally {
       page.off("request", trackOwnerOnlyRead);
       page.off("request", trackTargetPreload);
