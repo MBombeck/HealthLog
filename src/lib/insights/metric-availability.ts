@@ -58,7 +58,7 @@ export type InsightMetric =
   // metric-status registry's separate id vocabulary.
   | "ACTIVITY_STEPS"
   | "ACTIVE_ENERGY"
-  // v1.4.32 — wave-A HealthKit metrics promoted to first-class sub-pages.
+  // v1.4.32 — HealthKit vitals metrics promoted to first-class sub-pages.
   | "HEART_RATE_VARIABILITY"
   // v1.17.0 — RMSSD-flavoured HRV. Oura / Polar / WHOOP / Fitbit / Google
   // Health write nightly HRV as `HRV_RMSSD`; Apple Health and Health Connect

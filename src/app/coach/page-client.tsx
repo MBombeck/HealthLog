@@ -52,7 +52,7 @@ import { writeUrlState } from "@/lib/url-state";
  * page branch, so the page stays a thin gating + sizing wrapper.
  *
  * v1.19.1 — the Coach now DEFAULTS to the new-chat hero, reversing
- * the v1.19.0 (W7) "always resume most-recent" default the maintainer
+ * the v1.19.0 "always resume most-recent" default the maintainer
  * disliked. Resolution order on mount:
  *   - `?c=<id>` → open that specific thread (explicit deep-link, unchanged).
  *     The dedicated conversation-history page (`/coach/conversations`, added
@@ -211,7 +211,7 @@ function CoachPageBody() {
       // turn is created + sent through the hardened fenced document endpoint.
       initialDocumentId={seedDocumentId}
       initialWorkoutId={seedWorkoutId}
-      // 2026-07-17 UX-flows audit F1-2/F4-1/F6-1 — seed the scope/prefill a
+      // 2026-07-17 UX-flows audit/F4-1/F6-1 — seed the scope/prefill a
       // cross-surface hand-off carried in the URL.
       launchScope={launchScope}
       prefill={seedPrefill}

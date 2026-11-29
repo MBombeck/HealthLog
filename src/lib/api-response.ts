@@ -452,7 +452,7 @@ export async function safeJson<T = unknown>(
 
 /**
  * Resolve the real client IP from a request, respecting trusted-proxy
- * configuration. V3 audit: previously took the leftmost XFF entry blindly,
+ * configuration. audit: previously took the leftmost XFF entry blindly,
  * letting a client rotate `X-Forwarded-For: 1.2.3.4` per request to defeat
  * IP-based rate-limits.
  *

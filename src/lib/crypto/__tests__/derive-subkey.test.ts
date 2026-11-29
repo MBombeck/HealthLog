@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { Buffer } from "node:buffer";
 
 /**
- * HKDF subkey derivation (P2-D7). The blind content index's HMAC key is derived
+ * HKDF subkey derivation. The blind content index's HMAC key is derived
  * this way; the invariants that matter: deterministic under a fixed active key,
  * domain-separated by `info`, and following the active key on rotation.
  */

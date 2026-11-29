@@ -1,5 +1,5 @@
 /**
- * v1.29.x (S7) — attach a stored document to an EXISTING coach conversation.
+ * v1.29.x — attach a stored document to an EXISTING coach conversation.
  *
  * POST validates the document (owned + live + indexed + within cap), creates the
  * join row (idempotent on the composite PK), and sets the sticky `documentScoped`

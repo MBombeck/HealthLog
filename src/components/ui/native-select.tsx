@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
  * site-specific tweaks (`sm:max-w-sm`, etc.) keep working.
  *
  * Height: `h-10` (40 px) — matches the v1.4.27 tap-target floor on
- * `<Input>` and `<SelectTrigger>` (MB2). The legacy `h-9` (36 px)
+ * `<Input>` and `<SelectTrigger>`. The legacy `h-9` (36 px)
  * the three call sites carried was the pre-v1.4.27 contract; the
  * primitive extraction lands at the new floor so every form input on
  * the same row reads at the same height.

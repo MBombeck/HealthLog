@@ -924,7 +924,7 @@ describe("get_lab_history", () => {
   });
 });
 
-// ── v1.30 coverage review (G5/C4) — metric-status-only discovery ────────
+// ── v1.30 coverage review — metric-status-only discovery ────────
 describe("MCP_METRIC_STATUS_DISCOVERY", () => {
   it("carries the reviewed metric-status-only allowlist with resolved units/labels", () => {
     const keys = MCP_METRIC_STATUS_DISCOVERY.map((s) => s.key).sort();

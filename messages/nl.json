@@ -5592,16 +5592,7 @@
       },
       "sources": {
         "options": {
-          "manual": "Ik voer ze zelf in",
           "apple-health": "Apple Health op mijn iPhone",
-          "withings": "Withings",
-          "oura": "Oura",
-          "whoop": "WHOOP",
-          "polar": "Polar",
-          "garmin": "Garmin",
-          "fitbit": "Fitbit",
-          "strava": "Strava",
-          "nightscout": "Nightscout",
           "file": "Een bestand dat ik al heb"
         }
       },
@@ -5618,77 +5609,6 @@
       },
       "ai": {
         "title": "De Coach gebruiken?"
-      }
-    }
-  },
-  "gettingStarted": {
-    "title": "Aan de slag",
-    "subtitle": "Snelle stappen om het meeste uit HealthLog te halen.",
-    "progress": "{done} van {total} klaar",
-    "dismissAll": "Checklist verbergen",
-    "dismissTooltip": "Dit item verbergen",
-    "items": {
-      "profileTitle": "Je profiel instellen",
-      "profileDescription": "Met lengte, geboortedatum en geslacht krijg je persoonlijke streefwaarden.",
-      "profileCta": "Profiel openen",
-      "measurementTitle": "Je eerste meting vastleggen",
-      "measurementDescription": "Eén meting activeert de tegel; de trend zelf verschijnt vanaf je 5e meting.",
-      "measurementCta": "Meting toevoegen",
-      "medicationTitle": "Een medicijn toevoegen",
-      "medicationDescription": "Houd je therapietrouw bij en krijg herinneringen precies wanneer je ze nodig hebt.",
-      "medicationCta": "Medicijn toevoegen",
-      "dataSourceTitle": "Een gegevensbron koppelen (optioneel)",
-      "dataSourceDescription": "Synchroniseer automatisch gewicht, bloeddruk, slaap en meer vanuit Withings, WHOOP, Oura, Polar, Nightscout, Google Health of Apple Health.",
-      "dataSourceCta": "Koppelen",
-      "notificationsTitle": "Meldingen instellen",
-      "notificationsDescription": "Kies hoe HealthLog je herinneringen stuurt: Telegram, ntfy of Web Push.",
-      "notificationsCta": "Meldingen openen",
-      "insightsTitle": "Inzichten aanzetten (optioneel)",
-      "insightsDescription": "Voeg een lokaal model of je eigen AI-sleutel toe om de dagelijkse briefing en Coach te gebruiken.",
-      "insightsCta": "Inzichten aanzetten",
-      "visitTitle": "Het bezoek voorbereiden",
-      "visitDescription": "Zet het bezoek in de agenda; het artsenrapport bundelt wat je moet meenemen.",
-      "visitCta": "Bezoeken openen",
-      "dataSourceNamedTitle": "{source} koppelen",
-      "managedProfileTitle": "Het profiel aanmaken voor wie je zorgt",
-      "managedProfileDescription": "Je antwoorden gelden voor het dossier van iemand anders; dat wordt aangemaakt onder Gedeelde toegang.",
-      "managedProfileCta": "Profiel aanmaken"
-    },
-    "extras": {
-      "toggle": "Meer dat je kunt instellen",
-      "hint": "Allemaal optioneel. Niets hiervan telt mee voor de lijst hierboven.",
-      "loadError": "Deze suggesties konden niet worden geladen.",
-      "items": {
-        "emergencyCard": {
-          "title": "Noodkaart",
-          "description": "Allergieën, medicatie en contacten voor wie moet helpen.",
-          "cta": "Openen"
-        },
-        "careFeed": {
-          "title": "Agenda-abonnement voor bezoeken",
-          "description": "Bezoeken en controles in de agenda-app die je al gebruikt.",
-          "cta": "Abonneren"
-        },
-        "sharing": {
-          "title": "Met iemand delen",
-          "description": "Geef een ander account toegang of beheer het dossier van iemand anders.",
-          "cta": "Instellen"
-        },
-        "imports": {
-          "title": "Oudere gegevens binnenhalen",
-          "description": "Gadgetbridge, Health Connect, FHIR-bestanden en meer.",
-          "cta": "Importeren"
-        },
-        "reportSchedule": {
-          "title": "Vast artsenrapport",
-          "description": "Een rapport dat elke maand, elk kwartaal of elk jaar in je documenten komt.",
-          "cta": "Plannen"
-        },
-        "iosApp": {
-          "title": "De iPhone-app",
-          "description": "Synchronisatie met Apple Gezondheid, en herinneringen via de pushrelay als deze server die aanbiedt.",
-          "cta": "Meer informatie"
-        }
       }
     }
   },

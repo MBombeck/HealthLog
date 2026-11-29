@@ -114,7 +114,7 @@ function asDate(value: string | Date): Date {
   return value instanceof Date ? value : new Date(value);
 }
 
-// V3 audit: /api/import POST had no rate-limit. Bulk-injection vector
+// audit: /api/import POST had no rate-limit. Bulk-injection vector
 // (max:10000 records per call). Now capped at 5/hour/user.
 describe("POST /api/import — rate-limit guard", () => {
   it("returns 429 when the user has exhausted the 5/hour quota (HIGH coverage gap)", async () => {

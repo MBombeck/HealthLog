@@ -85,7 +85,7 @@ export async function findEditableIntakeEvent(input: {
 }
 
 /**
- * Start-date guard on an edited `takenAt` (audit P0-4). The schema bounds the
+ * Start-date guard on an edited `takenAt`. The schema bounds the
  * instant to a plausible absolute range; this check adds the per-medication
  * floor: a take cannot predate the day the medication starts (calendar-day
  * comparison in the user's timezone, so a take in the early hours of the

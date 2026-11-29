@@ -565,7 +565,7 @@ export function OnboardingTour({
   // each. That made the spotlight region click-through but kept blocking
   // every other interactive element on the page (the header sits ABOVE
   // the tile-strip spotlight, so the top dim strip still ate the click on
-  // the Hinzufügen dropdown — the very target the F2 audit named).
+  // the Hinzufügen dropdown — the very target the audit named).
   //
   // The right contract: the dim is purely VISUAL. The whole tour layer is
   // `pointer-events: none`, and only the tooltip card opts back into hit
@@ -747,7 +747,7 @@ export function OnboardingTour({
           {t(stop.bodyKey)}
         </p>
 
-        {/* v1.4.15 H4 design: tour footer buttons reach the WCAG 2.5.5
+        {/* v1.4.15 design: tour footer buttons reach the WCAG 2.5.5
             44 px tap-target floor on mobile. The `size="sm"` default
             of `h-8` clipped to ~32 px which the maintainer reported as too small
             on the iPad / iPhone PWA shell. Bumping to `min-h-11` (44 px)

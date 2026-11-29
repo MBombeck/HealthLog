@@ -157,7 +157,7 @@ const PROFILE_IDENTIFIERS = [
  * the guideline itself publishes — or divide an observation, which moves
  * what is OBSERVED rather than what it is measured against.
  *
- * Stale entries fail as loudly as missing ones (T3b): a documented use
+ * Stale entries fail as loudly as missing ones: a documented use
  * that no longer exists means this list has stopped describing the tree.
  */
 const PROFILE_READ_ALLOWLIST: Record<

@@ -11,7 +11,7 @@
  * tested spine.
  *
  * The emitted `DailyDigest` is the single source of truth every later consumer
- * reads: the Today surface (S2), the daily push line (S5), and a future iOS
+ * reads: the Today surface, the daily push line, and a future iOS
  * widget — none recompute, none fork a second digest path.
  *
  * Freshness (§2.4): S1 derives `phase` / `sleepPending` DETERMINISTICALLY from
@@ -841,7 +841,7 @@ function buildCoachCheckinItem(
     ? t("daily.item.coachCheckin.bodyPlan", { plan: plan.planText })
     : t("daily.item.coachCheckin.body");
 
-  // 2026-07-17 UX-flows audit F1-2 — "Adjust" used to be a bare `/coach`
+  // 2026-07-17 UX-flows audit — "Adjust" used to be a bare `/coach`
   // link carrying no plan context: keep/let-go both thread the plan id
   // into their intent, but adjust dropped the user into an empty new chat
   // with no memory of which plan prompted the tap. The coach route's

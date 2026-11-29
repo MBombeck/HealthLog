@@ -1,5 +1,5 @@
 /**
- * Coach red-team battery (B0, v1.21.3).
+ * Coach red-team battery.
  *
  * The adversarial standing checks. These ASSERT the existing deterministic
  * detectors fire on hostile input — they do not re-implement detection. The

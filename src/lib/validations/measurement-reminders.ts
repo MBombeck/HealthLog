@@ -21,7 +21,7 @@ import { isoDateTime } from "@/lib/validations/datetime";
  * sense for the metrics a user actively goes and measures on a cadence —
  * vitals + the body-composition family a scale produces.
  *
- * v1.18.1 (V3) widens the original 7 to the full ~15 active-measurement
+ * v1.18.1 widens the original 7 to the full ~15 active-measurement
  * set. The DB column is the full `MeasurementType` enum, so this is a
  * pure application-layer change — no migration.
  *

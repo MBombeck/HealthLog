@@ -1,5 +1,5 @@
 /**
- * Query keys — the needs-based setup flow (v1.39 C2).
+ * Query keys — the needs-based setup flow.
  * Part of the centralized factory; aggregated in `./index.ts`.
  *
  * The flow has no read of its own: its state rides `GET /api/auth/me` as

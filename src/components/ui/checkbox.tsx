@@ -32,7 +32,7 @@ function Checkbox({
       data-slot="checkbox"
       className={cn(
         // The visual box stays 16×16, but the effective touch target is
-        // 32×32 via the switch's `::before` hit-area trick (v1.4.43 W5-H1):
+        // 32×32 via the switch's `::before` hit-area trick:
         // `relative` + an absolutely positioned 8 px halo that receives
         // pointer events without disturbing layout. 16 px alone sits below
         // the WCAG 2.5.8 24 px floor on the measurement/mood row selectors;

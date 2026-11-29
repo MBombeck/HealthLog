@@ -43,7 +43,7 @@ import { withUserRowLock } from "@/lib/user-row-lock";
 export const GET = apiHandler(async () => {
   const { user } = await requireAuth();
 
-  // v1.4.16 (code-review H2) — the GET response used
+  // v1.4.16 (code-review) — the GET response used
   // to surface the resolveProviderChain()-filtered list, which DROPS
   // disabled entries. The Settings UI seeded `enabled: true` for every
   // returned row, so disabling an entry made it disappear from the

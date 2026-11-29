@@ -1,6 +1,6 @@
 /**
  * MCP OAuth connections — persistent, revocable, theft-detectable refresh
- * state (Phase 3 security fix, H2).
+ * state.
  *
  * The bridge AS mints stateless `hlrt_` refresh artifacts (see `artifacts.ts`).
  * On their own they reference no server row, so they could not be revoked and a

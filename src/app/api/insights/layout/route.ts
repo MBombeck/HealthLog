@@ -51,7 +51,7 @@ import type { NextRequest } from "next/server";
 
 // Derive the enum from `ACCEPTED_INSIGHTS_TILE_IDS` so the schema + the
 // default layout cannot drift — the same root-cause class that produced
-// the v1.4.16 A5 silent-422 on dashboard widgets when `achievements`
+// the v1.4.16 silent-422 on dashboard widgets when `achievements`
 // was added to the layout but not to the validation enum.
 //
 // v1.8.0 — the accepted set is canonical English ids PLUS the legacy

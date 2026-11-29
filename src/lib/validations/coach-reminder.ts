@@ -93,7 +93,7 @@ export const coachReminderPatchSchema = z
       "Update a Coach reminder's lifecycle. `status` confirms (proposed → active), or marks done / dismissed. `when` re-schedules via the closed grammar (null clears the due moment). Never carries the note text. Strict: unknown keys 422.",
   });
 
-// ── Suggested-action confirm endpoint (F6) ──────────────────────────────
+// ── Suggested-action confirm endpoint ──────────────────────────────
 
 const checkupParams = z.object({
   actionType: z.literal("checkup.create"),

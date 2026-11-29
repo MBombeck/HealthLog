@@ -208,7 +208,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
       sample: result.content.slice(0, 200),
     });
   } catch (e) {
-    // V3 audit: do not return provider error message + bodyExcerpt to the
+    // audit: do not return provider error message + bodyExcerpt to the
     // client (leaks provider URL / partial keys / internal headers).
     // Log full details server-side for the operator and respond with a
     // categorised, generic reason.

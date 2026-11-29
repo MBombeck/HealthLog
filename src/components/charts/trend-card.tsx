@@ -205,7 +205,7 @@ export function TrendCard({
   // its sign. When the caller only supplies `slope30` (legacy tiles
   // that haven't been migrated to a delta), we project the slope over
   // a 7-day window so both signals share the same dimension. This
-  // unifies the F5 audit complaint where a green arrow + orange value
+  // unifies the audit complaint where a green arrow + orange value
   // appeared on the same tile because slope30 and trend7Delta could
   // legitimately disagree (30-day downward arc, 7-day uptick).
   const primarySignal: number | null =
@@ -395,7 +395,7 @@ export function TrendCard({
       {/* v1.4.29 — `min-h-[18px]` reserves the callout slot at every
           breakpoint so an empty callout doesn't drift sibling tiles
           18 px taller. v1.4.32 dropped the reservation at `sm:` (via
-          `sm:min-h-0`); the v1.4.33 A3 Win 5 audit caught the
+          `sm:min-h-0`); the v1.4.33 Win 5 audit caught the
           asymmetry — a comparison-overlay run on the BD-Zielbereich
           tile expanded the strip's intrinsic height while its
           no-callout neighbours stayed short. Holding the floor across

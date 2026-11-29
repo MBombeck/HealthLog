@@ -75,7 +75,7 @@ describe("stripChartTokens", () => {
 });
 
 // v1.4.25 — the maintainer reported the raw "Metric Pressure_Sys" leak on
-// /insights 2026-05-14. The v1.4.22 W1a regex only caught the canonical
+// /insights 2026-05-14. The v1.4.22 regex only caught the canonical
 // `metric:<TYPE>` colon form; the model emitted a capitalised "Metric"
 // word followed by a Pascal/enum-cased identifier. The fix extends the
 // stripper with two additional matchers: (1) `Metric <Word>` capitalised

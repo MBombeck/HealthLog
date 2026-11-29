@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 /**
- * v1.29.x (S7) — attach / detach routes (design §4.2, adversarial tests 9, 11,
+ * v1.29.x — attach / detach routes (design §4.2, adversarial tests 9, 11,
  * 22 + the tool→fenced flip audit + the detach-writes-no-flag invariant).
  */
 

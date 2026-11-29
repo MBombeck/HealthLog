@@ -13,7 +13,7 @@ import { EcgSection } from "@/components/insights/ecg-section";
 import { useEcgList } from "@/components/insights/use-ecg-list";
 
 /**
- * v1.30 — `/insights/ecg` (UX/IA audit finding H1).
+ * v1.30 — `/insights/ecg`.
  *
  * Routed home for the ECG recording surface. Before this page the only
  * inbound pointer to a user's ECGs was a cross-link card on the spot-pulse

@@ -27,7 +27,7 @@ export const PUT = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
     // v1.37.0 — MANAGE. Correcting a dose tombstones the original and
     // re-creates it on the corrected slot, so the write is reconstructable by
-    // the rows; what it must not do is restamp where the dose came from (C8).
+    // the rows; what it must not do is restamp where the dose came from.
     const { user } = await requireRecordAuth("manage", "medications");
 
     const { id, eventId } = await params;

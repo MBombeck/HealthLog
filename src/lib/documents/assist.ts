@@ -6,7 +6,7 @@
  * short filing-metadata draft: a `title`, a `kind`, and a `documentDate`. The
  * suggestions are DRAFTS — the route writes nothing, the human edits and saves.
  *
- * This never touches the dark `ExtractedFact` fact rail (P2-D2): it does not
+ * This never touches the dark `ExtractedFact` fact rail: it does not
  * transcribe clinical facts, never stages anything, never flips the document
  * status. It only reads enough to propose how to FILE the document.
  *

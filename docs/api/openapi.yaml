@@ -24653,13 +24653,15 @@ paths:
     get:
       tags:
         - Onboarding
-      summary: Presence behind the checklist's optional rows
-      description: "Whether each optional getting-started row applies to the active record and whether it is set up: emergency
-        card, care calendar feed, sharing, imports, doctor report schedule, the iPhone app. The record's owner, or a
-        managed profile's guardian; a delegate on an adult's record is refused (403)."
+      summary: Presence of the optional parts of a first setup
+      deprecated: true
+      description: "Deprecated, removed in 2.0: the web app no longer reads it, and it answers as before until then. Whether
+        each optional part of a first setup applies to the active record and whether it is set up: emergency card, care
+        calendar feed, sharing, imports, doctor report schedule, the iPhone app. The record's owner, or a managed
+        profile's guardian; a delegate on an adult's record is refused (403)."
       responses:
         "200":
-          description: One entry per row.
+          description: One entry per part.
           content:
             application/json:
               schema:
@@ -37504,10 +37506,9 @@ components:
             type: string
             maxLength: 96
       description: Put one-time hints away (`dismiss`) or bring them back (`restore`). An id is a hint family
-        (`timeline-readiness`, `ai-setup`, `ai-consent-request`, `correlation-seasonal`, `i18n-banner`,
-        `getting-started`, `labs-changes`) or `family.member` (`i18n-banner.fr`, `getting-started.<row>`,
-        `labs-changes.<YYYY-MM-DD>` with the newest lab panel's day, so a new panel brings the hint back). Restoring a
-        family restores its members too.
+        (`timeline-readiness`, `ai-setup`, `ai-consent-request`, `correlation-seasonal`, `i18n-banner`, `labs-changes`)
+        or `family.member` (`i18n-banner.fr`, `labs-changes.<YYYY-MM-DD>` with the newest lab panel's day, so a new
+        panel brings the hint back). Restoring a family restores its members too.
     ShowNavCountsPatchRequest:
       type: object
       properties:
@@ -99705,7 +99706,7 @@ components:
           properties:
             applies:
               type: boolean
-              description: "Whether the row means anything for this record: inside a managed profile only the guardian's rows
+              description: "Whether the part means anything for this record: inside a managed profile only the guardian's parts
                 (emergency card, care feed, report schedule) apply."
             done:
               type: boolean
@@ -99719,7 +99720,7 @@ components:
           properties:
             applies:
               type: boolean
-              description: "Whether the row means anything for this record: inside a managed profile only the guardian's rows
+              description: "Whether the part means anything for this record: inside a managed profile only the guardian's parts
                 (emergency card, care feed, report schedule) apply."
             done:
               type: boolean
@@ -99733,7 +99734,7 @@ components:
           properties:
             applies:
               type: boolean
-              description: "Whether the row means anything for this record: inside a managed profile only the guardian's rows
+              description: "Whether the part means anything for this record: inside a managed profile only the guardian's parts
                 (emergency card, care feed, report schedule) apply."
             done:
               type: boolean
@@ -99747,7 +99748,7 @@ components:
           properties:
             applies:
               type: boolean
-              description: "Whether the row means anything for this record: inside a managed profile only the guardian's rows
+              description: "Whether the part means anything for this record: inside a managed profile only the guardian's parts
                 (emergency card, care feed, report schedule) apply."
             done:
               type: boolean
@@ -99761,7 +99762,7 @@ components:
           properties:
             applies:
               type: boolean
-              description: "Whether the row means anything for this record: inside a managed profile only the guardian's rows
+              description: "Whether the part means anything for this record: inside a managed profile only the guardian's parts
                 (emergency card, care feed, report schedule) apply."
             done:
               type: boolean
@@ -99775,7 +99776,7 @@ components:
           properties:
             applies:
               type: boolean
-              description: "Whether the row means anything for this record: inside a managed profile only the guardian's rows
+              description: "Whether the part means anything for this record: inside a managed profile only the guardian's parts
                 (emergency card, care feed, report schedule) apply."
             done:
               type: boolean
@@ -99792,7 +99793,7 @@ components:
         - reportSchedule
         - iosApp
       additionalProperties: false
-      description: 1.49 — presence behind the getting-started checklist's optional rows. Existence and counts only, never contents.
+      description: Presence of the optional parts of a first setup. Existence and counts only, never contents.
     OnboardingStateEnvelope:
       type: object
       properties:

@@ -3,7 +3,7 @@ import { Buffer } from "node:buffer";
 import { NextRequest } from "next/server";
 
 /**
- * v1.28 (document vault, Phase 3) — public share-scoped document serve route
+ * v1.28 (document vault) — public share-scoped document serve route
  * `GET /c/[token]/d/[id]`.
  *
  * Load-bearing behaviour under test: it resolves ONLY via the share token

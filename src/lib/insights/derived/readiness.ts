@@ -234,7 +234,7 @@ export function blendReadinessComponents(
 /**
  * Score one baseline-deviation vital component (RHR / HRV / respiratory).
  *
- * null-vs-0 contract (iOS v0.14.3 F2)
+ * null-vs-0 contract (iOS v0.14.3)
  * -----------------------------------
  * A contributor is `null` ONLY when there is no usable signal: the baseline
  * is not established (insufficient history / band failed), there is no recent

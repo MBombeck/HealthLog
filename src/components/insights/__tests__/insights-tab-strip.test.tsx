@@ -80,7 +80,7 @@ describe("<InsightsTabStrip> — availability gating (v1.4.27 F19)", () => {
     expect(html).not.toContain(">Medication<");
     expect(html).not.toContain(">Sleep<");
     // v1.4.34 — the parent "Vitals" pill stays out when no
-    // wave-A HealthKit metric has data (none in this availability).
+    // HealthKit vitals metric has data (none in this availability).
     expect(html).not.toContain(">Vitals<");
   });
 
@@ -150,7 +150,7 @@ describe("<InsightsTabStrip> — availability gating (v1.4.27 F19)", () => {
 
 describe("<InsightsTabStrip> — vitals group collapse (v1.4.34 IW-D)", () => {
   // v1.4.36 — strict gate: every test here passes an explicit
-  // `availability` that lights up the wave-A metrics so the popover
+  // `availability` that lights up the HealthKit vitals metrics so the popover
   // parent pill renders. Pre-v1.4.36 the no-availability fallback
   // lit up every pill by default; under the strict gate the same
   // intent is expressed by passing the right summaries.
@@ -175,8 +175,8 @@ describe("<InsightsTabStrip> — vitals group collapse (v1.4.34 IW-D)", () => {
     hasWorkouts: true,
   };
 
-  it("renders a single 'Vitals' parent pill instead of five wave-A pills in the strip row", () => {
-    // Every wave-A pill has data ⇒ the parent pill appears once. The
+  it("renders a single 'Vitals' parent pill instead of five vitals pills in the strip row", () => {
+    // Every vitals pill has data ⇒ the parent pill appears once. The
     // five sub-pages still render in the popover body but that lives
     // in a Radix Portal which `renderToStaticMarkup` does not serialise
     // (no portal target in SSR) — so we assert on the strip-row only.
@@ -214,7 +214,7 @@ describe("<InsightsTabStrip> — vitals group collapse (v1.4.34 IW-D)", () => {
     expect(html).toContain(">Activity<");
   });
 
-  it("hides the parent pill when no wave-A metric has data", () => {
+  it("hides the parent pill when no vitals metric has data", () => {
     const availability: InsightInputs = {
       summaries: { WEIGHT: fakeSummary(2) },
       hasMood: false,

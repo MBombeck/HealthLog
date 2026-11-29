@@ -153,7 +153,7 @@ export function InsightsPillOrderSection({ id }: { id?: string }) {
     mutationFn: async (tiles: InsightsTileConfig[]) => {
       // Preserve the overview section order/visibility verbatim — this surface
       // owns the PILL order. The ONE exception is the `"ecg"` section, whose
-      // eye lives in this manager (H1); override it only when the user actually
+      // eye lives in this manager; override it only when the user actually
       // flipped it so an unchanged save stays a section no-op.
       const sections =
         ecgVisibleDraft !== serverEcgVisible
@@ -227,7 +227,7 @@ export function InsightsPillOrderSection({ id }: { id?: string }) {
 
     // Substitute this group's slots in their new relative order through the
     // same tested, total-order helper the inline edit mode uses, leaving every
-    // other tile's relative order untouched (QA M2).
+    // other tile's relative order untouched.
     setDraftTiles((tiles) =>
       rebuildTilesWithReorderedVitals(tiles, reorderedIds, (id) =>
         groupMemberIds.has(id),

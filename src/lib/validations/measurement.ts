@@ -26,7 +26,7 @@ export const measurementTypeEnum = z.enum([
   "WALKING_RUNNING_DISTANCE",
   "VO2_MAX",
   "BODY_TEMPERATURE",
-  // ── v1.4.25 W5d Withings full coverage ──
+  // ── v1.4.25 Withings full coverage ──
   "FAT_FREE_MASS",
   "FAT_MASS",
   "MUSCLE_MASS",
@@ -34,7 +34,7 @@ export const measurementTypeEnum = z.enum([
   "PULSE_WAVE_VELOCITY",
   "VASCULAR_AGE",
   "VISCERAL_FAT",
-  // ── v1.4.25 W8d Apple Health server-prep ──
+  // ── v1.4.25 Apple Health server-prep ──
   "AUDIO_EXPOSURE_ENV",
   "AUDIO_EXPOSURE_HEADPHONE",
   "TIME_IN_DAYLIGHT",
@@ -330,7 +330,7 @@ export const createMeasurementSchema = z
     // 0274). The "required on a glucose row" half below is a rule of THIS
     // schema only — see the refine.
     glucoseContext: glucoseContextEnum.optional(),
-    // v1.4.25 (code-review M4): the single-entry POST
+    // v1.4.25 (code-review): the single-entry POST
     // dropped `deviceType` silently because the column existed on
     // `Measurement` and was accepted by the batch route, but never
     // declared in this schema. iOS clients that POST one row at a

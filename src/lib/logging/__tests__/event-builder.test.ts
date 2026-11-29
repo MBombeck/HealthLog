@@ -23,7 +23,7 @@ describe("WideEventBuilder.setHttp", () => {
     });
   });
 
-  // Fix-J (v1.4.25 W21, sec-C1): WITHINGS_WEBHOOK_SECRET lands in
+  // Fix-J (v1.4.25, sec-C1): WITHINGS_WEBHOOK_SECRET lands in
   // http.path on every request without this scrub. Verify the redaction
   // is applied at setHttp time so the secret never reaches stdout, the
   // in-memory ring buffer, or Loki.

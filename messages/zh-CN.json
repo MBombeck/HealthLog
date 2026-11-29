@@ -5592,16 +5592,7 @@
       },
       "sources": {
         "options": {
-          "manual": "我手动输入",
           "apple-health": "我 iPhone 上的 Apple Health",
-          "withings": "Withings",
-          "oura": "Oura",
-          "whoop": "WHOOP",
-          "polar": "Polar",
-          "garmin": "Garmin",
-          "fitbit": "Fitbit",
-          "strava": "Strava",
-          "nightscout": "Nightscout",
           "file": "我已经有的文件"
         }
       },
@@ -5618,77 +5609,6 @@
       },
       "ai": {
         "title": "使用教练？"
-      }
-    }
-  },
-  "gettingStarted": {
-    "title": "快速上手",
-    "subtitle": "用几个小步骤把 HealthLog 用起来。",
-    "progress": "{total} 项中已完成 {done} 项",
-    "dismissAll": "隐藏清单",
-    "dismissTooltip": "隐藏此项",
-    "items": {
-      "profileTitle": "设置个人资料",
-      "profileDescription": "身高、出生日期和性别会解锁个性化目标。",
-      "profileCta": "打开资料",
-      "measurementTitle": "记录第一次测量",
-      "measurementDescription": "一次读数即可解锁卡片；趋势本身从第 5 次读数开始绘制。",
-      "measurementCta": "添加测量",
-      "medicationTitle": "添加用药",
-      "medicationDescription": "追踪依从性，并在需要时收到提醒。",
-      "medicationCta": "添加用药",
-      "dataSourceTitle": "连接数据来源（可选）",
-      "dataSourceDescription": "从 Withings、WHOOP、Oura、Polar、Nightscout、Google Health 或 Apple Health 自动同步体重、血压、睡眠等。",
-      "dataSourceCta": "连接",
-      "notificationsTitle": "配置通知",
-      "notificationsDescription": "选择 HealthLog 如何提醒你：Telegram、ntfy 或 Web Push。",
-      "notificationsCta": "打开通知",
-      "insightsTitle": "开启洞察（可选）",
-      "insightsDescription": "添加本地模型或你自己的 AI 密钥，即可使用每日简报和教练。",
-      "insightsCta": "开启洞察",
-      "visitTitle": "为就诊做准备",
-      "visitDescription": "把就诊排进日历；医生报告会汇总需要带去的内容。",
-      "visitCta": "打开就诊",
-      "dataSourceNamedTitle": "连接 {source}",
-      "managedProfileTitle": "创建你照看的档案",
-      "managedProfileDescription": "你的回答是为另一个人的档案填写的；该档案会在共享访问下创建。",
-      "managedProfileCta": "创建档案"
-    },
-    "extras": {
-      "toggle": "还可以设置",
-      "hint": "全部为可选项，都不计入上面的清单。",
-      "loadError": "无法加载这些建议。",
-      "items": {
-        "emergencyCard": {
-          "title": "急救卡",
-          "description": "过敏、用药和联系人，交给需要施救的人。",
-          "cta": "打开"
-        },
-        "careFeed": {
-          "title": "保健日历订阅",
-          "description": "在你已有的日历应用里查看就诊与体检。",
-          "cta": "订阅"
-        },
-        "sharing": {
-          "title": "与他人共享",
-          "description": "授予另一个账户访问权，或照看他人的档案。",
-          "cta": "设置"
-        },
-        "imports": {
-          "title": "导入更早的数据",
-          "description": "Gadgetbridge、Health Connect、FHIR 文件等。",
-          "cta": "导入"
-        },
-        "reportSchedule": {
-          "title": "定期医生报告",
-          "description": "每月、每季度或每年把一份报告归入你的文档。",
-          "cta": "排期"
-        },
-        "iosApp": {
-          "title": "iPhone 应用",
-          "description": "Apple 健康同步，以及通过推送中继发送的提醒（若本服务器提供）。",
-          "cta": "了解更多"
-        }
       }
     }
   },

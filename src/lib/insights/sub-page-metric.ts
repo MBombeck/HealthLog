@@ -34,7 +34,7 @@
 //
 //   vitals → body → activity → sleep → cardiovascular → mood → events
 //
-// v1.4.34 — the five wave-A HealthKit entries (HRV, resting HR,
+// v1.4.34 — the five HealthKit vitals entries (HRV, resting HR,
 // SpO2, body temperature, active energy) added in v1.4.32 share a
 // presentation group on the routed tab strip. Each sub-page keeps its
 // own URL and own page component — only the strip presentation changes
@@ -43,7 +43,7 @@
 // drives that grouping; the canonical order inside the popover follows
 // the strip order.
 //
-// 2026-07-17 UX/IA audit (H2, M1, M2, M3) — the inline pills that used to
+// 2026-07-17 UX/IA audit — the inline pills that used to
 // stay flat "because they predate v1.4.32" are now flat by deliberate
 // design or not at all: `blood-pressure`, `weight`, `sleep`, `medications`
 // and `mood` are PINNED (see `PINNED_SUB_PAGE_SLUGS` below) because they
@@ -182,7 +182,7 @@ export type SubPageGroup =
   | "metabolic";
 
 /**
- * 2026-07-17 UX/IA audit (H2) — slugs pinned as flat, always-top-level
+ * 2026-07-17 UX/IA audit — slugs pinned as flat, always-top-level
  * pills regardless of any `SUB_PAGE_GROUP` entry they carry. This is the
  * account's short list of highest-traffic pages (per the audit's
  * "Pinned flat pills" proposal); everything else renders through its
@@ -226,7 +226,7 @@ export const SUB_PAGE_GROUP: Partial<Record<SubPageSlug, SubPageGroup>> = {
   "double-support-time": "activity",
   "step-length": "activity",
   "walking-speed": "activity",
-  // heart (2026-07-17 UX/IA audit H2) — pulse, resting HR, HRV, cardio
+  // heart — pulse, resting HR, HRV, cardio
   // recovery and the Withings vascular markers now share one coherent
   // "Heart" popover instead of pulse/resting-HR/HRV being scattered
   // across Vitals and a "Cardiovascular" group that only ever held the

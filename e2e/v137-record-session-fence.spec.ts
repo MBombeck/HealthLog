@@ -335,7 +335,7 @@ test.describe.serial("FENCE record-session fence in the browser", () => {
       await entry.click({ noWaitAfter: true });
       // Poll for the server round-trip having landed (the observable half of
       // the setup), THEN hold a short fixed window — this one is a true
-      // absence-assertion grace (C3): "the peer never painted guessed state"
+      // absence-assertion grace: "the peer never painted guessed state"
       // has no completion signal to poll on, only time in which the wrong
       // paint could have happened.
       await expect.poll(() => switchCommitted, { timeout: 20_000 }).toBe(true);
@@ -607,7 +607,7 @@ test.describe.serial("FENCE record-session fence in the browser", () => {
       // Now move the context out from under it, and only then let it land.
       // "Out from under it" is observable: the exit posts
       // `/api/account/switch`, so poll for that request having been issued
-      // instead of sleeping and hoping the click got that far (C3).
+      // instead of sleeping and hoping the click got that far.
       let exitSwitchIssued = false;
       await page.route("**/api/account/switch", async (route) => {
         exitSwitchIssued = true;

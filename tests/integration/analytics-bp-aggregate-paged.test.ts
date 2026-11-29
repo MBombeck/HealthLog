@@ -1,7 +1,7 @@
 /**
  * v1.4.23 — chunked-paged measurement reads in `GET /api/analytics`.
  *
- * The senior-dev review (W6) flagged the analytics route as fanning
+ * The senior-dev review flagged the analytics route as fanning
  * out 17+ unbounded `findMany` queries per request, each pulling the
  * user's entire history for a single MeasurementType. The fix routes
  * every per-type read through `fetchMeasurementSeriesChunked()` —

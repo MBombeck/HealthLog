@@ -31,7 +31,7 @@ export interface IssueTokenOptions {
    */
   expiresInMinutes?: number;
   /**
-   * Links this access token to an MCP OAuth connection (H2). Set only by the
+   * Links this access token to an MCP OAuth connection. Set only by the
    * `/api/mcp/oauth` bridge so a connection revoke can kill every access row it
    * issued and the connector token list can exclude the transient access rows.
    */

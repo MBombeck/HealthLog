@@ -28,7 +28,7 @@ import { clientAbortMs } from "@/lib/ai/effective-timeout";
 import type { BriefingFailureClass } from "@/lib/insights/briefing-failure-marker";
 
 /**
- * v1.4.16 (CRITICAL C1 + C2) — shared TanStack Query
+ * v1.4.16 — shared TanStack Query
  * helper that reads the rich advisor payload from `/api/insights/generate`.
  *
  * Why a POST under a `useQuery` rather than a dedicated GET endpoint:

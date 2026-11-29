@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
-  "count": 2778,
-  "total": 8593,
+  "count": 2775,
+  "total": 8571,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -1204,10 +1204,8 @@
     "components/mood/mood-tag-icons.ts": 4,
     "components/mood/mood-tag-picker.tsx": 7,
     "components/mood/recent-tags.ts": 1,
-    "components/onboarding/__tests__/getting-started-checklist.test.tsx": 1,
     "components/onboarding/__tests__/tour-launcher-gate.test.ts": 1,
     "components/onboarding/__tests__/tour-launcher-keys.test.ts": 2,
-    "components/onboarding/getting-started-checklist.tsx": 13,
     "components/onboarding/tour-launcher.tsx": 15,
     "components/onboarding/tour.tsx": 7,
     "components/profile/__tests__/height-entry-surfaces.test.tsx": 1,
@@ -2513,7 +2511,6 @@
     "lib/observability/redact-payload.ts": 10,
     "lib/onboarding/__tests__/dashboard-seed.test.ts": 1,
     "lib/onboarding/__tests__/needs.test.ts": 1,
-    "lib/onboarding/checklist.ts": 8,
     "lib/onboarding/dashboard-seed.ts": 1,
     "lib/onboarding/disclaimer.ts": 1,
     "lib/onboarding/load-flow-state.ts": 1,

@@ -102,7 +102,7 @@ let catalogNamesCache: ReadonlyMap<string, readonly string[]> | null = null;
 
 /**
  * Which catalog analyte a NAME is, for telling two markers of one account
- * apart from two spellings of one marker (D1223). Unlike `analyteNameIndex`
+ * apart from two spellings of one marker. Unlike `analyteNameIndex`
  * this needs no conversion: "GPT" and "ALT" are one analyte whether or not
  * the registry can move it between units, so every seed, every alias in
  * `ANALYTE_ALIASES` and every name in `LAB_NAME_ALIASES` claims here, folded

@@ -98,7 +98,7 @@ async function postWater(request: NextRequest): Promise<Response> {
     },
   };
 
-  // v1.37.0 — the day total as this request found it, for the audit row (C4).
+  // v1.37.0 — the day total as this request found it, for the audit row.
   // Read rather than derived: the upsert below is atomic and deliberately does
   // not read first, so this is a separate, best-effort pre-image. A concurrent
   // write can move the true total between the two statements; what the row

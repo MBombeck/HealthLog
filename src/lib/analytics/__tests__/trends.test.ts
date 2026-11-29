@@ -258,7 +258,7 @@ describe("summarize", () => {
     expect(summary.slope30).toBeNull(); // same
   });
 
-  // v1.4.33 P0 regression — production stacktrace
+  // v1.4.33 regression — production stacktrace
   // `RangeError: Maximum call stack size exceeded` at index 3 of the
   // analytics route's per-type `Promise.all` (PULSE).
   //

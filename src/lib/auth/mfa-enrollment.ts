@@ -191,7 +191,7 @@ export async function resolveMfaEnrollment(
   // the requirement: a registered security key (the MFA WebAuthn store,
   // matching `requireFreshMfa`'s either-factor rule) OR a primary passkey — a
   // passwordless passkey login is itself a phishing-resistant possession
-  // factor and stamps `mfaVerifiedAt` (M-review M1), so a passkey user is
+  // factor and stamps `mfaVerifiedAt` (M-review), so a passkey user is
   // "enrolled" for enforcement purposes and is not nagged to add a second
   // factor on top.
   if (await hasKeyOrPasskey(userId)) return NOT_REQUIRED;

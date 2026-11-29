@@ -22,7 +22,7 @@ import { useAiCapability } from "@/hooks/use-ai-capability";
  * high-value insight / assessment cards (briefing, recommendation,
  * correlation, status, health-score, period narrative).
  *
- * It is the reverse-direction entry point the C4 audit flagged as
+ * It is the reverse-direction entry point the audit flagged as
  * missing: the cards carry the richest context in the app, so a single
  * small action per card opens the Coach pre-scoped to that card's topic
  * with a seeded opener. Reuses the existing launch context — no parallel

@@ -7,10 +7,6 @@
  * Every access is wrapped: storage can be absent, blocked or throw, and the
  * carry-over then simply finds nothing.
  */
-import {
-  CHECKLIST_DISMISSED_ALL_KEY,
-  CHECKLIST_DISMISSED_ITEMS_KEY,
-} from "@/lib/onboarding/checklist-storage";
 import { locales } from "@/lib/i18n/config";
 
 import { hintId, isDismissibleHintId } from "./dismissible-hints";
@@ -71,25 +67,6 @@ export function readLegacyDismissals(viewerId: string): {
   }
   if (read(READINESS_CARD_DISMISSED_KEY) === "true") {
     take(READINESS_CARD_DISMISSED_KEY, "timeline-readiness");
-  }
-  if (read(CHECKLIST_DISMISSED_ALL_KEY) === "1") {
-    take(CHECKLIST_DISMISSED_ALL_KEY, "getting-started");
-  }
-  const rows = read(CHECKLIST_DISMISSED_ITEMS_KEY);
-  if (rows !== null) {
-    keys.push(CHECKLIST_DISMISSED_ITEMS_KEY);
-    try {
-      const parsed: unknown = JSON.parse(rows);
-      if (Array.isArray(parsed)) {
-        for (const row of parsed) {
-          if (typeof row !== "string") continue;
-          const id = hintId("getting-started", row);
-          if (isDismissibleHintId(id)) ids.push(id);
-        }
-      }
-    } catch {
-      // A corrupt list carries nothing over.
-    }
   }
 
   return {
