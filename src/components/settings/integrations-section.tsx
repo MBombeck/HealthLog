@@ -101,7 +101,6 @@ export function IntegrationsSection({
   const emptyLine = (title: string) => (
     <EmptyState
       variant="plain"
-      size="compact"
       title={title}
       action={
         canAdd ? (

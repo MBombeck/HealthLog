@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { ListGroup, ListItem } from "@/components/ui/list-row";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
@@ -20,6 +21,7 @@ import {
 import { queryKeys } from "@/lib/query-keys";
 import { preferenceCellEnabled } from "@/lib/notifications/event-default-rule";
 import { apiGet, apiPut } from "@/lib/api/api-fetch";
+import { Hint } from "@/components/ui/hint";
 
 interface ChannelInfo {
   id: string;
@@ -165,10 +167,8 @@ export default function NotificationsPage() {
   if (!isAuthenticated) {
     return (
       <div className="space-y-6">
-        <PageHeader
-          title={t("notifications.title")}
-          description={t("notifications.loginRequired")}
-        />
+        <PageHeader title={t("notifications.title")} />
+        <EmptyState variant="plain" title={t("notifications.loginRequired")} />
       </div>
     );
   }
@@ -389,9 +389,7 @@ function NoChannelPage() {
     <div className="space-y-6">
       <PageHeader title={t("notifications.title")} />
       <section className="space-y-2">
-        <p className="text-muted-foreground text-sm">
-          {t("notifications.noChannels")}
-        </p>
+        <Hint reason="operation">{t("notifications.noChannels")}</Hint>
         {/* Channel setup lives in Settings > Integrations since v1.25.7. */}
         <ListGroup
           empty={{
