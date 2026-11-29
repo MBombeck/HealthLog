@@ -64,6 +64,17 @@ export interface ScoreUsual {
   value: number;
 }
 
+/**
+ * 1.50 — on a readiness component or a sleep sub-score: what the part was
+ * scored from (`observed`) and the person's usual in the same unit (`usual`,
+ * null where there is none to compare with). Both null when the part has no
+ * value. Additive.
+ */
+export interface ScorePartReading {
+  observed?: ScoreObserved | null;
+  usual?: ScoreUsual | null;
+}
+
 export interface DerivedCoverage {
   /** Inputs the metric WANTS (its full input set). */
   requiredInputs: number;

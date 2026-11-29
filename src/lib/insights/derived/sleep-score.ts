@@ -57,12 +57,9 @@ import {
   nowProvenanceTimestamp,
 } from "./coverage";
 import type { BaselineProfile } from "./baseline";
-import {
-  sleepPartReadings,
-  withSleepReadings,
-  type PartReading,
-} from "./sleep-part-readings";
+import { withSleepReadings } from "./sleep-part-readings";
 import { SPARKLINE_MAX_POINTS, type Derived } from "./types";
+import type { ScorePartReading } from "./types";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 /** Default trailing window for the consistency/timing baseline (days). */
@@ -80,7 +77,7 @@ export const SLEEP_SUBSCORE_WEIGHTS = {
 export type SleepSubScoreKey = keyof typeof SLEEP_SUBSCORE_WEIGHTS;
 
 /** One sub-score row the anatomy view renders as a contributor. */
-export interface SleepSubScore extends PartReading {
+export interface SleepSubScore extends ScorePartReading {
   key: SleepSubScoreKey;
   /** 0..100, or null when the night lacks the inputs (drops from the blend). */
   value: number | null;
@@ -292,18 +289,11 @@ export function scoreConsistency(midpointMinutes: number[]): number | null {
  * midnight-straddling night is measured by its true clock offset.
  */
 /** The spread of the midpoints around their circular mean, in minutes. */
-export function midpointSpreadMinutes(
-  midpointMinutes: number[],
-): number | null {
-  if (midpointMinutes.length < RHYTHM_MIN_NIGHTS) return null;
-  const mean = circularMeanMinutes(midpointMinutes);
-  if (mean == null) return null;
-  const variance =
-    midpointMinutes.reduce(
-      (s, v) => s + circularMinuteDistance(v, mean) ** 2,
-      0,
-    ) / midpointMinutes.length;
-  return Math.sqrt(variance);
+export function midpointSpreadMinutes(minutes: number[]): number | null {
+  const mean = circularMeanMinutes(minutes);
+  if (minutes.length < RHYTHM_MIN_NIGHTS || mean == null) return null;
+  const distances = minutes.map((v) => circularMinuteDistance(v, mean) ** 2);
+  return Math.sqrt(distances.reduce((a, b) => a + b, 0) / minutes.length);
 }
 
 export function scoreTiming(
@@ -642,12 +632,12 @@ export async function computeSleepScore(
       const gap = rhythmGap(s, midpoints.length, latest.midpoint);
       return gap ? { ...s, gap } : s;
     }),
-    sleepPartReadings(
+    {
       latest,
-      scorableNights,
+      nights: scorableNights,
       habitualMidpoint,
-      midpointSpreadMinutes(midpoints),
-    ),
+      spread: midpointSpreadMinutes(midpoints),
+    },
   );
 
   // The same blend over every scorable night in the window. Consistency is a

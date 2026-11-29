@@ -67,8 +67,7 @@ import {
   SPARKLINE_MAX_POINTS,
   type Derived,
   type DerivedProvenanceSource,
-  type ScoreObserved,
-  type ScoreUsual,
+  type ScorePartReading,
 } from "./types";
 
 const DEFAULT_WINDOW_DAYS = 30;
@@ -87,25 +86,12 @@ export const READINESS_WEIGHTS = {
 export type ReadinessComponentKey = keyof typeof READINESS_WEIGHTS;
 
 /** One readiness contributor the anatomy view ranks by impact. */
-export interface ReadinessComponent {
+export interface ReadinessComponent extends ScorePartReading {
   key: ReadinessComponentKey;
   /** 0..100, or null when the input is missing (drops from the blend). */
   value: number | null;
   /** Effective weight after null-redistribution, 0..1. */
   weight: number;
-  /**
-   * 1.50 — the reading the part was scored from (today's resting pulse, the
-   * sleep score of the night, the mood stability), null when the part has
-   * no value. Additive.
-   */
-  observed?: ScoreObserved | null;
-  /**
-   * 1.50 — the person's usual value in the same unit: the vitals' baseline
-   * centre, the sleep score's mean over the window. Null where there is no
-   * usual to compare against (mood stability is itself a window figure).
-   * Additive.
-   */
-  usual?: ScoreUsual | null;
 }
 
 export interface ReadinessValue {
@@ -280,7 +266,6 @@ async function scoreVitalDeviation(
   historyDays: number;
   /** Local day of the day mean that was scored; null when nothing scored. */
   day: string | null;
-  /** The scored day mean, its last reading's instant, and the baseline centre. */
   reading: { today: number; lastAt: Date; center: number } | null;
 }> {
   const baseline = await computeVitalsBaseline(userId, profile, {
@@ -359,11 +344,7 @@ export interface ReadinessOpts {
    * instead (`fresh`, `asOfDay`).
    */
   blendOnly?: boolean;
-  /**
-   * 1.50 — read nothing after `now`: the parts of a past day, as a score
-   * page shows them when that day is picked. Implies `blendOnly`, since the
-   * blend of that day is what is asked for.
-   */
+  /** 1.50 — a past day's parts: nothing read after `now`; implies `blendOnly`. */
   untilNow?: boolean;
 }
 
@@ -708,13 +689,7 @@ async function storedReadiness(
   return {
     score: last.score,
     asOfDay: last.day,
-    components: components.map((c) => ({
-      key: c.key,
-      value: null,
-      weight: 0,
-      observed: null,
-      usual: null,
-    })),
+    components: components.map((c) => ({ key: c.key, value: null, weight: 0 })),
   };
 }
 
@@ -793,12 +768,9 @@ async function readMoodStability(
   untilNow = false,
 ): Promise<{ value: number | null; historyDays: number }> {
   const since = new Date(now.getTime() - windowDays * MS_PER_DAY);
+  const logged = untilNow ? { gte: since, lte: now } : { gte: since };
   const rows = await prisma.moodEntry.findMany({
-    where: {
-      userId,
-      deletedAt: null,
-      moodLoggedAt: { gte: since, ...(untilNow ? { lte: now } : {}) },
-    },
+    where: { userId, deletedAt: null, moodLoggedAt: logged },
     orderBy: { moodLoggedAt: "asc" },
     take: 2000,
     select: { score: true, moodLoggedAt: true },

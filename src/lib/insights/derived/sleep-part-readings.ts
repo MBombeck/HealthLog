@@ -6,18 +6,6 @@ import type { NightSummary, SleepSubScoreKey } from "./sleep-score";
 import type { ScoreObserved, ScoreUsual } from "./types";
 
 /**
- * 1.50 — on a sleep sub-score: what the part was scored from that night
- * (asleep minutes `min`, efficiency and REM plus deep share `%`, the asleep
- * midpoint `clock`, the spread of midpoints `sd-min`), and the window's usual
- * in the same unit (null for consistency, itself a window figure). Null when
- * the part has no value. Additive.
- */
-export interface PartReading {
-  observed?: ScoreObserved | null;
-  usual?: ScoreUsual | null;
-}
-
-/**
  * Each sleep part's reading on `latest` and the window's usual for it, the
  * figures a score page shows beside the part. Pure; exported for tests.
  */
@@ -94,8 +82,20 @@ export function withSleepReadings<
   T extends { key: SleepSubScoreKey; value: number | null },
 >(
   subScores: T[],
-  readings: ReturnType<typeof sleepPartReadings>,
+  night: {
+    latest: NightSummary;
+    nights: readonly NightSummary[];
+    habitualMidpoint: number | null;
+    /** The spread of the window's midpoints (`midpointSpreadMinutes`). */
+    spread: number | null;
+  },
 ): Array<T & { observed: ScoreObserved | null; usual: ScoreUsual | null }> {
+  const readings = sleepPartReadings(
+    night.latest,
+    night.nights,
+    night.habitualMidpoint,
+    night.spread,
+  );
   return subScores.map((s) => {
     const reading = s.value === null ? null : readings[s.key];
     return {
