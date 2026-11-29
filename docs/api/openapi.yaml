@@ -44856,8 +44856,9 @@ components:
             again. Additive.
           type: boolean
         tilesExpanded:
-          description: v1.50 — whether "All values" under the dashboard's one tile row is open. Missing resolves to `false` (one
-            row); the stored default is omitted. Additive.
+          description: v1.50 — whether "All values" under the iPhone app's one tile row is open. Missing resolves to `false` (one
+            row); the stored default is omitted. The web keeps its own choice per browser and neither reads nor writes
+            it. Additive.
           type: boolean
         baseUpdatedAt:
           description: "Optimistic-concurrency base token: the `updatedAt` the client last read for this resource. Omit it for the
@@ -81288,11 +81289,11 @@ components:
             order:
               description: 'v1.50 — every widget whose tile is switched on, in the order the tile row shows them: pinned widgets
                 (`widgets[].pinned`) first, then those in `attention` (range, change, today), then the rest; each group
-                by saved order. A client shows as many as fit one row and puts the rest behind "All values" (open state
-                in `layout.tilesExpanded`). The web counts columns as max(2, floor((width + 12) / 188)) for the strip
-                width in CSS px (11 rem tiles, 0.75 rem gap): two on a phone, three from about 600 px, six at 1440 px;
-                never one tile alone, never a partial second row. Widgets without data are not removed here; skip them
-                when rendering.'
+                by saved order. A client shows as many as fit one row and puts the rest behind "All values", closed by
+                default (the web keeps its choice per browser; the iPhone app keeps its own in `layout.tilesExpanded`).
+                The web counts columns as max(2, floor((width + 12) / 188)) for the strip width in CSS px (11 rem tiles,
+                0.75 rem gap): two on a phone, three from about 600 px, six at 1440 px; never one tile alone, never a
+                partial second row. Widgets without data are not removed here; skip them when rendering.'
               type: array
               items:
                 type: string
@@ -105353,8 +105354,9 @@ components:
             again. Additive.
           type: boolean
         tilesExpanded:
-          description: v1.50 — whether "All values" under the dashboard's one tile row is open. Missing resolves to `false` (one
-            row); the stored default is omitted. Additive.
+          description: v1.50 — whether "All values" under the iPhone app's one tile row is open. Missing resolves to `false` (one
+            row); the stored default is omitted. The web keeps its own choice per browser and neither reads nor writes
+            it. Additive.
           type: boolean
         updatedAt:
           description: "Optimistic-concurrency token: this resource's own revision at read/write time, which moves only when this
@@ -105647,8 +105649,9 @@ components:
             again. Additive.
           type: boolean
         tilesExpanded:
-          description: v1.50 — whether "All values" under the dashboard's one tile row is open. Missing resolves to `false` (one
-            row); the stored default is omitted. Additive.
+          description: v1.50 — whether "All values" under the iPhone app's one tile row is open. Missing resolves to `false` (one
+            row); the stored default is omitted. The web keeps its own choice per browser and neither reads nor writes
+            it. Additive.
           type: boolean
         updatedAt:
           description: "Optimistic-concurrency token: this resource's own revision at read/write time, which moves only when this
