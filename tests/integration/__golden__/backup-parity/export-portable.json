@@ -618,8 +618,8 @@
       "sensitiveCategoryEncryption": false,
       "reproductiveState": "POSTPARTUM",
       "pregnancyStartDate": "2026-03-02",
-      "pregnancyDueDate": "2026-12-07",
-      "deliveryDate": "2026-11-30",
+      "pregnancyDueDate": "2026-11-23",
+      "deliveryDate": "2026-11-16",
       "postpartumWeeks": 3,
       "pregnancyOwnerDecided": true
     },
@@ -2625,8 +2625,8 @@
       "sensitiveCategoryEncryption": false,
       "reproductiveState": "POSTPARTUM",
       "pregnancyStartDate": "2026-03-02",
-      "pregnancyDueDate": "2026-12-07",
-      "deliveryDate": "2026-11-30",
+      "pregnancyDueDate": "2026-11-23",
+      "deliveryDate": "2026-11-16",
       "postpartumWeeks": 3,
       "pregnancyOwnerDecided": true
     },
