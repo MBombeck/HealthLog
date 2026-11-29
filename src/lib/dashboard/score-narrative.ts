@@ -5,7 +5,7 @@
  * Two server-resolved, DTO-only signals the `HealthScoreCard` renders but never
  * recomputes:
  *
- *   - `tension` (A5) — the honest "internal read" when the readiness composite's
+ *   - `tension` — the honest "internal read" when the readiness composite's
  *     contributors DISAGREE (good sleep but a rising resting pulse, …). Reuses
  *     the SAME readiness components the wellness ring grades + the SAME
  *     `deriveTension` disagreement detector the Coach snapshot uses, so the card
@@ -15,7 +15,7 @@
  *     SUPPRESSED (`null`) so the red-flag path dominates — a red-flag is never
  *     reconciled away into a calm verdict.
  *
- *   - `returnToBand` (A6) — present only when a salient metric has come BACK
+ *   - `returnToBand` — present only when a salient metric has come BACK
  *     inside the user's OWN personal range after a prior out-of-band run. Runs
  *     the pure `detectStreak` engine across the salient vitals and surfaces AT
  *     MOST ONE (the most salient return). Actively closes a worry rather than

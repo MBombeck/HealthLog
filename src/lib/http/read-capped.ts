@@ -1,5 +1,5 @@
 /**
- * Bounded body reader (M3).
+ * Bounded body reader.
  *
  * `await res.text()` / `await request.text()` buffer the WHOLE body before any
  * size check runs, so a hostile peer can stream (or decompress) gigabytes into

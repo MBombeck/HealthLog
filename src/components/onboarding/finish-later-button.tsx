@@ -4,13 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { useOnboardingComplete } from "@/components/onboarding/use-onboarding-flow";
+import { InlineAction } from "@/components/ui/inline-action";
 import { useDismissServerSetupNotice } from "@/lib/queries/use-server-setup";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
 
 /**
- * "Finish later", top right on every setup screen after the first (1.50).
+ * "Finish later", top right on every setup screen after the first.
  *
  *  - Person flow: ends the first-run redirect (`POST /api/onboarding/complete`
  *    with no body, which stamps the account and derives nothing from a flow
@@ -48,15 +49,16 @@ export function FinishLaterButton({ flow }: { flow: "person" | "server" }) {
   }
 
   return (
-    <button
+    <InlineAction
       type="button"
+      tone="muted"
+      size="sm"
       onClick={() => void finishLater()}
       disabled={busy}
       aria-busy={busy || undefined}
       data-slot="onboarding-finish-later"
-      className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 -mr-2 inline-flex min-h-11 items-center rounded-md px-2 text-sm focus-visible:ring-[3px] focus-visible:outline-none disabled:opacity-50"
     >
       {t("setup.finishLater")}
-    </button>
+    </InlineAction>
   );
 }

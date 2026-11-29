@@ -410,7 +410,7 @@ async function readCrossMetricMeasurements(
   now: Date,
   timeZone: string,
 ) {
-  // Fetch cross-metric context for enrichment. v1.4.28 FB-D2 — cap at
+  // Fetch cross-metric context for enrichment. v1.4.28 — cap at
   // 1095 = 365 d × 3 channels so power users do not pull unbounded
   // rows. Order desc + reverse so the downstream filters see oldest-
   // first as before.

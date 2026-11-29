@@ -1,5 +1,5 @@
 /**
- * The Phase 2 surfaces against real Postgres, through the real routes.
+ * The encounter surfaces against real Postgres, through the real routes.
  *
  * Everything here is about ROWS — how many link rows exist, whether a second
  * call wrote a second satisfaction, which visits a filter actually returns —

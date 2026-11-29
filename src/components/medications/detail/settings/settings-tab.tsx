@@ -22,17 +22,12 @@
 
 import type { ComponentType, ReactNode } from "react";
 import { useState } from "react";
-import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import {
-  CalendarRange,
-  ChevronRight,
-  Database,
-  Pill,
-  Trash2,
-} from "lucide-react";
+import { CalendarRange, Database, Pill, Trash2 } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
+import { ListItem } from "@/components/ui/list-row";
+import { RowValue } from "@/components/ui/row-value";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { IntakeImportDialog } from "@/components/medications/intake-import-dialog";
@@ -107,50 +102,17 @@ function InlineRow({ slot, children }: { slot: string; children: ReactNode }) {
   );
 }
 
-/** A row that opens a sheet or another page: the name, its value, a chevron. */
-function OpenRow({
-  label,
-  value,
-  onOpen,
-  href,
-  slot,
-}: {
-  label: string;
-  value?: ReactNode;
-  onOpen?: () => void;
-  href?: string;
-  slot: string;
-}) {
-  const body = (
-    <>
-      <span className="text-foreground text-sm font-medium">{label}</span>
-      <span className="flex min-w-0 items-center gap-2">
-        {value != null && value !== "" && (
-          <span className="text-muted-foreground truncate text-sm">
-            {value}
-          </span>
-        )}
-        <ChevronRight
-          aria-hidden="true"
-          className="text-muted-foreground size-4 shrink-0"
-        />
-      </span>
-    </>
-  );
-  const className =
-    "focus-visible:ring-ring/50 -mx-2 flex min-h-12 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-md px-2 text-left outline-none hover:bg-muted/50 focus-visible:ring-[3px]";
-  return (
-    <li data-slot={slot}>
-      {href ? (
-        <Link href={href} className={className}>
-          {body}
-        </Link>
-      ) : (
-        <button type="button" onClick={onOpen} className={className}>
-          {body}
-        </button>
-      )}
-    </li>
+/**
+ * A row that opens a sheet or another page is a `ListItem`: the name, its
+ * value, and a chevron only when there is no value. It reaches the card's
+ * edges like the inline rows' rules do.
+ */
+const OPEN_ROW = "-mx-4 md:-mx-6 md:[&>div]:px-6";
+
+/** A row's value, or none for an empty one (the row then keeps its chevron). */
+function rowValue(value: ReactNode) {
+  return value == null || value === "" ? undefined : (
+    <RowValue>{value}</RowValue>
   );
 }
 
@@ -200,6 +162,12 @@ export function MedicationSettingsTab({
   const times = schedules.flatMap((s) =>
     s.timesOfDay && s.timesOfDay.length > 0 ? s.timesOfDay : [s.windowStart],
   );
+  const timesValue = joinTimes(
+    [...new Set(times)].sort().map((time) => fmt.wallTime(time)),
+  );
+  const nameValue = [medication.name, formatDose(medication.dose, t)]
+    .filter(Boolean)
+    .join(", ");
   const scheduleSnapshots = scheduleSnapshotsOf(schedules);
 
   return (
@@ -213,23 +181,21 @@ export function MedicationSettingsTab({
             slot="medication-settings-plan"
           >
             {onEdit && (
-              <OpenRow
-                label={t("medications.detail.settingsTab.rows.medication")}
-                value={[medication.name, formatDose(medication.dose, t)]
-                  .filter(Boolean)
-                  .join(", ")}
-                onOpen={onEdit}
-                slot="medication-detail-full-edit"
+              <ListItem
+                className={OPEN_ROW}
+                data-slot="medication-detail-full-edit"
+                title={t("medications.detail.settingsTab.rows.medication")}
+                trailing={rowValue(nameValue)}
+                onSelect={onEdit}
               />
             )}
             {schedulePlan && schedules.length > 0 && (
-              <OpenRow
-                label={t("medications.detail.zeitplan.timesTitle")}
-                value={joinTimes(
-                  [...new Set(times)].sort().map((time) => fmt.wallTime(time)),
-                )}
-                onOpen={() => setSheet("times")}
-                slot="medication-settings-times"
+              <ListItem
+                className={OPEN_ROW}
+                data-slot="medication-settings-times"
+                title={t("medications.detail.zeitplan.timesTitle")}
+                trailing={rowValue(timesValue)}
+                onSelect={() => setSheet("times")}
               />
             )}
             {schedulePlan && (
@@ -261,10 +227,11 @@ export function MedicationSettingsTab({
                   />
                 </InlineRow>
                 {!asNeeded && medication.autoMarkTaken !== true && (
-                  <OpenRow
-                    label={t("medications.phaseConfig")}
-                    onOpen={() => setPhaseSheetOpen(true)}
-                    slot="medication-detail-phase-management-row"
+                  <ListItem
+                    className={OPEN_ROW}
+                    data-slot="medication-detail-phase-management-row"
+                    title={t("medications.phaseConfig")}
+                    onSelect={() => setPhaseSheetOpen(true)}
                   />
                 )}
                 {!asNeeded && (
@@ -278,19 +245,21 @@ export function MedicationSettingsTab({
                   </InlineRow>
                 )}
                 {ownRecord && (
-                  <OpenRow
-                    label={t("medications.detail.settingsTab.rows.channels")}
+                  <ListItem
+                    className={OPEN_ROW}
+                    data-slot="zeitplan-manage-channels-link"
+                    title={t("medications.detail.settingsTab.rows.channels")}
                     href="/settings/integrations#channels"
-                    slot="zeitplan-manage-channels-link"
                   />
                 )}
               </>
             )}
             {canManage && (
-              <OpenRow
-                label={t("medications.detail.bestand.title")}
-                onOpen={() => setSheet("supply")}
-                slot="medication-settings-supply"
+              <ListItem
+                className={OPEN_ROW}
+                data-slot="medication-settings-supply"
+                title={t("medications.detail.bestand.title")}
+                onSelect={() => setSheet("supply")}
               />
             )}
           </Group>
@@ -536,30 +505,36 @@ function DataAndDeleteGroups({
           title={t("medications.detail.erweitert.group.data")}
           slot="medication-settings-data"
         >
-          <OpenRow
-            label={t("medications.detail.settingsTab.rows.export")}
-            value="CSV"
-            onOpen={() => onOpenSheet("export")}
-            slot="medication-settings-export"
+          <ListItem
+            className={OPEN_ROW}
+            data-slot="medication-settings-export"
+            title={t("medications.detail.settingsTab.rows.export")}
+            trailing={<RowValue>CSV</RowValue>}
+            onSelect={() => onOpenSheet("export")}
           />
-          <OpenRow
-            label={t("medications.detail.settingsTab.rows.import")}
-            value="JSON"
-            onOpen={onOpenImport}
-            slot="medication-settings-import"
+          <ListItem
+            className={OPEN_ROW}
+            data-slot="medication-settings-import"
+            title={t("medications.detail.settingsTab.rows.import")}
+            trailing={<RowValue>JSON</RowValue>}
+            onSelect={onOpenImport}
           />
-          <OpenRow
-            label={t("medications.detail.settingsTab.rows.api")}
-            onOpen={() => onOpenSheet("api")}
-            slot="api-group-external-api"
+          <ListItem
+            className={OPEN_ROW}
+            data-slot="api-group-external-api"
+            title={t("medications.detail.settingsTab.rows.api")}
+            onSelect={() => onOpenSheet("api")}
           />
-          <OpenRow
-            label={t("medications.detail.settingsTab.rows.codes")}
-            value={[medication.atcCode, medication.rxNormCode]
-              .filter(Boolean)
-              .join(", ")}
-            onOpen={() => onOpenSheet("codes")}
-            slot="medication-settings-codes"
+          <ListItem
+            className={OPEN_ROW}
+            data-slot="medication-settings-codes"
+            title={t("medications.detail.settingsTab.rows.codes")}
+            trailing={rowValue(
+              [medication.atcCode, medication.rxNormCode]
+                .filter(Boolean)
+                .join(", "),
+            )}
+            onSelect={() => onOpenSheet("codes")}
           />
           {offerComposition && (
             <InlineRow slot="medication-settings-composition">
@@ -612,22 +587,24 @@ function PeriodGroup({
           <LifecycleManageBody medication={medication} compact />
         </li>
       )}
-      <OpenRow
-        label={t("medications.course.title")}
-        value={
+      <ListItem
+        className={OPEN_ROW}
+        data-slot="medication-settings-courses"
+        title={t("medications.course.title")}
+        trailing={rowValue(
           courses.length > 0
             ? t("medications.detail.settingsTab.courseCount", {
                 count: courses.length,
               })
-            : undefined
-        }
-        onOpen={() => onOpenSheet("courses")}
-        slot="medication-settings-courses"
+            : undefined,
+        )}
+        onSelect={() => onOpenSheet("courses")}
       />
-      <OpenRow
-        label={t("medications.detail.zeitplan.history.title")}
-        onOpen={() => onOpenSheet("history")}
-        slot="medication-zeitplan-history"
+      <ListItem
+        className={OPEN_ROW}
+        data-slot="medication-zeitplan-history"
+        title={t("medications.detail.zeitplan.history.title")}
+        onSelect={() => onOpenSheet("history")}
       />
     </Group>
   );

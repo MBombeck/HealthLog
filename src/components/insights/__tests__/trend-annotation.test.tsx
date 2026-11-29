@@ -95,7 +95,7 @@ describe("<TrendAnnotation>", () => {
     expect(html).toMatch(/data-metric="mood"/);
   });
 
-  // ── v1.4.28 R3c-Insights — caption clamp contract (FB-K2) ─────────
+  // ── v1.4.28 — caption clamp contract ─────────
   it("clamps the filled-state caption to 3 lines so long annotations can't inflate the row", () => {
     // Per Inv-3 the row used to grow with the longest caption; with
     // `auto-rows-fr` propagating cell heights, a 4-line mood

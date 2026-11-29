@@ -31,7 +31,7 @@ const baseResponse: AIInsightResponse = {
 
 describe("PROMPT_VERSION (B3 bump)", () => {
   it("stays on the 4.x / 5.x train", () => {
-    // v1.22 (W6) bumped to 5.0.0 for the verdict-first briefing rewrite.
+    // v1.22 bumped to 5.0.0 for the verdict-first briefing rewrite.
     expect(PROMPT_VERSION).toMatch(/^[45]\.\d+\.\d+$/);
   });
 

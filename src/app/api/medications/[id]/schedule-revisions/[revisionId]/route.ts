@@ -115,7 +115,7 @@ export const PATCH = apiHandler(
           source: true,
           supersededByRevisionId: true,
           validUntil: true,
-          // v1.37.0 — the pre-image the audit row carries (C4).
+          // v1.37.0 — the pre-image the audit row carries.
           validFrom: true,
         },
       });
@@ -300,7 +300,7 @@ export const PATCH = apiHandler(
 
 /**
  * v1.37.0 — a one-line rendering of an era's dosing plan, for the audit row
- * a hard delete leaves behind (C3). Defensive by construction: a malformed
+ * a hard delete leaves behind. Defensive by construction: a malformed
  * payload degrades to an empty string rather than throwing on a delete path.
  */
 function summarisePayloadForAudit(payload: unknown): string {
@@ -332,7 +332,7 @@ export const DELETE = apiHandler(
     const revision = await prisma.medicationScheduleRevision.findUnique({
       where: { id: revisionId },
       // v1.37.0 — the era's own dates and payload summary go into the audit
-      // row (C3); the row itself does not survive the delete.
+      // row; the row itself does not survive the delete.
       select: {
         id: true,
         medicationId: true,

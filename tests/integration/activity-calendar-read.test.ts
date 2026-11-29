@@ -1,5 +1,5 @@
 /**
- * The activity calendar's reader against a real Postgres (D1036).
+ * The activity calendar's reader against a real Postgres.
  *
  *   - steps resolve to the source the person's ladder picks per day, so a day
  *     two devices counted shows one device's total, never the sum;

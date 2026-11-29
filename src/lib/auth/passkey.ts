@@ -50,7 +50,7 @@ const authenticationResponseSchema = z
   })
   .loose();
 
-// v1.4.43 W10 senior-dev L-1 — symmetric Zod narrowing in front of
+// v1.4.43 senior-dev L-1 — symmetric Zod narrowing in front of
 // `verifyRegistration`. SimpleWebAuthn's `RegistrationResponseJSON`
 // shape: https://w3c.github.io/webauthn/#dictdef-registrationresponsejson
 // `attestationObject` replaces `authenticatorData + signature` from
@@ -245,7 +245,7 @@ export async function verifyRegistration(
   expectedChallenge: string,
   response: unknown,
 ): Promise<VerifiedRegistrationResponse> {
-  // v1.4.43 W10 senior-dev L-1 — Zod narrow at the boundary before
+  // v1.4.43 senior-dev L-1 — Zod narrow at the boundary before
   // delegating to SimpleWebAuthn's full cryptographic validation.
   // A malformed body now fails fast with a structured Zod error
   // rather than crashing on a follow-up `.id` deref deeper in the

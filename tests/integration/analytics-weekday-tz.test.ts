@@ -173,7 +173,7 @@ describe("GET /api/analytics — weight-weekday correlator honours user tz", () 
   it("falls back to the project-default tz when the user has none stored", async () => {
     // Defence-in-depth: seed a user whose timezone is the schema
     // default. The pre-W10 helper always read `Europe/Berlin`; with
-    // the W10 fix the same code path resolves to `userTz` which
+    // the fix the same code path resolves to `userTz` which
     // defaults to `Europe/Berlin` via `user.timezone ?? DEFAULT_TIMEZONE`.
     // The behaviour for a Berlin-tz user must be identical to the
     // pre-W10 implementation.

@@ -37,7 +37,7 @@ import { resolveStoredTimezone } from "@/lib/tz/resolver";
  * the seed keeps the wizard's one contract: only while the layout column is
  * still unset.
  *
- * `managedRecordId` (C2) — "someone I look after". The answers were given
+ * `managedRecordId` — "someone I look after". The answers were given
  * FOR the profile the confirm screen just created, so the derivation and the
  * seed land on THAT record: the same access rule the guardian's own
  * `PATCH /api/record-settings/modules` applies (an active guardian grant on a

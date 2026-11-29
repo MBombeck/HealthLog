@@ -7,7 +7,7 @@
  * descriptive only and is forbidden from diagnosing (interpretation boundary
  * G7).
  *
- * `mode=text` stays transient (P2-D4) — a transcription is a read-through of the
+ * `mode=text` stays transient — a transcription is a read-through of the
  * user's own file and there is nothing to keep. `mode=summary` with
  * `persist=true` stores the paragraph on the document row (since v1.30.31;
  * `replace=true` overwrites a stored one): it is the same artefact the

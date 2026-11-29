@@ -269,7 +269,7 @@ export function SystemStatusSection() {
           // P19: surface load failures inline instead of leaving the
           // section spinning forever. The hook throws on non-OK
           // responses, so isError is true on 500s, network errors, etc.
-          // v1.4.16 Wave-C MED — pair the alert with a Retry button so a
+          // v1.4.16 — pair the alert with a Retry button so a
           // transient 500 (rolling deploy, DB blip) doesn't require a
           // full page reload to recover.
           <QueryErrorRow

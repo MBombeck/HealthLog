@@ -38,7 +38,7 @@ import {
  * review screen downstream).
  *
  * v1.20.0 — adds the `tool_use` (assistant requests a tool) and `tool_result`
- * (a `role:"user"` turn answering one) blocks so a multi-round tool loop (F1)
+ * (a `role:"user"` turn answering one) blocks so a multi-round tool loop
  * round-trips natively.
  */
 type AnthropicContentBlock =
@@ -450,7 +450,7 @@ export class AnthropicClient implements AIProvider {
           }))
         : undefined;
 
-    // A tool_use-only reply carries no text — that is valid (F1). Only an empty
+    // A tool_use-only reply carries no text — that is valid. Only an empty
     // reply with neither text NOR a tool call is an error.
     if (!rawText && !toolCalls) {
       // v1.20.1 — sentinel httpStatus + kind so the chain classifier can tell

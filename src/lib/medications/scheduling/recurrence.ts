@@ -653,7 +653,7 @@ export function rollingIntakeAnchorFor(
  * `taken`. The same grid feeds the count-only callers
  * (`expectedSlotsBetween` / `expectedSlotCountForDay`) so numerator,
  * denominator, and the heatmap `due` flags route through ONE expansion
- * (the v1.7.3 B15 numerator/denominator-convergence rule).
+ * (the v1.7.3 numerator/denominator-convergence rule).
  *
  * Kept here (not folded into `expandRolling`) so the engine's forward
  * contract is untouched; compliance opts in explicitly via

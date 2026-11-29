@@ -253,7 +253,7 @@ export function ApiTokenOverviewSection() {
                         </td>
                         {/* v1.4.22 (5th attempt) — drop
                             `whitespace-nowrap` on the date cells. The
-                            v1.4.19 A7 probe confirmed `formatDateTime`
+                            v1.4.19 probe confirmed `formatDateTime`
                             renders "05.05.2026, 21:46" (~110px) which
                             exceeds the 12% `<col>` allotment (~84px on
                             a 700px content area); `whitespace-nowrap`

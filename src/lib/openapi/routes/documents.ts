@@ -112,7 +112,7 @@ const documentsLayoutPutBody = z
   });
 const statusEnum = z.enum(INBOUND_DOCUMENT_STATUSES);
 
-// ─── Chat about a document (P4) — response shapes ──────────────────────────
+// ─── Chat about a document — response shapes ──────────────────────────
 
 const documentChatConversationSchema = z
   .object({

@@ -214,7 +214,7 @@ const ECG_ENTRY: CatalogEntry = {
 };
 
 /**
- * Discoverability audit finding A5 — the alert-style watchdogs (rhythm-
+ * Discoverability audit finding — the alert-style watchdogs (rhythm-
  * event notifications, breathing-disturbance screening, baseline-drift
  * health status, and the labs "what changed since your last panel" card)
  * are CORRECT to stay unmounted when there is nothing to flag ("no

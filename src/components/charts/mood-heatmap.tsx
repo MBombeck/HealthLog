@@ -272,7 +272,7 @@ export function MoodHeatmap({
   const svgHeight = headerHeight + 7 * cellSize + 6 * GAP;
 
   // Per-day text for the pointer tooltip; the data table below the grid
-  // prints the same score with the same label (M2).
+  // prints the same score with the same label.
   const describeCell = (cell: (typeof cells)[number]): string => {
     if (!cell.cell) {
       return `${formatDay(cell.dateKey)}: ${t("insights.mood.heatmapNoEntry")}`;

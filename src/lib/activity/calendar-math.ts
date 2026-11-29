@@ -1,5 +1,5 @@
 /**
- * Activity calendar arithmetic (D1036). Pure: no database, no clock, no zone.
+ * Activity calendar arithmetic. Pure: no database, no clock, no zone.
  *
  * The calendar compares a week or a month of activity with the person's own
  * normal, never with a population norm. Two comparisons, each with its own

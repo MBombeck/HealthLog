@@ -79,7 +79,7 @@ export interface AchievementDefinition {
  *
  * The string literals here intentionally mirror `MODULE_KEYS` in
  * `@/lib/modules/registry` without importing it, so this pure lib stays
- * free of the gate's transitive dependencies. The module gate (B5) reads
+ * free of the gate's transitive dependencies. The module gate reads
  * this map to skip badge categories whose owning module is turned off —
  * a sleep badge must not unlock while the sleep module is disabled.
  */

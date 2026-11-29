@@ -32,7 +32,7 @@ import { MetricTargetSummary } from "@/components/insights/metric-target-summary
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 
 /**
- * v1.4.32 — shared scaffold for the wave-A HealthKit metric pages.
+ * v1.4.32 — shared scaffold for the HealthKit vitals metric pages.
  *
  * Each of the five new metric sub-pages (HRV, resting HR, oxygen
  * saturation, body temperature, active energy) shares the same

@@ -40,7 +40,7 @@ export function isMcpOriginConfigured(): boolean {
  * Operator config (`APP_URL` → `NEXT_PUBLIC_APP_URL`) is authoritative. The
  * request URL is a last resort retained ONLY for non-security-bearing callers;
  * every MCP/OAuth entry point first asserts `isMcpOriginConfigured()` and fails
- * closed (M1), so on those paths the env value is always what is returned and
+ * closed, so on those paths the env value is always what is returned and
  * the `Host`-derived fallback is never reached.
  */
 export function resolveBaseOrigin(requestUrl?: string): string {

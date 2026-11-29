@@ -254,7 +254,7 @@ describe("POST /api/share-links — create", () => {
       postReq(validBody({ documentIds: ["doc-a", "not-mine"] })),
     );
     expect(res.status).toBe(422);
-    // No share is ever minted with a document the caller does not own (B5).
+    // No share is ever minted with a document the caller does not own.
     expect(prisma.clinicianShareLink.create).not.toHaveBeenCalled();
   });
 

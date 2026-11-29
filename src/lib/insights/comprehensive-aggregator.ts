@@ -13,7 +13,7 @@
  * starvation).
  *
  * The shape mirrors the `summaries-slice` aggregator
- * (`src/lib/analytics/summaries-slice.ts`) the v1.4.33 C1 dashboard
+ * (`src/lib/analytics/summaries-slice.ts`) the v1.4.33 dashboard
  * tile strip already proved out: a single `$queryRaw` per surface,
  * grouped by `type`, with Postgres-side `AVG` / `MIN` / `MAX` /
  * `REGR_SLOPE` / `REGR_R2` against the index path
@@ -464,7 +464,7 @@ async function buildFromRollups(
   // Seed every type that has buckets — the bucket set is the source of
   // truth on this path. The narrow aggregate provides the non-composable
   // windowed columns (avg + anomaly) alongside; slope / r² / sd compose
-  // from the per-bucket regression accumulators (v1.20.0 F6).
+  // from the per-bucket regression accumulators.
   for (const [type, buckets] of bucketsByType.entries()) {
     const composed = aggregateBuckets(buckets, windowWeighting(type));
     if (composed.count === 0) continue;

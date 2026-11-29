@@ -1,5 +1,5 @@
 /**
- * The unified "what's associated with your better days" board (F2):
+ * The unified "what's associated with your better days" board:
  * folds the F1 tag-influence rows and the mood × health-metric
  * correlations into one effect-size-ranked, confidence-gated,
  * observational list.
@@ -19,7 +19,7 @@ import type {
   TagInfluence,
 } from "@/lib/insights/mood-tag-influence";
 
-// --- "What's associated with your better days" board (F2) ---
+// --- "What's associated with your better days" board ---
 
 /**
  * One ranked factor on the unified board. Either a tag (`source: "tag"`,

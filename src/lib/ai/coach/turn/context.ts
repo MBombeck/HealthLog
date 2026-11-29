@@ -100,7 +100,7 @@ export async function assembleTurnContext(args: {
   const { conversationId, priorTurns, priorSummary } = args.conversation;
 
   // Build the prompt: system + (optional) snapshot + recent history +
-  // the new user message. v1.4.23 H4 — fold per-user prefs into the
+  // the new user message. v1.4.23 — fold per-user prefs into the
   // system-prompt prefix; the snapshot builder reads the same prefs
   // separately so excluded metrics never even leave the DB.
   //

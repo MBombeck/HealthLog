@@ -6,7 +6,7 @@ export const authKeys = {
   auth: () => ["auth"] as const,
   /**
    * v1.4.40 — the `useAuth` hook's `["auth", "me"]` shape was a
-   * recurring source of factory drift (audit H1 — "`useAuth` uses
+   * recurring source of factory drift (audit — "`useAuth` uses
    * `["auth", "me"]` but `queryKeys.auth()` returns `["auth"]`"). Both
    * shapes share the `["auth"]` prefix so existing prefix-invalidations
    * still match, but the centralised name makes the call site

@@ -12,7 +12,7 @@ export const integrationKeys = {
   // for the remote MCP endpoint). Distinct key from `tokens()` so the MCP
   // settings card's mint / revoke mutations invalidate only this list.
   mcpTokens: () => ["mcp-tokens"] as const,
-  // MCP Phase 3 — OAuth connector connections (the revocable unit for a remote
+  // MCP — OAuth connector connections (the revocable unit for a remote
   // client authorized through the OAuth bridge). Distinct from `mcpTokens()` so
   // a connection revoke invalidates only the connection list.
   mcpConnections: () => ["mcp-connections"] as const,

@@ -28,8 +28,6 @@ import { readSourceFolder } from "./helpers/source-files";
 const ALLOWED: Record<string, string> = {
   "lib/hints/legacy-dismissals.ts":
     "reads the keys hints were dismissed under before the move, once, to carry them to the account",
-  "lib/onboarding/checklist-storage.ts":
-    "names the checklist's former keys for the carry-over; writes only the open state",
   "components/onboarding/tour-launcher.tsx":
     "session storage: the tour put away for this tab only; finishing it is on the account (onboardingTourCompleted)",
   "components/admin/backups/use-backup-restores.ts":
@@ -37,10 +35,7 @@ const ALLOWED: Record<string, string> = {
 };
 
 /** Files whose only dismissal keys are the former ones: never written. */
-const LEGACY_ONLY = [
-  "lib/hints/legacy-dismissals.ts",
-  "lib/onboarding/checklist-storage.ts",
-];
+const LEGACY_ONLY = ["lib/hints/legacy-dismissals.ts"];
 
 const FILES = readSourceFolder("src", {
   floor: 500,

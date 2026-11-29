@@ -15,7 +15,7 @@ import { isoDateTime } from "@/lib/validations/datetime";
  * union entry in `apple-health-mapping.ts`).
  *
  * The initial roster covers ≥98% of typical workouts observed across
- * the open-source Apple Health corpora referenced in the W8d research
+ * the open-source Apple Health corpora referenced in the research
  * outline. Anything not in the list lands as `"other"` until promoted
  * to a first-class member.
  */

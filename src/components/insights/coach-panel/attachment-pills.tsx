@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { useTranslations } from "@/lib/i18n/context";
 
 /**
- * v1.29.x (S7) — the attachment pills row that sits above the Coach composer on
+ * v1.29.x — the attachment pills row that sits above the Coach composer on
  * a FENCED conversation. Each pill names one attached document (its resolved
  * title, truncated) with a remove control. A freshly uploaded document that is
  * still being content-indexed renders in an `indexing` state (spinner + a muted

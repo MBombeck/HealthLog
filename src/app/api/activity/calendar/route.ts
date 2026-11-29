@@ -1,6 +1,6 @@
 /**
  * `GET /api/activity/calendar` — a week or a month of activity against the
- * person's own normal, with their weekly and monthly goals (D1036).
+ * person's own normal, with their weekly and monthly goals.
  *
  * Computed server-side, without AI, from the stored readings: steps (the
  * canonical-source day totals the steps chart draws), exercise minutes,

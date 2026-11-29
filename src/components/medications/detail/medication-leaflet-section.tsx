@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { InlineAction } from "@/components/ui/inline-action";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ListItem } from "@/components/ui/list-row";
 import {
   Popover,
   PopoverContent,
@@ -75,6 +76,7 @@ export function MedicationLeafletRow({
   className,
 }: {
   medication: LeafletSectionMedication;
+  /** The list's own edge rule for its rows. */
   className?: string;
 }) {
   const { t } = useTranslations();
@@ -85,105 +87,114 @@ export function MedicationLeafletRow({
   const saved = medication.leafletUrl ?? null;
 
   return (
-    <div className={className} data-slot="medication-leaflet">
-      <dt className="text-muted-foreground shrink-0">
-        {t("medications.leaflet.title")}
-      </dt>
-      <dd className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1">
-        {saved ? (
-          <a
-            href={saved}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="bg-muted text-foreground focus-visible:ring-ring/50 inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium outline-none focus-visible:ring-[3px]"
-            data-slot="medication-leaflet-saved-link"
-          >
-            <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
-            <span className="truncate">{hostOf(saved)}</span>
-            <span className="sr-only">
-              {t("medications.leaflet.saved")},{" "}
-              {t("medications.leaflet.newTab")}
-            </span>
-          </a>
-        ) : search ? (
-          <InlineAction asChild>
+    <ListItem
+      className={className}
+      data-slot="medication-leaflet"
+      title={t("medications.leaflet.title")}
+      trailing={
+        <span className="flex min-w-0 items-center justify-end gap-x-3 font-normal">
+          {saved ? (
             <a
-              href={search.url}
+              href={saved}
               target="_blank"
               rel="noopener noreferrer"
-              data-slot="medication-leaflet-find-link"
-              data-registry={search.registry}
-              data-prefill={search.prefill}
+              className="bg-muted text-foreground focus-visible:ring-ring/50 inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium outline-none focus-visible:ring-[3px]"
+              data-slot="medication-leaflet-saved-link"
             >
-              {t("medications.leaflet.searchShort")}
-              <ExternalLink aria-hidden="true" className="size-3.5" />
-              <span className="sr-only">{t("medications.leaflet.newTab")}</span>
+              <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+              <span className="truncate">{hostOf(saved)}</span>
+              <span className="sr-only">
+                {t("medications.leaflet.saved")},{" "}
+                {t("medications.leaflet.newTab")}
+              </span>
             </a>
-          </InlineAction>
-        ) : null}
-        <Popover>
-          <PopoverTrigger asChild>
-            <InlineAction tone="muted" data-slot="medication-leaflet-more">
-              {t("nav.more")}
-            </InlineAction>
-          </PopoverTrigger>
-          <PopoverContent
-            align="end"
-            className="w-80 space-y-3 text-left"
-            data-slot="medication-leaflet-more-content"
-          >
-            {saved && search && (
-              <InlineAction asChild>
-                <a
-                  href={search.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-slot="medication-leaflet-find-link"
-                  data-registry={search.registry}
-                  data-prefill={search.prefill}
-                >
-                  {t("medications.leaflet.find")}
-                  <ExternalLink aria-hidden="true" className="size-3.5" />
-                  <span className="sr-only">
-                    {t("medications.leaflet.newTab")}
-                  </span>
-                </a>
-              </InlineAction>
-            )}
-            {search ? (
-              <FindLeaflet
-                search={search}
-                name={medication.name}
-                inSharedRecord={inSharedRecord}
-              />
-            ) : (
-              <div
-                className="space-y-2"
-                data-slot="medication-leaflet-no-registry"
+          ) : search ? (
+            <InlineAction asChild>
+              <a
+                href={search.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-slot="medication-leaflet-find-link"
+                data-registry={search.registry}
+                data-prefill={search.prefill}
               >
-                <p className="text-sm">{t("medications.leaflet.noRegistry")}</p>
-                {/* The registry is the person's own setting: chosen right
+                {t("medications.leaflet.searchShort")}
+                <ExternalLink aria-hidden="true" className="size-3.5" />
+                <span className="sr-only">
+                  {t("medications.leaflet.newTab")}
+                </span>
+              </a>
+            </InlineAction>
+          ) : null}
+          <Popover>
+            <PopoverTrigger asChild>
+              <InlineAction tone="muted" data-slot="medication-leaflet-more">
+                {t("nav.more")}
+              </InlineAction>
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              className="w-80 space-y-3 text-left"
+              data-slot="medication-leaflet-more-content"
+            >
+              {saved && search && (
+                <InlineAction asChild>
+                  <a
+                    href={search.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-slot="medication-leaflet-find-link"
+                    data-registry={search.registry}
+                    data-prefill={search.prefill}
+                  >
+                    {t("medications.leaflet.find")}
+                    <ExternalLink aria-hidden="true" className="size-3.5" />
+                    <span className="sr-only">
+                      {t("medications.leaflet.newTab")}
+                    </span>
+                  </a>
+                </InlineAction>
+              )}
+              {search ? (
+                <FindLeaflet
+                  search={search}
+                  name={medication.name}
+                  inSharedRecord={inSharedRecord}
+                />
+              ) : (
+                <div
+                  className="space-y-2"
+                  data-slot="medication-leaflet-no-registry"
+                >
+                  <p className="text-sm">
+                    {t("medications.leaflet.noRegistry")}
+                  </p>
+                  {/* The registry is the person's own setting: chosen right
                     here, and the search appears in place once it is saved.
                     Inside somebody else's record it stays theirs to choose. */}
-                {inSharedRecord ? null : (
-                  <MedicineRegistrySelect
-                    isAuthenticated={isAuthenticated}
-                    id={`medication-leaflet-registry-${medication.id}`}
-                    labelKey="medications.leaflet.chooseRegistry"
-                  />
-                )}
-              </div>
-            )}
-            <p className="text-sm" data-slot="medication-leaflet-disclaimer">
-              {t("medications.leaflet.disclaimer")}
-            </p>
-            {canEdit && (
-              <SavedLeafletEditor medicationId={medication.id} saved={saved} />
-            )}
-          </PopoverContent>
-        </Popover>
-      </dd>
-    </div>
+                  {inSharedRecord ? null : (
+                    <MedicineRegistrySelect
+                      isAuthenticated={isAuthenticated}
+                      id={`medication-leaflet-registry-${medication.id}`}
+                      labelKey="medications.leaflet.chooseRegistry"
+                    />
+                  )}
+                </div>
+              )}
+              <p className="text-sm" data-slot="medication-leaflet-disclaimer">
+                {t("medications.leaflet.disclaimer")}
+              </p>
+              {canEdit && (
+                <SavedLeafletEditor
+                  medicationId={medication.id}
+                  saved={saved}
+                />
+              )}
+            </PopoverContent>
+          </Popover>
+        </span>
+      }
+    />
   );
 }
 

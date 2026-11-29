@@ -14,14 +14,14 @@
  * the rule across every chart so the X-axis reads the same way no
  * matter the metric.
  *
- * v1.4.19 A2 shipped a viewport-bucket policy ("≤360px → 4 ticks max",
+ * v1.4.19 shipped a viewport-bucket policy ("≤360px → 4 ticks max",
  * "≤480px → 6", etc.) that worked for daily-bucketed BP charts but
  * still left the medication-compliance chart unreadable: at 30 daily
  * points on a Pixel 5 the cap-at-6 algorithm produced every-5th-day
  * labels ("01.05", "06.05", "11.05", …), which looked clean on the
  * tick axis but read as random sample dates with no calendar rhythm.
  *
- * v1.4.25 W3b tunes the policy to day-aware buckets keyed on the data
+ * v1.4.25 tunes the policy to day-aware buckets keyed on the data
  * span + viewport width:
  *
  *   Mobile  (< 640px viewport):
@@ -63,7 +63,7 @@ interface TickBucket {
   interval: number;
 }
 
-/** v1.4.25 W3b policy: mobile (`< 640px`) — calendar-week buckets. */
+/** v1.4.25 policy: mobile (`< 640px`) — calendar-week buckets. */
 const MOBILE_BUCKETS: ReadonlyArray<TickBucket> = [
   { minPoints: 0, interval: 0 }, // 1-7 days   → every tick
   { minPoints: 8, interval: 6 }, // 8-31 days  → every 7th day
@@ -71,7 +71,7 @@ const MOBILE_BUCKETS: ReadonlyArray<TickBucket> = [
   { minPoints: 91, interval: 29 }, // 90+ days   → monthly
 ];
 
-/** v1.4.25 W3b policy: desktop (`≥ 640px`) — calendar-fortnight buckets. */
+/** v1.4.25 policy: desktop (`≥ 640px`) — calendar-fortnight buckets. */
 const DESKTOP_BUCKETS: ReadonlyArray<TickBucket> = [
   { minPoints: 0, interval: 0 }, // 1-14 days   → every tick
   { minPoints: 15, interval: 6 }, // 15-60 days  → every 7th day

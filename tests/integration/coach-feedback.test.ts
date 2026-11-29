@@ -113,7 +113,7 @@ describe("POST /api/insights/chat/messages/:id/feedback", () => {
     expect(rows[0].metricSourceType).toBe("coach:tone=warm:verbosity=default");
     expect(rows[0].providerType).toBe("codex");
     expect(rows[0].promptVersion).toBe("4.23.0");
-    // Sr-H3 reconcile: the FK now carries the message id and the
+    // reconcile: the FK now carries the message id and the
     // legacy plaintext snapshot column stays NULL so the encrypted-
     // at-rest invariant of `coach_messages.encryptedContent` survives.
     expect(rows[0].coachMessageId).toBe(message.id);

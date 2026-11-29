@@ -44,7 +44,7 @@ export const MEASURE_TYPE_MAP: Record<
   // v1.4.25 — VO2 max from the ScanWatch family. Withings reports
   // mL/(kg·min) directly, matching the canonical DB unit.
   123: { type: "VO2_MAX" },
-  // ── v1.4.25 W5d — Withings full coverage ──
+  // ── v1.4.25 — Withings full coverage ──
   // Body composition expansion (Body+, Body Cardio, Body Comp, Body
   // Scan ship these values on every measurement). All canonical kg.
   5: { type: "FAT_FREE_MASS" }, // Fat-free mass

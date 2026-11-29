@@ -279,7 +279,7 @@ export function SubPageShell({
       : null;
   const captureLabel = `${t("measurements.addMeasurement")}: ${title}`;
   // a11y: focus the heading on mount so a tab-strip navigation actually
-  // moves screen-reader focus into the sub-page body. v1.4.27 MB7 /
+  // moves screen-reader focus into the sub-page body. v1.4.27 /
   // CF-35 made the focus call opt-in via `focusOnMount` — the
   // default-on version stole focus from soft-keyboards on mobile.
   //
@@ -324,13 +324,13 @@ export function SubPageShell({
           {/* v1.8.6 — the heading row pins the Coach icon top-right while the
             title / nudge / badge wrap together on the left.
 
-            Design M2 fix: the Coach icon is a `shrink-0` sibling of the
+            Design fix: the Coach icon is a `shrink-0` sibling of the
             left group (not an `ml-auto` member of a single flex-wrap row),
             so a long or wrapped title can never isolate it or crowd it on a
             375 px screen — it stays cleanly top-right and the title text
             reflows in the space that remains.
 
-            Design M1 fix: the row reserves a constant `min-h-10` so the
+            Design fix: the row reserves a constant `min-h-10` so the
             baseline holds whether or not the self-gating diversity-nudge
             glyph (a 44 px-tall touch target) is present — category pages
             with and without a nudge now align. `items-start` keeps the

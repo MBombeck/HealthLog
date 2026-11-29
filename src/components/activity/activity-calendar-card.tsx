@@ -74,7 +74,7 @@ export function availableMeasures(
 }
 
 /**
- * The summary of the workouts page (D1036, domain page template zone 3): a
+ * The summary of the workouts page (domain page template zone 3): a
  * month of steps, active minutes or training load against the person's own
  * usual, with the period's figures under a hairline (beside the month on a
  * wide screen). The month name is the card's title, between its arrows; the
