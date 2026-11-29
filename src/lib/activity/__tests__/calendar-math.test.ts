@@ -18,6 +18,7 @@ import {
   shiftMonth,
   weekStartOf,
   type ActivityDayInput,
+  resolveCalendarMeasure,
 } from "../calendar-math";
 
 function day(
@@ -329,5 +330,22 @@ describe("the assembled calendar", () => {
       workouts: true,
       load: false,
     });
+  });
+});
+
+describe("resolveCalendarMeasure", () => {
+  const none = { steps: false, activeMinutes: false, load: false };
+  it("keeps the choice while the period has data for it", () => {
+    expect(
+      resolveCalendarMeasure("load", { ...none, steps: true, load: true }),
+    ).toBe("load");
+  });
+  it("falls back to the first measure with data", () => {
+    expect(
+      resolveCalendarMeasure("load", { ...none, activeMinutes: true }),
+    ).toBe("activeMinutes");
+  });
+  it("names none when the period has no data", () => {
+    expect(resolveCalendarMeasure("steps", none)).toBeNull();
   });
 });

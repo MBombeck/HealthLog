@@ -35,6 +35,7 @@ vi.mock("@/hooks/use-activity-calendar", () => ({
         workouts: true,
         load: false,
       },
+      measure: "activeMinutes",
       goals: { ...NO_ACTIVITY_GOALS, workoutsPerWeek: 3, stepsPerWeek: 50000 },
       goalProgress: [],
     },
@@ -58,7 +59,6 @@ function render() {
         onOpenChange={() => {}}
         summary
         onSummaryChange={() => {}}
-        measure="activeMinutes"
         onMeasureChange={() => {}}
         sources={["APPLE_HEALTH", "MANUAL"]}
       />

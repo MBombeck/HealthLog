@@ -13,6 +13,7 @@
 import { NextRequest } from "next/server";
 
 import { prisma } from "@/lib/db";
+import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
@@ -27,7 +28,6 @@ import {
 import {
   IMAGING_EXAM_INCLUDE,
   applyImagingExamDocuments,
-  examDayAtUtcMidnight,
   sealImagingText,
   toImagingExamDTO,
 } from "@/lib/imaging/server";
@@ -63,12 +63,16 @@ export const POST = apiHandler(withIdempotency<[NextRequest]>(postExam));
 async function postExam(request: NextRequest): Promise<Response> {
   const { user, grantId } = await requireRecordAuth("write", "labs");
 
-  const parsed = await parseJsonBody(request, imagingExamCreateSchema, {
-    maxBytes: 32 * 1024,
-    action: "imaging.exam.validation-failed",
-    countIssues: true,
-    errorCode: "imaging.invalid",
-  });
+  const parsed = await parseJsonBody(
+    request,
+    imagingExamCreateSchema(user.timezone ?? DEFAULT_TIMEZONE),
+    {
+      maxBytes: 32 * 1024,
+      action: "imaging.exam.validation-failed",
+      countIssues: true,
+      errorCode: "imaging.invalid",
+    },
+  );
   if (!parsed.ok) return parsed.error;
   const entry = parsed.data;
 
@@ -78,7 +82,7 @@ async function postExam(request: NextRequest): Promise<Response> {
       data: {
         userId: user.id,
         modality: entry.modality,
-        performedAt: examDayAtUtcMidnight(entry.performedAt),
+        performedAt: entry.performedAt,
         side: entry.side ?? null,
         bodyPartEncrypted: sealImagingText(entry.bodyPart) ?? null,
         facilityEncrypted: sealImagingText(entry.facility) ?? null,
