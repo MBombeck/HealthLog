@@ -21,7 +21,8 @@ import { stripComments } from "../../../__tests__/helpers/source-files";
  *      forwards its props unchanged (a lazy wrapper);
  *   B. a file that draws its own Recharts chart over a date axis (an
  *      `<XAxis>` keyed on a date-shaped field, or `scale="time"`) calls
- *      `useChartDayLinks` and renders its parts (`ChartDayFooter`,
+ *      `useChartDayLinks` (or `useChartPointDoors`, which wraps it) and
+ *      renders its parts (`ChartDayFooter`,
  *      `OPEN_DAY_LINE`, the tooltip's props and its touch action), and
  *      offers the keyboard way to the same days: a `<ChartDataTable
  *      dayLinks>` or a `DayLink` of its own, or an entry on
@@ -236,7 +237,7 @@ function findMissingDoors(): {
       const dated = jsxTags(text, "XAxis").some(isDateAxis);
       if (dated) {
         const wired =
-          /\buseChartDayLinks\(/.test(text) &&
+          /\buseChart(?:DayLinks|PointDoors)\(/.test(text) &&
           /\bChartDayFooter\b/.test(text) &&
           /\bOPEN_DAY_LINE\b/.test(text) &&
           /\.tooltipProps\b/.test(text) &&
@@ -344,7 +345,7 @@ describe("every chart drawn in days opens its days, or says why not", () => {
       "ChartDayFooter",
     );
     expect(source.get("src/components/charts/health-chart.tsx")).toMatch(
-      /\buseChartDayLinks\(/,
+      /\buseChart(?:DayLinks|PointDoors)\(/,
     );
   });
 

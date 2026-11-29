@@ -69,6 +69,8 @@ export function useMoodChartView({
         : entries;
     return {
       days: windowed.length,
+      // The logged days themselves: a week point opens the newest of them.
+      daily: windowed,
       ...aggregateMoodEntries(windowed, profileTimeZone, {
         range: rangePoints,
         period: {

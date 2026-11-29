@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { ArrowRight } from "lucide-react";
 
+import { PERIOD_END_KEY, PERIOD_START_KEY } from "@/lib/charts/range-grain";
 import type { DateKey } from "@/lib/day/contract";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 import { useTranslations } from "@/lib/i18n/context";
@@ -26,8 +27,9 @@ import { useTodayKey } from "./use-today-key";
  *     a ring the days with a notable observation. Decoration for the eye; the
  *     keyboard and screen-reader way to a day is the chart's data table.
  *
- * Only a chart drawn in days takes part: a week or month point is an average
- * of many days and has no single day to open.
+ * A week or month point averages many days; it opens the newest of them
+ * with a reading (`chartPointDoorDays`). The row of dots is drawn on a daily
+ * chart only.
  */
 
 const COARSE_QUERY = "(pointer: coarse)";
@@ -58,6 +60,30 @@ export function useCoarsePointer(): boolean {
  */
 export function chartPointDayKey(timestamp: number): DateKey {
   return dateOnlyKey(new Date(timestamp));
+}
+
+/**
+ * The day each drawn point opens, in data order. A daily point opens its own
+ * day. A week or month point (one with a period) stands for many days, so it
+ * opens the newest of `daysWithData` inside its period: a click on a 90-day
+ * chart lands on a day with something on it instead of on nothing. A period
+ * with no such day opens nothing.
+ */
+export function chartPointDoorDays(
+  points: ReadonlyArray<{ timestamp: number }>,
+  daysWithData: ReadonlyArray<DateKey>,
+): Array<DateKey | null> {
+  const newestFirst = [...daysWithData].sort().reverse();
+  return points.map((point) => {
+    const start = (point as Record<string, unknown>)[PERIOD_START_KEY];
+    const end = (point as Record<string, unknown>)[PERIOD_END_KEY];
+    if (typeof start !== "number" || typeof end !== "number") {
+      return chartPointDayKey(point.timestamp);
+    }
+    const first = dateOnlyKey(new Date(start));
+    const last = dateOnlyKey(new Date(end));
+    return newestFirst.find((day) => day >= first && day <= last) ?? null;
+  });
 }
 
 /** The tooltip's way to the day on a touch screen. */
