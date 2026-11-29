@@ -7585,7 +7585,6 @@
       "pickerDescription": "在你的文档库中搜索并选择要分享的文档。最多 {max} 份。",
       "pickerSearch": "搜索文档",
       "pickerEmpty": "未找到文档。",
-      "pickerDone": "完成",
       "pickerSelectedCount": "已选 {count} / {max}",
       "pickerMaxReached": "已达 {max, plural, other {# 份文档}}的上限。",
       "scopeTitle": "此链接包含什么",
@@ -8337,7 +8336,6 @@
       "create": {
         "failed": "无法创建令牌。请重试。",
         "createdTitle": "令牌已创建",
-        "done": "完成",
         "shownOnce": "令牌只在此刻显示。",
         "expiry": "有效期",
         "expiryYear": "1 年",
@@ -8852,7 +8850,6 @@
         "emptyDescription": "目前没有事件符合当前筛选条件。产生一些请求后点击刷新。",
         "refresh": "刷新",
         "eventDetails": "事件详情",
-        "closeDetails": "关闭详情",
         "processDetail": "缓冲区是易失的，上限 500 条。",
         "cardTitle": "最近事件",
         "filterErrorId": "错误 ID"
@@ -13234,7 +13231,6 @@
       "selectedCount": "已选 {count}，最多 {max}",
       "importAction": "导入 {count} 份",
       "importing": "正在导入，一次一份……",
-      "done": "完成",
       "summary": "已导入：{imported}。已存在：{present}。未导入：{failed}。",
       "stopped": "已停止：{reason}",
       "result": {
@@ -14572,7 +14568,6 @@
   "links": {
     "picker": {
       "add": "添加",
-      "done": "完成",
       "selectAll": "全选",
       "searchPlaceholder": "搜索",
       "searchNoMatch": "没有匹配",
@@ -15463,7 +15458,6 @@
     "check": "检查文件",
     "runIdle": "导入",
     "run": "导入 {count, plural, other {# 行}}",
-    "close": "关闭",
     "summaryCheck": "已读取 {rows, plural, other {# 行}}：{inserted} 行可导入，{duplicates} 行已在你的记录中，{failed} 行有问题。",
     "summaryDone": "已导入 {inserted, plural, other {# 行}}。跳过 {duplicates} 行（已在你的记录中），{failed} 行有问题。",
     "markersMatched": "已匹配到你的标志物：",
