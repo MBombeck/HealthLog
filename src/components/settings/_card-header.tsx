@@ -18,8 +18,9 @@
  *
  * The primitive consolidates the contract:
  *   - Icon left, title right of it (`gap-2` between them).
- *   - Optional status slot lives top-right; on `<sm` it falls below the
- *     title block so the action surface keeps its 44 px tap target.
+ *   - Optional status slot lives top-right at every width; a long title
+ *     wraps inside its own column beside it. A switch there stands alone:
+ *     its state is its own, no "On" / "Off" word beside it.
  *   - Description is muted text, sits below the title row.
  *
  * Call sites can still wire their own action surfaces inside the body
@@ -125,8 +126,11 @@ export function SettingsCardHeader({
           description left-aligns with the title rather than slipping back under
           the icon gutter. */}
       <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+        {/* One row, never wrapping (UI standards §11): a long title wraps
+            inside its own column, the status stays at the top right beside
+            it instead of slipping under the title on a phone. */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <h2 id={titleId} className="text-lg font-semibold">
               {title}
             </h2>
@@ -140,12 +144,7 @@ export function SettingsCardHeader({
             {titleAccessory}
           </div>
           {status ? (
-            // `max-w-full` caps the slot at the row once it wraps under the
-            // title, so a status line longer than a phone row wraps inside
-            // the card instead of widening the page.
-            <div className="flex max-w-full shrink-0 items-center gap-2">
-              {status}
-            </div>
+            <div className="flex shrink-0 items-center gap-2">{status}</div>
           ) : null}
         </div>
         {/* One sentence, one text run. This slot deliberately carries no

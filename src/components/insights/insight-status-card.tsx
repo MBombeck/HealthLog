@@ -127,15 +127,16 @@ export function InsightStatusCard({
 
   // While the assessment is on its way the page shows no card for it: a
   // card of skeleton bars at the foot of the page read as a fault, and the
-  // numbers above already stand on their own. A generation the route queued
-  // says so in one quiet line; a plain load holds only a status for
-  // assistive tech. The text takes its place once it lands.
+  // numbers above already stand on their own. A queued generation says so
+  // to assistive tech only: a visible "being prepared" line stayed on the
+  // page whenever no assessment came, at a different place on every metric
+  // page. The text takes its place once it lands.
   if (isPreparing) {
     return (
       <p
         aria-live="polite"
         data-testid="insight-status-card-preparing"
-        className="text-muted-foreground text-xs"
+        className="sr-only"
       >
         {t("insights.assessmentPreparing")}
       </p>

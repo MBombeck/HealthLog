@@ -237,19 +237,12 @@ export function LowStockCard({
         titleId="settings-low-stock-title"
         description={t("notifications.lowStock.description")}
         status={
-          <label className="flex min-h-11 items-center gap-3">
-            <Switch
-              checked={enabled}
-              onCheckedChange={handleToggle}
-              disabled={!isAuthenticated || saving}
-              aria-label={t("notifications.lowStock.toggleAria")}
-            />
-            <span className="text-muted-foreground text-xs">
-              {enabled
-                ? t("notifications.lowStock.statusOn")
-                : t("notifications.lowStock.statusOff")}
-            </span>
-          </label>
+          <Switch
+            checked={enabled}
+            onCheckedChange={handleToggle}
+            disabled={!isAuthenticated || saving}
+            aria-label={t("notifications.lowStock.toggleAria")}
+          />
         }
       />
       {enabled && (

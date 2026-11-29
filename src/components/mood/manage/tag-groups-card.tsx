@@ -43,6 +43,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -290,7 +291,7 @@ export function TagGroupsCard({ catalog }: TagGroupsCardProps) {
       </p>
 
       {dirty && (
-        <div className="flex items-center justify-end gap-2">
+        <ActionPair>
           <Button
             variant="outline"
             size="sm"
@@ -305,7 +306,7 @@ export function TagGroupsCard({ catalog }: TagGroupsCardProps) {
             )}
             {t("mood.manage.orderSave")}
           </Button>
-        </div>
+        </ActionPair>
       )}
 
       {editorOpen && (

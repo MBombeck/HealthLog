@@ -20,6 +20,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { reorderById } from "@/lib/insights-layout-reorder";
 import { prefersReducedMotion } from "@/lib/charts/reduced-motion";
@@ -187,7 +188,7 @@ export function MedicationOrderEditor({
       )}
 
       {dirty && (
-        <div className="flex items-center justify-end gap-2">
+        <ActionPair>
           <Button
             variant="outline"
             size="sm"
@@ -202,7 +203,7 @@ export function MedicationOrderEditor({
             )}
             {t("common.save")}
           </Button>
-        </div>
+        </ActionPair>
       )}
     </div>
   );

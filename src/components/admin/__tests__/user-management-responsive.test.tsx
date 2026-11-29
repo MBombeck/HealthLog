@@ -137,12 +137,12 @@ describe("UserManagementSection — mobile responsive", () => {
     expect(html).toMatch(/class="[^"]*\bp-4\b[^"]*md:p-6/);
   });
 
-  it("wraps the filter pills below the title on narrow viewports", () => {
+  it("keeps the header's status beside the title on narrow viewports", () => {
     const html = render();
-    // The shared SettingsCardHeader title row wraps, so the status slot
-    // (filter pills) reflows under the title instead of colliding with it.
-    expect(html).toMatch(
-      /class="[^"]*\bflex-wrap\b[^"]*items-start justify-between/,
-    );
+    // The shared SettingsCardHeader title row does not wrap: the title
+    // wraps inside its own column and the status (the count) stays at the
+    // top right. The filter pills live in their own toolbar row below.
+    expect(html).toMatch(/class="flex items-start justify-between gap-3"/);
+    expect(html).toContain('data-slot="admin-users-filter"');
   });
 });

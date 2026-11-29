@@ -656,20 +656,18 @@ export function EnvironmentSection() {
             icon={Wind}
             title={t("settings.sections.environment.airQuality.title")}
             status={
-              <div className="flex min-h-11 items-center gap-3">
-                <Switch
-                  checked={
-                    data.airQuality.enabled && !data.airQuality.operatorDisabled
-                  }
-                  onCheckedChange={(next) => setAirQuality.mutate(next)}
-                  disabled={
-                    data.airQuality.operatorDisabled || setAirQuality.isPending
-                  }
-                  aria-label={t(
-                    "settings.sections.environment.airQuality.toggle",
-                  )}
-                />
-              </div>
+              <Switch
+                checked={
+                  data.airQuality.enabled && !data.airQuality.operatorDisabled
+                }
+                onCheckedChange={(next) => setAirQuality.mutate(next)}
+                disabled={
+                  data.airQuality.operatorDisabled || setAirQuality.isPending
+                }
+                aria-label={t(
+                  "settings.sections.environment.airQuality.toggle",
+                )}
+              />
             }
           />
           <p className="text-sm leading-relaxed">

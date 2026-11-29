@@ -45,8 +45,6 @@ const GUARD = "src/__tests__/form-field-ratchet.test.ts";
  */
 const CHECKBOX_ROW = "wraps a checkbox and its text; no checkbox-row primitive";
 const RADIO_CARD = "wraps a radio option card; no radio-row primitive";
-const STATUS_SWITCH =
-  "the card header's status switch with its on/off word; the word is a click target and SwitchRow does not stand in the status slot";
 const REASONS: Record<string, string> = {
   "components/admin/backups/restore-dialog.tsx": CHECKBOX_ROW,
   "components/auth/mfa-login-step.tsx": CHECKBOX_ROW,
@@ -69,11 +67,7 @@ const REASONS: Record<string, string> = {
   "components/records/life-circumstances-fields.tsx": CHECKBOX_ROW,
   "components/settings/access/grant-invite-card.tsx":
     "wraps a radio or checkbox with its sentence; no primitive",
-  "components/settings/coach-nudge-card.tsx": STATUS_SWITCH,
   "components/settings/injection-sites-card.tsx": CHECKBOX_ROW,
-  "components/settings/low-stock-card.tsx": STATUS_SWITCH,
-  "components/settings/mood-reminder-card.tsx": STATUS_SWITCH,
-  "components/settings/notification-content-card.tsx": STATUS_SWITCH,
   "components/settings/report-selection/leaf-grid.tsx": CHECKBOX_ROW,
   "components/settings/security-sessions-card.tsx": CHECKBOX_ROW,
   "components/vaccinations/custom-vaccine-sheet.tsx": CHECKBOX_ROW,
