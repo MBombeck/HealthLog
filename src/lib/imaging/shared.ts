@@ -93,9 +93,6 @@ export const imagingExamUpdateSchema = z.object({
   ...fields,
 });
 
-export type ImagingExamCreateInput = z.infer<typeof imagingExamCreateSchema>;
-export type ImagingExamUpdateInput = z.infer<typeof imagingExamUpdateSchema>;
-
 /** One filed document. `label` and `date` are null when the grant cannot see the vault. */
 export interface ImagingExamDocumentDTO {
   id: string;
