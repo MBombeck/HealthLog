@@ -1,5 +1,5 @@
 /**
- * v1.28 (document vault, Phase 3) — clinician document-sharing lifecycle e2e.
+ * v1.28 (document vault) — clinician document-sharing lifecycle e2e.
  *
  * Drives the whole public-surface path against the production server + a real
  * Postgres (migrations 0228 + 0229): the owner picks documents into a new share

@@ -76,7 +76,7 @@ export default function InsightsBmiPage() {
   // exist yet, the existing "set your height" branch can never compute
   // anything useful either; surface the empty-state CTA pointing at
   // `/measurements?add=WEIGHT` instead so the user logs the weight
-  // first. v1.4.27 MB6 — query-param replaces the dead
+  // first. v1.4.27 — query-param replaces the dead
   // `/measurements/new` route.
   if (isEmpty) {
     return (

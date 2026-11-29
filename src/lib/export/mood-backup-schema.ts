@@ -16,7 +16,7 @@ import { base64BytesSchema, isoDateTime } from "@/lib/export/backup-schema-kit";
  * (or one tampered with mid-restore) would land in the DB and crash
  * downstream readers that `JSON.parse` it. We now refine to one of
  * `null` / empty-string (legacy null wire format) / a JSON string
- * that parses to a `string[]`. v1.4.15 H2.
+ * that parses to a `string[]`. v1.4.15.
  */
 export const moodEntryTagsSchema = z
   .union([z.null(), z.string()])

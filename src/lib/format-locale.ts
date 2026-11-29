@@ -8,7 +8,7 @@
  * Call via the `useFormatters()` client hook. For server-only code paths
  * (jobs, API routes, PDF generation) pass the locale explicitly through
  * `makeFormatters(locale)`. The optional second argument carries the
- * per-user timezone (v1.4.25 W7) — when omitted the formatter falls back
+ * per-user timezone — when omitted the formatter falls back
  * to `DEFAULT_TIMEZONE` so legacy callers keep rendering in the default zone.
  *
  * UTC is always preserved in the database.

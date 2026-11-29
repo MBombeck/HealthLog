@@ -531,7 +531,7 @@ function CalendarLegend() {
   // Each swatch mirrors its grid affordance: period = filled, predicted =
   // dashed, fertile = a soft band fill, predicted-ovulation = a filled dot,
   // confirmed-ovulation = a ringed light oval (distinct from the dot), symptom
-  // = the small grey marker dot the grid draws (QA M4), intercourse = the
+  // = the small grey marker dot the grid draws, intercourse = the
   // diamond, other entries = the hollow ring.
   const items: {
     hue: string;

@@ -231,7 +231,7 @@ function CoachConversationsBody({ readOnly }: { readOnly: boolean }) {
                         aria-expanded={readOnly ? openId === c.id : undefined}
                       >
                         <span className="flex min-w-0 items-center gap-1.5 font-medium">
-                          {/* v1.29.x (S7) — badge fenced threads (they run on
+                          {/* v1.29.x — badge fenced threads (they run on
                               the hardened fenced endpoint over their attached
                               documents) with a paperclip + attachment count. */}
                           {c.fenced ? (

@@ -14,7 +14,7 @@
  * Persisted as `User.sourcePriorityJson` (nullable Jsonb). Null = use
  * `DEFAULT_SOURCE_PRIORITY` verbatim.
  *
- * v1.4.25 — two-axis extension. The original (W5e) shape carried a
+ * v1.4.25 — two-axis extension. The original shape carried a
  * per-metric ladder at the top level (e.g. `weight: ["WITHINGS", …]`).
  * W8c adds two optional containers ON TOP of that:
  *   - `metricPriority`     — the per-metric ladder, identical in shape
@@ -91,7 +91,7 @@ export const deviceTypeEnum = z.enum([
 export type DeviceType = z.infer<typeof deviceTypeEnum>;
 
 /**
- * Per-metric source ladder. Same shape as the v1.4.25 W5e top-level
+ * Per-metric source ladder. Same shape as the v1.4.25 top-level
  * keys; lifted into a nested object so the schema has room for the new
  * `deviceTypePriority` sibling without clobbering the metric keys.
  *
@@ -214,11 +214,11 @@ const deviceTypePrioritySchema = z
  */
 export const sourcePrioritySchema = z
   .object({
-    // ── v1.4.25 W5e flat shape (backward-compat) ──
+    // ── v1.4.25 flat shape (backward-compat) ──
     // v1.4.27 — derived from the shared metric-priority shape so the
     // flat keys cannot drift from the nested `metricPriority` schema.
     ...metricPriorityShape,
-    // ── v1.4.25 W8c additions ──
+    // ── v1.4.25 additions ──
     metricPriority: metricPriorityObjectSchema,
     deviceTypePriority: deviceTypePrioritySchema,
   })
@@ -526,7 +526,7 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
  * weight/body comp anyway), then catch-all `other` / `unknown`.
  *
  * Note: the picker treats a row with `deviceType = null` as `unknown`
- * — legacy Withings rows (pre-v1.4.25 W8c) fall to the bottom of the
+ * — legacy Withings rows (pre-v1.4.25) fall to the bottom of the
  * ladder but never get filtered out, because the source-axis pick
  * already narrowed to one source.
  */
@@ -616,7 +616,7 @@ function buildResolved(
   nested: Partial<MetricPriority>,
   deviceTypePriority: DeviceTypePriority,
 ): ResolvedSourcePriority {
-  // Merge: defaults < flat (W5e) < nested (W8c).
+  // Merge: defaults < flat < nested.
   const replaced: Required<MetricPriority> = {
     ...DEFAULT_SOURCE_PRIORITY,
     ...flat,

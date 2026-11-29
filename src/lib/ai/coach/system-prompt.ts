@@ -1262,11 +1262,11 @@ export function buildCoachVoiceBlock(locale: Locale): string {
 /**
  * v1.4.25 — native locale-specific Coach system prompts.
  *
- * Previously (W9e) the FR / ES / IT / PL locales rode the EN system
+ * Previously the FR / ES / IT / PL locales rode the EN system
  * prompt with a one-line "REPLY LANGUAGE" footer. The 2025-12 Welo
  * Data study and the EMNLP 2025 multilingual-safety survey showed that
  * English safety alignment does not transfer reliably across
- * languages, and the W14c research recommendation was a full native
+ * languages, and the research recommendation was a full native
  * rewrite gated on the safety-contract matrix + refusal-probe test.
  *
  * Both gates landed earlier in this wave; the dispatcher below now

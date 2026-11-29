@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 
 /**
- * v1.29.x (S7) — THE structural guarantee behind the fence (design §2.3 / §0).
+ * v1.29.x — THE structural guarantee behind the fence (design §2.3 / §0).
  *
  * Document text enters an LLM prompt in EXACTLY ONE code path: the fenced
  * pipeline. That pipeline registers NO tools and builds NO health snapshot. This

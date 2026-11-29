@@ -124,7 +124,7 @@ test.describe("visits", () => {
     ).toBeVisible({ timeout: 15_000 });
   });
 
-  // Treatment series (D1113): a series starts with a name and a count, and a
+  // Treatment series: a series starts with a name and a count, and a
   // session added from it arrives with the series picked and moves the count.
   // Here rather than in a file of its own because the sessions are visits of
   // this same account, and the reset above clears them.

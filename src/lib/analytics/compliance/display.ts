@@ -423,7 +423,7 @@ export function calculateCompliance(
   // is one satisfied expected slot (plus synthesized misses for skipped
   // whole cycles + a past-due forward slot). Non-rolling schedules keep the
   // forward-only engine path; both share `buildCadenceTimeline` so the
-  // numerator and denominator agree (the v1.7.3 B15 convergence rule).
+  // numerator and denominator agree (the v1.7.3 convergence rule).
   const hasRolling = schedules.some(
     (s) => s.rollingIntervalDays != null && s.rollingIntervalDays > 0,
   );

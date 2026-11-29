@@ -166,7 +166,7 @@ export async function assembleSnapshotBlocks(
     registerBlock,
   });
 
-  // ── Adherence storyline (B5), changepoints (C1), signal-trust (C3).
+  // ── Adherence storyline, changepoints, signal-trust.
   await buildCrossCuttingBlocks({
     userId,
     userTz,

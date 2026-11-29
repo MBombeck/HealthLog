@@ -272,7 +272,7 @@ export function buildFhirDocumentBundle(
   // no route module lies. The PDF carries the visits; the Bundle does not, and
   // a reader who notices the gap should find this comment rather than a bug.
   //
-  // No vaccinations either, on the same terms (v1.37.20, A6-21). FHIR has
+  // No vaccinations either, on the same terms. FHIR has
   // `Immunization` and the model would map cleanly, but a resource type in
   // the Bundle without its REST route module and capability entry is the
   // exact half-shipped state the visits paragraph refuses; emitting it is a

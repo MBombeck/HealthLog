@@ -256,7 +256,7 @@ test.describe("dashboard onboarding card flicker guard", () => {
         }),
       }),
     );
-    // v1.4.16 Wave-C — the dashboard added `/api/dashboard/widgets`
+    // v1.4.16 — the dashboard added `/api/dashboard/widgets`
     // (A5 tile-strip persistence) since this spec was written. Without
     // a stub the unauthenticated layout query 500s in CI and React
     // Query's error boundary swallows the page render before

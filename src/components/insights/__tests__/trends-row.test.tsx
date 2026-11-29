@@ -12,7 +12,7 @@ import { I18nProvider } from "@/lib/i18n/context";
  * the row's layout chrome (3-up grid wrapper + per-metric annotation
  * slots).
  *
- * v1.4.25 W7 added a `useAuth()` call inside `<TrendsRow>` to plumb
+ * v1.4.25 added a `useAuth()` call inside `<TrendsRow>` to plumb
  * `userTimezone` through to the dynamically-imported chart components,
  * so the test wraps every render in a TanStack-Query provider — the
  * stub charts never trigger an actual fetch but `useAuth` requires a
@@ -110,7 +110,7 @@ describe("<TrendsRow>", () => {
     expect(html).toMatch(/grid-cols-1/);
   });
 
-  // ── v1.4.28 R3c-Insights — equal-height contract (FB-K1/K2) ───────
+  // ── v1.4.28 — equal-height contract (FB-K1/K2) ───────
   it("pins the row container to `auto-rows-fr` so every cell sits on the same row track", () => {
     // Per Inv-3 the row already used `md:auto-rows-fr`. v1.4.28 lifts
     // the modifier so the single-column path on phone-class viewports

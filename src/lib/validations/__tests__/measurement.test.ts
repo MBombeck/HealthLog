@@ -165,7 +165,7 @@ describe("measurement validation", () => {
       expect(parsed.success).toBe(false);
     });
 
-    // v1.4.25 (code-review M4): `deviceType` was a
+    // v1.4.25 (code-review): `deviceType` was a
     // batch-only field; the single-entry schema silently dropped it.
     // Now it parses through so the column is populated whether the
     // client posts one row or many.

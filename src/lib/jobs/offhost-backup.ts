@@ -1,5 +1,5 @@
 /**
- * Off-host encrypted backup uploader (v1.4 G1).
+ * Off-host encrypted backup uploader.
  *
  * Each user's daily JSON dump is encrypted with AES-256-GCM under a
  * SEPARATE key (`BACKUP_ENCRYPTION_KEY`) so a leak of the application

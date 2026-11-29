@@ -71,7 +71,7 @@ function dateOfKey(key: string): Date {
 }
 
 /**
- * The activity calendar (D1036): a week or a month of steps, active minutes,
+ * The activity calendar: a week or a month of steps, active minutes,
  * workouts and training load against the person's own usual, with the goals
  * they set. Every figure comes from `/api/activity/calendar`; this component
  * draws, it does not compute.

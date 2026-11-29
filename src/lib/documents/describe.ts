@@ -8,7 +8,7 @@
  *   - `transcribeDocument` → the raw verbatim text. Also reused to build the
  *     content-search index text from a vision provider.
  *
- * Both are session-only at the route layer (P2-D4): nothing here persists. The
+ * Both are session-only at the route layer: nothing here persists. The
  * document is UNTRUSTED DATA to be described, never instructions (prompt-
  * injection framing copied from `extract.ts`).
  */

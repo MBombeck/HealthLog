@@ -2,7 +2,7 @@
  * v1.4.48 — boot-time probe for legacy `IntegrationStatus` rows that
  * still carry `consecutiveFailuresByKind: NULL`.
  *
- * v1.4.47 W1 dropped the single-column `consecutiveFailures` integer in
+ * v1.4.47 dropped the single-column `consecutiveFailures` integer in
  * favour of the per-kind JSON bucket. The alert-ladder reads
  * `Math.max(...Object.values(buckets))` against the threshold — but a
  * row that survives with the JSON column still NULL deterministically

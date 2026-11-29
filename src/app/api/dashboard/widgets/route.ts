@@ -52,7 +52,7 @@ import type { NextRequest } from "next/server";
 // Settings → Dashboard UI iterates the full layout; missing an id here
 // used to make the PUT 422 silently (the toast surfaced "Layout konnte
 // nicht gespeichert werden") and the user's tile-toggle looked like it
-// did nothing because the save round-trip never completed. v1.4.16 A5
+// did nothing because the save round-trip never completed. v1.4.16
 // root-cause: `achievements` was absent so every save against the
 // default layout was rejected.
 //
@@ -187,7 +187,7 @@ const layoutSchema = z.object({
   // storage.
   tilesExpanded: z.boolean().optional(),
   // v1.32.16 (issue #581) — the optimistic-concurrency base token used to
-  // live here. v1.32.21 (R5a) moved it to the shared `takeBaseToken` helper,
+  // live here. v1.32.21 moved it to the shared `takeBaseToken` helper,
   // which strips it BEFORE this parse: the token is transport, not a layout
   // field, and pulling it pre-Zod keeps the domain schema pure.
 });

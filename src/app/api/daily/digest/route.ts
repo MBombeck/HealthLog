@@ -1,7 +1,7 @@
 /**
  * GET /api/daily/digest
  *
- * The read seam for the unified daily-value system (P3). Returns the
+ * The read seam for the unified daily-value system. Returns the
  * `DailyDigest` DTO the Today surface, the daily push, and a future iOS widget
  * all consume — assembled by `loadDailyDigest` from ALREADY-CACHED data (the
  * nightly briefing lifted read-only from `User.insightsCachedTextEncrypted`, the

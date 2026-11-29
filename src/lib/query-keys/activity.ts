@@ -1,5 +1,5 @@
 /**
- * Query keys — the activity calendar and activity goals (D1036).
+ * Query keys — the activity calendar and activity goals.
  * Part of the centralized factory; aggregated in `./index.ts`.
  */
 export const activityKeys = {

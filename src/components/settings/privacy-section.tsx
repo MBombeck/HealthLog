@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * v1.23 — "Data & Privacy" dashboard (P7).
+ * v1.23 — "Data & Privacy" dashboard.
  *
  * One coherent pane that ASSEMBLES already-shipped machinery — it does not
  * rebuild any of it. Each block states a fact or links to the surface that

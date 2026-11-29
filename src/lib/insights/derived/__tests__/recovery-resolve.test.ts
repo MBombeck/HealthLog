@@ -108,7 +108,7 @@ describe("resolveCanonicalRecovery", () => {
     // Same night (wake Jun 02): an Oura readiness and a Polar Nightly Recharge
     // row both stamped on the wake day, plus the COMPUTED proxy filed under the
     // day-that-ended (Jun 01). Oura must win over Polar, and both must win over
-    // COMPUTED — the v1.17.0 (F4) ladder WHOOP > OURA > POLAR > COMPUTED.
+    // COMPUTED — the v1.17.0 ladder WHOOP > OURA > POLAR > COMPUTED.
     const oura = [
       row("2026-06-02T00:00:00Z", 84, "OURA"),
       row("2026-06-01T12:00:00Z", 50, "COMPUTED"),

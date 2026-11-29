@@ -194,7 +194,7 @@ export function MoodChart({
   // v1.4.40 — align the chart's queryKey with the dashboard's
   // `useQuery({ queryKey: queryKeys.moodAnalytics() })` call against the
   // same `/api/mood/analytics` endpoint. Pre-fix the chart fetched its
-  // own copy under `["mood-chart-data"]` (audit C1) — TanStack treated
+  // own copy under `["mood-chart-data"]` — TanStack treated
   // the two keys as separate cache slots and the cold-mount dashboard
   // fired the request twice (once at `app/page.tsx:291`, once here on
   // the chart's first render). The dedup eliminates a ~22 KB round-trip

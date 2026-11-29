@@ -103,7 +103,7 @@ describe("requireAuth — Bearer token path", () => {
     const ctx = await requireAuth();
 
     expect(hashToken).toHaveBeenCalledWith(RAW_TOKEN);
-    // V3 audit: pin the where-clause shape — a regression that switches
+    // audit: pin the where-clause shape — a regression that switches
     // back to raw-token comparison (where: { tokenHash: RAW_TOKEN }) would
     // be a CRITICAL leak of stored hashes. Tests must enforce the hash.
     expect(prisma.apiToken.findUnique).toHaveBeenCalledWith(

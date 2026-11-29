@@ -54,7 +54,7 @@ import { errorCodeToI18nKey } from "./coach-error-key";
  */
 
 /**
- * v1.22 — Coach accompanying charts, Phase 1: the renderer half.
+ * v1.22 — Coach accompanying charts: the renderer half.
  *
  * The chart-token mechanism (`chart-tokens.ts`) was prepared for the
  * Insights prose but its render path was never wired for the Coach —
@@ -74,7 +74,7 @@ import { errorCodeToI18nKey } from "./coach-error-key";
  * Only MeasurementType-backed tokens that render through the generic,
  * self-fetching `<HealthChart>` are listed. The synthetic `metric:MOOD`
  * token (served by a separate `<MoodChart>`) and the allowlist's reserved
- * score classes are intentionally omitted from Phase 1.
+ * score classes are intentionally omitted.
  *
  * The prompt clause that tells the model it MAY emit one such token is a
  * separate concern (the narrative/prompt workstream); this is render-only,
@@ -506,7 +506,7 @@ function ChatBubbleImpl({
 
   const method = metricSource?.method ?? null;
 
-  // v1.22 — Coach charts Phase 1. Render an allowlisted, provenance-
+  // v1.22 — Coach charts. Render an allowlisted, provenance-
   // grounded `metric:<TYPE>` chart under a SETTLED assistant turn. Skipped
   // while streaming / in-flight / errored / on a refusal; a no-op when no
   // grounded token is present (provider-agnostic — reads the inline token).

@@ -55,7 +55,7 @@
  *
  * Setting `IP_GEO_LOOKUP_DISABLED=1` disables the online lookup
  * entirely — used by deployments that do not want any IP egress to a
- * third-party service (V3 audit: GDPR Art. 32 + Art. 44, plaintext
+ * third-party service (audit: GDPR Art. 32 + Art. 44, plaintext
  * HTTP IP egress). With egress disabled the resolver leans solely on
  * the offline MMDB tier (and returns null when that is also absent).
  *
@@ -422,7 +422,7 @@ function buildLookupUrl(ip: string): string {
   if (base.startsWith("https://")) {
     return `${base}/${encodeURIComponent(ip)}`;
   }
-  // v1.25.6 — plain HTTP is refused BY DEFAULT (V3 audit: never leak the
+  // v1.25.6 — plain HTTP is refused BY DEFAULT (audit: never leak the
   // looked-up IP over an unencrypted hop). A self-hoster who deliberately
   // wants a free HTTP-only provider — e.g. the free ip-api.com endpoint,
   // whose HTTPS form needs a paid key but whose geolocation is often more

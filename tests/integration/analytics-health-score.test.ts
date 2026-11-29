@@ -211,7 +211,7 @@ describe("GET /api/analytics — Health Score (v1.34 reference composite)", () =
   });
 
   it("scores the BP pillar from the trailing-90-day window when readings predate the last 30 days", async () => {
-    // v1.17 W1d regression pin, carried forward: the BD-Zielbereich tile
+    // v1.17 regression pin, carried forward: the BD-Zielbereich tile
     // headline, the Health-Score BP pillar and the coach number all read the
     // SAME trailing-90-day window. Readings 60-80 days ago sit OUTSIDE the
     // trailing 30 days but INSIDE the 90-day window the pillar and the

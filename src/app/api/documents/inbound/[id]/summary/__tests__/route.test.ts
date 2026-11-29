@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 /**
  * On-demand summary / extracted text (Document vault P2).
  *
- * `mode=text` stays session-only (P2-D4 / A3): the only persistent side effects
+ * `mode=text` stays session-only: the only persistent side effects
  * are the AI-budget ledger and the audit log. `mode=summary` additionally stores
  * the summary on the document since v1.30.31 — the user asked for it, and it is
  * the repair path for documents the background job never ran for. Nothing else

@@ -1,5 +1,5 @@
 /**
- * v1.29.x (S7) — the shared FENCED-CHAT turn pipeline.
+ * v1.29.x — the shared FENCED-CHAT turn pipeline.
  *
  * Extraction of the v1.27.33 single-document chat route body, generalised over N
  * attached documents. Both fenced entry points share this module so they cannot

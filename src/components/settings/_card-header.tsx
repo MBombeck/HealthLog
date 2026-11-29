@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * `<SettingsCardHeader>` — v1.4.33 IW4 polish primitive.
+ * `<SettingsCardHeader>` — v1.4.33 polish primitive.
  *
  * Every Settings card paints the same shape: a primary icon, a title,
  * an optional status surface (badge / pill / inline switch), and an

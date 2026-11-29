@@ -21,7 +21,7 @@ import {
  *                     setting custom headers on notifications, so this
  *                     path only fires for manual replay tests.
  *
- * v1.4.25 W17a moved the production path to
+ * v1.4.25 moved the production path to
  * `/api/withings/webhook/[token]`, where the secret travels as a path
  * segment instead of a query parameter. This route stays alive for
  * one release cycle so existing Withings subscriptions keep delivering

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * `<CoachFeedbackSection>` — admin view onto the v1.4.23 H7 Coach
+ * `<CoachFeedbackSection>` — admin view onto the v1.4.23 Coach
  * helpful/unhelpful aggregate. Reads the same feedback-aggregator row
  * that the AI Quality view consumes; this section just slices the
  * Coach-only buckets so the operator can see prompt-version × helpful-

@@ -108,7 +108,7 @@ interface TestFailureEnvelope {
   error: null;
 }
 
-// V3 audit: /api/ai/test was returning provider err.message + bodyExcerpt
+// audit: /api/ai/test was returning provider err.message + bodyExcerpt
 // directly to the client, leaking provider URLs / partial keys / internal
 // headers. Server now logs full details via annotate() and responds with
 // a categorised, secret-free reason.

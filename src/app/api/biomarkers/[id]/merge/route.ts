@@ -1,5 +1,5 @@
 /**
- * `POST /api/biomarkers/{id}/merge` — fold other markers into this one (D1223).
+ * `POST /api/biomarkers/{id}/merge` — fold other markers into this one.
  *
  * `{id}` is the marker that stays. `{ sourceIds, dryRun }`: the readings of
  * every source move onto the target in one transaction, converted where the
@@ -12,8 +12,8 @@
  *
  * Authority: `requireRecordAuth("manage", "labs")`, the same as the edit and
  * the delete beside it, because a merge rewrites and deletes markers. The
- * shared record-write ceiling is charged to the ACTOR (C1). Each deleted
- * source files what was destroyed (C3): its id and how many readings it took
+ * shared record-write ceiling is charged to the ACTOR. Each deleted
+ * source files what was destroyed: its id and how many readings it took
  * along, never its name; the name stays in the merge ledger.
  */
 import { NextRequest } from "next/server";

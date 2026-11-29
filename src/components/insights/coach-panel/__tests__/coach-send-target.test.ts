@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { resolveCoachSendTarget } from "../use-coach";
 
 /**
- * v1.29.x (S7) — the prompt-injection fence rests on ONE decision: a FENCED turn
+ * v1.29.x — the prompt-injection fence rests on ONE decision: a FENCED turn
  * must go to the hardened `/api/insights/chat/fenced` endpoint and NEVER to the
  * full Coach tool route (`/api/insights/chat`, which injects the health snapshot
  * + runs the write-tool loop). A turn is fenced when the loaded conversation's

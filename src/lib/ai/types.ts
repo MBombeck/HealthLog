@@ -247,8 +247,8 @@ export interface AiToolCall {
 /**
  * v1.20.0 — one conversation turn. The common case is a plain-string
  * `content`; vision turns and tool-result turns use `parts[]`. `toolCalls` are
- * set on assistant turns that requested tools (F1); `toolCallId` ties a
- * `role:"tool"` turn back to the call it answers (F1).
+ * set on assistant turns that requested tools; `toolCallId` ties a
+ * `role:"tool"` turn back to the call it answers.
  */
 export interface AiMessage {
   role: "user" | "assistant" | "tool";

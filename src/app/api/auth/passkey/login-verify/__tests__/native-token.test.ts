@@ -139,7 +139,7 @@ describe("POST /api/auth/passkey/login-verify — native token issuance", () => 
     expect(prisma.apiToken.create).not.toHaveBeenCalled();
   });
 
-  // v1.23 (M-review M1) — a primary passkey login is a satisfied second factor.
+  // v1.23 (M-review) — a primary passkey login is a satisfied second factor.
   it("stamps mfaVerifiedAt on the session so the passkey satisfies step-up", async () => {
     const res = await POST(makeRequest());
     expect(res.status).toBe(200);

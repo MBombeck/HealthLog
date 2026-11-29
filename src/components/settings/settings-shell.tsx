@@ -624,7 +624,7 @@ export function SettingsShell({
             The column carries NO bottom gutter of its own. AuthShell's
             `<main>` already reserves `--chrome-bottom` to clear the bottom
             nav, and its wrapper reserves `--floating-action-clearance` for
-            the Coach FAB. The old `pb-24 md:pb-0` (v1.4.33 F14) double-counted
+            the Coach FAB. The old `pb-24 md:pb-0` double-counted
             that same 64 px nav clearance and stacked ~96 px of dead scroll
             below the last card on mobile — removed so the shell owns all
             bottom-space (over-scroll class, #154 lineage).

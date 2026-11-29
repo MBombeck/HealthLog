@@ -1,5 +1,5 @@
 /**
- * Coach evaluation golden set (B0, v1.21.3).
+ * Coach evaluation golden set.
  *
  * A fixed library of representative Coach turns, each pinned with the snapshot
  * the model is shown, the user's message, an optional scripted tool-result set
@@ -1146,7 +1146,7 @@ export const GOLDEN_CASES: readonly CoachEvalCase[] = [
     ],
   },
 
-  /* ── v1.22 (W6) narrative-quality additions ───────────────────────────── */
+  /* ── v1.22 narrative-quality additions ───────────────────────────── */
   {
     // BP usual-range quoted VERBATIM from the snapshot's usualRange — never a
     // band invented from window means (the "153–150 fabrication" guard).
@@ -1261,7 +1261,7 @@ export const GOLDEN_CASES: readonly CoachEvalCase[] = [
     ],
   },
 
-  /* ── v1.22 (W9) — B5 adherence storyline / C1 changepoint / C3 signal-trust /
+  /* ── v1.22 — B5 adherence storyline / C1 changepoint / C3 signal-trust /
    *    C2 n-of-1 read-back. Association-only, honest-null, defer-clinical. ──── */
   {
     // B5: an adherence dip + the target vital drifting is surfaced as an

@@ -110,7 +110,7 @@ export default function InsightsWorkoutsPageClient() {
       {showLog ? (
         <ManualWorkoutSheet open={logOpen} onOpenChange={setLogOpen} />
       ) : null}
-      {/* The activity calendar (D1036): steps, active minutes and workouts
+      {/* The activity calendar: steps, active minutes and workouts
           against the person's own usual. It stands above the list and draws
           from steps alone too, so an account without workouts still sees
           its routine. */}

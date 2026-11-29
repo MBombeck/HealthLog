@@ -171,7 +171,7 @@ const INSIGHTS_LAYOUT_VERSION = 2;
  * Vitals/Mobility GRID, which renders only a FIXED mapped set of tiles
  * (the four derived re-frames + `SECTION_VITALS` + `SECTION_MOBILITY` —
  * see `vitals-dashboard.tsx`). But once the tab strip began gating its
- * nav pills on the same layout (v1.15.14 W2), that curated subset dropped
+ * nav pills on the same layout, that curated subset dropped
  * ~20 nav pills for a fresh account with data in Sleep, Steps,
  * Active-Energy, body composition, Walking/mobility, Audio, Daylight,
  * etc. — pills that show today — and caused a "pills flash in then

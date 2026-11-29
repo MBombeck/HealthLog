@@ -1,6 +1,6 @@
 /**
  * Rest Mode — the server-authoritative "the account is unwell right now"
- * context (v1.18.1, P4).
+ * context.
  *
  * CORE PRINCIPLE: an active illness episode ANNOTATES, it never PENALISES.
  * Rest Mode never changes a measured number — it only frames the narrative

@@ -20,7 +20,7 @@ import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { EmptyState } from "@/components/ui/empty-state";
 
 /**
- * v1.29.x (S7) — the "Choose from documents" picker for attaching stored vault
+ * v1.29.x — the "Choose from documents" picker for attaching stored vault
  * documents to a Coach conversation. Lists the user's live documents via the
  * existing `GET /api/documents/inbound` list and lets the user multi-select up
  * to the remaining attachment cap. Documents that are not yet content-indexed

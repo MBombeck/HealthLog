@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 /**
- * Coach evaluation runner (B0, v1.21.3).
+ * Coach evaluation runner.
  *
  * Two layers:
  *   1. The DETERMINISTIC suite always runs (free, offline) — it grades every

@@ -500,7 +500,7 @@ export function SourcesSection() {
           </div>
         )}
 
-        {/* ── v1.4.25 W8c — per-metric override expander ──
+        {/* ── v1.4.25 — per-metric override expander ──
             Collapsed by default. The global ladder above already
             covers every metric; this section lets a power user reset
             a single metric back to the constant default in one click. */}
@@ -568,7 +568,7 @@ export function SourcesSection() {
           </div>
         )}
 
-        {/* ── v1.4.25 W8c — device-type override expander ──
+        {/* ── v1.4.25 — device-type override expander ──
             One global ladder ("watch beats phone beats scale"). When
             multiple device-types stream the same source's metric
             (Apple Watch + iPhone → APPLE_HEALTH steps), the higher-
@@ -743,7 +743,7 @@ export function SourcesSection() {
       </SettingsCard>
 
       {/* v1.28 shipped `<NutrientIntakeCard>` here; the 2026-07-17 UX/IA
-          audit (M7) moved it to Settings → Integrations — it is a read-only
+          audit moved it to Settings → Integrations — it is a read-only
           Apple-Health sync inventory, not a which-connection-wins ranking,
           so it never belonged on the "source priority" ladder. See
           `<IntegrationsSection>` for the card's new home. */}

@@ -77,7 +77,7 @@ export function AllergyFreeTextNote({
   const save = useMutation({
     mutationKey: queryKeys.coachAboutMe(),
     // Send only the allergies line — omitted fields are preserved server-side
-    // by the PUT contract. v1.32.21 (R5a) — echo the base token so a
+    // by the PUT contract. v1.32.21 — echo the base token so a
     // concurrent self-context write 409s instead of silently losing.
     mutationFn: async (input: { allergies: string }) => {
       return apiPut<AboutMeData>(

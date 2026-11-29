@@ -30,7 +30,7 @@
  * branch retired with FB-A2. The standalone `/medications/[id]/history`
  * page is the sole mount; the chart now lifts onto the canonical
  * `<MedicationDetailSection>` chrome alongside Titration / Scheduling /
- * SideEffects (UI-H1). The `compact` prop + `windowHoursBefore` override
+ * SideEffects. The `compact` prop + `windowHoursBefore` override
  * dropped with the tile.
  */
 
@@ -167,7 +167,7 @@ export interface DrugLevelChartProps {
 export function DrugLevelChart({ medication, asOf }: DrugLevelChartProps) {
   const { t } = useTranslations();
 
-  // Resolve the catalog key via the shared helper. v1.4.25 W21 Fix-N
+  // Resolve the catalog key via the shared helper. v1.4.25 Fix-N
   // hoisted `findDrugIdByBrand` so this chart and the titration route
   // share one implementation.
   const drugId: Glp1DrugId | null = useMemo(
@@ -469,7 +469,7 @@ function ChartBody({
             {/* Research §2.3 — y-axis is unit-less. We hide tick labels
               and the axis line entirely; the human-readable label sits
               outside the chart frame, above. The `tick={false}` flag
-              suppresses the textual ticks per Recharts. v1.4.27 MB6
+              suppresses the textual ticks per Recharts. v1.4.27
               The duplicate Recharts `label={…}` prop dropped
               here painted the same caption inside the SVG behind the
               `width={1}` axis, where it could never be read. The

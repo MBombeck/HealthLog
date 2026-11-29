@@ -15,7 +15,7 @@
  *
  * A separate file at this directory carries the concurrent-write race
  * test so the contention assertion stays focused on the invariant that
- * was the original target of the W10 fix-C reconciliation.
+ * was the original target of the fix-C reconciliation.
  */
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -538,7 +538,7 @@ describe("POST /api/workouts/batch (real Postgres)", () => {
   });
 
   it("refuses a narrow-scope Bearer token, admits the wildcard one", async () => {
-    // Supersedes the W10 fix-C case, whose comment claimed "the iOS
+    // Supersedes the fix-C case, whose comment claimed "the iOS
     // narrow-scope sync depends on" a narrow token being admitted here. It
     // does not: `workouts:ingest` has no mint site anywhere in the tree, and
     // iOS holds a `["*"]` token from login / passkey / refresh rotation. What

@@ -45,7 +45,7 @@ import { REMINDERS_INJECT_TOP_N } from "./reminders";
 
 /**
  * App-side closed status enum (NOT a DB enum — matches the schema column).
- * v1.22 (W9, C2) adds the n-of-1 experiment lifecycle: `review_due` (the review
+ * v1.22 adds the n-of-1 experiment lifecycle: `review_due` (the review
  * date passed) and `reviewed` (the review reminder fired and the plan left the
  * standing group).
  */

@@ -48,7 +48,7 @@ export const PATH_SECRET_PATHS: ReadonlyArray<{
   pathStart?: true;
 }> = [
   // Withings webhook entrypoint: `WITHINGS_WEBHOOK_SECRET` travels as
-  // the trailing path segment (v1.4.25 W17a). Without this rule the
+  // the trailing path segment. Without this rule the
   // secret lands in every Wide Event's `http.path` / `http.route`.
   { prefix: "/api/withings/webhook/" },
   // v1.11.0 — clinician share view (Epic C). The raw `hls_` share token

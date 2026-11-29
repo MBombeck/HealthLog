@@ -1,5 +1,5 @@
 /**
- * IO seam for the daily digest (P3) — gathers the ALREADY-CACHED inputs and
+ * IO seam for the daily digest — gathers the ALREADY-CACHED inputs and
  * hands them to the pure `buildDailyDigest` composer.
  *
  * The heavy read (health score, meds-today, sleep last-seen, the daily

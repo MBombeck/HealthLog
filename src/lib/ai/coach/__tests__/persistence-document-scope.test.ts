@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 /**
- * v1.29.x (S7) — the Coach persistence readers over the join-table + sticky-flag
+ * v1.29.x — the Coach persistence readers over the join-table + sticky-flag
  * model. These pin:
  *   1. Ownership stays narrowed (`userId`) on every read — no scope relaxation
  *      ever widens ownership.

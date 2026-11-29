@@ -135,7 +135,7 @@ describe("POST /api/documents/inbound/[id]/suggest", () => {
       kind: "LAB_RESULT",
       documentDate: "2026-06-01",
     });
-    // Writes NOTHING (P2-D2): no fact staging, no status flip, no index write.
+    // Writes NOTHING: no fact staging, no status flip, no index write.
     expect(prisma.inboundDocument.update).not.toHaveBeenCalled();
     expect(prisma.extractedFact.deleteMany).not.toHaveBeenCalled();
     expect(prisma.extractedFact.create).not.toHaveBeenCalled();

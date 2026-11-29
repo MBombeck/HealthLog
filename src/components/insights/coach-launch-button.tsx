@@ -34,7 +34,7 @@ export interface CoachLaunchButtonProps {
   /** Optional prefill seed for the next Coach turn. */
   prefill?: string;
   /**
-   * 2026-07-17 UX-flows audit F6-1 — optional scope so the conversation this
+   * 2026-07-17 UX-flows audit — optional scope so the conversation this
    * button opens narrows to the relevant source(s) instead of starting from
    * a blank, unscoped chat. Passed straight through to `askCoach`'s second
    * argument (mirrors every other ambient-scope call site).

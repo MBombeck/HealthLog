@@ -45,7 +45,7 @@ function SleepStageStackedBar(
 /**
  * v1.4.25 — Sleep insights composition.
  *
- * Pulls the analytics `sleepStages` aggregate (added in v1.4.23 W2)
+ * Pulls the analytics `sleepStages` aggregate (added in v1.4.23)
  * plus the SLEEP_DURATION trend series via `<SleepDurationChart>` and
  * renders two blocks:
  *

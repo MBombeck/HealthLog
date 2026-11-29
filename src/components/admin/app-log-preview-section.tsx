@@ -317,7 +317,7 @@ export function AppLogPreviewSection() {
                       className={`${i % 2 === 0 ? "bg-muted/30" : ""} hover:bg-muted cursor-pointer`}
                       // Pointer convenience only — the row itself is not
                       // keyboard-reachable; the real interactive control is
-                      // the button below (2026-07-17 a11y audit H1).
+                      // the button below.
                       onClick={() => setSelected(event)}
                     >
                       <td className="px-2 py-2">{levelIcon(event.level)}</td>

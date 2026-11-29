@@ -4,7 +4,7 @@
  * POST /api/insights/chat/messages/:id/feedback
  *   Body: { rating: "helpful" | "unhelpful", reason?: string }
  *
- * Reuses the v1.4.16 B5e `RecommendationFeedback` table via the
+ * Reuses the v1.4.16 `RecommendationFeedback` table via the
  * polymorphic `targetType` field added in migration
  * `0040_recommendation_feedback_target_type`. Each Coach feedback row
  * snapshots the user's active prompt-tuning prefs (tone + verbosity)
@@ -20,7 +20,7 @@
  * `(user_id, coach_message_id) WHERE target_type = 'coach'` dedupes
  * a replay submission for the same message. The Coach surface no
  * longer snapshots assistant prose into `recommendation_text` —
- * v1.4.23 senior-dev review (Sr-H3) flagged that as a silent break of
+ * v1.4.23 senior-dev review flagged that as a silent break of
  * the encryption-at-rest invariant the Coach ships under
  * (`coach_messages.encrypted_content` is AES-256-GCM). Feedback rows
  * now reference the source message via `coachMessageId`; the

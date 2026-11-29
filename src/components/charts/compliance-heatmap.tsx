@@ -215,7 +215,7 @@ export function ComplianceHeatmap({
   const svgHeight = headerHeight + 7 * cellSize + 6 * GAP;
 
   // Per-day text for the pointer tooltip; the data table below the grid
-  // carries each active day's rate (M2).
+  // carries each active day's rate.
   const describeCell = (cell: (typeof cells)[number]): string => {
     const rate =
       cell.data.expected > 0

@@ -186,7 +186,7 @@ describe("PATCH /api/auth/passkeys/{id} — the rename refusal", () => {
  * mint arm; the pre-check simply was not asking about it.
  *
  * The gate itself is behavioural and lives against a real database in
- * `tests/integration/step-up-elevation.test.ts` (E14). What is pinned here is
+ * `tests/integration/step-up-elevation.test.ts`. What is pinned here is
  * what this file can prove without one: the route asks both halves of the right
  * question, and it spends the proof only when it is about to delete.
  *

@@ -1,5 +1,5 @@
 /**
- * v1.27.33 (Document vault P4) / v1.29.x (S7) — chat about a document from the
+ * v1.27.33 (Document vault P4) / v1.29.x — chat about a document from the
  * document SHEET (path-keyed, single document).
  *
  * POST streams a grounded prose reply as Server-Sent Events; GET reads the

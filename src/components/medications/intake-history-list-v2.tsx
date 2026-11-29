@@ -67,7 +67,7 @@ import { apiGet } from "@/lib/api/api-fetch";
  *  - Paginated 25/page via the existing `?limit=&offset=` query on
  *    `GET /api/medications/[id]/intake`. The route already supports
  *    `sortBy=takenAt|scheduledFor|createdAt|source` + `sortDir=asc|desc`.
- *  - v1.4.37 W3: filters server-side with `?status=completed` so the
+ *  - v1.4.37: filters server-side with `?status=completed` so the
  *    detail-page list shows only rows the user actually actioned
  *    (taken OR skipped). The ambiguous "missed / never confirmed"
  *    rows (`takenAt IS NULL AND skipped = false`) stay hidden here

@@ -3,7 +3,7 @@ import { expect, test } from "./setup/test";
 import { STORAGE_STATE_PATH } from "./setup/global-setup";
 
 /**
- * The activity calendar on the workouts page (D1036), at phone width: the
+ * The activity calendar on the workouts page, at phone width: the
  * card renders a whole-week grid, pages back a period, switches to the week
  * view, and the goals sheet saves a goal the calendar then reports.
  */
