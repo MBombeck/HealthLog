@@ -20,6 +20,7 @@ import {
   ModuleOrderEditor,
   type ReorderItem,
 } from "@/components/module-list/module-order-editor";
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Segmented } from "@/components/ui/segmented";
@@ -347,7 +348,7 @@ export function MedicationsCategoryOrderCard({
         >
           <ModuleOrderEditor items={reorderItems} onChange={setDraftOrder} />
           {dirty && (
-            <div className="flex items-center justify-end gap-2">
+            <ActionPair>
               <Button
                 variant="outline"
                 size="sm"
@@ -366,7 +367,7 @@ export function MedicationsCategoryOrderCard({
                 )}
                 {t("common.save")}
               </Button>
-            </div>
+            </ActionPair>
           )}
         </div>
       )}

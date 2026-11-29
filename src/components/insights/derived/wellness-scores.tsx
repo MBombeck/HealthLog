@@ -33,8 +33,9 @@ import type { HealthScoreReport } from "@/lib/analytics/score/types";
  * The score rings at the head of Insights, in one row: Readiness ("today"),
  * Sleep score ("last night"), the Health score ("the long view"), Stress and
  * Strain where the record has them, and the cycle for an account that tracks
- * it. Every tile is the shared `ScoreRingTile` with the same three parts: the
- * ring, the short name and one line that says how the score stands. The short
+ * it. Every tile is the shared `ScoreRingTile` with the same two parts: the
+ * ring and the short name; the tile's `line` (the setter, a device's reading,
+ * the phase) goes into the ring's accessible name only. The short
  * name is the payload's `shortLabel`, worded by the server from the glossary;
  * the registry's same function stands in only for a body cached before it.
  *
@@ -48,8 +49,8 @@ import type { HealthScoreReport } from "@/lib/analytics/score/types";
  * hidden. Each ring opens its own page.
  *
  * A readiness that rests on values from before today is not a statement about
- * today: its ring shows the stale face, no number, no band, the line says
- * "not from today" and the ring's accessible name "Last 81 on Nov 24".
+ * today: its ring shows the stale face, no number, no band, and its
+ * accessible name says "not from today, Last 81 on Nov 24".
  *
  * Readiness, sleep, stress and strain read from the ONE batched derived
  * request the page owns; the Health score from the analytics payload the page

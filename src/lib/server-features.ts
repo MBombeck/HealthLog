@@ -70,6 +70,8 @@ export const SERVER_FEATURES = [
   "workouts.list-vocabulary",
   "activity.calendar-change",
   "settings.workouts-summary-layout",
+  "records.date-only-input",
+  "dashboard.hero-item-kinds-declared",
   "insights.score-detail-v2",
 ] as const;
 
@@ -202,7 +204,11 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
   "workouts.list-vocabulary":
     "GET /api/workouts carries, on the first page only (no cursor), sports (the account's sport types with their counts, most frequent first, over the whole history whatever the sport filter) and sources (the sources its workouts come from, most frequent first). Build the sport filter and the source list from them instead of from the loaded rows.",
   "activity.calendar-change":
-    "GET /api/activity/calendar summary entries (ActivityPeriodComparison) carry change: completedValue against usualToDate as a signed fraction (0.18 = 18 % above the usual), null while either is null or the usual is zero. Show it as given; never derive it from the other fields.",
+    "GET /api/activity/calendar summary entries (ActivityPeriodComparison) carry change: completedValue against usualToDate as a signed fraction (0.18 = 18 % above the usual), null while either is null or the usual is zero. Show it as given; never derive it from the other fields. The calendar also serves measure, the measure its summary shows: the stored choice when the period has data for it, else the first of steps, activeMinutes and load with data, else null.",
   "settings.workouts-summary-layout":
     "GET and PUT /api/settings/module-list-layout know the workouts list, and every list's layout now resolves with summary and summaryMeasure (only the workouts page reads them): the layout accepts summary (boolean, the activity calendar on the workouts page; absent means shown) and summaryMeasure (steps, activeMinutes or load). Unknown keys are refused, so send them only when this key is listed.",
+  "records.date-only-input":
+    "Every date-only field a client writes (allergy onset, vaccination dose day, date of birth, a lab result or report date, the dates on a filed document, medication course and treatment-series days, an illness day log, the imaging exam day) accepts YYYY-MM-DD. Where such a field took an ISO instant before, the instant stays accepted: at UTC midnight or noon it names its UTC date, otherwise the day it falls on in the profile's zone. 'Not in the future' means not after today in the profile's zone, and a day stored in a timestamp column sits at 12:00 UTC.",
+  "dashboard.hero-item-kinds-declared":
+    "PUT /api/dashboard/widgets over Bearer keeps the stored state of every ask-only category in enabledHeroItemKinds (feature_offer) unless the request names it in the X-HealthLog-Hero-Item-Kinds header (comma-separated). A client that shows the feature-offer switch sends the header; one that does not know it can write back the rail kinds it knows without switching the offers off.",
 };

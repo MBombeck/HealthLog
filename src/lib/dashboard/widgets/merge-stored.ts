@@ -18,6 +18,36 @@ import {
   type DashboardLayout,
 } from "@/lib/dashboard-layout";
 import { CHART_OVERLAY_KEYS } from "@/lib/dashboard/chart-overlay-prefs";
+import {
+  ASK_ONLY_CATEGORIES,
+  HERO_ITEM_KINDS,
+  type HeroItemKind,
+} from "@/lib/daily/priority-item";
+
+/**
+ * The request header a native client names the ask-only categories it knows
+ * in (`feature_offer`, comma-separated).
+ */
+export const HERO_ITEM_KINDS_HEADER = "x-healthlog-hero-item-kinds";
+
+/**
+ * The `enabledHeroItemKinds` entries a save may not change: on a Bearer
+ * write, every ask-only category the client did not name in
+ * {@link HERO_ITEM_KINDS_HEADER}. App builds before 1.1 write back only the
+ * rail kinds they know, so a list without `feature_offer` from them says
+ * nothing about the switch; its stored state stays. The web (cookie) always
+ * knows every kind, and a client that declares the category owns it.
+ */
+export function heldHeroItemKinds(
+  authMethod: "cookie" | "bearer",
+  declared: string | null,
+): HeroItemKind[] {
+  if (authMethod === "cookie") return [];
+  const named = new Set(
+    (declared ?? "").split(",").map((entry) => entry.trim()),
+  );
+  return ASK_ONLY_CATEGORIES.filter((kind) => !named.has(kind));
+}
 
 /**
  * The per-chart fields a client may leave out of a chart's slot without
@@ -29,8 +59,11 @@ const PRESERVED_CHART_FIELDS = ["rangePoints", "overlayLines"] as const;
 export async function layoutToStore(
   userId: string,
   incoming: Partial<DashboardLayout>,
+  held: readonly HeroItemKind[] = [],
 ): Promise<DashboardLayout> {
   let toSerialize = incoming;
+  const needsHeldKindRead =
+    held.length > 0 && toSerialize.enabledHeroItemKinds !== undefined;
   const incomingChartOverlayPrefs = toSerialize.chartOverlayPrefs;
   const needsChartFieldPreserve =
     incomingChartOverlayPrefs !== undefined &&
@@ -48,7 +81,8 @@ export async function layoutToStore(
   const needsPreserveRead =
     layoutNeedsPreserveRead(toSerialize) ||
     needsChartFieldPreserve ||
-    needsPinPreserve;
+    needsPinPreserve ||
+    needsHeldKindRead;
   if (needsPreserveRead) {
     const existing = await prisma.user.findUnique({
       where: { id: userId },
@@ -70,6 +104,19 @@ export async function layoutToStore(
             ? { ...w, pinned: true }
             : w,
         ),
+      };
+    }
+
+    if (needsHeldKindRead && toSerialize.enabledHeroItemKinds) {
+      const stored = new Set(existingLayout.enabledHeroItemKinds);
+      const sent = new Set(toSerialize.enabledHeroItemKinds);
+      for (const kind of held) {
+        if (stored.has(kind)) sent.add(kind);
+        else sent.delete(kind);
+      }
+      toSerialize = {
+        ...toSerialize,
+        enabledHeroItemKinds: HERO_ITEM_KINDS.filter((kind) => sent.has(kind)),
       };
     }
 

@@ -35,7 +35,7 @@ import { useAiCapability } from "@/hooks/use-ai-capability";
 import { toast } from "sonner";
 import { Loader2, Sparkles } from "lucide-react";
 
-import { ActionPair } from "@/components/ui/action-pair";
+import { ActionPair, actionPairButton } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
 import { InlineAction } from "@/components/ui/inline-action";
@@ -585,10 +585,8 @@ function WizardBlockedHint({ text }: { text: string }) {
 }
 
 /**
- * The wizard's footer. Its row spans the footer: Back (Cancel on the first
- * step) at the left edge, Next or Save at the right, so Back never moves with
- * the width of the label beside it. Returned as the `ActionPair` element
- * itself, which the sheet's footer then lets have the whole row.
+ * The wizard's footer: the footer pair every sheet uses, Back (Cancel on the
+ * first step) grey beside Next or Save, both one width at the right edge.
  */
 function wizardFooter({
   blocked,
@@ -610,7 +608,7 @@ function wizardFooter({
   onSubmit: () => void;
 }) {
   return (
-    <ActionPair pairClassName="w-full auto-cols-auto justify-between">
+    <ActionPair>
       <WizardBackButton
         isFirstStep={isFirstStep}
         submitting={submitting}
@@ -648,10 +646,9 @@ function WizardBackButton({
     <DialogClose asChild>
       <Button
         type="button"
-        variant="ghost"
+        {...actionPairButton("footer", "secondary")}
         disabled={submitting}
         data-slot="wizard-cancel"
-        className="h-11"
       >
         {t("common.cancel")}
       </Button>
@@ -659,11 +656,10 @@ function WizardBackButton({
   ) : (
     <Button
       type="button"
-      variant="ghost"
+      {...actionPairButton("footer", "secondary")}
       onClick={onBack}
       disabled={submitting}
       data-slot="wizard-back"
-      className="h-11"
     >
       {t("medications.wizard.nav.back")}
     </Button>
@@ -697,7 +693,6 @@ function WizardForwardButton({
       disabled={blocked}
       aria-describedby={describedBy}
       data-slot="wizard-next"
-      className="h-11"
     >
       {label}
     </Button>
@@ -709,7 +704,6 @@ function WizardForwardButton({
       aria-describedby={describedBy}
       data-slot="wizard-save"
       aria-busy={submitting || undefined}
-      className="h-11"
     >
       {submitting && (
         <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />

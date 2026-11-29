@@ -119,19 +119,12 @@ export function NotificationContentCard({
         titleId="settings-notification-content-title"
         description={t("notifications.content.description")}
         status={
-          <label className="flex min-h-11 items-center gap-3">
-            <Switch
-              checked={detailed}
-              onCheckedChange={handleToggle}
-              disabled={!isAuthenticated || saving}
-              aria-label={t("notifications.content.toggleAria")}
-            />
-            <span className="text-muted-foreground text-xs">
-              {detailed
-                ? t("notifications.content.statusDetailed")
-                : t("notifications.content.statusGeneric")}
-            </span>
-          </label>
+          <Switch
+            checked={detailed}
+            onCheckedChange={handleToggle}
+            disabled={!isAuthenticated || saving}
+            aria-label={t("notifications.content.toggleAria")}
+          />
         }
       />
       {msg && (

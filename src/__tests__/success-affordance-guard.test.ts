@@ -281,7 +281,6 @@ const PINNED_AFFORDANCES: Record<
     CheckCircle2: 2,
   },
   "src/components/measurement-reminders/checkups/checkup-card.tsx": {
-    CheckCircle2: 2,
     "text-success": 1,
   },
   "src/components/measurements/list/use-measurement-list-data.ts": {

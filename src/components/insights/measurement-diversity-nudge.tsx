@@ -95,7 +95,6 @@ export function MeasurementDiversityNudge({
       label={triggerLabel}
       icon={Lightbulb}
       iconClassName="size-4"
-      className="text-warning hover:text-warning/80"
       align="start"
       triggerDataSlot="measurement-diversity-nudge"
       bodyDataSlot="measurement-diversity-nudge-body"

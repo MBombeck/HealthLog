@@ -21,6 +21,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
@@ -95,7 +96,7 @@ function CategoryRow({
             }
           }}
         />
-        <div className="flex justify-end gap-2">
+        <ActionPair>
           <Button
             type="button"
             variant="outline"
@@ -123,7 +124,7 @@ function CategoryRow({
             ) : null}
             {t("common.save")}
           </Button>
-        </div>
+        </ActionPair>
       </div>
     );
   }

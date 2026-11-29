@@ -20,6 +20,7 @@ import { ExternalLink } from "lucide-react";
 
 import { MedicineRegistrySelect } from "@/components/settings/medicine-registry-card";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { InlineAction } from "@/components/ui/inline-action";
 import { Input } from "@/components/ui/input";
@@ -336,7 +337,7 @@ function SavedLeafletEditor({
           ? t("medications.leaflet.urlInvalid")
           : t("medications.leaflet.urlHelper")}
       </p>
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <ActionPair>
         <Button
           type="button"
           variant="outline"
@@ -356,7 +357,7 @@ function SavedLeafletEditor({
         >
           {t("common.save")}
         </Button>
-      </div>
+      </ActionPair>
     </form>
   );
 }

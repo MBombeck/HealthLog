@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 
+import { aiBlockAvailable, serveAiBlock } from "./setup/ai-capabilities";
 import { STORAGE_STATE_PATH } from "./setup/global-setup";
 import { expect, test } from "./setup/test";
 import { mockPopulatedInsights } from "./utils/mock-populated-insights";
@@ -222,6 +223,61 @@ test.describe("score page", () => {
       await expect(page.locator(BARS)).toBeVisible();
       await settleForOverflowMeasurement(page);
       await expectNoHorizontalOverflow(page, `/insights/scores/${slug} @360px`);
+    }
+  });
+
+  test("the page's last line scrolls clear of the Coach button at 390 px", async ({
+    page,
+  }) => {
+    // The button shows where the Coach can answer.
+    await serveAiBlock(page, aiBlockAvailable());
+    await mockScoreDetail(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const slug of ["health", "readiness", "sleep"]) {
+      await page.goto(`/insights/scores/${slug}`);
+      await expect(page.locator(BARS)).toBeVisible();
+      const fab = page.locator('[data-slot="coach-fab"]');
+      await expect(fab).toBeVisible();
+      await expect(
+        page.locator(
+          '[data-slot="insights-subpage"] [data-slot="medical-disclaimer"]',
+        ),
+      ).toBeVisible();
+      await page.evaluate(() => {
+        const main = document.getElementById("main-content")!;
+        main.scrollTop = main.scrollHeight;
+      });
+      // The rows the page ends with, and the disclaimer under them.
+      const boxes = await page
+        .locator(
+          `${PAGE} [data-slot="score-page-closing"] [data-slot="list-item"], [data-slot="insights-subpage"] [data-slot="medical-disclaimer"]`,
+        )
+        .evaluateAll((els) =>
+          els.map((el) => {
+            const r = el.getBoundingClientRect();
+            return {
+              top: r.top,
+              bottom: r.bottom,
+              left: r.left,
+              right: r.right,
+            };
+          }),
+        );
+      expect(boxes.length).toBeGreaterThanOrEqual(3);
+      const f = (await fab.boundingBox())!;
+      for (const b of boxes) {
+        const overlaps =
+          b.bottom > f.y &&
+          b.top < f.y + f.height &&
+          b.right > f.x &&
+          b.left < f.x + f.width;
+        expect(overlaps, `/insights/scores/${slug}: ${JSON.stringify(b)}`).toBe(
+          false,
+        );
+      }
+      // The last line ends above the button, not merely beside it.
+      const lastBottom = Math.max(...boxes.map((b) => b.bottom));
+      expect(f.y - lastBottom).toBeGreaterThanOrEqual(12);
     }
   });
 
