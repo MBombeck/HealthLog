@@ -14,7 +14,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { locales, type Locale } from "@/lib/i18n/config";
+import { DECIMAL_POINT_LOCALES, locales, type Locale } from "@/lib/i18n/config";
 
 import {
   findUnverifiedCoachNumbers,
@@ -673,5 +673,34 @@ describe("population-norm banks, one per locale", () => {
         false,
       );
     }
+  });
+});
+
+describe("decimal point per reply language", () => {
+  it("reads a Korean 7.4 as seven point four, not seventy-four", () => {
+    const prose = "평균 혈당은 7.4 mmol/L입니다.";
+    const payloads = [{ metric: "glucose", latest: 7.4 }];
+    expect(findUnverifiedCoachNumbers(prose, payloads, "ko")).toEqual([]);
+    // An invented figure in the same shape is still caught.
+    const invented = findUnverifiedCoachNumbers(
+      "평균 혈당은 9.1 mmol/L입니다.",
+      payloads,
+      "ko",
+    );
+    expect(invented.map((f) => f.value)).toEqual([9.1]);
+  });
+
+  it("places every shipped locale by its own number format", () => {
+    for (const locale of locales) {
+      const decimal = new Intl.NumberFormat(locale)
+        .formatToParts(1.5)
+        .find((part) => part.type === "decimal")?.value;
+      expect(DECIMAL_POINT_LOCALES.has(locale), locale).toBe(decimal === ".");
+    }
+    // The set is not empty, and holds the two decimal-point languages known
+    // today; a derivation that matched nothing would pass the loop above.
+    expect(DECIMAL_POINT_LOCALES.has("en")).toBe(true);
+    expect(DECIMAL_POINT_LOCALES.has("ko")).toBe(true);
+    expect(DECIMAL_POINT_LOCALES.has("de")).toBe(false);
   });
 });
