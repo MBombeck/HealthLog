@@ -26,7 +26,6 @@ import {
   Info,
   Loader2,
   RefreshCw,
-  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -40,7 +39,6 @@ import {
 } from "@/components/ui/select";
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogHeader,
   DialogTitle,
@@ -269,7 +267,6 @@ export function AppLogPreviewSection() {
         <EmptyState
           icon={<FileText className="size-6" />}
           title={t("admin.section.app-logs.empty")}
-          description={t("admin.section.app-logs.emptyDescription")}
         />
       ) : (
         // v1.4.27 — keep the table scroll container, but lift the
@@ -417,16 +414,6 @@ export function AppLogPreviewSection() {
               </pre>
             )}
           </div>
-          <DialogClose asChild>
-            <Button
-              variant="outline"
-              size="sm"
-              className="absolute top-3 right-3"
-              aria-label={t("admin.section.app-logs.closeDetails")}
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          </DialogClose>
         </DialogContent>
       </Dialog>
     </SettingsCard>

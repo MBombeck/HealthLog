@@ -32,6 +32,14 @@ export interface SourceFileInput {
   onFiles: (files: File[]) => void;
 }
 
+/**
+ * The class of a source row's "Choose" button. Its face stays 32 px on a
+ * touch screen too, so the row keeps the list's 56 px; `::before` grows the
+ * target to 44 px.
+ */
+export const CHOOSE_BUTTON_CLASS =
+  "relative z-10 before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] pointer-coarse:min-h-8";
+
 /** The neutral icon tile a source or export row leads with. */
 export function SourceIcon({ icon: Icon }: { icon: LucideIcon }) {
   return (
@@ -128,7 +136,7 @@ export function ImportSource({
    */
   query?: { isError: boolean; error: unknown; refetch: () => unknown };
   chooseTestId: string;
-  /** The sheet's buttons; "Close" alone by default. */
+  /** The sheet's actions; none by default, since the header X closes it. */
   footer?: React.ReactNode;
   children: React.ReactNode;
 }) {
@@ -168,7 +176,7 @@ export function ImportSource({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="relative z-10"
+                className={CHOOSE_BUTTON_CLASS}
                 data-testid={chooseTestId}
                 onClick={() =>
                   file ? fileInputRef?.current?.click() : onOpenChange(true)
@@ -214,17 +222,7 @@ export function ImportSource({
             title
           )
         }
-        footer={
-          footer ?? (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              {t("common.close")}
-            </Button>
-          )
-        }
+        footer={footer}
       >
         <div data-testid={`${testId}-sheet`} className="space-y-4">
           {query ? <ImportQueryErrorRow query={query} /> : null}
