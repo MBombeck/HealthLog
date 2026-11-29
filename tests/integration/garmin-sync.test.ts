@@ -1227,6 +1227,32 @@ describe("Garmin catch-up and removed nights", () => {
     expect(await resolveGarminLookbackDays(USER_ID)).toBe(61);
   });
 
+  it("reads a catch-up Garmin refuses in one piece in narrower pieces", async () => {
+    await connectUser();
+    fake.historyFrom = addDays(fake.today, -250);
+    fake.dailyMaxDays = 30;
+    const { syncUserGarmin } = await import("@/lib/garmin/sync");
+    const result = await syncUserGarmin(USER_ID, { lookbackDays: 200 });
+    expect(result.failed).toBe(false);
+    expect((await garminRowCounts()).ACTIVITY_STEPS).toBe(201);
+    const daily = fake.requests
+      .filter((r) => r.includes("/usersummary-service/v2/dailysummaries"))
+      .map((r) => {
+        const q = new URL(r.split(" ")[1]!, "http://fake").searchParams;
+        return `${q.get("startDate")}..${q.get("endDate")}`;
+      });
+    const widths = daily.map((range) => {
+      const [from, to] = range.split("..");
+      return daysBetween(from!, to!).length;
+    });
+    // The whole catch-up was refused, then halved until a piece went
+    // through, and the rest of the days kept that width.
+    expect(widths.filter((w) => w > 30)).toEqual([201, 100, 50]);
+    expect(widths.filter((w) => w <= 30).reduce((a, b) => a + b, 0)).toBe(201);
+    const pieces = daily.filter((_, i) => widths[i]! <= 30);
+    expect(new Set(pieces).size).toBe(pieces.length);
+  });
+
   it("retires a night Garmin no longer reports", async () => {
     await connectUser();
     const { syncUserGarmin } = await import("@/lib/garmin/sync");

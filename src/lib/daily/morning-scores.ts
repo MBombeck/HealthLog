@@ -95,8 +95,11 @@ function sleepScoreTile(
   if (!moduleOn(input, "sleep")) return null;
   const score = input.sleepScore;
   if (!input.sleepExpected && !facts.sleep && !score) return null;
-  const scored = score !== null && lastNightScored(input);
-  const ring: DailyMorningRing = scored
+  // The latest night's score stays on the tile until a newer night is
+  // scored (`isScoreDayCurrent`); a value cached before that rule existed
+  // falls back to "last night only".
+  const current = score !== null && (score.current ?? lastNightScored(input));
+  const ring: DailyMorningRing = current
     ? {
         score: Math.round(score.score),
         band: score.band,
@@ -117,6 +120,7 @@ function sleepScoreTile(
   return {
     shortLabel: scoreShortLabel("SLEEP_SCORE", t),
     ring,
+    carriedOver: current && score.night !== input.todayKey,
     line,
     href: metricHref("sleep_score") ?? pageHref("insights"),
   };
@@ -131,9 +135,13 @@ function readinessScoreTile(
   if (!readiness) return null;
   const href = metricHref("readiness") ?? pageHref("insights");
   const shortLabel = scoreShortLabel("READINESS", t);
-  if (!readiness.fresh) {
+  // A readiness stays on the tile until a newer one exists
+  // (`ReadinessValue.current`); `fresh` alone is the stricter "about today".
+  const current = readiness.current ?? readiness.fresh;
+  if (!current) {
     return {
       shortLabel,
+      carriedOver: false,
       ring: {
         score: null,
         band: null,
@@ -166,6 +174,7 @@ function readinessScoreTile(
       : null;
   return {
     shortLabel,
+    carriedOver: !readiness.fresh,
     ring: {
       score: Math.round(readiness.score),
       band: banded ? readiness.band : null,
