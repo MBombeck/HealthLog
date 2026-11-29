@@ -171,7 +171,6 @@ function TokensCard() {
         <div className="border-t px-4 py-4 md:px-6">
           <EmptyState
             variant="plain"
-            size="compact"
             title={t("settings.tokenList.empty")}
             data-testid="settings-api-tokens-active-empty"
             action={
