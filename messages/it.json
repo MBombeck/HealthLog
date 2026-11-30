@@ -16390,7 +16390,6 @@
   },
   "imaging": {
     "title": "Diagnostica per immagini",
-    "examsHeading": "Esami",
     "addFirst": "Aggiungi il primo esame",
     "createTitle": "Nuovo esame",
     "editTitle": "Modifica esame",
