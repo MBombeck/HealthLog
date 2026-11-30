@@ -22,6 +22,7 @@ export const SEARCH_SOURCE_KEYS = [
   "vaccination",
   "labAnalyte",
   "labNote",
+  "imaging",
   "medication",
   "symptom",
   "symptomNote",
@@ -41,6 +42,7 @@ export const SEARCH_SOURCE_KIND: Record<SearchSourceKey, SearchHitKind> = {
   vaccination: "vaccination",
   labAnalyte: "lab",
   labNote: "lab",
+  imaging: "imaging",
   medication: "medication",
   symptom: "symptom",
   symptomNote: "symptom",
@@ -52,8 +54,8 @@ export const SEARCH_SOURCE_KIND: Record<SearchSourceKey, SearchHitKind> = {
 
 /**
  * The record section each source reads, as the routes that serve those rows
- * declare it: visits and the immunization log sit in `profile`, workouts and
- * reading notes in `measurements`, mood in `mind`.
+ * declare it: visits and the immunization log sit in `profile`, imaging exams
+ * in `labs`, workouts and reading notes in `measurements`, mood in `mind`.
  */
 export const SEARCH_SOURCE_DOMAIN: Record<SearchSourceKey, ShareDomain> = {
   visit: "profile",
@@ -62,6 +64,8 @@ export const SEARCH_SOURCE_DOMAIN: Record<SearchSourceKey, ShareDomain> = {
   vaccination: "profile",
   labAnalyte: "labs",
   labNote: "labs",
+  // An exam is read and written under the labs section, like its routes.
+  imaging: "labs",
   medication: "medications",
   symptom: "illness",
   symptomNote: "illness",
