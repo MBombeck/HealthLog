@@ -4595,9 +4595,10 @@ model RefreshToken {
   usedAt          DateTime? @map("used_at")
   /// Pointer to the row that replaced this one during rotation ("this token
   /// was already exchanged into X").
-  /// @internal: audit-trail bookkeeping written by the rotation path
-  /// (`src/lib/auth/refresh-token.ts`); reuse-detection keys on
-  /// `usedAt`/`tokenHash`, so no code path reads this pointer.
+  /// Read when a consumed token is presented again: if the pair it points at
+  /// was never used, the rotation's answer was lost and the token is
+  /// exchanged once more (`reissueLostRotation` in
+  /// `src/lib/auth/refresh-token.ts`) instead of revoking the family.
   replacedById    String?   @map("replaced_by_id")
   userAgent       String?   @map("user_agent")
   ipAddress       String?   @map("ip_address")

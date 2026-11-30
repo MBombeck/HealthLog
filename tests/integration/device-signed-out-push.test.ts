@@ -261,8 +261,13 @@ describe("signing out ends the device's pushes", () => {
       policy,
       deviceId: phone.token,
     });
-    expect(rotated.ok).toBe(true);
+    if (!rotated.ok) throw new Error(`rotation failed: ${rotated.reason}`);
     await expectPushing(phone.id);
+    // The phone used its new pair, so a replay is no lost answer.
+    await prisma.apiToken.update({
+      where: { tokenHash: hashToken(rotated.bundle.accessToken) },
+      data: { lastUsedAt: new Date() },
+    });
     // The consumed token presented again: the family goes, and the pushes.
     const replay = await rotateRefreshToken({
       refreshToken: refresh,
