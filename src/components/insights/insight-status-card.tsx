@@ -302,7 +302,10 @@ function LastUpdatedFooter({ updatedAt }: { updatedAt: string | null }) {
     // `formatUpdatedLabel` ("Updated today, 14:30" / "yesterday" / "on DD.MM."),
     // matching the briefing + per-metric cards. The day boundary follows the
     // user's profile timezone, not the browser's.
-    <p className="text-muted-foreground text-right text-xs">
+    <p
+      data-slot="updated-stamp"
+      className="text-muted-foreground text-right text-xs"
+    >
       {formatUpdatedLabel(updatedAt, t, fmt.dateShort, fmt.time, displayTz)}
     </p>
   );
