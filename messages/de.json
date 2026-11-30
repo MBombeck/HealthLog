@@ -15604,14 +15604,18 @@
     },
     "list": {
       "title": "Erfasste Anfälle",
-      "empty": "In den letzten 90 Tagen wurde kein Anfall erfasst.",
+      "empty": "In diesem Zeitraum wurde kein Anfall erfasst.",
       "rescue": "Notfallmed.",
       "loggedByDelegate": "von einer Person mit Zugriff erfasst",
       "showAll": "Alle {count} anzeigen",
       "truncated": "Nur die letzten Anfälle werden angezeigt.",
       "loggedByYou": "von dir eingetragen",
       "loggedByName": "eingetragen von {name}",
-      "cluster": "Anfallsserie"
+      "cluster": "Anfallsserie",
+      "year1": "1J",
+      "year1Title": "Letztes Jahr",
+      "years3": "3J",
+      "years3Title": "Letzte 3 Jahre"
     },
     "certainty": {
       "CONFIRMED": "Anfall",

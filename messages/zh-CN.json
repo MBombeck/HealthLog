@@ -15604,14 +15604,18 @@
     },
     "list": {
       "title": "已记录的发作",
-      "empty": "最近 90天内没有记录发作。",
+      "empty": "此期间内没有记录发作。",
       "rescue": "应急用药",
       "loggedByDelegate": "由有访问权的人记录",
       "showAll": "显示全部 {count}条",
       "truncated": "仅显示最近的发作。",
       "loggedByYou": "由你记录",
       "loggedByName": "由 {name} 记录",
-      "cluster": "丛集"
+      "cluster": "丛集",
+      "year1": "1年",
+      "year1Title": "最近一年",
+      "years3": "3年",
+      "years3Title": "最近3年"
     },
     "certainty": {
       "CONFIRMED": "发作",

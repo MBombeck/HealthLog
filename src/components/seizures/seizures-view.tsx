@@ -4,8 +4,8 @@
  * The seizure diary page (#1368).
  *
  * Top to bottom, in the order a carer needs it: the quick log with its timer,
- * the figures for the last 90 days (all derived on the server), the recorded
- * seizures, the person's seizure types with their plans, and the cluster rule.
+ * the figures for the chosen period (the last 90 days unless another is
+ * picked on the list; all derived on the server), the recorded seizures, the person's seizure types with their plans, and the cluster rule.
  * The page records and summarises what was observed; the header says so, and
  * nothing on it diagnoses, scores a risk or says it is safe to wait.
  */
@@ -25,6 +25,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { InlineAction } from "@/components/ui/inline-action";
 import { ListCapNotice } from "@/components/ui/list-cap-notice";
 import { PageHeader } from "@/components/ui/page-header";
+import { Segmented } from "@/components/ui/segmented";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TagChip } from "@/components/ui/tag-chip";
@@ -41,7 +42,44 @@ import { SeizureSummary } from "./seizure-summary";
 import { SeizureTypeSheet } from "./seizure-type-sheet";
 import { ClusterRuleCard } from "./cluster-rule-card";
 import { formatClock, ilaeLine, typeName } from "./seizure-format";
-import { useSeizureDiary } from "./use-seizures";
+import {
+  fetchSeizureEvent,
+  useSeizureDiary,
+  type DiaryPeriod,
+} from "./use-seizures";
+
+/**
+ * The periods the list offers, in days. 90 is the server's default read; the
+ * longest is the most one read may span (`MAX_DIARY_DAYS`), so it is named
+ * for what it is rather than "All". A seizure older than that is still
+ * reached through its link.
+ */
+const RANGES = [
+  { days: 30, labelKey: "charts.days30Label", titleKey: "charts.days30Title" },
+  { days: 90, labelKey: "charts.days90Label", titleKey: "charts.days90Title" },
+  {
+    days: 365,
+    labelKey: "seizures.list.year1",
+    titleKey: "seizures.list.year1Title",
+  },
+  {
+    days: 3 * 365,
+    labelKey: "seizures.list.years3",
+    titleKey: "seizures.list.years3Title",
+  },
+] as const;
+type RangeDays = (typeof RANGES)[number]["days"];
+const DEFAULT_RANGE: RangeDays = 90;
+
+/** The period a choice reads, fixed when it is chosen so its key is stable. */
+function periodFor(days: RangeDays): DiaryPeriod | undefined {
+  if (days === DEFAULT_RANGE) return undefined;
+  const to = new Date();
+  return {
+    from: new Date(to.getTime() - days * 86_400_000).toISOString(),
+    to: to.toISOString(),
+  };
+}
 
 export function SeizuresView() {
   const { t } = useTranslations();
@@ -52,7 +90,9 @@ export function SeizuresView() {
   const canLog = canWriteDomain("illness");
   const canManage = canManageDomain("illness");
   const recordId = user?.accountAccess?.active?.accountId ?? user?.id ?? null;
-  const diary = useSeizureDiary();
+  const [range, setRange] = useState<RangeDays>(DEFAULT_RANGE);
+  const period = useMemo(() => periodFor(range), [range]);
+  const diary = useSeizureDiary(period);
   const data = diary.data;
   const types = useMemo(() => data?.types ?? [], [data]);
   const typeById = useMemo(
@@ -81,6 +121,9 @@ export function SeizuresView() {
     records: data?.events,
     anchorAttribute: "data-seizure-id",
     open: canLog ? openEvent : undefined,
+    // The list reads one period; a link (the calendar, a cluster push) can
+    // name an older seizure, which is read on its own.
+    resolve: fetchSeizureEvent,
   });
 
   const clusterEventIds = useMemo(
@@ -124,6 +167,8 @@ export function SeizuresView() {
             truncated={data.truncated}
             clusterEventIds={clusterEventIds}
             onOpen={openEvent}
+            range={range}
+            onRangeChange={setRange}
           />
 
           <SeizureTypeList
@@ -175,6 +220,8 @@ function SeizureList({
   truncated,
   clusterEventIds,
   onOpen,
+  range,
+  onRangeChange,
 }: {
   events: SeizureEventDTO[];
   typeById: ReadonlyMap<string, SeizureTypeDTO>;
@@ -182,6 +229,9 @@ function SeizureList({
   /** Seizures that belong to a cluster episode under the record's rule. */
   clusterEventIds: ReadonlySet<string>;
   onOpen: (event: SeizureEventDTO) => void;
+  /** The period read, in days. */
+  range: RangeDays;
+  onRangeChange: (days: RangeDays) => void;
 }) {
   const { t } = useTranslations();
   const fmt = useFormatters();
@@ -195,7 +245,25 @@ function SeizureList({
   return (
     <Card>
       <CardHeader>
-        <TileHeader icon={ListChecks} title={t("seizures.list.title")} />
+        <TileHeader
+          icon={ListChecks}
+          title={t("seizures.list.title")}
+          right={
+            <Segmented
+              size="sm"
+              mode="toggle"
+              label={t("charts.rangeLabel")}
+              slot="seizure-range"
+              value={String(range)}
+              onChange={(next) => onRangeChange(Number(next) as RangeDays)}
+              options={RANGES.map((r) => ({
+                value: String(r.days),
+                label: t(r.labelKey),
+                title: t(r.titleKey),
+              }))}
+            />
+          }
+        />
       </CardHeader>
       <CardContent className="space-y-3">
         {events.length === 0 ? (

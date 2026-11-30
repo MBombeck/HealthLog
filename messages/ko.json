@@ -15604,14 +15604,18 @@
     },
     "list": {
       "title": "기록된 발작",
-      "empty": "최근 90일 동안 기록된 발작이 없어요.",
+      "empty": "이 기간에 기록된 발작이 없어요.",
       "rescue": "응급약",
       "loggedByDelegate": "접근 권한이 있는 사람이 기록함",
       "showAll": "{count}건 모두 보기",
       "truncated": "최근 발작만 표시해요.",
       "loggedByYou": "내가 기록함",
       "loggedByName": "{name} 님이 기록함",
-      "cluster": "군집 발작"
+      "cluster": "군집 발작",
+      "year1": "1년",
+      "year1Title": "최근 1년",
+      "years3": "3년",
+      "years3Title": "최근 3년"
     },
     "certainty": {
       "CONFIRMED": "발작",

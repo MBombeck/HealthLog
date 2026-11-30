@@ -45,7 +45,20 @@ export function useSeizureDiary(period?: DiaryPeriod, enabled = true) {
       const qs = sp.toString();
       return apiGet<SeizureDiaryDTO>(qs ? `${BASE}?${qs}` : BASE);
     },
+    // Another period keeps the page (and a running timer) on screen while
+    // it loads, instead of falling back to the skeleton.
+    placeholderData: (previous) => previous,
   });
+}
+
+/**
+ * One seizure by id, for a link to a seizure outside the diary's period;
+ * null when it is gone or refused.
+ */
+export function fetchSeizureEvent(id: string): Promise<SeizureEventDTO | null> {
+  return apiGet<SeizureEventDTO>(
+    `${BASE}/events/${encodeURIComponent(id)}`,
+  ).catch(() => null);
 }
 
 /** What a rescue dose write carries; the medication is the record's own. */

@@ -8,6 +8,8 @@
  *   2. The timer survives a reload: it stores its start, not a tick.
  *   3. Module off: the direct visit meets the module notice, not the diary.
  *   4. a11y: axe over the diary and the details sheet, serious/critical only.
+ *   5. A link to a seizure older than the diary's period opens it, and the
+ *      edit lands.
  *
  * The flows mutate the one seeded account, so this file runs in a single
  * project (see `playwright.config.ts`) and serially, and clears its own rows
@@ -17,7 +19,12 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
 import { STORAGE_STATE_PATH } from "./setup/global-setup";
-import { resetSeizures, setSeizuresModule } from "./setup/seizure-fixture";
+import {
+  insertSeizure,
+  resetSeizures,
+  seizureCount,
+  setSeizuresModule,
+} from "./setup/seizure-fixture";
 import { expect, test } from "./setup/test";
 
 test.beforeEach(async ({ page }) => {
@@ -90,6 +97,27 @@ test.describe("seizure diary", () => {
     await expect(page.locator('[data-slot="seizure-quick-log"]')).toHaveCount(
       0,
     );
+  });
+
+  test("a link to a seizure 200 days old opens it for editing", async ({
+    page,
+  }) => {
+    const id = await insertSeizure(200);
+    await page.goto(`/seizures?event=${id}`);
+    // Not in the default 90 days the list reads; the link reads it on its own.
+    await expect(page.locator(`[data-seizure-id="${id}"]`)).toHaveCount(0);
+    const count = page.locator("#seizure-count");
+    await expect(count).toBeVisible({ timeout: 15_000 });
+    await count.fill("3");
+    await page.locator('[data-slot="seizure-sheet-save"]').click();
+    await expect(count).toHaveCount(0, { timeout: 15_000 });
+    await expect.poll(() => seizureCount(id)).toBe(3);
+
+    // The list's widest period reaches it too.
+    await page.locator('[data-slot="seizure-range-1095"]').click();
+    await expect(page.locator(`[data-seizure-id="${id}"]`)).toBeVisible({
+      timeout: 15_000,
+    });
   });
 
   test("the diary and the details sheet carry no serious accessibility violations", async ({

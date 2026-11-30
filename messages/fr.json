@@ -15604,14 +15604,18 @@
     },
     "list": {
       "title": "Crises enregistrées",
-      "empty": "Aucune crise enregistrée au cours des 90 derniers jours.",
+      "empty": "Aucune crise enregistrée sur cette période.",
       "rescue": "Secours",
       "loggedByDelegate": "enregistrée par une personne ayant accès",
       "showAll": "Afficher les {count}",
       "truncated": "Seules les crises les plus récentes sont affichées.",
       "loggedByYou": "enregistré par vous",
       "loggedByName": "enregistré par {name}",
-      "cluster": "Salve"
+      "cluster": "Salve",
+      "year1": "1a",
+      "year1Title": "Dernière année",
+      "years3": "3a",
+      "years3Title": "3 dernières années"
     },
     "certainty": {
       "CONFIRMED": "Crise",
