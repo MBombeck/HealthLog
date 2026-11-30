@@ -216,6 +216,50 @@ export interface AdvisorSettleState {
   /** The query's `dataUpdateCount` when settling began; poll attempts count
    *  from here, not from mount. */
   startedAtUpdateCount: number;
+  /** How many polls this settle may make. Absent means
+   *  `ADVISOR_REVALIDATE_POLL_MAX_ATTEMPTS` (see `advisorSettleMaxAttempts`). */
+  maxAttempts?: number;
+}
+
+/**
+ * The poll ceiling for one settle (#1499).
+ *
+ * The settle used to assume the client had given up at the end of its own
+ * budget, so the server's generation was nearly done and ten polls were
+ * enough. A proxy in front of the app may cut the request much earlier (a
+ * self-hoster saw it end after 45 s while the server answered after 108 s),
+ * and then the server can still be working for as long as the browser would
+ * have waited. The settle watches for that remainder, plus one interval for
+ * the cache write, and never for fewer than the old ten polls.
+ */
+export function advisorSettleMaxAttempts(
+  responseTimeoutMs: number | null | undefined,
+  elapsedMs: number,
+): number {
+  const remainingMs = forceAdvisorTimeoutMs(responseTimeoutMs) - elapsedMs;
+  return Math.max(
+    ADVISOR_REVALIDATE_POLL_MAX_ATTEMPTS,
+    Math.ceil(remainingMs / ADVISOR_REVALIDATE_POLL_MS) + 1,
+  );
+}
+
+/**
+ * The settle a timed-out regenerate enters: the payload the page was showing
+ * is the baseline, and the poll budget covers what is left of the server's
+ * own bound. Exported so the slow-model test drives the hook's exact start.
+ */
+export function beginAdvisorSettle(
+  current: AdvisorFetchResult | undefined,
+  startedAtUpdateCount: number,
+  responseTimeoutMs: number | null | undefined,
+  elapsedMs: number,
+): AdvisorSettleState {
+  return {
+    baselineCachedAt: current?.payload?.cachedAt ?? null,
+    baselineFailed: current?.payload?.generationFailed ?? false,
+    startedAtUpdateCount,
+    maxAttempts: advisorSettleMaxAttempts(responseTimeoutMs, elapsedMs),
+  };
 }
 
 /** The outcome the falling-edge toast reports for a settled regenerate. */
@@ -252,7 +296,7 @@ export function resolveAdvisorSettle(
   }
   if (
     dataUpdateCount - settling.startedAtUpdateCount >=
-    ADVISOR_REVALIDATE_POLL_MAX_ATTEMPTS
+    (settling.maxAttempts ?? ADVISOR_REVALIDATE_POLL_MAX_ATTEMPTS)
   ) {
     return "settle-failed";
   }
@@ -273,13 +317,16 @@ export function resolveAdvisorSettle(
 export function nextAdvisorPollInterval(
   revalidating: boolean | undefined,
   dataUpdateCount: number,
-  settling?: Pick<AdvisorSettleState, "startedAtUpdateCount"> | null,
+  settling?: Pick<
+    AdvisorSettleState,
+    "startedAtUpdateCount" | "maxAttempts"
+  > | null,
   maxAttempts: number = ADVISOR_REVALIDATE_POLL_MAX_ATTEMPTS,
 ): number | false {
   if (settling) {
     if (
       dataUpdateCount - settling.startedAtUpdateCount >=
-      ADVISOR_REVALIDATE_POLL_MAX_ATTEMPTS
+      (settling.maxAttempts ?? ADVISOR_REVALIDATE_POLL_MAX_ATTEMPTS)
     ) {
       return false;
     }
@@ -316,10 +363,21 @@ export type AdvisorFetchOutcome =
   | "no-provider"
   | "unavailable";
 
-interface AdvisorFetchResult {
+export interface AdvisorFetchResult {
   payload: InsightAdvisorPayload | null;
   outcome: AdvisorFetchOutcome;
 }
+
+/**
+ * Statuses a proxy in front of the app answers with when it stops waiting for
+ * a slow response: 408 and 504 are the standard ones, 502 is what several
+ * reverse proxies send when the upstream read times out, and 524 is
+ * Cloudflare's. The generate route answers its own failures with 422 / 429 /
+ * 503 and never with these.
+ */
+const PROXY_TIMEOUT_STATUSES: ReadonlySet<number> = new Set([
+  408, 502, 504, 524,
+]);
 
 /**
  * Exported as a test seam (like `nextAdvisorPollInterval`): the explicit
@@ -369,6 +427,12 @@ export async function fetchAdvisor(
       // `timeout` lets the regenerate path avoid claiming success.
       return { payload: null, outcome: "timeout" };
     }
+    // #1499 — a regenerate whose connection drops (a proxy closing a long
+    // request) proves nothing about the generation, which keeps running on
+    // the server. It settles like a timeout instead of failing.
+    if (options.force && err instanceof TypeError) {
+      return { payload: null, outcome: "timeout" };
+    }
     throw err;
   } finally {
     clearTimeout(timeoutHandle);
@@ -379,6 +443,12 @@ export async function fetchAdvisor(
     // unread body into its cache: left unread, the request stays open for
     // the life of the page and holds its connection.
     await res.text().catch(() => "");
+    // #1499 — the route itself never answers with these: they come from a
+    // proxy that stopped waiting while the server went on generating. On a
+    // regenerate that is a timeout, not a verdict.
+    if (options.force && PROXY_TIMEOUT_STATUSES.has(res.status)) {
+      return { payload: null, outcome: "timeout" };
+    }
     // 422 (no provider configured), 429 (rate-limited), and 503
     // (provider chain unavailable) are expected surfaces — return null
     // so the consuming UI shows the empty / error state without the
@@ -576,11 +646,12 @@ export function useInsightsAdvisorQuery(
   }
 
   const mutation = useMutation({
+    onMutate: () => ({ startedAt: Date.now() }),
     mutationFn: async () => {
       await ensureAdvisorBaseline(queryClient);
       return fetchAdvisor({ force: true, responseTimeoutMs });
     },
-    onSuccess: (result) => {
+    onSuccess: (result, _variables, context) => {
       if (result.payload) {
         // A genuinely fresh generation landed — write it into the shared
         // cache so the hero subtitle + briefing card repaint immediately.
@@ -600,15 +671,17 @@ export function useInsightsAdvisorQuery(
         // cache provably advances or fails — the strip stays busy and no
         // error toast fires until then.
         if (result.outcome === "timeout") {
-          const current = queryClient.getQueryData<AdvisorFetchResult>(
-            queryKeys.insightsAdvisor(),
-          );
           setSettleOutcome(null);
-          setSettling({
-            baselineCachedAt: current?.payload?.cachedAt ?? null,
-            baselineFailed: current?.payload?.generationFailed ?? false,
-            startedAtUpdateCount: readDataUpdateCount(),
-          });
+          setSettling(
+            beginAdvisorSettle(
+              queryClient.getQueryData<AdvisorFetchResult>(
+                queryKeys.insightsAdvisor(),
+              ),
+              readDataUpdateCount(),
+              responseTimeoutMs,
+              Date.now() - (context?.startedAt ?? Date.now()),
+            ),
+          );
         }
         queryClient.invalidateQueries({
           queryKey: queryKeys.insightsAdvisor(),
