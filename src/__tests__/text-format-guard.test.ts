@@ -130,21 +130,77 @@ describe("a row label has no colon", () => {
     "records.life.auditC.source",
     "records.life.screening.source",
   ]);
+  /**
+   * Strings that end in a colon on purpose: a sentence that leads into the
+   * list, code or steps printed under it, never a row label. A new string
+   * ending in a colon fails until it is added here or loses its colon.
+   */
+  const LEAD_INS = new Set([
+    "doctorReport.labsSourceRangeNote",
+    "medications.importDescription",
+    "medications.efficacy.segmented.confoundersTitle",
+    "medications.composition.unmatchedTitle",
+    "charts.colorGreen",
+    "charts.colorOrange",
+    "charts.colorRed",
+    "settings.ai.deviceCodeStep1",
+    "settings.ai.deviceCodeStep2",
+    "settings.googleHealthResourceFailuresTitle",
+    "settings.integrationRedirectGuide.step2",
+    "admin.aiServerKey.legacyGrantOrigins",
+    "coachNudges.reminderSurfacedLeadOne",
+    "coachNudges.reminderSurfacedLeadMany",
+    "labs.merge.aliasesAdded",
+    "sourceProvenance.settingsHint",
+    "recordImport.markersMatched",
+    "recordImport.markersCreated",
+    "seizures.report.markersTitle",
+    "seizures.report.classificationNote",
+  ]);
   // A key named `…Label` is as often a button's aria label ("Open: {title}")
   // as a row label, so only the named row labels and the visible prefixes
-  // are held here.
+  // are held to "no colon before the value".
   const isRowLabel = (key: string) =>
     ROW_LABEL_KEYS.has(key) || /[pP]refix$/.test(key);
-  const COLON = /[:：][\s ]*(\{|$)/;
+  const COLON = /[:：][\s\u00a0]*(\{|$)/;
+  const TRAILING_COLON = /[:：][\s\u00a0]*$/;
+  const en = new Map(entries("en.json").map((e) => [e.key, e.value]));
+
+  it("every named row label and lead-in exists", () => {
+    // A renamed or deleted key would otherwise leave the rule holding nothing.
+    const missing = [...ROW_LABEL_KEYS, ...LEAD_INS].filter((k) => !en.has(k));
+    expect(missing).toEqual([]);
+  });
+
+  it("the colon matchers see a colon before a value or at the end", () => {
+    expect(COLON.test("Next intake:")).toBe(true);
+    expect(COLON.test("Source: {source}")).toBe(true);
+    expect(COLON.test("Quelle:\u00a0{source}")).toBe(true);
+    expect(COLON.test("来源：{source}")).toBe(true);
+    expect(COLON.test("Next intake")).toBe(false);
+    expect(COLON.test("Ratio 1:2")).toBe(false);
+    expect(TRAILING_COLON.test("Markers: ")).toBe(true);
+    expect(TRAILING_COLON.test("Source: {source}")).toBe(false);
+  });
 
   for (const file of BUNDLES) {
     it(`${file} has no label ending in a colon`, () => {
-      const labels = entries(file).filter((e) => isRowLabel(e.key));
-      expect(labels.length).toBeGreaterThan(15);
+      const all = entries(file);
+      const labels = all.filter((e) => isRowLabel(e.key));
+      // Every named key is held, plus the prefixes.
+      expect(labels.filter((e) => ROW_LABEL_KEYS.has(e.key)).length).toBe(
+        ROW_LABEL_KEYS.size,
+      );
+      expect(labels.length).toBeGreaterThan(ROW_LABEL_KEYS.size);
       const offenders = labels
         .filter((e) => COLON.test(e.value))
         .map((e) => `${e.key}: ${e.value}`);
       expect(offenders).toEqual([]);
+      // Any other string ending in a colon is a row label nobody named.
+      const unnamed = all
+        .filter((e) => TRAILING_COLON.test(e.value) && !LEAD_INS.has(e.key))
+        .map((e) => `${e.key}: ${e.value}`);
+      expect(unnamed).toEqual([]);
     });
   }
 });
