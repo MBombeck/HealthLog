@@ -189,14 +189,17 @@ describe("refresh rotation — an answer lost on its way to the device", () => {
     if (!rotated.ok) throw new Error(`rotation failed: ${rotated.reason}`);
 
     // The holder of the rotated pair sends a request between the replay's
-    // "unused" check and its retirement of that pair.
-    const original = prisma.apiToken.findUnique.bind(prisma.apiToken);
+    // look at that pair (the second refresh-token lookup of the call) and its
+    // retirement of it.
+    const original = prisma.refreshToken.findUnique.bind(prisma.refreshToken);
+    let lookups = 0;
     let usedInsideTheWindow = false;
     const spy = vi
-      .spyOn(prisma.apiToken, "findUnique")
+      .spyOn(prisma.refreshToken, "findUnique")
       .mockImplementation((async (args: unknown) => {
         const answer = await original(args as never);
-        if (!usedInsideTheWindow) {
+        lookups += 1;
+        if (lookups === 2) {
           usedInsideTheWindow = true;
           await markUsed(rotated.bundle.accessToken);
         }

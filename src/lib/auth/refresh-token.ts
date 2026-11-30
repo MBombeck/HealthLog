@@ -158,16 +158,16 @@ export const LOST_ROTATION_WINDOW_MS = 24 * 60 * 60 * 1000;
  * lost answer recovers the same way.
  *
  * Returns null whenever any condition fails, and the caller then runs reuse
- * detection as before. That includes a successor whose access token is used
- * while this runs: its refresh row has been retired by then, and the family
- * revoke that follows takes the rest.
+ * detection as before. That includes a successor used while this runs: the
+ * conditional retirement matches nothing, and the family revoke that follows
+ * takes the pair.
  */
 async function reissueLostRotation(
   row: {
     id: string;
     userId: string;
     deviceId: string | null;
-    usedAt: Date;
+    usedAt: Date | null;
     replacedById: string | null;
     userAgent: string | null;
     ipAddress: string | null;
@@ -180,7 +180,7 @@ async function reissueLostRotation(
   },
 ): Promise<IssuedRefreshBundle | null> {
   if (row.deviceId === null || input.deviceId !== row.deviceId) return null;
-  if (!row.replacedById) return null;
+  if (!row.replacedById || !row.usedAt) return null;
   if (Date.now() - row.usedAt.getTime() > LOST_ROTATION_WINDOW_MS) return null;
 
   const successor = await prisma.refreshToken.findUnique({
@@ -189,20 +189,10 @@ async function reissueLostRotation(
   });
   if (!successor || successor.usedAt || successor.revokedAt) return null;
   if (!successor.accessTokenHash) return null;
-  const successorAccess = await prisma.apiToken.findUnique({
-    where: { tokenHash: successor.accessTokenHash },
-    select: { revoked: true, lastUsedAt: true },
-  });
-  if (!successorAccess || successorAccess.revoked) return null;
-  if (successorAccess.lastUsedAt) return null;
 
-  // Retire the unreceived pair, each half under the same "still untouched"
-  // condition it was judged by, so a use landing in between is not erased.
-  const retired = await prisma.refreshToken.updateMany({
-    where: { id: successor.id, usedAt: null, revokedAt: null },
-    data: { revokedAt: new Date() },
-  });
-  if (retired.count === 0) return null;
+  // Retire the unreceived pair. Each half is retired only while it is still
+  // untouched, in one conditional write, so a use landing in between makes
+  // the write match nothing and the replay falls through to reuse detection.
   const retiredAccess = await prisma.apiToken.updateMany({
     where: {
       tokenHash: successor.accessTokenHash,
@@ -212,6 +202,11 @@ async function reissueLostRotation(
     data: { revoked: true },
   });
   if (retiredAccess.count === 0) return null;
+  const retired = await prisma.refreshToken.updateMany({
+    where: { id: successor.id, usedAt: null, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+  if (retired.count === 0) return null;
 
   const bundle = await issueAccessAndRefresh({
     userId: row.userId,
@@ -256,15 +251,9 @@ export async function rotateRefreshToken(input: {
     return { ok: false, reason: "expired" };
 
   if (row.usedAt) {
-    // A rotation whose answer never reached the device is not a theft. See
-    // `reissueLostRotation` for the conditions; anything short of all of them
-    // falls through to reuse detection below.
-    const reissued = await reissueLostRotation(
-      { ...row, usedAt: row.usedAt },
-      input,
-    );
+    // A lost rotation answer is no theft; see `reissueLostRotation`.
+    const reissued = await reissueLostRotation(row, input);
     if (reissued) return { ok: true, bundle: reissued, recovered: true };
-
     // Reuse-detection: a previously-consumed refresh token shouldn't be
     // presented again. v1.4.23 scopes the blast radius to the originating
     // device so the legitimate two-device case keeps working — an iPhone
