@@ -7,6 +7,7 @@
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -114,6 +115,7 @@ snapshots:
             ...lock.importers["."].devDependencies,
             "@tesseract.js-data/deu": { version: "1.0.0" },
             "@tesseract.js-data/eng": { version: "1.0.0" },
+            "@tesseract.js-data/chi_sim": { version: "1.0.0" },
             "pdfjs-dist": { version: "5.0.0" },
             "tw-animate-css": { version: "1.0.0" },
           },
@@ -122,6 +124,7 @@ snapshots:
     });
     expect([...shipped].sort()).toEqual(
       [
+        "@tesseract.js-data/chi_sim@1.0.0",
         "@tesseract.js-data/deu@1.0.0",
         "@tesseract.js-data/eng@1.0.0",
         "app-dep@1.0.0",
@@ -134,6 +137,25 @@ snapshots:
       ].sort(),
     );
     expect(parents.get("native-linux-x64@1.0.0")).toEqual(["app-dep@1.0.0"]);
+  });
+});
+
+describe("the OCR language data", () => {
+  it("names every language package in the hand-kept notices row", () => {
+    // The language files ship from `public/`, not as packages, so no SBOM
+    // check would notice a language the row leaves out.
+    const root = join(dirname(new URL(import.meta.url).pathname), "..", "..");
+    const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+    const languages = Object.keys(pkg.devDependencies)
+      .filter((name) => name.startsWith("@tesseract.js-data/"))
+      .map((name) => name.slice("@tesseract.js-data/".length));
+    const row = readFileSync(join(root, "THIRD_PARTY_NOTICES.md"), "utf8")
+      .split("\n")
+      .find((line) => line.startsWith("| Tesseract language data"));
+    expect(languages.length).toBeGreaterThan(1);
+    expect(row).toBeDefined();
+    const named = [...row!.matchAll(/`([a-z_]+)`/g)].map((m) => m[1]);
+    expect(languages.filter((lang) => !named.includes(lang))).toEqual([]);
   });
 });
 
