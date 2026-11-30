@@ -25,11 +25,15 @@ vi.mock("@/lib/api/api-fetch", () => ({
 }));
 
 import {
+  ADVISOR_REVALIDATE_POLL_MS,
+  advisorReadPath,
   beginAdvisorSettle,
   ensureAdvisorBaseline,
   fetchAdvisor,
   forceAdvisorTimeoutMs,
+  holdAdvisorWarmForSettle,
   nextAdvisorPollInterval,
+  releaseAdvisorWarmHold,
   resolveAdvisorSettle,
   type AdvisorFetchResult,
   type AdvisorSettleState,
@@ -79,13 +83,22 @@ type Cut = { afterMs: number; as: "gateway-timeout" | "connection-reset" };
  * The route: the POST generates for `generationMs` and writes the cache when
  * done, even after the connection is gone. `cut` is a proxy in front of it.
  */
+/**
+ * The reads that would have asked for a warm while the inline generation was
+ * still running: the GET of a stale cache enqueues one unless it carries
+ * `?warm=0`.
+ */
+let warmsBesideGeneration = 0;
+
 function fakeServer(generationMs: number, cut?: Cut) {
   const t0 = Date.now();
   let cachedAt = new Date(t0 - 86_400_000).toISOString();
   let current = OLD;
+  let generating = false;
   apiFetchRaw.mockImplementation(
-    (_url: string, init: { method: string; signal: AbortSignal }) => {
+    (url: string, init: { method: string; signal: AbortSignal }) => {
       if (init.method === "GET") {
+        if (generating && !url.endsWith("?warm=0")) warmsBesideGeneration++;
         return Promise.resolve(
           ok({
             insights: { dailyBriefing: current },
@@ -96,7 +109,9 @@ function fakeServer(generationMs: number, cut?: Cut) {
           }),
         );
       }
+      generating = true;
       setTimeout(() => {
+        generating = false;
         current = FRESH;
         cachedAt = new Date().toISOString();
       }, generationMs);
@@ -177,6 +192,7 @@ async function regenerate(
     Date.now() - startedAt,
   );
   if (settleOverride) settling = settleOverride(settling);
+  holdAdvisorWarmForSettle(settling);
 
   for (;;) {
     const resolution = resolveAdvisorSettle(
@@ -185,6 +201,7 @@ async function regenerate(
       count(),
     );
     if (resolution) {
+      releaseAdvisorWarmHold();
       return {
         outcome: resolution,
         shown:
@@ -203,6 +220,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-11-24T06:57:20.000Z"));
   apiFetchRaw.mockReset();
+  releaseAdvisorWarmHold();
+  warmsBesideGeneration = 0;
 });
 
 afterEach(() => {
@@ -251,6 +270,37 @@ describe("regenerate on a slow model (#1499)", () => {
     const end = await regenerate(60_000);
     expect(end.outcome).toBe("fresh");
     expect(end.shown).toEqual(FRESH);
+  });
+
+  it("settles on reads that never start a warm beside the generation (#1719)", async () => {
+    // The longest settle: a cut at 45 s and a generation near the server's
+    // own bound, so the polls run well past the warm's 360 s singleton.
+    const generationMs = forceAdvisorTimeoutMs(60_000) - 30_000;
+    expect(generationMs).toBeGreaterThan(360_000);
+    fakeServer(generationMs, { afterMs: 45_000, as: "gateway-timeout" });
+    const end = await regenerate(60_000);
+    expect(end.outcome).toBe("fresh");
+    const reads = apiFetchRaw.mock.calls.filter(
+      ([, init]) => (init as { method: string }).method === "GET",
+    );
+    expect(reads.length).toBeGreaterThan(10);
+    expect(warmsBesideGeneration).toBe(0);
+    // The baseline read before the regenerate is an ordinary read, and the
+    // settle's resolution gives the next one back its warm.
+    expect(reads[0]?.[0]).toBe("/api/insights/generate");
+    expect(advisorReadPath()).toBe("/api/insights/generate");
+  });
+
+  it("lets the read-only hold lapse after the settle's last poll", () => {
+    const now = Date.now();
+    holdAdvisorWarmForSettle({ maxAttempts: 4 }, now);
+    expect(advisorReadPath(now)).toBe("/api/insights/generate?warm=0");
+    expect(advisorReadPath(now + 5 * ADVISOR_REVALIDATE_POLL_MS - 1)).toBe(
+      "/api/insights/generate?warm=0",
+    );
+    expect(advisorReadPath(now + 5 * ADVISOR_REVALIDATE_POLL_MS)).toBe(
+      "/api/insights/generate",
+    );
   });
 
   it("still takes an answer that arrives in time directly", async () => {

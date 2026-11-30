@@ -933,6 +933,34 @@ describe("GET /api/insights/generate — read-only advisor read", () => {
     expect(body.data.revalidating).toBe(true);
   });
 
+  it("starts no warm on a settle poll (?warm=0), even on a stale cache", async () => {
+    // The poll that settles a regenerate the client stopped waiting for:
+    // the inline generation is still running, so a warm beside it would be
+    // a second model run on the same briefing.
+    const stale = new Date(Date.now() - 48 * 60 * 60 * 1000);
+    vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
+      insightsCachedAt: stale,
+      insightsCachedTextEncrypted: sealInsightsCachedText(
+        JSON.stringify({ dailyBriefing: null }),
+      ),
+      locale: "en",
+    } as never);
+
+    const res = await (GET as unknown as (req: Request) => Promise<Response>)(
+      new Request("http://localhost/api/insights/generate?warm=0"),
+    );
+    expect(res.status).toBe(200);
+    expect(enqueueForceWarm).not.toHaveBeenCalled();
+    expect(resolveProviderChain).not.toHaveBeenCalled();
+    const body = (await res.json()) as {
+      data: { revalidating: boolean; cachedAt: string | null };
+    };
+    // It started nothing, so it does not claim a warm is in flight; the
+    // stale payload still comes back for the settle to compare.
+    expect(body.data.revalidating).toBe(false);
+    expect(body.data.cachedAt).toBe(stale.toISOString());
+  });
+
   // `resolveServerLocale` is mocked to "en" in this suite, so the reader is
   // an English session throughout; the cache tag is what varies.
   it("does NOT serve a fresh cache tagged with another language; warms in the reader's", async () => {

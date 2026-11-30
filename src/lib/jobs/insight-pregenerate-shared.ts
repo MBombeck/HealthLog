@@ -97,9 +97,12 @@ export async function enqueueForceWarm(payload: {
         // the client's revalidation poll runs up to ~250 s after a stale
         // page-open, so a 2-minute singleton let the tail of one poll
         // cycle enqueue a second (and third) full warm while the first
-        // was still running. 360 s outlives the poll horizon, so a stale
-        // page-open collapses to exactly one queued warm; the worker-side
-        // freshness re-check in `forceWarmUser` is the second guard.
+        // was still running. A stale page-open collapses to one queued
+        // warm inside the window; a read poll that outlives it (a slow
+        // model) can queue one more, which the worker-side freshness
+        // re-check in `forceWarmUser` skips once the first has landed. The
+        // polls that settle a regenerate read with `?warm=0` and enqueue
+        // nothing, so no warm runs beside the inline generation.
         singletonSeconds: 360,
         // Transient provider / pool failures retry with backoff instead
         // of leaving every cache cold until the nightly cron.
