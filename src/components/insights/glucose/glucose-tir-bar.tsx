@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "@/lib/i18n/context";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { TimeInRangeDistribution } from "@/lib/analytics/glucose-metrics";
 
 /**
@@ -31,6 +31,7 @@ export interface GlucoseTirBarProps {
 
 export function GlucoseTirBar({ distribution }: GlucoseTirBarProps) {
   const { t } = useTranslations();
+  const fmt = useFormatters();
 
   // Exclusive slices from the nested consensus fractions: level-2 is a subset
   // of level-1, so the level-1-only slice = level1 − level2.
@@ -92,7 +93,7 @@ export function GlucoseTirBar({ distribution }: GlucoseTirBarProps) {
                 width: `${s.fraction * 100}%`,
                 background: BAND_COLORS[s.key],
               }}
-              title={`${s.label}: ${pct(s.fraction)}%`}
+              title={`${s.label}: ${fmt.percent(s.fraction)}`}
             />
           ) : null,
         )}
@@ -112,7 +113,7 @@ export function GlucoseTirBar({ distribution }: GlucoseTirBarProps) {
               {s.label}
             </span>
             <span className="text-foreground font-medium tabular-nums">
-              {pct(s.fraction)}%
+              {fmt.percent(s.fraction)}
             </span>
           </li>
         ))}

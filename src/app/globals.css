@@ -1481,6 +1481,113 @@ html [data-sonner-toaster][data-y-position="bottom"] {
   }
 }
 
+/* ── Text beside an action ───────────────────────────────────────────
+ * A sentence and the button that acts on it share a row while the sentence
+ * keeps at least 12 rem (or its own width, when it is shorter); below that
+ * the button wraps under the sentence. The row is
+ * `flex flex-wrap justify-between`, the text takes `beside-action`, the
+ * action stays `shrink-0`: on one line the action sits at the row's end,
+ * wrapped it starts the next line under the text. Without the floor the text
+ * was the only thing that could give, and at 390 px it ran down a 100 px
+ * column, or under the button. Measured, not a breakpoint: a short line
+ * keeps its action beside it on a phone. UI standards §11. */
+@utility beside-action {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: max-content;
+}
+
+/* ── A grid fills by count ───────────────────────────────────────────
+ * The columns of a grid of cards or tiles follow how many children it has,
+ * counted by the selectors themselves, so a tile that renders nothing does
+ * not count and no row ends half empty. One column on a phone; two from
+ * `sm`, where a child left alone in the last row spans it (a single child
+ * spans the whole grid); with `cols-by-count`, three from `lg` when three divide
+ * the count (3, 6, 9). `cols-by-count-2` stops at two, for cards that need the
+ * room. The element keeps its own `grid` and `gap-*`. UI standards §21. */
+@utility cols-by-count-2 {
+  grid-template-columns: minmax(0, 1fr);
+  @media (width >= 40rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    & > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+}
+@utility cols-by-count {
+  grid-template-columns: minmax(0, 1fr);
+  @media (width >= 40rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    & > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (width >= 64rem) {
+    &:has(> :last-child:nth-child(3n)) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      & > :last-child:nth-child(odd) {
+        grid-column: auto;
+      }
+    }
+  }
+}
+
+/* ── A row that scrolls sideways fades at the edge it continues past ──
+ * A pill or tile cut by the edge of a sideways scroller read as broken. The
+ * edge it continues past fades over 2 rem instead, and only that edge: the
+ * fade follows the scroll position (a scroll-driven animation), so a row that
+ * fits, or one scrolled to its end, shows no fade. A browser without scroll
+ * timelines shows the plain row. */
+@property --scroll-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes scroll-fade-x {
+  from {
+    --scroll-fade-start: 0px;
+    --scroll-fade-end: 2rem;
+  }
+  8% {
+    --scroll-fade-start: 2rem;
+  }
+  92% {
+    --scroll-fade-end: 2rem;
+  }
+  to {
+    --scroll-fade-start: 2rem;
+    --scroll-fade-end: 0px;
+  }
+}
+@utility scroll-fade-x {
+  @supports (animation-timeline: scroll()) {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--scroll-fade-start),
+      #000 calc(100% - var(--scroll-fade-end)),
+      transparent
+    );
+    animation: scroll-fade-x linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+
+/* ── The Coach button steps aside for a chart's day action ───────────
+ * On a touch screen a tapped chart point shows a tooltip with "View the
+ * whole day". Near the right edge of a chart at the bottom of the window,
+ * the floating Coach button sat on top of that action. While the action is
+ * on screen the button hides, as it does for the on-screen keyboard. */
+:root:has([data-slot="chart-tooltip-open-day"]) [data-slot="coach-fab"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* ── Global reduced-motion backstop ──────────────────────────────────
  * Defensive catch-all so any animation/transition we forget to gate
  * per-component still collapses to near-instant when the user has asked

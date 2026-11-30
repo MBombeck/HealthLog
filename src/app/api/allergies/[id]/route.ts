@@ -23,7 +23,7 @@ import { apiSuccess, apiError, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import { allergyUpdateSchema } from "@/lib/validations/allergy";
-import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { resolveStoredTimezone } from "@/lib/tz/resolver";
 import { toAllergyDTO } from "@/lib/records/dto";
 import type { Prisma } from "@/generated/prisma/client";
 import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
@@ -81,7 +81,7 @@ export const PATCH = apiHandler(
 
     const parsed = await parseJsonBody(
       request,
-      allergyUpdateSchema(user.timezone ?? DEFAULT_TIMEZONE),
+      allergyUpdateSchema(await resolveStoredTimezone(user.timezone)),
       {
         maxBytes: 16 * 1024,
         errorCode: "allergy.invalid",

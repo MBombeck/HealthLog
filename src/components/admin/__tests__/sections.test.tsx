@@ -76,7 +76,9 @@ describe("admin sections — SSR smoke", () => {
 
   it("<SystemStatusSection> renders", () => {
     const html = render(<SystemStatusSection />);
-    expect(html).toContain("System");
+    // The page title names it; the card carries no second heading.
+    expect(html).toContain('data-slot="card"');
+    expect(html).not.toContain("System status");
   });
 
   it("<GeneralSettingsSection> renders", () => {

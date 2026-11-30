@@ -86,7 +86,6 @@ export function LabsChangesCard({
       <SectionHeading
         icon={FlaskConical}
         title={t("insights.labsChanges.sectionTitle")}
-        subtitle={t("insights.labsChanges.subtitle")}
         action={
           <Button
             type="button"

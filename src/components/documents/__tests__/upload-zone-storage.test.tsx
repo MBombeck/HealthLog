@@ -42,7 +42,7 @@ describe("UploadZone — storage use", () => {
     const html = render(usage(12 * MB, 1024 * MB));
     expect(html).toContain('data-slot="document-storage-used"');
     expect(html).toContain("text-muted-foreground text-xs");
-    expect(html).toMatch(/Storage: 12(\.0)? MB of 1(\.0)? GB used/);
+    expect(html).toMatch(/Storage 12(\.0)? MB of 1(\.0)? GB used/);
     expect(html).not.toContain('data-slot="document-quota-bar"');
   });
 

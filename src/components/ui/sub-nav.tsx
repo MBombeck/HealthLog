@@ -37,6 +37,9 @@ export function subNavItemClass(active: boolean): string {
  * the box lost a pixel at fractional zoom and the focus ring was cut on
  * every side. `px-1 py-1` keeps 4 px of paint room inside the clip box and
  * the matching `-mx-1 -my-1` gives it back to the layout.
+ *
+ * A pill cut by the row's edge reads as broken, so the edge the row
+ * continues past fades (`scroll-fade-x`, globals.css).
  */
 export function SubNavRow({
   className,
@@ -46,7 +49,7 @@ export function SubNavRow({
     <div
       data-slot="sub-nav-row"
       className={cn(
-        "scroll-touch -mx-1 -my-1 flex min-w-0 [scrollbar-width:none] gap-2 overflow-x-auto px-1 py-1 [&::-webkit-scrollbar]:hidden",
+        "scroll-touch scroll-fade-x -mx-1 -my-1 flex min-w-0 [scrollbar-width:none] gap-2 overflow-x-auto px-1 py-1 [&::-webkit-scrollbar]:hidden",
         className,
       )}
       {...props}

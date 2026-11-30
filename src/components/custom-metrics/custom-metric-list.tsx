@@ -73,7 +73,6 @@ export function CustomMetricList() {
       <SectionHeading
         icon={Gauge}
         title={t("customMetrics.sectionTitle")}
-        subtitle={t("customMetrics.sectionSubtitle")}
         // An empty list's own row adds the first metric; the heading's
         // button would say it twice.
         action={

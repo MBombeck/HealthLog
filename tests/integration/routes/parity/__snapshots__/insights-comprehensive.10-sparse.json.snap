@@ -813,12 +813,12 @@
         {
           "level": "warning",
           "title": "Blutdruck oft außerhalb des Zielbereichs",
-          "message": "Nur 0 % deiner Messungen liegen im Zielbereich."
+          "message": "Nur 0 % deiner Messungen liegen im Zielbereich."
         },
         {
           "level": "warning",
           "title": "Geringe Therapietreue: Amlodipine",
-          "message": "Deine Therapietreue für Amlodipine liegt in den letzten 7 Tagen bei nur 67 %. Eine regelmäßige Einnahme ist wichtig."
+          "message": "Deine Therapietreue für Amlodipine liegt in den letzten 7 Tagen bei nur 67 %. Eine regelmäßige Einnahme ist wichtig."
         }
       ],
       "hasProvider": false,

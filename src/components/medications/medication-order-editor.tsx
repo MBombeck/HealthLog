@@ -326,7 +326,7 @@ function SortableMedicationRow({
   labels,
   onMove,
 }: SortableMedicationRowProps) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const {
     attributes,
     listeners,
@@ -369,7 +369,7 @@ function SortableMedicationRow({
           {medication.name}
         </span>
         <span className="text-muted-foreground block truncate text-xs">
-          {formatDose(medication.dose, t)}
+          {formatDose(medication.dose, t, locale)}
           {!medication.active && <>, {labels.inactive}</>}
         </span>
       </span>

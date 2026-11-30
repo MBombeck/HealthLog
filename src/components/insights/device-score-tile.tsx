@@ -181,8 +181,6 @@ export interface ConnectedDeviceScoreTileProps extends Omit<
   sectionTitle?: string;
   /** Optional Lucide glyph for the section heading. */
   sectionIcon?: ComponentType<{ className?: string }>;
-  /** Optional section subtitle pinned to the heading's right edge. */
-  sectionSubtitle?: string;
 }
 
 /**
@@ -198,7 +196,6 @@ export function ConnectedDeviceScoreTile({
   type,
   sectionTitle,
   sectionIcon,
-  sectionSubtitle,
   ...tileProps
 }: ConnectedDeviceScoreTileProps) {
   const { data } = useInsightsAnalytics("SLEEP_DURATION");
@@ -216,15 +213,7 @@ export function ConnectedDeviceScoreTile({
       data-metric={type}
       className="space-y-3"
     >
-      <SectionHeading
-        icon={sectionIcon}
-        title={sectionTitle}
-        action={
-          sectionSubtitle ? (
-            <p className="text-muted-foreground text-xs">{sectionSubtitle}</p>
-          ) : undefined
-        }
-      />
+      <SectionHeading icon={sectionIcon} title={sectionTitle} />
       {tile}
     </section>
   );

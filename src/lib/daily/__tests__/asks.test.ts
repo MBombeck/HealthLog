@@ -264,9 +264,9 @@ describe("the person's switches", () => {
 });
 
 describe("emergency_wallet", () => {
-  const wallet = () => buildEmergencyWalletAsk(t);
+  const wallet = () => buildEmergencyWalletAsk(t, "2026-07-15");
 
-  it("offers the card with Add to its Wallet section and Later for good", () => {
+  it("offers the card with Add to its Wallet section and a Later for the day", () => {
     const ask = wallet();
     expect(ask).toMatchObject({
       kind: "emergency_wallet",
@@ -284,12 +284,13 @@ describe("emergency_wallet", () => {
       },
       {
         labelKey: "daily.action.later",
-        intent: `${ASK_INTENT.later}:${EMERGENCY_WALLET_ASK_KEY}`,
+        intent: `${ASK_INTENT.later}:${askLaterKey("2026-07-15", EMERGENCY_WALLET_ASK_KEY)}`,
       },
     ]);
-    // Its "Later" names no day, and the dismiss route takes it.
+    // Its "Later" names the day, so it is not the no that ends the offer,
+    // and the dismiss route takes it.
     const key = ask.actions[1].intent.slice(ASK_INTENT.later.length + 1);
-    expect(key).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    expect(key).not.toBe(EMERGENCY_WALLET_ASK_KEY);
     expect(isDismissibleItemKey(key)).toBe(true);
   });
 
@@ -299,7 +300,7 @@ describe("emergency_wallet", () => {
     ).toEqual(["preventive_care", "emergency_wallet"]);
   });
 
-  it("set aside, it stays away on every later day", () => {
+  it("after a no, it stays away on every later day", () => {
     const held = new Set([EMERGENCY_WALLET_ASK_KEY]);
     for (const today of ["2026-07-16", "2026-07-17", "2027-01-01"]) {
       expect(
@@ -802,7 +803,7 @@ describe("an ask says the thing in its title and its state in the body", () => {
 });
 
 describe("the browser test's asks are the builder's", () => {
-  it("sets aside for good only the Wallet offer; every other Later names today", () => {
+  it("every Later names today, the Wallet offer's too", () => {
     const input = asksFixtureInput("en");
     const asks = buildDailyDigest(input, getServerTranslator("en").t).asks;
     const later = asks.flatMap((ask) =>
@@ -812,14 +813,9 @@ describe("the browser test's asks are the builder's", () => {
     );
     // The fixture carries the Wallet offer and at least five other asks.
     expect(later.length).toBeGreaterThanOrEqual(6);
-    for (const [kind, key] of later) {
-      if (kind === "emergency_wallet") {
-        expect(key).toBe(EMERGENCY_WALLET_ASK_KEY);
-      } else {
-        expect(key.startsWith(askLaterKey(input.todayLocalDate, ""))).toBe(
-          true,
-        );
-      }
+    expect(later.map(([kind]) => kind)).toContain("emergency_wallet");
+    for (const [, key] of later) {
+      expect(key.startsWith(askLaterKey(input.todayLocalDate, ""))).toBe(true);
     }
   });
 
@@ -980,7 +976,7 @@ describe("a source that went quiet (source_stalled)", () => {
         tr,
       )[0].body;
     expect(one("en", t, 1)).toBe("1 day quiet");
-    expect(one("de", de, 2)).toBe("2 T. verstummt");
+    expect(one("de", de, 2)).toBe("2\u00a0T. verstummt");
     expect(one("ru", ru, 2)).toBe("Молчит 2 дня");
     expect(one("ru", ru, 5)).toBe("Молчит 5 дней");
   });

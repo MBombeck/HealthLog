@@ -5,7 +5,7 @@
  * Contract with the client (`AdvisorSettleState` in
  * `src/components/insights/use-insights-advisor.ts`, refs #786): on success
  * this writes the fresh briefing to the user cache (`insightsCachedAt`
- * advances) — even when the client has long since aborted its 45 s request —
+ * advances) — even when the client (or a proxy in front of the app) has long since stopped waiting —
  * and a failed inline generation leaves a failure marker the read reports as
  * `generationFailed`. The client settles a timed-out regenerate on exactly
  * those two signals, so renaming or short-circuiting either write breaks

@@ -322,11 +322,11 @@ export function CoachPrefsSection({ isAuthenticated }: CoachPrefsSectionProps) {
           {coach.available ? (
             <div
               data-slot="coach-prefs-sources-pointer"
-              className="flex items-center justify-between gap-3"
+              className="flex flex-wrap items-center justify-between gap-3"
             >
               <p
                 data-slot="coach-prefs-sources-summary"
-                className="min-w-0 flex-1 text-sm"
+                className="beside-action text-sm"
               >
                 {sourcesSummary(draft, t)}
               </p>

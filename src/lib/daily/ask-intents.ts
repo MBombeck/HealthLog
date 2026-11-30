@@ -36,11 +36,19 @@ export function askLaterKey(localDay: string, itemKey: string): string {
 
 /**
  * The emergency-wallet ask's item key, and the dismiss-ledger key that holds
- * it back for good. Unlike a day's "later" it names no day: the offer is made
- * once, and "Later" or a pass made (`POST /api/emergency-card/wallet/apple`
- * writes the same row) ends it.
+ * it back for good: a "no" (a dismiss under this key) or a pass made (`POST
+ * /api/emergency-card/wallet/apple` writes the same row) ends the offer. Its
+ * "Later" is a day's later (`askLaterKey`) that holds for
+ * `EMERGENCY_WALLET_LATER_DAYS`, after which the offer comes back.
  */
 export const EMERGENCY_WALLET_ASK_KEY = "emergency_wallet:offer";
+
+/**
+ * How many local days, the day of the answer included, a "Later" on the
+ * Wallet offer holds it back. A no is respected for good; a later is not a
+ * no, so the offer is made again a week on.
+ */
+export const EMERGENCY_WALLET_LATER_DAYS = 7;
 
 /** Dismiss-ledger keys that set an ask aside for good, not for a day. */
 export const ASK_SET_ASIDE_KEYS: readonly string[] = [EMERGENCY_WALLET_ASK_KEY];

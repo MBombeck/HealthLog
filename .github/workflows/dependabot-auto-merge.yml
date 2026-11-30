@@ -16,6 +16,8 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+    outputs:
+      auto-merge: ${{ steps.enable.outcome == 'success' }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -64,6 +66,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Enable auto-merge (patch / minor only)
+        id: enable
         if: >-
           steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
           steps.metadata.outputs.update-type == 'version-update:semver-minor'
@@ -83,3 +86,82 @@ jobs:
           PR_URL: ${{ github.event.pull_request.html_url }}
           DEP_NAMES: ${{ steps.metadata.outputs.dependency-names }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # A merge made with `GITHUB_TOKEN` creates no `push` event, so the
+  # squash commit an auto-merge lands on `main` got no Security & Quality,
+  # no CodeQL and no `:edge` image: `main`'s head was proven only by the pull
+  # request runs, and `:edge` stayed on the last merge a person made. A
+  # `workflow_dispatch` made with the same token does start a run, so this
+  # job waits for the merge and dispatches, on `main`, every workflow that a
+  # push to `main` starts. The list is frozen against the triggers by
+  # `src/__tests__/main-push-suite-dispatch-guard.test.ts`; a workflow that
+  # gains a `push` trigger on `main` fails that test until it is named here.
+  # Migration immutability is the one exception: it diffs a push against the
+  # commit before it and has nothing to compare on a dispatch, and the pull
+  # request run already checked the same diff.
+  push-suite:
+    name: Run the main push checks after the merge
+    needs: auto-merge
+    if: >-
+      !cancelled() &&
+      needs.auto-merge.result == 'success' &&
+      needs.auto-merge.outputs.auto-merge == 'true'
+    runs-on: ubuntu-24.04
+    # Auto-merge waits for the required checks, about an hour today.
+    timeout-minutes: 240
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+    # A rebased pull request starts a new run; only the newest one waits.
+    concurrency:
+      group: dependabot-push-suite-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+
+    steps:
+      - name: Wait for the merge
+        id: merge
+        shell: bash
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          while :; do
+            state="$(gh pr view "$PR_URL" --json state --jq .state)"
+            case "$state" in
+              MERGED)
+                echo "merged=true" >> "$GITHUB_OUTPUT"
+                break
+                ;;
+              CLOSED)
+                echo "Closed without a merge, nothing to run."
+                echo "merged=false" >> "$GITHUB_OUTPUT"
+                break
+                ;;
+            esac
+            sleep 60
+          done
+
+      - name: Dispatch the main push workflows
+        if: steps.merge.outputs.merged == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          for workflow in \
+            security.yml \
+            codeql.yml \
+            e2e.yml \
+            integration.yml \
+            knip.yml \
+            env-check.yml \
+            no-todo-markers.yml \
+            compose-db-upgrade.yml \
+            edge-image.yml; do
+            gh workflow run "$workflow" --ref main
+            echo "Dispatched $workflow on main"
+          done

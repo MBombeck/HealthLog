@@ -77,7 +77,6 @@ export function GesundheitsakteSection() {
             tourId="export-hero"
             icon={Share2}
             title={t("settings.sections.sharing.title")}
-            subtitle={t("settings.sections.sharing.subtitle")}
           />
           <SharingSection />
         </section>
@@ -93,7 +92,6 @@ export function GesundheitsakteSection() {
           <SectionHeading
             icon={CalendarSync}
             title={t("careFeed.sectionTitle")}
-            subtitle={t("careFeed.sectionSubtitle")}
           />
           <CareCalendarFeedCard />
         </section>

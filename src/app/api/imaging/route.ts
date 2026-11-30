@@ -13,7 +13,7 @@
 import { NextRequest } from "next/server";
 
 import { prisma } from "@/lib/db";
-import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { resolveStoredTimezone } from "@/lib/tz/resolver";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
@@ -65,7 +65,7 @@ async function postExam(request: NextRequest): Promise<Response> {
 
   const parsed = await parseJsonBody(
     request,
-    imagingExamCreateSchema(user.timezone ?? DEFAULT_TIMEZONE),
+    imagingExamCreateSchema(await resolveStoredTimezone(user.timezone)),
     {
       maxBytes: 32 * 1024,
       action: "imaging.exam.validation-failed",
