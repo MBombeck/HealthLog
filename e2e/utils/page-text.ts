@@ -106,6 +106,8 @@ export async function readPageText(page: Page): Promise<PageText> {
       main.querySelectorAll('[data-slot="hint"]'),
     ).filter((el) => visible(el) && !el.closest('[role="dialog"]')).length;
 
+    const UPDATED_STAMPS =
+      '[data-slot="updated-stamp"], [data-slot="daily-briefing-updated"]';
     const probe = document.createElement("span");
     probe.className = "text-muted-foreground";
     main.appendChild(probe);
@@ -120,6 +122,11 @@ export async function readPageText(page: Page): Promise<PageText> {
           !el.closest('[data-slot="hint"]') &&
           // A detail page's meta line is record data, not an explanation.
           el.getAttribute("data-slot") !== "page-header-meta" &&
+          // So is a card's "Updated today, 14:30" stamp. It also reads the
+          // clock: "Updated yesterday" is two words, the same-day form four,
+          // and a cached card appears only once its first read has run, so
+          // counting it made the number depend on the hour and the order.
+          !el.matches(UPDATED_STAMPS) &&
           !el.closest(EXEMPT) &&
           getComputedStyle(el).color === muted &&
           text(el).split(" ").length >= 4,
