@@ -49,6 +49,10 @@ async function openFromPlot(page: Page, plot: Locator, testInfo: TestInfo) {
     await expect(open).toBeVisible();
     // A tap alone never opens a sheet: a point is a small target.
     await expect(panel(page)).toHaveCount(0);
+    // The floating Coach button steps aside while the action is on screen,
+    // so it cannot sit on top of it.
+    const fab = page.locator('[data-slot="coach-fab"]');
+    if (await fab.count()) await expect(fab).toHaveCSS("opacity", "0");
     // The button is a calm, full 44 px row. The tooltip re-renders while the
     // tap settles, so the measurement retries instead of reading a box from
     // a node that has just been replaced.

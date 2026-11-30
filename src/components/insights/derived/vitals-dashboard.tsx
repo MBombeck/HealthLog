@@ -752,14 +752,9 @@ export function VitalsDashboard(props: DashboardProps) {
             aria-label={
               isLoading ? t("insights.derived.vitals.loadingLabel") : undefined
             }
-            className={cn(
-              "grid grid-cols-1 gap-3",
-              // Multi-column only when the skeleton row or more than one tile
-              // fills it; a lone tile spans the full width rather than sitting
-              // in a one-third column with dead space beside it.
-              (isLoading || vitalTiles.length > 1) &&
-                "sm:grid-cols-2 lg:grid-cols-3",
-            )}
+            // Columns by the tiles it holds, so no row ends half empty
+            // (`cols-by-count`, globals.css).
+            className="cols-by-count grid gap-3"
           >
             {isLoading
               ? Array.from({ length: 6 }).map((_, i) => (
@@ -781,12 +776,7 @@ export function VitalsDashboard(props: DashboardProps) {
           />
           <div
             data-slot="vitals-same-time-grid"
-            className={cn(
-              "grid grid-cols-1 gap-4",
-              // A lone tile spans the full width rather than orphaning a
-              // one-third column, matching the sections above it.
-              cumulativeTiles.length > 1 && "sm:grid-cols-2 lg:grid-cols-3",
-            )}
+            className="cols-by-count grid gap-4"
           >
             {cumulativeTiles.map((tile) => tile.node)}
           </div>
@@ -804,12 +794,7 @@ export function VitalsDashboard(props: DashboardProps) {
           />
           <div
             data-slot="vitals-mobility-grid"
-            className={cn(
-              "grid grid-cols-1 gap-3",
-              // A lone mobility tile spans the full width rather than
-              // orphaning a one-third column.
-              mobilityTiles.length > 1 && "sm:grid-cols-2 lg:grid-cols-3",
-            )}
+            className="cols-by-count grid gap-3"
           >
             {mobilityTiles.map((tile) => tile.node)}
           </div>
