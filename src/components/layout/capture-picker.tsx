@@ -434,7 +434,6 @@ export function CapturePicker({
         open={open && directKind === null}
         onOpenChange={onOpenChange}
         title={t("nav.capture.title")}
-        description={t("nav.capture.description")}
       >
         <div
           className="grid grid-cols-1 gap-2"

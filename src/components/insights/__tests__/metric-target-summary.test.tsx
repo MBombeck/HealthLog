@@ -183,7 +183,7 @@ describe("<MetricTargetSummary>", () => {
     // "Normal" is the normal case: a chip shows a deviation only.
     expect(html).not.toContain('data-slot="target-status-pill"');
     // Source citation + external-link.
-    expect(html).toContain("Source: WHO BMI");
+    expect(html).toContain("Source WHO BMI");
     // The WHO obesity fact-sheet URL resolves for WEIGHT.
     expect(html).toContain(
       "who.int/news-room/fact-sheets/detail/obesity-and-overweight",
@@ -220,7 +220,7 @@ describe("<MetricTargetSummary>", () => {
     expect(sys).toBeGreaterThan(-1);
     expect(dia).toBeGreaterThan(sys);
     // 30-day average stitches the diastolic pair — kept on the BP panel.
-    expect(html).toContain("30-day average: 122/76 mmHg");
+    expect(html).toContain("30-day average 122/76 mmHg");
   });
 
   it("labels a single-band bar with nothing extra", () => {
@@ -289,7 +289,7 @@ describe("<MetricTargetSummary>", () => {
       expect(html).toContain("100 mg/dL");
       expect(html).toContain("140 mg/dL");
       // ADA / DDG source surfaces for each panel.
-      expect(html).toContain("Source: ADA 2024 / DDG");
+      expect(html).toContain("Source ADA 2024 / DDG");
       // The route words the context headings; the panel prints them as
       // they come (upper-cased by the heading style, kept as text content).
       expect(html).toContain("Glucose (fasting)");

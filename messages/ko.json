@@ -75,7 +75,8 @@
       "off": "꺼짐",
       "running": "진행 중",
       "done": "완료"
-    }
+    },
+    "optionalMark": "(선택)"
   },
   "apiErrors": {
     "measurement": {
@@ -378,11 +379,11 @@
     "avgBp": "평균 혈압",
     "classification": "분류",
     "bmiTitle": "체질량지수 (BMI)",
-    "bmiRow": "BMI: {bmi} kg/m², 분류: {class} (WHO)",
+    "bmiRow": "BMI: {bmi} kg/m², 분류: {class} (WHO)",
     "complianceTitle": "복약 순응도",
     "glp1Title": "GLP-1 치료",
-    "glp1WeightSummary": "리포트 기간 체중: {start} kg에서 {end} kg로 ({delta} kg)",
-    "glp1CurrentDose": "현재 용량: {value} {unit} ({since}부터)",
+    "glp1WeightSummary": "리포트 기간 체중: {start} kg에서 {end} kg로 ({delta} kg)",
+    "glp1CurrentDose": "현재 용량: {value} {unit} ({since}부터)",
     "glp1Compliance": "순응도: {taken} / {total} ({rate}%)",
     "glp1SideEffectsTitle": "기록된 부작용",
     "colGlp1Date": "날짜",
@@ -427,7 +428,7 @@
     "typeGlucoseBedtime": "혈당 (취침 전)",
     "typeGlucoseUnspecified": "혈당 (미지정)",
     "glucoseClassificationTitle": "혈당: 참고 범위 (ADA 2024 / DDG)",
-    "glucoseRow": "{label}: 평균 {avg} {unit} (목표 {rangeMin}–{rangeMax}), {class}",
+    "glucoseRow": "{label}: 평균 {avg} {unit} (목표 {rangeMin}–{rangeMax}), {class}",
     "glucoseInTarget": "목표 범위 내",
     "glucoseBelowTarget": "목표 미만",
     "glucoseAboveTarget": "목표 초과",
@@ -471,11 +472,11 @@
       "title": "혈당 개요 (임상)",
       "colMetric": "지표",
       "colValue": "값",
-      "tirInRange": "목표 범위 내 시간 ({low}–{high} {unit})",
-      "tirLow": "낮음 (< {low} {unit})",
-      "tirVeryLow": "매우 낮음 (< {veryLow} {unit})",
-      "tirHigh": "높음 (> {high} {unit})",
-      "tirVeryHigh": "매우 높음 (> {veryHigh} {unit})",
+      "tirInRange": "목표 범위 내 시간 ({low}–{high} {unit})",
+      "tirLow": "낮음 (< {low} {unit})",
+      "tirVeryLow": "매우 낮음 (< {veryLow} {unit})",
+      "tirHigh": "높음 (> {high} {unit})",
+      "tirVeryHigh": "매우 높음 (> {veryHigh} {unit})",
       "mean": "평균 혈당",
       "gmi": "혈당 관리 지표 (GMI)",
       "eA1c": "추정 당화혈색소 (A1C)",
@@ -637,7 +638,6 @@
     "moreSheetDescription": "HealthLog의 나머지 기능으로 이동해요.",
     "capture": {
       "title": "기록",
-      "description": "무엇을 기록할까요?",
       "measurement": "측정",
       "measurementDescription": "체중, 혈압, 맥박 등",
       "medication": "약",
@@ -1162,7 +1162,7 @@
     "typeTrainingReadiness": "트레이닝 준비도",
     "typeAcuteTrainingLoad": "급성 훈련 부하",
     "sourceGarmin": "Garmin",
-    "valueOutOfRange": "{min}에서 {max} {unit} 사이의 값을 입력해 주세요.",
+    "valueOutOfRange": "{min}에서 {max} {unit} 사이의 값을 입력해 주세요.",
     "valueOutOfRangeNoUnit": "{min}에서 {max} 사이의 값을 입력해 주세요.",
     "lastValueDeviates": "지난 측정값과 많이 다릅니다. 맞나요?",
     "saveAndNext": "다음 값",
@@ -1682,8 +1682,8 @@
     "complianceNotApplicableReason": "HealthLog에 로컬 복용 일정이 저장되어 있지 않습니다.",
     "complianceInfo": "예정된 복용 중 기록한 비율이에요. 주간 일정은 주 단위로 계산해요.",
     "complianceInfoLabel": "복약 순응도란?",
-    "lastIntake": "마지막 복용:",
-    "nextIntake": "다음 복용:",
+    "lastIntake": "마지막 복용",
+    "nextIntake": "다음 복용",
     "dayStreak": "일 연속 기록",
     "dayStreakOne": "일 연속 기록",
     "cycleDueToday": "오늘 예정",
@@ -1934,7 +1934,7 @@
           "dosesPerUnitHint": "새 포장 하나의 양, 예: 정제 28개.",
           "unitsPerDoseLabel": "1회 용량당 정제 또는 단위 수",
           "unitsPerDoseHint": "예: 4mg이면 2mg 2정.",
-          "packSizeToggle": "포장 크기(선택)"
+          "packSizeToggle": "포장 크기"
         },
         "step4": {
           "title": "언제부터 언제까지 복용하나요?",
@@ -1976,7 +1976,7 @@
           "overrideToggle": "이 시간에는 다른 용량인가요?"
         },
         "step8": {
-          "title": "다 됐어요. HealthLog가 알림을 보낼까요?",
+          "title": "확인 후 저장",
           "remindersLabel": "알림 켜기",
           "remindersDescription": "알림은 알림 설정에서 정한 방식으로 와요: 웹 푸시, Telegram, ntfy. iPhone 앱은 알림을 직접 예약해요.",
           "noChannelHint": "알림을 보내려면 알림 채널이 필요한데, 지금은 켜진 채널이 없어요.",
@@ -2031,7 +2031,6 @@
         }
       },
       "summary": {
-        "title": "요약",
         "cadence": {
           "daily": "매일",
           "weekdays": "선택한 요일에",
@@ -2085,7 +2084,7 @@
       "title": "시간에 따른 용량 변화",
       "axisLabel": "기록된 용량 ({unit})",
       "tooltipLabel": "용량",
-      "currentDose": "현재 용량: {dose} {unit}",
+      "currentDose": "현재 용량: {dose} {unit}",
       "noCurrentDose": "아직 기록된 용량이 없어요.",
       "empty": "아직 용량 조절 이력이 없어요. 용량 변경을 기록하면 변화 곡선을 볼 수 있어요."
     },
@@ -2093,7 +2092,7 @@
       "title": "용량 조절 계획",
       "empty": "아직 증량 단계가 기록되지 않았어요. 날짜가 있는 용량 변경을 추가하면 계획을 그려 줘요.",
       "youAreHere": "현재 위치",
-      "doseStep": "{dose} {unit}",
+      "doseStep": "{dose} {unit}",
       "plannedFor": "{date} 예정"
     },
     "injectionSiteBodyOutlineAriaLabel": "신체 윤곽",
@@ -2635,9 +2634,9 @@
       "scaleToggleLabel": "차트 눈금",
       "segmented": {
         "title": "시작 시점의 변화",
-        "level": "시작 직후 수준이 {value} {unit} 이동했습니다(95% 범위 {low}~{high}).",
-        "slope": "시작 후 주간 추세가 주당 {value} {unit} 변했습니다(95% 범위 {low}~{high}).",
-        "preSlope": "시작 전 추세는 주당 {value} {unit}였습니다.",
+        "level": "시작 직후 수준이 {value} {unit} 이동했습니다(95% 범위 {low}~{high}).",
+        "slope": "시작 후 주간 추세가 주당 {value} {unit} 변했습니다(95% 범위 {low}~{high}).",
+        "preSlope": "시작 전 추세는 주당 {value} {unit}였습니다.",
         "includesZero": "범위에 0이 포함되면 이 측정값은 변화가 없다는 것과도 일치합니다.",
         "basis": "시작 전 {before, plural, other {#일과}} 시작 후 {after, plural, other {#일}} 기준({from}~{to}).",
         "excludedAdherence": "직전 {lookback, plural, other {#일}} 동안 복용한 용량이 {floor}% 미만이어서 시작 후 {count, plural, other {#일을}} 제외했습니다.",
@@ -3206,7 +3205,7 @@
       },
       "fastingObserved": "공복 혈당: {value}{unit}",
       "observedActivity": "하루 {value, plural, other {#걸음}}",
-      "observedSleep": "하룻밤 {value, plural, other {#분}}",
+      "observedSleep": "하룻밤 {value}",
       "observedAdiposity": "허리-키 비율 {value}",
       "reason": {
         "readFailed": "데이터를 불러오지 못했어요",
@@ -3241,7 +3240,6 @@
     },
     "trendsRow": {
       "title": "추이",
-      "subtitle": "최근 30일 한눈에 보기",
       "caption": {
         "bp": "최근 30일 동안의 수축기·이완기 측정값이에요.",
         "weight": "최근 30일 동안의 체중 추이예요.",
@@ -3524,31 +3522,30 @@
       "askAboutThis": "코치에게 물어보기",
       "readStrip": {
         "label": "평소 범위",
-        "baselineWithin": "평소 범위: {low}–{high} {unit}. 오늘 값 {value}, 범위 안이에요.",
-        "baselineAbove": "평소 범위: {low}–{high} {unit}. 오늘 값 {value}, 범위 위예요.",
-        "baselineBelow": "평소 범위: {low}–{high} {unit}. 오늘 값 {value}, 범위 아래예요.",
-        "sameHoursWithin": "이 시간대까지 평소 범위: {low}–{high} {unit}. 오늘 지금까지 {value}, 범위 안이에요.",
-        "sameHoursAbove": "이 시간대까지 평소 범위: {low}–{high} {unit}. 오늘 지금까지 {value}, 범위 위예요.",
-        "sameHoursBelow": "이 시간대까지 평소 범위: {low}–{high} {unit}. 오늘 지금까지 {value}, 범위 아래예요.",
-        "steadyWithin": "평소 값: {low} {unit}. 오늘 값 {value}, 평소와 같아요.",
-        "steadyAbove": "평소 값: {low} {unit}. 오늘 값 {value}, 평소보다 높아요.",
-        "steadyBelow": "평소 값: {low} {unit}. 오늘 값 {value}, 평소보다 낮아요.",
-        "latestWithin": "평소 범위: {low}–{high} {unit}. 마지막 측정({date}) 값 {value}, 범위 안이었어요.",
-        "latestAbove": "평소 범위: {low}–{high} {unit}. 마지막 측정({date}) 값 {value}, 범위보다 높았어요.",
-        "latestBelow": "평소 범위: {low}–{high} {unit}. 마지막 측정({date}) 값 {value}, 범위 아래였어요.",
-        "steadyLatestWithin": "평소 값: {low} {unit}. 마지막 측정({date}) 값 {value}, 평소와 같았어요.",
-        "steadyLatestAbove": "평소 값: {low} {unit}. 마지막 측정({date}) 값 {value}, 평소보다 높았어요.",
-        "steadyLatestBelow": "평소 값: {low} {unit}. 마지막 측정({date}) 값 {value}, 평소보다 낮았어요.",
+        "baselineWithin": "평소 범위: {low}–{high} {unit}. 오늘 값 {value}, 범위 안이에요.",
+        "baselineAbove": "평소 범위: {low}–{high} {unit}. 오늘 값 {value}, 범위 위예요.",
+        "baselineBelow": "평소 범위: {low}–{high} {unit}. 오늘 값 {value}, 범위 아래예요.",
+        "sameHoursWithin": "이 시간대까지 평소 범위: {low}–{high} {unit}. 오늘 지금까지 {value}, 범위 안이에요.",
+        "sameHoursAbove": "이 시간대까지 평소 범위: {low}–{high} {unit}. 오늘 지금까지 {value}, 범위 위예요.",
+        "sameHoursBelow": "이 시간대까지 평소 범위: {low}–{high} {unit}. 오늘 지금까지 {value}, 범위 아래예요.",
+        "steadyWithin": "평소 값: {low} {unit}. 오늘 값 {value}, 평소와 같아요.",
+        "steadyAbove": "평소 값: {low} {unit}. 오늘 값 {value}, 평소보다 높아요.",
+        "steadyBelow": "평소 값: {low} {unit}. 오늘 값 {value}, 평소보다 낮아요.",
+        "latestWithin": "평소 범위: {low}–{high} {unit}. 마지막 측정({date}) 값 {value}, 범위 안이었어요.",
+        "latestAbove": "평소 범위: {low}–{high} {unit}. 마지막 측정({date}) 값 {value}, 범위보다 높았어요.",
+        "latestBelow": "평소 범위: {low}–{high} {unit}. 마지막 측정({date}) 값 {value}, 범위 아래였어요.",
+        "steadyLatestWithin": "평소 값: {low} {unit}. 마지막 측정({date}) 값 {value}, 평소와 같았어요.",
+        "steadyLatestAbove": "평소 값: {low} {unit}. 마지막 측정({date}) 값 {value}, 평소보다 높았어요.",
+        "steadyLatestBelow": "평소 값: {low} {unit}. 마지막 측정({date}) 값 {value}, 평소보다 낮았어요.",
         "componentLine": "{component}: {line}",
         "insufficient": "아직 평소 범위를 배우는 중이에요. 며칠 더 기록해 주세요.",
         "loadError": "평소 범위를 불러오지 못했어요.",
-        "range": "범위",
         "todayValue": "오늘 {value}",
         "latestValue": "{date}: {value}",
         "soFarValue": "오늘 지금까지 {value}"
       },
       "scope": {
-        "prefix": "코치가 이미 보고 있어요: {metric}"
+        "prefix": "코치가 이미 {metric}을(를) 보고 있어요"
       },
       "settings": "설정",
       "history": {
@@ -3796,7 +3793,7 @@
     },
     "oxygenSaturation": {
       "title": "산소포화도",
-      "description": "혈중 산소(SpO₂)예요. 임상 정상 범위는 95–100 %이고, 목표 구간을 차트에 음영으로 표시해요.",
+      "description": "혈중 산소(SpO₂)예요. 임상 정상 범위는 95–100%이고, 목표 구간을 차트에 음영으로 표시해요.",
       "chartTitle": "산소포화도",
       "emptyState": {
         "title": "아직 SpO₂ 기록이 없어요",
@@ -3883,7 +3880,7 @@
         "headphoneAudioBody": "헤드폰 음량은 이어폰이나 헤드폰으로 얼마나 크게 듣는지를 dB로 기록해요. 볼륨을 낮추고 중간중간 쉬어 주면 오래도록 청력을 지킬 수 있어요.",
         "audioEventsBody": "큰 소리 이벤트는 주변 소음이 충분히 노출될 경우 청력을 해칠 수 있는 수준에 도달한 순간을 표시해요. 자주 발생한다면 더 조용한 환경을 찾거나 청력 보호구를 쓰라는 신호예요.",
         "daylightBody": "햇빛 노출 시간은 하루에 야외 빛 속에서 보낸 시간이에요. 규칙적인 햇빛은 건강한 수면-각성 리듬과 기분에 도움이 되고(CDC 2024), 야외에서 보내는 시간은 눈 건강과도 연결돼요.",
-        "bloodGlucoseBody": "혈당은 몸의 주된 에너지원인 혈액 속 당의 양이에요. 식후에 올라가고 식사 사이에 가라앉아요. 당뇨가 없는 성인의 일반적인 기준으로 공복 혈당 {prediabetesFrom} {unit} 미만이 정상, {prediabetesFrom}~{prediabetesTo}는 당뇨 전 단계, {diabetesFrom} 이상은 당뇨 범위예요(ADA 2024). 한 번 높게 나왔다고 진단되지는 않아요. 임상의가 재검으로 확인하고, 당뇨를 관리하는 사람은 임상의가 정한 다른 목표를 써요.",
+        "bloodGlucoseBody": "혈당은 몸의 주된 에너지원인 혈액 속 당의 양이에요. 식후에 올라가고 식사 사이에 가라앉아요. 당뇨가 없는 성인의 일반적인 기준으로 공복 혈당 {prediabetesFrom} {unit} 미만이 정상, {prediabetesFrom}~{prediabetesTo}는 당뇨 전 단계, {diabetesFrom} 이상은 당뇨 범위예요(ADA 2024). 한 번 높게 나왔다고 진단되지는 않아요. 임상의가 재검으로 확인하고, 당뇨를 관리하는 사람은 임상의가 정한 다른 목표를 써요.",
         "skinTemperatureBody": "여기서 피부 온도는 절대적인 발열 수치가 아니라 본인 기준값 대비 밤사이 손목 온도의 작은 변화예요. 이 변화는 수면·환경·질병·생리 주기 단계를 반영할 수 있어요.",
         "cardioFitnessBody": "VO₂ max는 최대 노력에서 몸이 쓸 수 있는 산소량으로, 유산소 체력의 가장 좋은 실험실 지표이고 웨어러블은 이를 간접 추정해요. 값이 높거나 올라가는 추이는 심혈관 건강의 강력한 신호예요.",
         "cardioRecoveryBody": "심박 회복은 격한 운동을 멈춘 뒤 1분 동안 심박수가 분당 몇 회 떨어지는지예요. 많이 떨어질수록 심장이 더 빨리 안정된다는 뜻이고, 체력이 좋다는 신호예요.",
@@ -3949,7 +3946,6 @@
       "mainSleep": "주 수면",
       "totalSleep": "총 수면",
       "compositionTitle": "단계 구성",
-      "compositionSubtitle": "최근 {nights, plural, other {#일}} 밤",
       "compositionAriaLabel": "{nights, plural, other {#일}} 밤 동안의 수면 단계 구성",
       "sourceDiscrepancy": {
         "tooltipTitle": "소스가 서로 달라요"
@@ -4127,7 +4123,7 @@
         "statsVerticalOscillation": "수직 진폭",
         "statsGroundContactTime": "지면 접촉 시간",
         "statsGroundContactBalance": "지면 접촉 균형",
-        "statsGroundContactBalanceValue": "왼쪽 {left} %, 오른쪽 {right} %",
+        "statsGroundContactBalanceValue": "왼쪽 {left}%, 오른쪽 {right}%",
         "routeTitle": "경로",
         "hrChartTitle": "심박수",
         "notFound": "운동을 찾을 수 없어요.",
@@ -4138,7 +4134,7 @@
         "hrRangeValue": "{low}~{high}bpm",
         "hrRangeLabel": "범위",
         "hrNoProfile": "이 세션을 포함하는 개별 심박수 데이터가 없어요.",
-        "sportAverageLabel": "최근 평균:",
+        "sportAverageLabel": "최근 평균",
         "zonesTitle": "운동 강도 구간",
         "zonesCaption": "심박수 구간별로 운동 강도가 어떻게 나뉘었는지예요.",
         "zonesCaptionDevice": "기기가 보고한 구간별 시간이에요.",
@@ -4270,7 +4266,7 @@
         "daysCountOne": "1일",
         "tir": {
           "title": "목표 범위 내 시간",
-          "caption": "구간별 측정값 비율이에요(목표는 {low}~{high} {unit}).",
+          "caption": "구간별 측정값 비율이에요(목표는 {low}~{high} {unit}).",
           "veryLow": "매우 낮음",
           "low": "낮음",
           "inRange": "목표 범위",
@@ -4339,7 +4335,7 @@
         "description": "15분 이내에 혈당 측정값이 있는 케톤 측정마다 혈당을 케톤으로 나눈 값이에요.",
         "emptyTitle": "아직 지수가 없어요",
         "emptyDescription": "0보다 큰 케톤 측정과 같은 시각이나 15분 이내에 잰 혈당이 있으면 나타나요.",
-        "latest": "최근 {value}: 혈당 {glucose} {unit} ÷ 케톤 {ketones} {unit}, {date}."
+        "latest": "최근 {value}: 혈당 {glucose} {unit} ÷ 케톤 {ketones} {unit}, {date}."
       }
     },
     "totalBodyWater": {
@@ -4624,7 +4620,6 @@
         "bloodPressureAxis": "수축기(mmHg)"
       },
       "structuredTagsTitle": "태그별 상세",
-      "inTargetValue": "{pct}%",
       "inTargetCaption": "최근 날들 중 기분 좋음 범위에 든 비율",
       "narrative": {
         "title": "눈에 띄는 점",
@@ -4792,12 +4787,11 @@
       },
       "vitals": {
         "sectionTitle": "내 생체 지표",
-        "sectionSubtitle": "내 기준값과 비교한 안정 시 심혈관·호흡 신호",
         "loadingLabel": "생체 지표 불러오는 중",
         "loadError": "지금은 생체 지표를 불러오지 못했어요.",
         "infoLabel": "어떻게 계산하나요?",
         "building": "내 일반 범위를 만드는 중: {target, plural, other {#일}} 중 {count}일",
-        "typicalRange": "내 일반 범위: {low}–{high}",
+        "typicalRange": "내 일반 범위 {low}–{high}",
         "fitnessYounger": "약 {years}세 젊은 사람 수준의 심폐 체력",
         "fitnessOlder": "실제 나이보다 약 {years}세 높은 심폐 체력",
         "fitnessTypical": "나이에 걸맞은 심폐 체력",
@@ -4945,19 +4939,16 @@
       "trajectory": {
         "cardTitle": "단기 전망",
         "headline": "이 패턴이 이어진다면: 앞으로 {days, plural, other {#일}}",
-        "range": "{days, plural, other {#일}} 뒤 예상 범위: 약 {low}–{high} {unit}.",
+        "range": "{days, plural, other {#일}} 뒤 예상 범위: 약 {low}–{high} {unit}.",
         "insufficient": "아직 전망을 그릴 만큼 추이가 뚜렷하지 않아요. 계속 기록해서 최근 패턴이 뚜렷해지면 전망이 표시돼요.",
         "daysNeeded": "전망이 나오려면 {count, plural, other {#일쯤}} 더 기록해야 해요."
       },
       "sameTime": {
         "sectionTitle": "오늘 지금까지",
-        "sectionSubtitle": "이 시각의 평소 수준과 비교한 오늘 누적값",
         "learning": "평소 하루를 익히는 중: {target, plural, other {#일}} 중 {count}일",
-        "framing": "{time}까지 평소: {typical} {unit}",
+        "framing": "{time}까지 평소: {typical} {unit}",
         "comparisonLabel": "평소 하루",
-        "sectionSubtitleDailyTotal": "평소 하루 전체와 비교한 오늘 누적값",
-        "sectionSubtitleMixed": "평소 수준과 비교한 오늘 누적값",
-        "dailyFraming": "평소 하루 전체: {low}–{high} {unit}",
+        "dailyFraming": "평소 하루 전체: {low}–{high} {unit}",
         "dailyStamp": "{updated} ({source})"
       }
     },
@@ -5107,8 +5098,7 @@
       "unitLoad": "부하"
     },
     "sleepQuality": {
-      "title": "수면 품질",
-      "subtitle": "웨어러블이 매일 밤 매긴 점수"
+      "title": "수면 품질"
     },
     "recovery": {
       "title": "회복",
@@ -5134,8 +5124,7 @@
       "loadError": "회복 값을 불러오지 못했어요."
     },
     "bodyTempDeviation": {
-      "title": "체온 편차",
-      "subtitle": "기준값 대비 밤사이 변화"
+      "title": "체온 편차"
     },
     "resilience": {
       "explainer": "최근 며칠간의 밤사이 신호로 읽은, 몸이 하루의 부하와 회복을 얼마나 잘 맞추고 있는지예요.",
@@ -5164,7 +5153,6 @@
     "updatedOn": "{date} 업데이트",
     "healthStatus": {
       "sectionTitle": "달라진 점",
-      "subtitle": "평소 범위에서 벗어나고 있는 신호예요.",
       "deviationAbove": "{vital}: 일반 범위보다 높아요.",
       "deviationBelow": "{vital}: 일반 범위보다 낮아요.",
       "shiftUp": "{vital}: 최근 평소 수준보다 올라갔어요.",
@@ -5176,7 +5164,6 @@
     },
     "breathingScreening": {
       "sectionTitle": "수면 중 호흡",
-      "subtitle": "수면 데이터에서 나온 선별 신호예요.",
       "classificationElevated": "기기가 호흡 장애가 높다고 표시했어요.",
       "classificationNotElevated": "기기 분류는 '높지 않음'이에요.",
       "trendUp": "이전 밤들보다 높아지는 흐름이에요.",
@@ -5189,7 +5176,6 @@
     },
     "labsChanges": {
       "sectionTitle": "지난 검사 이후",
-      "subtitle": "가장 최근 검사 결과를 그 전 검사와 비교했어요.",
       "statusInRange": "범위 내",
       "statusBelow": "범위 아래",
       "statusAbove": "범위 위",
@@ -5369,15 +5355,12 @@
       "coverage": "{required, plural, other {#개}} 중 {present}개 값",
       "mean30": "30 일 평균 {value}",
       "range": "기간",
-      "range7": "7 일",
-      "range30": "30 일",
-      "range90": "90 일",
       "rangeAll": "전체",
       "parts": "여기에 반영되는 항목",
       "againstUsual": "{reading}, 평소 {usual}",
       "sleepScoreValue": "수면 점수 {value}",
       "stabilityValue": "안정성 {value}",
-      "spreadMinutes": "±{value} 분",
+      "spreadMinutes": "±{value}",
       "allValues": "모든 값",
       "calculation": "계산",
       "methodOrigin": "출처",
@@ -5401,8 +5384,7 @@
     }
   },
   "thresholds": {
-    "defaultLabel": "기본값",
-    "overrideToggleLabel": "사용자 범위",
+    "overrideToggleLabel": "{metric} 사용자 지정 범위",
     "resetAction": "기본값으로 초기화",
     "resetAllAction": "전체 기본값으로 초기화",
     "resetAllTitle": "모든 사용자 범위를 초기화할까요?",
@@ -5414,7 +5396,7 @@
     "minLabel": "최소",
     "maxLabel": "최대",
     "unitSuffix": "({unit})",
-    "outOfBoundsHint": "허용 범위: {min}–{max} {unit}",
+    "outOfBoundsHint": "허용 범위: {min}–{max} {unit}",
     "overrideWarning": "가이드라인 밖의 값으로 덮어쓰면 건강에 해로운 목표가 될 수 있어요. 의사 권고가 있을 때만 바꿔 주세요.",
     "saveSuccess": "기준선을 저장했어요",
     "saveError": "기준선을 저장하지 못했어요",
@@ -5448,7 +5430,7 @@
       "steps": {
         "dashboardOverview": {
           "title": "내 대시보드",
-          "body": "대시보드는 모든 모듈을 한눈에 모아 보여줘요. 타일을 길게 누르면 순서를 바꾸거나 숨길 수 있어요(설정 > 대시보드 레이아웃). 타일은 그 뒤에 쌓인 데이터만큼만 말해 줘요. 앞으로 나올 모듈들이 그 데이터를 채워요."
+          "body": "대시보드는 모든 모듈을 한눈에 모아 보여줘요. 타일을 길게 누르면 순서를 바꾸거나 숨길 수 있어요. 타일은 그 뒤에 쌓인 데이터만큼만 말해 줘요. 앞으로 나올 모듈들이 그 데이터를 채워요."
         },
         "quickAdd": {
           "title": "몇 초면 기록 끝",
@@ -5510,7 +5492,6 @@
     },
     "shell": {
       "back": "이전",
-      "skip": "건너뛰기",
       "next": "계속",
       "stepOf": "{total}단계 중 {current}단계"
     },
@@ -5726,7 +5707,6 @@
       },
       "unavailableTitle": "이 공유 기록에서는 사용할 수 없어요",
       "unavailableDescription": "다른 사람의 기록을 보는 동안에는 이 설정 영역을 사용할 수 없어요.",
-      "integrationStatusDescription": "이 관리 기록의 연결 상태예요.",
       "integrationStatusDetail": "여기서 연결한 서비스의 데이터는 내 기록이 아니라 {name}의 기록으로 들어가요. 프로필에 자체 앱이 없으면 내 앱을 사용해요.",
       "integrationStatusDocs": "공유 방식 알아보기",
       "integrationConnectsFor": "{name}을(를) 위해 연결",
@@ -5892,7 +5872,7 @@
           "title": "동기화된 영양 섭취",
           "description": "최근 {days, plural, other {#일간의}} 하루 합계예요. Apple Health나 식단 기록 앱에서 동기화한 값에 복용한 보충제가 더해져요.",
           "empty": "아직 동기화된 영양 데이터가 없어요.",
-          "latest": "{date}에 {amount} {unit}",
+          "latest": "{date}에 {amount} {unit}",
           "daysWithData": "{days, plural, other {#일}} 중 {count}일",
           "moduleHint": "동기화는 영양 섭취 모듈에서 조절해요.",
           "moduleHintLink": "모듈 관리",
@@ -5961,7 +5941,7 @@
             "uploading": "올리는 중…",
             "uploadFailed": "올리지 못했어요. 다시 시도해 주세요.",
             "rateLimited": "업로드가 너무 잦아요. 잠시 뒤에 다시 시도해 주세요.",
-            "tooLarge": "파일이 너무 커요 (최대 1.5 GB).",
+            "tooLarge": "파일이 너무 커요 (최대 1.5 GB).",
             "failed": "불러오지 못했어요.",
             "failureInterrupted": "불러오기가 끝나기 전에 중단됐어요. 보통 서버 재시작이나 메모리 부족 때문이에요. 데이터는 안전하니 내보내기 파일을 다시 올려 주세요.",
             "failureInsufficientMemory": "이 크기의 보관 파일을 처리하기엔 서버 메모리 한도가 낮아요. 서버 운영자에게 Node.js 힙 한도(NODE_OPTIONS=--max-old-space-size)를 올려 달라고 한 뒤 내보내기 파일을 다시 올려 주세요.",
@@ -6058,7 +6038,7 @@
             "import": "불러오기",
             "empty": "불러오기 전에 CSV 행을 하나 이상 넣어 주세요.",
             "rateLimited": "이번 시간에 너무 많이 불러왔어요 (최대 5회). 나중에 다시 시도해 주세요.",
-            "tooLarge": "파일이 너무 커요 (최대 16 MB).",
+            "tooLarge": "파일이 너무 커요 (최대 16 MB).",
             "invalidPayload": "CSV를 해석하지 못했어요. 머리글 행을 확인하고 다시 시도해 주세요.",
             "failed": "불러오지 못했어요. 다시 시도해 주세요.",
             "readFailed": "파일을 읽지 못했어요.",
@@ -6102,7 +6082,7 @@
             "empty": "먼저 내보낸 내용을 붙여 넣거나 파일을 선택해 주세요.",
             "readFailed": "그 파일을 읽지 못했어요.",
             "rateLimited": "이번 시간에 불러올 수 있는 횟수를 모두 사용했어요. 나중에 다시 시도해 주세요.",
-            "tooLarge": "파일이 16 MB 한도를 넘었어요.",
+            "tooLarge": "파일이 16 MB 한도를 넘었어요.",
             "inProgress": "복용 이력 불러오기가 이미 진행 중이에요. 끝날 때까지 기다려 주세요.",
             "workerUnavailable": "백그라운드 작업자를 쓸 수 없어서 아무것도 불러오지 못했어요.",
             "failed": "불러오지 못했어요. 아무것도 저장되지 않았어요.",
@@ -6350,8 +6330,7 @@
         "title": "앱 정보"
       },
       "sharing": {
-        "title": "공유",
-        "subtitle": "데이터를 읽기 전용으로 공유해요."
+        "title": "공유"
       },
       "medications": {
         "registry": {
@@ -6484,7 +6463,6 @@
           "countsFor": "{pillar} 점수에 반영"
         },
         "state": {
-          "counting": "점수에 반영 중",
           "waiting": "선택됨, 데이터 기다리는 중",
           "crisis": "마지막 체크인 이후 점수에 넣지 않아요. 선택은 그대로 괜찮아요.",
           "readFailed": "지난번 계산에서 이 항목을 읽지 못했어요."
@@ -6837,7 +6815,7 @@
       "coachMemory": {
         "title": "코치가 기억하는 것",
         "empty": "코치가 아직 기억하는 정보가 없어요. 대화하면서 알려준 목표, 질환, 선호처럼 오래 유지되는 내용을 기억하고, 여기서 언제든 지울 수 있어요.",
-        "learnedPrefix": "학습: {when}",
+        "learnedPrefix": "{when} 학습",
         "categoryPreference": "선호",
         "categoryCondition": "질환",
         "categoryGoal": "목표",
@@ -7402,7 +7380,7 @@
       "range90": "최근 90일",
       "range180": "최근 6개월",
       "range365": "최근 12개월",
-      "practiceName": "병원 (선택)",
+      "practiceName": "병원",
       "practiceNamePlaceholder": "예: 서울내과의원",
       "includedData": "포함할 데이터",
       "includeCharts": "추이 차트 넣기 (PDF만)",
@@ -8234,8 +8212,6 @@
   "admin": {
     "title": "관리자",
     "settingsSaveError": "설정을 저장하지 못했어요",
-    "systemStatus": "시스템 상태",
-    "systemStatusDescription": "이 인스턴스의 실행 상태: 데이터베이스, 워커, 기록 수.",
     "database": "데이터베이스",
     "databaseConnected": "연결됨",
     "databaseError": "오류",
@@ -8334,9 +8310,9 @@
     "offlineGeoEnabled": "오프라인 (GeoLite2)",
     "offlineGeoFallback": "온라인 ({host}). GeoLite2 데이터베이스를 마운트하고 GEOLITE2_DIR을 설정하세요",
     "heapLimitLabel": "힙 한도",
-    "heapLimitValue": "{mb} MB",
-    "heapLimitLow": "{mb} MB, 부족합니다. .env에 APP_MEMORY_LIMIT=1536m을 설정하세요",
-    "memoryBelowFloor": "컨테이너 {mb} MB, 지원 최소치 {floor} MB 미만입니다. .env에 APP_MEMORY_LIMIT={floor}m을 설정하세요",
+    "heapLimitValue": "{mb} MB",
+    "heapLimitLow": "{mb} MB, 부족합니다. .env에 APP_MEMORY_LIMIT=1536m을 설정하세요",
+    "memoryBelowFloor": "컨테이너 {mb} MB, 지원 최소치 {floor} MB 미만입니다. .env에 APP_MEMORY_LIMIT={floor}m을 설정하세요",
     "offlineGeoOff": "꺼짐",
     "offlineGeoChosen": "온라인 ({host})",
     "apiGlobal": "API 엔드포인트와 API 토큰을 허용해요.",
@@ -9050,10 +9026,10 @@
         },
         "result": {
           "days": "비교한 날",
-          "changed": "1 bpm 넘게 바뀌는 날",
+          "changed": "1 bpm 넘게 바뀌는 날",
           "max": "가장 큰 변화",
-          "maxValue": "{value} bpm",
-          "bucket": "{range} bpm",
+          "maxValue": "{value} bpm",
+          "bucket": "{range} bpm",
           "account": "계정 {account}",
           "accountDays": "{days, plural, other {#일}} 중 {changed}일 변경"
         },
@@ -9093,9 +9069,9 @@
     "ipCopied": "IP 주소를 복사했어요",
     "copyFailed": "복사하지 못했어요.",
     "documentMaxFile": "문서 업로드 제한",
-    "documentMaxFileDescription": "문서 보관함의 파일당 크기 제한이에요 (1–100 MB).",
+    "documentMaxFileDescription": "문서 보관함의 파일당 크기 제한이에요 (1–100 MB).",
     "documentQuota": "문서 저장 용량",
-    "documentQuotaDescription": "계정당 기본 문서 저장 용량이에요 (0.1–1024 GB).",
+    "documentQuotaDescription": "계정당 기본 문서 저장 용량이에요 (0.1–1024 GB).",
     "userDocumentQuota": "문서 용량 개별 설정",
     "userDocumentQuotaDefault": "기본값",
     "userDocumentQuotaHint": "비워 두면 인스턴스 기본값을 써요.",
@@ -9593,7 +9569,8 @@
     "mfaGraceDays": "유예 기간",
     "mfaGraceDaysDescription": "새로 정책 대상이 된 계정이 2단계 인증을 추가할 수 있는 기간입니다.",
     "mfaGraceDaysNone": "없음",
-    "mfaGraceDaysOption": "{count, plural, other {#일}}"
+    "mfaGraceDaysOption": "{count, plural, other {#일}}",
+    "roleAdmin": "관리자"
   },
   "achievements": {
     "title": "업적",
@@ -9610,7 +9587,6 @@
     "metricDaysOne": "{count}일",
     "metricDaysFew": "{count}일",
     "metricDaysOther": "{count}일",
-    "metricPercent": "{count}%",
     "badges": {
       "intakeTotal1": {
         "title": "첫 복용",
@@ -9859,7 +9835,6 @@
     },
     "completedOn": "{date} 완료",
     "criterionHint": "{current} / {target}",
-    "progressPercent": "{percent}%",
     "categories": {
       "medication": "복약",
       "vitals": "활력징후",
@@ -10109,7 +10084,7 @@
   },
   "targets": {
     "bmi": "BMI",
-    "average30d": "30일 평균:",
+    "average30d": "30일 평균",
     "consistency": {
       "ariaLabel": "최근 7일, 하루별 목표 범위 상태",
       "daysInRange": "{total}일 중 {count}일 범위 안",
@@ -10138,7 +10113,7 @@
       "systolicMax": "수축기 최대",
       "diastolicMin": "이완기 최소",
       "diastolicMax": "이완기 최대",
-      "boundsHint": "허용 범위: {min}–{max} {unit}",
+      "boundsHint": "허용 범위: {min}–{max} {unit}",
       "resetToDefault": "기본값으로 되돌리기",
       "resetTitle": "이 목표를 되돌릴까요?",
       "resetBody": "범위가 기본값으로 돌아가요. 직접 설정한 값은 다른 곳에 저장되지 않아 되돌릴 수 없어요.",
@@ -10150,16 +10125,16 @@
       "validationOrder": "최소값은 최대값보다 작아야 해요.",
       "validationBounds": "아래에 표시된 허용 범위 안의 값을 입력해 주세요."
     },
-    "currentValue": "현재: {value} {unit}",
-    "targetRangeValue": "목표: {min}–{max} {unit}",
-    "sourceLabel": "출처: {source}",
+    "currentValue": "현재: {value} {unit}",
+    "targetRangeValue": "목표: {min}–{max} {unit}",
+    "sourceLabel": "출처 {source}",
     "sourceNames": {
       "moodEntries": "기분 기록",
       "sevenDays": "7일"
     },
     "inTarget": "목표 범위 안",
-    "aboveTarget": "목표보다 {delta} {unit} 높음",
-    "belowTarget": "목표보다 {delta} {unit} 낮음",
+    "aboveTarget": "목표보다 {delta} {unit} 높음",
+    "belowTarget": "목표보다 {delta} {unit} 낮음",
     "systolic": "수축기",
     "diastolic": "이완기",
     "glucoseFasting": "혈당 (공복)",
@@ -10318,7 +10293,7 @@
     "medications": "복약 및 복약 순응도",
     "bmi": "체질량지수(BMI)",
     "statSummary": "최근 {latest} (평균 {avg}, 범위 {min}–{max})",
-    "statSummaryWithUnit": "최근 {latest} {unit} (평균 {avg} {unit}, 범위 {min}–{max} {unit})",
+    "statSummaryWithUnit": "최근 {latest} {unit} (평균 {avg} {unit}, 범위 {min}–{max} {unit})",
     "adherence": "복약 순응도 {rate}",
     "noAdherence": "—",
     "glucose": {
@@ -10605,7 +10580,6 @@
     },
     "sheet": {
       "title": "하루 기록하기",
-      "description": "이 날의 생리량, 증상, 메모예요.",
       "flow": "생리량",
       "symptoms": "증상",
       "temperature": "기초 체온",
@@ -10642,7 +10616,6 @@
       "phaseDayHeader": "{day}일째, {phase}",
       "bbtHint": "아침에 일어나기 전, 가장 먼저 재 주세요.",
       "titleForDate": "{date} 기록",
-      "descriptionToday": "오늘. 생리량, 증상, 메모예요.",
       "deleteBodyCycleStart": "이 날은 주기가 시작되는 날이에요. 삭제하면 생리 시작도 함께 사라져서 이전 주기가 그대로 이어져요. 여기 기록한 생리량, 체온, 증상, 메모도 모두 사라지고요. 되돌릴 방법은 없어요."
     },
     "testResult": {
@@ -10906,7 +10879,7 @@
       "rruleOption": "사용자 지정 규칙(RRULE)"
     },
     "location": {
-      "prefix": "장소: {location}"
+      "prefix": "장소 {location}"
     },
     "types": {
       "WEIGHT": "체중",
@@ -10949,7 +10922,7 @@
       "measurementType": "측정",
       "cadence": "반복",
       "notifyHour": "알림 시각",
-      "location": "장소(선택)",
+      "location": "장소",
       "locationPlaceholder": "예: 동네 병원, 검사실",
       "save": "저장",
       "createTitle": "새 알림",
@@ -10957,7 +10930,7 @@
       "customInterval": "반복 간격(일)",
       "rrule": "반복 규칙(RRULE)",
       "rruleHint": "RFC-5545 형식이에요. 매년 점검은 FREQ=YEARLY.",
-      "firstDue": "첫 예정일(선택)"
+      "firstDue": "첫 예정일"
     },
     "pushTitle": "건강검진 알림",
     "pushBody": "이제 할 시간이에요: {label}",
@@ -10969,8 +10942,8 @@
     "captureValue": "값 기록",
     "measureNow": "지금 측정",
     "startCheckIn": "체크인 시작",
-    "nextDueLabel": "다음 예정:",
-    "lastDoneLabel": "마지막 완료:",
+    "nextDueLabel": "다음 예정",
+    "lastDoneLabel": "마지막 완료",
     "customize": "건강검진 설정",
     "adherence": {
       "label": "주기 내",
@@ -11097,8 +11070,6 @@
       "empty": "이 기간에는 측정값이 없어요.",
       "valueLabel": "값",
       "range": {
-        "30": "30일",
-        "90": "90일",
         "365": "1년",
         "all": "전체"
       },
@@ -11239,7 +11210,7 @@
     },
     "noteLoadFailed": "메모를 불러오지 못했어요. 저장해도 메모는 그대로 유지돼요.",
     "showingLatestOf": "측정값 {total, plural, other {#개}} 중 최근 {shown}개를 보여주고 있어요",
-    "convertedFrom": "{value} {unit}에서 변환됨",
+    "convertedFrom": "{value} {unit}에서 변환됨",
     "ocr": {
       "scanButton": "결과지 스캔",
       "addScan": "문서 스캔",
@@ -11297,7 +11268,7 @@
       "errorUnit": "단위를 입력하세요.",
       "errorUnitMismatch": "이 지표는 {markerUnit} 단위로 기록됩니다. 결과지를 잘못 읽었다면 단위를 바꾸거나 이 값의 선택을 해제하세요.",
       "unitDiffersBadge": "{markerUnit} 단위로 기록 중; 이 결과지는 {unit}",
-      "unitConvertedBadge": "{value} {markerUnit}(으)로 저장됩니다. {statedValue} {unit}에서 변환됨",
+      "unitConvertedBadge": "{value} {markerUnit}(으)로 저장됩니다. {statedValue} {unit}에서 변환됨",
       "savedPartialUnitToast": "검사 결과 {count, plural, other {#개를}} 저장했습니다. 단위가 지표와 달라 저장하지 않은 항목: {analytes}",
       "savedNothingUnitToast": "저장된 항목이 없습니다: {analytes}의 단위가 지표와 다릅니다",
       "saveFailed": "측정값을 저장하지 못했어요. 다시 시도해 주세요.",
@@ -11317,7 +11288,6 @@
     },
     "loadMoreReadings": "측정값 더 보기",
     "documentsLink": "검사 결과지 문서",
-    "notLinkedYet": "아직 바이오마커에 연결되지 않았어요",
     "groups": {
       "other": "기타",
       "allInRange": "모두 범위 내",
@@ -11394,8 +11364,8 @@
     "trend": {
       "title": "추세",
       "slope": {
-        "rising": "{since} 이후 {n, plural, other {#개}} 값에서 1년에 약 {amount} {unit}씩 오르고 있습니다.",
-        "falling": "{since} 이후 {n, plural, other {#개}} 값에서 1년에 약 {amount} {unit}씩 내려가고 있습니다.",
+        "rising": "{since} 이후 {n, plural, other {#개}} 값에서 1년에 약 {amount} {unit}씩 오르고 있습니다.",
+        "falling": "{since} 이후 {n, plural, other {#개}} 값에서 1년에 약 {amount} {unit}씩 내려가고 있습니다.",
         "flat": "{since} 이후 {n, plural, other {#개}} 값에서 변화가 없습니다."
       },
       "projection": {
@@ -11410,7 +11380,7 @@
         "no_clear_trend": "이 값들에서는 변화가 '변화 없음'과 뚜렷이 구별되지 않아 연장선을 그리지 않습니다.",
         "stale": "가장 최근 값은 {date}로 1년이 넘었습니다. 직선은 그 시점 기준으로 표시하며 예측은 하지 않습니다."
       },
-      "interval": "연간 변화의 95% 구간: {lo}~{hi} {unit}."
+      "interval": "연간 변화의 95% 구간: {lo}~{hi} {unit}."
     },
     "unit": {
       "none": "단위 없음",
@@ -11581,7 +11551,6 @@
     },
     "createTitle": "예방접종 기록 추가",
     "editTitle": "예방접종 기록 편집",
-    "formDescription": "날짜와 백신만 있으면 충분해요. 나머지는 모두 선택이에요.",
     "created": "예방접종 기록을 저장했어요",
     "updated": "예방접종 기록을 수정했어요",
     "saveFailed": "예방접종 기록을 저장하지 못했어요.",
@@ -11600,7 +11569,7 @@
       "boosterMonthsFew": "보통 {count}개월마다 추가 접종",
       "boosterMonthsOther": "보통 {count}개월마다 추가 접종",
       "standard60": "60세부터 표준 접종",
-      "sourceLabel": "출처: {source}",
+      "sourceLabel": "출처 {source}",
       "affordanceLabel": "접종 일정 정보"
     },
     "booster": {
@@ -11693,7 +11662,6 @@
       "boosterHint": "추가 접종이 없으면 비워 두세요.",
       "protectsAgainst": "{list} 예방",
       "deleteTitle": "직접 추가한 백신을 삭제할까요?",
-      "sectionDescription": "목록에 없어서 직접 추가한 백신이에요.",
       "catalogGroup": "목록"
     },
     "deleted": "예방접종 기록을 삭제했어요",
@@ -11739,7 +11707,6 @@
     },
     "new": {
       "title": "아픈 기간 추가",
-      "description": "아픈 날이나 컨디션을 기록하세요. 이후 매일 증상을 기록할 수 있어요.",
       "label": "이름",
       "labelPlaceholder": "예: 감기",
       "type": "유형",
@@ -11841,8 +11808,7 @@
       "note": "메모"
     },
     "edit": {
-      "title": "아픈 기간 편집",
-      "description": "이 아픈 기간의 정보를 수정하세요."
+      "title": "아픈 기간 편집"
     },
     "menu": {
       "label": "아픈 기간 작업"
@@ -11911,8 +11877,8 @@
       "pageDescription": "코치와의 대화에서 합의한 조건-실행 계획이에요. 제안을 확정하면 코치가 기억해요.",
       "readOnlyNote": "지금은 코치를 사용할 수 없지만 계획은 계속 읽고 삭제할 수 있습니다.",
       "ifThen": "만약 {cue}, 그러면 {action}.",
-      "targetPrefix": "목표: {target}",
-      "reviewPrefix": "점검: {when}",
+      "targetPrefix": "목표 {target}",
+      "reviewPrefix": "점검 {when}",
       "accept": "계획 수락",
       "decline": "거절",
       "accepted": "계획을 수락했어요. 코치가 기억할게요.",
@@ -12057,7 +12023,7 @@
       "loadFailed": "표를 불러오지 못했어요.",
       "reusedFrom": "이전 답변에서 ({date})",
       "reusedFromUndated": "이전 답변에서",
-      "histogramBin": "{from}–{to} {unit}"
+      "histogramBin": "{from}–{to} {unit}"
     },
     "method": {
       "label": "산출 방법",
@@ -12135,14 +12101,14 @@
       "bpLowDoctor": "최근 측정값 두 번의 수축기 혈압이 {systolic}mmHg 미만이었어요. 어지럽거나 쓰러질 것 같으면 앉거나 누우세요. 계속되면 의사에게 연락하세요.",
       "bpLowEmergency": "최근 측정값 두 번의 수축기 혈압이 {systolic}mmHg 미만이었고 증상도 기록하셨어요. 쓰러질 것 같거나 정신이 혼미하거나 피부가 차고 축축하면 지금 응급 서비스에 전화하세요.",
       "glucoseLowTitle": "낮은 혈당",
-      "glucoseLowDoctor": "최근 측정값 두 번이 {threshold} {unit} 미만이었어요 ({value} {unit}). 빠르게 흡수되는 탄수화물을 드시고 15분 뒤 다시 재 보세요. 저혈당이 계속되면 의사에게 연락하세요.",
-      "glucoseLowEmergency": "최근 측정값 두 번이 {threshold} {unit} 미만이었고 ({value} {unit}) 증상도 기록하셨어요. 지금 바로 빠르게 흡수되는 당분으로 대처하세요. 그럴 수 없거나 많이 안 좋으면 응급 서비스에 전화하세요.",
+      "glucoseLowDoctor": "최근 측정값 두 번이 {threshold} {unit} 미만이었어요 ({value} {unit}). 빠르게 흡수되는 탄수화물을 드시고 15분 뒤 다시 재 보세요. 저혈당이 계속되면 의사에게 연락하세요.",
+      "glucoseLowEmergency": "최근 측정값 두 번이 {threshold} {unit} 미만이었고 ({value} {unit}) 증상도 기록하셨어요. 지금 바로 빠르게 흡수되는 당분으로 대처하세요. 그럴 수 없거나 많이 안 좋으면 응급 서비스에 전화하세요.",
       "glucoseLowSevereTitle": "매우 낮은 혈당",
-      "glucoseLowSevereDoctor": "최근 측정값 두 번이 {threshold} {unit} 미만이었어요 ({value} {unit}). 즉시 빠르게 흡수되는 탄수화물을 드시고 15분 뒤 다시 잰 다음 의사에게 연락하세요.",
-      "glucoseLowSevereEmergency": "최근 측정값 두 번이 {threshold} {unit} 미만이었고 ({value} {unit}) 증상도 기록하셨어요. 지금 바로 대처하세요. 음식을 삼키기 어렵거나 많이 안 좋으면 응급 서비스에 전화하세요.",
+      "glucoseLowSevereDoctor": "최근 측정값 두 번이 {threshold} {unit} 미만이었어요 ({value} {unit}). 즉시 빠르게 흡수되는 탄수화물을 드시고 15분 뒤 다시 잰 다음 의사에게 연락하세요.",
+      "glucoseLowSevereEmergency": "최근 측정값 두 번이 {threshold} {unit} 미만이었고 ({value} {unit}) 증상도 기록하셨어요. 지금 바로 대처하세요. 음식을 삼키기 어렵거나 많이 안 좋으면 응급 서비스에 전화하세요.",
       "glucoseHighTitle": "매우 높은 혈당",
-      "glucoseHighDoctor": "최근 측정값 두 번이 {value} {unit} 이상이었어요. 다시 재고 수분을 충분히 드세요. 계속 이렇게 높으면 되도록 빨리 의사에게 연락하세요.",
-      "glucoseHighEmergency": "최근 측정값 두 번이 {value} {unit} 이상이었고 증상도 기록하셨어요. 구토, 빠른 호흡, 혼미함이 있으면 지금 응급 서비스에 전화하세요."
+      "glucoseHighDoctor": "최근 측정값 두 번이 {value} {unit} 이상이었어요. 다시 재고 수분을 충분히 드세요. 계속 이렇게 높으면 되도록 빨리 의사에게 연락하세요.",
+      "glucoseHighEmergency": "최근 측정값 두 번이 {value} {unit} 이상이었고 증상도 기록하셨어요. 구토, 빠른 호흡, 혼미함이 있으면 지금 응급 서비스에 전화하세요."
     }
   },
   "version": {
@@ -12707,7 +12673,7 @@
         "above": "선별 기준점 {cutoff}점 이상이에요.",
         "below": "선별 기준점 {cutoff}점 미만이에요.",
         "noCutoff": "프로필에 성별이 없어 합계만 보여 드려요.",
-        "source": "출처: {source}",
+        "source": "출처 {source}",
         "history": "이전 기록",
         "remove": "기록 삭제",
         "removeConfirmTitle": "이 기록을 삭제할까요?",
@@ -12715,7 +12681,7 @@
         "removedToast": "기록을 삭제했어요",
         "removeError": "기록을 삭제하지 못했어요.",
         "historyEntry": "{date}: 12점 중 {score}점",
-        "legacyLabel": "이전 답변: {value}",
+        "legacyLabel": "이전 답변 {value}",
         "legacyHint": "이 설문 전에 묻던 짧은 음주 질문의 답변입니다. 설문 결과가 있으면 코치는 더 이상 이 답변을 읽지 않습니다.",
         "legacyRemove": "이전 답변 삭제",
         "legacyRemoveConfirmTitle": "이전 답변을 삭제할까요?",
@@ -12745,7 +12711,7 @@
         "cardTitle": "검진 안내",
         "cardDescription": "생활 환경에서 나온 안내로, 기준과 그 기준을 만든 나라를 함께 보여 줘요.",
         "noReminder": "안내일 뿐이에요. 알림이 필요하면 직접 만들어 주세요.",
-        "source": "출처: {source}",
+        "source": "출처 {source}",
         "titles": {
           "lung_ldct": "폐암 저선량 CT",
           "aaa_ultrasound": "복부 대동맥 초음파"
@@ -12878,7 +12844,7 @@
       "quotaAlmostFull": "저장 공간이 거의 찼어요",
       "quotaUsed": "{quota} 중 {used} 사용",
       "queuedAnnouncement": "{count, plural, other {#개}} 파일을 업로드 대기열에 추가했어요",
-      "storageUsed": "저장 공간: {quota} 중 {used} 사용"
+      "storageUsed": "저장 공간 {quota} 중 {used} 사용"
     },
     "selection": {
       "count": "{count}개 선택함",
@@ -13200,7 +13166,6 @@
   },
   "customMetrics": {
     "sectionTitle": "사용자 지표",
-    "sectionSubtitle": "직접 정의하고 기록하는 측정이에요.",
     "add": "사용자 지표 추가",
     "addValue": "값 추가",
     "defineTitle": "사용자 지표 정의",
@@ -13268,8 +13233,6 @@
       "empty": "이 범위에는 값이 없어요",
       "valueLabel": "값",
       "range": {
-        "30": "30일",
-        "90": "90일",
         "365": "1년",
         "all": "전체"
       }
@@ -13346,11 +13309,11 @@
       }
     },
     "hydration": {
-      "referenceMeta": "권장 섭취량 {value} {unit}/일 ({authority})",
+      "referenceMeta": "권장 섭취량 {value} {unit}/일 ({authority})",
       "loadError": "수분을 불러오지 못했어요."
     },
     "caffeine": {
-      "ceilingMeta": "안전 상한 {value} {unit}/일 ({authority})",
+      "ceilingMeta": "안전 상한 {value} {unit}/일 ({authority})",
       "loadError": "카페인을 불러오지 못했어요."
     },
     "micronutrients": {
@@ -13360,14 +13323,14 @@
         "mineral": "미네랄",
         "omega3": "오메가-3 지방산"
       },
-      "rowMeta": "{window, plural, other {#일}} 중 {days}일, 기준 {value} {unit} ({authority})",
+      "rowMeta": "{window, plural, other {#일}} 중 {days}일, 기준 {value} {unit} ({authority})",
       "rowMetaNoRef": "{window, plural, other {#일}} 중 {days}일",
       "footer": "이 기간에 데이터가 있는 미량영양소는 추적 중인 {total}개 중 {tracked}개예요.",
       "emptyTitle": "아직 동기화된 미량영양소 데이터가 없어요",
       "loadError": "영양소 데이터를 불러오지 못했어요",
-      "sourcePart": "{source} {value} {unit}",
-      "aboveUpperLimit": "성인 하루 상한 섭취량 {value} {unit}을(를) 넘었어요 ({source}).",
-      "aboveUpperLimitSupplemental": "보충제로 섭취한 양이 성인 보충제 기준 하루 상한 섭취량 {value} {unit}을(를) 넘었어요 ({source}).",
+      "sourcePart": "{source} {value} {unit}",
+      "aboveUpperLimit": "성인 하루 상한 섭취량 {value} {unit}을(를) 넘었어요 ({source}).",
+      "aboveUpperLimitSupplemental": "보충제로 섭취한 양이 성인 보충제 기준 하루 상한 섭취량 {value} {unit}을(를) 넘었어요 ({source}).",
       "upperLimitForm": {
         "retinol": "이 상한은 기성 비타민 A(레티놀)에만 적용돼요. 베타카로틴에서 온 양이라면 적용되지 않아요.",
         "folic_acid": "이 상한은 보충제와 강화식품의 엽산에 적용되며, 일반 음식의 엽산염에는 적용되지 않아요.",
@@ -13385,9 +13348,9 @@
     "macros": {
       "title": "에너지·다량영양소",
       "pickLabel": "영양소",
-      "referenceMeta": "기준 {value} {unit}/일 ({authority})",
-      "targetMeta": "내 목표 {value} {unit}/일",
-      "limitMeta": "내 상한 {value} {unit}/일",
+      "referenceMeta": "기준 {value} {unit}/일 ({authority})",
+      "targetMeta": "내 목표 {value} {unit}/일",
+      "limitMeta": "내 상한 {value} {unit}/일",
       "sheetTitle": "하루 목표: {name}",
       "sheetDescription": "하루에 채우거나 넘지 않을 양이에요. 차트에 점선으로 표시돼요.",
       "clearTarget": "목표 삭제",
@@ -13411,8 +13374,8 @@
       "perDay": "하루 {value}",
       "trendMeta": "최근 7일 평균: 섭취량에서 휴식 및 활동 에너지를 뺀 값입니다.",
       "meanMeta": "{days, plural, other {#일}} 평균: 섭취량에서 휴식 및 활동 에너지를 뺀 값입니다.",
-      "means": "{days, plural, other {#일}} 동안 평균 {intake} kcal 섭취, {used} kcal 소모.",
-      "dayLine": "{intake} kcal 섭취, {used} kcal 소모",
+      "means": "{days, plural, other {#일}} 동안 평균 {intake} kcal 섭취, {used} kcal 소모.",
+      "dayLine": "{intake} kcal 섭취, {used} kcal 소모",
       "estimated": "이 중 {days}일은 측정값이 없어 휴식 에너지를 체중, 키, 나이, 성별로 추정했습니다(Mifflin-St Jeor).",
       "needsProfile": "섭취량은 있지만 휴식 에너지가 들어오지 않았습니다. 프로필에 키, 생년월일, 성별을 추가하고 체중을 기록하면 균형이 추정됩니다.",
       "needsExpenditure": "섭취량은 있지만 같은 날 활동 에너지가 들어오지 않아 아직 보여 줄 균형이 없습니다."
@@ -13545,8 +13508,8 @@
       "steadyWeeksOne": "{count}주째 안정적",
       "steadyWeeksFew": "{count}주째 안정적",
       "steadyWeeksOther": "{count}주째 안정적",
-      "valueWithUnit": "{value} {unit}",
-      "rangeWithUnit": "{low}~{high} {unit}",
+      "valueWithUnit": "{value} {unit}",
+      "rangeWithUnit": "{low}~{high} {unit}",
       "rangeAtThisTime": "이 시간대 기준 {range}",
       "vital": {
         "RESTING_HEART_RATE": "안정 시 심박수",
@@ -14329,7 +14292,6 @@
     "pastHeading": "지난 기록",
     "createTitle": "진료 기록하기",
     "editTitle": "진료 편집",
-    "formDescription": "날짜만 필수예요.",
     "created": "진료를 저장했어요",
     "updated": "진료를 수정했어요",
     "saveFailed": "진료를 저장하지 못했어요.",
@@ -14744,8 +14706,8 @@
     "valuesAllFew": "수치 {count}개 모두",
     "valuesAllOther": "수치 {count}개 모두",
     "valuesFewer": "수치 줄여 보기",
-    "gkiPair": "혈당 {glucose} {unit} / 케톤 {ketones} {unit}",
-    "gkiPairShort": "{glucose} / {ketones} {unit}",
+    "gkiPair": "혈당 {glucose} {unit} / 케톤 {ketones} {unit}",
+    "gkiPairShort": "{glucose} / {ketones} {unit}",
     "gkiCountOne": "{count}개 중 최근",
     "gkiCountFew": "{count}개 중 최근",
     "gkiCountOther": "{count}개 중 최근",
@@ -15002,8 +14964,7 @@
         "extremeLow": "오랜만의 최저값",
         "firstValue": "측정 항목의 첫 수치",
         "gap": "수치에 긴 공백"
-      },
-      "notableMeta": "자세한 내용은 그날을 열어 보세요"
+      }
     },
     "standingAllergiesOne": "알레르기 {count}개",
     "standingAllergiesFew": "알레르기 {count}개",
@@ -15825,7 +15786,6 @@
   },
   "careFeed": {
     "sectionTitle": "캘린더",
-    "sectionSubtitle": "진료와 다가오는 일정을 이미 쓰는 캘린더 앱에서 확인하세요.",
     "title": "건강 캘린더",
     "description": "예정된 진료는 해당 시간에, 검진과 백신 추가 접종은 예정일에 표시됩니다.",
     "loadError": "캘린더 구독을 불러오지 못했습니다.",
@@ -16202,7 +16162,6 @@
   "setup": {
     "finishLater": "나중에 마치기",
     "backToSetup": "설정으로 돌아가기",
-    "notNow": "나중에",
     "later": "나중에",
     "done": "완료",
     "yes": "예",

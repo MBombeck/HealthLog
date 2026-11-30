@@ -455,8 +455,8 @@ export function HealthKitMetricPage({
           fractionDigits={resolvedFractionDigits}
           seriesLabel={
             bothMeasures && primaryMeasureLabel
-              ? `${title}, ${primaryMeasureLabel}`
-              : title
+              ? primaryMeasureLabel
+              : undefined
           }
           icon={statIcon}
           windowStats={statsByType?.[effectiveType] ?? null}

@@ -397,13 +397,12 @@ describe("<VitalsDashboard>", () => {
       expect(html).toContain('data-reached="not_yet"');
       expect(html).toContain("Usual full day: 6–12");
       expect(html).toContain("(Garmin)");
-      expect(html).toContain("Your running totals against your usual full day");
       // No curve and no "typical by" hour: nothing behind a day total knows it.
       expect(html).not.toContain('data-slot="sparkline-delta-tile-spark"');
       expect(html).not.toContain("Typical by");
     });
 
-    it("keeps the hourly form and its subtitle when every tile compares hours", () => {
+    it("keeps the hourly form when every tile compares hours", () => {
       const html = render(
         <VitalsDashboard
           snapshot={NO_SNAPSHOT}
@@ -412,24 +411,6 @@ describe("<VitalsDashboard>", () => {
       );
       expect(html).toContain('data-mode="hourly"');
       expect(html).toContain("Typical by 03:00");
-      expect(html).toContain(
-        "Your running totals against what is usual for you at this hour",
-      );
-    });
-
-    it("names the comparison plainly when both forms sit side by side", () => {
-      const html = render(
-        <VitalsDashboard
-          snapshot={NO_SNAPSHOT}
-          batch={sameTime({
-            ACTIVITY_STEPS: ok(hourly),
-            FLIGHTS_CLIMBED: ok(dailyTotal),
-          })}
-        />,
-      );
-      expect(html).toContain(
-        "Your running totals against what is usual for you<",
-      );
     });
 
     it("shows the day-total learning state against its own floor", () => {

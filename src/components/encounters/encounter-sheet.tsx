@@ -154,7 +154,6 @@ export function EncounterSheet({
       onOpenChange={onOpenChange}
       dirty={JSON.stringify(draft) !== JSON.stringify(seed)}
       title={t(isEdit ? "encounters.editTitle" : "encounters.createTitle")}
-      description={t("encounters.formDescription")}
       footer={
         <>
           <Button

@@ -23,7 +23,7 @@
           "value": 130,
           "unit": "mmHg",
           "asOf": "anchor+0d+07:00:00",
-          "label": "130/82 mmHg"
+          "label": "130/82 mmHg"
         },
         "usual": null,
         "valuesRoute": "/insights/blood-pressure"

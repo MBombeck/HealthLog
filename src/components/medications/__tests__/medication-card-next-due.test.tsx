@@ -115,7 +115,7 @@ describe("<MedicationCard> — next-due reads from server nextDueAt", () => {
     );
 
     // The next-intake line surfaces.
-    expect(html).toContain("Next intake:");
+    expect(html).toContain("Next intake");
     // 35 days out is past the 5-day threshold, so the card renders the
     // full weekday-anchored short date (e.g. "Mon, 07/06") derived from
     // the SERVER instant — NOT a today/tomorrow walker value. Pin the
@@ -128,8 +128,8 @@ describe("<MedicationCard> — next-due reads from server nextDueAt", () => {
       month: "2-digit",
     }).format(due);
     expect(html).toContain(berlin);
-    expect(html).not.toContain("Next intake: Today,");
-    expect(html).not.toContain("Next intake: Tomorrow,");
+    expect(html).not.toContain("Next intake Today,");
+    expect(html).not.toContain("Next intake Tomorrow,");
   });
 
   it("falls back to the schedule window range when nextDueAt is absent", () => {
@@ -163,11 +163,11 @@ describe("<MedicationCard> — next-due reads from server nextDueAt", () => {
       client,
     );
 
-    expect(html).toContain("Next intake:");
+    expect(html).toContain("Next intake");
     // No day label is prepended when the server gave no instant — the
     // line goes straight to the window range.
-    expect(html).not.toContain("Next intake: Today,");
-    expect(html).not.toContain("Next intake: Tomorrow,");
+    expect(html).not.toContain("Next intake Today,");
+    expect(html).not.toContain("Next intake Tomorrow,");
   });
 
   it("renders the day label for a single-time daysOfWeek medication due tomorrow", () => {
@@ -217,7 +217,7 @@ describe("<MedicationCard> — next-due reads from server nextDueAt", () => {
       client,
     );
 
-    expect(html).toContain("Next intake:");
+    expect(html).toContain("Next intake");
     // Relative day label from the server instant (capitalised "Tomorrow").
     expect(html).toContain("Tomorrow,");
   });
@@ -268,7 +268,7 @@ describe("<MedicationCard> — open overdue slot (v1.16.4)", () => {
     expect(html).toContain(">Overdue<");
     expect(html).toContain('data-slot="medication-overdue-slot"');
     expect(html).toContain("text-warning");
-    expect(html).not.toContain("Next intake: Tomorrow,");
+    expect(html).not.toContain("Next intake Tomorrow,");
   });
 
   it("renders the regular upcoming phrasing once the flag is false (band closed, next slot)", () => {
@@ -289,7 +289,7 @@ describe("<MedicationCard> — open overdue slot (v1.16.4)", () => {
       client,
     );
 
-    expect(html).toContain("Next intake:");
+    expect(html).toContain("Next intake");
     expect(html).toContain("Tomorrow");
     expect(html).not.toContain(">Overdue<");
     expect(html).not.toContain('data-slot="medication-overdue-slot"');
@@ -343,7 +343,7 @@ describe("<MedicationCard> — as-needed marker (v1.16.11, #316)", () => {
 
     expect(html).toContain('data-slot="medication-as-needed-marker"');
     expect(html).toContain("As needed");
-    expect(html).toContain("Last intake:");
+    expect(html).toContain("Last intake");
     // No due/overdue presentation, ever.
     expect(html).not.toContain("Overdue");
     expect(html).not.toContain('data-state="due"');

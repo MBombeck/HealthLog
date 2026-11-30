@@ -66,6 +66,14 @@ const RANGE_DAYS = [
 
 type RangeKey = (typeof RANGE_DAYS)[number]["key"];
 
+/** The day ranges read as every chart's range control does ("30T"). */
+const RANGE_LABEL_KEY: Record<RangeKey, string> = {
+  "30": "charts.days30Label",
+  "90": "charts.days90Label",
+  "365": "labs.chart.range.365",
+  all: "labs.chart.range.all",
+};
+
 interface ChartPoint {
   /** The reading's id, to find the one before it for the day's focus. */
   id: string;
@@ -255,7 +263,7 @@ export function LabBiomarkerChart({
           size="sm"
           options={RANGE_DAYS.map((r) => ({
             value: r.key,
-            label: t(`labs.chart.range.${r.key}`),
+            label: t(RANGE_LABEL_KEY[r.key]),
           }))}
           value={range}
           onChange={setRange}

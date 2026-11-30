@@ -37,6 +37,7 @@ import { PageAuthGate } from "@/components/ui/page-auth-gate";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { useAuth } from "@/hooks/use-auth";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import type { Formatters } from "@/lib/format-locale";
 import { useAchievementsQuery } from "@/lib/queries/use-achievements-query";
 import {
   ACHIEVEMENT_CATEGORY_ORDER,
@@ -84,9 +85,9 @@ function formatMetric(
   format: AchievementProgress["format"],
   value: number,
   i18n: Pick<ReturnType<typeof useTranslations>, "t" | "tCount">,
+  fmt: Formatters,
 ) {
-  if (format === "percent")
-    return i18n.t("achievements.metricPercent", { count: value });
+  if (format === "percent") return fmt.percent(value / 100);
   // "1 Tag", not "1 Tage": the day count takes the plural form.
   if (format === "days") return i18n.tCount("achievements.metricDays", value);
   return i18n.t("achievements.metricCount", { count: value });
@@ -143,8 +144,8 @@ function AchievementRow({ achievement }: { achievement: AchievementProgress }) {
   const Icon = iconMap[achievement.icon] ?? Star;
   const unlocked = achievement.unlocked;
   const fraction = t("achievements.criterionHint", {
-    current: formatMetric(achievement.format, achievement.current, i18n),
-    target: formatMetric(achievement.format, achievement.target, i18n),
+    current: formatMetric(achievement.format, achievement.current, i18n, fmt),
+    target: formatMetric(achievement.format, achievement.target, i18n, fmt),
   });
   const points = t("achievements.pointsValue", { points: achievement.points });
 
@@ -186,9 +187,7 @@ function AchievementRow({ achievement }: { achievement: AchievementProgress }) {
           />
         ) : (
           <span className="text-muted-foreground text-xs font-medium">
-            {t("achievements.progressPercent", {
-              percent: achievement.progressPercent,
-            })}
+            {fmt.percent(achievement.progressPercent / 100)}
           </span>
         )
       }

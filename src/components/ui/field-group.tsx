@@ -23,6 +23,7 @@ export function FieldGroup({
   hint,
   error,
   labelAccessory,
+  optional,
   className,
   labelClassName,
   children,
@@ -32,6 +33,8 @@ export function FieldGroup({
   hint?: ReactNode;
   error?: ReactNode;
   labelAccessory?: ReactNode;
+  /** The field may stay empty: the label carries the shared optional mark. */
+  optional?: boolean;
   className?: string;
   labelClassName?: string;
   children: ReactNode;
@@ -40,13 +43,17 @@ export function FieldGroup({
     <div className={cn("space-y-2", className)}>
       {labelAccessory ? (
         <div className="flex items-center justify-between gap-3">
-          <Label htmlFor={htmlFor} className={labelClassName}>
+          <Label
+            htmlFor={htmlFor}
+            className={labelClassName}
+            optional={optional}
+          >
             {label}
           </Label>
           {labelAccessory}
         </div>
       ) : (
-        <Label htmlFor={htmlFor} className={labelClassName}>
+        <Label htmlFor={htmlFor} className={labelClassName} optional={optional}>
           {label}
         </Label>
       )}

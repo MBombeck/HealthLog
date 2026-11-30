@@ -704,7 +704,7 @@ function MedicationTableRowItem({
             {medication.name}
           </span>
           <span className="text-muted-foreground block text-xs">
-            {formatDose(medication.dose, t)}
+            {formatDose(medication.dose, t, locale)}
             {!medication.active && <>, {t("common.inactive")}</>}
           </span>
           <span className="sr-only">{t("medications.openDetailPage")}</span>

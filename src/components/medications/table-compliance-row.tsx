@@ -36,7 +36,7 @@ export function TableComplianceRow({
         </span>
       ) : (
         <span className="w-9 text-right font-medium tabular-nums">
-          {fmt.number(Math.round(rate))}%
+          {fmt.percent(Math.round(rate) / 100)}
         </span>
       )}
     </div>
