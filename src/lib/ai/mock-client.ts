@@ -89,7 +89,7 @@ export class MockAIProvider implements AIProvider {
   private readonly toolCalls: AiToolCall[][] | undefined;
   private readonly finishReason: CompletionResult["finishReason"];
   private readonly cachedInputTokens: number | null;
-  private readonly model: string;
+  readonly model: string;
   private readonly rejectWith: Error | undefined;
   private readonly reasoning: MockAIProviderOptions["reasoning"];
   private callIdx = 0;

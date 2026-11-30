@@ -7,6 +7,7 @@ import { apiSuccess, getClientIp, safeJson } from "@/lib/api-response";
 import { encrypt, decrypt } from "@/lib/crypto";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { annotate } from "@/lib/logging/context";
+import { adminProviderSpec } from "@/lib/ai/default-models";
 import { legacyPrivateHostReport } from "@/lib/ai/legacy-private-host-report";
 import { forgetProviderHealth } from "@/lib/ai/provider-health-ledger";
 import { clearStatusNegativeWindows } from "@/lib/insights/status-negative-window";
@@ -22,8 +23,8 @@ export const GET = apiHandler(async () => {
   });
 
   const hasKey = Boolean(settings?.adminAiKeyEncrypted);
-  const model = settings?.adminAiModel ?? "gpt-4o";
-  const baseUrl = settings?.adminAiBaseUrl ?? "https://api.openai.com/v1";
+  // The model and base URL every request on the operator's key sends.
+  const { model, baseUrl } = adminProviderSpec(settings);
 
   return apiSuccess({
     hasKey,
