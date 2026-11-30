@@ -15606,14 +15606,18 @@
     },
     "list": {
       "title": "Crisis registradas",
-      "empty": "No hay crisis registradas en los últimos 90 días.",
+      "empty": "No hay crisis registradas en este periodo.",
       "rescue": "Rescate",
       "loggedByDelegate": "registrada por una persona con acceso",
       "showAll": "Mostrar las {count}",
       "truncated": "Solo se muestran las crisis más recientes.",
       "loggedByYou": "registrado por ti",
       "loggedByName": "registrado por {name}",
-      "cluster": "Racimo"
+      "cluster": "Racimo",
+      "year1": "1a",
+      "year1Title": "Último año",
+      "years3": "3a",
+      "years3Title": "Últimos 3 años"
     },
     "certainty": {
       "CONFIRMED": "Crisis",

@@ -15606,14 +15606,18 @@
     },
     "list": {
       "title": "Crisi registrate",
-      "empty": "Nessuna crisi registrata negli ultimi 90 giorni.",
+      "empty": "Nessuna crisi registrata in questo periodo.",
       "rescue": "Soccorso",
       "loggedByDelegate": "registrata da una persona con accesso",
       "showAll": "Mostra tutte le {count}",
       "truncated": "Sono mostrate solo le crisi più recenti.",
       "loggedByYou": "registrato da te",
       "loggedByName": "registrato da {name}",
-      "cluster": "Grappolo"
+      "cluster": "Grappolo",
+      "year1": "1a",
+      "year1Title": "Ultimo anno",
+      "years3": "3a",
+      "years3Title": "Ultimi 3 anni"
     },
     "certainty": {
       "CONFIRMED": "Crisi",

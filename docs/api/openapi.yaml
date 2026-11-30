@@ -31732,6 +31732,36 @@ paths:
         "422": *a4
         "429": *a5
   /api/seizures/events/{id}:
+    get:
+      tags:
+        - Seizures
+      summary: Read one seizure (v1.50)
+      description: "The seizure with its rescue doses, shaped as the diary lists it, whatever its age: a seizure outside the
+        diary's period is read here by id. READ on a shared record. Announced by the server feature
+        `seizures.event-read`."
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: The seizure.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeizureEventEnvelope"
+        "401": *a1
+        "403": *a89
+        "404":
+          description: "`seizures.event.notFound`: no seizure with this id on the record."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422": *a4
+        "429": *a5
     patch:
       tags:
         - Seizures
@@ -51169,6 +51199,7 @@ components:
               - records.date-only-input
               - dashboard.hero-item-kinds-declared
               - insights.score-detail-v2
+              - seizures.event-read
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -51409,8 +51440,11 @@ components:
             (components: key, value, weight, observed { value, unit, asOf, label }, usual { value }, valuesRoute) and
             the method as criteria rows (method: origin, inputs with weight and window, criteria with range and band,
             minimum, standard); a day=YYYY-MM-DD within the window picks the day. READINESS components and SLEEP_SCORE
-            subScores carry observed and usual too. Render only these values; the method replaces the explanation
-            prose."
+            subScores carry observed and usual too. Render only these values; the method replaces the explanation prose.
+            `seizures.event-read`: GET /api/seizures/events/{id} answers one seizure of the record, whatever its age,
+            shaped exactly as an entry of GET /api/seizures events (SeizureEvent, rescue doses included); 404
+            seizures.event.notFound for an id the record does not hold, the module refusal while the diary is off, READ
+            on a shared record. Open a link to a seizure outside the diary's period through it."
       required:
         - version
         - buildSha
@@ -115432,6 +115466,23 @@ components:
         qualifying windows merged), `niceClusterCount` the episodes under 3 in 24 hours. A diary records what was
         observed and can under-count.
     CreateSeizureEventEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/SeizureEvent"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    SeizureEventEnvelope:
       type: object
       properties:
         data:
