@@ -48,6 +48,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { useSheetLinkClick } from "@/components/ui/sheet-leave";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { useTranslations } from "@/lib/i18n/context";
@@ -302,6 +303,7 @@ export function EntityLinkPicker({
   onOpenChange: onOpenChangeProp,
 }: EntityLinkPickerProps) {
   const { t, locale } = useTranslations();
+  const onChipOpen = useSheetLinkClick();
   const [openState, setOpenState] = useState(false);
   const open = openProp ?? openState;
   const setOpen = onOpenChangeProp ?? setOpenState;
@@ -593,6 +595,7 @@ export function EntityLinkPicker({
                     {option.href ? (
                       <Link
                         href={option.href}
+                        onClick={onChipOpen}
                         data-slot={`${slot}-chip-open`}
                         className="hover:bg-muted focus-visible:ring-ring/50 flex min-h-8 min-w-0 items-center gap-1.5 rounded-full py-1 pr-1.5 pl-3 focus-visible:ring-[3px] focus-visible:outline-none"
                       >

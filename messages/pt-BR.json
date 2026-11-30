@@ -13729,6 +13729,7 @@
     "groupEnvironment": "Ambiente",
     "groupGlucose": "Glicemia",
     "groupLabs": "Resultados laboratoriais",
+    "groupImaging": "Exames de imagem",
     "groupMedications": "Medicamentos",
     "groupHistory": "Condições e alergias",
     "groupSensitive": "Dados sensíveis",
@@ -14278,8 +14279,8 @@
       "procedure": "Procedimento ou cirurgia"
     },
     "laterality": {
-      "left": "Esquerdo",
-      "right": "Direito",
+      "left": "Lado esquerdo",
+      "right": "Lado direito",
       "both": "Ambos os lados",
       "none": "Não informado"
     },
@@ -15104,6 +15105,7 @@
         "document": "Documento",
         "vaccination": "Vacina",
         "lab": "Resultado laboratorial",
+        "imaging": "Exame de imagem",
         "medication": "Medicamento",
         "symptom": "Sintoma",
         "workout": "Treino",
@@ -16426,8 +16428,8 @@
       "OTHER": "Outro exame de imagem"
     },
     "side": {
-      "LEFT": "esquerdo",
-      "RIGHT": "direito",
+      "LEFT": "lado esquerdo",
+      "RIGHT": "lado direito",
       "BOTH": "ambos os lados"
     }
   }

@@ -185,6 +185,8 @@ export function buildClinicalRecordsNotesSection(
     }
   }
 
+  y = drawImagingTable(context, y); // its own group, right after the labs
+
   // v1.18.1 — illness / condition episodes overlapping the window. Present
   // only when the illness module is on AND the window held an episode (the
   // aggregator gates `data.illnessEpisodes`). Labels + lifecycle + dates and
@@ -335,7 +337,6 @@ export function buildClinicalRecordsNotesSection(
   // The surgical history, reference data on its own leaf
   // (`surgical-history-section.ts`).
   y = drawSurgicalHistoryTable(context, y);
-  y = drawImagingTable(context, y);
 
   // The immunization history. Reference data (not time-windowed), populated
   // when the `IMMUNIZATIONS` leaf is selected AND the `vaccinations` module is

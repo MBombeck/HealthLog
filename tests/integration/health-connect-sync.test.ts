@@ -500,6 +500,25 @@ describe("paired means a living token", () => {
     const facts = await runDeviceStallPass(db, now);
     expect(facts.judged).toBe(1);
   });
+
+  it("a device quiet past the history window is left out, unless flagged", async () => {
+    const p = await pairDevice();
+    const now = new Date();
+    const db = getPrismaClient();
+    await db.device.update({
+      where: { id: p.deviceId },
+      data: { healthIngestAt: new Date(now.getTime() - 30 * DAY) },
+    });
+    expect((await runDeviceStallPass(db, now)).judged).toBe(0);
+
+    await db.device.update({
+      where: { id: p.deviceId },
+      data: { healthQuietSince: new Date(now.getTime() - 30 * DAY) },
+    });
+    const facts = await runDeviceStallPass(db, now);
+    expect(facts.judged).toBe(1);
+    expect(facts.cleared).toBe(1);
+  });
 });
 
 describe("one record, one row: export and live sync", () => {

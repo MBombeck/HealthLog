@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import {
+  useSheetLeave,
+  useSheetLinkClick,
+  type SheetLeave,
+} from "../sheet-leave";
+
+type LinkClick = ReturnType<typeof useSheetLinkClick>;
+
 // `<ResponsiveSheet>` flips between a `<Sheet side="bottom">` and a
 // centred `<Dialog>` via `useIsMobile()`. Vitest runs in the Node
 // environment without `matchMedia`; the hook returns its SSR-safe
@@ -22,9 +30,20 @@ vi.mock("@/hooks/use-is-mobile", () => ({
   useIsMobile: () => mobile,
 }));
 
+// The question's "Discard", kept to press it as the person would.
+const question: { confirm: (() => void) | null } = { confirm: null };
+
 vi.mock("@/components/forms/use-seeded-form-dismissal", () => ({
-  SeededFormDiscardDialog: ({ open }: { open: boolean }) =>
-    open ? <div data-slot="mock-discard" /> : null,
+  SeededFormDiscardDialog: ({
+    open,
+    onConfirm,
+  }: {
+    open: boolean;
+    onConfirm: () => void;
+  }) => {
+    question.confirm = onConfirm;
+    return open ? <div data-slot="mock-discard" /> : null;
+  },
 }));
 
 vi.mock("@/components/ui/sheet", () => ({
@@ -421,5 +440,94 @@ describe("keepKeyboardDownOnOpen (phone branch open focus)", () => {
     const { focus, preventDefault } = setup(true);
     expect(preventDefault).toHaveBeenCalledOnce();
     expect(focus).not.toHaveBeenCalled();
+  });
+});
+
+describe("<ResponsiveSheet> a link out of the sheet", () => {
+  function inSheet(dirty: boolean | undefined) {
+    const onOpenChange = vi.fn();
+    const seen: { leave: SheetLeave | null; click: LinkClick | null } = {
+      leave: null,
+      click: null,
+    };
+    function Probe() {
+      seen.leave = useSheetLeave();
+      seen.click = useSheetLinkClick();
+      return null;
+    }
+    mobile = false;
+    renderToStaticMarkup(
+      <ResponsiveSheet
+        open
+        onOpenChange={onOpenChange}
+        title="Exam"
+        dirty={dirty}
+      >
+        <Probe />
+      </ResponsiveSheet>,
+    );
+    return { onOpenChange, ...seen };
+  }
+
+  function click(overrides: Partial<React.MouseEvent<HTMLAnchorElement>>) {
+    const anchor = { click: vi.fn() };
+    const event = {
+      button: 0,
+      metaKey: false,
+      ctrlKey: false,
+      shiftKey: false,
+      altKey: false,
+      defaultPrevented: false,
+      preventDefault: vi.fn(),
+      currentTarget: anchor,
+      ...overrides,
+    } as unknown as React.MouseEvent<HTMLAnchorElement>;
+    return { event, anchor };
+  }
+
+  it("asks first when the form holds input, and follows the link on Discard", () => {
+    const sheet = inSheet(true);
+    const go = vi.fn();
+    sheet.leave!(go);
+    expect(go).not.toHaveBeenCalled();
+    expect(sheet.onOpenChange).not.toHaveBeenCalled();
+    question.confirm!();
+    expect(sheet.onOpenChange).toHaveBeenCalledWith(false);
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes and follows at once when there is nothing to lose", () => {
+    const sheet = inSheet(false);
+    const go = vi.fn();
+    sheet.leave!(go);
+    expect(sheet.onOpenChange).toHaveBeenCalledWith(false);
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds a chip's plain click and replays it on the anchor after the question", () => {
+    const sheet = inSheet(true);
+    const { event, anchor } = click({});
+    sheet.click!(event);
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(anchor.click).not.toHaveBeenCalled();
+    question.confirm!();
+    expect(anchor.click).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a new-tab click alone", () => {
+    const sheet = inSheet(true);
+    const { event } = click({ metaKey: true });
+    sheet.click!(event);
+    expect(event.preventDefault).not.toHaveBeenCalled();
+  });
+
+  it("is no guard outside a sheet", () => {
+    let leave: SheetLeave | null = vi.fn();
+    function Probe() {
+      leave = useSheetLeave();
+      return null;
+    }
+    renderToStaticMarkup(<Probe />);
+    expect(leave).toBeNull();
   });
 });

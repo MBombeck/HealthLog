@@ -23,11 +23,21 @@ async function withUser<T>(fn: (pool: pg.Pool, userId: string) => Promise<T>) {
   }
 }
 
-/** Remove the e2e user's imaging exams; their links cascade. */
+/** The files the spec uploads from the exam sheet, by their names. */
+export const IMAGING_SPEC_UPLOADS = ["chip-guard", "discard", "follow"];
+
+/**
+ * Remove the e2e user's imaging exams (their links cascade) and the files the
+ * spec uploaded, so no run leaves documents in a vault other specs read.
+ */
 export async function resetImaging(): Promise<void> {
-  await withUser((pool, userId) =>
-    pool.query("DELETE FROM imaging_exams WHERE user_id = $1", [userId]),
-  );
+  await withUser(async (pool, userId) => {
+    await pool.query("DELETE FROM imaging_exams WHERE user_id = $1", [userId]);
+    await pool.query(
+      "DELETE FROM inbound_documents WHERE user_id = $1 AND filename = ANY($2)",
+      [userId, IMAGING_SPEC_UPLOADS.map((name) => `${name}.pdf`)],
+    );
+  });
 }
 
 /** Default-on is absence: clear the `imaging` key from the preferences. */

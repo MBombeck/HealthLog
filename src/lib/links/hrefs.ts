@@ -19,7 +19,8 @@
  *    (`mood-list-filters.ts`);
  *  - one record by id: `?dose=` (vaccinations), `?doc=` (documents),
  *    `?event=` (seizures), `?symptom=` (illness), `?assessment=`
- *    (mental wellbeing), each read through `useDeepLinkedRecord`.
+ *    (mental wellbeing), `?exam=` (imaging), each read through
+ *    `useDeepLinkedRecord`.
  *
  * Visits and treatment series live on the care page, whose two spellings
  * (wire and web) are owned by `src/lib/encounters/visit-links.ts`; the record
@@ -50,6 +51,7 @@ const PAGES = {
   medications: "/medications",
   illness: "/illness",
   labs: "/labs",
+  imaging: "/imaging",
   mood: "/mood",
   seizures: "/seizures",
   mentalWellbeing: "/mental-wellbeing",
@@ -94,6 +96,7 @@ const RECORDS = {
   biomarker: (v: string) => `${PAGES.labs}/${id(v)}`,
   analyte: (v: string) => `${PAGES.labs}?analyte=${id(v)}`,
   vaccination: (v: string) => `${PAGES.vaccinations}?dose=${id(v)}`,
+  imagingExam: (v: string) => `${PAGES.imaging}?exam=${id(v)}`,
   document: (v: string) => `${PAGES.documents}?doc=${id(v)}`,
   seizure: (v: string) => `${PAGES.seizures}?event=${id(v)}`,
   assessment: (v: string) => `${PAGES.mentalWellbeing}?assessment=${id(v)}`,

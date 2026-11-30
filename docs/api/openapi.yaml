@@ -113463,6 +113463,7 @@ components:
                   - document
                   - vaccination
                   - lab
+                  - imaging
                   - medication
                   - symptom
                   - workout
@@ -113499,6 +113500,7 @@ components:
             - document
             - vaccination
             - lab
+            - imaging
             - medication
             - symptom
             - workout

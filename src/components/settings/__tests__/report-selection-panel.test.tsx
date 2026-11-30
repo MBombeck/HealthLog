@@ -193,10 +193,12 @@ describe("<HealthRecordExportPanel> — the first run", () => {
     expect(groupChip(html, "vitals")).toBe("0/11");
     expect(groupChip(html, "body")).toBe("0/12");
     expect(groupChip(html, "labs")).toBe("0/1");
+    // Imaging is its own group beside the labs, not a condition.
+    expect(groupChip(html, "imaging")).toBe("0/1");
     expect(groupChip(html, "medications")).toBe("0/5");
     // ALLERGIES, ILLNESS_EPISODES, SEIZURES, VISITS, SURGICAL_HISTORY,
-    // IMMUNIZATIONS, IMAGING_EXAMS.
-    expect(groupChip(html, "history")).toBe("0/7");
+    // IMMUNIZATIONS.
+    expect(groupChip(html, "history")).toBe("0/6");
     expect(groupChip(html, "cardio")).toBe("0/18");
     expect(groupChip(html, "activity")).toBe("0/24");
     expect(groupChip(html, "sleepRecovery")).toBe("0/19");
