@@ -51362,12 +51362,13 @@ components:
             made for the record, the offer was not set aside, the feature_offer switch (enabledHeroItemKinds) is on and
             Rest mode is off. title Emergency card, body Add to Wallet. Actions: Add (intent emergency_wallet.add, href
             /emergency-card#wallet for the web; the app opens its own add flow) and Later
-            (ask.later:emergency_wallet:offer, a dismiss key that names no day, so the offer does not return). Making a
-            pass writes the same key. GET /api/daily/morning card lines now carry href to the metric they name (its
-            page, else /insights); a line that names no metric keeps null. The today_different card never repeats a
-            reading the lead sentence states (the lead wins; the card moves on to the next finding or has one row
-            fewer). `records.imaging`: Imaging exams: GET/POST /api/imaging and GET/PATCH/DELETE /api/imaging/{id}, one
-            entry per exam with modality, day, side, body part, facility, requesting doctor, conclusion and the vault
+            (ask.later:ask-later:<today>:emergency_wallet:offer, which holds the offer back for 7 local days, then it
+            returns). A dismiss of emergency_wallet:offer itself is a no and ends the offer for good; making a pass
+            writes the same key. GET /api/daily/morning card lines now carry href to the metric they name (its page,
+            else /insights); a line that names no metric keeps null. The today_different card never repeats a reading
+            the lead sentence states (the lead wins; the card moves on to the next finding or has one row fewer).
+            `records.imaging`: Imaging exams: GET/POST /api/imaging and GET/PATCH/DELETE /api/imaging/{id}, one entry
+            per exam with modality, day, side, body part, facility, requesting doctor, conclusion and the vault
             documents filed against it (documentIds); module key imaging on /api/auth/me. `workouts.list-vocabulary`:
             GET /api/workouts carries, on the first page only (no cursor), sports (the account's sport types with their
             counts, most frequent first, over the whole history whatever the sport filter) and sources (the sources its

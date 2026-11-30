@@ -29,7 +29,7 @@ import {
 import { toAllergyDTO } from "@/lib/records/dto";
 import { apiListSuccess } from "@/lib/api/list-cap";
 import { listPage } from "@/lib/http/list-query";
-import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { resolveStoredTimezone } from "@/lib/tz/resolver";
 import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 
 export const GET = apiHandler(async (request: NextRequest) => {
@@ -96,7 +96,7 @@ async function postAllergy(request: NextRequest): Promise<Response> {
 
   const parsed = await parseJsonBody(
     request,
-    allergyCreateSchema(user.timezone ?? DEFAULT_TIMEZONE),
+    allergyCreateSchema(await resolveStoredTimezone(user.timezone)),
     {
       maxBytes: 16 * 1024,
       action: "allergy.validation-failed",
