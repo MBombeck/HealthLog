@@ -17,6 +17,14 @@
 - Apple Health readings that are real no longer get refused as implausible. Overnight heart rate variability (SDNN) above 200 ms is accepted up to 300 ms, the same ceiling the RMSSD reading already had, and headphone audio may read below 30 dBA, since Apple works it out from the output volume rather than a microphone; quiet listening reads low. The day totals for steps, walking and running distance, active energy and flights climbed now leave room for a 24-hour race or a mountain ultra. Negative and absurd values are still refused. The iOS app keeps the readings that were refused and offers them again after its next update, or at once with Resend skipped under Sync diagnostics. Thanks to @Tucubanito07 for the exact values. (Refs [#1721](https://github.com/MBombeck/HealthLog/issues/1721))
 - A seizure cluster alert is no longer lost when two seizures are stored in the same millisecond. Each alert looks at the diary as it stood when its seizure was written, and two seizures stored at once each counted the other as already there, so each took itself for one that joined a cluster and neither sent. The order of two such seizures is now settled by their id, and exactly one alert goes out.
 
+### Updating
+
+- Take a backup first. This update brings no database migration of its own, so the container writes no pre-migration dump by itself, even with the `backups` volume. Run `docker compose exec -T db pg_dump -U healthlog -Fc healthlog > healthlog-before-update.dump` (or your own `pg_dump`) before you pull the new image.
+- The job queue library moves its own schema from version 46 to 48 on the first start. It adds two empty columns, `sent_on` to `pgboss.schedule` and `paused_on` to `pgboss.queue`, in one short transaction. No row is rewritten, no index is built and the job table is not touched, so it takes well under a second however many jobs the queue holds. The boot log says `queue schema migrated as the owner` once; later starts say nothing.
+- Scheduled jobs (reminders, syncs, the nightly passes) are now created by the queue's schedule check itself instead of through its internal `__pgboss__send-it` queue. The schedules carry on from the first start without being set up again, and a job still waiting on that internal queue from before the update is passed on.
+- Stop the old container (and a separate worker or web container) before the new one starts. An old container that starts or reconnects beside the upgraded schema refuses to queue anything (`pg-boss database requires migrations`).
+- Going back to 1.49.1 means restoring the dump with the 1.49.1 image (`HEALTHLOG_IMAGE_REF=:v1.49.1`; `docs/ops/disaster-recovery.md`, "Going back to before a migration"), not starting the old image on the upgraded queue schema.
+
 ## [1.49.1] — 2026-11-28
 
 ### Fixed
