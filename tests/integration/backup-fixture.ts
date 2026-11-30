@@ -348,7 +348,7 @@ export async function seedEveryTwoEndedModel(
       unitsTotal: "30",
       unitsRemaining: "21",
       firstUseAt: AT("2026-07-01T08:00:00.000Z"),
-      expiresAt: AT("2027-01-31T00:00:00.000Z"),
+      expiresAt: AT("2026-01-31T00:00:00.000Z"),
       manufacturer: "Fixture Pharma",
       doseStrength: "10 mg",
       notesEncrypted: encryptToBytes(INVENTORY_NOTE),
@@ -1565,9 +1565,9 @@ export const FILL_OVERRIDES: Readonly<Record<string, unknown>> = {
     encrypt(
       JSON.stringify({
         state: "POSTPARTUM",
-        startDate: "2026-03-02",
-        dueDate: "2026-12-07",
-        deliveryDate: "2026-11-23",
+        startDate: "2025-03-02",
+        dueDate: "2025-12-07",
+        deliveryDate: "2025-11-23",
         ownerDecided: true,
       }),
     ),
