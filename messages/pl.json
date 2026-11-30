@@ -13729,6 +13729,7 @@
     "groupEnvironment": "Otoczenie",
     "groupGlucose": "Glikemia",
     "groupLabs": "Wyniki badań",
+    "groupImaging": "Diagnostyka obrazowa",
     "groupMedications": "Leki",
     "groupHistory": "Choroby i alergie",
     "groupSensitive": "Dane wrażliwe",
@@ -15104,6 +15105,7 @@
         "document": "Dokument",
         "vaccination": "Szczepienie",
         "lab": "Wynik badania",
+        "imaging": "Badanie obrazowe",
         "medication": "Lek",
         "symptom": "Objaw",
         "workout": "Trening",
@@ -15604,14 +15606,18 @@
     },
     "list": {
       "title": "Zapisane napady",
-      "empty": "Brak zapisanych napadów w ostatnich 90 dniach.",
+      "empty": "Brak zapisanych napadów w tym okresie.",
       "rescue": "Ratunkowy",
       "loggedByDelegate": "zapisane przez osobę z dostępem",
       "showAll": "Pokaż wszystkie ({count})",
       "truncated": "Pokazano tylko najnowsze napady.",
       "loggedByYou": "zapisane przez ciebie",
       "loggedByName": "zapisane przez: {name}",
-      "cluster": "Napady gromadne"
+      "cluster": "Napady gromadne",
+      "year1": "1r",
+      "year1Title": "Ostatni rok",
+      "years3": "3l",
+      "years3Title": "Ostatnie 3 lata"
     },
     "certainty": {
       "CONFIRMED": "Napad",
@@ -16425,8 +16431,8 @@
       "OTHER": "Inne badanie obrazowe"
     },
     "side": {
-      "LEFT": "lewa",
-      "RIGHT": "prawa",
+      "LEFT": "strona lewa",
+      "RIGHT": "strona prawa",
       "BOTH": "obustronnie"
     }
   }

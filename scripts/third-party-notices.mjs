@@ -7,8 +7,9 @@
  *     `.next`, where no SBOM scanner sees it, and traces the rest into
  *     `/app/node_modules`);
  *   - the build-only packages whose files end up in the output
- *     (`SHIPPED_BUILD_PACKAGES`: the OCR language data, the CSS that
- *     Tailwind and tw-animate-css emit, the PDF renderer the server loads);
+ *     (`SHIPPED_BUILD_SCOPE`: the OCR language data;
+ *     `SHIPPED_BUILD_PACKAGES`: the CSS that Tailwind and tw-animate-css
+ *     emit, the PDF renderer the server loads);
  *   - the migration CLI under `/opt/prisma-cli`, installed by npm from
  *     `docker/prisma-cli/package-lock.json`;
  *   - components that come from no package manager at all, listed by hand
@@ -93,13 +94,14 @@ const FILE_COPYLEFT = new Set(["EPL-2.0", "MPL-2.0"]);
 /** Package-name prefix -> the LGPL licence it may carry. */
 const LGPL_EXCEPTIONS = new Map([["@img/sharp-libvips-", "LGPL-3.0-or-later"]]);
 /** Build-time packages whose files are part of the shipped output. */
-const SHIPPED_BUILD_PACKAGES = [
-  "@tesseract.js-data/deu",
-  "@tesseract.js-data/eng",
-  "pdfjs-dist",
-  "tailwindcss",
-  "tw-animate-css",
-];
+const SHIPPED_BUILD_PACKAGES = ["pdfjs-dist", "tailwindcss", "tw-animate-css"];
+/**
+ * Every package in this scope is OCR language data that
+ * `scripts/stage-tesseract-assets.mjs` copies into `public/tesseract/lang`,
+ * so the whole scope ships. Read from the lockfile rather than listed, so a
+ * new language cannot reach the image without reaching the licence list.
+ */
+const SHIPPED_BUILD_SCOPE = "@tesseract.js-data/";
 
 const ALIASES = new Map([
   ["Apache 2.0", "Apache-2.0"],
@@ -202,7 +204,10 @@ export function pnpmShipped(lock) {
       enqueue(name, spec.version, null);
     }
   }
-  for (const name of SHIPPED_BUILD_PACKAGES) {
+  const scoped = Object.keys(root.devDependencies ?? {}).filter((name) =>
+    name.startsWith(SHIPPED_BUILD_SCOPE),
+  );
+  for (const name of [...SHIPPED_BUILD_PACKAGES, ...scoped]) {
     const spec = root.devDependencies?.[name] ?? root.dependencies?.[name];
     if (!spec)
       throw new Error(`${name} is listed as shipped but not a dependency`);

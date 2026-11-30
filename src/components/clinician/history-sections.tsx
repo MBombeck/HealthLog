@@ -31,6 +31,7 @@ import {
   type LeafScope,
   type Translate,
 } from "./report-sections";
+import { imagingRegionLabel } from "@/lib/imaging/shared";
 import { withLabUnit } from "@/lib/labs/dimensionless";
 
 /** Join the parts of a composed value, dropping the ones with nothing in. */
@@ -510,8 +511,7 @@ export function ImagingSection({
           key={`${exam.performedAt}-${index}`}
           label={compose([
             t(`imaging.modality.${exam.modality}`),
-            exam.bodyPart,
-            exam.side ? t(`imaging.side.${exam.side}`) : null,
+            imagingRegionLabel(t, exam.bodyPart, exam.side),
           ])}
           value={compose([
             fmtCalendarDate(exam.performedAt),

@@ -8,12 +8,22 @@
  * vault through the shared link picker, or uploaded here, which files them in
  * the vault as kind `IMAGING` and selects them. Saving writes the links.
  *
+ * A file uploaded here belongs to the form until it is saved. It is filed on
+ * the form's day, so a day changed after the upload carries the file along
+ * when the exam is saved; and a form discarded, or saved without the file,
+ * takes it out of the vault again (an ordinary delete, so it waits in
+ * Recently deleted like any other). A file that was already in the vault, or
+ * that the exam linked before this sheet opened, is never touched: it is its
+ * own record and keeps its own date, as a document linked to a visit or a
+ * dose does.
+ *
  * Delete sits behind the footer's "⋯" in edit mode. The caller decides who
  * may reach edit mode (MANAGE on the labs section) and create (WRITE); a
  * reader below MANAGE opens the same sheet read-only, so the conclusion, the
  * requesting doctor and the files are readable to everyone who may read.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { createPortal } from "react-dom";
 import { Loader2, Trash2 } from "lucide-react";
 
@@ -34,7 +44,9 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { useTodayKey } from "@/components/day/use-today-key";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
+import { apiDelete, apiPatch } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
+import { documentDependentKeys, invalidateKeys } from "@/lib/query-keys";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
 
@@ -85,6 +97,32 @@ function bodyFrom(
   };
 }
 
+const documentPath = (id: string) =>
+  `/api/documents/inbound/${encodeURIComponent(id)}`;
+
+/**
+ * Settle the files uploaded in this sheet. `kept` are the ones the saved exam
+ * links, moved to `day` when they were filed on another; every other upload
+ * leaves the vault. Best effort: a file that cannot be moved or removed stays
+ * where it is and the vault shows it.
+ */
+async function settleUploads(
+  uploads: ReadonlyMap<string, string | null>,
+  kept: readonly string[],
+  day: string | null,
+): Promise<boolean> {
+  const writes: Promise<unknown>[] = [];
+  for (const [id, filedOn] of uploads) {
+    if (!kept.includes(id)) writes.push(apiDelete(documentPath(id)));
+    else if (day && filedOn !== day) {
+      writes.push(apiPatch(documentPath(id), { documentDate: day }));
+    }
+  }
+  if (writes.length === 0) return false;
+  await Promise.allSettled(writes);
+  return true;
+}
+
 export function ImagingSheet({
   open,
   onOpenChange,
@@ -106,6 +144,31 @@ export function ImagingSheet({
 }) {
   const { t } = useTranslations();
   const { create, update, remove } = useImagingMutations();
+  const queryClient = useQueryClient();
+  // Files uploaded in this sheet, with the day each was filed on.
+  const uploads = useRef(new Map<string, string | null>());
+  // Set once the sheet has settled (saved, discarded or deleted).
+  const settled = useRef(false);
+  const settle = (kept: readonly string[], day: string | null) => {
+    settled.current = true;
+    const pending = new Map(uploads.current);
+    uploads.current.clear();
+    void settleUploads(pending, kept, day).then((changed) => {
+      if (changed) void invalidateKeys(queryClient, documentDependentKeys);
+    });
+  };
+  // An upload is the form's until it settles; one landing after that is
+  // settled on arrival, as a file of a form that is gone.
+  const keepUpload = (id: string, day: string | null) => {
+    uploads.current.set(id, day);
+    if (settled.current) settle([], null);
+  };
+  // Every way the sheet closes without saving: Cancel, a dismissal (after the
+  // unsaved-input question when there is input), a link out of the sheet.
+  const close = (next: boolean) => {
+    if (!next) settle([], null);
+    onOpenChange(next);
+  };
   const today = useTodayKey();
   const [seed] = useState(() => draftFrom(exam, today));
   const [draft, setDraft] = useState<ImagingDraft>(seed);
@@ -132,6 +195,7 @@ export function ImagingSheet({
         await create.mutateAsync(body);
         toastWrittenOutcome("success", t("imaging.created"));
       }
+      settle(draft.documentIds, draft.day);
       onOpenChange(false);
     } catch (err) {
       const message = localizedApiError(err, t, "imaging.saveFailed");
@@ -153,7 +217,7 @@ export function ImagingSheet({
       <Button
         type="button"
         variant="outline"
-        onClick={() => onOpenChange(false)}
+        onClick={() => close(false)}
         disabled={busy}
       >
         {t("common.cancel")}
@@ -175,7 +239,7 @@ export function ImagingSheet({
   return (
     <ResponsiveSheet
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={close}
       dirty={JSON.stringify(draft) !== JSON.stringify(seed)}
       title={
         readOnly && isEdit
@@ -206,6 +270,7 @@ export function ImagingSheet({
             onChange={(ids) => set("documentIds", ids)}
             linked={exam?.documents ?? []}
             onUploadingChange={setUploading}
+            onUploaded={keepUpload}
           />
         ) : null}
 
@@ -239,6 +304,7 @@ export function ImagingSheet({
                   remove.mutate(exam.id, {
                     onSuccess: () => {
                       toastWrittenOutcome("success", t("imaging.deleted"));
+                      settle([], null);
                       onOpenChange(false);
                     },
                     onError: (failure) =>

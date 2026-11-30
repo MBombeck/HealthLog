@@ -15319,15 +15319,27 @@ paths:
       description: 'The read-only advisor. It serves the cached payload and NEVER calls a provider — the surfaces that mount
         on page load used to POST here, which blocked first paint on the whole provider chain. When the cache is stale
         or missing AND a provider exists it enqueues an out-of-band warm and says so in `revalidating`; the next read
-        reflects it. User-initiated regeneration is the POST. Four honesty signals ride the payload and are the whole
-        point of it: `hasProvider: false` means no warm pass can ever refresh what is shown, so stop polling and offer
-        to connect one; `generationFailed` means the last attempt failed and the text is HELD rather than fresh;
-        `generationFailureClass` says which lever to point at; and `briefingOmittedReason: "ungrounded"` means a
-        generation SUCCEEDED and the grounding gate withheld the briefing, which is a different state from a failure. A
-        pure AI read: the payload is the model-written briefing and nothing else, so it requires the `briefing` AI
-        capability and refuses with the capability envelope before the cache is read; stored briefing text is never
-        served, and no warm is enqueued, while the capability is unavailable. Cookie or Bearer auth; the caller is
-        always resolved as themselves, so this read cannot be delegated to a shared record.'
+        reflects it; `?warm=0` reads without enqueueing one. User-initiated regeneration is the POST. Four honesty
+        signals ride the payload and are the whole point of it: `hasProvider: false` means no warm pass can ever refresh
+        what is shown, so stop polling and offer to connect one; `generationFailed` means the last attempt failed and
+        the text is HELD rather than fresh; `generationFailureClass` says which lever to point at; and
+        `briefingOmittedReason: "ungrounded"` means a generation SUCCEEDED and the grounding gate withheld the briefing,
+        which is a different state from a failure. A pure AI read: the payload is the model-written briefing and nothing
+        else, so it requires the `briefing` AI capability and refuses with the capability envelope before the cache is
+        read; stored briefing text is never served, and no warm is enqueued, while the capability is unavailable. Cookie
+        or Bearer auth; the caller is always resolved as themselves, so this read cannot be delegated to a shared
+        record.'
+      parameters:
+        - in: query
+          name: warm
+          schema:
+            description: "`0` reads without enqueueing a warm, and `revalidating` is then false: for the poll that settles a
+              regenerate the client stopped waiting for, while its inline generation still runs. Any other value, or
+              none, is the default read."
+            type: string
+          description: "`0` reads without enqueueing a warm, and `revalidating` is then false: for the poll that settles a
+            regenerate the client stopped waiting for, while its inline generation still runs. Any other value, or none,
+            is the default read."
       responses:
         "200":
           description: The cached payload, or the empty shape when nothing is cached. Always 200 — an absent briefing is a normal
@@ -31720,6 +31732,36 @@ paths:
         "422": *a4
         "429": *a5
   /api/seizures/events/{id}:
+    get:
+      tags:
+        - Seizures
+      summary: Read one seizure (v1.50)
+      description: "The seizure with its rescue doses, shaped as the diary lists it, whatever its age: a seizure outside the
+        diary's period is read here by id. READ on a shared record. Announced by the server feature
+        `seizures.event-read`."
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: The seizure.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeizureEventEnvelope"
+        "401": *a1
+        "403": *a89
+        "404":
+          description: "`seizures.event.notFound`: no seizure with this id on the record."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422": *a4
+        "429": *a5
     patch:
       tags:
         - Seizures
@@ -51157,6 +51199,7 @@ components:
               - records.date-only-input
               - dashboard.hero-item-kinds-declared
               - insights.score-detail-v2
+              - seizures.event-read
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -51397,8 +51440,11 @@ components:
             (components: key, value, weight, observed { value, unit, asOf, label }, usual { value }, valuesRoute) and
             the method as criteria rows (method: origin, inputs with weight and window, criteria with range and band,
             minimum, standard); a day=YYYY-MM-DD within the window picks the day. READINESS components and SLEEP_SCORE
-            subScores carry observed and usual too. Render only these values; the method replaces the explanation
-            prose."
+            subScores carry observed and usual too. Render only these values; the method replaces the explanation prose.
+            `seizures.event-read`: GET /api/seizures/events/{id} answers one seizure of the record, whatever its age,
+            shaped exactly as an entry of GET /api/seizures events (SeizureEvent, rescue doses included); 404
+            seizures.event.notFound for an id the record does not hold, the module refusal while the diary is off, READ
+            on a shared record. Open a link to a seizure outside the diary's period through it."
       required:
         - version
         - buildSha
@@ -113451,6 +113497,7 @@ components:
                   - document
                   - vaccination
                   - lab
+                  - imaging
                   - medication
                   - symptom
                   - workout
@@ -113487,6 +113534,7 @@ components:
             - document
             - vaccination
             - lab
+            - imaging
             - medication
             - symptom
             - workout
@@ -115418,6 +115466,23 @@ components:
         qualifying windows merged), `niceClusterCount` the episodes under 3 in 24 hours. A diary records what was
         observed and can under-count.
     CreateSeizureEventEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/SeizureEvent"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    SeizureEventEnvelope:
       type: object
       properties:
         data:

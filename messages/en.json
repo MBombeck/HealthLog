@@ -13729,6 +13729,7 @@
     "groupEnvironment": "Environment",
     "groupGlucose": "Blood glucose",
     "groupLabs": "Lab results",
+    "groupImaging": "Imaging",
     "groupMedications": "Medications",
     "groupHistory": "Conditions & allergies",
     "groupSensitive": "Sensitive data",
@@ -15104,6 +15105,7 @@
         "document": "Document",
         "vaccination": "Vaccination",
         "lab": "Lab result",
+        "imaging": "Imaging exam",
         "medication": "Medication",
         "symptom": "Symptom",
         "workout": "Workout",
@@ -15604,14 +15606,18 @@
     },
     "list": {
       "title": "Recorded seizures",
-      "empty": "No seizure recorded in the last 90 days.",
+      "empty": "No seizure recorded in this period.",
       "rescue": "Rescue",
       "loggedByDelegate": "recorded by someone with access",
       "showAll": "Show all {count}",
       "truncated": "Only the most recent seizures are shown.",
       "loggedByYou": "recorded by you",
       "loggedByName": "recorded by {name}",
-      "cluster": "Cluster"
+      "cluster": "Cluster",
+      "year1": "1y",
+      "year1Title": "Last year",
+      "years3": "3y",
+      "years3Title": "Last 3 years"
     },
     "certainty": {
       "CONFIRMED": "Seizure",

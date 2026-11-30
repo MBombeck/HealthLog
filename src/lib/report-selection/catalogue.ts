@@ -74,6 +74,7 @@ export const REPORT_GROUP_ORDER = [
   "environment",
   "glucose",
   "labs",
+  "imaging",
   "medications",
   "history",
   "sensitive",
@@ -253,7 +254,9 @@ export const STRUCTURED_LEAF_GROUP: Record<StructuredLeafId, ReportGroupId> = {
   VISITS: "history",
   SURGICAL_HISTORY: "history",
   IMMUNIZATIONS: "history",
-  IMAGING_EXAMS: "history",
+  // Its own group beside the labs, the section it belongs to: an exam is a
+  // finding, not a condition, so it does not sit under conditions & allergies.
+  IMAGING_EXAMS: "imaging",
   FAMILY_HISTORY: "sensitive",
   MOOD: "sensitive",
   CYCLE: "sensitive",
@@ -298,6 +301,7 @@ export const REPORT_GROUP_LABEL_KEYS: Record<ReportGroupId, string> = {
   environment: "reportSelection.groupEnvironment",
   glucose: "reportSelection.groupGlucose",
   labs: "reportSelection.groupLabs",
+  imaging: "reportSelection.groupImaging",
   medications: "reportSelection.groupMedications",
   history: "reportSelection.groupHistory",
   sensitive: "reportSelection.groupSensitive",

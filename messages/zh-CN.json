@@ -13729,6 +13729,7 @@
     "groupEnvironment": "环境",
     "groupGlucose": "血糖",
     "groupLabs": "化验结果",
+    "groupImaging": "影像检查",
     "groupMedications": "用药",
     "groupHistory": "病症与过敏",
     "groupSensitive": "敏感数据",
@@ -15104,6 +15105,7 @@
         "document": "文档",
         "vaccination": "疫苗接种",
         "lab": "化验结果",
+        "imaging": "影像检查",
         "medication": "药物",
         "symptom": "症状",
         "workout": "运动",
@@ -15604,14 +15606,18 @@
     },
     "list": {
       "title": "已记录的发作",
-      "empty": "最近 90天内没有记录发作。",
+      "empty": "此期间内没有记录发作。",
       "rescue": "应急用药",
       "loggedByDelegate": "由有访问权的人记录",
       "showAll": "显示全部 {count}条",
       "truncated": "仅显示最近的发作。",
       "loggedByYou": "由你记录",
       "loggedByName": "由 {name} 记录",
-      "cluster": "丛集"
+      "cluster": "丛集",
+      "year1": "1年",
+      "year1Title": "最近一年",
+      "years3": "3年",
+      "years3Title": "最近3年"
     },
     "certainty": {
       "CONFIRMED": "发作",

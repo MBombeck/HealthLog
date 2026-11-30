@@ -13729,6 +13729,7 @@
     "groupEnvironment": "Omgeving",
     "groupGlucose": "Bloedglucose",
     "groupLabs": "Labuitslagen",
+    "groupImaging": "Beeldvorming",
     "groupMedications": "Medicatie",
     "groupHistory": "Aandoeningen en allergieën",
     "groupSensitive": "Gevoelige gegevens",
@@ -15104,6 +15105,7 @@
         "document": "Document",
         "vaccination": "Vaccinatie",
         "lab": "Labuitslag",
+        "imaging": "Beeldvormend onderzoek",
         "medication": "Medicatie",
         "symptom": "Symptoom",
         "workout": "Training",
@@ -15604,14 +15606,18 @@
     },
     "list": {
       "title": "Vastgelegde aanvallen",
-      "empty": "Geen aanval vastgelegd in de afgelopen 90 dagen.",
+      "empty": "Geen aanval vastgelegd in deze periode.",
       "rescue": "Noodmed.",
       "loggedByDelegate": "vastgelegd door iemand met toegang",
       "showAll": "Alle {count} tonen",
       "truncated": "Alleen de meest recente aanvallen worden getoond.",
       "loggedByYou": "door jou vastgelegd",
       "loggedByName": "vastgelegd door {name}",
-      "cluster": "Cluster"
+      "cluster": "Cluster",
+      "year1": "1 j",
+      "year1Title": "Afgelopen jaar",
+      "years3": "3 j",
+      "years3Title": "Afgelopen 3 jaar"
     },
     "certainty": {
       "CONFIRMED": "Aanval",

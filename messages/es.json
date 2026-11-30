@@ -13729,6 +13729,7 @@
     "groupEnvironment": "Entorno",
     "groupGlucose": "Glucemia",
     "groupLabs": "Resultados de laboratorio",
+    "groupImaging": "Imágenes",
     "groupMedications": "Medicamentos",
     "groupHistory": "Antecedentes y alergias",
     "groupSensitive": "Datos sensibles",
@@ -14278,8 +14279,8 @@
       "procedure": "Procedimiento o cirugía"
     },
     "laterality": {
-      "left": "Izquierda",
-      "right": "Derecha",
+      "left": "Lado izquierdo",
+      "right": "Lado derecho",
       "both": "Ambos lados",
       "none": "Sin indicar"
     },
@@ -15104,6 +15105,7 @@
         "document": "Documento",
         "vaccination": "Vacuna",
         "lab": "Resultado de laboratorio",
+        "imaging": "Prueba de imagen",
         "medication": "Medicamento",
         "symptom": "Síntoma",
         "workout": "Entrenamiento",
@@ -15604,14 +15606,18 @@
     },
     "list": {
       "title": "Crisis registradas",
-      "empty": "No hay crisis registradas en los últimos 90 días.",
+      "empty": "No hay crisis registradas en este periodo.",
       "rescue": "Rescate",
       "loggedByDelegate": "registrada por una persona con acceso",
       "showAll": "Mostrar las {count}",
       "truncated": "Solo se muestran las crisis más recientes.",
       "loggedByYou": "registrado por ti",
       "loggedByName": "registrado por {name}",
-      "cluster": "Racimo"
+      "cluster": "Racimo",
+      "year1": "1a",
+      "year1Title": "Último año",
+      "years3": "3a",
+      "years3Title": "Últimos 3 años"
     },
     "certainty": {
       "CONFIRMED": "Crisis",
@@ -16425,8 +16431,8 @@
       "OTHER": "Otra prueba de imagen"
     },
     "side": {
-      "LEFT": "izquierdo",
-      "RIGHT": "derecho",
+      "LEFT": "lado izquierdo",
+      "RIGHT": "lado derecho",
       "BOTH": "ambos lados"
     }
   }

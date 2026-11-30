@@ -13729,6 +13729,7 @@
     "groupEnvironment": "Ambiente",
     "groupGlucose": "Glicemia",
     "groupLabs": "Esami di laboratorio",
+    "groupImaging": "Diagnostica per immagini",
     "groupMedications": "Farmaci",
     "groupHistory": "Patologie e allergie",
     "groupSensitive": "Dati sensibili",
@@ -14278,8 +14279,8 @@
       "procedure": "Procedura o intervento chirurgico"
     },
     "laterality": {
-      "left": "Sinistra",
-      "right": "Destra",
+      "left": "Lato sinistro",
+      "right": "Lato destro",
       "both": "Entrambi i lati",
       "none": "Non indicato"
     },
@@ -15104,6 +15105,7 @@
         "document": "Documento",
         "vaccination": "Vaccinazione",
         "lab": "Esame di laboratorio",
+        "imaging": "Esame di diagnostica per immagini",
         "medication": "Farmaco",
         "symptom": "Sintomo",
         "workout": "Allenamento",
@@ -15604,14 +15606,18 @@
     },
     "list": {
       "title": "Crisi registrate",
-      "empty": "Nessuna crisi registrata negli ultimi 90 giorni.",
+      "empty": "Nessuna crisi registrata in questo periodo.",
       "rescue": "Soccorso",
       "loggedByDelegate": "registrata da una persona con accesso",
       "showAll": "Mostra tutte le {count}",
       "truncated": "Sono mostrate solo le crisi più recenti.",
       "loggedByYou": "registrato da te",
       "loggedByName": "registrato da {name}",
-      "cluster": "Grappolo"
+      "cluster": "Grappolo",
+      "year1": "1a",
+      "year1Title": "Ultimo anno",
+      "years3": "3a",
+      "years3Title": "Ultimi 3 anni"
     },
     "certainty": {
       "CONFIRMED": "Crisi",
@@ -16425,8 +16431,8 @@
       "OTHER": "Altra diagnostica"
     },
     "side": {
-      "LEFT": "sinistro",
-      "RIGHT": "destro",
+      "LEFT": "lato sinistro",
+      "RIGHT": "lato destro",
       "BOTH": "entrambi i lati"
     }
   }
