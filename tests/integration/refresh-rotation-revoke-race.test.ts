@@ -24,6 +24,7 @@ const { destroyOtherSessions } = await import("@/lib/auth/session");
 const { resolveBearerToken, BearerAuthError } =
   await import("@/lib/auth/bearer");
 const { prisma } = await import("@/lib/db");
+const { hashToken } = await import("@/lib/auth/hmac");
 
 const NATIVE_POLICY = {
   policy: "native" as const,
@@ -184,7 +185,7 @@ describe("refresh rotation — revocation landing between read and consume", () 
     expect(live).toHaveLength(1);
   });
 
-  it("still reports a plain double-consume as already_used", async () => {
+  it("still reports a double-consume after the new pair was used as already_used", async () => {
     const user = await seedUser("race-double");
     const phone = await issueAccessAndRefresh({
       userId: user.id,
@@ -197,7 +198,13 @@ describe("refresh rotation — revocation landing between read and consume", () 
       policy: NATIVE_POLICY,
       deviceId: DEVICE_ID,
     });
-    expect(first.ok).toBe(true);
+    if (!first.ok) throw new Error(`rotation failed: ${first.reason}`);
+    // The phone used its new pair; an unused one would be a lost answer
+    // (`refresh-lost-rotation.test.ts`).
+    await prisma.apiToken.update({
+      where: { tokenHash: hashToken(first.bundle.accessToken) },
+      data: { lastUsedAt: new Date() },
+    });
     const replay = await rotateRefreshToken({
       refreshToken: phone.refreshToken,
       policy: NATIVE_POLICY,

@@ -64,7 +64,7 @@ async function markUsed(accessToken: string) {
 
 async function liveFamily(userId: string) {
   return getPrismaClient().refreshToken.findMany({
-    where: { userId, revokedAt: null },
+    where: { userId, revokedAt: null, usedAt: null },
   });
 }
 
