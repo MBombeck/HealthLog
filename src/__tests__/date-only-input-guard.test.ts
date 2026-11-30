@@ -309,3 +309,55 @@ describe("date-only input sweep", () => {
     expect(stale).toEqual([]);
   });
 });
+
+describe("date-only input zone", () => {
+  // "Not after today" is judged in the zone the server uses for the account:
+  // the stored zone when it is usable, else the instance default. A bare
+  // `user.timezone ?? DEFAULT_TIMEZONE` skips the instance default, so an
+  // account without a stored zone on a server east of Berlin got 422 for
+  // today until midnight in Berlin, while the client offered that day.
+  const RAW = String.raw`[\w.]*timezone\s*(?:\?\?|\|\|)`;
+  const RESOLVED = String.raw`await resolveStoredTimezone\(`;
+  const SCHEMA_ZONE = new RegExp(
+    String.raw`\b\w+Schema\(\s*(?:${RESOLVED}|${RAW})`,
+    "g",
+  );
+  const calls = scanSourceMatches("src/app", SCHEMA_ZONE, {
+    fileFloor: 500,
+    matchFloor: 7,
+    stripComments: true,
+    include: (rel) => !rel.includes("__tests__"),
+  });
+  const isResolved = (text: string) => new RegExp(RESOLVED).test(text);
+
+  it("builds no date-only schema from a raw stored zone", () => {
+    const raw = calls.filter((m) => !isResolved(m.text));
+    expect(raw.map((m) => `${m.file}:${m.line}`)).toEqual([]);
+  });
+
+  it("the routes that check a day resolve the zone the shared way", () => {
+    expect(
+      new Set(calls.filter((m) => isResolved(m.text)).map((m) => m.file)),
+    ).toEqual(
+      new Set([
+        "api/allergies/route.ts",
+        "api/allergies/[id]/route.ts",
+        "api/imaging/route.ts",
+        "api/imaging/[id]/route.ts",
+        "api/labs/route.ts",
+        "api/labs/[id]/route.ts",
+        "api/labs/ocr/commit/route.ts",
+      ]),
+    );
+  });
+
+  it("the matcher sees both forms", () => {
+    const one = (text: string) => [...text.matchAll(SCHEMA_ZONE)];
+    const raw = one("allergyCreateSchema(user.timezone ?? DEFAULT_TIMEZONE)");
+    expect(raw).toHaveLength(1);
+    expect(isResolved(raw[0][0])).toBe(false);
+    const resolved = one("x = labSchema(await resolveStoredTimezone(tz))");
+    expect(resolved).toHaveLength(1);
+    expect(isResolved(resolved[0][0])).toBe(true);
+  });
+});

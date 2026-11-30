@@ -21,7 +21,7 @@ import {
   CUSTOM_VACCINE_RESOLVE_SELECT,
   loadCustomVaccineLookup,
 } from "@/lib/vaccinations/resolve-vaccine-entry";
-import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { resolveStoredTimezone } from "@/lib/tz/resolver";
 
 /** Matches the visits service: the fallback when an account never set one. */
 
@@ -165,7 +165,7 @@ export async function resolveOwnerTimezone(userId: string): Promise<string> {
     where: { id: userId },
     select: { timezone: true },
   });
-  return row?.timezone || DEFAULT_TIMEZONE;
+  return resolveStoredTimezone(row?.timezone);
 }
 
 /** Does the record own a live vaccine definition with this id? */

@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 
-import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { resolveStoredTimezone } from "@/lib/tz/resolver";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import {
   apiError,
@@ -113,7 +113,7 @@ export const PUT = apiHandler(
 
     const parsed = await parseJsonBody(
       request,
-      updateLabResultSchema(user.timezone ?? DEFAULT_TIMEZONE),
+      updateLabResultSchema(await resolveStoredTimezone(user.timezone)),
       {
         maxBytes: 16 * 1024,
         action: "labs.update.validation-failed",
