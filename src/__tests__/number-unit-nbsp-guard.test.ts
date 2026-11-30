@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { NBSP, withUnit } from "@/lib/format/unit-join";
 
-import { readSourceFolder } from "./helpers/source-files";
+import { readSourceFolder, readSourceText } from "./helpers/source-files";
 
 /**
  * A number and its unit never break apart in server-worded text.
@@ -155,11 +155,7 @@ function flatten(node: unknown, prefix: string, out: Entry[]): Entry[] {
 const BUNDLES = readdirSync(MESSAGES_DIR).filter((f) => f.endsWith(".json"));
 
 function entries(file: string): Entry[] {
-  return flatten(
-    JSON.parse(readFileSync(join(MESSAGES_DIR, file), "utf8")),
-    "",
-    [],
-  );
+  return flatten(JSON.parse(readSourceText(join(MESSAGES_DIR, file))), "", []);
 }
 
 describe("number and unit: the rule, on its own", () => {
