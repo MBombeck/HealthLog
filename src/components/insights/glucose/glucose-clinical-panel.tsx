@@ -212,7 +212,7 @@ export function GlucoseClinicalPanel() {
               </span>
               <div className="flex items-center gap-1.5">
                 <span className="text-foreground text-lg font-semibold tabular-nums">
-                  {Math.round(cv.cv)}%
+                  {fmt.percent(cv.cv / 100)}
                 </span>
                 <Badge
                   variant={cv.unstable ? "destructive" : "secondary"}

@@ -362,7 +362,7 @@ export function HealthRecordExportPanel() {
         {/* Practice name — PDF only */}
         {isPdfLike && (
           <div className="space-y-1.5">
-            <Label htmlFor="hr-practice">
+            <Label htmlFor="hr-practice" optional>
               {t("settings.healthRecord.practiceName")}
             </Label>
             <Input

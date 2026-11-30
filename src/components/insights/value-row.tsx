@@ -8,6 +8,12 @@ import { cn } from "@/lib/utils";
 export interface ValueRowItem {
   key: string;
   label: string;
+  /**
+   * The label is for assistive tech only: a card that holds one read-out
+   * names it in its title already, and a second visible name under the
+   * title says the same thing twice.
+   */
+  labelHidden?: boolean;
   /** The figure, or a dash when there is none. */
   value: ReactNode;
   unit?: string;
@@ -65,7 +71,14 @@ export function ValueRow({
             item.selected && "bg-primary/10 ring-primary/30 ring-1",
           )}
         >
-          <dt className="text-muted-foreground text-xs">{item.label}</dt>
+          <dt
+            className={cn(
+              "text-muted-foreground text-xs",
+              item.labelHidden && "sr-only",
+            )}
+          >
+            {item.label}
+          </dt>
           <dd className="flex items-baseline gap-1 text-base font-semibold tabular-nums">
             <span>{item.value}</span>
             {item.unit ? (

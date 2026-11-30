@@ -976,7 +976,7 @@ describe("a source that went quiet (source_stalled)", () => {
         tr,
       )[0].body;
     expect(one("en", t, 1)).toBe("1 day quiet");
-    expect(one("de", de, 2)).toBe("2 T. verstummt");
+    expect(one("de", de, 2)).toBe("2\u00a0T. verstummt");
     expect(one("ru", ru, 2)).toBe("Молчит 2 дня");
     expect(one("ru", ru, 5)).toBe("Молчит 5 дней");
   });

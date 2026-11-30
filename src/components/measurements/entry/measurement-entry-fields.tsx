@@ -154,14 +154,8 @@ export function MeasurementEntryFields({
 
       <FieldGroup
         htmlFor={id("notes")}
-        label={
-          <>
-            {t("common.note")}
-            <span className="text-muted-foreground ml-1 font-normal">
-              ({t("common.optional")})
-            </span>
-          </>
-        }
+        label={t("common.note")}
+        optional
         labelAccessory={
           notes.length >= NOTE_COUNTER_FROM ? (
             <span

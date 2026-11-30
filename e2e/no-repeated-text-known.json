@@ -6,7 +6,7 @@
     "/admin/backups": ["No off-host bucket is set up.", "h2: Backups"],
     "/admin/encryption": ["Not saved yet"],
     "/admin/services": ["Push and channels"],
-    "/admin/system-status": ["How to fix it", "h2: System status"],
+    "/admin/system-status": ["How to fix it"],
     "/care/practitioners": ["Allgemeinmedizin und Innere Medizin"],
     "/coach": ["Building your typical range: 6 of 7 days"],
     "/insights/catalog": ["Not tracked yet", "Connect a source"],

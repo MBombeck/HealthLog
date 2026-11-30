@@ -19,7 +19,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 import { __resetAllCachesForTests } from "@/lib/cache/server-cache";
-import { userDayKey } from "@/lib/tz/format";
+import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { getPrismaClient, truncateAllTables } from "./setup";
@@ -191,12 +191,14 @@ describe("the Health score page agrees with itself", () => {
     const todayRow = await prisma.healthScoreRecord.findFirstOrThrow({
       where: { userId: user.id },
     });
+    // Calendar days back in the zone, not multiples of 24 hours: across a
+    // clock change, 7 × 24 h back from late evening lands on the day after.
     for (const back of [7, 14]) {
       const at = new Date(Date.now() - back * DAY);
       await prisma.healthScoreRecord.create({
         data: {
           userId: user.id,
-          dayKey: userDayKey(at, TZ),
+          dayKey: shiftDateKey(todayRow.dayKey, -back),
           timezone: TZ,
           composite: first.composite.value!.score - 10,
           band: todayRow.band,
@@ -215,7 +217,7 @@ describe("the Health score page agrees with itself", () => {
     const chart = await history();
     const newest = chart.points.at(-1)!;
     const weekAgo = chart.points.find(
-      (p) => p.day === userDayKey(new Date(Date.now() - 7 * DAY), TZ),
+      (p) => p.day === shiftDateKey(todayRow.dayKey, -7),
     )!;
 
     expect(headline.deltaReason).toBeNull();
