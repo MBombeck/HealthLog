@@ -1560,17 +1560,14 @@ export const FILL_OVERRIDES: Readonly<Record<string, unknown>> = {
   "CycleDayLog.sensitiveEncrypted": () =>
     encrypt(JSON.stringify({ sexualActivity: true })),
   // The pregnancy state is one sealed envelope the store opens; a tag it
-  // cannot read would restore as no state (`pregnancy-store.ts`). Its days
-  // lie in the past: the parity normaliser reads a bare day equal to the run's
-  // date as "<today>", so a fixed day still ahead of the calendar turns the
-  // golden comparison red on the morning it arrives.
+  // cannot read would restore as no state (`pregnancy-store.ts`).
   "CycleProfile.pregnancyEncrypted": () =>
     encrypt(
       JSON.stringify({
         state: "POSTPARTUM",
         startDate: "2026-03-02",
-        dueDate: "2026-11-09",
-        deliveryDate: "2026-11-02",
+        dueDate: "2026-12-07",
+        deliveryDate: "2026-11-30",
         ownerDecided: true,
       }),
     ),
