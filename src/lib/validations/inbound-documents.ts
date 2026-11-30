@@ -25,6 +25,7 @@
  */
 import type { AiJobFailureDto } from "@/lib/ai/job-failure/types";
 import { z } from "zod/v4";
+import { dateOnlyDayKey } from "@/lib/validations/date-only";
 import { locales } from "@/lib/i18n/config";
 import { LAB_UNIT_DESCRIPTION } from "@/lib/labs/dimensionless";
 import {
@@ -254,7 +255,7 @@ export interface ExtractedFactDto {
   committedRecordId: string | null;
   committedRecordType: string | null;
   /**
-   * v1.43 (D1223), pending OBSERVATION facts only — the marker the label
+   * v1.43, pending OBSERVATION facts only — the marker the label
    * resolves to and how, or up to three markers to choose from.
    */
   biomarkerId?: string | null;
@@ -405,9 +406,7 @@ const optText = (max: number) =>
     .optional()
     .transform((v) => (v === "" ? null : v));
 const optCode = z.enum(INBOUND_CODE_SYSTEMS).nullable().optional();
-const isoDate = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/u, "Expected a YYYY-MM-DD date")
+const isoDate = dateOnlyDayKey("Expected a YYYY-MM-DD date")
   .nullable()
   .optional();
 
@@ -502,7 +501,7 @@ export const inboundConfirmSchema = z.object({
         factId: z.string().trim().min(1).max(40),
         action: z.enum(["approve", "reject"]),
         /**
-         * v1.43 (D1223), OBSERVATION only — the marker the person chose for
+         * v1.43, OBSERVATION only — the marker the person chose for
          * the fact; the reading is filed under it whatever the label says.
          * An id that is not one of the record's markers fails the fact with
          * `observation.unknownBiomarker`.
@@ -548,9 +547,7 @@ export type InboundStoredExtractInput = z.infer<
 // ─── Library: store / edit / list ──────────────────────────────────────────
 
 /** A bare YYYY-MM-DD date string (no time component). */
-const isoDateString = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/u, "Expected a YYYY-MM-DD date");
+const isoDateString = dateOnlyDayKey("Expected a YYYY-MM-DD date");
 
 export const DOCUMENT_TITLE_MAX = 200;
 
@@ -946,7 +943,7 @@ export type DocumentChatHistoryQuery = z.infer<
   typeof documentChatHistoryQuerySchema
 >;
 
-// ─── Fenced multi-document coach chat (S7) ──────────────────────────────────
+// ─── Fenced multi-document coach chat ──────────────────────────────────
 
 /**
  * Request body for `POST /api/insights/chat/fenced`. `.strict()` — the schema

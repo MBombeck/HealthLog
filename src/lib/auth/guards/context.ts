@@ -20,7 +20,7 @@ import { SCOPE_HEALTH_READ, SCOPE_HEALTH_WRITE } from "@/lib/mcp/oauth/config";
 export const READ_HTTP_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /**
- * Whether a token is MCP-audience-bound (H1). The MCP OAuth bridge and the
+ * Whether a token is MCP-audience-bound. The MCP OAuth bridge and the
  * connector settings card mint tokens whose ONLY grants are `health:read` —
  * and, when the user consents to logging, `health:read health:write`. Either
  * shape is bound to the MCP surface: the `/mcp` resolver accepts it and so do

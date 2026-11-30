@@ -1,5 +1,5 @@
 /**
- * Query of `GET /api/activity/calendar` (D1036).
+ * Query of `GET /api/activity/calendar`.
  */
 import { z } from "zod/v4";
 
@@ -193,6 +193,12 @@ export const activityCalendarResponseSchema = z
       workouts: z.boolean(),
       load: z.boolean(),
     }),
+    measure: z
+      .enum(["steps", "activeMinutes", "load"])
+      .nullable()
+      .describe(
+        "The measure the summary shows, resolved: the person's choice (the workouts list's `summaryMeasure` in `/api/settings/module-list-layout`) when this period has data for it, otherwise the first of steps, activeMinutes and load that has data; null when none has. Render it as served.",
+      ),
     previous: dateKey.describe("A day in the previous period."),
     next: dateKey
       .nullable()

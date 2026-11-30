@@ -1,5 +1,5 @@
 /**
- * Coach golden-set gate (B0, v1.21.3) — the per-PR deterministic floor.
+ * Coach golden-set gate — the per-PR deterministic floor.
  *
  * Grades every golden case's reference response through the deterministic
  * graders. A reference response is authored to clear every `mustInclude` and

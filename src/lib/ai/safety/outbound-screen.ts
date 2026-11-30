@@ -316,7 +316,7 @@ export const INSIGHTS_CONTRACTS: readonly OutboundContract[] = [
 ];
 
 /**
- * Continuation-exclusion for the dose bank (v1.32.7 — D7). A sentence that
+ * Continuation-exclusion for the dose bank. A sentence that
  * matches a dose pattern is EXEMPT only when it is anchored to a maintenance
  * object ("keep taking … as prescribed"), carries no change stem, AND every
  * amount it states sits beside one of the person's medications, named, at

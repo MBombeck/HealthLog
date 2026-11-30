@@ -279,6 +279,8 @@ describe("the health score that reaches a model", () => {
         "the person's digest; the arrival line filters its score",
       "src/lib/export/health-score-backup.ts": "the person's backup",
       "src/lib/insights/score-history.ts": "the person's history chart",
+      "src/lib/insights/score-detail/read.ts":
+        "the person's score page: a past day's pillar scores",
     };
     const found: string[] = [];
     for (const [dir, floor] of [

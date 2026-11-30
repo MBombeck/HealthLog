@@ -148,14 +148,29 @@ describe("estimator cost on hostile input", () => {
     }
   });
 
-  it("leaves at most 36 l33t combinations for any six distinct l33t characters", () => {
-    let worst = 0;
-    for (const six of subsets(L33T_CHARACTERS, 6))
-      worst = Math.max(worst, l33tCombinations(six.join("")));
-    expect(worst).toBe(MAX_L33T_COMBINATIONS);
-    // Without the bound the same matcher would try hundreds.
-    expect(l33tCombinations(L33T_CHARACTERS.join(""))).toBeGreaterThan(500);
-  });
+  // The proof is exhaustive: every one of the 38,760 ways to pick six of the
+  // twenty table characters goes through zxcvbn's own enumerator. That is a
+  // fixed amount of work, under a second on an idle machine and several on a
+  // busy runner, so the default five-second test timeout was the only clock
+  // in this test and it ran out under load. The timeout below is sized to
+  // the work, not a budget for it; the assertions do not depend on time.
+  it(
+    "leaves at most 36 l33t combinations for any six distinct l33t characters",
+    { timeout: 60_000 },
+    () => {
+      let picked = 0;
+      let worst = 0;
+      for (const six of subsets(L33T_CHARACTERS, 6)) {
+        picked++;
+        worst = Math.max(worst, l33tCombinations(six.join("")));
+      }
+      expect(L33T_CHARACTERS).toHaveLength(20);
+      expect(picked).toBe(38_760);
+      expect(worst).toBe(MAX_L33T_COMBINATIONS);
+      // Without the bound the same matcher would try hundreds.
+      expect(l33tCombinations(L33T_CHARACTERS.join(""))).toBeGreaterThan(500);
+    },
+  );
 
   it("bounds the worst shapes structurally: length, distinct l33t, combinations", () => {
     for (const shape of WORST_SHAPES) {

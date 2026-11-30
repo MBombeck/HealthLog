@@ -89,7 +89,7 @@ export function CallbackMismatchNotice({
 }
 
 /**
- * v1.29.x (UX audit H2) — compact 3-step BYO-developer-app guide for the
+ * v1.29.x — compact 3-step BYO-developer-app guide for the
  * six providers that require a self-hoster to register their own vendor
  * app before an OAuth connect can ever succeed (Withings / WHOOP / Google
  * Health / Polar / Oura / Strava). The external "Setup guide" link explains the

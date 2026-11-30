@@ -1,18 +1,19 @@
 "use client";
 
 /**
- * The overview's plan, in one table: period, reminder, supply, the person's note and the leaflet, with "Edit"
+ * The overview's plan, one list: period, reminder, supply, the person's note and the leaflet, with "Edit"
  * opening the wizard. How it is taken is the header's line, not a row here.
  */
 
 import { effectiveGraceMinutes } from "@/lib/medications/scheduling/grace";
-import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Clock } from "lucide-react";
 
 import { TileHeader } from "@/components/insights/tile-header";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { InlineAction } from "@/components/ui/inline-action";
+import { ListItem } from "@/components/ui/list-row";
+import { RowValue } from "@/components/ui/row-value";
 import { MedicationLeafletRow } from "@/components/medications/detail/medication-leaflet-section";
 import type { MedicationDetailSnapshot } from "@/components/medications/detail/medication-detail-tabs";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
@@ -23,9 +24,8 @@ import type { SupplySummary } from "@/lib/medications/inventory/summary";
 import { estimateRunwayDays } from "@/lib/medications/supply-runway";
 import { queryKeys } from "@/lib/query-keys";
 
-/** One plan row: the name left, the value right, a rule between rows. */
-const PLAN_ROW =
-  "border-border/60 flex min-h-11 items-center justify-between gap-4 border-b py-2.5 text-sm last:border-b-0 md:[&:nth-last-child(2):nth-child(odd)]:border-b-0";
+/** A plan row reaches the card's edges, like a list group's rows. */
+const PLAN_ROW = "-mx-4 md:-mx-6 md:[&>div]:px-6";
 
 export function PlanCard({
   medication,
@@ -88,7 +88,7 @@ export function PlanCard({
             })
           : t("medications.detail.uebersicht.reminderOff");
 
-  const rows: { key: string; label: string; value: ReactNode }[] = [
+  const rows: { key: string; label: string; value: string }[] = [
     ...(period
       ? [
           {
@@ -133,22 +133,6 @@ export function PlanCard({
           },
         ]
       : []),
-    ...(medication.note
-      ? [
-          {
-            key: "note",
-            label: t("common.note"),
-            value: (
-              <span
-                className="whitespace-pre-line"
-                data-slot="medication-detail-note"
-              >
-                {medication.note}
-              </span>
-            ),
-          },
-        ]
-      : []),
   ];
 
   return (
@@ -171,21 +155,32 @@ export function PlanCard({
         />
       </CardHeader>
       <CardContent>
-        <dl className="grid gap-x-6 md:grid-cols-2">
+        <ul className="divide-border/60 divide-y">
           {rows.map((row) => (
-            <div
+            <ListItem
               key={row.key}
               className={PLAN_ROW}
               data-slot={`medication-overview-plan-${row.key}`}
-            >
-              <dt className="text-muted-foreground shrink-0">{row.label}</dt>
-              <dd className="text-foreground min-w-0 text-right">
-                {row.value}
-              </dd>
-            </div>
+              title={row.label}
+              trailing={<RowValue title={row.value}>{row.value}</RowValue>}
+            />
           ))}
+          {medication.note ? (
+            <ListItem
+              className={PLAN_ROW}
+              data-slot="medication-overview-plan-note"
+              title={t("common.note")}
+            >
+              <p
+                className="px-4 pb-3 text-sm whitespace-pre-line md:px-6"
+                data-slot="medication-detail-note"
+              >
+                {medication.note}
+              </p>
+            </ListItem>
+          ) : null}
           <MedicationLeafletRow medication={medication} className={PLAN_ROW} />
-        </dl>
+        </ul>
       </CardContent>
     </Card>
   );

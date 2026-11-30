@@ -37,6 +37,17 @@ import { aiCapabilityToServe } from "@/lib/ai/capabilities/gate";
 import { readDerivedSingle } from "@/lib/insights/derived/single-read";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { scoreShortLabelOrNull } from "@/lib/scores/registry";
+import { prisma } from "@/lib/db";
+import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
+import { loadBaselineProfile } from "@/lib/insights/derived";
+import { resolveStoredTimezone } from "@/lib/tz/resolver";
+import { isCalendarDateKey } from "@/lib/tz/date-only";
+import { isScoreDetailId } from "@/lib/insights/score-detail/types";
+import type { ScoreDetail } from "@/lib/insights/score-detail/types";
+import {
+  readScoreDetail,
+  scoreDetailWindow,
+} from "@/lib/insights/score-detail/read";
 
 export const dynamic = "force-dynamic";
 
@@ -82,6 +93,10 @@ const derivedQuerySchema = z.object({
     .min(1)
     .max(DERIVED_MAX_WINDOW_DAYS)
     .optional(),
+  // 1.50 — the day a score page shows (`YYYY-MM-DD`, the account's local
+  // calendar), for the scores that serve `detail`. Absent: the newest scored
+  // day. A day outside the page's 30-day window is a 422.
+  day: z.string().refine(isCalendarDateKey).optional(),
 });
 
 export const GET = apiHandler(async (request: NextRequest) => {
@@ -104,6 +119,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
     metric: request.nextUrl.searchParams.get("metric"),
     type: request.nextUrl.searchParams.get("type") ?? undefined,
     windowDays: request.nextUrl.searchParams.get("windowDays") ?? undefined,
+    day: request.nextUrl.searchParams.get("day") ?? undefined,
   });
   if (!parsed.success) {
     annotate({
@@ -113,6 +129,23 @@ export const GET = apiHandler(async (request: NextRequest) => {
     return returnAllZodIssues(parsed.error, 422);
   }
   const metric = parsed.data.metric as DerivedMetricId;
+  const now = new Date();
+  const tz = await resolveStoredTimezone(user.timezone);
+  const pickedDay = parsed.data.day ?? null;
+  if (pickedDay !== null) {
+    const window = scoreDetailWindow(now, tz);
+    if (
+      !isScoreDetailId(metric) ||
+      pickedDay < window.from ||
+      pickedDay > window.today
+    ) {
+      annotate({
+        action: { name: "insights.derived.invalid-day" },
+        meta: { metric },
+      });
+      return apiError("day is outside the score's 30-day window", 422);
+    }
+  }
 
   // Per-domain gate: a derived score owned by a toggleable module
   // (sleep / recovery) is refused with a 403 module.disabled envelope when
@@ -175,6 +208,9 @@ export const GET = apiHandler(async (request: NextRequest) => {
     derived,
     locale: resolvedLocale,
     aiAvailable: ai.available,
+    // A score page paging through its days reads `detail` only: a day
+    // query serves what is cached and never queues model work.
+    warm: pickedDay === null,
   });
 
   // The score's short name for a tile, from the glossary through the score
@@ -183,6 +219,28 @@ export const GET = apiHandler(async (request: NextRequest) => {
     metric,
     getServerTranslator(resolvedLocale).t,
   );
+
+  // 1.50 — the score page's payload (`insights.score-detail-v2`): the
+  // picked day's score, parts, the window's bars and the method as criteria.
+  // Read through the same per-user cache bucket, so a measurement or mood
+  // write that makes the score stale makes this stale too.
+  const detail = isScoreDetailId(metric)
+    ? await cachedSwr(
+        caches.insightsDerived as unknown as ServerCache<ScoreDetail>,
+        `${user.id}|detail|${metric}|${pickedDay ?? ""}`,
+        () =>
+          readScoreDetail({
+            userId: user.id,
+            metric,
+            day: pickedDay,
+            derived,
+            now,
+            tz,
+            profile: () => loadBaselineProfile(prisma, user.id),
+          }),
+        annotate,
+      )
+    : null;
 
   // Flatten the discriminated union for the wire: `metric` tags it,
   // `value`/`reason` are nullable so iOS decodes one stable shape.
@@ -197,5 +255,6 @@ export const GET = apiHandler(async (request: NextRequest) => {
     assessment,
     ai,
     shortLabel,
+    detail,
   });
 });

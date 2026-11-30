@@ -53,7 +53,7 @@ import { INSIGHTS_LOCALE_REPLY_FOOTER_FALLBACK } from "./insights-reply-footers"
 /**
  * Stable identifier for the active system prompt revision.
  *
- * 5.0.0 (v1.22 W6) — the daily briefing paragraph moves from "open with the
+ * 5.0.0 — the daily briefing paragraph moves from "open with the
  * freshest signal" enumeration to verdict-first synthesis (lead with the day's
  * read, weave 2-3 signals into one associative story, state fewer numbers than
  * signals), and the shared paragraph FORMATTING contract joins so the briefing

@@ -321,10 +321,7 @@ function SeizureTypeList({
       </CardHeader>
       <CardContent>
         {types.length === 0 ? (
-          <EmptyState
-            icon={<BrainCircuit className="size-6" />}
-            title={t("seizures.types.emptyTitle")}
-          />
+          <EmptyState variant="plain" title={t("seizures.types.emptyTitle")} />
         ) : (
           <ul className="divide-border divide-y">
             {types.map((ty) => (

@@ -8,8 +8,8 @@
  * and the timeline, so a typo has to be correctable rather than living on as
  * history. Same level as the create (`POST .../glp1`): MANAGE over the
  * `medications` section, the actor's own 30/min bucket, and an audit row that
- * reconstructs the change: the previous values on a correction (C4), the
- * removed step's dose and date on a removal (C3). The removal is hard, like
+ * reconstructs the change: the previous values on a correction, the
+ * removed step's dose and date on a removal. The removal is hard, like
  * the side-effect delete beside it: a titration step carries no sync
  * tombstone, and its audit row says what it was.
  */
@@ -45,7 +45,7 @@ function findStep(medicationId: string, doseChangeId: string) {
   });
 }
 
-/** The actor's own bucket (C1): a manager cannot lock the owner out. */
+/** The actor's own bucket: a manager cannot lock the owner out. */
 async function refuseOverRate(actor: { id: string }): Promise<Response | null> {
   const rl = await checkRateLimit(
     `medication-glp1:dose-change:${actor.id}`,

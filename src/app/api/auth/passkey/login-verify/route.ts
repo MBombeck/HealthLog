@@ -148,7 +148,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
   // through so the proxy short-circuits the redirect before
   // hydration.
   //
-  // v1.23 (M-review M1) — stamp `mfaVerifiedAt` on a primary passkey login. A
+  // v1.23 (M-review) — stamp `mfaVerifiedAt` on a primary passkey login. A
   // discoverable passkey is a phishing-resistant possession factor that already
   // cleared user verification (`userVerification: 'required'` on the ceremony),
   // so a passwordless passkey sign-in is itself a satisfied second factor: it

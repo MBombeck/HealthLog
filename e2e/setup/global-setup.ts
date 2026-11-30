@@ -1985,7 +1985,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
  * two independent browser sessions — which is the whole point of the delegate
  * jar above.
  *
- * Only the cookies the auth shell needs survive the filter. v1.4.22 C4 added
+ * Only the cookies the auth shell needs survive the filter. v1.4.22 added
  * `hl_onboarding`: the login route sets it to "pending" for a new account and
  * DELETES it for an already-onboarded one, so for these pre-seeded accounts it
  * is absent and the proxy passes the dashboard through.

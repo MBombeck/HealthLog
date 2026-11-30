@@ -16,7 +16,7 @@
  * --------------------
  *   1. **Tightened window** — the previous helper read the trailing 30
  *      days. The v1.4.37 helper reads **28 days**. The Pearson +
- *      ANOVA runners require `n >= 20` paired samples (v1.4.23 H6) so
+ *      ANOVA runners require `n >= 20` paired samples so
  *      28 still satisfies the surface gate; the 2-day tighten removes
  *      ~7 % of the cold-pool read volume and lines the correlation
  *      window up with the dashboard's "trailing 4 weeks" tile shorthand.

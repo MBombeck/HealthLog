@@ -49,7 +49,7 @@ export const PATCH = apiHandler(
       select: {
         id: true,
         userId: true,
-        // v1.37.0 — the day the audit row names (C4).
+        // v1.37.0 — the day the audit row names.
         date: true,
         sexualActivity: true,
         protectedSex: true,

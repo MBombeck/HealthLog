@@ -33,8 +33,9 @@ import type { HealthScoreReport } from "@/lib/analytics/score/types";
  * The score rings at the head of Insights, in one row: Readiness ("today"),
  * Sleep score ("last night"), the Health score ("the long view"), Stress and
  * Strain where the record has them, and the cycle for an account that tracks
- * it. Every tile is the shared `ScoreRingTile` with the same three parts: the
- * ring, the short name and one line that says how the score stands. The short
+ * it. Every tile is the shared `ScoreRingTile` with the same two parts: the
+ * ring and the short name; the tile's `line` (the setter, a device's reading,
+ * the phase) goes into the ring's accessible name only. The short
  * name is the payload's `shortLabel`, worded by the server from the glossary;
  * the registry's same function stands in only for a body cached before it.
  *
@@ -47,12 +48,9 @@ import type { HealthScoreReport } from "@/lib/analytics/score/types";
  * the rings with it, and a layout that has never seen an id merges it in as
  * hidden. Each ring opens its own page.
  *
- * A sleep score or readiness stays on its ring until a newer one exists
- * (`current`, `isScoreDayCurrent`); midnight alone never empties it, and a
- * number carried over from an earlier day says its day in the ring's
- * accessible name only. Past that its ring shows the stale face, no number,
- * no band, the line says "not from today" and the ring's accessible name
- * "Last 81 on Nov 24".
+ * A readiness that rests on values from before today is not a statement about
+ * today: its ring shows the stale face, no number, no band, and its
+ * accessible name says "not from today, Last 81 on Nov 24".
  *
  * Readiness, sleep, stress and strain read from the ONE batched derived
  * request the page owns; the Health score from the analytics payload the page
@@ -202,10 +200,7 @@ export function WellnessScores({
     if (r?.status !== "ok" || !r.value) continue;
     const v = r.value;
     const title = t(`insights.derived.composite.${tile.id}.title`);
-    // `current` (1.50): the value is still the one to show; a value cached
-    // before it existed falls back to `fresh`.
-    const stale = (v.current ?? v.fresh) === false;
-    const day = "asOfDay" in v ? v.asOfDay : v.night;
+    const stale = v.fresh === false;
     tiles.push({
       id: tile.id,
       href: `/insights/scores/${tile.kind}`,
@@ -218,15 +213,11 @@ export function WellnessScores({
       line: stale
         ? t("insights.scores.staleLast", {
             score: Math.round(v.score),
-            date: fmt.dateShortSmartCalendar(day),
+            date: fmt.dateShortSmartCalendar(
+              "asOfDay" in v ? v.asOfDay : v.night,
+            ),
           })
         : null,
-      carriedNote:
-        !stale && v.fresh === false
-          ? t("insights.scores.valuesFrom", {
-              date: fmt.dateShortSmartCalendar(day),
-            })
-          : null,
     });
   }
 

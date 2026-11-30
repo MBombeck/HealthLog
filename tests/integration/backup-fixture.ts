@@ -529,7 +529,7 @@ export async function seedEveryTwoEndedModel(
     data: { userId: OWNER_ID, name: "Ferritin", unit: "ng/mL" },
   });
   // Another spelling of the marker, and the ledger row of a marker that was
-  // merged into it: both ride the marker (D1223).
+  // merged into it: both ride the marker.
   await prisma.biomarkerAlias.create({
     data: {
       userId: OWNER_ID,
@@ -1295,6 +1295,27 @@ export async function seedEveryTwoEndedModel(
     data: {
       userId: OWNER_ID,
       vaccinationId: vaccination.id,
+      documentId: document.id,
+    },
+  });
+
+  // an imaging exam with every text field and its report filed.
+  const imagingExam = await prisma.imagingExam.create({
+    data: {
+      userId: OWNER_ID,
+      modality: "MRI",
+      performedAt: AT("2026-05-14T00:00:00.000Z"),
+      side: "LEFT",
+      bodyPartEncrypted: encryptToBytes("Knee"),
+      facilityEncrypted: encryptToBytes("Radiology on the hill"),
+      requestingDoctorEncrypted: encryptToBytes("the orthopaedic surgeon"),
+      conclusionEncrypted: encryptToBytes("small meniscus tear"),
+    },
+  });
+  await prisma.imagingExamDocumentLink.create({
+    data: {
+      userId: OWNER_ID,
+      examId: imagingExam.id,
       documentId: document.id,
     },
   });

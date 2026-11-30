@@ -11,7 +11,6 @@ import {
 } from "@/lib/onboarding/confirm";
 import { NextRequest } from "next/server";
 import { onboardingCompleteSchema } from "@/lib/validations/onboarding";
-import { dateOfBirthForStorage } from "@/lib/tz/date-only";
 import { resolveStoredTimezone } from "@/lib/tz/resolver";
 
 /**
@@ -37,7 +36,7 @@ import { resolveStoredTimezone } from "@/lib/tz/resolver";
  * the seed keeps the wizard's one contract: only while the layout column is
  * still unset.
  *
- * `managedRecordId` (C2) — "someone I look after". The answers were given
+ * `managedRecordId` — "someone I look after". The answers were given
  * FOR the profile the confirm screen just created, so the derivation and the
  * seed land on THAT record: the same access rule the guardian's own
  * `PATCH /api/record-settings/modules` applies (an active guardian grant on a
@@ -52,11 +51,16 @@ export const POST = apiHandler(async (request: NextRequest) => {
   const { user } = await requireAuth();
   annotate({ action: { name: "onboarding.complete" } });
 
-  const result = await parseJsonBody(request, onboardingCompleteSchema, {
-    maxBytes: 64 * 1024,
-    message: "Invalid input",
-    errorCode: "onboarding.complete.invalid",
-  });
+  const timezone = await resolveStoredTimezone(user.timezone);
+  const result = await parseJsonBody(
+    request,
+    onboardingCompleteSchema(timezone),
+    {
+      maxBytes: 64 * 1024,
+      message: "Invalid input",
+      errorCode: "onboarding.complete.invalid",
+    },
+  );
   if (!result.ok) return result.error;
 
   const data: Record<string, unknown> = {
@@ -68,12 +72,8 @@ export const POST = apiHandler(async (request: NextRequest) => {
   }
 
   if (result.data.dateOfBirth) {
-    // The calendar day in the owner's zone: the iOS app sends an instant.
-    const dob = dateOfBirthForStorage(
-      result.data.dateOfBirth,
-      await resolveStoredTimezone(user.timezone),
-    );
-    if (dob) data.dateOfBirth = dob;
+    // Already the calendar day in the owner's zone, at noon UTC.
+    data.dateOfBirth = result.data.dateOfBirth;
   }
 
   if (result.data.gender) {

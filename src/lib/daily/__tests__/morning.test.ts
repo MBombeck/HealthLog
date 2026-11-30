@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import { getServerTranslator } from "@/lib/i18n/server-translator";
+import { metricHref } from "@/lib/links/hrefs";
 import type { TodayVital } from "@/lib/daily/today-overview";
 import {
   buildDailyMorning,
@@ -245,6 +246,8 @@ describe("morning lead: one rank per state", () => {
     const morning = buildDailyMorning(input({ ...pending, localHour: 21 }), t);
     const night = morning.cards.find((c) => c.kind === "night");
     expect(night?.lines[0]?.text).toBe(t("daily.morningCard.nightPending"));
+    // A night not in yet names no reading, so it links nowhere.
+    expect(night?.lines[0]?.href).toBeNull();
   });
 
   it("rank 4 does not speak when the sleep module is off", () => {
@@ -613,6 +616,76 @@ describe("morning cards", () => {
     expect(card?.lines).toHaveLength(2);
   });
 
+  it("never states the lead's finding again in the today-different card", () => {
+    const rows = (over: Partial<MorningInput>) => {
+      const m = buildDailyMorning(
+        input({ readiness: readiness(), ...over }),
+        t,
+      );
+      const card = m.cards.find((c) => c.kind === "today_different");
+      return { lead: m.lead, lines: card?.lines.map((l) => l.text) ?? [] };
+    };
+    // One vital out: the lead names it, the card moves on to readiness.
+    const one = rows({
+      vitals: [
+        out("OXYGEN_SATURATION", { direction: "below", valueLabel: "91 %" }),
+      ],
+    });
+    expect(one.lead.key).toBe("vital_outside");
+    expect(one.lead.text).toContain("91 %");
+    expect(one.lines.some((l) => l.includes("91 %"))).toBe(false);
+    expect(one.lines[0]).toBe("Readiness in a middle range");
+    // Both halves of a blood pressure (one signal): the lead names the
+    // first, the card only the other.
+    const bp = rows({
+      vitals: [
+        out("BLOOD_PRESSURE_SYS", { valueLabel: "151 mmHg" }),
+        out("BLOOD_PRESSURE_DIA", { valueLabel: "97 mmHg" }),
+      ],
+    });
+    expect(bp.lead.key).toBe("vital_outside");
+    expect(bp.lead.text).toContain("151 mmHg");
+    expect(bp.lines).toHaveLength(1);
+    expect(bp.lines[0]).toContain("97 mmHg");
+    // A safety floor on blood pressure leads; no blood pressure row repeats it.
+    const floor = rows({
+      floor: { reason: "bp_hypertensive", valueLabel: "184/122 mmHg" },
+      vitals: [
+        out("BLOOD_PRESSURE_SYS", { valueLabel: "184 mmHg" }),
+        out("WEIGHT", { valueLabel: "82 kg" }),
+      ],
+    });
+    expect(floor.lead.key).toBe("floor");
+    expect(floor.lines.some((l) => l.includes("184"))).toBe(false);
+    expect(floor.lines.some((l) => l.includes("82 kg"))).toBe(true);
+  });
+
+  it("links every line that names a metric to that metric's page", () => {
+    const outside = buildDailyMorning(
+      input({
+        readiness: readiness(),
+        vitals: [out("RESTING_HEART_RATE"), out("HEART_RATE_VARIABILITY")],
+      }),
+      t,
+    ).cards.find((c) => c.kind === "today_different");
+    expect(outside?.lines.map((l) => l.href)).toEqual([
+      metricHref("RESTING_HEART_RATE"),
+      metricHref("HEART_RATE_VARIABILITY"),
+    ]);
+    const ready = buildDailyMorning(
+      input({ readiness: readiness() }),
+      t,
+    ).cards.find((c) => c.kind === "today_different");
+    expect(ready?.lines.map((l) => l.href)).toEqual([
+      metricHref("readiness"),
+      metricHref("RESTING_HEART_RATE"),
+      metricHref("mood") ?? "/insights",
+    ]);
+    for (const line of [...(outside?.lines ?? []), ...(ready?.lines ?? [])]) {
+      expect(line.href, line.text).toMatch(/^\/insights/);
+    }
+  });
+
   it("names at most two readiness contributors, heaviest deduction first", () => {
     const m = buildDailyMorning(input({ readiness: readiness() }), t);
     const card = m.cards.find((c) => c.kind === "today_different");
@@ -817,78 +890,6 @@ describe("morning scores: the start page's sleep and readiness tiles", () => {
     expect(m.scores.readiness).toMatchObject({
       ring: { score: null, band: null, fresh: false, asOfDay: "2026-11-24" },
       line: "Last 58 on Nov 24",
-    });
-  });
-
-  it("keeps the latest night's score after midnight until a newer night", () => {
-    // 00:05: last night has not happened yet, yesterday's night is still the
-    // current score. Same ring, no line about "yesterday"; carriedOver feeds
-    // the accessible name only.
-    const m = buildDailyMorning(
-      input({
-        sleepExpected: true,
-        sleepPending: true,
-        sleepScore: {
-          score: 81,
-          band: "green",
-          night: "2026-11-25",
-          current: true,
-        },
-      }),
-      t,
-    );
-    expect(m.scores.sleep).toMatchObject({
-      ring: { score: 81, band: "green", fresh: true, asOfDay: "2026-11-25" },
-      carriedOver: true,
-    });
-  });
-
-  it("does not mark last night's score as carried over", () => {
-    const m = buildDailyMorning(
-      input({
-        sleepExpected: true,
-        sleep: { minutes: 440, usualMinutes: 450 },
-        sleepScore: { score: 81, band: "green", night: TODAY, current: true },
-      }),
-      t,
-    );
-    expect(m.scores.sleep?.carriedOver).toBe(false);
-  });
-
-  it("shows no number once the night is past its carry-over", () => {
-    const m = buildDailyMorning(
-      input({
-        sleepExpected: true,
-        sleepScore: {
-          score: 81,
-          band: "green",
-          night: "2026-11-24",
-          current: false,
-        },
-      }),
-      t,
-    );
-    expect(m.scores.sleep).toMatchObject({
-      ring: { score: null, fresh: false, asOfDay: "2026-11-24" },
-      carriedOver: false,
-    });
-  });
-
-  it("keeps a current readiness from yesterday with its number", () => {
-    const m = buildDailyMorning(
-      input({
-        readiness: readiness({
-          fresh: false,
-          current: true,
-          asOfDay: "2026-11-25",
-        }),
-        readinessAsOfLabel: "Nov 25",
-      }),
-      t,
-    );
-    expect(m.scores.readiness).toMatchObject({
-      ring: { score: 58, band: "yellow", fresh: true, asOfDay: "2026-11-25" },
-      carriedOver: true,
     });
   });
 

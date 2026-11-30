@@ -107,7 +107,6 @@ export default function InsightsWorkoutsPageClient() {
         onOpenChange={setCustomizeOpen}
         summary={prefs.summary}
         onSummaryChange={setSummary}
-        measure={prefs.summaryMeasure}
         onMeasureChange={setSummaryMeasure}
         sources={sources}
       />
@@ -116,10 +115,7 @@ export default function InsightsWorkoutsPageClient() {
           without workouts still sees its routine; "Seite anpassen" turns it
           off. */}
       {prefs.summary ? (
-        <ActivityCalendarCard
-          measure={prefs.summaryMeasure}
-          onMeasureChange={setSummaryMeasure}
-        />
+        <ActivityCalendarCard onMeasureChange={setSummaryMeasure} />
       ) : null}
 
       {/* The training load sits between the summary and the list; the

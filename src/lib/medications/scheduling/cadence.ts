@@ -84,7 +84,7 @@ export interface ScheduleLike {
   /** Encoded recurrence string per `serializeScheduleRecurrence`. */
   daysOfWeek: string | null;
   /**
-   * v1.7.0 — canonical-engine fields. As of v1.7.3 (B15),
+   * v1.7.0 — canonical-engine fields. As of v1.7.3,
    * `expandScheduleSlots` delegates the expected-slot grid to the
    * canonical recurrence engine (`occurrencesBetween`) for EVERY schedule
    * shape whenever the caller supplies a `CadenceEngineContext` — these

@@ -764,7 +764,7 @@ export interface RunRawWithFallbackResult {
   /** Raw provider response — the legacy `/api/insights/generate` route
    *  consumes the rich shape from `result.content`, so the runner does
    *  not strict-parse it. The `provider-runner` integration test for
-   *  v1.4.16 B5b checks that fallback semantics still hold for the
+   *  v1.4.16 checks that fallback semantics still hold for the
    *  legacy code path. v1.4.17 will migrate this route to the strict
    *  wrapper (B5c work) — at that point this helper is removed. */
   result: CompletionResult;

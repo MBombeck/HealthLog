@@ -1,5 +1,5 @@
 /**
- * Database side of the activity calendar (D1036): per local day, the step
+ * Database side of the activity calendar: per local day, the step
  * total, the exercise minutes, the training load and the workouts, over the
  * window `periodBounds` asks for. The arithmetic lives in `calendar-math.ts`.
  *

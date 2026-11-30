@@ -18,7 +18,7 @@ function reading(measuredAt: string, value: number) {
 
 describe("isBpReadingInTarget()", () => {
   /**
-   * v1.4.16 A2 regression: 117/79 is textbook normotensive
+   * v1.4.16 regression: 117/79 is textbook normotensive
    * (well-controlled, below the goal ceiling, above hypotension). The
    * v1.4.15 implementation rejected this because sys < sysLow (120),
    * which collapsed the in-target tile of a well-controlled profile to
@@ -197,7 +197,7 @@ describe("computeBpInTargetPct", () => {
   });
 
   /**
-   * v1.4.16 A2 regression: a month of ten paired readings, most of them
+   * v1.4.16 regression: a month of ten paired readings, most of them
    * clearly in target, that the tile read as 0 %: 117/79, 122/76, 108/76,
    * 106/73, 127/86, 115/78, 108/75, 124/82, 126/80, 133/95.
    *

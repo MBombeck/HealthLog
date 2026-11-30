@@ -319,7 +319,7 @@ export async function loadIntradayPulse(
     tenMinSeries = bucketSeries.length > 0 ? bucketSeries : rawSeries;
   }
 
-  // Day-navigator fallback (S11 / v1.29.x): a day outside
+  // Day-navigator fallback: a day outside
   // `DENSE_INTRADAY_RETENTION_DAYS` has its raw rows tombstoned by the
   // retention fold, so `tenMinSeries` comes back empty even though the day's
   // shape survives at hour resolution in the folded `stats:` tier. Fall back

@@ -244,83 +244,17 @@ test.describe("wellness scores", () => {
     for (const tile of await tiles.all()) {
       const ring = tile.locator('[data-slot="score-ring"]');
       await expect(ring).toHaveCount(1);
-      // The ring's name says how the score stands; the line keeps its slot
-      // even when a fresh score has nothing to add, so the row lines up.
+      // The ring's name says how the score stands; nothing is drawn under
+      // the name, so the row lines up by itself.
       await expect(ring).toHaveAttribute("aria-label", /\S/);
       await expect(
         tile.locator('[data-slot="score-ring-tile-line"]'),
-      ).toHaveCount(1);
+      ).toHaveCount(0);
     }
     // The course lives on the score's page, not on the row.
     await expect(
       page.locator('[data-slot="wellness-score-history"]'),
     ).toHaveCount(0);
-  });
-
-  test("a score's detail page carries its history under the card, without the caveat line", async ({
-    page,
-  }) => {
-    // The e2e account has no nightly score; serve one so the page has a
-    // score to draw the history under.
-    await page.route(/\/api\/insights\/derived\?metric=STRESS_SCORE/, (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          data: {
-            metric: "STRESS_SCORE",
-            status: "ok",
-            value: {
-              score: 66,
-              band: "yellow",
-              trendDelta: 2,
-              daysInWindow: 5,
-              asOf: new Date().toISOString(),
-              series: [58, 61, 64, 60, 66],
-              anchor: null,
-              components: null,
-              origin: "estimate",
-              deviceSource: null,
-            },
-            coverage: {
-              requiredInputs: 1,
-              presentInputs: 1,
-              historyDays: 5,
-              missing: [],
-            },
-            confidence: { score: 80, band: "high" },
-            provenance: {
-              inputs: ["STRESS_SCORE"],
-              source: "live",
-              windowDays: 14,
-              computedAt: new Date().toISOString(),
-            },
-            reason: null,
-            assessment: null,
-          },
-          error: null,
-        }),
-      }),
-    );
-    await page.goto("/insights/scores/stress");
-    const anatomy = page.locator('[data-slot="score-anatomy-view"]');
-    await expect(anatomy).toBeVisible();
-    const history = page.locator('[data-slot="score-history-chart"]');
-    await expect(history).toBeAttached();
-    const [cardBox, historyBox] = await Promise.all([
-      anatomy.boundingBox(),
-      history.boundingBox(),
-    ]);
-    expect(historyBox!.y).toBeGreaterThan(cardBox!.y + cardBox!.height - 1);
-    await expect(anatomy.locator(".text-warning")).toHaveCount(0);
-    // 1.50 — an estimate says so beside its title, and a score without
-    // parts says why in the place of the rows.
-    await expect(
-      anatomy.locator('[data-slot="score-anatomy-origin"]'),
-    ).toBeVisible();
-    await expect(
-      anatomy.locator('[data-slot="score-anatomy-no-factors"]'),
-    ).toBeVisible();
   });
 });
 

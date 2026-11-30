@@ -82,7 +82,7 @@ export interface MintedBiomarker {
  * v1.18.1 — resolve (or mint) the user-scoped Biomarker for a free-text lab
  * write so NO `LabResult` row ever persists unlinked.
  *
- * Since v1.43 (D1223) the name resolves through `resolveInIndex`: the
+ * Since v1.43 the name resolves through `resolveInIndex`: the
  * marker's own name (case aside), then an alias of the account, then a
  * catalog name for the same analyte as one of the account's markers ("GPT"
  * for "ALT") when the reading's unit fits that marker. An existing marker is

@@ -35,7 +35,7 @@ export const MEASUREMENT_TYPE_LABEL_KEYS: Record<MeasurementType, string> = {
   WALKING_RUNNING_DISTANCE: "measurements.typeWalkingRunningDistance",
   VO2_MAX: "measurements.typeVo2Max",
   BODY_TEMPERATURE: "measurements.typeBodyTemperature",
-  // ── v1.4.25 W5d Withings full coverage ──
+  // ── v1.4.25 Withings full coverage ──
   FAT_FREE_MASS: "measurements.typeFatFreeMass",
   FAT_MASS: "measurements.typeFatMass",
   MUSCLE_MASS: "measurements.typeMuscleMass",
@@ -43,7 +43,7 @@ export const MEASUREMENT_TYPE_LABEL_KEYS: Record<MeasurementType, string> = {
   PULSE_WAVE_VELOCITY: "measurements.typePulseWaveVelocity",
   VASCULAR_AGE: "measurements.typeVascularAge",
   VISCERAL_FAT: "measurements.typeVisceralFat",
-  // ── v1.4.25 W8d Apple Health server-prep ──
+  // ── v1.4.25 Apple Health server-prep ──
   AUDIO_EXPOSURE_ENV: "measurements.typeAudioExposureEnv",
   AUDIO_EXPOSURE_HEADPHONE: "measurements.typeAudioExposureHeadphone",
   TIME_IN_DAYLIGHT: "measurements.typeTimeInDaylight",

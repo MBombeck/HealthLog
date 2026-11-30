@@ -3,7 +3,7 @@
 import type { ReactElement, ReactNode } from "react";
 
 /**
- * Apple-Health-style rich tooltip for chart wrappers (B1a v1.4.16).
+ * Apple-Health-style rich tooltip for chart wrappers.
  *
  * Recharts' default tooltip is a flat list of `name: value` rows. Apple
  * Health paints something denser and friendlier: rounded card with a

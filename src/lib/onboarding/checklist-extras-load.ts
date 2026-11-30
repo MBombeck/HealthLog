@@ -1,6 +1,6 @@
 /**
- * 1.49 — the presence behind the checklist's "More" group, for one record
- * (see `./checklist-extras.ts`). Counts and existence only: nothing about
+ * The presence behind `GET /api/onboarding/extras` for one record (see
+ * `./checklist-extras.ts`). Counts and existence only: nothing about
  * what a card says, who a link was shared with, or what was imported.
  */
 import { prisma } from "@/lib/db";

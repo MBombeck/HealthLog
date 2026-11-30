@@ -264,10 +264,7 @@ export function AppLogPreviewSection() {
           <Loader2 className="text-muted-foreground h-5 w-5 animate-spin motion-reduce:animate-none" />
         </div>
       ) : events.length === 0 ? (
-        <EmptyState
-          icon={<FileText className="size-6" />}
-          title={t("admin.section.app-logs.empty")}
-        />
+        <EmptyState variant="plain" title={t("admin.section.app-logs.empty")} />
       ) : (
         // v1.4.27 — keep the table scroll container, but lift the
         // "showing X of Y" summary line out into a sibling `<div>` so
@@ -314,7 +311,7 @@ export function AppLogPreviewSection() {
                       className={`${i % 2 === 0 ? "bg-muted/30" : ""} hover:bg-muted cursor-pointer`}
                       // Pointer convenience only — the row itself is not
                       // keyboard-reachable; the real interactive control is
-                      // the button below (2026-07-17 a11y audit H1).
+                      // the button below.
                       onClick={() => setSelected(event)}
                     >
                       <td className="px-2 py-2">{levelIcon(event.level)}</td>

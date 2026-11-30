@@ -250,7 +250,7 @@ describe("<HealthKitMetricPage> status mount", () => {
   });
 
   it("wires the active-energy page to an accepted registry id (not the MeasurementType remap)", () => {
-    // v1.8.7.1 (Design H1) — the active-energy page formerly passed
+    // v1.8.7.1 — the active-energy page formerly passed
     // `ACTIVE_ENERGY_BURNED` (the DB MeasurementType), which the route's
     // closed enum rejects with 422; the registry id is `ACTIVE_ENERGY`.
     // Render the real page module and assert the hook receives a metric id

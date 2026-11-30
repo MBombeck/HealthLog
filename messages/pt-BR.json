@@ -580,7 +580,12 @@
       "postpartumWeek": "Após o parto, semana {weeks} na data do relatório",
       "deliveryDate": "Data do parto",
       "predictionsPaused": "Autodeclarado. As previsões do ciclo estão pausadas."
-    }
+    },
+    "imagingTitle": "Exames de imagem",
+    "imagingColDate": "Data",
+    "imagingColExam": "Exame",
+    "imagingColFacility": "Clínica",
+    "imagingColConclusion": "Conclusão"
   },
   "errorBoundary": {
     "title": "Algo deu errado",
@@ -665,7 +670,8 @@
       "record": "Registro de saúde",
       "analysis": "Análise"
     },
-    "dueCount": "{label}, {count} pendentes"
+    "dueCount": "{label}, {count} pendentes",
+    "imaging": "Exames de imagem"
   },
   "auth": {
     "login": "Entrar",
@@ -863,7 +869,8 @@
       "ecg_new_recording": "Novas gravações de ECG",
       "tension_window": "Janelas de tensão",
       "same_time_baseline": "Atividade no mesmo horário",
-      "upcoming_visit": "Consultas"
+      "upcoming_visit": "Consultas",
+      "feature_offer": "Recursos"
     },
     "layoutReset": "Redefinir para padrões",
     "layoutResetTitle": "Redefinir o layout do painel?",
@@ -2794,7 +2801,6 @@
         "undo": "Desfazer",
         "takeFor": "Tomar {name}",
         "skipFor": "Pular {name}",
-        "takeSlot": "Tomar ({time})",
         "takeExtra": "Tomar uma dose extra",
         "takeExtraFor": "Tomar uma dose extra de {name}"
       },
@@ -3182,40 +3188,13 @@
     "heroActionAskCoach": "Perguntar ao coach",
     "healthScore": {
       "label": "Pontuação de saúde",
-      "band": {
-        "green": "Dentro da faixa de referência",
-        "yellow": "Alguns pilares precisam de atenção",
-        "red": "Um ou mais pilares estão fora da faixa de referência"
-      },
       "setter": {
         "outside": "{pillar}: fora da faixa de referência",
         "attention": "{pillar}: precisa de atenção"
       },
-      "insufficient": "Nada tem dados recentes suficientes para pontuar ainda. Uma área de saúde basta para começar, e a pontuação dirá em quais áreas ela se baseia.",
       "basis": "Com base em {count} de {recommended, plural, one {# área} other {# áreas}} de saúde.",
-      "compositionNotice": {
-        "item": "{pillar} ({reason})",
-        "left": "Não conta mais para a pontuação: {pillars}.",
-        "joined": "Agora conta para a pontuação: {pillars}."
-      },
-      "anatomyToggle": "Como esta pontuação é calculada",
-      "notScored": "Ainda não pontuado ({count})",
       "method": "A pontuação é a média com pesos iguais dos pilares que contam para ela, em uma escala de 0 a 100. Cada pilar é avaliado contra uma faixa de referência publicada. Um pilar abaixo da faixa da pontuação é indicado ao lado dela. Um pilar sem dados recentes suficientes é deixado de fora em vez de contar como zero. As faixas de referência vêm de fontes publicadas; quais pilares contam é sua escolha, então o número combinado não é em si um padrão clínico.",
-      "versionAndNoise": "Versão do método {version}. Piso de comparação semanal: {noise, plural, one {# ponto} other {# pontos}}.",
-      "methodVersion": "Versão do método {version}.",
-      "configured": "Você escolheu quais pilares contam para esta pontuação.",
       "none": "nenhum",
-      "delta": "{delta} em relação à janela comparável anterior",
-      "deltaReason": {
-        "algorithm_changed": "Sem comparação porque o método de pontuação mudou.",
-        "config_changed": "Sem comparação porque você mudou o que conta para sua pontuação.",
-        "composition_changed": "Sem comparação porque os pilares incluídos mudaram.",
-        "first_eligibility_window": "Sem comparação porque esta é a primeira janela elegível.",
-        "below_noise_floor": "A mudança está dentro do ruído combinado de medição.",
-        "no_previous_window": "Não há janela anterior comparável disponível.",
-        "no_current_score": "Sem comparação porque a janela atual não é elegível."
-      },
-      "restMode": "Modo de Repouso ativo desde {since}. A pontuação é mostrada para contexto e não é penalizada.",
       "pillar": {
         "bloodPressure": "Pressão arterial",
         "glycaemia": "Glicemia",
@@ -3225,33 +3204,10 @@
         "wellbeing": "Bem-estar",
         "lipids": "Lipídios"
       },
-      "observed": "Observado: {value}",
-      "reference": "Referência: {value}",
       "fastingObserved": "Glicemia em jejum: {value} {unit}",
-      "fastingReference": "{low} a {high} {unit} em jejum",
-      "personalReference": "Sua meta: {value}",
-      "bpBasisAbove": "{axis} define esta pontuação: cerca de {offset} mmHg acima do teto de {boundary} mmHg.",
-      "bpBasisBelowFloor": "{axis} define esta pontuação: cerca de {offset} mmHg abaixo do piso de baixa pressão de {boundary} mmHg.",
-      "bpBasisInBand": "Ambos os valores estão em ou abaixo de seus tetos de referência.",
-      "bpScale": "No teto, a pontuação é 85; 100 significa cerca de 12 mmHg abaixo dele.",
-      "bpRepresentative": "Com base em uma média ponderada pela recência {days, plural, one {do último # dia} other {dos últimos # dias}}, então pode não corresponder a nenhuma leitura isolada.",
-      "source": "Fonte: {source}, a partir de {date}",
       "observedActivity": "{value, plural, one {# passo} other {# passos}} por dia",
       "observedSleep": "{value, plural, one {# minuto} other {# minutos}} por noite",
       "observedAdiposity": "Relação cintura-altura {value}",
-      "referenceActivity": "O benefício estabiliza em {high, plural, one {# passo} other {# passos}} por dia",
-      "referenceSleep": "Pelo menos {low, plural, one {# minuto} other {# minutos}} por noite; sono mais longo não é penalizado",
-      "referenceAdiposity": "Relação cintura-altura abaixo de {high}",
-      "referenceHba1c": "HbA1c {low} a {high}%",
-      "referenceDetail": "{label}: {low} a {high} ({kind}, {source})",
-      "openBound": "aberto",
-      "laboratoryReferenceSource": "Faixas de referência do laboratório que emitiu o laudo",
-      "personalTargetSource": "Meta pessoal",
-      "referenceKind": {
-        "clinical": "Limiar clínico",
-        "population": "Percentil populacional",
-        "guideline": "Faixa de diretriz"
-      },
       "reason": {
         "readFailed": "Não foi possível carregar os dados",
         "notTracked": "Não monitorado",
@@ -3263,26 +3219,7 @@
         "unavailable": "Este pilar não está atualmente elegível"
       },
       "crisisWithheld": "O bem-estar não conta após seu último check-in.",
-      "crisisSupportLink": "Onde encontrar ajuda",
-      "tension": "Os sinais de prontidão diferem. Favoráveis: {positive}. Sob tensão: {negative}.",
-      "returnToBand": "{metric} voltou para dentro da sua faixa habitual há {days, plural, one {# dia} other {# dias}}.",
-      "weightGoal": {
-        "title": "Meta de peso pessoal",
-        "value": "{current} {unit} agora. Meta {min} a {max} {unit}. Distância até a meta: {distance} {unit}.",
-        "delta": "A distância até a meta mudou {delta} {unit} desde a leitura anterior.",
-        "noDelta": "Não há leitura de peso anterior disponível para comparação.",
-        "no_personal_goal": "Defina uma meta de peso pessoal para ver o progresso aqui.",
-        "weight_not_tracked": "Registre uma leitura de peso para ver o progresso em direção à sua meta.",
-        "read_failed": "Não foi possível carregar os dados de peso. Tente novamente.",
-        "notScored": "O progresso da meta de peso é contexto pessoal e não afeta a pontuação de saúde.",
-        "pregnancy_context": "Na gravidez e após o parto, o peso aparece como dado, não em relação a uma meta."
-      },
-      "configureLink": "Escolher o que conta para sua pontuação",
-      "coverage": {
-        "recommendedMet": "Cobre as três áreas que a pontuação recomenda",
-        "areas": "{present} de {required, plural, one {# área} other {# áreas}} de saúde"
-      },
-      "historyLink": "Histórico"
+      "crisisSupportLink": "Onde encontrar ajuda"
     },
     "dailyBriefing": {
       "title": "Resumo diário",
@@ -5378,11 +5315,6 @@
     "medicationsEmpty": {
       "coachPrefill": "Ainda não adicionei nenhum medicamento. O que devo saber antes de começar a acompanhar a adesão à medicação aqui?"
     },
-    "scoreHistory": {
-      "emptyDescription": "Nenhuma pontuação foi registrada nesta faixa ainda.",
-      "usualRange": "Sombreado: sua faixa habitual, {lo} a {hi}.",
-      "seam": "A linha quebra onde o que conta para a pontuação mudou."
-    },
     "bpTimeOfDay": {
       "title": "Por período do dia",
       "part": {
@@ -5410,11 +5342,9 @@
     },
     "scores": {
       "staleLast": "Último: {score} em {date}",
-      "valuesFrom": "Valores de {date}",
       "loadError": "Não foi possível carregar suas pontuações agora.",
       "loadingLabel": "Carregando suas pontuações",
       "regionLabel": "Suas pontuações",
-      "bandNote": "Desde a 1.50, de 50 a 69 é {fair} e abaixo de 50 é {low}.",
       "loadBand": {
         "green": "baixo",
         "yellow": "moderado",
@@ -5424,13 +5354,50 @@
         "estimate": "Estimativa",
         "device": "Valor do dispositivo"
       },
-      "estimateNoFactors": "Calculado a partir dos seus dados cardíacos, não informado por um dispositivo.",
       "deviceNoFactors": "Este valor chega pronto do seu dispositivo. Ele não informa fatores individuais."
     },
     "deviceScores": {
       "title": "Pontuações do dispositivo",
       "description": "O que seu wearable informa, com os nomes dele.",
       "valueOfScale": "{value} de {max}"
+    },
+    "scorePage": {
+      "today": "Hoje, {date}",
+      "yesterday": "Ontem, {date}",
+      "previousDay": "Dia anterior",
+      "nextDay": "Próximo dia",
+      "coverage": "{present} de {required, plural, one {# valor} other {# valores}}",
+      "mean30": "Média de 30 dias {value}",
+      "range": "Período",
+      "range7": "7 d",
+      "range30": "30 d",
+      "range90": "90 d",
+      "rangeAll": "Tudo",
+      "parts": "O que conta aqui",
+      "againstUsual": "{reading}, habitual {usual}",
+      "sleepScoreValue": "Pontuação de sono {value}",
+      "stabilityValue": "Estabilidade {value}",
+      "spreadMinutes": "±{value} min",
+      "allValues": "Todos os valores",
+      "calculation": "Cálculo",
+      "methodOrigin": "Origem",
+      "methodInputs": "Entradas",
+      "methodCriteria": "Critérios",
+      "methodSource": "Fonte",
+      "origin": {
+        "computed": "Calculado pelo HealthLog"
+      },
+      "criterionRange": "{min} a {max}",
+      "minimum": "No mínimo",
+      "workouts": "Treinos",
+      "window": {
+        "lastDay": "Último dia",
+        "lastNight": "Última noite",
+        "lastDayAgainst": "Último dia em relação a {days, plural, one {# dia} other {# dias}}",
+        "lastNightAgainst": "Última noite em relação a {days, plural, one {# noite} other {# noites}}",
+        "days": "{count, plural, one {# dia} other {# dias}}",
+        "nights": "{count, plural, one {# noite} other {# noites}}"
+      }
     }
   },
   "thresholds": {
@@ -5585,16 +5552,7 @@
       },
       "sources": {
         "options": {
-          "manual": "Eu digito",
           "apple-health": "Apple Health no meu iPhone",
-          "withings": "Withings",
-          "oura": "Oura",
-          "whoop": "WHOOP",
-          "polar": "Polar",
-          "garmin": "Garmin",
-          "fitbit": "Fitbit",
-          "strava": "Strava",
-          "nightscout": "Nightscout",
           "file": "Um arquivo que já tenho"
         }
       },
@@ -5611,77 +5569,6 @@
       },
       "ai": {
         "title": "Usar o Coach?"
-      }
-    }
-  },
-  "gettingStarted": {
-    "title": "Primeiros passos",
-    "subtitle": "Ganhos rápidos para aproveitar ao máximo o HealthLog.",
-    "progress": "{done} de {total} concluídos",
-    "dismissAll": "Ocultar checklist",
-    "dismissTooltip": "Ocultar este item",
-    "items": {
-      "profileTitle": "Configure seu perfil",
-      "profileDescription": "Altura, data de nascimento e gênero desbloqueiam metas personalizadas.",
-      "profileCta": "Abrir perfil",
-      "measurementTitle": "Registre sua primeira medição",
-      "measurementDescription": "Uma leitura desbloqueia o cartão; a tendência em si começa a ser traçada a partir da sua 5ª leitura.",
-      "measurementCta": "Adicionar medição",
-      "medicationTitle": "Adicione um medicamento",
-      "medicationDescription": "Acompanhe a adesão e receba lembretes bem quando você precisar deles.",
-      "medicationCta": "Adicionar medicamento",
-      "dataSourceTitle": "Conecte uma fonte de dados (opcional)",
-      "dataSourceDescription": "Sincronize automaticamente peso, pressão arterial, sono e mais de Withings, WHOOP, Oura, Polar, Nightscout, Google Health ou Apple Health.",
-      "dataSourceCta": "Conectar",
-      "notificationsTitle": "Configure notificações",
-      "notificationsDescription": "Escolha como o HealthLog deve lembrá-lo: Telegram, ntfy ou Web Push.",
-      "notificationsCta": "Abrir notificações",
-      "insightsTitle": "Ative insights (opcional)",
-      "insightsDescription": "Adicione um modelo local ou sua própria chave de IA para desbloquear o resumo diário e o Coach.",
-      "insightsCta": "Ativar insights",
-      "visitTitle": "Prepare-se para a consulta",
-      "visitDescription": "Coloque a consulta no calendário; o relatório médico reúne o que levar.",
-      "visitCta": "Abrir consultas",
-      "dataSourceNamedTitle": "Conectar {source}",
-      "managedProfileTitle": "Crie o perfil que você cuida",
-      "managedProfileDescription": "Suas respostas foram dadas para o registro de outra pessoa; ele é criado em Acesso compartilhado.",
-      "managedProfileCta": "Criar o perfil"
-    },
-    "extras": {
-      "toggle": "Mais coisas que você pode configurar",
-      "hint": "Tudo opcional. Nada disso conta para a lista acima.",
-      "loadError": "Não foi possível carregar estas sugestões.",
-      "items": {
-        "emergencyCard": {
-          "title": "Cartão de emergência",
-          "description": "Alergias, medicamentos e contatos para quem precisar ajudar.",
-          "cta": "Abrir"
-        },
-        "careFeed": {
-          "title": "Assinatura de calendário de consultas",
-          "description": "Consultas e exames no app de calendário que você já usa.",
-          "cta": "Assinar"
-        },
-        "sharing": {
-          "title": "Compartilhar com alguém",
-          "description": "Dê acesso a outra conta ou cuide do registro de outra pessoa.",
-          "cta": "Configurar"
-        },
-        "imports": {
-          "title": "Trazer dados antigos",
-          "description": "Gadgetbridge, Health Connect, arquivos FHIR e mais.",
-          "cta": "Importar"
-        },
-        "reportSchedule": {
-          "title": "Relatório médico periódico",
-          "description": "Um relatório arquivado nos seus documentos todo mês, trimestre ou ano.",
-          "cta": "Agendar"
-        },
-        "iosApp": {
-          "title": "O app para iPhone",
-          "description": "Sincronização com o Apple Saúde e lembretes pelo relay de push, se este servidor oferecer.",
-          "cta": "Saiba mais"
-        }
       }
     }
   },
@@ -9073,7 +8960,8 @@
         },
         "restoreSkippedSeizureMedicationReference": "Plano de resgate ou dose de resgate de uma crise vinculados a um medicamento que não está no arquivo (mantidos sem o vínculo)",
         "restoreSkippedSeizureTypeReference": "Crise vinculada a um tipo de crise que não está no arquivo (mantida sem o tipo)",
-        "restoreSkippedSeizureIntakeReference": "Dose de resgate de uma crise vinculada a uma tomada que não está no arquivo (mantida sem o vínculo)"
+        "restoreSkippedSeizureIntakeReference": "Dose de resgate de uma crise vinculada a uma tomada que não está no arquivo (mantida sem o vínculo)",
+        "restoreSkippedImagingCiphertext": "Texto de exame de imagem selado com uma chave que este servidor não tem (exame mantido sem ele)"
       },
       "danger-zone": {
         "title": "Zona de perigo"
@@ -10027,8 +9915,6 @@
       "title": "Lembrete diário de humor",
       "description": "Um lembrete gentil no horário escolhido quando você ainda não registrou o humor do dia.",
       "toggleAria": "Ativar/desativar lembrete diário de humor",
-      "statusOn": "Ativo no horário escolhido",
-      "statusOff": "Desativado",
       "enabledToast": "Lembrete de humor ativado.",
       "disabledToast": "Lembrete de humor desativado.",
       "saveError": "Falha ao salvar. Tente novamente.",
@@ -10040,8 +9926,6 @@
       "title": "Coach proativo",
       "description": "Entra em contato quando seus dados sugerem uma olhada no Coach.",
       "toggleAria": "Ativar/desativar lembretes proativos do Coach",
-      "statusOn": "Ativo",
-      "statusOff": "Desativado",
       "groupsLabel": "Tópicos",
       "groupMedication": "Medicamentos",
       "groupVitals": "Sinais vitais",
@@ -10060,8 +9944,6 @@
       "title": "Alerta de estoque baixo",
       "description": "Informa diariamente quando um estoque cobre menos dias do que este limite.",
       "toggleAria": "Ativar/desativar alertas de estoque baixo",
-      "statusOn": "Ativo",
-      "statusOff": "Desativado",
       "daysLabel": "Notificar abaixo de (dias)",
       "daysAria": "Selecionar o limite de estoque baixo em dias",
       "leadLabel": "Prazo de reposição (dias)",
@@ -10166,8 +10048,6 @@
       "title": "Números de saúde nas notificações",
       "description": "Se uma notificação pode exibir valores como sua pontuação da manhã.",
       "toggleAria": "Mostrar números de saúde nas notificações",
-      "statusDetailed": "Números exibidos",
-      "statusGeneric": "Sem números",
       "detailedToast": "As notificações agora incluem números de saúde.",
       "genericToast": "As notificações não incluem mais números de saúde.",
       "saveError": "Não foi possível salvar. Tente novamente mais tarde."
@@ -11640,6 +11520,10 @@
     "seizures": {
       "label": "Diário de crises",
       "description": "Registre crises com tipo, duração e medicação de resgate, veja as salvas e os dias sem crise e adicione uma seção de crises ao relatório médico."
+    },
+    "imaging": {
+      "label": "Exames de imagem",
+      "description": "Ressonância, tomografia, raio-X e ultrassom com laudo e imagens."
     }
   },
   "moduleOff": {
@@ -13629,7 +13513,8 @@
       "viewPulse": "Ver pulso",
       "viewEcg": "Ver gravação",
       "viewSteps": "Ver passos",
-      "openSource": "Abrir"
+      "openSource": "Abrir",
+      "add": "Adicionar"
     },
     "ask": {
       "medication": "Medicamento",
@@ -13650,7 +13535,9 @@
       "setupTitle": "Este servidor",
       "setupMeta": "Pendente",
       "relayTitle": "Usar relay?",
-      "relayMeta": "Criptografado"
+      "relayMeta": "Criptografado",
+      "walletTitle": "Cartão SOS",
+      "walletMeta": "Salvar na Wallet"
     },
     "today": {
       "deltaShort": "{delta} vs. baseline",
@@ -13910,7 +13797,8 @@
     "leafEmergency": "Informações de emergência (tipo sanguíneo, contatos, diretivas)",
     "leafMedicationEffect": "Mudança em torno do início de cada medicamento (requer a lista de medicamentos)",
     "leafWorkouts": "Treinos (resumo por esporte)",
-    "leafSeizures": "Diário de crises"
+    "leafSeizures": "Diário de crises",
+    "leafImagingExams": "Exames de imagem"
   },
   "recordSharing": {
     "banner": {
@@ -14337,7 +14225,10 @@
       "treatmentSeriesCreate": "{name} adicionou uma série de tratamento",
       "treatmentSeriesUpdate": "{name} editou uma série de tratamento",
       "treatmentSeriesDelete": "{name} excluiu uma série de tratamento",
-      "treatmentSeriesRestore": "{name} restaurou uma série de tratamento"
+      "treatmentSeriesRestore": "{name} restaurou uma série de tratamento",
+      "imagingExamCreate": "{name} registrou um exame de imagem",
+      "imagingExamUpdate": "{name} editou um exame de imagem",
+      "imagingExamDelete": "{name} excluiu um exame de imagem"
     },
     "section": {
       "measurements": {
@@ -16537,5 +16428,48 @@
     "showMore": "{count, plural, one {Mostrar mais #} other {Mostrar mais #}}",
     "noMatches": "Nenhum resultado",
     "resetFilter": "Limpar filtro"
+  },
+  "imaging": {
+    "title": "Exames de imagem",
+    "examsHeading": "Exames",
+    "addFirst": "Adicionar o primeiro exame",
+    "createTitle": "Novo exame",
+    "editTitle": "Editar exame",
+    "created": "Exame salvo",
+    "updated": "Exame atualizado",
+    "deleted": "Exame excluído",
+    "saveFailed": "Não foi possível salvar o exame.",
+    "deleteFailed": "Não foi possível excluir o exame.",
+    "loadError": "Não foi possível carregar os exames de imagem.",
+    "uploadFailed": "Não foi possível enviar o arquivo.",
+    "deleteTitle": "Excluir este exame?",
+    "deleteDescription": "O laudo e as imagens continuam nos seus documentos.",
+    "fileCount": "{count, plural, one {# arquivo} other {# arquivos}}",
+    "form": {
+      "modality": "Tipo",
+      "date": "Data",
+      "bodyPart": "Parte do corpo",
+      "side": "Lado",
+      "sideNone": "Não se aplica",
+      "facility": "Clínica ou laboratório",
+      "requestingDoctor": "Solicitado por",
+      "conclusion": "Conclusão",
+      "documents": "Laudo e imagens",
+      "upload": "Enviar",
+      "noDocuments": "Nenhum documento ainda"
+    },
+    "modality": {
+      "MRI": "Ressonância magnética",
+      "CT": "Tomografia",
+      "X_RAY": "Raio-X",
+      "ULTRASOUND": "Ultrassom",
+      "MAMMOGRAPHY": "Mamografia",
+      "OTHER": "Outro exame de imagem"
+    },
+    "side": {
+      "LEFT": "esquerdo",
+      "RIGHT": "direito",
+      "BOTH": "ambos os lados"
+    }
   }
 }

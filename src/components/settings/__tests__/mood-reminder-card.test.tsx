@@ -58,7 +58,7 @@ describe("<MoodReminderCard> — v1.4.49 auto-clear parity", () => {
   it("contains the auto-clear plumbing introduced for v1.4.48 docstring parity", () => {
     // Structural assertion: the source file ships the `scheduleClear`
     // helper + `clearTimerRef` (mirroring `<DisableCoachCard>` from
-    // v1.4.48 M2). Reading the file rather than a runtime mount keeps
+    // v1.4.48). Reading the file rather than a runtime mount keeps
     // the test deterministic in the SSR-only test environment.
     const src = readFileSync(
       resolve(__dirname, "../mood-reminder-card.tsx"),

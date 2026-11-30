@@ -67,18 +67,19 @@ describe("dismissed hints", () => {
   it("restoring a family brings back its members, and nothing else", async () => {
     await patch({
       dismiss: [
-        "getting-started.profile",
-        "getting-started.extra:visit",
-        "getting-started",
+        "labs-changes.2026-11-20",
+        "labs-changes.2026-11-27",
+        "labs-changes",
         "i18n-banner.fr",
       ],
     });
-    const res = await patch({ restore: ["getting-started"] });
+    const res = await patch({ restore: ["labs-changes"] });
     expect(res.data.dismissedHints).toEqual(["i18n-banner.fr"]);
   });
 
   it("refuses an unknown hint and an empty change", async () => {
     expect((await patch({ dismiss: ["not-a-hint"] })).status).toBe(422);
+    expect((await patch({ dismiss: ["getting-started"] })).status).toBe(422);
     expect((await patch({ dismiss: ["ai-setup.<script>"] })).status).toBe(422);
     expect((await patch({})).status).toBe(422);
     expect(await listOn(phone)).toEqual([]);

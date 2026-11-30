@@ -33,6 +33,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FlaskConical, Loader2 } from "lucide-react";
 
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DateField } from "@/components/ui/date-field";
@@ -429,10 +430,10 @@ export function FactRow({
               {t("documents.review.verifyFailed")}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <ActionPair>
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               size="sm"
               className="min-h-11 sm:min-h-8"
               onClick={() => {
@@ -458,7 +459,7 @@ export function FactRow({
               ) : null}
               {t("documents.review.verifySave")}
             </Button>
-          </div>
+          </ActionPair>
         </div>
       ) : null}
     </li>
@@ -673,10 +674,10 @@ export function DocumentFactsSection({
                   {t("documents.review.confirmFailed")}
                 </p>
               ) : null}
-              <div className="flex justify-end gap-2">
+              <ActionPair>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
                   className="min-h-11 sm:min-h-8"
                   onClick={() => setOpen(false)}
@@ -702,7 +703,7 @@ export function DocumentFactsSection({
                   ) : null}
                   {t("documents.review.finish")}
                 </Button>
-              </div>
+              </ActionPair>
             </div>
           )}
           {canRereadWithAi ? (

@@ -1,5 +1,5 @@
 /**
- * Coach evaluation case driver (B0, v1.21.3).
+ * Coach evaluation case driver.
  *
  * The single seam both the deterministic graders and the opt-in live judge
  * consume: a case in, a {prose, toolPayloads} capture out. There are two ways

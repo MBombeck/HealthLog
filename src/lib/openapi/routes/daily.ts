@@ -1,5 +1,5 @@
 /**
- * OpenAPI route module — the unified daily digest (P3).
+ * OpenAPI route module — the unified daily digest.
  *
  * GET /api/daily/digest returns the `DailyDigest` DTO the Today surface, the
  * daily push, and a future iOS widget all consume. It is a pure read of
@@ -83,12 +83,12 @@ const dailyAskSchema = z
     kind: z
       .enum([...DAILY_ASK_KINDS])
       .describe(
-        "What is asked. `dose_window`, `coach_checkin`, `preventive_care`, `upcoming_visit` and `sync_issue` (a reconnect only, never a quiet source) are the rail's own kinds; `source_stalled` is a source the SYNC_STALLED rule holds quiet now, one per source (`itemKey` `source_stalled:<source>`), never beside a reconnect ask for the same source (feature `daily.asks-source-stalled`); `push_relay` and `server_setup` are the admin question the admin start page asks (only on a browser session on the admin's own record, never on a Bearer request).",
+        "What is asked. `dose_window`, `coach_checkin`, `preventive_care`, `upcoming_visit` and `sync_issue` (a reconnect only, never a quiet source) are the rail's own kinds; `source_stalled` is a source the SYNC_STALLED rule holds quiet now, one per source (`itemKey` `source_stalled:<source>`), never beside a reconnect ask for the same source (feature `daily.asks-source-stalled`); `emergency_wallet` offers the reader's emergency card for Apple Wallet once (`itemKey` `emergency_wallet:offer`, follows the `feature_offer` switch, feature `daily.ask-emergency-wallet`); `push_relay` and `server_setup` are the admin question the admin start page asks (only on a browser session on the admin's own record, never on a Bearer request).",
       ),
     tier: z
       .enum([...DAILY_ASK_TIERS])
       .describe(
-        "Why it is asked, in the order asks are ranked: `safety` (a dose past its on-time window), `decision` (a question only the reader can answer: the admin question, a coach check-in), `due` (a dose takeable now, check-ups due now, a visit today or tomorrow, a source whose sign-in expired or was refused and that has delivered nothing for a day, a source that went quiet).",
+        "Why it is asked, in the order asks are ranked: `safety` (a dose past its on-time window), `decision` (a question only the reader can answer: the admin question, a coach check-in), `due` (a dose takeable now, check-ups due now, a visit today or tomorrow, a source whose sign-in expired or was refused and that has delivered nothing for a day, a source that went quiet, and last a feature offer such as `emergency_wallet`).",
       ),
     itemKey: z
       .string()
@@ -119,7 +119,7 @@ const dailyAskSchema = z
           intent: z
             .string()
             .describe(
-              "Stable action token. Beside the rail's tokens: `dose.snooze:<medicationId>` (the medication's own snooze, `POST /api/medications/intake` with status `snoozed`), `relay.yes` / `relay.no` (the relay question), `admin.setup.open` (with `href`), `ask.later:<dismissKey>` (sets the ask aside until the next local day: `POST /api/daily/digest/dismiss` with that key, `ask-later:<YYYY-MM-DD>:<itemKey>`). Labels are the short verbs under `daily.action.*`. A consent row (`push_relay`) carries exactly No and Yes, never a later.",
+              "Stable action token. Beside the rail's tokens: `dose.snooze:<medicationId>` (the medication's own snooze, `POST /api/medications/intake` with status `snoozed`), `relay.yes` / `relay.no` (the relay question), `admin.setup.open` (with `href`), `ask.later:<dismissKey>` (sets the ask aside until the next local day: `POST /api/daily/digest/dismiss` with that key, `ask-later:<YYYY-MM-DD>:<itemKey>`; for `emergency_wallet` the key is `emergency_wallet:offer`, which names no day and sets the offer aside for good), `emergency_wallet.add` (with `href` the card's Wallet section: the web opens the card's Wallet section, the app its own add flow). Labels are the short verbs under `daily.action.*`. A consent row (`push_relay`) carries exactly No and Yes, never a later.",
             ),
           href: z.string().optional().describe("Deep-link when navigational."),
         }),
@@ -463,13 +463,8 @@ const morningScoreSchema = z
         'The score\'s short name for the tile, from the score registry and worded in the response language ("Schlafscore", "Bereitschaft"). Render it as is. Feature key `daily.scores-short-labels`.',
       ),
     ring: morningRingSchema.describe(
-      "The ring as the cards carry it, with one difference: on a score tile `fresh` means the value is the current one, so the tile shows the number. A sleep score stays current until a newer night is scored and a readiness until a newer one exists, at most through the day after `asOfDay` in the profile's zone; midnight alone never ends it. Not fresh means an empty ring.",
+      "The ring as the cards carry it: no number when not fresh.",
     ),
-    carriedOver: z
-      .boolean()
-      .describe(
-        "The number shown is carried over from `ring.asOfDay`, an earlier day, because no newer value exists yet. Say it in the ring's accessible name only; the tile carries no extra line for it. Feature key `daily.scores-carry-over`.",
-      ),
     line: z
       .string()
       .nullable()
@@ -491,7 +486,7 @@ const morningCardSchema = z
     kind: z
       .enum([...MORNING_CARD_KINDS])
       .describe(
-        "`night`: last night (sleep score ring only for last night, duration against the usual, the device's own sleep score). `today_different`: readiness, or the values outside their usual range today when there are any.",
+        "`night`: last night (sleep score ring only for last night, duration against the usual, the device's own sleep score). `today_different`: readiness, or the values outside their usual range today when there are any, never a reading the lead sentence already states (the lead wins; with nothing else outside, the card shows readiness).",
       ),
     titleKey: morningCardTitleKey,
     title: z
@@ -510,7 +505,7 @@ const morningCardSchema = z
             .string()
             .nullable()
             .describe(
-              "Null where the card's own `href` is the target, which is the usual case.",
+              "The page of the metric the line names (a vital, the sleep score, readiness, a readiness contributor), or the Insights page when that metric has no page of its own. Null when the line names no metric (the night not in yet).",
             ),
         }),
       )

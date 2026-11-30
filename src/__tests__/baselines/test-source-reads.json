@@ -1,7 +1,7 @@
 {
   "$comment": "tests that read a source file by path, per test file under src/. Maintained by src/__tests__/test-realism-ratchet.test.ts.",
-  "count": 324,
-  "total": 324,
+  "count": 322,
+  "total": 322,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 1,
     "__tests__/admin-data-wipe-completeness.test.ts": 1,
@@ -143,7 +143,7 @@
     "__tests__/write-rate-limit-guard.test.ts": 1,
     "__tests__/written-outcome-response-consumer-guard.test.ts": 1,
     "__tests__/zod-refusal-issue-list-guard.test.ts": 1,
-    "app/__tests__/dashboard-demo-checklist.test.ts": 1,
+    "app/__tests__/dashboard-demo-setup.test.ts": 1,
     "app/__tests__/dashboard-hero-wiring.test.ts": 1,
     "app/__tests__/dashboard-hrv-rmssd-fallback.test.tsx": 1,
     "app/__tests__/i18n-boot-script-strategy.test.ts": 1,
@@ -187,8 +187,6 @@
     "components/forms/__tests__/use-seeded-form-dismissal.test.ts": 1,
     "components/insights/__tests__/coach-metric-scope-inventory.test.ts": 1,
     "components/insights/__tests__/correlation-card-skeleton.test.ts": 1,
-    "components/insights/__tests__/health-score-card-geometry.test.tsx": 1,
-    "components/insights/__tests__/health-score-coverage-axis-guard.test.tsx": 1,
     "components/insights/__tests__/insight-section-card.test.tsx": 1,
     "components/insights/__tests__/sleep-overview-empty-href.test.ts": 1,
     "components/insights/__tests__/tile-header-wrap.test.tsx": 1,

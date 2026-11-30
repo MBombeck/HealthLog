@@ -65,10 +65,14 @@ export const SERVER_FEATURES = [
   "profile.insurance-number-country",
   "dashboard.tile-comparison-bands",
   "health-connect.sync",
+  "daily.ask-emergency-wallet",
+  "records.imaging",
   "workouts.list-vocabulary",
   "activity.calendar-change",
   "settings.workouts-summary-layout",
-  "daily.scores-carry-over",
+  "records.date-only-input",
+  "dashboard.hero-item-kinds-declared",
+  "insights.score-detail-v2",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -189,14 +193,22 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "The profile (GET/PATCH /api/user/profile, PUT /api/auth/profile, GET /api/auth/me) carries insuranceNumberCountry (ISO 3166-1 alpha-2; a number stored without one is DE) and insuranceGroupNumber (US only, else null); GET /api/user/profile also carries insuranceNumberDisplay, the number in its country's form. insuranceNumber is checked under its country: DE KVNR, AT SVNR, CH AHV number, NL BSN and FR NIR by check digit, every other country 3 to 30 letters, digits, spaces, hyphens or dots as entered. A refused value comes back in rejectedFields with code invalid_kvnr, invalid_svnr, invalid_ahv, invalid_bsn, invalid_nir or invalid_member_id; a country change the stored number would fail is refused on insuranceNumberCountry. The FHIR Patient identifier uses the country's national system where one is verified, else type MB with no system, and a US group number rides Coverage.class (group).",
   "dashboard.tile-comparison-bands":
     "GET /api/dashboard/snapshot carries tiles.comparison: per ranged tile (weight, bp, pulse when it shows the resting heart rate) avg7 and avg30 as { band: good | fair | low | null, side: above | below | null }, placed in targetBands by the same rule as tiles.attention (bp is the side further from its band), and line, the deviation line in the response language, non-null only while tiles.attention[id] is range (the side of the latest value). Colour the comparison lines and show the line as served.",
-  "daily.scores-carry-over":
-    "A day score stays on its tile until a newer one exists: GET /api/daily/morning scores.sleep and scores.readiness keep ring.fresh true (the number shown) while the value is current, a sleep score until a newer night is scored and a readiness until a newer one exists, at most through the day after ring.asOfDay in the profile zone, so midnight alone never empties a ring. carriedOver says the number is from an earlier day; say it in the accessible name only. GET /api/insights/derived SLEEP_SCORE and READINESS carry the same rule as value.current beside the stricter value.fresh (about today), which sentences keep using.",
   "health-connect.sync":
     "The Android Health Connect sync: POST /api/health-connect/pairing mints a one-time code (QR healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item. Early preview.",
+  "insights.score-detail-v2":
+    "GET /api/insights/derived for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE carries detail (ScoreDetail): the day's score, band and coverage, comparison.mean30, the 30-day window's daily values (days), the day's parts (components: key, value, weight, observed { value, unit, asOf, label }, usual { value }, valuesRoute) and the method as criteria rows (method: origin, inputs with weight and window, criteria with range and band, minimum, standard); a day=YYYY-MM-DD within the window picks the day. READINESS components and SLEEP_SCORE subScores carry observed and usual too. Render only these values; the method replaces the explanation prose.",
+  "daily.ask-emergency-wallet":
+    "GET /api/daily/digest asks may carry kind emergency_wallet (tier due, itemKey emergency_wallet:offer, ranked last): the reader's own emergency card holds something beyond the name and date of birth, emergencyCard.wallet.apple.state is available, no Wallet pass was ever made for the record, the offer was not set aside, the feature_offer switch (enabledHeroItemKinds) is on and Rest mode is off. title Emergency card, body Add to Wallet. Actions: Add (intent emergency_wallet.add, href /emergency-card#wallet for the web; the app opens its own add flow) and Later (ask.later:emergency_wallet:offer, a dismiss key that names no day, so the offer does not return). Making a pass writes the same key. GET /api/daily/morning card lines now carry href to the metric they name (its page, else /insights); a line that names no metric keeps null. The today_different card never repeats a reading the lead sentence states (the lead wins; the card moves on to the next finding or has one row fewer).",
+  "records.imaging":
+    "Imaging exams: GET/POST /api/imaging and GET/PATCH/DELETE /api/imaging/{id}, one entry per exam with modality, day, side, body part, facility, requesting doctor, conclusion and the vault documents filed against it (documentIds); module key imaging on /api/auth/me.",
   "workouts.list-vocabulary":
     "GET /api/workouts carries, on the first page only (no cursor), sports (the account's sport types with their counts, most frequent first, over the whole history whatever the sport filter) and sources (the sources its workouts come from, most frequent first). Build the sport filter and the source list from them instead of from the loaded rows.",
   "activity.calendar-change":
-    "GET /api/activity/calendar summary entries (ActivityPeriodComparison) carry change: completedValue against usualToDate as a signed fraction (0.18 = 18 % above the usual), null while either is null or the usual is zero. Show it as given; never derive it from the other fields.",
+    "GET /api/activity/calendar summary entries (ActivityPeriodComparison) carry change: completedValue against usualToDate as a signed fraction (0.18 = 18 % above the usual), null while either is null or the usual is zero. Show it as given; never derive it from the other fields. The calendar also serves measure, the measure its summary shows: the stored choice when the period has data for it, else the first of steps, activeMinutes and load with data, else null.",
   "settings.workouts-summary-layout":
     "GET and PUT /api/settings/module-list-layout know the workouts list, and every list's layout now resolves with summary and summaryMeasure (only the workouts page reads them): the layout accepts summary (boolean, the activity calendar on the workouts page; absent means shown) and summaryMeasure (steps, activeMinutes or load). Unknown keys are refused, so send them only when this key is listed.",
+  "records.date-only-input":
+    "Every date-only field a client writes (allergy onset, vaccination dose day, date of birth, a lab result or report date, the dates on a filed document, medication course and treatment-series days, an illness day log, the imaging exam day) accepts YYYY-MM-DD. Where such a field took an ISO instant before, the instant stays accepted: at UTC midnight or noon it names its UTC date, otherwise the day it falls on in the profile's zone. 'Not in the future' means not after today in the profile's zone, and a day stored in a timestamp column sits at 12:00 UTC.",
+  "dashboard.hero-item-kinds-declared":
+    "PUT /api/dashboard/widgets over Bearer keeps the stored state of every ask-only category in enabledHeroItemKinds (feature_offer) unless the request names it in the X-HealthLog-Hero-Item-Kinds header (comma-separated). A client that shows the feature-offer switch sends the header; one that does not know it can write back the rail kinds it knows without switching the offers off.",
 };

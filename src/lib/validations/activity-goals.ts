@@ -1,5 +1,5 @@
 /**
- * Activity goals a person sets for themselves (D1036).
+ * Activity goals a person sets for themselves.
  *
  * Stored in `User.activityGoalsJson`. Every goal is optional and a `null`
  * clears it; an account that never set one stores nothing and reads as "no

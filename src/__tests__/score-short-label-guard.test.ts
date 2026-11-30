@@ -130,6 +130,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
     "the value inside DerivedMetricResponse, which carries it",
   SleepScoreValue: "the value inside DerivedMetricResponse, which carries it",
   ReadinessValue: "the value inside DerivedMetricResponse, which carries it",
+  ScoreDetail: "the score page inside DerivedMetricResponse, which carries it",
 };
 
 /** The object branch of a schema, looking through a nullable union. */

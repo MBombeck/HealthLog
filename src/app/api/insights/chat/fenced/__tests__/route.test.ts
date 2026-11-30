@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 /**
- * v1.29.x (S7) — the fenced multi-document endpoint's ORCHESTRATION (design §3).
+ * v1.29.x — the fenced multi-document endpoint's ORCHESTRATION (design §3).
  * The turn pipeline itself is covered in fenced-chat-pipeline.test.ts; here we
  * pin: `.strict()` body smuggling (test 8), the attachmentIds+conversationId
  * conflict (test 8), all-or-nothing first-turn validation / IDOR (tests 10, 22,

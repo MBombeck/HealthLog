@@ -580,7 +580,12 @@
       "postpartumWeek": "Na de bevalling, week {weeks} op de rapportdatum",
       "deliveryDate": "Datum van de bevalling",
       "predictionsPaused": "Zelf opgegeven. Cyclusvoorspellingen staan stil."
-    }
+    },
+    "imagingTitle": "Beeldvorming",
+    "imagingColDate": "Datum",
+    "imagingColExam": "Onderzoek",
+    "imagingColFacility": "Praktijk",
+    "imagingColConclusion": "Conclusie"
   },
   "errorBoundary": {
     "title": "Er is iets misgegaan",
@@ -665,7 +670,8 @@
       "record": "Gezondheidsdossier",
       "analysis": "Analyse"
     },
-    "dueCount": "{label}, {count} open"
+    "dueCount": "{label}, {count} open",
+    "imaging": "Beeldvorming"
   },
   "auth": {
     "login": "Inloggen",
@@ -863,7 +869,8 @@
       "ecg_new_recording": "Nieuwe ECG-opnames",
       "tension_window": "Momenten van spanning",
       "same_time_baseline": "Activiteit op hetzelfde tijdstip",
-      "upcoming_visit": "Bezoeken"
+      "upcoming_visit": "Bezoeken",
+      "feature_offer": "Functies"
     },
     "layoutReset": "Standaardwaarden herstellen",
     "layoutResetTitle": "Dashboardindeling herstellen?",
@@ -2794,7 +2801,6 @@
         "undo": "Ongedaan maken",
         "takeFor": "{name} innemen",
         "skipFor": "{name} overslaan",
-        "takeSlot": "Innemen ({time})",
         "takeExtra": "Extra dosis innemen",
         "takeExtraFor": "Extra dosis {name} innemen"
       },
@@ -3182,40 +3188,13 @@
     "heroActionAskCoach": "Vraag het de Coach",
     "healthScore": {
       "label": "Gezondheidsscore",
-      "band": {
-        "green": "Binnen het referentiebereik",
-        "yellow": "Sommige pijlers vragen aandacht",
-        "red": "Een of meer pijlers liggen buiten het referentiebereik"
-      },
       "setter": {
         "outside": "{pillar}: buiten het referentiebereik",
         "attention": "{pillar}: vraagt aandacht"
       },
-      "insufficient": "Er zijn nog nergens genoeg recente gegevens om een score te berekenen. Eén gezondheidsgebied is genoeg om te beginnen, en de score geeft aan op welke gebieden hij is gebaseerd.",
       "basis": "Gebaseerd op {count} van {recommended, plural, one {# gezondheidsgebied} other {# gezondheidsgebieden}}.",
-      "compositionNotice": {
-        "item": "{pillar} ({reason})",
-        "left": "Telt niet meer mee voor de score: {pillars}.",
-        "joined": "Telt nu mee voor de score: {pillars}."
-      },
-      "anatomyToggle": "Hoe deze score tot stand komt",
-      "notScored": "Nog niet gescoord ({count})",
       "method": "De score is het gelijk gewogen gemiddelde van de pijlers die meetellen, op een schaal van 0 tot 100. Elke pijler wordt beoordeeld aan de hand van een gepubliceerde referentieband. Een pijler onder de band van de score wordt ernaast genoemd. Een pijler zonder genoeg recente gegevens wordt weggelaten in plaats van als nul meegeteld. De referentiebanden komen uit gepubliceerde bronnen; welke pijlers meetellen, kies je zelf, dus het gecombineerde getal is zelf geen klinische standaard.",
-      "versionAndNoise": "Methodeversie {version}. Ondergrens voor wekelijkse vergelijking: {noise, plural, one {# punt} other {# punten}}.",
-      "methodVersion": "Methodeversie {version}.",
-      "configured": "Je hebt zelf gekozen welke pijlers meetellen voor deze score.",
       "none": "geen",
-      "delta": "{delta} t.o.v. de vorige vergelijkbare periode",
-      "deltaReason": {
-        "algorithm_changed": "Geen vergelijking, omdat de scoremethode is gewijzigd.",
-        "config_changed": "Geen vergelijking, omdat je hebt gewijzigd wat meetelt voor je score.",
-        "composition_changed": "Geen vergelijking, omdat de meegetelde pijlers zijn gewijzigd.",
-        "first_eligibility_window": "Geen vergelijking, omdat dit de eerste geschikte periode is.",
-        "below_noise_floor": "De verandering valt binnen de gecombineerde meetruis.",
-        "no_previous_window": "Er is geen vergelijkbare eerdere periode beschikbaar.",
-        "no_current_score": "Geen vergelijking, omdat de huidige periode niet geschikt is."
-      },
-      "restMode": "Rustmodus actief sinds {since}. De score wordt ter context getoond en niet bestraft.",
       "pillar": {
         "bloodPressure": "Bloeddruk",
         "glycaemia": "Glykemie",
@@ -3225,33 +3204,10 @@
         "wellbeing": "Welzijn",
         "lipids": "Bloedvetten"
       },
-      "observed": "Gemeten: {value}",
-      "reference": "Referentie: {value}",
       "fastingObserved": "Nuchtere glucose: {value} {unit}",
-      "fastingReference": "{low} tot {high} {unit} nuchter",
-      "personalReference": "Jouw streefwaarde: {value}",
-      "bpBasisAbove": "{axis} bepaalt deze score: ongeveer {offset} mmHg boven de bovengrens van {boundary} mmHg.",
-      "bpBasisBelowFloor": "{axis} bepaalt deze score: ongeveer {offset} mmHg onder de ondergrens voor lage bloeddruk van {boundary} mmHg.",
-      "bpBasisInBand": "Beide waarden liggen op of onder hun referentiebovengrens.",
-      "bpScale": "Op de bovengrens is de score 85; 100 betekent ongeveer 12 mmHg daaronder.",
-      "bpRepresentative": "Gebaseerd op een gemiddelde van de afgelopen {days, plural, one {# dag} other {# dagen}} waarin recente metingen zwaarder wegen, dus het komt mogelijk met geen enkele afzonderlijke meting overeen.",
-      "source": "Bron: {source}, per {date}",
       "observedActivity": "{value, plural, one {# stap} other {# stappen}} per dag",
       "observedSleep": "{value, plural, one {# minuut} other {# minuten}} per nacht",
       "observedAdiposity": "Taille-lengteratio {value}",
-      "referenceActivity": "Het voordeel vlakt af bij {high, plural, one {# stap} other {# stappen}} per dag",
-      "referenceSleep": "Minstens {low, plural, one {# minuut} other {# minuten}} per nacht; langer slapen wordt niet bestraft",
-      "referenceAdiposity": "Taille-lengteratio onder {high}",
-      "referenceHba1c": "HbA1c {low} tot {high}%",
-      "referenceDetail": "{label}: {low} tot {high} ({kind}, {source})",
-      "openBound": "open",
-      "laboratoryReferenceSource": "Referentiebereiken van het rapporterende laboratorium",
-      "personalTargetSource": "Persoonlijke streefwaarde",
-      "referenceKind": {
-        "clinical": "Klinische drempelwaarde",
-        "population": "Populatiepercentiel",
-        "guideline": "Richtlijnband"
-      },
       "reason": {
         "readFailed": "Gegevens kunnen niet worden geladen",
         "notTracked": "Niet bijgehouden",
@@ -3263,26 +3219,7 @@
         "unavailable": "Deze pijler komt momenteel niet in aanmerking"
       },
       "crisisWithheld": "Welzijn telt niet mee na je laatste check-in.",
-      "crisisSupportLink": "Waar je hulp vindt",
-      "tension": "De signalen voor je paraatheid lopen uiteen. Ondersteunend: {positive}. Onder druk: {negative}.",
-      "returnToBand": "{metric} ligt al {days, plural, one {# dag} other {# dagen}} weer binnen je gebruikelijke bereik.",
-      "weightGoal": {
-        "title": "Persoonlijk gewichtsdoel",
-        "value": "Nu {current} {unit}. Doel {min} tot {max} {unit}. Afstand tot doel: {distance} {unit}.",
-        "delta": "De afstand tot je doel is sinds de vorige meting met {delta} {unit} veranderd.",
-        "noDelta": "Er is geen eerdere gewichtsmeting beschikbaar om mee te vergelijken.",
-        "no_personal_goal": "Stel een persoonlijk gewichtsdoel in om hier je voortgang te zien.",
-        "weight_not_tracked": "Leg een gewichtsmeting vast om je voortgang richting je doel te zien.",
-        "read_failed": "Gewichtsgegevens kunnen niet worden geladen. Probeer het opnieuw.",
-        "notScored": "De voortgang richting je gewichtsdoel is persoonlijke context en heeft geen invloed op de Gezondheidsscore.",
-        "pregnancy_context": "Tijdens de zwangerschap en na de bevalling wordt gewicht als gegeven getoond, niet tegen een doel."
-      },
-      "configureLink": "Kies wat meetelt voor je score",
-      "coverage": {
-        "recommendedMet": "Omvat de drie gebieden die de score aanbeveelt",
-        "areas": "{present} van {required, plural, one {# gezondheidsgebied} other {# gezondheidsgebieden}}"
-      },
-      "historyLink": "Geschiedenis"
+      "crisisSupportLink": "Waar je hulp vindt"
     },
     "dailyBriefing": {
       "title": "Dagelijkse briefing",
@@ -5378,11 +5315,6 @@
     "medicationsEmpty": {
       "coachPrefill": "Ik heb nog geen medicatie toegevoegd. Wat moet ik weten voordat ik hier begin met het bijhouden van mijn medicatietrouw?"
     },
-    "scoreHistory": {
-      "emptyDescription": "In deze periode is nog geen score vastgelegd.",
-      "usualRange": "Gearceerd: je gebruikelijke bereik, {lo} tot {hi}.",
-      "seam": "De lijn wordt onderbroken op het moment dat veranderde wat meetelt voor de score."
-    },
     "bpTimeOfDay": {
       "title": "Per moment van de dag",
       "part": {
@@ -5410,11 +5342,9 @@
     },
     "scores": {
       "staleLast": "Laatst {score} op {date}",
-      "valuesFrom": "Waarden van {date}",
       "loadError": "Je scores konden nu niet worden geladen.",
       "loadingLabel": "Je scores worden geladen",
       "regionLabel": "Je scores",
-      "bandNote": "Sinds 1.50 geldt 50 tot 69 als {fair} en onder 50 als {low}.",
       "loadBand": {
         "green": "laag",
         "yellow": "gemiddeld",
@@ -5424,13 +5354,50 @@
         "estimate": "Schatting",
         "device": "Apparaatwaarde"
       },
-      "estimateNoFactors": "Berekend uit je hartgegevens, niet door een apparaat gemeld.",
       "deviceNoFactors": "Deze waarde komt kant-en-klaar van je apparaat. Losse factoren levert het niet mee."
     },
     "deviceScores": {
       "title": "Apparaatscores",
       "description": "Wat je wearable meldt, onder zijn eigen namen.",
       "valueOfScale": "{value} van {max}"
+    },
+    "scorePage": {
+      "today": "Vandaag, {date}",
+      "yesterday": "Gisteren, {date}",
+      "previousDay": "Vorige dag",
+      "nextDay": "Volgende dag",
+      "coverage": "{present} van {required, plural, one {# waarde} other {# waarden}}",
+      "mean30": "Gemiddelde 30 dagen {value}",
+      "range": "Periode",
+      "range7": "7 d",
+      "range30": "30 d",
+      "range90": "90 d",
+      "rangeAll": "Alles",
+      "parts": "Wat hier telt",
+      "againstUsual": "{reading}, gebruikelijk {usual}",
+      "sleepScoreValue": "Slaapscore {value}",
+      "stabilityValue": "Stabiliteit {value}",
+      "spreadMinutes": "±{value} min",
+      "allValues": "Alle waarden",
+      "calculation": "Berekening",
+      "methodOrigin": "Herkomst",
+      "methodInputs": "Invoer",
+      "methodCriteria": "Criteria",
+      "methodSource": "Bron",
+      "origin": {
+        "computed": "Berekend door HealthLog"
+      },
+      "criterionRange": "{min} tot {max}",
+      "minimum": "Minimaal",
+      "workouts": "Trainingen",
+      "window": {
+        "lastDay": "Laatste dag",
+        "lastNight": "Afgelopen nacht",
+        "lastDayAgainst": "Laatste dag tegen {days, plural, one {# dag} other {# dagen}}",
+        "lastNightAgainst": "Afgelopen nacht tegen {days, plural, one {# nacht} other {# nachten}}",
+        "days": "{count, plural, one {# dag} other {# dagen}}",
+        "nights": "{count, plural, one {# nacht} other {# nachten}}"
+      }
     }
   },
   "thresholds": {
@@ -5585,16 +5552,7 @@
       },
       "sources": {
         "options": {
-          "manual": "Ik voer ze zelf in",
           "apple-health": "Apple Health op mijn iPhone",
-          "withings": "Withings",
-          "oura": "Oura",
-          "whoop": "WHOOP",
-          "polar": "Polar",
-          "garmin": "Garmin",
-          "fitbit": "Fitbit",
-          "strava": "Strava",
-          "nightscout": "Nightscout",
           "file": "Een bestand dat ik al heb"
         }
       },
@@ -5611,77 +5569,6 @@
       },
       "ai": {
         "title": "De Coach gebruiken?"
-      }
-    }
-  },
-  "gettingStarted": {
-    "title": "Aan de slag",
-    "subtitle": "Snelle stappen om het meeste uit HealthLog te halen.",
-    "progress": "{done} van {total} klaar",
-    "dismissAll": "Checklist verbergen",
-    "dismissTooltip": "Dit item verbergen",
-    "items": {
-      "profileTitle": "Je profiel instellen",
-      "profileDescription": "Met lengte, geboortedatum en geslacht krijg je persoonlijke streefwaarden.",
-      "profileCta": "Profiel openen",
-      "measurementTitle": "Je eerste meting vastleggen",
-      "measurementDescription": "Eén meting activeert de tegel; de trend zelf verschijnt vanaf je 5e meting.",
-      "measurementCta": "Meting toevoegen",
-      "medicationTitle": "Een medicijn toevoegen",
-      "medicationDescription": "Houd je therapietrouw bij en krijg herinneringen precies wanneer je ze nodig hebt.",
-      "medicationCta": "Medicijn toevoegen",
-      "dataSourceTitle": "Een gegevensbron koppelen (optioneel)",
-      "dataSourceDescription": "Synchroniseer automatisch gewicht, bloeddruk, slaap en meer vanuit Withings, WHOOP, Oura, Polar, Nightscout, Google Health of Apple Health.",
-      "dataSourceCta": "Koppelen",
-      "notificationsTitle": "Meldingen instellen",
-      "notificationsDescription": "Kies hoe HealthLog je herinneringen stuurt: Telegram, ntfy of Web Push.",
-      "notificationsCta": "Meldingen openen",
-      "insightsTitle": "Inzichten aanzetten (optioneel)",
-      "insightsDescription": "Voeg een lokaal model of je eigen AI-sleutel toe om de dagelijkse briefing en Coach te gebruiken.",
-      "insightsCta": "Inzichten aanzetten",
-      "visitTitle": "Het bezoek voorbereiden",
-      "visitDescription": "Zet het bezoek in de agenda; het artsenrapport bundelt wat je moet meenemen.",
-      "visitCta": "Bezoeken openen",
-      "dataSourceNamedTitle": "{source} koppelen",
-      "managedProfileTitle": "Het profiel aanmaken voor wie je zorgt",
-      "managedProfileDescription": "Je antwoorden gelden voor het dossier van iemand anders; dat wordt aangemaakt onder Gedeelde toegang.",
-      "managedProfileCta": "Profiel aanmaken"
-    },
-    "extras": {
-      "toggle": "Meer dat je kunt instellen",
-      "hint": "Allemaal optioneel. Niets hiervan telt mee voor de lijst hierboven.",
-      "loadError": "Deze suggesties konden niet worden geladen.",
-      "items": {
-        "emergencyCard": {
-          "title": "Noodkaart",
-          "description": "Allergieën, medicatie en contacten voor wie moet helpen.",
-          "cta": "Openen"
-        },
-        "careFeed": {
-          "title": "Agenda-abonnement voor bezoeken",
-          "description": "Bezoeken en controles in de agenda-app die je al gebruikt.",
-          "cta": "Abonneren"
-        },
-        "sharing": {
-          "title": "Met iemand delen",
-          "description": "Geef een ander account toegang of beheer het dossier van iemand anders.",
-          "cta": "Instellen"
-        },
-        "imports": {
-          "title": "Oudere gegevens binnenhalen",
-          "description": "Gadgetbridge, Health Connect, FHIR-bestanden en meer.",
-          "cta": "Importeren"
-        },
-        "reportSchedule": {
-          "title": "Vast artsenrapport",
-          "description": "Een rapport dat elke maand, elk kwartaal of elk jaar in je documenten komt.",
-          "cta": "Plannen"
-        },
-        "iosApp": {
-          "title": "De iPhone-app",
-          "description": "Synchronisatie met Apple Gezondheid, en herinneringen via de pushrelay als deze server die aanbiedt.",
-          "cta": "Meer informatie"
-        }
       }
     }
   },
@@ -9073,7 +8960,8 @@
         },
         "restoreSkippedSeizureMedicationReference": "Noodplan of nooddosis van een aanval gekoppeld aan een medicijn dat niet in het bestand staat (bewaard zonder de koppeling)",
         "restoreSkippedSeizureTypeReference": "Aanval gekoppeld aan een aanvalstype dat niet in het bestand staat (bewaard zonder het type)",
-        "restoreSkippedSeizureIntakeReference": "Nooddosis van een aanval gekoppeld aan een inname die niet in het bestand staat (bewaard zonder de koppeling)"
+        "restoreSkippedSeizureIntakeReference": "Nooddosis van een aanval gekoppeld aan een inname die niet in het bestand staat (bewaard zonder de koppeling)",
+        "restoreSkippedImagingCiphertext": "Tekst van een beeldvormingsonderzoek, verzegeld met een sleutel die deze server niet heeft (onderzoek zonder tekst behouden)"
       },
       "danger-zone": {
         "title": "Gevarenzone"
@@ -10027,8 +9915,6 @@
       "title": "Dagelijkse stemmingsherinnering",
       "description": "Een vriendelijk seintje op het door jou gekozen tijdstip als je die dag nog geen stemming hebt vastgelegd.",
       "toggleAria": "Dagelijkse stemmingsherinnering in- of uitschakelen",
-      "statusOn": "Actief op het door jou gekozen tijdstip",
-      "statusOff": "Uit",
       "enabledToast": "Stemmingsherinnering ingeschakeld.",
       "disabledToast": "Stemmingsherinnering uitgeschakeld.",
       "saveError": "Opslaan mislukt. Probeer het opnieuw.",
@@ -10040,8 +9926,6 @@
       "title": "Proactieve Coach",
       "description": "Neemt contact op als je gegevens aanleiding geven om eens bij de Coach te kijken.",
       "toggleAria": "Proactieve seintjes van de Coach in- of uitschakelen",
-      "statusOn": "Actief",
-      "statusOff": "Uit",
       "groupsLabel": "Onderwerpen",
       "groupMedication": "Medicatie",
       "groupVitals": "Vitale waarden",
@@ -10060,8 +9944,6 @@
       "title": "Melding bij lage voorraad",
       "description": "Meldt dagelijks wanneer een voorraad voor minder dagen voldoende is dan deze drempelwaarde.",
       "toggleAria": "Meldingen bij lage voorraad in- of uitschakelen",
-      "statusOn": "Actief",
-      "statusOff": "Uit",
       "daysLabel": "Melden onder (dagen)",
       "daysAria": "Kies de drempelwaarde voor lage voorraad in dagen",
       "leadLabel": "Levertijd bij nabestellen (dagen)",
@@ -10166,8 +10048,6 @@
       "title": "Gezondheidscijfers in meldingen",
       "description": "Of een melding waarden mag tonen, zoals je ochtendscore.",
       "toggleAria": "Gezondheidscijfers tonen in meldingen",
-      "statusDetailed": "Cijfers zichtbaar",
-      "statusGeneric": "Zonder cijfers",
       "detailedToast": "Meldingen bevatten nu gezondheidscijfers.",
       "genericToast": "Meldingen bevatten geen gezondheidscijfers meer.",
       "saveError": "Opslaan mislukt. Probeer het later opnieuw."
@@ -11640,6 +11520,10 @@
     "seizures": {
       "label": "Aanvalsdagboek",
       "description": "Leg aanvallen vast met type, duur en noodmedicatie, bekijk clusters en aanvalsvrije dagen, en voeg een onderdeel over aanvallen toe aan het artsenrapport."
+    },
+    "imaging": {
+      "label": "Beeldvorming",
+      "description": "MRI, CT, röntgen en echo met verslag en beelden."
     }
   },
   "moduleOff": {
@@ -13629,7 +13513,8 @@
       "viewPulse": "Hartslag bekijken",
       "viewEcg": "Opname bekijken",
       "viewSteps": "Stappen bekijken",
-      "openSource": "Openen"
+      "openSource": "Openen",
+      "add": "Voeg toe"
     },
     "ask": {
       "medication": "Medicijn",
@@ -13650,7 +13535,9 @@
       "setupTitle": "Deze server",
       "setupMeta": "Niet ingericht",
       "relayTitle": "Pushrelay?",
-      "relayMeta": "Versleuteld"
+      "relayMeta": "Versleuteld",
+      "walletTitle": "Noodkaart",
+      "walletMeta": "In Wallet zetten"
     },
     "today": {
       "deltaShort": "{delta} t.o.v. basislijn",
@@ -13910,7 +13797,8 @@
     "leafEmergency": "Noodinformatie (bloedgroep, contactpersonen, wilsverklaringen)",
     "leafMedicationEffect": "Verandering rond de start van elk medicijn (vereist de medicatielijst)",
     "leafWorkouts": "Trainingen (overzicht per sport)",
-    "leafSeizures": "Aanvalsdagboek"
+    "leafSeizures": "Aanvalsdagboek",
+    "leafImagingExams": "Beeldvormingsonderzoeken"
   },
   "recordSharing": {
     "banner": {
@@ -14337,7 +14225,10 @@
       "treatmentSeriesCreate": "{name} heeft een behandelreeks toegevoegd",
       "treatmentSeriesUpdate": "{name} heeft een behandelreeks bewerkt",
       "treatmentSeriesDelete": "{name} heeft een behandelreeks verwijderd",
-      "treatmentSeriesRestore": "{name} heeft een behandelreeks hersteld"
+      "treatmentSeriesRestore": "{name} heeft een behandelreeks hersteld",
+      "imagingExamCreate": "{name} heeft een beeldvormingsonderzoek vastgelegd",
+      "imagingExamUpdate": "{name} heeft een beeldvormingsonderzoek bewerkt",
+      "imagingExamDelete": "{name} heeft een beeldvormingsonderzoek verwijderd"
     },
     "section": {
       "measurements": {
@@ -16537,5 +16428,48 @@
     "showMore": "{count, plural, one {Nog # tonen} other {Nog # tonen}}",
     "noMatches": "Geen resultaten",
     "resetFilter": "Filter wissen"
+  },
+  "imaging": {
+    "title": "Beeldvorming",
+    "examsHeading": "Onderzoeken",
+    "addFirst": "Eerste onderzoek toevoegen",
+    "createTitle": "Nieuw onderzoek",
+    "editTitle": "Onderzoek bewerken",
+    "created": "Onderzoek opgeslagen",
+    "updated": "Onderzoek bijgewerkt",
+    "deleted": "Onderzoek verwijderd",
+    "saveFailed": "Het onderzoek kon niet worden opgeslagen.",
+    "deleteFailed": "Het onderzoek kon niet worden verwijderd.",
+    "loadError": "Beeldvormingsonderzoeken konden niet worden geladen.",
+    "uploadFailed": "Het bestand kon niet worden geüpload.",
+    "deleteTitle": "Dit onderzoek verwijderen?",
+    "deleteDescription": "Het verslag en de beelden blijven in je documenten.",
+    "fileCount": "{count, plural, one {# bestand} other {# bestanden}}",
+    "form": {
+      "modality": "Soort",
+      "date": "Datum",
+      "bodyPart": "Lichaamsdeel",
+      "side": "Zijde",
+      "sideNone": "Niet van toepassing",
+      "facility": "Praktijk of kliniek",
+      "requestingDoctor": "Aangevraagd door",
+      "conclusion": "Conclusie",
+      "documents": "Verslag en beelden",
+      "upload": "Uploaden",
+      "noDocuments": "Nog geen documenten"
+    },
+    "modality": {
+      "MRI": "MRI",
+      "CT": "CT-scan",
+      "X_RAY": "Röntgenfoto",
+      "ULTRASOUND": "Echo",
+      "MAMMOGRAPHY": "Mammografie",
+      "OTHER": "Andere beeldvorming"
+    },
+    "side": {
+      "LEFT": "links",
+      "RIGHT": "rechts",
+      "BOTH": "beide zijden"
+    }
   }
 }

@@ -94,44 +94,6 @@ describe("scoreTiles", () => {
   });
 });
 
-describe("a score carried over midnight", () => {
-  const CARRIED = {
-    scores: {
-      sleep: {
-        ring: { score: 76, band: "green", fresh: true, asOfDay: "2026-11-25" },
-        carriedOver: true,
-        line: "Not in yet",
-        href: "/insights/scores/sleep",
-      },
-      readiness: null,
-    },
-  } as unknown as DailyMorning;
-
-  it("keeps the number and names its day for the accessible name only", () => {
-    const [, sleep] = scoreTiles(DIGEST, CARRIED, t, "en", () => "Nov 25");
-    expect(sleep).toMatchObject({
-      score: 76,
-      stale: false,
-      carriedNote: "Values from Nov 25",
-    });
-    const html = renderToStaticMarkup(
-      <I18nProvider initialLocale="en">
-        <TodayScores digest={DIGEST} morning={CARRIED} />
-      </I18nProvider>,
-    );
-    expect(html).toMatch(/aria-label="[^"]*Values from [^"]*"/);
-    // Never painted: the date is in no text node of the row.
-    const text = html.replace(/<[^>]*>/g, " ");
-    expect(text).not.toContain("Values from");
-    expect(text).not.toContain("Not in yet");
-  });
-
-  it("marks nothing on a score from today", () => {
-    const tiles = scoreTiles(DIGEST, MORNING, t, "en");
-    expect(tiles.every((x) => x.carriedNote === null)).toBe(true);
-  });
-});
-
 describe("<TodayScores>", () => {
   it("draws both faces, each tile one link to its page", () => {
     const html = renderToStaticMarkup(

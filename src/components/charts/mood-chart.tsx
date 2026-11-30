@@ -23,10 +23,10 @@ import {
   READINGS_KEY,
 } from "@/lib/charts/range-grain";
 import { ChartDataTable } from "./chart-data-table";
-import { chartPointDayKey } from "@/components/day/chart-day";
+import type { DateKey } from "@/lib/day/contract";
 import {
   ChartDayFooter,
-  useChartDayLinks,
+  useChartPointDoors,
 } from "@/components/day/chart-day-links";
 import { ChartEmptyState } from "./chart-empty-state";
 import { ChartRangeTabs } from "./chart-range-tabs";
@@ -194,7 +194,7 @@ export function MoodChart({
   // v1.4.40 — align the chart's queryKey with the dashboard's
   // `useQuery({ queryKey: queryKeys.moodAnalytics() })` call against the
   // same `/api/mood/analytics` endpoint. Pre-fix the chart fetched its
-  // own copy under `["mood-chart-data"]` (audit C1) — TanStack treated
+  // own copy under `["mood-chart-data"]` — TanStack treated
   // the two keys as separate cache slots and the cold-mount dashboard
   // fired the request twice (once at `app/page.tsx:291`, once here on
   // the chart's first render). The dedup eliminates a ~22 KB round-trip
@@ -313,25 +313,24 @@ export function MoodChart({
       : sorted[mid];
   }, [chartData]);
 
-  // v1.42 — the chart as a door to its days (`dayLinks`), through the same
-  // hook every day-linked chart uses.
+  // v1.42 — the chart as a door to its days (`dayLinks`); a week point
+  // opens the newest logged day in it. The row of dots stays on daily points.
   const dayLinksActive = dayLinks && !mini && activeBucket === "day";
   const dayLinkSource = chartDataWithCompare ?? chartData;
-  const chartDays = useChartDayLinks({
-    enabled: dayLinksActive,
-    days: dayLinksActive
-      ? (dayLinkSource ?? []).map((point) => chartPointDayKey(point.timestamp))
-      : [],
-    focusFor: (index) => {
-      const point = dayLinkSource?.[index];
-      return point
-        ? {
+  const chartDays = useChartPointDoors({
+    enabled: dayLinks && !mini,
+    points: dayLinkSource ?? [],
+    daily: (visible?.daily ?? []).map(
+      (entry) => [entry.date as DateKey, entry.score] as const,
+    ),
+    focusFor: (score) =>
+      score === undefined
+        ? null
+        : {
             label: displayTitle,
-            value: formatTooltipValue(point.score),
+            value: formatTooltipValue(score),
             types: ["MOOD"],
-          }
-        : null;
-    },
+          },
   });
 
   const animationsEnabled = !prefersReducedMotion();
@@ -562,7 +561,7 @@ export function MoodChart({
         {!isLoading && !isError && chartData && (visible?.days ?? 0) >= 3 ? (
           <>
             <ChartDayFooter
-              links={chartDays}
+              links={{ ...chartDays, active: dayLinksActive }}
               points={chartData}
               // The plot's margin (8) + the y axis (65) + the x axis padding
               // (10) on the left, margin + padding on the right.

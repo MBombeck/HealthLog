@@ -842,7 +842,7 @@ export class CodexClient implements AIProvider {
     }
 
     const content = assembledText || deltaText;
-    // A function-call-only reply carries no text — valid (F1). Only an empty
+    // A function-call-only reply carries no text — valid. Only an empty
     // reply with neither text NOR a tool call is an error.
     if (!content && toolCalls.length === 0) {
       // v1.20.1 — sentinel httpStatus + kind so the chain classifier can tell

@@ -580,7 +580,12 @@
       "postpartumWeek": "After the birth, week {weeks} on the report date",
       "deliveryDate": "Date of the birth",
       "predictionsPaused": "Self-reported. Cycle predictions are paused."
-    }
+    },
+    "imagingTitle": "Imaging",
+    "imagingColDate": "Date",
+    "imagingColExam": "Exam",
+    "imagingColFacility": "Clinic",
+    "imagingColConclusion": "Conclusion"
   },
   "errorBoundary": {
     "title": "Something went wrong",
@@ -665,7 +670,8 @@
       "record": "Health record",
       "analysis": "Analysis"
     },
-    "dueCount": "{label}, {count} due"
+    "dueCount": "{label}, {count} due",
+    "imaging": "Imaging"
   },
   "auth": {
     "login": "Sign in",
@@ -863,7 +869,8 @@
       "ecg_new_recording": "New ECG recordings",
       "tension_window": "Tension windows",
       "same_time_baseline": "Same-time activity",
-      "upcoming_visit": "Visits"
+      "upcoming_visit": "Visits",
+      "feature_offer": "Features"
     },
     "layoutReset": "Reset to defaults",
     "layoutResetTitle": "Reset the dashboard layout?",
@@ -2794,7 +2801,6 @@
         "undo": "Undo",
         "takeFor": "Take {name}",
         "skipFor": "Skip {name}",
-        "takeSlot": "Take ({time})",
         "takeExtra": "Take an extra dose",
         "takeExtraFor": "Take an extra dose of {name}"
       },
@@ -3182,40 +3188,13 @@
     "heroActionAskCoach": "Ask the coach",
     "healthScore": {
       "label": "Health score",
-      "band": {
-        "green": "In the reference range",
-        "yellow": "Some pillars need attention",
-        "red": "One or more pillars are outside the reference range"
-      },
       "setter": {
         "outside": "{pillar}: outside the reference range",
         "attention": "{pillar}: needs attention"
       },
-      "insufficient": "Nothing has enough recent data to score yet. One area of health is enough to start, and the score will say which areas it rests on.",
       "basis": "Based on {count} of {recommended, plural, one {# area of health} other {# areas of health}}.",
-      "compositionNotice": {
-        "item": "{pillar} ({reason})",
-        "left": "No longer counting toward the score: {pillars}.",
-        "joined": "Now counting toward the score: {pillars}."
-      },
-      "anatomyToggle": "How this score comes about",
-      "notScored": "Not scored yet ({count})",
       "method": "The score is the equal-weighted average of the pillars that count toward it, on a 0 to 100 scale. Each pillar is graded against a published reference band. A pillar below the score's own band is named beside it. A pillar without enough recent data is left out rather than counted as a zero. The reference bands come from published sources; which pillars count is yours to choose, so the combined number is not itself a clinical standard.",
-      "versionAndNoise": "Method version {version}. Weekly comparison floor: {noise, plural, one {# point} other {# points}}.",
-      "methodVersion": "Method version {version}.",
-      "configured": "You chose which pillars count toward this score.",
       "none": "none",
-      "delta": "{delta} vs the previous comparable window",
-      "deltaReason": {
-        "algorithm_changed": "No comparison because the score method changed.",
-        "config_changed": "No comparison because you changed what counts toward your score.",
-        "composition_changed": "No comparison because the included pillars changed.",
-        "first_eligibility_window": "No comparison because this is the first eligible window.",
-        "below_noise_floor": "Change is within the combined measurement noise.",
-        "no_previous_window": "No comparable earlier window is available.",
-        "no_current_score": "No comparison because the current window is not eligible."
-      },
-      "restMode": "Rest Mode active since {since}. The score is shown for context and is not penalized.",
       "pillar": {
         "bloodPressure": "Blood pressure",
         "glycaemia": "Glycemia",
@@ -3225,33 +3204,10 @@
         "wellbeing": "Wellbeing",
         "lipids": "Lipids"
       },
-      "observed": "Observed: {value}",
-      "reference": "Reference: {value}",
       "fastingObserved": "Fasting glucose: {value} {unit}",
-      "fastingReference": "{low} to {high} {unit} fasting",
-      "personalReference": "Your target: {value}",
-      "bpBasisAbove": "{axis} sets this score: about {offset} mmHg over its ceiling of {boundary} mmHg.",
-      "bpBasisBelowFloor": "{axis} sets this score: about {offset} mmHg under the low-pressure floor of {boundary} mmHg.",
-      "bpBasisInBand": "Both values are at or below their reference ceilings.",
-      "bpScale": "At the ceiling the score is 85; 100 means roughly 12 mmHg below it.",
-      "bpRepresentative": "Based on a recency-weighted average of the last {days, plural, one {# day} other {# days}}, so it may not match any single reading.",
-      "source": "Source: {source}, as of {date}",
       "observedActivity": "{value, plural, one {# step} other {# steps}} per day",
       "observedSleep": "{value, plural, one {# minute} other {# minutes}} per night",
       "observedAdiposity": "Waist-to-height ratio {value}",
-      "referenceActivity": "Benefit plateaus by {high, plural, one {# step} other {# steps}} per day",
-      "referenceSleep": "At least {low, plural, one {# minute} other {# minutes}} per night; longer sleep is not penalized",
-      "referenceAdiposity": "Waist-to-height ratio below {high}",
-      "referenceHba1c": "HbA1c {low} to {high}%",
-      "referenceDetail": "{label}: {low} to {high} ({kind}, {source})",
-      "openBound": "open",
-      "laboratoryReferenceSource": "Reporting laboratory reference ranges",
-      "personalTargetSource": "Personal target",
-      "referenceKind": {
-        "clinical": "Clinical threshold",
-        "population": "Population percentile",
-        "guideline": "Guideline band"
-      },
       "reason": {
         "readFailed": "Data could not be loaded",
         "notTracked": "Not tracked",
@@ -3263,26 +3219,7 @@
         "unavailable": "This pillar is not currently eligible"
       },
       "crisisWithheld": "Wellbeing is not counted after your last check-in.",
-      "crisisSupportLink": "Where to find help",
-      "tension": "Readiness signals differ. Supportive: {positive}. Under strain: {negative}.",
-      "returnToBand": "{metric} has been back inside your usual range for {days, plural, one {# day} other {# days}}.",
-      "weightGoal": {
-        "title": "Personal weight goal",
-        "value": "{current} {unit} now. Goal {min} to {max} {unit}. Distance to goal: {distance} {unit}.",
-        "delta": "Distance to goal changed by {delta} {unit} since the prior reading.",
-        "noDelta": "No earlier weight reading is available for comparison.",
-        "no_personal_goal": "Set a personal weight goal to see progress here.",
-        "weight_not_tracked": "Log a weight reading to see progress toward your goal.",
-        "read_failed": "Weight data could not be loaded. Try again.",
-        "notScored": "Weight-goal progress is personal context and does not affect the Health score.",
-        "pregnancy_context": "During a pregnancy and after the birth, weight is shown as data, not against a goal."
-      },
-      "configureLink": "Choose what counts toward your score",
-      "coverage": {
-        "recommendedMet": "Covers the three areas the score recommends",
-        "areas": "{present} of {required, plural, one {# area of health} other {# areas of health}}"
-      },
-      "historyLink": "History"
+      "crisisSupportLink": "Where to find help"
     },
     "dailyBriefing": {
       "title": "Daily briefing",
@@ -5378,11 +5315,6 @@
     "medicationsEmpty": {
       "coachPrefill": "I haven’t added any medications yet. What should I know before I start tracking medication compliance here?"
     },
-    "scoreHistory": {
-      "emptyDescription": "No score was recorded in this range yet.",
-      "usualRange": "Shaded: your usual range, {lo} to {hi}.",
-      "seam": "The line breaks where what counts toward the score changed."
-    },
     "bpTimeOfDay": {
       "title": "By time of day",
       "part": {
@@ -5410,11 +5342,9 @@
     },
     "scores": {
       "staleLast": "Last {score} on {date}",
-      "valuesFrom": "Values from {date}",
       "loadError": "Your scores could not be loaded right now.",
       "loadingLabel": "Loading your scores",
       "regionLabel": "Your scores",
-      "bandNote": "Since 1.50, 50 to 69 reads {fair} and below 50 reads {low}.",
       "loadBand": {
         "green": "low",
         "yellow": "moderate",
@@ -5424,13 +5354,50 @@
         "estimate": "Estimate",
         "device": "Device value"
       },
-      "estimateNoFactors": "Worked out from your heart data, not reported by a device.",
       "deviceNoFactors": "This value comes ready-made from your device. It does not report individual factors."
     },
     "deviceScores": {
       "title": "Device scores",
       "description": "What your wearable reports, under its own names.",
       "valueOfScale": "{value} of {max}"
+    },
+    "scorePage": {
+      "today": "Today, {date}",
+      "yesterday": "Yesterday, {date}",
+      "previousDay": "Previous day",
+      "nextDay": "Next day",
+      "coverage": "{present} of {required, plural, one {# value} other {# values}}",
+      "mean30": "30-day average {value}",
+      "range": "Range",
+      "range7": "7 d",
+      "range30": "30 d",
+      "range90": "90 d",
+      "rangeAll": "All",
+      "parts": "What counts here",
+      "againstUsual": "{reading}, usual {usual}",
+      "sleepScoreValue": "Sleep score {value}",
+      "stabilityValue": "Stability {value}",
+      "spreadMinutes": "±{value} min",
+      "allValues": "All values",
+      "calculation": "Calculation",
+      "methodOrigin": "Origin",
+      "methodInputs": "Inputs",
+      "methodCriteria": "Criteria",
+      "methodSource": "Source",
+      "origin": {
+        "computed": "Calculated by HealthLog"
+      },
+      "criterionRange": "{min} to {max}",
+      "minimum": "At least",
+      "workouts": "Workouts",
+      "window": {
+        "lastDay": "Latest day",
+        "lastNight": "Last night",
+        "lastDayAgainst": "Latest day against {days, plural, one {# day} other {# days}}",
+        "lastNightAgainst": "Last night against {days, plural, one {# night} other {# nights}}",
+        "days": "{count, plural, one {# day} other {# days}}",
+        "nights": "{count, plural, one {# night} other {# nights}}"
+      }
     }
   },
   "thresholds": {
@@ -5585,16 +5552,7 @@
       },
       "sources": {
         "options": {
-          "manual": "I type them in",
           "apple-health": "Apple Health on my iPhone",
-          "withings": "Withings",
-          "oura": "Oura",
-          "whoop": "WHOOP",
-          "polar": "Polar",
-          "garmin": "Garmin",
-          "fitbit": "Fitbit",
-          "strava": "Strava",
-          "nightscout": "Nightscout",
           "file": "A file I already have"
         }
       },
@@ -5611,77 +5569,6 @@
       },
       "ai": {
         "title": "Use the Coach?"
-      }
-    }
-  },
-  "gettingStarted": {
-    "title": "Getting started",
-    "subtitle": "Quick wins to get the most out of HealthLog.",
-    "progress": "{done} of {total} done",
-    "dismissAll": "Hide checklist",
-    "dismissTooltip": "Hide this item",
-    "items": {
-      "profileTitle": "Set your profile",
-      "profileDescription": "Height, date of birth and gender unlock personalized targets.",
-      "profileCta": "Open profile",
-      "measurementTitle": "Log your first measurement",
-      "measurementDescription": "One reading unlocks the tile; the trend itself draws from your 5th reading.",
-      "measurementCta": "Add measurement",
-      "medicationTitle": "Add a medication",
-      "medicationDescription": "Track adherence and get reminders right when you need them.",
-      "medicationCta": "Add medication",
-      "dataSourceTitle": "Connect a data source (optional)",
-      "dataSourceDescription": "Auto-sync weight, BP, sleep and more from Withings, WHOOP, Oura, Polar, Nightscout, Google Health or Apple Health.",
-      "dataSourceCta": "Connect",
-      "notificationsTitle": "Configure notifications",
-      "notificationsDescription": "Choose how HealthLog should remind you: Telegram, ntfy or Web Push.",
-      "notificationsCta": "Open notifications",
-      "insightsTitle": "Turn on insights (optional)",
-      "insightsDescription": "Add a local model or your own AI key to unlock the daily briefing and Coach.",
-      "insightsCta": "Turn on insights",
-      "visitTitle": "Prepare for the visit",
-      "visitDescription": "Put the visit on the calendar; the doctor report bundles what to bring.",
-      "visitCta": "Open visits",
-      "dataSourceNamedTitle": "Connect {source}",
-      "managedProfileTitle": "Create the profile you look after",
-      "managedProfileDescription": "Your answers were given for another person's record; it is created under Shared access.",
-      "managedProfileCta": "Create the profile"
-    },
-    "extras": {
-      "toggle": "More you can set up",
-      "hint": "All optional. None of it counts towards the list above.",
-      "loadError": "These suggestions could not be loaded.",
-      "items": {
-        "emergencyCard": {
-          "title": "Emergency card",
-          "description": "Allergies, medication and contacts for someone who has to help.",
-          "cta": "Open"
-        },
-        "careFeed": {
-          "title": "Care calendar subscription",
-          "description": "Visits and check-ups in the calendar app you already use.",
-          "cta": "Subscribe"
-        },
-        "sharing": {
-          "title": "Share with someone",
-          "description": "Give another account access, or look after someone's record.",
-          "cta": "Set up"
-        },
-        "imports": {
-          "title": "Bring in older data",
-          "description": "Gadgetbridge, Health Connect, FHIR files and more.",
-          "cta": "Import"
-        },
-        "reportSchedule": {
-          "title": "Regular doctor report",
-          "description": "A report filed into your documents every month, quarter or year.",
-          "cta": "Schedule"
-        },
-        "iosApp": {
-          "title": "The iPhone app",
-          "description": "Apple Health sync, and reminders through the push relay if this server offers it.",
-          "cta": "Learn more"
-        }
       }
     }
   },
@@ -9073,7 +8960,8 @@
         },
         "restoreSkippedSeizureMedicationReference": "Seizure rescue plan or dose linked to a medication the file does not contain (kept without the link)",
         "restoreSkippedSeizureTypeReference": "Seizure linked to a seizure type the file does not contain (kept without the type)",
-        "restoreSkippedSeizureIntakeReference": "Seizure rescue dose linked to a medication intake the file does not contain (kept without the link)"
+        "restoreSkippedSeizureIntakeReference": "Seizure rescue dose linked to a medication intake the file does not contain (kept without the link)",
+        "restoreSkippedImagingCiphertext": "Imaging exam text sealed with a key this server does not hold (exam kept without it)"
       },
       "danger-zone": {
         "title": "Danger zone"
@@ -10027,8 +9915,6 @@
       "title": "Daily mood reminder",
       "description": "A gentle nudge at your chosen time when you haven't logged a mood for the day.",
       "toggleAria": "Toggle daily mood reminder",
-      "statusOn": "Active at your chosen time",
-      "statusOff": "Off",
       "enabledToast": "Mood reminder enabled.",
       "disabledToast": "Mood reminder disabled.",
       "saveError": "Save failed. Please try again.",
@@ -10040,8 +9926,6 @@
       "title": "Proactive Coach",
       "description": "Reaches out when your data suggests a look at the Coach.",
       "toggleAria": "Toggle proactive Coach nudges",
-      "statusOn": "Active",
-      "statusOff": "Off",
       "groupsLabel": "Topics",
       "groupMedication": "Medication",
       "groupVitals": "Vitals",
@@ -10060,8 +9944,6 @@
       "title": "Low-stock alert",
       "description": "Reports daily when a supply covers fewer days than this threshold.",
       "toggleAria": "Toggle low-stock alerts",
-      "statusOn": "Active",
-      "statusOff": "Off",
       "daysLabel": "Notify below (days)",
       "daysAria": "Select the low-stock threshold in days",
       "leadLabel": "Reorder lead time (days)",
@@ -10166,8 +10048,6 @@
       "title": "Health figures in notifications",
       "description": "Whether a notification may show values such as your morning score.",
       "toggleAria": "Show health figures in notifications",
-      "statusDetailed": "Figures shown",
-      "statusGeneric": "Without figures",
       "detailedToast": "Notifications now include health figures.",
       "genericToast": "Notifications no longer include health figures.",
       "saveError": "Could not save. Please try again later."
@@ -11640,6 +11520,10 @@
     "seizures": {
       "label": "Seizure diary",
       "description": "Record seizures with type, duration and rescue medication, see clusters, and add them to the doctor report."
+    },
+    "imaging": {
+      "label": "Imaging",
+      "description": "MRI, CT, X-ray and ultrasound exams with their reports and images."
     }
   },
   "moduleOff": {
@@ -13629,7 +13513,8 @@
       "viewPulse": "View pulse",
       "viewEcg": "View recording",
       "viewSteps": "View steps",
-      "openSource": "Open"
+      "openSource": "Open",
+      "add": "Add"
     },
     "ask": {
       "medication": "Medication",
@@ -13650,7 +13535,9 @@
       "setupTitle": "This server",
       "setupMeta": "Not set up",
       "relayTitle": "Push relay?",
-      "relayMeta": "Encrypted"
+      "relayMeta": "Encrypted",
+      "walletTitle": "Emergency card",
+      "walletMeta": "Add to Wallet"
     },
     "today": {
       "deltaShort": "{delta} vs baseline",
@@ -13910,7 +13797,8 @@
     "leafEmergency": "Emergency information (blood type, contacts, directives)",
     "leafMedicationEffect": "Change around each medication start (needs the medication list)",
     "leafWorkouts": "Workouts (summary per sport)",
-    "leafSeizures": "Seizure diary"
+    "leafSeizures": "Seizure diary",
+    "leafImagingExams": "Imaging exams"
   },
   "recordSharing": {
     "banner": {
@@ -14337,7 +14225,10 @@
       "treatmentSeriesCreate": "{name} added a treatment series",
       "treatmentSeriesUpdate": "{name} edited a treatment series",
       "treatmentSeriesDelete": "{name} deleted a treatment series",
-      "treatmentSeriesRestore": "{name} restored a treatment series"
+      "treatmentSeriesRestore": "{name} restored a treatment series",
+      "imagingExamCreate": "{name} recorded an imaging exam",
+      "imagingExamUpdate": "{name} edited an imaging exam",
+      "imagingExamDelete": "{name} deleted an imaging exam"
     },
     "section": {
       "measurements": {
@@ -16537,5 +16428,48 @@
     "showMore": "{count, plural, one {Show # more} other {Show # more}}",
     "noMatches": "No matches",
     "resetFilter": "Reset filter"
+  },
+  "imaging": {
+    "title": "Imaging",
+    "examsHeading": "Exams",
+    "addFirst": "Add your first exam",
+    "createTitle": "New exam",
+    "editTitle": "Edit exam",
+    "created": "Exam saved",
+    "updated": "Exam updated",
+    "deleted": "Exam deleted",
+    "saveFailed": "The exam could not be saved.",
+    "deleteFailed": "The exam could not be deleted.",
+    "loadError": "Imaging exams could not be loaded.",
+    "uploadFailed": "The file could not be uploaded.",
+    "deleteTitle": "Delete this exam?",
+    "deleteDescription": "The report and images stay in your documents.",
+    "fileCount": "{count, plural, one {# file} other {# files}}",
+    "form": {
+      "modality": "Type",
+      "date": "Date",
+      "bodyPart": "Body part",
+      "side": "Side",
+      "sideNone": "Not applicable",
+      "facility": "Clinic or lab",
+      "requestingDoctor": "Requested by",
+      "conclusion": "Conclusion",
+      "documents": "Report and images",
+      "upload": "Upload",
+      "noDocuments": "No documents yet"
+    },
+    "modality": {
+      "MRI": "MRI",
+      "CT": "CT",
+      "X_RAY": "X-ray",
+      "ULTRASOUND": "Ultrasound",
+      "MAMMOGRAPHY": "Mammography",
+      "OTHER": "Other imaging"
+    },
+    "side": {
+      "LEFT": "left",
+      "RIGHT": "right",
+      "BOTH": "both sides"
+    }
   }
 }

@@ -580,7 +580,12 @@
       "postpartumWeek": "리포트 날짜 기준 출산 후 {weeks}주",
       "deliveryDate": "출산일",
       "predictionsPaused": "본인 입력. 주기 예측이 일시 중지되었습니다."
-    }
+    },
+    "imagingTitle": "영상 검사",
+    "imagingColDate": "날짜",
+    "imagingColExam": "검사",
+    "imagingColFacility": "기관",
+    "imagingColConclusion": "결과"
   },
   "errorBoundary": {
     "title": "문제가 생겼어요",
@@ -665,7 +670,8 @@
       "record": "건강 기록",
       "analysis": "분석"
     },
-    "dueCount": "{label}, {count}개 예정"
+    "dueCount": "{label}, {count}개 예정",
+    "imaging": "영상 검사"
   },
   "auth": {
     "login": "로그인",
@@ -863,7 +869,8 @@
       "ecg_new_recording": "새 심전도 기록",
       "tension_window": "긴장 구간",
       "same_time_baseline": "같은 시간대 활동",
-      "upcoming_visit": "진료"
+      "upcoming_visit": "진료",
+      "feature_offer": "기능"
     },
     "layoutReset": "기본값으로 초기화",
     "layoutResetTitle": "대시보드 레이아웃을 초기화할까요?",
@@ -2794,7 +2801,6 @@
         "undo": "실행 취소",
         "takeFor": "{name} 복용",
         "skipFor": "{name} 건너뛰기",
-        "takeSlot": "복용 ({time})",
         "takeExtra": "추가로 복용",
         "takeExtraFor": "{name} 추가로 복용"
       },
@@ -3182,40 +3188,13 @@
     "heroActionAskCoach": "코치에게 묻기",
     "healthScore": {
       "label": "건강 점수",
-      "band": {
-        "green": "참고 범위 안이에요",
-        "yellow": "일부 항목은 주의가 필요해요",
-        "red": "참고 범위를 벗어난 항목이 하나 이상 있어요"
-      },
       "setter": {
         "outside": "{pillar}: 참고 범위를 벗어났어요",
         "attention": "{pillar}: 주의가 필요해요"
       },
-      "insufficient": "아직 점수를 매길 만큼 최근 데이터가 쌓인 곳이 없어요. 건강 영역 하나면 시작할 수 있고, 점수가 어떤 영역을 바탕으로 하는지 알려 줘요.",
       "basis": "건강 영역 {recommended, plural, other {#개}} 중 {count}개를 바탕으로 해요.",
-      "compositionNotice": {
-        "item": "{pillar}({reason})",
-        "left": "점수에 더 이상 반영하지 않아요: {pillars}.",
-        "joined": "이제 점수에 반영해요: {pillars}."
-      },
-      "anatomyToggle": "이 점수가 만들어지는 방식",
-      "notScored": "아직 반영되지 않음 ({count})",
       "method": "점수는 반영 대상 항목을 같은 비중으로 평균 낸 값이고, 0에서 100까지예요. 각 항목은 공개된 참고 구간에 맞춰 채점돼요. 점수의 구간보다 낮은 항목은 점수 옆에 따로 알려 드려요. 최근 데이터가 부족한 항목은 0점으로 세지 않고 빼 둬요. 참고 구간은 공개된 출처에서 가져왔고, 어떤 항목을 반영할지는 직접 고르는 값이라 합쳐진 숫자 자체가 임상 기준은 아니에요.",
-      "versionAndNoise": "산출 방식 버전 {version}. 주간 비교 최소 변화폭: {noise, plural, other {#점}}.",
-      "methodVersion": "산출 방식 버전 {version}.",
-      "configured": "이 점수에 반영할 항목을 직접 골랐어요.",
       "none": "없음",
-      "delta": "이전 비교 구간 대비 {delta}",
-      "deltaReason": {
-        "algorithm_changed": "점수 산출 방식이 바뀌어서 비교하지 않아요.",
-        "config_changed": "점수에 반영되는 항목을 바꿔서 비교하지 않아요.",
-        "composition_changed": "포함된 항목이 달라져서 비교하지 않아요.",
-        "first_eligibility_window": "첫 유효 구간이라 비교하지 않아요.",
-        "below_noise_floor": "변화가 측정 오차 범위 안이에요.",
-        "no_previous_window": "비교할 만한 이전 구간이 없어요.",
-        "no_current_score": "지금 구간이 유효하지 않아 비교하지 않아요."
-      },
-      "restMode": "{since}부터 휴식 모드예요. 점수는 참고용으로만 보여 주고 감점하지 않아요.",
       "pillar": {
         "bloodPressure": "혈압",
         "glycaemia": "혈당",
@@ -3225,33 +3204,10 @@
         "wellbeing": "마음 건강",
         "lipids": "지질"
       },
-      "observed": "측정: {value}",
-      "reference": "참고: {value}",
       "fastingObserved": "공복 혈당: {value}{unit}",
-      "fastingReference": "공복 {low}~{high}{unit}",
-      "personalReference": "내 목표: {value}",
-      "bpBasisAbove": "{axis} 기준으로 정해진 점수예요. 상한 {boundary}mmHg보다 약 {offset}mmHg 높아요.",
-      "bpBasisBelowFloor": "{axis} 기준으로 정해진 점수예요. 저혈압 하한 {boundary}mmHg보다 약 {offset}mmHg 낮아요.",
-      "bpBasisInBand": "두 값 모두 참고 상한 이하예요.",
-      "bpScale": "상한에서는 85점이고, 100점은 그보다 약 12mmHg 낮다는 뜻이에요.",
-      "bpRepresentative": "최근 {days, plural, other {#일에}} 가중치를 둔 평균이라 개별 측정값과 다를 수 있어요.",
-      "source": "출처: {source}, {date} 기준",
       "observedActivity": "하루 {value, plural, other {#걸음}}",
       "observedSleep": "하룻밤 {value, plural, other {#분}}",
       "observedAdiposity": "허리-키 비율 {value}",
-      "referenceActivity": "하루 {high, plural, other {#걸음쯤에서}} 이득이 평평해져요",
-      "referenceSleep": "하룻밤 최소 {low, plural, other {#분}}, 더 자는 건 감점하지 않아요",
-      "referenceAdiposity": "허리-키 비율 {high} 미만",
-      "referenceHba1c": "HbA1c {low}~{high}%",
-      "referenceDetail": "{label}: {low}~{high} ({kind}, {source})",
-      "openBound": "제한 없음",
-      "laboratoryReferenceSource": "검사 기관 참고 범위",
-      "personalTargetSource": "개인 목표",
-      "referenceKind": {
-        "clinical": "임상 기준선",
-        "population": "인구 백분위",
-        "guideline": "지침 구간"
-      },
       "reason": {
         "readFailed": "데이터를 불러오지 못했어요",
         "notTracked": "기록하지 않음",
@@ -3263,26 +3219,7 @@
         "unavailable": "이 항목은 지금 반영 대상이 아니에요"
       },
       "crisisWithheld": "마지막 체크인 이후 마음 건강은 점수에 넣지 않아요.",
-      "crisisSupportLink": "도움받을 수 있는 곳",
-      "tension": "컨디션 신호가 엇갈려요. 좋은 쪽: {positive}. 부담이 큰 쪽: {negative}.",
-      "returnToBand": "{metric}: {days, plural, other {#일째}} 평소 범위 안으로 돌아와 있어요.",
-      "weightGoal": {
-        "title": "개인 체중 목표",
-        "value": "지금 {current}{unit}. 목표 {min}~{max}{unit}. 목표까지 {distance}{unit}.",
-        "delta": "직전 측정값 이후 목표까지 거리가 {delta}{unit} 바뀌었어요.",
-        "noDelta": "비교할 이전 체중 측정값이 없어요.",
-        "no_personal_goal": "개인 체중 목표를 정하면 여기에서 진행 상황을 볼 수 있어요.",
-        "weight_not_tracked": "체중을 기록하면 목표까지 진행 상황을 볼 수 있어요.",
-        "read_failed": "체중 데이터를 불러오지 못했어요. 다시 시도해 주세요.",
-        "notScored": "체중 목표 진행 상황은 개인 참고용이라 건강 점수에는 영향을 주지 않아요.",
-        "pregnancy_context": "임신 중과 출산 후에는 체중이 목표 대비가 아닌 데이터로만 표시됩니다."
-      },
-      "configureLink": "점수에 반영할 항목 고르기",
-      "coverage": {
-        "recommendedMet": "점수가 권장하는 세 영역을 모두 채웠어요",
-        "areas": "건강 영역 {required, plural, other {#개}} 중 {present}개"
-      },
-      "historyLink": "추이"
+      "crisisSupportLink": "도움받을 수 있는 곳"
     },
     "dailyBriefing": {
       "title": "데일리 브리핑",
@@ -5378,11 +5315,6 @@
     "medicationsEmpty": {
       "coachPrefill": "아직 약을 추가하지 않았어요. 여기서 복약 순응도를 기록하기 전에 무엇을 알아야 하나요?"
     },
-    "scoreHistory": {
-      "emptyDescription": "이 기간에는 아직 기록된 점수가 없습니다.",
-      "usualRange": "음영: 평소 범위 {lo}에서 {hi}까지.",
-      "seam": "점수에 반영되는 항목이 바뀐 지점에서 선이 끊깁니다."
-    },
     "bpTimeOfDay": {
       "title": "시간대별",
       "part": {
@@ -5410,11 +5342,9 @@
     },
     "scores": {
       "staleLast": "{date} 마지막 값 {score}",
-      "valuesFrom": "{date} 값",
       "loadError": "지금은 점수를 불러올 수 없어요.",
       "loadingLabel": "점수를 불러오는 중",
       "regionLabel": "내 점수",
-      "bandNote": "1.50부터 50에서 69는 {fair}, 50 미만은 {low}(으)로 표시해요.",
       "loadBand": {
         "green": "낮음",
         "yellow": "보통",
@@ -5424,13 +5354,50 @@
         "estimate": "추정치",
         "device": "기기 값"
       },
-      "estimateNoFactors": "기기가 보고한 값이 아니라 심장 데이터로 계산했어요.",
       "deviceNoFactors": "이 값은 기기에서 계산된 그대로 들어와요. 개별 요인은 제공되지 않아요."
     },
     "deviceScores": {
       "title": "기기 점수",
       "description": "웨어러블이 자체 이름으로 보고하는 값이에요.",
       "valueOfScale": "{max} 중 {value}"
+    },
+    "scorePage": {
+      "today": "오늘, {date}",
+      "yesterday": "어제, {date}",
+      "previousDay": "이전 날",
+      "nextDay": "다음 날",
+      "coverage": "{required, plural, other {#개}} 중 {present}개 값",
+      "mean30": "30 일 평균 {value}",
+      "range": "기간",
+      "range7": "7 일",
+      "range30": "30 일",
+      "range90": "90 일",
+      "rangeAll": "전체",
+      "parts": "여기에 반영되는 항목",
+      "againstUsual": "{reading}, 평소 {usual}",
+      "sleepScoreValue": "수면 점수 {value}",
+      "stabilityValue": "안정성 {value}",
+      "spreadMinutes": "±{value} 분",
+      "allValues": "모든 값",
+      "calculation": "계산",
+      "methodOrigin": "출처",
+      "methodInputs": "입력값",
+      "methodCriteria": "기준",
+      "methodSource": "참고 문헌",
+      "origin": {
+        "computed": "HealthLog 계산"
+      },
+      "criterionRange": "{min}~{max}",
+      "minimum": "최소",
+      "workouts": "운동",
+      "window": {
+        "lastDay": "최근 하루",
+        "lastNight": "지난밤",
+        "lastDayAgainst": "최근 하루와 {days, plural, other {# 일}} 비교",
+        "lastNightAgainst": "지난밤과 {days, plural, other {# 박}} 비교",
+        "days": "{count, plural, other {# 일}}",
+        "nights": "{count, plural, other {# 박}}"
+      }
     }
   },
   "thresholds": {
@@ -5585,16 +5552,7 @@
       },
       "sources": {
         "options": {
-          "manual": "직접 입력합니다",
           "apple-health": "iPhone의 Apple 건강",
-          "withings": "Withings",
-          "oura": "Oura",
-          "whoop": "WHOOP",
-          "polar": "Polar",
-          "garmin": "Garmin",
-          "fitbit": "Fitbit",
-          "strava": "Strava",
-          "nightscout": "Nightscout",
           "file": "이미 가지고 있는 파일"
         }
       },
@@ -5611,77 +5569,6 @@
       },
       "ai": {
         "title": "코치를 사용할까요?"
-      }
-    }
-  },
-  "gettingStarted": {
-    "title": "시작하기",
-    "subtitle": "HealthLog를 200% 활용하는 빠른 단계예요.",
-    "progress": "{total}개 중 {done}개 완료",
-    "dismissAll": "체크리스트 숨기기",
-    "dismissTooltip": "이 항목 숨기기",
-    "items": {
-      "profileTitle": "프로필 설정하기",
-      "profileDescription": "키, 생년월일, 성별을 넣으면 맞춤 목표가 열려요.",
-      "profileCta": "프로필 열기",
-      "measurementTitle": "첫 측정 기록하기",
-      "measurementDescription": "한 번만 기록해도 타일이 열리고, 추이는 5번째 측정값부터 그려져요.",
-      "measurementCta": "측정 추가",
-      "medicationTitle": "약 추가하기",
-      "medicationDescription": "복약 순응도를 기록하고 필요한 때에 알림을 받아요.",
-      "medicationCta": "약 추가",
-      "dataSourceTitle": "데이터 소스 연결하기(선택)",
-      "dataSourceDescription": "Withings, WHOOP, Oura, Polar, Nightscout, Google Health, Apple Health에서 체중·혈압·수면 등을 자동으로 동기화해요.",
-      "dataSourceCta": "연결",
-      "notificationsTitle": "알림 설정하기",
-      "notificationsDescription": "HealthLog가 어떻게 알려줄지 고르세요: Telegram, ntfy, 웹 푸시.",
-      "notificationsCta": "알림 열기",
-      "insightsTitle": "인사이트 켜기(선택)",
-      "insightsDescription": "로컬 모델이나 내 AI 키를 넣으면 일일 브리핑과 코치가 열려요.",
-      "insightsCta": "인사이트 켜기",
-      "visitTitle": "진료 준비하기",
-      "visitDescription": "진료 일정을 달력에 넣으세요. 진료용 리포트가 가져갈 내용을 모아 줍니다.",
-      "visitCta": "진료 열기",
-      "dataSourceNamedTitle": "{source} 연결",
-      "managedProfileTitle": "돌보는 사람의 프로필 만들기",
-      "managedProfileDescription": "답변은 다른 사람의 기록에 대한 것이었습니다. 프로필은 공유 접근에서 만듭니다.",
-      "managedProfileCta": "프로필 만들기"
-    },
-    "extras": {
-      "toggle": "추가로 설정할 수 있는 것",
-      "hint": "모두 선택 사항입니다. 위 목록의 진행에는 포함되지 않습니다.",
-      "loadError": "이 제안을 불러올 수 없습니다.",
-      "items": {
-        "emergencyCard": {
-          "title": "응급 카드",
-          "description": "도움을 줘야 하는 사람을 위한 알레르기, 약, 연락처.",
-          "cta": "열기"
-        },
-        "careFeed": {
-          "title": "진료 캘린더 구독",
-          "description": "이미 쓰는 캘린더 앱에 진료와 검진을 표시합니다.",
-          "cta": "구독"
-        },
-        "sharing": {
-          "title": "다른 사람과 공유",
-          "description": "다른 계정에 접근 권한을 주거나 다른 사람의 기록을 관리합니다.",
-          "cta": "설정"
-        },
-        "imports": {
-          "title": "이전 데이터 가져오기",
-          "description": "Gadgetbridge, Health Connect, FHIR 파일 등.",
-          "cta": "가져오기"
-        },
-        "reportSchedule": {
-          "title": "정기 진료용 리포트",
-          "description": "매월, 분기 또는 매년 문서함에 리포트를 보관합니다.",
-          "cta": "예약"
-        },
-        "iosApp": {
-          "title": "iPhone 앱",
-          "description": "Apple 건강 동기화, 그리고 이 서버가 제공하면 푸시 릴레이를 통한 알림.",
-          "cta": "자세히 보기"
-        }
       }
     }
   },
@@ -9048,7 +8935,8 @@
         },
         "restoreSkippedSeizureMedicationReference": "파일에 없는 약에 연결된 발작 응급 계획 또는 응급약 투여 (연결 없이 보존)",
         "restoreSkippedSeizureTypeReference": "파일에 없는 발작 유형에 연결된 발작 (유형 없이 보존)",
-        "restoreSkippedSeizureIntakeReference": "파일에 없는 복용 기록에 연결된 발작 응급약 투여 (연결 없이 보존)"
+        "restoreSkippedSeizureIntakeReference": "파일에 없는 복용 기록에 연결된 발작 응급약 투여 (연결 없이 보존)",
+        "restoreSkippedImagingCiphertext": "이 서버에 없는 키로 봉인된 영상 검사 텍스트 (텍스트 없이 검사 유지)"
       },
       "danger-zone": {
         "title": "위험 구역"
@@ -10027,8 +9915,6 @@
       "title": "매일 기분 알림",
       "description": "그날 기분을 기록하지 않았을 때 정해둔 시각에 가볍게 알려줘요.",
       "toggleAria": "매일 기분 알림 켜고 끄기",
-      "statusOn": "정해둔 시각에 켜짐",
-      "statusOff": "꺼짐",
       "enabledToast": "기분 알림을 켰어요.",
       "disabledToast": "기분 알림을 껐어요.",
       "saveError": "저장하지 못했어요. 다시 시도해 주세요.",
@@ -10040,8 +9926,6 @@
       "title": "능동 코치",
       "description": "데이터에 코치를 볼 만한 신호가 보이면 먼저 알려줘요.",
       "toggleAria": "능동 코치 알림 켜고 끄기",
-      "statusOn": "켜짐",
-      "statusOff": "꺼짐",
       "groupsLabel": "주제",
       "groupMedication": "복약",
       "groupVitals": "바이탈",
@@ -10060,8 +9944,6 @@
       "title": "재고 부족 알림",
       "description": "남은 양이 이 기준보다 적으면 매일 알려줘요.",
       "toggleAria": "재고 부족 알림 켜고 끄기",
-      "statusOn": "켜짐",
-      "statusOff": "꺼짐",
       "daysLabel": "알림 기준 (일)",
       "daysAria": "재고 부족 기준일 선택",
       "leadLabel": "재주문 소요일 (일)",
@@ -10166,8 +10048,6 @@
       "title": "알림의 건강 수치",
       "description": "알림에 아침 점수 같은 수치를 표시할지 정합니다.",
       "toggleAria": "알림에 건강 수치 표시",
-      "statusDetailed": "수치 표시",
-      "statusGeneric": "수치 없이",
       "detailedToast": "이제 알림에 건강 수치가 포함됩니다.",
       "genericToast": "이제 알림에 건강 수치가 포함되지 않습니다.",
       "saveError": "저장하지 못했어요. 나중에 다시 시도해 주세요."
@@ -11640,6 +11520,10 @@
     "seizures": {
       "label": "발작 일지",
       "description": "발작을 유형, 지속 시간, 응급약과 함께 기록하고, 군집 발작과 발작 없는 날을 확인하고, 진료용 리포트에 발작 항목을 추가해요."
+    },
+    "imaging": {
+      "label": "영상 검사",
+      "description": "MRI, CT, 엑스레이, 초음파 검사와 판독지, 영상을 함께 보관해요."
     }
   },
   "moduleOff": {
@@ -13629,7 +13513,8 @@
       "viewPulse": "맥박 보기",
       "viewEcg": "기록 보기",
       "viewSteps": "걸음 수 보기",
-      "openSource": "열기"
+      "openSource": "열기",
+      "add": "추가"
     },
     "ask": {
       "medication": "약",
@@ -13650,7 +13535,9 @@
       "setupTitle": "이 서버",
       "setupMeta": "설정 안 됨",
       "relayTitle": "푸시 릴레이?",
-      "relayMeta": "암호화됨"
+      "relayMeta": "암호화됨",
+      "walletTitle": "응급 카드",
+      "walletMeta": "Wallet에 추가"
     },
     "today": {
       "deltaShort": "기준값 대비 {delta}",
@@ -13910,7 +13797,8 @@
     "leafEmergency": "응급 정보 (혈액형, 연락처, 사전지시)",
     "leafMedicationEffect": "각 약 시작 전후의 변화 (약 목록 필요)",
     "leafWorkouts": "운동(종목별 요약)",
-    "leafSeizures": "발작 일지"
+    "leafSeizures": "발작 일지",
+    "leafImagingExams": "영상 검사"
   },
   "recordSharing": {
     "banner": {
@@ -14337,7 +14225,10 @@
       "treatmentSeriesCreate": "{name}님이 치료 과정을 추가했습니다",
       "treatmentSeriesUpdate": "{name}님이 치료 과정을 수정했습니다",
       "treatmentSeriesDelete": "{name}님이 치료 과정을 삭제했습니다",
-      "treatmentSeriesRestore": "{name}님이 치료 과정을 복원했습니다"
+      "treatmentSeriesRestore": "{name}님이 치료 과정을 복원했습니다",
+      "imagingExamCreate": "{name}님이 영상 검사를 기록했어요",
+      "imagingExamUpdate": "{name}님이 영상 검사를 수정했어요",
+      "imagingExamDelete": "{name}님이 영상 검사를 삭제했어요"
     },
     "section": {
       "measurements": {
@@ -16537,5 +16428,48 @@
     "showMore": "{count, plural, other {#개 더 보기}}",
     "noMatches": "결과 없음",
     "resetFilter": "필터 초기화"
+  },
+  "imaging": {
+    "title": "영상 검사",
+    "examsHeading": "검사",
+    "addFirst": "첫 검사 추가",
+    "createTitle": "새 검사",
+    "editTitle": "검사 편집",
+    "created": "검사를 저장했어요",
+    "updated": "검사를 수정했어요",
+    "deleted": "검사를 삭제했어요",
+    "saveFailed": "검사를 저장하지 못했어요.",
+    "deleteFailed": "검사를 삭제하지 못했어요.",
+    "loadError": "영상 검사를 불러오지 못했어요.",
+    "uploadFailed": "파일을 올리지 못했어요.",
+    "deleteTitle": "이 검사를 삭제할까요?",
+    "deleteDescription": "판독지와 영상은 문서에 그대로 남아요.",
+    "fileCount": "{count, plural, other {파일 #개}}",
+    "form": {
+      "modality": "종류",
+      "date": "날짜",
+      "bodyPart": "부위",
+      "side": "방향",
+      "sideNone": "해당 없음",
+      "facility": "병원 또는 검사 기관",
+      "requestingDoctor": "의뢰 의사",
+      "conclusion": "결과",
+      "documents": "판독지와 영상",
+      "upload": "올리기",
+      "noDocuments": "아직 문서가 없어요"
+    },
+    "modality": {
+      "MRI": "MRI",
+      "CT": "CT",
+      "X_RAY": "엑스레이",
+      "ULTRASOUND": "초음파",
+      "MAMMOGRAPHY": "유방촬영술",
+      "OTHER": "기타 영상 검사"
+    },
+    "side": {
+      "LEFT": "왼쪽",
+      "RIGHT": "오른쪽",
+      "BOTH": "양쪽"
+    }
   }
 }

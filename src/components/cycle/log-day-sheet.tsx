@@ -32,6 +32,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { ActionMenu } from "@/components/ui/action-menu";
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -827,7 +828,7 @@ export function LogDaySheet({
   }
 
   // Period boundaries operate on the SELECTED date, so a forgotten day-1 can be
-  // corrected from the calendar retroactively (QA M3) — not today-only.
+  // corrected from the calendar retroactively — not today-only.
   // v1.16.4 — the rejection is surfaced as a toast by the hook's onError;
   // catching here keeps the sheet open without an unhandled rejection.
   async function handleStartPeriod() {
@@ -928,7 +929,7 @@ export function LogDaySheet({
       />
 
       {/* One-tap period boundaries — available on any selected date so a
-          forgotten day-1 can be corrected retroactively (M3). "End period"
+          forgotten day-1 can be corrected retroactively. "End period"
           shows only where it can land: inside the first days of the logged
           cycle the selected date belongs to. The labels drop the
           word "today" on a back-dated day: they always wrote to the selected
@@ -1617,9 +1618,9 @@ export function AddSymptomChip({
             {t("cycle.symptom.custom.limitReached")}
           </p>
         ) : null}
-        <div className="flex justify-end gap-2">
+        <ActionPair>
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={() => {
               reset();
@@ -1638,7 +1639,7 @@ export function AddSymptomChip({
             ) : null}
             {t("cycle.symptom.custom.add")}
           </Button>
-        </div>
+        </ActionPair>
       </PopoverContent>
     </Popover>
   );

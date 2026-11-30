@@ -1,7 +1,7 @@
 /**
  * One row per day, one column per thing the day was made of.
  *
- * The target is the day's own pleasantness (A1) and everything else is an
+ * The target is the day's own pleasantness and everything else is an
  * input: the other four level-A dimensions, the numbers and the closed
  * vocabularies of the day's context, and the figures the sleep, activity and
  * recovery modules already hold for that day. A1 is the only target on

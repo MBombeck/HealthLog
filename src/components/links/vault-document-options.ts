@@ -37,6 +37,7 @@ import {
 } from "@/components/links/use-link-picker-pages";
 import { apiGet } from "@/lib/api/api-fetch";
 import { ENCOUNTER_SUGGEST_WINDOW_DAYS } from "@/lib/encounters/suggest-window";
+import { useCalendarDate } from "@/hooks/use-calendar-date";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import type { InboundDocumentDto } from "@/lib/validations/inbound-documents";
@@ -92,6 +93,9 @@ export function documentOptionsWithSuggestions(
   labels: {
     suggested: string;
     month: (iso: string) => string;
+    /** For a filing or report date: a calendar date, read the same in every zone. */
+    calendarDate: (iso: string) => string;
+    /** For the upload instant a document without a date of its own falls back to. */
     date: (iso: string) => string;
   },
 ): EntityLinkOption[] {
@@ -103,7 +107,11 @@ export function documentOptionsWithSuggestions(
     const base = {
       id: doc.id,
       label: doc.title ?? doc.filename ?? doc.id,
-      dateLabel: date ? labels.date(date) : null,
+      dateLabel: own
+        ? labels.calendarDate(own)
+        : date
+          ? labels.date(date)
+          : null,
       // The vault opens a document's sheet from `?doc=`.
       href: `/documents?doc=${encodeURIComponent(doc.id)}`,
     };
@@ -116,7 +124,12 @@ export function documentOptionsWithSuggestions(
       rest.push({
         ...base,
         group: date
-          ? { key: date.slice(0, 7), label: labels.month(date) }
+          ? {
+              key: date.slice(0, 7),
+              // Mid-month at noon UTC: the month name never slips into the
+              // neighbouring month in any zone.
+              label: labels.month(`${date.slice(0, 7)}-15T12:00:00.000Z`),
+            }
           : null,
       });
     }
@@ -139,6 +152,7 @@ export function useVaultDocumentOptions({
 }) {
   const { t } = useTranslations();
   const format = useFormatters();
+  const calendarDate = useCalendarDate();
   const pages = useLinkPickerPages<VaultDocument>({
     enabled,
     pivot: pickerPivot(anchor),
@@ -151,9 +165,10 @@ export function useVaultDocumentOptions({
       documentOptionsWithSuggestions(pages.items, anchor, {
         suggested: t("links.picker.suggested"),
         month: (iso) => `${format.monthShort(iso)} ${iso.slice(0, 4)}`,
+        calendarDate,
         date: (iso) => format.date(iso),
       }),
-    [pages.items, anchor, t, format],
+    [pages.items, anchor, t, format, calendarDate],
   );
 
   return {
@@ -165,16 +180,21 @@ export function useVaultDocumentOptions({
   };
 }
 
-/** A linked document as the record's own read names it, for its chip. */
+/**
+ * A linked document as the record's own read names it, for its chip. The
+ * link's date is the document's filing date, a calendar date: pass
+ * `useCalendarDate()`, never the zone-aware `format.date`, which shows a
+ * UTC-midnight filing date as the day before west of UTC.
+ */
 export function linkedDocumentOption(
   link: { id: string; label: string | null; date: string | null },
-  date: (iso: string) => string,
+  calendarDate: (iso: string) => string,
 ): EntityLinkOption | null {
   if (link.label === null) return null;
   return {
     id: link.id,
     label: link.label,
-    dateLabel: link.date ? date(link.date) : null,
+    dateLabel: link.date ? calendarDate(link.date) : null,
     href: `/documents?doc=${encodeURIComponent(link.id)}`,
   };
 }

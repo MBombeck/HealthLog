@@ -1,5 +1,5 @@
 /**
- * MCP OAuth connections — list (H2).
+ * MCP OAuth connections — list.
  *
  * A connection is the revocable unit for a remote connector authorized through
  * the OAuth bridge (Claude.ai / ChatGPT / a third-party client). Unlike the

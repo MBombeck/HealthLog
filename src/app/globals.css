@@ -220,9 +220,8 @@ body,
 
   /*
    * Brand accent tokens — identity colours with no semantic (status)
-   * twin. `--brand-pink` is the Coach-gradient / Apple-Health accent
-   * (`from-primary to-brand-pink`, the iOS-source badge, the recording
-   * mic). Per-theme values ride the `--dracula-pink` primitive, which
+   * twin. `--brand-pink` is the Apple-Health accent (the iOS-source
+   * badge, the ECG grid, one correlation hue). The Coach is ink. Per-theme values ride the `--dracula-pink` primitive, which
    * the light theme overrides to its AA-tuned counterpart:
    * dark #ff79c6 — 6.86:1 card / 5.97:1 bg; light #a3134d — 7.32:1
    * card / 6.83:1 bg (WCAG relative-luminance, computed).
@@ -254,13 +253,6 @@ body,
    * either client is one line here.
    */
   --color-primary-tonal: var(--primary-tonal);
-
-  /*
-   * The brand mark (the heart in the header and on the sign-in card). A
-   * brand question, not a UI accent: it keeps the purple the accent had
-   * before 1.50. Nothing else may read it.
-   */
-  --color-brand: var(--brand);
 }
 
 /*
@@ -410,7 +402,6 @@ body,
   --sidebar-accent-foreground: #f8f8f2;
   --sidebar-border: rgb(120 120 128 / 0.32);
   --sidebar-ring: #ebebf5;
-  --brand: #bd93f9;
 
   /*
    * Status-pill text in dark mode. "in" / "near" keep the Dracula
@@ -512,7 +503,7 @@ body,
   --accent: #e9e6e0;
   --accent-foreground: #42403c;
   /* The app's error red: the earlier #cb3a2a fell to 4.4:1 on the warm page
-   * and 4.0:1 on the fill; #b23e3b reads 5.1:1 and 4.6:1 (contract D3). */
+   * and 4.0:1 on the fill; #b23e3b reads 5.1:1 and 4.6:1. */
   --destructive: #b23e3b;
   /*
    * Alucard light-mode overrides for the semantic tokens — straight Dracula
@@ -582,7 +573,6 @@ body,
   --sidebar-accent-foreground: #42403c;
   --sidebar-border: rgb(120 120 128 / 0.24);
   --sidebar-ring: #1f1d1a;
-  --brand: #644ac9;
 
   /*
    * v1.18.7 — wellness-ring per-metric arc colours (Alucard light), CALM pass.
@@ -1092,42 +1082,6 @@ html [data-sonner-toaster][data-y-position="bottom"] {
   opacity: 0.025;
   mix-blend-mode: overlay;
   pointer-events: none;
-}
-
-/*
- * v1.15.12 (F1/F3) — `.wellness-detail-card` is the score-anatomy detail
- * surface, deepened to match the dashboard ring tile the user tapped.
- *
- *   F1 — carries the SAME per-metric `--tile-hue` mix over the theme `--card`
- *        as `.wellness-tile`, so the tap-through reads as the same surface
- *        rather than a plain bordered card. The hue is set inline per metric.
- *   F3 — a SUBTLE vertical gradient that lightens toward the BOTTOM: the top
- *        carries a touch more of the hue (16%) and it eases to 6% at the foot,
- *        giving the card a premium, lit-from-below depth. Theme-aware by
- *        construction — both stops mix over the theme `--card`, so it stays
- *        luminous on the white Alucard card and rich on the dark Dracula one.
- *        Kept minimal (a 10pp swing) so it never reads as a heavy slab.
- *
- * Static, no hover lift (it is a page surface, not a tap target) — so it
- * needs no reduced-motion handling.
- */
-.wellness-detail-card {
-  --tile-hue: var(--dracula-purple);
-  position: relative;
-  /* The bottom-leaning gradient below is the card's OWN `background`, which is
-   * already clipped to `border-radius` — a painted background never bleeds past
-   * the rounded corners regardless of `overflow`. We deliberately do NOT set
-   * `overflow: hidden`: the ring's drop-shadow bloom (`.wellness-ring-arc`) is a
-   * CHILD box, and `overflow: hidden` would clip that glow at the card edge. The
-   * gradient stays corner-clipped; the glow renders uncut on all four sides. */
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--tile-hue) 16%, var(--card)) 0%,
-    color-mix(in srgb, var(--tile-hue) 6%, var(--card)) 100%
-  );
-  border: 1px solid color-mix(in srgb, var(--tile-hue) 22%, transparent);
-  box-shadow: 0 12px 34px -28px
-    color-mix(in srgb, var(--tile-hue) 42%, transparent);
 }
 
 @media (hover: hover) {

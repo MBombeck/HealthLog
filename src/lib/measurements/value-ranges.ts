@@ -58,7 +58,7 @@ export const VALUE_RANGES: Record<string, { min: number; max: number }> = {
   VO2_MAX: { min: 5, max: 100 },
   // Body temperature °C — survivable lows ~28; severe hyperthermia ~45.
   BODY_TEMPERATURE: { min: 28, max: 45 },
-  // ── v1.4.25 W5d Withings full coverage ──
+  // ── v1.4.25 Withings full coverage ──
   // Fat-free mass kg — adult plausibility, ~30 kg (small adult) to 120 kg
   // (large lean athlete). Same bounds as weight minus a fat-mass floor.
   FAT_FREE_MASS: { min: 10, max: 250 },
@@ -79,7 +79,7 @@ export const VALUE_RANGES: Record<string, { min: number; max: number }> = {
   VASCULAR_AGE: { min: 10, max: 130 },
   // Visceral fat rating 1–12 (Withings' own scale; not a percent).
   VISCERAL_FAT: { min: 0, max: 30 },
-  // ── v1.4.25 W8d Apple Health server-prep ──
+  // ── v1.4.25 Apple Health server-prep ──
   // Audio exposure dBA — Apple's "loud audio" warning sits at 80 dBA;
   // concerts run 100–115 dBA; 140 dBA is the pain threshold. The floor
   // of 30 dBA covers a quiet bedroom; anything below is silence and

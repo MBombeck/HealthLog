@@ -65,6 +65,10 @@
       "budget": 800,
       "target": 800
     },
+    "/imaging": {
+      "budget": 800,
+      "target": 800
+    },
     "/mental-wellbeing": {
       "budget": 800,
       "target": 800
@@ -134,8 +138,8 @@
       "target": 2200
     },
     "/settings/environment": {
-      "budget": 1900,
-      "target": 1900
+      "budget": 1700,
+      "target": 1700
     },
     "/settings/mcp": {
       "budget": 1700,

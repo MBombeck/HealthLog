@@ -580,7 +580,12 @@
       "postpartumWeek": "报告日处于产后第 {weeks}周",
       "deliveryDate": "分娩日期",
       "predictionsPaused": "自我报告。周期预测已暂停。"
-    }
+    },
+    "imagingTitle": "影像检查",
+    "imagingColDate": "日期",
+    "imagingColExam": "检查",
+    "imagingColFacility": "机构",
+    "imagingColConclusion": "结论"
   },
   "errorBoundary": {
     "title": "出了问题",
@@ -665,7 +670,8 @@
       "record": "健康档案",
       "analysis": "分析"
     },
-    "dueCount": "{label}，{count}项待办"
+    "dueCount": "{label}，{count}项待办",
+    "imaging": "影像检查"
   },
   "auth": {
     "login": "登录",
@@ -863,7 +869,8 @@
       "ecg_new_recording": "新的心电记录",
       "tension_window": "血压波动时段",
       "same_time_baseline": "同时段活动",
-      "upcoming_visit": "就诊"
+      "upcoming_visit": "就诊",
+      "feature_offer": "功能"
     },
     "layoutReset": "恢复默认",
     "layoutResetTitle": "恢复默认总览布局？",
@@ -2794,7 +2801,6 @@
         "undo": "撤销",
         "takeFor": "服用{name}",
         "skipFor": "跳过{name}",
-        "takeSlot": "服用（{time}）",
         "takeExtra": "额外服用一次",
         "takeExtraFor": "额外服用一次{name}"
       },
@@ -3182,40 +3188,13 @@
     "heroActionAskCoach": "询问教练",
     "healthScore": {
       "label": "健康评分",
-      "band": {
-        "green": "在参考区间内",
-        "yellow": "部分方面需要关注",
-        "red": "一个或多个方面超出参考区间"
-      },
       "setter": {
         "outside": "{pillar}：超出参考区间",
         "attention": "{pillar}：需要关注"
       },
-      "insufficient": "目前还没有任何方面的近期数据足以评分。一个健康方面就足够开始，评分会说明它基于哪些方面。",
       "basis": "依据 {recommended, plural, other {#个健康方面}}中的 {count}个。",
-      "compositionNotice": {
-        "item": "{pillar}（{reason}）",
-        "left": "不再计入评分：{pillars}。",
-        "joined": "现在计入评分：{pillars}。"
-      },
-      "anatomyToggle": "这个评分是怎么得出的",
-      "notScored": "尚未评分（{count}）",
       "method": "评分是计入各方面等权平均的结果，范围为 0 到 100。每个方面都按已发布的参考区间评级。低于评分自身区间的方面会在旁边列出。近期数据不足的方面不会计入，也不会按零分处理。参考区间来自已发布的来源；哪些方面计入由你选择，因此合并后的数字本身并非临床标准。",
-      "versionAndNoise": "方法版本 {version}。周比较下限：{noise, plural, other {#分}}。",
-      "methodVersion": "方法版本 {version}。",
-      "configured": "你已选择哪些方面计入此评分。",
       "none": "无",
-      "delta": "与上一个可比窗口相比 {delta}",
-      "deltaReason": {
-        "algorithm_changed": "评分方法已改变，因此不作比较。",
-        "config_changed": "你改变了计入评分的内容，因此不作比较。",
-        "composition_changed": "计入的方面发生了变化，因此不作比较。",
-        "first_eligibility_window": "这是第一个符合条件的窗口，因此不作比较。",
-        "below_noise_floor": "变化在综合测量噪声之内。",
-        "no_previous_window": "没有可比的更早窗口。",
-        "no_current_score": "当前窗口不符合条件，因此不作比较。"
-      },
-      "restMode": "休息模式自 {since} 起生效。评分仅作背景显示，不会被扣分。",
       "pillar": {
         "bloodPressure": "血压",
         "glycaemia": "血糖",
@@ -3225,33 +3204,10 @@
         "wellbeing": "身心状态",
         "lipids": "血脂"
       },
-      "observed": "实测：{value}",
-      "reference": "参考：{value}",
       "fastingObserved": "空腹血糖：{value} {unit}",
-      "fastingReference": "{low} 至 {high} {unit}（空腹）",
-      "personalReference": "你的目标：{value}",
-      "bpBasisAbove": "{axis} 决定了该评分：约高于其上限 {boundary} mmHg 达 {offset} mmHg。",
-      "bpBasisBelowFloor": "{axis} 决定了该评分：约低于其下限 {boundary} mmHg 达 {offset} mmHg。",
-      "bpBasisInBand": "两个数值均处于或低于各自的参考上限。",
-      "bpScale": "处于上限时评分为 85；100 表示约低于上限 12 mmHg。",
-      "bpRepresentative": "依据最近 {days, plural, other {#天}}按时间加权的平均值，因此可能与任何单次读数不一致。",
-      "source": "来源：{source}，截至 {date}",
       "observedActivity": "每天 {value, plural, other {#步}}",
       "observedSleep": "每晚 {value, plural, other {#分钟}}",
       "observedAdiposity": "腰高比 {value}",
-      "referenceActivity": "每天约 {high, plural, other {#步}}后收益趋于平台",
-      "referenceSleep": "每晚至少 {low, plural, other {#分钟}}；更长的睡眠不会被扣分",
-      "referenceAdiposity": "腰高比低于 {high}",
-      "referenceHba1c": "HbA1c {low} 至 {high}%",
-      "referenceDetail": "{label}：{low} 至 {high}（{kind}，{source}）",
-      "openBound": "开区间",
-      "laboratoryReferenceSource": "出具报告的实验室参考范围",
-      "personalTargetSource": "个人目标",
-      "referenceKind": {
-        "clinical": "临床阈值",
-        "population": "人群百分位",
-        "guideline": "指南区间"
-      },
       "reason": {
         "readFailed": "无法加载数据",
         "notTracked": "未追踪",
@@ -3263,26 +3219,7 @@
         "unavailable": "该方面目前不符合条件"
       },
       "crisisWithheld": "上次自评之后，身心状态未计入。",
-      "crisisSupportLink": "在哪里可以找到帮助",
-      "tension": "各项准备度信号不一致。支持性：{positive}。处于压力：{negative}。",
-      "returnToBand": "{metric} 已恢复到你的常规区间内，持续 {days, plural, other {#天}}。",
-      "weightGoal": {
-        "title": "个人体重目标",
-        "value": "当前 {current} {unit}。目标 {min} 至 {max} {unit}。距目标：{distance} {unit}。",
-        "delta": "距目标的变化较上次读数为 {delta} {unit}。",
-        "noDelta": "没有更早的体重读数可供比较。",
-        "no_personal_goal": "设置个人体重目标，即可在此查看进展。",
-        "weight_not_tracked": "记录一次体重，即可查看朝目标的进展。",
-        "read_failed": "无法加载体重数据，请重试。",
-        "notScored": "目标体重进展属于个人背景，不影响健康评分。",
-        "pregnancy_context": "怀孕期间与产后，体重作为数据显示，而不对照目标。"
-      },
-      "configureLink": "选择计入你评分的内容",
-      "coverage": {
-        "recommendedMet": "覆盖了评分建议的三个方面",
-        "areas": "{required, plural, other {#个健康方面}}中有 {present}个"
-      },
-      "historyLink": "历史"
+      "crisisSupportLink": "在哪里可以找到帮助"
     },
     "dailyBriefing": {
       "title": "每日简报",
@@ -5378,11 +5315,6 @@
     "medicationsEmpty": {
       "coachPrefill": "我还没有添加任何用药。在这里开始追踪服药依从性之前，我该知道什么？"
     },
-    "scoreHistory": {
-      "emptyDescription": "此范围内还没有记录评分。",
-      "usualRange": "阴影：你的常规范围，{lo} 至 {hi}。",
-      "seam": "线条在“计入评分的内容”发生改变处断开。"
-    },
     "bpTimeOfDay": {
       "title": "按时段",
       "part": {
@@ -5410,11 +5342,9 @@
     },
     "scores": {
       "staleLast": "上次为 {date} 的 {score}",
-      "valuesFrom": "数值来自 {date}",
       "loadError": "目前无法加载你的评分。",
       "loadingLabel": "正在加载你的评分",
       "regionLabel": "你的评分",
-      "bandNote": "自 1.50 起，50 至 69 读作{fair}，低于 50 读作{low}。",
       "loadBand": {
         "green": "低",
         "yellow": "中等",
@@ -5424,13 +5354,50 @@
         "estimate": "估算值",
         "device": "设备值"
       },
-      "estimateNoFactors": "由你的心脏数据推算得出，并非设备报告。",
       "deviceNoFactors": "该数值由你的设备直接给出，它不报告各个分项因素。"
     },
     "deviceScores": {
       "title": "设备评分",
       "description": "你的穿戴设备按其自身名称报告的内容。",
       "valueOfScale": "{max} 中的 {value}"
+    },
+    "scorePage": {
+      "today": "今天，{date}",
+      "yesterday": "昨天，{date}",
+      "previousDay": "前一天",
+      "nextDay": "后一天",
+      "coverage": "{required, plural, other {#项}}中的 {present}项",
+      "mean30": "30天平均 {value}",
+      "range": "时间范围",
+      "range7": "7天",
+      "range30": "30天",
+      "range90": "90天",
+      "rangeAll": "全部",
+      "parts": "计入的内容",
+      "againstUsual": "{reading}，通常 {usual}",
+      "sleepScoreValue": "睡眠评分 {value}",
+      "stabilityValue": "稳定性 {value}",
+      "spreadMinutes": "±{value}分钟",
+      "allValues": "所有数值",
+      "calculation": "计算方法",
+      "methodOrigin": "来源",
+      "methodInputs": "输入",
+      "methodCriteria": "标准",
+      "methodSource": "参考文献",
+      "origin": {
+        "computed": "由 HealthLog 计算"
+      },
+      "criterionRange": "{min} 至 {max}",
+      "minimum": "至少",
+      "workouts": "训练",
+      "window": {
+        "lastDay": "最近一天",
+        "lastNight": "昨晚",
+        "lastDayAgainst": "最近一天对比 {days, plural, other {#天}}",
+        "lastNightAgainst": "昨晚对比 {days, plural, other {# 晚}}",
+        "days": "{count, plural, other {#天}}",
+        "nights": "{count, plural, other {# 晚}}"
+      }
     }
   },
   "thresholds": {
@@ -5585,16 +5552,7 @@
       },
       "sources": {
         "options": {
-          "manual": "我手动输入",
           "apple-health": "我 iPhone 上的 Apple Health",
-          "withings": "Withings",
-          "oura": "Oura",
-          "whoop": "WHOOP",
-          "polar": "Polar",
-          "garmin": "Garmin",
-          "fitbit": "Fitbit",
-          "strava": "Strava",
-          "nightscout": "Nightscout",
           "file": "我已经有的文件"
         }
       },
@@ -5611,77 +5569,6 @@
       },
       "ai": {
         "title": "使用教练？"
-      }
-    }
-  },
-  "gettingStarted": {
-    "title": "快速上手",
-    "subtitle": "用几个小步骤把 HealthLog 用起来。",
-    "progress": "{total}项中已完成 {done}项",
-    "dismissAll": "隐藏清单",
-    "dismissTooltip": "隐藏此项",
-    "items": {
-      "profileTitle": "设置个人资料",
-      "profileDescription": "身高、出生日期和性别会解锁个性化目标。",
-      "profileCta": "打开资料",
-      "measurementTitle": "记录第一次测量",
-      "measurementDescription": "一次读数即可解锁卡片；趋势本身从第 5次读数开始绘制。",
-      "measurementCta": "添加测量",
-      "medicationTitle": "添加用药",
-      "medicationDescription": "追踪依从性，并在需要时收到提醒。",
-      "medicationCta": "添加用药",
-      "dataSourceTitle": "连接数据来源（可选）",
-      "dataSourceDescription": "从 Withings、WHOOP、Oura、Polar、Nightscout、Google Health 或 Apple Health 自动同步体重、血压、睡眠等。",
-      "dataSourceCta": "连接",
-      "notificationsTitle": "配置通知",
-      "notificationsDescription": "选择 HealthLog 如何提醒你：Telegram、ntfy 或 Web Push。",
-      "notificationsCta": "打开通知",
-      "insightsTitle": "开启洞察（可选）",
-      "insightsDescription": "添加本地模型或你自己的 AI 密钥，即可使用每日简报和教练。",
-      "insightsCta": "开启洞察",
-      "visitTitle": "为就诊做准备",
-      "visitDescription": "把就诊排进日历；医生报告会汇总需要带去的内容。",
-      "visitCta": "打开就诊",
-      "dataSourceNamedTitle": "连接 {source}",
-      "managedProfileTitle": "创建你照看的档案",
-      "managedProfileDescription": "你的回答是为另一个人的档案填写的；该档案会在共享访问下创建。",
-      "managedProfileCta": "创建档案"
-    },
-    "extras": {
-      "toggle": "还可以设置",
-      "hint": "全部为可选项，都不计入上面的清单。",
-      "loadError": "无法加载这些建议。",
-      "items": {
-        "emergencyCard": {
-          "title": "急救卡",
-          "description": "过敏、用药和联系人，交给需要施救的人。",
-          "cta": "打开"
-        },
-        "careFeed": {
-          "title": "保健日历订阅",
-          "description": "在你已有的日历应用里查看就诊与体检。",
-          "cta": "订阅"
-        },
-        "sharing": {
-          "title": "与他人共享",
-          "description": "授予另一个账户访问权，或照看他人的档案。",
-          "cta": "设置"
-        },
-        "imports": {
-          "title": "导入更早的数据",
-          "description": "Gadgetbridge、Health Connect、FHIR 文件等。",
-          "cta": "导入"
-        },
-        "reportSchedule": {
-          "title": "定期医生报告",
-          "description": "每月、每季度或每年把一份报告归入你的文档。",
-          "cta": "排期"
-        },
-        "iosApp": {
-          "title": "iPhone 应用",
-          "description": "Apple 健康同步，以及通过推送中继发送的提醒（若本服务器提供）。",
-          "cta": "了解更多"
-        }
       }
     }
   },
@@ -9073,7 +8960,8 @@
         },
         "restoreSkippedSeizureMedicationReference": "癫痫应急方案或剂量关联到文件中不存在的药物（已保留，但去掉关联）",
         "restoreSkippedSeizureTypeReference": "癫痫发作关联到文件中不存在的发作类型（已保留，但去掉类型）",
-        "restoreSkippedSeizureIntakeReference": "癫痫应急剂量关联到文件中不存在的服药记录（已保留，但去掉关联）"
+        "restoreSkippedSeizureIntakeReference": "癫痫应急剂量关联到文件中不存在的服药记录（已保留，但去掉关联）",
+        "restoreSkippedImagingCiphertext": "影像检查文本使用本服务器没有的密钥加密（检查已保留，不含该文本）"
       },
       "danger-zone": {
         "title": "危险区"
@@ -10027,8 +9915,6 @@
       "title": "每日心情提醒",
       "description": "在你选定的时间，如果你当天还没有记录心情，发送一次温和的提醒。",
       "toggleAria": "切换每日心情提醒",
-      "statusOn": "已于你选定的时间启用",
-      "statusOff": "已关闭",
       "enabledToast": "心情提醒已启用。",
       "disabledToast": "心情提醒已关闭。",
       "saveError": "保存失败，请重试。",
@@ -10040,8 +9926,6 @@
       "title": "主动教练",
       "description": "当你的数据提示值得看看教练时，主动联系你。",
       "toggleAria": "切换主动教练提醒",
-      "statusOn": "已启用",
-      "statusOff": "已关闭",
       "groupsLabel": "主题",
       "groupMedication": "用药",
       "groupVitals": "生命体征",
@@ -10060,8 +9944,6 @@
       "title": "低库存提醒",
       "description": "当某份余量可供的天数少于该阈值时，每天报告一次。",
       "toggleAria": "切换低库存提醒",
-      "statusOn": "已启用",
-      "statusOff": "已关闭",
       "daysLabel": "低于以下天数时通知",
       "daysAria": "选择低库存阈值（天）",
       "leadLabel": "补货提前期（天）",
@@ -10166,8 +10048,6 @@
       "title": "通知中的健康数值",
       "description": "通知是否可以显示诸如你晨间评分的数值。",
       "toggleAria": "在通知中显示健康数值",
-      "statusDetailed": "显示数值",
-      "statusGeneric": "不含数值",
       "detailedToast": "通知现在会包含健康数值。",
       "genericToast": "通知不再包含健康数值。",
       "saveError": "无法保存，请稍后再试。"
@@ -11640,6 +11520,10 @@
     "seizures": {
       "label": "癫痫日记",
       "description": "记录发作的类型、时长与应急用药，查看丛集，并加入医生报告。"
+    },
+    "imaging": {
+      "label": "影像检查",
+      "description": "核磁共振、CT、X 光和超声检查，连同报告和影像。"
     }
   },
   "moduleOff": {
@@ -13629,7 +13513,8 @@
       "viewPulse": "查看脉搏",
       "viewEcg": "查看记录",
       "viewSteps": "查看步数",
-      "openSource": "打开"
+      "openSource": "打开",
+      "add": "添加"
     },
     "ask": {
       "medication": "药物",
@@ -13650,7 +13535,9 @@
       "setupTitle": "此服务器",
       "setupMeta": "未设置",
       "relayTitle": "推送中继？",
-      "relayMeta": "已加密"
+      "relayMeta": "已加密",
+      "walletTitle": "急救卡",
+      "walletMeta": "添加到 Wallet"
     },
     "today": {
       "deltaShort": "对比基线 {delta}",
@@ -13910,7 +13797,8 @@
     "leafEmergency": "急救信息（血型、联系人、预立指示）",
     "leafMedicationEffect": "每次用药开始前后的变化（需要用药清单）",
     "leafWorkouts": "运动（按运动类型汇总）",
-    "leafSeizures": "癫痫日记"
+    "leafSeizures": "癫痫日记",
+    "leafImagingExams": "影像检查"
   },
   "recordSharing": {
     "banner": {
@@ -14337,7 +14225,10 @@
       "treatmentSeriesCreate": "{name} 添加了一个治疗序列",
       "treatmentSeriesUpdate": "{name} 编辑了一个治疗序列",
       "treatmentSeriesDelete": "{name} 删除了一个治疗序列",
-      "treatmentSeriesRestore": "{name} 恢复了一个治疗序列"
+      "treatmentSeriesRestore": "{name} 恢复了一个治疗序列",
+      "imagingExamCreate": "{name} 记录了一项影像检查",
+      "imagingExamUpdate": "{name} 编辑了一项影像检查",
+      "imagingExamDelete": "{name} 删除了一项影像检查"
     },
     "section": {
       "measurements": {
@@ -16537,5 +16428,48 @@
     "showMore": "{count, plural, other {再显示 #项}}",
     "noMatches": "没有匹配项",
     "resetFilter": "重置筛选"
+  },
+  "imaging": {
+    "title": "影像检查",
+    "examsHeading": "检查",
+    "addFirst": "添加第一项检查",
+    "createTitle": "新检查",
+    "editTitle": "编辑检查",
+    "created": "检查已保存",
+    "updated": "检查已更新",
+    "deleted": "检查已删除",
+    "saveFailed": "无法保存检查。",
+    "deleteFailed": "无法删除检查。",
+    "loadError": "无法加载影像检查。",
+    "uploadFailed": "无法上传文件。",
+    "deleteTitle": "删除这项检查？",
+    "deleteDescription": "报告和影像会保留在你的文档中。",
+    "fileCount": "{count, plural, other {#个文件}}",
+    "form": {
+      "modality": "类型",
+      "date": "日期",
+      "bodyPart": "部位",
+      "side": "侧别",
+      "sideNone": "不适用",
+      "facility": "医院或检查机构",
+      "requestingDoctor": "申请医生",
+      "conclusion": "结论",
+      "documents": "报告和影像",
+      "upload": "上传",
+      "noDocuments": "还没有文档"
+    },
+    "modality": {
+      "MRI": "核磁共振",
+      "CT": "CT",
+      "X_RAY": "X 光",
+      "ULTRASOUND": "超声",
+      "MAMMOGRAPHY": "乳腺钼靶",
+      "OTHER": "其他影像检查"
+    },
+    "side": {
+      "LEFT": "左侧",
+      "RIGHT": "右侧",
+      "BOTH": "双侧"
+    }
   }
 }

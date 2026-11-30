@@ -141,10 +141,10 @@ describe("<WellnessScores> (the Insights head)", () => {
       "STRESS_SCORE",
       "STRAIN_SCORE",
     ]);
-    // One row of the shared compact tile, every tile with its one line.
+    // One row of the shared compact tile: ring and name, no grey line.
     expect(html.match(/data-slot="score-ring-tile"/g)).toHaveLength(5);
     expect(html.match(/data-size="compact"/g)).toHaveLength(5);
-    expect(html.match(/data-slot="score-ring-tile-line"/g)).toHaveLength(5);
+    expect(html).not.toContain('data-slot="score-ring-tile-line"');
     expect(html).toContain('data-tile-count="5"');
     expect(html).toContain('data-band="green"');
     expect(html).toContain('href="/insights/scores/health"');
@@ -174,9 +174,7 @@ describe("<WellnessScores> (the Insights head)", () => {
     expect(tile).toContain('data-band="none"');
     expect(tile).not.toMatch(/>good</);
     expect(tile).not.toContain('data-slot="score-ring-provisional"');
-    expect(tile).toMatch(
-      /data-slot="score-ring-tile-line"[^>]*>not from today</,
-    );
+    expect(tile).not.toContain('data-slot="score-ring-tile-line"');
     expect(tile.match(/Last 81 on 11\/24/g)).toHaveLength(1);
     // The last value is in the ring's name, never in its centre.
     expect(tile).not.toMatch(/tabular-nums[^>]*>81</);
@@ -201,36 +199,9 @@ describe("<WellnessScores> (the Insights head)", () => {
     expect(tile).toContain('data-provisional="true"');
     expect(tile).toContain('data-band="none"');
     expect(tile).not.toMatch(/>good</);
-    expect(tile).toMatch(
-      /data-slot="score-ring-tile-line"[^>]*>not from today</,
-    );
+    expect(tile).not.toContain('data-slot="score-ring-tile-line"');
     expect(tile).toMatch(/aria-label="not from today\. Last 84 on 11\/21"/);
     expect(tile).not.toMatch(/tabular-nums[^>]*>84</);
-  });
-
-  it("keeps the number of a score carried over midnight, its day in the name only", () => {
-    const html = render(
-      <WellnessScores
-        read={readFrom({
-          SLEEP_SCORE: ok({
-            score: 84,
-            band: "green",
-            night: "2026-11-21",
-            fresh: false,
-            current: true,
-          }),
-        })}
-        isLoading={false}
-        {...none}
-      />,
-    );
-    const tile = html.slice(html.indexOf('data-score="SLEEP_SCORE"'));
-    expect(tile).not.toContain('data-stale="true"');
-    expect(tile).toContain('data-band="green"');
-    // The date's form follows the reader's calendar distance to it.
-    expect(tile).toMatch(/aria-label="[^"]*\. Values from [^"]+"/);
-    expect(tile).not.toMatch(/>not from today</);
-    expect(tile.replace(/<[^>]*>/g, " ")).not.toContain("Values from");
   });
 
   it("says nothing on the Health score's tile about a withheld pillar", () => {
@@ -296,16 +267,17 @@ describe("<WellnessScores> (the Insights head)", () => {
       html.indexOf('data-score="STRESS_SCORE"'),
       html.indexOf('data-score="STRAIN_SCORE"'),
     );
-    // Whose number it is rides the line; the band is said by the ring's
-    // name, never as a word beside it, and a load reads high, not low.
-    expect(stress).toMatch(/data-slot="score-ring-tile-line"[^>]*>Estimate</);
+    // No line under the ring; the band is said by the ring's name, never
+    // as a word beside it, and a load reads high, not low.
+    expect(stress).not.toContain(">Estimate<");
     expect(stress).not.toContain(">high<");
     expect(stress).toMatch(/role="img" aria-label="[^"]*high/);
     expect(stress).toContain('href="/insights/scores/stress"');
     const strain = html.slice(html.indexOf('data-score="STRAIN_SCORE"'));
-    // A device's own reading has no band: a neutral ring and the reading on
-    // the line.
-    expect(strain).toContain(">12.4 of 21, Device value<");
+    // A device's own reading has no band: a neutral ring that says the
+    // reading in its name, nothing drawn under it.
+    expect(strain).not.toContain(">12.4 of 21, Device value<");
+    expect(strain).toMatch(/aria-label="[^"]*12\.4 of 21, Device value/);
     expect(strain).toMatch(/data-slot="score-ring" data-band="none"/);
     // No section of their own any more.
     expect(html).not.toContain("Estimates from HealthLog");

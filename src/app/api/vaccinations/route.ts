@@ -151,17 +151,21 @@ export const POST = apiHandler(withIdempotency<[NextRequest]>(postVaccination));
 async function postVaccination(request: NextRequest): Promise<Response> {
   const { user } = await requireRecordAuth("write", "profile");
 
-  const parsed = await parseJsonBody(request, vaccinationCreateSchema, {
-    maxBytes: 32 * 1024,
-    action: "vaccination.record.validation-failed",
-    countIssues: true,
-    errorCode: "vaccination.invalid",
-  });
+  const timezone = await resolveOwnerTimezone(user.id);
+  const parsed = await parseJsonBody(
+    request,
+    vaccinationCreateSchema(timezone),
+    {
+      maxBytes: 32 * 1024,
+      action: "vaccination.record.validation-failed",
+      countIssues: true,
+      errorCode: "vaccination.invalid",
+    },
+  );
   if (!parsed.ok) return parsed.error;
 
   const entry = parsed.data;
-  const occurredAt = new Date(entry.occurredAt);
-  const timezone = await resolveOwnerTimezone(user.id);
+  const occurredAt = entry.occurredAt;
 
   // Filled inside the transaction, read after it for the wide event: an
   // annotation is not worth holding a transaction open for.

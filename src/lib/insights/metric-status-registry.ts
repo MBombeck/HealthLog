@@ -277,7 +277,7 @@ const REGISTRY: Record<MetricStatusMetricId, MetricStatusMeta> = {
     archetype: "physiological-vital",
   },
   // ── activity-fitness ──
-  // Steps — C2/D4 reconcile: the canonical "green" floor is 8,000/day
+  // Steps — C2/reconcile: the canonical "green" floor is 8,000/day
   // (Saint-Maurice JAMA 2020: mortality risk falls steeply toward ~8k with
   // continued benefit through ~12k), aligning this display band with the
   // resolver + classifier so the cross-surface number stops contradicting.

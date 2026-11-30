@@ -399,6 +399,11 @@ export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [
   { model: "SeizureEvent", field: "auraEncrypted", kind: "bytes" },
   { model: "SeizureEvent", field: "witnessNoteEncrypted", kind: "bytes" },
   { model: "SeizureEvent", field: "noteEncrypted", kind: "bytes" },
+  // Imaging exams (#1672): the person's own words about one exam.
+  { model: "ImagingExam", field: "bodyPartEncrypted", kind: "bytes" },
+  { model: "ImagingExam", field: "facilityEncrypted", kind: "bytes" },
+  { model: "ImagingExam", field: "requestingDoctorEncrypted", kind: "bytes" },
+  { model: "ImagingExam", field: "conclusionEncrypted", kind: "bytes" },
   // v1.42 — a life event's title and note, in the person's own words.
   { model: "LifeEvent", field: "titleEncrypted", kind: "bytes" },
   { model: "LifeEvent", field: "noteEncrypted", kind: "bytes" },
@@ -582,7 +587,7 @@ export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [
   // The normalised extracted text of an indexed document, AES-256-GCM at rest
   // in the `encrypt()`-string-as-UTF-8 Bytes shape. Rotation re-encrypts it AND
   // re-tokenises the sibling blind token array from the decrypted text under the
-  // new active index subkey (P2-D7) — a dedicated block in the rotation script,
+  // new active index subkey — a dedicated block in the rotation script,
   // not the generic Bytes walk. The `search_tokens` array itself is one-way
   // (HMAC) and is not a registry column.
   { model: "DocumentContentIndex", field: "textEncrypted", kind: "bytes" },
@@ -728,6 +733,7 @@ export const UPDATED_AT_MODELS: ReadonlySet<string> = new Set([
   "InboundDocument",
   "InsightNarrative",
   "InsightStatusCache",
+  "ImagingExam",
   "IntegrationStatus",
   "LabResult",
   "LifeEvent",

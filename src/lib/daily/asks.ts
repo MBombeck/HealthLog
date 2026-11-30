@@ -21,7 +21,8 @@
  *         today or tomorrow, a source whose sign-in expired or was refused
  *         and that has delivered nothing for a day, a source the stall rule
  *         holds quiet (`source_stalled`, one per source, never beside a
- *         sign-in ask for the same source).
+ *         sign-in ask for the same source), and last a feature the person
+ *         has not used yet (`FEATURE_ASK_KINDS`), offered once.
  *    Inside a tier the digest's own order holds.
  *  - No cap and no fold: every row that passes these rules is asked, in
  *    that order. The rules are what keeps the card short; more than
@@ -58,8 +59,10 @@ import { pluralKey } from "@/lib/i18n/plural";
 import {
   ASK_INTENT,
   askLaterKey,
+  EMERGENCY_WALLET_ASK_KEY,
   OPTIONAL_ASK_KINDS,
 } from "@/lib/daily/ask-intents";
+import { WALLET_CREATE_PATH } from "@/lib/emergency-card/wallet-pass/constants";
 import {
   coachCheckinItemKey,
   doseWindowItemKey,
@@ -173,10 +176,21 @@ export type AskingItemKind = (typeof ASKING_ITEM_KINDS)[number];
 export const SOURCE_ASK_KINDS = ["source_stalled"] as const;
 export type SourceAskKind = (typeof SOURCE_ASK_KINDS)[number];
 
+/**
+ * The asks that offer a feature the person has not used yet. Each is offered
+ * once: its "Later" sets it aside for good, and using the feature ends it.
+ * They follow one switch on Settings › Dashboard, {@link FEATURE_ASK_CATEGORY}.
+ */
+export const FEATURE_ASK_KINDS = ["emergency_wallet"] as const;
+
+/** The start-page switch the feature asks follow. */
+export const FEATURE_ASK_CATEGORY = "feature_offer" as const;
+
 export const DAILY_ASK_KINDS = [
   ...ASKING_ITEM_KINDS,
   ...SOURCE_ASK_KINDS,
   ...ADMIN_ASK_KINDS,
+  ...FEATURE_ASK_KINDS,
 ] as const;
 export type DailyAskKind = (typeof DAILY_ASK_KINDS)[number];
 
@@ -184,6 +198,7 @@ export type DailyAskKind = (typeof DAILY_ASK_KINDS)[number];
 export const REST_MODE_PAUSED_ASK_KINDS: readonly DailyAskKind[] = [
   "preventive_care",
   "coach_checkin",
+  "emergency_wallet",
 ];
 
 /** A visit of today asks until this long after its start (running late). */
@@ -243,6 +258,16 @@ export interface DailyAsk {
   learnMore: { labelKey: string; href: string } | null;
 }
 
+/** What the digest's loader reads for the asks (`asks-load.ts`). */
+export interface AskLoadInputs {
+  /** The admin question open for this reader, if any. */
+  adminAsk?: AdminAskKind | null;
+  /** Dose item keys whose snooze is running, and asks set aside. */
+  snoozedDoseItemKeys?: ReadonlySet<string>;
+  /** Offer the emergency card for Wallet (`readEmergencyWalletAsk`). */
+  emergencyWalletAsk?: boolean;
+}
+
 /** One digest candidate and what the policy needs to know about it. */
 export interface AskCandidate {
   item: PriorityItem;
@@ -278,6 +303,12 @@ export interface ResolveDailyAsksInput {
    * snoozes and the sync switch like any other row.
    */
   sourceAsks?: readonly DailyAsk[];
+  /**
+   * The feature offers, already worded and already narrowed to the eligible
+   * ones (`readEmergencyWalletAsk`); the policy holds them to the switch,
+   * Rest mode and the set-aside keys like any other row.
+   */
+  featureAsks?: readonly DailyAsk[];
   /** Item keys held back: a dose's running snooze, an ask set aside today. */
   snoozedItemKeys: ReadonlySet<string>;
   /** The reader's local day, `YYYY-MM-DD`, for the "later" key. */
@@ -434,6 +465,22 @@ export function resolveDailyAsks(input: ResolveDailyAsksInput): DailyAsk[] {
     }
     push(ask);
   }
+  // Last: what can wait for good.
+  for (const ask of input.featureAsks ?? []) {
+    if (input.snoozedItemKeys.has(ask.itemKey)) continue;
+    if (
+      input.restMode &&
+      (REST_MODE_PAUSED_ASK_KINDS as readonly string[]).includes(ask.kind)
+    )
+      continue;
+    if (
+      input.enabledKinds &&
+      !input.enabledKinds.includes(FEATURE_ASK_CATEGORY)
+    ) {
+      continue;
+    }
+    push(ask);
+  }
 
   const asks = ranked
     .sort((a, b) => a.tier - b.tier || a.order - b.order)
@@ -578,6 +625,35 @@ export function sourceStalledAsks(
 }
 
 /**
+ * The emergency card for Wallet, offered once: Add leads to the card's Wallet
+ * section on the web (`href`) and to the app's own add flow (the intent);
+ * Later sets the offer aside for good, through the dismiss ledger under a
+ * key that names no day.
+ */
+export function buildEmergencyWalletAsk(t: Translate): DailyAsk {
+  return {
+    kind: "emergency_wallet",
+    tier: "due",
+    itemKey: EMERGENCY_WALLET_ASK_KEY,
+    title: t("daily.ask.walletTitle"),
+    body: t("daily.ask.walletMeta"),
+    subject: null,
+    actions: [
+      {
+        labelKey: "daily.action.add",
+        intent: ASK_INTENT.walletAdd,
+        href: WALLET_CREATE_PATH,
+      },
+      {
+        labelKey: "daily.action.later",
+        intent: `${ASK_INTENT.later}:${EMERGENCY_WALLET_ASK_KEY}`,
+      },
+    ],
+    learnMore: null,
+  };
+}
+
+/**
  * The digest's adapter: every item the digest built (before the rail's
  * kind filter and cap: the asks apply the person's switches themselves, so
  * a mandatory ask survives them) with what the policy reads about each,
@@ -662,6 +738,7 @@ export function asksFromDigest(
       ? buildAdminAsk(input.adminAsk, t, input.todayLocalDate)
       : null,
     sourceAsks: sourceStalledAsks(input, t),
+    featureAsks: input.emergencyWalletAsk ? [buildEmergencyWalletAsk(t)] : [],
     enabledKinds: input.enabledHeroItemKinds,
     snoozedItemKeys: input.snoozedDoseItemKeys ?? new Set(),
     today: input.todayLocalDate,
@@ -817,6 +894,7 @@ export function wordAsk(
     case "source_stalled":
     case "push_relay":
     case "server_setup":
+    case "emergency_wallet":
       return { title: ask.title, body: ask.body };
   }
 }

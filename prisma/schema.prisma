@@ -673,7 +673,7 @@ model User {
   // `sanitisePracticeName()`. Null = user has never set one.
   lastReportPracticeName String? @map("last_report_practice_name")
 
-  // v1.4.23 H4 — Coach drawer per-user prompt-tuning preferences.
+  // v1.4.23 — Coach drawer per-user prompt-tuning preferences.
   // Shape:
   //   { "tone": "warm" | "neutral" | "concise",
   //     "verbosity": "brief" | "default" | "detailed",
@@ -688,7 +688,7 @@ model User {
   // model would still see the data the user excluded.
   coachPrefsJson Json? @map("coach_prefs_json")
 
-  // v1.4.25 W5e — per-user, per-metric-class source priority for
+  // v1.4.25 — per-user, per-metric-class source priority for
   // cross-source dedup. Shape mirrors
   // `src/lib/validations/source-priority.ts`:
   //   { "steps": ["APPLE_HEALTH", "WITHINGS", "MANUAL"],
@@ -789,7 +789,7 @@ model User {
   // overwriting siblings.
   notificationPrefs Json? @map("notification_prefs")
 
-  // v1.4.47 W3 — per-user Coach opt-out (privacy-leaning users).
+  // v1.4.47 — per-user Coach opt-out (privacy-leaning users).
   //
   // When `true`, every Coach mount point on the web client renders
   // nothing — `<LayoutCoachFab>`, `<LayoutCoachMount>`, the inline
@@ -986,7 +986,7 @@ model User {
   oidcNativeHandoffs                        OidcNativeHandoff[]
   auditLogs                                 AuditLog[]
   withingsConnection                        WithingsConnection?
-  // v1.4.47 W6 — short-lived `(nonce → userId)` ledger backing the
+  // v1.4.47 — short-lived `(nonce → userId)` ledger backing the
   // Withings OAuth state check. The connect route mints a row with a
   // 10-minute TTL; the callback resolves the user via this relation
   // instead of parsing the cookie value, closing the L-1 audit gap
@@ -1032,24 +1032,24 @@ model User {
   coachPlans                                CoachPlan[]
   coachReminders                            CoachReminder[]
   coachUsage                                CoachUsage[]
-  // v1.4.25 W8d — workout passthrough (Apple HKWorkout / Withings
+  // v1.4.25 — workout passthrough (Apple HKWorkout / Withings
   // getworkouts / future Strava). Schema lands now so the v1.5 iOS
   // session can build against a stable DTO. Routes hang off Workout
   // (1:1), not User — the User → WorkoutRoute path is two hops by
   // design.
   workouts                                  Workout[]
-  // v1.4.25 W8d — personal records (schema only; detection worker
+  // v1.4.25 — personal records (schema only; detection worker
   // lands in a later release). The GET /api/personal-records route
   // ships with v1.4.25 so the iOS app can build its query path
   // against a stable contract.
   personalRecords                           PersonalRecord[]
   // Today rail dismiss ledger — observational PriorityItem kinds only.
   dismissedPriorityItems                    DismissedPriorityItem[]
-  // v1.4.25 W19b — per-pen / per-vial inventory entities, the
+  // v1.4.25 — per-pen / per-vial inventory entities, the
   // companion to the running-sum MedicationInventoryEvent ledger.
   // Carries the EMA §6.3 30-day in-use clock per opened pen.
   inventoryItems                            MedicationInventoryItem[]
-  // v1.4.25 W19d — GLP-1 side-effect logbook. 21-entry × 5-category
+  // v1.4.25 — GLP-1 side-effect logbook. 21-entry × 5-category
   // EMA EPAR §4.8-derived taxonomy with 1-5 Likert severity. Daily
   // capture (not per-shot) so delayed-onset symptoms map to their
   // actual occurrence time.
@@ -1122,11 +1122,11 @@ model User {
   // no longer exists is a dangling authorization.
   accountGrantsGiven                        AccountGrant[]                    @relation("AccountGrantsGiven")
   accountGrantsReceived                     AccountGrant[]                    @relation("AccountGrantsReceived")
-  // v1.11.0 W1 — durable per-provider AI-health ledger (one row per
+  // v1.11.0 — durable per-provider AI-health ledger (one row per
   // provider chain entry) so a known-bad credential is negatively cached
   // across workers instead of re-burning a 401 every generation.
   providerHealth                            ProviderHealth[]
-  // v1.11.0 W3 — one durable period-narrative row per (period, locale).
+  // v1.11.0 — one durable period-narrative row per (period, locale).
   // Delete/regenerate-clean; the generated prose is AES-256-GCM at rest.
   insightNarratives                         InsightNarrative[]
   // v1.39.0 — the per-metric status notes, one encrypted row per
@@ -1238,6 +1238,11 @@ model User {
   // `vaccinations` module key, which governs the surfaces and not the store.
   vaccinationRecords                        VaccinationRecord[]
   vaccinationDocumentLinks                  VaccinationDocumentLink[]
+  // imaging exams (MRI, CT, X-ray, ...), one row per exam, with the
+  // report and the pictures filed in the document vault beside it. Gated by
+  // the `imaging` module key, which governs the surfaces and not the store.
+  imagingExams                              ImagingExam[]
+  imagingExamDocumentLinks                  ImagingExamDocumentLink[]
   // v1.42 — user-defined vaccines for products the shipped catalogue does
   // not list (#1005).
   customVaccines                            CustomVaccine[]
@@ -1251,7 +1256,7 @@ model User {
   // move, a birth, a new job. Shared under the `profile` domain; never sent to
   // a model.
   lifeEvents                                LifeEvent[]
-  // v1.43 — biomarker aliases and the merge ledger (D1223), supplement
+  // v1.43 — biomarker aliases and the merge ledger, supplement
   // composition, Dawarich daily values, and the relation links that close
   // the remaining pairs of the relation matrix.
   biomarkerAliases                          BiomarkerAlias[]
@@ -1786,7 +1791,7 @@ enum MeasurementType {
   WALKING_RUNNING_DISTANCE // metres — HealthKit `distanceWalkingRunning`; SI metres in DB, UI converts per locale.
   VO2_MAX // mL/(kg·min) — HealthKit `vo2Max`; one sample every few days at most.
   BODY_TEMPERATURE // celsius — HealthKit `bodyTemperature`; iOS DTO already encodes this enum value.
-  // ── v1.4.25 W5d Withings full coverage ──
+  // ── v1.4.25 Withings full coverage ──
   FAT_FREE_MASS // kg — Withings meastype 5 (Body+, Body Cardio, Body Comp, Body Scan). Algorithmically = weight − fat mass.
   FAT_MASS // kg — Withings meastype 8. Mass form of BODY_FAT (kg, not %).
   MUSCLE_MASS // kg — Withings meastype 76. Body+ family.
@@ -1794,7 +1799,7 @@ enum MeasurementType {
   PULSE_WAVE_VELOCITY // m/s — Withings meastype 91 (Body Cardio / Body Scan). Indicator of arterial stiffness.
   VASCULAR_AGE // years — Withings meastype 155 (Body Scan). Composite of PWV + age.
   VISCERAL_FAT // rating — Withings meastype 170 (Body Comp / Body Scan). Withings' rating scale (1–12); not directly comparable to a percent.
-  // ── v1.4.25 W8d Apple Health server-prep ──
+  // ── v1.4.25 Apple Health server-prep ──
   AUDIO_EXPOSURE_ENV // dBA — HealthKit `environmentalAudioExposure`; ambient noise sample (e.g. concert, traffic). Watch + iPhone microphone.
   AUDIO_EXPOSURE_HEADPHONE // dBA — HealthKit `headphoneAudioExposure`; AirPods listening-volume sampling.
   TIME_IN_DAYLIGHT // minutes — HealthKit `timeInDaylight` (iOS 17+). Sun-exposure daily rollup; mood + sleep correlate.
@@ -2178,16 +2183,16 @@ enum MeasurementSource {
   // WITHINGS/WHOOP. iOS DTO mirrors this exact spelling so
   // /api/sync/changes decodes the rows.
   FITBIT
-  // v1.17.0 — Nightscout glucose integration (F1). Server-owned (no client
+  // v1.17.0 — Nightscout glucose integration. Server-owned (no client
   // write path); glucose rows ingest from the user's Nightscout instance.
   // Rejected on batch + single POST like WITHINGS/WHOOP/FITBIT. iOS DTO
   // mirrors this exact spelling so /api/sync/changes decodes the rows.
   NIGHTSCOUT
-  // v1.17.0 — Polar OAuth integration (F4). Server-owned (no client write
+  // v1.17.0 — Polar OAuth integration. Server-owned (no client write
   // path); rejected on batch + single POST like WITHINGS/WHOOP/FITBIT. iOS
   // DTO mirrors this exact spelling so /api/sync/changes decodes the rows.
   POLAR
-  // v1.17.0 — Oura OAuth integration (F4). Server-owned (no client write
+  // v1.17.0 — Oura OAuth integration. Server-owned (no client write
   // path); rejected on batch + single POST like WITHINGS/WHOOP/FITBIT. iOS
   // DTO mirrors this exact spelling so /api/sync/changes decodes the rows.
   OURA
@@ -2342,7 +2347,7 @@ model Measurement {
   // index — dedup stays on `(userId, type, source, externalId)` keyed by the
   // device's `HKSample.uuid`, so a re-posted event collapses to a duplicate.
   rhythmClassification  RhythmClassification?             @map("rhythm_classification")
-  // v1.4.25 W8c — device-type tag for the cross-source canonical
+  // v1.4.25 — device-type tag for the cross-source canonical
   // picker. Stored as a free-text string (kept simple — Prisma enum
   // would require coordinated client + server bumps every time we
   // gain a new device class). The canonical values are documented in
@@ -2468,7 +2473,7 @@ model Measurement {
   // partial-predicate reason it is omitted here.
   // `measurements_note_backfill_idx` is a partial index over `(user_id)
   // WHERE notes IS NOT NULL AND notes_encrypted IS NULL` — see migration 0243
-  // (v1.28.46 H4). It makes the note-encryption boot-discovery `SELECT DISTINCT
+  // (v1.28.46). It makes the note-encryption boot-discovery `SELECT DISTINCT
   // user_id` an index-only scan that converges to empty. Same partial-predicate
   // reason it is omitted here.
   // `measurements_tombstone_purge_idx` is a partial index over `(deleted_at)
@@ -2627,7 +2632,7 @@ model MeasurementRollup {
   /// to keep the migration additive — the boot backfill fills NULLs
   /// for existing rows; new rows always carry the sum.
   sumValue        Float?            @map("sum_value")
-  /// v1.20.0 F6 — per-bucket OLS regression accumulators over the same
+  /// v1.20.0 — per-bucket OLS regression accumulators over the same
   /// canonical-source raw rows the live REGR_* query reads. With
   /// `n = count` and `Σy = mean·count` these close the additive set so a
   /// windowed slope / r² / sd composes from summed accumulators across DAY
@@ -2736,7 +2741,7 @@ model IntradayCumulativeProfile {
   @@map("intraday_cumulative_profiles")
 }
 
-// ─── Workouts (v1.4.25 W8d) ────────────────────────────────
+// ─── Workouts ────────────────────────────────
 //
 // HKWorkout-aligned typed columns for the analytics hot path + an
 // open `metadata Json?` blob for the source-specific tail (HK
@@ -3007,7 +3012,7 @@ model StrainTrimpCache {
   @@map("strain_trimp_cache")
 }
 
-// ─── Personal records (v1.4.25 W8d — schema only) ──────────
+// ─── Personal records (v1.4.25 — schema only) ──────────
 //
 // MAX vs MIN direction is stored on the row so the future detection
 // worker doesn't have to re-resolve a per-metric lookup at query time.
@@ -3094,7 +3099,7 @@ model DismissedPriorityItem {
 
 // ─── Medications ───────────────────────────────────────────
 
-/// Treatment-class discriminator (v1.4.25 W4d). GLP1 turns on the
+/// Treatment-class discriminator. GLP1 turns on the
 /// specialist surfaces — body-map injection-site picker, weekly-cadence
 /// preset, titration history, GLP-1-aware Coach context, plateau
 /// detection. GENERIC keeps existing meds rendering exactly as before.
@@ -3140,7 +3145,7 @@ model Medication {
   userId                        String                 @map("user_id")
   name                          String
   dose                          String // e.g. "10mg"
-  /// v1.4.25 W4d — treatment-class discriminator. GENERIC for the
+  /// v1.4.25 — treatment-class discriminator. GENERIC for the
   /// vast majority of meds; GLP1 unlocks injection-site rotation,
   /// dose-titration history, pen inventory, plateau detection, and
   /// the Coach's GLP-1-aware reply mode. Field name is intentionally
@@ -3336,11 +3341,11 @@ model Medication {
   doseChanges          MedicationDoseChange[]
   doseChangeTombstones MedicationDoseChangeTombstone[]
   inventoryEvents      MedicationInventoryEvent[]
-  /// v1.4.25 W19b — per-pen / per-vial entities (state machine +
+  /// v1.4.25 — per-pen / per-vial entities (state machine +
   /// 30-day in-use clock). Complements the running-sum
   /// MedicationInventoryEvent ledger.
   inventoryItems       MedicationInventoryItem[]
-  /// v1.4.25 W19d — structured GLP-1 side-effect logs. Surfaced on
+  /// v1.4.25 — structured GLP-1 side-effect logs. Surfaced on
   /// the medication detail page for GLP-1 treatmentClass only; the
   /// taxonomy follows EMA EPAR §4.8 with HealthLog's 5-category
   /// roll-up (GI / METABOLIC / INJECTION_SITE / COGNITIVE /
@@ -3512,7 +3517,7 @@ model MedicationEfficacyTarget {
 model MedicationSchedule {
   id                   String                 @id @default(cuid())
   medicationId         String                 @map("medication_id")
-  /// v1.4.25 W4e — schema-convention fix. Prior to this release the DB
+  /// v1.4.25 — schema-convention fix. Prior to this release the DB
   /// columns were the camelCase identifiers `"windowStart"` / `"windowEnd"`
   /// because the original 0001_init migration omitted `@map`. The
   /// Prisma client surface stays unchanged (`windowStart` /
@@ -3766,7 +3771,7 @@ enum PhaseMode {
   @@map("phase_mode")
 }
 
-/// v1.4.25 W4d — eight self-injection zones for GLP-1 receptor
+/// v1.4.25 — eight self-injection zones for GLP-1 receptor
 /// agonists. Front-of-body view used by the picker.
 /// - Abdomen quadrants avoid a 2-inch radius around the navel per
 ///   Eli Lilly's Mounjaro IFU + Novo Nordisk's Ozempic/Wegovy PI.
@@ -3834,7 +3839,7 @@ model MedicationIntakeEvent {
   /// external_id)` below: every read must key on `(userId, idempotencyKey)`.
   idempotencyKey       String?                 @map("idempotency_key")
   createdAt            DateTime                @default(now()) @map("created_at")
-  /// v1.4.25 W4d — only populated for GLP-1 intake events (the picker
+  /// v1.4.25 — only populated for GLP-1 intake events (the picker
   /// is the only surface that writes this column). Existing rows stay
   /// NULL forever and the read paths treat NULL as "no site recorded".
   injectionSite        InjectionSite?          @map("injection_site")
@@ -3889,7 +3894,7 @@ model MedicationIntakeEvent {
   /// for, when it was written from the diary.
   seizureRescueDoses SeizureRescueDose[]
 
-  /// v1.4.39 W-SERVER-FIX-2 — both the intake route and the dashboard
+  /// v1.4.39 — both the intake route and the dashboard
   /// summary route project active schedules through `expandTodayIntakes`
   /// and idempotently `createMany`-backfill missing rows. Without a
   /// unique constraint the two reads could race a duplicate REMINDER
@@ -3938,7 +3943,7 @@ model MedicationIntakeEvent {
   @@map("medication_intake_events")
 }
 
-/// v1.4.25 W4d — titration history for any medication, optimised for
+/// v1.4.25 — titration history for any medication, optimised for
 /// GLP-1 (Mounjaro 2.5 → 5 → 7.5 → 10 → 12.5 → 15 mg with min 4-week
 /// steps per Eli Lilly's PI). Append-only; current dose = latest row
 /// by effectiveFrom. The Medication.dose string field is the
@@ -3976,7 +3981,7 @@ model MedicationDoseChange {
   @@index([medicationId, effectiveFrom])
   // `medication_dose_changes_note_backfill_idx` is a partial index over
   // `(medication_id) WHERE note IS NOT NULL AND note_encrypted IS NULL` — see
-  // migration 0243 (v1.28.46 H4). The med-notes boot-discovery joins dose-
+  // migration 0243. The med-notes boot-discovery joins dose-
   // changes to medications on medication_id to reach the owner; the index
   // leads with that join key. Raw SQL only (partial predicate).
   @@map("medication_dose_changes")
@@ -4001,7 +4006,7 @@ model MedicationDoseChangeTombstone {
   @@map("medication_dose_change_tombstones")
 }
 
-/// v1.4.25 W4d — append-only inventory ledger. Positive delta when
+/// v1.4.25 — append-only inventory ledger. Positive delta when
 /// stock arrives ("purchased"), negative when consumed ("consumed",
 /// fired automatically on intake-event creation for meds with
 /// Medication.dosesPerUnit set), or marked out of usable stock
@@ -4019,7 +4024,7 @@ model MedicationInventoryEvent {
   @@map("medication_inventory_events")
 }
 
-/// v1.4.25 W19b — per-pen / per-vial inventory entity. The EMA EPAR
+/// v1.4.25 — per-pen / per-vial inventory entity. The EMA EPAR
 /// §6.3 30-day in-use clock lives here as `firstUseAt` + `expiresAt`;
 /// the state machine (see `src/lib/medications/inventory/state-machine.ts`)
 /// transitions ACTIVE → IN_USE → EXPIRED | USED_UP based on first-use,
@@ -4122,14 +4127,14 @@ model MedicationInventoryItem {
   @@index([userId, expiresAt], map: "medication_inventory_items_user_expires_idx")
   // `medication_inventory_items_note_backfill_idx` is a partial index over
   // `(user_id) WHERE notes IS NOT NULL AND notes_encrypted IS NULL` — see
-  // migration 0243 (v1.28.46 H4) for the med-notes boot-discovery scan. Raw
+  // migration 0243 for the med-notes boot-discovery scan. Raw
   // SQL only (partial predicate not expressible in Prisma).
   // Leads the foreign key, so a cascade from the parent row is an index lookup.
   @@index([medicationId])
   @@map("medication_inventory_items")
 }
 
-/// v1.4.25 W19d — structured GLP-1 side-effect log.
+/// v1.4.25 — structured GLP-1 side-effect log.
 ///
 /// Categorical 21-entry × 5-category taxonomy derived from EMA EPAR
 /// §4.8 ("Undesirable effects") clustered into the five surfaces the
@@ -4187,7 +4192,7 @@ model MedicationSideEffect {
   @@index([userId, occurredAt], map: "medication_side_effects_user_occurred_idx")
   // `medication_side_effects_note_backfill_idx` is a partial index over
   // `(user_id) WHERE notes IS NOT NULL AND notes_encrypted IS NULL` — see
-  // migration 0243 (v1.28.46 H4) for the med-notes boot-discovery scan. Raw
+  // migration 0243 for the med-notes boot-discovery scan. Raw
   // SQL only (partial predicate not expressible in Prisma).
   // Leads the foreign key, so a cascade from the parent row is an index lookup.
   @@index([medicationId])
@@ -4345,8 +4350,8 @@ model ApiToken {
   // The MCP OAuth connection this access token belongs to, when it was minted
   // through the `/api/mcp/oauth` bridge. Null for manually-minted tokens and
   // native-client tokens. Lets a connection revoke kill every access row it
-  // ever issued (H2), and lets the connector token list exclude the transient
-  // 60-minute access rows so it does not flood (M2).
+  // ever issued, and lets the connector token list exclude the transient
+  // 60-minute access rows so it does not flood.
   mcpConnectionId     String?   @map("mcp_connection_id")
   /// Whether the HealthLog app writes the readings this `measurements:write`
   /// token carried into Apple Health (#1272). The person decides per token;
@@ -4430,7 +4435,7 @@ model StepUpElevation {
 }
 
 // MCP OAuth connection — the revocable, theft-detectable anchor for a remote
-// connector's refresh-token chain (Phase 3 security fix, H2).
+// connector's refresh-token chain.
 //
 // The stateless `hlrt_` refresh artifact carries this row's `id` (`cid`) plus
 // the rotation `jti`; the row is the persistent server state the artifact alone
@@ -4710,7 +4715,7 @@ model WithingsConnection {
   refreshToken               String    @map("refresh_token") // encrypted at app level
   tokenExpiresAt             DateTime  @map("token_expires_at")
   lastSyncedAt               DateTime? @map("last_synced_at")
-  /// v1.4.25 W5d — comma-separated OAuth scope string returned by the
+  /// v1.4.25 — comma-separated OAuth scope string returned by the
   /// Withings authorisation flow. Legacy v1.4.24- connections sit on
   /// `user.metrics` only; v1.4.25 starts requesting
   /// `user.metrics,user.activity` for new + reconnecting users so the
@@ -4755,7 +4760,7 @@ model WithingsConnection {
   @@map("withings_connections")
 }
 
-/// v1.4.47 W6 — short-lived ledger of in-flight OAuth state nonces.
+/// v1.4.47 — short-lived ledger of in-flight OAuth state nonces.
 ///
 /// The legacy state shape `${user.id}:${random16}` (v1.4.42-) persisted
 /// the user id in plaintext on both the URL state param and the
@@ -5099,7 +5104,7 @@ model MoodEntry {
   // collide on it. See migration 0122.
   externalId           String?   @map("external_id")
   moodLoggedAt         DateTime  @map("mood_logged_at")
-  /// v1.4.25 W7b — per-row IANA timezone that the `date` string is
+  /// v1.4.25 — per-row IANA timezone that the `date` string is
   /// anchored to. Nullable for backward compatibility: legacy rows
   /// (`tz IS NULL`) were written under the Europe/Berlin assumption
   /// and read-paths interpret them as such. New rows always carry the
@@ -5150,7 +5155,7 @@ model MoodEntry {
   // that carry a source-stable id upsert on this; native/MANUAL entries
   // (NULL externalId) are distinct here and stay on the legacy key above.
   @@unique([userId, source, externalId])
-  // v1.12.1 (P1-3) — mood-insights reads filter `{ userId, deletedAt:
+  // v1.12.1 — mood-insights reads filter `{ userId, deletedAt:
   // null, moodLoggedAt: { gte } }` ordered by `moodLoggedAt desc`; this
   // index turns that into a range scan. See migration 0123.
   @@index([userId, moodLoggedAt])
@@ -5163,7 +5168,7 @@ model MoodEntry {
   @@index([userId, updatedAt, id])
   // `mood_entries_note_backfill_idx` is a partial index over `(user_id)
   // WHERE note IS NOT NULL AND note_encrypted IS NULL` — see migration 0243
-  // (v1.28.46 H4), serving the note-encryption boot-discovery scan. Raw SQL
+  // (v1.28.46), serving the note-encryption boot-discovery scan. Raw SQL
   // only (partial predicate not expressible in Prisma).
   // `mood_entries_tombstone_purge_idx` is a partial index over `(deleted_at)
   // WHERE deleted_at IS NOT NULL` — see migration 0276 (v1.33.0). Every
@@ -5306,7 +5311,7 @@ model MoodPrediction {
   /// without a second timezone derivation.
   date   String
 
-  /// The expected pleasantness (A1) for that day, 0-10, on the account's own
+  /// The expected pleasantness for that day, 0-10, on the account's own
   /// past pattern. A counterfactual, never a measurement.
   predicted Float
   /// The band around it, from the rolling-origin validation residuals. Null
@@ -5331,7 +5336,7 @@ model MoodPrediction {
   @@map("mood_predictions")
 }
 
-// ─── Mood Tag Taxonomy (v1.8.5 W6-tax) ────────────────────────
+// ─── Mood Tag Taxonomy (v1.8.5) ────────────────────────
 //
 // Structured, icon-bearing tag catalog modelled on the standalone mood
 // diary's Category → TagItem shape. Global reference data (one shared
@@ -5563,11 +5568,11 @@ model IntegrationStatus {
   lastSuccessAt              DateTime? @map("last_success_at")
   lastAttemptAt              DateTime? @map("last_attempt_at")
   lastError                  String?   @map("last_error") // AES-256-GCM encrypted (may contain token-fragment metadata)
-  // v1.4.47 W1 — legacy single-column `consecutiveFailures` integer was
+  // v1.4.47 — legacy single-column `consecutiveFailures` integer was
   // dropped (migration 0077). The per-kind bucket below is now the
   // sole source of truth for the alert ladder.
-  consecutiveFailuresByKind  Json?     @map("consecutive_failures_by_kind") // v1.4.43 W14 — { transient, reauth_required, persistent }
-  persistentFailureStartedAt DateTime? @map("persistent_failure_started_at") // v1.4.43 W14 — start of the current persistent streak (drives >24h park)
+  consecutiveFailuresByKind  Json?     @map("consecutive_failures_by_kind") // v1.4.43 — { transient, reauth_required, persistent }
+  persistentFailureStartedAt DateTime? @map("persistent_failure_started_at") // v1.4.43 — start of the current persistent streak (drives >24h park)
   // Start of the current unbroken failure streak, whatever the kind. The
   // per-kind buckets count attempts; this dates them, which is what tells a
   // blip apart from a dead pipe. Cleared by a success that is entitled to
@@ -5663,7 +5668,7 @@ model AppSettings {
   // operator/CLI escape hatch (`scripts/disable-mfa.ts`, toggling this off)
   // keeps the policy from locking anyone out irrecoverably.
   mfaRequired                     Boolean  @default(false) @map("mfa_required")
-  /// v1.50 — the same requirement for administrator accounts only. On by
+  /// the same requirement for administrator accounts only. On by
   /// default, existing installs included: an admin account reaches every
   /// person's settings, so it is the one a password alone should not open.
   mfaRequiredForAdmins            Boolean  @default(true) @map("mfa_required_for_admins")
@@ -5741,7 +5746,7 @@ model AppSettings {
   // Null = aggregator hasn't run yet OR there's no feedback in the window.
   adminAiInsightsFeedbackSummary Json? @map("admin_ai_insights_feedback_summary")
 
-  // v1.4.25 W7 — server-wide default timezone for new accounts that
+  // v1.4.25 — server-wide default timezone for new accounts that
   // don't carry a browser-detected zone in the registration payload.
   // The resolver in `src/lib/tz/resolver.ts` falls back to
   // "Europe/Berlin" when this column is NULL, so existing instances
@@ -5935,7 +5940,7 @@ model AuditLog {
 
   @@index([userId, createdAt])
   @@index([action, createdAt])
-  // v1.12.1 (P1-2) — status-cache reads filter `{ userId, action }`
+  // v1.12.1 — status-cache reads filter `{ userId, action }`
   // ordered by `createdAt desc` on every insight-status card mount;
   // this three-column index serves both the findFirst and the take:5 as
   // an index range scan over the highest-churn table. See migration 0123.
@@ -6541,7 +6546,7 @@ model RateLimit {
   @@map("rate_limits")
 }
 
-/// v1.11.0 W1 — durable, multi-instance provider-health ledger.
+/// v1.11.0 — durable, multi-instance provider-health ledger.
 ///
 /// Promotes the volatile per-worker `lastWorkingCache`
 /// (`provider-runner.ts`) to Postgres, modelled on the atomic-upsert
@@ -7168,7 +7173,7 @@ model LabResult {
   @@index([biomarkerId])
   // `lab_results_biomarker_backfill_idx` is a partial index over `(user_id)
   // WHERE deleted_at IS NULL AND biomarker_id IS NULL` — see migration 0243
-  // (v1.28.46 H4), serving the lab-biomarker boot-discovery `SELECT DISTINCT
+  // (v1.28.46), serving the lab-biomarker boot-discovery `SELECT DISTINCT
   // user_id`. Raw SQL only (partial predicate not expressible in Prisma).
   @@map("lab_results")
 }
@@ -7517,7 +7522,7 @@ model RecommendationFeedback {
   id                     String   @id @default(cuid())
   userId                 String   @map("user_id")
   recommendationId       String   @map("recommendation_id")
-  // Nullable since v1.4.23 reconcile (Sr-H3): the recommendation
+  // Nullable since v1.4.23 reconcile: the recommendation
   // surface still snapshots the prose here (recommendations are
   // unencrypted on the wire, so plaintext is the source-of-truth);
   // the Coach surface leaves it NULL and references the message via
@@ -7532,8 +7537,8 @@ model RecommendationFeedback {
   promptVersion          String   @map("prompt_version")
   createdAt              DateTime @default(now()) @map("created_at")
 
-  // v1.4.23 H7 — polymorphic target so Coach replies share the table.
-  // "recommendation" (default) is the v1.4.16 B5e shape; "coach" is a
+  // v1.4.23 — polymorphic target so Coach replies share the table.
+  // "recommendation" (default) is the v1.4.16 shape; "coach" is a
   // Coach assistant message. The aggregator slices on targetType to
   // bucket each surface independently. Default value lets every
   // pre-v1.4.23 row read as "recommendation" without a backfill.
@@ -7544,7 +7549,7 @@ model RecommendationFeedback {
   // pasted essay.
   reason     String? @map("reason")
 
-  // v1.4.23 reconcile (Sr-H3) — Coach surface references the source
+  // v1.4.23 reconcile — Coach surface references the source
   // message instead of snapshotting its prose into
   // `recommendationText`. FK + cascade so a deleted message drops the
   // rating row too. Always NULL for `targetType="recommendation"`.
@@ -7615,7 +7620,7 @@ model CoachConversation {
   attachments CoachConversationDocument[]
 
   @@index([userId, updatedAt])
-  // v1.29.x (S7) — the rail lists health threads + fenced threads newest-first
+  // v1.29.x — the rail lists health threads + fenced threads newest-first
   // and the tool-route send path filters on the flag. Replaces the retired
   // [userId, documentId, updatedAt] composite.
   @@index([userId, documentScoped, updatedAt])
@@ -7626,7 +7631,7 @@ model CoachConversation {
   @@map("coach_conversations")
 }
 
-/// v1.29.x (S7) — a document attached to a coach conversation. The EXISTENCE of
+/// v1.29.x — a document attached to a coach conversation. The EXISTENCE of
 /// any row for a conversation is one half of the fenced-only discriminator (the
 /// other is `CoachConversation.documentScoped`). Composite PK so the SQL
 /// backfill needs no client-side id generation and duplicate attaches are
@@ -7695,13 +7700,13 @@ model CoachMessage {
   createdAt        DateTime @default(now()) @map("created_at")
 
   conversation CoachConversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  // v1.4.23 reconcile (Sr-H3) — back-relation for the FK that lets
+  // v1.4.23 reconcile — back-relation for the FK that lets
   // Coach feedback rows reference their source message instead of
   // snapshotting plaintext prose into `recommendation_feedback`.
   feedback     RecommendationFeedback[]
 
   @@index([conversationId, createdAt])
-  // v1.18.6 (L1) — the FAB nudge-status poll and the cron's persisted-nudge
+  // v1.18.6 — the FAB nudge-status poll and the cron's persisted-nudge
   // frequency gate both scan a user's assistant messages newest-first
   // (optionally filtered to provider_type = 'nudge'). This index lets the
   // planner do an index-backed per-conversation merge instead of gathering +
@@ -7767,7 +7772,7 @@ model CoachFact {
 //
 // `status` is an APP-SIDE closed enum (NOT a DB enum, to keep the migration
 // purely additive): proposed | active | met | abandoned | review_due | reviewed.
-// The last two are the v1.22 (W9, C2) n-of-1 experiment lifecycle: an
+// The last two are the v1.22 n-of-1 experiment lifecycle: an
 // "experiment" is just a CoachPlan with a reviewDate; the review only moves the
 // status. `outcomeEncrypted` is no longer written or read (see the column).
 model CoachPlan {
@@ -7788,7 +7793,7 @@ model CoachPlan {
   status               String    @default("proposed")
   // Optional review checkpoint the Coach can recall ("how did this go by …").
   reviewDate           DateTime? @map("review_date")
-  // v1.22 (W9, C2) — the n-of-1 read-back prose an experiment's review used
+  // v1.22 — the n-of-1 read-back prose an experiment's review used
   // to write, encrypted at rest like the cue/action. Nothing writes or reads
   // it now; older rows stay, rotated with the key and carried by the backup.
   /// @internal: kept for rows written before the review stopped writing it.
@@ -8307,7 +8312,7 @@ model ClinicianShareLink {
   @@map("clinician_share_links")
 }
 
-/// v1.28 (document vault, Phase 3) — frozen, write-once membership binding a
+/// v1.28 (document vault) — frozen, write-once membership binding a
 /// stored document to a clinician share link. The document set a share exposes
 /// is modelled as this relation, never a mutable column: the rows are created
 /// in the same transaction as the link, each `documentId` is validated as the
@@ -8466,7 +8471,7 @@ model AccountGrant {
   @@map("account_grants")
 }
 
-// v1.11.0 W3 — period-narrative cache (Pillar P1).
+// v1.11.0 — period-narrative cache (Pillar P1).
 //
 // One durable, typed row per (user, period, locale) carrying the latest
 // generated period summary ("how your week/month went"). Delete +
@@ -10514,7 +10519,7 @@ model InboundDocument {
   /// drag the blob into the SELECT. Cascades on delete.
   thumbnail        DocumentThumbnail?
   thumbnailFailure DocumentThumbnailFailure?
-  /// v1.29.x (S7) — coach-conversation attachments (m:n via
+  /// v1.29.x — coach-conversation attachments (m:n via
   /// `CoachConversationDocument`). Deleting this document cascades its join rows
   /// away (its text leaves every conversation's context) but never the
   /// conversation itself — a fenced thread survives via its sticky flag.
@@ -10541,6 +10546,9 @@ model InboundDocument {
   /// Impfpass page carries many doses, and a dose may be evidenced by more
   /// than one page.
   vaccinationLinks VaccinationDocumentLink[]
+  /// Imaging exam memberships (m:n via `ImagingExamDocumentLink`): the
+  /// written report and the pictures of one exam.
+  imagingExamLinks ImagingExamDocumentLink[]
 
   @@index([userId, createdAt])
   // The list always filters `deletedAt: null` and sorts by `documentDate`, so
@@ -10550,7 +10558,7 @@ model InboundDocument {
   @@index([userId, deletedAt, documentDate])
   // `inbound_documents_thumbnail_backfill_idx` is a partial index over
   // `(user_id, mime_type) WHERE deleted_at IS NULL` — see migration 0243
-  // (v1.28.46 H4). It bounds the document-side scan of the thumbnail
+  // (v1.28.46). It bounds the document-side scan of the thumbnail
   // boot-discovery (which anti-joins document_thumbnails for the missing
   // preview). Raw SQL only (partial predicate not expressible in Prisma).
   @@map("inbound_documents")
@@ -11419,7 +11427,7 @@ model VaccinationDocumentLink {
 
 // ─── Onboarding (needs-based flow) ─────────────────────────────
 
-/// v1.39 (C1) — what a record answered when it was set up, and how far the
+/// v1.39 — what a record answered when it was set up, and how far the
 /// flow got.
 ///
 /// One row per RECORD, not per person: a managed profile is an ordinary `User`
@@ -11691,7 +11699,7 @@ model MeasurementFoldRepair {
 
 // ─── v1.43 contract tables ───────────────────────────────────
 
-/// v1.43 (D1223) — another spelling of a biomarker on one account: a name a
+/// v1.43 — another spelling of a biomarker on one account: a name a
 /// merge folded in, a name chosen at import, or one typed on the marker. The
 /// resolver (`src/lib/labs/biomarker-resolve.ts`) matches a printed name
 /// against `nameFolded` after the marker name and before the catalogue.
@@ -11715,7 +11723,7 @@ model BiomarkerAlias {
   @@map("biomarker_aliases")
 }
 
-/// v1.43 (D1223) — one source marker folded into a target. The source row is
+/// v1.43 — one source marker folded into a target. The source row is
 /// gone after the merge; this ledger is what answers `GET /api/biomarkers/{id}`
 /// for a merged id with `meta.mergedInto`, and what a later split would need.
 model BiomarkerMerge {
@@ -12236,4 +12244,94 @@ model HealthConnectRemoteSource {
 
   @@index([enabled, nextAttemptAt])
   @@map("health_connect_remote_sources")
+}
+
+// ─── Imaging exams ────────────────────────────────────────────
+
+/// the kind of imaging exam. Closed and small on purpose; OTHER
+/// absorbs the rest (PET, scintigraphy, DEXA, ...) until a value earns its
+/// own entry, which is an append to this enum.
+enum ImagingModality {
+  MRI
+  CT
+  X_RAY
+  ULTRASOUND
+  MAMMOGRAPHY
+  OTHER
+
+  @@map("imaging_modality")
+}
+
+/// Which side of the body an exam covered. NULL on the exam = not sided
+/// (a skull, the abdomen) or not recorded.
+enum ImagingSide {
+  LEFT
+  RIGHT
+  BOTH
+
+  @@map("imaging_side")
+}
+
+/// one imaging exam (MRI, CT, X-ray, ultrasound, mammography).
+///
+/// The files are not here. The written report and the pictures stay in the
+/// document vault (`InboundDocument`) and are filed against the exam through
+/// `ImagingExamDocumentLink`, the shape lab results and vaccinations use. No
+/// second file store, no viewer, no reading of the pictures.
+///
+/// Every free-text field is the person's own health text and is sealed at
+/// rest (AES-256-GCM, the `*Encrypted` Bytes convention). The modality, the
+/// date and the side are structured and stay plaintext so the list can sort
+/// and the FHIR export can code them.
+///
+/// Hard-deleted, like a medication's history is not: an exam has no
+/// downstream state to rewind, and the audit log keeps the fact of the delete.
+///
+/// Module gate: `"imaging"`, SURFACE-gated like `vaccinations`. The data
+/// routes stay reachable so a restore keeps working and re-enabling the
+/// module finds every row intact.
+model ImagingExam {
+  id                        String          @id @default(cuid())
+  userId                    String          @map("user_id")
+  modality                  ImagingModality
+  /// The day of the exam, at UTC midnight. A report carries a date; the time
+  /// is not collected.
+  performedAt               DateTime        @map("performed_at")
+  side                      ImagingSide?
+  /// The body part as the person types it ("Knee", "Lumbar spine").
+  bodyPartEncrypted         Bytes?          @map("body_part_encrypted")
+  /// The clinic, practice or lab that performed the exam.
+  facilityEncrypted         Bytes?          @map("facility_encrypted")
+  /// The doctor who requested the exam.
+  requestingDoctorEncrypted Bytes?          @map("requesting_doctor_encrypted")
+  /// The person's own short summary of the result.
+  conclusionEncrypted       Bytes?          @map("conclusion_encrypted")
+  createdAt                 DateTime        @default(now()) @map("created_at")
+  updatedAt                 DateTime        @updatedAt @map("updated_at")
+
+  user          User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documentLinks ImagingExamDocumentLink[]
+
+  @@index([userId, performedAt])
+  @@map("imaging_exams")
+}
+
+/// Exam ↔ stored document, the `LabResultDocumentLink` shape. m:n because an
+/// exam has a report and several pictures, and one PDF may hold two exams.
+/// Never mandatory. `userId` is denormalised for the owner-scoped list query.
+model ImagingExamDocumentLink {
+  id         String   @id @default(cuid())
+  examId     String   @map("exam_id")
+  documentId String   @map("document_id")
+  userId     String   @map("user_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  exam     ImagingExam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  document InboundDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([examId, documentId])
+  @@index([documentId])
+  @@index([userId])
+  @@map("imaging_exam_document_links")
 }

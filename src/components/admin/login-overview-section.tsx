@@ -37,7 +37,7 @@ import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
-import { toCSV } from "@/lib/export";
+import { toCSV } from "@/lib/csv";
 import { formatInUserTz, DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -404,7 +404,7 @@ export function LoginOverviewSection() {
           </div>
         ) : !entries.length ? (
           <EmptyState
-            icon={<ScrollText className="size-6" />}
+            variant="plain"
             title={
               filter === "failed"
                 ? t("admin.loginEmptyFailedTitle")

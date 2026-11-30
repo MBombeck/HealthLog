@@ -96,7 +96,7 @@ describe("MeasurementList — APPLE_HEALTH badge", () => {
   });
 
   it("paints the source badge in EACH layout (desktop table + mobile card)", () => {
-    // v1.4.23 W6 design review HIGH-1: the badge previously rendered
+    // v1.4.23 design review HIGH-1: the badge previously rendered
     // only inside the desktop `<Table>` cell. iOS users (the audience
     // that actually consumes Apple Health data) land on the mobile
     // card branch and saw no source indicator at all, risking

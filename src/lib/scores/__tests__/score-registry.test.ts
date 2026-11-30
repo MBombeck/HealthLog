@@ -39,11 +39,12 @@ const SCORE_RING_SITES: Readonly<
   "src/components/dashboard/today-scores.tsx": {
     scores: ["HEALTH_SCORE", "SLEEP_SCORE", "READINESS"],
   },
-  "src/components/insights/derived/score-anatomy-view.tsx": {
+  // The score page: one page for every HealthLog score.
+  "src/components/insights/score-page/score-page.tsx": {
     scores: [
       "READINESS",
       "SLEEP_SCORE",
-      "RECOVERY_SCORE",
+      "HEALTH_SCORE",
       "STRESS_SCORE",
       "STRAIN_SCORE",
     ],

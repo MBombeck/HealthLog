@@ -870,7 +870,7 @@ describe("buildDailyDigest — coach check-in (S3)", () => {
     expect(item?.body).toContain("every morning → weigh in");
     // Keep / let-go carry the plan id; adjust is a plain navigation href.
     expect(item?.actions[0].intent).toBe(`${COACH_CHECKIN_KEEP_INTENT}:p1`);
-    // 2026-07-17 UX-flows audit F1-2 — adjust used to be a bare `/coach` link
+    // 2026-07-17 UX-flows audit — adjust used to be a bare `/coach` link
     // dropping all plan context; it now carries `?ask=` seeding the coach
     // composer with the plan's own words, so the target is the coach route
     // with the plan text echoed in the query, not a blank chat.

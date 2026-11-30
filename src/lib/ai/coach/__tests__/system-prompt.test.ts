@@ -13,13 +13,13 @@ import { getCoachSystemPrompt } from "../system-prompt";
  *      GROUND RULES, DAY-LEVEL READINGS / TAGES-LEVEL-MESSWERTE, and
  *      the EVIDENCE BLOCK / EVIDENZ-BLOCK contract.
  *   3. The few-shot tone-calibration `<example>` pairs are baked into
- *      the prompt body (per the W1b research output).
+ *      the prompt body (per the research output).
  */
 describe("PROMPT_VERSION (v1.4.23 Coach + Apple Health extension)", () => {
   it("matches the 4.23+ / 5.x train", () => {
     // v1.4.23 ratcheted the prompt to add GROUND RULE 12 (Apple Health
-    // optional categories). v1.4.25 W5b ratcheted again to add GROUND
-    // RULE 13 (no internal metric identifiers in prose). v1.22 (W6) bumped
+    // optional categories). v1.4.25 ratcheted again to add GROUND
+    // RULE 13 (no internal metric identifiers in prose). v1.22 bumped
     // the briefing prompt to the 5.x train for the verdict-first synthesis
     // rewrite. The pin accepts any 4.{>=23}.x OR any 5.x revision so future
     // additive ratchets don't force a hostile test rewrite each time.
@@ -81,7 +81,7 @@ describe("getCoachSystemPrompt — EN", () => {
   it("includes the tone-calibration <example> few-shots", () => {
     const exampleOpens = (prompt.match(/<example>/g) ?? []).length;
     const exampleCloses = (prompt.match(/<\/example>/g) ?? []).length;
-    // The W1b research called for 3-5 pairs; the production prompt ships 5.
+    // The research called for 3-5 pairs; the production prompt ships 5.
     expect(exampleOpens).toBeGreaterThanOrEqual(3);
     expect(exampleOpens).toBeLessThanOrEqual(8);
     expect(exampleOpens).toBe(exampleCloses);
