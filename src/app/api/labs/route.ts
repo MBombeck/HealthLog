@@ -1,5 +1,5 @@
 import { textContains } from "@/lib/db-like";
-import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { resolveStoredTimezone } from "@/lib/tz/resolver";
 import { NextRequest } from "next/server";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
@@ -162,7 +162,7 @@ async function postLabResult(request: NextRequest) {
 
   const parsed = await parseJsonBody(
     request,
-    createLabResultSchema(user.timezone ?? DEFAULT_TIMEZONE),
+    createLabResultSchema(await resolveStoredTimezone(user.timezone)),
     {
       maxBytes: 16 * 1024,
       action: "labs.create.validation-failed",

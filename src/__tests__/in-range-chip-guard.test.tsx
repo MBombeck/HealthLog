@@ -1,6 +1,6 @@
 /**
- * A range chip shows a deviation, never the normal case (decision of
- * 28.11.: "Im Bereich" only when a value is outside).
+ * A range chip shows a deviation, never the normal case: a verdict chip
+ * appears only when a value is outside its range.
  *
  * The lab list carried "In range" on every one of its rows and the target
  * card on each metric page "Normal", "Optimal" or "On target", so the one

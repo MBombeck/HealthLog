@@ -150,7 +150,7 @@ describe(`asks text budget at ${ASK_TEXT_BUDGET.phoneCssPx} px`, () => {
       const ownClockLabel = allTimesOwn(locale);
       const relay = buildAdminAsk("push_relay", t, "2026-11-27");
       const setup = buildAdminAsk("server_setup", t, "2026-11-27");
-      const wallet = buildEmergencyWalletAsk(t);
+      const wallet = buildEmergencyWalletAsk(t, "2026-07-15");
       const metas: Record<string, string> = {
         overdueNow: t("daily.ask.overdueNow"),
         dueNow: t("daily.ask.dueNow"),
