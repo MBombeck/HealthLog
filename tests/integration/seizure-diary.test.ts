@@ -649,14 +649,28 @@ describe("an adult's shared record holds the grant levels", () => {
     const owner = await person("owner");
     const carer = await delegateWith(owner.id, "WRITE");
     const prisma = getPrismaClient();
-    const create = (msAgo: number, loggedByUserId: string | null) =>
+    const create = (
+      msAgo: number,
+      loggedByUserId: string | null,
+      createdAt?: Date,
+    ) =>
       prisma.seizureEvent.create({
-        data: { userId: owner.id, onsetAt: ago(msAgo), loggedByUserId },
+        data: {
+          userId: owner.id,
+          onsetAt: ago(msAgo),
+          loggedByUserId,
+          ...(createdAt ? { createdAt } : {}),
+        },
       });
     await create(3 * 3_600_000, null);
     const forming = await create(3_600_000, carer.id);
     // The carer logs again before the first notifier has read the diary.
-    await create(60_000, carer.id);
+    // Stored a second later, so the order does not hang on the clock.
+    await create(
+      60_000,
+      carer.id,
+      new Date(forming.createdAt.getTime() + 1_000),
+    );
     dispatched.length = 0;
     const { notifySeizureCluster } =
       await import("@/lib/seizures/cluster-notify");
@@ -665,6 +679,41 @@ describe("an adult's shared record holds the grant levels", () => {
       actorId: carer.id,
       eventId: forming.id,
     });
+    expect(dispatched).toHaveLength(1);
+  });
+
+  it("still alerts once when two seizures are stored in the same millisecond", async () => {
+    const owner = await person("owner");
+    const carer = await delegateWith(owner.id, "WRITE");
+    const prisma = getPrismaClient();
+    await prisma.seizureEvent.create({
+      data: { userId: owner.id, onsetAt: ago(3 * 3_600_000) },
+    });
+    // Two seizures that share their `createdAt` to the millisecond, each
+    // enough on its own to form a cluster with the first.
+    const storedAt = new Date();
+    const [a, b] = await Promise.all(
+      [3_600_000, 60_000].map((msAgo) =>
+        prisma.seizureEvent.create({
+          data: {
+            userId: owner.id,
+            onsetAt: ago(msAgo),
+            loggedByUserId: carer.id,
+            createdAt: storedAt,
+          },
+        }),
+      ),
+    );
+    dispatched.length = 0;
+    const { notifySeizureCluster } =
+      await import("@/lib/seizures/cluster-notify");
+    for (const event of [a!, b!]) {
+      await notifySeizureCluster({
+        ownerId: owner.id,
+        actorId: carer.id,
+        eventId: event.id,
+      });
+    }
     expect(dispatched).toHaveLength(1);
   });
 
