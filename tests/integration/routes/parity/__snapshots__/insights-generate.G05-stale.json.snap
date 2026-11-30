@@ -37,7 +37,8 @@
         "cached": true,
         "hasProvider": true,
         "legacyPayload": false,
-        "revalidating": true
+        "revalidating": true,
+        "warm": true
       },
       "warnings": null,
       "error": null

@@ -944,7 +944,7 @@ describe("GET /api/insights/generate — read-only advisor read", () => {
         JSON.stringify({ dailyBriefing: null }),
       ),
       locale: "en",
-    } as never);
+    } as unknown as Awaited<ReturnType<typeof prisma.user.findUnique>>);
 
     const res = await (GET as unknown as (req: Request) => Promise<Response>)(
       new Request("http://localhost/api/insights/generate?warm=0"),
