@@ -98,7 +98,7 @@ describe("SETTINGS_SECTION_SLUGS", () => {
     // v1.4.16 added the consolidated `export` section between
     // `api` and `advanced` so every "give me my data out" path lives in
     // one place.
-    // v1.4.25 W5e added `sources` between `thresholds` and `ai`; v1.4.34
+    // v1.4.25 added `sources` between `thresholds` and `ai`; v1.4.34
     // IW-D merged it into `thresholds`; v1.8.7.1 split it back out.
     // v1.18.0 — `sources` is no longer a standalone slug: source
     // priority folded into Settings → Integrations as the "Sources"
@@ -572,7 +572,9 @@ describe("<SettingsShell>", () => {
     expect(nav).not.toBeNull();
     expect(nav![0]).toContain('data-slot="settings-mobile-nav-trigger"');
     expect(nav![0]).toContain("Security");
-    expect(nav![0]).toContain("Account");
+    // The switcher is the page title: one heading, the section's name once.
+    expect(nav![0]).toContain('role="heading"');
+    expect(nav![0].match(/>Security</g)).toHaveLength(1);
     expect(nav![0]).not.toContain("overflow-x-auto");
     expect(nav![0]).not.toContain('href="/settings/');
   });

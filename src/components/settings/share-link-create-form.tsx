@@ -390,8 +390,8 @@ export function ShareLinkCreateForm({
 
         {/* ── Attach documents ─────────────────────────────────────── */}
         <div className="border-border space-y-2 rounded-lg border p-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="space-y-0.5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="beside-action space-y-0.5">
               <Label className="text-sm font-medium">
                 {t("settings.sharing.attachTitle")}
               </Label>

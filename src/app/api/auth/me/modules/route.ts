@@ -15,7 +15,7 @@
  * `bloodPressure`, `pulse`), a delegated key (`cycle`, `coach`), or any
  * unknown key is a 422 — the core measurement engine can never be disabled
  * here, and a value for a delegated module can never land inert in
- * `modulePreferencesJson`. v1.18.1 (D3) — `medications` graduated to a
+ * `modulePreferencesJson`. v1.18.1 — `medications` graduated to a
  * toggleable module, so it IS accepted here now. The delegated modules are
  * managed at their real control (cycle in Account, coach in Settings →
  * Coach); the Modules hub deep-links there rather than offering a dead

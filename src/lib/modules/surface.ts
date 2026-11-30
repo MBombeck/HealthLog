@@ -56,8 +56,12 @@ import { ownValue } from "@/lib/own-key";
  *    readiness inventory leaves it out the same way.
  *  - `search`: a source the in-app record search reads, by its
  *    `SearchSourceKey`. A source whose owner is off is not read at all.
- *  - `checklist`: an optional row of the getting-started checklist's "More"
- *    group (1.49), by its `ChecklistExtraId`.
+ *  - `stall-source`: a source the SYNC_STALLED rule watches, by its
+ *    connection key. A source whose data reaches one module only goes
+ *    unmentioned while that module is off: the ask, the Today line and the
+ *    push all leave it out.
+ *  - `setup-task`: a row of a person's setup card, by its `PersonTaskId`.
+ *    A task whose owner is off is not offered at all.
  */
 export const SURFACE_KINDS = [
   "nav",
@@ -76,7 +80,8 @@ export const SURFACE_KINDS = [
   "day-section",
   "timeline-lane",
   "search",
-  "checklist",
+  "stall-source",
+  "setup-task",
 ] as const;
 
 export type SurfaceKind = (typeof SURFACE_KINDS)[number];
@@ -89,6 +94,7 @@ const STATIC_SURFACE_MODULE = {
   "nav:/cycle": "cycle",
   "nav:/medications": "medications",
   "nav:/labs": "labs",
+  "nav:/imaging": "imaging",
   "nav:/illness": "illness",
   "nav:/vaccinations": "vaccinations",
   "nav:/seizures": "seizures",
@@ -308,10 +314,13 @@ const STATIC_SURFACE_MODULE = {
   "search:moodNote": "mood",
   "search:illnessNote": "illness",
 
-  // ── Getting-started checklist, optional rows (1.49) ──
-  // The emergency card, the care feed, sharing, imports and the iPhone app
-  // belong to no module; the report schedule is the doctor report's.
-  "checklist:reportSchedule": "doctorReport",
+  // ── Quiet sources (1.50) ──
+  // Nightscout brings glucose and nothing else; every other source feeds a
+  // core domain or several modules, so none of them has an owner here.
+  "stall-source:nightscout": "glucose",
+
+  // ── Setup tasks (1.50) ──
+  "setup-task:medication": "medications",
 } as const satisfies Record<string, ModuleKey>;
 
 /** A surface id the map declares literally. */

@@ -42,7 +42,7 @@
  * every source the model was legitimately shown — this turn's tool payloads,
  * PRIOR-turn tool figures, coach-memory goals, the medication schedule, the
  * reference-grounding block and guided blocks. Assistant prose is NEVER a
- * registration source (D3), so a figure that slips a rung cannot self-launder
+ * registration source, so a figure that slips a rung cannot self-launder
  * into authoritative on the next turn.
  *
  * G3 completes the FOUR-RUNG action ladder:
@@ -64,7 +64,7 @@
  * "no signals → skip".
  */
 import { extractNumbers } from "@/lib/ai/briefing-grounding";
-import type { Locale } from "@/lib/i18n/config";
+import { DECIMAL_POINT_LOCALES, type Locale } from "@/lib/i18n/config";
 import { POPULATION_NORM_PATTERNS } from "./population-norms";
 
 /** Absolute + relative tolerance — identical basis to the briefing verifier. */
@@ -327,8 +327,8 @@ const MAX_AGGREGATE_POINTS = 12;
 
 /**
  * The provenance a ledger entry was registered from. Named so the disagreement
- * telemetry (D10) can attribute which source grounded a token, and so the
- * structural completeness test (D9) can assert every known source contributes.
+ * telemetry can attribute which source grounded a token, and so the
+ * structural completeness test can assert every known source contributes.
  */
 export type LedgerSource =
   | "tool:this-turn"
@@ -639,8 +639,6 @@ const MONTHS = [
   "января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря",
 ].join("|");
 
-/** Replies that write "." as the decimal point and "," between thousands. */
-const DECIMAL_POINT: ReadonlySet<Locale> = new Set(["en", "zh-CN"]);
 /** Parse a raw number token honouring the reply language's separators. */
 function parseLocaleNumber(raw: string, locale: Locale): number | null {
   let normalised: string;
@@ -648,8 +646,8 @@ function parseLocaleNumber(raw: string, locale: Locale): number | null {
     // RU: a space (usually a no-break one) groups thousands, "," is the
     // decimal point.
     normalised = raw.replace(/[\s\u00A0]/g, "").replace(/,/g, ".");
-  } else if (DECIMAL_POINT.has(locale)) {
-    // EN and zh-CN: "," groups thousands, "." is the decimal point.
+  } else if (DECIMAL_POINT_LOCALES.has(locale)) {
+    // "," groups thousands, "." is the decimal point.
     normalised = raw.replace(/,/g, "");
   } else {
     // The others: "." groups thousands, "," is the decimal point.
@@ -677,7 +675,7 @@ function tokenizeMagnitudes(prose: string, locale: Locale): ProseMagnitude[] {
     return true;
   };
 
-  const numFrag = DECIMAL_POINT.has(locale)
+  const numFrag = DECIMAL_POINT_LOCALES.has(locale)
     ? String.raw`[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?|[+-]?\d+(?:\.\d+)?`
     : locale === "ru"
       ? // ru groups thousands with a space (usually a no-break one) and

@@ -6,7 +6,7 @@ export const dashboardKeys = {
   /**
    * v1.4.33 — the analytics queryKey now optionally carries a
    * `slice` discriminator so the dashboard tile-strip can subscribe to
-   * the slim `?slice=summaries` server slice (IW1 / C1) without
+   * the slim `?slice=summaries` server slice without
    * colliding with the thick-payload consumers on the Insights tree.
    * Calling `queryKeys.analytics()` without a slice keeps the legacy
    * shape `["analytics"]` so mutation invalidations and the bulk-key

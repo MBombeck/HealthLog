@@ -63,7 +63,8 @@ describe("<SleepStageStackedBar>", () => {
 
     const html = render(<SleepStageStackedBar breakdown={breakdown} />);
     expect(html).toContain("Stage composition");
-    expect(html).toContain("Last 23 nights");
+    // The selected window toggle says the window; no "Last N nights".
+    expect(html).not.toContain("Last 23 nights");
     // The title routes through the canonical tile header rather than a
     // hand-rolled title row (ui-standards.md §1 / §8).
     expect(html).toContain('data-slot="tile-header"');
@@ -91,7 +92,7 @@ describe("<SleepStageStackedBar>", () => {
     };
     const html = render(<SleepStageStackedBar breakdown={breakdown} />, "de");
     expect(html).toContain("Phasen-Verteilung");
-    expect(html).toContain("Letzte 7 Nächte");
+    expect(html).not.toContain("Letzte 7 Nächte");
     // The window toggle speaks the app's range vocabulary, not "7d".
     expect(html).toContain(">7T<");
     expect(html).not.toContain(">7d<");

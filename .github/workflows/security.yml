@@ -240,7 +240,9 @@ jobs:
   docker-security:
     name: Container Security
     runs-on: ubuntu-24.04
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # A dispatch counts as a push: the auto-merge job dispatches this
+    # workflow for a merge that started no push run.
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

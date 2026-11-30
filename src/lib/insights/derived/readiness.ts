@@ -55,10 +55,12 @@ import { computeVitalsBaseline, type BaselineProfile } from "./baseline";
 import { readLatestDayMean } from "./coincident-deviation";
 import { wakeDayKeyOf } from "./recovery-resolve";
 import { computeSleepScore } from "./sleep-score";
+import { withReadings } from "./readiness-readings";
 import {
   SPARKLINE_MAX_POINTS,
   type Derived,
   type DerivedProvenanceSource,
+  type ScorePartReading,
 } from "./types";
 
 const DEFAULT_WINDOW_DAYS = 30;
@@ -77,7 +79,7 @@ export const READINESS_WEIGHTS = {
 export type ReadinessComponentKey = keyof typeof READINESS_WEIGHTS;
 
 /** One readiness contributor the anatomy view ranks by impact. */
-export interface ReadinessComponent {
+export interface ReadinessComponent extends ScorePartReading {
   key: ReadinessComponentKey;
   /** 0..100, or null when the input is missing (drops from the blend). */
   value: number | null;
@@ -218,7 +220,7 @@ export function blendReadinessComponents(
 /**
  * Score one baseline-deviation vital component (RHR / HRV / respiratory).
  *
- * null-vs-0 contract (iOS v0.14.3 F2)
+ * null-vs-0 contract (iOS v0.14.3)
  * -----------------------------------
  * A contributor is `null` ONLY when there is no usable signal: the baseline
  * is not established (insufficient history / band failed), there is no recent
@@ -240,6 +242,7 @@ async function scoreVitalDeviation(
   now: Date,
   coverage: RollupCoverageMap,
   tz: string,
+  untilNow = false,
 ): Promise<{
   value: number | null;
   source: DerivedProvenanceSource;
@@ -247,12 +250,14 @@ async function scoreVitalDeviation(
   historyDays: number;
   /** Local day of the day mean that was scored; null when nothing scored. */
   day: string | null;
+  reading: { today: number; lastAt: Date; center: number } | null;
 }> {
   const baseline = await computeVitalsBaseline(userId, profile, {
     type,
     windowDays,
     now,
     coverage,
+    untilNow,
   });
   if (baseline.status !== "ok") {
     return {
@@ -260,10 +265,12 @@ async function scoreVitalDeviation(
       source: baseline.provenance.source,
       historyDays: baseline.coverage.historyDays,
       day: null,
+      reading: null,
     };
   }
   const latest = await readLatestDayMean(userId, type, windowDays, now, tz, {
     plausibleOnly: false,
+    untilNow,
   });
   const today = latest?.value ?? null;
   // No recent reading, or a non-finite baseline center / today value: there
@@ -280,6 +287,7 @@ async function scoreVitalDeviation(
       source: baseline.provenance.source,
       historyDays: baseline.coverage.historyDays,
       day: null,
+      reading: null,
     };
   }
   const value = scoreDeviation(
@@ -293,6 +301,9 @@ async function scoreVitalDeviation(
     source: baseline.provenance.source,
     historyDays: baseline.coverage.historyDays,
     day: latest?.day ?? null,
+    reading: latest
+      ? { today, lastAt: latest.lastAt, center: baseline.value.center }
+      : null,
   };
 }
 
@@ -317,6 +328,8 @@ export interface ReadinessOpts {
    * instead (`fresh`, `asOfDay`).
    */
   blendOnly?: boolean;
+  /** 1.50 — a past day's parts: nothing read after `now`; implies `blendOnly`. */
+  untilNow?: boolean;
 }
 
 /**
@@ -333,6 +346,8 @@ export async function computeReadiness(
   const tz = opts.tz ?? (await resolveUserTimezone(userId));
   const computedAt = nowProvenanceTimestamp(now);
   const coverage = opts.coverage ?? (await probeRollupCoverage(userId));
+  const untilNow = opts.untilNow === true;
+  const blendOnly = opts.blendOnly === true || untilNow;
 
   const inputNames = [
     "RESTING_HEART_RATE",
@@ -343,37 +358,25 @@ export async function computeReadiness(
   ];
 
   // Vital deviations (shared coverage map → one probe per request).
+  const vital = (
+    type: MeasurementType,
+    direction: "lower-better" | "higher-better",
+  ) =>
+    scoreVitalDeviation(
+      userId,
+      profile,
+      type,
+      direction,
+      windowDays,
+      now,
+      coverage,
+      tz,
+      untilNow,
+    );
   const [rhr, hrv, resp] = await Promise.all([
-    scoreVitalDeviation(
-      userId,
-      profile,
-      "RESTING_HEART_RATE",
-      "lower-better",
-      windowDays,
-      now,
-      coverage,
-      tz,
-    ),
-    scoreVitalDeviation(
-      userId,
-      profile,
-      "HEART_RATE_VARIABILITY",
-      "higher-better",
-      windowDays,
-      now,
-      coverage,
-      tz,
-    ),
-    scoreVitalDeviation(
-      userId,
-      profile,
-      "RESPIRATORY_RATE",
-      "lower-better",
-      windowDays,
-      now,
-      coverage,
-      tz,
-    ),
+    vital("RESTING_HEART_RATE", "lower-better"),
+    vital("HEART_RATE_VARIABILITY", "higher-better"),
+    vital("RESPIRATORY_RATE", "lower-better"),
   ]);
 
   // Sleep adequacy — folds the Sleep Score in (stubbed behind coverage:
@@ -382,6 +385,7 @@ export async function computeReadiness(
     windowDays,
     now,
     tz,
+    ...(untilNow ? { until: now } : {}),
   });
 
   const todayKey = userDayKey(now, tz);
@@ -401,7 +405,7 @@ export async function computeReadiness(
 
   // Mood stability — reuse the shipped mood-aggregate stability score over
   // the window's daily means.
-  const mood = await readMoodStability(userId, windowDays, now);
+  const mood = await readMoodStability(userId, windowDays, now, untilNow);
   const moodValue = mood.value;
 
   const raw: Record<ReadinessComponentKey, number | null> = {
@@ -412,7 +416,16 @@ export async function computeReadiness(
     mood: moodValue,
   };
 
-  const { score, components } = blendReadinessComponents(raw);
+  const { score, components: parts } = blendReadinessComponents(raw);
+  const components: ReadinessComponent[] = withReadings(parts, {
+    rhr,
+    hrv,
+    respiratory: resp,
+    sleep: sleep.status === "ok" ? sleep.value : null,
+    sleepNight,
+    mood: moodValue,
+    today: todayKey,
+  });
   const presentCount = components.filter((c) => c.value !== null).length;
   const missing = components.filter((c) => c.value === null).map((c) => c.key);
 
@@ -454,7 +467,7 @@ export async function computeReadiness(
 
   if (presentCount < READINESS_MIN_COMPONENTS) {
     return tooFewInputs(
-      opts.blendOnly ? null : await past(),
+      blendOnly ? null : await past(),
       deriveCoverage({
         requiredInputs: components.length,
         presentInputs: presentCount,
@@ -494,7 +507,7 @@ export async function computeReadiness(
   // value that was computed for a day is the row the nightly job stored for
   // it; name that one, or nothing.
   const shown =
-    fresh || opts.blendOnly
+    fresh || blendOnly
       ? { score, asOfDay: blendDay.asOfDay, components }
       : await past();
   if (shown === null) {
@@ -711,10 +724,12 @@ async function readMoodStability(
   userId: string,
   windowDays: number,
   now: Date,
+  untilNow = false,
 ): Promise<{ value: number | null; historyDays: number }> {
   const since = new Date(now.getTime() - windowDays * MS_PER_DAY);
+  const logged = untilNow ? { gte: since, lte: now } : { gte: since };
   const rows = await prisma.moodEntry.findMany({
-    where: { userId, deletedAt: null, moodLoggedAt: { gte: since } },
+    where: { userId, deletedAt: null, moodLoggedAt: logged },
     orderBy: { moodLoggedAt: "asc" },
     take: 2000,
     select: { score: true, moodLoggedAt: true },

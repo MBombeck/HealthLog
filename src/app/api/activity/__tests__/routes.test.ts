@@ -1,5 +1,5 @@
 /**
- * `/api/activity/calendar` and `/api/activity/goals` (D1036).
+ * `/api/activity/calendar` and `/api/activity/goals`.
  *
  * The goals: a PATCH replaces only what it names, `null` clears, an unknown
  * key or a goal out of bounds is a 422 and writes nothing, and clearing the

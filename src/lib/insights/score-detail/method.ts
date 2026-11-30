@@ -1,0 +1,225 @@
+/**
+ * How each score is made, as the criteria rows of its "Calculation" sheet:
+ * where the number comes from, the inputs with their weight and window, the
+ * bands, the floor below which no score is made, and the cited standard.
+ *
+ * Read from the engines' own constants (the readiness and sleep weights,
+ * the band floors), so the sheet cannot drift from the arithmetic. Pure.
+ */
+import {
+  SCORE_BAND_DIRECTION,
+  SCORE_GREEN_FLOOR,
+  SCORE_YELLOW_FLOOR,
+  type HealthLogScoreKind,
+} from "@/lib/analytics/score/shared";
+import type { ScorePillarWeight } from "@/lib/analytics/score/types";
+import {
+  READINESS_MIN_COMPONENTS,
+  READINESS_WEIGHTS,
+} from "@/lib/insights/derived/readiness";
+import { SLEEP_SUBSCORE_WEIGHTS } from "@/lib/insights/derived/sleep-score";
+import type { WellnessScoreOrigin } from "@/lib/insights/derived/wellness-scores";
+
+import { SCORE_STANDARDS } from "./standards";
+import type {
+  ScoreDetailId,
+  ScoreMethod,
+  ScoreMethodCriterion,
+  ScoreMethodInput,
+} from "./types";
+
+export const SCORE_DETAIL_KIND: Record<ScoreDetailId, HealthLogScoreKind> = {
+  READINESS: "readiness",
+  SLEEP_SCORE: "sleep",
+  HEALTH_SCORE: "health",
+  STRESS_SCORE: "stress",
+  STRAIN_SCORE: "strain",
+};
+
+/** The baseline the readiness vitals are scored against, in days. */
+const READINESS_BASELINE_DAYS = 30;
+/** The window the sleep rhythm (consistency, timing) is read over. */
+const SLEEP_RHYTHM_DAYS = 30;
+/** The stress proxy's HRV reference window. */
+const STRESS_BASELINE_DAYS = 7;
+/** The strain anchor's chronic window. */
+const STRAIN_CHRONIC_DAYS = 42;
+
+/** The three bands of a score kind, best first. */
+export function scoreCriteria(
+  kind: HealthLogScoreKind,
+): ScoreMethodCriterion[] {
+  const green = { min: SCORE_GREEN_FLOOR, max: 100 };
+  const yellow = { min: SCORE_YELLOW_FLOOR, max: SCORE_GREEN_FLOOR - 1 };
+  const red = { min: 0, max: SCORE_YELLOW_FLOOR - 1 };
+  if (SCORE_BAND_DIRECTION[kind] === "higher-better") {
+    return [
+      { range: green, band: "green" },
+      { range: yellow, band: "yellow" },
+      { range: red, band: "red" },
+    ];
+  }
+  // A load reads the other way round: 100 minus the score is banded.
+  const flip = (r: { min: number; max: number }) => ({
+    min: 100 - r.max,
+    max: 100 - r.min,
+  });
+  return [
+    { range: flip(green), band: "green" },
+    { range: flip(yellow), band: "yellow" },
+    { range: flip(red), band: "red" },
+  ];
+}
+
+function readinessInputs(): ScoreMethodInput[] {
+  const against = READINESS_BASELINE_DAYS;
+  return [
+    {
+      key: "rhr",
+      weight: READINESS_WEIGHTS.rhr,
+      window: { unit: "day", count: 1, against },
+    },
+    {
+      key: "hrv",
+      weight: READINESS_WEIGHTS.hrv,
+      window: { unit: "day", count: 1, against },
+    },
+    {
+      key: "sleep",
+      weight: READINESS_WEIGHTS.sleep,
+      window: { unit: "night", count: 1, against: null },
+    },
+    {
+      key: "mood",
+      weight: READINESS_WEIGHTS.mood,
+      window: { unit: "day", count: against, against: null },
+    },
+    {
+      key: "respiratory",
+      weight: READINESS_WEIGHTS.respiratory,
+      window: { unit: "day", count: 1, against },
+    },
+  ];
+}
+
+function sleepInputs(): ScoreMethodInput[] {
+  return [
+    {
+      key: "sufficiency",
+      weight: SLEEP_SUBSCORE_WEIGHTS.sufficiency,
+      window: { unit: "night", count: 1, against: null },
+    },
+    {
+      key: "efficiency",
+      weight: SLEEP_SUBSCORE_WEIGHTS.efficiency,
+      window: { unit: "night", count: 1, against: null },
+    },
+    {
+      key: "consistency",
+      weight: SLEEP_SUBSCORE_WEIGHTS.consistency,
+      window: { unit: "night", count: SLEEP_RHYTHM_DAYS, against: null },
+    },
+    {
+      key: "composition",
+      weight: SLEEP_SUBSCORE_WEIGHTS.composition,
+      window: { unit: "night", count: 1, against: null },
+    },
+    {
+      key: "timing",
+      weight: SLEEP_SUBSCORE_WEIGHTS.timing,
+      window: { unit: "night", count: 1, against: SLEEP_RHYTHM_DAYS },
+    },
+  ];
+}
+
+/**
+ * The method of a score. The health score's inputs are the pillars the
+ * account's own composition counts, with their weights and each pillar's
+ * read window; a device's number carries no bands.
+ */
+export function scoreMethod(
+  metric: ScoreDetailId,
+  options: {
+    origin?: WellnessScoreOrigin;
+    healthWeights?: readonly ScorePillarWeight[];
+    healthWindows?: ReadonlyMap<string, number>;
+  } = {},
+): ScoreMethod {
+  const kind = SCORE_DETAIL_KIND[metric];
+  const origin =
+    metric === "STRESS_SCORE" || metric === "STRAIN_SCORE"
+      ? (options.origin ?? "estimate")
+      : "computed";
+  const criteria = origin === "device" ? [] : scoreCriteria(kind);
+  const standard = SCORE_STANDARDS[metric];
+  switch (metric) {
+    case "READINESS":
+      return {
+        origin,
+        inputs: readinessInputs(),
+        criteria,
+        minimum: {
+          count: READINESS_MIN_COMPONENTS,
+          of: Object.keys(READINESS_WEIGHTS).length,
+        },
+        standard,
+      };
+    case "SLEEP_SCORE":
+      return {
+        origin,
+        inputs: sleepInputs(),
+        criteria,
+        minimum: null,
+        standard,
+      };
+    case "HEALTH_SCORE":
+      return {
+        origin,
+        inputs: (options.healthWeights ?? []).map((w) => ({
+          key: w.id,
+          weight: w.weight,
+          window: {
+            unit: "day",
+            count: options.healthWindows?.get(w.id) ?? 30,
+            against: null,
+          },
+        })),
+        criteria,
+        minimum: null,
+        standard,
+      };
+    case "STRESS_SCORE":
+      return {
+        origin,
+        inputs: [
+          {
+            key: "hrv",
+            weight: null,
+            window: { unit: "day", count: 1, against: STRESS_BASELINE_DAYS },
+          },
+        ],
+        criteria,
+        minimum: null,
+        standard,
+      };
+    case "STRAIN_SCORE":
+      return {
+        origin,
+        inputs: [
+          {
+            key: "workouts",
+            weight: null,
+            window: { unit: "day", count: 1, against: STRAIN_CHRONIC_DAYS },
+          },
+          {
+            key: "resting_hr",
+            weight: null,
+            window: { unit: "day", count: 1, against: null },
+          },
+        ],
+        criteria,
+        minimum: null,
+        standard,
+      };
+  }
+}

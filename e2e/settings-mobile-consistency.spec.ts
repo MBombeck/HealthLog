@@ -9,7 +9,7 @@ import {
  * v1.4.19 — Settings consistency snapshot at Pixel-5 (393 CSS px).
  * v1.4.27 — input height floor lifted from 36 px (`h-9`) to 40 px
  * (`h-10`) on `Input`, `Select` trigger, and the native `<select>`
- * primitives per the WCAG 2.5.5 tap-target sweep (MB2). The
+ * primitives per the WCAG 2.5.5 tap-target sweep. The
  * Dashboard Compare-to trigger followed the same path.
  * v1.4.34.5 — mobile input floor lifted again from 40 px (`h-10`) to
  * 44 px (`h-11`) to clear the WCAG 2.5.5 touch-target minimum on
@@ -24,7 +24,7 @@ import {
  *   - Title + action rows use `flex-col` on `<sm` and `flex-row` on
  *     `>=sm` so the action button stacks below on mobile.
  *   - Sprache pairs with date-of-birth in a single `sm:grid-cols-2`
- *     row at the bottom of the Profile card (v1.4.27 R1 audit).
+ *     row at the bottom of the Profile card.
  *   - Card-internal spacing standardised on `space-y-4`.
  *
  * This spec captures the post-fix invariants. It is mobile-only — the

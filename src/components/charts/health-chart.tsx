@@ -13,7 +13,7 @@ import {
 import { chartPointDayKey } from "@/components/day/chart-day";
 import {
   ChartDayFooter,
-  useChartDayLinks,
+  useChartPointDoors,
 } from "@/components/day/chart-day-links";
 import { useAuth } from "@/hooks/use-auth";
 import { useChartOverlayPrefs } from "@/hooks/use-chart-overlay-prefs";
@@ -265,17 +265,17 @@ export function HealthChart({
       (containerWidth ?? viewportWidth) - plotInsetLeft - plotInsetRight,
   });
 
-  // The days as doors: daily points only (a week or month point averages
-  // many days and has no one day to open).
+  // Each point opens a day (a week or month point its newest logged one).
   const dayLinksActive = dayLinks && !mini && activeBucket === "day";
   const dayLinkSource = chartDataWithCompare ?? chartData;
-  const chartDays = useChartDayLinks({
-    enabled: dayLinksActive,
-    days: dayLinksActive
-      ? (dayLinkSource ?? []).map((point) => chartPointDayKey(point.timestamp))
-      : [],
-    focusFor: (index) =>
-      dayFocusFor(dayLinkSource?.[index], {
+  const chartDays = useChartPointDoors({
+    enabled: dayLinks && !mini,
+    points: dayLinkSource ?? [],
+    daily: (visibleSlice?.sliced ?? [])
+      .filter((point) => types.some((type) => point[type] !== undefined))
+      .map((point) => [chartPointDayKey(point.timestamp), point] as const),
+    focusFor: (point) =>
+      dayFocusFor(point, {
         types,
         title,
         unit,
@@ -337,7 +337,7 @@ export function HealthChart({
       )}
 
       {mini && (
-        <div className="text-muted-foreground text-2xs mb-1 font-medium tracking-wider uppercase">
+        <div className="text-muted-foreground text-2xs mb-1 font-medium">
           {title}
         </div>
       )}
@@ -498,7 +498,7 @@ export function HealthChart({
           </div>
           {chartData ? (
             <ChartDayFooter
-              links={chartDays}
+              links={{ ...chartDays, active: dayLinksActive }}
               points={chartData}
               insetLeft={plotInsetLeft}
               insetRight={plotInsetRight}

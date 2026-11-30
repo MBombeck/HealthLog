@@ -8,7 +8,7 @@ import {
 } from "@/lib/withings/webhook-handler";
 
 /**
- * Withings webhook entrypoint (v1.4.25 W17a — path-segment secret).
+ * Withings webhook entrypoint (v1.4.25 — path-segment secret).
  *
  * The shared secret travels in the URL path (`/api/withings/webhook/<secret>`)
  * rather than the query string. Withings has no facility for adding HTTP

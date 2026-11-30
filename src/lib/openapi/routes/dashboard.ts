@@ -28,7 +28,7 @@ import {
   COMPARISON_BASELINES,
   CHART_OVERLAY_KEYS,
 } from "@/lib/dashboard/chart-overlay-prefs";
-import { PRIORITY_ITEM_KINDS } from "@/lib/daily/priority-item";
+import { HERO_ITEM_KINDS } from "@/lib/daily/priority-item";
 import {
   MAX_NIGHT_OVERLAY_LINES,
   NIGHT_OVERLAY_KINDS,
@@ -87,11 +87,11 @@ const dashboardLayoutSchema = z
     selectedScoreRings: z.array(z.enum(SCORE_RING_IDS)).max(3).optional(),
     heroRingOrder: z.array(z.enum(HERO_RING_IDS)).max(4).optional(),
     enabledHeroItemKinds: z
-      .array(z.enum(PRIORITY_ITEM_KINDS))
-      .max(PRIORITY_ITEM_KINDS.length)
+      .array(z.enum(HERO_ITEM_KINDS))
+      .max(HERO_ITEM_KINDS.length)
       .optional()
       .describe(
-        "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array disables all kinds.",
+        "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array disables all kinds. `feature_offer` is no rail kind: it is the start-page switch of the asks that offer a feature not used yet (`DailyAsk.kind` `emergency_wallet`).",
       ),
     hero: z
       .enum(HERO_PRIMARY_CONTENTS)
@@ -109,7 +109,7 @@ const dashboardLayoutSchema = z
       .boolean()
       .optional()
       .describe(
-        'v1.50 — whether "All values" under the dashboard\'s one tile row is open. Missing resolves to `false` (one row); the stored default is omitted. Additive.',
+        'v1.50 — whether "All values" under the iPhone app\'s one tile row is open. Missing resolves to `false` (one row); the stored default is omitted. The web keeps its own choice per browser and neither reads nor writes it. Additive.',
       ),
   })
   .meta({
@@ -464,7 +464,17 @@ export const dashboardWidgetPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Dashboard"],
       summary: "Replace the calling user's dashboard widget layout",
       description:
-        "Persists the layout with preserve-when-absent semantics and returns the normalised layout plus the advanced `updatedAt` token. Optimistic concurrency (v1.32.16): send `baseUpdatedAt` (the token from a prior read) and the write 409s if the stored layout changed since — so a committed Save can never be silently reverted by a later request that started from an older snapshot; omit it for the legacy unconditional write. Invalid bodies return the multi-issue 422 envelope.",
+        "Persists the layout with preserve-when-absent semantics and returns the normalised layout plus the advanced `updatedAt` token. Optimistic concurrency (v1.32.16): send `baseUpdatedAt` (the token from a prior read) and the write 409s if the stored layout changed since — so a committed Save can never be silently reverted by a later request that started from an older snapshot; omit it for the legacy unconditional write. Invalid bodies return the multi-issue 422 envelope. On a Bearer write, an ask-only category in `enabledHeroItemKinds` (`feature_offer`) keeps its stored state unless the client names it in `X-HealthLog-Hero-Item-Kinds`; a client that does not know the category cannot switch it off by leaving it out.",
+      requestParams: {
+        header: z.object({
+          "x-healthlog-hero-item-kinds": z
+            .string()
+            .optional()
+            .describe(
+              "Comma-separated ask-only categories the client knows (`feature_offer`). Bearer only; the web always owns every kind.",
+            ),
+        }),
+      },
       requestBody: {
         required: true,
         content: {

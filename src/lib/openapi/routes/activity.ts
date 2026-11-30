@@ -1,5 +1,5 @@
 /**
- * OpenAPI route table — the activity calendar and activity goals (D1036).
+ * OpenAPI route table — the activity calendar and activity goals.
  *
  * Part of the OpenAPI route table; aggregated in `./index.ts`. The schemas
  * are the runtime ones from `@/lib/validations/activity-*`.

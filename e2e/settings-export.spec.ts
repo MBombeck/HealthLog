@@ -14,7 +14,7 @@ import { STORAGE_STATE_PATH } from "./setup/global-setup";
  *   2. The import surfaces (v1.15.7, issue #281) render: the Apple Health
  *      and generic-JSON cards.
  *   3. The full health-record export panel lives on its own top-level
- *      `/settings/health-record` section (v1.18.0 S5) — including the
+ *      `/settings/health-record` section — including the
  *      "included data" disclosure, which a first run opens and which stays
  *      operable in both directions.
  *   4. The scope picker mounts twice on that page (the export panel and the

@@ -335,9 +335,8 @@ export function UserManagementSection() {
           // copy + "Show all users" CTA make the state explicit.
           <div>
             <EmptyState
-              icon={<Users className="size-6" />}
+              variant="plain"
               title={t("admin.section.users.emptyTitle")}
-              description={t("admin.section.users.emptyDescription")}
               action={
                 filter !== "all" ? (
                   <Button
@@ -397,12 +396,8 @@ export function UserManagementSection() {
                         {u.email || "—"}
                       </td>
                       <td className="px-3 py-2 text-center">
-                        <Badge
-                          variant={u.role === "ADMIN" ? "default" : "secondary"}
-                          className="text-xs"
-                        >
-                          {u.role}
-                        </Badge>
+                        {/* Only the exception is named, in words. */}
+                        {u.role === "ADMIN" ? t("admin.roleAdmin") : null}
                       </td>
                       <td className="px-3 py-2 text-center">
                         {u.passkeyCount}
@@ -443,20 +438,17 @@ export function UserManagementSection() {
                           <span className="truncate font-medium">
                             {u.username}
                           </span>
-                          <Badge
-                            variant={
-                              u.role === "ADMIN" ? "default" : "secondary"
-                            }
-                            className="text-xs"
-                          >
-                            {u.role}
-                          </Badge>
+                          {u.role === "ADMIN" ? (
+                            <Badge variant="secondary" className="text-xs">
+                              {t("admin.roleAdmin")}
+                            </Badge>
+                          ) : null}
                         </div>
                         <p className="text-muted-foreground truncate text-xs">
                           {u.email || "—"}
                         </p>
                         <p className="text-muted-foreground text-xs">
-                          {t("admin.userPasskeys")}: {u.passkeyCount} ·{" "}
+                          {t("admin.userPasskeys")} {u.passkeyCount},{" "}
                           {fmt.date(u.createdAt)}
                         </p>
                       </div>

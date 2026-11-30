@@ -1,5 +1,5 @@
 /**
- * Document vault, Phase 3 — share a document through the clinician link, then
+ * Document vault — share a document through the clinician link, then
  * serve it through the public token, end-to-end against a real Postgres.
  *
  * Covers the properties the unit mocks cannot pin:

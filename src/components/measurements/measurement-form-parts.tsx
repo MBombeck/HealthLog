@@ -103,14 +103,8 @@ export function PairedGlucoseField({
   return (
     <FieldGroup
       htmlFor="paired-glucose"
-      label={
-        <>
-          {t("measurements.pairedGlucoseLabel", { unit })}
-          <span className="text-muted-foreground ml-1 font-normal">
-            ({t("common.optional")})
-          </span>
-        </>
-      }
+      label={t("measurements.pairedGlucoseLabel", { unit })}
+      optional
       hint={t("measurements.pairedGlucoseHint")}
     >
       <Input

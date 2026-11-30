@@ -74,6 +74,7 @@ describe("nav-model destination list", () => {
         [
           "/care",
           "/labs",
+          "/imaging",
           "/profile",
           "/illness",
           "/seizures",
@@ -239,7 +240,7 @@ describe("visibleNavDestinations module gate", () => {
       expect(hrefs).toContain("/achievements");
     }
     // Core / fail-open destinations render regardless of the map. Medications
-    // is module-gated (v1.18.1 D3) but fails open on a missing key.
+    // is module-gated but fails open on a missing key.
     expect(emptyMap).toContain("/measurements");
     expect(emptyMap).toContain("/medications");
     expect(emptyMap).toContain("/insights");

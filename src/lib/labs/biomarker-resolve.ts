@@ -1,5 +1,5 @@
 /**
- * Which of an account's markers a printed name belongs to (D1223).
+ * Which of an account's markers a printed name belongs to.
  *
  * One lab writes "Alkaline Phosphatase", the next "Alk.P", and each spelling
  * used to become a marker of its own with half the history. Every path that

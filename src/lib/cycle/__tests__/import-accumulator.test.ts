@@ -1,5 +1,5 @@
 /**
- * Cycle-import accumulator — flush fault isolation (A6).
+ * Cycle-import accumulator — flush fault isolation.
  *
  * The pre-fix flush let one colliding day throw out of the loop; the
  * importer's catch then zeroed the stats, so a partial write reported

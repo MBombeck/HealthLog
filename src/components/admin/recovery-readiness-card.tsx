@@ -126,36 +126,40 @@ function SignalRow({
       data-state={signal.state}
     >
       <Icon className={cn("mt-0.5 size-4 shrink-0", tone)} aria-hidden />
-      <div className="min-w-0 flex-1 space-y-1">
-        <p className="text-sm font-medium">
-          {t(`admin.recoveryReadiness.signal.${signal.id}`)}
-        </p>
-        <p className="text-sm">
-          {t(
-            `admin.recoveryReadiness.reason.${signal.id}.${signal.reason}`,
-            signal.params,
-          )}
-        </p>
-        {date ? (
-          <p className="text-muted-foreground text-xs">
-            {grace
-              ? t("admin.recoveryReadiness.dueBy", { date })
-              : t(`admin.recoveryReadiness.at.${signal.id}`, { date })}
+      {/* Text and fix share a line while the text keeps its floor; on a
+          phone the fix wraps under the text, aligned with it. */}
+      <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-3 gap-y-1">
+        <div className="beside-action space-y-1">
+          <p className="text-sm font-medium">
+            {t(`admin.recoveryReadiness.signal.${signal.id}`)}
           </p>
-        ) : null}
-        {signal.detail && signal.state !== "ok" ? (
-          <p className="text-muted-foreground text-xs break-words">
-            {signal.detail}
+          <p className="text-sm">
+            {t(
+              `admin.recoveryReadiness.reason.${signal.id}.${signal.reason}`,
+              signal.params,
+            )}
           </p>
+          {date ? (
+            <p className="text-muted-foreground text-xs">
+              {grace
+                ? t("admin.recoveryReadiness.dueBy", { date })
+                : t(`admin.recoveryReadiness.at.${signal.id}`, { date })}
+            </p>
+          ) : null}
+          {signal.detail && signal.state !== "ok" ? (
+            <p className="text-muted-foreground text-xs break-words">
+              {signal.detail}
+            </p>
+          ) : null}
+        </div>
+        {showFix ? (
+          <InlineAction asChild size="sm" className="shrink-0 font-medium">
+            <Link href={signal.fixPath}>
+              {t(`admin.recoveryReadiness.fix.${signal.id}`)}
+            </Link>
+          </InlineAction>
         ) : null}
       </div>
-      {showFix ? (
-        <InlineAction asChild size="sm" className="shrink-0 font-medium">
-          <Link href={signal.fixPath}>
-            {t(`admin.recoveryReadiness.fix.${signal.id}`)}
-          </Link>
-        </InlineAction>
-      ) : null}
     </li>
   );
 }

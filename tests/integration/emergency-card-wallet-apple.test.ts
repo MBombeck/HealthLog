@@ -23,6 +23,7 @@ process.env.ENCRYPTION_KEY ??=
   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
 import { FakeRelay, RELAY_PUBLIC_KEY, RELAY_URL } from "./push-relay-fake";
+import { shiftDateKey } from "@/lib/tz/format";
 
 const relay = vi.hoisted(() => ({
   current: null as null | {
@@ -109,7 +110,22 @@ const routes = async () => ({
   hint: await import("@/app/api/emergency-card/wallet/apple/relay-hint/route"),
   decision: await import("@/app/api/admin/push-relay/decision/route"),
   me: await import("@/app/api/auth/me/route"),
+  digest: await import("@/app/api/daily/digest/route"),
+  dismiss: await import("@/app/api/daily/digest/dismiss/route"),
 });
+
+/** The kinds the start page asks, as the digest serves them. */
+async function askKinds(
+  auth: RouteAuth,
+  headers: Record<string, string> = HTTPS,
+) {
+  const { digest } = await routes();
+  const res = await callRoute<{
+    asks: Array<{ kind: string; actions: Array<{ intent: string }> }>;
+  }>(digest.GET, { method: "GET", route: "/api/daily/digest", auth, headers });
+  expect(res.status).toBe(200);
+  return res.data.asks;
+}
 
 const CREATE = {
   fields: ["NAME", "BLOOD_TYPE", "ALLERGIES", "CONTACTS"],
@@ -216,6 +232,86 @@ afterEach(() => {
 
 describe("with the operator's own Pass Type ID", () => {
   beforeEach(localEnv);
+
+  it("offers the card for Wallet on the start page until a no or a pass; Later brings it back a week on", async () => {
+    const owner = await makeUser();
+    const session = await makeSession(owner);
+    // A card with nothing but the name is not offered.
+    expect((await askKinds(session)).map((a) => a.kind)).not.toContain(
+      "emergency_wallet",
+    );
+    await seedCard(owner.id);
+    // Not over plain http: no pass can be made there.
+    expect(
+      (await askKinds(session, { host: "health.example.test" })).map(
+        (a) => a.kind,
+      ),
+    ).not.toContain("emergency_wallet");
+    const asks = await askKinds(session);
+    const offer = asks.find((a) => a.kind === "emergency_wallet");
+    const intents = offer?.actions.map((a) => a.intent) ?? [];
+    expect(intents[0]).toBe("emergency_wallet.add");
+    // Later names the day it was given.
+    const laterKey = intents[1]?.slice("ask.later:".length) ?? "";
+    const day = /^ask-later:(\d{4}-\d{2}-\d{2}):emergency_wallet:offer$/.exec(
+      laterKey,
+    )?.[1];
+    expect(day).toBeDefined();
+
+    const { dismiss } = await routes();
+    const answer = (itemKey: string) =>
+      callRoute(dismiss.POST, {
+        method: "POST",
+        route: "/api/daily/digest/dismiss",
+        auth: session,
+        body: { itemKey },
+      });
+    const offered = async () =>
+      (await askKinds(session)).map((a) => a.kind).includes("emergency_wallet");
+    // The answer as if it was given `daysAgo` local days ago.
+    const age = (daysAgo: number) =>
+      prisma.dismissedPriorityItem.updateMany({
+        where: { userId: owner.id, itemKey: { startsWith: "ask-later:" } },
+        data: {
+          itemKey: `ask-later:${shiftDateKey(day!, -daysAgo)}:emergency_wallet:offer`,
+        },
+      });
+
+    // Later holds it back for seven days, the day of the answer included.
+    expect((await answer(laterKey)).status).toBeLessThan(300);
+    expect(await offered()).toBe(false);
+    await age(6);
+    expect(await offered()).toBe(false);
+    // On the eighth day it is offered again: a later is not a no.
+    await age(7);
+    expect(await offered()).toBe(true);
+
+    // A no (the key that names no day) ends it for good.
+    expect((await answer("emergency_wallet:offer")).status).toBeLessThan(300);
+    expect(await offered()).toBe(false);
+    await age(30);
+    expect(await offered()).toBe(false);
+
+    // Making a pass writes the same key, so a second person who never said
+    // Later loses the offer too, and keeps it lost once the pass is gone.
+    const other = await makeUser();
+    await seedCard(other.id);
+    const otherSession = await makeSession(other);
+    expect((await askKinds(otherSession)).map((a) => a.kind)).toContain(
+      "emergency_wallet",
+    );
+    expect((await create(otherSession)).status).toBe(201);
+    expect(
+      await prisma.dismissedPriorityItem.count({
+        where: { userId: other.id, itemKey: "emergency_wallet:offer" },
+      }),
+    ).toBe(1);
+    expect((await revoke(otherSession)).status).toBe(200);
+    await prisma.walletPass.deleteMany({ where: { userId: other.id } });
+    expect((await askKinds(otherSession)).map((a) => a.kind)).not.toContain(
+      "emergency_wallet",
+    );
+  });
 
   it("makes one pass, serves it signed, and withdraws it", async () => {
     const owner = await makeUser();

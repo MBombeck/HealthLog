@@ -41,7 +41,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 
 /** The App Store listing of the iPhone app the QR code opens. */
-export const IOS_APP_STORE_URL = "https://apps.apple.com/app/id6769501341";
+const IOS_APP_STORE_URL = "https://apps.apple.com/app/id6769501341";
 
 /**
  * The OAuth sources the browser can connect from here, in the order they are
@@ -79,12 +79,14 @@ function phoneCanReach(origin: string): boolean {
 }
 
 /**
- * Where the readings come from: each row connects (1.50). Apple Health is
+ * Where the readings come from: each row connects. Apple Health is
  * the iPhone app (a QR code to the App Store and the address to sign in
  * with); the OAuth services this server holds an app for start their
- * handshake here and come back to this screen; a file opens the import.
- * A service the server has no credentials for is not listed. An admin gets
- * one line to the admin page where more can be added.
+ * handshake here and come back to this screen. A service the server has no
+ * credentials for is not listed. Once the first run is behind the account (a
+ * run started again from Settings), a file row opens the import and an admin
+ * gets one line to the admin page where more can be added; during the first
+ * run neither page can be reached.
  */
 export function SourcesScreen({
   state,
@@ -112,6 +114,11 @@ export function SourcesScreen({
     connectable(status(source.integration)),
   );
   const appleConnected = Boolean(healthkit.data?.lastSyncedAt);
+  // Until the first run is stamped the proxy sends every page outside
+  // `/onboarding` back here, so the rows that open another page (the import,
+  // the admin page) are offered only once it is: in a run started again from
+  // Settings. The OAuth rows come back to this screen and stay.
+  const pastFirstRun = user != null && user.onboardingCompletedAt != null;
 
   function connect(integration: IntegrationKey) {
     markSetupReturn("/onboarding/sources");
@@ -185,30 +192,35 @@ export function SourcesScreen({
             />
           );
         })}
-        <SourceRow
-          id="file"
-          Icon={FileUp}
-          label={t("onboarding.flow.sources.options.file")}
-          hint={t("setup.person.sources.hints.file")}
-          action={
-            <Link
-              href="/settings/export"
-              onClick={() => markSetupReturn("/onboarding/sources")}
-              className={cn(
-                buttonVariants({ variant: "outline", size: "sm" }),
-                "min-h-11 sm:min-h-9",
-              )}
-              data-slot="onboarding-source-file"
-            >
-              {t("setup.person.sources.chooseFile")}
-            </Link>
-          }
-        />
+        {pastFirstRun ? (
+          <SourceRow
+            id="file"
+            Icon={FileUp}
+            label={t("onboarding.flow.sources.options.file")}
+            hint={t("setup.person.sources.hints.file")}
+            action={
+              <Link
+                href="/settings/export"
+                onClick={() => markSetupReturn("/onboarding/sources")}
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "sm" }),
+                  "min-h-11 sm:min-h-9",
+                )}
+                data-slot="onboarding-source-file"
+              >
+                {t("setup.person.sources.chooseFile")}
+              </Link>
+            }
+          />
+        ) : null}
       </ul>
-      {user?.role === "ADMIN" ? (
+      {pastFirstRun && user?.role === "ADMIN" ? (
         <p className="mt-4 text-sm">
           <InlineAction asChild size="sm">
-            <Link href="/admin/integrations?from=setup">
+            <Link
+              href="/admin/integrations"
+              data-slot="onboarding-source-admin"
+            >
               {t("setup.person.sources.adminMore")}
             </Link>
           </InlineAction>
@@ -216,7 +228,7 @@ export function SourcesScreen({
       ) : null}
       <StepActions
         secondary={{
-          label: t("onboarding.shell.skip"),
+          label: t("setup.later"),
           onClick: () => void next(true),
         }}
         primary={{

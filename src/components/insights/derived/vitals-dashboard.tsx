@@ -13,7 +13,6 @@ import { MEASUREMENT_TYPE_ICONS } from "@/components/measurements/measurement-li
 import { metricName } from "@/lib/measurements/type-label-keys";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { SparklineDeltaTile } from "./sparkline-delta-tile";
-import { LearnMoreLink } from "@/components/ui/learn-more-link";
 import { METRIC_PROVENANCE } from "./standards";
 import {
   BuildingTile,
@@ -25,7 +24,6 @@ import {
   CUMULATIVE_TILE_LAYOUT_ID,
   SameTimeBaselineTile,
   hasRenderableSameTime,
-  sameTimeSubtitleKey,
 } from "./same-time-tile";
 import { type DerivedBatchRead } from "./use-derived-metric";
 import { headlineValue } from "@/lib/dashboard/headline-value";
@@ -253,7 +251,6 @@ function BaselineTile({
           // cardio-fitness heading.
           <MetricProvenance metric={metric} provenance={data.provenance} />
         }
-        footer={<LearnMoreLink concept={tileId} />}
       />
     </div>
   );
@@ -709,7 +706,6 @@ export function VitalsDashboard(props: DashboardProps) {
           <SectionHeading
             icon={HeartPulse}
             title={t("insights.derived.vitals.sectionTitle")}
-            subtitle={t("insights.derived.vitals.sectionSubtitle")}
           />
           <QueryErrorRow
             error={batch.error}
@@ -745,7 +741,6 @@ export function VitalsDashboard(props: DashboardProps) {
           <SectionHeading
             icon={HeartPulse}
             title={t("insights.derived.vitals.sectionTitle")}
-            subtitle={t("insights.derived.vitals.sectionSubtitle")}
           />
           <div
             data-slot="vitals-dashboard-grid"
@@ -757,14 +752,9 @@ export function VitalsDashboard(props: DashboardProps) {
             aria-label={
               isLoading ? t("insights.derived.vitals.loadingLabel") : undefined
             }
-            className={cn(
-              "grid grid-cols-1 gap-3",
-              // Multi-column only when the skeleton row or more than one tile
-              // fills it; a lone tile spans the full width rather than sitting
-              // in a one-third column with dead space beside it.
-              (isLoading || vitalTiles.length > 1) &&
-                "sm:grid-cols-2 lg:grid-cols-3",
-            )}
+            // Columns by the tiles it holds, so no row ends half empty
+            // (`cols-by-count`, globals.css).
+            className="cols-by-count grid gap-3"
           >
             {isLoading
               ? Array.from({ length: 6 }).map((_, i) => (
@@ -783,16 +773,10 @@ export function VitalsDashboard(props: DashboardProps) {
           <SectionHeading
             icon={Footprints}
             title={t("insights.derived.sameTime.sectionTitle")}
-            subtitle={t(sameTimeSubtitleKey(read, layout))}
           />
           <div
             data-slot="vitals-same-time-grid"
-            className={cn(
-              "grid grid-cols-1 gap-4",
-              // A lone tile spans the full width rather than orphaning a
-              // one-third column, matching the sections above it.
-              cumulativeTiles.length > 1 && "sm:grid-cols-2 lg:grid-cols-3",
-            )}
+            className="cols-by-count grid gap-4"
           >
             {cumulativeTiles.map((tile) => tile.node)}
           </div>
@@ -810,12 +794,7 @@ export function VitalsDashboard(props: DashboardProps) {
           />
           <div
             data-slot="vitals-mobility-grid"
-            className={cn(
-              "grid grid-cols-1 gap-3",
-              // A lone mobility tile spans the full width rather than
-              // orphaning a one-third column.
-              mobilityTiles.length > 1 && "sm:grid-cols-2 lg:grid-cols-3",
-            )}
+            className="cols-by-count grid gap-3"
           >
             {mobilityTiles.map((tile) => tile.node)}
           </div>

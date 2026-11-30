@@ -35,9 +35,13 @@ import { buildDashboardLayout } from "@/lib/dashboard/widgets/read-layout";
 import { resolveUnavailableWidgetIds } from "@/lib/dashboard/widgets/unavailable-widgets";
 import { dropUnknownWidgetIds } from "@/lib/dashboard/widgets/unknown-ids";
 import { reportLayoutValidationFailure } from "@/lib/dashboard/widgets/validation-report";
-import { layoutToStore } from "@/lib/dashboard/widgets/merge-stored";
+import {
+  HERO_ITEM_KINDS_HEADER,
+  heldHeroItemKinds,
+  layoutToStore,
+} from "@/lib/dashboard/widgets/merge-stored";
 import { resetDashboardLayout } from "@/lib/dashboard/widgets/reset-layout";
-import { PRIORITY_ITEM_KINDS } from "@/lib/daily/priority-item";
+import { HERO_ITEM_KINDS } from "@/lib/daily/priority-item";
 import {
   MAX_NIGHT_OVERLAY_LINES,
   NIGHT_OVERLAY_KINDS,
@@ -52,7 +56,7 @@ import type { NextRequest } from "next/server";
 // Settings → Dashboard UI iterates the full layout; missing an id here
 // used to make the PUT 422 silently (the toast surfaced "Layout konnte
 // nicht gespeichert werden") and the user's tile-toggle looked like it
-// did nothing because the save round-trip never completed. v1.4.16 A5
+// did nothing because the save round-trip never completed. v1.4.16
 // root-cause: `achievements` was absent so every save against the
 // default layout was rejected.
 //
@@ -166,8 +170,8 @@ const layoutSchema = z.object({
   // Today hero item visibility. Empty is an explicit all-off choice; omission
   // preserves the stored value for clients that predate this field.
   enabledHeroItemKinds: z
-    .array(z.enum(PRIORITY_ITEM_KINDS))
-    .max(PRIORITY_ITEM_KINDS.length)
+    .array(z.enum(HERO_ITEM_KINDS))
+    .max(HERO_ITEM_KINDS.length)
     .optional(),
   // Hero primary content — what the dashboard hero card leads with:
   // "score" (default) or "reminders" (the worth-a-look rail promoted into
@@ -187,7 +191,7 @@ const layoutSchema = z.object({
   // storage.
   tilesExpanded: z.boolean().optional(),
   // v1.32.16 (issue #581) — the optimistic-concurrency base token used to
-  // live here. v1.32.21 (R5a) moved it to the shared `takeBaseToken` helper,
+  // live here. v1.32.21 moved it to the shared `takeBaseToken` helper,
   // which strips it BEFORE this parse: the token is transport, not a layout
   // field, and pulling it pre-Zod keeps the domain schema pure.
 });
@@ -245,7 +249,7 @@ export const PUT = apiHandler(async (request: NextRequest) => {
   // which persists through here and therefore 403s under a switch. That is the
   // right refusal: the baseline is stored on the owner's row and a delegate
   // flipping it would change what the owner sees on their own next visit.
-  const { user } = await requireAuth();
+  const { user, authMethod } = await requireAuth();
 
   const { data: rawBody, error: jsonError } = await safeJson(request, {
     maxBytes: 256 * 1024,
@@ -287,6 +291,10 @@ export const PUT = apiHandler(async (request: NextRequest) => {
     const normalized = await layoutToStore(
       user.id,
       parsed.data as Partial<DashboardLayout>,
+      heldHeroItemKinds(
+        authMethod,
+        request.headers.get(HERO_ITEM_KINDS_HEADER),
+      ),
     );
 
     // Optimistic concurrency through the shared `guardedUserDocumentUpdate`

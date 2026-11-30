@@ -121,7 +121,7 @@ describe("v1.4.19 A3 — /insights polish", () => {
     // body entirely and now lives on the layout-mounted
     // `<InsightsLayoutShell>` (which renders `<InsightsTabStrip>` with
     // the advisor query's regenerate wired in). The mother-page hero
-    // no longer takes an `onRegenerate` prop, mirroring the v1.4.25 W3
+    // no longer takes an `onRegenerate` prop, mirroring the v1.4.25
     // contract while accommodating the new routed sub-page layout.
     const shellSrc = readFileSync(
       join(ROOT, "src/components/insights/insights-layout-shell.tsx"),

@@ -192,7 +192,7 @@ describe("<MedicationTable> — structure + shared payloads", () => {
     );
 
     expect(html).toContain("Ramipril");
-    expect(html).toContain("5 mg");
+    expect(html).toContain("5\u00a0mg");
     // Server-computed next due — the same `nextDueAt` the cards render.
     expect(html).toContain("Tomorrow,");
     // Dose-derived stock from the list payload.

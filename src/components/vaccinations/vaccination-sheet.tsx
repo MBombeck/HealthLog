@@ -114,7 +114,6 @@ export function VaccinationSheet({
       onOpenChange={onOpenChange}
       dirty={JSON.stringify(draft) !== JSON.stringify(seed)}
       title={t(isEdit ? "vaccinations.editTitle" : "vaccinations.createTitle")}
-      description={t("vaccinations.formDescription")}
       footer={
         <>
           <Button

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Per-user timezone picker (v1.4.25 W7).
+ * Per-user timezone picker.
  *
  * Renders a native `<select>` over `Intl.supportedValuesOf('timeZone')`.
  * The control is uncontrolled w.r.t. its parent — the parent passes in

@@ -345,7 +345,6 @@ export function EnvironmentSection() {
           ) : (
             <EmptyState
               variant="plain"
-              size="compact"
               title={t("settings.sections.environment.home.none")}
             />
           )}
@@ -382,7 +381,6 @@ export function EnvironmentSection() {
             homeResults.length === 0 && (
               <EmptyState
                 variant="plain"
-                size="compact"
                 title={t("settings.sections.environment.noResults")}
               />
             )}
@@ -474,7 +472,6 @@ export function EnvironmentSection() {
           ) : (
             <EmptyState
               variant="plain"
-              size="compact"
               title={t("settings.sections.environment.travel.none")}
             />
           )}
@@ -514,7 +511,6 @@ export function EnvironmentSection() {
             travelResults.length === 0 && (
               <EmptyState
                 variant="plain"
-                size="compact"
                 title={t("settings.sections.environment.noResults")}
               />
             )}
@@ -660,20 +656,18 @@ export function EnvironmentSection() {
             icon={Wind}
             title={t("settings.sections.environment.airQuality.title")}
             status={
-              <div className="flex min-h-11 items-center gap-3">
-                <Switch
-                  checked={
-                    data.airQuality.enabled && !data.airQuality.operatorDisabled
-                  }
-                  onCheckedChange={(next) => setAirQuality.mutate(next)}
-                  disabled={
-                    data.airQuality.operatorDisabled || setAirQuality.isPending
-                  }
-                  aria-label={t(
-                    "settings.sections.environment.airQuality.toggle",
-                  )}
-                />
-              </div>
+              <Switch
+                checked={
+                  data.airQuality.enabled && !data.airQuality.operatorDisabled
+                }
+                onCheckedChange={(next) => setAirQuality.mutate(next)}
+                disabled={
+                  data.airQuality.operatorDisabled || setAirQuality.isPending
+                }
+                aria-label={t(
+                  "settings.sections.environment.airQuality.toggle",
+                )}
+              />
             }
           />
           <p className="text-sm leading-relaxed">
@@ -778,8 +772,8 @@ export function EnvironmentSection() {
         </SettingsCard>
       )}
 
-      {/* Attribution (CC BY 4.0 for Open-Meteo; Copernicus notice for the
-          air-quality values), one line per source. */}
+      {/* Attribution (CC BY 4.0, Copernicus), one line per source, kept in
+          the providers' own English wording as their licences state it. */}
       <ul
         className="text-muted-foreground space-y-0.5 text-xs"
         aria-label={t("settings.sections.environment.airQuality.attribution")}

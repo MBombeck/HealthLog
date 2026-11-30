@@ -106,7 +106,7 @@ interface AuthCodeClaims {
 
 interface RefreshClaims {
   jti: string;
-  /** Connection id — the persistent, revocable anchor for the chain (H2). */
+  /** Connection id — the persistent, revocable anchor for the chain. */
   cid?: string;
   sub: string;
   client_id: string;
@@ -132,7 +132,7 @@ type TokenPairArgs = {
 /**
  * Mint the access token (+ refresh artifact when `offline_access` is granted).
  *
- * `connectionId` is the persistent anchor for the refresh chain (H2): the access
+ * `connectionId` is the persistent anchor for the refresh chain: the access
  * token is linked to it (so a connection revoke kills it) and the refresh
  * artifact carries it (`cid`). `refreshJti` is the connection's new
  * `currentJti` — for the `authorization_code` grant the caller has just created

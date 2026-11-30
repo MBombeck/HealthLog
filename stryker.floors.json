@@ -18,14 +18,14 @@
         "src/lib/analytics/source-priority.ts",
         "src/lib/analytics/source-rank-sql.ts"
       ],
-      "floor": 55
+      "floor": 82
     },
     "units": {
       "paths": [
         "src/lib/measurements/display-transform.ts",
         "src/lib/glucose.ts"
       ],
-      "floor": 85
+      "floor": 91
     },
     "backup-validation": {
       "paths": [
@@ -42,6 +42,7 @@
         "src/lib/export/family-history-backup-schema.ts",
         "src/lib/export/health-score-backup-schema.ts",
         "src/lib/export/illness-backup-schema.ts",
+        "src/lib/export/imaging-backup-schema.ts",
         "src/lib/export/intraday-profile-backup-schema.ts",
         "src/lib/export/labs-backup-schema.ts",
         "src/lib/export/life-events-backup-schema.ts",

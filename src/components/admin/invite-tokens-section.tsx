@@ -329,11 +329,7 @@ export function InviteTokensSection() {
 
       {invites && invites.length === 0 && (
         <div>
-          <EmptyState
-            icon={<Ticket className="size-6" aria-hidden="true" />}
-            title={t("admin.invites.emptyTitle")}
-            description={t("admin.invites.emptyDescription")}
-          />
+          <EmptyState variant="plain" title={t("admin.invites.emptyTitle")} />
         </div>
       )}
 

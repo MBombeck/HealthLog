@@ -6,6 +6,7 @@ import { useCallback, useId, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FlaskConical } from "lucide-react";
 
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -234,15 +235,11 @@ function LabListEmpty({
     <EmptyState
       icon={<FlaskConical className="size-6" />}
       title={t("labs.emptyTitle")}
-      description={t("labs.emptyDescription")}
       action={
         canAddLab ? (
           // Results also arrive in bulk: Apple Health's Health Records and a
           // lab CSV both import from Settings › Import, the first card there.
-          <div className="flex flex-wrap justify-center gap-2">
-            {onAddFirst ? (
-              <Button onClick={onAddFirst}>{t("labs.addFirst")}</Button>
-            ) : null}
+          <ActionPair>
             <Button asChild variant="outline">
               <Link
                 href="/settings/export#import-apple-health"
@@ -251,7 +248,10 @@ function LabListEmpty({
                 {t("labs.importAction")}
               </Link>
             </Button>
-          </div>
+            {onAddFirst ? (
+              <Button onClick={onAddFirst}>{t("labs.addFirst")}</Button>
+            ) : null}
+          </ActionPair>
         ) : undefined
       }
     />
@@ -264,7 +264,6 @@ function LabListNoMatches({ onReset }: { onReset: () => void }) {
     <EmptyState
       icon={<FlaskConical className="size-6" />}
       title={t("labs.filter.noMatchesTitle")}
-      description={t("labs.filter.noMatchesDescription")}
       action={
         <Button variant="outline" onClick={onReset}>
           {t("dataList.resetFilters")}

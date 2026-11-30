@@ -33,9 +33,11 @@ import {
 } from "react";
 import { ArrowLeft } from "lucide-react";
 
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { InlineAction } from "@/components/ui/inline-action";
+import { Hint } from "@/components/ui/hint";
 import { PageHeader } from "@/components/ui/page-header";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -167,10 +169,12 @@ export function CheckInWizard({
       </Button>
 
       <header className="flex flex-col gap-1">
-        <PageHeader
-          title={t(`mentalHealth.instrument.${def.i18nKey}`)}
-          description={t(`mentalHealth.instrumentDescription.${def.i18nKey}`)}
-        />
+        <PageHeader title={t(`mentalHealth.instrument.${def.i18nKey}`)} />
+        {/* The period the answers are about: without it the questions are
+            answered for the wrong stretch of time. */}
+        <Hint reason="operation">
+          {t(`mentalHealth.instrumentDescription.${def.i18nKey}`)}
+        </Hint>
       </header>
 
       <Card className="gap-0 p-0">
@@ -224,52 +228,51 @@ export function CheckInWizard({
           )}
         </CardContent>
 
-        <div className="border-border/70 flex items-center justify-between gap-2 border-t p-4 md:p-6">
-          <Button
-            type="button"
-            variant="ghost"
-            className="h-11"
-            onClick={() => {
-              setFromReview(false);
-              setStep((s) => prevStep(s));
-            }}
-            disabled={step === 1 || isPending}
-            data-slot="check-in-back"
-          >
-            {t("mentalHealth.back")}
-          </Button>
-          {onReview ? (
+        <div className="border-border/70 border-t p-4 md:p-6">
+          <ActionPair>
             <Button
               type="button"
-              className="h-11"
-              onClick={() =>
-                onSubmit(checkInAnswers(items, functional, englishOriginal))
-              }
-              disabled={!isComplete(items) || isPending}
-              aria-busy={isPending || undefined}
-              data-slot="check-in-submit"
+              variant="outline"
+              onClick={() => {
+                setFromReview(false);
+                setStep((s) => prevStep(s));
+              }}
+              disabled={step === 1 || isPending}
+              data-slot="check-in-back"
             >
-              {isPending
-                ? t("mentalHealth.submitting")
-                : t("mentalHealth.submit")}
+              {t("mentalHealth.back")}
             </Button>
-          ) : (
-            <Button
-              type="button"
-              className="h-11"
-              onClick={advance}
-              disabled={
-                onFunctional
-                  ? !canReview
-                  : items[questionIndex] < 0 || isPending
-              }
-              data-slot="check-in-next"
-            >
-              {step >= steps.questions
-                ? t("mentalHealth.review.open")
-                : t("mentalHealth.next")}
-            </Button>
-          )}
+            {onReview ? (
+              <Button
+                type="button"
+                onClick={() =>
+                  onSubmit(checkInAnswers(items, functional, englishOriginal))
+                }
+                disabled={!isComplete(items) || isPending}
+                aria-busy={isPending || undefined}
+                data-slot="check-in-submit"
+              >
+                {isPending
+                  ? t("mentalHealth.submitting")
+                  : t("mentalHealth.submit")}
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                onClick={advance}
+                disabled={
+                  onFunctional
+                    ? !canReview
+                    : items[questionIndex] < 0 || isPending
+                }
+                data-slot="check-in-next"
+              >
+                {step >= steps.questions
+                  ? t("mentalHealth.review.open")
+                  : t("mentalHealth.next")}
+              </Button>
+            )}
+          </ActionPair>
         </div>
       </Card>
     </section>

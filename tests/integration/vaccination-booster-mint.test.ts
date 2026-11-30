@@ -207,13 +207,16 @@ describe("the whole activity-aware loop, through real routes", () => {
     });
     expect(before.lastSatisfiedAt).toBeNull();
 
-    const occurredAt = daysAgo(1);
+    // The dose day as a plain date: an instant a day back is a different
+    // calendar day in Berlin than in UTC for the hour after Berlin's midnight,
+    // and the server reads an instant in the profile's zone.
+    const doseDay = dateOnlyKey(daysAgo(1));
     const second = await createVaccination(
       new Request("http://localhost/api/vaccinations", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          occurredAt: occurredAt.toISOString(),
+          occurredAt: doseDay,
           antigenSlug: "tetanus",
         }),
       }) as never,
@@ -225,7 +228,7 @@ describe("the whole activity-aware loop, through real routes", () => {
     });
     // The start of the dose's calendar day in the person's zone.
     expect(after.lastSatisfiedAt).toEqual(
-      startOfLocalDayKey(dateOnlyKey(occurredAt), "Europe/Berlin"),
+      startOfLocalDayKey(doseDay, "Europe/Berlin"),
     );
     expect(after.nextDueAt!.getTime()).toBeGreaterThan(
       before.nextDueAt!.getTime(),

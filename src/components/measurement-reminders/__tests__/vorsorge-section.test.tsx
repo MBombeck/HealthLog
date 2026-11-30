@@ -20,6 +20,29 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
 
+// The card menu renders inline, so its items (filing a visit lives there)
+// are in the static markup.
+vi.mock("@/components/ui/dropdown-menu", () => {
+  const Pass = ({ children }: { children?: React.ReactNode }) => (
+    <div>{children}</div>
+  );
+  const Item = ({
+    children,
+    asChild: _asChild,
+    onSelect: _onSelect,
+    ...rest
+  }: Record<string, unknown> & { children?: React.ReactNode }) => (
+    <div {...(rest as object)}>{children}</div>
+  );
+  return {
+    DropdownMenu: Pass,
+    DropdownMenuTrigger: Pass,
+    DropdownMenuContent: Pass,
+    DropdownMenuItem: Item,
+    DropdownMenuSeparator: () => <hr />,
+  };
+});
+
 const remindersMock = vi.fn();
 vi.mock("@/hooks/use-measurement-reminders", () => ({
   useMeasurementReminders: () => remindersMock(),
@@ -111,7 +134,7 @@ describe("<VorsorgeSection> loading + empty", () => {
     remindersMock.mockReturnValue({ data: [], isLoading: false });
     const html = render(<VorsorgeSection />);
     expect(html).toContain('data-slot="empty-state"');
-    expect(html).toContain("border-dashed");
+    expect(html).toContain('data-slot="empty-state-title"');
     expect(html).not.toContain('data-slot="vorsorge-loading"');
   });
 

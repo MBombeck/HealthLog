@@ -206,19 +206,12 @@ export function CoachNudgeCard({
         titleId="settings-coach-nudge-title"
         description={t("notifications.coachNudge.description")}
         status={
-          <label className="flex min-h-11 items-center gap-3">
-            <Switch
-              checked={enabled}
-              onCheckedChange={handleToggle}
-              disabled={!isAuthenticated || saving}
-              aria-label={t("notifications.coachNudge.toggleAria")}
-            />
-            <span className="text-muted-foreground text-xs">
-              {enabled
-                ? t("notifications.coachNudge.statusOn")
-                : t("notifications.coachNudge.statusOff")}
-            </span>
-          </label>
+          <Switch
+            checked={enabled}
+            onCheckedChange={handleToggle}
+            disabled={!isAuthenticated || saving}
+            aria-label={t("notifications.coachNudge.toggleAria")}
+          />
         }
       />
       {enabled && (
@@ -240,7 +233,7 @@ export function CoachNudgeCard({
           {/* Stacked on a phone: at 16 px touch type the longest option
               ("At most every two weeks") plus the label no longer fits one
               row inside a 390 px card. */}
-          <div className="flex min-h-11 flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:gap-3">
+          <div className="flex min-h-11 flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
             <Label htmlFor="coach-nudge-frequency">
               {t("notifications.coachNudge.frequencyLabel")}
             </Label>

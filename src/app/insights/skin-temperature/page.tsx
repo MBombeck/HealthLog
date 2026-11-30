@@ -41,7 +41,6 @@ export default function InsightsHauttemperaturPage() {
           fractionDigits={2}
           sectionTitle={t("insights.bodyTempDeviation.title")}
           sectionIcon={ThermometerSnowflake}
-          sectionSubtitle={t("insights.bodyTempDeviation.subtitle")}
         />
       }
     />

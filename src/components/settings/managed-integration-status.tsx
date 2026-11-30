@@ -234,7 +234,6 @@ export function ManagedIntegrationStatus() {
         icon={Plug}
         id="managed-integration-status-title"
         title={t("settings.sections.integrations.title")}
-        subtitle={t("settings.sharedRecord.integrationStatusDescription")}
       />
       <p className="text-sm" data-slot="managed-integration-target">
         {t("settings.sharedRecord.integrationStatusDetail", {

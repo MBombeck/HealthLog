@@ -176,7 +176,7 @@ async function seedUserWithEveryDataType(username: string): Promise<string> {
   });
 
   // Medication compliance — one taken intake event against a scheduled
-  // medication. The ledger compliance builder (v1.17 W1a) only tallies
+  // medication. The ledger compliance builder only tallies
   // medications that carry a schedule (no schedule = PRN/as-needed = no
   // expected dose = excluded so the report never prints a fabricated
   // 100 %), so the fixture must seed a window for the drug to appear in
@@ -344,6 +344,7 @@ describe("doctor-report — module enable/disable gating", () => {
     vaccinations: true,
     timeline: true,
     seizures: true,
+    imaging: true,
   } as const;
 
   it("includes every module's data when all modules are enabled", async () => {

@@ -1,7 +1,7 @@
 {
   "$comment": "Raw <label> elements per file under src/components and src/app, outside src/components/ui. Maintained by src/__tests__/form-field-ratchet.test.ts.",
-  "count": 23,
-  "total": 25,
+  "count": 19,
+  "total": 21,
   "entries": {
     "components/admin/backups/restore-dialog.tsx": 1,
     "components/auth/mfa-login-step.tsx": 1,
@@ -18,11 +18,7 @@
     "components/records/audit-c-panel.tsx": 1,
     "components/records/life-circumstances-fields.tsx": 1,
     "components/settings/access/grant-invite-card.tsx": 3,
-    "components/settings/coach-nudge-card.tsx": 1,
     "components/settings/injection-sites-card.tsx": 1,
-    "components/settings/low-stock-card.tsx": 1,
-    "components/settings/mood-reminder-card.tsx": 1,
-    "components/settings/notification-content-card.tsx": 1,
     "components/settings/report-selection/leaf-grid.tsx": 1,
     "components/settings/security-sessions-card.tsx": 1,
     "components/vaccinations/custom-vaccine-sheet.tsx": 1

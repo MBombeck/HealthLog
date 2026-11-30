@@ -362,7 +362,6 @@ export default function InsightsPageClient() {
       <EmptyState
         icon={<TrendingUp className="size-6" />}
         title={t("insights.emptyTitle")}
-        description={t("insights.emptyDescription")}
         action={
           <Button size="sm" asChild>
             <Link href="/measurements">
@@ -421,7 +420,7 @@ export default function InsightsPageClient() {
         updatedAt={briefingUpdatedAt}
         loading={advisor.isLoading}
         onRegenerate={advisor.regenerate}
-        regenerating={advisor.isRegenerating}
+        regenerating={advisor.isRegenerating || advisor.regenerateSettling}
         // v1.25 — the last generation attempt failed. On a held briefing this
         // adds a discreet "couldn't refresh — retry" footer hint; on an empty
         // card it swaps the generic empty state for an honest "couldn't
@@ -540,7 +539,6 @@ export default function InsightsPageClient() {
         <EmptyState
           icon={<SlidersHorizontal className="size-6" />}
           title={t("insights.editMode.emptyTitle")}
-          description={t("insights.editMode.emptyDescription")}
           action={
             <Button size="sm" asChild>
               <Link href="/settings/layout/insights">

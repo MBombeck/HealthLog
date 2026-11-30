@@ -146,7 +146,7 @@ export const aiRecommendationSchema = z
      * (`src/lib/ai/medical-references.ts`). When set, the value MUST
      * be a known id — fabricated ids are rejected.
      *
-     * Optional in v1.4.16 (B5a): the prompt asks the model to cite a
+     * Optional in v1.4.16: the prompt asks the model to cite a
      * matching reference for normative claims, but a missing
      * referenceId is logged as a citation-coverage warning rather
      * than a parse failure. A follow-up was planned to make it required

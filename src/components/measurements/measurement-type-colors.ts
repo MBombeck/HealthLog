@@ -26,7 +26,7 @@ export const MEASUREMENT_TYPE_COLORS: Record<string, string> = {
   WALKING_RUNNING_DISTANCE: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
   VO2_MAX: "bg-chart-1/10 text-chart-1 dark:bg-chart-1/20",
   BODY_TEMPERATURE: "bg-chart-4/10 text-chart-4 dark:bg-chart-4/20",
-  // ── v1.4.25 W5d Withings full coverage ──
+  // ── v1.4.25 Withings full coverage ──
   // chart-1 (mass), chart-3 (cardio), chart-4 (fat/temp), chart-5
   // (pulse-derived) — extend the existing color-family conventions.
   FAT_FREE_MASS: "bg-chart-1/10 text-chart-1 dark:bg-chart-1/20",
@@ -36,7 +36,7 @@ export const MEASUREMENT_TYPE_COLORS: Record<string, string> = {
   PULSE_WAVE_VELOCITY: "bg-chart-5/10 text-chart-5 dark:bg-chart-5/20",
   VASCULAR_AGE: "bg-chart-3/10 text-chart-3 dark:bg-chart-3/20",
   VISCERAL_FAT: "bg-chart-4/10 text-chart-4 dark:bg-chart-4/20",
-  // ── v1.4.25 W8d Apple Health server-prep ──
+  // ── v1.4.25 Apple Health server-prep ──
   // chart-5 (pulse / sound family) carries audio exposure; chart-2
   // (activity / daylight family) carries time-in-daylight so the
   // existing palette conventions hold.

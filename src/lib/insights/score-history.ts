@@ -40,6 +40,12 @@ import { BAND_WINDOW_DAYS } from "@/lib/day/values";
 import type { BaselineProfile } from "@/lib/insights/derived/baseline";
 import { wakeDayKeyOf } from "@/lib/insights/derived/recovery-resolve";
 import { computeSleepScoreHistory } from "@/lib/insights/derived/sleep-score";
+import {
+  deviceStrainDays,
+  deviceStrainShare,
+} from "@/lib/insights/derived/wellness-scores";
+import { dateOnlyKey } from "@/lib/tz/date-only";
+import { readingDayKey } from "@/lib/tz/reading-zone";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 
@@ -182,6 +188,62 @@ async function sleepScoreDays(
 }
 
 /**
+ * Stress and strain: the rows the nightly jobs write, stamped at noon UTC
+ * of the day they describe; a re-score of a day is the later row. An account
+ * whose strain only comes from its band (`DAY_STRAIN`, no computed row in
+ * the read) gets the band's days instead, folded to one per local day and
+ * shown as a share of the band's scale, the number its strain tile shows.
+ */
+async function loadScoreDays(
+  args: ScoreHistoryArgs,
+  type: "STRESS_SCORE" | "STRAIN_SCORE",
+  from: string,
+  to: string,
+): Promise<DayValue[]> {
+  const since = new Date(
+    startOfLocalDayKey(from, args.tz).getTime() - MS_PER_DAY,
+  );
+  const rows = await prisma.measurement.findMany({
+    where: {
+      userId: args.userId,
+      type,
+      source: "COMPUTED",
+      deletedAt: null,
+      measuredAt: { gte: since, lte: args.now },
+    },
+    orderBy: { measuredAt: "asc" },
+    select: { value: true, measuredAt: true },
+  });
+  const byDay = new Map<string, number>();
+  for (const row of rows) byDay.set(dateOnlyKey(row.measuredAt), row.value);
+  if (byDay.size === 0 && type === "STRAIN_SCORE") {
+    const device = await prisma.measurement.findMany({
+      where: {
+        userId: args.userId,
+        type: "DAY_STRAIN",
+        deletedAt: null,
+        measuredAt: { gte: since, lte: args.now },
+      },
+      select: { value: true, measuredAt: true },
+    });
+    for (const day of deviceStrainDays(device, args.tz)) {
+      byDay.set(
+        readingDayKey(day.measuredAt, null, args.tz),
+        deviceStrainShare(day.value),
+      );
+    }
+  }
+  return [...byDay]
+    .filter(([day]) => day >= from && day <= to)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([day, value]) => ({
+      day,
+      value: Math.round(value),
+      seamBreak: false,
+    }));
+}
+
+/**
  * The usual range behind the newest point: the values of the 30 days before
  * it, from its own side of the last seam.
  */
@@ -241,7 +303,9 @@ export async function readScoreHistory(
       ? await healthScoreDays(args.userId, readFrom, today)
       : args.score === "READINESS"
         ? await readinessDays(args.userId, readFrom, today, args.tz)
-        : await sleepScoreDays(args, readFrom, today);
+        : args.score === "SLEEP_SCORE"
+          ? await sleepScoreDays(args, readFrom, today)
+          : await loadScoreDays(args, args.score, readFrom, today);
   const values =
     shown && shown.day >= readFrom && shown.day <= today
       ? withShownDay(stored, {

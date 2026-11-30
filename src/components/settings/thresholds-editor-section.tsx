@@ -26,6 +26,8 @@ import { apiFetchRaw, apiGet, apiPut } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 import { resolveTargetUnitAdapter } from "@/lib/targets/target-unit-display";
+import { withUnit } from "@/lib/format/unit-join";
+import { measurementUnitLabel } from "@/lib/measurements/unit-label";
 import { SettingsCard } from "@/components/settings/settings-card";
 
 interface ThresholdsApiResponse {
@@ -251,7 +253,10 @@ function MetricRow({
     preference,
     glucoseUnit,
   );
-  const bounds = { ...units.bounds(canonicalBounds), unit: units.unit };
+  const bounds = {
+    ...units.bounds(canonicalBounds),
+    unit: measurementUnitLabel(metric, units.unit, t),
+  };
 
   /** Canonical seed → the string the field shows, falling back to the bound. */
   const seedString = (canonical: number | undefined, fallback: number) =>
@@ -303,12 +308,15 @@ function MetricRow({
     minNum < maxNum;
 
   const defaultRange = effective?.default;
+  const inForce = override
+    ? [override.min, override.max]
+    : defaultRange && [defaultRange.greenMin, defaultRange.greenMax];
   // A bound reads at its own precision: "120–129 mmHg", "8,000–15,000 steps",
   // "61.3–82.5 kg". A fixed one decimal printed "120.0–129.0" and
   // "8,000.0–15,000.0" for metrics that are whole numbers by nature.
-  const formatBound = (value: number) => {
-    const rounded = Math.round(value * 10) / 10;
-    return fmt.number(rounded, Number.isInteger(rounded) ? 0 : 1);
+  const range = ([lo, hi]: number[]) => {
+    const d = [lo, hi].some((v) => !Number.isInteger(Math.round(v * 10) / 10));
+    return `${fmt.number(lo, d ? 1 : 0)}–${fmt.number(hi, d ? 1 : 0)}`;
   };
 
   return (
@@ -317,31 +325,21 @@ function MetricRow({
         <div className="min-w-0">
           <p className="text-sm font-medium">{t(METRIC_LABEL_KEYS[metric])}</p>
           <p className="text-muted-foreground text-xs">
-            {defaultRange
-              ? `${t("thresholds.defaultLabel")}: ${formatBound(units.toDisplay(defaultRange.greenMin))}–${formatBound(units.toDisplay(defaultRange.greenMax))} ${bounds.unit}`
+            {inForce
+              ? withUnit(range(inForce.map(units.toDisplay)), bounds.unit)
               : t("thresholds.unsetExplanation")}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {/* v1.4.33 — the switch label used to flip between
-              "Auto" and "Überschrieben" with the current state. The
-              maintainer's audit caught that as confusing: a user
-              looking at a row with "Auto" + the toggle off reads it
-              as "Auto is off, why are there no inputs?" instead of
-              "flip the switch to enter a custom range". Anchor the
-              label on the *action* ("Eigene Werte" / "Custom range")
-              so the affordance is unambiguous; the
-              `thresholds.sourceOverride` badge to the right still
-              announces when the override is active. */}
-          <Label htmlFor={`override-${metric}`} className="text-xs">
-            {t("thresholds.overrideToggleLabel")}
-          </Label>
           {/* Flipping this off DELETES the stored override — the same
               irreversible write the Reset control performs, reached by a
               control that reads as a display toggle. It gets the same
               confirmation, and a dismissal leaves the switch on. */}
           <Switch
             id={`override-${metric}`}
+            aria-label={t("thresholds.overrideToggleLabel", {
+              metric: t(METRIC_LABEL_KEYS[metric]),
+            })}
             checked={overrideMode}
             onCheckedChange={(next) => {
               if (!next && hasOverride) {

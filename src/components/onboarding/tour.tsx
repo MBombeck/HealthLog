@@ -39,7 +39,9 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
+import { InlineAction } from "@/components/ui/inline-action";
 import { useTranslations } from "@/lib/i18n/context";
 import {
   buildTourStops,
@@ -565,7 +567,7 @@ export function OnboardingTour({
   // each. That made the spotlight region click-through but kept blocking
   // every other interactive element on the page (the header sits ABOVE
   // the tile-strip spotlight, so the top dim strip still ate the click on
-  // the Hinzufügen dropdown — the very target the F2 audit named).
+  // the Hinzufügen dropdown — the very target the audit named).
   //
   // The right contract: the dim is purely VISUAL. The whole tour layer is
   // `pointer-events: none`, and only the tooltip card opts back into hit
@@ -728,7 +730,7 @@ export function OnboardingTour({
       >
         <header className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase tabular-nums">
+            <p className="text-muted-foreground text-xs font-medium tabular-nums">
               {t("onboarding.tour.stepOf", {
                 current: counter.current,
                 total: counter.total,
@@ -741,54 +743,41 @@ export function OnboardingTour({
               {t(stop.titleKey)}
             </h2>
           </div>
+          {/* Skip stands where onboarding's "Finish later" stands: a quiet
+              text action at the top right, reachable from every stop. */}
+          <InlineAction
+            tone="muted"
+            size="xs"
+            onClick={handleSkip}
+            data-slot="onboarding-tour-skip"
+          >
+            {t("onboarding.tour.skip")}
+          </InlineAction>
         </header>
 
         <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
           {t(stop.bodyKey)}
         </p>
 
-        {/* v1.4.15 H4 design: tour footer buttons reach the WCAG 2.5.5
-            44 px tap-target floor on mobile. The `size="sm"` default
-            of `h-8` clipped to ~32 px which the maintainer reported as too small
-            on the iPad / iPhone PWA shell. Bumping to `min-h-11` (44 px)
-            keeps the desktop visual close enough — the buttons grow
-            ~4 px taller — while making mobile usable. */}
-        {/* `flex-wrap` keeps long localised labels (Skip / Back / Next) from
-            forcing a horizontal scrollbar inside the card — the row wraps
-            instead, so the primary action is always reachable. */}
-        <footer className="mt-4 flex flex-wrap items-center justify-between gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={handleSkip}
-            className="text-muted-foreground hover:text-foreground min-h-11"
-          >
-            {t("onboarding.tour.skip")}
-          </Button>
-          <div className="flex items-center gap-2">
-            {counter.current > 1 && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handlePrev}
-                className="min-h-11"
-              >
+        {/* The footer pair every sheet uses: Back grey on the left (from the
+            second stop on), the primary filled on the right, one width,
+            44 px on a phone. */}
+        <footer className="mt-4">
+          <ActionPair>
+            {counter.current > 1 ? (
+              <Button type="button" variant="outline" onClick={handlePrev}>
                 {t("onboarding.tour.back")}
               </Button>
-            )}
+            ) : null}
             <Button
               ref={primaryRef}
               type="button"
-              size="sm"
               onClick={handleNext}
               data-testid="onboarding-tour-primary"
-              className="min-h-11"
             >
               {isLast ? t("onboarding.tour.done") : t("onboarding.tour.next")}
             </Button>
-          </div>
+          </ActionPair>
         </footer>
       </div>
     </div>

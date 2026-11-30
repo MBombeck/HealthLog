@@ -8,7 +8,7 @@
  * absence of `userId` (which is narrowed from auth in every route and must
  * never be something a body can name).
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   vaccinationCreateSchema,
@@ -30,7 +30,7 @@ function pathsOf(result: { success: false; error: { issues: unknown[] } }) {
 
 describe("a dose needs a date and one way of naming what it was", () => {
   it("accepts a catalogue pick with nothing else", () => {
-    const parsed = vaccinationCreateSchema.safeParse({
+    const parsed = vaccinationCreateSchema("Europe/Berlin").safeParse({
       occurredAt: YESTERDAY,
       antigenSlug: "tdap",
     });
@@ -38,7 +38,7 @@ describe("a dose needs a date and one way of naming what it was", () => {
   });
 
   it("accepts free text with nothing else, so a 1987 Pass line is loggable", () => {
-    const parsed = vaccinationCreateSchema.safeParse({
+    const parsed = vaccinationCreateSchema("Europe/Berlin").safeParse({
       occurredAt: YESTERDAY,
       vaccineName: "Tetanol, as the Pass wrote it",
     });
@@ -46,7 +46,7 @@ describe("a dose needs a date and one way of naming what it was", () => {
   });
 
   it("refuses a body with neither, naming BOTH fields", () => {
-    const parsed = vaccinationCreateSchema.safeParse({
+    const parsed = vaccinationCreateSchema("Europe/Berlin").safeParse({
       occurredAt: YESTERDAY,
     });
     expect(parsed.success).toBe(false);
@@ -58,7 +58,7 @@ describe("a dose needs a date and one way of naming what it was", () => {
   });
 
   it("returns every issue at once rather than the first", () => {
-    const parsed = vaccinationCreateSchema.safeParse({
+    const parsed = vaccinationCreateSchema("Europe/Berlin").safeParse({
       occurredAt: "not-a-date",
       doseNumber: 99,
       lotNumber: "x".repeat(200),
@@ -71,31 +71,56 @@ describe("a dose needs a date and one way of naming what it was", () => {
 
 describe("a dose is logged after the fact", () => {
   it("refuses a date in the future", () => {
-    const parsed = vaccinationCreateSchema.safeParse({
+    const parsed = vaccinationCreateSchema("Europe/Berlin").safeParse({
       occurredAt: NEXT_YEAR,
       antigenSlug: "tetanus",
     });
     expect(parsed.success).toBe(false);
     if (parsed.success) return;
     expect(pathsOf(parsed)).toContain("occurredAt");
-    expect(JSON.stringify(parsed.error.issues)).toMatch(
-      /reminder, not a record/,
-    );
+    expect(JSON.stringify(parsed.error.issues)).toMatch(/after today/);
   });
 
-  it("allows a day's worth of clock skew, so a client east of here works", () => {
-    const inSixHours = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString();
-    expect(
-      vaccinationCreateSchema.safeParse({
-        occurredAt: inSixHours,
-        antigenSlug: "tetanus",
-      }).success,
-    ).toBe(true);
+  // The day is judged in the profile's zone (date-only input), so the clock
+  // is pinned: an instant later today in Berlin is today, one past Berlin's
+  // midnight is tomorrow, whatever hour the suite runs at.
+  describe("judges the day in the profile's zone", () => {
+    afterEach(() => vi.useRealTimers());
+
+    it("takes an instant later today in the profile's zone", () => {
+      vi.useFakeTimers({ now: new Date("2026-11-29T10:00:00.000Z") });
+      expect(
+        vaccinationCreateSchema("Europe/Berlin").safeParse({
+          occurredAt: "2026-11-29T16:00:00.000Z",
+          antigenSlug: "tetanus",
+        }).success,
+      ).toBe(true);
+    });
+
+    it("refuses an instant that is already tomorrow in the profile's zone", () => {
+      vi.useFakeTimers({ now: new Date("2026-11-29T18:00:00.000Z") });
+      expect(
+        vaccinationCreateSchema("Europe/Berlin").safeParse({
+          occurredAt: "2026-11-29T23:30:00.000Z",
+          antigenSlug: "tetanus",
+        }).success,
+      ).toBe(false);
+    });
+
+    it("takes the profile's today as a plain date", () => {
+      vi.useFakeTimers({ now: new Date("2026-11-29T23:30:00.000Z") });
+      expect(
+        vaccinationCreateSchema("Europe/Berlin").safeParse({
+          occurredAt: "2026-11-30",
+          antigenSlug: "tetanus",
+        }).success,
+      ).toBe(true);
+    });
   });
 
   it("refuses a date before there were records to keep", () => {
     expect(
-      vaccinationCreateSchema.safeParse({
+      vaccinationCreateSchema("Europe/Berlin").safeParse({
         occurredAt: "1802-04-01T00:00:00.000Z",
         antigenSlug: "tetanus",
       }).success,
@@ -105,7 +130,7 @@ describe("a dose is logged after the fact", () => {
 
 describe("the write path is stricter than the column", () => {
   it("refuses a slug the catalogue does not offer", () => {
-    const parsed = vaccinationCreateSchema.safeParse({
+    const parsed = vaccinationCreateSchema("Europe/Berlin").safeParse({
       occurredAt: YESTERDAY,
       antigenSlug: "not-a-real-antigen",
     });
@@ -117,7 +142,7 @@ describe("the write path is stricter than the column", () => {
   it("accepts every slug the catalogue does offer", () => {
     for (const slug of ["tetanus", "tdap", "hexavalent", "mmrv", "cholera"]) {
       expect(
-        vaccinationCreateSchema.safeParse({
+        vaccinationCreateSchema("Europe/Berlin").safeParse({
           occurredAt: YESTERDAY,
           antigenSlug: slug,
         }).success,
@@ -129,7 +154,7 @@ describe("the write path is stricter than the column", () => {
 
 describe("no body may name the account it writes to", () => {
   it("refuses a userId field on create", () => {
-    const parsed = vaccinationCreateSchema.safeParse({
+    const parsed = vaccinationCreateSchema("Europe/Berlin").safeParse({
       occurredAt: YESTERDAY,
       antigenSlug: "tetanus",
       userId: "somebody-else",
@@ -143,7 +168,7 @@ describe("no body may name the account it writes to", () => {
 
   it("refuses a userId field on update", () => {
     expect(
-      vaccinationUpdateSchema.safeParse({
+      vaccinationUpdateSchema("Europe/Berlin").safeParse({
         lotNumber: "AB-1",
         userId: "somebody-else",
       }).success,
@@ -152,7 +177,7 @@ describe("no body may name the account it writes to", () => {
 
   it("refuses an unknown field rather than ignoring it", () => {
     expect(
-      vaccinationCreateSchema.safeParse({
+      vaccinationCreateSchema("Europe/Berlin").safeParse({
         occurredAt: YESTERDAY,
         antigenSlug: "tetanus",
         manufacturer: "a trade name",
@@ -163,7 +188,7 @@ describe("no body may name the account it writes to", () => {
 
 describe("an edit names what it changes", () => {
   it("refuses a body that names nothing", () => {
-    const parsed = vaccinationUpdateSchema.safeParse({});
+    const parsed = vaccinationUpdateSchema("Europe/Berlin").safeParse({});
     expect(parsed.success).toBe(false);
     if (parsed.success) return;
     expect(JSON.stringify(parsed.error.issues)).toMatch(
@@ -173,19 +198,22 @@ describe("an edit names what it changes", () => {
 
   it("allows one field on its own", () => {
     expect(
-      vaccinationUpdateSchema.safeParse({ lotNumber: "AB-1" }).success,
+      vaccinationUpdateSchema("Europe/Berlin").safeParse({ lotNumber: "AB-1" })
+        .success,
     ).toBe(true);
   });
 
   it("allows the date to be corrected", () => {
     expect(
-      vaccinationUpdateSchema.safeParse({ occurredAt: YESTERDAY }).success,
+      vaccinationUpdateSchema("Europe/Berlin").safeParse({
+        occurredAt: YESTERDAY,
+      }).success,
     ).toBe(true);
   });
 
   it("refuses an edit that clears every identity arm at once", () => {
     expect(
-      vaccinationUpdateSchema.safeParse({
+      vaccinationUpdateSchema("Europe/Berlin").safeParse({
         antigenSlug: null,
         vaccineName: null,
         customVaccineId: null,
@@ -195,7 +223,7 @@ describe("an edit names what it changes", () => {
 
   it("leaves clearing the slug and the name to the merged-row check, because an own vaccine may remain", () => {
     expect(
-      vaccinationUpdateSchema.safeParse({
+      vaccinationUpdateSchema("Europe/Berlin").safeParse({
         antigenSlug: null,
         vaccineName: null,
       }).success,
@@ -204,7 +232,8 @@ describe("an edit names what it changes", () => {
 
   it("allows clearing one arm, because the other may still be there", () => {
     expect(
-      vaccinationUpdateSchema.safeParse({ antigenSlug: null }).success,
+      vaccinationUpdateSchema("Europe/Berlin").safeParse({ antigenSlug: null })
+        .success,
     ).toBe(true);
   });
 });

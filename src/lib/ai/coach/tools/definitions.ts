@@ -16,10 +16,10 @@
  *   4. get_medication_compliance — dose-weighted compliance + GLP-1
  *   5. get_labs                  — latest reading per biomarker + history
  *   6. get_illness_recovery      — restMode + active/resolved illnesses + recovery composites
- *   7. get_workouts              — recent sessions + per-sport rollup (v1.21.0, C2-4)
- *   8. get_cycle                 — menstrual phase / prediction / correlation (v1.21.0, C2-1)
+ *   7. get_workouts — recent sessions + per-sport rollup
+ *   8. get_cycle — menstrual phase / prediction / correlation
  *   9. get_correlations          — discovered FDR cross-metric drivers + the
- *                                  coincident-deviation flag (v1.21.0, C3)
+ *                                  coincident-deviation flag
  *  10. get_metric_table          — one row per day / week / month for a metric,
  *                                  the same numbers the app's charts draw
  *                                  (v1.39.4)

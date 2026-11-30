@@ -125,10 +125,12 @@ beforeEach(async () => {
 describe("a dose satisfies the boosters it answers", () => {
   it("clears a monovalent antigen's own booster and re-anchors it", async () => {
     const reminder = await seedBooster("tetanus");
-    const occurredAt = daysAgo(2);
+    // A plain date: the server reads an instant in the profile's zone, where
+    // two days back is another day than in UTC for the hour after midnight.
+    const doseDay = dateOnlyKey(daysAgo(2));
 
     const res = await post({
-      occurredAt: occurredAt.toISOString(),
+      occurredAt: doseDay,
       antigenSlug: "tetanus",
     });
     expect(res.status, JSON.stringify(await res.clone().json())).toBe(201);
@@ -136,7 +138,7 @@ describe("a dose satisfies the boosters it answers", () => {
     const after = await reminderById(reminder.id);
     // The start of the dose's calendar day in the person's zone.
     expect(after.lastSatisfiedAt).toEqual(
-      startOfLocalDayKey(dateOnlyKey(occurredAt), "Europe/Berlin"),
+      startOfLocalDayKey(doseDay, "Europe/Berlin"),
     );
     // Re-anchored from the satisfy instant, so the next one lands roughly ten
     // years out rather than staying on the date it was already overdue on.

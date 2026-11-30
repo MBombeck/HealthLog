@@ -1,7 +1,7 @@
 /**
  * Daily cleanup for the `withings_oauth_states` table.
  *
- * The v1.4.47 W6 OAuth state ledger is single-use — every happy-path
+ * The v1.4.47 OAuth state ledger is single-use — every happy-path
  * + error-path branch in `withings/callback` consumes its row, so an
  * abandoned row only lingers when the user closed the Withings
  * approval tab without ever bouncing back to the callback URL. The

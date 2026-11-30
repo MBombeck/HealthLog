@@ -12,7 +12,7 @@ import {
 } from "@/hooks/use-insight-status";
 import { pollAttemptCount } from "@/lib/queries/refetch-interval";
 import { queryKeys } from "@/lib/query-keys";
-import { useTranslations } from "@/lib/i18n/context";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -211,7 +211,6 @@ export default function InsightsMedikamentePage() {
         <EmptyState
           icon={<Pill className="size-6" />}
           title={t("insights.emptyState.medication.title")}
-          description={t("insights.emptyState.medication.description")}
           action={
             <Button size="sm" asChild>
               <Link href="/medications">
@@ -231,7 +230,7 @@ export default function InsightsMedikamentePage() {
     <SubPageShell
       disclaimer="notCause"
       title={t("insights.medicationCompliance")}
-      description={t("insights.subPage.medikamenteDescription")}
+      info={t("insights.subPage.medikamenteDescription")}
       explainerMetric="medications"
       coachLaunch
     >
@@ -360,6 +359,7 @@ export default function InsightsMedikamentePage() {
  */
 function ShownRate({ label, rate }: { label: string; rate: number | null }) {
   const { t } = useTranslations();
+  const fmt = useFormatters();
   return (
     <div className="space-y-1">
       <div className="flex justify-between text-xs">
@@ -369,7 +369,7 @@ function ShownRate({ label, rate }: { label: string; rate: number | null }) {
             {t("medications.complianceNoDoses")}
           </span>
         ) : (
-          <span className="font-medium">{rate}%</span>
+          <span className="font-medium">{fmt.percent(rate / 100)}</span>
         )}
       </div>
       <Progress value={rate ?? 0} className="h-1.5" aria-label={label} />
@@ -409,7 +409,7 @@ function MedicationComplianceCalendar({
   }
 
   if (!data?.dailyCompliance) {
-    return <EmptyState size="compact" title={t("insights.complianceNoData")} />;
+    return <EmptyState title={t("insights.complianceNoData")} />;
   }
 
   return (

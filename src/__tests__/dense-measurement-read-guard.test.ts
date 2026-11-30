@@ -87,6 +87,8 @@ const SCOPED_DIRS = [
  * list, keyed `<file>::<type expression>`, with why each stays bounded.
  */
 const ALLOWED: Record<string, string> = {
+  "lib/insights/score-history.ts::(shorthand)":
+    "STRESS_SCORE or STRAIN_SCORE (the `type` argument), the COMPUTED rows the nightly jobs write, one a day, over the history window.",
   "lib/analytics/summaries-slice-passes.ts::(shorthand)":
     "one hourly-mean type (pulse) over one local day, the latest: the same rows the day view reads for that day, bounded by a day, not by the sampling history",
   "lib/insights/comprehensive-generate.ts::(shorthand)":
@@ -131,6 +133,8 @@ const ALLOWED: Record<string, string> = {
  * stays bounded.
  */
 const ALLOWED_SQL: Record<string, string> = {
+  "lib/setup/resolve.ts::1":
+    "One `EXISTS` probe per setup row: whether the account holds any reading at all, answered by the first index hit.",
   "lib/analytics/bp-in-target-fast-path.ts::1":
     "Canonical-source blood pressure, one type over 365 days: a cuff, a few readings a day. The in-target pairing needs the individual readings.",
   "lib/insights/comprehensive-aggregator.ts::1":

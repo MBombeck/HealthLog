@@ -95,19 +95,18 @@ export default function InsightsPulsPage() {
   // Brand-new accounts (no manual logs, no Apple-Health upload yet)
   // see a one-line empty-state with a CTA into
   // `/measurements?add=PULSE` rather than a chart skeleton over a
-  // blank target band. v1.4.27 MB6 — query-param replaces the dead
+  // blank target band. v1.4.27 — query-param replaces the dead
   // `/measurements/new` route.
   if (isEmpty) {
     return (
       <SubPageShell
         title={t("insights.pulseSectionTitle")}
-        description={t("insights.subPage.pulsDescription")}
+        info={t("insights.subPage.pulsDescription")}
         explainerMetric="pulse"
       >
         <MetricEmptyState
           icon={<Heart className="size-6" />}
           title={t("insights.emptyState.pulse.title")}
-          description={t("insights.emptyState.pulse.description")}
           cta={
             <Button size="sm" asChild>
               <Link href="/measurements?add=PULSE">
@@ -124,14 +123,13 @@ export default function InsightsPulsPage() {
   return (
     <SubPageShell
       title={t("insights.pulseSectionTitle")}
-      description={t("insights.subPage.pulsDescription")}
+      info={t("insights.subPage.pulsDescription")}
       explainerMetric="pulse"
       statStrip={
         <MetricStatStrip
           pending={analyticsLoading}
           summary={pulseSummary}
           unit="bpm"
-          seriesLabel={t("insights.pulseSectionTitle")}
           icon={Heart}
           windowStats={statsByType?.PULSE ?? null}
           windowPending={!statsSettled}

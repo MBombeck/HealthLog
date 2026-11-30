@@ -32,7 +32,7 @@ import { MetricTargetSummary } from "@/components/insights/metric-target-summary
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 
 /**
- * v1.4.32 — shared scaffold for the wave-A HealthKit metric pages.
+ * v1.4.32 — shared scaffold for the HealthKit vitals metric pages.
  *
  * Each of the five new metric sub-pages (HRV, resting HR, oxygen
  * saturation, body temperature, active energy) shares the same
@@ -383,7 +383,7 @@ export function HealthKitMetricPage({
     return (
       <SubPageShell
         title={title}
-        description={description}
+        info={description}
         explainerMetric={explainerMetric}
         explainerParams={explainerParams}
         statStrip={<MetricStatStripSkeleton />}
@@ -401,7 +401,7 @@ export function HealthKitMetricPage({
     return (
       <SubPageShell
         title={title}
-        description={description}
+        info={description}
         explainerMetric={explainerMetric}
         explainerParams={explainerParams}
       >
@@ -428,14 +428,13 @@ export function HealthKitMetricPage({
     return (
       <SubPageShell
         title={title}
-        description={description}
+        info={description}
         explainerMetric={explainerMetric}
         explainerParams={explainerParams}
       >
         <MetricEmptyState
           icon={emptyStateIcon}
           title={t(`${i18nPrefix}.emptyState.title`)}
-          description={t(`${i18nPrefix}.emptyState.description`)}
           cta={ctaNode}
           coachPrefill={coachPrefill ?? sharedCoachPrefill(t, title)}
         />
@@ -446,7 +445,7 @@ export function HealthKitMetricPage({
   return (
     <SubPageShell
       title={title}
-      description={description}
+      info={description}
       explainerMetric={explainerMetric}
       explainerParams={explainerParams}
       statStrip={
@@ -456,8 +455,8 @@ export function HealthKitMetricPage({
           fractionDigits={resolvedFractionDigits}
           seriesLabel={
             bothMeasures && primaryMeasureLabel
-              ? `${title}, ${primaryMeasureLabel}`
-              : title
+              ? primaryMeasureLabel
+              : undefined
           }
           icon={statIcon}
           windowStats={statsByType?.[effectiveType] ?? null}

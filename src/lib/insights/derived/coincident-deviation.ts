@@ -354,12 +354,18 @@ export async function readLatestDayMean(
   windowDays: number,
   now: Date,
   tz: string,
-  opts: { plausibleOnly?: boolean; sourcePriority?: unknown } = {},
+  opts: {
+    plausibleOnly?: boolean;
+    sourcePriority?: unknown;
+    /** Read nothing after `now` (a past day's value). */
+    untilNow?: boolean;
+  } = {},
 ): Promise<{ value: number; day: string; lastAt: Date } | null> {
   const days = await readDayAggregates({
     userId,
     type,
     since: new Date(now.getTime() - windowDays * MS_PER_DAY),
+    ...(opts.untilNow ? { until: now } : {}),
     timeZone: tz,
     valueRange:
       opts.plausibleOnly === false ? undefined : plausibleMetricRange(type),

@@ -368,7 +368,7 @@ describe("mapSleep", () => {
     expect(deep.measuredAt.getTime()).toBe(onset + 90 * 60_000);
     expect(rem.measuredAt.getTime()).toBe(onset + 180 * 60_000);
 
-    // Distinct instants → an ordered hypnogram (the F1 fix), not three
+    // Distinct instants → an ordered hypnogram, not three
     // coincident midnight-UTC points.
     const instants = new Set(
       [core, deep, rem].map((m) => m.measuredAt.getTime()),

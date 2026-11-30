@@ -19,6 +19,11 @@ export const ASK_INTENT = {
    * the key). The key names the day, so the ask returns tomorrow.
    */
   later: "ask.later",
+  /**
+   * Opens the emergency card's Wallet section to add the pass; the ask's
+   * `href` is the web's page, the app opens its own add flow.
+   */
+  walletAdd: "emergency_wallet.add",
 } as const;
 
 /** The dismiss-ledger namespace of a "later" on an ask. */
@@ -30,9 +35,30 @@ export function askLaterKey(localDay: string, itemKey: string): string {
 }
 
 /**
+ * The emergency-wallet ask's item key, and the dismiss-ledger key that holds
+ * it back for good: a "no" (a dismiss under this key) or a pass made (`POST
+ * /api/emergency-card/wallet/apple` writes the same row) ends the offer. Its
+ * "Later" is a day's later (`askLaterKey`) that holds for
+ * `EMERGENCY_WALLET_LATER_DAYS`, after which the offer comes back.
+ */
+export const EMERGENCY_WALLET_ASK_KEY = "emergency_wallet:offer";
+
+/**
+ * How many local days, the day of the answer included, a "Later" on the
+ * Wallet offer holds it back. A no is respected for good; a later is not a
+ * no, so the offer is made again a week on.
+ */
+export const EMERGENCY_WALLET_LATER_DAYS = 7;
+
+/** Dismiss-ledger keys that set an ask aside for good, not for a day. */
+export const ASK_SET_ASIDE_KEYS: readonly string[] = [EMERGENCY_WALLET_ASK_KEY];
+
+/**
  * The categories a person may switch off for the start page (Settings ›
  * Dashboard). Everything else that asks is mandatory: a dose past its time
  * (the safety tier) and the admin's setup and consent questions.
+ * `feature_offer` is no rail kind: it is the switch of the asks that offer
+ * a feature the person has not used yet (`FEATURE_ASK_KINDS` in `asks.ts`).
  */
 export const OPTIONAL_ASK_KINDS = [
   "dose_window",
@@ -40,4 +66,5 @@ export const OPTIONAL_ASK_KINDS = [
   "upcoming_visit",
   "coach_checkin",
   "sync_issue",
+  "feature_offer",
 ] as const;

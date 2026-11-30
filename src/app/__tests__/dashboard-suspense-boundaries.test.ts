@@ -4,8 +4,8 @@ import { dashboardSource } from "@/__tests__/helpers/dashboard-source";
 /**
  * v1.4.40 — dashboard Suspense boundaries.
  *
- * Audit-H2 flagged "no `<Suspense>` boundaries anywhere in the app".
- * The v1.4.40 W-RSC wave wraps every dashboard tile cell and every
+ * The app once had no `<Suspense>` boundary anywhere.
+ * The dashboard wraps every tile cell and every
  * chart cell in a per-cell `<Suspense>` boundary so the composition
  * reads as a grid of independently-suspending islands rather than a
  * flat client tree with shared loading semantics.
@@ -42,7 +42,7 @@ describe("v1.4.40 — dashboard per-cell Suspense boundaries", () => {
 
   it("wraps each tile-strip cell in a `<Suspense>` boundary with a layout-stable placeholder", () => {
     const src = dashboardSource();
-    // v1.4.41 W-FRONTEND-FACTORY (UX M1) swapped the prior `null`
+    // v1.4.41 W-FRONTEND-FACTORY swapped the prior `null`
     // fallback for an `aria-hidden` placeholder div; v1.16.0 upgraded
     // it to the structured `<TrendCardSkeleton>` silhouette (the
     // aria-hidden + trend-card chrome now live inside the component,

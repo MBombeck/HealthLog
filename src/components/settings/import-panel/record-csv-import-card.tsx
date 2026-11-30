@@ -25,7 +25,11 @@ import type { RecordImportResult } from "@/lib/validations/record-import";
 
 import { ListItem } from "@/components/ui/list-row";
 
-import { SourceIcon, useOpenOnAnchor } from "./import-card-shell";
+import {
+  CHOOSE_BUTTON_CLASS,
+  SourceIcon,
+  useOpenOnAnchor,
+} from "./import-card-shell";
 
 /** The head of the file the mapping screen reads: enough for six rows. */
 const HEAD_BYTES = 64 * 1024;
@@ -112,7 +116,7 @@ function RecordCsvRow({
           type="button"
           variant="outline"
           size="sm"
-          className="relative z-10"
+          className={CHOOSE_BUTTON_CLASS}
           data-slot={`record-import-open-${kind}`}
           onClick={onOpen}
         >
@@ -260,11 +264,7 @@ function RecordCsvImportSheet({
       title={t(`recordImport.sheetTitle.${kind}`)}
       description={t(`recordImport.sheetDescription.${kind}`)}
       footer={
-        done ? (
-          <Button type="button" onClick={() => onOpenChange(false)}>
-            {t("recordImport.close")}
-          </Button>
-        ) : (
+        done ? null : (
           <>
             <Button
               type="button"

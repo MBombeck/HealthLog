@@ -70,9 +70,8 @@ export function GrantsGivenCard() {
         )}
         {!isLoading && !isError && given.length === 0 && (
           <EmptyState
-            icon={<Users className="size-6" />}
+            variant="plain"
             title={t("recordSharing.given.emptyTitle")}
-            description={t("recordSharing.given.emptyDescription")}
           />
         )}
         {given.length > 0 && (

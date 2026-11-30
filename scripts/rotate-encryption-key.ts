@@ -742,6 +742,18 @@ async function main() {
       await rotateBytesColumn("SeizureEvent", field, prisma.seizureEvent),
     );
   }
+  // Imaging exams (#1672): body part, facility, requesting doctor and
+  // conclusion. NULL columns are skipped by the walk.
+  for (const field of [
+    "bodyPartEncrypted",
+    "facilityEncrypted",
+    "requestingDoctorEncrypted",
+    "conclusionEncrypted",
+  ] as const) {
+    results.push(
+      await rotateBytesColumn("ImagingExam", field, prisma.imagingExam),
+    );
+  }
   // v1.42 — a life event's title and note. The note is NULL on most rows,
   // which the walk skips.
   results.push(
@@ -1054,7 +1066,7 @@ async function main() {
   // of the text alone would leave the tokens hashed under the OLD subkey and
   // search would silently miss the row. This dedicated block re-encrypts the
   // text AND re-tokenises from the decrypted plaintext under the NEW subkey in
-  // the same update (P2-D7). Bounded id-cursor batches — the text is capped but
+  // the same update. Bounded id-cursor batches — the text is capped but
   // still a blob, so an unbounded findMany is avoided. Idempotent: rows already
   // on the active key are skipped, so an interrupted run resumes safely.
   {

@@ -44,6 +44,7 @@ import {
 import { resolveIntlLocale } from "@/lib/format-locale";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { metricHref, webHref } from "@/lib/links/hrefs";
+import { formatDose } from "@/lib/medications/format-dose";
 import { MOOD_LABEL_KEYS } from "@/lib/mood/labels";
 import { cn } from "@/lib/utils";
 
@@ -77,8 +78,7 @@ import { useDayValueFormat } from "./use-day-value-format";
  */
 
 /** Section label, ui-standards.md §5. */
-export const DAY_SECTION_LABEL =
-  "text-muted-foreground text-xs font-medium tracking-wide uppercase";
+export const DAY_SECTION_LABEL = "text-muted-foreground text-xs font-medium";
 
 /* ─── Focus ───────────────────────────────────────────────────────────── */
 
@@ -358,7 +358,9 @@ export function DayRunning({
           const cycleLine = cycleRunningLine(item, t);
           const title = dayTitle(item.kind, item.title, t);
           const doseInName = item.sub !== null && DOSE_SUB_KINDS.has(item.kind);
-          const name = doseInName ? `${title} ${item.sub}` : title;
+          const name = doseInName
+            ? `${title} ${formatDose(item.sub, t, locale)}`
+            : title;
           const chip =
             cycleLine === null && item.sub !== null && !doseInName
               ? dayMeta(item.kind, item.sub, t)
@@ -638,7 +640,7 @@ const EVENT_ICON: Record<DayEventKind, LucideIcon> = {
 const DOSE_META_EVENT_KINDS: ReadonlySet<DayEventKind> = new Set(["intake"]);
 
 export function DayEvents({ events }: { events: readonly DayEvent[] }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const fmt = useFormatters();
   if (events.length === 0) return null;
   return (
@@ -650,7 +652,9 @@ export function DayEvents({ events }: { events: readonly DayEvent[] }) {
           const doseInName =
             !!event.meta && DOSE_META_EVENT_KINDS.has(event.kind);
           const title = dayTitle(event.kind, event.title, t);
-          const name = doseInName ? `${title} ${event.meta}` : title;
+          const name = doseInName
+            ? `${title} ${formatDose(event.meta, t, locale)}`
+            : title;
           const meta =
             event.meta && !doseInName
               ? dayMeta(event.kind, event.meta, t, event.title)

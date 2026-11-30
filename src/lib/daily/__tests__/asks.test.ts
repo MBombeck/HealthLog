@@ -14,7 +14,11 @@ import {
   isMandatoryAsk,
   OPTIONAL_ASK_KINDS,
   DAILY_ASK_KINDS,
+  buildEmergencyWalletAsk,
+  FEATURE_ASK_CATEGORY,
+  FEATURE_ASK_KINDS,
   resolveDailyAsks,
+  sourceStalledAsks,
   type AskCandidate,
   type DailyAsk,
 } from "@/lib/daily/asks";
@@ -28,10 +32,11 @@ import {
   PRIORITY_ITEM_KINDS,
   type PriorityItem,
 } from "@/lib/daily/priority-item";
-import { askLaterKey } from "@/lib/daily/ask-intents";
+import { askLaterKey, EMERGENCY_WALLET_ASK_KEY } from "@/lib/daily/ask-intents";
 import { doseWindowItemKey } from "@/lib/daily/priority-item-key";
 import type { MedsTodayBlock } from "@/lib/dashboard/meds-today";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
+import type { DailyDigestQuietSource } from "@/lib/daily/quiet-source-items";
 import {
   aiUnavailable,
   DIGEST_AI_AVAILABLE,
@@ -245,13 +250,86 @@ describe("the person's switches", () => {
   });
 
   it("offers a switch only for optional categories", () => {
-    for (const kind of OPTIONAL_ASK_KINDS) {
+    for (const category of OPTIONAL_ASK_KINDS) {
+      // `feature_offer` is the switch of the feature asks, not a kind.
+      const kind =
+        category === FEATURE_ASK_CATEGORY ? FEATURE_ASK_KINDS[0] : category;
       expect(isMandatoryAsk({ kind, tier: "due" })).toBe(false);
     }
     expect(isMandatoryAsk({ kind: "dose_window", tier: "safety" })).toBe(true);
     for (const kind of ["push_relay", "server_setup"] as const) {
       expect(isMandatoryAsk({ kind, tier: "decision" })).toBe(true);
     }
+  });
+});
+
+describe("emergency_wallet", () => {
+  const wallet = () => buildEmergencyWalletAsk(t, "2026-07-15");
+
+  it("offers the card with Add to its Wallet section and a Later for the day", () => {
+    const ask = wallet();
+    expect(ask).toMatchObject({
+      kind: "emergency_wallet",
+      tier: "due",
+      itemKey: EMERGENCY_WALLET_ASK_KEY,
+      title: "Emergency card",
+      body: "Add to Wallet",
+      learnMore: null,
+    });
+    expect(ask.actions).toEqual([
+      {
+        labelKey: "daily.action.add",
+        intent: ASK_INTENT.walletAdd,
+        href: "/emergency-card#wallet",
+      },
+      {
+        labelKey: "daily.action.later",
+        intent: `${ASK_INTENT.later}:${askLaterKey("2026-07-15", EMERGENCY_WALLET_ASK_KEY)}`,
+      },
+    ]);
+    // Its "Later" names the day, so it is not the no that ends the offer,
+    // and the dismiss route takes it.
+    const key = ask.actions[1].intent.slice(ASK_INTENT.later.length + 1);
+    expect(key).not.toBe(EMERGENCY_WALLET_ASK_KEY);
+    expect(isDismissibleItemKey(key)).toBe(true);
+  });
+
+  it("comes last, after what is due", () => {
+    expect(
+      resolve([checkups], { featureAsks: [wallet()] }).map((a) => a.kind),
+    ).toEqual(["preventive_care", "emergency_wallet"]);
+  });
+
+  it("after a no, it stays away on every later day", () => {
+    const held = new Set([EMERGENCY_WALLET_ASK_KEY]);
+    for (const today of ["2026-07-16", "2026-07-17", "2027-01-01"]) {
+      expect(
+        resolve([], { featureAsks: [wallet()], snoozedItemKeys: held, today }),
+      ).toEqual([]);
+    }
+  });
+
+  it("follows the Features switch and waits in Rest mode", () => {
+    const featureAsks = [wallet()];
+    expect(resolve([], { featureAsks, enabledKinds: ["dose_window"] })).toEqual(
+      [],
+    );
+    expect(
+      resolve([], { featureAsks, enabledKinds: [FEATURE_ASK_CATEGORY] }).length,
+    ).toBe(1);
+    expect(resolve([], { featureAsks, restMode: true })).toEqual([]);
+  });
+
+  it("reaches the digest's asks only when the loader said so", () => {
+    const base = asksFixtureInput("en");
+    const kinds = (input: DailyDigestInput) =>
+      (buildDailyDigest(input, t).asks ?? []).map((a) => a.kind);
+    expect(kinds({ ...base, emergencyWalletAsk: false })).not.toContain(
+      "emergency_wallet",
+    );
+    expect(kinds({ ...base, emergencyWalletAsk: true }).at(-1)).toBe(
+      "emergency_wallet",
+    );
   });
 });
 
@@ -725,6 +803,22 @@ describe("an ask says the thing in its title and its state in the body", () => {
 });
 
 describe("the browser test's asks are the builder's", () => {
+  it("every Later names today, the Wallet offer's too", () => {
+    const input = asksFixtureInput("en");
+    const asks = buildDailyDigest(input, getServerTranslator("en").t).asks;
+    const later = asks.flatMap((ask) =>
+      ask.actions
+        .filter((action) => action.intent?.startsWith("ask.later:"))
+        .map((action) => [ask.kind, action.intent!.slice("ask.later:".length)]),
+    );
+    // The fixture carries the Wallet offer and at least five other asks.
+    expect(later.length).toBeGreaterThanOrEqual(6);
+    expect(later.map(([kind]) => kind)).toContain("emergency_wallet");
+    for (const [, key] of later) {
+      expect(key.startsWith(askLaterKey(input.todayLocalDate, ""))).toBe(true);
+    }
+  });
+
   it("serverAsks equals buildDailyDigest for the same input, every language", () => {
     const pick = (asks: DailyAsk[]) =>
       asks.map((a) => [
@@ -738,8 +832,153 @@ describe("the browser test's asks are the builder's", () => {
       const input = asksFixtureInput(locale);
       const built = buildDailyDigest(input, getServerTranslator(locale).t).asks;
       expect(pick(serverAsks(locale))).toEqual(pick(built));
-      expect(built).toHaveLength(6);
+      expect(built).toHaveLength(8);
     }
+  });
+});
+
+describe("a source that went quiet (source_stalled)", () => {
+  /** A source the stall rule holds quiet, as the digest loader words it. */
+  const quiet = (
+    source: string,
+    provider: string,
+    days = 3,
+  ): DailyDigestQuietSource => ({
+    source,
+    provider,
+    sinceYesterday: days <= 1,
+    date: "13 Jul",
+    days,
+    href: `/settings/integrations#${source}`,
+  });
+  const stalled = (over: Partial<DailyDigestInput> = {}) =>
+    buildDailyDigest(
+      input({ quietSources: [quiet("oura", "Oura")], ...over }),
+      t,
+    ).asks.filter((a) => a.kind === "source_stalled");
+
+  it("asks about a source the stall rule holds quiet", () => {
+    const [ask] = stalled();
+    expect(ask).toMatchObject({
+      kind: "source_stalled",
+      tier: "due",
+      itemKey: "source_stalled:oura",
+      title: "Oura",
+      body: "3 days quiet",
+      learnMore: null,
+    });
+    expect(ask.actions).toEqual([
+      {
+        labelKey: "daily.action.open",
+        intent: "sync.reconnect",
+        href: "/settings/integrations#oura",
+      },
+      {
+        labelKey: "daily.action.later",
+        intent: `${ASK_INTENT.later}:ask-later:2026-07-16:source_stalled:oura`,
+      },
+    ]);
+  });
+
+  it("asks nothing without a quiet source: the rule decides, not the ask", () => {
+    expect(stalled({ quietSources: [] })).toEqual([]);
+    expect(stalled({ quietSources: undefined })).toEqual([]);
+  });
+
+  it("not for a source whose sign-in is asked for already", () => {
+    const digest = buildDailyDigest(
+      input({
+        quietSources: [quiet("oura", "Oura")],
+        syncIssues: [
+          {
+            integration: "oura",
+            state: "error_reauth",
+            lastSuccessAt: new Date(NOW.getTime() - 3 * DAY).toISOString(),
+          },
+        ],
+      }),
+      t,
+    );
+    expect(digest.asks.map((a) => [a.kind, a.itemKey])).toEqual([
+      ["sync_issue", "sync_issue:oura"],
+    ]);
+  });
+
+  it("not while it is set aside for the day", () => {
+    expect(
+      stalled({
+        snoozedDoseItemKeys: new Set(["source_stalled:oura"]),
+      }),
+    ).toEqual([]);
+  });
+
+  it("not when the sync category is switched off", () => {
+    expect(
+      stalled({
+        enabledHeroItemKinds: PRIORITY_ITEM_KINDS.filter(
+          (k) => k !== "sync_issue",
+        ),
+      }),
+    ).toEqual([]);
+  });
+
+  it("asks once per source, each under its own key", () => {
+    const asks = sourceStalledAsks(
+      {
+        quietSources: [
+          quiet("oura", "Oura"),
+          quiet("oura", "Oura", 5),
+          quiet("whoop", "WHOOP"),
+        ],
+        syncIssues: [],
+        todayLocalDate: "2026-07-16",
+        locale: "en",
+      },
+      t,
+    );
+    expect(asks.map((a) => a.itemKey)).toEqual([
+      "source_stalled:oura",
+      "source_stalled:whoop",
+    ]);
+  });
+
+  it("comes after a reconnect of another source, in the due tier", () => {
+    const digest = buildDailyDigest(
+      input({
+        quietSources: [quiet("oura", "Oura")],
+        syncIssues: [
+          {
+            integration: "withings",
+            state: "error_reauth",
+            lastSuccessAt: new Date(NOW.getTime() - 3 * DAY).toISOString(),
+          },
+        ],
+      }),
+      t,
+    );
+    expect(digest.asks.map((a) => a.itemKey)).toEqual([
+      "sync_issue:withings",
+      "source_stalled:oura",
+    ]);
+  });
+
+  it("counts the days in the reader's language", () => {
+    const de = getServerTranslator("de").t;
+    const ru = getServerTranslator("ru").t;
+    const one = (locale: "de" | "ru" | "en", tr: typeof t, days: number) =>
+      sourceStalledAsks(
+        {
+          quietSources: [quiet("oura", "Oura", days)],
+          syncIssues: [],
+          todayLocalDate: "2026-07-16",
+          locale,
+        },
+        tr,
+      )[0].body;
+    expect(one("en", t, 1)).toBe("1 day quiet");
+    expect(one("de", de, 2)).toBe("2\u00a0T. verstummt");
+    expect(one("ru", ru, 2)).toBe("Молчит 2 дня");
+    expect(one("ru", ru, 5)).toBe("Молчит 5 дней");
   });
 });
 

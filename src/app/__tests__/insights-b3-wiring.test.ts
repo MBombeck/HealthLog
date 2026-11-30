@@ -37,7 +37,7 @@ function load(path: string): string {
 
 describe("v1.4.20 B3 — /insights mounts TrendsRow", () => {
   it("imports the trends-row component", () => {
-    // v1.4.33 IW2 deferred below-the-fold blocks behind `next/dynamic`,
+    // v1.4.33 deferred below-the-fold blocks behind `next/dynamic`,
     // so the static `from "..."` import-string was replaced with a
     // `dynamic(() => import("..."))` call. Either spelling counts as
     // a load-bearing reference to the module path.

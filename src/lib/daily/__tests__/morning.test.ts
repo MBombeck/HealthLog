@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import { getServerTranslator } from "@/lib/i18n/server-translator";
+import { metricHref } from "@/lib/links/hrefs";
 import type { TodayVital } from "@/lib/daily/today-overview";
 import {
   buildDailyMorning,
@@ -32,8 +33,8 @@ function vital(over: Partial<TodayVital> = {}): TodayVital {
     high: 58,
     direction: "in",
     daysAgo: 0,
-    valueLabel: "54 bpm",
-    rangeLabel: "50 to 58 bpm",
+    valueLabel: "54\u00a0bpm",
+    rangeLabel: "50 to 58\u00a0bpm",
     moduleKey: null,
     ...over,
   };
@@ -122,7 +123,7 @@ describe("morning lead: one rank per state", () => {
   it("rank 0: a confirmed floor wins over everything, with its value", () => {
     const lead = expectRank(
       {
-        floor: { reason: "bp_hypertensive", valueLabel: "184/122 mmHg" },
+        floor: { reason: "bp_hypertensive", valueLabel: "184/122\u00a0mmHg" },
         restMode: { day: 3 },
         vitals: [out("BLOOD_PRESSURE_SYS"), out("RESTING_HEART_RATE")],
         sleepPending: true,
@@ -130,7 +131,7 @@ describe("morning lead: one rank per state", () => {
       "floor",
     );
     expect(lead.text).toBe(
-      "Blood pressure reached 184/122 mmHg in the last 24 hours.",
+      "Blood pressure reached 184/122\u00a0mmHg in the last 24 hours.",
     );
   });
 
@@ -198,8 +199,8 @@ describe("morning lead: one rank per state", () => {
       {
         vitals: [
           out("RESTING_HEART_RATE", {
-            valueLabel: "61 bpm",
-            rangeLabel: "52 to 57 bpm",
+            valueLabel: "61\u00a0bpm",
+            rangeLabel: "52 to 57\u00a0bpm",
           }),
           vital({ type: "HEART_RATE_VARIABILITY" }),
         ],
@@ -208,7 +209,7 @@ describe("morning lead: one rank per state", () => {
       "vital_outside",
     );
     expect(lead.text).toBe(
-      "Resting heart rate averages 61 bpm today, above your usual range (52 to 57 bpm).",
+      "Resting heart rate averages 61\u00a0bpm today, above your usual range (52 to 57\u00a0bpm).",
     );
   });
 
@@ -245,6 +246,8 @@ describe("morning lead: one rank per state", () => {
     const morning = buildDailyMorning(input({ ...pending, localHour: 21 }), t);
     const night = morning.cards.find((c) => c.kind === "night");
     expect(night?.lines[0]?.text).toBe(t("daily.morningCard.nightPending"));
+    // A night not in yet names no reading, so it links nowhere.
+    expect(night?.lines[0]?.href).toBeNull();
   });
 
   it("rank 4 does not speak when the sleep module is off", () => {
@@ -322,14 +325,17 @@ describe("morning lead: one rank per state", () => {
           vital({ type: "BLOOD_PRESSURE_SYS", value: 182 }),
           vital({ type: "BLOOD_PRESSURE_DIA", value: 121 }),
         ],
-        floorReading: { reason: "bp_hypertensive", valueLabel: "182/121 mmHg" },
+        floorReading: {
+          reason: "bp_hypertensive",
+          valueLabel: "182/121\u00a0mmHg",
+        },
         sleepExpected: true,
         sleepPending: true,
       },
       "vital_outside",
     );
     expect(lead.text).toBe(
-      "Blood pressure reached 182/121 mmHg in the last 24 hours.",
+      "Blood pressure reached 182/121\u00a0mmHg in the last 24 hours.",
     );
   });
 
@@ -385,10 +391,10 @@ describe("morning lead: one rank per state", () => {
   it("rank 8: a scale reading alone in range names it", () => {
     expect(
       expectRank(
-        { vitals: [vital({ type: "WEIGHT", valueLabel: "80 kg" })] },
+        { vitals: [vital({ type: "WEIGHT", valueLabel: "80\u00a0kg" })] },
         "in_range",
       ).text,
-    ).toMatch(/^Weight averages 80 kg today, inside your usual range/);
+    ).toMatch(/^Weight averages 80\u00a0kg today, inside your usual range/);
   });
 
   it("rank 8: an ordinary night with no values today", () => {
@@ -613,6 +619,76 @@ describe("morning cards", () => {
     expect(card?.lines).toHaveLength(2);
   });
 
+  it("never states the lead's finding again in the today-different card", () => {
+    const rows = (over: Partial<MorningInput>) => {
+      const m = buildDailyMorning(
+        input({ readiness: readiness(), ...over }),
+        t,
+      );
+      const card = m.cards.find((c) => c.kind === "today_different");
+      return { lead: m.lead, lines: card?.lines.map((l) => l.text) ?? [] };
+    };
+    // One vital out: the lead names it, the card moves on to readiness.
+    const one = rows({
+      vitals: [
+        out("OXYGEN_SATURATION", { direction: "below", valueLabel: "91 %" }),
+      ],
+    });
+    expect(one.lead.key).toBe("vital_outside");
+    expect(one.lead.text).toContain("91 %");
+    expect(one.lines.some((l) => l.includes("91 %"))).toBe(false);
+    expect(one.lines[0]).toBe("Readiness in a middle range");
+    // Both halves of a blood pressure (one signal): the lead names the
+    // first, the card only the other.
+    const bp = rows({
+      vitals: [
+        out("BLOOD_PRESSURE_SYS", { valueLabel: "151 mmHg" }),
+        out("BLOOD_PRESSURE_DIA", { valueLabel: "97 mmHg" }),
+      ],
+    });
+    expect(bp.lead.key).toBe("vital_outside");
+    expect(bp.lead.text).toContain("151 mmHg");
+    expect(bp.lines).toHaveLength(1);
+    expect(bp.lines[0]).toContain("97 mmHg");
+    // A safety floor on blood pressure leads; no blood pressure row repeats it.
+    const floor = rows({
+      floor: { reason: "bp_hypertensive", valueLabel: "184/122 mmHg" },
+      vitals: [
+        out("BLOOD_PRESSURE_SYS", { valueLabel: "184 mmHg" }),
+        out("WEIGHT", { valueLabel: "82 kg" }),
+      ],
+    });
+    expect(floor.lead.key).toBe("floor");
+    expect(floor.lines.some((l) => l.includes("184"))).toBe(false);
+    expect(floor.lines.some((l) => l.includes("82 kg"))).toBe(true);
+  });
+
+  it("links every line that names a metric to that metric's page", () => {
+    const outside = buildDailyMorning(
+      input({
+        readiness: readiness(),
+        vitals: [out("RESTING_HEART_RATE"), out("HEART_RATE_VARIABILITY")],
+      }),
+      t,
+    ).cards.find((c) => c.kind === "today_different");
+    expect(outside?.lines.map((l) => l.href)).toEqual([
+      metricHref("RESTING_HEART_RATE"),
+      metricHref("HEART_RATE_VARIABILITY"),
+    ]);
+    const ready = buildDailyMorning(
+      input({ readiness: readiness() }),
+      t,
+    ).cards.find((c) => c.kind === "today_different");
+    expect(ready?.lines.map((l) => l.href)).toEqual([
+      metricHref("readiness"),
+      metricHref("RESTING_HEART_RATE"),
+      metricHref("mood") ?? "/insights",
+    ]);
+    for (const line of [...(outside?.lines ?? []), ...(ready?.lines ?? [])]) {
+      expect(line.href, line.text).toMatch(/^\/insights/);
+    }
+  });
+
   it("names at most two readiness contributors, heaviest deduction first", () => {
     const m = buildDailyMorning(input({ readiness: readiness() }), t);
     const card = m.cards.find((c) => c.kind === "today_different");
@@ -698,7 +774,7 @@ describe("morning cards", () => {
 });
 
 describe("floor readings", () => {
-  const label = (mgdl: number) => `${mgdl} mg/dL`;
+  const label = (mgdl: number) => `${mgdl}\u00a0mg/dL`;
 
   it("names the most extreme reading past the floor, or nothing", () => {
     const bp = [
@@ -708,7 +784,7 @@ describe("floor readings", () => {
     ];
     expect(floorFromReadings({ bp, glucose: [] }, null, label)).toEqual({
       reason: "bp_hypertensive",
-      valueLabel: "184/100 mmHg",
+      valueLabel: "184/100\u00a0mmHg",
     });
     expect(
       floorFromReadings(
@@ -730,13 +806,13 @@ describe("floor readings", () => {
         "glucose_hypo",
         label,
       ),
-    ).toEqual({ reason: "glucose_hypo", valueLabel: "58 mg/dL" });
+    ).toEqual({ reason: "glucose_hypo", valueLabel: "58\u00a0mg/dL" });
     expect(
       floorFromReadings({ bp: [], glucose: [96, 52] }, null, label),
-    ).toEqual({ reason: "glucose_hypo_severe", valueLabel: "52 mg/dL" });
+    ).toEqual({ reason: "glucose_hypo_severe", valueLabel: "52\u00a0mg/dL" });
     expect(
       floorFromReadings({ bp: [], glucose: [260, 240] }, null, label),
-    ).toEqual({ reason: "glucose_hyper", valueLabel: "260 mg/dL" });
+    ).toEqual({ reason: "glucose_hyper", valueLabel: "260\u00a0mg/dL" });
   });
 });
 

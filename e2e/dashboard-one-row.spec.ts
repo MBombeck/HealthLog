@@ -11,7 +11,7 @@ import {
 /**
  * The tile strip shows one row: as many tiles as fit the width, the ones
  * with something to say first, and the rest under "All values", which
- * opens in place and is stored in the layout.
+ * opens in place and stays open in this browser, never in the layout.
  */
 test.describe("dashboard tile strip, one row", () => {
   test.use({ storageState: STORAGE_STATE_PATH });
@@ -84,9 +84,51 @@ test.describe("dashboard tile strip, one row", () => {
     await expect(strip).toHaveAttribute("data-expanded", "true");
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(visible).toHaveCount(await tiles.count());
-    await expect
-      .poll(() => saved)
-      .toEqual([{ version: 1, tilesExpanded: true }]);
+
+    // This browser keeps it open; the account's layout is not written.
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(strip).toHaveAttribute("data-expanded", "true", {
+      timeout: 15_000,
+    });
+    await expect(visible).toHaveCount(await tiles.count());
+    expect(saved).toEqual([]);
+
+    await toggle.click();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(strip).toHaveAttribute("data-expanded", "false", {
+      timeout: 15_000,
+    });
+    await expect(visible).toHaveCount(2);
+  });
+
+  test("the app's open choice does not open the web's row", async ({
+    page,
+  }) => {
+    await page.unroute(/\/api\/dashboard\/snapshot(\?|$)/);
+    const snapshot = buildMockSnapshot({ summaries });
+    snapshot.layout = { ...snapshot.layout, tilesExpanded: true };
+    snapshot.tiles.order = orderStripWidgets(snapshot.layout, {});
+    await page.route(/\/api\/dashboard\/snapshot(\?|$)/, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ data: snapshot, error: null }),
+      }),
+    );
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const strip = page.locator('[data-slot="dashboard-tile-strip"]');
+    await expect(strip).toHaveAttribute("data-expanded", "false", {
+      timeout: 15_000,
+    });
+    const visible = strip.locator("[data-tile-id]:visible");
+    const tops = await visible.evaluateAll((els) =>
+      els.map((el) => Math.round(el.getBoundingClientRect().top)),
+    );
+    expect(new Set(tops).size).toBe(1);
+    await expect(
+      page.locator('[data-slot="dashboard-tiles-toggle"]'),
+    ).toHaveAttribute("aria-expanded", "false");
   });
 
   test("a wide screen has no switch when every tile fits", async ({ page }) => {

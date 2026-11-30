@@ -31,7 +31,7 @@ export async function readBpInTargetBlock(
    * stops mismatching its math with its label. The tile's
    * `compareDelta` is `last30Days - priorMonth` (or `… - priorYear`)
    * matching the user's `comparisonBaseline` selection, never
-   * `last30Days - allTime` (the v1.4.22 A2 shortcut).
+   * `last30Days - allTime` (the v1.4.22 shortcut).
    */
   let bpInTargetPctPriorMonth: number | null = null;
   let bpInTargetPctPriorYear: number | null = null;

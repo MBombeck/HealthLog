@@ -165,7 +165,7 @@ export const GUARDIAN_ROUTES_SERVED_ELSEWHERE: Readonly<
   Record<string, string>
 > = {
   "onboarding/extras":
-    "The getting-started checklist's optional group on the dashboard (`getting-started-extras.tsx`): presence and counts only, for the owner or the guardian inside the profile.",
+    "No page: a deprecated API read (removed in 2.0) of the optional parts of a first setup, presence and counts only, for the owner or the guardian inside the profile.",
   "record-settings":
     "The managed-profile Settings sections (`record-settings-section-gate.tsx`), listed by `SETTINGS_DESTINATION_INVENTORY`.",
   "record-settings/[family]":

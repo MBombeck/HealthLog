@@ -20,6 +20,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { reorderById } from "@/lib/insights-layout-reorder";
 import { prefersReducedMotion } from "@/lib/charts/reduced-motion";
@@ -154,11 +155,7 @@ export function MedicationOrderEditor({
     // itself scrollable (second scrollbar — ui-standards.md §9 one-scroll-floor).
     <div className="relative space-y-4" data-slot="medication-order-editor">
       {medications.length === 0 && (
-        <EmptyState
-          variant="plain"
-          size="compact"
-          title={t("medications.emptyTitle")}
-        />
+        <EmptyState variant="plain" title={t("medications.emptyTitle")} />
       )}
       {activeIds.length > 0 && (
         <ReorderSection
@@ -191,7 +188,7 @@ export function MedicationOrderEditor({
       )}
 
       {dirty && (
-        <div className="flex items-center justify-end gap-2">
+        <ActionPair>
           <Button
             variant="outline"
             size="sm"
@@ -206,7 +203,7 @@ export function MedicationOrderEditor({
             )}
             {t("common.save")}
           </Button>
-        </div>
+        </ActionPair>
       )}
     </div>
   );
@@ -329,7 +326,7 @@ function SortableMedicationRow({
   labels,
   onMove,
 }: SortableMedicationRowProps) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const {
     attributes,
     listeners,
@@ -372,7 +369,7 @@ function SortableMedicationRow({
           {medication.name}
         </span>
         <span className="text-muted-foreground block truncate text-xs">
-          {formatDose(medication.dose, t)}
+          {formatDose(medication.dose, t, locale)}
           {!medication.active && <>, {labels.inactive}</>}
         </span>
       </span>

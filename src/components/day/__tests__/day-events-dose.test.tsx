@@ -46,7 +46,7 @@ function lines(events: DayEvent[]): string[] {
 describe("DayEvents dose", () => {
   it("names an intake with its dose on one line", () => {
     expect(lines([event("intake", "Ramipril", "5mg")])).toEqual([
-      "Ramipril 5mg",
+      "Ramipril 5\u00a0mg",
     ]);
   });
 

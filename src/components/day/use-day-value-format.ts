@@ -6,7 +6,7 @@ import { useUnitDisplay } from "@/hooks/use-unit-display";
 import type { DayValue } from "@/lib/day/contract";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { formatDurationMinutes } from "@/lib/i18n/duration";
-import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-keys";
+import { metricName } from "@/lib/measurements/type-label-keys";
 import { measurementUnitLabel } from "@/lib/measurements/unit-label";
 import { getUnitForType } from "@/lib/measurements/unit-map";
 
@@ -72,11 +72,9 @@ export function useDayValueFormat() {
 
   const labelFor = useCallback(
     (tileKey: string): string => {
-      if (tileKey === "BLOOD_PRESSURE") return t("charts.bloodPressure");
-      const key = (MEASUREMENT_TYPE_LABEL_KEYS as Record<string, string>)[
-        tileKey
-      ];
-      return key ? t(key) : tileKey;
+      // A tile title is one line: the glossary's short form ("HRV (SDNN)"),
+      // the same name the start page and the score pages print.
+      return metricName(tileKey, t).short;
     },
     [t],
   );

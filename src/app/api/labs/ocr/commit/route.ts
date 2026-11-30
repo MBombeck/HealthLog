@@ -56,7 +56,7 @@ import {
   labReadingDay,
   labReadingDaySearchRange,
 } from "@/lib/labs/reading-day";
-import { resolveUserTimezone } from "@/lib/tz/resolver";
+import { resolveStoredTimezone, resolveUserTimezone } from "@/lib/tz/resolver";
 
 export const POST = apiHandler(withIdempotency<[NextRequest]>(commitOcrRows));
 
@@ -136,7 +136,7 @@ function inBatchKey(
   tz: string,
   biomarkerId: string | null,
 ): string {
-  // Two spellings of one marker in one document are one marker (D1223).
+  // Two spellings of one marker in one document are one marker.
   const analyte = biomarkerId
     ? `bm:${biomarkerId}`
     : row.analyte.trim().toLowerCase();
@@ -155,21 +155,25 @@ async function commitOcrRows(request: NextRequest) {
 
   // OCR_MAX_ROWS rows at every field's longest bound run past 256 KB; 512
   // keeps a full report in one body with room to spare.
-  const parsed = await parseJsonBody(request, ocrCommitSchema, {
-    maxBytes: 512 * 1024,
-    action: "labs.ocr.commit.validation-failed",
-    countIssues: true,
-    onInvalid: (error) => {
-      // Free-text analyte / unit could land in a Zod issue message — strip values.
-      const auditIssues = sanitiseZodIssues(error.issues, {
-        stripValuesFromMessage: true,
-      });
-      auditLog("labs.ocr.commit.validation-failed", {
-        userId: user.id,
-        details: { issues: auditIssues },
-      }).catch(() => {});
+  const parsed = await parseJsonBody(
+    request,
+    ocrCommitSchema(await resolveStoredTimezone(user.timezone)),
+    {
+      maxBytes: 512 * 1024,
+      action: "labs.ocr.commit.validation-failed",
+      countIssues: true,
+      onInvalid: (error) => {
+        // Free-text analyte / unit could land in a Zod issue message — strip values.
+        const auditIssues = sanitiseZodIssues(error.issues, {
+          stripValuesFromMessage: true,
+        });
+        auditLog("labs.ocr.commit.validation-failed", {
+          userId: user.id,
+          details: { issues: auditIssues },
+        }).catch(() => {});
+      },
     },
-  });
+  );
   if (!parsed.ok) return parsed.error;
 
   const inserted: ReturnType<typeof serialiseLabResult>[] = [];

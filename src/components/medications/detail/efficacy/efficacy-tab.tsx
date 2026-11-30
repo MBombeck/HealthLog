@@ -49,7 +49,7 @@ import {
 import { ChangeAtStartSummary } from "./change-at-start-summary";
 import { RetargetSheet, useMayRetarget } from "./retarget-sheet";
 
-// v1.30 UI audit (M8) — `EfficacyChart` mounts inside `TargetCard`'s own
+// v1.30 UI audit — `EfficacyChart` mounts inside `TargetCard`'s own
 // `<Card>` as a bare 220px `ResponsiveContainer` with no chrome of its own.
 // The default `<ChartSkeleton>` fallback is a rounded-xl bordered card with
 // faux header + a 240/280px band — a card nested in a card, then a ~100px
@@ -345,7 +345,6 @@ function TargetCard({
         ) : (
           <EmptyState
             variant="plain"
-            size="compact"
             title={t("medications.efficacy.noSeries")}
           />
         )}

@@ -1,8 +1,13 @@
 "use client";
 
-import { Suspense, useId, useState, type ReactNode } from "react";
+import {
+  Suspense,
+  useId,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
-import { useQueryClient } from "@tanstack/react-query";
 import { Activity, ChevronDown, Plus } from "lucide-react";
 
 import { ChartSkeleton } from "@/components/charts/chart-skeleton";
@@ -18,11 +23,8 @@ import { dashboardTileHref } from "@/components/dashboard/tile-destinations";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { AuthUser } from "@/hooks/use-auth";
-import { apiPut } from "@/lib/api/api-fetch";
 import type { DashboardLayout } from "@/lib/dashboard-layout";
 import { useTranslations } from "@/lib/i18n/context";
-import { queryKeys } from "@/lib/query-keys";
-import type { DashboardSnapshot } from "@/lib/dashboard/snapshot";
 import { cn } from "@/lib/utils";
 
 import { ONE_ROW_GRID, oneRowItemClass, oneRowToggleClass } from "./one-row";
@@ -48,8 +50,10 @@ export function DashboardTiles({
   onAddMeasurement,
 }: {
   /**
-   * What sits right above the strip on its gutter (the asks and the score
-   * row), so the three rows read as one grid.
+   * What sits right above the strip (the asks and the score row). Each is
+   * a section of the page like the strip and every chart: they render
+   * straight into the page root, so one section gap (the root's
+   * `space-y-6`) stands between all of them, never a tighter group gap.
    */
   lead?: ReactNode;
   stripEntries: StripEntry[];
@@ -63,7 +67,7 @@ export function DashboardTiles({
   onAddMeasurement: () => void;
 }) {
   const { t } = useTranslations();
-  const { expanded, toggleExpanded } = useTilesExpanded(layout, user);
+  const { expanded, toggleExpanded } = useTilesExpanded(user?.id);
 
   // The skeleton strip reserves the footprint of the tiles the layout
   // configures (tile-capable widgets only), so the
@@ -99,7 +103,6 @@ export function DashboardTiles({
       <EmptyState
         icon={<Activity className="size-6" />}
         title={t("dashboard.emptyTitle")}
-        description={t("dashboard.emptyDescription")}
         action={
           canAddMeasurement ? (
             <Button size="sm" onClick={onAddMeasurement}>
@@ -110,47 +113,43 @@ export function DashboardTiles({
         }
       />
     );
-    return lead ? (
-      <div className="flex flex-col gap-3">
+    return (
+      <>
         {lead}
         {empty}
-      </div>
-    ) : (
-      empty
+      </>
     );
   }
 
   return (
     <>
-      <div className="flex flex-col gap-3 empty:hidden">
-        {lead}
-        {showTileStripSkeleton && (
-          <div className="@container">
-            <div
-              // Mirrors the real grid track, keyed off the configured tile
-              // count: a strip trimmed to three tiles shows three silhouettes.
-              aria-hidden="true"
-              data-slot="dashboard-tile-strip-skeleton"
-              className={ONE_ROW_GRID}
-            >
-              {Array.from({ length: configuredTileCount }).map((_, idx) => (
-                <TrendCardSkeleton
-                  key={`tile-skeleton-${idx}`}
-                  className={expanded ? undefined : oneRowItemClass(idx)}
-                />
-              ))}
-            </div>
+      {lead}
+      {showTileStripSkeleton && (
+        <div className="@container">
+          <div
+            // Mirrors the real grid track, keyed off the configured tile
+            // count: a strip trimmed to three tiles shows three silhouettes.
+            aria-hidden="true"
+            data-slot="dashboard-tile-strip-skeleton"
+            className={ONE_ROW_GRID}
+          >
+            {Array.from({ length: configuredTileCount }).map((_, idx) => (
+              <TrendCardSkeleton
+                key={`tile-skeleton-${idx}`}
+                className={expanded ? undefined : oneRowItemClass(idx)}
+              />
+            ))}
           </div>
-        )}
-        {stripEntries.length > 0 && (
-          <TileStrip
-            entries={stripEntries}
-            expanded={expanded}
-            onToggle={toggleExpanded}
-            user={user}
-          />
-        )}
-      </div>
+        </div>
+      )}
+      {stripEntries.length > 0 && (
+        <TileStrip
+          entries={stripEntries}
+          expanded={expanded}
+          onToggle={toggleExpanded}
+          user={user}
+        />
+      )}
       {chartEntries.map((entry) => (
         <div key={entry.id} className="space-y-2">
           {/* A boundary per chart, so each paints on its own instead of the
@@ -186,28 +185,50 @@ export function DashboardTiles({
   );
 }
 
-/**
- * "All values": open or closed per account, in the layout. A click shows the
- * answer at once; the write follows, and a delegate (who cannot write the
- * owner's layout) keeps the choice for this visit only.
- */
-function useTilesExpanded(layout: DashboardLayout, user: AuthUser | null) {
-  const queryClient = useQueryClient();
-  const [expandedLocal, setExpandedLocal] = useState<boolean | null>(null);
-  const expanded = expandedLocal ?? layout.tilesExpanded === true;
-  const toggleExpanded = () => {
-    const tilesExpanded = !expanded;
-    setExpandedLocal(tilesExpanded);
-    if (user?.accountAccess?.active != null) return;
-    // A failed write leaves the choice for this visit; nothing to retry.
-    apiPut("/api/dashboard/widgets", { version: 1, tilesExpanded }).then(
-      () =>
-        queryClient.setQueriesData<DashboardSnapshot>(
-          { queryKey: queryKeys.dashboardSnapshot() },
-          (old) => old && { ...old, layout: { ...old.layout, tilesExpanded } },
-        ),
-      () => {},
+const TILES_EXPANDED_KEY = "healthlog:dashboard-tiles-expanded";
+
+function readTilesExpanded(userId: string): boolean {
+  try {
+    return (
+      window.localStorage.getItem(`${TILES_EXPANDED_KEY}:${userId}`) === "1"
     );
+  } catch {
+    return false;
+  }
+}
+
+function writeTilesExpanded(userId: string, open: boolean) {
+  try {
+    const key = `${TILES_EXPANDED_KEY}:${userId}`;
+    if (open) window.localStorage.setItem(key, "1");
+    else window.localStorage.removeItem(key);
+  } catch {
+    // Unwritable storage: nothing is remembered.
+  }
+}
+
+/** The stored choice changes only through this tab's own click. */
+const noSubscription = () => () => {};
+
+/**
+ * "All values": closed unless this browser opened it, per account, in
+ * `localStorage`. The layout's `tilesExpanded` is the iPhone app's own
+ * choice; a phone shows two tiles a row, so its answer says nothing about a
+ * wide screen and the web neither reads nor writes it.
+ */
+function useTilesExpanded(userId: string | undefined) {
+  // The click, which holds for this visit even when storage cannot.
+  const [local, setLocal] = useState<boolean | null>(null);
+  const stored = useSyncExternalStore(
+    noSubscription,
+    () => (userId ? readTilesExpanded(userId) : false),
+    () => false,
+  );
+  const expanded = local ?? stored;
+  const toggleExpanded = () => {
+    const open = !expanded;
+    setLocal(open);
+    if (userId) writeTilesExpanded(userId, open);
   };
   return { expanded, toggleExpanded };
 }

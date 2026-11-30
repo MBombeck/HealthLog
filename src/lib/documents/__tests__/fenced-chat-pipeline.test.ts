@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * v1.29.x (S7) — the shared fenced turn pipeline (design §3, adversarial tests
+ * v1.29.x — the shared fenced turn pipeline (design §3, adversarial tests
  * 12, 14, 16, 17, 18, 19). Pins: the capability re-check at the wire (the
  * document pick answers `documentAi`, each extra capability the entry point
  * names is asked for the same provider; any refusal means zero egress and no

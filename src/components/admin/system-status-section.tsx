@@ -14,7 +14,6 @@ import {
   Loader2,
   Map,
   MemoryStick,
-  Server,
   Users,
 } from "lucide-react";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
@@ -93,7 +92,6 @@ export function FailingJobsCard({
       {failingJobs.queues.length === 0 ? (
         <EmptyState
           variant="plain"
-          size="compact"
           title={t("admin.failingJobs.none", {
             hours: failingJobs.windowHours,
           })}
@@ -137,12 +135,9 @@ export function SystemStatusSection() {
   return (
     <div className="space-y-6">
       <HostMetricsChart />
+      {/* The page title names this card; a header of its own said
+          "System status" a second time under it. */}
       <SettingsCard>
-        <SettingsCardHeader
-          icon={Server}
-          title={t("admin.systemStatus")}
-          description={t("admin.systemStatusDescription")}
-        />
         {status ? (
           <div
             // `system-status-grid` names the answered snapshot. The two
@@ -270,7 +265,7 @@ export function SystemStatusSection() {
           // P19: surface load failures inline instead of leaving the
           // section spinning forever. The hook throws on non-OK
           // responses, so isError is true on 500s, network errors, etc.
-          // v1.4.16 Wave-C MED — pair the alert with a Retry button so a
+          // v1.4.16 — pair the alert with a Retry button so a
           // transient 500 (rolling deploy, DB blip) doesn't require a
           // full page reload to recover.
           <QueryErrorRow

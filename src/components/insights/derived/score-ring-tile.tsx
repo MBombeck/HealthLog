@@ -1,27 +1,25 @@
 "use client";
 
 /**
- * One score as a tile: the ring, the score's short name and, on Insights,
- * one meta line, all one link to the score's page.
+ * One score as a tile: the ring and the score's short name, one link to the
+ * score's page. No meta line on either size: the duration, the setter, the
+ * phase and the source belong on the score's page, and `line` feeds the
+ * ring's accessible name only (UI standards §14).
  *
  * Two sizes on one anatomy:
  *  - `wide` (the start page's score row): the ring beside a `TileHeader`,
- *    the metric tile's frame and inset, and nothing else. No meta line: the
- *    start page shows the ring, the number and the short name; the duration,
- *    the setter and the source belong on the score's page. `line` still
- *    feeds the ring's accessible name;
+ *    the metric tile's frame and inset;
  *  - `compact` (a row of five or six on Insights): the ring on top, about
- *    80 px, then the name, then the line, each on one line at a fixed
- *    height, so the tiles of a row line up.
+ *    80 px, then the name on one line at a fixed height, so the tiles of a
+ *    row line up.
  *
  * No band word stands next to the ring: its colour and its number say the
  * band, and the ring's accessible name says it in words, so colour is never
  * the only carrier. The colour is the band and nothing else (concept B,
  * `ring-color.ts`): which score it is, the icon and the name say. A score
  * without a band (`band` undefined) draws in the neutral ink; a score that
- * is not about today (`stale`) shows the solid track and a centred "—", and
- * its line reads "not from today"; when the last value was is said in the
- * ring's accessible name and on the score's page. `ring` replaces the ScoreRing where
+ * is not about today (`stale`) shows the solid track and a centred "—"; the
+ * ring's accessible name says "not from today" and when the last value was. `ring` replaces the ScoreRing where
  * a tile draws its own dial (the cycle ring).
  */
 import type { ComponentType, ReactNode } from "react";
@@ -29,8 +27,6 @@ import Link from "next/link";
 
 import { TileHeader } from "@/components/insights/tile-header";
 import { TrendTile } from "@/components/ui/trend-tile";
-import { useTranslations } from "@/lib/i18n/context";
-import { cn } from "@/lib/utils";
 
 import type { ScoreBand } from "./band-tokens";
 import { ScoreRing } from "./score-ring";
@@ -51,10 +47,8 @@ export interface ScoreRingTileProps {
   /** Not about today: the solid track, a centred "—", no number. */
   stale: boolean;
   /**
-   * One line, truncated: the move, the duration, a device's reading. Shown
-   * on the compact tile only; the wide tile keeps it in the ring's
-   * accessible name. On a stale tile the line reads "not from today" and this text (when the last
-   * value was) moves into the ring's accessible name.
+   * The move, the duration, a device's reading: never drawn, said in the
+   * ring's accessible name. On a stale tile it says when the last value was.
    */
   line: string | null;
   /** Replaces the ScoreRing. */
@@ -79,8 +73,6 @@ export function ScoreRingTile({
   load = false,
   titleAs = "h3",
 }: ScoreRingTileProps) {
-  const { t } = useTranslations();
-  const shownLine = stale ? t("insights.derived.scoreRing.notToday") : line;
   const dial = ring ?? (
     <ScoreRing
       score={stale ? null : score}
@@ -102,19 +94,6 @@ export function ScoreRingTile({
       }
     />
   );
-  const lineRow = (
-    <p
-      data-slot="score-ring-tile-line"
-      title={shownLine ?? undefined}
-      className={cn(
-        "text-muted-foreground truncate leading-5",
-        size === "wide" ? "text-sm" : "text-xs",
-      )}
-    >
-      {shownLine ?? " "}
-    </p>
-  );
-
   return (
     <Link
       href={href}
@@ -147,9 +126,6 @@ export function ScoreRingTile({
             size="sm"
             className="max-w-full justify-center"
           />
-          <div className="flex w-full min-w-0 flex-col items-center">
-            {lineRow}
-          </div>
         </TrendTile>
       )}
     </Link>

@@ -20,7 +20,9 @@ export const VALUE_RANGES: Record<string, { min: number; max: number }> = {
   // seconds (a brief awakening) to 600+ minutes (a long IN_BED block),
   // so the upper bound covers a 24-hour day.
   SLEEP_DURATION: { min: 0, max: 1440 },
-  ACTIVITY_STEPS: { min: 0, max: 200000 },
+  // A day's total. A 24-hour race covers 250 km and more, well past 200 000
+  // steps; 300 000 sits above a 200-per-minute cadence held for 24 hours.
+  ACTIVITY_STEPS: { min: 0, max: 300000 },
   BLOOD_GLUCOSE: { min: 20, max: 800 }, // mg/dL — covers severe hypo to severe hyperglycemia
   // Beta-hydroxybutyrate, mmol/L. The blood ketone meters people type these
   // off (Abbott Precision Xtra / FreeStyle Optium, Keto-Mojo, Nova Max Plus)
@@ -36,29 +38,32 @@ export const VALUE_RANGES: Record<string, { min: number; max: number }> = {
   // is incompatible with sustained life and almost certainly a sensor glitch.
   OXYGEN_SATURATION: { min: 50, max: 100 },
   // ── v1.4.23 Apple Health ranges ──
-  // HRV SDNN ms — Apple's own "high HRV" threshold sits ~80 ms; lows can
-  // reach 5–10 ms in stressed/sick samples. 200 ms is a generous upper
-  // bound for unusually relaxed athletic windows.
-  HEART_RATE_VARIABILITY: { min: 1, max: 200 },
+  // HRV SDNN ms. Lows reach 5–10 ms in stressed or sick samples. Apple's
+  // overnight samples are short windows taken in deep rest, where vagal tone
+  // peaks; relaxed, well-trained sleepers read above 200 ms (#1721). The
+  // ceiling matches HRV_RMSSD at 300 ms, which still refuses a slipped unit.
+  HEART_RATE_VARIABILITY: { min: 1, max: 300 },
   // Resting HR bpm — endurance athletes can reach the high 30s; severe
   // tachycardia caps below 220.
   RESTING_HEART_RATE: { min: 25, max: 220 },
-  // Active energy kcal/sample — a daily-rollup sample tops out around
-  // 6–8000 kcal even for ultra-endurance days.
-  ACTIVE_ENERGY_BURNED: { min: 0, max: 10000 },
+  // Active energy kcal/sample. A daily rollup on a 24-hour race or a
+  // multi-day ultra cycling stage passes 10 000 kcal; 20 000 covers it.
+  ACTIVE_ENERGY_BURNED: { min: 0, max: 20000 },
   // Resting energy kcal/sample — a whole day at rest sits around 1200–3000
   // kcal; the same ceiling as active energy leaves room for a large body.
   BASAL_ENERGY_BURNED: { min: 0, max: 10000 },
-  // Flights — vertical-feet/3 ≈ flights; cap generous.
-  FLIGHTS_CLIMBED: { min: 0, max: 1000 },
-  // Walking/running distance per sample (metres). 200 km covers an
-  // ultra-marathon or a multi-stage day.
-  WALKING_RUNNING_DISTANCE: { min: 0, max: 200000 },
+  // Flights, one per ~3 m climbed on foot. A mountain ultra or an
+  // everesting day climbs 9000 m and more, about 3000 flights; 10 000 covers
+  // the 24-hour vertical records.
+  FLIGHTS_CLIMBED: { min: 0, max: 10000 },
+  // Walking/running distance per sample (metres). A 24-hour race reaches
+  // 250–320 km, so 400 km covers any day on foot.
+  WALKING_RUNNING_DISTANCE: { min: 0, max: 400000 },
   // VO2 max mL/(kg·min) — elite endurance hovers ~85; sedentary floor ~10.
   VO2_MAX: { min: 5, max: 100 },
   // Body temperature °C — survivable lows ~28; severe hyperthermia ~45.
   BODY_TEMPERATURE: { min: 28, max: 45 },
-  // ── v1.4.25 W5d Withings full coverage ──
+  // ── v1.4.25 Withings full coverage ──
   // Fat-free mass kg — adult plausibility, ~30 kg (small adult) to 120 kg
   // (large lean athlete). Same bounds as weight minus a fat-mass floor.
   FAT_FREE_MASS: { min: 10, max: 250 },
@@ -79,15 +84,16 @@ export const VALUE_RANGES: Record<string, { min: number; max: number }> = {
   VASCULAR_AGE: { min: 10, max: 130 },
   // Visceral fat rating 1–12 (Withings' own scale; not a percent).
   VISCERAL_FAT: { min: 0, max: 30 },
-  // ── v1.4.25 W8d Apple Health server-prep ──
+  // ── v1.4.25 Apple Health server-prep ──
   // Audio exposure dBA — Apple's "loud audio" warning sits at 80 dBA;
   // concerts run 100–115 dBA; 140 dBA is the pain threshold. The floor
   // of 30 dBA covers a quiet bedroom; anything below is silence and
   // almost certainly a sensor artefact.
   AUDIO_EXPOSURE_ENV: { min: 30, max: 140 },
-  // Headphone audio caps slightly below the open-air upper edge because
-  // sealed-driver listening physically cannot reach a concert PA's SPL.
-  AUDIO_EXPOSURE_HEADPHONE: { min: 30, max: 140 },
+  // Headphone audio is not measured by a microphone: Apple derives it from
+  // the output volume and the headphone model, so quiet listening reads well
+  // below 30 dBA (#1721). The floor is 0; a negative level is still refused.
+  AUDIO_EXPOSURE_HEADPHONE: { min: 0, max: 140 },
   // Time in daylight (minutes/day) — full 24-hour window. Outdoor work
   // tops the range; sedentary indoor days sit near 0.
   TIME_IN_DAYLIGHT: { min: 0, max: 1440 },

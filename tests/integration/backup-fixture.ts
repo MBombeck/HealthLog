@@ -348,7 +348,7 @@ export async function seedEveryTwoEndedModel(
       unitsTotal: "30",
       unitsRemaining: "21",
       firstUseAt: AT("2026-07-01T08:00:00.000Z"),
-      expiresAt: AT("2027-01-31T00:00:00.000Z"),
+      expiresAt: AT("2026-01-31T00:00:00.000Z"),
       manufacturer: "Fixture Pharma",
       doseStrength: "10 mg",
       notesEncrypted: encryptToBytes(INVENTORY_NOTE),
@@ -529,7 +529,7 @@ export async function seedEveryTwoEndedModel(
     data: { userId: OWNER_ID, name: "Ferritin", unit: "ng/mL" },
   });
   // Another spelling of the marker, and the ledger row of a marker that was
-  // merged into it: both ride the marker (D1223).
+  // merged into it: both ride the marker.
   await prisma.biomarkerAlias.create({
     data: {
       userId: OWNER_ID,
@@ -1299,6 +1299,27 @@ export async function seedEveryTwoEndedModel(
     },
   });
 
+  // an imaging exam with every text field and its report filed.
+  const imagingExam = await prisma.imagingExam.create({
+    data: {
+      userId: OWNER_ID,
+      modality: "MRI",
+      performedAt: AT("2026-05-14T00:00:00.000Z"),
+      side: "LEFT",
+      bodyPartEncrypted: encryptToBytes("Knee"),
+      facilityEncrypted: encryptToBytes("Radiology on the hill"),
+      requestingDoctorEncrypted: encryptToBytes("the orthopaedic surgeon"),
+      conclusionEncrypted: encryptToBytes("small meniscus tear"),
+    },
+  });
+  await prisma.imagingExamDocumentLink.create({
+    data: {
+      userId: OWNER_ID,
+      examId: imagingExam.id,
+      documentId: document.id,
+    },
+  });
+
   // v1.43 — one row in each of the five relation link tables, joining the
   // records seeded above.
   await prisma.labResultDocumentLink.create({
@@ -1587,9 +1608,9 @@ export const FILL_OVERRIDES: Readonly<Record<string, unknown>> = {
     encrypt(
       JSON.stringify({
         state: "POSTPARTUM",
-        startDate: "2026-03-02",
-        dueDate: "2026-12-07",
-        deliveryDate: "2026-11-30",
+        startDate: "2025-03-02",
+        dueDate: "2025-12-07",
+        deliveryDate: "2025-11-23",
         ownerDecided: true,
       }),
     ),

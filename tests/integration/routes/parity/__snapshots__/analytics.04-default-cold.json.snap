@@ -2198,7 +2198,7 @@
                 "observed": {
                   "value": 130,
                   "unit": "mmHg",
-                  "label": "130/82 mmHg",
+                  "label": "130/82 mmHg",
                   "asOf": "anchor+0d+00:00:00",
                   "sources": [
                     "MANUAL"
@@ -2208,7 +2208,7 @@
                   "kind": "clinical-threshold",
                   "low": 120,
                   "high": 129,
-                  "label": "120–129/70–79 mmHg",
+                  "label": "120–129/70–79 mmHg",
                   "source": "ESH 2023"
                 },
                 "noiseFloor": 1,
@@ -2246,7 +2246,7 @@
                 "observed": {
                   "value": 95,
                   "unit": "mg/dL",
-                  "label": "Fasting median 95 mg/dL",
+                  "label": "Fasting median 95 mg/dL",
                   "asOf": "anchor+0d+06:15:00",
                   "sources": [
                     "MANUAL"
@@ -2256,7 +2256,7 @@
                   "kind": "clinical-threshold",
                   "low": 70,
                   "high": 99,
-                  "label": "70–99 mg/dL fasting",
+                  "label": "70–99 mg/dL fasting",
                   "source": "ADA 2025; Selvin 2010"
                 },
                 "noiseFloor": 1,
@@ -2342,7 +2342,7 @@
                 "observed": {
                   "value": 388,
                   "unit": "minutes/night",
-                  "label": "388 min/night + regularity",
+                  "label": "388 min/night + regularity",
                   "asOf": "anchor+0d+00:00:00",
                   "sources": [
                     "APPLE_HEALTH"
@@ -2352,7 +2352,7 @@
                   "kind": "guideline-band",
                   "low": 420,
                   "high": null,
-                  "label": "at least 420 min/night; long sleep is not penalised",
+                  "label": "at least 420 min/night; long sleep is not penalised",
                   "source": "NSF 2015; Ai 2021; Daghlas 2019; Windred 2024"
                 },
                 "noiseFloor": 2,

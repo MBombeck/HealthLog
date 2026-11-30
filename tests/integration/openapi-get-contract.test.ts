@@ -33,7 +33,7 @@
 import { NextRequest } from "next/server";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { z } from "zod";
 
 import { assertRecordContext, cookieJar, headerJar } from "./mock-next-headers";
@@ -355,6 +355,11 @@ interface Finding {
 let fixture: ContractFixture;
 
 beforeAll(async () => {
+  // One instant for the whole file. The seed writes its rows relative to
+  // now and the calls ask for "today" and "the last n days" relative to now;
+  // a run that seeds before midnight UTC and calls after it would ask for a
+  // day the seed never reached and read empty lists.
+  vi.useFakeTimers({ now: Date.now(), toFake: ["Date"] });
   // Web Push configured, so the VAPID key route answers with a key.
   const { generateVAPIDKeys } = await import("web-push");
   const keys = generateVAPIDKeys();
@@ -371,6 +376,10 @@ beforeAll(async () => {
   headerJar.clear();
   fixture = await seedContractAccount(prisma);
 }, 300_000);
+
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 /** Put the cookie (and the record assertion) in place for one call. */
 function enter(path: string): void {

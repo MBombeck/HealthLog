@@ -157,6 +157,7 @@ export function ReminderFormSheet({
         <FieldGroup
           htmlFor="vorsorge-anchor"
           label={t("measurementReminders.form.firstDue")}
+          optional
         >
           <DateField
             id="vorsorge-anchor"
@@ -168,6 +169,7 @@ export function ReminderFormSheet({
         <FieldGroup
           htmlFor="vorsorge-location"
           label={t("measurementReminders.form.location")}
+          optional
         >
           <Input
             id="vorsorge-location"

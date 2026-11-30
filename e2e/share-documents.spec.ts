@@ -1,5 +1,5 @@
 /**
- * v1.28 (document vault, Phase 3) — clinician document-sharing lifecycle e2e.
+ * v1.28 (document vault) — clinician document-sharing lifecycle e2e.
  *
  * Drives the whole public-surface path against the production server + a real
  * Postgres (migrations 0228 + 0229): the owner picks documents into a new share
@@ -91,7 +91,8 @@ async function createShareWithDocs(page: Page): Promise<CreatedShare> {
     await row.click();
     await expect(row).toHaveAttribute("aria-pressed", "true");
   }
-  await page.getByRole("button", { name: "Done" }).click();
+  // The picks apply as they are made; the header X closes the picker.
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
 
   // Three chips staged before create.
   await expect(

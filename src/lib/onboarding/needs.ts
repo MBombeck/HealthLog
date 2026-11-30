@@ -18,7 +18,7 @@
  * gate — which is why the needs flow carries a completion stamp of its own
  * rather than borrowing that column: "set up again" has to be able to re-ask
  * the questions without pushing the person back through the first-run
- * redirect. The five-step wizard that used to share this state is gone (C2);
+ * redirect. The five-step wizard that used to share this state is gone;
  * its step counter and goal slugs left the account row with it, and the
  * dashboard order those slugs seeded now comes from the answers here
  * (`./dashboard-seed.ts`).

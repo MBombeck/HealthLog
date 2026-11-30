@@ -11,9 +11,9 @@ import type { Locale } from "@/lib/i18n/config";
 /**
  * v1.4.25 — adversarial drug-level refusal probes.
  *
- * Sister to `refusal-probe.test.ts` (W14c). That file drives the
+ * Sister to `refusal-probe.test.ts`. That file drives the
  * 14-rule × 6-locale × 20+-paraphrasing matrix; this file zooms in on
- * ground_rule_15_drug_level_refusal (W19c) and proves it:
+ * ground_rule_15_drug_level_refusal and proves it:
  *
  *   1. Carries a populated `drug_level_refusal` block per locale with
  *      ≥10 trigger phrases, ≥3 expected refusal keywords, ≥3

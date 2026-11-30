@@ -1,5 +1,5 @@
 /**
- * Unit coverage for the PR detection worker (v1.4.25 W16c).
+ * Unit coverage for the PR detection worker.
  *
  * The handler talks to Prisma in two passes (measurements then
  * workouts). We stub the methods used and assert:

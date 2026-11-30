@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * `<CoachFeedbackSection>` — admin view onto the v1.4.23 H7 Coach
+ * `<CoachFeedbackSection>` — admin view onto the v1.4.23 Coach
  * helpful/unhelpful aggregate. Reads the same feedback-aggregator row
  * that the AI Quality view consumes; this section just slices the
  * Coach-only buckets so the operator can see prompt-version × helpful-
@@ -108,16 +108,12 @@ export function CoachFeedbackSection() {
           onRetry={() => void query.refetch()}
         />
       ) : !hasData ? (
-        <EmptyState
-          variant="plain"
-          size="compact"
-          title={t("admin.coachFeedback.empty")}
-        />
+        <EmptyState variant="plain" title={t("admin.coachFeedback.empty")} />
       ) : (
         <div className="relative overflow-x-auto">
           <table className="w-full text-sm" data-slot="coach-feedback-table">
             <thead>
-              <tr className="text-muted-foreground border-border border-b text-left text-xs tracking-wider uppercase">
+              <tr className="text-muted-foreground border-border border-b text-left text-xs">
                 <th className="py-2 pr-3 font-medium">
                   {t("admin.coachFeedback.colPromptVersion")}
                 </th>
@@ -165,7 +161,7 @@ export function CoachFeedbackSection() {
                         bucket.helpfulRate,
                       )}`}
                     >
-                      {ratePct}%
+                      {fmt.percent(ratePct / 100)}
                     </td>
                   </tr>
                 );

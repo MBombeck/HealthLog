@@ -1,5 +1,5 @@
 /**
- * Unit coverage for the v1.4.48 M1 worker-boot probe that flags
+ * Unit coverage for the v1.4.48 worker-boot probe that flags
  * legacy `integration_statuses` rows whose JSON failure bucket is
  * still NULL.
  *

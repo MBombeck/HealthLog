@@ -702,11 +702,6 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
                 ? t("mood.emptyTitle")
                 : t("mood.emptyFilteredTitle")
             }
-            description={
-              moodFilter === "ALL"
-                ? t("mood.emptyDescription")
-                : t("mood.emptyFilteredDescription")
-            }
             action={
               moodFilter !== "ALL" ? (
                 <Button
@@ -952,8 +947,8 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
 
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">
-                <Label htmlFor="edit-tags">
-                  {t("mood.tags")} ({t("common.optional")})
+                <Label htmlFor="edit-tags" optional>
+                  {t("mood.tags")}
                 </Label>
                 <span className="text-muted-foreground text-xs">
                   {t("mood.tagsHelp")}
@@ -969,9 +964,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
 
             {/* v1.8.5 — structured-tag taxonomy picker. */}
             <div className="space-y-2">
-              <Label>
-                {t("mood.tagPicker")} ({t("common.optional")})
-              </Label>
+              <Label optional>{t("mood.tagPicker")}</Label>
               <MoodTagPicker
                 selected={editTagKeys}
                 onToggle={toggleEditTagKey}
@@ -1000,8 +993,8 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
 
             {/* v1.8.5 — free-text note. */}
             <div className="space-y-2">
-              <Label htmlFor="edit-mood-note">
-                {t("common.note")} ({t("common.optional")})
+              <Label htmlFor="edit-mood-note" optional>
+                {t("common.note")}
               </Label>
               <Textarea
                 id="edit-mood-note"

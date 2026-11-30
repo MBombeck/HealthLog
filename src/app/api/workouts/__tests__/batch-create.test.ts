@@ -328,7 +328,7 @@ describe("POST /api/workouts/batch — per-entry status envelope", () => {
     const res = await POST(
       makeRequest({
         workouts: [
-          // Two distinct runs separated by 2 h so the v1.4.42 W5
+          // Two distinct runs separated by 2 h so the v1.4.42
           // write-time canonical-row picker treats them as separate
           // workouts. Without the spacing the picker would collapse
           // them to one survivor (same userId + sportType + startedAt
@@ -396,7 +396,7 @@ describe("POST /api/workouts/batch — per-entry status envelope", () => {
     // returns count=1 — the other batch already won the race for one
     // row. The race-reconciliation block must downgrade exactly one
     // "inserted" status to "duplicate" so the envelope sums match the
-    // aggregate counts (the v1.4.25 W10 fix-C invariant).
+    // aggregate counts (the v1.4.25 fix-C invariant).
     vi.mocked(prisma.workout.findMany).mockResolvedValue([]);
     vi.mocked(prisma.workout.createMany).mockResolvedValue({ count: 1 });
     const res = await POST(

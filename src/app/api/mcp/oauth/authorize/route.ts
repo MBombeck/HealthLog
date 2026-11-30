@@ -155,9 +155,9 @@ function grantScope(requested: string | undefined): string {
 interface ValidatedRequest {
   clientId: string;
   clientName: string;
-  /** The VERIFIED client origin shown on the consent screen (L1). */
+  /** The VERIFIED client origin shown on the consent screen. */
   clientOrigin: string;
-  /** Registration provenance — drives the trust label on consent (L1). */
+  /** Registration provenance — drives the trust label on consent. */
   clientSource: "cimd" | "dcr";
   redirectUri: string;
   codeChallenge: string;
@@ -646,7 +646,7 @@ async function authorizePost(request: NextRequest): Promise<Response> {
         sub: session.user.id,
         client_id: v.clientId,
         // Carried so the token endpoint can label the persistent connection
-        // (H2) without re-resolving the client.
+        //  without re-resolving the client.
         client_name: v.clientName,
         redirect_uri: v.redirectUri,
         code_challenge: v.codeChallenge,

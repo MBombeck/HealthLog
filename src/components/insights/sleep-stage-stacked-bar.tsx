@@ -24,15 +24,16 @@ import {
 } from "@/components/day/chart-day-links";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { TileHeader } from "@/components/insights/tile-header";
-import { useTranslations } from "@/lib/i18n/context";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { useCalendarDate } from "@/hooks/use-calendar-date";
 import { dateOnlyKey } from "@/lib/tz/date-only";
+import { axisUnitSuffix } from "@/lib/charts/axis-unit";
 import { formatDurationMinutes } from "@/lib/i18n/duration";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import type { Locale } from "@/lib/i18n/config";
 
 /**
- * v1.4.25 W4c → W3f — sleep-stage composition chart.
+ * v1.4.25 → W3f — sleep-stage composition chart.
  *
  * The maintainer directive 2026-05-14: switch from "30-day average composition"
  * to a per-night stacked column chart so the user sees nightly stage
@@ -43,7 +44,7 @@ import type { Locale } from "@/lib/i18n/config";
  * Window toggle: 7 / 14 / 30 days, default 7. The toggle pill above
  * the chart matches the per-chart cog pattern in the rest of the app.
  * Backed by `/api/analytics`'s `sleepStages.perNight` field (added in
- * v1.4.25 W3f); the parent threads the full per-night array and the
+ * v1.4.25); the parent threads the full per-night array and the
  * chart slices it down to the active window.
  *
  * Accessibility: the Recharts wrapper sets `role="img"` and an
@@ -290,6 +291,7 @@ export function compositionTotals(row: CompositionRow | undefined): {
 
 export function SleepStageStackedBar({ breakdown }: SleepStageStackedBarProps) {
   const { t, locale } = useTranslations();
+  const fmt = useFormatters();
   const formatCalendar = useCalendarDate();
   const fmtDay = (date: Date) => formatCalendar(dateOnlyKey(date));
 
@@ -376,18 +378,12 @@ export function SleepStageStackedBar({ breakdown }: SleepStageStackedBarProps) {
       <CardHeader>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 flex-col gap-0.5">
-            {/* The canonical tile header — the title used to be a bare
-                `CardTitle` in a hand-rolled row. The window toggles stay a
-                sibling of the title+subtitle pair rather than riding the
-                header's `right` slot: the subtitle belongs under the title,
-                and the toggles need to drop to their own row below `sm`
-                (the sanctioned inline-action-row shape). */}
+            {/* The canonical tile header. The window toggles stay a sibling
+                of the title rather than riding the header's `right` slot:
+                they drop to their own row below `sm` (the sanctioned
+                inline-action-row shape). No "last 7 nights" line: the
+                selected toggle says the window. */}
             <TileHeader title={t("insights.sleep.compositionTitle")} />
-            <span className="text-muted-foreground text-xs">
-              {t("insights.sleep.compositionSubtitle", {
-                nights: breakdown.nights,
-              })}
-            </span>
           </div>
           {/* The page's other range controls read "7T / 30T"; this one
               printed an English "7d" beside them, hence `daysNLabel`. */}
@@ -456,7 +452,7 @@ export function SleepStageStackedBar({ breakdown }: SleepStageStackedBarProps) {
                     tickFormatter={(v: number) => {
                       // Render the y-axis as hours so 480 min reads as 8h.
                       if (v <= 0) return "0";
-                      return `${Math.round(v / 60)}h`;
+                      return `${Math.round(v / 60)}${axisUnitSuffix("h")}`;
                     }}
                   />
                   {chartDays.openIndex !== undefined ? (
@@ -526,7 +522,7 @@ export function SleepStageStackedBar({ breakdown }: SleepStageStackedBarProps) {
                                     gets no share-of-night percentage. */}
                                   {isNap
                                     ? formatDurationMinutes(minutes, t)
-                                    : `${formatDurationMinutes(minutes, t)}, ${pct}%`}
+                                    : `${formatDurationMinutes(minutes, t)}, ${fmt.percent(pct / 100)}`}
                                 </span>
                               </div>
                             );
