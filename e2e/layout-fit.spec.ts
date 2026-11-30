@@ -174,21 +174,22 @@ test.describe("layout at 390 px", () => {
     await expectNoHorizontalOverflow(page, "/admin");
   });
 
-  test("a score line stays inside its tile and the pill row fades at its edge", async ({
+  test("a score name stays inside its tile and the pill row fades at its edge", async ({
     page,
   }) => {
     await page.goto("/insights");
     await settle(page);
 
-    // A line longer than any a tile writes, measured in the same
-    // task that writes it, so no render can put the short one back first.
+    // A name longer than any a tile writes (the tile carries no meta line,
+    // only its name), measured in the same task that writes it, so no render
+    // can put the short one back first.
     const tile = page
       .locator('[data-slot="score-ring-tile"][data-size="compact"]')
       .first();
     await expect(tile).toBeVisible();
     const fit = await tile.evaluate((el) => {
       const line = el.querySelector<HTMLElement>(
-        '[data-slot="score-ring-tile-line"]',
+        '[data-slot="tile-header"] [data-slot="card-title"]',
       )!;
       line.textContent =
         "Aktivität: braucht Aufmerksamkeit seit mehreren Wochen, Schlaf unruhig";
