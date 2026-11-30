@@ -1194,7 +1194,7 @@
         "rawChartMode": true,
         "discreetNotifications": true,
         "sensitiveCategoryEncryption": false,
-        "pregnancyEncrypted": "<sealed:v1:{\"state\":\"POSTPARTUM\",\"startDate\":\"2026-03-02\",\"dueDate\":\"2026-12-07\",\"deliveryDate\":\"2026-11-23\",\"ownerDecided\":true}>",
+        "pregnancyEncrypted": "<sealed:v1:{\"state\":\"POSTPARTUM\",\"startDate\":\"2025-03-02\",\"dueDate\":\"2025-12-07\",\"deliveryDate\":\"2025-11-23\",\"ownerDecided\":true}>",
         "postpartumWeeks": 3,
         "createdAt": "2026-05-03T20:14:00.000Z",
         "updatedAt": "2026-05-03T20:15:00.000Z"
@@ -2005,7 +2005,7 @@
         "unitsTotal": "decimal:30",
         "unitsRemaining": "decimal:21",
         "firstUseAt": "2026-07-01T08:00:00.000Z",
-        "expiresAt": "2026-05-05T20:28:00.000Z",
+        "expiresAt": "2026-01-31T00:00:00.000Z",
         "printedExpiry": "2026-06-30T12:34:56.789Z",
         "purchasedAt": "2026-06-30T12:34:56.789Z",
         "manufacturer": "Fixture Pharma",
