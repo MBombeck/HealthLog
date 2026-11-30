@@ -12,6 +12,7 @@ import {
   ASK_SET_ASIDE_KEYS,
   askLaterKey,
   EMERGENCY_WALLET_ASK_KEY,
+  EMERGENCY_WALLET_LATER_DAYS,
 } from "@/lib/daily/ask-intents";
 import {
   emergencyCardHasHealthItems,
@@ -21,7 +22,7 @@ import {
   isHttpsOrigin,
   resolveEmergencyWalletApple,
 } from "@/lib/emergency-card/wallet-pass/availability";
-import { userDayKey } from "@/lib/tz/format";
+import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { doseWindowItemKey } from "@/lib/daily/priority-item-key";
 import type { MedsTodayBlock } from "@/lib/dashboard/meds-today";
 import { annotate } from "@/lib/logging/context";
@@ -118,20 +119,27 @@ async function readSnoozedDoseKeys(
 /**
  * The asks set aside today ("Later"), as their item keys: the dismiss
  * ledger rows `ask-later:<today>:<itemKey>`. Yesterday's rows no longer
- * match, so a "later" lasts for the rest of the local day.
+ * match, so a "later" lasts for the rest of the local day; the Wallet
+ * offer's later holds for `EMERGENCY_WALLET_LATER_DAYS` days, so its rows
+ * from the days before count too.
  */
 async function readAskLaterKeys(
   userId: string,
   today: string,
 ): Promise<string[]> {
   const prefix = askLaterKey(today, "");
+  const walletLaterKeys = Array.from(
+    { length: EMERGENCY_WALLET_LATER_DAYS - 1 },
+    (_, i) =>
+      askLaterKey(shiftDateKey(today, -(i + 1)), EMERGENCY_WALLET_ASK_KEY),
+  );
   const rows = await prisma.dismissedPriorityItem.findMany({
     where: {
       userId,
       OR: [
         { itemKey: { startsWith: prefix } },
         // The asks set aside for good name no day (`ASK_SET_ASIDE_KEYS`).
-        { itemKey: { in: [...ASK_SET_ASIDE_KEYS] } },
+        { itemKey: { in: [...ASK_SET_ASIDE_KEYS, ...walletLaterKeys] } },
       ],
     },
     select: { itemKey: true },
@@ -139,7 +147,9 @@ async function readAskLaterKeys(
   return rows.map((row) =>
     row.itemKey.startsWith(prefix)
       ? row.itemKey.slice(prefix.length)
-      : row.itemKey,
+      : walletLaterKeys.includes(row.itemKey)
+        ? EMERGENCY_WALLET_ASK_KEY
+        : row.itemKey,
   );
 }
 
@@ -199,8 +209,8 @@ export async function readAskInputs(
     readAskLaterKeys(user.id, userDayKey(now, user.timezone)).catch(() => null),
   ]);
   for (const key of laterKeys ?? []) snoozedDoseItemKeys.add(key);
-  // Without the ledger a "Later" given for good cannot be told, so the
-  // one-time offer waits rather than come back.
+  // Without the ledger a no or a recent "Later" cannot be told, so the
+  // offer waits rather than come back.
   const emergencyWalletAsk =
     options.walletOrigin && laterKeys
       ? await readEmergencyWalletAsk(

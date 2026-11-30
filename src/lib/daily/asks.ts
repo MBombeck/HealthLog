@@ -625,12 +625,10 @@ export function sourceStalledAsks(
 }
 
 /**
- * The emergency card for Wallet, offered once: Add leads to the card's Wallet
- * section on the web (`href`) and to the app's own add flow (the intent);
- * Later sets the offer aside for good, through the dismiss ledger under a
- * key that names no day.
+ * The Wallet offer: Add opens its Wallet section (web `href`, app flow); Later
+ * holds it back `EMERGENCY_WALLET_LATER_DAYS` days; a pass or a no ends it.
  */
-export function buildEmergencyWalletAsk(t: Translate): DailyAsk {
+export function buildEmergencyWalletAsk(t: Translate, day: string): DailyAsk {
   return {
     kind: "emergency_wallet",
     tier: "due",
@@ -646,7 +644,7 @@ export function buildEmergencyWalletAsk(t: Translate): DailyAsk {
       },
       {
         labelKey: "daily.action.later",
-        intent: `${ASK_INTENT.later}:${EMERGENCY_WALLET_ASK_KEY}`,
+        intent: `${ASK_INTENT.later}:${askLaterKey(day, EMERGENCY_WALLET_ASK_KEY)}`,
       },
     ],
     learnMore: null,
@@ -738,7 +736,9 @@ export function asksFromDigest(
       ? buildAdminAsk(input.adminAsk, t, input.todayLocalDate)
       : null,
     sourceAsks: sourceStalledAsks(input, t),
-    featureAsks: input.emergencyWalletAsk ? [buildEmergencyWalletAsk(t)] : [],
+    featureAsks: input.emergencyWalletAsk
+      ? [buildEmergencyWalletAsk(t, input.todayLocalDate)]
+      : [],
     enabledKinds: input.enabledHeroItemKinds,
     snoozedItemKeys: input.snoozedDoseItemKeys ?? new Set(),
     today: input.todayLocalDate,

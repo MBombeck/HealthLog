@@ -10,7 +10,7 @@
 import { NextRequest } from "next/server";
 
 import { prisma } from "@/lib/db";
-import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { resolveStoredTimezone } from "@/lib/tz/resolver";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
@@ -74,7 +74,7 @@ export const PATCH = apiHandler(
 
     const parsed = await parseJsonBody(
       request,
-      imagingExamUpdateSchema(user.timezone ?? DEFAULT_TIMEZONE),
+      imagingExamUpdateSchema(await resolveStoredTimezone(user.timezone)),
       {
         maxBytes: 32 * 1024,
         errorCode: "imaging.invalid",
