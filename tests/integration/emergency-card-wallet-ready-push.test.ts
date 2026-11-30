@@ -213,6 +213,12 @@ describe("the Wallet ready push", () => {
       result: "skipped",
       reason: "registered",
     });
+    // The sweep does not pick it up at all.
+    expect(await runWalletReadyPushPass()).toEqual({
+      sent: 0,
+      skipped: 0,
+      failed: 0,
+    });
   });
 
   it("is not sent without an iPhone that takes pushes", async () => {
@@ -225,6 +231,11 @@ describe("the Wallet ready push", () => {
     expect(await sendWalletReadyPush(owner.id)).toEqual({
       result: "skipped",
       reason: "no_ios_device",
+    });
+    expect(await runWalletReadyPushPass()).toEqual({
+      sent: 0,
+      skipped: 0,
+      failed: 0,
     });
   });
 

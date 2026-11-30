@@ -79,15 +79,21 @@ export async function runDeviceStallPass(
     data: { healthQuietSince: null, healthQuietNotifiedAt: null },
   });
   facts.cleared += unpaired.count;
+  // The history window ends where the floor begins, as the watchdog's
+  // does: the history read is the one the silence is measured against.
+  const historyFrom = new Date(floorAgo.getTime() - HISTORY_DAYS * DAY_MS);
   // A device that delivered within the floor is fresh, and its delivery
-  // already cleared any flag; only the rest need a look.
+  // already cleared any flag; only the rest need a look. One whose last
+  // delivery is older than the history window has no delivery in it, so it
+  // cannot qualify: unless it still carries a flag to clear, it is left out,
+  // and a phone put away for good stops costing a look every hour.
   const devices = await prisma.device.findMany({
     where: {
       // iPhones and the Android devices running HealthLog Sync: one rule.
       platform: { in: [...STALL_PLATFORMS] },
       healthIngestAt: { not: null },
       OR: [
-        { healthIngestAt: { lt: floorAgo } },
+        { healthIngestAt: { lt: floorAgo, gte: historyFrom } },
         { healthQuietSince: { not: null } },
       ],
       ...OWNED_BY_ACTIVE_ACCOUNT,
@@ -97,9 +103,6 @@ export async function runDeviceStallPass(
   });
 
   if (devices.length > 0) {
-    // The history window ends where the floor begins, as the watchdog's
-    // does: the history read is the one the silence is measured against.
-    const historyFrom = new Date(floorAgo.getTime() - HISTORY_DAYS * DAY_MS);
     const hours = await prisma.deviceHealthIngestHour.findMany({
       where: {
         deviceId: { in: devices.map((d) => d.id) },
