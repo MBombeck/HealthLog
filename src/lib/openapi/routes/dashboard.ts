@@ -115,7 +115,7 @@ const dashboardLayoutSchema = z
       .boolean()
       .optional()
       .describe(
-        "v1.50 — whether the owner chose the tile set. Send `true` with a save that changes a tile (switched on or off, pinned, moved); never send `false`. Missing means the start page shows the default set the snapshot serves in `tiles.defaultTiles`, unless the stored widgets already show a choice (a pinned tile, or a tile switched on that the default leaves off). A layout reset (DELETE) clears it. Only `true` is stored. Additive.",
+        "v1.50 — whether the owner chose the tile set. Send `true` with a save that changes a tile (switched on or off, pinned, moved); never send `false`. Missing means the start page shows the default set the snapshot serves in `tiles.defaultTiles`, unless the stored widgets already show a choice (a pinned tile, or any tile switched on or off against the default). The server decides on a PUT: on an account still on the default set, a save that sends the served tiles back unchanged keeps the stored tiles, and any other change to a tile's switch or pin is stored and marked as a choice, with or without this field. A layout reset (DELETE) clears it. Only `true` is stored. Additive.",
       ),
   })
   .meta({

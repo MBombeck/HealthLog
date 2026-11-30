@@ -44860,11 +44860,13 @@ components:
             row); the stored default is omitted. The web neither reads nor writes it. Additive.
           type: boolean
         tilesCustomized:
-          description: v1.50 — whether the owner chose the tile set. Send `true` with a save that changes a tile (switched on or
+          description: "v1.50 — whether the owner chose the tile set. Send `true` with a save that changes a tile (switched on or
             off, pinned, moved); never send `false`. Missing means the start page shows the default set the snapshot
-            serves in `tiles.defaultTiles`, unless the stored widgets already show a choice (a pinned tile, or a tile
-            switched on that the default leaves off). A layout reset (DELETE) clears it. Only `true` is stored.
-            Additive.
+            serves in `tiles.defaultTiles`, unless the stored widgets already show a choice (a pinned tile, or any tile
+            switched on or off against the default). The server decides on a PUT: on an account still on the default
+            set, a save that sends the served tiles back unchanged keeps the stored tiles, and any other change to a
+            tile's switch or pin is stored and marked as a choice, with or without this field. A layout reset (DELETE)
+            clears it. Only `true` is stored. Additive."
           type: boolean
         baseUpdatedAt:
           description: "Optimistic-concurrency base token: the `updatedAt` the client last read for this resource. Omit it for the
@@ -51292,12 +51294,14 @@ components:
             latest value). Colour the comparison lines and show the line as served. `dashboard.default-six-tiles`: GET
             /api/dashboard/snapshot carries tiles.defaultTiles: while the owner has not chosen the tiles, at most six
             widget ids (bp, pulse, sleep, steps, weight, mood, glucose, oxygenSaturation, hrv, respiratoryRate, bodyFat,
-            vo2Max, then the rest, among the switched-on tiles with a reading from the last 90 days, an even count
-            unless one), and the published layout switches every other tile off, so tiles.order is that set; null once
-            the owner chose. The layout carries tilesCustomized: send true with a save that changes a tile. Show every
-            tile in tiles.order (two to a row on a phone); there is no All values switch. `health-connect.sync`: The
-            Android Health Connect sync: POST /api/health-connect/pairing mints a one-time code (QR
-            healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a
+            vo2Max, then the rest, among the switched-on tiles with a reading from the last 90 days, an odd count
+            included), and the published layout switches every other tile off, so tiles.order is that set; null once the
+            owner chose (tilesCustomized, a pinned tile, or any tile switched on or off against the default), and a
+            chosen set shows whole. The layout carries tilesCustomized: send true with a save that changes a tile; the
+            server marks an unmarked tile change too and keeps the stored tiles when a save sends the served set back.
+            Show every tile in tiles.order (two to a row on a phone); there is no All values switch.
+            `health-connect.sync`: The Android Health Connect sync: POST /api/health-connect/pairing mints a one-time
+            code (QR healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a
             health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and
             limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item.
             Early preview. `daily.ask-emergency-wallet`: GET /api/daily/digest asks may carry kind emergency_wallet
@@ -81301,12 +81305,15 @@ components:
                   - today
             defaultTiles:
               description: "Server feature `dashboard.default-six-tiles`: the default tile set while the owner has not chosen the
-                tiles (`layout.tilesCustomized`, a pinned tile, or a tile switched on that the default leaves off), null
-                once they have. At most six widget ids, picked in a fixed order (bp, pulse, sleep, steps, weight, mood,
-                glucose, oxygenSaturation, hrv, respiratoryRate, bodyFat, vo2Max, then the rest) among the tiles
-                switched on with a reading from the last 90 days; an odd count above one drops its last id. The
-                published `layout` already has every other tile switched off. A settings screen shows these as the
-                switched-on tiles and sends `tilesCustomized: true` with the first tile edit."
+                tiles, null once they have. Chosen means `layout.tilesCustomized`, a pinned tile, or any tile switched
+                on or off against the server default; only a stored tile set equal to the default's reads as untouched,
+                and a chosen set is shown whole, however many tiles it holds. At most six widget ids, picked in a fixed
+                order (bp, pulse, sleep, steps, weight, mood, glucose, oxygenSaturation, hrv, respiratoryRate, bodyFat,
+                vo2Max, then the rest) among the tiles switched on with a reading from the last 90 days; an odd count
+                stays as it is. The published `layout` already has every other tile switched off. A settings screen
+                shows these as the switched-on tiles and sends `tilesCustomized: true` with the first tile edit; the
+                server marks any other change to a tile's switch or pin as a choice too, and a save that sends the
+                served tiles back unchanged keeps the account on the default set."
               anyOf:
                 - type: array
                   items:
@@ -105382,11 +105389,13 @@ components:
             row); the stored default is omitted. The web neither reads nor writes it. Additive.
           type: boolean
         tilesCustomized:
-          description: v1.50 — whether the owner chose the tile set. Send `true` with a save that changes a tile (switched on or
+          description: "v1.50 — whether the owner chose the tile set. Send `true` with a save that changes a tile (switched on or
             off, pinned, moved); never send `false`. Missing means the start page shows the default set the snapshot
-            serves in `tiles.defaultTiles`, unless the stored widgets already show a choice (a pinned tile, or a tile
-            switched on that the default leaves off). A layout reset (DELETE) clears it. Only `true` is stored.
-            Additive.
+            serves in `tiles.defaultTiles`, unless the stored widgets already show a choice (a pinned tile, or any tile
+            switched on or off against the default). The server decides on a PUT: on an account still on the default
+            set, a save that sends the served tiles back unchanged keeps the stored tiles, and any other change to a
+            tile's switch or pin is stored and marked as a choice, with or without this field. A layout reset (DELETE)
+            clears it. Only `true` is stored. Additive."
           type: boolean
         updatedAt:
           description: "Optimistic-concurrency token: this resource's own revision at read/write time, which moves only when this
@@ -105683,11 +105692,13 @@ components:
             row); the stored default is omitted. The web neither reads nor writes it. Additive.
           type: boolean
         tilesCustomized:
-          description: v1.50 — whether the owner chose the tile set. Send `true` with a save that changes a tile (switched on or
+          description: "v1.50 — whether the owner chose the tile set. Send `true` with a save that changes a tile (switched on or
             off, pinned, moved); never send `false`. Missing means the start page shows the default set the snapshot
-            serves in `tiles.defaultTiles`, unless the stored widgets already show a choice (a pinned tile, or a tile
-            switched on that the default leaves off). A layout reset (DELETE) clears it. Only `true` is stored.
-            Additive.
+            serves in `tiles.defaultTiles`, unless the stored widgets already show a choice (a pinned tile, or any tile
+            switched on or off against the default). The server decides on a PUT: on an account still on the default
+            set, a save that sends the served tiles back unchanged keeps the stored tiles, and any other change to a
+            tile's switch or pin is stored and marked as a choice, with or without this field. A layout reset (DELETE)
+            clears it. Only `true` is stored. Additive."
           type: boolean
         updatedAt:
           description: "Optimistic-concurrency token: this resource's own revision at read/write time, which moves only when this

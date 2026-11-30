@@ -1,7 +1,8 @@
 /**
  * The layout a dashboard-layout save stores: what the client sent, with
  * every omitted client-owned field carried forward from the stored layout
- * instead of clamped to a default, a widget's pin included.
+ * instead of clamped to a default, a widget's pin included, and its tile
+ * flags settled against the default set (`settleTileChoice`).
  *
  * The disposition map is exhaustive over `DashboardLayout`, so adding a
  * field requires an explicit merge decision. One stored-layout read covers
@@ -18,6 +19,7 @@ import {
   type DashboardLayout,
 } from "@/lib/dashboard-layout";
 import { CHART_OVERLAY_KEYS } from "@/lib/dashboard/chart-overlay-prefs";
+import { settleTileChoice } from "@/lib/dashboard/default-tiles";
 
 /**
  * The per-chart fields a client may leave out of a chart's slot without
@@ -45,10 +47,15 @@ export async function layoutToStore(
   // know the field (every app build before it); its stored pin stays.
   const needsPinPreserve =
     toSerialize.widgets?.some((w) => w.pinned === undefined) ?? false;
+  // Tile flags are settled against the stored layout unless the save marks
+  // its tiles as chosen.
+  const needsTileSettle =
+    toSerialize.widgets !== undefined && toSerialize.tilesCustomized !== true;
   const needsPreserveRead =
     layoutNeedsPreserveRead(toSerialize) ||
     needsChartFieldPreserve ||
-    needsPinPreserve;
+    needsPinPreserve ||
+    needsTileSettle;
   if (needsPreserveRead) {
     const existing = await prisma.user.findUnique({
       where: { id: userId },
@@ -57,7 +64,10 @@ export async function layoutToStore(
     const existingLayout = resolveDashboardLayout(
       existing?.dashboardWidgetsJson,
     );
-    toSerialize = mergePreservedLayoutFields(toSerialize, existingLayout);
+    toSerialize = settleTileChoice(
+      existingLayout,
+      mergePreservedLayoutFields(toSerialize, existingLayout),
+    );
 
     if (needsPinPreserve && toSerialize.widgets) {
       const pinned = new Set(

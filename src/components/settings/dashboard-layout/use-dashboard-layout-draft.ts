@@ -86,10 +86,13 @@ export function useDashboardLayoutDraft() {
   const [draft, setDraft] = useState<DashboardLayout | null>(null);
 
   // An account that has not chosen its tiles sees the start page's default
-  // set as its switched-on tiles (`tiles.defaultTiles`, resolved by the
-  // server). The first tile edit makes that set the owner's own; a save that
-  // touches no tile leaves the stored tiles alone.
-  const { data: snapshot } = useDashboardSnapshot();
+  // set as its switched-on tiles: the set the server resolved and published
+  // (`tiles.defaultTiles`, null once the owner chose). The server also owns
+  // the save rule (`settleTileChoice`): a save that touches no tile leaves
+  // the stored tiles alone, and a tile edit sends `tilesCustomized`. Until
+  // the snapshot answers, the tiles are not shown, so a switch can never act
+  // on a set the page would not show.
+  const { data: snapshot, isPending: snapshotPending } = useDashboardSnapshot();
   const defaultTiles = remote?.tilesCustomized
     ? null
     : (snapshot?.tiles?.defaultTiles ?? null);
@@ -98,21 +101,12 @@ export function useDashboardLayoutDraft() {
       remote && defaultTiles ? applyDefaultTiles(remote, defaultTiles) : remote,
     [remote, defaultTiles],
   );
-  const layout = draft ?? shown ?? null;
+  const tilesPending = !remote?.tilesCustomized && snapshotPending;
+  const layout = draft ?? (tilesPending ? null : shown) ?? null;
 
   const saveMutation = useMutation({
     scope: { id: DASHBOARD_WIDGETS_MUTATION_SCOPE },
-    mutationFn: async (edited: DashboardLayout) => {
-      const stored = new Map(remote?.widgets.map((w) => [w.id, w.tileVisible]));
-      const next = edited.tilesCustomized
-        ? edited
-        : {
-            ...edited,
-            widgets: edited.widgets.map((w) => ({
-              ...w,
-              tileVisible: stored.get(w.id) ?? w.tileVisible,
-            })),
-          };
+    mutationFn: async (next: DashboardLayout) => {
       return apiPut<DashboardLayoutWithToken>("/api/dashboard/widgets", {
         ...next,
         // Guard the write on the token this edit was based on.

@@ -3,8 +3,9 @@
  * against Postgres: an account with ten metrics measured lately and a stored
  * layout it never chose (another client's order, every tile on) gets six
  * tiles, in priority order, and the published layout switches every other
- * tile off. A stale metric does not count, and a pinned tile keeps the
- * owner's whole set.
+ * tile off. A stale metric does not count, a pinned tile or a hidden one
+ * keeps the owner's whole set, and a save that sends the served tiles back
+ * leaves the account on the default set.
  */
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -109,6 +110,31 @@ beforeAll(async () => {
   cookieJar.set("healthlog_session", session.id);
 }, 120_000);
 
+type Handler = (req: Request) => Promise<Response>;
+
+async function putWidgets(body: unknown) {
+  const { PUT } = await import("@/app/api/dashboard/widgets/route");
+  const res = await (PUT as Handler)(
+    new Request("http://localhost/api/dashboard/widgets", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  );
+  expect(res.status).toBe(200);
+}
+
+async function storedLayout() {
+  const row = await prisma.user.findUniqueOrThrow({
+    where: { id: USER },
+    select: { dashboardWidgetsJson: true },
+  });
+  return row.dashboardWidgetsJson as {
+    tilesCustomized?: boolean;
+    widgets: Array<{ id: string; tileVisible?: boolean }>;
+  };
+}
+
 describe("tiles.defaultTiles on the dashboard snapshot (real Postgres)", () => {
   it("serves at most six current tiles and switches the rest off", async () => {
     const { layout, tiles } = await snapshotTiles();
@@ -141,5 +167,73 @@ describe("tiles.defaultTiles on the dashboard snapshot (real Postgres)", () => {
     expect(tiles.defaultTiles).toBeNull();
     expect(tiles.order?.[0]).toBe("boneMass");
     expect(tiles.order?.length).toBeGreaterThan(6);
+  });
+
+  it("keeps every tile of an account that hid one", async () => {
+    // Ten tiles have data; the owner switched sleep off long ago. That is a
+    // choice: the account keeps its whole set, more than six included.
+    await prisma.user.update({
+      where: { id: USER },
+      data: {
+        dashboardWidgetsJson: {
+          ...foreignLayout,
+          widgets: foreignLayout.widgets.map((w) =>
+            w.id === "sleep" ? { ...w, tileVisible: false } : w,
+          ),
+        },
+      },
+    });
+    const { tiles } = await snapshotTiles();
+    expect(tiles.defaultTiles).toBeNull();
+    expect(tiles.order).toEqual(
+      expect.arrayContaining([
+        "bp",
+        "pulse",
+        "steps",
+        "oxygenSaturation",
+        "hrv",
+        "respiratoryRate",
+        "totalBodyWater",
+        "boneMass",
+        "vo2Max",
+      ]),
+    );
+  });
+
+  it("leaves the default set alone when a save sends the served tiles back", async () => {
+    await prisma.user.update({
+      where: { id: USER },
+      data: { dashboardWidgetsJson: foreignLayout },
+    });
+    const served = await snapshotTiles();
+    expect(served.tiles.defaultTiles).toHaveLength(6);
+    // The served layout, sent back unchanged and unmarked, as a client that
+    // saves another preference would.
+    await putWidgets({ version: 1, widgets: served.layout.widgets });
+    const stored = await storedLayout();
+    expect(stored.tilesCustomized).toBeUndefined();
+    expect(stored.widgets.filter((w) => w.tileVisible).length).toBeGreaterThan(
+      6,
+    );
+    const again = await snapshotTiles();
+    expect(again.tiles.defaultTiles).toEqual(served.tiles.defaultTiles);
+  });
+
+  it("marks a tile switched off in an unmarked save as the owner's choice", async () => {
+    await prisma.user.update({
+      where: { id: USER },
+      data: { dashboardWidgetsJson: foreignLayout },
+    });
+    await putWidgets({
+      version: 1,
+      widgets: foreignLayout.widgets.map((w) =>
+        w.id === "hrv" ? { ...w, tileVisible: false } : w,
+      ),
+    });
+    const stored = await storedLayout();
+    expect(stored.tilesCustomized).toBe(true);
+    const { tiles } = await snapshotTiles();
+    expect(tiles.defaultTiles).toBeNull();
+    expect(tiles.order).not.toContain("hrv");
   });
 });

@@ -12,8 +12,8 @@ import {
 } from "./utils/mock-dashboard-snapshot";
 
 /**
- * The tile strip shows every tile the layout serves, in even rows: six in
- * one row on a wide screen, three rows of two on a phone. There is no
+ * The tile strip shows every tile the layout serves, in rows by count: six
+ * in one row on a wide screen, three rows of two on a phone. There is no
  * "All values" switch.
  */
 test.describe("dashboard tile strip, even rows", () => {
@@ -106,5 +106,17 @@ test.describe("dashboard tile strip, even rows", () => {
     expect((await rows(page)).perRow).toEqual([4]);
     await page.setViewportSize({ width: 390, height: 844 });
     await expect.poll(async () => (await rows(page)).perRow).toEqual([2, 2]);
+  });
+
+  test("five tiles all show: one row on a wide screen, a half row on a phone", async ({
+    page,
+  }) => {
+    // A metric is never hidden to even a row.
+    await serve(page, SIX.slice(0, 5));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    expect((await rows(page)).perRow).toEqual([5]);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(async () => (await rows(page)).perRow).toEqual([2, 2, 1]);
   });
 });
