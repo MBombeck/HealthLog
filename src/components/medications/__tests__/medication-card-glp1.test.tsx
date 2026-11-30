@@ -301,7 +301,7 @@ describe("<Glp1MedicationCard> — GLP-1 variant rendering", () => {
     );
 
     expect(html).toContain("Mounjaro");
-    expect(html).toContain("7.5 mg");
+    expect(html).toContain("7.5\u00a0mg");
     // The GLP-1 row drops the middle-dot separator; the dose now
     // rides its OWN muted line under the name (the shared
     // `<MedicationCardHeader>` primitive), localised via `formatDose`.
@@ -331,12 +331,12 @@ describe("<Glp1MedicationCard> — GLP-1 variant rendering", () => {
     // v1.15.9 — the injection SITE is no longer shown on the card line; the
     // last-line reads the relative-day label only, exactly like the generic
     // card. (Tracking / logging is unchanged everywhere else.)
-    expect(html).toContain("Last intake:");
+    expect(html).toContain("Last intake");
     expect(html).not.toContain("Abdomen, lower left");
-    // The next-line carries the "Next intake:" label in its left column,
+    // The next-line carries the "Next intake" label in its left column,
     // independent of which of the three value variants (today / tomorrow /
     // "in N days") the helper produced.
-    expect(html).toMatch(/Next intake:/);
+    expect(html).toMatch(/Next intake/);
   });
 
   it("no longer renders the inline dose-history disclosure (retired v1.4.28)", () => {
@@ -567,10 +567,10 @@ describe("<Glp1MedicationCard> — GLP-1 variant rendering", () => {
     // visually symmetric with the generic card on the medications list.
     expect(html).toContain("Sonstiges");
     expect(html).not.toContain("GLP-1-Injektion");
-    // v1.15.8 — unified onto the generic "Letzte Einnahme:" label (the
+    // v1.15.8 — unified onto the generic "Letzte Einnahme" label (the
     // appointment-phrased "Letzter Termin:" override is gone). v1.15.9 — the
     // injection site no longer renders on the card.
-    expect(html).toContain("Letzte Einnahme:");
+    expect(html).toContain("Letzte Einnahme");
     expect(html).not.toContain("Bauch, unten links");
     // v1.4.28 retired the "Dosis-Historie" disclosure on the GLP-1 card.
     expect(html).not.toContain("Dosis-Historie");

@@ -484,7 +484,7 @@ test("one medication is one row: its doses cut the bar, its pause is a gap in it
   await expect(pieces).toHaveCount(3);
   expect(
     await pieces.evaluateAll((els) => els.map((el) => el.dataset.dose)),
-  ).toEqual(["2,5 mg", "5 mg", "7,5 mg"]);
+  ).toEqual(["2.5\u00a0mg", "5\u00a0mg", "7.5\u00a0mg"]);
   const rowOf = (selector: string) =>
     lane
       .locator(selector)
@@ -694,7 +694,7 @@ test("on a phone the chronicle replaces the chart and opens a day per row", asyn
   );
   await expect(started).toHaveCount(1);
   await expect(started).toContainText("Mounjaro");
-  await expect(started).toContainText("2,5 mg");
+  await expect(started).toContainText("2.5\u00a0mg");
   await expect(chronicle).not.toContainText("·");
 
   // A range is chosen in a sheet; the list underneath does not move.

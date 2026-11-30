@@ -13,7 +13,6 @@ import { MEASUREMENT_TYPE_ICONS } from "@/components/measurements/measurement-li
 import { metricName } from "@/lib/measurements/type-label-keys";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { SparklineDeltaTile } from "./sparkline-delta-tile";
-import { LearnMoreLink } from "@/components/ui/learn-more-link";
 import { METRIC_PROVENANCE } from "./standards";
 import {
   BuildingTile,
@@ -25,7 +24,6 @@ import {
   CUMULATIVE_TILE_LAYOUT_ID,
   SameTimeBaselineTile,
   hasRenderableSameTime,
-  sameTimeSubtitleKey,
 } from "./same-time-tile";
 import { type DerivedBatchRead } from "./use-derived-metric";
 import { headlineValue } from "@/lib/dashboard/headline-value";
@@ -253,7 +251,6 @@ function BaselineTile({
           // cardio-fitness heading.
           <MetricProvenance metric={metric} provenance={data.provenance} />
         }
-        footer={<LearnMoreLink concept={tileId} />}
       />
     </div>
   );
@@ -709,7 +706,6 @@ export function VitalsDashboard(props: DashboardProps) {
           <SectionHeading
             icon={HeartPulse}
             title={t("insights.derived.vitals.sectionTitle")}
-            subtitle={t("insights.derived.vitals.sectionSubtitle")}
           />
           <QueryErrorRow
             error={batch.error}
@@ -745,7 +741,6 @@ export function VitalsDashboard(props: DashboardProps) {
           <SectionHeading
             icon={HeartPulse}
             title={t("insights.derived.vitals.sectionTitle")}
-            subtitle={t("insights.derived.vitals.sectionSubtitle")}
           />
           <div
             data-slot="vitals-dashboard-grid"
@@ -778,7 +773,6 @@ export function VitalsDashboard(props: DashboardProps) {
           <SectionHeading
             icon={Footprints}
             title={t("insights.derived.sameTime.sectionTitle")}
-            subtitle={t(sameTimeSubtitleKey(read, layout))}
           />
           <div
             data-slot="vitals-same-time-grid"

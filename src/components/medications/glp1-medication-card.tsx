@@ -472,7 +472,7 @@ export function Glp1MedicationCard({
           {nextInjectionLabel()}
           {schedule?.dose && (
             <span className="text-dose-accent hidden font-medium sm:inline">
-              , {formatDose(schedule.dose, t)}
+              , {formatDose(schedule.dose, t, locale)}
             </span>
           )}
           {typeof schedule?.unitsPerDose === "number" &&
@@ -503,7 +503,7 @@ export function Glp1MedicationCard({
       id={medication.id}
       highlighted={highlighted}
       name={medication.name}
-      dose={formatDose(medication.dose, t)}
+      dose={formatDose(medication.dose, t, locale)}
       note={medication.note ?? null}
       categoryLabel={categoryLabel}
       active={medication.active}

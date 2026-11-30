@@ -4,7 +4,7 @@ import { Target } from "lucide-react";
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { TileHeader } from "@/components/insights/tile-header";
-import { useTranslations } from "@/lib/i18n/context";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 
 /**
  * v1.8.6 — in-target headline tile.
@@ -20,6 +20,7 @@ import { useTranslations } from "@/lib/i18n/context";
  */
 export function MoodInTargetTile({ pct }: { pct: number | null }) {
   const { t } = useTranslations();
+  const fmt = useFormatters();
 
   if (pct == null) return null;
 
@@ -32,7 +33,7 @@ export function MoodInTargetTile({ pct }: { pct: number | null }) {
       </CardHeader>
       <CardContent>
         <p className="text-foreground text-2xl font-semibold tabular-nums">
-          {t("insights.mood.inTargetValue", { pct: String(rounded) })}
+          {fmt.percent(rounded / 100)}
         </p>
         <p className="text-muted-foreground text-sm">
           {t("insights.mood.inTargetCaption")}

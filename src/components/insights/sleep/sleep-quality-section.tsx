@@ -122,15 +122,7 @@ export function SleepQualitySection({ enabled }: { enabled: boolean }) {
 
   return (
     <section data-slot="sleep-quality-section" className="space-y-3">
-      <SectionHeading
-        icon={Moon}
-        title={t("insights.sleepQuality.title")}
-        action={
-          <p className="text-muted-foreground text-xs">
-            {t("insights.sleepQuality.subtitle")}
-          </p>
-        }
-      />
+      <SectionHeading icon={Moon} title={t("insights.sleepQuality.title")} />
       <div
         // Two-up at most, a chart needs the room; a tile left alone in the
         // last row spans it (`cols-by-count-2`, globals.css).

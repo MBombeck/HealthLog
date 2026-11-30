@@ -82,7 +82,6 @@ export function BreathingScreeningCard({
       <SectionHeading
         icon={Wind}
         title={t("insights.breathingScreening.sectionTitle")}
-        subtitle={t("insights.breathingScreening.subtitle")}
       />
       <InsightSectionCard slot="breathing-screening-card">
         {classificationLabel ? (
