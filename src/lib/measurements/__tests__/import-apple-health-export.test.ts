@@ -842,8 +842,8 @@ ${hour(11, "HKCategoryValueAppleStandHourStood")}
   it("rejects a source-day subtotal outside the aggregate range", async () => {
     const { prisma, result } = await importCumulativeFixture(
       cumulativeExportXml("HKQuantityTypeIdentifierStepCount", "count", [
-        { value: 150_000, sourceName: "Source A", hour: 8 },
-        { value: 150_000, sourceName: "Source A", hour: 9 },
+        { value: 200_000, sourceName: "Source A", hour: 8 },
+        { value: 200_000, sourceName: "Source A", hour: 9 },
       ]),
     );
 
