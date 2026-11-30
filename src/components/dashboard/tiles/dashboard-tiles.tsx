@@ -50,8 +50,10 @@ export function DashboardTiles({
   onAddMeasurement,
 }: {
   /**
-   * What sits right above the strip on its gutter (the asks and the score
-   * row), so the three rows read as one grid.
+   * What sits right above the strip (the asks and the score row). Each is
+   * a section of the page like the strip and every chart: they render
+   * straight into the page root, so one section gap (the root's
+   * `space-y-6`) stands between all of them, never a tighter group gap.
    */
   lead?: ReactNode;
   stripEntries: StripEntry[];
@@ -111,47 +113,43 @@ export function DashboardTiles({
         }
       />
     );
-    return lead ? (
-      <div className="flex flex-col gap-3">
+    return (
+      <>
         {lead}
         {empty}
-      </div>
-    ) : (
-      empty
+      </>
     );
   }
 
   return (
     <>
-      <div className="flex flex-col gap-3 empty:hidden">
-        {lead}
-        {showTileStripSkeleton && (
-          <div className="@container">
-            <div
-              // Mirrors the real grid track, keyed off the configured tile
-              // count: a strip trimmed to three tiles shows three silhouettes.
-              aria-hidden="true"
-              data-slot="dashboard-tile-strip-skeleton"
-              className={ONE_ROW_GRID}
-            >
-              {Array.from({ length: configuredTileCount }).map((_, idx) => (
-                <TrendCardSkeleton
-                  key={`tile-skeleton-${idx}`}
-                  className={expanded ? undefined : oneRowItemClass(idx)}
-                />
-              ))}
-            </div>
+      {lead}
+      {showTileStripSkeleton && (
+        <div className="@container">
+          <div
+            // Mirrors the real grid track, keyed off the configured tile
+            // count: a strip trimmed to three tiles shows three silhouettes.
+            aria-hidden="true"
+            data-slot="dashboard-tile-strip-skeleton"
+            className={ONE_ROW_GRID}
+          >
+            {Array.from({ length: configuredTileCount }).map((_, idx) => (
+              <TrendCardSkeleton
+                key={`tile-skeleton-${idx}`}
+                className={expanded ? undefined : oneRowItemClass(idx)}
+              />
+            ))}
           </div>
-        )}
-        {stripEntries.length > 0 && (
-          <TileStrip
-            entries={stripEntries}
-            expanded={expanded}
-            onToggle={toggleExpanded}
-            user={user}
-          />
-        )}
-      </div>
+        </div>
+      )}
+      {stripEntries.length > 0 && (
+        <TileStrip
+          entries={stripEntries}
+          expanded={expanded}
+          onToggle={toggleExpanded}
+          user={user}
+        />
+      )}
       {chartEntries.map((entry) => (
         <div key={entry.id} className="space-y-2">
           {/* A boundary per chart, so each paints on its own instead of the
