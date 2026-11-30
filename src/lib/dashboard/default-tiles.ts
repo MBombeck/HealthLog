@@ -18,7 +18,7 @@
 import {
   DEFAULT_DASHBOARD_LAYOUT,
   type DashboardLayout,
-  type DashboardWidgetId,
+  type DashboardWidgetCatalogueId,
 } from "@/lib/dashboard-layout";
 
 import {
@@ -197,7 +197,7 @@ export function settleTileChoice<L extends Partial<DashboardLayout>>(
       w.pinned !== undefined &&
       w.pinned !== (storedById.get(w.id)?.pinned === true),
   );
-  const storedOn = (id: DashboardWidgetId) => {
+  const storedOn = (id: DashboardWidgetCatalogueId) => {
     const w = storedById.get(id);
     return w !== undefined && tileOn(w);
   };

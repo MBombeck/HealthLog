@@ -17,6 +17,7 @@ import { getPrismaClient, truncateAllTables } from "./setup";
 import { invalidateUserTimezone } from "@/lib/tz/resolver";
 import { invalidateUserDashboardWidgets } from "@/lib/cache/invalidate";
 import { DEFAULT_DASHBOARD_LAYOUT } from "@/lib/dashboard-layout";
+import { toJson } from "@/lib/db";
 import type { MeasurementType } from "@/generated/prisma/client";
 
 vi.mock("next/headers", async () => {
@@ -86,7 +87,7 @@ beforeAll(async () => {
       email: `${USER}@example.test`,
       timezone: "Europe/Berlin",
       locale: "en",
-      dashboardWidgetsJson: foreignLayout,
+      dashboardWidgetsJson: toJson(foreignLayout),
     },
   });
   invalidateUserTimezone(USER);
@@ -155,12 +156,12 @@ describe("tiles.defaultTiles on the dashboard snapshot (real Postgres)", () => {
     await prisma.user.update({
       where: { id: USER },
       data: {
-        dashboardWidgetsJson: {
+        dashboardWidgetsJson: toJson({
           ...foreignLayout,
           widgets: foreignLayout.widgets.map((w) =>
             w.id === "boneMass" ? { ...w, pinned: true } : w,
           ),
-        },
+        }),
       },
     });
     const { tiles } = await snapshotTiles();
@@ -175,12 +176,12 @@ describe("tiles.defaultTiles on the dashboard snapshot (real Postgres)", () => {
     await prisma.user.update({
       where: { id: USER },
       data: {
-        dashboardWidgetsJson: {
+        dashboardWidgetsJson: toJson({
           ...foreignLayout,
           widgets: foreignLayout.widgets.map((w) =>
             w.id === "sleep" ? { ...w, tileVisible: false } : w,
           ),
-        },
+        }),
       },
     });
     const { tiles } = await snapshotTiles();
@@ -203,7 +204,7 @@ describe("tiles.defaultTiles on the dashboard snapshot (real Postgres)", () => {
   it("leaves the default set alone when a save sends the served tiles back", async () => {
     await prisma.user.update({
       where: { id: USER },
-      data: { dashboardWidgetsJson: foreignLayout },
+      data: { dashboardWidgetsJson: toJson(foreignLayout) },
     });
     const served = await snapshotTiles();
     expect(served.tiles.defaultTiles).toHaveLength(6);
@@ -222,7 +223,7 @@ describe("tiles.defaultTiles on the dashboard snapshot (real Postgres)", () => {
   it("marks a tile switched off in an unmarked save as the owner's choice", async () => {
     await prisma.user.update({
       where: { id: USER },
-      data: { dashboardWidgetsJson: foreignLayout },
+      data: { dashboardWidgetsJson: toJson(foreignLayout) },
     });
     await putWidgets({
       version: 1,
