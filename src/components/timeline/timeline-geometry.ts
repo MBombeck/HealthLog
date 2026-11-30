@@ -27,7 +27,7 @@ import type {
   TimelineZoom,
 } from "@/lib/day/contract";
 
-import { itemLine, type ItemWordsFn } from "./item-words";
+import { doseText, itemLine, type ItemWordsFn } from "./item-words";
 import {
   SERIES_HEIGHT,
   layoutLabSeries,
@@ -736,7 +736,7 @@ function layoutMedicationLane(
           segment: {
             start: piece.start,
             end: piece.end,
-            dose: piece.dose,
+            dose: doseText(period, piece.dose, options.words),
             change: piece.change,
             first: piece.first,
             last: piece.last,

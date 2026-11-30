@@ -442,8 +442,8 @@ function ScoreHead({
             value={range}
             onChange={onRange}
             options={[
-              { value: "7", label: t("insights.scorePage.range7") },
-              { value: "30", label: t("insights.scorePage.range30") },
+              { value: "7", label: t("charts.days7Label") },
+              { value: "30", label: t("charts.days30Label") },
             ]}
           />
         </div>
@@ -530,8 +530,8 @@ function ValuesSheet({
           value={range}
           onChange={setRange}
           options={[
-            { value: "30", label: t("insights.scorePage.range30") },
-            { value: "90", label: t("insights.scorePage.range90") },
+            { value: "30", label: t("charts.days30Label") },
+            { value: "90", label: t("charts.days90Label") },
             { value: "all", label: t("insights.scorePage.rangeAll") },
           ]}
         />

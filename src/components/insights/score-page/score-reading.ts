@@ -38,8 +38,10 @@ function formatValue(
       return fmt.wallTime(`${hh}:${mm}`);
     }
     case "sd-min":
+      // A spread reads in the same duration words as every other length
+      // of time on the page ("±55 Min."), never "±55 min".
       return t("insights.scorePage.spreadMinutes", {
-        value: fmt.integer(value),
+        value: formatDurationMinutes(value, t),
       });
     case "%":
       return fmt.percent(value / 100, 0);
@@ -62,12 +64,13 @@ function pillarReading(
   if (observed.label) return observed.label;
   switch (key) {
     case "ACTIVITY":
+      // A grouped count ("6.647"); the plural still reads its number.
       return t("insights.healthScore.observedActivity", {
-        value: Math.round(observed.value),
+        value: fmt.integer(Math.round(observed.value)),
       });
     case "SLEEP":
       return t("insights.healthScore.observedSleep", {
-        value: Math.round(observed.value),
+        value: formatDurationMinutes(observed.value, t),
       });
     case "ADIPOSITY":
       return t("insights.healthScore.observedAdiposity", {
@@ -75,7 +78,7 @@ function pillarReading(
       });
     case "GLYCAEMIA":
       return observed.unit === "%"
-        ? `HbA1c ${fmt.number(observed.value, 1)}${NBSP}%`
+        ? `HbA1c ${fmt.percent(observed.value / 100, 1)}`
         : t("insights.healthScore.fastingObserved", {
             value: fmt.number(observed.value, 1),
             unit: observed.unit,

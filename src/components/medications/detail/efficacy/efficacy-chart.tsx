@@ -169,7 +169,10 @@ export function EfficacyChart({
       if (!point) return null;
       return {
         label: target.label,
-        value: mode === "percent" ? `${point.value}%` : String(point.value),
+        value:
+          mode === "percent"
+            ? fmt.percent(point.value / 100)
+            : String(point.value),
         unit: mode === "percent" ? undefined : (target.unit ?? undefined),
       };
     },
@@ -370,9 +373,9 @@ export function EfficacyChart({
                     const num = Number(item.value);
                     const value =
                       item.name === adherenceLabel
-                        ? `${Math.round(num)}%`
+                        ? fmt.percent(Math.round(num) / 100)
                         : mode === "percent"
-                          ? `${num}%`
+                          ? fmt.percent(num / 100)
                           : `${num}${target.unit ? ` ${target.unit}` : ""}`;
                     return {
                       name: String(item.name ?? ""),

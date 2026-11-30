@@ -14,7 +14,6 @@ import {
   Loader2,
   Map,
   MemoryStick,
-  Server,
   Users,
 } from "lucide-react";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
@@ -136,12 +135,9 @@ export function SystemStatusSection() {
   return (
     <div className="space-y-6">
       <HostMetricsChart />
+      {/* The page title names this card; a header of its own said
+          "System status" a second time under it. */}
       <SettingsCard>
-        <SettingsCardHeader
-          icon={Server}
-          title={t("admin.systemStatus")}
-          description={t("admin.systemStatusDescription")}
-        />
         {status ? (
           <div
             // `system-status-grid` names the answered snapshot. The two

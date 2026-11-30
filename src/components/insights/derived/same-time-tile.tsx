@@ -253,29 +253,3 @@ export function hasRenderableSameTime(
   }
   return false;
 }
-
-/**
- * The section subtitle names the comparison the tiles under it make: at this
- * hour when every shown tile compares hours, against the usual full day when
- * every one compares day totals, and plainly "what is usual" when the two
- * forms sit side by side (an iPhone counting steps, a watch counting floors).
- */
-export function sameTimeSubtitleKey(
-  read: DerivedBatchRead,
-  layout: InsightsLayout | undefined,
-): string {
-  const modes = new Set<string>();
-  for (const type of SECTION_CUMULATIVE) {
-    if (!tileVisible(layout, CUMULATIVE_TILE_LAYOUT_ID[type] ?? type)) continue;
-    const data = read<SameTimeBaselineValue>({
-      metric: "SAME_TIME_BASELINE",
-      type,
-    });
-    if (data?.status === "ok" && data.value) modes.add(data.value.mode);
-  }
-  if (modes.size > 1) return "insights.derived.sameTime.sectionSubtitleMixed";
-  if (modes.has("daily_total")) {
-    return "insights.derived.sameTime.sectionSubtitleDailyTotal";
-  }
-  return "insights.derived.sameTime.sectionSubtitle";
-}

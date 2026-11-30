@@ -11,8 +11,8 @@ import { cn } from "@/lib/utils";
  * integrations) leads with this identical heading ABOVE its cards: a leading
  * Lucide icon and an `<h2>` title, both in the foreground colour (white in
  * dark mode — never a per-section accent hue), at one size + weight. An
- * optional `action` slot pins a trailing affordance (a subtitle, a meta
- * control) to the right edge without breaking the row's alignment.
+ * optional `action` slot pins a trailing control to the right edge without
+ * breaking the row's alignment.
  *
  * It lives under `ui/` because it is not an Insights component: Settings
  * used to open its groups with a bare `SettingsCardHeader` and no card, which
@@ -41,14 +41,9 @@ interface SectionHeadingProps {
   icon: ComponentType<{ className?: string }>;
   /** Heading text rendered inside the `<h2>`. */
   title: ReactNode;
-  /**
-   * Optional one-line description rendered directly under the `<h2>`, in the
-   * same muted typography the detail pages use beneath their headings
-   * (`text-muted-foreground text-sm`). Opt-in per section so the overview can
-   * carry the "descriptive line under every heading" rule without forcing a
-   * subtitle where none reads well.
-   */
-  subtitle?: ReactNode;
+  // No subtitle: a group heading is its title alone (ui-standards §17). A
+  // sentence under it hung the icon beside two lines and gave one column two
+  // heading shapes; what the group means goes behind an (i) or away.
   /** Optional trailing affordance pinned to the right edge of the row. */
   action?: ReactNode;
   /** Optional id on the `<h2>`, e.g. for an `aria-labelledby` link. */
@@ -65,7 +60,6 @@ interface SectionHeadingProps {
 export function SectionHeading({
   icon: Icon,
   title,
-  subtitle,
   action,
   id,
   tourId,
@@ -82,19 +76,9 @@ export function SectionHeading({
     >
       <div className="flex min-w-0 items-center gap-2">
         <Icon className="text-foreground h-5 w-5 shrink-0" aria-hidden="true" />
-        <div className="min-w-0">
-          <h2 id={id} className="text-base font-semibold">
-            {title}
-          </h2>
-          {subtitle ? (
-            <p
-              data-slot="section-heading-subtitle"
-              className="text-muted-foreground text-sm"
-            >
-              {subtitle}
-            </p>
-          ) : null}
-        </div>
+        <h2 id={id} className="min-w-0 text-base font-semibold">
+          {title}
+        </h2>
       </div>
       {action ? (
         // The action slot must be able to SHRINK. It was `shrink-0`, which

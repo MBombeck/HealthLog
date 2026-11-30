@@ -16,21 +16,27 @@ const t = (key: string): string =>
 
 describe("formatDose", () => {
   it("translates a raw unit key glued to an amount", () => {
-    expect(formatDose("1 pieces", t)).toBe("1 Stück");
+    expect(formatDose("1 pieces", t, "de")).toBe("1\u00a0Stück");
   });
 
   it("keeps a numeric amount and translates the unit", () => {
-    expect(formatDose("5 mg", t)).toBe("5 mg");
-    expect(formatDose("2 tablets", t)).toBe("2 Tablette(n)");
+    expect(formatDose("5 mg", t, "de")).toBe("5\u00a0mg");
+    expect(formatDose("2 tablets", t, "de")).toBe("2\u00a0Tablette(n)");
+  });
+
+  it("joins a glued unit and reads the amount in the locale's decimals", () => {
+    expect(formatDose("400mg", t, "de")).toBe("400\u00a0mg");
+    expect(formatDose("2.5 mg", t, "de")).toBe("2,5\u00a0mg");
+    expect(formatDose("2.5 mg", t, "en")).toBe("2.5\u00a0mg");
   });
 
   it("passes a custom free-text dose through unchanged", () => {
-    expect(formatDose("1 puff morning", t)).toBe("1 puff morning");
+    expect(formatDose("1 puff morning", t, "de")).toBe("1 puff morning");
   });
 
   it("returns an empty string for empty / null / undefined input", () => {
-    expect(formatDose("", t)).toBe("");
-    expect(formatDose(null, t)).toBe("");
-    expect(formatDose(undefined, t)).toBe("");
+    expect(formatDose("", t, "de")).toBe("");
+    expect(formatDose(null, t, "de")).toBe("");
+    expect(formatDose(undefined, t, "de")).toBe("");
   });
 });

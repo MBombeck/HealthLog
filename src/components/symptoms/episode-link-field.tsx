@@ -78,17 +78,7 @@ export function EpisodeLinkField({
   const { t } = useTranslations();
   if (options.length === 0) return null;
   return (
-    <FieldGroup
-      htmlFor={id}
-      label={
-        <>
-          {t("symptoms.entry.during")}
-          <span className="text-muted-foreground ml-1 font-normal">
-            ({t("common.optional")})
-          </span>
-        </>
-      }
-    >
+    <FieldGroup htmlFor={id} label={t("symptoms.entry.during")} optional>
       <Select
         value={value ?? NO_EPISODE}
         onValueChange={(next) => onChange(next === NO_EPISODE ? null : next)}

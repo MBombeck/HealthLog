@@ -7,6 +7,9 @@
  * nothing reads "Not recorded", so a responder can tell an empty answer from
  * a question the owner chose not to share.
  */
+import type { Locale } from "@/lib/i18n/config";
+import { formatDose } from "@/lib/medications/format-dose";
+
 import type { EmergencyCardAllergy, EmergencyCardView } from "./card-data";
 import type { EmergencyCardTargets } from "./edit-targets";
 
@@ -163,8 +166,9 @@ export function emergencyCardRows(
   push(
     "MEDICATIONS",
     t("doctorReport.emergency.activeMedications"),
-    view.medications?.map((m) => (m.dose ? `${m.name} ${m.dose}` : m.name)) ??
-      null,
+    view.medications?.map((m) =>
+      m.dose ? `${m.name} ${formatDose(m.dose, t, locale as Locale)}` : m.name,
+    ) ?? null,
   );
   push(
     "PREGNANCY",

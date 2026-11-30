@@ -112,13 +112,15 @@ export function MedicationComplianceBars({
   // v1.12.2 — route the rate through the locale number formatter and round
   // so a non-integer rate (e.g. 33.333) never leaks raw into the caption,
   // matching how every other percentage renders.
+  // The percent comes from the locale's own formatter ("100 %" in German,
+  // "100%" in English), the same as on the detail page.
   const shortRounded = rate7 === null ? null : Math.round(rate7);
   const longRounded = rate30 === null ? null : Math.round(rate30);
   const noDoses = t("medications.complianceNoDoses");
   const shortPct =
-    shortRounded === null ? noDoses : `${fmt.number(shortRounded)}%`;
+    shortRounded === null ? noDoses : fmt.percent(shortRounded / 100);
   const longPct =
-    longRounded === null ? noDoses : `${fmt.number(longRounded)}%`;
+    longRounded === null ? noDoses : fmt.percent(longRounded / 100);
 
   // v1.16.6 — both rows carry an identical, FIXED geometry: the label line
   // is pinned to one text line (`h-5` + `truncate`) and the bar to `h-2`,
