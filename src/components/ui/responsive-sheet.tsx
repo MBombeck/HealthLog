@@ -7,6 +7,11 @@ import { useIsMobile } from "@/hooks/use-is-mobile";
 import { ActionMenuSlot } from "@/components/ui/action-pair";
 import { SeededFormDiscardDialog } from "@/components/forms/use-seeded-form-dismissal";
 import {
+  SheetLeaveContext,
+  useSheetLeave,
+  type SheetLeave,
+} from "@/components/ui/sheet-leave";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -219,6 +224,8 @@ function useSheetDismissal({
 }: Pick<ResponsiveSheetProps, "open" | "onOpenChange" | "dirty">) {
   const bodyRef = React.useRef<HTMLDivElement | null>(null);
   const [asking, setAsking] = React.useState(false);
+  // The navigation waiting on the question, when a link asked it.
+  const pendingLeave = React.useRef<(() => void) | null>(null);
   if (!open && asking) setAsking(false);
 
   const hasUnsavedInput = () =>
@@ -227,10 +234,22 @@ function useSheetDismissal({
   // Every dismissal Radix reports (backdrop, Escape, swipe, the X).
   const handleOpenChange = (next: boolean) => {
     if (!next && hasUnsavedInput()) {
+      pendingLeave.current = null;
       setAsking(true);
       return;
     }
     onOpenChange(next);
+  };
+
+  // A link out of the sheet: the same question, then the navigation.
+  const leave: SheetLeave = (go) => {
+    if (hasUnsavedInput()) {
+      pendingLeave.current = go;
+      setAsking(true);
+      return;
+    }
+    onOpenChange(false);
+    go();
   };
 
   // A sibling of the sheet, not a child: inside it, a touch on the question
@@ -240,14 +259,20 @@ function useSheetDismissal({
       <SeededFormDiscardDialog
         open={asking}
         onConfirm={() => {
+          const go = pendingLeave.current;
+          pendingLeave.current = null;
           setAsking(false);
           onOpenChange(false);
+          go?.();
         }}
-        onCancel={() => setAsking(false)}
+        onCancel={() => {
+          pendingLeave.current = null;
+          setAsking(false);
+        }}
       />
     );
 
-  return { bodyRef, handleOpenChange, discard };
+  return { bodyRef, handleOpenChange, discard, leave };
 }
 
 export function ResponsiveSheet({
@@ -270,11 +295,15 @@ export function ResponsiveSheet({
   const isMobile = useIsMobile();
   // The header element a footer's "⋯" renders into (`ActionMenuSlot`).
   const [menuSlot, setMenuSlot] = React.useState<HTMLDivElement | null>(null);
-  const { bodyRef, handleOpenChange, discard } = useSheetDismissal({
+  const { bodyRef, handleOpenChange, discard, leave } = useSheetDismissal({
     open,
     onOpenChange,
     dirty,
   });
+  // A sheet that asks nothing on dismissal (no `dirty`) hands links on to the
+  // form sheet it sits in, if any: the link picker's own sheet is one.
+  const outerLeave = useSheetLeave();
+  const leaveValue = dirty === undefined ? outerLeave : leave;
 
   if (isMobile) {
     return (
@@ -362,7 +391,9 @@ export function ResponsiveSheet({
                 bodyClassName,
               )}
             >
-              {children}
+              <SheetLeaveContext.Provider value={leaveValue}>
+                {children}
+              </SheetLeaveContext.Provider>
             </div>
             {footer ? (
               <SheetFooter
@@ -463,7 +494,9 @@ export function ResponsiveSheet({
               bodyClassName,
             )}
           >
-            {children}
+            <SheetLeaveContext.Provider value={leaveValue}>
+              {children}
+            </SheetLeaveContext.Provider>
           </div>
           {footer ? (
             <DialogFooter
