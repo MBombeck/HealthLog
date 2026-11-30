@@ -1610,7 +1610,7 @@ export const FILL_OVERRIDES: Readonly<Record<string, unknown>> = {
         state: "POSTPARTUM",
         startDate: "2026-03-02",
         dueDate: "2026-12-07",
-        deliveryDate: "2026-11-30",
+        deliveryDate: "2026-11-23",
         ownerDecided: true,
       }),
     ),
