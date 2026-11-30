@@ -29,7 +29,10 @@
  *   counts it under the code `deadline` as owed (a silent push) or failed,
  *   never as waiting.
  * - `soft_invalid`, `activity_gone`, `apns_rejected`, `invalid_item`,
- *   `activity_refused`: final for this push; nothing is deleted.
+ *   `activity_refused`: final for this push; nothing is deleted. A refused
+ *   Live Activity update or end also drops the Activity's statement, so no
+ *   later pass sends the same refused proof again
+ *   (`live-activity-settle.ts`).
  * - `404 binding_unknown`: the device must bind again (`rebind_needed`).
  * - `410 unregistered`: Apple says the app is gone. The only answer that
  *   deletes the device row, and only below the server-side cap: more than a
@@ -329,6 +332,7 @@ async function finish(
       },
       status,
       now,
+      reason,
     );
   }
 }

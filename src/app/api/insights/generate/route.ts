@@ -7,7 +7,7 @@
  * `src/components/insights/use-insights-advisor.ts`, `AdvisorSettleState`):
  * the force POST generates INLINE and, on success, writes the fresh briefing
  * to the user cache (`insightsCachedAt` advances) — even when the client has
- * long since aborted its 45 s request. A failed inline generation writes a
+ * long since stopped waiting for it. A failed inline generation writes a
  * failure marker the GET reports as `generationFailed`. The client relies on
  * exactly those two signals to settle a timed-out regenerate: it polls the
  * GET until `cachedAt` advances past its baseline (success) or a NEWER
