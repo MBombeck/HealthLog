@@ -15,6 +15,12 @@
  * edge on every navigation. Open stays open until the person folds or closes
  * it; the layer reopens the remembered day on the next page that docks it.
  *
+ * Both hold for the calendar day they were written on (`on`) and no longer.
+ * The edge names the remembered day even while it is shut, so a day looked
+ * at weeks ago kept labelling the edge as if it were the one in view; from
+ * the next day on the edge names today again, and nothing reopens on its own.
+ * A value without `on` (an older build wrote it) counts as stale.
+ *
  * Client-only and free of Zod and server imports, like `contract.ts`.
  */
 import type { DateKey } from "@/lib/day/contract";
@@ -31,6 +37,8 @@ interface Stored {
   day: DateKey;
   /** Left open by the person; absent in a value an older build wrote. */
   open?: boolean;
+  /** The calendar day it was written on; absent in an older value. */
+  on?: DateKey;
 }
 
 function safeLocalStorage(): Storage | null {
@@ -60,26 +68,49 @@ function readStored(
     ) {
       return null;
     }
-    return { owner, day: parsed.day, open: parsed.open === true };
+    return {
+      owner,
+      day: parsed.day,
+      open: parsed.open === true,
+      on:
+        typeof parsed.on === "string" && DATE_KEY.test(parsed.on)
+          ? parsed.on
+          : undefined,
+    };
   } catch {
     return null;
   }
 }
 
-/** The remembered day for `owner`, or null (nothing, someone else's, unreadable). */
-export function readLastDay(
+/** What `owner` stored today, or null (nothing, someone else's, unreadable, stale). */
+function readToday(
   owner: string | null,
-  storage: Pick<Storage, "getItem"> | null = safeLocalStorage(),
-): DateKey | null {
-  return readStored(owner, storage)?.day ?? null;
+  today: DateKey,
+  storage: Pick<Storage, "getItem"> | null,
+): Stored | null {
+  const held = readStored(owner, storage);
+  return held?.on === today ? held : null;
 }
 
-/** Whether `owner` left the remembered day open. False when unknown. */
+/**
+ * The day `owner` remembered today, or null (nothing, someone else's,
+ * unreadable, or written on an earlier day).
+ */
+export function readLastDay(
+  owner: string | null,
+  today: DateKey,
+  storage: Pick<Storage, "getItem"> | null = safeLocalStorage(),
+): DateKey | null {
+  return readToday(owner, today, storage)?.day ?? null;
+}
+
+/** Whether `owner` left the remembered day open today. False when unknown. */
 export function readDayOpen(
   owner: string | null,
+  today: DateKey,
   storage: Pick<Storage, "getItem"> | null = safeLocalStorage(),
 ): boolean {
-  return readStored(owner, storage)?.open === true;
+  return readToday(owner, today, storage)?.open === true;
 }
 
 function notify() {
@@ -88,19 +119,23 @@ function notify() {
   }
 }
 
-/** Remember `day` as the last one `owner` opened, and as open. Best effort. */
+/**
+ * Remember `day` as the last one `owner` opened, and as open, for `today`.
+ * Best effort.
+ */
 export function writeLastDay(
   owner: string,
   day: DateKey,
+  today: DateKey,
   storage: Pick<Storage, "getItem" | "setItem"> | null = safeLocalStorage(),
 ): void {
   if (!storage) return;
   try {
     const held = readStored(owner, storage);
-    if (held?.day === day && held.open) return;
+    if (held?.day === day && held.open && held.on === today) return;
     storage.setItem(
       LAST_DAY_STORAGE_KEY,
-      JSON.stringify({ owner, day, open: true } satisfies Stored),
+      JSON.stringify({ owner, day, open: true, on: today } satisfies Stored),
     );
   } catch {
     return;
