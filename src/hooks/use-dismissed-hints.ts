@@ -8,6 +8,8 @@
  *
  * Closing is optimistic: the cached account drops the hint at once, and a
  * failed write keeps it hidden for this visit rather than flashing it back.
+ * The write is sent `keepalive`, so leaving the page right after closing a
+ * hint does not cancel it.
  * Until the account has loaded every hint reads as dismissed, so nothing
  * shows and then disappears.
  *
@@ -61,9 +63,13 @@ export function useDismissedHints() {
           : prev,
       );
       try {
+        // `keepalive`: closing a hint and leaving the page at once (a
+        // reload, an outside link) must not abort the write, or the hint
+        // comes back on the next load.
         const saved = await apiPatch<{ dismissedHints: string[] }>(
           "/api/auth/me/dismissed-hints",
           change,
+          { keepalive: true },
         );
         queryClient.setQueryData<AuthUser | null>(queryKeys.authMe(), (prev) =>
           prev ? { ...prev, dismissedHints: saved.dismissedHints } : prev,
