@@ -125,7 +125,13 @@ export async function notifySeizureCluster(
         // the table; counted here, it makes this one look like it joined a
         // cluster that the later one formed, and that one says the same of
         // this, so neither sends.
-        createdAt: { lte: added.createdAt },
+        // Two seizures stored in the same millisecond share `createdAt`, so
+        // the id breaks the tie: exactly one of them sees the other, and the
+        // one that does not is the one that formed the cluster.
+        OR: [
+          { createdAt: { lt: added.createdAt } },
+          { createdAt: added.createdAt, id: { lte: eventId } },
+        ],
       },
       select: { id: true, onsetAt: true, count: true },
     });
