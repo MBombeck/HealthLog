@@ -186,6 +186,11 @@ export async function sendWalletReadyPush(
 /**
  * Every live pass not yet announced, for the sweep and for the moment the
  * relay starts signing. Per pass, never more than one run's worth.
+ *
+ * A pass already in Wallet and an owner without an iPhone that takes pushes
+ * are left out here, not only skipped in `sendWalletReadyPush`: both would
+ * be skipped on every run, for good, and without an order they could take
+ * the run's `limit` from passes that are due. Oldest pass first.
  */
 export async function runWalletReadyPushPass(
   now: Date = new Date(),
@@ -194,13 +199,16 @@ export async function runWalletReadyPushPass(
   const candidates = await prisma.walletPass.findMany({
     where: {
       readyPushSentAt: null,
+      registrations: { none: {} },
       ...livePassWhere(now),
       user: activeAccount({
         managedProfileAt: null,
         walletReadyPushDismissed: false,
+        devices: { some: { platform: "ios", apnsToken: { not: null } } },
       }),
     },
     select: { userId: true },
+    orderBy: { createdAt: "asc" },
     distinct: ["userId"],
     take: limit,
   });

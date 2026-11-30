@@ -87,10 +87,8 @@ const MEASURE = MEASURE_WORDS.map((w) =>
   w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
 ).join("|");
 
-const SPACED_MEASURE = new RegExp(`${COUNT}${SPACE}(?=${MEASURE})`, "u");
-
-/** The same shape, keeping both sides, for the message. */
-const SPACED_MEASURE_REPORT = new RegExp(`(${COUNT})${SPACE}(${MEASURE})`, "u");
+/** A count, a space, then a measure word. */
+const SPACED_MEASURE = new RegExp(`${COUNT}${SPACE}(?:${MEASURE})`, "u");
 
 /** A single U+2026 that is not part of a "……" pair. */
 const LONE_ELLIPSIS = /(?<!…)(…)(?!…)/u;
@@ -128,7 +126,7 @@ const ENTRIES = flatten(
 );
 
 function spacedMeasure(value: string): string | null {
-  const m = value.match(SPACED_MEASURE_REPORT);
+  const m = value.match(SPACED_MEASURE);
   return m ? `"${m[0]}"` : null;
 }
 
@@ -137,8 +135,8 @@ function loneEllipsis(value: string): boolean {
 }
 
 function hanComma(value: string): string | null {
-  const m = value.match(/([\u4e00-\u9fff],[ ]?[\u4e00-\u9fff])/u);
-  return m ? `"${m[1]}"` : null;
+  const m = value.match(HAN_COMMA);
+  return m ? `"${m[0]}"` : null;
 }
 
 describe("zh-CN typography: the rules, on their own", () => {
