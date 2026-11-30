@@ -13729,6 +13729,7 @@
     "groupEnvironment": "Otoczenie",
     "groupGlucose": "Glikemia",
     "groupLabs": "Wyniki badań",
+    "groupImaging": "Diagnostyka obrazowa",
     "groupMedications": "Leki",
     "groupHistory": "Choroby i alergie",
     "groupSensitive": "Dane wrażliwe",
@@ -15104,6 +15105,7 @@
         "document": "Dokument",
         "vaccination": "Szczepienie",
         "lab": "Wynik badania",
+        "imaging": "Badanie obrazowe",
         "medication": "Lek",
         "symptom": "Objaw",
         "workout": "Trening",
@@ -16430,8 +16432,8 @@
       "OTHER": "Inne badanie obrazowe"
     },
     "side": {
-      "LEFT": "lewa",
-      "RIGHT": "prawa",
+      "LEFT": "strona lewa",
+      "RIGHT": "strona prawa",
       "BOTH": "obustronnie"
     }
   }

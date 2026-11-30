@@ -4,7 +4,8 @@
  * The exam's report and pictures (#1672): the vault through the shared link
  * picker, and an upload that files new files in the vault as kind `IMAGING`
  * on the exam's day and selects them. Rendered only while the document vault
- * module is on.
+ * module is on. What happens to an uploaded file when the form is saved or
+ * discarded is the sheet's business (`onUploaded`).
  */
 import { useMemo, useRef, useState } from "react";
 import { FolderOpen, Loader2, Upload } from "lucide-react";
@@ -35,6 +36,7 @@ export function ImagingDocuments({
   onChange,
   linked,
   onUploadingChange,
+  onUploaded,
 }: {
   /** The exam day (YYYY-MM-DD), the picker's anchor and the upload's date. */
   day: string;
@@ -44,6 +46,13 @@ export function ImagingDocuments({
   /** What the exam is filed against on the server, for the chips. */
   linked: readonly ImagingExamDocumentDTO[];
   onUploadingChange: (uploading: boolean) => void;
+  /**
+   * A file this upload newly put in the vault, with the day it was filed on.
+   * The sheet owns these until it is saved: they follow the exam's day and
+   * leave the vault again when the form is discarded. A file the vault
+   * already held (a duplicate) is not reported; it was there before.
+   */
+  onUploaded: (id: string, day: string | null) => void;
 }) {
   const { t } = useTranslations();
   const calendarDate = useCalendarDate();
@@ -81,6 +90,7 @@ export function ImagingDocuments({
           showErrorToast(t("imaging.uploadFailed"));
           continue;
         }
+        if (result.ok) onUploaded(id, day || null);
         const label = result.ok
           ? (result.document.title ?? result.document.filename ?? file.name)
           : file.name;

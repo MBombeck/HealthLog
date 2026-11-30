@@ -259,6 +259,12 @@ export function ClinicianView({
               fmtLab={fmtRecorded}
             />
 
+            <ImagingSection
+              t={t}
+              report={report}
+              scope={scope}
+              fmtCalendarDate={calendarDateIn(dateFormat, locale)}
+            />
             {/* ── medications ──────────────────────────────────────── */}
             <MedicationsSection
               t={t}
@@ -311,12 +317,6 @@ export function ClinicianView({
               fmtDate={fmtDate}
             />
             <ImmunizationsSection
-              t={t}
-              report={report}
-              scope={scope}
-              fmtCalendarDate={calendarDateIn(dateFormat, locale)}
-            />
-            <ImagingSection
               t={t}
               report={report}
               scope={scope}

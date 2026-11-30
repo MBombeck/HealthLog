@@ -16,9 +16,12 @@ import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
+import { useDeepLinkedRecord } from "@/hooks/use-deep-linked-record";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { formatDate as formatCalendarDate } from "@/lib/date-format";
 import { useDateFormatPreference, useTranslations } from "@/lib/i18n/context";
+
+import { imagingRegionLabel } from "@/lib/imaging/shared";
 
 import { ImagingSheet } from "./imaging-sheet";
 import { useImagingExams, type ImagingExam } from "./use-imaging";
@@ -44,12 +47,19 @@ export function ImagingView() {
     setOpen(true);
   };
 
+  // `?exam=<id>` — a search hit names the exam. Scroll to it and open its
+  // sheet; a reader below MANAGE gets the read-only one, as from the row.
+  useDeepLinkedRecord({
+    param: "exam",
+    records: data?.exams,
+    anchorAttribute: "data-exam-id",
+    open: openSheet,
+  });
+
   const title = (exam: ImagingExam) =>
     [
       t(`imaging.modality.${exam.modality}`),
-      [exam.bodyPart, exam.side ? t(`imaging.side.${exam.side}`) : null]
-        .filter(Boolean)
-        .join(" "),
+      imagingRegionLabel(t, exam.bodyPart, exam.side),
     ]
       .filter(Boolean)
       .join(", ");

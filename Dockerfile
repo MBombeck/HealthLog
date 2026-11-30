@@ -438,10 +438,12 @@ RUN set -e; \
 
 # The OCR engine for scanned documents (`scripts/stage-ocr-runtime.mjs`), and
 # a start of it against the language data `public/tesseract/lang` carries:
-# the core file it picks and every app language has to load here, or the
-# build fails instead of every scan quietly staying unread.
+# the core file it picks and one file for every `@tesseract.js-data/*`
+# package in `package.json` (staged by `scripts/stage-tesseract-assets.mjs`)
+# have to be there and load, or the build fails instead of every scan
+# quietly staying unread.
 COPY --from=builder --chown=nextjs:nodejs /app/.ocr-runtime/ ./node_modules/
-RUN node --input-type=module -e "const { default: t } = await import('/app/node_modules/tesseract.js/src/index.js'); const langs = ['deu', 'eng', 'fra', 'spa', 'ita', 'pol', 'nld', 'por', 'rus', 'kor']; const w = await t.createWorker(langs, 1, { langPath: '/app/public/tesseract/lang', cacheMethod: 'none', gzip: true }); await w.terminate(); console.log('ocr engine loads with ' + langs.join('+'));"
+RUN node --input-type=module -e "const { default: t } = await import('/app/node_modules/tesseract.js/src/index.js'); const { readdirSync, readFileSync } = await import('node:fs'); const langs = readdirSync('/app/public/tesseract/lang').filter((f) => f.endsWith('.traineddata.gz')).map((f) => f.slice(0, -'.traineddata.gz'.length)).sort(); const want = Object.keys(JSON.parse(readFileSync('/app/package.json', 'utf8')).devDependencies).filter((n) => n.startsWith('@tesseract.js-data/')).map((n) => n.slice('@tesseract.js-data/'.length)).sort(); if (want.length === 0 || want.join() !== langs.join()) throw new Error('language data ' + langs.join(',') + ' does not match package.json ' + want.join(',')); const w = await t.createWorker(langs, 1, { langPath: '/app/public/tesseract/lang', cacheMethod: 'none', gzip: true }); await w.terminate(); console.log('ocr engine loads with ' + langs.join('+'));"
 
 # Copy Prisma for migrations (schema, migration SQL, config, engines)
 COPY --from=builder /app/prisma ./prisma

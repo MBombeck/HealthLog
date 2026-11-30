@@ -307,6 +307,7 @@ const STATIC_SURFACE_MODULE = {
   "search:vaccination": "vaccinations",
   "search:labAnalyte": "labs",
   "search:labNote": "labs",
+  "search:imaging": "imaging",
   "search:medication": "medications",
   "search:symptom": "illness",
   "search:symptomNote": "illness",
