@@ -3487,6 +3487,17 @@ export const namedChainsPutRequest = namedChainsPutSchema.meta({
 
 // ── Read-only advisor + generation (`/api/insights/generate`) ─────────
 
+export const insightsGenerateReadQuery = z
+  .object({
+    warm: z
+      .string()
+      .optional()
+      .describe(
+        "`0` reads without enqueueing a warm, and `revalidating` is then false: for the poll that settles a regenerate the client stopped waiting for, while its inline generation still runs. Any other value, or none, is the default read.",
+      ),
+  })
+  .meta({ id: "InsightsGenerateReadQuery" });
+
 export const insightsGenerateReadResponse = z
   .object({
     insights: z

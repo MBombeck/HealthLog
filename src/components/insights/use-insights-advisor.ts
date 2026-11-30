@@ -262,6 +262,42 @@ export function beginAdvisorSettle(
   };
 }
 
+/**
+ * Until when this page's briefing reads ask the server not to warm
+ * (`GET ?warm=0`): the polls that settle a regenerate the client stopped
+ * waiting for. The server is still generating that briefing inline, and a
+ * read of a stale cache would otherwise enqueue a warm beside it, a second
+ * model run on the same briefing that the warm's singleton window (360 s)
+ * no longer folds once the settle runs longer. Set when a settle begins,
+ * cleared when it resolves, and it lapses on its own after the settle's
+ * last poll, so a settle the page never resolved cannot keep later reads
+ * from warming.
+ */
+let settleReadOnlyUntil = 0;
+
+/** Hold this page's briefing reads read-only for one settle. */
+export function holdAdvisorWarmForSettle(
+  settle: Pick<AdvisorSettleState, "maxAttempts">,
+  now: number = Date.now(),
+): void {
+  settleReadOnlyUntil =
+    now +
+    ((settle.maxAttempts ?? ADVISOR_REVALIDATE_POLL_MAX_ATTEMPTS) + 1) *
+      ADVISOR_REVALIDATE_POLL_MS;
+}
+
+/** The settle resolved: reads may ask for a warm again. */
+export function releaseAdvisorWarmHold(): void {
+  settleReadOnlyUntil = 0;
+}
+
+/** The path of the briefing read: read-only while a settle holds it. */
+export function advisorReadPath(now: number = Date.now()): string {
+  return now < settleReadOnlyUntil
+    ? "/api/insights/generate?warm=0"
+    : "/api/insights/generate";
+}
+
 /** The outcome the falling-edge toast reports for a settled regenerate. */
 export type AdvisorRegenerateOutcome = AdvisorFetchOutcome | "settle-failed";
 
@@ -416,7 +452,7 @@ export async function fetchAdvisor(
           body: JSON.stringify({ force: true }),
           signal: controller.signal,
         })
-      : await apiFetchRaw("/api/insights/generate", {
+      : await apiFetchRaw(advisorReadPath(), {
           method: "GET",
           signal: controller.signal,
         });
@@ -640,6 +676,7 @@ export function useInsightsAdvisorQuery(
       readDataUpdateCount(),
     );
     if (resolution) {
+      releaseAdvisorWarmHold();
       setSettling(null);
       setSettleOutcome(resolution);
     }
@@ -672,16 +709,18 @@ export function useInsightsAdvisorQuery(
         // error toast fires until then.
         if (result.outcome === "timeout") {
           setSettleOutcome(null);
-          setSettling(
-            beginAdvisorSettle(
-              queryClient.getQueryData<AdvisorFetchResult>(
-                queryKeys.insightsAdvisor(),
-              ),
-              readDataUpdateCount(),
-              responseTimeoutMs,
-              Date.now() - (context?.startedAt ?? Date.now()),
+          const settle = beginAdvisorSettle(
+            queryClient.getQueryData<AdvisorFetchResult>(
+              queryKeys.insightsAdvisor(),
             ),
+            readDataUpdateCount(),
+            responseTimeoutMs,
+            Date.now() - (context?.startedAt ?? Date.now()),
           );
+          // The re-read below and every settle poll only read: the
+          // generation they wait for is still running on the server.
+          holdAdvisorWarmForSettle(settle);
+          setSettling(settle);
         }
         queryClient.invalidateQueries({
           queryKey: queryKeys.insightsAdvisor(),
