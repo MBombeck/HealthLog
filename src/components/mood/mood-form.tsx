@@ -456,11 +456,8 @@ export function MoodForm({
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">
-                <Label htmlFor="tags">
+                <Label htmlFor="tags" optional>
                   {t("mood.tags")}
-                  <span className="text-muted-foreground ml-1 font-normal">
-                    ({t("common.optional")})
-                  </span>
                 </Label>
                 <span className="text-muted-foreground text-xs">
                   {t("mood.tagsHelp")}
@@ -530,14 +527,8 @@ export function MoodForm({
             {/* v1.8.5 — free-text note. */}
             <FieldGroup
               htmlFor="mood-note"
-              label={
-                <>
-                  {t("common.note")}
-                  <span className="text-muted-foreground ml-1 font-normal">
-                    ({t("common.optional")})
-                  </span>
-                </>
-              }
+              label={t("common.note")}
+              optional
               labelAccessory={
                 /* v1.11.5 — character counter so the `maxLength` cap no
                 longer truncates silently. Turns destructive (warns) as the

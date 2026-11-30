@@ -25,7 +25,7 @@ import { STORAGE_STATE_PATH } from "./setup/global-setup";
  * because the dose date already lives in Step 4 (course window).
  * Step 4's CourseWindowRow locks endsOn to startsOn for one-shot.
  *
- * The list-page "Nächste Einnahme:" chip is suppressed because the
+ * The list-page "Nächste Einnahme" chip is suppressed because the
  * design-synthesis lifecycle deactivates one-shot medications once
  * the single intake is logged. The spec only asserts the row name
  * appears on the list.

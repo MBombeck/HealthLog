@@ -19,8 +19,11 @@ import { makeItemWords, type ItemWordsFn } from "../item-words";
 /** An item's words from the real bundle, outside a React tree. */
 export function wordsIn(locale: Locale = "de"): ItemWordsFn {
   const { t } = getServerTranslator(locale);
-  return makeItemWords(t, (base, count, params) =>
-    t(pluralKey(base, count, locale), { count, ...params }),
+  return makeItemWords(
+    t,
+    (base, count, params) =>
+      t(pluralKey(base, count, locale), { count, ...params }),
+    locale,
   );
 }
 

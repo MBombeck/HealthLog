@@ -57,7 +57,7 @@ function EmptyState({
       role="status"
       aria-live="polite"
       className={cn(
-        "flex min-h-14 w-full flex-wrap items-center gap-x-3 gap-y-2 py-2",
+        "flex min-h-14 w-full items-center gap-3 py-2",
         variant === "card"
           ? "bg-card text-card-foreground rounded-xl border px-4 shadow-sm"
           : "px-0",
@@ -74,29 +74,34 @@ function EmptyState({
           {icon}
         </span>
       ) : null}
-      <div className="min-w-0 flex-1">
-        <p data-slot="empty-state-title" className="text-sm font-medium">
-          {title}
-        </p>
-        {meta ? (
-          <p
-            data-slot="empty-state-meta"
-            className="text-muted-foreground text-xs"
-          >
-            {meta}
+      {/* Title and action share a line while the title keeps its floor
+          (`beside-action`); on a narrow card the action wraps under the
+          title instead of covering it. */}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="beside-action">
+          <p data-slot="empty-state-title" className="text-sm font-medium">
+            {title}
           </p>
+          {meta ? (
+            <p
+              data-slot="empty-state-meta"
+              className="text-muted-foreground text-xs"
+            >
+              {meta}
+            </p>
+          ) : null}
+        </div>
+        {action ? (
+          <div
+            data-slot="empty-state-action"
+            // 44 px under a finger, 36 px under a mouse, whatever the call
+            // site's button size.
+            className="flex shrink-0 items-center gap-2 [&>a]:min-h-11 pointer-fine:[&>a]:min-h-9 [&>button]:min-h-11 pointer-fine:[&>button]:min-h-9"
+          >
+            {action}
+          </div>
         ) : null}
       </div>
-      {action ? (
-        <div
-          data-slot="empty-state-action"
-          // 44 px under a finger, 36 px under a mouse, whatever the call
-          // site's button size.
-          className="flex shrink-0 items-center gap-2 [&>a]:min-h-11 pointer-fine:[&>a]:min-h-9 [&>button]:min-h-11 pointer-fine:[&>button]:min-h-9"
-        >
-          {action}
-        </div>
-      ) : null}
     </div>
   );
 }

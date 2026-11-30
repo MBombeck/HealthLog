@@ -285,7 +285,7 @@ export async function expectRedirectToMedication(
 
 /**
  * Navigate to the list and assert the just-created medication
- * appears. The recurring variants surface a "Nächste Einnahme:" chip;
+ * appears. The recurring variants surface a "Nächste Einnahme" chip;
  * the one-shot variant does not.
  */
 export async function expectMedicationOnList(
@@ -296,7 +296,7 @@ export async function expectMedicationOnList(
   // recurring stub schedules an 08:00–09:00 window; the card derives its
   // header from the real clock, so when CI happens to run inside that
   // window the card shows the "take now" (in_window) pill and the
-  // "Nächste Einnahme:" next-due line is correctly suppressed — making the
+  // "Nächste Einnahme" next-due line is correctly suppressed — making the
   // chip assertion below depend on the wall-clock. A fixed afternoon puts
   // the morning window in the past so the next-due line always renders.
   await page.clock.setFixedTime(new Date("2026-06-04T13:00:00Z"));
@@ -304,7 +304,7 @@ export async function expectMedicationOnList(
   const main = page.locator("main");
   await expect(main.getByText(name).first()).toBeVisible({ timeout: 10_000 });
   if (withNextDueChip) {
-    await expect(main.getByText(/Nächste Einnahme:/i).first()).toBeVisible({
+    await expect(main.getByText(/Nächste Einnahme/i).first()).toBeVisible({
       timeout: 10_000,
     });
   }

@@ -1224,17 +1224,17 @@
         {
           "level": "warning",
           "title": "Blutdruck oft außerhalb des Zielbereichs",
-          "message": "Nur 11 % deiner Messungen liegen im Zielbereich."
+          "message": "Nur 11 % deiner Messungen liegen im Zielbereich."
         },
         {
           "level": "success",
           "title": "Sehr gute Therapietreue: Ramipril",
-          "message": "100 % Therapietreue in den letzten 7 Tagen. Weiter so!"
+          "message": "100 % Therapietreue in den letzten 7 Tagen. Weiter so!"
         },
         {
           "level": "warning",
           "title": "Geringe Therapietreue: Vitamin D",
-          "message": "Deine Therapietreue für Vitamin D liegt in den letzten 7 Tagen bei nur 43 %. Eine regelmäßige Einnahme ist wichtig."
+          "message": "Deine Therapietreue für Vitamin D liegt in den letzten 7 Tagen bei nur 43 %. Eine regelmäßige Einnahme ist wichtig."
         }
       ],
       "hasProvider": false,

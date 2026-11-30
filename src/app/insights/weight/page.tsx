@@ -158,7 +158,6 @@ export default function InsightsGewichtPage() {
           summary={displaySummary}
           unit={weightUnit}
           fractionDigits={weightTransform.decimals}
-          seriesLabel={t("insights.weightSectionTitle")}
           icon={Scale}
           windowStats={statsByType?.WEIGHT ?? null}
           windowPending={!statsSettled}

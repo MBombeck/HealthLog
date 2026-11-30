@@ -24,11 +24,14 @@ import {
   type ScoreConfigRow,
 } from "@/lib/score-config/rows";
 
-/** The eligibility values that earn a line of their own, and their copy. */
+/**
+ * The eligibility values that earn a line of their own, and their copy. A
+ * pillar that counts says nothing: its switch is on, and "counts toward your
+ * score" under every switch said what the switch already shows.
+ */
 const ELIGIBILITY_LINE_KEYS: Partial<
   Record<ScoreConfigRow["eligibility"], string>
 > = {
-  counting: "settings.sections.score.state.counting",
   crisis: "settings.sections.score.state.crisis",
   read_failed: "settings.sections.score.state.readFailed",
 };

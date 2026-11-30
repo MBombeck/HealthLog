@@ -151,8 +151,8 @@ export default function DashboardPageClient({
 
       <DashboardTiles
         lead={
-          // What today asks, then the score row: on the strip's grid and its
-          // gutter, so the three rows read as one. DATA-FIRST, so the SSR
+          // What today asks, then the score row, each a section of the page
+          // one section gap from the next (see `lead`). DATA-FIRST, so the SSR
           // pass paints them. That is hydration-safe ONLY because `page.tsx`
           // seeds the digest and the morning together or not at all, and
           // because `["daily", …]` is NOT in the persist allowlist

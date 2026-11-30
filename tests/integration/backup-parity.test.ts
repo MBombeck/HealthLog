@@ -1871,3 +1871,24 @@ function schemaInvalidFiles(): Record<string, unknown> {
     },
   };
 }
+
+/**
+ * The normaliser writes today's date as `<today>`, so a fixture literal that
+ * names today, or an instant inside the run's few minutes, turns into a
+ * mismatch on exactly that day. Every date the fixture writes lies before a
+ * fixed cutoff in the past, and this keeps it so.
+ */
+describe("backup fixture dates", () => {
+  const FIXTURE_DATE_CUTOFF = "2026-11-01";
+
+  it("writes no date on or after the cutoff", () => {
+    const source = readFileSync(
+      resolve(__dirname, "backup-fixture.ts"),
+      "utf8",
+    );
+    const dates = source.match(/\b20\d{2}-\d{2}-\d{2}\b/g) ?? [];
+    // The fixture writes dozens of dates; none found means the matcher broke.
+    expect(dates.length).toBeGreaterThan(20);
+    expect(dates.filter((date) => date >= FIXTURE_DATE_CUTOFF)).toEqual([]);
+  });
+});

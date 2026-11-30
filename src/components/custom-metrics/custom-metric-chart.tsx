@@ -53,6 +53,14 @@ const RANGE_DAYS = [
 
 type RangeKey = (typeof RANGE_DAYS)[number]["key"];
 
+/** The day ranges read as every chart's range control does ("30T"). */
+const RANGE_LABEL_KEY: Record<RangeKey, string> = {
+  "30": "charts.days30Label",
+  "90": "charts.days90Label",
+  "365": "customMetrics.chart.range.365",
+  all: "customMetrics.chart.range.all",
+};
+
 interface ChartPoint {
   timestamp: number;
   value: number;
@@ -156,7 +164,7 @@ export function CustomMetricChart({
           size="sm"
           options={RANGE_DAYS.map((r) => ({
             value: r.key,
-            label: t(`customMetrics.chart.range.${r.key}`),
+            label: t(RANGE_LABEL_KEY[r.key]),
           }))}
           value={range}
           onChange={setRange}

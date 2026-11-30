@@ -151,8 +151,10 @@ function entryText(
 } {
   if (entry.kind === "notable") {
     return {
+      // The row opens its day; a line saying so under every notable row
+      // repeated itself down the whole list.
       title: t(TIMELINE_CHRONICLE_NOTABLE_KEY[entry.notable]),
-      meta: t("timeline.chronicle.notableMeta"),
+      meta: null,
     };
   }
   const { item, role } = entry;

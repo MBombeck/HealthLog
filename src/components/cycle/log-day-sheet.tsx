@@ -881,11 +881,6 @@ export function LogDaySheet({
           })}
         </span>
       }
-      description={
-        date === today
-          ? t("cycle.sheet.descriptionToday")
-          : t("cycle.sheet.description")
-      }
       contentWidth="lg"
       footer={
         <>
