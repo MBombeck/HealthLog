@@ -376,12 +376,15 @@ export function MedicationsSection({
   report,
   scope,
   fmtDate,
+  fmtPct,
 }: {
   t: Translate;
   report: DoctorReportData;
   scope: LeafScope;
   /** Formats a calendar date for the viewer. */
   fmtDate: (iso: string) => string;
+  /** Formats a share in percent points for the viewer. */
+  fmtPct: (n: number) => string;
 }) {
   const medications = scope.admits("MEDICATION_LIST")
     ? (report.medications ?? [])
@@ -403,7 +406,7 @@ export function MedicationsSection({
         const comp = report.compliance[med.id];
         const rate =
           complianceOn && comp && comp.total > 0
-            ? `${Math.round((comp.taken / comp.total) * 100)}%`
+            ? fmtPct(Math.round((comp.taken / comp.total) * 100))
             : null;
         return (
           <Fragment key={med.id}>
@@ -442,7 +445,7 @@ export function MedicationsSection({
             key={id}
             label={c.name}
             value={t("clinicianView.adherence", {
-              rate: `${Math.round((c.taken / c.total) * 100)}%`,
+              rate: fmtPct(Math.round((c.taken / c.total) * 100)),
             })}
           />
         ))}

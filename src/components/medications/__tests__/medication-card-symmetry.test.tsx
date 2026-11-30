@@ -330,11 +330,13 @@ describe("medication card symmetry — Ramipril vs Mounjaro", () => {
     );
 
     for (const html of [ramiprilHtml, mounjaroHtml]) {
-      // Taken / Skipped — and no third in-row button.  We assert the
-      // primary-actions buttons via icon class names since those
-      // surface on both cards.
-      expect(html).toContain("lucide-check");
-      expect(html).toContain("lucide-skip-forward");
+      // Taken / Skipped through the shared pair, and no third button in it.
+      const pair = html.slice(html.indexOf('data-slot="action-pair"'));
+      expect(pair).toContain('data-slot="medication-intake-skip"');
+      expect(pair).toContain('data-slot="medication-intake-take"');
+      expect(
+        pair.slice(0, pair.indexOf("</div>")).match(/<button/g),
+      ).toHaveLength(2);
     }
     // The Stethoscope glyph is GLP-1-only; SSR doesn't open the
     // Radix Portal so even when wired the menu item is hidden from

@@ -219,7 +219,7 @@ describe("layoutLane", () => {
     const ramipril = layout.spans.filter(
       (s) => s.item.id === "med-1" && !s.pause,
     );
-    expect(ramipril.map((s) => s.segment?.dose)).toEqual([null, "5 mg"]);
+    expect(ramipril.map((s) => s.segment?.dose)).toEqual([null, "5\u00a0mg"]);
     expect(ramipril.map((s) => s.segment?.change?.id ?? null)).toEqual([
       null,
       "dose-1",
@@ -254,9 +254,9 @@ describe("layoutLane", () => {
     const ramipril = layout.spans.filter(
       (s) => s.item.id === "med-1" && !s.pause,
     );
-    expect(ramipril.map((s) => s.segment?.dose)).toEqual(["5 mg"]);
+    expect(ramipril.map((s) => s.segment?.dose)).toEqual(["5\u00a0mg"]);
     expect(ramipril[0].clippedLeft).toBe(true);
-    expect(layout.labels.map((l) => l.text)).toContain("Ramipril 5 mg");
+    expect(layout.labels.map((l) => l.text)).toContain("Ramipril 5\u00a0mg");
     // Ibuprofen (2022) has nothing in 2024: no row for it.
     expect(layout.spans.some((s) => s.item.id === "med-2")).toBe(false);
     expect(layout.rows).toBe(2);
@@ -333,9 +333,9 @@ describe("layoutLane", () => {
     const pieces = layout.spans.filter((s) => !s.pause);
     expect(pieces.every((s) => s.item.id === "mj-course")).toBe(true);
     expect(pieces.map((s) => s.segment?.dose)).toEqual([
-      "2,5 mg",
-      "5 mg",
-      "7,5 mg",
+      "2,5\u00a0mg",
+      "5\u00a0mg",
+      "7,5\u00a0mg",
     ]);
     // Only the last piece runs on; only the first could carry a lead-in.
     expect(pieces.map((s) => s.segment?.last)).toEqual([false, false, true]);
@@ -343,9 +343,9 @@ describe("layoutLane", () => {
     // The name stands once, with the first dose; the later doses above
     // where they begin.
     expect(layout.labels.map((l) => l.text)).toEqual([
-      "Mounjaro 2,5 mg",
-      "5 mg",
-      "7,5 mg",
+      "Mounjaro 2,5\u00a0mg",
+      "5\u00a0mg",
+      "7,5\u00a0mg",
       "Mounjaro pausiert",
     ]);
     const pause = layout.spans.find((s) => s.pause)!;
@@ -391,7 +391,7 @@ describe("layoutLane", () => {
       sub: "5 mg",
     });
     expect(itemLine(unknown, WORDS, "Startdatum fehlt")).toBe(
-      "Ramipril 5 mg (Startdatum fehlt)",
+      "Ramipril 5\u00a0mg (Startdatum fehlt)",
     );
     const layout = layoutLane(
       { lane: { key: "medications", items: [unknown] }, top: 0 },

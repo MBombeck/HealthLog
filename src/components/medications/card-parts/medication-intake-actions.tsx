@@ -1,5 +1,6 @@
-import { BellRing, Check, Loader2, SkipForward } from "lucide-react";
+import { BellRing } from "lucide-react";
 
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { InlineAction } from "@/components/ui/inline-action";
 import {
@@ -22,8 +23,7 @@ interface MedicationIntakeActionsProps {
    */
   onRecordIntake: (skipped: boolean) => void;
   /**
-   * The slot the take records (`cardTakeSlot`): named on the button, so a
-   * tap says which dose it answers, with an "early" line under the buttons
+   * The slot the take records (`cardTakeSlot`), with an "early" line under the buttons
    * while that dose's window has not opened. When a take now would not count
    * for that dose (`binding: "extra"`), the button says it logs an extra
    * dose and the line says which dose it does not count for. Null keeps the
@@ -44,9 +44,8 @@ interface MedicationIntakeActionsProps {
 }
 
 /**
- * Shared primary take / skip action row for the medication cards. These are
- * the most-tapped controls in HealthLog, so they keep the full default
- * button height (`min-h-11`) to clear the WCAG 44-px tap-target floor.
+ * Shared take / skip pair for the medication cards, laid out by the shared
+ * `ActionPair` (44 px on a phone), the same pair the detail page shows.
  *
  * Extracted from the generic and GLP-1 cards so the action row is shared
  * structurally rather than kept byte-equivalent by hand.
@@ -99,43 +98,31 @@ export function MedicationIntakeActions({
     ) : null
   ) : null;
 
+  // The same pair as the detail page's today card: skip grey on the left,
+  // take filled on the right, both one width, no icons. The slot's time is
+  // already on the card's next-dose line, so the button keeps its one word.
   const buttons = (
-    <div className="flex gap-2">
-      {/* The take button gives way first: a label that names the slot
-          ("Einnehmen (21. Nov., 08:00)") wraps inside it rather than pushing
-          the card past a phone's width. */}
+    <ActionPair pairClassName={extra ? undefined : "w-full"}>
       <Button
-        data-slot="medication-intake-take"
-        className="h-auto min-h-11 min-w-0 flex-1 shrink py-2 text-center leading-tight whitespace-normal"
-        onClick={() => onRecordIntake(false)}
-        disabled={!!intakeLoading}
-      >
-        {intakeLoading === "take" ? (
-          <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
-        ) : (
-          <Check className="h-4 w-4" />
-        )}
-        {extra
-          ? t("medications.dose.action.takeExtra")
-          : slotLabel
-            ? t("medications.dose.action.takeSlot", { time: slotLabel })
-            : t(DOSE_ACTION_TERM.take)}
-      </Button>
-      <Button
-        data-slot="medication-intake-skip"
         variant="outline"
-        className="min-h-11"
+        data-slot="medication-intake-skip"
         onClick={() => onRecordIntake(true)}
         disabled={!!intakeLoading}
+        aria-busy={intakeLoading === "skip" || undefined}
       >
-        {intakeLoading === "skip" ? (
-          <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
-        ) : (
-          <SkipForward className="h-4 w-4" />
-        )}
         {t(DOSE_ACTION_TERM.skip)}
       </Button>
-    </div>
+      <Button
+        data-slot="medication-intake-take"
+        onClick={() => onRecordIntake(false)}
+        disabled={!!intakeLoading}
+        aria-busy={intakeLoading === "take" || undefined}
+      >
+        {extra
+          ? t("medications.dose.action.takeExtra")
+          : t(DOSE_ACTION_TERM.take)}
+      </Button>
+    </ActionPair>
   );
 
   if (!snooze || (!snooze.canSnooze && !snooze.snoozedUntil)) {

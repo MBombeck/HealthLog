@@ -404,7 +404,7 @@ export function LoginOverviewSection() {
           </div>
         ) : !entries.length ? (
           <EmptyState
-            icon={<ScrollText className="size-6" />}
+            variant="plain"
             title={
               filter === "failed"
                 ? t("admin.loginEmptyFailedTitle")

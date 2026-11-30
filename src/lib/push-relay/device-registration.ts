@@ -29,6 +29,7 @@
  */
 import { z } from "zod/v4";
 
+import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { apiError } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
@@ -54,8 +55,11 @@ import {
 } from "@/lib/push-relay/capability";
 import {
   applyLiveActivityFields,
+  checkActivityProofs,
   checkLiveActivityFields,
+  clearedStartFields,
   endRelayStartedActivitiesBeforeWithdrawal,
+  type ActivityProofEntry,
 } from "@/lib/push-relay/live-activity-registration";
 
 const b64url = (bytes: number) =>
@@ -178,6 +182,13 @@ export interface DevicePushInput {
   liveActivityWithdraw?: z.infer<typeof liveActivityWithdrawSchema>;
   liveActivityStart?: z.infer<typeof liveActivityStartSchema> | null;
   apnsToken?: string;
+  /**
+   * Set by `preparePushFields`: an Activity statement on this request was
+   * signed by a key other than the one the device is bound with, so the
+   * device holds a binding key the relay does not (a reinstall or a restore
+   * made a new one) and has to bind again with it.
+   */
+  rebindForProofKey?: boolean;
 }
 
 export type PushFieldRefusal =
@@ -259,7 +270,7 @@ export async function checkPushFields(
  */
 export async function applyPushFields(
   deviceId: string,
-  input: DevicePushInput,
+  input: DevicePushInput & { liveActivityTokens?: unknown },
 ): Promise<DevicePushBlock> {
   const replacedRelayToken = input.replacedRelayToken ?? null;
   // The device's APNs token changed: the old token's binding goes through
@@ -276,7 +287,7 @@ export async function applyPushFields(
   }
   const before = await prisma.device.findUnique({
     where: { id: deviceId },
-    select: { apnsToken: true, relayState: true },
+    select: { apnsToken: true, relayState: true, relayBindingKey: true },
   });
   const withdraw =
     input.pushKey === null || input.relayConsent?.granted === false;
@@ -302,6 +313,12 @@ export async function applyPushFields(
     });
   }
   if (input.relayBinding && input.relayConsent?.granted === true) {
+    if (
+      before?.relayBindingKey &&
+      before.relayBindingKey !== input.relayBinding.bindingKey
+    ) {
+      await retireBindingKey(deviceId, input);
+    }
     await prisma.device.update({
       where: { id: deviceId },
       data: {
@@ -313,9 +330,51 @@ export async function applyPushFields(
       },
     });
     await forwardBinding(deviceId);
+  } else if (input.rebindForProofKey && !withdraw) {
+    // The app answers `rebind_needed` with a fresh binding statement by the
+    // key it holds; the relay replaces the old key only through its
+    // challenge push to the device, so a request cannot move the binding
+    // to a key of its own choosing.
+    await prisma.device.updateMany({
+      where: { id: deviceId, relayState: "bound" },
+      data: { relayState: "rebind_needed", relayBoundAt: null },
+    });
   }
   if (!withdraw) await applyLiveActivityFields(deviceId, input);
   return devicePushBlock(deviceId);
+}
+
+/**
+ * A new binding key replaces the one the device row holds (the app was
+ * reinstalled or restored and made a new key). Everything the old key
+ * signed goes with it: the relay keeps a Live Activity consent only for the
+ * key that signed it, and refuses a start or an update whose statement the
+ * new key did not sign. So the consent, the push-to-start statement and the
+ * Activity statements are cleared, unless this request brings new ones
+ * (checked against the new key); the app sends them again once the server
+ * says it lacks them.
+ */
+async function retireBindingKey(
+  deviceId: string,
+  input: DevicePushInput & { liveActivityTokens?: unknown },
+): Promise<void> {
+  await prisma.device.update({
+    where: { id: deviceId },
+    data: {
+      liveActivityConsentAt: null,
+      liveActivityConsentVersion: null,
+      ...(input.liveActivityStart ? {} : clearedStartFields()),
+    },
+  });
+  // A posted Activity set was just stored with statements checked against
+  // the new key; without one, the stored statements are the old key's.
+  if (input.liveActivityTokens === undefined) {
+    await prisma.liveActivityToken.updateMany({
+      where: { deviceId },
+      data: { activityStatement: Prisma.DbNull, activitySignature: null },
+    });
+  }
+  annotate({ meta: { push_relay_binding_key_replaced: true } });
 }
 
 /** The `meta.errorCode` of each refusal, as the error catalogue lists it. */
@@ -372,7 +431,10 @@ export interface PreparedPushFields {
  */
 export async function preparePushFields(
   userId: string,
-  input: DevicePushInput & { token: string },
+  input: DevicePushInput & {
+    token: string;
+    liveActivityTokens?: ActivityProofEntry[];
+  },
 ): Promise<PreparedPushFields> {
   const [stored, previous] = await Promise.all([
     prisma.device.findFirst({
@@ -427,6 +489,17 @@ export async function preparePushFields(
       input.liveActivityStart = undefined;
     }
   }
+  const refusedProofs = await checkActivityProofs(input, stored);
+  for (const { index, refusal } of refusedProofs) {
+    ignored.push({
+      field: `liveActivityTokens[${index}]`,
+      code: PUSH_REFUSAL_CODES[refusal],
+    });
+  }
+  input.rebindForProofKey =
+    !input.relayBinding &&
+    stored?.relayState === "bound" &&
+    refusedProofs.some((p) => p.refusal === "bad_signature");
   const refusal = await checkPushFields(userId, input, stored);
   if (!refusal) return { refused: null, ignored, replacedRelayToken };
   annotate({ meta: { push_refused: refusal } });

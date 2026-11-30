@@ -247,9 +247,9 @@ export function CoachReadStrip({
     );
   }
 
-  const fmt = (value: number): string =>
+  const fmt = (value: number, fixed = false): string =>
     new Intl.NumberFormat(locale, {
-      minimumFractionDigits: 0,
+      minimumFractionDigits: fixed ? digits : 0,
       maximumFractionDigits: digits,
     }).format(
       transformed
@@ -264,9 +264,10 @@ export function CoachReadStrip({
   const items: ValueRowItem[] = types.map((type, i) => {
     const read = reads[i].data!;
     const sentence = baselineSentence(read, sentenceArgs);
+    // A single read-out is named by the card's title.
     const label = pair
       ? t(pair.labelKeys[type])
-      : t("insights.coach.readStrip.range");
+      : t("insights.coach.readStrip.label");
     const title = pair
       ? t("insights.coach.readStrip.componentLine", {
           component: label,
@@ -275,6 +276,7 @@ export function CoachReadStrip({
       : sentence;
     return readOut(type, read, {
       label,
+      labelHidden: !pair,
       title,
       fmt,
       t,
@@ -318,6 +320,7 @@ function readOut(
   read: CoachReadStripData,
   {
     label,
+    labelHidden,
     title,
     fmt,
     t,
@@ -327,20 +330,31 @@ function readOut(
   }: {
     unit: string;
     label: string;
+    labelHidden: boolean;
     title: string;
-    fmt: (value: number) => string;
+    fmt: (value: number, fixed?: boolean) => string;
     t: (key: string, params?: Record<string, string | number>) => string;
     locale: string;
     sentence: string;
   },
 ): ValueRowItem {
   if (read.learning || !read.baseline) {
-    return { key: type, label, value: "\u2014", note: sentence, title };
+    return {
+      key: type,
+      label,
+      labelHidden,
+      value: "\u2014",
+      note: sentence,
+      title,
+    };
   }
   const { low, high, latest, placement, basis, latestIsToday, latestDate } =
     read.baseline;
-  const range =
-    fmt(low) === fmt(high) ? fmt(low) : `${fmt(low)}\u2013${fmt(high)}`;
+  // Both ends at one precision once either has a decimal: "81,4–84,0",
+  // never "81,4–84".
+  const fixed = fmt(low) === fmt(low, true) || fmt(high) === fmt(high, true);
+  const [lo, hi] = [fmt(low, fixed), fmt(high, fixed)];
+  const range = lo === hi ? lo : `${lo}\u2013${hi}`;
   const value = fmt(latest);
   const latestText =
     basis === "sameHours"
@@ -355,6 +369,7 @@ function readOut(
   return {
     key: type,
     label,
+    labelHidden,
     value: range,
     unit,
     title,

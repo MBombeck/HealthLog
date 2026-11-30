@@ -270,7 +270,7 @@ export function CustomMetricDetail({
         <Card>
           <CardContent>
             <EmptyState
-              icon={<Gauge className="size-6" />}
+              variant="plain"
               title={t("customMetrics.detail.emptyTitle")}
               action={
                 <Button onClick={() => setAddOpen(true)}>

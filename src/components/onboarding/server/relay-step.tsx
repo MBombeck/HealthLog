@@ -199,7 +199,7 @@ export function RelayStep() {
       ) : null}
       <StepActions
         secondary={{
-          label: t("setup.notNow"),
+          label: t("setup.later"),
           onClick: () => void notNow(),
         }}
         primary={{

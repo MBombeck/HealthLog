@@ -537,7 +537,7 @@ describe("<TakeAllDueDialog> — confirm dialog lists the due medications", () =
       <TakeAllDueDialog open onOpenChange={vi.fn()} dueMedications={due} />,
     );
     expect(html).toContain("Metoprolol");
-    expect(html).toContain("47,5 mg");
+    expect(html).toContain("47,5\u00a0mg");
     expect(html).toContain("Vitamin D");
     // DE window formatting via the shared formatter.
     expect(html).toContain("07:00 bis 09:00 Uhr");

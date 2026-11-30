@@ -32,6 +32,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { ActionMenu } from "@/components/ui/action-menu";
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -880,11 +881,6 @@ export function LogDaySheet({
           })}
         </span>
       }
-      description={
-        date === today
-          ? t("cycle.sheet.descriptionToday")
-          : t("cycle.sheet.description")
-      }
       contentWidth="lg"
       footer={
         <>
@@ -1617,9 +1613,9 @@ export function AddSymptomChip({
             {t("cycle.symptom.custom.limitReached")}
           </p>
         ) : null}
-        <div className="flex justify-end gap-2">
+        <ActionPair>
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={() => {
               reset();
@@ -1638,7 +1634,7 @@ export function AddSymptomChip({
             ) : null}
             {t("cycle.symptom.custom.add")}
           </Button>
-        </div>
+        </ActionPair>
       </PopoverContent>
     </Popover>
   );

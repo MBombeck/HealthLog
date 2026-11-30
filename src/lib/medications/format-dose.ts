@@ -1,3 +1,7 @@
+import { NBSP } from "@/lib/format/unit-join";
+import { resolveIntlLocale } from "@/lib/format-locale";
+import type { Locale } from "@/lib/i18n/config";
+
 import { DOSE_UNIT_KEYS } from "./dose-units";
 
 /**
@@ -13,6 +17,11 @@ import { DOSE_UNIT_KEYS } from "./dose-units";
  * the wizard never produced (e.g. "1 puff morning") passes through
  * unchanged.
  *
+ * The amount keeps its digits and takes the reader's decimal separator
+ * ("2.5 mg" reads "2,5 mg" in German), and the amount and unit are joined by
+ * a no-break space, so every surface that names a dose (the card, the
+ * emergency card, a day, the timeline) prints it the same way.
+ *
  * Pure + SSR-safe: takes the `t` accessor as a parameter, no React hook.
  */
 
@@ -22,22 +31,31 @@ const DOSE_EXPR_RE = /^\s*(\d+(?:[.,]\d+)?)\s*(.*)$/;
 
 const KNOWN_UNITS = new Set<string>(DOSE_UNIT_KEYS);
 
+function localiseAmount(amount: string, locale: Locale): string {
+  const decimal =
+    new Intl.NumberFormat(resolveIntlLocale(locale))
+      .formatToParts(1.5)
+      .find((part) => part.type === "decimal")?.value ?? ".";
+  return amount.replace(/[.,]/, decimal);
+}
+
 export function formatDose(
   raw: string | null | undefined,
   t: (key: string) => string,
+  locale: Locale,
 ): string {
   if (!raw) return "";
   const trimmed = raw.trim();
   if (!trimmed) return "";
 
   const match = DOSE_EXPR_RE.exec(trimmed);
-  const amount = match ? (match[1] ?? "") : "";
+  const amount = match ? localiseAmount(match[1] ?? "", locale) : "";
   const unit = match ? (match[2] ?? "").trim() : trimmed;
 
   const key = unit.toLowerCase();
   if (KNOWN_UNITS.has(key)) {
     const label = t(`medications.wizard.steps.step3.unit.${key}`);
-    return amount ? `${amount} ${label}` : label;
+    return amount ? `${amount}${NBSP}${label}` : label;
   }
 
   // Custom free-text dose (the wizard never minted this unit) — leave it be.

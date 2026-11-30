@@ -12,7 +12,7 @@ import {
 } from "@/hooks/use-insight-status";
 import { pollAttemptCount } from "@/lib/queries/refetch-interval";
 import { queryKeys } from "@/lib/query-keys";
-import { useTranslations } from "@/lib/i18n/context";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -359,6 +359,7 @@ export default function InsightsMedikamentePage() {
  */
 function ShownRate({ label, rate }: { label: string; rate: number | null }) {
   const { t } = useTranslations();
+  const fmt = useFormatters();
   return (
     <div className="space-y-1">
       <div className="flex justify-between text-xs">
@@ -368,7 +369,7 @@ function ShownRate({ label, rate }: { label: string; rate: number | null }) {
             {t("medications.complianceNoDoses")}
           </span>
         ) : (
-          <span className="font-medium">{rate}%</span>
+          <span className="font-medium">{fmt.percent(rate / 100)}</span>
         )}
       </div>
       <Progress value={rate ?? 0} className="h-1.5" aria-label={label} />

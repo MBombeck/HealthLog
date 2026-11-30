@@ -22,8 +22,8 @@
       "target": 2200
     },
     "/measurements": {
-      "budget": 2400,
-      "target": 2200
+      "budget": 2100,
+      "target": 2100
     },
     "/emergency-card": {
       "budget": 1300,
@@ -134,12 +134,12 @@
       "target": 1700
     },
     "/settings/thresholds": {
-      "budget": 2200,
-      "target": 2200
+      "budget": 1950,
+      "target": 1950
     },
     "/settings/environment": {
-      "budget": 1900,
-      "target": 1900
+      "budget": 1700,
+      "target": 1700
     },
     "/settings/mcp": {
       "budget": 1700,
