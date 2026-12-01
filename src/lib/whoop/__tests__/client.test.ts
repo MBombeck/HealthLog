@@ -25,6 +25,7 @@ import {
   type WhoopSleep,
 } from "@/lib/whoop/wire-types";
 import { WHOOP_OAUTH_SCOPE } from "@/lib/whoop/oauth";
+import { userDayKey } from "@/lib/tz/format";
 import { WhoopApiError } from "../response-classifier";
 import { whoopOAuth } from "../oauth";
 
@@ -533,7 +534,7 @@ describe("mapCycle", () => {
   });
 
   it("maps step_count to one ACTIVITY_STEPS row on the cycle's own instant", () => {
-    const rows = mapCycle({ ...base, step_count: 8234 });
+    const rows = mapCycle({ ...base, step_count: 8234 }, "UTC");
     const steps = rows.filter((r) => r.type === "ACTIVITY_STEPS");
     expect(steps).toHaveLength(1);
     expect(steps[0]).toMatchObject({
@@ -545,15 +546,57 @@ describe("mapCycle", () => {
     expect(steps[0]!.measuredAt.getTime()).toBe(strain.measuredAt.getTime());
   });
 
+  it("puts the step row on the day the cycle covers in the user's zone", () => {
+    const tz = "Europe/Berlin";
+    const stepDay = (c: WhoopCycle, now?: Date) =>
+      userDayKey(
+        mapCycle({ ...c, step_count: 9000 }, tz, now).find(
+          (r) => r.type === "ACTIVITY_STEPS",
+        )!.measuredAt,
+        tz,
+      );
+    // Bedtime 23:30 local on the Sunday: Monday's steps, not Sunday's.
+    expect(
+      stepDay({
+        ...base,
+        start: "2026-05-31T21:30:00.000Z",
+        end: "2026-06-01T21:00:00.000Z",
+      }),
+    ).toBe("2026-06-01");
+    // Bedtime 00:30 local on the Monday: still Monday.
+    expect(
+      stepDay({
+        ...base,
+        start: "2026-05-31T22:30:00.000Z",
+        end: "2026-06-01T21:00:00.000Z",
+      }),
+    ).toBe("2026-06-01");
+    // The open cycle at 07:00 local, before start + 12 h: today, and not
+    // in the future, so a reader bounded by now counts it.
+    const now = new Date("2026-06-01T05:00:00.000Z");
+    const open = mapCycle(
+      {
+        ...base,
+        start: "2026-05-31T21:30:00.000Z",
+        end: null,
+        step_count: 1200,
+      } as WhoopCycle,
+      tz,
+      now,
+    ).find((r) => r.type === "ACTIVITY_STEPS")!;
+    expect(userDayKey(open.measuredAt, tz)).toBe("2026-06-01");
+    expect(open.measuredAt.getTime()).toBeLessThanOrEqual(now.getTime());
+  });
+
   it("writes no step row when WHOOP has no step data for the cycle", () => {
     for (const step_count of [null, undefined, Number.NaN, -1]) {
-      const rows = mapCycle({ ...base, step_count } as WhoopCycle);
+      const rows = mapCycle({ ...base, step_count } as WhoopCycle, "UTC");
       expect(rows.some((r) => r.type === "ACTIVITY_STEPS")).toBe(false);
     }
   });
 
   it("keeps a zero-step cycle as a zero, not as missing data", () => {
-    const rows = mapCycle({ ...base, step_count: 0 });
+    const rows = mapCycle({ ...base, step_count: 0 }, "UTC");
     expect(rows.find((r) => r.type === "ACTIVITY_STEPS")?.value).toBe(0);
   });
 });
