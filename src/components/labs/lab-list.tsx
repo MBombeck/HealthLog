@@ -27,6 +27,7 @@ import { LabFilterRail } from "./lab-filter-rail";
 import {
   buildMarkerCategoryMap,
   filterMarkerRows,
+  labListFiltersToSearch,
   sortMarkerRows,
 } from "./lab-list-filters";
 import { useLabListFilters } from "./use-lab-list-filters";
@@ -40,6 +41,7 @@ import {
 import {
   LabCard,
   LabListRow,
+  LabListSearchContext,
   LIST_GRID_CLASS,
   LIST_SUBGRID_CLASS,
   toMarkerRows,
@@ -500,13 +502,17 @@ export function LabList({
   return (
     <div className="space-y-6">
       {filterRail}
-      <LabListContent
-        view={prefs.view}
-        rows={rows}
-        groups={groups}
-        groupsOpen={groupsOpen}
-        isFiltered={effectiveIsFiltered}
-      />
+      <LabListSearchContext.Provider
+        value={labListFiltersToSearch(effectiveFilters)}
+      >
+        <LabListContent
+          view={prefs.view}
+          rows={rows}
+          groups={groups}
+          groupsOpen={groupsOpen}
+          isFiltered={effectiveIsFiltered}
+        />
+      </LabListSearchContext.Provider>
     </div>
   );
 }

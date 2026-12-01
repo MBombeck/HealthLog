@@ -23,6 +23,7 @@ import {
 
 import { logChainCalls } from "./chain-call-log";
 import { chainEntryReadsImages } from "./codex-slug-chain";
+import { chainEntryVisionConfig } from "./vision-capability";
 import { bindResponseTimeout } from "./effective-timeout";
 import { guardianChainEntries } from "./managed-ai-source";
 import type { ProviderChainType } from "./provider-chain";
@@ -132,10 +133,12 @@ export const NO_PRESENCE: ProviderPresence = Object.freeze({
 });
 
 /**
- * Whether one chain entry's model can read an image. Mirrors the model each
- * entry runs on (`src/lib/labs/ocr-capability.ts`): each Codex path asks its
- * own sign-in, the operator's slot uses the operator's model, Local its own
- * (`aiLocalModel`), every other entry the person's shared `aiModel`.
+ * Whether one chain entry's client can read an image, decided on the wire and
+ * model the client is built with (`chainEntryVisionConfig`, which shares its
+ * defaults with the client builders): each Codex path asks its own sign-in,
+ * the operator's slot uses the operator's model on the wire its base URL
+ * picks, Local its own (`aiLocalModel`), every other entry the person's
+ * shared `aiModel`, each falling back to the default the client sends.
  */
 export function entryVision(
   providerType: string,
@@ -144,15 +147,14 @@ export function entryVision(
     user: string | null;
     local: string | null;
     admin: string | null;
+    adminBaseUrl: string | null;
   },
 ): boolean {
-  const model =
-    providerType === "admin-openai"
-      ? models.admin
-      : providerType === "local"
-        ? models.local
-        : models.user;
-  return chainEntryReadsImages(providerType, recordId, model);
+  if (providerType === "codex" || providerType === "admin-codex") {
+    return chainEntryReadsImages(providerType, recordId, null);
+  }
+  const { type, model } = chainEntryVisionConfig(providerType, models);
+  return chainEntryReadsImages(type, recordId, model);
 }
 
 export type PresenceRow = NonNullable<
@@ -218,6 +220,7 @@ export async function guardianChainPresence(
       user: guardian.aiModel,
       local: guardian.aiLocalModel,
       admin: settings?.adminAiModel ?? null,
+      adminBaseUrl: settings?.adminAiBaseUrl ?? null,
     }),
   });
   const entries = chain.filter(present).map(vision);

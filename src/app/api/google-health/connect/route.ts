@@ -3,7 +3,6 @@ import {
   setConnectStateCookie,
   startOAuthConnect,
 } from "@/lib/integrations/oauth-kit/connect-start";
-import { apiError } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { NextRequest, NextResponse } from "next/server";
@@ -21,9 +20,11 @@ import { NextRequest, NextResponse } from "next/server";
  * `userId` and reads the verifier off the same row.
  *
  * Rate-limited per user (10 calls / 60 s) so a logged-in session can't spam
- * ledger rows for the full 10-min TTL window. Both the rate-limit and
- * create-failure paths redirect (not JSON) because the entry point is a browser
- * navigation — a 429 envelope would surface as a blank page.
+ * ledger rows for the full 10-min TTL window. Every refusal redirects (not
+ * JSON) because the entry point is a browser navigation: the rate limit, a
+ * missing or undecryptable client app, a redirect URI the configuration
+ * cannot produce, and a failed state write each land on the settings page
+ * with a `reason` the card turns into a message.
  */
 const CONNECT_RATE_LIMIT = 10;
 const CONNECT_WINDOW_MS = 60_000;
@@ -49,16 +50,16 @@ export const GET = apiHandler(async (req: NextRequest) => {
 
   const started = await startOAuthConnect("google-health", user.id);
   if (!started.ok) {
-    if (started.reason === "nocreds") {
-      return apiError(
-        "Please configure your Google OAuth Client ID and Client Secret in Settings first.",
-        400,
-      );
-    }
-    annotate({ action: { name: "google_health.connect.create_failed" } });
+    // Every refusal goes back to the settings page with its reason, so the
+    // card names what to fix (save the app, set an https public URL) instead
+    // of the browser landing on a JSON envelope.
+    annotate({
+      action: { name: "google_health.connect.refused" },
+      meta: { reason: started.reason },
+    });
     return NextResponse.redirect(
       new URL(
-        "/settings/integrations?googleHealth=error&reason=connect",
+        `/settings/integrations?googleHealth=error&reason=${started.reason}`,
         req.url,
       ),
     );

@@ -111,6 +111,23 @@ describe("POST /api/record-settings/integrations/[provider]/connect", () => {
     expect(res.status).toBe(409);
   });
 
+  it.each([
+    ["credentials", 409],
+    ["redirect_uri", 503],
+    ["redirect_https", 503],
+    ["connect", 500],
+  ] as const)(
+    "answers a %s refusal with %i and a message",
+    async (reason, status) => {
+      m.start.mockResolvedValue({ ok: false, reason });
+      const res = await connect(req, params("google-health"));
+      expect(res.status).toBe(status);
+      const body = await res.json();
+      expect(body.data).toBeNull();
+      expect(typeof body.error).toBe("string");
+    },
+  );
+
   it("is rate limited per record", async () => {
     m.rate.mockResolvedValue({ allowed: false });
     const res = await connect(req, params("withings"));
