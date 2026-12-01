@@ -32,7 +32,7 @@ import { ChartDataTable } from "./chart-data-table";
 import { DEFAULT_CHART_RANGE } from "./chart-range-tabs";
 import { ChartBandOverlay } from "./health-chart/band-overlay";
 import { HealthChartFallback } from "./health-chart/chart-fallback";
-import { HealthChartHeader } from "./health-chart/chart-header";
+import { ChartTrendInfo, HealthChartHeader } from "./health-chart/chart-header";
 import {
   annotationLayers,
   baselineLayers,
@@ -351,13 +351,7 @@ export function HealthChart({
         </div>
       )}
 
-      {!mini && showTrend && trendInfo.length > 0 ? (
-        <div className="text-muted-foreground mb-3 flex flex-wrap gap-3 text-xs">
-          {trendInfo.map((info) => (
-            <span key={info}>{info}</span>
-          ))}
-        </div>
-      ) : null}
+      {!mini && showTrend ? <ChartTrendInfo info={trendInfo} /> : null}
 
       {isLoading || isError || !chartData?.length ? (
         <HealthChartFallback
