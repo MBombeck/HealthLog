@@ -261,6 +261,10 @@ export class AnthropicClient implements AIProvider {
   responseTimeoutSeconds: number | null = null;
   private config: AnthropicClientConfig;
 
+  get model(): string {
+    return this.config.model;
+  }
+
   constructor(config: AnthropicClientConfig) {
     this.config = config;
   }

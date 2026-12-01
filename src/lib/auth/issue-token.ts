@@ -44,6 +44,12 @@ export interface IssueTokenOptions {
    * (`@/lib/auth/session-lifetime`), so an access token never outlives it.
    */
   notAfter?: Date;
+  /**
+   * The raw secret to store, in place of a random one. Set only by the
+   * refresh rotation for a pair it must be able to hand out again
+   * (`lostRotationSecret` in `refresh-token.ts`); everything else omits it.
+   */
+  rawToken?: string;
 }
 
 /**
@@ -55,7 +61,7 @@ export async function issueApiToken(
   opts: IssueTokenOptions,
   db: Pick<Prisma.TransactionClient, "apiToken"> = prisma,
 ): Promise<IssuedToken> {
-  const rawToken = `hlk_${randomBytes(32).toString("hex")}`;
+  const rawToken = opts.rawToken ?? `hlk_${randomBytes(32).toString("hex")}`;
   const tokenHashValue = hashToken(rawToken);
   const lifetimeEnd =
     opts.expiresInMinutes !== undefined
