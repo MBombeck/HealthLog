@@ -153,7 +153,10 @@ export function LoginOverviewSection() {
   const [target, setTarget] = useState("");
   const [range, setRange] = useState<DateRangePreset>("7d");
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState<PerPageValue>(50);
+  // One page of 25 rows by default, so the page
+  // keeps one height however many sign-ins the window holds, and 50 or 100
+  // stay one pick away.
+  const [perPage, setPerPage] = useState<PerPageValue>(25);
 
   const AUTH_ACTION_LABELS = useAuthActionLabels();
   const AUTH_PROVIDER_LABELS = useAuthProviderLabels();

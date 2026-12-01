@@ -186,8 +186,8 @@
       "target": 1400
     },
     "/admin/login-overview": {
-      "budget": 3350,
-      "target": 3350
+      "budget": 2400,
+      "target": 2400
     },
     "/admin/integrations": {
       "budget": 1200,
