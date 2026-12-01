@@ -8,10 +8,11 @@
  * chart with the reference band, and the editable reading history.
  */
 import { use, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { PageAuthGate } from "@/components/ui/page-auth-gate";
 
 import { LabBiomarkerDetail } from "@/components/labs/lab-biomarker-detail";
+import { labListHref } from "@/components/labs/lab-list-filters";
 import { BackLink } from "@/components/ui/back-link";
 import { useAuth } from "@/hooks/use-auth";
 import { useMounted } from "@/hooks/use-mounted";
@@ -26,6 +27,9 @@ export default function LabBiomarkerDetailPage({
   const { isAuthenticated, isLoading } = useAuth();
   const mounted = useMounted();
   const router = useRouter();
+  // The list's filters, carried in from its row link, so "back" returns to
+  // the list as it was left rather than to an unfiltered one.
+  const backHref = labListHref(useSearchParams().get("list"));
   const { t } = useTranslations();
 
   useEffect(() => {
@@ -40,7 +44,7 @@ export default function LabBiomarkerDetailPage({
 
   return (
     <div className="space-y-6">
-      <BackLink href="/labs" label={t("labs.backToLabs")} />
+      <BackLink href={backHref} label={t("labs.backToLabs")} />
       <LabBiomarkerDetail biomarkerId={biomarkerId} />
     </div>
   );
