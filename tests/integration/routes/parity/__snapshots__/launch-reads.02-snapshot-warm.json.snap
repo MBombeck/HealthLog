@@ -736,20 +736,20 @@
             "count": 139,
             "latest": 355,
             "min": 305,
-            "max": 430,
-            "mean": 346.34,
+            "max": 415,
+            "mean": 346.09,
             "median": 343,
-            "avg7": 386.43,
-            "avg30": 387.86,
+            "avg7": 381.43,
+            "avg30": 386.19,
             "slope7": {
-              "slope": -0.1,
+              "slope": -1.964,
               "direction": "down",
-              "confidence": 0
+              "confidence": 0.06
             },
             "slope30": {
-              "slope": -0.03,
+              "slope": -0.416,
               "direction": "down",
-              "confidence": 0
+              "confidence": 0.02
             },
             "avg30LastMonth": null,
             "avg30LastYear": null

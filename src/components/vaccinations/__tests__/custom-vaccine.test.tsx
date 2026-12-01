@@ -60,6 +60,17 @@ describe("the booster offer", () => {
     });
   });
 
+  it("is not raised again once the primary antigen has a planned booster (#1116)", () => {
+    const planned = [{ antigen: "typhoid" }];
+    expect(boosterOfferFor(dose({}), planned)).toBeNull();
+    // A booster planned for another antigen leaves the offer standing.
+    expect(boosterOfferFor(dose({}), [{ antigen: "hepatitis-a" }])).toEqual({
+      intervalMonths: 36,
+      slug: null,
+      name: "Travel combo",
+    });
+  });
+
   it("is not raised for an own vaccine without an interval, or a removed one", () => {
     expect(
       boosterOfferFor(

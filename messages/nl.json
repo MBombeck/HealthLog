@@ -3968,6 +3968,7 @@
         "summary": "{asleep} slaap, {awakenings, plural, other {#×}} wakker",
         "asleepOnly": "{asleep} slaap",
         "source": "van {source}",
+        "timelineSource": "Verloop van {source}",
         "previous": "Vorige nacht",
         "next": "Volgende nacht",
         "empty": "Voor deze dag is geen nacht vastgelegd.",
@@ -7163,7 +7164,10 @@
       "nocreds": "Google Health is niet geconfigureerd. Voeg hierboven je Google-OAuth-inloggegevens toe en probeer het opnieuw.",
       "token": "De tokenuitwisseling met Google is mislukt. Start de koppeling opnieuw.",
       "generic": "Onbekende fout bij het koppelen. Start de koppeling opnieuw.",
-      "already_linked": "Dit Google-account is al gekoppeld aan een ander HealthLog-profiel. Log bij Google in met het account van dit profiel, of ontkoppel het eerst van het andere profiel."
+      "already_linked": "Dit Google-account is al gekoppeld aan een ander HealthLog-profiel. Log bij Google in met het account van dit profiel, of ontkoppel het eerst van het andere profiel.",
+      "credentials": "De opgeslagen Google-OAuth-gegevens zijn niet meer leesbaar, meestal omdat de versleutelingssleutel van de server is gewijzigd. Sla de Client ID en het Client Secret hierboven opnieuw op.",
+      "redirect_uri": "HealthLog kan zijn Google-callbackadres niet opbouwen. Vraag de beheerder om NEXT_PUBLIC_APP_URL in te stellen op het exacte adres waarop HealthLog bereikbaar is (of GOOGLE_HEALTH_REDIRECT_URI op dezelfde origin).",
+      "redirect_https": "Google accepteert alleen een https-callbackadres (http werkt alleen voor localhost). Vraag de beheerder om HealthLog via https aan te bieden en NEXT_PUBLIC_APP_URL op dat adres in te stellen."
     },
     "integrations": {
       "withings": {
@@ -14390,7 +14394,7 @@
     "noMatchTitle": "Geen resultaat",
     "createTitle": "Vermelding toevoegen",
     "editTitle": "Vermelding bewerken",
-    "formDescription": "Alleen de naam is verplicht.",
+    "formDescription": "Een naam of een praktijk is genoeg.",
     "name": "Naam",
     "specialty": "Specialisme",
     "practice": "Praktijk",
@@ -14919,7 +14923,6 @@
     "values": {
       "menuTitle": "Waarden onder de rijen",
       "trigger": "Waarden ({count})",
-      "noneInWindow": "Geen waarden in deze periode",
       "series": {
         "BLOOD_PRESSURE_SYS": "Bloeddruk sys.",
         "BLOOD_PRESSURE_DIA": "Bloeddruk dia."

@@ -3968,6 +3968,7 @@
         "summary": "сон {asleep}, {awakenings, plural, one {# пробуждение} few {# пробуждения} many {# пробуждений} other {# пробуждения}}",
         "asleepOnly": "сон {asleep}",
         "source": "из {source}",
+        "timelineSource": "Ход ночи из {source}",
         "previous": "Предыдущая ночь",
         "next": "Следующая ночь",
         "empty": "Для этого дня ночь не записана.",
@@ -7163,7 +7164,10 @@
       "nocreds": "Google Health не настроен. Добавьте свои учётные данные OAuth Google выше и попробуйте снова.",
       "token": "Обмен токена с Google не удался. Начните подключение снова.",
       "generic": "Неизвестная ошибка при подключении. Начните подключение снова.",
-      "already_linked": "Этот аккаунт Google уже подключён к другому профилю HealthLog. Войдите в Google с аккаунтом, который относится к этому профилю, или сначала отключите его от другого профиля."
+      "already_linked": "Этот аккаунт Google уже подключён к другому профилю HealthLog. Войдите в Google с аккаунтом, который относится к этому профилю, или сначала отключите его от другого профиля.",
+      "credentials": "Сохранённые учётные данные OAuth Google больше не читаются, обычно потому, что сменился ключ шифрования сервера. Сохраните Client ID и Client Secret выше ещё раз.",
+      "redirect_uri": "HealthLog не может построить свой адрес возврата для Google. Попросите администратора задать NEXT_PUBLIC_APP_URL как точный адрес, по которому открывается HealthLog (или GOOGLE_HEALTH_REDIRECT_URI на том же origin).",
+      "redirect_https": "Google принимает только адрес возврата https (http работает только для localhost). Попросите администратора открыть HealthLog по https и задать NEXT_PUBLIC_APP_URL как этот адрес."
     },
     "integrations": {
       "withings": {
@@ -14390,7 +14394,7 @@
     "noMatchTitle": "Нет совпадений",
     "createTitle": "Добавить запись",
     "editTitle": "Изменить запись",
-    "formDescription": "Обязательно только имя.",
+    "formDescription": "Достаточно имени или названия клиники.",
     "name": "Имя",
     "specialty": "Специальность",
     "practice": "Клиника",
@@ -14919,7 +14923,6 @@
     "values": {
       "menuTitle": "Значения под дорожками",
       "trigger": "Значения ({count})",
-      "noneInWindow": "В этом диапазоне нет значений",
       "series": {
         "BLOOD_PRESSURE_SYS": "АД систолическое",
         "BLOOD_PRESSURE_DIA": "АД диастолическое"

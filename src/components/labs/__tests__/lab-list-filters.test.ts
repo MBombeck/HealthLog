@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   buildMarkerCategoryMap,
   filterMarkerRows,
+  labDetailHref,
   labListFiltersToSearch,
+  labListHref,
   parseLabListSearchParams,
   sortMarkerRows,
   type LabListFilters,
@@ -356,5 +358,35 @@ describe("buildMarkerCategoryMap", () => {
     expect(map.get("bm:2")).toBe("cat1");
     expect(map.get("bm:3")).toBe("cat2");
     expect(map.get("bm:4")).toBeUndefined();
+  });
+});
+
+describe("the round trip through a biomarker detail (#1116)", () => {
+  it("carries the list's filters to the detail and back", () => {
+    const search = labListFiltersToSearch({
+      status: "abnormal",
+      category: "cat_iron",
+      fromDay: "2026-01-01",
+    });
+    const href = labDetailHref("bm-1", search);
+    expect(href).toBe(
+      "/labs/bm-1?list=status%3Dabnormal%26category%3Dcat_iron%26from%3D2026-01-01",
+    );
+    const list = new URL(href, "http://x").searchParams.get("list");
+    expect(labListHref(list)).toBe(
+      "/labs?status=abnormal&category=cat_iron&from=2026-01-01",
+    );
+  });
+
+  it("keeps the detail link bare when the list is unfiltered", () => {
+    expect(labDetailHref("bm-1", "")).toBe("/labs/bm-1");
+    expect(labListHref(null)).toBe("/labs");
+  });
+
+  it("lets nothing but the list's own facets ride along", () => {
+    expect(labListHref("next=https://evil.example&status=nonsense")).toBe(
+      "/labs",
+    );
+    expect(labListHref("q=ferr&redirect=//evil")).toBe("/labs?q=ferr");
   });
 });

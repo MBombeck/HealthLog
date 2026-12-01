@@ -3968,6 +3968,7 @@
         "summary": "{asleep} snu, {awakenings, plural, one {# wybudzenie} few {# wybudzenia} many {# wybudzeń} other {# wybudzenia}}",
         "asleepOnly": "{asleep} snu",
         "source": "z {source}",
+        "timelineSource": "Przebieg z {source}",
         "previous": "Poprzednia noc",
         "next": "Następna noc",
         "empty": "Brak zapisanej nocy dla tego dnia.",
@@ -7163,7 +7164,10 @@
       "nocreds": "Google Health nie jest skonfigurowany. Dodaj powyżej swoje dane OAuth Google i spróbuj ponownie.",
       "token": "Wymiana tokenu z Google nie powiodła się. Rozpocznij połączenie ponownie.",
       "generic": "Nieznany błąd podczas łączenia. Rozpocznij połączenie ponownie.",
-      "already_linked": "To konto Google jest już połączone z innym profilem HealthLog. Zaloguj się do Google kontem należącym do tego profilu albo najpierw odłącz je od tamtego profilu."
+      "already_linked": "To konto Google jest już połączone z innym profilem HealthLog. Zaloguj się do Google kontem należącym do tego profilu albo najpierw odłącz je od tamtego profilu.",
+      "credentials": "Zapisanych danych OAuth Google nie da się już odczytać, zwykle dlatego, że zmienił się klucz szyfrowania serwera. Zapisz ponownie powyżej Client ID i Client Secret.",
+      "redirect_uri": "HealthLog nie może zbudować swojego adresu zwrotnego Google. Poproś administratora o ustawienie NEXT_PUBLIC_APP_URL na dokładny adres, pod którym działa HealthLog (albo GOOGLE_HEALTH_REDIRECT_URI w tym samym originie).",
+      "redirect_https": "Google akceptuje tylko adres zwrotny https (http działa tylko dla localhost). Poproś administratora o udostępnienie HealthLog przez https i ustawienie NEXT_PUBLIC_APP_URL na ten adres."
     },
     "integrations": {
       "withings": {
@@ -14390,7 +14394,7 @@
     "noMatchTitle": "Brak wyników",
     "createTitle": "Dodaj wpis",
     "editTitle": "Edytuj wpis",
-    "formDescription": "Wymagana jest tylko nazwa.",
+    "formDescription": "Wystarczy nazwa lub placówka.",
     "name": "Nazwa",
     "specialty": "Specjalizacja",
     "practice": "Gabinet",
@@ -14919,7 +14923,6 @@
     "values": {
       "menuTitle": "Wartości pod ścieżkami",
       "trigger": "Wartości ({count})",
-      "noneInWindow": "Brak wartości w tym okresie",
       "series": {
         "BLOOD_PRESSURE_SYS": "Ciśnienie skurczowe",
         "BLOOD_PRESSURE_DIA": "Ciśnienie rozkurczowe"

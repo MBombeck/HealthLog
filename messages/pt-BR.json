@@ -3968,6 +3968,7 @@
         "summary": "{asleep} dormindo, {awakenings, plural, one {# despertar} other {# despertares}}",
         "asleepOnly": "{asleep} dormindo",
         "source": "de {source}",
+        "timelineSource": "Evolução de {source}",
         "previous": "Noite anterior",
         "next": "Próxima noite",
         "empty": "Nenhuma noite registrada para este dia.",
@@ -7163,7 +7164,10 @@
       "nocreds": "O Google Health não está configurado. Adicione suas credenciais OAuth do Google acima e tente novamente.",
       "token": "A troca de token com o Google falhou. Inicie a conexão novamente.",
       "generic": "Erro desconhecido ao conectar. Inicie a conexão novamente.",
-      "already_linked": "Esta conta Google já está conectada a outro perfil do HealthLog. Entre no Google com a conta que pertence a este perfil ou desconecte-a do outro perfil primeiro."
+      "already_linked": "Esta conta Google já está conectada a outro perfil do HealthLog. Entre no Google com a conta que pertence a este perfil ou desconecte-a do outro perfil primeiro.",
+      "credentials": "As credenciais OAuth do Google salvas não podem mais ser lidas, geralmente porque a chave de criptografia do servidor mudou. Salve novamente o Client ID e o Client Secret acima.",
+      "redirect_uri": "O HealthLog não consegue montar seu endereço de retorno do Google. Peça ao operador para definir NEXT_PUBLIC_APP_URL com o endereço exato em que o HealthLog é acessado (ou GOOGLE_HEALTH_REDIRECT_URI na mesma origem).",
+      "redirect_https": "O Google só aceita um endereço de retorno https (http funciona apenas para localhost). Peça ao operador para servir o HealthLog por https e definir NEXT_PUBLIC_APP_URL com esse endereço."
     },
     "integrations": {
       "withings": {
@@ -14390,7 +14394,7 @@
     "noMatchTitle": "Nenhuma correspondência",
     "createTitle": "Adicionar entrada",
     "editTitle": "Editar entrada",
-    "formDescription": "Apenas o nome é obrigatório.",
+    "formDescription": "Basta um nome ou uma clínica.",
     "name": "Nome",
     "specialty": "Especialidade",
     "practice": "Clínica",
@@ -14919,7 +14923,6 @@
     "values": {
       "menuTitle": "Valores sob as faixas",
       "trigger": "Valores ({count})",
-      "noneInWindow": "Nenhum valor nesta faixa",
       "series": {
         "BLOOD_PRESSURE_SYS": "Pressão arterial sistólica",
         "BLOOD_PRESSURE_DIA": "Pressão arterial diastólica"

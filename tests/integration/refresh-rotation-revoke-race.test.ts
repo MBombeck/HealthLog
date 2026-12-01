@@ -184,7 +184,7 @@ describe("refresh rotation — revocation landing between read and consume", () 
     expect(live).toHaveLength(1);
   });
 
-  it("still reports a plain double-consume as already_used", async () => {
+  it("still reports a double-consume after the new pair rotated on as already_used", async () => {
     const user = await seedUser("race-double");
     const phone = await issueAccessAndRefresh({
       userId: user.id,
@@ -197,7 +197,15 @@ describe("refresh rotation — revocation landing between read and consume", () 
       policy: NATIVE_POLICY,
       deviceId: DEVICE_ID,
     });
-    expect(first.ok).toBe(true);
+    if (!first.ok) throw new Error(`rotation failed: ${first.reason}`);
+    // The phone rotated its new pair on; an untouched one may be a lost
+    // answer (`refresh-lost-rotation.test.ts`).
+    const onward = await rotateRefreshToken({
+      refreshToken: first.bundle.refreshToken,
+      policy: NATIVE_POLICY,
+      deviceId: DEVICE_ID,
+    });
+    expect(onward.ok).toBe(true);
     const replay = await rotateRefreshToken({
       refreshToken: phone.refreshToken,
       policy: NATIVE_POLICY,

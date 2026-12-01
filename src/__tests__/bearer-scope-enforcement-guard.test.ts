@@ -253,6 +253,12 @@ describe("T1 — the Bearer resolution set is frozen", () => {
     // raw Bearer value becoming a user id, so it belongs on this list rather
     // than beside it.
     "lib/idempotency.ts",
+    // `pairIssuedForThisReplay` — reads the access row of a pair the refresh
+    // rotation itself issued, by a hash it derived itself, to hand that pair
+    // out again to a second replay of the same consumed refresh token. No
+    // client-presented Bearer value is looked up and no identity comes out of
+    // it: the user is already known from the refresh row.
+    "lib/auth/refresh-token.ts",
   ].sort();
 
   it("no file outside the allowlist resolves a Bearer token to a user", () => {

@@ -985,6 +985,8 @@ export async function mockTimeline(
     labs?: boolean;
     /** The record has logged symptoms to offer and draw (#981). */
     symptoms?: boolean;
+    /** Lab lines drawn whatever the menu names, for the label column. */
+    labLines?: unknown[];
   } = {},
 ): Promise<TimelineMockLog> {
   const log: TimelineMockLog = { timelineQueries: [], lifeEventPosts: [] };
@@ -1005,8 +1007,9 @@ export async function mockTimeline(
     const values = named.filter(
       (key) => !key.startsWith("lab:") && !key.startsWith("symptom:"),
     );
-    const labs =
-      state === "full" && options.labs
+    const labs = options.labLines
+      ? { labSeries: options.labLines }
+      : state === "full" && options.labs
         ? {
             labSeries: LAB_LINES.filter((l) => labKeys.includes(l.key)),
             availableLabs: LAB_MARKERS,

@@ -335,6 +335,15 @@ describe("mapSleep", () => {
     },
   };
 
+  it("maps a nap to its stage rows alone, without the night's scores", () => {
+    const rows = mapSleep({ ...base, nap: true });
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((r) => r.type === "SLEEP_DURATION")).toBe(true);
+    expect(mapSleep(base).some((r) => r.type === "SLEEP_PERFORMANCE")).toBe(
+      true,
+    );
+  });
+
   it("maps per-stage SLEEP_DURATION rows (ms→min) with sleepStage", () => {
     const rows = mapSleep(base);
     const dur = rows.filter((r) => r.type === "SLEEP_DURATION");
@@ -504,21 +513,23 @@ describe("mapCycle", () => {
   };
 
   it("maps DAY_STRAIN (not STRAIN_SCORE) and ENERGY_EXPENDITURE_KJ in native kJ", () => {
-    const byType = Object.fromEntries(mapCycle(base).map((r) => [r.type, r]));
+    const byType = Object.fromEntries(
+      mapCycle(base, "UTC").map((r) => [r.type, r]),
+    );
     expect(byType.DAY_STRAIN?.value).toBe(12.34);
     expect(byType.DAY_STRAIN?.unit).toBe("score");
     // WHOOP day-strain must never collide with the COMPUTED STRAIN_SCORE.
     expect(byType.STRAIN_SCORE).toBeUndefined();
     expect(byType.ENERGY_EXPENDITURE_KJ?.value).toBe(8765.4);
     expect(byType.ENERGY_EXPENDITURE_KJ?.unit).toBe("kJ");
-    // measuredAt uses cycle.start.
+    // Every row stands twelve hours past the cycle start, on the day it covers.
     expect(byType.DAY_STRAIN?.measuredAt.toISOString()).toBe(
-      "2026-06-01T00:00:00.000Z",
+      "2026-06-01T12:00:00.000Z",
     );
   });
 
   it("emits nothing for an unscored cycle", () => {
-    expect(mapCycle({ ...base, score: null })).toEqual([]);
+    expect(mapCycle({ ...base, score: null }, "UTC")).toEqual([]);
   });
 
   it("maps step_count to one ACTIVITY_STEPS row on the cycle's own instant", () => {

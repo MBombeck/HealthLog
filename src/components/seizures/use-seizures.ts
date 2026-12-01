@@ -29,14 +29,14 @@ import type {
 
 const BASE = "/api/seizures";
 
+/** A period read up to now: the server takes `to` as the moment of the read. */
 export interface DiaryPeriod {
   from: string;
-  to: string;
 }
 
 /** The diary; the default period (the last 90 days) when none is given. */
 export function useSeizureDiary(period?: DiaryPeriod, enabled = true) {
-  const key = period ? `${period.from}|${period.to}` : "default";
+  const key = period ? period.from : "default";
   return useQuery({
     queryKey: queryKeys.seizureDiary(key),
     enabled,

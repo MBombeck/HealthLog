@@ -58,7 +58,7 @@
         {
           "kind": "sleep",
           "label": "Last night",
-          "value": "5h 55m, 33m less than usual",
+          "value": "5h 55m, 31m less than usual",
           "href": "/insights/sleep",
           "moduleKey": "sleep"
         }

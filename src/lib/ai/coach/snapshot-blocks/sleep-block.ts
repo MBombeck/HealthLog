@@ -106,8 +106,13 @@ export function buildSleepTimelineBlock(
           // prose and the table disagreed about which night it was.
           date: n.night,
           weekday: tzWeekday(n.measuredAt, userTz),
+          // The night alone; a nap the same day is named apart, so the
+          // model never reads the day's total as the night's.
           minutes: Math.round(n.asleepMinutes),
         };
+        if (n.mainSession && n.dayAsleepMinutes > n.asleepMinutes) {
+          row.dayTotalWithNapsMinutes = Math.round(n.dayAsleepMinutes);
+        }
         const stageEntries = Object.entries(n.stages).filter(
           ([stage]) => stage !== "IN_BED" && stage !== "AWAKE",
         );

@@ -379,7 +379,7 @@ export const measurementResource = z
       .nullable()
       .optional()
       .describe(
-        "The main night's own time asleep in minutes; null on a day of naps alone. On a sleep row `value` is the day's total, the main night plus its naps.",
+        "The main night's own time asleep in minutes; null on a day of naps alone. On a sleep row `value` is the night: this figure, or on a day of naps alone the naps' total. A nap is never added to a night's `value`; the naps are in `napCount` and `napAsleepMinutes`.",
       ),
     napCount: z
       .number()
@@ -558,6 +558,20 @@ const sleepSessionResource = z.object({
       "Minutes per stage. Only the stages the night recorded are present; an absent stage is not zero minutes, it was not measured.",
     ),
   segments: z.array(sleepSegmentResource),
+  timeline: z
+    .object({
+      source: measurementSourceEnum.nullable(),
+      deviceType: z.string().nullable(),
+      start: isoDateTime(),
+      end: isoDateTime(),
+      awakenings: z.number().int().nonnegative(),
+      segments: z.array(sleepSegmentResource),
+    })
+    .nullable()
+    .optional()
+    .describe(
+      "On a `reconstructed` night, the order another writer of the same sleep recorded, such as the asleep and awake times the WHOOP app writes to Apple Health for a night WHOOP itself sends only as totals. Draw these segments in place of `segments`, over `start`…`end`, and name `source` as the timeline's source; the totals, `source` and score of the night stay the winner's. Null when the night is measured (its `segments` are the timeline) or no other writer recorded an order.",
+    ),
   sourceDiscrepancy: z
     .object({
       deltaMinutes: z
@@ -643,7 +657,7 @@ const sleepNightResponse = z
     overlays: sleepNightOverlays
       .nullable()
       .describe(
-        "Night metrics to draw as lines over the main night's timeline (#1419), resolved and bucketed server-side; draw them as given. Null when there is no main night, or when the main night is `reconstructed` (stage totals have no timeline to lay a line on).",
+        "Night metrics to draw as lines over the main night's timeline (#1419), resolved and bucketed server-side; draw them as given. On a `reconstructed` night with a `timeline` they lie over that timeline. Null when there is no main night, or when the main night is `reconstructed` without a `timeline` (stage totals have no timeline to lay a line on).",
       ),
   })
   .meta({

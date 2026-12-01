@@ -334,6 +334,7 @@ export async function buildComparisonSnapshotForUser(
                 measuredAt: true,
                 value: true,
                 sleepStage: true,
+                externalId: true,
                 source: true,
                 // Writer-level collapse: two HealthKit apps behind one
                 // source (watch stages vs phone in-bed) must not blend.

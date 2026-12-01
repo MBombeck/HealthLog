@@ -660,6 +660,7 @@ export async function findTriggerForUser(
         value: true,
         measuredAt: true,
         sleepStage: true,
+        externalId: true,
         source: true,
         deviceType: true,
       },

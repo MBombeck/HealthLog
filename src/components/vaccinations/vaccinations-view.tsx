@@ -120,8 +120,9 @@ export function VaccinationsView() {
         vaccination={editing}
         onCreated={(created) => {
           // Offer the booster only when the catalogue entry carries an
-          // interval; a free-text or one-off dose never prompts.
-          if (canPlanBooster && boosterOfferFor(created))
+          // interval and its antigen has none planned yet; a free-text or
+          // one-off dose never prompts.
+          if (canPlanBooster && boosterOfferFor(created, data?.renewals ?? []))
             setBoosterFor(created);
         }}
       />
