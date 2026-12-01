@@ -7,7 +7,14 @@ import { STORAGE_STATE_PATH } from "./setup/global-setup";
  * calendar renders a whole-week grid and pages back, "Seite anpassen" turns
  * it off and on again, and the goals editor on the sheet's second level
  * saves a goal it then reports as set.
+ *
+ * The three tests share one account, and two of them write to it: the
+ * calendar switch is a stored preference and the goal is a stored value.
+ * Run beside each other, one test's "off" is the other's missing calendar,
+ * so the file runs its tests one after another.
  */
+test.describe.configure({ mode: "serial" });
+
 test.describe("workouts page", () => {
   test.use({
     storageState: STORAGE_STATE_PATH,
@@ -49,8 +56,15 @@ test.describe("workouts page", () => {
     await page.goto("/insights/workouts");
     await expect(page.locator('[data-slot="activity-calendar"]')).toBeVisible();
     await page.locator('[data-slot="page-customize"]').click();
+    // The sheet slides in; take the switch once the sheet stands open and
+    // the switch reports its stored state, not while it is still arriving.
+    await expect(
+      page.locator('[data-slot="page-customize-sheet"][data-level="1"]'),
+    ).toBeVisible();
     const toggle = page.locator('[data-slot="workouts-customize-calendar"]');
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
     await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-checked", "false");
     await expect(page.locator('[data-slot="activity-calendar"]')).toHaveCount(
       0,
     );
