@@ -26,6 +26,14 @@
 
 - The cross-spawn package moves to 7.1.2, which closes a command injection when a batch file is started on Windows (GHSA-ghv9-86vm-4v8m). HealthLog runs on Linux and never starts one, so no install was exposed; the update keeps the dependency audit clean.
 
+### Updating
+
+- Take a backup first. This update brings no database migration of its own, so the container writes no pre-migration dump by itself, even with the `backups` volume. Run `docker compose exec -T db pg_dump -U healthlog -Fc healthlog > healthlog-before-update.dump` (or your own `pg_dump`) before you pull the new image.
+- The job queue library moves its own schema from version 46 to 48 on the first start. It adds two empty columns, `sent_on` to `pgboss.schedule` and `paused_on` to `pgboss.queue`, in one short transaction. No row is rewritten, no index is built and the job table is not touched, so it takes well under a second however many jobs the queue holds. The boot log says `queue schema migrated as the owner` once; later starts say nothing.
+- Scheduled jobs (reminders, syncs, the nightly passes) are now created by the queue's schedule check itself instead of through its internal `__pgboss__send-it` queue. The schedules carry on from the first start without being set up again, and a job still waiting on that internal queue from before the update is passed on.
+- Stop the old container (and a separate worker or web container) before the new one starts. An old container that starts or reconnects beside the upgraded schema refuses to queue anything (`pg-boss database requires migrations`).
+- Going back to 1.49.1 means restoring the dump with the 1.49.1 image (`HEALTHLOG_IMAGE_REF=:v1.49.1`; `docs/ops/disaster-recovery.md`, "Going back to before a migration"), not starting the old image on the upgraded queue schema.
+
 ## [1.49.1] — 2026-11-28
 
 ### Fixed
