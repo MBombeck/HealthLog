@@ -12122,7 +12122,6 @@
     "pageTitle": "Bem-estar mental",
     "attributionLabel": "Atribuição",
     "choosePrompt": "Escolha um check-in",
-    "start": "Iniciar",
     "back": "Voltar",
     "submit": "Ver meu resultado",
     "submitting": "Salvando…",
@@ -12133,6 +12132,12 @@
       "gad7": "GAD-7 (preocupação)",
       "who5": "WHO-5 (bem-estar)",
       "sci": "SCI (sono)"
+    },
+    "topic": {
+      "phq9": "Humor",
+      "gad7": "Preocupação",
+      "who5": "Bem-estar",
+      "sci": "Sono"
     },
     "functionalOptionalHint": "Opcional: você pode enviar sem responder esta pergunta.",
     "result": {
@@ -12242,7 +12247,6 @@
     "next": "Próximo",
     "lastResult": "Último teste",
     "lastScore": "Último resultado",
-    "noResultYet": "Nenhum check-in ainda",
     "backToList": "Visão geral",
     "followUpHint": {
       "phq9": "Sua pontuação está em uma faixa em que conversar com um profissional de saúde pode ajudar.",
@@ -12250,7 +12254,6 @@
       "who5": "Uma pontuação de bem-estar de 50 ou abaixo pode valer uma olhada mais de perto. Se quiser, o check-in PHQ-9 nesta página examina o humor com mais profundidade.",
       "sci": "No estudo por trás deste questionário, pontuações de 16 ou abaixo foram associadas a provável insônia. Se o sono ruim continuar incomodando, conversar com um profissional de saúde pode ajudar."
     },
-    "openDetail": "Mostrar detalhes",
     "historyLoadError": "Não foi possível carregar seu histórico de avaliações",
     "historyLoadErrorHint": "Isso não significa que você não tem resultados; a lista não pôde ser buscada. Tente novamente.",
     "privacyNote": "Suas respostas são armazenadas criptografadas. Respostas e pontuações nunca chegam ao AI Coach, a outro recurso de IA nem a um assistente de IA que você conectou.",
@@ -12306,6 +12309,13 @@
       "showTranslation": "Ver a tradução",
       "resultUnvalidated": "Respondido em uma tradução que não foi validada cientificamente; considere o resultado como uma orientação.",
       "historyUnvalidated": "Respondido em uma tradução não validada cientificamente"
+    },
+    "card": {
+      "fill": "Preencher",
+      "history": "Histórico",
+      "lastTaken": "Último preenchimento",
+      "neverTaken": "Ainda não preenchido",
+      "questions": "{count, plural, one {# pergunta} other {# perguntas}}"
     }
   },
   "records": {

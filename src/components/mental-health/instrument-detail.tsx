@@ -1,14 +1,12 @@
 "use client";
 
 /**
- * v1.27.9 — per-instrument detail surface, opened by clicking an instrument
- * card (the Vorsorge-/med-card detail interaction). Hosted in a
- * `ResponsiveSheet` by the page orchestrator; this component owns the calm
- * detail spine: last score + band → Start action → trend chart + dated
- * history (via the pinned `AssessmentHistory`) → the instrument's required
- * attribution line. The history and the score curve live ONLY here — the
- * landing stays a quiet card grid, so the trend is opt-in behind a
- * deliberate click, never pushed at the moment someone arrives to check in.
+ * The per-questionnaire history, opened from a card's History action and
+ * hosted in a `ResponsiveSheet` by the page: last score and range, the
+ * change against the meaningful-change threshold, the trend chart and dated
+ * history (`AssessmentHistory`), and the required attribution. Results live
+ * only here, behind a deliberate tap; the card and the start of a check-in
+ * never show them, so a past score cannot anchor new answers.
  */
 import {
   useFormatters,
@@ -75,7 +73,7 @@ export function InstrumentDetail({
 
       <AssessmentHistory rows={rows} instrument={instrument} />
 
-      {/* Required attribution — same factual line as the card + result view. */}
+      {/* Required attribution, the same line as the check-in and result. */}
       <p className="text-muted-foreground text-xs leading-snug">
         {def.attribution}
       </p>

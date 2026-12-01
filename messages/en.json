@@ -12122,7 +12122,6 @@
     "pageTitle": "Mental wellbeing",
     "attributionLabel": "Attribution",
     "choosePrompt": "Choose a check-in",
-    "start": "Start",
     "back": "Back",
     "submit": "See my result",
     "submitting": "Saving…",
@@ -12133,6 +12132,12 @@
       "gad7": "GAD-7 (worry)",
       "who5": "WHO-5 (well-being)",
       "sci": "SCI (sleep)"
+    },
+    "topic": {
+      "phq9": "Mood",
+      "gad7": "Worry",
+      "who5": "Well-being",
+      "sci": "Sleep"
     },
     "functionalOptionalHint": "Optional: you can submit without answering this question.",
     "result": {
@@ -12242,7 +12247,6 @@
     "next": "Next",
     "lastResult": "Last test",
     "lastScore": "Last result",
-    "noResultYet": "No check-in yet",
     "backToList": "Overview",
     "followUpHint": {
       "phq9": "Your score is in a range where talking to a health professional may help.",
@@ -12250,7 +12254,6 @@
       "who5": "A well-being score of 50 or below can be worth a closer look. If you like, the PHQ-9 check-in on this page looks at mood in more depth.",
       "sci": "In the study behind this questionnaire, scores of 16 or below were associated with probable insomnia. If poor sleep keeps troubling you, talking to a health professional may help."
     },
-    "openDetail": "Show details",
     "historyLoadError": "Your assessment history could not be loaded",
     "historyLoadErrorHint": "This does not mean you have no results; the list could not be fetched. Try again.",
     "privacyNote": "Your answers are stored encrypted. Answers and scores never reach the AI Coach, any other AI feature or an AI assistant you connected.",
@@ -12306,6 +12309,13 @@
       "showTranslation": "Show translation",
       "resultUnvalidated": "Answered in a translation that has not been scientifically validated; treat the result as orientation.",
       "historyUnvalidated": "Answered in a translation that has not been scientifically validated"
+    },
+    "card": {
+      "fill": "Fill in",
+      "history": "History",
+      "lastTaken": "Last filled in",
+      "neverTaken": "Not filled in yet",
+      "questions": "{count, plural, one {# question} other {# questions}}"
     }
   },
   "records": {
