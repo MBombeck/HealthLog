@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 
+import type { Prisma } from "@/generated/prisma/client";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import {
   apiError,
@@ -130,6 +131,21 @@ function dropUnitlessBounds(
   return true;
 }
 
+/**
+ * The readings a unit change would relabel: live numbers only. A marker whose
+ * readings were all deleted holds nothing the new unit could misstate, and
+ * the undo of such a delete refuses to bring a number back under a unit it
+ * was not written in (`labs/restore`, #1116).
+ */
+function liveNumericReadings(userId: string, biomarkerId: string) {
+  return {
+    userId,
+    biomarkerId,
+    value: { not: null },
+    deletedAt: null,
+  } satisfies Prisma.LabResultWhereInput;
+}
+
 export const PUT = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
     // v1.37.0 — MANAGE, and the closest call in this domain: a reference range
@@ -189,8 +205,8 @@ export const PUT = apiHandler(
     // A marker's unit labels every number linked to it: readers resolve the
     // unit from the marker, and the stored numbers are in the old unit. A
     // change while numeric readings exist would relabel history without
-    // converting a single value, so it is refused. Tombstoned readings count
-    // too, since an undo brings them back under the new label.
+    // converting a single value, so it is refused. Only live readings count
+    // (`liveNumericReadings`).
     //
     // Only a real change is one: another spelling of the same unit relabels
     // nothing. And only numbers lock it: a text result ("negative") carries
@@ -199,7 +215,7 @@ export const PUT = apiHandler(
     // its first number would have set the unit the same way.
     if (d.unit !== undefined && !sameLabUnit(d.unit, existing.unit)) {
       const readingCount = await prisma.labResult.count({
-        where: { userId: user.id, biomarkerId: id, value: { not: null } },
+        where: liveNumericReadings(user.id, id),
       });
       if (readingCount > 0) {
         annotate({

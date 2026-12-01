@@ -22,6 +22,11 @@ const LIVE = {
   ipAddress: null,
 };
 
+const auditLog = vi.fn(async (..._args: unknown[]) => {});
+vi.mock("@/lib/auth/audit", () => ({
+  auditLog: (...args: unknown[]) => auditLog(...args),
+}));
+
 vi.mock("@/lib/auth/hmac", () => ({ hashToken: (t: string) => `h(${t})` }));
 vi.mock("@/lib/auth/issue-token", () => ({
   issueApiToken: vi.fn(async () => ({

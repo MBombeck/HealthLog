@@ -7,7 +7,12 @@ import { bindResponseTimeout } from "./effective-timeout";
 import { bindReasoningEffort } from "./reasoning-effort";
 import { prisma } from "@/lib/db";
 import { openStoredKey } from "./stored-key";
-import { isAnthropicBaseUrl } from "./anthropic-host";
+import {
+  adminProviderSpec,
+  DEFAULT_ANTHROPIC_MODEL,
+  DEFAULT_LOCAL_MODEL,
+  DEFAULT_OPENAI_MODEL,
+} from "./default-models";
 import { CodexClient } from "./codex-client";
 import { codexCredentialKey } from "./codex-slug-cache";
 import { OpenAIClient } from "./openai-client";
@@ -449,17 +454,13 @@ async function resolveAdminProvider(): Promise<AIProvider> {
     ? openStoredKey(settings.adminAiKeyEncrypted)
     : null;
   if (settings && adminKey !== null) {
-    const baseUrl = settings.adminAiBaseUrl ?? "https://api.openai.com/v1";
-    if (isAnthropicBaseUrl(baseUrl)) {
-      return new AnthropicClient({
-        apiKey: adminKey,
-        model: settings.adminAiModel ?? "claude-sonnet-4-6",
-        baseUrl,
-      });
+    const { wire, model, baseUrl } = adminProviderSpec(settings);
+    if (wire === "anthropic") {
+      return new AnthropicClient({ apiKey: adminKey, model, baseUrl });
     }
     return new OpenAIClient({
       apiKey: adminKey,
-      model: settings.adminAiModel ?? "gpt-4o",
+      model,
       baseUrl,
       // The instance-wide provider is the operator's own configuration.
       operatorTrusted: true,
@@ -914,6 +915,7 @@ export function probeProviderChain(
           user: row.aiModel,
           local: row.aiLocalModel,
           admin: adminModel,
+          adminBaseUrl: settings?.adminAiBaseUrl ?? null,
         }),
       });
 
@@ -1042,7 +1044,7 @@ async function resolveProviderForType(
       if (apiKey === null) return null;
       return new OpenAIClient({
         apiKey,
-        model: ctx.userRow?.aiModel ?? "gpt-4o",
+        model: ctx.userRow?.aiModel ?? DEFAULT_OPENAI_MODEL,
         baseUrl: "https://api.openai.com/v1",
       });
     }
@@ -1052,7 +1054,7 @@ async function resolveProviderForType(
       if (apiKey === null) return null;
       return new AnthropicClient({
         apiKey,
-        model: ctx.userRow?.aiModel ?? "claude-sonnet-4-6",
+        model: ctx.userRow?.aiModel ?? DEFAULT_ANTHROPIC_MODEL,
       });
     }
     case "local": {
@@ -1063,7 +1065,7 @@ async function resolveProviderForType(
       if (ctx.userRow.aiLocalKeyEncrypted && apiKey === null) return null;
       return new LocalOpenAICompatibleClient({
         apiKey,
-        model: ctx.userRow.aiLocalModel ?? "local-model",
+        model: ctx.userRow.aiLocalModel ?? DEFAULT_LOCAL_MODEL,
         baseUrl: ctx.userRow.aiLocalBaseUrl,
         operatorTrusted: isOperatorOwned(ctx.userRow),
       });
@@ -1224,7 +1226,7 @@ async function resolveProviderForTestUnbound(
       // read here, so the key cannot leave for it.
       return new AnthropicClient({
         apiKey,
-        model: model || "claude-sonnet-4-6",
+        model: model || DEFAULT_ANTHROPIC_MODEL,
       });
     }
     case "LOCAL": {
@@ -1338,7 +1340,7 @@ async function resolveProviderForTestUnbound(
       if (userKey) {
         return new OpenAIClient({
           apiKey: userKey,
-          model: model || "gpt-4o",
+          model: model || DEFAULT_OPENAI_MODEL,
           baseUrl: "https://api.openai.com/v1",
         });
       }

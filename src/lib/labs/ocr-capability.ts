@@ -2,12 +2,11 @@
  * v1.18.9 — resolve whether a user's configured AI provider can read images,
  * and (for the extract route) pick the first vision-capable provider instance.
  *
- * Capability is a function of (providerType, model). The user's `aiModel`
- * applies to a per-user provider entry; the operator's `adminAiModel` applies
- * to the `admin-openai` fallback entry. We resolve the chain instances via
+ * Capability is a function of the client each chain entry is built as: its
+ * wire and the model it sends. We resolve the chain instances via
  * `resolveProviderChain` (so credentials + Codex-token refresh are handled in
- * one place) and pair each surviving entry with the model that drives its
- * vision allowlist.
+ * one place) and ask each built client, so the scan is offered exactly when
+ * the request it starts would send an image to a model that reads one.
  */
 import { aiEgressRefusal } from "@/lib/ai/capabilities/egress";
 import { getAiCapability } from "@/lib/ai/capabilities/gate";
@@ -27,37 +26,27 @@ import { RASTERIZATION_AVAILABLE } from "@/lib/documents/rasterize-pdf";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import {
-  supportsPdfForProvider,
+  providerReadsImages,
+  providerReadsPdf,
   type VisionProviderType,
 } from "@/lib/ai/vision-capability";
 import type { OcrCapabilityDto } from "@/lib/validations/labs-ocr";
 
-interface ModelContext {
-  /** The user's selected model (per-user provider entries). */
-  userModel: string | null;
-  /** The Local provider's own model (#1417). */
-  localModel: string | null;
-  /** The operator's admin-key model (the `admin-openai` chain entry). */
-  adminModel: string | null;
-}
-
-/** Whether a chain entry's model can read an image. */
+/**
+ * Whether a chain entry can read an image, decided on the client the chain
+ * built: its wire and the model it sends. The entry's tag names a slot, and
+ * the saved model columns can be empty (the client sends its default) or
+ * belong to someone else (a guardian's chain serving a managed profile), so
+ * neither is asked. Codex picks its model per request and asks its sign-in.
+ */
 function entryReadsImages(
-  providerType: ProviderChainResolved["providerType"],
+  entry: ProviderChainResolved,
   userId: string,
-  ctx: ModelContext,
 ): boolean {
-  // Codex picks its model at request time from the sign-in's working slug
-  // and the models its account is offered, NOT from the user's `aiModel`.
-  // Each Codex path asks its own sign-in: the person's connection, or the
-  // operator-shared central one (`admin-codex`).
-  const model =
-    providerType === "admin-openai"
-      ? ctx.adminModel
-      : providerType === "local"
-        ? ctx.localModel
-        : ctx.userModel;
-  return chainEntryReadsImages(providerType, userId, model);
+  if (entry.providerType === "codex" || entry.providerType === "admin-codex") {
+    return chainEntryReadsImages(entry.providerType, userId, null);
+  }
+  return providerReadsImages(entry.instance);
 }
 
 /**
@@ -121,37 +110,23 @@ export async function resolveVisionProvider(
 ): Promise<VisionProviderPick> {
   const userRow = await prisma.user.findUnique({
     where: { id: userId },
-    select: { aiModel: true, aiLocalModel: true, labsLocalOcrEnabled: true },
+    select: { labsLocalOcrEnabled: true },
   });
-  const settings = await prisma.appSettings.findUnique({
-    where: { id: "singleton" },
-    select: { adminAiModel: true },
-  });
-
   const localOcrEnabled = userRow?.labsLocalOcrEnabled ?? false;
-
-  // The OCR path always uses the main configured provider chain — the user's
-  // model drives the vision allowlist.
-  const ctx: ModelContext = {
-    userModel: userRow?.aiModel ?? null,
-    localModel: userRow?.aiLocalModel ?? null,
-    adminModel: settings?.adminAiModel ?? null,
-  };
 
   // Apply the caller's reorder (document class demotes external providers below
   // local) before picking; labs passes no reorder → identity.
   const chain = await capabilityChain(userId, capability, options);
 
   for (const entry of chain) {
-    const providerType = entry.providerType as VisionProviderType;
-    if (entryReadsImages(entry.providerType, userId, ctx)) {
+    if (entryReadsImages(entry, userId)) {
       return {
         chain,
         localOcrEnabled,
         pick: {
           entry,
-          providerType,
-          pdfSupported: supportsPdfForProvider(providerType),
+          providerType: entry.providerType as VisionProviderType,
+          pdfSupported: providerReadsPdf(entry.instance),
         },
       };
     }

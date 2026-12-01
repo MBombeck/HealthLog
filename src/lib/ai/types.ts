@@ -118,6 +118,14 @@ export type ProviderType =
 export interface AIProvider {
   type: ProviderType;
   /**
+   * The model every call on this client sends, when it is fixed at
+   * construction. Capability checks (image input) read it here, so they
+   * decide on the model the request uses, never on a saved column that
+   * may be empty or belong to someone else. Absent on Codex, which picks its
+   * slug per request from the sign-in.
+   */
+  readonly model?: string;
+  /**
    * v1.20.0 — per-provider tool-calling capability flag. Defaults to true
    * (Anthropic / OpenAI / Codex / mock support tools natively). The local
    * OpenAI-compatible client sets it `false` because most local servers reject

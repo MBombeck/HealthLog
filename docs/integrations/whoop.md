@@ -70,22 +70,29 @@ WHOOP_WEBHOOK_SECRET="$(openssl rand -hex 32)"
 
 - `WHOOP_REDIRECT_URI` — the OAuth callback URL handed to WHOOP. Must
   match a redirect URI registered in the WHOOP developer app.
-- `WHOOP_WEBHOOK_SECRET` — used twice: as the **trailing path segment**
-  of the webhook URL you register in the WHOOP console, and as the key
-  HealthLog verifies the WHOOP HMAC body signature against. Set the
-  webhook URL in the WHOOP console to:
+- `WHOOP_WEBHOOK_SECRET` — the **trailing path segment** of the
+  webhook URL you register in the WHOOP developer app. Set the webhook URL
+  in the WHOOP console (one per app, model version v2) to:
 
   ```
   https://your-instance.example.com/api/whoop/webhook/<WHOOP_WEBHOOK_SECRET>
   ```
 
-  WHOOP signs each body (`X-WHOOP-Signature` + `X-WHOOP-Signature-Timestamp`,
-  HMAC-SHA256); the handler rejects deliveries older than five minutes and
-  validates the signature before processing. The body signing key on WHOOP's
-  side must equal `WHOOP_WEBHOOK_SECRET`. Generate a fresh random value and
-  restart the `app` container after setting it. Without a webhook, WHOOP
-  still syncs on the safety-net cron pull — only the near-real-time push is
-  lost.
+  A delivery whose path does not carry this value is refused before
+  anything else is read. Generate a fresh random value and restart the
+  `app` container after setting it.
+
+  WHOOP also signs each body (`X-WHOOP-Signature` +
+  `X-WHOOP-Signature-Timestamp`, HMAC-SHA256 over the timestamp followed
+  by the raw body). WHOOP keys that signature with the **client secret of
+  the app** the webhook is registered on; there is no separate signing key
+  to set. HealthLog looks up the client secret stored in Settings for the
+  WHOOP user the delivery names, and refuses a delivery that does not
+  verify or is older than five minutes. Nothing about the signature needs
+  configuring beyond the client id/secret pasted in step 2.
+
+  Without a webhook, WHOOP still syncs on the safety-net cron pull; only
+  the near-real-time push is lost.
 
 ## Disconnect
 
