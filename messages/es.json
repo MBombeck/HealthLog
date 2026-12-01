@@ -2750,7 +2750,8 @@
         "oneShot": "Un medicamento de una sola vez tiene un único tratamiento.",
         "invalidRange": "El último día no puede ser anterior al primero.",
         "generic": "No se ha guardado. Inténtalo de nuevo."
-      }
+      },
+      "changeDose": "Cambiar dosis"
     },
     "composition": {
       "title": "Composición",
@@ -3966,6 +3967,7 @@
         "summary": "{asleep} dormido, {awakenings, plural, one {# despertar} other {# despertares}}",
         "asleepOnly": "{asleep} dormido",
         "source": "de {source}",
+        "timelineSource": "Evolución según {source}",
         "previous": "Noche anterior",
         "next": "Noche siguiente",
         "empty": "No hay ninguna noche registrada para este día.",
@@ -14916,7 +14918,6 @@
     "values": {
       "menuTitle": "Valores bajo los carriles",
       "trigger": "Valores ({count})",
-      "noneInWindow": "Sin valores en este periodo",
       "series": {
         "BLOOD_PRESSURE_SYS": "Presión sistólica",
         "BLOOD_PRESSURE_DIA": "Presión diastólica"

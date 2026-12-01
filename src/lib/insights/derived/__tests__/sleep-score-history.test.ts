@@ -36,6 +36,7 @@ function summary(night: string, midpoint: number, asleep = 420): NightSummary {
   return {
     night,
     asleepMinutes: asleep,
+    dayAsleepMinutes: asleep,
     awakeMinutes: 20,
     remMinutes: 90,
     deepMinutes: 60,

@@ -114,20 +114,20 @@
           "count": 21,
           "latest": 355,
           "min": 355,
-          "max": 430,
-          "mean": 387.86,
+          "max": 415,
+          "mean": 386.19,
           "median": 390,
-          "avg7": 386.43,
-          "avg30": 387.86,
+          "avg7": 381.43,
+          "avg30": 386.19,
           "slope7": {
-            "slope": -0.1,
+            "slope": -1.964,
             "direction": "down",
-            "confidence": 0
+            "confidence": 0.06
           },
           "slope30": {
-            "slope": -0.03,
+            "slope": -0.416,
             "direction": "down",
-            "confidence": 0
+            "confidence": 0.02
           },
           "avg30LastMonth": null,
           "avg30LastYear": null
@@ -2340,9 +2340,9 @@
               "value": {
                 "score": 92,
                 "observed": {
-                  "value": 388,
+                  "value": 386,
                   "unit": "minutes/night",
-                  "label": "388 min/night + regularity",
+                  "label": "386 min/night + regularity",
                   "asOf": "anchor+0d+00:00:00",
                   "sources": [
                     "APPLE_HEALTH"

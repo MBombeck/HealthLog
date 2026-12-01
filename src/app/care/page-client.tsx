@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import dynamic from "next/dynamic";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 
@@ -12,13 +13,35 @@ import { PageAuthGate } from "@/components/ui/page-auth-gate";
 import { HeaderSlotProvider } from "@/components/layout/header-slot";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { VorsorgeSection } from "@/components/measurement-reminders/vorsorge-section";
-import { VisitsSection } from "@/components/encounters/visits-section";
-import { ProceduresSection } from "@/components/encounters/procedures-section";
-import { BodySitesSection } from "@/components/body-sites/body-sites-section";
 import type { BodySiteSide } from "@/hooks/use-body-sites";
 import { parseCheckupsView } from "@/lib/encounters/visit-links";
 import { useTranslations } from "@/lib/i18n/context";
 import { invalidateKeys, queryKeys } from "@/lib/query-keys";
+
+// The page opens on the checkups list; the visits, procedure and body-site
+// tabs load their code when one of them is first shown rather than with the
+// page. A link to one of them shows the tab once its code has arrived.
+const VisitsSection = dynamic(
+  () =>
+    import("@/components/encounters/visits-section").then((mod) => ({
+      default: mod.VisitsSection,
+    })),
+  { ssr: false, loading: () => null },
+);
+const ProceduresSection = dynamic(
+  () =>
+    import("@/components/encounters/procedures-section").then((mod) => ({
+      default: mod.ProceduresSection,
+    })),
+  { ssr: false, loading: () => null },
+);
+const BodySitesSection = dynamic(
+  () =>
+    import("@/components/body-sites/body-sites-section").then((mod) => ({
+      default: mod.BodySitesSection,
+    })),
+  { ssr: false, loading: () => null },
+);
 
 /**
  * v1.17.1 — Care (preventive-care) reminders page. The dedicated

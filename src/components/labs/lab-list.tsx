@@ -154,12 +154,9 @@ function CardGrid({
 }) {
   return (
     <ul
-      className={cn(
-        "grid list-none gap-4 p-0",
-        // A lone lab spans the full row rather than orphaning half of it;
-        // two or more fall into the two-up grid.
-        rows.length > 1 && "sm:grid-cols-2",
-      )}
+      // Two-up from `sm`; every card keeps its column width, a lone one too
+      // (`card-grid-2`, globals.css).
+      className="card-grid-2 grid list-none gap-4 p-0"
     >
       {rows.map((row) => (
         <LabCard key={row.key} row={row} underCategory={underCategory} />

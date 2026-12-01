@@ -2750,7 +2750,8 @@
         "oneShot": "Un médicament ponctuel n’a qu’un seul traitement.",
         "invalidRange": "Le dernier jour ne peut pas précéder le premier.",
         "generic": "L’enregistrement a échoué. Réessayez."
-      }
+      },
+      "changeDose": "Modifier la dose"
     },
     "composition": {
       "title": "Composition",
@@ -3966,6 +3967,7 @@
         "summary": "{asleep} de sommeil, {awakenings, plural, one {# réveil} other {# réveils}}",
         "asleepOnly": "{asleep} de sommeil",
         "source": "depuis {source}",
+        "timelineSource": "Déroulé selon {source}",
         "previous": "Nuit précédente",
         "next": "Nuit suivante",
         "empty": "Aucune nuit enregistrée pour ce jour.",
@@ -14916,7 +14918,6 @@
     "values": {
       "menuTitle": "Valeurs sous les lignes",
       "trigger": "Valeurs ({count})",
-      "noneInWindow": "Aucune valeur sur cette période",
       "series": {
         "BLOOD_PRESSURE_SYS": "Tension systolique",
         "BLOOD_PRESSURE_DIA": "Tension diastolique"

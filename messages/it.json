@@ -2750,7 +2750,8 @@
         "oneShot": "Un farmaco una tantum ha un solo ciclo.",
         "invalidRange": "L’ultimo giorno non può precedere il primo.",
         "generic": "Il salvataggio non è riuscito. Riprova."
-      }
+      },
+      "changeDose": "Modifica dose"
     },
     "composition": {
       "title": "Composizione",
@@ -3966,6 +3967,7 @@
         "summary": "{asleep} di sonno, {awakenings, plural, one {# risveglio} other {# risvegli}}",
         "asleepOnly": "{asleep} di sonno",
         "source": "da {source}",
+        "timelineSource": "Andamento da {source}",
         "previous": "Notte precedente",
         "next": "Notte successiva",
         "empty": "Nessuna notte registrata per questo giorno.",
@@ -14916,7 +14918,6 @@
     "values": {
       "menuTitle": "Valori sotto le corsie",
       "trigger": "Valori ({count})",
-      "noneInWindow": "Nessun valore in questo periodo",
       "series": {
         "BLOOD_PRESSURE_SYS": "Pressione sistolica",
         "BLOOD_PRESSURE_DIA": "Pressione diastolica"

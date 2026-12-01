@@ -152,3 +152,41 @@ export function buildOverlayRows(opts: {
   }
   return { rows, domains };
 }
+
+/** The tick values tried as a step, per power of ten. */
+const NICE_STEPS = [1, 2, 2.5, 5] as const;
+
+/**
+ * The ticks of a line's own scale on the right of the night timeline: round
+ * values inside its `domain`, evenly spaced, at most `maxTicks` of them, so
+ * two scales side by side stay narrow. The step is the smallest round one
+ * whose ticks fit and read apart once formatted (`label`): a metric shown in
+ * whole numbers never gets 96, 96, 97 from a half step. A domain too narrow
+ * for two round ticks gets its middle.
+ */
+export function overlayAxisTicks(
+  domain: readonly [number, number],
+  label: (value: number) => string,
+  maxTicks = 3,
+): number[] {
+  const [lo, hi] = domain;
+  if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi <= lo) return [];
+  const rough = (hi - lo) / maxTicks;
+  let magnitude = 10 ** Math.floor(Math.log10(rough));
+  for (let guard = 0; guard < 8; guard++, magnitude *= 10) {
+    for (const nice of NICE_STEPS) {
+      const step = nice * magnitude;
+      const first = Math.ceil(lo / step);
+      const last = Math.floor(hi / step);
+      const count = last - first + 1;
+      if (count > maxTicks || count < 2) continue;
+      // Rounded to the step's own precision, so 0.1 * 3 reads 0.3.
+      const digits = Math.max(0, -Math.floor(Math.log10(step)) + 1);
+      const ticks = Array.from({ length: count }, (_, i) =>
+        Number(((first + i) * step).toFixed(digits)),
+      );
+      if (new Set(ticks.map(label)).size === ticks.length) return ticks;
+    }
+  }
+  return [(lo + hi) / 2];
+}
