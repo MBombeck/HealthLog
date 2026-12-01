@@ -15,7 +15,8 @@ import { prisma } from "@/lib/db";
  * once a minute each.
  *
  * Fire-and-forget: the request never waits for it, and nothing here can
- * fail it.
+ * fail it. The one exception is a token's first use (`recordFirstTokenUse`),
+ * which is written before the request is served.
  */
 export const TOKEN_LAST_USED_INTERVAL_MS = 60_000;
 
@@ -50,7 +51,48 @@ export function stampTokenLastUsed(
   }
 }
 
+const firstUseWrites = new Map<string, Promise<boolean>>();
+
+/**
+ * Write a token's first use before the request it serves goes on.
+ *
+ * "Has this token ever been presented" is read as a fact by the refresh
+ * rotation: a consumed refresh token is exchanged once more only while the
+ * access token it was rotated into has never been seen
+ * (`reissueLostRotation`). A throttled background write cannot carry that, so
+ * the first use is awaited: one UPDATE in a token's life. Every later use goes
+ * through `stampTokenLastUsed` and its throttle as before. A burst of first
+ * requests in one process shares the one write.
+ *
+ * The write is conditional on the token being live. False means it was
+ * revoked between the caller's read and this write (a lost-answer reissue
+ * retiring it, or a revocation), and the request must be refused. A database
+ * error is not swallowed here: a first use that cannot be recorded is not
+ * served.
+ */
+export function recordFirstTokenUse(
+  tokenId: string,
+  nowMs: number = Date.now(),
+): Promise<boolean> {
+  const pending = firstUseWrites.get(tokenId);
+  if (pending) return pending;
+  const write = (async () => {
+    const { count } = await prisma.apiToken.updateMany({
+      where: { id: tokenId, revoked: false },
+      data: { lastUsedAt: new Date(nowMs) },
+    });
+    if (count > 0) {
+      if (lastStamp.size >= MAX_TRACKED_TOKENS) lastStamp.clear();
+      lastStamp.set(tokenId, nowMs);
+    }
+    return count > 0;
+  })().finally(() => firstUseWrites.delete(tokenId));
+  firstUseWrites.set(tokenId, write);
+  return write;
+}
+
 /** Test seam: forget every write this process made. */
 export function resetTokenLastUsedThrottle(): void {
   lastStamp.clear();
+  firstUseWrites.clear();
 }

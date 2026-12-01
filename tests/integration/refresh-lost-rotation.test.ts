@@ -15,6 +15,19 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const signals = vi.hoisted(() => ({
+  alarm: vi.fn(async () => {}),
+  pushStrip: vi.fn(async () => {}),
+}));
+vi.mock("@/lib/auth/security-alert", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth/security-alert")>()),
+  sendSecurityAlert: signals.alarm,
+}));
+vi.mock("@/lib/devices/signed-out-push", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/devices/signed-out-push")>()),
+  afterRefreshRevocation: signals.pushStrip,
+}));
+
 import { getPrismaClient, truncateAllTables } from "./setup";
 
 const { issueAccessAndRefresh, rotateRefreshToken, LOST_ROTATION_WINDOW_MS } =
@@ -85,6 +98,8 @@ beforeEach(async () => {
   await truncateAllTables(getPrismaClient());
   vi.restoreAllMocks();
   vi.useRealTimers();
+  signals.alarm.mockClear();
+  signals.pushStrip.mockClear();
 });
 
 describe("refresh rotation — an answer lost on its way to the device", () => {
@@ -151,6 +166,8 @@ describe("refresh rotation — an answer lost on its way to the device", () => {
     const actions = await auditActions(user.id);
     expect(actions).not.toContain("auth.refresh.reuse");
     expect(actions.filter((x) => x === "auth.refresh.grace")).toHaveLength(2);
+    expect(signals.alarm).not.toHaveBeenCalled();
+    expect(signals.pushStrip).not.toHaveBeenCalled();
 
     // The pair both answers carried rotates on.
     expect((await rotate(a.bundle.refreshToken)).ok).toBe(true);
@@ -174,16 +191,17 @@ describe("refresh rotation — an answer lost on its way to the device", () => {
 
   it("THEFT: a replay that won the window is found out when the device presents its retired pair", async () => {
     const { user, pair } = await signIn("thief-wins-window");
-    // The device rotates, receives its pair and uses it.
+    // The device rotates and receives its pair, but has not sent a request on
+    // it yet (the app was suspended right after the answer arrived).
     const device = await rotate(pair.refreshToken);
     if (!device.ok) throw new Error(`rotation failed: ${device.reason}`);
-    expect(await bearerVerdict(device.bundle.accessToken)).toBe("accepted");
 
     // A thief holding the consumed token (and the device id, which is no
-    // secret) replays it before the device rotates again.
+    // secret) replays it before the device uses its pair.
     const thief = await rotate(pair.refreshToken);
     if (!thief.ok) throw new Error(`thief refused: ${thief.reason}`);
     expect(await bearerVerdict(device.bundle.accessToken)).toBe("revoked");
+    expect(signals.alarm).not.toHaveBeenCalled();
 
     // The device's next refresh presents the pair the server took back.
     expect(await rotate(device.bundle.refreshToken)).toEqual({
@@ -196,11 +214,51 @@ describe("refresh rotation — an answer lost on its way to the device", () => {
       "auth.refresh.grace",
       "auth.refresh.reuse",
     ]);
+    expect(signals.alarm).toHaveBeenCalledWith(user.id, "refresh_reuse");
+    expect(signals.pushStrip).toHaveBeenCalledWith(user.id);
     // And the thief's pair is dead for good.
     expect(await rotate(thief.bundle.refreshToken)).toEqual({
       ok: false,
       reason: "revoked",
     });
+  });
+
+  it("a replay after the device used its new pair is reuse at once", async () => {
+    const { user, pair } = await signIn("used-successor");
+    const device = await rotate(pair.refreshToken);
+    if (!device.ok) throw new Error(`rotation failed: ${device.reason}`);
+    // One request on the new access token, its first use written before it
+    // is served.
+    expect(await bearerVerdict(device.bundle.accessToken)).toBe("accepted");
+
+    expect(await rotate(pair.refreshToken)).toEqual({
+      ok: false,
+      reason: "already_used",
+    });
+    expect(await bearerVerdict(device.bundle.accessToken)).toBe("revoked");
+    expect(await liveFamily(user.id)).toHaveLength(0);
+    expect(await auditActions(user.id)).toEqual(["auth.refresh.reuse"]);
+    expect(signals.alarm).toHaveBeenCalledWith(user.id, "refresh_reuse");
+  });
+
+  it("RACE: a first use and a replay at once never both win", async () => {
+    const { user, pair } = await signIn("race-use-vs-replay");
+    const device = await rotate(pair.refreshToken);
+    if (!device.ok) throw new Error(`rotation failed: ${device.reason}`);
+
+    const [verdict, replay] = await Promise.all([
+      bearerVerdict(device.bundle.accessToken),
+      rotate(pair.refreshToken),
+    ]);
+    if (replay.ok) {
+      // The replay locked first: the request on the retired pair is refused.
+      expect(verdict).toBe("revoked");
+      expect(await auditActions(user.id)).toEqual(["auth.refresh.grace"]);
+    } else {
+      expect(verdict).toBe("accepted");
+      expect(replay).toEqual({ ok: false, reason: "already_used" });
+      expect(await liveFamily(user.id)).toHaveLength(0);
+    }
   });
 
   it("RACE: the device rotating its pair while a replay retires it ends the family", async () => {

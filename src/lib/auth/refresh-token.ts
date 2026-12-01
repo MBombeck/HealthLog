@@ -7,9 +7,9 @@
  * requests already on the wire finish, without the token outliving its
  * sibling. Reuse of an already-consumed token is treated as a
  * stolen-token signal and revokes the entire token family instantly
- * (caller must log in again), unless the refresh token it was exchanged into
- * has not been exchanged in turn: then the rotation's answer may have been lost
- * on its way to the device, and the token is exchanged once more
+ * (caller must log in again), unless nothing of the pair it was exchanged
+ * into has been used yet: then the rotation's answer may have been lost on its
+ * way to the device, and the token is exchanged once more
  * (`reissueLostRotation`). The pair that answer carried is retired, and
  * presenting it later is read as reuse in its own right.
  */
@@ -282,12 +282,14 @@ async function pairIssuedForThisReplay(
  * stolen token and revoked the device's family, so a slow server or a flaky
  * network signed a phone out with nothing the client could have done better.
  *
- * What decides is the successor's own record: the refresh token the consumed
- * one was exchanged into has not been exchanged in turn, nor revoked. That
- * record is written in the rotation itself, so it is exact. Whether the
- * successor's access token was seen on a request is not consulted: that
- * column is throttled telemetry, written in the background, and it cannot say
- * "never used" reliably. Besides that, the rotation must be recent
+ * What decides is that nothing of the successor pair was ever used: the
+ * refresh token the consumed one was exchanged into has not been exchanged in
+ * turn nor revoked (written in the rotation itself), and its access token has
+ * never been presented. The latter is `ApiToken.lastUsedAt`, whose first
+ * write `resolveBearerToken` awaits before serving the request
+ * (`recordFirstTokenUse`), so "null" means no request was ever served on it.
+ * The access row is locked with the rest, so a first use and this decision
+ * cannot both win. Besides that, the rotation must be recent
  * (`LOST_ROTATION_WINDOW_MS`) and the token presented under the device id it
  * was issued to. The device id is no proof of anything, since it travels next
  * to the token; it only keeps a replay under another id, or none, on the wide
@@ -351,6 +353,12 @@ async function reissueLostRotation(
     if (!successor || successor.usedAt || successor.revokedAt) return null;
     const accessTokenHash = successor.accessTokenHash;
     if (!accessTokenHash) return null;
+    // A pair whose access token served a request was received: a replay now
+    // is reuse. The lock orders this against that first use's write.
+    const [access] = await tx.$queryRaw<
+      { revoked: boolean; last_used_at: Date | null }[]
+    >`SELECT revoked, last_used_at FROM api_tokens WHERE token_hash = ${accessTokenHash} FOR UPDATE`;
+    if (!access || access.revoked || access.last_used_at) return null;
 
     const again = await pairIssuedForThisReplay(
       tx,
