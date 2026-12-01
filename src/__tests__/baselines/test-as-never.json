@@ -155,7 +155,7 @@
     "app/api/labs/__tests__/error-contract.test.ts": 4,
     "app/api/labs/ocr/commit/__tests__/route.test.ts": 9,
     "app/api/labs/ocr/extract/__tests__/route.test.ts": 17,
-    "app/api/labs/restore/__tests__/route.test.ts": 5,
+    "app/api/labs/restore/__tests__/route.test.ts": 4,
     "app/api/mcp/oauth/__tests__/authorize.test.ts": 29,
     "app/api/mcp/oauth/__tests__/register.test.ts": 8,
     "app/api/mcp/oauth/__tests__/token.test.ts": 14,

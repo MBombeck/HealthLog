@@ -237,8 +237,13 @@ test.describe("vaccinations", () => {
     // Log the next dose today. The Phase 1 satisfy matcher re-anchors the
     // minted reminder on this dose during the create, so its due date moves
     // forward off the years-old anchor.
+    // Tetanus now has a planned booster, so the save raises no second offer
+    // (#1116).
     await page.goto("/vaccinations");
-    await captureDose(page, { catalogSlug: "tetanus", booster: "decline" });
+    await captureDose(page, { catalogSlug: "tetanus", booster: "none" });
+    await expect(
+      page.locator('[data-slot="vaccination-booster-confirm"]'),
+    ).toHaveCount(0);
 
     // The satisfy re-anchor runs inside the second dose's create transaction;
     // poll the reminder's due date forward rather than reading once, so a scan

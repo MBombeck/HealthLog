@@ -14595,7 +14595,7 @@
     "noMatchDescription": "Geen vermelding komt overeen met deze zoekopdracht.",
     "createTitle": "Vermelding toevoegen",
     "editTitle": "Vermelding bewerken",
-    "formDescription": "Alleen de naam is verplicht.",
+    "formDescription": "Een naam of een praktijk is genoeg.",
     "name": "Naam",
     "specialty": "Specialisme",
     "practice": "Praktijk",

@@ -3,10 +3,12 @@
 /**
  * Add or correct one address-book entry.
  *
- * Six plaintext-ish fields and one encrypted note. `name` is the only required
- * one, for the same reason the visit only requires a date: a person typing a
- * practice into a form after a doctor's appointment should not be stopped by a
- * phone number they do not have to hand.
+ * Six plaintext-ish fields and one encrypted note. A name or a practice is
+ * the only requirement, for the same reason the visit only requires a date: a
+ * person typing a practice into a form after a doctor's appointment should not
+ * be stopped by a phone number they do not have to hand. A clinic with no one
+ * named (a vaccination centre) is saved under the practice as its name, so it
+ * is not typed twice and every reader keeps the one name it shows (#1116).
  *
  * Reachable two ways — from the address-book page and nested inside the visit
  * form's picker — so it owns no navigation of its own and reports what it
@@ -28,7 +30,7 @@ import {
   type PractitionerWriteBody,
 } from "@/hooks/use-practitioners";
 
-interface Draft {
+export interface Draft {
   name: string;
   specialty: string;
   practice: string;
@@ -64,6 +66,25 @@ function orNull(value: string): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
+/**
+ * The body a draft saves as, or `null` when it names nothing to save under.
+ * Without a person's name the practice becomes the name and is not repeated
+ * beside it.
+ */
+export function practitionerBody(draft: Draft): PractitionerWriteBody | null {
+  const name = draft.name.trim();
+  const practice = orNull(draft.practice);
+  if (!name && !practice) return null;
+  return {
+    name: name || (practice ?? ""),
+    specialty: orNull(draft.specialty),
+    practice: name ? practice : null,
+    location: orNull(draft.location),
+    phone: orNull(draft.phone),
+    note: orNull(draft.note),
+  };
+}
+
 export function PractitionerSheet({
   open,
   onOpenChange,
@@ -87,18 +108,11 @@ export function PractitionerSheet({
   const [error, setError] = useState<string | null>(null);
 
   const pending = create.isPending || update.isPending;
-  const nameGiven = draft.name.trim().length > 0;
+  const body = practitionerBody(draft);
+  const nameRequired = draft.practice.trim().length === 0;
 
   const submit = async () => {
-    if (!nameGiven) return;
-    const body: PractitionerWriteBody = {
-      name: draft.name.trim(),
-      specialty: orNull(draft.specialty),
-      practice: orNull(draft.practice),
-      location: orNull(draft.location),
-      phone: orNull(draft.phone),
-      note: orNull(draft.note),
-    };
+    if (!body) return;
     try {
       const saved = practitioner
         ? await update.mutateAsync({ id: practitioner.id, body })
@@ -139,7 +153,7 @@ export function PractitionerSheet({
           </Button>
           <Button
             type="button"
-            disabled={!nameGiven || pending}
+            disabled={!body || pending}
             onClick={() => void submit()}
             data-slot="practitioner-save"
             className="min-h-11"
@@ -153,8 +167,8 @@ export function PractitionerSheet({
         <FieldGroup htmlFor="practitioner-name" label={t("practitioners.name")}>
           <Input
             id="practitioner-name"
-            required
-            aria-required="true"
+            required={nameRequired}
+            aria-required={nameRequired}
             autoComplete="off"
             {...field("name")}
           />
