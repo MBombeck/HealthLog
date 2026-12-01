@@ -192,6 +192,26 @@ export function oauthReasonKey(
 }
 
 /**
+ * The toast action for a refusal that is fixed outside HealthLog: an account
+ * without a Google Health profile. The guide says how, so the toast links to
+ * it. Every other outcome gets no action.
+ */
+function oauthGuideAction(
+  provider: OAuthOutcomeProvider,
+  reason: string,
+  label: string,
+) {
+  if (provider !== "googleHealth" || reason !== "account_not_linked") return {};
+  const guide = integrationDocsHref("google-health");
+  return {
+    action: {
+      label,
+      onClick: () => window.open(guide, "_blank", "noopener"),
+    },
+  };
+}
+
+/**
  * The keys a bespoke card on this panel renders. Every OTHER configured
  * envelope entry falls through to `IntegrationFallbackRow` — the panel's unit
  * of coverage is the envelope entry, not the card, so a provider can never
@@ -297,24 +317,14 @@ export function ConnectionsPanel({
     } else {
       // Known reason tags resolve to a specific message; anything else falls
       // back to the generic copy (matching the Withings handler).
-      // An account without a Google Health profile is fixed outside
-      // HealthLog; the guide says how, so the toast links to it.
-      const guide =
-        provider === "googleHealth" &&
-        oauthOutcome.reason === "account_not_linked"
-          ? integrationDocsHref("google-health")
-          : null;
       showErrorToast(t(`settings.${provider}OauthFailed`), {
         description: t(oauthReasonKey(provider, oauthOutcome.reason)),
         duration: 10_000,
-        ...(guide
-          ? {
-              action: {
-                label: t("settings.googleHealthOauthGuide"),
-                onClick: () => window.open(guide, "_blank", "noopener"),
-              },
-            }
-          : {}),
+        ...oauthGuideAction(
+          provider,
+          oauthOutcome.reason,
+          t("settings.googleHealthOauthGuide"),
+        ),
       });
     }
   }, [oauthOutcome, router, queryClient, t]);

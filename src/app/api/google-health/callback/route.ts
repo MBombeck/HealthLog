@@ -68,6 +68,20 @@ const ERR = (reason: string) =>
     ),
   );
 
+/**
+ * The redirect reason for a failure after the state row was consumed. An
+ * account without a Google Health profile is named; everything else is the
+ * generic `token`.
+ */
+function exchangeFailureReason(err: unknown): string {
+  if (err instanceof GoogleHealthAccountNotLinkedError) {
+    annotate({ meta: { reason: "account_not_linked" } });
+    return "account_not_linked";
+  }
+  getEvent()?.setError(err);
+  return "token";
+}
+
 export const GET = apiHandler(async (request: NextRequest) => {
   // The person in the browser, read off the session itself rather than
   // through a record resolver: a provider redirect is a navigation, it cannot
@@ -263,12 +277,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
       response.cookies.delete(GOOGLE_HEALTH_OAUTH_STATE_COOKIE);
       return response;
     } catch (err) {
-      if (err instanceof GoogleHealthAccountNotLinkedError) {
-        annotate({ meta: { reason: "account_not_linked" } });
-        return ERR("account_not_linked");
-      }
-      getEvent()?.setError(err);
-      return ERR("token");
+      return ERR(exchangeFailureReason(err));
     }
   });
 });
