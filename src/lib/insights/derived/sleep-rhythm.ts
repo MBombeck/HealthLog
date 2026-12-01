@@ -42,11 +42,8 @@ import type {
 import { prisma } from "@/lib/db";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
-import {
-  parseSourcePriority,
-  resolveSleepDebtSource,
-} from "@/lib/validations/source-priority";
 import { loadBaselineProfile } from "./baseline";
+import { loadNativeSleepDebt, type NativeSleepDebt } from "./native-sleep-debt";
 import {
   dayTypeForNight,
   type FreeWeekdaysSpan,
@@ -83,10 +80,12 @@ export interface SleepDebtDto {
   windowNights: number;
   nightsUntilReady: number;
   /**
-   * v1.25.0 — the active source the debt figure is resolved FROM, picked off
-   * the user's `sleepDebt` source ladder. `COMPUTED` means HealthLog's own
-   * rolling-balance estimate (the only producer today); a provider value would
-   * mean a device-native debt. The UI explains the figure when it is COMPUTED.
+   * The source the debt figure comes from, picked off the user's `sleepDebt`
+   * source ladder. `COMPUTED` is HealthLog's own rolling balance, and the UI
+   * explains it. A device (`WHOOP`) means the figure is the device's own:
+   * `debtMinutes` and `needMinutes` are what its last sleep record reported,
+   * `state` is `ready`, and the window fields read 1, since the figure is one
+   * record's and not a balance HealthLog summed over nights.
    */
   source: MeasurementSource;
 }
@@ -179,6 +178,22 @@ function toDebtDto(
   };
 }
 
+/** A device's own debt in the wire shape: one record, no window of nights. */
+function nativeDebtDto(
+  native: NativeSleepDebt,
+  computedNeedMinutes: number,
+): SleepDebtDto {
+  return {
+    state: "ready",
+    debtMinutes: native.debtMinutes,
+    needMinutes: native.needMinutes ?? computedNeedMinutes,
+    nightsCounted: 1,
+    windowNights: 1,
+    nightsUntilReady: 0,
+    source: native.source,
+  };
+}
+
 function toChronotypeDto(r: ChronotypeResult): ChronotypeDto {
   return {
     state: r.state,
@@ -236,10 +251,11 @@ const CHRONOTYPE_WINDOW_NIGHTS = 42;
 export function computeSleepRhythmFromNights(
   nights: readonly RhythmNight[],
   needMinutes: number,
-  // v1.25.0 — the resolved sleep-debt source off the user's ladder. Defaults to
-  // COMPUTED (the only producer today) so the dashboard + Coach snapshot
-  // callers, which always surface our own estimate, need not thread it.
-  sleepDebtSource: MeasurementSource = "COMPUTED",
+  // The device debt the user's `sleepDebt` ladder selects
+  // (`loadNativeSleepDebt`), or null when it lands on COMPUTED. Every reader
+  // passes the same resolution, so the page, the dashboard and the Coach show
+  // one figure.
+  nativeDebt: NativeSleepDebt | null = null,
   // v1.43 (#614) — the record's dated "free weekdays" answers. Each night is
   // read against the answer in force on its wake day; a night no answer
   // covers keeps the weekend default.
@@ -280,7 +296,9 @@ export function computeSleepRhythmFromNights(
   const averagePerNight = computeAverageSleep(scorable);
 
   return {
-    sleepDebt: toDebtDto(sleepDebt, sleepDebtSource),
+    sleepDebt: nativeDebt
+      ? nativeDebtDto(nativeDebt, sleepDebt.needMinutes)
+      : toDebtDto(sleepDebt, "COMPUTED"),
     chronotype: toChronotypeDto(chronotype),
     averagePerNight,
   };
@@ -332,15 +350,12 @@ export async function buildSleepRhythm(
   const nights = reconstructNights(rows, tz, priorityJson);
 
   const needMinutes = sleepNeedMinutes(profile.ageYears);
-  // v1.25.0 — resolve the active sleep-debt source off the user's ladder so the
-  // DTO (and the Sleep page) can name it and explain the COMPUTED estimate.
-  const sleepDebtSource = resolveSleepDebtSource(
-    parseSourcePriority(priorityJson),
-  );
+  // The device debt the user's ladder selects, or null for our own balance.
+  const nativeDebt = await loadNativeSleepDebt(userId, priorityJson, now);
   return computeSleepRhythmFromNights(
     nights,
     needMinutes,
-    sleepDebtSource,
+    nativeDebt,
     freeWeekdaySpans,
   );
 }

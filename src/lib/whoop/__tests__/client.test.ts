@@ -440,6 +440,33 @@ describe("mapSleep", () => {
     expect(need?.unit).toBe("minutes");
   });
 
+  it("stores the debt component of the need on a SLEEP_DEBT row of its own", () => {
+    const debt = mapSleep(base).find((r) => r.type === "SLEEP_DEBT");
+    expect(debt?.value).toBe(30);
+    expect(debt?.unit).toBe("minutes");
+    expect(debt?.fieldTag).toBe("sleep_debt");
+    expect(debt?.measuredAt.toISOString()).toBe("2026-06-01T07:00:00.000Z");
+  });
+
+  it("writes a settled debt as zero, so a paid-off night replaces the last figure", () => {
+    const debt = mapSleep({
+      ...base,
+      score: {
+        ...base.score!,
+        sleep_needed: {
+          ...base.score!.sleep_needed,
+          need_from_sleep_debt_milli: 0,
+        },
+      },
+    }).find((r) => r.type === "SLEEP_DEBT");
+    expect(debt?.value).toBe(0);
+  });
+
+  it("writes no SLEEP_DEBT for a nap", () => {
+    const rows = mapSleep({ ...base, nap: true });
+    expect(rows.some((r) => r.type === "SLEEP_DEBT")).toBe(false);
+  });
+
   it("maps the SLEEP_* percentages and respiratory rate", () => {
     const byType = Object.fromEntries(mapSleep(base).map((r) => [r.type, r]));
     expect(byType.SLEEP_PERFORMANCE?.value).toBe(88);
@@ -492,6 +519,31 @@ describe("mapCycle", () => {
 
   it("emits nothing for an unscored cycle", () => {
     expect(mapCycle({ ...base, score: null })).toEqual([]);
+  });
+
+  it("maps step_count to one ACTIVITY_STEPS row on the cycle's own instant", () => {
+    const rows = mapCycle({ ...base, step_count: 8234 });
+    const steps = rows.filter((r) => r.type === "ACTIVITY_STEPS");
+    expect(steps).toHaveLength(1);
+    expect(steps[0]).toMatchObject({
+      value: 8234,
+      unit: "steps",
+      fieldTag: "steps",
+    });
+    const strain = rows.find((r) => r.type === "DAY_STRAIN")!;
+    expect(steps[0]!.measuredAt.getTime()).toBe(strain.measuredAt.getTime());
+  });
+
+  it("writes no step row when WHOOP has no step data for the cycle", () => {
+    for (const step_count of [null, undefined, Number.NaN, -1]) {
+      const rows = mapCycle({ ...base, step_count } as WhoopCycle);
+      expect(rows.some((r) => r.type === "ACTIVITY_STEPS")).toBe(false);
+    }
+  });
+
+  it("keeps a zero-step cycle as a zero, not as missing data", () => {
+    const rows = mapCycle({ ...base, step_count: 0 });
+    expect(rows.find((r) => r.type === "ACTIVITY_STEPS")?.value).toBe(0);
   });
 });
 

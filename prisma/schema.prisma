@@ -2005,6 +2005,11 @@ enum MeasurementType {
   RUNNING_VERTICAL_OSCILLATION // cm — HealthKit `runningVerticalOscillation` (iOS 16). Per-sample mean.
   RUNNING_STRIDE_LENGTH // m — HealthKit `runningStrideLength` (iOS 16). Per-sample mean.
 
+  // The sleep debt a device reports for the night, as opposed to the rolling
+  // balance HealthLog computes itself. Read by the sleep-debt card when the
+  // device leads the user's `sleepDebt` source ladder.
+  SLEEP_DEBT // minutes — WHOOP `sleep.score.sleep_needed.need_from_sleep_debt_milli` (ms→min). The share of the night's sleep need that comes from sleep debt; main sleeps only.
+
   @@map("measurement_type")
 }
 
@@ -4839,7 +4844,8 @@ model WhoopConnection {
   sleepTimelineBackfillAt DateTime? @map("sleep_timeline_backfill_at")
   /// Max heart rate from the WHOOP body-measurement profile — a profile
   /// constant, not a time series, so it lives here rather than as a
-  /// Measurement row.
+  /// Measurement row. Read by `loadMeasuredHrMax` for the effort zones, in
+  /// place of the age-predicted value (`resolveHrMax`).
   maxHeartRate            Int?      @map("max_heart_rate")
   createdAt               DateTime  @default(now()) @map("created_at")
   updatedAt               DateTime  @updatedAt @map("updated_at")

@@ -17,11 +17,12 @@ import {
 } from "@/lib/workouts/sport-context";
 import {
   computeZones,
-  hrMaxFromAge,
+  resolveHrMax,
   parseWhoopZoneDurations,
   type ComputeZonesInput,
   type WorkoutZones,
 } from "@/lib/workouts/zones";
+import { loadMeasuredHrMax } from "@/lib/workouts/measured-hr-max";
 
 import {
   buildWorkoutEvidence,
@@ -63,7 +64,11 @@ interface WorkoutEvidenceDependencies {
     input: WorkoutHrSeriesInput,
   ) => Promise<WorkoutHrSeries | null>;
   computeZones: (input: ComputeZonesInput) => WorkoutZones | null;
-  hrMaxFromAge: (age: number | null) => number | null;
+  findMeasuredHrMax: (userId: string) => Promise<number | null>;
+  resolveHrMax: (
+    age: number | null,
+    measuredHrMax: number | null,
+  ) => number | null;
   ageInYears: (dateOfBirth: Date | null, timezone: string) => number | null;
   parseWhoopZoneDurations: (metadata: unknown) => number[] | null;
   buildSportContext: (
@@ -104,11 +109,12 @@ export function createWorkoutEvidenceBuilder(
         storedSamples: row.samples?.samples ?? null,
       });
       const zones = dependencies.computeZones({
-        hrMax: dependencies.hrMaxFromAge(
+        hrMax: dependencies.resolveHrMax(
           dependencies.ageInYears(
             profile?.dateOfBirth ?? null,
             profile?.timezone ?? DEFAULT_TIMEZONE,
           ),
+          await dependencies.findMeasuredHrMax(userId),
         ),
         series: hrSeries?.points ?? [],
         bucketSec: hrSeries?.bucketSec ?? 0,
@@ -180,7 +186,8 @@ export const buildWorkoutEvidenceSection = createWorkoutEvidenceBuilder({
     }),
   buildHrSeries: buildWorkoutHrSeries,
   computeZones,
-  hrMaxFromAge,
+  findMeasuredHrMax: loadMeasuredHrMax,
+  resolveHrMax,
   ageInYears,
   parseWhoopZoneDurations,
   buildSportContext,

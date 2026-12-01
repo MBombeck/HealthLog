@@ -111,12 +111,20 @@ describe("pickCanonicalWorkoutRows", () => {
         hkVersion: "1",
         owner: "apple",
         zoneDurations: { zone_one_milli: 60_000 },
+        whoopWorkoutStrain: 12.3,
       },
     });
     expect((picked.metadata as Record<string, unknown>).zoneDurations).toEqual({
       zone_one_milli: 60_000,
     });
-    expect(picked.metadata).not.toHaveProperty("whoopWorkoutStrain");
+    // Zones and strain are the whole of what crosses: nothing else of the
+    // donor's metadata reaches the winner.
+    expect(Object.keys(picked.metadata as object).sort()).toEqual([
+      "hkVersion",
+      "owner",
+      "whoopWorkoutStrain",
+      "zoneDurations",
+    ]);
     expect(apple).toEqual({
       id: "apple",
       startedAt: new Date("2026-06-03T06:30:40Z"),
