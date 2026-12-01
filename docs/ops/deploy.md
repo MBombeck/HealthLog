@@ -708,8 +708,9 @@ record). They require no special steps — `prisma migrate deploy` runs
 them in order on boot like any other.
 
 WHOOP introduces two optional instance env vars, `WHOOP_REDIRECT_URI`
-and `WHOOP_WEBHOOK_SECRET` (HMAC secret for WHOOP webhook signature
-verification). Per-user WHOOP client id/secret live in Settings, not
+and `WHOOP_WEBHOOK_SECRET` (the path-segment secret of the WHOOP webhook
+URL; the body signature is checked against each user's WHOOP client
+secret). Per-user WHOOP client id/secret live in Settings, not
 in the environment. See `docs/integrations/whoop.md`. The shipped
 `docker-compose.yml` already whitelists both under `environment:`; only
 a forked or older compose file needs them added by hand, since vars not
