@@ -107,7 +107,7 @@ export function NotificationsSection() {
           <VorsorgeReminderSwitchesCard />
         </div>
 
-        {/* Reminders set where their subject lives. One row each, saying
+        {/* Reminders set where their subject lives: a row that says
             where; nothing here writes. */}
         {medsEnabled ? (
           <SettingsCard data-slot="notifications-elsewhere">
@@ -116,23 +116,17 @@ export function NotificationsSection() {
               icon={BellRing}
               title={t("settings.sections.notifications.elsewhere.title")}
             />
-            <ul className="divide-border divide-y">
-              {medsEnabled ? (
-                <li className="space-y-1 py-3 first:pt-0">
-                  <p className="text-sm font-medium">
-                    {t("settings.sections.notifications.elsewhere.doses.title")}
-                  </p>
-                  <InlineAction asChild tone="muted">
-                    <Link href="/medications">
-                      {t(
-                        "settings.sections.notifications.elsewhere.doses.link",
-                      )}
-                      <ChevronRight className="size-3.5" aria-hidden="true" />
-                    </Link>
-                  </InlineAction>
-                </li>
-              ) : null}
-            </ul>
+            <div className="space-y-1">
+              <p className="text-sm font-medium">
+                {t("settings.sections.notifications.elsewhere.doses.title")}
+              </p>
+              <InlineAction asChild tone="muted">
+                <Link href="/medications">
+                  {t("settings.sections.notifications.elsewhere.doses.link")}
+                  <ChevronRight className="size-3.5" aria-hidden="true" />
+                </Link>
+              </InlineAction>
+            </div>
           </SettingsCard>
         ) : null}
       </section>
