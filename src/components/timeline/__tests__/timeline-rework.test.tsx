@@ -320,7 +320,6 @@ describe("no cap on value lines", () => {
               selectedBucket={null}
               seriesLabel={(key) => `Line ${key}`}
               seriesColor={(key) => colours.get(key)!}
-              t={(key) => key}
               fmt={format}
             />
           </svg>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isFullBleedPage } from "../full-bleed";
+import { isFullBleedPage, pageWidth } from "../full-bleed";
 
 const open = { outsideSharedRecord: false, moduleOff: false };
 
@@ -38,5 +38,22 @@ describe("isFullBleedPage", () => {
         moduleOff: true,
       }),
     ).toBe(false);
+  });
+});
+
+describe("pageWidth", () => {
+  it("widens the timeline and nothing else", () => {
+    expect(pageWidth("/timeline")).toBe("wide");
+    for (const pathname of [
+      "/",
+      "/timeline/",
+      "/timelines",
+      "/insights",
+      "/coach",
+      "/settings",
+      "/labs",
+    ]) {
+      expect(pageWidth(pathname)).toBe("standard");
+    }
   });
 });

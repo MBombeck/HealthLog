@@ -14918,7 +14918,6 @@
     "values": {
       "menuTitle": "Valores bajo los carriles",
       "trigger": "Valores ({count})",
-      "noneInWindow": "Sin valores en este periodo",
       "series": {
         "BLOOD_PRESSURE_SYS": "Presión sistólica",
         "BLOOD_PRESSURE_DIA": "Presión diastólica"

@@ -14918,7 +14918,6 @@
     "values": {
       "menuTitle": "Значения под дорожками",
       "trigger": "Значения ({count})",
-      "noneInWindow": "В этом диапазоне нет значений",
       "series": {
         "BLOOD_PRESSURE_SYS": "АД систолическое",
         "BLOOD_PRESSURE_DIA": "АД диастолическое"

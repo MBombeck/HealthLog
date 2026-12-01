@@ -14918,7 +14918,6 @@
     "values": {
       "menuTitle": "Wartości pod ścieżkami",
       "trigger": "Wartości ({count})",
-      "noneInWindow": "Brak wartości w tym okresie",
       "series": {
         "BLOOD_PRESSURE_SYS": "Ciśnienie skurczowe",
         "BLOOD_PRESSURE_DIA": "Ciśnienie rozkurczowe"
