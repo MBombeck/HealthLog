@@ -71,14 +71,15 @@ const RANGES = [
 type RangeDays = (typeof RANGES)[number]["days"];
 const DEFAULT_RANGE: RangeDays = 90;
 
-/** The period a choice reads, fixed when it is chosen so its key is stable. */
+/**
+ * The period a choice reads. Only the start is fixed when it is chosen, so
+ * the key stays stable; the end is left open and the server reads up to
+ * now, so a seizure recorded after the choice (or after midnight) is in the
+ * list on the next read.
+ */
 function periodFor(days: RangeDays): DiaryPeriod | undefined {
   if (days === DEFAULT_RANGE) return undefined;
-  const to = new Date();
-  return {
-    from: new Date(to.getTime() - days * 86_400_000).toISOString(),
-    to: to.toISOString(),
-  };
+  return { from: new Date(Date.now() - days * 86_400_000).toISOString() };
 }
 
 export function SeizuresView() {
