@@ -124,13 +124,6 @@
         "measuredAt": "2026-03-02T14:45:00.000Z",
         "fieldTag": "sleep_in_bed",
         "sleepStage": "IN_BED"
-      },
-      {
-        "type": "SLEEP_NEED",
-        "value": 0,
-        "unit": "minutes",
-        "measuredAt": "2026-03-02T14:45:00.000Z",
-        "fieldTag": "sleep_need"
       }
     ]
   },

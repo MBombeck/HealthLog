@@ -202,6 +202,13 @@ export function mapSleep(s: WhoopSleep): MappedMeasurement[] {
     }),
   );
 
+  // A nap is stored as its stages and nothing else. Its performance, need,
+  // efficiency, consistency, breathing rate and disturbances are scored for
+  // the nap, and stamped on its end they would stand in for the night's on
+  // every reader that takes the day's latest value (the morning card) and
+  // mix into every daily mean.
+  if (s.nap) return out;
+
   const need = s.score.sleep_needed;
   const totalNeedMilli =
     need.baseline_milli +
