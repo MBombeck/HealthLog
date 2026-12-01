@@ -201,7 +201,6 @@
 - @Gen-X-Jim for the report with the database counts that showed what the card was missing, and for asking for a day-total form. ([#1459](https://github.com/MBombeck/HealthLog/issues/1459))
 - @camiracode for counting the pairs that stayed after the 1.48.3 cleanup. ([#1414](https://github.com/MBombeck/HealthLog/issues/1414))
 
-||||||| parent of 1905a93df (fix(deps): raise cross-spawn to 7.1.2 for GHSA-ghv9-86vm-4v8m)
 ## [1.49.1] — 2026-11-28
 
 ### Fixed
