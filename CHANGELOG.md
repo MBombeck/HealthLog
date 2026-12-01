@@ -17,6 +17,10 @@
 - Apple Health readings that are real no longer get refused as implausible. Overnight heart rate variability (SDNN) above 200 ms is accepted up to 300 ms, the same ceiling the RMSSD reading already had, and headphone audio may read below 30 dBA, since Apple works it out from the output volume rather than a microphone; quiet listening reads low. The day totals for steps, walking and running distance, active energy and flights climbed now leave room for a 24-hour race or a mountain ultra. Negative and absurd values are still refused. The iOS app keeps the readings that were refused and offers them again after its next update, or at once with Resend skipped under Sync diagnostics. Thanks to @Tucubanito07 for the exact values. (Refs [#1721](https://github.com/MBombeck/HealthLog/issues/1721))
 - A seizure cluster alert is no longer lost when two seizures are stored in the same millisecond. Each alert looks at the diary as it stood when its seizure was written, and two seizures stored at once each counted the other as already there, so each took itself for one that joined a cluster and neither sent. The order of two such seizures is now settled by their id, and exactly one alert goes out.
 
+### Security
+
+- The cross-spawn package moves to 7.1.2, which closes a command injection when a batch file is started on Windows (GHSA-ghv9-86vm-4v8m). HealthLog runs on Linux and never starts one, so no install was exposed; the update keeps the dependency audit clean.
+
 ## [1.49.1] — 2026-11-28
 
 ### Fixed
