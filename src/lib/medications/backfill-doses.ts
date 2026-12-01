@@ -37,7 +37,6 @@ import {
   resolveUnitsPerDose,
 } from "@/lib/medications/inventory/consumption";
 import { reconcileOneShotState } from "@/lib/medications/lifecycle";
-import { resolveIntakeAttribution } from "@/lib/medications/record-intake/attribution";
 import { writeIntake } from "@/lib/medications/record-intake/write";
 import { localDayWindow } from "@/lib/tz/local-day";
 import { daysBetweenDateKeys } from "@/lib/tz/format";
@@ -50,6 +49,9 @@ import { resolveLedgerSlot } from "./dose-state/resolve";
 
 /** The longest range one request may name, in calendar days. */
 export const BACKFILL_MAX_DAYS = 90;
+
+/** Planning rounds for a rolling cadence: one per slot in the worst case. */
+const MAX_PLAN_ROUNDS = BACKFILL_MAX_DAYS + 1;
 
 /** The states of a dose that may be logged after the fact. */
 const OPEN_STATES = new Set(["due", "overdue", "missed"]);
@@ -132,25 +134,44 @@ export async function planBackfill(input: {
   });
   if (!medication) return null;
   if (medication.asNeeded) return { slots: [], stockUnits: null };
+  const rolling = medication.schedules.some(
+    (schedule) => (schedule.rollingIntervalDays ?? 0) > 0,
+  );
 
   const from = localDayWindow(range.from, userTz).dayStart;
   const dayEnd = localDayWindow(range.to, userTz).dayEnd;
   const to = new Date(Math.min(dayEnd.getTime() - 1, now.getTime()));
-  const ledger = await loadDoseLedger({
-    medication,
-    userId,
-    userTz,
-    from,
-    to,
-    now,
-  });
-  const slots = openBackfillSlots(
-    ledger.rows.filter(
-      (row) =>
-        row.at.getTime() >= from.getTime() && row.at.getTime() <= to.getTime(),
-    ),
-    { now, pauseEras: medication.pauseEras },
-  );
+  // A rolling cadence re-anchors at every take, so the slot after an open
+  // one appears only once that one counts as taken: plan in rounds, each
+  // assuming the slots planned so far, until a round adds nothing.
+  const slots: Date[] = [];
+  const seen = new Set<number>();
+  for (let round = 0; round < MAX_PLAN_ROUNDS; round++) {
+    const ledger = await loadDoseLedger({
+      medication,
+      userId,
+      userTz,
+      from,
+      to,
+      now,
+      assumeTaken: slots,
+    });
+    const fresh = openBackfillSlots(
+      ledger.rows.filter(
+        (row) =>
+          row.at.getTime() >= from.getTime() &&
+          row.at.getTime() <= to.getTime(),
+      ),
+      { now, pauseEras: medication.pauseEras },
+    ).filter((at) => !seen.has(at.getTime()));
+    if (fresh.length === 0) break;
+    for (const at of fresh) {
+      seen.add(at.getTime());
+      slots.push(at);
+    }
+    if (!rolling) break;
+  }
+  slots.sort((a, b) => a.getTime() - b.getTime());
   return { slots, stockUnits: await stockUnitsFor(medication, slots, userTz) };
 }
 
@@ -237,21 +258,14 @@ export async function recordBackfill(
   };
   const days = new Set<string>();
   for (const slot of plan.slots) {
-    const attribution = await resolveIntakeAttribution({
-      user,
-      medicationId: id,
-      skipped: false,
-      scheduledFor: slot,
-      forceSlotInstant: undefined,
-      resolvedTakenAt: slot,
-      incomingScheduledFor: slot,
-    });
-    if (attribution.kind !== "attributed") continue;
+    // The slot is one the ledger minted, so it is written as that slot's
+    // take directly. Re-attributing it by band would bind a rolling slot to
+    // the take that anchors the grid rather than to itself.
     const written = await writeIntake({
       userId: user.id,
       medicationId: id,
-      canonicalSlot: attribution.canonicalSlot,
-      attributionSource: attribution.attributionSource,
+      canonicalSlot: slot,
+      attributionSource: "AUTO",
       scheduledFor: slot,
       skipped: false,
       idempotencyKey: undefined,

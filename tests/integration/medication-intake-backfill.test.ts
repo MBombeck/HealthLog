@@ -62,8 +62,18 @@ async function signIn(userId: string) {
   cookieJar.set("healthlog_session", session.id);
 }
 
-async function seedMedication(userId: string) {
+async function seedMedication(
+  userId: string,
+  opts: {
+    time?: string;
+    rollingIntervalDays?: number;
+    startedAt?: Date;
+    startsOn?: Date;
+  } = {},
+) {
   const prisma = getPrismaClient();
+  const time = opts.time ?? "08:00";
+  const started = opts.startedAt ?? new Date(Date.now() - 60 * DAY_MS);
   const med = await prisma.medication.create({
     data: {
       userId,
@@ -71,13 +81,14 @@ async function seedMedication(userId: string) {
       dose: "5 mg",
       active: true,
       unitsPerDose: 1,
-      startsOn: new Date(NOW.getTime() - 60 * DAY_MS),
-      createdAt: new Date(NOW.getTime() - 60 * DAY_MS),
+      startsOn: opts.startsOn ?? started,
+      createdAt: started,
       schedules: {
         create: {
-          windowStart: "08:00",
-          windowEnd: "08:00",
-          timesOfDay: ["08:00"],
+          windowStart: time,
+          windowEnd: time,
+          timesOfDay: [time],
+          rollingIntervalDays: opts.rollingIntervalDays ?? null,
           scheduleType: "SCHEDULED",
         },
       },
@@ -294,5 +305,137 @@ describe("log past doses over a range", () => {
     // The body names days only; any other field is refused.
     const extra = await confirm(med.id, { ...RANGE, userId: "someone-else" });
     expect(extra.status).toBe(422);
+  });
+
+  it("fills a rolling cadence once: no second row on a slot, nothing on a second run", async () => {
+    const user = await seedUser();
+    await signIn(user.id);
+    // Every third day; each take re-anchors the grid on its own instant.
+    const med = await seedMedication(user.id, {
+      rollingIntervalDays: 3,
+      startedAt: new Date(NOW.getTime() - 20 * DAY_MS),
+    });
+    // The grid runs from the last take; the days since are unlogged.
+    await getPrismaClient().medicationIntakeEvent.create({
+      data: {
+        userId: user.id,
+        medicationId: med.id,
+        scheduledFor: slotOf("2026-11-07"),
+        takenAt: slotOf("2026-11-07"),
+        skipped: false,
+        source: "WEB",
+      },
+    });
+    const range = { from: "2026-11-08", to: "2026-11-21" };
+    const before = await preview(med.id, range);
+    expect(before.status).toBe(200);
+    // Every third day after the take of the 7th, the whole gap at once.
+    expect(before.body.data!.slots.map((s) => s.dayKey)).toEqual([
+      "2026-11-10",
+      "2026-11-13",
+      "2026-11-16",
+      "2026-11-19",
+    ]);
+
+    const first = await confirm(med.id, range);
+    expect(first.status).toBe(200);
+    expect(first.body.data!.recorded).toBe(before.body.data!.count);
+    expect(first.body.data!.slots).toEqual(
+      before.body.data!.slots.map((s) => s.slotInstant),
+    );
+
+    const rows = await getPrismaClient().medicationIntakeEvent.findMany({
+      where: { medicationId: med.id, deletedAt: null },
+    });
+    // One live row per instant, each taken on its own slot: the earlier
+    // take and one per recorded dose, nothing more.
+    const instants = rows.map((r) => r.scheduledFor.getTime());
+    expect(new Set(instants).size).toBe(rows.length);
+    expect(rows).toHaveLength(first.body.data!.recorded + 1);
+    for (const row of rows) {
+      expect(row.takenAt?.getTime()).toBe(row.scheduledFor.getTime());
+    }
+
+    const again = await confirm(med.id, range);
+    expect(again.body.data!.recorded).toBe(0);
+    expect((await preview(med.id, range)).body.data!.count).toBe(0);
+    expect(await stock(med.id)).toBe(30 - first.body.data!.recorded);
+  });
+
+  it.each([
+    // 25 October: 02:30 happens twice (clocks go back at 03:00).
+    {
+      label: "autumn",
+      now: "2026-10-27T10:00:00.000Z",
+      from: "2026-10-24",
+      to: "2026-10-26",
+    },
+    // 29 March: 02:30 never happens (clocks go forward at 02:00).
+    {
+      label: "spring",
+      now: "2026-03-31T10:00:00.000Z",
+      from: "2026-03-28",
+      to: "2026-03-30",
+    },
+  ])(
+    "records one 02:30 dose per day across the $label change",
+    async ({ now, from, to }) => {
+      vi.setSystemTime(new Date(now));
+      const user = await seedUser();
+      await signIn(user.id);
+      const med = await seedMedication(user.id, {
+        time: "02:30",
+        startedAt: new Date(Date.parse(now) - 30 * DAY_MS),
+      });
+      const range = { from, to };
+      const before = await preview(med.id, range);
+      expect(before.status).toBe(200);
+      expect(before.body.data!.slots.map((s) => s.dayKey)).toEqual([
+        from,
+        before.body.data!.slots[1]!.dayKey,
+        to,
+      ]);
+      expect(new Set(before.body.data!.slots.map((s) => s.dayKey)).size).toBe(
+        3,
+      );
+
+      const first = await confirm(med.id, range);
+      expect(first.body.data!.recorded).toBe(3);
+      const again = await confirm(med.id, range);
+      expect(again.body.data!.recorded).toBe(0);
+      expect(
+        await getPrismaClient().medicationIntakeEvent.count({
+          where: { medicationId: med.id, deletedAt: null },
+        }),
+      ).toBe(3);
+    },
+  );
+
+  it("offers nothing before the medication started", async () => {
+    const user = await seedUser();
+    await signIn(user.id);
+    const start = new Date("2026-11-18T00:00:00.000Z");
+    const med = await seedMedication(user.id, {
+      startedAt: new Date("2026-11-17T23:00:00.000Z"),
+      startsOn: start,
+    });
+    const range = { from: "2026-11-10", to: "2026-11-21" };
+    const before = await preview(med.id, range);
+    expect(before.status).toBe(200);
+    expect(before.body.data!.slots.map((s) => s.dayKey)).toEqual([
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-21",
+    ]);
+    const first = await confirm(med.id, range);
+    expect(first.body.data!.recorded).toBe(4);
+    const earliest = await getPrismaClient().medicationIntakeEvent.findFirst({
+      where: { medicationId: med.id },
+      orderBy: { scheduledFor: "asc" },
+    });
+    expect(earliest?.scheduledFor.toISOString()).toBe(
+      slotOf("2026-11-18").toISOString(),
+    );
   });
 });
