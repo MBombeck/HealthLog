@@ -72,12 +72,26 @@ export const POST = apiHandler(
 
     const started = await startOAuthConnect(provider, access.recordId);
     if (!started.ok) {
-      return started.reason === "nocreds"
-        ? apiError(
+      switch (started.reason) {
+        case "nocreds":
+          return apiError(
             "Neither this profile nor your own account has an app for this provider.",
             409,
-          )
-        : apiError("The connect could not be started.", 500);
+          );
+        case "credentials":
+          return apiError(
+            "The stored app for this provider cannot be read. Save its client id and secret again.",
+            409,
+          );
+        case "redirect_uri":
+        case "redirect_https":
+          return apiError(
+            "The callback address for this provider is not configured correctly. Check NEXT_PUBLIC_APP_URL.",
+            503,
+          );
+        case "connect":
+          return apiError("The connect could not be started.", 500);
+      }
     }
 
     await auditLog("integration.connect.started", {

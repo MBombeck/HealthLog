@@ -669,6 +669,40 @@ and the job-queue upgrade on the first boot.
   Docker's default ten seconds. A forked or older compose file should add the
   same line to the app and worker services.
 
+### Job queue schema 46 to 48 (the release after v1.49.1)
+
+The job queue library (pg-boss 12.40) moves its own schema from version 46
+to 48. The start runs it as the owner before the app starts, like every
+queue upgrade since 1.46 (see "The app's database role" above).
+
+- **Back up first, by hand.** The release brings no Prisma migration, so the
+  container takes no pre-migration dump by itself, even with the `backups`
+  volume. Take one before pulling the new image:
+  `docker compose exec -T db pg_dump -U healthlog -Fc healthlog > healthlog-before-update.dump`.
+- **What changes.** Two nullable columns, `pgboss.schedule.sent_on` and
+  `pgboss.queue.paused_on`, added in one transaction under the queue's
+  advisory lock (waiting at most 30 seconds for the table locks). No row is
+  rewritten, no index is built and `pgboss.job` is not touched, so the step
+  takes well under a second whatever the size of the job table. The boot log
+  says `HealthLog: queue schema migrated as the owner` once.
+- **What to expect at first start.** Cron jobs are now inserted by the
+  schedule check itself instead of passing through the internal
+  `__pgboss__send-it` queue; jobs that were still waiting there are passed
+  on. The worker stores every schedule again on boot, as it always does; an
+  unchanged schedule keeps its place, so nothing is sent twice and nothing
+  is skipped. A few minutes after the start,
+  `SELECT name, sent_on FROM pgboss.schedule ORDER BY sent_on DESC NULLS LAST;`
+  shows `sent_on` moving for the schedules that run every few minutes.
+- **Order.** Stop the old container, and a separate worker or web container,
+  before the new one starts. An old container that starts or reconnects
+  beside schema 48 refuses its queue with `pg-boss database requires
+migrations`.
+- **Going back** to v1.49.1 means restoring the dump with the v1.49.1 image
+  (`HEALTHLOG_IMAGE_REF=:v1.49.1`; [disaster-recovery.md](disaster-recovery.md),
+  "Going back to before a migration"). The older image finds a queue schema
+  newer than its library and will not run its queue as the app role; do not
+  start it on the upgraded database.
+
 ### v1.44.0 notes
 
 Migration `0430` drops the `insights_cached_text` column from `users`. A
@@ -688,8 +722,9 @@ record). They require no special steps — `prisma migrate deploy` runs
 them in order on boot like any other.
 
 WHOOP introduces two optional instance env vars, `WHOOP_REDIRECT_URI`
-and `WHOOP_WEBHOOK_SECRET` (HMAC secret for WHOOP webhook signature
-verification). Per-user WHOOP client id/secret live in Settings, not
+and `WHOOP_WEBHOOK_SECRET` (the path-segment secret of the WHOOP webhook
+URL; the body signature is checked against each user's WHOOP client
+secret). Per-user WHOOP client id/secret live in Settings, not
 in the environment. See `docs/integrations/whoop.md`. The shipped
 `docker-compose.yml` already whitelists both under `environment:`; only
 a forked or older compose file needs them added by hand, since vars not

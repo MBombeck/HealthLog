@@ -29,12 +29,18 @@ vi.mock("../sync-core", async () => {
 });
 
 const whoopConnectionFindUnique = vi.fn();
+const executeRaw = vi.fn();
 vi.mock("@/lib/db", () => ({
   prisma: {
     whoopConnection: {
       findUnique: (...a: unknown[]) => whoopConnectionFindUnique(...a),
     },
+    $executeRaw: (...a: unknown[]) => executeRaw(...a),
   },
+}));
+
+vi.mock("@/lib/tz/resolver", () => ({
+  resolveUserTimezone: async () => "Europe/Berlin",
 }));
 
 import { syncUserCycle } from "../sync-cycle";
@@ -51,13 +57,15 @@ beforeEach(() => {
     accessToken: "tok",
     connection: { id: "c1", whoopUserId: "w1" },
   });
+  // A connection whose cycle rows already moved to their day.
   whoopConnectionFindUnique.mockResolvedValue({
     lastSyncedAt: LAST_SYNCED,
-    resourceCursors: null,
+    resourceCursors: { cycleDayAnchor: "2026-06-01T00:00:00.000Z" },
   });
   markResourceSynced.mockResolvedValue(undefined);
   upsertWhoopMeasurements.mockResolvedValue(0);
   fetchCycles.mockResolvedValue([]);
+  executeRaw.mockResolvedValue(1);
 });
 
 describe("syncUserCycle — 7-day re-score overlap window", () => {
@@ -79,5 +87,48 @@ describe("syncUserCycle — 7-day re-score overlap window", () => {
     await syncUserCycle("user-1", { fullSync: true });
     const arg = fetchCycles.mock.calls[0]![1] as { start?: Date };
     expect(arg.start).toEqual(WHOOP_FULL_SYNC_ANCHOR);
+  });
+});
+
+describe("syncUserCycle — moving rows written at the cycle start", () => {
+  function startArg(): Date | undefined {
+    return (fetchCycles.mock.calls[0]![1] as { start?: Date }).start;
+  }
+
+  it("reads the whole history once for a connection not yet marked", async () => {
+    whoopConnectionFindUnique.mockResolvedValue({
+      lastSyncedAt: LAST_SYNCED,
+      resourceCursors: { cycle: LAST_SYNCED.toISOString() },
+    });
+    await syncUserCycle("user-1");
+    expect(startArg()).toEqual(WHOOP_FULL_SYNC_ANCHOR);
+    expect(executeRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it("treats a legacy null cursor column as not yet marked", async () => {
+    whoopConnectionFindUnique.mockResolvedValue({
+      lastSyncedAt: LAST_SYNCED,
+      resourceCursors: null,
+    });
+    await syncUserCycle("user-1");
+    expect(startArg()).toEqual(WHOOP_FULL_SYNC_ANCHOR);
+  });
+
+  it("stays incremental and writes no mark once the connection is marked", async () => {
+    await syncUserCycle("user-1");
+    expect(startArg()?.getTime()).toBe(
+      LAST_SYNCED.getTime() - WHOOP_RECOVERY_SLEEP_OVERLAP_MS,
+    );
+    expect(executeRaw).not.toHaveBeenCalled();
+  });
+
+  it("leaves the mark unwritten when the fetch fails, so the next tick reads again", async () => {
+    whoopConnectionFindUnique.mockResolvedValue({
+      lastSyncedAt: LAST_SYNCED,
+      resourceCursors: null,
+    });
+    fetchCycles.mockRejectedValue(new Error("boom"));
+    await syncUserCycle("user-1").catch(() => undefined);
+    expect(executeRaw).not.toHaveBeenCalled();
   });
 });
