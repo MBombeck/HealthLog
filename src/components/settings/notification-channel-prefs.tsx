@@ -14,6 +14,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { apiGet, apiPut } from "@/lib/api/api-fetch";
 import { CONFIRMS_INLINE } from "@/lib/api/mutation-feedback";
@@ -187,9 +188,22 @@ export function EventChannelSwitches({
   eventType: string;
   isAuthenticated: boolean;
 }) {
+  const { t } = useTranslations();
   const prefs = useNotificationPreferences(isAuthenticated);
   const toggle = useChannelToggle();
   const channels = shownChannels(prefs.data);
+  // A failed read says so on the card, with Retry, once: the card's own
+  // switch waits on the same read.
+  if (prefs.isError) {
+    return (
+      <QueryErrorRow
+        inset
+        error={prefs.error}
+        message={t("notifications.loadError")}
+        onRetry={() => void prefs.refetch()}
+      />
+    );
+  }
   if (!prefs.isSuccess || channels.length < 2) return null;
   if (!prefs.data.eventTypes.includes(eventType)) return null;
   return (

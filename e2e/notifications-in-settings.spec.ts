@@ -51,10 +51,7 @@ test.describe("notifications per channel live in Settings", () => {
     );
   });
 
-  test("the old address lands on the per-channel group", async ({
-    page,
-    isMobile,
-  }) => {
+  test("the old address lands on the per-channel group", async ({ page }) => {
     await page.goto("/notifications");
     await expect(page).toHaveURL(/\/settings\/notifications#per-channel$/);
 
@@ -62,22 +59,12 @@ test.describe("notifications per channel live in Settings", () => {
     await expect(group).toBeVisible();
     await expect(group).toHaveAttribute("id", "per-channel");
 
-    if (isMobile) {
-      // One row per kind; a tap opens that kind's channel switches.
-      const row = group.locator(
-        '[data-slot="notifications-kinds"] [data-event-type="MEDICATION_REMINDER"]',
-      );
-      await expect(row).toBeVisible();
-      await row.click();
-      await expect(
-        page.getByRole("switch", { name: /- Telegram$/ }),
-      ).toBeVisible();
-    } else {
-      // One reminder row; the security alert is its card's, not the table's.
-      await expect(group.getByRole("switch")).toHaveCount(1);
-      await expect(
-        page.getByRole("switch", { name: "Medication reminder - Telegram" }),
-      ).toBeVisible();
-    }
+    // One channel: a plain list of switches at every width, no channel
+    // column. The security alert is its card's, not the group's.
+    await expect(group.locator("table")).toHaveCount(0);
+    await expect(group.getByRole("switch")).toHaveCount(1);
+    await expect(
+      group.getByRole("switch", { name: "Medication reminder - Telegram" }),
+    ).toBeVisible();
   });
 });
