@@ -297,6 +297,15 @@ export function HealthChart({
     showTrend,
     t,
   });
+  const legend = (
+    <ChartLegend
+      series={legendSeries}
+      marks={context.marks ?? null}
+      formatDate={tzFmt.date}
+      showCycle={context.showCycle}
+      onShowCycleChange={context.setShowCycle}
+    />
+  );
   const animationsEnabled = !prefersReducedMotion();
 
   // Mini mode fits the rationale card: tighter padding, no tabs or toggles.
@@ -359,6 +368,7 @@ export function HealthChart({
           dataTable={showDataTable}
           error={error}
           title={title}
+          legend={legend}
           onRetry={() => void refetch()}
         />
       ) : (
@@ -504,15 +514,7 @@ export function HealthChart({
               insetRight={plotInsetRight}
             />
           ) : null}
-          {!mini ? (
-            <ChartLegend
-              series={legendSeries}
-              marks={context.marks ?? null}
-              formatDate={tzFmt.date}
-              showCycle={context.showCycle}
-              onShowCycleChange={context.setShowCycle}
-            />
-          ) : null}
+          {!mini ? legend : null}
           {/* The points the chart just drew, as a table, read from the same
               expression `<ComposedChart data>` is handed. Inside this branch
               on purpose: an empty window shows the empty state and no table. */}
