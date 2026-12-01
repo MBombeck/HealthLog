@@ -968,7 +968,7 @@
     "components/insights/mood/mood-insights-breakdowns.tsx": 3,
     "components/insights/mood/mood-insights-sections.tsx": 6,
     "components/insights/mood/mood-insights-shared.tsx": 3,
-    "components/insights/mood/mood-narrative-feed.tsx": 2,
+    "components/insights/mood/mood-narrative-feed.tsx": 1,
     "components/insights/mood/mood-patterns.tsx": 1,
     "components/insights/mood/mood-stability-tile.tsx": 1,
     "components/insights/mood/mood-structured-tag-breakdown.tsx": 2,

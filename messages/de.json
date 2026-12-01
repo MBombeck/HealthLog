@@ -2750,7 +2750,8 @@
         "oneShot": "Ein einmaliges Medikament hat nur eine Phase.",
         "invalidRange": "Der letzte Tag kann nicht vor dem ersten liegen.",
         "generic": "Das wurde nicht gespeichert. Bitte versuch es noch einmal."
-      }
+      },
+      "changeDose": "Dosis ändern"
     },
     "composition": {
       "title": "Zusammensetzung",

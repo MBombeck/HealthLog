@@ -13,6 +13,7 @@ import {
 } from "recharts";
 
 import { RichChartTooltip } from "@/components/charts/chart-tooltip";
+import { axisTickUnitSuffix } from "@/lib/charts/axis-unit";
 import { STAGE_COLORS } from "@/components/insights/sleep-stage-stacked-bar";
 import {
   hypnogramTicks,
@@ -21,6 +22,7 @@ import {
 } from "@/lib/sleep/hypnogram-layout";
 import {
   buildOverlayRows,
+  overlayAxisTicks,
   rawKey,
   soloKey,
   type OverlayLineInput,
@@ -37,10 +39,11 @@ import {
  * `src/lib/sleep/hypnogram-layout.ts`; this component only draws them.
  *
  * Night metrics (pulse, HRV, breathing, …) can be laid over the stages as
- * thin lines, at most two. Each line has its own scale filling the plot, so
- * two metrics of different units share the space without a second axis; the
- * card names each line's range beside its toggle and the tooltip gives the
- * reading at the moment under the pointer, with the stage it fell in. While
+ * thin lines, at most two. Each line has its own scale filling the plot,
+ * read off its own axis on the right: a few round ticks in the line's colour,
+ * muted, the unit on the top one, the first line's axis next to the plot.
+ * The stage names keep the left edge, and the tooltip gives the reading at
+ * the moment under the pointer, with the stage it fell in. While
  * lines are shown the stage bands step back a little, and each line runs on
  * a halo of the card colour so it stays legible over every stage colour.
  */
@@ -49,6 +52,10 @@ export interface HypnogramOverlayLine extends OverlayLineInput {
   color: string;
   /** The reading as the tooltip shows it, unit included. */
   format: (value: number) => string;
+  /** The reading as an axis tick shows it, without its unit. */
+  formatTick: (value: number) => string;
+  /** The unit, put on the top tick when it is short enough to fit. */
+  unit: string;
 }
 
 export interface SleepHypnogramChartProps {
@@ -78,6 +85,45 @@ function stageAt(layout: HypnogramLayout, t: number): HypnogramStage | null {
     hit = span.stage;
   }
   return hit;
+}
+
+/** Rough width of one tick character at the axis font size, in px. */
+const TICK_CHAR_PX = 6;
+
+interface OverlayAxis {
+  key: string;
+  color: string;
+  domain: [number, number] | ["auto", "auto"];
+  ticks: number[];
+  labels: Map<number, string>;
+  width: number;
+}
+
+/** Each line's right axis: its ticks, their labels and the width they need. */
+function overlayAxes(
+  lines: readonly HypnogramOverlayLine[],
+  domains: Record<string, [number, number]>,
+): OverlayAxis[] {
+  return lines.map((line) => {
+    const domain = domains[line.key];
+    const ticks = domain ? overlayAxisTicks(domain, line.formatTick) : [];
+    const suffix = axisTickUnitSuffix(line.unit) ?? "";
+    const labels = new Map(
+      ticks.map((v, i) => [
+        v,
+        line.formatTick(v) + (i === ticks.length - 1 ? suffix : ""),
+      ]),
+    );
+    const longest = Math.max(1, ...[...labels.values()].map((l) => l.length));
+    return {
+      key: line.key,
+      color: line.color,
+      domain: domain ?? ["auto", "auto"],
+      ticks,
+      labels,
+      width: Math.ceil(longest * TICK_CHAR_PX) + 8,
+    };
+  });
 }
 
 /** Lines with up to this many readings draw a dot on each reading. */
@@ -141,7 +187,7 @@ export function SleepHypnogramChart({
     [fromMs, toMs, timeZone],
   );
   const { lanes, spans } = layout;
-  const lines = overlay?.lines ?? [];
+  const lines = useMemo(() => overlay?.lines ?? [], [overlay]);
   const { rows, domains } = useMemo(
     () =>
       overlay && overlay.lines.length > 0
@@ -150,6 +196,10 @@ export function SleepHypnogramChart({
     [overlay, fromMs, toMs],
   );
   const hasLines = lines.length > 0 && rows.length > 0;
+  const axes = useMemo(
+    () => (hasLines ? overlayAxes(lines, domains) : []),
+    [hasLines, lines, domains],
+  );
 
   return (
     <div
@@ -162,7 +212,7 @@ export function SleepHypnogramChart({
       <ResponsiveContainer width="100%" height={180}>
         <ComposedChart
           data={hasLines ? rows : []}
-          margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+          margin={{ top: 8, right: hasLines ? 4 : 12, left: 0, bottom: 0 }}
         >
           <CartesianGrid
             strokeDasharray="3 3"
@@ -206,17 +256,24 @@ export function SleepHypnogramChart({
               ifOverflow="extendDomain"
             />
           ))}
-          {hasLines
-            ? lines.map((line) => (
-                <YAxis
-                  key={`axis-${line.key}`}
-                  yAxisId={line.key}
-                  type="number"
-                  hide
-                  domain={domains[line.key] ?? ["auto", "auto"]}
-                />
-              ))
-            : null}
+          {axes.map((axis) => (
+            <YAxis
+              key={`axis-${axis.key}`}
+              yAxisId={axis.key}
+              orientation="right"
+              type="number"
+              domain={axis.domain}
+              ticks={axis.ticks}
+              interval={0}
+              allowDataOverflow
+              axisLine={false}
+              tickLine={false}
+              fontSize={10}
+              tick={{ fill: axis.color, fillOpacity: 0.7 }}
+              width={axis.width}
+              tickFormatter={(v: number) => axis.labels.get(v) ?? ""}
+            />
+          ))}
           {hasLines
             ? lines.flatMap((line) => {
                 const dotted = line.points.length <= DOTTED_MAX_POINTS;

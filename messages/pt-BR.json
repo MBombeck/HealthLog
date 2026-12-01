@@ -2750,7 +2750,8 @@
         "oneShot": "Um medicamento de dose única tem um único curso.",
         "invalidRange": "O último dia não pode ser antes do primeiro.",
         "generic": "Isso não salvou. Tente novamente."
-      }
+      },
+      "changeDose": "Alterar dose"
     },
     "composition": {
       "title": "Composição",

@@ -34,6 +34,7 @@ import { IntakeImportDialog } from "@/components/medications/intake-import-dialo
 import { ScheduleTimesEditor } from "@/components/medications/scheduling/schedule-times-editor";
 import { ScheduleHistoryTimeline } from "@/components/medications/scheduling/schedule-history-timeline";
 import { InventorySection } from "@/components/medications/sections/inventory-section";
+import { PackagingDialog } from "@/components/medications/sections/inventory-dialogs";
 import { NotificationsBody } from "@/components/medications/sections/notifications-section";
 import {
   DrugCodingRow,
@@ -66,7 +67,15 @@ import { queryKeys } from "@/lib/query-keys";
 import { formatDose } from "@/lib/medications/format-dose";
 
 export type SettingsSheet =
-  "times" | "supply" | "courses" | "history" | "export" | "api" | "codes";
+  | "times"
+  | "supply"
+  /** The supply with its packaging & dose edit open. */
+  | "dose"
+  | "courses"
+  | "history"
+  | "export"
+  | "api"
+  | "codes";
 
 /* -------------------------------------------------------------------------- */
 /* Rows                                                                       */
@@ -292,6 +301,7 @@ export function MedicationSettingsTab({
         <SettingsSheetView
           sheet={sheet}
           onClose={() => setSheet(null)}
+          onChangeDose={canManage ? () => setSheet("dose") : undefined}
           medication={medication}
           recordOnly={recordOnly}
           ownRecord={ownRecord}
@@ -355,6 +365,39 @@ function useIntakeCount(id: string, enabled: boolean): number {
   return intakeCount ?? 0;
 }
 
+/**
+ * The supply ledger; with `doseEdit`, its packaging & dose edit opens on
+ * arrival (the courses sheet's "Change dose" row).
+ */
+function SupplyBody({
+  medication,
+  doseEdit = false,
+}: {
+  medication: MedicationDetailSnapshot;
+  doseEdit?: boolean;
+}) {
+  const [packagingOpen, setPackagingOpen] = useState(doseEdit);
+  const unitsPerDose = medication.unitsPerDose;
+  return (
+    <>
+      <InventorySection
+        medicationId={medication.id}
+        dosesPerUnit={medication.dosesPerUnit}
+        unitsPerDose={unitsPerDose}
+        deliveryForm={medication.deliveryForm}
+      />
+      {packagingOpen && (
+        <PackagingDialog
+          medicationId={medication.id}
+          unitsPerDose={unitsPerDose && unitsPerDose > 0 ? unitsPerDose : 1}
+          dosesPerUnit={medication.dosesPerUnit ?? null}
+          onClose={() => setPackagingOpen(false)}
+        />
+      )}
+    </>
+  );
+}
+
 /** The sheet a settings row opens: the full control, with its explanations. */
 function SettingsSheetView({
   sheet,
@@ -365,9 +408,12 @@ function SettingsSheetView({
   times,
   schedules,
   onOpenImport,
+  onChangeDose,
 }: {
   sheet: SettingsSheet;
   onClose: () => void;
+  /** The courses sheet's link to the dose edit; absent without the right. */
+  onChangeDose?: () => void;
   medication: MedicationDetailSnapshot;
   recordOnly: boolean;
   ownRecord: boolean;
@@ -379,6 +425,7 @@ function SettingsSheetView({
   const sheetTitle: Record<SettingsSheet, string> = {
     times: t("medications.detail.zeitplan.timesTitle"),
     supply: t("medications.detail.bestand.title"),
+    dose: t("medications.detail.bestand.title"),
     courses: t("medications.course.title"),
     history: t("medications.detail.zeitplan.history.title"),
     export: t("medications.detail.settingsTab.rows.export"),
@@ -390,7 +437,11 @@ function SettingsSheetView({
       open
       onOpenChange={(open) => !open && onClose()}
       title={sheetTitle[sheet]}
-      contentWidth={sheet === "supply" || sheet === "history" ? "lg" : "md"}
+      contentWidth={
+        sheet === "supply" || sheet === "dose" || sheet === "history"
+          ? "lg"
+          : "md"
+      }
     >
       <div
         className="space-y-4"
@@ -403,14 +454,8 @@ function SettingsSheetView({
             schedules={schedules}
           />
         )}
-        {sheet === "supply" && (
-          <InventorySection
-            medicationId={medication.id}
-            dosesPerUnit={medication.dosesPerUnit}
-            unitsPerDose={medication.unitsPerDose}
-            deliveryForm={medication.deliveryForm}
-          />
-        )}
+        {sheet === "supply" && <SupplyBody medication={medication} />}
+        {sheet === "dose" && <SupplyBody medication={medication} doseEdit />}
         {sheet === "courses" &&
           (ownRecord ? (
             <CoursesRow
@@ -419,12 +464,14 @@ function SettingsSheetView({
               canStartCourse={medication.canStartCourse === true}
               canEdit
               showTitle={false}
+              onChangeDose={onChangeDose}
             />
           ) : (
             <GuardianCoursesSection
               medicationId={medication.id}
               courses={medication.courses ?? []}
               canStartCourse={medication.canStartCourse === true}
+              onChangeDose={onChangeDose}
             />
           ))}
         {sheet === "history" && (

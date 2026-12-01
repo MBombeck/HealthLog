@@ -2750,7 +2750,8 @@
         "oneShot": "Un médicament ponctuel n’a qu’un seul traitement.",
         "invalidRange": "Le dernier jour ne peut pas précéder le premier.",
         "generic": "L’enregistrement a échoué. Réessayez."
-      }
+      },
+      "changeDose": "Modifier la dose"
     },
     "composition": {
       "title": "Composition",
