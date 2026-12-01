@@ -19,6 +19,8 @@ import {
   type DashboardLayout,
 } from "@/lib/dashboard-layout";
 
+const TILE_IDS: ReadonlySet<string> = new Set(TILE_CAPABLE_WIDGET_IDS);
+
 const everyTile = () => true;
 
 /** Every tile switched on, in catalogue order. */
@@ -218,15 +220,13 @@ describe("withDefaultTiles", () => {
     const stored = resolveDashboardLayout({
       ...DEFAULT_DASHBOARD_LAYOUT,
       widgets: DEFAULT_DASHBOARD_LAYOUT.widgets.map((w) =>
-        TILE_CAPABLE_WIDGET_IDS.includes(w.id as never)
-          ? { ...w, tileVisible: ten.has(w.id) }
-          : w,
+        TILE_IDS.has(w.id) ? { ...w, tileVisible: ten.has(w.id) } : w,
       ),
     });
     const { layout, defaultTiles } = withDefaultTiles(stored, stored, data);
     expect(defaultTiles).toBeNull();
     const on = layout.widgets
-      .filter((w) => TILE_CAPABLE_WIDGET_IDS.includes(w.id as never))
+      .filter((w) => TILE_IDS.has(w.id))
       .filter((w) => w.tileVisible)
       .map((w) => w.id);
     expect(on).toHaveLength(10);
