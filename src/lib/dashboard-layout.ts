@@ -438,11 +438,10 @@ export interface DashboardLayout {
    * retired opt-in hero and old blobs may still carry it.
    */
   todayCardVisible?: boolean;
-  /**
-   * Whether "All values" under the tile row is open. Closed (one row) is the
-   * default and is omitted from storage like `todayCardVisible`.
-   */
+  /** The iPhone app's own "All values" switch; omitted while closed. */
   tilesExpanded?: boolean;
+  /** The owner chose the tiles; unset, the default set shows (`default-tiles.ts`). */
+  tilesCustomized?: boolean;
 }
 
 /**
@@ -479,6 +478,7 @@ export const LAYOUT_FIELD_MERGE_DISPOSITION = {
   hero: "preserve",
   todayCardVisible: "preserve",
   tilesExpanded: "preserve",
+  tilesCustomized: "preserve",
 } as const satisfies Record<keyof DashboardLayout, "replace" | "preserve">;
 
 /**
@@ -736,6 +736,7 @@ export function resolveDashboardLayout(raw: unknown): DashboardLayout {
     // Only an explicit `false` hides the top card; anything else shows it.
     todayCardVisible: candidate.todayCardVisible !== false,
     tilesExpanded: candidate.tilesExpanded === true,
+    ...(candidate.tilesCustomized === true ? { tilesCustomized: true } : {}),
   };
 }
 
@@ -793,5 +794,6 @@ export function serializeDashboardLayout(
     // Shown is the default and is omitted the same way.
     ...(layout.todayCardVisible === false ? { todayCardVisible: false } : {}),
     ...(layout.tilesExpanded === true ? { tilesExpanded: true } : {}),
+    ...(layout.tilesCustomized === true ? { tilesCustomized: true } : {}),
   };
 }

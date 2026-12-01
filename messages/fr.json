@@ -888,7 +888,6 @@
     "layoutChartColumn": "Graphique",
     "layoutPinColumn": "Toujours dans la rangée",
     "layoutPinShort": "Fixe",
-    "tilesAll": "Toutes les valeurs",
     "layoutNativeOnlyTitle": "Affiché dans l'application mobile",
     "layoutNativeOnlyHint": "Ces widgets sont dessinés par l'application mobile, pas par cette page. Ils sont enregistrés dans la même disposition : c'est ici que leur visibilité se règle.",
     "dragHandle": "Glisser pour réordonner",
@@ -2751,7 +2750,8 @@
         "oneShot": "Un médicament ponctuel n’a qu’un seul traitement.",
         "invalidRange": "Le dernier jour ne peut pas précéder le premier.",
         "generic": "L’enregistrement a échoué. Réessayez."
-      }
+      },
+      "changeDose": "Modifier la dose"
     },
     "composition": {
       "title": "Composition",

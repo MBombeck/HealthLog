@@ -133,6 +133,7 @@ import {
   buildNutrientTileBlocks,
   foldNutrientTiles,
 } from "@/lib/dashboard/nutrient-tiles";
+import { withDefaultTiles } from "./default-tiles";
 import { type TileComparisonMap, withTileOrder } from "./tile-attention";
 import type { TileAttentionMap } from "@/lib/dashboard/tile-priority";
 
@@ -487,6 +488,8 @@ export interface DashboardSnapshot {
     directions?: Record<string, TrendVerdict>;
     /** Why a tile speaks, its order, its means' band tones (`withTileOrder`). */
     attention?: TileAttentionMap;
+    /** The default tile set (`withDefaultTiles`), null once the owner chose. */
+    defaultTiles?: string[] | null;
     order?: string[];
     comparison?: TileComparisonMap;
   };
@@ -1281,7 +1284,11 @@ export async function buildDashboardSnapshot(
     });
   }
 
-  const layout = gateLayoutByModules(storedLayout, modules, slim.summaries);
+  const { layout, defaultTiles } = withDefaultTiles(
+    storedLayout,
+    gateLayoutByModules(storedLayout, modules, slim.summaries),
+    { lastSeenByType: slim.lastSeenByType, moodEntries: mood.entries, now },
+  );
   // The Daily Briefing is the dashboard's one AI surface. The builder lifts
   // it from the cache unconditionally; the `briefing` capability (operator
   // switch, the AI analysis opt-out, provider, consent) is applied per read
@@ -1373,6 +1380,7 @@ export async function buildDashboardSnapshot(
       },
       // v1.28.x — gated like the SLEEP_DURATION summary itself: a
       // disabled sleep module carries no sleep annotation either.
+      defaultTiles,
       sleepSourceDiscrepancy:
         modules.sleep === false ? null : slimRaw.sleepSourceDiscrepancy,
       // The weight tile's direction, against the target (none in a pregnancy).

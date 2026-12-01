@@ -888,7 +888,6 @@
     "layoutChartColumn": "Gráfico",
     "layoutPinColumn": "Siempre en la fila",
     "layoutPinShort": "Fija",
-    "tilesAll": "Todos los valores",
     "layoutNativeOnlyTitle": "Visible en la app móvil",
     "layoutNativeOnlyHint": "Estos widgets los dibuja la app móvil, no esta página. Se guardan en el mismo diseño, así que aquí es donde se define su visibilidad.",
     "dragHandle": "Arrastra para reordenar",
@@ -2751,7 +2750,8 @@
         "oneShot": "Un medicamento de una sola vez tiene un único tratamiento.",
         "invalidRange": "El último día no puede ser anterior al primero.",
         "generic": "No se ha guardado. Inténtalo de nuevo."
-      }
+      },
+      "changeDose": "Cambiar dosis"
     },
     "composition": {
       "title": "Composición",

@@ -888,7 +888,6 @@
     "layoutChartColumn": "Wykres",
     "layoutPinColumn": "Zawsze w rzędzie",
     "layoutPinShort": "Stałe",
-    "tilesAll": "Wszystkie wartości",
     "layoutNativeOnlyTitle": "Widoczne w aplikacji mobilnej",
     "layoutNativeOnlyHint": "Te widżety rysuje aplikacja mobilna, nie ta strona. Są zapisane w tym samym układzie, więc to tutaj ustawia się ich widoczność.",
     "dragHandle": "Przeciągnij, aby zmienić kolejność",
@@ -2751,7 +2750,8 @@
         "oneShot": "Lek jednorazowy ma tylko jedną kurację.",
         "invalidRange": "Ostatni dzień nie może być przed pierwszym.",
         "generic": "Nie udało się zapisać. Spróbuj ponownie."
-      }
+      },
+      "changeDose": "Zmień dawkę"
     },
     "composition": {
       "title": "Skład",

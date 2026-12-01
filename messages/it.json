@@ -888,7 +888,6 @@
     "layoutChartColumn": "Grafico",
     "layoutPinColumn": "Sempre nella riga",
     "layoutPinShort": "Fissa",
-    "tilesAll": "Tutti i valori",
     "layoutNativeOnlyTitle": "Visibile nell'app mobile",
     "layoutNativeOnlyHint": "Questi widget li disegna l'app mobile, non questa pagina. Sono salvati nello stesso layout, quindi è qui che se ne imposta la visibilità.",
     "dragHandle": "Trascina per riordinare",
@@ -2751,7 +2750,8 @@
         "oneShot": "Un farmaco una tantum ha un solo ciclo.",
         "invalidRange": "L’ultimo giorno non può precedere il primo.",
         "generic": "Il salvataggio non è riuscito. Riprova."
-      }
+      },
+      "changeDose": "Modifica dose"
     },
     "composition": {
       "title": "Composizione",

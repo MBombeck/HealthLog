@@ -888,7 +888,6 @@
     "layoutChartColumn": "차트",
     "layoutPinColumn": "항상 첫 줄에",
     "layoutPinShort": "고정",
-    "tilesAll": "모든 값",
     "layoutNativeOnlyTitle": "모바일 앱에 표시",
     "layoutNativeOnlyHint": "이 위젯들은 모바일 앱에서만 그려지고 이 페이지에는 나오지 않아요. 같은 레이아웃에 저장되니 표시 여부는 여기서 설정해요.",
     "dragHandle": "끌어서 순서 변경",
@@ -2751,7 +2750,8 @@
         "oneShot": "일회성 약은 복용 기간이 하나뿐이에요.",
         "invalidRange": "마지막 날은 첫날보다 앞설 수 없어요.",
         "generic": "저장하지 못했어요. 다시 시도해 주세요."
-      }
+      },
+      "changeDose": "용량 변경"
     },
     "composition": {
       "title": "성분",

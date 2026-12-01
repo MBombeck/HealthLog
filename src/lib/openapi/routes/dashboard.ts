@@ -109,13 +109,19 @@ const dashboardLayoutSchema = z
       .boolean()
       .optional()
       .describe(
-        'v1.50 — whether "All values" under the iPhone app\'s one tile row is open. Missing resolves to `false` (one row); the stored default is omitted. The web keeps its own choice per browser and neither reads nor writes it. Additive.',
+        'v1.50 — whether "All values" under the iPhone app\'s one tile row is open. Missing resolves to `false` (one row); the stored default is omitted. The web neither reads nor writes it. Additive.',
+      ),
+    tilesCustomized: z
+      .boolean()
+      .optional()
+      .describe(
+        "v1.50 — whether the owner chose the tile set. Send `true` with a save that changes a tile (switched on or off, pinned, moved); never send `false`. Missing means the start page shows the default set the snapshot serves in `tiles.defaultTiles`, unless the stored widgets already show a choice (a pinned tile, or any tile switched on or off against the default). The server decides on a PUT: on an account still on the default set, a save that sends the served tiles back unchanged keeps the stored tiles, and any other change to a tile's switch or pin is stored and marked as a choice, with or without this field. A layout reset (DELETE) clears it. Only `true` is stored. Additive.",
       ),
   })
   .meta({
     id: "DashboardLayoutBody",
     description:
-      "Per-user dashboard widget layout. `widgets` is the ordered tile and chart list. `comparisonBaseline`, `chartOverlayPrefs`, `selectedScoreRings`, `heroRingOrder`, `enabledHeroItemKinds`, `hero`, `todayCardVisible` and `tilesExpanded` are additive dashboard preferences. Every field except `version` is optional on input and preserved when absent from PUT. Missing `enabledHeroItemKinds` resolves to every current kind, while an empty array hides every Today highlight. Widget ids use the closed dashboard catalogue; unknown ids are dropped before validation.",
+      "Per-user dashboard widget layout. `widgets` is the ordered tile and chart list. `comparisonBaseline`, `chartOverlayPrefs`, `selectedScoreRings`, `heroRingOrder`, `enabledHeroItemKinds`, `hero`, `todayCardVisible`, `tilesExpanded` and `tilesCustomized` are additive dashboard preferences. Every field except `version` is optional on input and preserved when absent from PUT. Missing `enabledHeroItemKinds` resolves to every current kind, while an empty array hides every Today highlight. Widget ids use the closed dashboard catalogue; unknown ids are dropped before validation.",
   });
 
 const dashboardLayoutPutBody = dashboardLayoutSchema

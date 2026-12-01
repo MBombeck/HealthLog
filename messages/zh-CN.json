@@ -888,7 +888,6 @@
     "layoutChartColumn": "图表",
     "layoutPinColumn": "固定在行内",
     "layoutPinShort": "固定",
-    "tilesAll": "全部数值",
     "layoutNativeOnlyTitle": "在移动应用中显示",
     "layoutNativeOnlyHint": "这些组件由移动应用绘制，本页面不绘制。它们存在同一份布局里，所以可见性在这里设置。",
     "dragHandle": "拖动以重新排序",
@@ -2751,7 +2750,8 @@
         "oneShot": "一次性用药只有一个疗程。",
         "invalidRange": "最后一天不能早于第一天。",
         "generic": "未能保存，请重试。"
-      }
+      },
+      "changeDose": "更改剂量"
     },
     "composition": {
       "title": "成分",
