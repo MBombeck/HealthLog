@@ -14598,7 +14598,7 @@
     "noMatchDescription": "Zu dieser Suche gibt es keinen Eintrag.",
     "createTitle": "Eintrag anlegen",
     "editTitle": "Eintrag bearbeiten",
-    "formDescription": "Nur der Name ist Pflicht.",
+    "formDescription": "Ein Name oder eine Praxis genügt.",
     "name": "Name",
     "specialty": "Fachrichtung",
     "practice": "Praxis",

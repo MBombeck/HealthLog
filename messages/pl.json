@@ -14598,7 +14598,7 @@
     "noMatchDescription": "Żaden wpis nie pasuje do tego wyszukiwania.",
     "createTitle": "Dodaj wpis",
     "editTitle": "Edytuj wpis",
-    "formDescription": "Wymagana jest tylko nazwa.",
+    "formDescription": "Wystarczy nazwa lub placówka.",
     "name": "Nazwa",
     "specialty": "Specjalizacja",
     "practice": "Gabinet",

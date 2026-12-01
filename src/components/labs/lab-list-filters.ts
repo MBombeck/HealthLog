@@ -135,6 +135,28 @@ export function labListFiltersToSearch(filters: LabListFilters): string {
 }
 
 /**
+ * The detail link from the list carries the list's filters as `?list=`, so
+ * the detail's back link returns to the list as it was left (#1116). An
+ * installed app has no browser back button, and a bare `/labs` dropped every
+ * filter. The value is the list's own serialised filters, and the detail
+ * re-parses it through the same whitelist, so nothing else can ride along
+ * and the target is always `/labs`.
+ */
+export function labDetailHref(biomarkerId: string, listSearch: string): string {
+  return `/labs/${biomarkerId}${listSearch ? `?list=${encodeURIComponent(listSearch)}` : ""}`;
+}
+
+/** The list a detail page returns to, from its `?list=` value. */
+export function labListHref(list: string | null): string {
+  const search = list
+    ? labListFiltersToSearch(
+        parseLabListSearchParams(new URLSearchParams(list)),
+      )
+    : "";
+  return search ? `/labs?${search}` : "/labs";
+}
+
+/**
  * Case- and accent-insensitive form for the search, so "hamoglobin" finds
  * "Hämoglobin" and "proteine" finds "Protéine".
  */

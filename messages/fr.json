@@ -14598,7 +14598,7 @@
     "noMatchDescription": "Aucune entrée ne correspond à cette recherche.",
     "createTitle": "Ajouter une entrée",
     "editTitle": "Modifier l'entrée",
-    "formDescription": "Seul le nom est obligatoire.",
+    "formDescription": "Un nom ou un cabinet suffit.",
     "name": "Nom",
     "specialty": "Spécialité",
     "practice": "Cabinet",
