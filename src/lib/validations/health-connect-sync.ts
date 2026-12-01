@@ -69,6 +69,7 @@ export const HC_SYNC_RECORD_TYPES = [
   "HeartRateRecord",
   "SleepSessionRecord",
   "ExerciseSessionRecord",
+  "NutritionRecord",
 ] as const;
 
 export type HcSyncRecordType = (typeof HC_SYNC_RECORD_TYPES)[number];
@@ -188,12 +189,41 @@ export const hcExerciseRecordSchema = z
   .strict()
   .meta({ id: "HealthConnectExerciseSessionRecord" });
 
+/**
+ * A logged meal or food (#1116). Becomes a meal entry, never a day total:
+ * the day totals of nutrition stay with the export import and the iPhone.
+ */
+export const hcNutritionRecordSchema = z
+  .object({
+    ...recordBase,
+    type: z.literal("NutritionRecord"),
+    ...interval,
+    name: z.string().max(400).nullable().optional().meta({
+      description: "`NutritionRecord.name`.",
+    }),
+    mealType: z.number().int().min(0).max(64).optional().meta({
+      description: "`NutritionRecord.mealType` (`MealType.MEAL_TYPE_*`).",
+    }),
+    fields: z
+      .record(z.string().min(1).max(64), fieldValue)
+      .refine((v) => Object.keys(v).length <= 64, {
+        message: "At most 64 fields",
+      })
+      .meta({
+        description:
+          "The record's nutrients under the Health Connect export's column names and units: `energy` in small calories (`Energy.inCalories`), every mass in grams (`protein`, `total_carbohydrate`, `total_fat`, `saturated_fat`, `monounsaturated_fat`, `polyunsaturated_fat`, `sugar`, `dietary_fiber`, `cholesterol`, `sodium`, `potassium`, `caffeine`, the vitamins and minerals by their snake_case names). Unknown fields are ignored.",
+      }),
+  })
+  .strict()
+  .meta({ id: "HealthConnectNutritionRecord" });
+
 export const hcRecordSchema = z
   .discriminatedUnion("type", [
     hcInstantRecordSchema,
     hcHeartRateRecordSchema,
     hcSleepRecordSchema,
     hcExerciseRecordSchema,
+    hcNutritionRecordSchema,
   ])
   .meta({ id: "HealthConnectRecord" });
 
@@ -269,7 +299,7 @@ export const hcBatchRequestSchema = z
     aggregates: z.array(hcAggregateSchema).max(HC_SYNC_MAX_ITEMS).optional(),
     deletes: z.array(hcRecordId).max(HC_SYNC_MAX_ITEMS).optional().meta({
       description:
-        "Record ids Health Connect reported deleted. Each removes the rows that record became (a spot reading, a heart-rate series, a sleep session's stages, a workout).",
+        "Record ids Health Connect reported deleted. Each removes the rows that record became (a spot reading, a heart-rate series, a sleep session's stages, a workout, a meal).",
     }),
   })
   .strict()

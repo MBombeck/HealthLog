@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Coffee, KeyRound, Leaf, Wine } from "lucide-react";
 
@@ -14,6 +15,7 @@ import { EnergyMacrosCard } from "@/components/insights/nutrients/energy-macros-
 import { EnergyBalanceCard } from "@/components/insights/nutrients/energy-balance-card";
 import { SingleNutrientCard } from "@/components/insights/nutrients/single-nutrient-card";
 import { MicronutrientsCard } from "@/components/insights/nutrients/micronutrients-card";
+import { MealsSection } from "@/components/insights/nutrients/meals-section";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslations, useFormatters } from "@/lib/i18n/context";
 import { apiGet } from "@/lib/api/api-fetch";
@@ -185,6 +187,11 @@ export default function InsightsNutrientsPage() {
             loadErrorKey="nutrients.alcohol.loadError"
           />
           <MicronutrientsCard />
+          {/* The meals behind the totals (#1116); drawn only when the
+              record holds some in the last week. */}
+          <Suspense fallback={null}>
+            <MealsSection timeZone={user?.timezone ?? "UTC"} />
+          </Suspense>
         </>
       )}
     </SubPageShell>

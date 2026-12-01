@@ -54,7 +54,9 @@ export type MappedRecord =
 const SPEC_BY_TABLE = new Map(INSTANT_SPECS.map((s) => [s.table, s]));
 
 /** Map one validated record. */
-export function mapLiveRecord(record: HcRecord): MappedRecord {
+export function mapLiveRecord(
+  record: Exclude<HcRecord, { type: "NutritionRecord" }>,
+): MappedRecord {
   const deviceType = deviceClassFromHc(record.deviceType ?? null);
   switch (record.type) {
     case "HeartRateRecord":

@@ -1,0 +1,420 @@
+/**
+ * Meal entries (#1116) against the real database and through the real API
+ * kit: `POST /api/nutrition/meals/batch`, `GET /api/nutrition/meals`,
+ * `DELETE /api/nutrition/meals/{id}` and the after-meal view.
+ *
+ * Pinned here, read back from the stored rows:
+ *   - the credential picks the source (session or wildcard → APPLE_HEALTH,
+ *     `measurements:write` → EXTERNAL), every other narrow token is 403;
+ *   - inserted, updated (fewer nutrients included), unchanged, and the
+ *     tombstone: a meal deleted here or through `deletes` stays deleted;
+ *   - the name is sealed at rest and opened on read;
+ *   - an Idempotency-Key replays the first answer;
+ *   - the nutrients module refuses while off;
+ *   - another account's meal is a 404 on delete and on the after view;
+ *   - meals never touch the day totals.
+ */
+import { beforeEach, describe, expect, it } from "vitest";
+
+import type { User } from "@/generated/prisma/client";
+import { POST } from "@/app/api/nutrition/meals/batch/route";
+import { GET as LIST } from "@/app/api/nutrition/meals/route";
+import { DELETE } from "@/app/api/nutrition/meals/[id]/route";
+import { GET as AFTER } from "@/app/api/nutrition/meals/[id]/after/route";
+import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
+import { MEASUREMENTS_WRITE_SCOPE } from "@/lib/measurements/scopes";
+import { WORKOUTS_WRITE_SCOPE } from "@/lib/workouts/scopes";
+
+import { callRoute, type RouteAuth } from "../../kit/call-route";
+import {
+  makeMeasurement,
+  makeSession,
+  makeToken,
+  makeUser,
+} from "../../kit/factories";
+import { getPrismaClient, truncateAllTables } from "../setup";
+
+const prisma = getPrismaClient();
+const BATCH = "/api/nutrition/meals/batch";
+
+interface BatchResult {
+  processed: number;
+  inserted: number;
+  updated: number;
+  unchanged: number;
+  skipped: number;
+  meals: Array<{ index: number; status: string; id?: string; reason?: string }>;
+  deletes: Array<{ index: number; status: string }>;
+}
+
+beforeEach(() => truncateAllTables(prisma));
+
+function mealUser(nutrients = true): Promise<User> {
+  return makeUser({
+    timezone: "Europe/Berlin",
+    modulePreferencesJson: { nutrients, glucose: true, illness: true },
+  });
+}
+
+const AT = "2026-11-30T12:30:00.000Z";
+
+function lunch(overrides: Record<string, unknown> = {}) {
+  return {
+    externalId: "6F1C2D3E-0A1B-4C5D-8E9F-001122334455",
+    occurredAt: AT,
+    name: "Lentil soup",
+    mealType: "lunch",
+    nutrients: {
+      energy: { amount: 520, unit: "kcal" },
+      protein: { amount: 32.5, unit: "g" },
+      sodium: { amount: 870, unit: "mg" },
+    },
+    ...overrides,
+  };
+}
+
+function post(
+  body: Record<string, unknown>,
+  auth: RouteAuth,
+  headers?: Record<string, string>,
+) {
+  return callRoute<BatchResult>(POST, {
+    method: "POST",
+    route: BATCH,
+    body,
+    auth,
+    headers,
+  });
+}
+
+describe("POST /api/nutrition/meals/batch", () => {
+  it("stores a session's meal as APPLE_HEALTH with the name sealed", async () => {
+    const user = await mealUser();
+    const res = await post({ meals: [lunch()] }, await makeSession(user));
+    expect(res.status).toBe(200);
+    expect(res.data.meals).toEqual([
+      { index: 0, status: "inserted", id: expect.any(String) },
+    ]);
+    const row = await prisma.mealEntry.findFirstOrThrow({
+      where: { userId: user.id },
+    });
+    expect(row.source).toBe("APPLE_HEALTH");
+    expect(row.nutrients).toEqual({ energy: 520, protein: 32.5, sodium: 870 });
+    expect(row.nameEncrypted).not.toBeNull();
+    expect(Buffer.from(row.nameEncrypted!).toString("utf8")).not.toContain(
+      "Lentil",
+    );
+    // Day totals are not touched.
+    expect(
+      await prisma.nutrientIntakeDay.count({ where: { userId: user.id } }),
+    ).toBe(0);
+  });
+
+  it("stores a measurements:write token's meal as EXTERNAL", async () => {
+    const user = await mealUser();
+    const token = await makeToken(user, {
+      permissions: [MEASUREMENTS_WRITE_SCOPE],
+    });
+    const res = await post({ meals: [lunch()] }, token);
+    expect(res.status).toBe(200);
+    const row = await prisma.mealEntry.findFirstOrThrow({
+      where: { userId: user.id },
+    });
+    expect(row.source).toBe("EXTERNAL");
+  });
+
+  it("refuses another narrow token and a body that names a source", async () => {
+    const user = await mealUser();
+    const workouts = await makeToken(user, {
+      permissions: [WORKOUTS_WRITE_SCOPE],
+    });
+    expect((await post({ meals: [lunch()] }, workouts)).status).toBe(403);
+    const named = await post(
+      { meals: [lunch({ source: "HEALTH_CONNECT" })] },
+      await makeSession(user),
+    );
+    expect(named.status).toBe(422);
+    expect(await prisma.mealEntry.count()).toBe(0);
+  });
+
+  it("answers inserted, unchanged, then updated with fewer nutrients", async () => {
+    const user = await mealUser();
+    const session = await makeSession(user);
+    const id = "hkg:" + "a".repeat(64);
+    const first = await post({ meals: [lunch({ externalId: id })] }, session);
+    expect(first.data.meals[0]!.status).toBe("inserted");
+    const again = await post({ meals: [lunch({ externalId: id })] }, session);
+    expect(again.data.meals[0]).toEqual({
+      index: 0,
+      status: "unchanged",
+      id: first.data.meals[0]!.id,
+    });
+    const fewer = await post(
+      {
+        meals: [
+          lunch({
+            externalId: id,
+            name: null,
+            nutrients: { energy: { amount: 480, unit: "kcal" } },
+          }),
+        ],
+      },
+      session,
+    );
+    expect(fewer.data.meals[0]).toEqual({
+      index: 0,
+      status: "updated",
+      id: first.data.meals[0]!.id,
+    });
+    const rows = await prisma.mealEntry.findMany({
+      where: { userId: user.id },
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.nutrients).toEqual({ energy: 480 });
+    expect(rows[0]!.nameEncrypted).toBeNull();
+  });
+
+  it("skips per entry without failing the batch", async () => {
+    const user = await mealUser();
+    const res = await post(
+      {
+        meals: [
+          lunch({
+            externalId: "a",
+            nutrients: { energy: { amount: 2, unit: "kJ" } },
+          }),
+          lunch({
+            externalId: "b",
+            nutrients: { dha: { amount: 1, unit: "mg" } },
+          }),
+          lunch({
+            externalId: "c",
+            nutrients: { protein: { amount: 5000, unit: "g" } },
+          }),
+          lunch({ externalId: "d", occurredAt: "2099-01-01T00:00:00.000Z" }),
+          lunch({ externalId: "e", name: "  ", nutrients: {} }),
+          lunch({ externalId: "f" }),
+        ],
+      },
+      await makeSession(user),
+    );
+    expect(res.status).toBe(200);
+    expect(res.data.meals.map((m) => m.reason ?? m.status)).toEqual([
+      "unit_mismatch",
+      "unknown_nutrient",
+      "value_out_of_range",
+      "time_invalid",
+      "empty",
+      "inserted",
+    ]);
+    expect(res.data.skipped).toBe(5);
+  });
+
+  it("keeps a deleted meal deleted when the source posts it again", async () => {
+    const user = await mealUser();
+    const session = await makeSession(user);
+    await post({ meals: [lunch()] }, session);
+    const del = await post({ deletes: [lunch().externalId] }, session);
+    expect(del.data.deletes).toEqual([{ index: 0, status: "deleted" }]);
+    const again = await post({ meals: [lunch()] }, session);
+    expect(again.data.meals[0]).toEqual({
+      index: 0,
+      status: "skipped",
+      reason: "deleted",
+    });
+    const missing = await post({ deletes: ["never-sent"] }, session);
+    expect(missing.data.deletes).toEqual([{ index: 0, status: "not_found" }]);
+  });
+
+  it("replays the first answer under the same Idempotency-Key", async () => {
+    const user = await mealUser();
+    const session = await makeSession(user);
+    const headers = { "Idempotency-Key": "meals-batch-0001" };
+    const first = await post({ meals: [lunch()] }, session, headers);
+    const second = await post({ meals: [lunch()] }, session, headers);
+    expect(second.status).toBe(200);
+    expect(second.data).toEqual(first.data);
+    expect(second.data.meals[0]!.status).toBe("inserted");
+    expect(await prisma.mealEntry.count()).toBe(1);
+  });
+
+  it("refuses while the nutrients module is off", async () => {
+    const user = await mealUser(false);
+    const res = await post({ meals: [lunch()] }, await makeSession(user));
+    expect(res.status).toBe(403);
+    expect(await prisma.mealEntry.count()).toBe(0);
+  });
+
+  it("refuses more than 500 items with its own code", async () => {
+    const user = await mealUser();
+    const res = await post(
+      { deletes: Array.from({ length: 501 }, (_, i) => `x${i}`) },
+      await makeSession(user),
+    );
+    expect(res.status).toBe(422);
+    expect(res.meta).toMatchObject({
+      errorCode: "nutrition.meals.batch.too_large",
+    });
+  });
+});
+
+describe("GET /api/nutrition/meals and DELETE /api/nutrition/meals/{id}", () => {
+  it("lists live meals with the name opened, and deletes one", async () => {
+    const user = await mealUser();
+    const session = await makeSession(user);
+    const posted = await post({ meals: [lunch()] }, session);
+    const id = posted.data.meals[0]!.id!;
+
+    const list = await callRoute<{ meals: Array<Record<string, unknown>> }>(
+      LIST,
+      {
+        method: "GET",
+        route: "/api/nutrition/meals",
+        query: {
+          from: "2026-11-29T00:00:00.000Z",
+          to: "2026-12-01T00:00:00.000Z",
+        },
+        auth: session,
+      },
+    );
+    expect(list.status).toBe(200);
+    expect(list.data.meals).toEqual([
+      {
+        id,
+        occurredAt: AT,
+        endedAt: null,
+        name: "Lentil soup",
+        mealType: "lunch",
+        source: "APPLE_HEALTH",
+        nutrients: {
+          energy: { amount: 520, unit: "kcal" },
+          protein: { amount: 32.5, unit: "g" },
+          sodium: { amount: 870, unit: "mg" },
+        },
+      },
+    ]);
+
+    const other = await makeSession(await mealUser());
+    const foreign = await callRoute(DELETE, {
+      method: "DELETE",
+      route: "/api/nutrition/meals/{id}",
+      params: { id },
+      auth: other,
+    });
+    expect(foreign.status).toBe(404);
+
+    const del = await callRoute(DELETE, {
+      method: "DELETE",
+      route: "/api/nutrition/meals/{id}",
+      params: { id },
+      auth: session,
+    });
+    expect(del.status).toBe(200);
+    const row = await prisma.mealEntry.findUniqueOrThrow({ where: { id } });
+    expect(row.deletedAt).not.toBeNull();
+
+    const after = await callRoute<{ meals: unknown[] }>(LIST, {
+      method: "GET",
+      route: "/api/nutrition/meals",
+      query: {
+        from: "2026-11-29T00:00:00.000Z",
+        to: "2026-12-01T00:00:00.000Z",
+      },
+      auth: session,
+    });
+    expect(after.data.meals).toEqual([]);
+  });
+
+  it("refuses a window over 93 days", async () => {
+    const user = await mealUser();
+    const res = await callRoute(LIST, {
+      method: "GET",
+      route: "/api/nutrition/meals",
+      query: {
+        from: "2026-01-01T00:00:00.000Z",
+        to: "2026-12-01T00:00:00.000Z",
+      },
+      auth: await makeSession(user),
+    });
+    expect(res.status).toBe(422);
+  });
+});
+
+describe("GET /api/nutrition/meals/{id}/after", () => {
+  it("compares the window after the meal with the 30 minutes before", async () => {
+    const user = await mealUser();
+    const session = await makeSession(user);
+    const posted = await post({ meals: [lunch()] }, session);
+    const id = posted.data.meals[0]!.id!;
+    const meal = new Date(AT).getTime();
+    const pulse = (minutes: number, value: number) =>
+      makeMeasurement(user, {
+        type: "PULSE",
+        unit: "bpm",
+        value,
+        measuredAt: new Date(meal + minutes * 60_000),
+      });
+    await pulse(-20, 60);
+    await pulse(-10, 64);
+    await pulse(30, 80);
+    await pulse(90, 90);
+    await pulse(200, 120); // after the 3 h window
+    const definition = await prisma.symptomDefinition.create({
+      data: { userId: user.id, labelEncrypted: encryptToBytes("Bloating") },
+    });
+    await prisma.symptomEvent.create({
+      data: {
+        userId: user.id,
+        definitionId: definition.id,
+        occurredAt: new Date(meal + 45 * 60_000),
+        intensity: 4,
+      },
+    });
+
+    const res = await callRoute<{
+      meal: { id: string; name: string };
+      heartRate: {
+        before: { mean: number; count: number };
+        after: { mean: number; max: number; count: number };
+      };
+      glucose: null;
+      symptoms: Array<{ name: string; severity: number }>;
+    }>(AFTER, {
+      method: "GET",
+      route: "/api/nutrition/meals/{id}/after",
+      params: { id },
+      query: { hours: 3 },
+      auth: session,
+    });
+    expect(res.status).toBe(200);
+    expect(res.data.meal).toMatchObject({ id, name: "Lentil soup" });
+    expect(res.data.heartRate.before).toMatchObject({ mean: 62, count: 2 });
+    expect(res.data.heartRate.after).toMatchObject({
+      mean: 85,
+      max: 90,
+      count: 2,
+    });
+    expect(res.data.glucose).toBeNull();
+    expect(res.data.symptoms).toEqual([
+      expect.objectContaining({ name: "Bloating", severity: 4 }),
+    ]);
+
+    const other = await makeSession(await mealUser());
+    const foreign = await callRoute(AFTER, {
+      method: "GET",
+      route: "/api/nutrition/meals/{id}/after",
+      params: { id },
+      auth: other,
+    });
+    expect(foreign.status).toBe(404);
+
+    const bad = await callRoute(AFTER, {
+      method: "GET",
+      route: "/api/nutrition/meals/{id}/after",
+      params: { id },
+      query: { hours: 4 },
+      auth: session,
+    });
+    expect(bad.status).toBe(422);
+  });
+});

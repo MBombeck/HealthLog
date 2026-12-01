@@ -436,14 +436,15 @@ describe("T4 — declared scopes are exported constants, never string literals",
   });
 });
 
-describe("T4a — `measurements:write` opens exactly four doors", () => {
-  it("the two measurement writes, the custom-metric value write and the nutrient batch, POST only", () => {
+describe("T4a — `measurements:write` opens exactly five doors", () => {
+  it("the two measurement writes, the custom-metric value write, the nutrient batch and the meal batch, POST only", () => {
     // The set of files naming the scope IS its reach. The single and batch
     // measurement writes, logging a value against a custom metric the person
     // already made, and posting nutrient day totals. Not the measurement or
     // nutrient reads, not the custom-metric list or detail, and not creating,
-    // editing or deleting a metric: a fifth file here is a widening and
-    // belongs in review.
+    // editing or deleting a metric. The meal batch (#1116) joined as the fifth:
+    // a food tracker's meals are the same kind of record as its day totals.
+    // A sixth file here is a widening and belongs in review.
     const declaring = sourceFiles().filter((rel) => {
       const src = read(rel);
       return (
@@ -456,6 +457,7 @@ describe("T4a — `measurements:write` opens exactly four doors", () => {
       "app/api/measurements/batch/route.ts",
       "app/api/measurements/route.ts",
       "app/api/nutrients/batch/route.ts",
+      "app/api/nutrition/meals/batch/route.ts",
     ]);
 
     // The nutrient batch names it once and exports nothing but its POST: the

@@ -101,6 +101,7 @@ const RECORDS = {
   seizure: (v: string) => `${PAGES.seizures}?event=${id(v)}`,
   assessment: (v: string) => `${PAGES.mentalWellbeing}?assessment=${id(v)}`,
   workout: (v: string) => `${PAGES.insights}/workouts/${id(v)}`,
+  meal: (v: string) => `${PAGES.insights}/nutrients?meal=${id(v)}`,
   /** On the wire: the care page keeps `/checkups` there for older iOS. */
   visit: visitPath,
   treatmentSeries: treatmentSeriesPath,

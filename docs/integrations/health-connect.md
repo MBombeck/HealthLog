@@ -98,8 +98,10 @@ read-only. The file is treated as untrusted input:
 | Exercise sessions                                              | workouts, with the Health Connect exercise type kept on the workout                                                        |
 | Menstruation flow and periods                                  | cycle day logs (needs cycle tracking switched on)                                                                          |
 | Hydration and vitamins and minerals                            | daily nutrient totals (needs the Nutrients module)                                                                         |
+| Nutrition records (meals)                                      | one meal each, with its name, meal type, time and nutrients; the day totals stay as above (needs the Nutrients module)     |
 
-Left out on purpose: food energy and macronutrients, exercise routes,
+Left out on purpose: food energy and macronutrients in the day totals (a
+meal carries its own), exercise routes,
 planned workouts, Health Connect's access logs, the "out of bed" sleep
 stage, and an "unknown" sleep stage inside a session that also has real
 stages.
@@ -278,8 +280,11 @@ rate, RMSSD, SpO2, respiratory rate, glucose, body temperature, VO2 max),
 heart-rate series, sleep with its stages, and exercise sessions as records;
 steps, active energy and distance as day totals computed by Health Connect,
 so its own app priority already removed doubles; heart rate older than 90
-days as hourly means; and the ids Health Connect reports deleted. Hydration,
-nutrition and cycle records are not taken yet; `state` lists what is.
+days as hourly means; nutrition records as meals (`NutritionRecord` with
+`name`, `mealType` and its nutrients in `fields` under the export's column
+names: `energy` in small calories, masses in grams), which never feed a day
+total; and the ids Health Connect reports deleted. Hydration and cycle records
+are not taken yet; `state` lists what is.
 
 ### The wire
 

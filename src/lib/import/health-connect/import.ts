@@ -93,6 +93,7 @@ import {
 } from "./sleep-stage-map";
 import { packagesToSkip, type DirectIntegration } from "./skip-packages";
 import { ownRecord } from "@/lib/own-key";
+import { importHealthConnectMeals } from "./meals";
 
 const SOURCE = "HEALTH_CONNECT" as const;
 const HOUR_MS = 3_600_000;
@@ -255,6 +256,15 @@ class ImportRun {
     await this.importWorkouts();
     for (const spec of DAILY_SUM_SPECS) await this.importDailySum(spec);
     await this.importNutrients();
+    // Every `NutritionRecord` as a meal too (#1116); see `./meals`.
+    if (!this.nutrients.moduleOff) {
+      this.rowsUpserted += await importHealthConnectMeals({
+        ...{ hc: this.hc, prisma: this.prisma, userId: this.userId },
+        ...{ leftOutApps: this.leftOutApps, batchSize: WRITE_BATCH },
+        skip: (reason) => this.skip(reason, 1, "MEAL"),
+        progress: () => this.progress(),
+      });
+    }
     await this.importCycle();
     await this.progress(true);
   }
@@ -1105,6 +1115,8 @@ class ImportRun {
     }
     await this.progress();
   }
+
+  // ── Meals (#1116) ───────────────────────────────────────────────────────
 
   // ── Cycle ───────────────────────────────────────────────────────────────
 

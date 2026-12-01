@@ -25325,6 +25325,176 @@ paths:
         "403": *a63
         "422": *a4
         "429": *a12
+  /api/nutrition/meals/batch:
+    post:
+      tags:
+        - Nutrients
+      summary: Ingest meal entries (v1.50)
+      description: >-
+        Meals as a food tracker logged them: time, name, meal type and the nutrients of that one meal, a detail layer
+        under the day totals of `POST /api/nutrients/batch`. Keep posting the day totals: sums, charts and targets read
+        only them, and a meal is never added into a total.
+
+
+        A cookie session or the native login's token writes source APPLE_HEALTH; a `measurements:write` token (a bridge)
+        writes EXTERNAL; the body never names the source. `externalId` is an opaque string of the client (iOS: the food
+        correlation's UUID, or `hkg:<hash>` for a group of loose dietary samples), unique per account and source. A
+        re-post of the same id with any field different answers `updated` and replaces the meal whole (a nutrient left
+        out is removed); the same content answers `unchanged`. A meal deleted in HealthLog or through `deletes` is a
+        tombstone: the id answers `skipped deleted` from then on.
+
+
+        Nutrients are keyed by syncable catalog code, each `{ amount, unit }` in the catalog's canonical unit (the same
+        pinned units as the day-total batch; never kJ or IU). At most 500 items over meals and deletes (422
+        `nutrition.meals.batch.too_large`), 2 MB body; rate limit 60/min. Behind the opt-in `nutrients` module.
+      parameters:
+        - *a6
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MealBatchRequest"
+      responses:
+        "200":
+          description: Batch processed; one result per meal and per delete.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MealBatchEnvelope"
+        "401": *a1
+        "403": &a64
+          description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
+            generic auth gate answers it before the route's own checks run. Otherwise: The opt-in `nutrients` module is
+            off for this account (errorCode `module.disabled`). Stop syncing meals and do not retry."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409": *a7
+        "422": *a4
+        "429": *a5
+  /api/nutrition/meals:
+    get:
+      tags:
+        - Nutrients
+      summary: List meal entries (v1.50)
+      description: "The live meals of a window, oldest first (at most 2000). Default window: the last 7 days; `from` and `to`
+        at most 93 days apart. Cookie or wildcard token; READ on the measurements section of a shared record. Behind the
+        opt-in `nutrients` module."
+      parameters:
+        - in: query
+          name: from
+          schema:
+            description: "Window start (inclusive). Default: `to` minus 7 days."
+            type: string
+            format: date-time
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          description: "Window start (inclusive). Default: `to` minus 7 days."
+        - in: query
+          name: to
+          schema:
+            description: "Window end (exclusive). Default: now."
+            type: string
+            format: date-time
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          description: "Window end (exclusive). Default: now."
+      responses:
+        "200":
+          description: The meals.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MealListEnvelope"
+        "401": *a1
+        "403": &a65
+          description: >-
+            `meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
+            generic auth gate answers it before the route's own checks run. Otherwise: The opt-in `nutrients` module is
+            off for this account (errorCode `module.disabled`). Stop syncing meals and do not retry.
+
+
+            Refused: this request named a record the caller may not act on (`meta.errorCode` = `sharing.access.denied`).
+            Byte-identical for an account that does not exist, an account that granted nothing, a grant whose sections
+            do not reach this surface, and a read grant on a request that writes — the response carries no reason, so it
+            is not an account-enumeration oracle. The reason reaches the record owner's activity feed and the operator's
+            audit trail instead. On the cookie transport the same code answers one further case: a session that has
+            entered a shared record and sends a request without its record-context assertion, which is a client older
+            than the fence — leave the record and reload. A request that names no record but the caller's own never
+            reaches this response, so a client that never switches and never sends the per-request account selector will
+            not see it.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422": *a4
+        "429": *a5
+  /api/nutrition/meals/{id}:
+    delete:
+      tags:
+        - Nutrients
+      summary: Delete a meal entry (v1.50)
+      description: Marks the meal deleted. A tombstone rather than a removal, so the source's next sync does not bring it
+        back. The owner's cookie session or wildcard token only; narrow tokens are refused 403. Audits as
+        `nutrition.meals.delete`.
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: Meal deleted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteMealEnvelope"
+        "401": *a1
+        "403": *a64
+        "404": &a66
+          description: "`nutrition.meals.notFound`: no live meal with this id on the record."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422": *a4
+        "429": *a5
+  /api/nutrition/meals/{id}/after:
+    get:
+      tags:
+        - Nutrients
+      summary: After-meal view (v1.50)
+      description: Heart rate, glucose (while the glucose module is on) and logged symptoms (while the illness module is on)
+        in the window after the meal's start, against the 30 minutes before it. Read-only, computed on the server, no
+        model involved. Describes what was measured after a meal, never a cause.
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+        - in: query
+          name: hours
+          schema:
+            default: 3
+            description: "The window after the meal: 1, 2, 3 or 6 hours."
+            type: integer
+            minimum: -9007199254740991
+            maximum: 9007199254740991
+          description: "The window after the meal: 1, 2, 3 or 6 hours."
+      responses:
+        "200":
+          description: The after-meal view.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MealAfterEnvelope"
+        "401": *a1
+        "403": *a65
+        "404": *a66
+        "422": *a4
+        "429": *a5
   /api/integrations/healthkit:
     get:
       tags:
@@ -26033,7 +26203,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/WithingsCredentialsUpdateEnvelope"
-        "400": &a64
+        "400": &a67
           description: Body is not parseable JSON.
           content:
             application/json:
@@ -26041,19 +26211,19 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "401": *a1
         "403": *a9
-        "413": &a65
+        "413": &a68
           description: Body exceeds 64 KiB.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "415": &a66
+        "415": &a69
           description: Content-Type is not `application/json`.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "422": &a67
+        "422": &a70
           description: "`clientId` and `clientSecret` are both required and each must be 1–200 characters. The envelope carries a
             single fixed message, not per-field issues."
           content:
@@ -26244,12 +26414,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/GoogleHealthCredentialsUpdateEnvelope"
-        "400": *a64
+        "400": *a67
         "401": *a1
         "403": *a9
-        "413": *a65
-        "415": *a66
-        "422": *a67
+        "413": *a68
+        "415": *a69
+        "422": *a70
         "429": *a5
     delete:
       tags:
@@ -26415,12 +26585,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OuraCredentialsUpdateEnvelope"
-        "400": *a64
+        "400": *a67
         "401": *a1
         "403": *a9
-        "413": *a65
-        "415": *a66
-        "422": *a67
+        "413": *a68
+        "415": *a69
+        "422": *a70
         "429": *a5
     delete:
       tags:
@@ -26500,21 +26670,21 @@ paths:
                 $ref: "#/components/schemas/OuraTestEnvelope"
         "401": *a1
         "403": *a9
-        "422": &a68
+        "422": &a71
           description: No usable connection for this provider — nothing stored, or the stored grant could no longer be resolved
             into an access token. `meta.errorCode` = `not_configured`.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "429": &a69
+        "429": &a72
           description: More than 5 requests in 60 s from this user. `meta.errorCode` = `rate_limited_self` — this is the local
             limiter, distinct from a `rate_limited` 502 which is the provider's.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "502": &a70
+        "502": &a73
           description: "The probe did not complete. `meta.errorCode` names the class: `credentials_rejected` (the provider
             answered 401/403 — the stored grant is gone), `rate_limited` (the PROVIDER answered 429, which is not this
             endpoint's own limiter), `upstream_error` (5xx), `timeout` (no answer within 5 s), `connection_failed`
@@ -26560,12 +26730,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PolarCredentialsUpdateEnvelope"
-        "400": *a64
+        "400": *a67
         "401": *a1
         "403": *a9
-        "413": *a65
-        "415": *a66
-        "422": *a67
+        "413": *a68
+        "415": *a69
+        "422": *a70
         "429": *a5
     delete:
       tags:
@@ -26645,9 +26815,9 @@ paths:
                 $ref: "#/components/schemas/PolarTestEnvelope"
         "401": *a1
         "403": *a9
-        "422": *a68
-        "429": *a69
-        "502": *a70
+        "422": *a71
+        "429": *a72
+        "502": *a73
   /api/strava/credentials:
     get:
       tags:
@@ -26684,12 +26854,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/StravaCredentialsUpdateEnvelope"
-        "400": *a64
+        "400": *a67
         "401": *a1
         "403": *a9
-        "413": *a65
-        "415": *a66
-        "422": *a67
+        "413": *a68
+        "415": *a69
+        "422": *a70
         "429": *a5
     delete:
       tags:
@@ -26771,9 +26941,9 @@ paths:
                 $ref: "#/components/schemas/StravaTestEnvelope"
         "401": *a1
         "403": *a9
-        "422": *a68
-        "429": *a69
-        "502": *a70
+        "422": *a71
+        "429": *a72
+        "502": *a73
   /api/integrations/overview:
     get:
       tags:
@@ -26872,7 +27042,7 @@ paths:
         "401": *a1
         "403": *a9
         "422": *a4
-        "429": *a69
+        "429": *a72
   /api/integrations/google-health/test:
     post:
       tags:
@@ -26906,9 +27076,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "422": *a68
-        "429": *a69
-        "502": *a70
+        "422": *a71
+        "429": *a72
+        "502": *a73
   /api/integrations/whoop/resume:
     post:
       tags:
@@ -26926,7 +27096,7 @@ paths:
         "401": *a1
         "403": *a9
         "422": *a4
-        "429": *a69
+        "429": *a72
   /api/integrations/whoop/test:
     post:
       tags:
@@ -26944,9 +27114,9 @@ paths:
                 $ref: "#/components/schemas/WhoopIntegrationTestEnvelope"
         "401": *a1
         "403": *a9
-        "422": *a68
-        "429": *a69
-        "502": *a70
+        "422": *a71
+        "429": *a72
+        "502": *a73
   /api/integrations/withings/resume:
     post:
       tags:
@@ -26965,7 +27135,7 @@ paths:
         "401": *a1
         "403": *a9
         "422": *a4
-        "429": *a69
+        "429": *a72
   /api/integrations/withings/test:
     post:
       tags:
@@ -26984,8 +27154,8 @@ paths:
                 $ref: "#/components/schemas/WithingsIntegrationTestEnvelope"
         "401": *a1
         "403": *a9
-        "422": *a68
-        "429": *a69
+        "422": *a71
+        "429": *a72
         "502":
           description: "The probe did not complete. The shared codes apply (`credentials_rejected`, `rate_limited`,
             `upstream_error`, `timeout`, `connection_failed`) and this path adds one of its own:
@@ -27435,7 +27605,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/RecordActivityEnvelope"
         "401": *a1
-        "403": &a71
+        "403": &a74
           description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: Refused. `meta.errorCode` is
             `sharing.not_permitted` when the request was made while acting on another account (grant management is never
@@ -27462,7 +27632,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/AccountGrantListEnvelope"
         "401": *a1
-        "403": *a71
+        "403": *a74
         "422": *a4
         "429": *a5
     post:
@@ -27566,7 +27736,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/AcceptedAccountGrantEnvelope"
         "401": *a1
-        "403": *a71
+        "403": *a74
         "404":
           description: No such invitation for this account.
           content:
@@ -27610,7 +27780,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/RevokedAccountGrantEnvelope"
         "401": *a1
-        "403": *a71
+        "403": *a74
         "404":
           description: No such grant on this account's record.
           content:
@@ -27651,7 +27821,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/RenouncedAccountGrantEnvelope"
         "401": *a1
-        "403": *a71
+        "403": *a74
         "404":
           description: No such grant held by this account.
           content:
@@ -28086,7 +28256,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "401": *a1
-        "403": *a71
+        "403": *a74
         "409":
           description: "The record this browser session is on is not the record the request asserted. `meta.errorCode` is
             `sharing.session.changed`. It is not a refusal of access — the caller may well be entitled to both records —
@@ -28476,7 +28646,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/McpConnectionListEnvelope"
         "401": *a1
-        "403": &a72
+        "403": &a75
           description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: The operator has disabled the API
             instance-wide. Every route in this module refuses while that setting is off, for a cookie session as well as
@@ -28510,7 +28680,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/McpConnectionRevokeEnvelope"
         "401": *a1
-        "403": *a72
+        "403": *a75
         "404":
           description: No live connection with this id for this caller — also the answer for an already-revoked one, so a repeat
             revoke is 404 rather than an idempotent 200.
@@ -28537,7 +28707,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/McpConnectorTokenListEnvelope"
         "401": *a1
-        "403": *a72
+        "403": *a75
         "422": *a4
         "429": *a5
     post:
@@ -28574,7 +28744,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "401": *a1
-        "403": *a72
+        "403": *a75
         "413":
           description: Body exceeds 16 KiB.
           content:
@@ -28617,7 +28787,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/McpConnectorTokenRevokeEnvelope"
         "401": *a1
-        "403": *a72
+        "403": *a75
         "404":
           description: No `health:read` token with this id for this caller. An already-revoked token is still found, so a repeat
             revoke answers 200.
@@ -28678,7 +28848,7 @@ paths:
         the record has no provider app of its own and the deployment has none, the Guardian's own app is copied onto the
         record (audited). Cookie session, while acting on a managed record the caller guards."
       parameters:
-        - &a73
+        - &a76
           name: provider
           in: path
           required: true
@@ -28725,7 +28895,7 @@ paths:
         Audited against the record with the Guardian as the actor. Cookie session or Bearer, while acting on a managed
         record the caller guards."
       parameters:
-        - *a73
+        - *a76
       responses:
         "200":
           description: The provider is disconnected.
@@ -28751,7 +28921,7 @@ paths:
       description: Returns the named family's resolved settings for the record the session is acting on. Cookie session or
         Bearer, while acting on a managed record the caller guards.
       parameters:
-        - &a74
+        - &a77
           name: family
           in: path
           required: true
@@ -28795,7 +28965,7 @@ paths:
         ride the audit row. Body capped at 64 KiB. Cookie session or Bearer, while acting on a managed record the caller
         guards.
       parameters:
-        - *a74
+        - *a77
       requestBody:
         required: true
         content:
@@ -29622,13 +29792,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminBackupDocument"
-        "403": &a75
+        "403": &a78
           description: Caller is not an admin. `requireAdmin()` is cookie-only, so a Bearer token lands here whatever its scope.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "404": &a76
+        "404": &a79
           description: No stored copy with this id.
           content:
             application/json:
@@ -29702,8 +29872,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "403": *a75
-        "404": *a76
+        "403": *a78
+        "404": *a79
         "409":
           description: A restore of the same account is already queued or running (`meta.errorCode` = `backup.restore.active`,
             `meta.jobId` names it), the stored copy was replaced by a newer one while it was being checked
@@ -29747,7 +29917,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminBackupRestoreJobListResponse"
-        "403": *a75
+        "403": *a78
   /api/admin/backups/restores/{jobId}:
     get:
       tags:
@@ -29770,7 +29940,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminBackupRestoreJobResponse"
-        "403": *a75
+        "403": *a78
         "404":
           description: No restore job with this id.
           content:
@@ -29789,7 +29959,7 @@ paths:
         request leaves the server. Needs neither the Documents module nor the list: with the list unset, `available` is
         false and any connection still stored is listed (with `originAllowed: false`) so it can be removed. Cookie
         session only; not delegable."
-      security: &a77
+      security: &a80
         - cookieAuth: []
       responses:
         "200":
@@ -29799,7 +29969,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentSourcesStatusEnvelope"
         "401": *a1
-        "403": &a78
+        "403": &a81
           description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: Refused before any request to the
             source: `documents.sources.browserOnly` for a Bearer caller, `sharing.not_permitted` while acting on another
@@ -29824,9 +29994,9 @@ paths:
         `documents.sources.tokenRequired`), so a stored token is never sent to an address it was not saved for. A Papra
         organization id is letters, digits, `_` and `-`. The token is stored encrypted (AES-256-GCM) and never returned.
         Ten saves and tests a minute per person. Cookie session only; not delegable."
-      security: *a77
+      security: *a80
       parameters:
-        - &a79
+        - &a82
           name: system
           in: path
           required: true
@@ -29865,8 +30035,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentSourceConnectionEnvelope"
         "401": *a1
-        "403": *a78
-        "404": &a80
+        "403": *a81
+        "404": &a83
           description: "`documents.sources.unavailable`: the operator has not listed any origin in `DOCUMENT_SOURCE_ORIGINS`, so
             the picker is off. `documents.sources.notConnected`: no connection is saved for this system.
             `documents.sources.notFound`: the source has no such document, or (Papra) no such organization, including
@@ -29885,7 +30055,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "429": *a5
-        "502": &a81
+        "502": &a84
           description: "The source could not answer usefully, with the reason in `meta.errorCode` and, when the source answered at
             all, its HTTP status in `meta.upstreamStatus` (its body is never passed on): `documents.sources.unreachable`
             (no connection, timeout, or a destination refused at dial time), `documents.sources.redirected` (the source
@@ -29904,9 +30074,9 @@ paths:
       description: Deletes the caller's connection for this system, and its token with it. Works even after the operator
         removed the origin from the list, and with the Documents module switched off. `disconnected` is false when there
         was nothing to delete. Cookie session only; not delegable.
-      security: *a77
+      security: *a80
       parameters:
-        - *a79
+        - *a82
       responses:
         "200":
           description: Removed, or there was nothing to remove.
@@ -29915,7 +30085,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentSourceDisconnectEnvelope"
         "401": *a1
-        "403": *a78
+        "403": *a81
         "422": *a4
         "429": *a5
   /api/documents/sources/{system}/test:
@@ -29926,9 +30096,9 @@ paths:
       description: One request to the source with the stored token. Answers `ok` with the round-trip time and stamps
         `lastVerifiedAt`, or the reason in `meta.errorCode`. Shares the save's allowance of ten a minute. Cookie session
         only; not delegable.
-      security: *a77
+      security: *a80
       parameters:
-        - *a79
+        - *a82
       responses:
         "200":
           description: The source answered.
@@ -29937,9 +30107,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentSourceTestEnvelope"
         "401": *a1
-        "403": *a78
-        "404": *a80
-        "422": &a82
+        "403": *a81
+        "404": *a83
+        "422": &a85
           description: "`documents.sources.originNotAllowed`: the base address's origin is not on the operator's list (checked on
             every request, so a connection saved earlier is cut off once its origin is removed), or another validation
             failure."
@@ -29948,7 +30118,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "429": *a5
-        "502": *a81
+        "502": *a84
   /api/documents/sources/{system}/tags:
     get:
       tags:
@@ -29956,9 +30126,9 @@ paths:
       summary: Tags of a connected archive
       description: The source's tags for the picker's filter, the first 250 by name, in the source's own ids. Shares the
         search allowance of sixty a minute. Cookie session only; not delegable.
-      security: *a77
+      security: *a80
       parameters:
-        - *a79
+        - *a82
       responses:
         "200":
           description: The tags.
@@ -29967,11 +30137,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentSourceTagsEnvelope"
         "401": *a1
-        "403": *a78
-        "404": *a80
-        "422": *a82
+        "403": *a81
+        "404": *a83
+        "422": *a85
         "429": *a5
-        "502": *a81
+        "502": *a84
   /api/documents/sources/{system}/search:
     get:
       tags:
@@ -29985,9 +30155,9 @@ paths:
         under that source key: `new`, `imported` with the vault document's `documentId`, or `deleted` (deleted in
         HealthLog; importing it again stores nothing). Nothing is stored. Sixty searches a minute, shared with the tag
         read. Cookie session only; not delegable."
-      security: *a77
+      security: *a80
       parameters:
-        - *a79
+        - *a82
         - name: q
           in: query
           required: false
@@ -30028,11 +30198,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentSourceSearchEnvelope"
         "401": *a1
-        "403": *a78
-        "404": *a80
-        "422": *a82
+        "403": *a81
+        "404": *a83
+        "422": *a85
         "429": *a5
-        "502": *a81
+        "502": *a84
   /api/documents/sources/{system}/import:
     post:
       tags:
@@ -30054,9 +30224,9 @@ paths:
         fetched), including a duplicate. `kind` sets the document type (default OTHER). Automatic AI reading follows the
         person's own setting. Counts against the person's upload allowance (60 an hour) and storage quota. 201 for a new
         document, 200 otherwise. Cookie session only; not delegable."
-      security: *a77
+      security: *a80
       parameters:
-        - *a79
+        - *a82
       requestBody:
         required: true
         content:
@@ -30117,7 +30287,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentSourceImportEnvelope"
         "401": *a1
-        "403": *a78
+        "403": *a81
         "404":
           description: "`documents.sources.unavailable`: the operator has not listed any origin in `DOCUMENT_SOURCE_ORIGINS`, so
             the picker is off. `documents.sources.notConnected`: no connection is saved for this system.
@@ -30148,7 +30318,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "422": *a82
+        "422": *a85
         "429":
           description: "`documents.inbound.rateLimited` (the person's hourly upload allowance, with the rate-limit headers) or
             `documents.inbound.uploadBusy` (too many uploads in progress; `Retry-After: 1`)."
@@ -30156,7 +30326,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "502": *a81
+        "502": *a84
   /api/symptoms/definitions:
     get:
       tags:
@@ -30180,7 +30350,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ListSymptomDefinitionsEnvelope"
         "401": *a1
-        "403": &a83
+        "403": &a86
           description: >-
             `meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: `illness.disabled`: the record
@@ -30224,7 +30394,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/CreateSymptomDefinitionEnvelope"
         "401": *a1
-        "403": *a83
+        "403": *a86
         "409": *a7
         "422": *a4
         "429": *a5
@@ -30254,8 +30424,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/UpdateSymptomDefinitionEnvelope"
         "401": *a1
-        "403": *a83
-        "404": &a84
+        "403": *a86
+        "404": &a87
           description: "`symptoms.definition.notFound`: no definition with this id on the record."
           content:
             application/json:
@@ -30292,8 +30462,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteSymptomDefinitionEnvelope"
         "401": *a1
-        "403": *a83
-        "404": *a84
+        "403": *a86
+        "404": *a87
         "422": *a4
         "429": *a5
   /api/symptoms/events:
@@ -30342,7 +30512,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ListSymptomEventsEnvelope"
         "401": *a1
-        "403": *a83
+        "403": *a86
         "422": *a4
         "429": *a5
     post:
@@ -30368,8 +30538,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/CreateSymptomEventEnvelope"
         "401": *a1
-        "403": *a83
-        "404": *a84
+        "403": *a86
+        "404": *a87
         "409": *a7
         "422": *a4
         "429": *a5
@@ -30447,8 +30617,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/GetSymptomEventEnvelope"
         "401": *a1
-        "403": *a83
-        "404": &a85
+        "403": *a86
+        "404": &a88
           description: "`symptoms.event.notFound`: no occurrence with this id on the record."
           content:
             application/json:
@@ -30483,8 +30653,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/UpdateSymptomEventEnvelope"
         "401": *a1
-        "403": *a83
-        "404": *a85
+        "403": *a86
+        "404": *a88
         "422": *a4
         "429": *a5
     delete:
@@ -30507,8 +30677,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteSymptomEventEnvelope"
         "401": *a1
-        "403": *a83
-        "404": *a85
+        "403": *a86
+        "404": *a88
         "422": *a4
         "429": *a5
   /api/day/index:
@@ -30673,7 +30843,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TimelineEnvelope"
         "401": *a1
-        "403": &a86
+        "403": &a89
           description: >-
             `meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: `module.disabled` with
@@ -30712,7 +30882,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TimelineReadinessEnvelope"
         "401": *a1
-        "403": *a86
+        "403": *a89
         "422": *a4
         "429": *a5
   /api/life-events:
@@ -30730,7 +30900,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/LifeEventListEnvelope"
         "401": *a1
-        "403": &a87
+        "403": &a90
           description: >-
             `meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: Owner-only in v1.42: no share
@@ -30772,7 +30942,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/CreateLifeEventEnvelope"
         "401": *a1
-        "403": *a87
+        "403": *a90
         "409": *a7
         "422": *a4
         "429": *a12
@@ -30803,8 +30973,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/UpdateLifeEventEnvelope"
         "401": *a1
-        "403": *a87
-        "404": &a88
+        "403": *a90
+        "404": &a91
           description: No such life event on this account.
           content:
             application/json:
@@ -30831,8 +31001,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteLifeEventEnvelope"
         "401": *a1
-        "403": *a87
-        "404": *a88
+        "403": *a90
+        "404": *a91
         "422": *a4
         "429": *a5
   /api/search:
@@ -31676,7 +31846,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/SeizureDiaryEnvelope"
         "401": *a1
-        "403": &a89
+        "403": &a92
           description: >-
             `meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
             generic auth gate answers it before the route's own checks run. Otherwise: `seizures.disabled`: the record
@@ -31721,7 +31891,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/CreateSeizureEventEnvelope"
         "401": *a1
-        "403": *a89
+        "403": *a92
         "404":
           description: "`seizures.type.notFound`: no seizure type with this id on the record."
           content:
@@ -31753,7 +31923,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/SeizureEventEnvelope"
         "401": *a1
-        "403": *a89
+        "403": *a92
         "404":
           description: "`seizures.event.notFound`: no seizure with this id on the record."
           content:
@@ -31787,7 +31957,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/UpdateSeizureEventEnvelope"
         "401": *a1
-        "403": *a89
+        "403": *a92
         "404":
           description: "`seizures.event.notFound`: no seizure with this id on the record."
           content:
@@ -31816,7 +31986,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteSeizureEventEnvelope"
         "401": *a1
-        "403": *a89
+        "403": *a92
         "404":
           description: "`seizures.event.notFound`: no seizure with this id on the record."
           content:
@@ -31853,7 +32023,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/CreateSeizureRescueDoseEnvelope"
         "401": *a1
-        "403": *a89
+        "403": *a92
         "404":
           description: "`seizures.event.notFound`: no seizure with this id on the record."
           content:
@@ -31893,7 +32063,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/UpdateSeizureRescueDoseEnvelope"
         "401": *a1
-        "403": *a89
+        "403": *a92
         "404":
           description: "`seizures.rescue.notFound`: no rescue dose with this id on the record."
           content:
@@ -31926,7 +32096,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteSeizureRescueDoseEnvelope"
         "401": *a1
-        "403": *a89
+        "403": *a92
         "404":
           description: "`seizures.rescue.notFound`: no rescue dose with this id on the record."
           content:
@@ -31948,7 +32118,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ListSeizureTypesEnvelope"
         "401": *a1
-        "403": *a89
+        "403": *a92
         "422": *a4
         "429": *a5
     post:
@@ -31970,7 +32140,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/CreateSeizureTypeEnvelope"
         "401": *a1
-        "403": *a89
+        "403": *a92
         "422": *a4
         "429": *a5
   /api/seizures/types/{id}:
@@ -31998,7 +32168,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/UpdateSeizureTypeEnvelope"
         "401": *a1
-        "403": *a89
+        "403": *a92
         "404":
           description: "`seizures.type.notFound`: no seizure type with this id on the record."
           content:
@@ -32026,7 +32196,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeleteSeizureTypeEnvelope"
         "401": *a1
-        "403": *a89
+        "403": *a92
         "404":
           description: "`seizures.type.notFound`: no seizure type with this id on the record."
           content:
@@ -32054,7 +32224,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/SeizureSettingsEnvelope"
         "401": *a1
-        "403": *a89
+        "403": *a92
         "422": *a4
         "429": *a5
     patch:
@@ -32076,7 +32246,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/UpdateSeizureSettingsEnvelope"
         "401": *a1
-        "403": *a89
+        "403": *a92
         "422": *a4
         "429": *a5
   /api/imaging:
@@ -32143,7 +32313,7 @@ paths:
                 $ref: "#/components/schemas/ImagingExamEnvelope"
         "401": *a1
         "403": *a18
-        "404": &a90
+        "404": &a93
           description: "`imaging.notFound`: no imaging exam with this id on the record."
           content:
             application/json:
@@ -32178,7 +32348,7 @@ paths:
                 $ref: "#/components/schemas/UpdateImagingExamEnvelope"
         "401": *a1
         "403": *a18
-        "404": *a90
+        "404": *a93
         "422": *a4
         "429": *a5
     delete:
@@ -32201,7 +32371,7 @@ paths:
                 $ref: "#/components/schemas/DeleteImagingExamEnvelope"
         "401": *a1
         "403": *a18
-        "404": *a90
+        "404": *a93
         "422": *a4
         "429": *a5
   /api/bugreport:
@@ -40311,7 +40481,7 @@ components:
             $ref: "#/components/schemas/HealthConnectAggregate"
         deletes:
           description: Record ids Health Connect reported deleted. Each removes the rows that record became (a spot reading, a
-            heart-rate series, a sleep session's stages, a workout).
+            heart-rate series, a sleep session's stages, a workout, a meal).
           maxItems: 500
           type: array
           items:
@@ -40328,6 +40498,7 @@ components:
         - $ref: "#/components/schemas/HealthConnectHeartRateRecord"
         - $ref: "#/components/schemas/HealthConnectSleepSessionRecord"
         - $ref: "#/components/schemas/HealthConnectExerciseSessionRecord"
+        - $ref: "#/components/schemas/HealthConnectNutritionRecord"
       type: object
       discriminator:
         propertyName: type
@@ -40346,6 +40517,7 @@ components:
           HeartRateRecord: "#/components/schemas/HealthConnectHeartRateRecord"
           SleepSessionRecord: "#/components/schemas/HealthConnectSleepSessionRecord"
           ExerciseSessionRecord: "#/components/schemas/HealthConnectExerciseSessionRecord"
+          NutritionRecord: "#/components/schemas/HealthConnectNutritionRecord"
     HealthConnectInstantRecord:
       type: object
       properties:
@@ -40598,6 +40770,81 @@ components:
         - start
         - end
         - exerciseType
+      additionalProperties: false
+    HealthConnectNutritionRecord:
+      type: object
+      properties:
+        id:
+          description: The record's Health Connect `metadata.id`, a UUID. Matched case-insensitively.
+          type: string
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        package:
+          description: "`metadata.dataOrigin.packageName`."
+          type: string
+          minLength: 1
+          maxLength: 255
+        deviceType:
+          description: "`metadata.device.type` (Health Connect `Device.TYPE_*`)."
+          type: integer
+          minimum: 0
+          maximum: 64
+        lastModified:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        type:
+          type: string
+          const: NutritionRecord
+        start:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        end:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        startZoneOffsetSeconds:
+          type: integer
+          minimum: -64800
+          maximum: 64800
+        endZoneOffsetSeconds:
+          type: integer
+          minimum: -64800
+          maximum: 64800
+        name:
+          description: "`NutritionRecord.name`."
+          anyOf:
+            - type: string
+              maxLength: 400
+            - type: "null"
+        mealType:
+          description: "`NutritionRecord.mealType` (`MealType.MEAL_TYPE_*`)."
+          type: integer
+          minimum: 0
+          maximum: 64
+        fields:
+          type: object
+          propertyNames:
+            type: string
+            minLength: 1
+            maxLength: 64
+          additionalProperties:
+            anyOf:
+              - type: number
+              - type: string
+                maxLength: 64
+              - type: "null"
+          description: "The record's nutrients under the Health Connect export's column names and units: `energy` in small
+            calories (`Energy.inCalories`), every mass in grams (`protein`, `total_carbohydrate`, `total_fat`,
+            `saturated_fat`, `monounsaturated_fat`, `polyunsaturated_fat`, `sugar`, `dietary_fiber`, `cholesterol`,
+            `sodium`, `potassium`, `caffeine`, the vitamins and minerals by their snake_case names). Unknown fields are
+            ignored."
+      required:
+        - id
+        - type
+        - start
+        - end
+        - fields
       additionalProperties: false
     HealthConnectAggregate:
       oneOf:
@@ -44318,6 +44565,95 @@ components:
         - targets
       additionalProperties: false
       description: Set or clear daily nutrient targets, code by code.
+    MealBatchRequest:
+      type: object
+      properties:
+        meals:
+          default: []
+          type: array
+          items:
+            $ref: "#/components/schemas/MealEntryInput"
+        deletes:
+          default: []
+          description: External ids the source deleted (HealthKit `HKDeletedObject.uuid`). Each becomes a tombstone.
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+      additionalProperties: false
+      description: "At most 500 items over meals and deletes together. The credential decides the source: a cookie session or
+        a native-login token writes APPLE_HEALTH, a `measurements:write` token EXTERNAL. Meals are a detail layer; keep
+        posting day totals to `POST /api/nutrients/batch`."
+    MealEntryInput:
+      type: object
+      properties:
+        externalId:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: "The source's own id, unique per account and source. iOS: the UUID of the HKCorrelationTypeIdentifierFood
+            sample. A re-post of the same id updates the meal."
+        occurredAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          description: When the meal was eaten (HealthKit `startDate`).
+        endedAt:
+          description: The end of the meal when later than the start; null otherwise.
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+        name:
+          description: The food or meal name (HealthKit `HKMetadataKeyFoodType`), at most 200 characters after trimming. Stored
+            encrypted.
+          anyOf:
+            - type: string
+              maxLength: 400
+            - type: "null"
+        mealType:
+          $ref: "#/components/schemas/MealType"
+        nutrients:
+          default: {}
+          description: Keyed by syncable catalog code (`GET /api/nutrients/catalog`). The sum of the meal's member samples per code.
+          type: object
+          propertyNames:
+            type: string
+            minLength: 1
+            maxLength: 40
+          additionalProperties:
+            $ref: "#/components/schemas/MealNutrientAmount"
+      required:
+        - externalId
+        - occurredAt
+      additionalProperties: false
+    MealType:
+      type: string
+      enum:
+        - breakfast
+        - lunch
+        - dinner
+        - snack
+        - unknown
+      description: breakfast | lunch | dinner | snack | unknown. The server never guesses it from the clock.
+    MealNutrientAmount:
+      type: object
+      properties:
+        amount:
+          type: number
+          minimum: 0
+        unit:
+          type: string
+          minLength: 1
+          maxLength: 10
+      required:
+        - amount
+        - unit
+      additionalProperties: false
+      description: An amount in the catalog's canonical unit for its code (kcal, g, mg, ug, ml). Any other unit skips the meal
+        `unit_mismatch`; nothing is converted.
     HealthKitConfigPatchRequest:
       type: object
       properties:
@@ -47817,11 +48153,12 @@ components:
                 http.unauthenticated, http.unavailable, http.unsupported_media_type; illness — illness.day-log.invalid,
                 illness.disabled, illness.episode.chronic-no-resolve, illness.episode.invalid,
                 illness.episode.invalid-window, illness.episode.parent-not-found, illness.insights.invalid; imaging —
-                imaging.invalid, imaging.notFound; import — import.apple_health.busy, import.csv.content_type,
-                import.csv.empty, import.csv.too_large, import.file.too_large,
-                import.health_connect.remote.https_required, import.health_connect.remote.invalid_url,
-                import.health_connect.remote.not_configured, import.health_connect.remote.origin_config_invalid,
-                import.health_connect.remote.password_required,
+                imaging.invalid, imaging.notFound; nutrition — nutrition.meals.after.invalid,
+                nutrition.meals.batch.invalid, nutrition.meals.batch.too_large, nutrition.meals.list.invalid,
+                nutrition.meals.notFound; import — import.apple_health.busy, import.csv.content_type, import.csv.empty,
+                import.csv.too_large, import.file.too_large, import.health_connect.remote.https_required,
+                import.health_connect.remote.invalid_url, import.health_connect.remote.not_configured,
+                import.health_connect.remote.origin_config_invalid, import.health_connect.remote.password_required,
                 import.health_connect.remote.private_origin_not_approved, import.rate_limited, import.write_failed;
                 ingest — ingest.idempotencyKey.reused, ingest.medication.notFound, ingest.rate_limited; insights —
                 insights.context.invalid, insights.generate.budgetExceeded, insights.generate.outboundScreened,
@@ -51202,6 +51539,7 @@ components:
               - health-connect.sync
               - daily.ask-emergency-wallet
               - records.imaging
+              - nutrition.meals
               - workouts.list-vocabulary
               - activity.calendar-change
               - settings.workouts-summary-layout
@@ -51429,35 +51767,42 @@ components:
             the lead sentence states (the lead wins; the card moves on to the next finding or has one row fewer).
             `records.imaging`: Imaging exams: GET/POST /api/imaging and GET/PATCH/DELETE /api/imaging/{id}, one entry
             per exam with modality, day, side, body part, facility, requesting doctor, conclusion and the vault
-            documents filed against it (documentIds); module key imaging on /api/auth/me. `workouts.list-vocabulary`:
-            GET /api/workouts carries, on the first page only (no cursor), sports (the account's sport types with their
-            counts, most frequent first, over the whole history whatever the sport filter) and sources (the sources its
-            workouts come from, most frequent first). Build the sport filter and the source list from them instead of
-            from the loaded rows. `activity.calendar-change`: GET /api/activity/calendar summary entries
-            (ActivityPeriodComparison) carry change: completedValue against usualToDate as a signed fraction (0.18 = 18
-            % above the usual), null while either is null or the usual is zero. Show it as given; never derive it from
-            the other fields. The calendar also serves measure, the measure its summary shows: the stored choice when
-            the period has data for it, else the first of steps, activeMinutes and load with data, else null.
-            `settings.workouts-summary-layout`: GET and PUT /api/settings/module-list-layout know the workouts list, and
-            every list's layout now resolves with summary and summaryMeasure (only the workouts page reads them): the
-            layout accepts summary (boolean, the activity calendar on the workouts page; absent means shown) and
-            summaryMeasure (steps, activeMinutes or load). Unknown keys are refused, so send them only when this key is
-            listed. `records.date-only-input`: Every date-only field a client writes (allergy onset, vaccination dose
-            day, date of birth, a lab result or report date, the dates on a filed document, medication course and
-            treatment-series days, an illness day log, the imaging exam day) accepts YYYY-MM-DD. Where such a field took
-            an ISO instant before, the instant stays accepted: at UTC midnight or noon it names its UTC date, otherwise
-            the day it falls on in the profile's zone. 'Not in the future' means not after today in the profile's zone,
-            and a day stored in a timestamp column sits at 12:00 UTC. `dashboard.hero-item-kinds-declared`: PUT
-            /api/dashboard/widgets over Bearer keeps the stored state of every ask-only category in enabledHeroItemKinds
-            (feature_offer) unless the request names it in the X-HealthLog-Hero-Item-Kinds header (comma-separated). A
-            client that shows the feature-offer switch sends the header; one that does not know it can write back the
-            rail kinds it knows without switching the offers off. `insights.score-detail-v2`: GET /api/insights/derived
-            for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE carries detail (ScoreDetail): the
-            day's score, band and coverage, comparison.mean30, the 30-day window's daily values (days), the day's parts
-            (components: key, value, weight, observed { value, unit, asOf, label }, usual { value }, valuesRoute) and
-            the method as criteria rows (method: origin, inputs with weight and window, criteria with range and band,
-            minimum, standard); a day=YYYY-MM-DD within the window picks the day. READINESS components and SLEEP_SCORE
-            subScores carry observed and usual too. Render only these values; the method replaces the explanation prose.
+            documents filed against it (documentIds); module key imaging on /api/auth/me. `nutrition.meals`: Meal
+            entries as a food tracker logged them, a detail layer under the nutrient day totals (which stay the only
+            source of sums and charts): POST /api/nutrition/meals/batch (cookie, wildcard or measurements:write Bearer;
+            meals with externalId, occurredAt, endedAt, name, mealType and nutrients keyed by catalog code as { amount,
+            unit }, plus deletes by externalId; per-entry inserted | updated | unchanged | skipped), GET
+            /api/nutrition/meals?from&to, DELETE /api/nutrition/meals/{id}, and GET
+            /api/nutrition/meals/{id}/after?hours=1|2|3|6 (heart rate, glucose and symptoms after the meal against the
+            30 minutes before). Behind the nutrients module. `workouts.list-vocabulary`: GET /api/workouts carries, on
+            the first page only (no cursor), sports (the account's sport types with their counts, most frequent first,
+            over the whole history whatever the sport filter) and sources (the sources its workouts come from, most
+            frequent first). Build the sport filter and the source list from them instead of from the loaded rows.
+            `activity.calendar-change`: GET /api/activity/calendar summary entries (ActivityPeriodComparison) carry
+            change: completedValue against usualToDate as a signed fraction (0.18 = 18 % above the usual), null while
+            either is null or the usual is zero. Show it as given; never derive it from the other fields. The calendar
+            also serves measure, the measure its summary shows: the stored choice when the period has data for it, else
+            the first of steps, activeMinutes and load with data, else null. `settings.workouts-summary-layout`: GET and
+            PUT /api/settings/module-list-layout know the workouts list, and every list's layout now resolves with
+            summary and summaryMeasure (only the workouts page reads them): the layout accepts summary (boolean, the
+            activity calendar on the workouts page; absent means shown) and summaryMeasure (steps, activeMinutes or
+            load). Unknown keys are refused, so send them only when this key is listed. `records.date-only-input`: Every
+            date-only field a client writes (allergy onset, vaccination dose day, date of birth, a lab result or report
+            date, the dates on a filed document, medication course and treatment-series days, an illness day log, the
+            imaging exam day) accepts YYYY-MM-DD. Where such a field took an ISO instant before, the instant stays
+            accepted: at UTC midnight or noon it names its UTC date, otherwise the day it falls on in the profile's
+            zone. 'Not in the future' means not after today in the profile's zone, and a day stored in a timestamp
+            column sits at 12:00 UTC. `dashboard.hero-item-kinds-declared`: PUT /api/dashboard/widgets over Bearer keeps
+            the stored state of every ask-only category in enabledHeroItemKinds (feature_offer) unless the request names
+            it in the X-HealthLog-Hero-Item-Kinds header (comma-separated). A client that shows the feature-offer switch
+            sends the header; one that does not know it can write back the rail kinds it knows without switching the
+            offers off. `insights.score-detail-v2`: GET /api/insights/derived for READINESS, SLEEP_SCORE, HEALTH_SCORE,
+            STRESS_SCORE and STRAIN_SCORE carries detail (ScoreDetail): the day's score, band and coverage,
+            comparison.mean30, the 30-day window's daily values (days), the day's parts (components: key, value, weight,
+            observed { value, unit, asOf, label }, usual { value }, valuesRoute) and the method as criteria rows
+            (method: origin, inputs with weight and window, criteria with range and band, minimum, standard); a
+            day=YYYY-MM-DD within the window picks the day. READINESS components and SLEEP_SCORE subScores carry
+            observed and usual too. Render only these values; the method replaces the explanation prose.
             `seizures.event-read`: GET /api/seizures/events/{id} answers one seizure of the record, whatever its age,
             shaped exactly as an entry of GET /api/seizures events (SeizureEvent, rescue doses included); 404
             seizures.event.notFound for an id the record does not hold, the module refusal while the diary is off, READ
@@ -56086,6 +56431,68 @@ components:
               - unit
               - source
             additionalProperties: {}
+        mealEntries:
+          default: []
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                minLength: 1
+              occurredAt:
+                type: string
+                minLength: 1
+              endedAt:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
+              name:
+                type:
+                  - string
+                  - "null"
+              nameEncrypted:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
+              mealType:
+                type: string
+                minLength: 1
+              source:
+                type: string
+                minLength: 1
+              externalId:
+                type: string
+                minLength: 1
+              nutrients:
+                type: object
+                propertyNames:
+                  type: string
+                additionalProperties:
+                  type: number
+              deletedAt:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
+              createdAt:
+                type: string
+                minLength: 1
+              updatedAt:
+                type: string
+                minLength: 1
+            required:
+              - id
+              - occurredAt
+              - mealType
+              - source
+              - externalId
+              - nutrients
+              - createdAt
+              - updatedAt
+            additionalProperties: {}
         healthProfile:
           default: null
           anyOf:
@@ -58767,6 +59174,7 @@ components:
         - extractedFacts
         - documentImportKeys
         - nutrientDays
+        - mealEntries
         - healthProfile
         - healthProfileFacts
         - customMetrics
@@ -101339,6 +101747,426 @@ components:
         - data
         - error
       additionalProperties: false
+    MealBatchEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/MealBatchResponse"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    MealBatchResponse:
+      type: object
+      properties:
+        processed:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        inserted:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        updated:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        unchanged:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        skipped:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        meals:
+          type: array
+          items:
+            type: object
+            properties:
+              index:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              status:
+                type: string
+                enum:
+                  - inserted
+                  - updated
+                  - unchanged
+                  - skipped
+              id:
+                type: string
+              reason:
+                type: string
+                enum:
+                  - unit_mismatch
+                  - unknown_nutrient
+                  - value_out_of_range
+                  - time_invalid
+                  - empty
+                  - deleted
+                  - upsert_failed
+            required:
+              - index
+              - status
+            additionalProperties: false
+        deletes:
+          type: array
+          items:
+            type: object
+            properties:
+              index:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              status:
+                type: string
+                enum:
+                  - deleted
+                  - not_found
+            required:
+              - index
+              - status
+            additionalProperties: false
+      required:
+        - processed
+        - inserted
+        - updated
+        - unchanged
+        - skipped
+        - meals
+        - deletes
+      additionalProperties: false
+      description: "One result per meal and per delete, index-aligned with the request. `skipped` never fails the request.
+        Reasons: unit_mismatch, unknown_nutrient, value_out_of_range, time_invalid, empty (no nutrient and no name),
+        deleted (a tombstone: deleted in HealthLog or by the source; do not retry), upsert_failed (transient; send
+        again, the answer is not cached under the Idempotency-Key)."
+    MealListEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/MealList"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    MealList:
+      type: object
+      properties:
+        meals:
+          type: array
+          items:
+            $ref: "#/components/schemas/MealEntry"
+      required:
+        - meals
+      additionalProperties: false
+    MealEntry:
+      type: object
+      properties:
+        id:
+          type: string
+        occurredAt:
+          type: string
+        endedAt:
+          type:
+            - string
+            - "null"
+        name:
+          type:
+            - string
+            - "null"
+        mealType:
+          $ref: "#/components/schemas/MealType"
+        source:
+          type: string
+          enum:
+            - APPLE_HEALTH
+            - HEALTH_CONNECT
+            - EXTERNAL
+        nutrients:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties:
+            $ref: "#/components/schemas/MealNutrientAmount"
+      required:
+        - id
+        - occurredAt
+        - endedAt
+        - name
+        - mealType
+        - source
+        - nutrients
+      additionalProperties: false
+      description: One meal as its tracker logged it. `name` is null when none was sent or it cannot be opened.
+    DeleteMealEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            id:
+              type: string
+            deleted:
+              type: boolean
+              const: true
+          required:
+            - id
+            - deleted
+          additionalProperties: false
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    MealAfterEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/MealAfterView"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    MealAfterView:
+      type: object
+      properties:
+        mealId:
+          type: string
+        meal:
+          $ref: "#/components/schemas/MealEntry"
+        hours:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        window:
+          type: object
+          properties:
+            before:
+              type: object
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
+              required:
+                - from
+                - to
+              additionalProperties: false
+            after:
+              type: object
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
+              required:
+                - from
+                - to
+              additionalProperties: false
+          required:
+            - before
+            - after
+          additionalProperties: false
+        heartRate:
+          anyOf:
+            - type: object
+              properties:
+                unit:
+                  type: string
+                before:
+                  type: object
+                  properties:
+                    mean:
+                      type:
+                        - number
+                        - "null"
+                    max:
+                      type:
+                        - number
+                        - "null"
+                    count:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                  required:
+                    - mean
+                    - max
+                    - count
+                  additionalProperties: false
+                after:
+                  type: object
+                  properties:
+                    mean:
+                      type:
+                        - number
+                        - "null"
+                    max:
+                      type:
+                        - number
+                        - "null"
+                    count:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                  required:
+                    - mean
+                    - max
+                    - count
+                  additionalProperties: false
+                points:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      t:
+                        type: string
+                      v:
+                        type: number
+                    required:
+                      - t
+                      - v
+                    additionalProperties: false
+              required:
+                - unit
+                - before
+                - after
+                - points
+              additionalProperties: false
+            - type: "null"
+        glucose:
+          anyOf:
+            - type: object
+              properties:
+                unit:
+                  type: string
+                before:
+                  type: object
+                  properties:
+                    mean:
+                      type:
+                        - number
+                        - "null"
+                    max:
+                      type:
+                        - number
+                        - "null"
+                    count:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                  required:
+                    - mean
+                    - max
+                    - count
+                  additionalProperties: false
+                after:
+                  type: object
+                  properties:
+                    mean:
+                      type:
+                        - number
+                        - "null"
+                    max:
+                      type:
+                        - number
+                        - "null"
+                    count:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                  required:
+                    - mean
+                    - max
+                    - count
+                  additionalProperties: false
+                points:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      t:
+                        type: string
+                      v:
+                        type: number
+                    required:
+                      - t
+                      - v
+                    additionalProperties: false
+              required:
+                - unit
+                - before
+                - after
+                - points
+              additionalProperties: false
+            - type: "null"
+        symptoms:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              at:
+                type: string
+              severity:
+                anyOf:
+                  - type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  - type: "null"
+            required:
+              - id
+              - name
+              - at
+              - severity
+            additionalProperties: false
+      required:
+        - mealId
+        - meal
+        - hours
+        - window
+        - heartRate
+        - glucose
+        - symptoms
+      additionalProperties: false
+      description: "Readings after a meal against the 30 minutes before it. Read-only, computed on the server, no model
+        involved. Observations next to a meal, never a cause: word it 'after the meal', never 'because of'. heartRate
+        and glucose are null when the window holds no reading of that kind; glucose is in the reader's glucose unit."
     HealthKitConfigEnvelope:
       type: object
       properties:
@@ -112179,6 +113007,7 @@ components:
             - workout
             - cycleDayLog
             - lifeEvent
+            - meal
         section:
           type: string
           enum:
@@ -112568,6 +113397,7 @@ components:
             - workout
             - cycleDayLog
             - lifeEvent
+            - meal
         section:
           type: string
           enum:
