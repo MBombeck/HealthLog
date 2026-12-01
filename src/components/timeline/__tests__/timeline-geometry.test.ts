@@ -233,6 +233,32 @@ describe("createScale with a gutter", () => {
   });
 });
 
+describe("value points at the edges", () => {
+  it("holds a week that runs past today on the today line, clear of the edge", () => {
+    const quarter = { from: "2026-07-08", to: "2026-10-07" };
+    const scale = createScale(quarter, 164, 1440, PLOT_GUTTER);
+    const [line] = layoutSeries(
+      [
+        {
+          key: "WEIGHT",
+          unit: "kg",
+          points: [
+            { t: "2026-07-06", mean: 80, count: 5 },
+            { t: "2026-10-05", mean: 81, count: 5 },
+          ],
+        },
+      ],
+      0,
+      quarter,
+      scale,
+      "week",
+    );
+    expect(line.points[0].x).toBeGreaterThanOrEqual(scale.markX0);
+    expect(line.points.at(-1)!.x).toBeCloseTo(scale.xMid(quarter.to), 6);
+    expect(scale.x1 - line.points.at(-1)!.x).toBeCloseTo(PLOT_GUTTER, 6);
+  });
+});
+
 describe("labels at the right edge", () => {
   it("moves a name that would run past the edge inside, whole", () => {
     const occ = new LineOccupancy();

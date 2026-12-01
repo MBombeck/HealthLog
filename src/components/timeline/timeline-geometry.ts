@@ -206,6 +206,13 @@ export interface Scale {
   readonly x1: number;
   readonly fromDay: number;
   readonly toDay: number;
+  /**
+   * Where marks may sit: `x0` and `x1`, or with a gutter the middle of the
+   * first and the last day. A mark of a bucket that reaches past the window
+   * is held here, so it stays clear of the edge.
+   */
+  readonly markX0: number;
+  readonly markX1: number;
   /** x of the start of a day (a key or a day number). */
   x: (day: string | number) => number;
   /** x of the middle of a day. */
@@ -237,6 +244,8 @@ export function createScale(
     x1,
     fromDay,
     toDay,
+    markX0: gutter > 0 ? x(fromDay + 0.5) : x0,
+    markX1: gutter > 0 ? x(toDay - 0.5) : x1,
     x,
     xMid: (d: string | number) => x(toNumber(d) + 0.5),
     dayAt: (px: number) => {
@@ -742,7 +751,7 @@ export function layoutLane(
  * the plot's gutter.
  */
 function openEndX(scale: Scale, today: string): number {
-  return Math.min(scale.xMid(today), scale.xMid(scale.toDay - 1));
+  return Math.min(scale.xMid(today), scale.markX1);
 }
 
 /** Air between two dose pieces of one bar, so the cut reads as a cut. */
