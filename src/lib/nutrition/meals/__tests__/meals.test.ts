@@ -133,3 +133,23 @@ describe("the day row of a meal", () => {
     ).toBeNull();
   });
 });
+
+describe("Health Connect day totals from meals", () => {
+  it("sums the app with the most meals, the first by name on a tie", async () => {
+    const { dayTotalFromMeals } =
+      await import("@/lib/nutrition/meals/day-totals");
+    expect(
+      dayTotalFromMeals([
+        { sourceApp: "b.app", nutrients: { energy: 400 } },
+        { sourceApp: "a.app", nutrients: { energy: 400, protein: 20 } },
+        { sourceApp: "a.app", nutrients: { energy: 300 } },
+      ]),
+    ).toEqual({ energy: 700, protein: 20 });
+    expect(
+      dayTotalFromMeals([
+        { sourceApp: "b.app", nutrients: { energy: 1 } },
+        { sourceApp: "a.app", nutrients: { energy: 2 } },
+      ]),
+    ).toEqual({ energy: 2 });
+  });
+});

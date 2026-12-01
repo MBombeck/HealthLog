@@ -25,6 +25,8 @@ export interface HealthConnectMealImport {
   prisma: PrismaClient;
   userId: string;
   leftOutApps: ReadonlySet<number>;
+  /** The package of an app row, as the export's app table names it. */
+  appPackage: (appId: number) => string | null;
   batchSize: number;
   skip: (reason: string) => void;
   progress: () => Promise<void>;
@@ -95,6 +97,7 @@ export async function importHealthConnectMeals(
         endedAt: end !== null && end > start ? new Date(end) : null,
         name: typeof name === "string" ? name : null,
         mealType: hcMealType(hcInt(row.meal_type)),
+        sourceApp: app === null ? null : run.appPackage(app),
         nutrients: hcMealNutrients((c) => hcNumber(ownValue(row, c))),
       });
       if (pending.length >= run.batchSize) await flush();

@@ -50,6 +50,7 @@ export const mealEntryBackupSchema = z
     nameEncrypted: base64BytesSchema.nullable().optional(),
     mealType: z.string().min(1),
     source: z.string().min(1),
+    sourceApp: z.string().nullable().optional(),
     externalId: z.string().min(1),
     nutrients: z.record(z.string(), z.number()),
     deletedAt: isoDateTime.nullable().optional(),

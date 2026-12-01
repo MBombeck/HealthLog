@@ -20,6 +20,7 @@ BEGIN
         "ended_at" TIMESTAMP(3),
         "name_encrypted" BYTEA,
         "meal_type" TEXT NOT NULL DEFAULT 'unknown',
+        "source_app" TEXT,
         "source" TEXT NOT NULL,
         "external_id" TEXT NOT NULL,
         "nutrients" JSONB NOT NULL,

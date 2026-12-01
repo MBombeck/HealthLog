@@ -282,8 +282,9 @@ steps, active energy and distance as day totals computed by Health Connect,
 so its own app priority already removed doubles; heart rate older than 90
 days as hourly means; nutrition records as meals (`NutritionRecord` with
 `name`, `mealType` and its nutrients in `fields` under the export's column
-names: `energy` in small calories, masses in grams), which never feed a day
-total; and the ids Health Connect reports deleted. Hydration and cycle records
+names: `energy` in small calories, masses in grams); the server derives the day's nutrient totals from them,
+one app per day as the export import does; and the ids Health Connect
+reports deleted. Hydration and cycle records
 are not taken yet; `state` lists what is.
 
 ### The wire

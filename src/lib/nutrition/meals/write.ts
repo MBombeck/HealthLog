@@ -43,6 +43,8 @@ export interface MealWriteEntry {
   name: string | null;
   mealType: MealType;
   nutrients: Readonly<Record<string, MealNutrientAmount>>;
+  /** The app that logged it, where the source names one. */
+  sourceApp?: string | null;
 }
 
 export type MealWriteResult =
@@ -58,6 +60,7 @@ interface Normal {
   name: string | null;
   mealType: MealType;
   nutrients: Record<string, number>;
+  sourceApp: string | null;
 }
 
 /** Check one entry; the stored form, or the reason it is skipped. */
@@ -105,6 +108,7 @@ export function normaliseMeal(
       name,
       mealType: isMealType(entry.mealType) ? entry.mealType : "unknown",
       nutrients,
+      sourceApp: entry.sourceApp?.slice(0, 255) || null,
     },
   };
 }
@@ -124,6 +128,7 @@ function same(a: Normal, b: Normal): boolean {
     (a.endedAt?.getTime() ?? null) === (b.endedAt?.getTime() ?? null) &&
     a.name === b.name &&
     a.mealType === b.mealType &&
+    a.sourceApp === b.sourceApp &&
     nutrientKey(a.nutrients) === nutrientKey(b.nutrients)
   );
 }
@@ -208,6 +213,7 @@ export async function writeMeals(
         name: openMealName(row.nameEncrypted),
         mealType: isMealType(row.mealType) ? row.mealType : "unknown",
         nutrients: storedNutrients(row.nutrients),
+        sourceApp: row.sourceApp,
       },
       pending: null,
       waiting: [],
@@ -266,6 +272,7 @@ export async function writeMeals(
           nameEncrypted: sealMealName(s.value.name),
           mealType: s.value.mealType,
           nutrients: s.value.nutrients,
+          sourceApp: s.value.sourceApp,
         })),
         // A racing batch for the same id wins; this one answers
         // `upsert_failed` and the retry reads the row it wrote.
@@ -304,6 +311,7 @@ export async function writeMeals(
               nameEncrypted: sealMealName(s.value.name),
               mealType: s.value.mealType,
               nutrients: s.value.nutrients,
+              sourceApp: s.value.sourceApp,
             },
           }),
         ),
@@ -321,8 +329,9 @@ export async function writeMeals(
 }
 
 /**
- * Tombstone the meals a source deleted. Answers the ids that held a live
- * meal of that source; an unknown or already deleted id is not in it.
+ * Tombstone the meals a source deleted. Answers, by external id, when each
+ * live meal of that source it removed was eaten; an unknown or already
+ * deleted id is not in it.
  */
 export async function deleteMealsByExternalId(
   db: Pick<PrismaClient, "mealEntry">,
@@ -330,9 +339,9 @@ export async function deleteMealsByExternalId(
   source: MealSource,
   externalIds: readonly string[],
   now: Date = new Date(),
-): Promise<Set<string>> {
+): Promise<Map<string, Date>> {
   const unique = [...new Set(externalIds)];
-  if (unique.length === 0) return new Set();
+  if (unique.length === 0) return new Map();
   const where = {
     userId,
     source,
@@ -341,10 +350,10 @@ export async function deleteMealsByExternalId(
   };
   const rows = await db.mealEntry.findMany({
     where,
-    select: { externalId: true },
+    select: { externalId: true, occurredAt: true },
   });
   if (rows.length > 0) {
     await db.mealEntry.updateMany({ where, data: { deletedAt: now } });
   }
-  return new Set(rows.map((r) => r.externalId));
+  return new Map(rows.map((r) => [r.externalId, r.occurredAt]));
 }

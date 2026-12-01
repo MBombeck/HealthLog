@@ -24,7 +24,12 @@ import {
 import { importValue } from "@/lib/integrations/import-value";
 import { hcExternalId } from "@/lib/import/health-connect/mapper";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
-import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
+import {
+  invalidateUserHealthContext,
+  invalidateUserMeasurements,
+} from "@/lib/cache/invalidate";
+import { refreshHealthConnectDayTotals } from "@/lib/nutrition/meals/day-totals";
+import { userDayKey } from "@/lib/tz/format";
 import {
   HC_SYNC_RECORD_TYPES,
   hcAggregateSchema,
@@ -97,6 +102,8 @@ function combine(outcomes: readonly RowOutcome[], extraSkips: string[]) {
 /** One batch's shared state while its three parts are written. */
 interface BatchRun {
   prisma: PrismaClient;
+  /** Local days whose Health Connect meals changed, for their day totals. */
+  mealDays: Set<string>;
   sink: HealthConnectSink;
   input: HcBatchInput;
   results: HcItemResult[];
@@ -110,6 +117,7 @@ export async function ingestHealthConnectBatch(
 ): Promise<HcBatchOutcome> {
   const run: BatchRun = {
     prisma,
+    mealDays: new Set(),
     sink: new HealthConnectSink(prisma, input.userId),
     input,
     results: [],
@@ -119,6 +127,17 @@ export async function ingestHealthConnectBatch(
   await writeRecords(run);
   await writeAggregates(run);
   await writeDeletes(run, prisma);
+  // The sync sends meals, not nutrient day totals: derive those from the
+  // meals (`@/lib/nutrition/meals/day-totals`).
+  if (run.mealDays.size > 0) {
+    const changed = await refreshHealthConnectDayTotals(
+      prisma,
+      input.userId,
+      input.timezone,
+      run.mealDays,
+    );
+    if (changed > 0) invalidateUserHealthContext(input.userId);
+  }
   const { results, touched, delivered } = run;
 
   if (touched.length > 0) {
@@ -188,6 +207,7 @@ async function writeRecords(run: BatchRun): Promise<void> {
           endedAt: end > start ? end : null,
           name: record.name ?? null,
           mealType: hcMealType(record.mealType ?? null),
+          sourceApp: record.package ?? null,
           nutrients: hcMealNutrients((column) => {
             const v = ownValue(record.fields, column);
             if (typeof v === "number") return v;
@@ -308,6 +328,11 @@ async function writeMealRecords(
       return;
     }
     run.results.push({ kind: "record", index, status: o.status });
+    if (o.status !== "unchanged") {
+      run.mealDays.add(
+        userDayKey(meals[i]!.meal.occurredAt, run.input.timezone),
+      );
+    }
   });
 }
 
@@ -417,6 +442,7 @@ async function writeDeletes(
       run.input.userId,
       ids.map((d) => d.id),
       run.touched,
+      { mealDays: run.mealDays, timezone: run.input.timezone },
     );
     for (const { index, id } of ids) {
       run.results.push({
@@ -439,7 +465,9 @@ async function deleteRecords(
   userId: string,
   uuids: readonly string[],
   touched: Array<{ type: MeasurementType; measuredAt: Date }>,
+  meals: { mealDays: Set<string>; timezone: string },
 ): Promise<Set<string>> {
+  const { mealDays, timezone } = meals;
   const unique = [...new Set(uuids)];
   const where = {
     userId,
@@ -474,9 +502,10 @@ async function deleteRecords(
     MEAL_SOURCE.HEALTH_CONNECT,
     unique.map((uuid) => hcExternalId(uuid)),
   );
-  for (const externalId of mealIds) {
+  for (const [externalId, occurredAt] of mealIds) {
     const uuid = externalId.split(":")[1];
     if (uuid) hit.add(uuid);
+    mealDays.add(userDayKey(occurredAt, timezone));
   }
   const workouts = await deleteSourceWorkouts(
     userId,

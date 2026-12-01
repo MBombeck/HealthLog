@@ -1,0 +1,120 @@
+/**
+ * Day totals from Health Connect meals (#1116).
+ *
+ * The Android sync sends nutrition as `NutritionRecord`s, one per meal, and no
+ * day totals; the iPhone sends day totals beside its meals. So that a Health
+ * Connect account reads the same nutrient metrics, the sync derives each
+ * touched day's `HEALTH_CONNECT` total from that day's live meals, the way the
+ * export import derives it from the same records: one app per day (the one
+ * with the most meals; on a tie the first by name), then that app's sum per
+ * nutrient. Two apps mirroring the same meals are therefore not added up, and
+ * across sources the reads keep counting the largest day total
+ * (`foldNutrientDay`), so an account that also syncs an iPhone or a bridge is
+ * not counted twice either.
+ *
+ * A code the day no longer holds is written as 0, so a deleted meal leaves
+ * the total. Water is never touched: it comes from hydration records, not
+ * meals.
+ */
+import type { Prisma, PrismaClient } from "@/generated/prisma/client";
+import {
+  NUTRIENT_CATALOG,
+  SYNCABLE_NUTRIENT_CODES,
+  type NutrientCode,
+} from "@/lib/nutrients/catalog";
+import {
+  writeNutrientDayTotals,
+  type ValidNutrientEntry,
+} from "@/lib/nutrients/day-total-write";
+import { NUTRIENT_SOURCE } from "@/lib/nutrients/sources";
+import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
+import { storedNutrients } from "@/lib/nutrition/meals/write";
+import { ownRecord } from "@/lib/own-key";
+import { localDayWindow } from "@/lib/tz/local-day";
+
+/** The codes a meal can carry; water is the hydration records'. */
+const MEAL_CODES: readonly NutrientCode[] = SYNCABLE_NUTRIENT_CODES.filter(
+  (code) => code !== "water",
+);
+
+/** Pick the day's app and sum its meals; exported for the unit suite. */
+export function dayTotalFromMeals(
+  meals: ReadonlyArray<{
+    sourceApp: string | null;
+    nutrients: Prisma.JsonValue;
+  }>,
+): Record<string, number> {
+  const byApp = new Map<string, Array<Record<string, number>>>();
+  for (const meal of meals) {
+    const key = meal.sourceApp ?? "";
+    const list = byApp.get(key) ?? [];
+    list.push(storedNutrients(meal.nutrients));
+    byApp.set(key, list);
+  }
+  const chosen = [...byApp.entries()].sort(
+    ([a, x], [b, y]) => y.length - x.length || a.localeCompare(b),
+  )[0];
+  const sum = ownRecord<number>();
+  for (const nutrients of chosen?.[1] ?? []) {
+    for (const [code, amount] of Object.entries(nutrients)) {
+      sum[code] = (sum[code] ?? 0) + amount;
+    }
+  }
+  return sum;
+}
+
+export async function refreshHealthConnectDayTotals(
+  db: Pick<PrismaClient, "mealEntry" | "nutrientIntakeDay">,
+  userId: string,
+  timezone: string,
+  days: ReadonlySet<string>,
+): Promise<number> {
+  if (days.size === 0) return 0;
+  const dayList = [...days].sort();
+  const existing = await db.nutrientIntakeDay.findMany({
+    where: {
+      userId,
+      source: NUTRIENT_SOURCE.HEALTH_CONNECT,
+      day: { in: dayList },
+      nutrient: { in: [...MEAL_CODES] },
+    },
+    select: { day: true, nutrient: true },
+  });
+  const entries: ValidNutrientEntry[] = [];
+  for (const day of dayList) {
+    const { dayStart, dayEnd } = localDayWindow(day, timezone);
+    const meals = await db.mealEntry.findMany({
+      where: {
+        userId,
+        source: MEAL_SOURCE.HEALTH_CONNECT,
+        deletedAt: null,
+        occurredAt: { gte: dayStart, lt: dayEnd },
+      },
+      select: { sourceApp: true, nutrients: true },
+    });
+    const sum = dayTotalFromMeals(meals);
+    const stored = new Set(
+      existing.filter((r) => r.day === day).map((r) => r.nutrient),
+    );
+    for (const code of MEAL_CODES) {
+      const def = NUTRIENT_CATALOG[code];
+      const amount = Math.round((sum[code] ?? 0) * 1000) / 1000;
+      if (amount === 0 && !stored.has(code)) continue;
+      if (amount > def.plausibleDailyMax) continue;
+      entries.push({
+        index: entries.length,
+        day,
+        nutrient: code,
+        amount,
+        unit: def.unit,
+        externalSourceVersion: null,
+      });
+    }
+  }
+  const written = await writeNutrientDayTotals(
+    userId,
+    NUTRIENT_SOURCE.HEALTH_CONNECT,
+    entries,
+  );
+  return written.inserted + written.updated;
+}

@@ -261,6 +261,7 @@ class ImportRun {
       this.rowsUpserted += await importHealthConnectMeals({
         ...{ hc: this.hc, prisma: this.prisma, userId: this.userId },
         ...{ leftOutApps: this.leftOutApps, batchSize: WRITE_BATCH },
+        appPackage: (id) => this.apps.get(id) ?? null,
         skip: (reason) => this.skip(reason, 1, "MEAL"),
         progress: () => this.progress(),
       });

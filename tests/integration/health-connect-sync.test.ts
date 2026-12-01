@@ -750,10 +750,18 @@ describe("batch", () => {
       nutrients: { energy: 350, protein: 12.5, carbohydrates: 54 },
     });
     expect(row.endedAt?.toISOString()).toBe(meal.end);
-    // Meals never feed a day total.
-    expect(
-      await db.nutrientIntakeDay.count({ where: { userId: p.userId } }),
-    ).toBe(0);
+    // The sync sends no day totals; the meal makes the day's.
+    const totals = () =>
+      db.nutrientIntakeDay.findMany({
+        where: { userId: p.userId, source: "HEALTH_CONNECT" },
+        select: { nutrient: true, amount: true },
+        orderBy: { nutrient: "asc" },
+      });
+    expect(await totals()).toEqual([
+      { nutrient: "carbohydrates", amount: 54 },
+      { nutrient: "energy", amount: 350 },
+      { nutrient: "protein", amount: 12.5 },
+    ]);
     const again = await send(p, { phase: "live", records: [meal] });
     expect(again.data.results[0]).toMatchObject({ status: "unchanged" });
 
@@ -761,11 +769,62 @@ describe("batch", () => {
     expect(del.data.results).toEqual([
       { kind: "delete", index: 0, status: "deleted" },
     ]);
+    // The deleted meal leaves the day's total.
+    expect((await totals()).every((t) => t.amount === 0)).toBe(true);
     const back = await send(p, { phase: "live", records: [meal] });
     expect(back.data.results[0]).toMatchObject({
       status: "skipped",
       reason: "deleted",
     });
+  });
+
+  it("sums one app's meals into the day total, not two apps mirroring them", async () => {
+    const p = await pairDevice();
+    const db = getPrismaClient();
+    await db.user.update({
+      where: { id: p.userId },
+      data: { modulePreferencesJson: { nutrients: true } },
+    });
+    // Minutes apart, so the three land on one local day.
+    const at = (m: number) => new Date(t0 + m * 60_000).toISOString();
+    const meal = (n: number, pkg: string, m: number, kcal: number) => ({
+      id: uuid(20 + n),
+      type: "NutritionRecord",
+      package: pkg,
+      start: at(m),
+      end: at(m),
+      mealType: 0,
+      fields: { energy: kcal * 1000 },
+    });
+    const res = await send(p, {
+      phase: "live",
+      records: [
+        // The tracker logs two meals; a second app mirrors one of them.
+        meal(1, "com.tracker", 0, 400),
+        meal(2, "com.tracker", 10, 300),
+        meal(3, "com.mirror", 0, 400),
+      ],
+    });
+    expect(res.data.results.map((r) => r.status)).toEqual([
+      "inserted",
+      "inserted",
+      "inserted",
+    ]);
+    const energy = await db.nutrientIntakeDay.findMany({
+      where: { userId: p.userId, source: "HEALTH_CONNECT", nutrient: "energy" },
+      select: { amount: true },
+    });
+    expect(energy).toEqual([{ amount: 700 }]);
+    // The meals are all kept as entries, each under its app.
+    expect(
+      (
+        await db.mealEntry.findMany({
+          where: { userId: p.userId },
+          select: { sourceApp: true },
+          orderBy: { sourceApp: "asc" },
+        })
+      ).map((m) => m.sourceApp),
+    ).toEqual(["com.mirror", "com.tracker", "com.tracker"]);
   });
 
   it("requires an Idempotency-Key and replays a retry", async () => {

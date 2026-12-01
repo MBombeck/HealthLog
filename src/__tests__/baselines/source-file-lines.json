@@ -42,7 +42,7 @@
     "lib/google-health/sync-core.ts": 1620,
     "lib/idempotency.ts": 886,
     "lib/illness/correlation.ts": 1059,
-    "lib/import/health-connect/import.ts": 1429,
+    "lib/import/health-connect/import.ts": 1430,
     "lib/import/unzip-export-xml.ts": 823,
     "lib/insights/comprehensive-aggregator.ts": 818,
     "lib/insights/comprehensive-generate.ts": 939,

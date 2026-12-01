@@ -56470,6 +56470,10 @@ components:
               source:
                 type: string
                 minLength: 1
+              sourceApp:
+                type:
+                  - string
+                  - "null"
               externalId:
                 type: string
                 minLength: 1
