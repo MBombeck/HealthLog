@@ -20,6 +20,7 @@ import {
 } from "@/lib/dashboard-layout";
 import { CHART_OVERLAY_KEYS } from "@/lib/dashboard/chart-overlay-prefs";
 import { settleTileChoice } from "@/lib/dashboard/default-tiles";
+import { deliveredDefaultTiles } from "@/lib/dashboard/served-tiles";
 import {
   ASK_ONLY_CATEGORIES,
   HERO_ITEM_KINDS,
@@ -98,9 +99,10 @@ export async function layoutToStore(
     const existingLayout = resolveDashboardLayout(
       existing?.dashboardWidgetsJson,
     );
-    toSerialize = settleTileChoice(
+    toSerialize = await settleTileChoice(
       existingLayout,
       mergePreservedLayoutFields(toSerialize, existingLayout),
+      () => deliveredDefaultTiles(userId, existingLayout),
     );
 
     if (needsPinPreserve && toSerialize.widgets) {
