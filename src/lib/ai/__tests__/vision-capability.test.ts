@@ -1,9 +1,13 @@
 import { describe, it, expect } from "vitest";
 
 import {
+  chainEntryVisionConfig,
+  providerReadsImages,
+  providerReadsPdf,
   supportsVisionForConfig,
-  supportsPdfForProvider,
 } from "../vision-capability";
+import { AnthropicClient } from "../anthropic-client";
+import { OpenAIClient } from "../openai-client";
 
 const GPT6_SLUGS = [
   "gpt-6-sol",
@@ -160,12 +164,72 @@ describe("supportsVisionForConfig", () => {
   });
 });
 
-describe("supportsPdfForProvider", () => {
-  it("only anthropic supports native PDF", () => {
-    expect(supportsPdfForProvider("anthropic")).toBe(true);
-    expect(supportsPdfForProvider("openai")).toBe(false);
-    expect(supportsPdfForProvider("admin-openai")).toBe(false);
-    expect(supportsPdfForProvider("local")).toBe(false);
-    expect(supportsPdfForProvider("codex")).toBe(false);
+describe("providerReadsPdf", () => {
+  it("only the Anthropic wire takes a native PDF", () => {
+    expect(providerReadsPdf({ type: "anthropic" })).toBe(true);
+    expect(providerReadsPdf({ type: "admin-key" })).toBe(false);
+    expect(providerReadsPdf({ type: "local" })).toBe(false);
+    expect(providerReadsPdf({ type: "codex" })).toBe(false);
+  });
+});
+
+describe("providerReadsImages", () => {
+  it("decides on the model a built OpenAI client sends", () => {
+    const client = (model: string) =>
+      new OpenAIClient({ apiKey: "k", model, baseUrl: "https://x.test/v1" });
+    expect(providerReadsImages(client("gpt-4o"))).toBe(true);
+    expect(providerReadsImages(client("gpt-3.5-turbo"))).toBe(false);
+  });
+
+  it("decides on the model a built Anthropic client sends", () => {
+    const client = (model: string) =>
+      new AnthropicClient({ apiKey: "k", model });
+    expect(providerReadsImages(client("claude-sonnet-4-6"))).toBe(true);
+    expect(providerReadsImages(client("claude-2.1"))).toBe(false);
+  });
+
+  it("never reports vision for a client without a model or wire", () => {
+    expect(providerReadsImages({ type: "none" })).toBe(false);
+    expect(providerReadsImages({ type: "admin-key" })).toBe(false);
+  });
+});
+
+describe("chainEntryVisionConfig", () => {
+  const saved = {
+    user: null,
+    local: null,
+    admin: null,
+    adminBaseUrl: null,
+  };
+
+  it("reads the operator's key with no saved model as its default model", () => {
+    const config = chainEntryVisionConfig("admin-openai", saved);
+    expect(config).toEqual({ type: "admin-openai", model: "gpt-4o" });
+    expect(supportsVisionForConfig(config.type, config.model)).toBe(true);
+  });
+
+  it("reads the operator's key on an Anthropic base URL as the Anthropic wire", () => {
+    const config = chainEntryVisionConfig("admin-openai", {
+      ...saved,
+      admin: "claude-opus-4-1",
+      adminBaseUrl: "https://api.anthropic.com/v1",
+    });
+    expect(config).toEqual({ type: "anthropic", model: "claude-opus-4-1" });
+    expect(supportsVisionForConfig(config.type, config.model)).toBe(true);
+  });
+
+  it("falls back to each personal client's default model", () => {
+    expect(chainEntryVisionConfig("openai", saved).model).toBe("gpt-4o");
+    expect(chainEntryVisionConfig("anthropic", saved).model).toBe(
+      "claude-sonnet-4-6",
+    );
+  });
+
+  it("keeps a saved non-vision model unreadable", () => {
+    const config = chainEntryVisionConfig("admin-openai", {
+      ...saved,
+      admin: "gpt-3.5-turbo",
+    });
+    expect(supportsVisionForConfig(config.type, config.model)).toBe(false);
   });
 });

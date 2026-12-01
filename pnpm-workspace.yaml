@@ -59,6 +59,12 @@ overrides:
   # CVE-2026-110306 raised it again to 3.1.9.
   "fast-uri@<3.1.9": "^3.1.9"
   "flatted@<3.4.2": "^3.4.2"
+  # GHSA-ghv9-86vm-4v8m: command injection when spawning a batch file on
+  # Windows. The copies arrive under the MCP SDK's stdio client, eslint and
+  # other build tooling, and under prisma's CLI (mirrored for /opt/prisma-cli
+  # in docker/prisma-cli/package.json). The image never runs on Windows, but
+  # the floor keeps the audit at zero.
+  "cross-spawn@<7.1.2": "^7.1.2"
   # GHSA-jqcg-44mw-7w3h: IP spoofing through IPv4-mapped addresses. It
   # arrives under express in the MCP SDK; the app resolves client IPs itself,
   # but the copy sits on a production path.

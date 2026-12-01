@@ -95,6 +95,10 @@ export class LocalOpenAICompatibleClient implements AIProvider {
   readonly supportsTools = false;
   private config: LocalClientConfig;
 
+  get model(): string {
+    return this.config.model;
+  }
+
   constructor(config: LocalClientConfig) {
     this.config = config;
   }
