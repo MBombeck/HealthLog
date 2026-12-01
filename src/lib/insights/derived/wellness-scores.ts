@@ -379,12 +379,12 @@ export function deviceStrainShare(value: number): number {
 
 /**
  * One row per local calendar day from the band's DAY_STRAIN rows. The band
- * writes one row per physiological cycle, stamped at the cycle's start, and
- * a bedtime either side of midnight puts two cycle starts on one calendar
- * day. Counted as rows, those days were counted twice and the sparkline
- * carried an extra point the recovery page's daily chart does not have. The
- * day's value is the mean of its rows, which is the chart's own daily value;
- * the day stands at its latest row. Newest day first.
+ * writes one row per physiological cycle, on the day the cycle covers, but two
+ * short cycles, or a change of zone, can still put two rows on one local day.
+ * Counted as rows, such a day would count twice and the sparkline would carry
+ * an extra point the recovery page's daily chart does not have. The day's
+ * value is the mean of its rows, which is the chart's own daily value; the
+ * day stands at its latest row. Newest day first.
  */
 export function deviceStrainDays(
   rows: readonly { value: number; measuredAt: Date }[],

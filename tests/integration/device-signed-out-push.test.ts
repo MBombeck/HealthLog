@@ -261,8 +261,15 @@ describe("signing out ends the device's pushes", () => {
       policy,
       deviceId: phone.token,
     });
-    expect(rotated.ok).toBe(true);
+    if (!rotated.ok) throw new Error(`rotation failed: ${rotated.reason}`);
     await expectPushing(phone.id);
+    // The phone rotated its new pair on, so a replay is no lost answer.
+    const onward = await rotateRefreshToken({
+      refreshToken: rotated.bundle.refreshToken,
+      policy,
+      deviceId: phone.token,
+    });
+    expect(onward.ok).toBe(true);
     // The consumed token presented again: the family goes, and the pushes.
     const replay = await rotateRefreshToken({
       refreshToken: refresh,
