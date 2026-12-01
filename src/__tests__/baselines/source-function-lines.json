@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 299,
-  "total": 92700,
+  "total": 92572,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 275,
     "app/api/admin/notifications/reminder-check/route.ts :: apiHandler(arg)": 206,
@@ -37,7 +37,7 @@
     "app/coach/conversations/page.tsx :: CoachConversationsBody": 247,
     "app/coach/plans/page.tsx :: CoachPlansBody": 212,
     "app/insights/catalog/page.tsx :: MetricCatalogPage": 201,
-    "app/insights/medications/page.tsx :: InsightsMedikamentePage": 249,
+    "app/insights/medications/page.tsx :: InsightsMedikamentePage": 245,
     "app/insights/page-client.tsx :: InsightsPageClient": 308,
     "app/labs/page.tsx :: LabsPage": 217,
     "app/medications/page-client.tsx :: MedicationsPageClient": 552,
@@ -51,7 +51,7 @@
     "components/admin/glitchtip-section.tsx :: GlitchtipSection": 231,
     "components/admin/host-metrics-chart.tsx :: HostMetricsChart": 228,
     "components/admin/invite-tokens-section.tsx :: InviteTokensSection": 520,
-    "components/admin/login-overview-section.tsx :: LoginOverviewSection": 476,
+    "components/admin/login-overview-section.tsx :: LoginOverviewSection": 352,
     "components/admin/pulse-day-mean-card.tsx :: PulseDayMeanCard": 299,
     "components/admin/reminders-section.tsx :: RemindersSection": 240,
     "components/admin/user-management-section.tsx :: UserManagementSection": 618,
