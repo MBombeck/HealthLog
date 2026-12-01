@@ -38,6 +38,12 @@ export interface IssueTokenOptions {
   mcpConnectionId?: string;
   /** A measurement token's Apple Health write-back (#1272). Off by default. */
   mirrorToAppleHealth?: boolean;
+  /**
+   * The raw secret to store, in place of a random one. Set only by the
+   * refresh rotation for a pair it must be able to hand out again
+   * (`lostRotationSecret` in `refresh-token.ts`); everything else omits it.
+   */
+  rawToken?: string;
 }
 
 /**
@@ -49,7 +55,7 @@ export async function issueApiToken(
   opts: IssueTokenOptions,
   db: Pick<Prisma.TransactionClient, "apiToken"> = prisma,
 ): Promise<IssuedToken> {
-  const rawToken = `hlk_${randomBytes(32).toString("hex")}`;
+  const rawToken = opts.rawToken ?? `hlk_${randomBytes(32).toString("hex")}`;
   const tokenHashValue = hashToken(rawToken);
   const expiresAt =
     opts.expiresInMinutes !== undefined
