@@ -296,6 +296,10 @@ const PINNED_AFFORDANCES: Record<
   "src/components/medications/dose-history/use-dose-history-ledger.ts": {
     "toast.success": 3,
   },
+  // "Log past doses": the count the server recorded, only when above zero.
+  "src/components/medications/backfill-doses-sheet.tsx": {
+    "toast.success": 1,
+  },
   "src/components/medications/intake-edit-dialog.tsx": { "toast.success": 1 },
   "src/components/medications/intake-history-list-v2.tsx": {
     "text-success": 1,
