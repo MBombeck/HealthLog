@@ -11,6 +11,7 @@ import type {
   SleepNightOverlays,
 } from "@/hooks/use-sleep-night";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { isWholeNumberType } from "@/lib/measurements/vital-precision";
 import {
   NIGHT_OVERLAY_MAX_BRIDGE_MINUTES,
   nextOverlaySelection,
@@ -37,14 +38,6 @@ import { cn } from "@/lib/utils";
  */
 
 const SLOT_COLORS = ["var(--foreground)", "var(--chart-5)"] as const;
-
-/** Types whose readings read as whole numbers. */
-const WHOLE_NUMBER_TYPES = new Set([
-  "PULSE",
-  "HEART_RATE_VARIABILITY",
-  "HRV_RMSSD",
-  "OXYGEN_SATURATION",
-]);
 
 const KIND_LABEL_KEYS: Record<NightOverlayKind, string> = {
   pulse: "insights.sleep.hypnogram.overlay.kinds.pulse",
@@ -105,7 +98,7 @@ export function useNightOverlays(
       bare = false,
     ) => {
       const display = units.toDisplay(metric.type, value);
-      const digits = WHOLE_NUMBER_TYPES.has(metric.type)
+      const digits = isWholeNumberType(metric.type)
         ? 0
         : units.decimalsFor(metric.type);
       const number = fmt.number(display, digits);
