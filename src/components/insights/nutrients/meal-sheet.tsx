@@ -13,7 +13,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiDelete, apiGet } from "@/lib/api/api-fetch";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
-import { NUTRIENT_CODES } from "@/lib/nutrients/catalog";
+import { NUTRIENT_CODES, nutrientCodesInGroup } from "@/lib/nutrients/catalog";
 import { formatNutrientAmount } from "@/lib/nutrients/format-amount";
 import {
   MEAL_AFTER_DEFAULT_HOURS,
@@ -48,6 +48,13 @@ interface MealAfterView {
     severity: number | null;
   }>;
 }
+
+/** Energy and the macros first, as a food label reads; the rest in catalog order. */
+const MACRO_CODES = nutrientCodesInGroup("energy_macro");
+const MEAL_NUTRIENT_ORDER = [
+  ...MACRO_CODES,
+  ...NUTRIENT_CODES.filter((code) => !MACRO_CODES.includes(code)),
+];
 
 type Hours = `${(typeof MEAL_AFTER_HOURS)[number]}`;
 
@@ -136,7 +143,7 @@ export function MealSheet({
   };
 
   const nutrientRows = meal
-    ? NUTRIENT_CODES.filter((code) => meal.nutrients[code]).map((code) => {
+    ? MEAL_NUTRIENT_ORDER.filter((code) => meal.nutrients[code]).map((code) => {
         const n = meal.nutrients[code]!;
         return (
           <ListItem

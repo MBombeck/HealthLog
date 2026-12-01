@@ -321,9 +321,8 @@ export async function writeMeals(
 }
 
 /**
- * Tombstone the meals a source deleted. Answers, per id, whether a meal of
- * that source holds it (an already deleted one counts, so a retry reads the
- * same).
+ * Tombstone the meals a source deleted. Answers the ids that held a live
+ * meal of that source; an unknown or already deleted id is not in it.
  */
 export async function deleteMealsByExternalId(
   db: Pick<PrismaClient, "mealEntry">,
@@ -334,13 +333,18 @@ export async function deleteMealsByExternalId(
 ): Promise<Set<string>> {
   const unique = [...new Set(externalIds)];
   if (unique.length === 0) return new Set();
+  const where = {
+    userId,
+    source,
+    externalId: { in: unique },
+    deletedAt: null,
+  };
   const rows = await db.mealEntry.findMany({
-    where: { userId, source, externalId: { in: unique } },
+    where,
     select: { externalId: true },
   });
-  await db.mealEntry.updateMany({
-    where: { userId, source, externalId: { in: unique }, deletedAt: null },
-    data: { deletedAt: now },
-  });
+  if (rows.length > 0) {
+    await db.mealEntry.updateMany({ where, data: { deletedAt: now } });
+  }
   return new Set(rows.map((r) => r.externalId));
 }

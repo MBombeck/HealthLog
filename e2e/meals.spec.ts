@@ -29,11 +29,18 @@ async function shot(page: Page, testInfo: TestInfo, name: string) {
   await page.screenshot({ path });
   await testInfo.attach(name, { path, contentType: "image/png" });
   const dir = process.env.MEAL_SHOTS_DIR;
-  if (dir) {
-    await page.screenshot({
-      path: `${dir}/${name}-${testInfo.project.name}.png`,
-    });
-  }
+  if (!dir) return;
+  // The review pair: the phone in light, the desktop in dark.
+  const scheme = testInfo.project.name === "chromium-mobile" ? "light" : "dark";
+  await page.emulateMedia({ colorScheme: scheme });
+  if (scheme === "dark")
+    await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate((s) => {
+    document.documentElement.classList.toggle("dark", s === "dark");
+  }, scheme);
+  await page.screenshot({
+    path: `${dir}/${name}-${testInfo.project.name}-${scheme}.png`,
+  });
 }
 
 /** `minutes` ago, to the minute, so the meal is in the past and in the list. */
@@ -69,6 +76,9 @@ test.describe("meals", () => {
   test.use({ storageState: MOBILE_ROUTES_STORAGE_STATE_PATH });
 
   let ids: string[] = [];
+  // Every test of both projects shares the account and may run side by
+  // side; each finds its own meal by this name.
+  let lunchName = "";
   const lunchAt = minutesAgo(40);
   const snackAt = minutesAgo(70);
 
@@ -79,12 +89,13 @@ test.describe("meals", () => {
     ]);
     const ext = `${RUN}-${testInfo.project.name}-${testInfo.title.length}`;
     ids = [`${ext}-a`, `${ext}-b`];
+    lunchName = `Lentil soup ${testInfo.testId.slice(-8)}`;
     const result = await postMeals(page.request, baseURL, {
       meals: [
         {
           externalId: ids[0],
           occurredAt: lunchAt.toISOString(),
-          name: "Lentil soup",
+          name: lunchName,
           mealType: "lunch",
           nutrients: {
             energy: { amount: 520, unit: "kcal" },
@@ -120,15 +131,15 @@ test.describe("meals", () => {
     );
     await page.goto(`/insights/nutrients?day=${localDayKey(lunchAt)}`);
     const meals = page.locator('[data-slot="day-event"][data-kind="meal"]');
-    await expect(meals).toHaveCount(2);
-    // Oldest first, like every entry of the day.
-    await expect(meals.nth(0)).toContainText("Snack");
-    await expect(meals.nth(0)).toContainText("180 kcal");
-    await expect(meals.nth(1)).toContainText("Lentil soup");
-    await expect(meals.nth(1)).toContainText("Lunch, 520 kcal, 33 g protein");
+    const lunch = meals.filter({ hasText: lunchName });
+    await expect(lunch).toHaveCount(1);
+    await expect(lunch).toContainText("Lunch, 520 kcal, 33 g protein");
+    // A meal without a name reads as its type, with no type repeated.
+    const snack = meals.filter({ hasText: "Snack" }).first();
+    await expect(snack).toContainText("180 kcal");
     await shot(page, testInfo, "day-view-meals");
 
-    await meals.nth(1).locator('[data-slot="day-event-link"]').click();
+    await lunch.locator('[data-slot="day-event-link"]').click();
     await expect(page).toHaveURL(/\/insights\/nutrients\?.*meal=/);
     await expect(page.locator('[data-slot="meal-sheet"]')).toBeVisible();
   });
@@ -136,16 +147,39 @@ test.describe("meals", () => {
   test("the nutrients page lists the meals and opens the after-meal view", async ({
     page,
   }, testInfo) => {
+    // A few pulse readings around the lunch, so the after-meal view has
+    // something to compare; removed again at the end.
+    const baseURL = testInfo.project.use.baseURL ?? "http://localhost:3000";
+    const pulseIds: string[] = [];
+    for (const [minutes, value] of [
+      [-20, 62],
+      [10, 78],
+      [25, 84],
+    ] as const) {
+      const res = await page.request.post("/api/measurements", {
+        data: {
+          type: "PULSE",
+          value,
+          measuredAt: new Date(
+            lunchAt.getTime() + minutes * 60_000,
+          ).toISOString(),
+        },
+        headers: { origin: baseURL },
+      });
+      expect(res.ok()).toBe(true);
+      pulseIds.push((await res.json()).data.id);
+    }
+
     await page.goto("/insights/nutrients");
     const section = page.locator('[data-slot="nutrients-meals"]');
     await expect(section).toBeVisible();
     const rows = section.locator('[data-slot="nutrients-meal-row"]');
-    await expect(rows.filter({ hasText: "Lentil soup" })).toHaveCount(1);
+    await expect(rows.filter({ hasText: lunchName })).toHaveCount(1);
     await section.scrollIntoViewIfNeeded();
     await shot(page, testInfo, "nutrients-meals-list");
 
     await rows
-      .filter({ hasText: "Lentil soup" })
+      .filter({ hasText: lunchName })
       .locator('[data-slot="list-item-action"]')
       .click();
     const sheet = page.locator('[data-slot="meal-sheet"]');
@@ -160,6 +194,15 @@ test.describe("meals", () => {
     await expect(
       sheet.locator('[data-slot="meal-after-window-6"]'),
     ).toHaveAttribute("aria-checked", "true");
+    await expect(
+      sheet.locator('[data-slot="meal-after-heart-rate"]'),
+    ).toBeVisible();
     await shot(page, testInfo, "meal-sheet-6h");
+
+    for (const id of pulseIds) {
+      await page.request.delete(`/api/measurements/${id}`, {
+        headers: { origin: baseURL },
+      });
+    }
   });
 });

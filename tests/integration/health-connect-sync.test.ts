@@ -716,6 +716,58 @@ describe("batch", () => {
     });
   });
 
+  it("writes a nutrition record as a meal, and its delete tombstones it", async () => {
+    const p = await pairDevice();
+    const db = getPrismaClient();
+    const meal = {
+      id: uuid(9),
+      type: "NutritionRecord",
+      start: new Date(t0).toISOString(),
+      end: new Date(t0 + 20 * 60_000).toISOString(),
+      name: "Oat porridge",
+      mealType: 1,
+      fields: { energy: 350_000, protein: 12.5, total_carbohydrate: 54 },
+    };
+    // The nutrients module is off: the meal is skipped, nothing stored.
+    const off = await send(p, { phase: "live", records: [meal] });
+    expect(off.data.results[0]).toMatchObject({
+      status: "skipped",
+      reason: "nutrients_module_off",
+    });
+    await db.user.update({
+      where: { id: p.userId },
+      data: { modulePreferencesJson: { nutrients: true } },
+    });
+    const on = await send(p, { phase: "live", records: [meal] });
+    expect(on.data.results[0]).toMatchObject({ status: "inserted" });
+    const row = await db.mealEntry.findFirstOrThrow({
+      where: { userId: p.userId },
+    });
+    expect(row).toMatchObject({
+      source: "HEALTH_CONNECT",
+      externalId: `hc:${uuid(9)}`,
+      mealType: "breakfast",
+      nutrients: { energy: 350, protein: 12.5, carbohydrates: 54 },
+    });
+    expect(row.endedAt?.toISOString()).toBe(meal.end);
+    // Meals never feed a day total.
+    expect(
+      await db.nutrientIntakeDay.count({ where: { userId: p.userId } }),
+    ).toBe(0);
+    const again = await send(p, { phase: "live", records: [meal] });
+    expect(again.data.results[0]).toMatchObject({ status: "unchanged" });
+
+    const del = await send(p, { phase: "live", deletes: [uuid(9)] });
+    expect(del.data.results).toEqual([
+      { kind: "delete", index: 0, status: "deleted" },
+    ]);
+    const back = await send(p, { phase: "live", records: [meal] });
+    expect(back.data.results[0]).toMatchObject({
+      status: "skipped",
+      reason: "deleted",
+    });
+  });
+
   it("requires an Idempotency-Key and replays a retry", async () => {
     const p = await pairDevice();
     const none = await callRoute(postBatch, {
