@@ -202,7 +202,10 @@ export interface SleepRhythmOpts {
 /** A reconstructed night carrying the canonical asleep total + wall-clock midpoint. */
 export interface RhythmNight {
   night: string;
+  /** The main night's asleep minutes. */
   asleepMinutes: number;
+  /** The day's sleep with its naps, for the debt; the night's when absent. */
+  dayAsleepMinutes?: number;
   /** Sleep midpoint as minutes-of-day (0..1439), or null when undefined. */
   midpoint: number | null;
 }
@@ -253,10 +256,15 @@ export function computeSleepRhythmFromNights(
 
   // Debt self-caps to its own short rolling window internally; pass every
   // scorable night and let the module slice.
-  const debtNights: SleepDebtNight[] = scorable.map((n) => ({
-    night: n.night,
-    asleepMinutes: n.asleepMinutes,
-  }));
+  // The debt weighs the day's sleep against the day's need, so a nap pays
+  // into it, as WHOOP counts it; every other figure here is the night's.
+  const debtNights: SleepDebtNight[] = [...nights]
+    .filter((n) => (n.dayAsleepMinutes ?? n.asleepMinutes) > 0)
+    .sort((a, b) => (a.night < b.night ? -1 : a.night > b.night ? 1 : 0))
+    .map((n) => ({
+      night: n.night,
+      asleepMinutes: n.dayAsleepMinutes ?? n.asleepMinutes,
+    }));
   const sleepDebt = computeSleepDebt(debtNights, needMinutes);
 
   // Chronotype has no internal window — cap HERE to the trailing N nights so
