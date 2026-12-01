@@ -888,7 +888,6 @@
     "layoutChartColumn": "Chart",
     "layoutPinColumn": "Always in the row",
     "layoutPinShort": "Fixed",
-    "tilesAll": "All values",
     "layoutNativeOnlyTitle": "Shown in the mobile app",
     "layoutNativeOnlyHint": "The mobile app draws these widgets; this page does not. They are stored in the same layout, so this is where their visibility is set.",
     "dragHandle": "Drag to reorder",

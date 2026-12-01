@@ -1065,6 +1065,7 @@ describe("layout field merge disposition", () => {
     hero: "reminders",
     todayCardVisible: false,
     tilesExpanded: true,
+    tilesCustomized: true,
   };
 
   it("assigns a disposition to every top-level layout field", () => {
@@ -1091,6 +1092,7 @@ describe("layout field merge disposition", () => {
       "hero",
       "heroRingOrder",
       "selectedScoreRings",
+      "tilesCustomized",
       "tilesExpanded",
       "todayCardVisible",
       "widgets",

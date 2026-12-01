@@ -1,14 +1,8 @@
 "use client";
 
-import {
-  Suspense,
-  useId,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
-import { Activity, ChevronDown, Plus } from "lucide-react";
+import { Activity, Plus } from "lucide-react";
 
 import { ChartSkeleton } from "@/components/charts/chart-skeleton";
 import { TrendCardSkeleton } from "@/components/charts/trend-card-skeleton";
@@ -25,9 +19,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import type { AuthUser } from "@/hooks/use-auth";
 import type { DashboardLayout } from "@/lib/dashboard-layout";
 import { useTranslations } from "@/lib/i18n/context";
-import { cn } from "@/lib/utils";
 
-import { ONE_ROW_GRID, oneRowItemClass, oneRowToggleClass } from "./one-row";
+import { tileGridClass } from "./tile-grid";
 
 import type { ChartEntry } from "./chart-tiles";
 import type { StripEntry } from "./strip-tiles";
@@ -67,11 +60,10 @@ export function DashboardTiles({
   onAddMeasurement: () => void;
 }) {
   const { t } = useTranslations();
-  const { expanded, toggleExpanded } = useTilesExpanded(user?.id);
 
   // The skeleton strip reserves the footprint of the tiles the layout
-  // configures (tile-capable widgets only), so the
-  // strip does not reshuffle when the data lands.
+  // configures (tile-capable widgets only), so the strip does not reshuffle
+  // when the data lands; an account on the default set shows at most six.
   const configuredTileCount = resolveConfiguredTileCount(layout);
   // While the snapshot is in flight the data-gated charts cannot exist yet;
   // silhouettes for the charts the layout expects hold the page near its
@@ -127,28 +119,20 @@ export function DashboardTiles({
       {showTileStripSkeleton && (
         <div className="@container">
           <div
-            // Mirrors the real grid track, keyed off the configured tile
-            // count: a strip trimmed to three tiles shows three silhouettes.
+            // Mirrors the real grid, keyed off the configured tile count: a
+            // strip trimmed to three tiles shows three silhouettes.
             aria-hidden="true"
             data-slot="dashboard-tile-strip-skeleton"
-            className={ONE_ROW_GRID}
+            className={tileGridClass(configuredTileCount)}
           >
             {Array.from({ length: configuredTileCount }).map((_, idx) => (
-              <TrendCardSkeleton
-                key={`tile-skeleton-${idx}`}
-                className={expanded ? undefined : oneRowItemClass(idx)}
-              />
+              <TrendCardSkeleton key={`tile-skeleton-${idx}`} />
             ))}
           </div>
         </div>
       )}
       {stripEntries.length > 0 && (
-        <TileStrip
-          entries={stripEntries}
-          expanded={expanded}
-          onToggle={toggleExpanded}
-          user={user}
-        />
+        <TileStrip entries={stripEntries} user={user} />
       )}
       {chartEntries.map((entry) => (
         <div key={entry.id} className="space-y-2">
@@ -185,90 +169,29 @@ export function DashboardTiles({
   );
 }
 
-const TILES_EXPANDED_KEY = "healthlog:dashboard-tiles-expanded";
-
-function readTilesExpanded(userId: string): boolean {
-  try {
-    return (
-      window.localStorage.getItem(`${TILES_EXPANDED_KEY}:${userId}`) === "1"
-    );
-  } catch {
-    return false;
-  }
-}
-
-function writeTilesExpanded(userId: string, open: boolean) {
-  try {
-    const key = `${TILES_EXPANDED_KEY}:${userId}`;
-    if (open) window.localStorage.setItem(key, "1");
-    else window.localStorage.removeItem(key);
-  } catch {
-    // Unwritable storage: nothing is remembered.
-  }
-}
-
-/** The stored choice changes only through this tab's own click. */
-const noSubscription = () => () => {};
-
 /**
- * "All values": closed unless this browser opened it, per account, in
- * `localStorage`. The layout's `tilesExpanded` is the iPhone app's own
- * choice; a phone shows two tiles a row, so its answer says nothing about a
- * wide screen and the web neither reads nor writes it.
- */
-function useTilesExpanded(userId: string | undefined) {
-  // The click, which holds for this visit even when storage cannot.
-  const [local, setLocal] = useState<boolean | null>(null);
-  const stored = useSyncExternalStore(
-    noSubscription,
-    () => (userId ? readTilesExpanded(userId) : false),
-    () => false,
-  );
-  const expanded = local ?? stored;
-  const toggleExpanded = () => {
-    const open = !expanded;
-    setLocal(open);
-    if (userId) writeTilesExpanded(userId, open);
-  };
-  return { expanded, toggleExpanded };
-}
-
-/**
- * The tile strip: one row while closed (`one-row.ts`), every tile while
- * open, and the "All values" switch below it while something does not fit.
+ * The tile strip: every tile the layout shows, in even rows (`tile-grid.ts`).
  */
 function TileStrip({
   entries,
-  expanded,
-  onToggle,
   user,
 }: {
   entries: StripEntry[];
-  expanded: boolean;
-  onToggle: () => void;
   user: AuthUser | null;
 }) {
-  const { t } = useTranslations();
-  const stripId = useId();
-  const toggleClass = oneRowToggleClass(entries.length);
   return (
     <div className="@container">
       <div
-        // One grid track for every breakpoint: `auto-fit` with an 11 rem
-        // floor, and `auto-rows-fr` keeps every row on one height so a
-        // tile with a callout does not break the baseline. Closed, only
-        // the tiles that fit one row show (`one-row.ts`): pinned first,
-        // then the ones with something to say. With every tile switched
-        // off the strip is not rendered at all.
-        id={stripId}
-        className={ONE_ROW_GRID}
+        // Even rows by tile count (`tile-grid.ts`); `auto-rows-fr` keeps
+        // every row on one height so a tile with a callout does not break
+        // the baseline. Pinned first, then the ones with something to say.
+        // With every tile switched off the strip is not rendered at all.
+        className={tileGridClass(entries.length)}
         data-slot="dashboard-tile-strip"
         data-tour-id="dashboard-tile-strip"
         data-tile-count={entries.length}
-        data-expanded={expanded ? "true" : "false"}
       >
-        {entries.map((entry, index) => {
-          const rowClass = expanded ? "" : oneRowItemClass(index);
+        {entries.map((entry) => {
           // A layout-stable fallback per tile, so a tile slot that ever
           // suspends previews its shape instead of leaving the cell empty.
           const cell = (
@@ -283,10 +206,7 @@ function TileStrip({
               href={href}
               data-slot="dashboard-tile-link"
               data-tile-id={entry.id}
-              className={cn(
-                "group focus-visible:ring-ring/50 hover:ring-ring/30 flex min-w-0 rounded-xl transition-[box-shadow] hover:ring-2 focus-visible:ring-2 focus-visible:outline-none",
-                rowClass,
-              )}
+              className="group focus-visible:ring-ring/50 hover:ring-ring/30 flex min-w-0 rounded-xl transition-[box-shadow] hover:ring-2 focus-visible:ring-2 focus-visible:outline-none"
             >
               {cell}
             </Link>
@@ -294,39 +214,13 @@ function TileStrip({
             <div
               key={entry.id}
               data-tile-id={entry.id}
-              className={cn("flex min-w-0", rowClass)}
+              className="flex min-w-0"
             >
               {cell}
             </div>
           );
         })}
       </div>
-      {toggleClass !== null && (
-        // Not the shared `Disclosure`: a `<details>` holds its content
-        // inside itself, and these tiles stay in the one grid above,
-        // where the row's own tiles already sit. Same look: label, a
-        // chevron that turns, a 44 px row on a phone.
-        <button
-          type="button"
-          aria-expanded={expanded}
-          aria-controls={stripId}
-          onClick={onToggle}
-          data-slot="dashboard-tiles-toggle"
-          className={cn(
-            "focus-visible:ring-ring/50 mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-medium outline-none focus-visible:ring-[3px] sm:min-h-9",
-            toggleClass,
-          )}
-        >
-          {t("dashboard.tilesAll")}
-          <ChevronDown
-            aria-hidden="true"
-            className={cn(
-              "size-4 transition-transform motion-reduce:transition-none",
-              expanded && "rotate-180",
-            )}
-          />
-        </button>
-      )}
     </div>
   );
 }

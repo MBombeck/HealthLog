@@ -57,49 +57,49 @@
           {
             "id": "hrv",
             "visible": false,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 3
           },
           {
             "id": "oxygenSaturation",
             "visible": false,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 4
           },
           {
             "id": "respiratoryRate",
             "visible": false,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 5
           },
           {
             "id": "wristTemperature",
             "visible": false,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 6
           },
           {
             "id": "bodyFat",
             "visible": true,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 7
           },
           {
             "id": "muscleMass",
             "visible": false,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 8
           },
           {
             "id": "totalBodyWater",
             "visible": false,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 9
           },
           {
             "id": "boneMass",
             "visible": false,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 10
           },
           {
@@ -111,13 +111,13 @@
           {
             "id": "bpInTarget",
             "visible": true,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 12
           },
           {
             "id": "medications",
             "visible": true,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 13
           },
           {
@@ -135,7 +135,7 @@
           {
             "id": "glucose",
             "visible": false,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 16
           },
           {
@@ -147,13 +147,13 @@
           {
             "id": "vo2Max",
             "visible": false,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 18
           },
           {
             "id": "recentWorkouts",
             "visible": true,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 19
           },
           {
@@ -2674,6 +2674,14 @@
             }
           ]
         },
+        "defaultTiles": [
+          "bp",
+          "pulse",
+          "sleep",
+          "steps",
+          "weight",
+          "mood"
+        ],
         "sleepSourceDiscrepancy": null,
         "weightTrend": {
           "direction": "up-bad",
@@ -3265,23 +3273,10 @@
         "order": [
           "weight",
           "pulse",
-          "hrv",
           "steps",
           "bp",
-          "oxygenSaturation",
-          "bodyFat",
           "sleep",
-          "glucose",
-          "respiratoryRate",
-          "wristTemperature",
-          "muscleMass",
-          "totalBodyWater",
-          "boneMass",
-          "mood",
-          "bpInTarget",
-          "medications",
-          "vo2Max",
-          "recentWorkouts"
+          "mood"
         ],
         "comparison": {
           "weight": {
