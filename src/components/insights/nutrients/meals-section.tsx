@@ -22,6 +22,26 @@ import { mealMeta, mealTitle } from "./meal-format";
 export const MEAL_LIST_DAYS = 7;
 
 /**
+ * The meals of the last week. The page reads it too, to tell a record with
+ * meals but no day totals from an empty one; both share the cache entry.
+ */
+export function useRecentMeals(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.meals(MEAL_LIST_DAYS),
+    queryFn: () => {
+      const to = new Date();
+      const from = new Date(to.getTime() - MEAL_LIST_DAYS * 86_400_000);
+      const q = new URLSearchParams({
+        from: from.toISOString(),
+        to: to.toISOString(),
+      });
+      return apiGet<{ meals: MealEntryDTO[] }>(`/api/nutrition/meals?${q}`);
+    },
+    enabled,
+  });
+}
+
+/**
  * The meals of the last week on `/insights/nutrients` (#1116), under the day
  * totals: one group per day, newest day first, a row per meal with its time,
  * its name (or meal type) and energy and protein on one line. A row opens the
@@ -40,18 +60,7 @@ export function MealsSection({ timeZone }: { timeZone: string }) {
   const params = useSearchParams();
   const openId = params.get("meal");
 
-  const meals = useQuery({
-    queryKey: queryKeys.meals(MEAL_LIST_DAYS),
-    queryFn: () => {
-      const to = new Date();
-      const from = new Date(to.getTime() - MEAL_LIST_DAYS * 86_400_000);
-      const q = new URLSearchParams({
-        from: from.toISOString(),
-        to: to.toISOString(),
-      });
-      return apiGet<{ meals: MealEntryDTO[] }>(`/api/nutrition/meals?${q}`);
-    },
-  });
+  const meals = useRecentMeals();
 
   const days = useMemo(() => {
     const byDay = new Map<string, MealEntryDTO[]>();

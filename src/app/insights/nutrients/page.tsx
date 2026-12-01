@@ -15,7 +15,10 @@ import { EnergyMacrosCard } from "@/components/insights/nutrients/energy-macros-
 import { EnergyBalanceCard } from "@/components/insights/nutrients/energy-balance-card";
 import { SingleNutrientCard } from "@/components/insights/nutrients/single-nutrient-card";
 import { MicronutrientsCard } from "@/components/insights/nutrients/micronutrients-card";
-import { MealsSection } from "@/components/insights/nutrients/meals-section";
+import {
+  MealsSection,
+  useRecentMeals,
+} from "@/components/insights/nutrients/meals-section";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslations, useFormatters } from "@/lib/i18n/context";
 import { apiGet } from "@/lib/api/api-fetch";
@@ -99,6 +102,9 @@ export default function InsightsNutrientsPage() {
     enabled: nutrientsEnabled,
   });
 
+  // Meals count as data: an Android sync sends meals without day totals.
+  const meals = useRecentMeals(nutrientsEnabled);
+
   if (overview.isError) {
     return (
       <SubPageShell
@@ -114,8 +120,10 @@ export default function InsightsNutrientsPage() {
     );
   }
 
-  const hasAnyData = (overview.data?.nutrients.length ?? 0) > 0;
-  if (!overview.isLoading && !hasAnyData) {
+  const hasAnyData =
+    (overview.data?.nutrients.length ?? 0) > 0 ||
+    (meals.data?.meals.length ?? 0) > 0;
+  if (!overview.isLoading && !meals.isLoading && !hasAnyData) {
     const lastAttempt = overview.data?.lastAttempt ?? null;
     return (
       <SubPageShell
