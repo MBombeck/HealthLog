@@ -114,8 +114,8 @@ export function ChartOverlayControls({
         <Button
           type="button"
           variant="ghost"
-          size="default"
-          className={`text-muted-foreground hover:text-foreground min-h-11 min-w-11 px-0 sm:min-h-9 sm:min-w-9 ${triggerClassName ?? ""}`.trim()}
+          size="icon-sm"
+          className={`text-muted-foreground hover:text-foreground desk:min-h-control-compact desk:min-w-control-compact min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 ${triggerClassName ?? ""}`.trim()}
           aria-label={t("chart.overlay.controls.tooltip.openSettings")}
           data-slot="chart-overlay-controls-trigger"
         >
