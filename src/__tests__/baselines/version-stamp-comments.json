@@ -1757,7 +1757,7 @@
     "lib/analytics/score/reader.ts": 4,
     "lib/analytics/score/shared.ts": 1,
     "lib/analytics/score/types.ts": 5,
-    "lib/analytics/sleep-night.ts": 3,
+    "lib/analytics/sleep-night.ts": 2,
     "lib/analytics/source-priority.ts": 2,
     "lib/analytics/source-rank-sql.ts": 3,
     "lib/analytics/summaries-slice.ts": 32,

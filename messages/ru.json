@@ -3967,6 +3967,7 @@
         "summary": "сон {asleep}, {awakenings, plural, one {# пробуждение} few {# пробуждения} many {# пробуждений} other {# пробуждения}}",
         "asleepOnly": "сон {asleep}",
         "source": "из {source}",
+        "timelineSource": "Ход ночи из {source}",
         "previous": "Предыдущая ночь",
         "next": "Следующая ночь",
         "empty": "Для этого дня ночь не записана.",

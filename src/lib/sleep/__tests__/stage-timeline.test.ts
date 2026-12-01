@@ -74,4 +74,42 @@ describe("hasStageTimeline", () => {
       ]),
     ).toBe(true);
   });
+
+  it("reads two layouts with time between them as one source's totals", () => {
+    // One night a totals source scored as two sleeps, an hour awake between.
+    expect(
+      hasStageTimeline([
+        span("AWAKE", "2026-06-03T23:00:00Z", "2026-06-03T23:20:00Z"),
+        span("CORE", "2026-06-03T23:20:00Z", "2026-06-04T02:30:00Z"),
+        span("DEEP", "2026-06-04T02:30:00Z", "2026-06-04T03:50:00Z"),
+        span("REM", "2026-06-04T03:50:00Z", "2026-06-04T05:00:00Z"),
+        span("AWAKE", "2026-06-04T06:15:00Z", "2026-06-04T06:20:00Z"),
+        span("CORE", "2026-06-04T06:20:00Z", "2026-06-04T07:00:00Z"),
+        span("DEEP", "2026-06-04T07:00:00Z", "2026-06-04T07:10:00Z"),
+        span("REM", "2026-06-04T07:10:00Z", "2026-06-04T07:30:00Z"),
+      ]),
+    ).toBe(false);
+  });
+
+  it("keeps a measured night with a gap a timeline", () => {
+    // A measured stretch, the watch off for an hour, then two more spans.
+    expect(
+      hasStageTimeline([
+        span("CORE", "2026-06-03T23:00:00Z", "2026-06-04T00:30:00Z"),
+        span("DEEP", "2026-06-04T00:30:00Z", "2026-06-04T01:10:00Z"),
+        span("CORE", "2026-06-04T01:10:00Z", "2026-06-04T02:00:00Z"),
+        span("REM", "2026-06-04T02:00:00Z", "2026-06-04T02:40:00Z"),
+        span("CORE", "2026-06-04T03:40:00Z", "2026-06-04T05:00:00Z"),
+        span("REM", "2026-06-04T05:00:00Z", "2026-06-04T05:30:00Z"),
+      ]),
+    ).toBe(true);
+    // Short runs only decide nothing, so they stay a timeline.
+    expect(
+      hasStageTimeline([
+        span("CORE", "2026-06-03T23:00:00Z", "2026-06-04T01:00:00Z"),
+        span("DEEP", "2026-06-04T01:00:00Z", "2026-06-04T02:00:00Z"),
+        span("REM", "2026-06-04T03:00:00Z", "2026-06-04T04:00:00Z"),
+      ]),
+    ).toBe(true);
+  });
 });

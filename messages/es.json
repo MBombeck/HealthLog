@@ -3967,6 +3967,7 @@
         "summary": "{asleep} dormido, {awakenings, plural, one {# despertar} other {# despertares}}",
         "asleepOnly": "{asleep} dormido",
         "source": "de {source}",
+        "timelineSource": "Evolución según {source}",
         "previous": "Noche anterior",
         "next": "Noche siguiente",
         "empty": "No hay ninguna noche registrada para este día.",
