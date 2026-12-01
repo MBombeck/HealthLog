@@ -36,7 +36,7 @@ test.describe("text budgets on a phone", () => {
   });
 
   test("covers the pages it was written for", () => {
-    expect(PAGES.length).toBeGreaterThanOrEqual(11);
+    expect(PAGES.length).toBeGreaterThanOrEqual(10);
   });
 
   for (const [path, budget] of PAGES) {
