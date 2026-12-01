@@ -378,6 +378,12 @@ export function InventorySection({
                 {t(
                   `medications.detail.bestand.containerType.${item.containerType}`,
                 )}
+                {item.manufacturer ? (
+                  <span data-slot="inventory-item-manufacturer">
+                    {" · "}
+                    {item.manufacturer}
+                  </span>
+                ) : null}
               </span>
               {/* Meta line: per-container figures with the state badge
                   inline at meta-text size — read-only, never a control. */}

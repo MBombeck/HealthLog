@@ -150,3 +150,104 @@ describe("medication backup completeness", () => {
     }
   });
 });
+
+/**
+ * The same pair for a medication's packs (`MedicationInventoryItem`): the
+ * serialiser's `inventoryItems` map (every `i.<column>` it reads) and the
+ * restore's `inventoryItems: { create }` builder (every key it writes). The
+ * carton labelling (`manufacturer`, `doseStrength`) is what a pack row shows
+ * besides its counts, and it is exactly the kind of column a later change
+ * adds to the form and the row and forgets here.
+ *
+ * Mutation check: drop `manufacturer: i.manufacturer` from the serialiser or
+ * `manufacturer:` from the restore and the matching case names it.
+ */
+const ITEM_NOT_SERIALISED: Record<string, string> = {
+  userId:
+    "user-scoped backup; the owner is re-derived from the restoring account",
+  medicationId:
+    "the pack rides nested under its medication, which is its parent in the file",
+};
+
+const ITEM_NOT_RESTORED: Record<string, string> = {
+  medicationId:
+    "written by the nested create under the restored medication, not by the row",
+};
+
+function sliceFrom(source: string, start: string, end: string): string {
+  const from = source.indexOf(start);
+  expect(from, `${start} not found`).toBeGreaterThan(-1);
+  const to = source.indexOf(end, from);
+  expect(to, `${end} after ${start} not found`).toBeGreaterThan(from);
+  return source.slice(from, to);
+}
+
+describe("medication pack backup completeness", () => {
+  const schema = readSource(SCHEMA, ["model MedicationInventoryItem {"]);
+  const columns = scalarFields(
+    modelBlock(schema, "MedicationInventoryItem"),
+    declaredModels(schema),
+  );
+  const serialiser = sliceFrom(
+    readSource(BACKUP_MODULE, ["inventoryItems: m.inventoryItems.map("]),
+    "inventoryItems: m.inventoryItems.map(",
+    "\n    })),",
+  );
+  const rowBuilder = sliceFrom(
+    readSource(RESTORE_MODULE, ["inventoryItems: {"]),
+    "inventoryItems: {",
+    "\n    },",
+  );
+  const serialised = new Set(
+    [...serialiser.matchAll(/\bi\.([a-zA-Z_$][\w$]*)/g)].map((m) => m[1]),
+  );
+  const restored = new Set(
+    [
+      ...rowBuilder.matchAll(/^ {8}([a-zA-Z_$][\w$]*):/gm),
+      ...rowBuilder.matchAll(/\{ ([a-zA-Z_$][\w$]*): /g),
+    ].map((m) => m[1]),
+  );
+
+  it("parses all three ends into a plausible shape", () => {
+    expect(columns).toContain("manufacturer");
+    expect(columns).toContain("notesEncrypted");
+    expect(serialised).toContain("manufacturer");
+    expect(restored).toContain("manufacturer");
+    expect(restored).toContain("id");
+  });
+
+  it("the backup carries every pack column", () => {
+    const missing = columns.filter(
+      (c) => !serialised.has(c) && !(c in ITEM_NOT_SERIALISED),
+    );
+    expect(
+      missing,
+      "MedicationInventoryItem columns the backup never reads. Carry each in the inventoryItems map of serialiseMedicationRow (and the backup schema and the restore), or add it to ITEM_NOT_SERIALISED with the reason.",
+    ).toEqual([]);
+  });
+
+  it("the restore writes every pack column back", () => {
+    const missing = columns.filter(
+      (c) => !restored.has(c) && !(c in ITEM_NOT_RESTORED),
+    );
+    expect(
+      missing,
+      "MedicationInventoryItem columns the restore never writes. Write each in the inventoryItems create of medicationRowData, or add it to ITEM_NOT_RESTORED with the reason.",
+    ).toEqual([]);
+  });
+
+  it("the exclusion lists carry no stale entry", () => {
+    for (const column of [
+      ...Object.keys(ITEM_NOT_SERIALISED),
+      ...Object.keys(ITEM_NOT_RESTORED),
+    ]) {
+      expect(columns, `${column} is no longer a pack column`).toContain(column);
+    }
+    for (const column of Object.keys(ITEM_NOT_SERIALISED)) {
+      expect(
+        serialised.has(column),
+        `${column} is excluded but serialised`,
+      ).toBe(false);
+    }
+  });
+});
