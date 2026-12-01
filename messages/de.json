@@ -2887,6 +2887,20 @@
       "removedToast": "Link zum Beipackzettel entfernt",
       "saveError": "Der Link zum Beipackzettel konnte nicht gespeichert werden.",
       "searchShort": "Suchen"
+    },
+    "backfillRange": {
+      "action": "Zeitraum nachtragen",
+      "from": "Von",
+      "to": "Bis",
+      "openCount": "{count, plural, one {# offene Dosis} other {# offene Dosen}}",
+      "stock": "Zieht {units, plural, one {# Einheit} other {# Einheiten}} vom Bestand ab.",
+      "empty": "Keine offenen Dosen in diesem Zeitraum.",
+      "confirm": "{count, plural, one {# Dosis als genommen markieren} other {# Dosen als genommen markieren}}",
+      "rangeInvalid": "Wähle höchstens {days, plural, one {# Tag} other {# Tage}}, spätestens bis heute.",
+      "loadFailed": "Die offenen Dosen konnten nicht geladen werden.",
+      "done": "{count, plural, one {# Dosis als genommen nachgetragen} other {# Dosen als genommen nachgetragen}}",
+      "nothing": "Nichts nachzutragen, alle Dosen im Zeitraum sind erfasst.",
+      "failed": "Die Dosen konnten nicht nachgetragen werden. Bitte versuche es erneut."
     }
   },
   "charts": {
@@ -3967,6 +3981,7 @@
         "summary": "{asleep} Schlaf, {awakenings, plural, other {#× wach}}",
         "asleepOnly": "{asleep} Schlaf",
         "source": "von {source}",
+        "timelineSource": "Verlauf von {source}",
         "previous": "Vorherige Nacht",
         "next": "Nächste Nacht",
         "empty": "Für diesen Tag ist keine Nacht erfasst.",
@@ -7161,7 +7176,10 @@
       "nocreds": "Google Health ist nicht konfiguriert. Hinterlege oben deine Google-OAuth-Zugangsdaten und versuche es erneut.",
       "token": "Der Token-Austausch mit Google ist fehlgeschlagen. Bitte starte die Verbindung erneut.",
       "generic": "Unbekannter Fehler bei der Verbindung. Bitte starte die Verbindung erneut.",
-      "already_linked": "Dieses Google-Konto ist schon mit einem anderen HealthLog-Profil verbunden. Melde dich bei Google mit dem Konto an, das zu diesem Profil gehört, oder trenne es zuerst vom anderen Profil."
+      "already_linked": "Dieses Google-Konto ist schon mit einem anderen HealthLog-Profil verbunden. Melde dich bei Google mit dem Konto an, das zu diesem Profil gehört, oder trenne es zuerst vom anderen Profil.",
+      "credentials": "Die gespeicherten Google-OAuth-Zugangsdaten lassen sich nicht mehr lesen, meist weil sich der Verschlüsselungsschlüssel des Servers geändert hat. Speichere Client-ID und Client-Secret oben erneut.",
+      "redirect_uri": "HealthLog kann seine Google-Callback-Adresse nicht bilden. Bitte den Betreiber, NEXT_PUBLIC_APP_URL auf genau die Adresse zu setzen, unter der HealthLog erreichbar ist (oder GOOGLE_HEALTH_REDIRECT_URI auf demselben Origin).",
+      "redirect_https": "Google akzeptiert nur eine https-Callback-Adresse (http nur für localhost). Bitte den Betreiber, HealthLog über https bereitzustellen und NEXT_PUBLIC_APP_URL auf diese Adresse zu setzen."
     },
     "integrations": {
       "withings": {
@@ -14388,7 +14406,7 @@
     "noMatchTitle": "Kein Treffer",
     "createTitle": "Eintrag anlegen",
     "editTitle": "Eintrag bearbeiten",
-    "formDescription": "Nur der Name ist Pflicht.",
+    "formDescription": "Ein Name oder eine Praxis genügt.",
     "name": "Name",
     "specialty": "Fachrichtung",
     "practice": "Praxis",
@@ -14917,7 +14935,6 @@
     "values": {
       "menuTitle": "Werte unter den Spuren",
       "trigger": "Werte ({count})",
-      "noneInWindow": "Keine Werte in diesem Zeitraum",
       "series": {
         "BLOOD_PRESSURE_SYS": "Blutdruck sys.",
         "BLOOD_PRESSURE_DIA": "Blutdruck dia."

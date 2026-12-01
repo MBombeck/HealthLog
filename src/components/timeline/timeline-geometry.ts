@@ -29,7 +29,7 @@ import type {
 
 import { doseText, itemLine, type ItemWordsFn } from "./item-words";
 import {
-  SERIES_HEIGHT,
+  seriesRowsEnd,
   layoutLabSeries,
   layoutSeries,
   type LabSeriesLayout,
@@ -1117,12 +1117,11 @@ export function layoutTimeline(input: {
   );
   const labSeries = layoutLabSeries(
     labInput,
-    seriesTop + series.length * SERIES_HEIGHT,
+    seriesRowsEnd(series, seriesTop),
     input.window,
     scale,
   );
-  const height =
-    seriesTop + (series.length + labSeries.length) * SERIES_HEIGHT + 4;
+  const height = seriesRowsEnd(labSeries, seriesRowsEnd(series, seriesTop)) + 4;
   return {
     width: input.width,
     height,

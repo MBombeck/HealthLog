@@ -164,8 +164,9 @@ describe("PUT /api/biomarkers/{id} — unit lock (real Postgres)", () => {
     expect(row.upperBound).toBe(100);
   });
 
-  it("counts a tombstoned reading, since an undo brings it back", async () => {
+  it("frees the unit once every reading is deleted, and keeps those deleted (#1116)", async () => {
     const { PUT } = await import("@/app/api/biomarkers/[id]/route");
+    const { POST: RESTORE } = await import("@/app/api/labs/restore/route");
     const prisma = getPrismaClient();
     const marker = await seedMarkerWithReadings(USER_ID, "Ferritin");
     await prisma.labResult.updateMany({
@@ -177,8 +178,29 @@ describe("PUT /api/biomarkers/{id} — unit lock (real Postgres)", () => {
       putReq(marker.id, { unit: "ng/mL" }),
       params(marker.id),
     );
+    expect(res.status).toBe(200);
 
-    expect(res.status).toBe(422);
+    // The undo would show the old numbers under the new unit unconverted.
+    const ids = (
+      await prisma.labResult.findMany({
+        where: { biomarkerId: marker.id },
+        select: { id: true },
+      })
+    ).map((r) => r.id);
+    const undo = await RESTORE(
+      new NextRequest("http://localhost/api/labs/restore", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ids }),
+      }),
+    );
+    expect(undo.status).toBe(200);
+    expect((await undo.json()).data.restored).toBe(0);
+    expect(
+      await prisma.labResult.count({
+        where: { biomarkerId: marker.id, deletedAt: null },
+      }),
+    ).toBe(0);
   });
 
   it("accepts the unchanged unit beside another edit", async () => {

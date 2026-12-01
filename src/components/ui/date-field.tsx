@@ -61,7 +61,8 @@ const DateFieldCalendar = dynamic(
 
 // Mirrors the `<DateInput>` height contract (minus the date-shadow rule, which
 // only applies to the native value text — here no native input is rendered).
-const FIELD_HEIGHT_CLASSES = "min-h-11 h-11 sm:min-h-10 sm:h-10";
+const FIELD_HEIGHT_CLASSES =
+  "min-h-11 h-11 sm:min-h-(--control-h) sm:h-(--control-h)";
 
 // `min-w-0` is load-bearing, not cosmetic. A field is almost always a flex item
 // (the date/time row, a form grid cell), and a flex item's `min-width: auto`

@@ -121,6 +121,39 @@ body,
 }
 
 /*
+ * `--control-h` — the standard control height the primitives read (`Button`
+ * `default` and `icon`, the fields from `sm` up): 40 px, and 36 px on a
+ * desktop (`desk:` below). A call site's own height class still wins over
+ * it, so the older hand-set heights stay what they were until they are swept.
+ */
+:root {
+  --control-h: 2.5rem;
+}
+@media (min-width: 40rem) and (hover: hover) and (pointer: fine) {
+  :root {
+    --control-h: 2.25rem;
+  }
+}
+
+/*
+ * `desk:` — a desktop: at least 640 px wide AND a mouse or trackpad. The
+ * control heights (UI standards §12) switch on this and on nothing else, so a
+ * phone, a touch tablet and a narrow window under a finger keep the 44 px
+ * touch sizes, and a width breakpoint alone never shrinks a target under a
+ * finger. Two heights under it:
+ *
+ *   h-control          36 px  page-level actions, form fields, footers
+ *   h-control-compact  32 px  actions inside a list row or a card header
+ *
+ * One row holds one of the two, never both.
+ */
+@custom-variant desk {
+  @media (min-width: 40rem) and (hover: hover) and (pointer: fine) {
+    @slot;
+  }
+}
+
+/*
  * `keyboard-open:` — while the on-screen keyboard is up (see the keyboard
  * rules further down). A bottom sheet then stands on the keyboard, not on
  * the home indicator, so its safe-area padding has nothing left to clear.
@@ -138,6 +171,9 @@ body,
      default scale starts at sm (640px), which leaves a gap between an iPhone SE
      and a small tablet where two-up grids of fixed-width content overflow. */
   --breakpoint-xs: 30rem;
+  /* Control heights under `desk:` (see the variant above). */
+  --spacing-control: 2.25rem;
+  --spacing-control-compact: 2rem;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
@@ -1497,38 +1533,25 @@ html [data-sonner-toaster][data-y-position="bottom"] {
   max-width: max-content;
 }
 
-/* ── A grid fills by count ───────────────────────────────────────────
- * The columns of a grid of cards or tiles follow how many children it has,
- * counted by the selectors themselves, so a tile that renders nothing does
- * not count and no row ends half empty. One column on a phone; two from
- * `sm`, where a child left alone in the last row spans it (a single child
- * spans the whole grid); with `cols-by-count`, three from `lg` when three divide
- * the count (3, 6, 9). `cols-by-count-2` stops at two, for cards that need the
- * room. The element keeps its own `grid` and `gap-*`. UI standards §21. */
-@utility cols-by-count-2 {
+/* ── Card grids keep their column width ──────────────────────────────
+ * A fixed column count per breakpoint: one on a phone, two from `sm`, and
+ * with `card-grid` three from `lg`. `card-grid-2` stops at two, for cards
+ * that need the room. Every card keeps its column width, whatever the
+ * count: the last card of an odd count stays one column wide and a half row
+ * is fine. The element keeps its own `grid` and `gap-*`. UI standards §21. */
+@utility card-grid-2 {
   grid-template-columns: minmax(0, 1fr);
   @media (width >= 40rem) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    & > :last-child:nth-child(odd) {
-      grid-column: 1 / -1;
-    }
   }
 }
-@utility cols-by-count {
+@utility card-grid {
   grid-template-columns: minmax(0, 1fr);
   @media (width >= 40rem) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    & > :last-child:nth-child(odd) {
-      grid-column: 1 / -1;
-    }
   }
   @media (width >= 64rem) {
-    &:has(> :last-child:nth-child(3n)) {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      & > :last-child:nth-child(odd) {
-        grid-column: auto;
-      }
-    }
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

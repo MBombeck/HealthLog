@@ -116,7 +116,7 @@ export function MedicationCardsView<T extends CardMedication>({
           <div
             id={panelId}
             hidden={!open}
-            className={cn("cols-by-count-2 grid gap-4", !open && "hidden")}
+            className={cn("card-grid-2 grid gap-4", !open && "hidden")}
           >
             {open && group.medications.map(renderCard)}
           </div>
@@ -148,7 +148,7 @@ export function MedicationCardsView<T extends CardMedication>({
     <div className="space-y-6">
       {activeMeds.length > 0 && (
         <div className="space-y-3.5">
-          <div className="cols-by-count-2 grid gap-4">
+          <div className="card-grid-2 grid gap-4">
             {activeMeds.map(renderCard)}
           </div>
         </div>
@@ -159,7 +159,7 @@ export function MedicationCardsView<T extends CardMedication>({
           <h2 className="text-muted-foreground text-sm font-medium">
             {inactiveLabel} ({inactiveMeds.length})
           </h2>
-          <div className="cols-by-count-2 grid gap-4">
+          <div className="card-grid-2 grid gap-4">
             {inactiveMeds.map(renderCard)}
           </div>
         </div>

@@ -200,6 +200,15 @@ A card's actions live in **one** row, and that row is the **last thing in the ca
 - **The row is always right-aligned and its buttons are centred on it.** There is no left-aligned form: the `align="start"` exception for link-only rows is gone (1.50), because those cards read as the odd ones out beside every card whose button stands on the right. A switch in a `SwitchRow` is likewise centred on its row, with or without a description. Guard: `settings-card-actions-guard.test.ts`.
 - **Guard:** `healthlog/card-action-row` (lint, `error`) refuses each of the above inside a `SettingsCardActions`: a size other than `sm`, a sizing class on a button, a layout class on the row, `align="start"` around a primary or destructive action, a disk glyph, and anything after the row.
 
+### Control heights on a desktop
+
+Two heights, and one row holds only one of them. On a desktop (`desk:`, at least 640 px wide with a mouse or trackpad, defined in `globals.css`):
+
+- **36 px, `h-control`, the standard tier:** the page header's actions (Add, the wrench), every field (`Input`, `NativeSelect`, `SelectTrigger`, `DateField`, `TimeField`), filter rows, a card's action row, a sheet's or dialog's `ActionPair`, and any button standing beside a field.
+- **32 px, `h-control-compact`, the compact tier:** an action inside a list row (the start page's compact pair, a row's edit and delete) and a control in a card header (a chart's range segments and its settings button, a card's "⋯").
+
+A phone, a touch tablet and a narrow window keep their sizes: 44 px under a finger, the compact pair's 32 px face with its 44 px target. Nothing switches a control height on width alone. The primitives carry the tiers (`Button` `default` and `icon` take 36, `sm`, `compact` and `icon-sm` take 32, `Segmented size="sm"` takes 32); a call site picks the size and adds no height class. The older call sites that still spell one (`min-h-11 sm:min-h-9`, `size-10`, …) are counted and may only get fewer: `button-height-ratchet.test.ts` against `button-height-baseline.json`. `e2e/control-heights.spec.ts` measures the page header, the chart headers and the action pairs at 1440 px and allows 32 and 36 only.
+
 ## 13. Settings + Admin card rhythm; owned by the container
 
 - **`SettingsCard` is gap-based**, like `Card`: `flex flex-col gap-4 p-4 md:p-6`. The header > body distance comes from the container's gap. A call site never adds `mt-4` to its first body child, never `mb-4` to the header, never `space-y-4` to the card. A denser card overrides the gap on the card itself (`className="gap-2"`), exactly as `Card` does.
@@ -289,8 +298,8 @@ Nothing may be too long, least of all on a phone. Each rule below is one compone
 - **A label has no colon.** `Label` names the field; nothing draws a colon after it, and there is no switch to add one. Guards: `label-colon-guard.test.tsx`, `form-label-wording-guard.test.ts`.
 - **Page heights on a phone are frozen** in `e2e/mobile-height-budgets.json`, measured by `e2e/mobile-height.spec.ts` on the seeded mobile-routes record. A page over its budget fails; a page more than 15 % under it fails too, so a shorter page writes its number down. `target` is where the page is meant to arrive. Raise a budget only in a reviewed change that says why.
 
-## 21. Grids fill by count; sideways rows fade
+## 21. Card grids keep their column width; sideways rows fade
 
-A grid of cards or tiles takes its columns from how many children it has (`cols-by-count`, globals.css, counted by the selectors, so a tile that renders nothing does not count): one child spans the row, a count three divides takes three columns on a wide screen, any other count two, and a child left alone in a two-column row spans it. No row ends half empty. `cols-by-count-2` stops at two columns, for cards that need the room (medication cards, chart tiles). A chip group with a free-entry button ends in that button spanning the rest of its row (`UnitsPerDoseField`). The start-page tile strip keeps a rule of its own.
+A grid of cards or tiles has a fixed column count per breakpoint (`card-grid`, globals.css): one column on a phone, two from `sm`, three from `lg`. `card-grid-2` stops at two columns, for cards that need the room (medication cards, chart tiles). Every card keeps its column width, whatever the count: a lone card does not span the row, and the last card of an odd count stays one column wide. A half row is fine; a stretched card is not. A chip group with a free-entry button ends in that button spanning the rest of its row (`UnitsPerDoseField`); that is a button group, not a card grid. The start-page tile strip keeps a rule of its own.
 
-A row that scrolls sideways (`SubNavRow`, the score row) fades at the edge it continues past (`scroll-fade-x`) and never cuts a pill or tile with a hard edge. Under a centred tile, a line of text is `max-w-full`, or it is as wide as its text and runs past the tile. `e2e/layout-fit.spec.ts` checks horizontal overflow and text overlap at 390 px.
+A row that scrolls sideways (`SubNavRow`, the score row) fades at the edge it continues past (`scroll-fade-x`) and never cuts a pill or tile with a hard edge. Under a centred tile, a line of text is `max-w-full`, or it is as wide as its text and runs past the tile. `e2e/layout-fit.spec.ts` checks horizontal overflow and text overlap at 390 px, one column per card grid at 390 px, and equal card widths in every card grid at 1440 px.

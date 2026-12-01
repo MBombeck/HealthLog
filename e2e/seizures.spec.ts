@@ -10,6 +10,8 @@
  *   4. a11y: axe over the diary and the details sheet, serious/critical only.
  *   5. A link to a seizure older than the diary's period opens it, and the
  *      edit lands.
+ *   6. A seizure recorded after another period was chosen is in that
+ *      period's list: the period's end is open, not the moment of the choice.
  *
  * The flows mutate the one seeded account, so this file runs in a single
  * project (see `playwright.config.ts`) and serially, and clears its own rows
@@ -66,6 +68,30 @@ test.describe("seizure diary", () => {
       { timeout: 15_000 },
     );
     await expect(page.locator("[data-seizure-id]")).toHaveCount(1);
+    await expect(page.locator('[data-figure="recorded"] dd')).toHaveText("1");
+  });
+
+  test("a seizure recorded after choosing a period lands in its list", async ({
+    page,
+  }) => {
+    await page.goto("/seizures");
+    await page.locator('[data-slot="seizure-range-30"]').click();
+    await expect(page.locator('[data-slot="seizure-start"]')).toBeVisible({
+      timeout: 15_000,
+    });
+    // The seizure starts after the choice, so a period that ended at the
+    // choice would leave it out.
+    await page.waitForTimeout(1_100);
+    await page.locator('[data-slot="seizure-start"]').click();
+    await expect(page.locator('[data-slot="seizure-stop"]')).toBeVisible();
+    await page.locator('[data-slot="seizure-stop"]').click();
+
+    await expect(page.locator('[data-slot="seizure-add-details"]')).toBeVisible(
+      { timeout: 15_000 },
+    );
+    await expect(page.locator("[data-seizure-id]")).toHaveCount(1, {
+      timeout: 15_000,
+    });
     await expect(page.locator('[data-figure="recorded"] dd')).toHaveText("1");
   });
 

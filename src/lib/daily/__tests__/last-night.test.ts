@@ -155,6 +155,18 @@ describe("readLastNight", () => {
     });
   });
 
+  it("gives last night's minutes without a nap the same wake day", async () => {
+    findMany.mockResolvedValueOnce([
+      row("2026-07-16T05:00:00.000Z", 420),
+      // A 40-minute nap at 15:00 local on the same wake day.
+      row("2026-07-16T13:40:00.000Z", 40),
+    ]);
+    expect(await readLastNight("u1", TZ, TODAY, NOW)).toEqual({
+      night: TODAY,
+      asleepMinutes: 420,
+    });
+  });
+
   it("files a night slept abroad under its own zone's wake day", async () => {
     // Woke 06:30 in Tokyo on the 16th: 23:30 on the 15th in Berlin, the
     // profile zone, whose calendar would call it yesterday's night.

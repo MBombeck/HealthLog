@@ -59,7 +59,7 @@
         "value": 92,
         "weight": 0.25,
         "observed": {
-          "value": 388,
+          "value": 386,
           "unit": "minutes/night",
           "asOf": "anchor+0d+00:00:00",
           "label": null

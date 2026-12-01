@@ -197,6 +197,8 @@ const SILENT_ONLY: Record<string, string> = {
   "lib/jobs/medication-intake-import.ts": "a file import of past doses",
   "lib/jobs/intake-auto-skip.ts": "the auto-miss pass, no person's decision",
   "lib/jobs/intake-auto-take.ts": "the auto-take pass, no person's decision",
+  "lib/medications/backfill-doses.ts":
+    "past doses logged over a range of days; nothing on a phone waits for them",
   "lib/medications/intake-slot-dedup.ts": "collapses duplicate rows of a slot",
   "lib/telegram-dose-snooze.ts": "a snooze records no take or skip",
   "lib/medications/courses.ts": "a course change, no dose recorded",

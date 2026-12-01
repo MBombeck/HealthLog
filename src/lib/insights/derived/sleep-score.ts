@@ -43,7 +43,9 @@ import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import {
   asleepMidpointMinutes,
-  reconstructSleepNights,
+  daySleepMinutes,
+  reconstructSleepSessions,
+  separateNightsAndNaps,
   type SleepStageRow,
 } from "@/lib/analytics/sleep-night";
 import { isLastNight, lastNightOnRecord } from "@/lib/sleep/last-night";
@@ -371,6 +373,8 @@ interface SleepRow {
    */
   source?: MeasurementSource | null;
   deviceType?: string | null;
+  /** The session a source recorded the row in (`sleep/session-mark.ts`). */
+  externalId?: string | null;
   /** The row's own zone, which files a night slept abroad (`wakeDayOf`). */
   timeZone?: string | null;
 }
@@ -378,7 +382,13 @@ interface SleepRow {
 export interface NightSummary {
   /** Wake-day key (YYYY-MM-DD) the night is filed under. */
   night: string;
+  /** The main night's asleep minutes; 0 on a day of naps alone. */
   asleepMinutes: number;
+  /**
+   * The day's sleep, main night plus naps (`daySleepMinutes`). Read only
+   * where the day's total is meant, such as the sleep debt.
+   */
+  dayAsleepMinutes: number;
   awakeMinutes: number;
   remMinutes: number;
   deepMinutes: number;
@@ -389,20 +399,12 @@ export interface NightSummary {
 }
 
 /**
- * Adapt the canonical per-night reconstruction (`reconstructSleepNights`) into
- * the `NightSummary` shape the Sleep Score scorers consume. ONE ENGINE: the
- * same session-clustering, local-wake-day keying, and multi-source writer
- * dedup the dashboard / hypnogram / doctor surfaces use now also backs the
- * Sleep Score, so a multi-source night (WHOOP + Apple Health) is counted ONCE,
- * not summed across writers.
- *
- * This is an ADAPTER, not a drop-in: `reconstructSleepNights` returns the
- * canonical asleep total + per-stage map + in-bed/awake totals, and this
- * function derives the score-only fields the canonical engine does not carry —
- * `remMinutes` / `deepMinutes` from the stage map, `hasStageBreakdown` from the
- * presence of any granular stage, and `midpoint` from the asleep span (the
- * canonical night's wake instant minus half the asleep minutes), expressed in
- * the user's wall clock.
+ * Adapt the canonical sessions (`reconstructSleepSessions`, split into main
+ * night and naps by `separateNightsAndNaps`) into the `NightSummary` the
+ * scorers consume: one engine, so a multi-source night is counted once, as
+ * on every other sleep surface. Derives `remMinutes` / `deepMinutes` from the
+ * stage map, `hasStageBreakdown` from any granular stage, and `midpoint` from
+ * the main night's asleep span on the sleeper's wall clock.
  *
  * `tz` is the IANA zone the midpoint is expressed against: a sleeper's
  * 03:00-local midpoint must read as minutes-of-day in THEIR wall clock, not
@@ -410,6 +412,9 @@ export interface NightSummary {
  * the offset. Defaults to UTC for back-compatible pure use. `priorityJson` is
  * the user's persisted source priority (or null for the defaults) so the
  * writer-dedup ladder matches every other sleep surface.
+ *
+ * Every figure but `dayAsleepMinutes` is the MAIN night's, so a nap on the
+ * same wake day can neither lift nor sink the night's score.
  */
 export function reconstructNights(
   rows: SleepRow[],
@@ -422,45 +427,38 @@ export function reconstructNights(
     sleepStage: r.sleepStage,
     source: r.source ?? null,
     deviceType: r.deviceType ?? null,
+    externalId: r.externalId ?? null,
     timeZone: r.timeZone ?? null,
   }));
-  const nights = reconstructSleepNights(stageRows, tz, priorityJson);
-  return nights.map((n) => {
-    const rem = n.stages.REM ?? 0;
-    const deep = n.stages.DEEP ?? 0;
-    const core = n.stages.CORE ?? 0;
+  const days = separateNightsAndNaps(
+    reconstructSleepSessions(stageRows, tz, priorityJson),
+  );
+  return days.map((day) => {
+    const main = day.main;
+    const stages = main?.stages ?? {};
+    const rem = stages.REM ?? 0;
+    const deep = stages.DEEP ?? 0;
+    const core = stages.CORE ?? 0;
+    const asleepMinutes = main?.asleepMinutes ?? 0;
     const hasStageBreakdown = rem > 0 || deep > 0 || core > 0;
-    const awakeMinutes = n.awakeMinutes ?? 0;
-    // Efficiency denominator ("in bed"). The canonical engine sets
-    // `inBedMinutes` to null unless a real IN_BED row exists anywhere in the
-    // night — but a very common Apple-Health shape carries AWAKE rows and NO
-    // IN_BED row, for which the legacy reconstructor synthesised a denominator
-    // as `asleep + awake`. Taking the canonical null straight through silently
-    // dropped the efficiency sub-score for that whole class of night, which
-    // reweights the composite and shifts historical Sleep Scores. Restore the
-    // synthesised fallback ON TOP of the (correctly deduped) canonical totals:
-    // keep the real IN_BED figure when present, else synthesise `asleep + awake`
-    // when both are positive, else keep null (neither signal — no honest
-    // efficiency).
+    const awakeMinutes = main?.awakeMinutes ?? 0;
+    // Efficiency denominator: the real IN_BED figure, else `asleep + awake`
+    // (an Apple Health night of stages and AWAKE rows has no IN_BED row, and
+    // dropping its efficiency would reweight historical scores), else null.
     const inBedMinutes =
-      n.inBedMinutes != null
-        ? n.inBedMinutes
-        : n.asleepMinutes > 0 && awakeMinutes > 0
-          ? n.asleepMinutes + awakeMinutes
+      main?.inBedMinutes != null
+        ? main.inBedMinutes
+        : asleepMinutes > 0 && awakeMinutes > 0
+          ? asleepMinutes + awakeMinutes
           : null;
-    // Midpoint = centre of the MAIN session's asleep span. Not the whole
-    // night's: a nap on the same wake day would drag it into the afternoon.
-    // The main session is the nap convention's (`pickMainNightAndNaps`), so
-    // a day whose only sleep is a daytime nap has none: it still counts its
-    // minutes, it just has no place on the clock, exactly as the night view
-    // and the list show it without a main night.
-    const main = n.mainSession;
+    // A nap-only day has no main night, so no place on the clock.
     const midpoint = main
-      ? asleepMidpointMinutes(main.end, main.asleepMinutes, main.timeZone)
+      ? asleepMidpointMinutes(main.end, asleepMinutes, main.timeZone ?? tz)
       : null;
     return {
-      night: n.night,
-      asleepMinutes: n.asleepMinutes,
+      night: day.night,
+      asleepMinutes,
+      dayAsleepMinutes: daySleepMinutes(day),
       awakeMinutes,
       remMinutes: rem,
       deepMinutes: deep,
@@ -533,6 +531,7 @@ export async function computeSleepScore(
       value: true,
       measuredAt: true,
       sleepStage: true,
+      externalId: true,
       source: true,
       deviceType: true,
       timeZone: true,
@@ -773,6 +772,7 @@ export async function computeSleepScoreHistory(
       value: true,
       measuredAt: true,
       sleepStage: true,
+      externalId: true,
       source: true,
       deviceType: true,
     },
