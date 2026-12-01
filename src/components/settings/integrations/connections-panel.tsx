@@ -30,6 +30,7 @@ import {
   OAUTH_INTEGRATIONS,
   OAuthIntegrationCard,
 } from "@/components/settings/integrations/oauth-integration-card";
+import { integrationDocsHref } from "@/components/settings/integrations/setup-guide-link";
 import {
   pickStatus,
   useIntegrationStatuses,
@@ -140,7 +141,13 @@ const PROVIDER_ONLY_REASONS: Partial<
   // The connect route itself refuses with these: the stored app cannot be
   // decrypted, or the callback address cannot be built (unset or malformed,
   // or plain http on a host Google does not accept http for).
-  googleHealth: new Set(["credentials", "redirect_uri", "redirect_https"]),
+  googleHealth: new Set([
+    "credentials",
+    "redirect_uri",
+    "redirect_https",
+    // The grant worked, but the Google account has no Google Health profile.
+    "account_not_linked",
+  ]),
 };
 
 type OAuthOutcome =
@@ -290,9 +297,24 @@ export function ConnectionsPanel({
     } else {
       // Known reason tags resolve to a specific message; anything else falls
       // back to the generic copy (matching the Withings handler).
+      // An account without a Google Health profile is fixed outside
+      // HealthLog; the guide says how, so the toast links to it.
+      const guide =
+        provider === "googleHealth" &&
+        oauthOutcome.reason === "account_not_linked"
+          ? integrationDocsHref("google-health")
+          : null;
       showErrorToast(t(`settings.${provider}OauthFailed`), {
         description: t(oauthReasonKey(provider, oauthOutcome.reason)),
         duration: 10_000,
+        ...(guide
+          ? {
+              action: {
+                label: t("settings.googleHealthOauthGuide"),
+                onClick: () => window.open(guide, "_blank", "noopener"),
+              },
+            }
+          : {}),
       });
     }
   }, [oauthOutcome, router, queryClient, t]);

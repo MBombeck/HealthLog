@@ -9,7 +9,11 @@ import { verifyCallbackActor } from "@/lib/integrations/oauth-kit/connect-target
 import { annotate, getEvent } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { encrypt } from "@/lib/crypto";
-import { fetchProfile, accountIdFor } from "@/lib/google-health/client";
+import {
+  accountIdFor,
+  fetchProfile,
+  GoogleHealthAccountNotLinkedError,
+} from "@/lib/google-health/client";
 import { googleHealthOAuth } from "@/lib/google-health/oauth";
 import { getGoogleHealthScopeString } from "@/lib/google-health/oauth";
 import { getUserGoogleHealthCredentials } from "@/lib/google-health/credentials";
@@ -34,6 +38,11 @@ import { timingSafeEqual } from "node:crypto";
  * row's `userId` (never parsed from the cookie value) and cross-checked against
  * the session. The row is consumed (deleted) atomically on every exit branch so
  * a replay of the same nonce fails the second time.
+ *
+ * `account_not_linked`: the grant worked, but the Google account has no
+ * Google Health profile yet (Google's `ACCOUNT_NOT_LINKED`). The refusal comes
+ * from the profile read, before anything is stored, so no connection row is
+ * written for such an account.
  *
  * Reason tags distinguish the post-delete branches for the audit trail:
  * `csrf1` (URL/cookie mismatch, short-circuit before delete), `replay` (P2025 —
@@ -254,6 +263,10 @@ export const GET = apiHandler(async (request: NextRequest) => {
       response.cookies.delete(GOOGLE_HEALTH_OAUTH_STATE_COOKIE);
       return response;
     } catch (err) {
+      if (err instanceof GoogleHealthAccountNotLinkedError) {
+        annotate({ meta: { reason: "account_not_linked" } });
+        return ERR("account_not_linked");
+      }
       getEvent()?.setError(err);
       return ERR("token");
     }
