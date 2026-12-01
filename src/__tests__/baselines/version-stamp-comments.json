@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2762,
-  "total": 8541,
+  "total": 8540,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -968,7 +968,7 @@
     "components/insights/mood/mood-insights-breakdowns.tsx": 3,
     "components/insights/mood/mood-insights-sections.tsx": 6,
     "components/insights/mood/mood-insights-shared.tsx": 3,
-    "components/insights/mood/mood-narrative-feed.tsx": 2,
+    "components/insights/mood/mood-narrative-feed.tsx": 1,
     "components/insights/mood/mood-patterns.tsx": 1,
     "components/insights/mood/mood-stability-tile.tsx": 1,
     "components/insights/mood/mood-structured-tag-breakdown.tsx": 2,

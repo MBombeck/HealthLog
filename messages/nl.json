@@ -2751,7 +2751,8 @@
         "oneShot": "Een eenmalig medicijn heeft één kuur.",
         "invalidRange": "De laatste dag kan niet vóór de eerste liggen.",
         "generic": "Dat is niet opgeslagen. Probeer het opnieuw."
-      }
+      },
+      "changeDose": "Dosis wijzigen"
     },
     "composition": {
       "title": "Samenstelling",
