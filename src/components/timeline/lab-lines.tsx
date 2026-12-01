@@ -37,7 +37,8 @@ import {
   formatDayMonth,
   formatDayMonthYear,
 } from "./timeline-dates";
-import { seriesNameLines, type TimelineLayout } from "./timeline-geometry";
+import { SeriesRowLabel } from "./series-row-label";
+import type { TimelineLayout } from "./timeline-geometry";
 import { withLabUnit } from "@/lib/labs/dimensionless";
 
 /** "18 ng/mL", every digit the reading holds, in the reader's locale. */
@@ -107,9 +108,6 @@ export function labReadingsIn(
 
 /* ─── The rows on the chart ───────────────────────────────────────────────── */
 
-/** Where a row's name and latest value start, as on the value lines. */
-const TEXT_X = 16;
-
 /**
  * A reading's mark: a dot in range (or without one), a triangle pointing up
  * above it and down below it. Every mark takes the row's `currentColor`.
@@ -173,14 +171,11 @@ export function LabLines({
   seriesColor: (key: string) => string;
   valueText: LabValueText;
 }) {
-  const { t } = useTranslations();
   const { scale, width } = layout;
   const rows = layout.labSeries;
   const selectedTo = selectedBucket
     ? dayKey(dayNumber(bucketAfter(selectedBucket, bucket)) - 1)
     : null;
-  const nameLines = (key: string) =>
-    seriesNameLines(seriesLabel(key), scale.x0 - 12 - TEXT_X, 13);
   return (
     <>
       {/* The hairline above the rows, when no value line drew it already. */}
@@ -195,7 +190,6 @@ export function LabLines({
       )}
       {rows.map((row) => {
         const color = seriesColor(row.key);
-        const lines = nameLines(row.key);
         return (
           <g
             key={row.key}
@@ -233,40 +227,20 @@ export function LabLines({
                 )}
               </g>
             )}
-            <line
-              data-slot="timeline-series-swatch"
-              x1={1.5}
-              x2={10.5}
-              y1={row.top + 8}
-              y2={row.top + 8}
-              stroke="currentColor"
-              strokeWidth={3}
-              strokeLinecap="round"
+            <SeriesRowLabel
+              top={row.top}
+              columnRight={scale.x0 - 12}
+              name={seriesLabel(row.key)}
+              value={
+                row.latest === null
+                  ? null
+                  : valueText(
+                      row.latest.value,
+                      row.latest.sourceValue,
+                      row.unit,
+                    )
+              }
             />
-            <text
-              data-slot="timeline-series-name"
-              x={TEXT_X}
-              y={row.top + 12}
-              fontSize={13}
-              fontWeight={500}
-              fill="var(--foreground)"
-            >
-              {lines.map((line, i) => (
-                <tspan key={i} x={TEXT_X} dy={i === 0 ? 0 : 15}>
-                  {line}
-                </tspan>
-              ))}
-            </text>
-            <text
-              x={TEXT_X}
-              y={row.top + 30 + (lines.length - 1) * 15}
-              fontSize={12}
-              fill="var(--muted-foreground)"
-            >
-              {row.latest === null
-                ? t("timeline.values.noneInWindow")
-                : valueText(row.latest.value, row.latest.sourceValue, row.unit)}
-            </text>
             {row.path && (
               <path
                 d={row.path}
