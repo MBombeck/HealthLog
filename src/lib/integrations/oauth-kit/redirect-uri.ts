@@ -16,6 +16,24 @@ export function derivedRedirectUri(
   return envOr(envVar, `${envValue("NEXT_PUBLIC_APP_URL")}${callbackPath}`);
 }
 
+/**
+ * Why a checked redirect URI was refused. `https`: the URI is plain http on a
+ * host that is not loopback, which the provider refuses as well; `invalid`:
+ * anything else the operator has to correct (unset, not absolute, wrong path,
+ * origin differing from `NEXT_PUBLIC_APP_URL`).
+ */
+export type RedirectUriProblem = "https" | "invalid";
+
+/** The operator's redirect URI configuration cannot be used. */
+export class RedirectUriConfigError extends Error {
+  readonly problem: RedirectUriProblem;
+  constructor(problem: RedirectUriProblem, message: string) {
+    super(message);
+    this.name = "RedirectUriConfigError";
+    this.problem = problem;
+  }
+}
+
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
 /**
@@ -31,6 +49,11 @@ const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
  *   - https, or http on a loopback development host,
  *   - on the fixed callback path,
  *   - and an explicit URI must share its origin with `NEXT_PUBLIC_APP_URL`.
+ *
+ * Trailing slashes on `NEXT_PUBLIC_APP_URL` are dropped before the callback
+ * path is appended; `https://host/` would otherwise yield `//api/...` and be
+ * refused as the wrong path. A refusal is a `RedirectUriConfigError`, so a
+ * connect can tell the operator what to fix instead of failing with a 500.
  */
 export function checkedRedirectUri(
   label: string,
@@ -38,11 +61,12 @@ export function checkedRedirectUri(
   callbackPath: string,
 ): string {
   const explicit = envValue(envVar);
-  const appUrl = envValue("NEXT_PUBLIC_APP_URL");
+  const appUrl = envValue("NEXT_PUBLIC_APP_URL")?.replace(/\/+$/, "");
   const raw = explicit ?? (appUrl ? `${appUrl}${callbackPath}` : undefined);
 
   if (!raw) {
-    throw new Error(
+    throw new RedirectUriConfigError(
+      "invalid",
       `${label} redirect_uri is not configured — set ${envVar} or NEXT_PUBLIC_APP_URL`,
     );
   }
@@ -51,7 +75,10 @@ export function checkedRedirectUri(
   try {
     parsed = new URL(raw);
   } catch {
-    throw new Error(`${label} redirect_uri is not an absolute URL: ${raw}`);
+    throw new RedirectUriConfigError(
+      "invalid",
+      `${label} redirect_uri is not an absolute URL: ${raw}`,
+    );
   }
 
   const isLoopback = LOOPBACK_HOSTS.has(parsed.hostname);
@@ -59,13 +86,15 @@ export function checkedRedirectUri(
     parsed.protocol !== "https:" &&
     !(parsed.protocol === "http:" && isLoopback)
   ) {
-    throw new Error(
+    throw new RedirectUriConfigError(
+      "https",
       `${label} redirect_uri must be https (or http on localhost): ${parsed.origin}`,
     );
   }
 
   if (parsed.pathname !== callbackPath) {
-    throw new Error(
+    throw new RedirectUriConfigError(
+      "invalid",
       `${label} redirect_uri must target ${callbackPath}, got ${parsed.pathname}`,
     );
   }
@@ -75,10 +104,14 @@ export function checkedRedirectUri(
     try {
       appOrigin = new URL(appUrl).origin;
     } catch {
-      throw new Error(`NEXT_PUBLIC_APP_URL is not an absolute URL: ${appUrl}`);
+      throw new RedirectUriConfigError(
+        "invalid",
+        `NEXT_PUBLIC_APP_URL is not an absolute URL: ${appUrl}`,
+      );
     }
     if (parsed.origin !== appOrigin) {
-      throw new Error(
+      throw new RedirectUriConfigError(
+        "invalid",
         `${label} redirect_uri origin ${parsed.origin} does not match NEXT_PUBLIC_APP_URL origin ${appOrigin}`,
       );
     }

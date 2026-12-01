@@ -8,7 +8,12 @@ import { NextRequest } from "next/server";
 
 vi.mock("@/lib/db", () => ({
   prisma: {
-    apiToken: { findMany: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
+    apiToken: {
+      findMany: vi.fn(),
+      findUnique: vi.fn(),
+      update: vi.fn(),
+      updateMany: vi.fn(),
+    },
     stepUpElevation: { findUnique: vi.fn() },
     $queryRaw: vi.fn(),
     auditLog: { create: vi.fn() },
@@ -124,6 +129,7 @@ describe("POST /api/mcp/tokens — app token (Bearer)", () => {
     });
     vi.mocked(prisma.apiToken.findUnique).mockResolvedValue(APP_TOKEN);
     vi.mocked(prisma.apiToken.update).mockResolvedValue(APP_TOKEN);
+    vi.mocked(prisma.apiToken.updateMany).mockResolvedValue({ count: 1 });
     vi.mocked(prisma.user.findUnique).mockResolvedValue(user as never);
     vi.mocked(prisma.webauthnMfaCredential.count).mockResolvedValue(0);
     vi.mocked(prisma.passkey.count).mockResolvedValue(0);

@@ -251,6 +251,8 @@ describe("<LabList>", () => {
 
     // The category header reflects the filtered 1 row (tested further in browser DOM suite)
     expect(html).toContain("1 of 1 outside range");
+    // The row carries the filter into the detail, whose back link restores it.
+    expect(html).toContain('href="/labs/b1?list=status%3Dbelow"');
   });
 
   it("sorts by the saved preference and ignores a sort param in the URL", () => {

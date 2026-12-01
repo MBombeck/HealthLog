@@ -61,7 +61,11 @@ describe("WHOOP mappers against the fixture payloads", () => {
   it("maps cycles", async () => {
     const output = cycles.map((record) => ({
       id: record.id,
-      rows: mapCycle(record),
+      rows: mapCycle(
+        record,
+        "Europe/Berlin",
+        new Date("2026-03-10T00:00:00.000Z"),
+      ),
     }));
     await expect(await golden(output)).toMatchFileSnapshot(
       "./__golden__/map-cycle.json",

@@ -124,13 +124,17 @@ export const POST = apiHandler(async (request: NextRequest) => {
     });
   }
 
+  // `recovered`: the consumed token of a rotation whose answer never reached
+  // the device, exchanged again instead of read as a replay. That exchange
+  // also wrote its own `auth.refresh.grace` row, under the account.
+  const recovered = result.recovered === true;
   await auditLog("auth.token.refresh", {
     ipAddress: ip,
-    details: { policy: policy.policy },
+    details: { policy: policy.policy, ...(recovered ? { recovered } : {}) },
   });
   annotate({
     action: { name: "auth.token.refresh" },
-    meta: { token_policy: policy.policy },
+    meta: { token_policy: policy.policy, refresh_recovered: recovered },
   });
 
   return apiSuccess({
