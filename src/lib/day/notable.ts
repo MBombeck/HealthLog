@@ -119,6 +119,41 @@ export function extremesInSeries(
 }
 
 /**
+ * The extremes a long list shows: one per run (the timeline's chronicle).
+ *
+ * A value that keeps falling sets a new low every few days, and each of them
+ * is true, but a list of thirty "lowest in a long while" lines buries the
+ * events between them. A run is a type's extremes of one direction that
+ * follow each other within {@link EXTREME_MIN_SPAN_DAYS}; inside a run every
+ * later one goes past the one before it (an earlier day at least as extreme
+ * would have been its `since`), so the run's last day is its peak, and only
+ * that day keeps its line. Every other observation passes unchanged.
+ */
+export function extremeRunPeaks(
+  notables: readonly DatedNotable[],
+): DatedNotable[] {
+  /** The next newer extreme of each type and direction, walking back. */
+  const newer = new Map<string, string>();
+  const dropped = new Set<DatedNotable>();
+  const newestFirst = [...notables].sort((a, b) =>
+    b.date.localeCompare(a.date),
+  );
+  for (const n of newestFirst) {
+    if (n.kind !== "extremeHigh" && n.kind !== "extremeLow") continue;
+    const key = `${n.type ?? ""}:${n.kind}`;
+    const next = newer.get(key);
+    if (
+      next !== undefined &&
+      daysBetweenDateKeys(n.date, next) < EXTREME_MIN_SPAN_DAYS
+    ) {
+      dropped.add(n);
+    }
+    newer.set(key, n.date);
+  }
+  return notables.filter((n) => !dropped.has(n));
+}
+
+/**
  * Gaps in one type over `[from, to]`, dated on the first missing day. A gap
  * still open at `to` counts the days up to `to`.
  */
