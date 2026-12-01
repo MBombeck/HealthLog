@@ -752,9 +752,9 @@ export function VitalsDashboard(props: DashboardProps) {
             aria-label={
               isLoading ? t("insights.derived.vitals.loadingLabel") : undefined
             }
-            // Columns by the tiles it holds, so no row ends half empty
-            // (`cols-by-count`, globals.css).
-            className="cols-by-count grid gap-3"
+            // Fixed columns per breakpoint; every tile keeps its column
+            // width (`card-grid`, globals.css).
+            className="card-grid grid gap-3"
           >
             {isLoading
               ? Array.from({ length: 6 }).map((_, i) => (
@@ -776,7 +776,7 @@ export function VitalsDashboard(props: DashboardProps) {
           />
           <div
             data-slot="vitals-same-time-grid"
-            className="cols-by-count grid gap-4"
+            className="card-grid grid gap-4"
           >
             {cumulativeTiles.map((tile) => tile.node)}
           </div>
@@ -794,7 +794,7 @@ export function VitalsDashboard(props: DashboardProps) {
           />
           <div
             data-slot="vitals-mobility-grid"
-            className="cols-by-count grid gap-3"
+            className="card-grid grid gap-3"
           >
             {mobilityTiles.map((tile) => tile.node)}
           </div>
