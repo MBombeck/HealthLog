@@ -256,6 +256,9 @@ export function TimelineChart({
             height={layout.height}
             viewBox={`0 0 ${layout.width} ${layout.height}`}
             data-plot-left={layout.scale.x0}
+            data-plot-right={layout.scale.x1}
+            data-axis-start={layout.scale.xMid(layout.scale.fromDay)}
+            data-axis-end={layout.scale.xMid(layout.scale.toDay - 1)}
             aria-hidden="true"
             className="block select-none"
             onClick={(e) => {

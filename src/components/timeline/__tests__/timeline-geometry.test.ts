@@ -9,6 +9,8 @@ import { describe, expect, it } from "vitest";
 import {
   LineOccupancy,
   NEIGHBOUR_GAP,
+  PLOT_GUTTER,
+  placeInsideEdge,
   placeText,
   seriesNameLines,
   createScale,
@@ -88,27 +90,51 @@ describe("windowFor", () => {
     ).toEqual({ from: "2019-01-01", to: "2026-12-31" });
   });
 
-  it("shows twelve whole months that never run past this month", () => {
+  it("shows the last twelve months up to today", () => {
     expect(windowFor("year", TODAY, null)).toEqual({
-      from: "2025-11-01",
-      to: "2026-10-31",
+      from: "2025-10-08",
+      to: "2026-10-07",
+    });
+    // A selection inside them keeps the same window.
+    expect(windowFor("year", TODAY, "2025-10-08")).toEqual({
+      from: "2025-10-08",
+      to: "2026-10-07",
     });
     // An older selection stays in view, with months on both sides.
-    expect(windowFor("year", TODAY, "2026-01-03")).toEqual({
-      from: "2025-07-01",
-      to: "2026-06-30",
+    expect(windowFor("year", TODAY, "2025-01-03")).toEqual({
+      from: "2024-07-01",
+      to: "2025-06-30",
     });
   });
 
-  it("shows three months around the selection at `quarter`", () => {
+  it("shows the last three months up to today at `quarter`", () => {
+    expect(windowFor("quarter", TODAY, null)).toEqual({
+      from: "2026-07-08",
+      to: "2026-10-07",
+    });
+    expect(windowFor("quarter", TODAY, "2026-07-08")).toEqual(
+      windowFor("quarter", TODAY, null),
+    );
+    // Around an older selection: three whole months, ending in the past.
     expect(windowFor("quarter", TODAY, "2026-01-03")).toEqual({
       from: "2025-12-01",
       to: "2026-02-28",
     });
-    expect(windowFor("quarter", TODAY, null)).toEqual({
-      from: "2026-08-01",
-      to: "2026-10-31",
-    });
+  });
+
+  it("never ends after today, not even at the end of today's month", () => {
+    for (const zoom of ["year", "quarter"] as const) {
+      for (const today of ["2026-12-01", "2026-02-28", "2024-02-29"]) {
+        expect(windowFor(zoom, today, null).to).toBe(today);
+      }
+    }
+    expect(windowFor("all", "2026-12-01", null).to).toBe("2026-12-01");
+  });
+
+  it("keeps a chosen range as it is, a future end included", () => {
+    expect(
+      windowFor("range", TODAY, null, { from: "2026-09-01", to: "2026-11-30" }),
+    ).toEqual({ from: "2026-09-01", to: "2026-11-30" });
   });
 
   it("ignores a selection in the future", () => {
@@ -131,6 +157,106 @@ describe("createScale", () => {
     expect(scale.dayAt(scale.xMid("2026-03-15"))).toBe("2026-03-15");
     expect(scale.dayAt(0)).toBe("2026-01-01");
     expect(scale.dayAt(10_000)).toBe("2026-12-31");
+  });
+});
+describe("createScale with a gutter", () => {
+  const quarter = { from: "2026-07-08", to: "2026-10-07" };
+
+  it("puts the first and last day's middle one gutter in from each edge", () => {
+    const scale = createScale(quarter, 164, 1440, PLOT_GUTTER);
+    expect(scale.xMid(quarter.from)).toBeCloseTo(164 + PLOT_GUTTER, 6);
+    expect(scale.xMid(quarter.to)).toBeCloseTo(1440 - PLOT_GUTTER, 6);
+    expect(scale.x0).toBe(164);
+    expect(scale.x1).toBe(1440);
+    // At 1920 a day is wider than two gutters: half a day is the margin,
+    // still the same at both ends.
+    const wide = createScale(quarter, 164, 1920, PLOT_GUTTER);
+    const half = (wide.x("2026-07-09") - wide.x("2026-07-08")) / 2;
+    expect(half).toBeGreaterThan(PLOT_GUTTER);
+    expect(wide.xMid(quarter.from) - 164).toBeCloseTo(half, 6);
+    expect(1920 - wide.xMid(quarter.to)).toBeCloseTo(half, 6);
+  });
+
+  it("keeps the margin the same at both ends, in pixels, not in time", () => {
+    const year = { from: "2025-10-08", to: "2026-10-07" };
+    for (const width of [800, 1440, 1920]) {
+      const scale = createScale(year, 164, width, PLOT_GUTTER);
+      const left = scale.xMid(year.from) - scale.x0;
+      const right = scale.x1 - scale.xMid(year.to);
+      expect(left).toBeCloseTo(PLOT_GUTTER, 6);
+      expect(right).toBeCloseTo(PLOT_GUTTER, 6);
+    }
+  });
+
+  it("fills the plot with whole days once a day is wider than two gutters", () => {
+    const week = { from: "2026-10-01", to: "2026-10-07" };
+    const scale = createScale(week, 100, 800, PLOT_GUTTER);
+    expect(scale.x(week.from)).toBeCloseTo(100, 6);
+    expect(scale.x(dayNumber(week.to) + 1)).toBeCloseTo(800, 6);
+  });
+
+  it("reads every day back from its middle, and clamps outside", () => {
+    const scale = createScale(quarter, 164, 1440, PLOT_GUTTER);
+    for (const day of ["2026-07-08", "2026-08-15", "2026-10-07"]) {
+      expect(scale.dayAt(scale.xMid(day))).toBe(day);
+    }
+    expect(scale.dayAt(164)).toBe("2026-07-08");
+    expect(scale.dayAt(1440)).toBe("2026-10-07");
+  });
+
+  it("ends an open medication at the today line, its arrowhead inside the gutter", () => {
+    const scale = createScale(quarter, 164, 1440, PLOT_GUTTER);
+    const lane = layoutLane(
+      {
+        lane: {
+          key: "medications",
+          items: [
+            item({
+              id: "m",
+              kind: "medication",
+              start: "2026-05-01",
+              open: true,
+              label: "Ramipril",
+            }),
+          ],
+        },
+        top: 0,
+      },
+      quarter,
+      scale,
+      { words: WORDS, startMissing: "Startdatum fehlt", today: quarter.to },
+    );
+    const bar = lane.spans[0];
+    expect(bar.xEnd).toBeCloseTo(scale.xMid(quarter.to), 6);
+    // The arrowhead runs 1 to 7 px past the bar's end.
+    expect(bar.xEnd + 7).toBeLessThanOrEqual(scale.x1);
+  });
+});
+
+describe("labels at the right edge", () => {
+  it("moves a name that would run past the edge inside, whole", () => {
+    const occ = new LineOccupancy();
+    const text = "Ein recht langer Name";
+    const width = estimateTextWidth(text);
+    const start = placeInsideEdge(occ, "0:above", 990, text, 164, 1000);
+    expect(start).toBeCloseTo(1000 - width, 6);
+    // Text that fits from where it starts stays there.
+    expect(placeInsideEdge(occ, "1:above", 500, text, 164, 1000)).toBeNull();
+    // A taken spot is not used.
+    expect(placeInsideEdge(occ, "0:above", 990, text, 164, 1000)).toBeNull();
+  });
+
+  it("never draws a label past the plot at 1440 and 1920", () => {
+    for (const width of [1440, 1920]) {
+      const layout = layoutAt(width);
+      expect(layout.lanes.flatMap(boxes).length).toBeGreaterThan(0);
+      for (const lane of layout.lanes) {
+        for (const box of boxes(lane)) {
+          expect(box.b).toBeLessThanOrEqual(layout.scale.x1);
+          expect(box.a).toBeGreaterThanOrEqual(layout.scale.x0);
+        }
+      }
+    }
   });
 });
 
@@ -377,7 +503,7 @@ describe("layoutLane", () => {
     const grass = layout.spans.find((s) => s.item.id === "al-1")!;
     expect(grass.clippedLeft).toBe(true);
     expect(grass.xStart).toBe(164);
-    expect(grass.xEnd).toBeCloseTo(scale.x(dayNumber(TODAY) + 1), 6);
+    expect(grass.xEnd).toBeCloseTo(scale.xMid(TODAY), 6);
   });
 
   it("names an unknown start in the label", () => {
@@ -443,6 +569,7 @@ describe("label collision avoidance", () => {
   for (const width of [1180, 940, 700, 520]) {
     it(`never overlaps two labels or runs past the edge at ${width} px`, () => {
       const layout = layoutAt(width);
+      expect(layout.lanes.flatMap(boxes).length).toBeGreaterThan(0);
       for (const lane of layout.lanes) {
         const list = boxes(lane);
         for (const box of list) {
@@ -828,6 +955,7 @@ describe("label room (v1.42 final)", () => {
   it("never lets two names of one band overlap, on a row or across two", () => {
     for (const width of [390, 700, 1100, 1600]) {
       const layout = layoutAt(width);
+      expect(layout.lanes.flatMap(boxes).length).toBeGreaterThan(0);
       for (const lane of layout.lanes) {
         // Two names closer than a text line apart vertically share a band
         // (a row's names and the names above the next row's bars): they
