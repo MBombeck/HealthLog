@@ -327,9 +327,10 @@ export function mapCycle(c: WhoopCycle): MappedMeasurement[] {
 
   // The cycle's step total, one row per cycle on the same instant as the
   // rows above: it takes this function's `measuredAt` and stamps nothing of
-  // its own, so it follows wherever the cycle's rows are placed. The open cycle counts up through the day and the `cycle:`
-  // externalId overwrites in place, so the row is a day total and never a
-  // sum of deliveries. Null means WHOOP has no step data for the cycle.
+  // its own, so it follows wherever the cycle's rows are placed. The open
+  // cycle counts up through the day and the `cycle:` externalId overwrites
+  // in place, so the row is a day total and never a sum of deliveries. Null
+  // means WHOOP has no step data for the cycle.
   if (
     typeof c.step_count === "number" &&
     Number.isFinite(c.step_count) &&
