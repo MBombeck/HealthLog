@@ -15,7 +15,10 @@
  * no I/O beyond the two reads the validation needs.
  */
 import { prisma } from "@/lib/db";
-import { stampTokenLastUsed } from "@/lib/auth/token-last-used";
+import {
+  recordFirstTokenUse,
+  stampTokenLastUsed,
+} from "@/lib/auth/token-last-used";
 import { hashToken } from "@/lib/auth/hmac";
 import { SESSION_USER_SELECT, type SessionUser } from "@/lib/auth/session-user";
 
@@ -86,7 +89,8 @@ export interface BearerResolution {
  * a token carrying no `*` grant is admitted only when the caller names a scope
  * the token lists, or explicitly opts into `any-valid-token`.
  *
- * `lastUsedAt` is refreshed fire-and-forget on success.
+ * `lastUsedAt` is written before the request is served on a token's first
+ * use, and refreshed fire-and-forget, throttled, on every later one.
  */
 export async function resolveBearerToken(
   rawToken: string,
@@ -102,6 +106,7 @@ export async function resolveBearerToken(
       permissions: true,
       revoked: true,
       expiresAt: true,
+      lastUsedAt: true,
     },
   });
 
@@ -172,9 +177,17 @@ export async function resolveBearerToken(
     );
   }
 
-  // Fire-and-forget, at most once a minute per token: refresh lastUsedAt
-  // without blocking the caller or queueing a burst on the row lock.
-  stampTokenLastUsed(apiToken.id);
+  // The first use is written before the request is served: the refresh
+  // rotation reads "never used" off this column (`recordFirstTokenUse`). After
+  // that, fire-and-forget, at most once a minute per token, without blocking
+  // the caller or queueing a burst on the row lock.
+  if (apiToken.lastUsedAt === null) {
+    if (!(await recordFirstTokenUse(apiToken.id))) {
+      throw new BearerAuthError(401, "revoked", apiToken.userId, apiToken.id);
+    }
+  } else {
+    stampTokenLastUsed(apiToken.id);
+  }
 
   const expiresAt =
     apiToken.expiresAt ?? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);

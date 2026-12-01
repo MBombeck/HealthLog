@@ -40,7 +40,8 @@ function token(permissions: string[]): ApiToken {
     name: "iPhone",
     tokenHash: "hash",
     permissions,
-    lastUsedAt: null,
+    // Used before: this file is about the device stamp, not a first use.
+    lastUsedAt: new Date(),
     expiresAt: null,
     createdAt: new Date(),
     revoked: false,
