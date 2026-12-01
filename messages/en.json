@@ -2751,7 +2751,8 @@
         "oneShot": "A one-time medication has a single course.",
         "invalidRange": "The last day cannot be before the first.",
         "generic": "That did not save. Please try again."
-      }
+      },
+      "changeDose": "Change dose"
     },
     "composition": {
       "title": "Composition",
