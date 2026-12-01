@@ -6,7 +6,8 @@
  * v1.44 — the Coach nudges came back (gated on the Coach surface), the
  * checkup reminder switches joined (not a module, always shown), and a card
  * names the reminders set where their subject lives (dose times on the
- * medication, the cycle reminders in the per-event matrix).
+ * medication, the cycle reminders in the per-channel group, which moved in
+ * from the old `/notifications` page).
  */
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -82,9 +83,10 @@ describe("<NotificationsSection> reminder kinds", () => {
     expect(html).toContain('id="vorsorge-reminders"');
   });
 
-  it("links to the per-event matrix and to the delivery channels", () => {
+  it("points the cycle row at the per-channel group, never the old page", () => {
     const html = render({});
-    expect(html).toContain('href="/notifications"');
+    expect(html).toContain('href="/settings/notifications#per-channel"');
+    expect(html).not.toContain('href="/notifications"');
     expect(html).toContain('href="/settings/integrations#channels"');
   });
 });

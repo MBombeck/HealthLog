@@ -9879,8 +9879,6 @@
     "title": "Notifiche per canale",
     "eventColumn": "Evento",
     "loadError": "Impossibile caricare le impostazioni di notifica.",
-    "noChannels": "Configura prima un canale di notifica in Impostazioni > Integrazioni.",
-    "goToSettings": "Vai alle impostazioni del canale",
     "channelDisabled": "Disabilitato",
     "admin": {
       "deployFailedTitle": "Distribuzione fallita: {application}",
@@ -10005,10 +10003,7 @@
       "bodyTaken": "{medication}: segnata come assunta da {name}.",
       "bodySkipped": "{medication}: segnata come saltata da {name}."
     },
-    "loginRequired": "Accedi per gestire le notifiche.",
     "someChannelsGloballyDisabled": "Uno o più canali sono disattivati nelle impostazioni e non riceveranno notifiche.",
-    "reminderSettingsLink": "Impostazioni notifiche",
-    "channelsLink": "Canali di recapito",
     "handover": {
       "claimedTitle": "{name} ora ha un proprio account",
       "claimedEnd": "{name} ha preso in carico la propria cartella sanitaria. Il tuo accesso è terminato.",

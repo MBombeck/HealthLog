@@ -9879,8 +9879,6 @@
     "title": "Notifications par canal",
     "eventColumn": "Événement",
     "loadError": "Impossible de charger les paramètres de notification.",
-    "noChannels": "Configurez d’abord un canal de notification dans Paramètres > Intégrations.",
-    "goToSettings": "Aller aux paramètres du canal",
     "channelDisabled": "Désactivé",
     "admin": {
       "deployFailedTitle": "Échec du déploiement : {application}",
@@ -10005,10 +10003,7 @@
       "bodyTaken": "{medication} : marquée comme prise par {name}.",
       "bodySkipped": "{medication} : marquée comme sautée par {name}."
     },
-    "loginRequired": "Connectez-vous pour gérer les notifications.",
     "someChannelsGloballyDisabled": "Un ou plusieurs canaux sont désactivés dans les paramètres et ne recevront pas de notifications.",
-    "reminderSettingsLink": "Réglages des notifications",
-    "channelsLink": "Canaux de diffusion",
     "handover": {
       "claimedTitle": "{name} a maintenant son propre compte",
       "claimedEnd": "{name} a repris son dossier de santé. Votre accès a pris fin.",

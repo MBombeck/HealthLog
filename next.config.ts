@@ -165,6 +165,14 @@ const nextConfig: NextConfig = {
       // v1.18.1 — Sources is a standalone `/settings/sources` route again
       // (split back out of the Integrations sub-tabs), so the v1.18.0 redirect
       // to `/settings/integrations` was dropped.
+      // The per-channel matrix was a page of its own beside
+      // Settings > Notifications under the same name; it is now that page's
+      // last group. Bookmarks and installed PWAs keep resolving.
+      {
+        source: "/notifications",
+        destination: "/settings/notifications#per-channel",
+        permanent: true,
+      },
       // v1.18.0 — the standalone "Erinnerungen" hub at
       // `/settings/reminders` was a link-only page that duplicated the
       // canonical editors. Reminder TYPES now live in Notifications, each

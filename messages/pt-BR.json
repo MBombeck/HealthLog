@@ -9879,8 +9879,6 @@
     "title": "Notificações por canal",
     "eventColumn": "Evento",
     "loadError": "Não foi possível carregar as preferências de notificação.",
-    "noChannels": "Configure primeiro um canal de notificação em Configurações > Integrações.",
-    "goToSettings": "Ir para as configurações de canais",
     "channelDisabled": "Desativado",
     "admin": {
       "deployFailedTitle": "Falha na implantação: {application}",
@@ -10005,10 +10003,7 @@
       "bodyTaken": "{medication}: marcada como tomada por {name}.",
       "bodySkipped": "{medication}: marcada como pulada por {name}."
     },
-    "loginRequired": "Faça login para gerenciar as notificações.",
     "someChannelsGloballyDisabled": "Um ou mais canais estão desativados nas Configurações e não receberão notificações.",
-    "reminderSettingsLink": "Configurações de notificações",
-    "channelsLink": "Canais de entrega",
     "handover": {
       "claimedTitle": "{name} agora tem sua própria conta",
       "claimedEnd": "{name} assumiu o próprio registro de saúde. Seu acesso terminou.",

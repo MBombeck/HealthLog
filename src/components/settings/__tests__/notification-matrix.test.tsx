@@ -4,15 +4,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { I18nProvider } from "@/lib/i18n/context";
 
 /**
- * Notification-matrix page contract (QoL/UX audit 2026-07-08):
- *   - H2: the "no channels" CTA points at Settings > Integrations#channels,
- *     the surface that can actually add a channel (not the reminder-types
- *     screen, which no longer configures channels since v1.25.7).
- *   - M3: a failed load renders the shared `QueryErrorCard` with a Retry,
- *     never a bare alert box; the loading frame reserves a skeleton.
- *   - L1: the globally-disabled hint reads as a full sentence, not the bare
- *     "(Disabled)" inline tag.
- *   - M7: the page cross-links the other two notification surfaces.
+ * The per-channel group of Settings > Notifications (`#per-channel`), once
+ * the `/notifications` page:
+ *   - a skeleton while loading, an inline retry on a failed load;
+ *   - absent while no channel exists (the alerts group says where one is
+ *     added), so it never shows a matrix without columns;
+ *   - the globally-disabled hint reads as a full sentence;
+ *   - a switch without a stored row shows the server's default.
  */
 
 type AuthState = { isAuthenticated: boolean; isLoading: boolean };
@@ -44,12 +42,12 @@ vi.mock("@tanstack/react-query", () => ({
   }),
 }));
 
-import NotificationsPage from "../page";
+import { NotificationMatrix } from "../notification-matrix";
 
 function render() {
   return renderToStaticMarkup(
     <I18nProvider initialLocale="en">
-      <NotificationsPage />
+      <NotificationMatrix isAuthenticated={authState.isAuthenticated} />
     </I18nProvider>,
   );
 }
@@ -59,31 +57,27 @@ beforeEach(() => {
   queryState = { data: undefined, isLoading: false, isError: false };
 });
 
-describe("NotificationsPage", () => {
-  it("M3: renders a skeleton while loading, not a lone spinner", () => {
+describe("<NotificationMatrix>", () => {
+  it("renders a skeleton while loading, not a lone spinner", () => {
     queryState.isLoading = true;
     const html = render();
     expect(html).toContain('data-slot="notifications-loading"');
     expect(html).not.toContain("animate-spin");
   });
 
-  it("M3: renders the shared QueryErrorCard with a retry on load failure", () => {
+  it("renders an inline retry on load failure", () => {
     queryState.isError = true;
     const html = render();
-    expect(html).toContain('data-slot="query-error-card"');
+    expect(html).toContain('id="per-channel"');
     expect(html).toContain("Notification preferences could not be loaded.");
   });
 
-  it("H2 + L4: the no-channels CTA targets Settings > Integrations#channels", () => {
+  it("renders nothing while no channel exists", () => {
     queryState.data = { channels: [], preferences: [], eventTypes: [] };
-    const html = render();
-    expect(html).toContain('href="/settings/integrations#channels"');
-    // The reminder-types screen no longer configures channels — never point there.
-    expect(html).not.toContain('href="/settings/notifications"><');
-    expect(html).toContain("Settings &gt; Integrations");
+    expect(render()).not.toContain('id="per-channel"');
   });
 
-  it("M7: the matrix cross-links the reminder-types + channels surfaces", () => {
+  it("carries the #per-channel anchor the old address forwards to", () => {
     queryState.data = {
       channels: [
         {
@@ -98,11 +92,11 @@ describe("NotificationsPage", () => {
       eventTypes: ["MEDICATION_REMINDER"],
     };
     const html = render();
-    expect(html).toContain('href="/settings/notifications"');
-    expect(html).toContain('href="/settings/integrations#channels"');
+    expect(html).toContain('id="per-channel"');
+    expect(html).toContain('data-slot="notifications-kinds"');
   });
 
-  it("L1: the globally-disabled hint is a full sentence, not the bare tag", () => {
+  it("the globally-disabled hint is a full sentence, not the bare tag", () => {
     queryState.data = {
       channels: [
         {

@@ -25,6 +25,7 @@ import {
 } from "@/components/settings/event-switch-card";
 import { LowStockCard } from "@/components/settings/low-stock-card";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { NotificationMatrix } from "@/components/settings/notification-matrix";
 import { MoodReminderCard } from "@/components/settings/mood-reminder-card";
 import { NotificationContentCard } from "@/components/settings/notification-content-card";
 import { SettingsCard } from "@/components/settings/settings-card";
@@ -32,6 +33,7 @@ import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { VorsorgeReminderSwitchesCard } from "@/components/measurement-reminders/vorsorge-settings";
 import { Button } from "@/components/ui/button";
 import { InlineAction } from "@/components/ui/inline-action";
+import { NOTIFICATIONS_PER_CHANNEL_HREF } from "@/lib/links/hrefs";
 
 /**
  * `<NotificationsSection>` — Settings → Notifications ("Benachrichtigungen").
@@ -39,7 +41,7 @@ import { InlineAction } from "@/components/ui/inline-action";
  * The one home for every reminder kind. A reminder whose settings belong to
  * one place is set here; a reminder that is set where its subject lives (a
  * medication's dose times on the medication, the cycle reminders in the
- * per-event matrix) gets a row here that says where, so nothing has to be
+ * per-channel group at the foot) gets a row here that says where, so nothing has to be
  * found by luck.
  *
  * Each card is shown only while its module is on, read from the resolved
@@ -51,7 +53,9 @@ import { InlineAction } from "@/components/ui/inline-action";
  * (they are delivery providers); `/settings/channels` redirects there and this
  * page links to them. v1.44 — the Coach nudges came back from Settings > Coach
  * and the checkup reminder switches from the checkups arrangement page; both
- * old places link here (`/settings/coach#coach-nudge` forwards).
+ * old places link here (`/settings/coach#coach-nudge` forwards). The
+ * per-channel matrix moved in from `/notifications`, which forwards to
+ * `#per-channel`.
  */
 export function NotificationsSection() {
   const { isAuthenticated, user } = useAuth();
@@ -138,7 +142,7 @@ export function NotificationsSection() {
                     {t("settings.sections.notifications.elsewhere.cycle.title")}
                   </p>
                   <InlineAction asChild tone="muted">
-                    <Link href="/notifications">
+                    <Link href={NOTIFICATIONS_PER_CHANNEL_HREF}>
                       {t(
                         "settings.sections.notifications.elsewhere.cycle.link",
                       )}
@@ -193,18 +197,17 @@ export function NotificationsSection() {
           <NotificationContentCard isAuthenticated={isAuthenticated} />
         </div>
       </section>
-      {/* Cross-links to the other two notification surfaces. At the END of
-          the page: a screen that opens with two ways off it never says what
-          it is for. */}
+
+      {/* Group 4 — every kind against every channel. Absent until a channel
+          exists; the alerts group says where one is added. */}
+      <NotificationMatrix isAuthenticated={isAuthenticated} />
+
+      {/* The way to the delivery channels, at the END of the page: a screen
+          that opens with a way off it never says what it is for. */}
       <div
         className="flex flex-wrap gap-2"
         data-slot="notifications-crosslinks"
       >
-        <Button asChild variant="outline" size="sm">
-          <Link href="/notifications">
-            {t("settings.sections.notifications.matrixLink")}
-          </Link>
-        </Button>
         <Button asChild variant="outline" size="sm">
           <Link href={CHANNELS_HREF}>
             {t("settings.sections.notifications.channelsLink")}

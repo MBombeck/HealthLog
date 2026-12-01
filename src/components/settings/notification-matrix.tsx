@@ -1,0 +1,346 @@
+"use client";
+
+/**
+ * Every notification kind against every delivery channel, as the last group
+ * of Settings > Notifications (`#per-channel`).
+ *
+ * It was a page of its own (`/notifications`) until 1.50, linked from here
+ * under the same name and bell, so one place answered "notifications" twice.
+ * The old address forwards here (next.config.ts).
+ *
+ * Wide screens get the table; a phone gets one row per kind naming the
+ * channels it reaches, and a tap opens that kind's switches in a sheet. The
+ * group is absent while no channel exists: the alerts group above already
+ * says where a channel is added, and a matrix without columns says nothing.
+ *
+ * Reads and writes the same payload as the alert cards
+ * (`event-switch-card.tsx`), so the two cannot disagree.
+ */
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertCircle, Grid3x3 } from "lucide-react";
+
+import { ListGroup, ListItem } from "@/components/ui/list-row";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
+import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { SwitchRow } from "@/components/ui/switch-row";
+import { apiGet, apiPut } from "@/lib/api/api-fetch";
+import { CONFIRMS_INLINE } from "@/lib/api/mutation-feedback";
+import { showErrorToast } from "@/lib/errors/error-toast";
+import { useTranslations } from "@/lib/i18n/context";
+import { preferenceCellEnabled } from "@/lib/notifications/event-default-rule";
+import {
+  eventDescriptionTranslationKey,
+  eventTranslationKey,
+} from "@/lib/notifications/event-labels";
+import { queryKeys } from "@/lib/query-keys";
+
+interface ChannelInfo {
+  id: string;
+  type: string;
+  label: string;
+  enabled: boolean;
+  globallyEnabled: boolean;
+}
+
+interface PreferencesData {
+  channels: ChannelInfo[];
+  preferences: Array<{
+    channelId: string;
+    eventType: string;
+    enabled: boolean;
+  }>;
+  eventTypes: string[];
+  /**
+   * What each event does on a channel with no stored row, resolved by the
+   * server for this account with the function the dispatcher uses. Absent on
+   * a response cached by a build before the field.
+   */
+  eventDefaults?: Record<string, boolean>;
+}
+
+export function NotificationMatrix({
+  isAuthenticated,
+}: {
+  isAuthenticated: boolean;
+}) {
+  const { t } = useTranslations();
+  const queryClient = useQueryClient();
+
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: queryKeys.notificationsPreferences(),
+    queryFn: () => apiGet<PreferencesData>("/api/notifications/preferences"),
+    enabled: isAuthenticated,
+  });
+
+  const toggle = useMutation({
+    // Confirms in place: the switch holds its new position.
+    meta: CONFIRMS_INLINE,
+    mutationFn: (params: {
+      channelId: string;
+      eventType: string;
+      enabled: boolean;
+    }) => apiPut("/api/notifications/preferences", params),
+    onMutate: async ({ channelId, eventType, enabled }) => {
+      await queryClient.cancelQueries({
+        queryKey: queryKeys.notificationsPreferences(),
+      });
+      const prev = queryClient.getQueryData<PreferencesData>(
+        queryKeys.notificationsPreferences(),
+      );
+      if (prev) {
+        const exists = prev.preferences.some(
+          (p) => p.channelId === channelId && p.eventType === eventType,
+        );
+        const preferences = exists
+          ? prev.preferences.map((p) =>
+              p.channelId === channelId && p.eventType === eventType
+                ? { ...p, enabled }
+                : p,
+            )
+          : [...prev.preferences, { channelId, eventType, enabled }];
+        queryClient.setQueryData<PreferencesData>(
+          queryKeys.notificationsPreferences(),
+          { ...prev, preferences },
+        );
+      }
+      return { prev };
+    },
+    onError: (err, _vars, context) => {
+      showErrorToast(t("settings.sections.notifications.alerts.saveError"), {
+        cause: err,
+      });
+      if (context?.prev) {
+        queryClient.setQueryData(
+          queryKeys.notificationsPreferences(),
+          context.prev,
+        );
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.notificationsPreferences(),
+      });
+    },
+  });
+
+  // No row: the server's resolved default for this account, never a copy of
+  // the constant table (the mood reminder's follows the reminder card).
+  const isEnabled = (channelId: string, eventType: string) =>
+    preferenceCellEnabled(data, channelId, eventType);
+
+  const channels = data?.channels ?? [];
+  const eventTypes = data?.eventTypes ?? [];
+  const active = channels.filter((ch) => ch.globallyEnabled);
+
+  if (!isAuthenticated) return null;
+  if (!isLoading && !isError && active.length === 0) return null;
+
+  const heading = (
+    <SectionHeading
+      icon={Grid3x3}
+      title={t("settings.sections.notifications.matrixLink")}
+    />
+  );
+
+  return (
+    <section
+      id="per-channel"
+      data-slot="notification-matrix"
+      className="scroll-mt-28 space-y-4"
+    >
+      {heading}
+      {isLoading ? (
+        <div
+          data-slot="notifications-loading"
+          className="bg-card border-border overflow-hidden rounded-xl border"
+        >
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="border-border flex items-center justify-between gap-4 border-b p-4 last:border-b-0"
+            >
+              <Skeleton className="h-4 w-40 rounded" />
+              <Skeleton className="h-5 w-9 shrink-0 rounded-full" />
+            </div>
+          ))}
+        </div>
+      ) : isError ? (
+        <QueryErrorRow
+          error={error}
+          message={t("notifications.loadError")}
+          onRetry={() => void refetch()}
+        />
+      ) : (
+        <>
+          <div className="bg-card border-border hidden overflow-hidden rounded-xl border md:block">
+            <table className="w-full">
+              <thead>
+                <tr className="border-border border-b">
+                  <th className="text-muted-foreground px-4 py-3 text-left text-xs font-medium">
+                    {t("notifications.eventColumn")}
+                  </th>
+                  {active.map((ch) => (
+                    <th
+                      key={ch.id}
+                      className="px-4 py-3 text-center text-xs font-medium"
+                    >
+                      <span className="text-muted-foreground">{ch.label}</span>
+                      {!ch.enabled && (
+                        <span className="text-muted-foreground block text-xs">
+                          {t("notifications.channelDisabled")}
+                        </span>
+                      )}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {eventTypes.map((eventType, idx) => {
+                  const nameKey = eventTranslationKey(eventType);
+                  return (
+                    <tr
+                      key={eventType}
+                      className={
+                        idx < eventTypes.length - 1
+                          ? "border-border border-b"
+                          : ""
+                      }
+                    >
+                      <td className="px-4 py-3">
+                        <div className="text-sm font-medium">{t(nameKey)}</div>
+                        <div className="text-muted-foreground text-xs">
+                          {t(eventDescriptionTranslationKey(eventType))}
+                        </div>
+                      </td>
+                      {active.map((ch) => {
+                        const disabled = !ch.enabled;
+                        return (
+                          <td key={ch.id} className="px-4 py-3 text-center">
+                            <Switch
+                              aria-label={`${t(nameKey)} - ${ch.label}`}
+                              checked={isEnabled(ch.id, eventType) && !disabled}
+                              disabled={disabled || toggle.isPending}
+                              onCheckedChange={(checked: boolean) =>
+                                toggle.mutate({
+                                  channelId: ch.id,
+                                  eventType,
+                                  enabled: checked,
+                                })
+                              }
+                            />
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <PhoneKinds
+            eventTypes={eventTypes}
+            channels={active}
+            isEnabled={isEnabled}
+            pending={toggle.isPending}
+            onToggle={(channelId, eventType, enabled) =>
+              toggle.mutate({ channelId, eventType, enabled })
+            }
+          />
+
+          {channels.some((ch) => !ch.globallyEnabled) && (
+            <div className="flex items-start gap-2 text-sm">
+              <AlertCircle className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
+              <p className="text-muted-foreground">
+                {t("notifications.someChannelsGloballyDisabled")}
+              </p>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+/**
+ * On a phone: one row per kind, naming the channels it reaches; a tap opens
+ * the kind's switches in a sheet. The table needs a wider screen.
+ */
+function PhoneKinds({
+  eventTypes,
+  channels,
+  isEnabled,
+  pending,
+  onToggle,
+}: {
+  eventTypes: string[];
+  channels: ChannelInfo[];
+  isEnabled: (channelId: string, eventType: string) => boolean;
+  pending: boolean;
+  onToggle: (channelId: string, eventType: string, enabled: boolean) => void;
+}) {
+  const { t } = useTranslations();
+  const [openEvent, setOpenEvent] = useState<string | null>(null);
+  return (
+    <>
+      <ListGroup className="md:hidden" data-slot="notifications-kinds">
+        {eventTypes.map((eventType) => {
+          const on = channels.filter(
+            (ch) => ch.enabled && isEnabled(ch.id, eventType),
+          );
+          return (
+            <ListItem
+              key={eventType}
+              data-event-type={eventType}
+              onSelect={() => setOpenEvent(eventType)}
+              title={t(eventTranslationKey(eventType))}
+              meta={
+                on.length > 0
+                  ? on.map((ch) => ch.label).join(", ")
+                  : t("common.status.off")
+              }
+            />
+          );
+        })}
+      </ListGroup>
+      <ResponsiveSheet
+        open={openEvent !== null}
+        onOpenChange={(open) => {
+          if (!open) setOpenEvent(null);
+        }}
+        title={openEvent ? t(eventTranslationKey(openEvent)) : ""}
+        description={
+          openEvent ? t(eventDescriptionTranslationKey(openEvent)) : undefined
+        }
+      >
+        {openEvent ? (
+          <div className="divide-border divide-y">
+            {channels.map((ch) => {
+              const disabled = !ch.enabled;
+              return (
+                <SwitchRow
+                  key={ch.id}
+                  id={`notification-${openEvent}-${ch.id}`}
+                  label={ch.label}
+                  aria-label={`${t(eventTranslationKey(openEvent))} - ${ch.label}`}
+                  description={
+                    disabled ? t("notifications.channelDisabled") : undefined
+                  }
+                  checked={isEnabled(ch.id, openEvent) && !disabled}
+                  disabled={disabled || pending}
+                  onCheckedChange={(checked: boolean) =>
+                    onToggle(ch.id, openEvent, checked)
+                  }
+                />
+              );
+            })}
+          </div>
+        ) : null}
+      </ResponsiveSheet>
+    </>
+  );
+}

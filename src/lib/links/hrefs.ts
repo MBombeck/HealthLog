@@ -74,6 +74,13 @@ export function pageHref(page: AppPage): string {
 /** The cycle page on its settings tab (`?tab=` is read by the cycle page). */
 export const CYCLE_SETTINGS_HREF = `${PAGES.cycle}?tab=settings`;
 
+/**
+ * Every notification kind against every delivery channel, the last group of
+ * Settings > Notifications. `/notifications` forwards here (next.config.ts).
+ */
+export const NOTIFICATIONS_PER_CHANNEL_HREF =
+  "/settings/notifications#per-channel";
+
 /** The workouts page, a domain page the Insights shell hosts. */
 export const WORKOUTS_HREF = `${PAGES.insights}/workouts`;
 
