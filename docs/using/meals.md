@@ -17,14 +17,18 @@ the day's totals.
   against the half hour before it. It is computed on the server, no AI is
   involved, and it shows what was measured after a meal, not why.
 
-The day totals stay what your tracker reported for the day. Every chart, sum
-and target reads only them; a meal is never added into a total, so nothing
-is counted twice. All of this needs the Nutrients module.
+Every chart, sum and target reads the day totals. From Apple Health or a
+bridge they are what your tracker reported for the day. Health Connect keeps
+no day totals, so for it HealthLog adds up the day's meals of one app (the
+first in Health Connect's app priority, else the app with the most meals),
+so two apps mirroring the same meals are not counted twice. Across sources
+the largest day total counts. All of this needs the Nutrients module.
 
 ## Deleting a meal
 
 Delete a meal from its sheet. It stays deleted even when your tracker sends
-it again; the day totals do not change. Meal names are encrypted at rest and
+it again. Day totals your tracker reported do not change; a day total
+HealthLog added up from Health Connect meals is added up again without it. Meal names are encrypted at rest and
 travel with your backups, deleted meals included, so a restore keeps them
 deleted.
 

@@ -27,12 +27,13 @@ import { WORKOUTS_WRITE_SCOPE } from "@/lib/workouts/scopes";
 
 import { callRoute, type RouteAuth } from "../../kit/call-route";
 import {
+  makeGrant,
   makeMeasurement,
   makeSession,
   makeToken,
   makeUser,
 } from "../../kit/factories";
-import { getPrismaClient, truncateAllTables } from "../setup";
+import { getPrismaClient, switchSessionTo, truncateAllTables } from "../setup";
 
 const prisma = getPrismaClient();
 const BATCH = "/api/nutrition/meals/batch";
@@ -457,5 +458,104 @@ describe("GET /api/nutrition/meals/{id}/after", () => {
       auth: session,
     });
     expect(bad.status).toBe(422);
+  });
+
+  it("leaves symptoms out for a delegate whose grant does not open illness", async () => {
+    const owner = await mealUser();
+    const posted = await post({ meals: [lunch()] }, await makeSession(owner));
+    const id = posted.data.meals[0]!.id!;
+    const meal = new Date(AT).getTime();
+    await makeMeasurement(owner, {
+      type: "PULSE",
+      unit: "bpm",
+      value: 80,
+      measuredAt: new Date(meal + 30 * 60_000),
+    });
+    const definition = await prisma.symptomDefinition.create({
+      data: { userId: owner.id, labelEncrypted: encryptToBytes("Bloating") },
+    });
+    await prisma.symptomEvent.create({
+      data: {
+        userId: owner.id,
+        definitionId: definition.id,
+        occurredAt: new Date(meal + 45 * 60_000),
+        intensity: 4,
+      },
+    });
+    const read = async (sections: string[]) => {
+      const delegateUser = await makeUser({ timezone: "UTC" });
+      await makeGrant(owner, delegateUser, {
+        access: "READ",
+        scopeJson: sections,
+      });
+      const delegate = await makeSession(delegateUser);
+      await switchSessionTo(delegate.sessionId, owner.id);
+      const res = await callRoute<{
+        heartRate: { after: { count: number } } | null;
+        symptoms: unknown[];
+      }>(AFTER, {
+        method: "GET",
+        route: "/api/nutrition/meals/{id}/after",
+        params: { id },
+        auth: delegate,
+      });
+      await switchSessionTo(delegate.sessionId, null);
+      return res;
+    };
+    const measurementsOnly = await read(["measurements"]);
+    expect(measurementsOnly.status).toBe(200);
+    expect(measurementsOnly.data.heartRate?.after.count).toBe(1);
+    expect(measurementsOnly.data.symptoms).toEqual([]);
+    const withIllness = await read(["measurements", "illness"]);
+    expect(withIllness.data.symptoms).toHaveLength(1);
+  });
+});
+
+describe("Health Connect meals and their derived day totals", () => {
+  async function hcMeal(
+    userId: string,
+    externalId: string,
+    occurredAt: string,
+    energy: number,
+  ) {
+    return prisma.mealEntry.create({
+      data: {
+        userId,
+        source: "HEALTH_CONNECT",
+        externalId,
+        occurredAt: new Date(occurredAt),
+        mealType: "unknown",
+        nutrients: { energy },
+      },
+    });
+  }
+
+  it("takes a deleted meal out of its day's total", async () => {
+    const user = await mealUser();
+    const session = await makeSession(user);
+    const a = await hcMeal(user.id, "hc:a", "2026-11-30T09:00:00.000Z", 400);
+    await hcMeal(user.id, "hc:b", "2026-11-30T12:00:00.000Z", 300);
+    const { refreshHealthConnectDayTotals } =
+      await import("@/lib/nutrition/meals/day-totals");
+    await refreshHealthConnectDayTotals(
+      prisma,
+      user.id,
+      "Europe/Berlin",
+      new Set(["2026-11-30"]),
+    );
+    const energy = () =>
+      prisma.nutrientIntakeDay.findFirst({
+        where: { userId: user.id, nutrient: "energy" },
+        select: { amount: true },
+      });
+    expect(await energy()).toEqual({ amount: 700 });
+    const del = await callRoute(DELETE, {
+      method: "DELETE",
+      route: "/api/nutrition/meals/{id}",
+      params: { id: a.id },
+      auth: session,
+    });
+    expect(del.status).toBe(200);
+    expect(await energy()).toEqual({ amount: 300 });
   });
 });

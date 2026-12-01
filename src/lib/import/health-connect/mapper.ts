@@ -291,10 +291,8 @@ export const DAILY_SUM_SPECS: readonly DailySumSpec[] = [
 
 /**
  * Nutrition columns (grams) onto the nutrient catalog: the vitamins, the
- * minerals this import has always read, and caffeine. Energy, the
- * macronutrients, sodium and potassium are in the catalog since #1402 but not
- * read from a Health Connect export yet; they arrive through the HealthKit sync
- * or a bridge token.
+ * minerals and caffeine. {@link MEAL_NUTRITION_COLUMNS} adds energy, the
+ * macronutrients, sodium and potassium; a meal reads that full set.
  */
 export const NUTRITION_COLUMNS: Readonly<
   Partial<Record<NutrientCode, { column: string; factor: number }>>
@@ -336,8 +334,8 @@ export const NUTRITION_COLUMNS: Readonly<
 /**
  * A `NutritionRecord`'s columns onto a meal's nutrients (#1116): everything
  * {@link NUTRITION_COLUMNS} reads, plus energy (small calories to kcal), the
- * macronutrients, sodium and potassium. Only meals read these; the day totals
- * keep their own column set.
+ * macronutrients, sodium and potassium. The day totals of nutrition are
+ * derived from the meals (`@/lib/nutrition/meals/day-totals`).
  */
 export const MEAL_NUTRITION_COLUMNS: Readonly<
   Partial<Record<NutrientCode, { column: string; factor: number }>>

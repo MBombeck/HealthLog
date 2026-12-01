@@ -1,13 +1,15 @@
 /**
  * Day totals from Health Connect meals (#1116).
  *
- * The Android sync sends nutrition as `NutritionRecord`s, one per meal, and no
+ * Health Connect keeps nutrition as `NutritionRecord`s, one per meal, and no
  * day totals; the iPhone sends day totals beside its meals. So that a Health
- * Connect account reads the same nutrient metrics, the sync derives each
- * touched day's `HEALTH_CONNECT` total from that day's live meals, the way the
- * export import derives it from the same records: one app per day (the one
- * with the most meals; on a tie the first by name), then that app's sum per
- * nutrient. Two apps mirroring the same meals are therefore not added up, and
+ * Connect account reads the same nutrient metrics, both Health Connect paths
+ * (the Android sync and the export import) store the meals and then derive
+ * each touched day's `HEALTH_CONNECT` total here, from that day's live meals:
+ * one app per day (Health Connect's app priority where an export carries it,
+ * else the app with the most meals, then the first by name), then that app's
+ * sum per nutrient, energy and the macros included. Two apps mirroring the
+ * same meals are therefore not added up, and
  * across sources the reads keep counting the largest day total
  * (`foldNutrientDay`), so an account that also syncs an iPhone or a bridge is
  * not counted twice either.
@@ -30,6 +32,7 @@ import { NUTRIENT_SOURCE } from "@/lib/nutrients/sources";
 import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
 import { storedNutrients } from "@/lib/nutrition/meals/write";
 import { ownRecord } from "@/lib/own-key";
+import { userDayKey } from "@/lib/tz/format";
 import { localDayWindow } from "@/lib/tz/local-day";
 
 /** The codes a meal can carry; water is the hydration records'. */
@@ -37,12 +40,21 @@ const MEAL_CODES: readonly NutrientCode[] = SYNCABLE_NUTRIENT_CODES.filter(
   (code) => code !== "water",
 );
 
-/** Pick the day's app and sum its meals; exported for the unit suite. */
+/** Lower ranks first; an app without a rank after every ranked one. */
+export type AppRank = (sourceApp: string) => number;
+
+/**
+ * Pick the day's app and sum its meals; exported for the unit suite. The app
+ * is the best ranked one where a ranking is given (Health Connect's own app
+ * priority, read from an export), else the one with the most meals, then the
+ * first by name.
+ */
 export function dayTotalFromMeals(
   meals: ReadonlyArray<{
     sourceApp: string | null;
     nutrients: Prisma.JsonValue;
   }>,
+  appRank?: AppRank,
 ): Record<string, number> {
   const byApp = new Map<string, Array<Record<string, number>>>();
   for (const meal of meals) {
@@ -51,8 +63,10 @@ export function dayTotalFromMeals(
     list.push(storedNutrients(meal.nutrients));
     byApp.set(key, list);
   }
+  const rank = (app: string) => (appRank ? appRank(app) : 0);
   const chosen = [...byApp.entries()].sort(
-    ([a, x], [b, y]) => y.length - x.length || a.localeCompare(b),
+    ([a, x], [b, y]) =>
+      rank(a) - rank(b) || y.length - x.length || a.localeCompare(b),
   )[0];
   const sum = ownRecord<number>();
   for (const nutrients of chosen?.[1] ?? []) {
@@ -63,36 +77,53 @@ export function dayTotalFromMeals(
   return sum;
 }
 
+/**
+ * Recompute the `HEALTH_CONNECT` day totals of `days` (local day keys in
+ * `timezone`) from the live Health Connect meals. Answers how many day rows
+ * it wrote. One read over the whole span, grouped by local day.
+ */
 export async function refreshHealthConnectDayTotals(
   db: Pick<PrismaClient, "mealEntry" | "nutrientIntakeDay">,
   userId: string,
   timezone: string,
   days: ReadonlySet<string>,
+  options: { appRank?: AppRank } = {},
 ): Promise<number> {
   if (days.size === 0) return 0;
   const dayList = [...days].sort();
-  const existing = await db.nutrientIntakeDay.findMany({
-    where: {
-      userId,
-      source: NUTRIENT_SOURCE.HEALTH_CONNECT,
-      day: { in: dayList },
-      nutrient: { in: [...MEAL_CODES] },
-    },
-    select: { day: true, nutrient: true },
-  });
-  const entries: ValidNutrientEntry[] = [];
-  for (const day of dayList) {
-    const { dayStart, dayEnd } = localDayWindow(day, timezone);
-    const meals = await db.mealEntry.findMany({
+  const from = localDayWindow(dayList[0]!, timezone).dayStart;
+  const to = localDayWindow(dayList[dayList.length - 1]!, timezone).dayEnd;
+  const [existing, meals] = await Promise.all([
+    db.nutrientIntakeDay.findMany({
+      where: {
+        userId,
+        source: NUTRIENT_SOURCE.HEALTH_CONNECT,
+        day: { in: dayList },
+        nutrient: { in: [...MEAL_CODES] },
+      },
+      select: { day: true, nutrient: true },
+    }),
+    db.mealEntry.findMany({
       where: {
         userId,
         source: MEAL_SOURCE.HEALTH_CONNECT,
         deletedAt: null,
-        occurredAt: { gte: dayStart, lt: dayEnd },
+        occurredAt: { gte: from, lt: to },
       },
-      select: { sourceApp: true, nutrients: true },
-    });
-    const sum = dayTotalFromMeals(meals);
+      select: { occurredAt: true, sourceApp: true, nutrients: true },
+    }),
+  ]);
+  const mealsByDay = new Map<string, typeof meals>();
+  for (const meal of meals) {
+    const day = userDayKey(meal.occurredAt, timezone);
+    if (!days.has(day)) continue;
+    const list = mealsByDay.get(day) ?? [];
+    list.push(meal);
+    mealsByDay.set(day, list);
+  }
+  const entries: ValidNutrientEntry[] = [];
+  for (const day of dayList) {
+    const sum = dayTotalFromMeals(mealsByDay.get(day) ?? [], options.appRank);
     const stored = new Set(
       existing.filter((r) => r.day === day).map((r) => r.nutrient),
     );

@@ -12,6 +12,7 @@ import { apiError, apiSuccess, returnAllZodIssues } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
 import { requireModuleEnabled } from "@/lib/modules/gate";
 import { readMealAfterView } from "@/lib/nutrition/meals/after";
+import { actingDomainVisibility } from "@/lib/sharing/acting-domains";
 import { MEAL_DTO_SELECT, toMealDTO } from "@/lib/nutrition/meals/read";
 import { mealAfterQuerySchema } from "@/lib/validations/nutrition-meals";
 
@@ -21,7 +22,7 @@ type RouteParams = { params: Promise<{ id: string }> };
 
 export const GET = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
-    const { user } = await requireRecordAuth("read", "measurements");
+    const { user, grantId } = await requireRecordAuth("read", "measurements");
     const gate = await requireModuleEnabled(user.id, "nutrients");
     if (!gate.enabled) return gate.response;
     const { id } = await params;
@@ -54,6 +55,11 @@ export const GET = apiHandler(
       meal: toMealDTO(meal),
       hours: parsed.data.hours,
       glucoseUnitPreference: owner?.glucoseUnit ?? null,
+      // Symptoms are the illness section's: a grant that does not open it
+      // sees the readings and no symptom, as every symptom route answers.
+      symptomsVisible: (await actingDomainVisibility(prisma, grantId))(
+        "illness",
+      ),
     });
     annotate({
       action: {

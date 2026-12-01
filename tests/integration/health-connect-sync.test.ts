@@ -778,6 +778,34 @@ describe("batch", () => {
     });
   });
 
+  it("moves a meal's energy to its new day when the meal moves", async () => {
+    const p = await pairDevice();
+    const db = getPrismaClient();
+    await db.user.update({
+      where: { id: p.userId },
+      data: { modulePreferencesJson: { nutrients: true } },
+    });
+    const meal = (start: number) => ({
+      id: uuid(30),
+      type: "NutritionRecord",
+      start: new Date(start).toISOString(),
+      end: new Date(start).toISOString(),
+      fields: { energy: 500_000 },
+    });
+    await send(p, { phase: "live", records: [meal(t0)] });
+    const moved = await send(p, {
+      phase: "live",
+      records: [meal(t0 - 2 * DAY)],
+    });
+    expect(moved.data.results[0]).toMatchObject({ status: "updated" });
+    const rows = await db.nutrientIntakeDay.findMany({
+      where: { userId: p.userId, nutrient: "energy" },
+      select: { day: true, amount: true },
+      orderBy: { day: "asc" },
+    });
+    expect(rows.map((r) => r.amount)).toEqual([500, 0]);
+  });
+
   it("sums one app's meals into the day total, not two apps mirroring them", async () => {
     const p = await pairDevice();
     const db = getPrismaClient();

@@ -190,8 +190,9 @@ export const hcExerciseRecordSchema = z
   .meta({ id: "HealthConnectExerciseSessionRecord" });
 
 /**
- * A logged meal or food (#1116). Becomes a meal entry, never a day total:
- * the day totals of nutrition stay with the export import and the iPhone.
+ * A logged meal or food (#1116). Becomes a meal entry; the day's nutrient
+ * totals are then derived from the meals, as for the export import
+ * (`@/lib/nutrition/meals/day-totals`).
  */
 export const hcNutritionRecordSchema = z
   .object({

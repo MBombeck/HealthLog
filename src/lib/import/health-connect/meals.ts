@@ -1,16 +1,16 @@
 /**
  * Meals from a Health Connect export (#1116): every `NutritionRecord` row as
- * a meal entry, keyed `hc:<uuid>`, through the one meal write path. Beside
- * the day totals the import already writes, which stay as they are; meals
- * never feed them. Records of an app the account receives directly are left
- * out, as everywhere; the rows were counted once by the day-total read, so
- * nothing is counted again here. Answers how many meals it wrote new or
- * changed.
+ * a meal entry, keyed `hc:<uuid>`, through the one meal write path. Records of
+ * an app the account receives directly are left out, as everywhere. Answers
+ * how many meals it wrote new or changed, and the local days they touched,
+ * whose nutrient day totals the caller derives from the meals
+ * (`@/lib/nutrition/meals/day-totals`), the same way the Android sync does.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
 import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
 import { writeMeals, type MealWriteEntry } from "@/lib/nutrition/meals/write";
 import { ownValue } from "@/lib/own-key";
+import { userDayKey } from "@/lib/tz/format";
 
 import {
   MEAL_NUTRITION_COLUMNS,
@@ -24,7 +24,9 @@ export interface HealthConnectMealImport {
   hc: HealthConnectDb;
   prisma: PrismaClient;
   userId: string;
-  leftOutApps: ReadonlySet<number>;
+  /** Counts the record and answers whether its app is imported. */
+  admit: (appId: number | null) => boolean;
+  timezone: string;
   /** The package of an app row, as the export's app table names it. */
   appPackage: (appId: number) => string | null;
   batchSize: number;
@@ -34,13 +36,14 @@ export interface HealthConnectMealImport {
 
 export async function importHealthConnectMeals(
   run: HealthConnectMealImport,
-): Promise<number> {
+): Promise<{ written: number; days: Set<string> }> {
   let written = 0;
+  const days = new Set<string>();
   const { hc } = run;
   if (
     !hc.usable("nutrition_record_table", ["uuid", "app_info_id", "start_time"])
   ) {
-    return 0;
+    return { written, days };
   }
   const cols = hc.columns("nutrition_record_table")!;
   const wanted = [
@@ -66,14 +69,21 @@ export async function importHealthConnectMeals(
       MEAL_SOURCE.HEALTH_CONNECT,
       pending,
     );
+    const batch = pending;
     pending = [];
-    for (const r of results) {
-      if (r.status === "inserted" || r.status === "updated") written++;
+    results.forEach((r, i) => {
+      if (r.status === "inserted" || r.status === "updated") {
+        written++;
+        days.add(userDayKey(batch[i]!.occurredAt, run.timezone));
+        if (r.status === "updated" && r.previousOccurredAt) {
+          days.add(userDayKey(r.previousOccurredAt, run.timezone));
+        }
+      }
       // A meal deleted in HealthLog stays deleted; that is not a skip.
       else if (r.status === "skipped" && r.reason !== "deleted") {
         run.skip(r.reason);
       }
-    }
+    });
     await run.progress();
   };
 
@@ -82,7 +92,7 @@ export async function importHealthConnectMeals(
   )) {
     for (const row of batch) {
       const app = hcInt(row.app_info_id);
-      if (app !== null && run.leftOutApps.has(app)) continue;
+      if (!run.admit(app)) continue;
       const uuid = hcUuid(row.uuid);
       const start = hcInt(row.start_time);
       if (!uuid || start === null) {
@@ -104,5 +114,5 @@ export async function importHealthConnectMeals(
     }
   }
   await flush();
-  return written;
+  return { written, days };
 }

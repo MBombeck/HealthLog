@@ -84,24 +84,23 @@ read-only. The file is treated as untrusted input:
 
 ### What becomes what
 
-| Health Connect                                                 | HealthLog                                                                                                                  |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Weight, lean body mass (grams)                                 | `WEIGHT`, `LEAN_BODY_MASS` in kg                                                                                           |
-| Body fat                                                       | `BODY_FAT` in %                                                                                                            |
-| Blood pressure                                                 | `BLOOD_PRESSURE_SYS` and `BLOOD_PRESSURE_DIA`, one pair per reading                                                        |
-| Resting heart rate, heart-rate variability (RMSSD)             | `RESTING_HEART_RATE`, `HRV_RMSSD`                                                                                          |
-| Oxygen saturation, respiratory rate, body temperature, VO2 max | the matching types                                                                                                         |
-| Blood glucose (mmol/L)                                         | `BLOOD_GLUCOSE` in mg/dL, fasting and after-meal context kept                                                              |
-| Heart rate                                                     | per minute for the last 90 days; older history as hourly means with the hour's minimum and maximum                         |
-| Steps, active calories, distance                               | one total per day                                                                                                          |
-| Sleep sessions and stages                                      | one row per stage; light sleep becomes core sleep, both awake stages awake time; a session without stages counts as asleep |
-| Exercise sessions                                              | workouts, with the Health Connect exercise type kept on the workout                                                        |
-| Menstruation flow and periods                                  | cycle day logs (needs cycle tracking switched on)                                                                          |
-| Hydration and vitamins and minerals                            | daily nutrient totals (needs the Nutrients module)                                                                         |
-| Nutrition records (meals)                                      | one meal each, with its name, meal type, time and nutrients; the day totals stay as above (needs the Nutrients module)     |
+| Health Connect                                                 | HealthLog                                                                                                                                 |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Weight, lean body mass (grams)                                 | `WEIGHT`, `LEAN_BODY_MASS` in kg                                                                                                          |
+| Body fat                                                       | `BODY_FAT` in %                                                                                                                           |
+| Blood pressure                                                 | `BLOOD_PRESSURE_SYS` and `BLOOD_PRESSURE_DIA`, one pair per reading                                                                       |
+| Resting heart rate, heart-rate variability (RMSSD)             | `RESTING_HEART_RATE`, `HRV_RMSSD`                                                                                                         |
+| Oxygen saturation, respiratory rate, body temperature, VO2 max | the matching types                                                                                                                        |
+| Blood glucose (mmol/L)                                         | `BLOOD_GLUCOSE` in mg/dL, fasting and after-meal context kept                                                                             |
+| Heart rate                                                     | per minute for the last 90 days; older history as hourly means with the hour's minimum and maximum                                        |
+| Steps, active calories, distance                               | one total per day                                                                                                                         |
+| Sleep sessions and stages                                      | one row per stage; light sleep becomes core sleep, both awake stages awake time; a session without stages counts as asleep                |
+| Exercise sessions                                              | workouts, with the Health Connect exercise type kept on the workout                                                                       |
+| Menstruation flow and periods                                  | cycle day logs (needs cycle tracking switched on)                                                                                         |
+| Hydration                                                      | daily water totals (needs the Nutrients module)                                                                                           |
+| Nutrition records (meals)                                      | one meal each, with its name, meal type, time and nutrients; the day's nutrient totals are derived from them (needs the Nutrients module) |
 
-Left out on purpose: food energy and macronutrients in the day totals (a
-meal carries its own), exercise routes,
+Left out on purpose: exercise routes,
 planned workouts, Health Connect's access logs, the "out of bed" sleep
 stage, and an "unknown" sleep stage inside a session that also has real
 stages.

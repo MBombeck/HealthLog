@@ -11,8 +11,9 @@
  *     everything equal → `unchanged`; a tombstone → `skipped deleted`, so a
  *     meal deleted in HealthLog or at the source does not come back.
  *
- * Meals never feed a day total. The totals stay what the source reported for
- * the day (`NutrientIntakeDay`), and nothing here reads or writes them.
+ * Nothing here writes a day total. Apple Health and bridges send their own;
+ * for Health Connect, which sends none, the callers derive them from the
+ * meals afterwards (`./day-totals`).
  */
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { decryptFromBytes, encryptToBytes } from "@/lib/ai/coach/bytes-codec";
@@ -48,7 +49,12 @@ export interface MealWriteEntry {
 }
 
 export type MealWriteResult =
-  | { status: "inserted" | "updated" | "unchanged"; id: string }
+  | {
+      status: "inserted" | "updated" | "unchanged";
+      id: string;
+      /** On `updated`: when the stored meal was eaten before this write. */
+      previousOccurredAt?: Date;
+    }
   | { status: "skipped"; reason: MealSkipReason };
 
 type MealDb = Pick<PrismaClient, "mealEntry" | "$transaction">;
@@ -240,12 +246,17 @@ export async function writeMeals(
       continue;
     }
     const status = same(slot.value, value) ? "unchanged" : "updated";
+    const previousOccurredAt = slot.value.occurredAt;
     if (status === "updated") {
       slot.value = value;
       if (slot.pending === null) slot.pending = "update";
     }
-    if (slot.id) results[index] = { status, id: slot.id };
-    else {
+    if (slot.id) {
+      results[index] =
+        status === "updated"
+          ? { status, id: slot.id, previousOccurredAt }
+          : { status, id: slot.id };
+    } else {
       results[index] = { status, id: "" };
       slot.waiting.push(index);
     }

@@ -10909,8 +10909,10 @@ model NutrientIntakeDay {
 /// layer under `NutrientIntakeDay`. HealthLog is not a food tracker: rows
 /// arrive from Apple Health (a `HKCorrelationTypeIdentifierFood` sample),
 /// Health Connect (a `NutritionRecord`) or a bridge, never from a form. The
-/// day totals stay the source of every chart and sum; nothing reads meals
-/// into a total, so a meal is never counted twice.
+/// day totals stay the source of every chart and sum. Apple Health and a
+/// bridge send their own; Health Connect sends none, so its day totals are
+/// derived from its meals (`@/lib/nutrition/meals/day-totals`), one app per
+/// day, and the reads count the largest day total across sources.
 model MealEntry {
   id            String    @id @default(cuid())
   userId        String    @map("user_id")
@@ -10928,7 +10930,7 @@ model MealEntry {
   /// Connect `dataOrigin` package). The Android sync derives the day totals
   /// from one app per day, as the export import does, so two apps mirroring
   /// the same meals are not added up.
-  sourceApp  String?   @map("source_app")
+  sourceApp     String?   @map("source_app")
   /// "APPLE_HEALTH" | "HEALTH_CONNECT" | "EXTERNAL", resolved from the
   /// credential, never from the body.
   source        String

@@ -1,5 +1,5 @@
 /**
- * The after-meal view (#1116, stage 3): heart rate, glucose and logged
+ * The after-meal view (#1116): heart rate, glucose and logged
  * symptoms in a window after a meal, against the 30 minutes before it.
  *
  * Read-only and computed here, no model involved. It states what was
@@ -8,7 +8,7 @@
  *
  * Glucose comes back in the reader's unit; it is read only while the glucose
  * module is on, symptoms only while the illness module (which carries them)
- * is on.
+ * is on and the caller may read the illness section of the record.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
 import {
@@ -102,6 +102,8 @@ export async function readMealAfterView(
     meal: MealEntryDTO;
     hours: number;
     glucoseUnitPreference: string | null;
+    /** Whether the caller's grant opens the illness section. */
+    symptomsVisible: boolean;
   },
 ): Promise<MealAfterView> {
   const { userId, hours } = input;
@@ -132,7 +134,7 @@ export async function readMealAfterView(
   const [pulse, glucose, symptoms] = await Promise.all([
     read("PULSE"),
     glucoseOn ? read("BLOOD_GLUCOSE") : Promise.resolve([]),
-    symptomsOn
+    symptomsOn && input.symptomsVisible
       ? db.symptomEvent.findMany({
           where: {
             userId,

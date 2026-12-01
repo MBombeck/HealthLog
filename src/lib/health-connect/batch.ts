@@ -328,6 +328,9 @@ async function writeMealRecords(
       return;
     }
     run.results.push({ kind: "record", index, status: o.status });
+    if (o.status === "updated" && o.previousOccurredAt) {
+      run.mealDays.add(userDayKey(o.previousOccurredAt, run.input.timezone));
+    }
     if (o.status !== "unchanged") {
       run.mealDays.add(
         userDayKey(meals[i]!.meal.occurredAt, run.input.timezone),

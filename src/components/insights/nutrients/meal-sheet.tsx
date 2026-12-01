@@ -4,6 +4,10 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { ConfirmButton } from "@/components/ui/confirm-button";
+import {
+  holdsOwnerRights,
+  useRecordCapabilities,
+} from "@/hooks/use-record-capabilities";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ListGroup, ListItem } from "@/components/ui/list-row";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
@@ -78,6 +82,7 @@ export function MealSheet({
   const { t } = useTranslations();
   const fmt = useFormatters();
   const queryClient = useQueryClient();
+  const ownRecord = holdsOwnerRights(useRecordCapabilities());
   const [hours, setHours] = useState<Hours>(
     String(MEAL_AFTER_DEFAULT_HOURS) as Hours,
   );
@@ -199,7 +204,8 @@ export function MealSheet({
       title={title}
       description={meal ? fmt.dateTime(meal.occurredAt) : undefined}
       footer={
-        meal ? (
+        // The delete route is the owner's only; a delegate reads.
+        meal && ownRecord ? (
           <ConfirmButton
             label={t("nutrients.meals.delete")}
             title={t("nutrients.meals.deleteTitle")}

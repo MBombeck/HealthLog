@@ -6,7 +6,8 @@
  * fetch-then-guard, so another account's id is a 404. The owner's own
  * session or wildcard token only: the meals come from the owner's tracker,
  * and a shared record's delegate reads them but does not remove them. The
- * name is never audited.
+ * name is never audited. A Health Connect meal's day total, which is derived
+ * from the meals, is computed again for its day.
  */
 import { NextRequest } from "next/server";
 
@@ -16,6 +17,10 @@ import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { requireModuleEnabled } from "@/lib/modules/gate";
+import { invalidateUserHealthContext } from "@/lib/cache/invalidate";
+import { refreshHealthConnectDayTotals } from "@/lib/nutrition/meals/day-totals";
+import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
+import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -28,7 +33,7 @@ export const DELETE = apiHandler(
 
     const existing = await prisma.mealEntry.findFirst({
       where: { id, userId: user.id, deletedAt: null },
-      select: { id: true, source: true },
+      select: { id: true, source: true, occurredAt: true },
     });
     if (!existing) {
       return apiError("Meal not found", 404, {
@@ -39,6 +44,19 @@ export const DELETE = apiHandler(
       where: { id, userId: user.id, deletedAt: null },
       data: { deletedAt: new Date() },
     });
+
+    // A Health Connect day total is derived from its meals; the day the meal
+    // was eaten is computed again without it.
+    if (existing.source === MEAL_SOURCE.HEALTH_CONNECT) {
+      const tz = user.timezone || DEFAULT_TIMEZONE;
+      const changed = await refreshHealthConnectDayTotals(
+        prisma,
+        user.id,
+        tz,
+        new Set([userDayKey(existing.occurredAt, tz)]),
+      );
+      if (changed > 0) invalidateUserHealthContext(user.id);
+    }
 
     await auditLog("nutrition.meals.delete", {
       userId: user.id,

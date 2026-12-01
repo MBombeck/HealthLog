@@ -3,8 +3,8 @@
  *
  * Meals as a food tracker logged them: name, time, meal type and the
  * nutrients of that one meal, a detail layer under the day totals
- * (`POST /api/nutrients/batch`), which keep feeding every chart. Nothing here
- * touches a total, so a meal is never counted twice.
+ * (`POST /api/nutrients/batch`), which keep feeding every chart. The callers
+ * of this route send their own day totals, so nothing here writes one.
  *
  * The day-total batch's posture throughout: a cookie session or the native
  * login's wildcard token writes `APPLE_HEALTH`, a narrow `measurements:write`

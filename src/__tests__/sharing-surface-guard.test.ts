@@ -1075,7 +1075,7 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
   },
   "app/api/nutrition/meals/[id]/after/route.ts": {
     domain: "measurements",
-    why: "Readings after one of the record's meals: its pulse, its glucose while that module is on, its symptoms while the illness module is on, all read for the resolved user id. Arithmetic only, no generation.",
+    why: 'Readings after one of the record\'s meals: its pulse, its glucose while that module is on, all read for the resolved user id; its symptoms only while the illness module is on AND the grant opens the illness section (`actingDomainVisibility(…)("illness")`), else none. Arithmetic only, no generation.',
   },
   "app/api/nutrients/energy-balance/route.ts": {
     domain: "measurements",
