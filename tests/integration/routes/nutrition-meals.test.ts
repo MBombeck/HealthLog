@@ -238,6 +238,47 @@ describe("POST /api/nutrition/meals/batch", () => {
     expect(await prisma.mealEntry.count()).toBe(1);
   });
 
+  it("trims the name and refuses one over 200 characters", async () => {
+    const user = await mealUser();
+    const session = await makeSession(user);
+    const ok = await post(
+      { meals: [lunch({ name: `  ${"a".repeat(200)}  ` })] },
+      session,
+    );
+    expect(ok.status).toBe(200);
+    const long = await post(
+      { meals: [lunch({ externalId: "long", name: "a".repeat(201) })] },
+      session,
+    );
+    expect(long.status).toBe(422);
+    expect(long.meta).toMatchObject({
+      errorCode: "nutrition.meals.batch.invalid",
+    });
+    expect(await prisma.mealEntry.count()).toBe(1);
+  });
+
+  it("stores an unknown meal type and a nameless meal", async () => {
+    const user = await mealUser();
+    const res = await post(
+      {
+        meals: [
+          lunch({
+            externalId: "hkg:" + "b".repeat(64),
+            name: undefined,
+            mealType: undefined,
+          }),
+        ],
+      },
+      await makeSession(user),
+    );
+    expect(res.data.meals[0]!.status).toBe("inserted");
+    const row = await prisma.mealEntry.findFirstOrThrow({
+      where: { userId: user.id },
+    });
+    expect(row.mealType).toBe("unknown");
+    expect(row.nameEncrypted).toBeNull();
+  });
+
   it("refuses while the nutrients module is off", async () => {
     const user = await mealUser(false);
     const res = await post({ meals: [lunch()] }, await makeSession(user));

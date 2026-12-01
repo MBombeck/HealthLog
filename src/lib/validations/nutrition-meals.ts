@@ -11,7 +11,11 @@
 import { z } from "zod/v4";
 
 import { NUTRIENT_CODES } from "@/lib/nutrients/catalog";
-import { MEAL_TYPES, MEAL_AFTER_HOURS } from "@/lib/nutrition/meals/shared";
+import {
+  MEAL_AFTER_HOURS,
+  MEAL_NAME_MAX,
+  MEAL_TYPES,
+} from "@/lib/nutrition/meals/shared";
 import { isoDateTime } from "@/lib/validations/datetime";
 
 /** Items per batch, over `meals` and `deletes` together. */
@@ -45,7 +49,7 @@ export const mealEntryInputSchema = z
   .object({
     externalId: externalId.meta({
       description:
-        "The source's own id, unique per account and source. iOS: the UUID of the HKCorrelationTypeIdentifierFood sample. A re-post of the same id updates the meal.",
+        "The source's own id, 1 to 200 characters, opaque to the server and unique per account and source. iOS sends the UUID of an HKCorrelationTypeIdentifierFood sample, or `hkg:<sha256 hex>` for a group of loose dietary samples without a correlation (grouped on the device by source, start, end and food type). A re-post of the same id replaces the meal whole and answers `updated` (a group that lost members included); a deletion is final.",
     }),
     occurredAt: isoDateTime().meta({
       description: "When the meal was eaten (HealthKit `startDate`).",
@@ -54,10 +58,15 @@ export const mealEntryInputSchema = z
       description:
         "The end of the meal when later than the start; null otherwise.",
     }),
-    name: z.string().max(400).nullable().optional().meta({
-      description:
-        "The food or meal name (HealthKit `HKMetadataKeyFoodType`), at most 200 characters after trimming. Stored encrypted.",
-    }),
+    name: z
+      .string()
+      .trim()
+      .max(MEAL_NAME_MAX)
+      .nullable()
+      .optional()
+      .meta({
+        description: `The food or meal name (HealthKit \`HKMetadataKeyFoodType\`), trimmed, then at most ${MEAL_NAME_MAX} characters; a longer one refuses the batch 422 like any other malformed field. Optional: absent, null or empty stores no name. Stored encrypted.`,
+      }),
     mealType: mealTypeEnum.optional(),
     nutrients: z
       .record(z.string().min(1).max(40), mealNutrientAmountSchema)

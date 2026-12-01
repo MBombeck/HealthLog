@@ -54,9 +54,7 @@ export type MappedRecord =
 const SPEC_BY_TABLE = new Map(INSTANT_SPECS.map((s) => [s.table, s]));
 
 /** Map one validated record. */
-export function mapLiveRecord(
-  record: Exclude<HcRecord, { type: "NutritionRecord" }>,
-): MappedRecord {
+export function mapLiveRecord(record: HcRecord): MappedRecord {
   const deviceType = deviceClassFromHc(record.deviceType ?? null);
   switch (record.type) {
     case "HeartRateRecord":
@@ -128,6 +126,15 @@ export function mapLiveRecord(
       }
       return { kind: "rows", sameReadingCheck: false, skipped, rows };
     }
+    // A meal is no measurement row: the batch writes it through the meal
+    // path (`@/lib/nutrition/meals/write`) before it reaches this mapper.
+    case "NutritionRecord":
+      return {
+        kind: "rows",
+        sameReadingCheck: false,
+        skipped: ["meal_record"],
+        rows: [],
+      };
     case "ExerciseSessionRecord":
       return {
         kind: "workout",
