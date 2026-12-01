@@ -1,5 +1,6 @@
 "use client";
 
+import { EventChannelSwitches } from "@/components/settings/notification-channel-prefs";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SmilePlus } from "lucide-react";
@@ -242,6 +243,10 @@ export function MoodReminderCard({
           {msg}
         </p>
       )}
+      <EventChannelSwitches
+        eventType="MOOD_REMINDER"
+        isAuthenticated={isAuthenticated}
+      />
     </SettingsCard>
   );
 }

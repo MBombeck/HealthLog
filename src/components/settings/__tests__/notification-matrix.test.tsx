@@ -42,11 +42,8 @@ vi.mock("@tanstack/react-query", () => ({
   }),
 }));
 
-import {
-  CARD_OWNED_EVENTS,
-  groupMatrixKinds,
-  NotificationMatrix,
-} from "../notification-matrix";
+import { CARD_OWNED_EVENTS } from "../notification-channel-prefs";
+import { groupMatrixKinds, NotificationMatrix } from "../notification-matrix";
 
 function render() {
   return renderToStaticMarkup(
@@ -141,15 +138,15 @@ describe("<NotificationMatrix>", () => {
         },
       ],
       preferences: [],
-      eventTypes: ["MOOD_REMINDER", "DAILY_BRIEFING"],
-      eventDefaults: { MOOD_REMINDER: true, DAILY_BRIEFING: false },
+      eventTypes: ["MEDICATION_REMINDER", "DAILY_BRIEFING"],
+      eventDefaults: { MEDICATION_REMINDER: true, DAILY_BRIEFING: false },
     };
     const html = render();
     const state = (label: string) =>
       new RegExp(
         `aria-label="${label} - Telegram"[^>]*data-state="(checked|unchecked)"|data-state="(checked|unchecked)"[^>]*aria-label="${label} - Telegram"`,
       ).exec(html);
-    const mood = state("Mood reminder");
+    const mood = state("Medication reminder");
     const briefing = state("Daily briefing");
     expect(mood, "mood switch rendered").not.toBeNull();
     expect(mood?.[1] ?? mood?.[2]).toBe("checked");
@@ -168,20 +165,24 @@ describe("<NotificationMatrix>", () => {
         },
       ],
       preferences: [
-        { channelId: "c1", eventType: "MOOD_REMINDER", enabled: false },
+        { channelId: "c1", eventType: "MEDICATION_REMINDER", enabled: false },
       ],
-      eventTypes: ["MOOD_REMINDER"],
-      eventDefaults: { MOOD_REMINDER: true },
+      eventTypes: ["MEDICATION_REMINDER"],
+      eventDefaults: { MEDICATION_REMINDER: true },
     };
     const html = render();
     expect(html).toMatch(
-      /aria-label="Mood reminder - Telegram"[^>]*data-state="unchecked"|data-state="unchecked"[^>]*aria-label="Mood reminder - Telegram"/,
+      /aria-label="Medication reminder - Telegram"[^>]*data-state="unchecked"|data-state="unchecked"[^>]*aria-label="Medication reminder - Telegram"/,
     );
   });
 
-  it("leaves out the kinds an alert card owns and sorts the rest under two headings", () => {
+  it("leaves out the kinds a card owns and sorts the rest under two headings", () => {
     const groups = groupMatrixKinds([
       "MEDICATION_REMINDER",
+      "MOOD_REMINDER",
+      "COACH_NUDGE",
+      "MEDICATION_LOW_STOCK",
+      "MEASUREMENT_REMINDER",
       "SECURITY_ALERT",
       "SYNC_STALLED",
       "MEASUREMENT_ANOMALY",
@@ -194,5 +195,25 @@ describe("<NotificationMatrix>", () => {
     ]);
     const shown = groups.flatMap((g) => g.eventTypes);
     for (const owned of CARD_OWNED_EVENTS) expect(shown).not.toContain(owned);
+  });
+
+  it("one channel: a plain list without a channel column", () => {
+    queryState.data = {
+      channels: [
+        {
+          id: "c1",
+          type: "NTFY",
+          label: "ntfy",
+          enabled: true,
+          globallyEnabled: true,
+        },
+      ],
+      preferences: [],
+      eventTypes: ["MEDICATION_REMINDER", "SYSTEM_ALERT"],
+    };
+    const html = render();
+    expect(html).not.toContain("<table");
+    expect(html).not.toContain(">ntfy<");
+    expect(html).toContain('aria-label="Medication reminder - ntfy"');
   });
 });

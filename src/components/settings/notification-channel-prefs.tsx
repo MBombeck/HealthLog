@@ -1,0 +1,208 @@
+"use client";
+
+/**
+ * Which delivery channel a notification kind reaches: the one payload
+ * (`GET /api/notifications/preferences`), the one write (`PUT`, one row per
+ * kind and channel) and the one row of channel switches, shared by the
+ * per-channel group at the foot of Settings > Notifications and by every
+ * card that owns a kind.
+ *
+ * A kind is switched in one place. A kind with its own card on the page
+ * (`CARD_OWNED_EVENTS`) carries its channel switches in that card, shown
+ * once there is more than one channel; the per-channel group lists only the
+ * kinds without a card.
+ */
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { SwitchRow } from "@/components/ui/switch-row";
+import { apiGet, apiPut } from "@/lib/api/api-fetch";
+import { CONFIRMS_INLINE } from "@/lib/api/mutation-feedback";
+import { showErrorToast } from "@/lib/errors/error-toast";
+import { useTranslations } from "@/lib/i18n/context";
+import { preferenceCellEnabled } from "@/lib/notifications/event-default-rule";
+import { eventTranslationKey } from "@/lib/notifications/event-labels";
+import { queryKeys } from "@/lib/query-keys";
+
+export interface ChannelInfo {
+  id: string;
+  type: string;
+  label: string;
+  enabled: boolean;
+  globallyEnabled: boolean;
+}
+
+export interface PreferencesData {
+  channels: ChannelInfo[];
+  preferences: Array<{
+    channelId: string;
+    eventType: string;
+    enabled: boolean;
+  }>;
+  eventTypes: string[];
+  /**
+   * What each event does on a channel with no stored row, resolved by the
+   * server for this account with the function the dispatcher uses. Absent on
+   * a response cached by a build before the field.
+   */
+  eventDefaults?: Record<string, boolean>;
+}
+
+/**
+ * The kinds a card on Settings > Notifications owns: the alert cards, the
+ * mood reminder, the low-stock warning, the Coach nudges and the checkup
+ * reminders. The per-channel group leaves them out.
+ */
+export const CARD_OWNED_EVENTS: readonly string[] = [
+  "SECURITY_ALERT",
+  "MEASUREMENT_ANOMALY",
+  "SYNC_STALLED",
+  "MOOD_REMINDER",
+  "MEDICATION_LOW_STOCK",
+  "COACH_NUDGE",
+  "MEASUREMENT_REMINDER",
+];
+
+export function useNotificationPreferences(isAuthenticated: boolean) {
+  return useQuery({
+    queryKey: queryKeys.notificationsPreferences(),
+    queryFn: () => apiGet<PreferencesData>("/api/notifications/preferences"),
+    enabled: isAuthenticated,
+  });
+}
+
+/** Channels that can be shown: the operator has not turned their type off. */
+export function shownChannels(data: PreferencesData | undefined) {
+  return (data?.channels ?? []).filter((ch) => ch.globallyEnabled);
+}
+
+/** One kind on one channel, written optimistically. */
+export function useChannelToggle() {
+  const { t } = useTranslations();
+  const queryClient = useQueryClient();
+  return useMutation({
+    // Confirms in place: the switch holds its new position.
+    meta: CONFIRMS_INLINE,
+    mutationFn: (params: {
+      channelId: string;
+      eventType: string;
+      enabled: boolean;
+    }) => apiPut("/api/notifications/preferences", params),
+    onMutate: async ({ channelId, eventType, enabled }) => {
+      await queryClient.cancelQueries({
+        queryKey: queryKeys.notificationsPreferences(),
+      });
+      const prev = queryClient.getQueryData<PreferencesData>(
+        queryKeys.notificationsPreferences(),
+      );
+      if (prev) {
+        const exists = prev.preferences.some(
+          (p) => p.channelId === channelId && p.eventType === eventType,
+        );
+        const preferences = exists
+          ? prev.preferences.map((p) =>
+              p.channelId === channelId && p.eventType === eventType
+                ? { ...p, enabled }
+                : p,
+            )
+          : [...prev.preferences, { channelId, eventType, enabled }];
+        queryClient.setQueryData<PreferencesData>(
+          queryKeys.notificationsPreferences(),
+          { ...prev, preferences },
+        );
+      }
+      return { prev };
+    },
+    onError: (err, _vars, context) => {
+      showErrorToast(t("settings.sections.notifications.alerts.saveError"), {
+        cause: err,
+      });
+      if (context?.prev) {
+        queryClient.setQueryData(
+          queryKeys.notificationsPreferences(),
+          context.prev,
+        );
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.notificationsPreferences(),
+      });
+    },
+  });
+}
+
+/** One kind's switch per channel. The per-channel group's sheet and the cards both draw it. */
+export function ChannelSwitchRows({
+  eventType,
+  channels,
+  isEnabled,
+  pending,
+  onToggle,
+}: {
+  eventType: string;
+  channels: ChannelInfo[];
+  isEnabled: (channelId: string, eventType: string) => boolean;
+  pending: boolean;
+  onToggle: (channelId: string, eventType: string, enabled: boolean) => void;
+}) {
+  const { t } = useTranslations();
+  const name = t(eventTranslationKey(eventType));
+  return (
+    <div
+      className="divide-border divide-y"
+      data-slot="channel-switches"
+      data-event-type={eventType}
+    >
+      {channels.map((ch) => {
+        const disabled = !ch.enabled;
+        return (
+          <SwitchRow
+            key={ch.id}
+            id={`notification-${eventType}-${ch.id}`}
+            label={ch.label}
+            aria-label={`${name} - ${ch.label}`}
+            description={
+              disabled ? t("notifications.channelDisabled") : undefined
+            }
+            checked={isEnabled(ch.id, eventType) && !disabled}
+            disabled={disabled || pending}
+            onCheckedChange={(checked: boolean) =>
+              onToggle(ch.id, eventType, checked)
+            }
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * A card's channel switches for the kind it owns. Nothing while there is one
+ * channel or none: then the card's own switch is the whole answer.
+ */
+export function EventChannelSwitches({
+  eventType,
+  isAuthenticated,
+}: {
+  eventType: string;
+  isAuthenticated: boolean;
+}) {
+  const prefs = useNotificationPreferences(isAuthenticated);
+  const toggle = useChannelToggle();
+  const channels = shownChannels(prefs.data);
+  if (!prefs.isSuccess || channels.length < 2) return null;
+  if (!prefs.data.eventTypes.includes(eventType)) return null;
+  return (
+    <ChannelSwitchRows
+      eventType={eventType}
+      channels={channels}
+      isEnabled={(channelId, type) =>
+        preferenceCellEnabled(prefs.data, channelId, type)
+      }
+      pending={toggle.isPending}
+      onToggle={(channelId, type, enabled) =>
+        toggle.mutate({ channelId, eventType: type, enabled })
+      }
+    />
+  );
+}

@@ -75,7 +75,7 @@ describe("EventSwitchCard", () => {
       eventTypes: KINDS,
       eventDefaults: { MEASUREMENT_ANOMALY: false },
     });
-    expect(two).toContain('data-slot="event-switch-channels"');
+    expect(two).toContain('data-slot="channel-switches"');
     expect(two).toMatch(
       /aria-label="Lasting change in a vital - ntfy"[^>]*aria-checked="true"|aria-checked="true"[^>]*aria-label="Lasting change in a vital - ntfy"/,
     );
@@ -86,7 +86,7 @@ describe("EventSwitchCard", () => {
       preferences: [],
       eventTypes: KINDS,
     });
-    expect(one).not.toContain('data-slot="event-switch-channels"');
+    expect(one).not.toContain('data-slot="channel-switches"');
   });
 
   it("renders nothing for a kind this account is not offered", () => {

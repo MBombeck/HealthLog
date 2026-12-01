@@ -104,7 +104,7 @@ export function NotificationsSection() {
         ) : null}
 
         <div id="vorsorge-reminders" className="scroll-mt-28">
-          <VorsorgeReminderSwitchesCard />
+          <VorsorgeReminderSwitchesCard isAuthenticated={isAuthenticated} />
         </div>
 
         {/* Reminders set where their subject lives: a row that says

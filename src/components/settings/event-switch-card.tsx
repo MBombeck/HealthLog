@@ -7,7 +7,7 @@
  *
  * The card is the one place its kind is switched: the per-channel group at
  * the foot of the page leaves these kinds out (`CARD_OWNED_EVENTS` in
- * `notification-matrix.tsx`). It writes the same rows (`PUT
+ * `notification-channel-prefs.tsx`). It writes the same rows (`PUT
  * /api/notifications/preferences`, one per channel) and reads the same
  * payload. It exists so a kind that matters on its own (a new sign-in,
  * a lasting change in a vital) can be found and switched where people look for
@@ -19,12 +19,12 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { LucideIcon } from "lucide-react";
 
+import { EventChannelSwitches } from "@/components/settings/notification-channel-prefs";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { InlineAction } from "@/components/ui/inline-action";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Switch } from "@/components/ui/switch";
-import { SwitchRow } from "@/components/ui/switch-row";
 import { apiGet, apiPut } from "@/lib/api/api-fetch";
 import { CONFIRM_SAVED } from "@/lib/api/mutation-feedback";
 import { showErrorToast } from "@/lib/errors/error-toast";
@@ -137,21 +137,6 @@ export function EventSwitchCard({
       }),
   });
 
-  const channelWrite = useMutation({
-    meta: CONFIRM_SAVED,
-    mutationFn: (v: { channelId: string; enabled: boolean }) =>
-      apiPut("/api/notifications/preferences", { ...v, eventType }),
-    onError: (error) => {
-      showErrorToast(t("settings.sections.notifications.alerts.saveError"), {
-        cause: error,
-      });
-    },
-    onSettled: () =>
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.notificationsPreferences(),
-      }),
-  });
-
   if (!offered) return null;
   const name = t(eventTranslationKey(eventType));
   const noChannel = prefs.isSuccess && channels.length === 0;
@@ -177,26 +162,10 @@ export function EventSwitchCard({
           />
         }
       />
-      {channels.length > 1 ? (
-        <div
-          className="divide-border divide-y"
-          data-slot="event-switch-channels"
-        >
-          {channels.map((ch) => (
-            <SwitchRow
-              key={ch.id}
-              id={`${anchor}-${ch.id}`}
-              label={ch.label}
-              aria-label={`${name} - ${ch.label}`}
-              checked={preferenceCellEnabled(prefs.data, ch.id, eventType)}
-              disabled={write.isPending || channelWrite.isPending}
-              onCheckedChange={(checked: boolean) =>
-                channelWrite.mutate({ channelId: ch.id, enabled: checked })
-              }
-            />
-          ))}
-        </div>
-      ) : null}
+      <EventChannelSwitches
+        eventType={eventType}
+        isAuthenticated={isAuthenticated}
+      />
       {prefs.isError ? (
         <QueryErrorRow
           inset

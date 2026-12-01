@@ -11,6 +11,7 @@
  * Settings > Notifications with the other reminders, persisted through the
  * reminder PATCH route.
  */
+import { EventChannelSwitches } from "@/components/settings/notification-channel-prefs";
 import { ArrowUpDown, LayoutGrid, ListChecks } from "lucide-react";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 
@@ -106,7 +107,12 @@ export function VorsorgeSettings() {
  * (`#vorsorge-reminders`, the wrapper there); the checkups page links
  * there.
  */
-export function VorsorgeReminderSwitchesCard() {
+export function VorsorgeReminderSwitchesCard({
+  isAuthenticated = false,
+}: {
+  /** Shows the checkup reminder's channel switches when there are several. */
+  isAuthenticated?: boolean;
+} = {}) {
   const { t } = useTranslations();
   const { data: reminders, isLoading } = useMeasurementReminders(true);
   const { update } = useMeasurementReminderMutations();
@@ -157,6 +163,10 @@ export function VorsorgeReminderSwitchesCard() {
           </Card>
         )}
       </div>
+      <EventChannelSwitches
+        eventType="MEASUREMENT_REMINDER"
+        isAuthenticated={isAuthenticated}
+      />
     </SettingsCard>
   );
 }
