@@ -19,6 +19,7 @@
  */
 import type { PeriodNarrativeContext, MetricDelta } from "./period-narrative";
 import { NBSP } from "@/lib/format/unit-join";
+import { isWholeNumberType } from "@/lib/measurements/vital-precision";
 
 /** Marker stored in `InsightNarrative.providerType` for a fallback row. */
 export const DETERMINISTIC_PROVIDER_TYPE = "deterministic" as const;
@@ -78,23 +79,13 @@ function labelFor(type: string, locale: Locale): string {
 }
 
 /**
- * Fraction digits a change is written with. A step count, a blood pressure, a
- * heart rate, a heart-rate variability and a breathing rate are whole numbers
- * on every screen; weight, body fat, sleep hours, glucose and anything else
- * carry one decimal, in whichever unit the reader chose.
+ * Fraction digits a change is written with. Counts, blood pressure, heart
+ * rate, heart-rate variability, SpO2 and breathing rate are whole numbers on
+ * every screen (`isWholeNumberType`); weight, body fat, sleep hours, glucose
+ * and anything else carry one decimal, in whichever unit the reader chose.
  */
-const WHOLE_NUMBER_TYPES = new Set<string>([
-  "ACTIVITY_STEPS",
-  "BLOOD_PRESSURE_SYS",
-  "BLOOD_PRESSURE_DIA",
-  "PULSE",
-  "RESTING_HEART_RATE",
-  "HEART_RATE_VARIABILITY",
-  "RESPIRATORY_RATE",
-]);
-
 function fractionDigitsFor(type: string): number {
-  return WHOLE_NUMBER_TYPES.has(type) ? 0 : 1;
+  return isWholeNumberType(type) ? 0 : 1;
 }
 
 /**
