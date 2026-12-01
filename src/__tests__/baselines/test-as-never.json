@@ -244,7 +244,7 @@
     "app/api/user/profile/__tests__/route.test.ts": 29,
     "app/api/user/thresholds/__tests__/route.test.ts": 7,
     "app/api/whoop/callback/__tests__/route.test.ts": 2,
-    "app/api/whoop/webhook/[token]/__tests__/route.test.ts": 5,
+    "app/api/whoop/webhook/[token]/__tests__/route.test.ts": 4,
     "app/api/withings/callback/__tests__/route.test.ts": 9,
     "app/api/withings/connect/__tests__/route.test.ts": 4,
     "app/api/withings/credentials/__tests__/route.test.ts": 4,
