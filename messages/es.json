@@ -2750,7 +2750,8 @@
         "oneShot": "Un medicamento de una sola vez tiene un único tratamiento.",
         "invalidRange": "El último día no puede ser anterior al primero.",
         "generic": "No se ha guardado. Inténtalo de nuevo."
-      }
+      },
+      "changeDose": "Cambiar dosis"
     },
     "composition": {
       "title": "Composición",

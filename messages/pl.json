@@ -2750,7 +2750,8 @@
         "oneShot": "Lek jednorazowy ma tylko jedną kurację.",
         "invalidRange": "Ostatni dzień nie może być przed pierwszym.",
         "generic": "Nie udało się zapisać. Spróbuj ponownie."
-      }
+      },
+      "changeDose": "Zmień dawkę"
     },
     "composition": {
       "title": "Skład",

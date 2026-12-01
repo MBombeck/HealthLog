@@ -29,6 +29,33 @@ export function vitalDisplayDecimals(
   }
 }
 
+/**
+ * Types read in whole numbers wherever a client or server text writes one
+ * at its own precision (counts, pressures, pulses, HRV, SpO2, breathing
+ * rate). The one list; the sleep overlays, the day values, the charts and
+ * the period narrative all ask it.
+ */
+const WHOLE_NUMBER_TYPES: ReadonlySet<string> = new Set([
+  "ACTIVITY_STEPS",
+  "FLIGHTS_CLIMBED",
+  "ACTIVE_ENERGY_BURNED",
+  "BASAL_ENERGY_BURNED",
+  "TIME_IN_DAYLIGHT",
+  "BLOOD_PRESSURE_SYS",
+  "BLOOD_PRESSURE_DIA",
+  "PULSE",
+  "RESTING_HEART_RATE",
+  "HEART_RATE_VARIABILITY",
+  "HRV_RMSSD",
+  "OXYGEN_SATURATION",
+  "RESPIRATORY_RATE",
+]);
+
+/** True for a type read in whole numbers. */
+export function isWholeNumberType(type: string): boolean {
+  return WHOLE_NUMBER_TYPES.has(type);
+}
+
 /** Round to `decimals` fraction digits. Non-finite input passes through. */
 export function roundToDisplay(value: number, decimals: number): number {
   if (!Number.isFinite(value)) return value;
