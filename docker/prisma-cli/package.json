@@ -15,7 +15,8 @@
     "mysql2": "^3.22.0",
     "@hono/node-server": "^2.1.3",
     "valibot": "^1.4.2",
-    "effect": "^3.22.1"
+    "effect": "^3.22.1",
+    "cross-spawn": "^7.1.2"
   },
   "allowScripts": {
     "@prisma/engines": true,
