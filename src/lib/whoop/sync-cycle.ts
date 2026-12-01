@@ -19,6 +19,7 @@ import {
   type WhoopMeasurementUpsert,
 } from "./sync-core";
 import { prisma } from "@/lib/db";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 
 /**
  * The `resourceCursors` key that records a connection's cycle rows stand on
@@ -89,9 +90,11 @@ export async function syncUserCycle(
     return handleCollectionFetchError("cycle", userId, err);
   }
 
+  const tz = await resolveUserTimezone(userId);
+  const now = new Date();
   const readings: WhoopMeasurementUpsert[] = [];
   for (const c of records) {
-    for (const m of mapCycle(c)) {
+    for (const m of mapCycle(c, tz, now)) {
       readings.push({
         type: m.type,
         value: m.value,

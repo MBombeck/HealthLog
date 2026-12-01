@@ -40,14 +40,17 @@ Stage durations are ms→minutes (`÷ 60000`). One row per stage per night
 fields are optional. `disturbance_count` (v1.12.8) is a per-night tally — a
 plain integer, stored as-is.
 
-## Cycle (`/v2/cycle`) — `start + 12 h` is `measuredAt`
+## Cycle (`/v2/cycle`) — on the day the cycle covers
 
 A cycle runs from one sleep onset to the next, so its `start` usually falls on
-the evening before the day it covers. Its rows stand twelve hours past the
-start (`cycleMeasuredAt`), which is on the day the WHOOP app shows that strain
-under for any bedtime between noon and noon, before or after midnight. The
-instant reads only `start`, so a cycle still open today keeps it once it
-closes, and two cycles never share one.
+the evening before the day it covers. A closed cycle's rows stand twelve hours
+past the start (`cycleMeasuredAt`), which is on the day the WHOOP app shows that
+strain under for any bedtime between noon and noon, before or after midnight,
+and is distinct per cycle. The open cycle, today's, stands at the sync time,
+held no earlier than the first instant of its day and no later than
+`start + 12 h`, so it is never in the future once its day has begun and
+readers bounded by "now" see today's strain. Each sync moves it forward
+through the externalId overwrite until it reaches `start + 12 h`.
 
 | Source field                     | MeasurementType         | Unit  | fieldTag     | Note                                                                                                                                                                          |
 | -------------------------------- | ----------------------- | ----- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

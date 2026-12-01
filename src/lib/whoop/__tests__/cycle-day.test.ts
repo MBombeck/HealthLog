@@ -30,8 +30,11 @@ function cycle(start: string, end: string | null): WhoopCycle {
   };
 }
 
+/** Long after every cycle below, so an open one stands at start + 12 h. */
+const LATER = new Date("2027-01-01T00:00:00.000Z");
+
 function dayOf(c: WhoopCycle, tz = BERLIN): string {
-  return userDayKey(cycleMeasuredAt(c), tz);
+  return userDayKey(cycleMeasuredAt(c, tz, LATER), tz);
 }
 
 describe("cycleMeasuredAt", () => {
@@ -63,7 +66,9 @@ describe("cycleMeasuredAt", () => {
       "2026-06-01T21:10:00.000Z",
       "2026-06-02T20:50:00.000Z",
     );
-    expect(cycleMeasuredAt(open)).toEqual(cycleMeasuredAt(closed));
+    expect(cycleMeasuredAt(open, BERLIN, LATER)).toEqual(
+      cycleMeasuredAt(closed, BERLIN, LATER),
+    );
   });
 
   it("gives two short cycles on one day an instant each", () => {
@@ -73,7 +78,9 @@ describe("cycleMeasuredAt", () => {
     const night = cycle("2026-06-01T21:30:00.000Z", "2026-06-02T21:00:00.000Z");
     expect(dayOf(nap)).toBe("2026-06-02");
     expect(dayOf(night)).toBe("2026-06-02");
-    expect(cycleMeasuredAt(nap)).not.toEqual(cycleMeasuredAt(night));
+    expect(cycleMeasuredAt(nap, BERLIN, LATER)).not.toEqual(
+      cycleMeasuredAt(night, BERLIN, LATER),
+    );
   });
 
   it("holds across the spring-forward night", () => {
@@ -108,10 +115,69 @@ describe("cycleMeasuredAt", () => {
   });
 });
 
+describe("the open cycle", () => {
+  // Monday 23:10 Berlin (CEST); start + 12 h is Tuesday 11:10.
+  const open = cycle("2026-06-01T21:10:00.000Z", null);
+
+  it("is visible today before start + 12 h", () => {
+    // Tuesday 07:30 Berlin.
+    const now = new Date("2026-06-02T05:30:00.000Z");
+    const at = cycleMeasuredAt(open, BERLIN, now);
+    expect(at.getTime()).toBeLessThanOrEqual(now.getTime());
+    expect(userDayKey(at, BERLIN)).toBe("2026-06-02");
+    // A reader bounded by `measuredAt <= now` over today finds it.
+    const rows = mapCycle(open, BERLIN, now);
+    expect(
+      rows.filter(
+        (r) =>
+          r.measuredAt <= now &&
+          userDayKey(r.measuredAt, BERLIN) === "2026-06-02",
+      ),
+    ).toHaveLength(4);
+  });
+
+  it("never slips back onto yesterday before midnight", () => {
+    // Monday 23:40 Berlin: the cycle covers Tuesday, which has not begun.
+    const now = new Date("2026-06-01T21:40:00.000Z");
+    const at = cycleMeasuredAt(open, BERLIN, now);
+    expect(userDayKey(at, BERLIN)).toBe("2026-06-02");
+    expect(at.toISOString()).toBe("2026-06-01T22:00:00.000Z");
+  });
+
+  it("stops at start + 12 h and keeps it once the cycle closes", () => {
+    const afternoon = new Date("2026-06-02T13:00:00.000Z");
+    const closed = cycle(
+      "2026-06-01T21:10:00.000Z",
+      "2026-06-02T20:50:00.000Z",
+    );
+    expect(cycleMeasuredAt(open, BERLIN, afternoon)).toEqual(
+      cycleMeasuredAt(closed, BERLIN, afternoon),
+    );
+    expect(cycleMeasuredAt(closed, BERLIN, afternoon).toISOString()).toBe(
+      "2026-06-02T09:10:00.000Z",
+    );
+  });
+
+  it("holds the floor on the spring-forward day", () => {
+    // Saturday 23:30 CET; Sunday begins at 23:00 UTC, and at 05:00 UTC the
+    // open cycle stands at now on Sunday.
+    const spring = cycle("2026-03-28T22:30:00.000Z", null);
+    const at = cycleMeasuredAt(
+      spring,
+      BERLIN,
+      new Date("2026-03-29T05:00:00.000Z"),
+    );
+    expect(at.toISOString()).toBe("2026-03-29T05:00:00.000Z");
+    expect(userDayKey(at, BERLIN)).toBe("2026-03-29");
+  });
+});
+
 describe("mapCycle day placement", () => {
   it("stamps every cycle row on the day the cycle covers", () => {
     const rows = mapCycle(
       cycle("2026-06-01T21:10:00.000Z", "2026-06-02T20:50:00.000Z"),
+      BERLIN,
+      LATER,
     );
     expect(rows.map((r) => r.type).sort()).toEqual([
       "AVERAGE_HEART_RATE",

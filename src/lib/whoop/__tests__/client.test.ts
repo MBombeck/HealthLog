@@ -476,7 +476,9 @@ describe("mapCycle", () => {
   };
 
   it("maps DAY_STRAIN (not STRAIN_SCORE) and ENERGY_EXPENDITURE_KJ in native kJ", () => {
-    const byType = Object.fromEntries(mapCycle(base).map((r) => [r.type, r]));
+    const byType = Object.fromEntries(
+      mapCycle(base, "UTC").map((r) => [r.type, r]),
+    );
     expect(byType.DAY_STRAIN?.value).toBe(12.34);
     expect(byType.DAY_STRAIN?.unit).toBe("score");
     // WHOOP day-strain must never collide with the COMPUTED STRAIN_SCORE.
@@ -490,7 +492,7 @@ describe("mapCycle", () => {
   });
 
   it("emits nothing for an unscored cycle", () => {
-    expect(mapCycle({ ...base, score: null })).toEqual([]);
+    expect(mapCycle({ ...base, score: null }, "UTC")).toEqual([]);
   });
 });
 

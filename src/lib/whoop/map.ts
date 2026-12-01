@@ -12,6 +12,7 @@ import type {
   WhoopBodyMeasurement,
 } from "./wire-types";
 import { reconstructContiguousSleepTimeline } from "@/lib/sleep/reconstruct-timeline";
+import { startOfLocalDayInTz } from "@/lib/tz/local-day";
 
 // ─── Field → Measurement mapping ───────────────────────────────
 // The single source of truth is `src/lib/whoop/mapping.md` — keep both in
@@ -270,22 +271,35 @@ export function mapSleep(s: WhoopSleep): MappedMeasurement[] {
 const CYCLE_DAY_OFFSET_MS = 12 * 60 * 60 * 1000;
 
 /**
- * The instant a WHOOP cycle's day-level rows carry: twelve hours past its
- * start. WHOOP labels a cycle with the day its waking period covers: a cycle
- * that starts at 23:00 on Monday is Tuesday's strain, and so is one that
- * starts at 00:30 on Tuesday. Twelve hours past the start is on that day in
- * the user's zone for any bedtime between noon and noon.
+ * The instant a WHOOP cycle's day-level rows carry. WHOOP labels a cycle with
+ * the day its waking period covers: a cycle that starts at 23:00 on Monday is
+ * Tuesday's strain, and so is one that starts at 00:30 on Tuesday. Twelve
+ * hours past the start is on that day in the user's zone for any bedtime
+ * between noon and noon, and a closed cycle stands there.
+ *
+ * The open cycle, today's, may not stand in the future: every reader that
+ * bounds by `measuredAt <= now` would miss today's strain until noon. It
+ * stands at `now`, held no earlier than the first instant of its day, so it
+ * never slips back onto yesterday, and moves through the externalId
+ * overwrite on each sync until it reaches `start + 12 h`. Between bedtime and
+ * midnight that floor is still ahead of `now`; the value then belongs to a
+ * day that has not begun, and no reader of today should count it.
  *
  * Reading the day from `end` instead would push a past-midnight bedtime onto
- * the following day and leave the open cycle without a day until it closes.
- * The start-based instant is the same for an open and a closed cycle, so a
- * cycle never moves once it is written, and it is distinct per cycle, so two
+ * the following day. A closed cycle's instant is distinct per cycle, so two
  * short cycles on one day keep a row each instead of one overwriting the
- * other through the `(type, measuredAt, source)` identity, as a shared
- * day anchor such as local noon would.
+ * other through the `(type, measuredAt, source)` identity, as a shared day
+ * anchor such as local noon would.
  */
-export function cycleMeasuredAt(c: Pick<WhoopCycle, "start">): Date {
-  return new Date(new Date(c.start).getTime() + CYCLE_DAY_OFFSET_MS);
+export function cycleMeasuredAt(
+  c: Pick<WhoopCycle, "start" | "end">,
+  tz: string,
+  now: Date,
+): Date {
+  const anchor = new Date(c.start).getTime() + CYCLE_DAY_OFFSET_MS;
+  if (c.end) return new Date(anchor);
+  const dayStart = startOfLocalDayInTz(new Date(anchor), tz).getTime();
+  return new Date(Math.min(anchor, Math.max(now.getTime(), dayStart)));
 }
 
 /**
@@ -295,9 +309,13 @@ export function cycleMeasuredAt(c: Pick<WhoopCycle, "start">): Date {
  * cycle covers (`cycleMeasuredAt`). Energy is NOT converted to kcal here —
  * that conversion is for the workout path only.
  */
-export function mapCycle(c: WhoopCycle): MappedMeasurement[] {
+export function mapCycle(
+  c: WhoopCycle,
+  tz: string,
+  now: Date = new Date(),
+): MappedMeasurement[] {
   if (!c.score) return [];
-  const measuredAt = cycleMeasuredAt(c);
+  const measuredAt = cycleMeasuredAt(c, tz, now);
   const out: MappedMeasurement[] = [
     {
       type: "DAY_STRAIN",

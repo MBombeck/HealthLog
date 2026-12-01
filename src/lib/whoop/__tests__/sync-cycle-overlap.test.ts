@@ -39,6 +39,10 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
+vi.mock("@/lib/tz/resolver", () => ({
+  resolveUserTimezone: async () => "Europe/Berlin",
+}));
+
 import { syncUserCycle } from "../sync-cycle";
 import {
   WHOOP_FULL_SYNC_ANCHOR,
