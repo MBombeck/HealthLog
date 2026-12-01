@@ -64,25 +64,42 @@ describe("brand mark has one geometry", () => {
   it("the Logo draws the mark from logo-mark.json, unclipped, with no id", () => {
     const html = renderToStaticMarkup(createElement(Logo));
     expect(html).toContain(`d="${MARK.heart}"`);
-    expect(html).toContain(`points="${MARK.pulse}"`);
+    // Outline and pulse are one stroked path, so they join in one stroke.
+    expect(html).toContain(`d="${MARK.heart} ${MARK.pulse}"`);
     expect(html).toContain(`stroke-width="${MARK.stroke}"`);
     // A clip path needs an id, and two Logos on one page (rail and top bar)
-    // would share it; the pulse line ends short of the outline instead.
+    // would share it; the pulse line ends on the outline instead.
     expect(html).not.toMatch(/clip/i);
     expect(html).not.toMatch(/\sid="/);
   });
 
-  it("the pulse line sits on whole units", () => {
-    for (const pair of MARK.pulse.split(" ")) {
-      const [x, y] = pair.split(",").map(Number);
-      expect(Number.isInteger(x) && Number.isInteger(y)).toBe(true);
+  it("the pulse line runs from edge to edge on one level", () => {
+    // Starts and ends at the same height, on mirrored points of the outline.
+    const start = MARK.pulse.match(/^M([\d.]+) ([\d.]+)H/);
+    const end = MARK.pulse.match(/h([\d.]+)$/);
+    expect(start).not.toBeNull();
+    expect(end).not.toBeNull();
+    const [, x0] = start!.map(Number);
+    const steps = MARK.pulse
+      .slice(MARK.pulse.indexOf("l") + 1, MARK.pulse.lastIndexOf("h"))
+      .match(/-?\d*\.?\d+/g)!
+      .map(Number);
+    const firstH = Number(MARK.pulse.match(/H([\d.]+)/)![1]);
+    let x = firstH;
+    let dy = 0;
+    for (let i = 0; i < steps.length; i += 2) {
+      x += steps[i];
+      dy += steps[i + 1];
     }
+    x += Number(end![1]);
+    expect(dy).toBe(0);
+    expect(x0 + x).toBeCloseTo(24, 6);
   });
 
   it.each(MARK_SVGS)("%s carries the generated mark", (file) => {
     const text = readFileSync(join(ROOT, file), "utf8");
     expect(text).toContain(`d="${MARK.heart}"`);
-    expect(text).toContain(`points="${MARK.pulse}"`);
+    expect(text).toContain(`d="${MARK.heart} ${MARK.pulse}"`);
     expect(text).toContain(`stroke-width="${MARK.stroke}"`);
     expect(text).not.toMatch(/clip/i);
   });

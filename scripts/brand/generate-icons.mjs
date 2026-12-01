@@ -14,8 +14,8 @@
  *
  * Each raster is drawn by Chromium from the SVG at its exact pixel size, never
  * scaled from another raster. Before writing anything the script checks that
- * the pulse line keeps at least one stroke width of air to the outline on
- * every side, and refuses to write if it does not.
+ * the pulse line starts and ends on the outline's centre line and that the
+ * beat itself stays clear of the outline, and refuses to write otherwise.
  *
  *   node scripts/brand/generate-icons.mjs
  *
@@ -43,11 +43,15 @@ const PAGE_DARK = "#101113";
 const RING_LIGHT = "#DCD8D0";
 const RING_DARK = "#383B4C";
 
-/** The mark's two shapes, in the 24-unit box, in a given colour. */
+/**
+ * The mark in the 24-unit box, in a given colour: the tint under the heart,
+ * then heart outline and pulse line as one stroked path, so the line meets
+ * the outline inside a single stroke with no seam between two shapes.
+ */
 function shapes(ink) {
   return [
-    `<path d="${MARK.heart}" fill="${ink}" fill-opacity="${MARK.tint}"/>`,
-    `<polyline points="${MARK.pulse}"/>`,
+    `<path d="${MARK.heart}" fill="${ink}" fill-opacity="${MARK.tint}" stroke="none"/>`,
+    `<path d="${MARK.heart} ${MARK.pulse}"/>`,
   ].join("\n    ");
 }
 
@@ -123,35 +127,44 @@ async function main() {
   const browser = await chromium.launch();
   const page = await browser.newPage({ deviceScaleFactor: 1 });
 
-  // The air between the pulse line and the outline: the closest pair of
-  // points on the two centre lines, less half a stroke on each side, must be
-  // at least one stroke width.
-  const centre = await page.evaluate(({ viewBox, heart, pulse }) => {
-    document.body.innerHTML = `<svg viewBox="${viewBox}"><path id="h" d="${heart}"/><polyline id="p" points="${pulse}"/></svg>`;
-    const sample = (el) => {
-      const out = [];
-      const n = el.getTotalLength();
-      for (let s = 0; s <= n; s += 0.01) {
-        const q = el.getPointAtLength(s);
-        out.push([q.x, q.y]);
-      }
-      return out;
-    };
-    const h = sample(document.getElementById("h"));
-    const p = sample(document.getElementById("p"));
-    let best = Infinity;
-    for (const [x, y] of p)
-      for (const [u, v] of h) best = Math.min(best, Math.hypot(x - u, y - v));
-    return best;
+  // The pulse line starts and ends on the outline's centre line, so its
+  // round caps sit inside the outline's stroke and nothing pokes out. Away
+  // from those two baseline runs the line keeps at least half a stroke of
+  // air to the outline, so the beat does not run into the heart.
+  const fit = await page.evaluate(({ viewBox, heart, pulse }) => {
+    document.body.innerHTML = `<svg viewBox="${viewBox}"><path id="h" d="${heart}"/><path id="p" d="${pulse}"/></svg>`;
+    const h = document.getElementById("h");
+    const p = document.getElementById("p");
+    const outline = [];
+    for (let s = 0, n = h.getTotalLength(); s <= n; s += 0.002) {
+      const q = h.getPointAtLength(s);
+      outline.push([q.x, q.y]);
+    }
+    const toOutline = (q) =>
+      Math.min(...outline.map(([u, v]) => Math.hypot(q.x - u, q.y - v)));
+    const n = p.getTotalLength();
+    const start = p.getPointAtLength(0);
+    const end = p.getPointAtLength(n);
+    // The baseline runs: from each end, as long as the line stays level.
+    let from = 0;
+    while (Math.abs(p.getPointAtLength(from).y - start.y) < 1e-6) from += 0.01;
+    let to = n;
+    while (Math.abs(p.getPointAtLength(to).y - end.y) < 1e-6) to -= 0.01;
+    let beat = Infinity;
+    for (let s = from; s <= to; s += 0.01)
+      beat = Math.min(beat, toOutline(p.getPointAtLength(s)));
+    return { ends: Math.max(toOutline(start), toOutline(end)), beat };
   }, MARK);
-  const gap = centre - MARK.stroke;
-  if (gap < MARK.stroke) {
+  const air = fit.beat - MARK.stroke;
+  if (fit.ends > 0.01 || air < MARK.stroke / 2) {
     await browser.close();
     throw new Error(
-      `pulse line is ${gap.toFixed(2)} units from the outline, less than the stroke width ${MARK.stroke}`,
+      `pulse line ends ${fit.ends.toFixed(3)} units off the outline (max 0.01) and keeps ${air.toFixed(2)} units of air to it (min ${MARK.stroke / 2})`,
     );
   }
-  console.log(`gap between pulse line and outline: ${gap.toFixed(2)} units`);
+  console.log(
+    `pulse ends on the outline (off by ${fit.ends.toFixed(4)}), beat keeps ${air.toFixed(2)} units of air`,
+  );
 
   async function png(px, opts) {
     await page.setViewportSize({ width: px, height: px });

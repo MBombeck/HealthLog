@@ -4,7 +4,7 @@
     @media (prefers-color-scheme: dark) { .ink { color: #EBEBF5; } }
   </style>
   <g class="ink" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 21l-7-7C3.5 12.5 2 10.8 2 8.5A5.5 5.5 0 0 1 7.5 3c1.8 0 3 .5 4.5 2 1.5-1.5 2.7-2 4.5-2A5.5 5.5 0 0 1 22 8.5c0 2.3-1.5 4-3 5.5z" fill="currentColor" fill-opacity="0.15"/>
-    <polyline points="7,11 9,11 11,8 13,15 15,11 17,11"/>
+    <path d="M12 22L3.95 13.95A5.5 6.5 0 1 1 12 5.263A5.5 6.5 0 1 1 20.05 13.95z" fill="currentColor" fill-opacity="0.15" stroke="none"/>
+    <path d="M12 22L3.95 13.95A5.5 6.5 0 1 1 12 5.263A5.5 6.5 0 1 1 20.05 13.95z M3.165 13H8l1-3 1.5 7 2-9 1.5 5h6.835"/>
   </g>
 </svg>
