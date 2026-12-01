@@ -12,6 +12,7 @@ import {
   upsertCycleDayLog,
   type DayLogWriteResult,
 } from "@/lib/cycle/day-log-write";
+import { isStableExternalId } from "@/lib/validations/external-id";
 
 const SOURCE = "HEALTH_CONNECT" as const;
 
@@ -65,12 +66,20 @@ export class HcCycleWriter {
     return id;
   }
 
-  /** Write one day's flow under `externalId`. */
-  write(
+  /**
+   * Write one day's flow under `externalId`. The id is the record's own
+   * (`hc:<uuid>`, `hc:<uuid>:<epoch day>`) or the export's `hccycle:<day>`;
+   * the stability floor is applied here too, so no caller writes a rotating
+   * identity.
+   */
+  async write(
     dayKey: string,
     flow: FlowLevel,
     externalId: string,
   ): Promise<DayLogWriteResult> {
+    if (!isStableExternalId(externalId)) {
+      throw new Error("Health Connect cycle day id is not a stable identity");
+    }
     return upsertCycleDayLog(
       this.userId,
       {

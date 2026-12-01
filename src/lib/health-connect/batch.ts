@@ -56,7 +56,7 @@ import {
 } from "@/lib/nutrition/meals/write";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
-import { deleteHealthConnectCycleDayLogs } from "@/lib/cycle/delete-by-external-ids";
+import { deleteHealthConnectCycleDayLogs } from "@/lib/cycle/delete-health-connect";
 import { HcCycleWriter } from "@/lib/import/health-connect/cycle-days";
 import { writeHcNutrientDays } from "@/lib/import/health-connect/nutrient-days";
 import type { HcCycleDay } from "@/lib/import/health-connect/records";

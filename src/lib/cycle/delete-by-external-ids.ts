@@ -1,7 +1,6 @@
 /**
  * Tombstone the Apple Health cycle day-logs the iPhone app reports as deleted
- * (`DELETE /api/cycle/day-logs/by-external-ids`), and the Health Connect ones
- * the Android sync reports gone (`@/lib/health-connect/batch`).
+ * (`DELETE /api/cycle/day-logs/by-external-ids`).
  *
  * Each row goes the way `DELETE /api/cycle/day-logs/{id}` takes one: a soft
  * delete (`deletedAt` + `syncVersion`, so the sync feed carries the
@@ -39,23 +38,11 @@ export async function deleteAppleHealthCycleDayLogs(
 }
 
 /**
- * Tombstone Health Connect day-logs the Android sync found gone: a record
- * Health Connect reported deleted, or a day a re-sent record no longer
- * names. `releaseExternalId` frees the row's record id, so the record can
- * land on another day without colliding with its old one.
+ * Soft-delete the given day-logs oldest first, each with the cycle it opened,
+ * stamped by `deletion`. Shared with the Health Connect sync
+ * (`./delete-health-connect.ts`), whose deletion is not Apple Health's.
  */
-export async function deleteHealthConnectCycleDayLogs(
-  userId: string,
-  rows: ReadonlyArray<{ id: string; date: string }>,
-  options: { releaseExternalId?: boolean } = {},
-): Promise<{ deleted: number; removedCycles: number }> {
-  return tombstoneCycleDayLogs(userId, rows, () => ({
-    deletedAt: new Date(),
-    ...(options.releaseExternalId ? { externalId: null } : {}),
-  }));
-}
-
-async function tombstoneCycleDayLogs(
+export async function tombstoneCycleDayLogs(
   userId: string,
   unordered: ReadonlyArray<{ id: string; date: string }>,
   deletion: () => { deletedAt: Date; externalId?: null },
