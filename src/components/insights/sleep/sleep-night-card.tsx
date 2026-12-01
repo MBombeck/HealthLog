@@ -71,7 +71,11 @@ function SleepHypnogramChart(
  * of a chart, and no awakenings count. The server decides that per night
  * from the shape of the spans (`reconstructed`: Garmin and Oura's fallback
  * stamp every total on the wake instant, WHOOP and Polar lay them out in a
- * fixed order); drawing either would invent a progression.
+ * fixed order); drawing either would invent a progression. When another
+ * writer of the same sleep recorded its order (the WHOOP app writes the
+ * night's asleep and awake times to Apple Health), the server serves that as
+ * `timeline` and the card draws it, named as that writer's, beside the
+ * night's own source.
  *
  * The axis reads in the night's own zone when the readings carry one and in
  * the profile zone otherwise.
@@ -102,12 +106,17 @@ export function SleepNightCard({ enabled }: { enabled: boolean }) {
     () => makeFormatters(locale, timeZone, timeFormat, dateFormat),
     [locale, timeZone, timeFormat, dateFormat],
   );
+  // A night of stage totals is drawn from the order another writer of the
+  // same sleep recorded, when the server found one; the totals stay the
+  // night's own.
+  const borrowed = session?.reconstructed ? (session.timeline ?? null) : null;
+  const drawn = borrowed ?? session;
   const layout = useMemo(
-    () => hypnogramLayout(session?.segments ?? []),
-    [session?.segments],
+    () => hypnogramLayout(drawn?.segments ?? []),
+    [drawn?.segments],
   );
   const track = session
-    ? hasHypnogramTrack(layout, session.reconstructed)
+    ? hasHypnogramTrack(layout, session.reconstructed && !borrowed)
     : false;
   const asleepLabel = session
     ? formatDurationMinutes(session.asleepMinutes, t)
@@ -199,6 +208,17 @@ export function SleepNightCard({ enabled }: { enabled: boolean }) {
                     })}
                   </span>
                 ) : null}
+                {borrowed?.source ? (
+                  <span data-slot="sleep-hypnogram-timeline-source">
+                    {t("insights.sleep.hypnogram.timelineSource", {
+                      source: sourceDisplayName(
+                        borrowed.source,
+                        borrowed.deviceType,
+                        t,
+                      ),
+                    })}
+                  </span>
+                ) : null}
               </>
             ) : null}
           </p>
@@ -223,14 +243,14 @@ export function SleepNightCard({ enabled }: { enabled: boolean }) {
         ) : track ? (
           <SleepHypnogramChart
             layout={layout}
-            fromMs={Date.parse(session.start)}
-            toMs={Date.parse(session.end)}
+            fromMs={Date.parse((drawn ?? session).start)}
+            toMs={Date.parse((drawn ?? session).end)}
             timeZone={timeZone}
             stageLabels={stageLabels}
             formatTime={(ms) => axisFormat.time(new Date(ms))}
             ariaLabel={t("insights.sleep.hypnogram.ariaLabel", {
               asleep: asleepLabel,
-              awakenings: session.awakenings,
+              awakenings: (borrowed ?? session).awakenings,
             })}
             overlay={overlayState.chartOverlay}
           />

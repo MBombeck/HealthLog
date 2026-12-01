@@ -3981,6 +3981,7 @@
         "summary": "{asleep} di sonno, {awakenings, plural, one {# risveglio} other {# risvegli}}",
         "asleepOnly": "{asleep} di sonno",
         "source": "da {source}",
+        "timelineSource": "Andamento da {source}",
         "previous": "Notte precedente",
         "next": "Notte successiva",
         "empty": "Nessuna notte registrata per questo giorno.",

@@ -61402,8 +61402,9 @@ components:
           minimum: -9007199254740991
           maximum: 9007199254740991
         mainAsleepMinutes:
-          description: The main night's own time asleep in minutes; null on a day of naps alone. On a sleep row `value` is the
-            day's total, the main night plus its naps.
+          description: "The main night's own time asleep in minutes; null on a day of naps alone. On a sleep row `value` is the
+            night: this figure, or on a day of naps alone the naps' total. A nap is never added to a night's `value`;
+            the naps are in `napCount` and `napAsleepMinutes`."
           anyOf:
             - type: integer
               minimum: 0
@@ -62460,8 +62461,9 @@ components:
           minimum: -9007199254740991
           maximum: 9007199254740991
         mainAsleepMinutes:
-          description: The main night's own time asleep in minutes; null on a day of naps alone. On a sleep row `value` is the
-            day's total, the main night plus its naps.
+          description: "The main night's own time asleep in minutes; null on a day of naps alone. On a sleep row `value` is the
+            night: this figure, or on a day of naps alone the naps' total. A nap is never added to a night's `value`;
+            the naps are in `napCount` and `napAsleepMinutes`."
           anyOf:
             - type: integer
               minimum: 0
@@ -62719,8 +62721,9 @@ components:
           minimum: -9007199254740991
           maximum: 9007199254740991
         mainAsleepMinutes:
-          description: The main night's own time asleep in minutes; null on a day of naps alone. On a sleep row `value` is the
-            day's total, the main night plus its naps.
+          description: "The main night's own time asleep in minutes; null on a day of naps alone. On a sleep row `value` is the
+            night: this figure, or on a day of naps alone the naps' total. A nap is never added to a night's `value`;
+            the naps are in `napCount` and `napAsleepMinutes`."
           anyOf:
             - type: integer
               minimum: 0
@@ -63195,6 +63198,78 @@ components:
                       - end
                       - minutes
                     additionalProperties: false
+                timeline:
+                  description: On a `reconstructed` night, the order another writer of the same sleep recorded, such as the asleep and
+                    awake times the WHOOP app writes to Apple Health for a night WHOOP itself sends only as totals. Draw
+                    these segments in place of `segments`, over `start`…`end`, and name `source` as the timeline's
+                    source; the totals, `source` and score of the night stay the winner's. Null when the night is
+                    measured (its `segments` are the timeline) or no other writer recorded an order.
+                  anyOf:
+                    - type: object
+                      properties:
+                        source:
+                          anyOf:
+                            - $ref: "#/components/schemas/MeasurementSource"
+                            - type: "null"
+                        deviceType:
+                          type:
+                            - string
+                            - "null"
+                        start:
+                          type: string
+                          format: date-time
+                          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                        end:
+                          type: string
+                          format: date-time
+                          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                        awakenings:
+                          type: integer
+                          minimum: 0
+                          maximum: 9007199254740991
+                        segments:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              stage:
+                                anyOf:
+                                  - type: string
+                                    enum:
+                                      - IN_BED
+                                      - AWAKE
+                                      - ASLEEP
+                                      - REM
+                                      - CORE
+                                      - DEEP
+                                  - type: "null"
+                              start:
+                                type: string
+                                format: date-time
+                                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                              end:
+                                type: string
+                                format: date-time
+                                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                              minutes:
+                                type: integer
+                                minimum: 0
+                                maximum: 9007199254740991
+                            required:
+                              - stage
+                              - start
+                              - end
+                              - minutes
+                            additionalProperties: false
+                      required:
+                        - source
+                        - deviceType
+                        - start
+                        - end
+                        - awakenings
+                        - segments
+                      additionalProperties: false
+                    - type: "null"
                 sourceDiscrepancy:
                   anyOf:
                     - type: object
@@ -63352,6 +63427,78 @@ components:
                     - end
                     - minutes
                   additionalProperties: false
+              timeline:
+                description: On a `reconstructed` night, the order another writer of the same sleep recorded, such as the asleep and
+                  awake times the WHOOP app writes to Apple Health for a night WHOOP itself sends only as totals. Draw
+                  these segments in place of `segments`, over `start`…`end`, and name `source` as the timeline's source;
+                  the totals, `source` and score of the night stay the winner's. Null when the night is measured (its
+                  `segments` are the timeline) or no other writer recorded an order.
+                anyOf:
+                  - type: object
+                    properties:
+                      source:
+                        anyOf:
+                          - $ref: "#/components/schemas/MeasurementSource"
+                          - type: "null"
+                      deviceType:
+                        type:
+                          - string
+                          - "null"
+                      start:
+                        type: string
+                        format: date-time
+                        pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                      end:
+                        type: string
+                        format: date-time
+                        pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                      awakenings:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      segments:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            stage:
+                              anyOf:
+                                - type: string
+                                  enum:
+                                    - IN_BED
+                                    - AWAKE
+                                    - ASLEEP
+                                    - REM
+                                    - CORE
+                                    - DEEP
+                                - type: "null"
+                            start:
+                              type: string
+                              format: date-time
+                              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                            end:
+                              type: string
+                              format: date-time
+                              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                            minutes:
+                              type: integer
+                              minimum: 0
+                              maximum: 9007199254740991
+                          required:
+                            - stage
+                            - start
+                            - end
+                            - minutes
+                          additionalProperties: false
+                    required:
+                      - source
+                      - deviceType
+                      - start
+                      - end
+                      - awakenings
+                      - segments
+                    additionalProperties: false
+                  - type: "null"
               sourceDiscrepancy:
                 anyOf:
                   - type: object
@@ -63409,8 +63556,9 @@ components:
             - $ref: "#/components/schemas/SleepNightOverlays"
             - type: "null"
           description: Night metrics to draw as lines over the main night's timeline (#1419), resolved and bucketed server-side;
-            draw them as given. Null when there is no main night, or when the main night is `reconstructed` (stage
-            totals have no timeline to lay a line on).
+            draw them as given. On a `reconstructed` night with a `timeline` they lie over that timeline. Null when
+            there is no main night, or when the main night is `reconstructed` without a `timeline` (stage totals have no
+            timeline to lay a line on).
       required:
         - night
         - main

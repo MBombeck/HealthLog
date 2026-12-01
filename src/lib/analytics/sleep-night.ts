@@ -46,6 +46,10 @@
  * marks the boundary between a daytime nap and the overnight session, or
  * between two genuine sessions in one day — they stay separable. The gap is
  * measured on the absolute UTC instant, so it is immune to DST shifts.
+ * A source that names its sessions (WHOOP keys each sleep under its id)
+ * is cut by that name instead, whatever the gap, and a session it scored as
+ * a nap is a nap; unmarked rows join the marked session they describe
+ * (`sleep/session-cluster.ts`).
  *
  * Each session is keyed by the LOCAL WAKE DAY — `userDayKey` of the session's
  * LAST row end over every writer, in the user's timezone. This matches the
@@ -142,6 +146,7 @@ import {
   parseSourcePriority,
 } from "@/lib/validations/source-priority";
 import { hasStageTimeline } from "@/lib/sleep/stage-timeline";
+import { clusterSleepSessions } from "@/lib/sleep/session-cluster";
 
 /**
  * The GRANULAR asleep stages (iOS 16+ `asleepCore` / `asleepDeep` /
@@ -271,15 +276,7 @@ function inBedEnvelopeMinutes(rows: readonly SleepStageRow[]): number | null {
   return Math.round(total / 60_000);
 }
 
-/**
- * Gap (ms) between consecutive stage segments that starts a new sleep
- * session. Stage segments within one night are contiguous (minutes to a
- * couple of hours apart); a > 3 h gap separates a nap from the overnight
- * block, or two genuine sessions in one day. The sleep list pages its
- * nights in SQL with the same cut (`sleepNightPage` in the measurements
- * list route), so this is the one value both read.
- */
-export const SESSION_GAP_MS = 3 * 60 * 60 * 1000;
+export { SESSION_GAP_MS } from "@/lib/sleep/session-cluster";
 
 export { asleepMidpointMinutes, isDaytimeNap } from "./sleep-session-clock";
 
@@ -310,6 +307,13 @@ export interface SleepStageRow {
    * column file every night by the profile zone, as before.
    */
   timeZone?: string | null;
+  /**
+   * The row's externalId. A source that keys each recorded sleep under its
+   * own id (WHOOP) names the session the row belongs to, and whether it is a
+   * nap, through it (`sleep/session-mark.ts`). Optional: a caller that does
+   * not select it cuts every session by proximity.
+   */
+  externalId?: string | null;
 }
 
 /** One reconstructed night: the asleep total + the per-stage breakdown. */
@@ -318,8 +322,15 @@ export interface SleepNight {
   night: string;
   /** Latest stage instant in the night — the night's representative timestamp. */
   measuredAt: Date;
-  /** Time asleep in minutes = CORE + DEEP + REM, or bare ASLEEP when granular stages are absent. */
+  /**
+   * The night's time asleep in minutes (CORE + DEEP + REM, or bare ASLEEP
+   * when granular stages are absent): the MAIN session's alone. On a day of
+   * naps alone, with `mainSession` null, the naps'. Every other figure here
+   * follows the same rule, so a nap is never added to a night silently.
+   */
   asleepMinutes: number;
+  /** The day's sleep: the main night plus every nap (`daySleepMinutes`). */
+  dayAsleepMinutes: number;
   /**
    * In-bed minutes when an IN_BED row exists ANYWHERE in the night's
    * sessions, else null. Union envelope across ALL writers — not
@@ -621,32 +632,9 @@ export function reconstructSleepNights(
   const sleepLadder = getSourceLadder(resolvedPriority, "sleep");
   const deviceLadder = getDeviceTypeLadder(resolvedPriority, "SLEEP_DURATION");
 
-  // Cluster into sessions by the gap between a segment's START and the latest
-  // END seen so far in the current session. `measuredAt` is the segment END;
-  // the segment START is `end − value minutes`. A new session begins only when
-  // the next segment STARTS more than SESSION_GAP_MS after the running end —
-  // so a single long stage block (a 4 h CORE) does NOT split a night, and two
-  // sources' interleaved/overlapping rows for the same night stay together
-  // (their gap is ≤ 0). Gaps are absolute-time, so the clustering is DST-immune.
-  // Sort by START so contiguous segments compare end-to-start in order.
-  const startOf = (r: SleepStageRow): number =>
-    r.measuredAt.getTime() - (Number.isFinite(r.value) ? r.value : 0) * 60_000;
-  const sorted = [...rows].sort((a, b) => startOf(a) - startOf(b));
-  const sessions: SleepStageRow[][] = [];
-  let current: SleepStageRow[] = [];
-  let sessionEnd = Number.NEGATIVE_INFINITY;
-  for (const r of sorted) {
-    const start = startOf(r);
-    const end = r.measuredAt.getTime();
-    if (current.length > 0 && start - sessionEnd > SESSION_GAP_MS) {
-      sessions.push(current);
-      current = [];
-      sessionEnd = Number.NEGATIVE_INFINITY;
-    }
-    current.push(r);
-    if (end > sessionEnd) sessionEnd = end;
-  }
-  if (current.length > 0) sessions.push(current);
+  // One cut for every reader (`sleep/session-cluster.ts`): a session a
+  // source marked stays its own, unmarked rows join it or cluster by gap.
+  const sessions = clusterSleepSessions(rows);
 
   // Two sessions can land on the same wake day (e.g. a genuine overnight plus
   // a same-day nap); collect each session's canonical-writer rows under one
@@ -659,9 +647,9 @@ export function reconstructSleepNights(
   // exception).
   const byNight = new Map<
     string,
-    Array<{ pool: SleepStageRow[]; all: SleepStageRow[] }>
+    Array<{ pool: SleepStageRow[]; all: SleepStageRow[]; nap: boolean }>
   >();
-  for (const session of sessions) {
+  for (const { rows: session, markedNap } of sessions) {
     const canonical = pickSessionWriter(session, sleepLadder, deviceLadder);
     const kept = session.filter((r) => writerKeyOf(r) === canonical);
     const pool = kept.length > 0 ? kept : session;
@@ -669,120 +657,85 @@ export function reconstructSleepNights(
     // a session to the morning you wake up), over every writer.
     const key = wakeDayOf(session, tz);
     const list = byNight.get(key) ?? [];
-    list.push({ pool, all: session });
+    list.push({ pool, all: session, nap: markedNap });
     byNight.set(key, list);
   }
 
   const nights: SleepNight[] = [];
   for (const [night, nightSessions] of byNight) {
-    let inBed = 0;
-    let awake = 0;
-    let sawInBed = false;
-    let sawAwake = false;
-    let asleep = 0;
-    // `nightSessions` and each session pool are non-empty by construction: a
-    // key is only added with a `pool` that has ≥ 1 row (the source-filter falls
-    // back to the full session when the canonical filter empties it), so
-    // `nightSessions[0].pool[0]` is safe. Unlike `reconstructSleepSessions`,
-    // this function never applies the granular-over-bare filter to the indexed
-    // pool, so it cannot empty the array here. Keep that invariant on future
-    // edits.
-    let latest = nightSessions[0].pool[0].measuredAt;
-    const stages: Partial<Record<SleepStage, number>> = {};
-    // MAIN session of the night = the main sleep (not a daytime nap) with
-    // the most asleep minutes (same per-session asleep total the headline
-    // sums; tie → later wake instant), exactly as `pickMainNightAndNaps`. Its FULL raw row set (every writer,
-    // pre-collapse) feeds the night's source-discrepancy annotation —
-    // per session, so a nap's writers never cross-compare against the
-    // overnight block's.
-    let mainSessionRows: SleepStageRow[] | null = null;
-    let mainSessionAsleep = 0;
-    let mainSessionEnd = Number.NEGATIVE_INFINITY;
-    for (const { pool: sessionRows, all } of nightSessions) {
-      // In-bed: union envelope across ALL writers in the session (sessions
-      // are > 3 h apart, so per-session envelopes never overlap and summing
-      // them per wake day is exact).
-      const envelope = inBedEnvelopeMinutes(all);
-      if (envelope !== null) {
-        inBed += envelope;
-        sawInBed = true;
-        // ONE quantity, ONE computation: `stages.IN_BED` IS the in-bed
-        // envelope, so the legend can never contradict the headline. The
-        // per-stage loop below skips IN_BED entirely for that reason.
-        stages.IN_BED = (stages.IN_BED ?? 0) + envelope;
-      }
-      // v1.11.5 — decide the granular-over-bare gate PER SESSION. A granular
-      // overnight does not strip a bare-only nap's minutes, and the per-stage
-      // `stages` map drops the redundant bare ASLEEP aggregate only for the
-      // session that also carries the granular partition.
+    // Each session's own figures first; the night then reads its MAIN
+    // session's alone (the main sleep with the most asleep minutes, tie →
+    // later wake, exactly as `pickMainNightAndNaps`), so a nap is never
+    // added to the night silently. Only `dayAsleepMinutes` sums the day.
+    const per = nightSessions.map(({ pool: sessionRows, all, nap }) => {
+      // In-bed: union envelope across ALL writers in the session. ONE
+      // quantity, ONE computation: `stages.IN_BED` IS the envelope, so the
+      // legend can never contradict the headline; the stage loop skips it.
+      const inBed = inBedEnvelopeMinutes(all);
+      const stages: Partial<Record<SleepStage, number>> = {};
+      if (inBed !== null) stages.IN_BED = inBed;
+      // Granular-over-bare is decided per session, and the per-stage totals
+      // come from the overlap-merged spans, never from the raw row sum, so a
+      // re-exported period is counted once.
       const sawGranular = sawGranularStage(sessionRows);
-      // Asleep total: sum per session so a granular overnight + a bare-only
-      // nap both contribute (the merged-night nap under-count fix).
-      const sessionAsleep = asleepMinutesOf(sessionRows);
-      asleep += sessionAsleep;
-      let sessionEnd = Number.NEGATIVE_INFINITY;
-      for (const r of sessionRows) {
-        if (r.measuredAt.getTime() > latest.getTime()) latest = r.measuredAt;
-        if (r.measuredAt.getTime() > sessionEnd)
-          sessionEnd = r.measuredAt.getTime();
-      }
-      // Per-stage totals come from the OVERLAP-MERGED spans, never from the
-      // raw row sum: a device that re-exports a period it already wrote (a
-      // corrected envelope — same start, later end, fresh external id) would
-      // otherwise have both rows added and report the period twice. The
-      // granular-over-bare filter runs first, so `stages` is never the
-      // granular set PLUS its ~equal bare twin. IN_BED is skipped — it is the
-      // envelope, already carried above from the same union as `inBedMinutes`.
-      const merged = mergeOverlappingSegments(
+      const asleep = asleepMinutesOf(sessionRows);
+      let end = Number.NEGATIVE_INFINITY;
+      for (const r of sessionRows) end = Math.max(end, r.measuredAt.getTime());
+      let awake: number | null = null;
+      for (const seg of mergeOverlappingSegments(
         sessionRows
           .filter((r) => !isRedundantBareAsleep(r.sleepStage, sawGranular))
           .map(segmentOf),
-      );
-      for (const seg of merged) {
-        const stage = seg.stage;
-        if (stage == null || stage === "IN_BED") continue;
-        stages[stage] = (stages[stage] ?? 0) + seg.minutes;
-        if (stage === "AWAKE") {
-          awake += seg.minutes;
-          sawAwake = true;
-        }
+      )) {
+        if (seg.stage == null || seg.stage === "IN_BED") continue;
+        stages[seg.stage] = (stages[seg.stage] ?? 0) + seg.minutes;
+        if (seg.stage === "AWAKE") awake = (awake ?? 0) + seg.minutes;
       }
-      if (
-        sessionAsleep > 0 &&
+      const zone = sessionZoneOf(all, tz);
+      const isMain =
+        asleep > 0 &&
+        !nap &&
         !isDaytimeNap(
-          sessionAsleep,
-          asleepMidpointMinutes(
-            new Date(sessionEnd),
-            sessionAsleep,
-            sessionZoneOf(all, tz),
-          ),
-        ) &&
-        (sessionAsleep > mainSessionAsleep ||
-          (sessionAsleep === mainSessionAsleep && sessionEnd > mainSessionEnd))
-      ) {
-        mainSessionAsleep = sessionAsleep;
-        mainSessionEnd = sessionEnd;
-        mainSessionRows = all;
-      }
+          asleep,
+          asleepMidpointMinutes(new Date(end), asleep, zone),
+        );
+      return { all, asleep, inBed, awake, stages, end, zone, isMain };
+    });
+    const main =
+      per
+        .filter((x) => x.isMain)
+        .sort((a, b) => b.asleep - a.asleep || b.end - a.end)[0] ?? null;
+    const day = per.reduce((sum, x) => sum + x.asleep, 0);
+    // A day of naps alone has no night: its figures are the naps', which
+    // every reader can tell by `mainSession` being null.
+    const shown = main ? [main] : per;
+    const sumOf = (pick: (x: (typeof per)[number]) => number | null) => {
+      const values = shown.map(pick).filter((v): v is number => v !== null);
+      return values.length > 0 ? values.reduce((a, b) => a + b, 0) : null;
+    };
+    const stages: Partial<Record<SleepStage, number>> = {};
+    for (const x of shown) {
+      for (const [k, v] of Object.entries(x.stages) as [SleepStage, number][])
+        stages[k] = (stages[k] ?? 0) + v;
     }
     nights.push({
       night,
-      measuredAt: latest,
-      asleepMinutes: asleep,
-      inBedMinutes: sawInBed ? inBed : null,
-      awakeMinutes: sawAwake ? awake : null,
+      measuredAt: new Date(
+        main ? main.end : Math.max(...per.map((x) => x.end)),
+      ),
+      asleepMinutes: main ? main.asleep : day,
+      dayAsleepMinutes: day,
+      inBedMinutes: sumOf((x) => x.inBed),
+      awakeMinutes: sumOf((x) => x.awake),
       stages,
-      sourceDiscrepancy: mainSessionRows
-        ? sessionSourceDiscrepancy(mainSessionRows)
+      sourceDiscrepancy: main ? sessionSourceDiscrepancy(main.all) : null,
+      mainSession: main
+        ? {
+            end: new Date(main.end),
+            asleepMinutes: main.asleep,
+            timeZone: main.zone,
+          }
         : null,
-      mainSession:
-        mainSessionRows && mainSessionAsleep > 0
-          ? {
-              end: new Date(mainSessionEnd),
-              asleepMinutes: mainSessionAsleep,
-              timeZone: sessionZoneOf(mainSessionRows, tz),
-            }
-          : null,
     });
   }
   return nights.sort((a, b) => (a.night < b.night ? -1 : 1));
@@ -875,11 +828,101 @@ export interface SleepSession {
    */
   sourceDiscrepancy: SleepSourceDiscrepancy | null;
   /**
+   * The order of a `reconstructed` session as another writer of the same
+   * sleep recorded it, or null. The winning writer keeps the totals; when it
+   * knows them without their order, a writer that recorded when the session
+   * was asleep and awake (a watch's stages, or an app's asleep and awake
+   * intervals written to Apple Health) still gives the night a timeline,
+   * named by its own source. Null on a measured session, whose `segments`
+   * are the timeline, and when no other writer recorded an order.
+   */
+  timeline: SleepTimeline | null;
+  /**
    * `true` when the session is a daytime nap rather than a main sleep
    * (`isDaytimeNap`). Decided here, once, so the nap convention, the sleep
    * score and every list read the same answer.
    */
   daytimeNap: boolean;
+}
+
+/** A session's recorded order from a writer other than the one that won it. */
+export interface SleepTimeline {
+  source: MeasurementSource | null;
+  deviceType: string | null;
+  /** The writer's spans, as `SleepSession.segments` holds the winner's. */
+  segments: SleepSegment[];
+  /** Earliest span start and latest span end, the timeline's own extent. */
+  start: Date;
+  end: Date;
+  /** Mid-sleep awakenings in this writer's order (`countAwakenings`). */
+  awakenings: number;
+}
+
+/**
+ * Pick the writer whose recorded order stands in for a session the winner
+ * knows only as totals. Only a writer that recorded asleep time in an order
+ * (`hasStageTimeline`) qualifies; among those the one with the most granular
+ * stages wins, then the sleep ladder, the device ladder, the most asleep
+ * minutes and the key, as in `pickSessionWriter`. Its spans are served on
+ * their own and never mixed with the winner's.
+ */
+function pickTimelineWriter(
+  session: readonly SleepStageRow[],
+  winner: string,
+  sleepLadder: readonly MeasurementSource[],
+  deviceLadder: readonly string[],
+): SleepTimeline | null {
+  const rowsByWriter = new Map<string, SleepStageRow[]>();
+  for (const r of session) {
+    const key = writerKeyOf(r);
+    if (key === winner) continue;
+    const list = rowsByWriter.get(key) ?? [];
+    list.push(r);
+    rowsByWriter.set(key, list);
+  }
+  const candidates: Array<{
+    key: string;
+    rows: SleepStageRow[];
+    segments: SleepSegment[];
+    asleep: number;
+  }> = [];
+  for (const [key, rows] of rowsByWriter) {
+    const asleep = asleepMinutesOf(rows);
+    if (asleep <= 0) continue;
+    const segments = writerSegments(rows);
+    if (!hasStageTimeline(segments)) continue;
+    candidates.push({ key, rows, segments, asleep });
+  }
+  if (candidates.length === 0) return null;
+  const rank = (ladder: readonly string[], value: string): number => {
+    const i = ladder.indexOf(value);
+    return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+  };
+  const best = candidates.sort(
+    (a, b) =>
+      granularStageCount(b.rows) - granularStageCount(a.rows) ||
+      rank(sleepLadder, sourceOfWriterKey(a.key)) -
+        rank(sleepLadder, sourceOfWriterKey(b.key)) ||
+      rank(deviceLadder, deviceOfWriterKey(a.key)) -
+        rank(deviceLadder, deviceOfWriterKey(b.key)) ||
+      b.asleep - a.asleep ||
+      (a.key < b.key ? -1 : 1),
+  )[0];
+  const source = sourceOfWriterKey(best.key);
+  let start = best.segments[0].start;
+  let end = best.segments[0].end;
+  for (const seg of best.segments) {
+    if (seg.start.getTime() < start.getTime()) start = seg.start;
+    if (seg.end.getTime() > end.getTime()) end = seg.end;
+  }
+  return {
+    source: source === NO_SOURCE ? null : (source as MeasurementSource),
+    deviceType: best.rows[0].deviceType ?? null,
+    segments: best.segments,
+    start,
+    end,
+    awakenings: countAwakenings(best.segments),
+  };
 }
 
 /** Resolve a stage row to its absolute span (start = end − duration). */
@@ -1046,27 +1089,10 @@ export function reconstructSleepSessions(
   const sleepLadder = getSourceLadder(resolvedPriority, "sleep");
   const deviceLadder = getDeviceTypeLadder(resolvedPriority, "SLEEP_DURATION");
 
-  const startOf = (r: SleepStageRow): number =>
-    r.measuredAt.getTime() - (Number.isFinite(r.value) ? r.value : 0) * 60_000;
-  const sorted = [...rows].sort((a, b) => startOf(a) - startOf(b));
-  const rawSessions: SleepStageRow[][] = [];
-  let current: SleepStageRow[] = [];
-  let sessionEnd = Number.NEGATIVE_INFINITY;
-  for (const r of sorted) {
-    const start = startOf(r);
-    const end = r.measuredAt.getTime();
-    if (current.length > 0 && start - sessionEnd > SESSION_GAP_MS) {
-      rawSessions.push(current);
-      current = [];
-      sessionEnd = Number.NEGATIVE_INFINITY;
-    }
-    current.push(r);
-    if (end > sessionEnd) sessionEnd = end;
-  }
-  if (current.length > 0) rawSessions.push(current);
+  const rawSessions = clusterSleepSessions(rows);
 
   const sessions: SleepSession[] = [];
-  for (const session of rawSessions) {
+  for (const { rows: session, markedNap } of rawSessions) {
     const canonical = pickSessionWriter(session, sleepLadder, deviceLadder);
     const kept = session.filter((r) => writerKeyOf(r) === canonical);
     const pool = kept.length > 0 ? kept : session;
@@ -1151,10 +1177,13 @@ export function reconstructSleepSessions(
       // losing bucket's disagreement is visible; the served totals above
       // stay winner-only.
       sourceDiscrepancy: sessionSourceDiscrepancy(session),
-      daytimeNap: isDaytimeNap(
-        asleep,
-        asleepMidpointMinutes(latest, asleep, zone),
-      ),
+      timeline: timeline
+        ? null
+        : pickTimelineWriter(session, canonical, sleepLadder, deviceLadder),
+      // A source's own nap flag outranks the clock.
+      daytimeNap:
+        markedNap ||
+        isDaytimeNap(asleep, asleepMidpointMinutes(latest, asleep, zone)),
     });
   }
   return sessions.sort((a, b) => a.start.getTime() - b.start.getTime());
@@ -1244,12 +1273,23 @@ export function separateNightsAndNaps(
 }
 
 /**
- * A wake day's sleep total, the one definition every reader states: the main
- * night plus every nap of the day. It equals `SleepNight.asleepMinutes` for
- * the same rows (both sum each session's canonical-writer asleep minutes),
- * which is what the series, the sleep score and the composition read; the
- * main night alone stays available as `main.asleepMinutes` /
- * `SleepNight.mainSession`. A day of naps alone totals its naps, not 0.
+ * The night's sleep as every night surface shows it: the main night alone,
+ * or on a day of naps alone the naps, never the two added together. Equals
+ * `SleepNight.asleepMinutes` for the same rows.
+ */
+export function nightSleepMinutes(day: {
+  main: SleepSession | null;
+  naps: readonly SleepSession[];
+}): number {
+  return day.main ? day.main.asleepMinutes : daySleepMinutes(day);
+}
+
+/**
+ * A wake day's sleep total: the main night plus every nap of the day. It
+ * equals `SleepNight.dayAsleepMinutes` for the same rows. Read it only where
+ * the day's total is meant and named as such (the sleep debt); a surface
+ * that shows the night reads `nightSleepMinutes`. A day of naps alone totals
+ * its naps, not 0.
  */
 export function daySleepMinutes(day: {
   main: SleepSession | null;

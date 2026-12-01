@@ -3981,6 +3981,7 @@
         "summary": "{asleep} snu, {awakenings, plural, one {# wybudzenie} few {# wybudzenia} many {# wybudzeń} other {# wybudzenia}}",
         "asleepOnly": "{asleep} snu",
         "source": "z {source}",
+        "timelineSource": "Przebieg z {source}",
         "previous": "Poprzednia noc",
         "next": "Następna noc",
         "empty": "Brak zapisanej nocy dla tego dnia.",

@@ -234,6 +234,7 @@ async function readNightlySleep(
       value: true,
       measuredAt: true,
       sleepStage: true,
+      externalId: true,
       source: true,
       deviceType: true,
     },

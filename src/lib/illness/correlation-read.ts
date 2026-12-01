@@ -397,6 +397,7 @@ async function readEpisodeSleepNights(
     value: true,
     measuredAt: true,
     sleepStage: true,
+    externalId: true,
     source: true,
     deviceType: true,
   } as const;

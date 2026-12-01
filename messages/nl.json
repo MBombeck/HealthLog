@@ -3981,6 +3981,7 @@
         "summary": "{asleep} slaap, {awakenings, plural, other {#×}} wakker",
         "asleepOnly": "{asleep} slaap",
         "source": "van {source}",
+        "timelineSource": "Verloop van {source}",
         "previous": "Vorige nacht",
         "next": "Volgende nacht",
         "empty": "Voor deze dag is geen nacht vastgelegd.",
