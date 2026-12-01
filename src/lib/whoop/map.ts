@@ -279,9 +279,8 @@ export function mapSleep(s: WhoopSleep): MappedMeasurement[] {
 
 /**
  * Map one WHOOP cycle (day) record: `DAY_STRAIN` (distinct from the COMPUTED
- * `STRAIN_SCORE`), `ENERGY_EXPENDITURE_KJ` (kept in native kJ), the day's
- * whole-cycle `AVERAGE_HEART_RATE` / `MAX_HEART_RATE`, and the cycle's
- * `ACTIVITY_STEPS` total. Energy is NOT converted
+ * `STRAIN_SCORE`), `ENERGY_EXPENDITURE_KJ` (kept in native kJ), and the day's
+ * whole-cycle `AVERAGE_HEART_RATE` / `MAX_HEART_RATE`. Energy is NOT converted
  * to kcal here — that conversion is for the workout path only.
  */
 export function mapCycle(c: WhoopCycle): MappedMeasurement[] {
@@ -326,8 +325,9 @@ export function mapCycle(c: WhoopCycle): MappedMeasurement[] {
     });
   }
 
-  // The cycle's step total, one row per cycle on the cycle's day like the
-  // rows above. The open cycle counts up through the day and the `cycle:`
+  // The cycle's step total, one row per cycle on the same instant as the
+  // rows above: it takes this function's `measuredAt` and stamps nothing of
+  // its own, so it follows wherever the cycle's rows are placed. The open cycle counts up through the day and the `cycle:`
   // externalId overwrites in place, so the row is a day total and never a
   // sum of deliveries. Null means WHOOP has no step data for the cycle.
   if (
