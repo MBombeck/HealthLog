@@ -3966,6 +3966,7 @@
         "summary": "睡眠 {asleep}，{awakenings, plural, other {#次夜醒}}",
         "asleepOnly": "睡眠 {asleep}",
         "source": "来自 {source}",
+        "timelineSource": "过程来自 {source}",
         "previous": "前一晚",
         "next": "后一晚",
         "empty": "这一天没有记录夜间睡眠。",

@@ -3966,6 +3966,7 @@
         "summary": "{asleep} Schlaf, {awakenings, plural, other {#× wach}}",
         "asleepOnly": "{asleep} Schlaf",
         "source": "von {source}",
+        "timelineSource": "Verlauf von {source}",
         "previous": "Vorherige Nacht",
         "next": "Nächste Nacht",
         "empty": "Für diesen Tag ist keine Nacht erfasst.",

@@ -3966,6 +3966,7 @@
         "summary": "수면 {asleep}, 깸 {awakenings, plural, other {#회}}",
         "asleepOnly": "수면 {asleep}",
         "source": "{source} 기준",
+        "timelineSource": "{source}의 흐름",
         "previous": "이전 밤",
         "next": "다음 밤",
         "empty": "이 날에 기록된 밤이 없습니다.",

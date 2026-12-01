@@ -875,11 +875,101 @@ export interface SleepSession {
    */
   sourceDiscrepancy: SleepSourceDiscrepancy | null;
   /**
+   * The order of a `reconstructed` session as another writer of the same
+   * sleep recorded it, or null. The winning writer keeps the totals; when it
+   * knows them without their order, a writer that recorded when the session
+   * was asleep and awake (a watch's stages, or an app's asleep and awake
+   * intervals written to Apple Health) still gives the night a timeline,
+   * named by its own source. Null on a measured session, whose `segments`
+   * are the timeline, and when no other writer recorded an order.
+   */
+  timeline: SleepTimeline | null;
+  /**
    * `true` when the session is a daytime nap rather than a main sleep
    * (`isDaytimeNap`). Decided here, once, so the nap convention, the sleep
    * score and every list read the same answer.
    */
   daytimeNap: boolean;
+}
+
+/** A session's recorded order from a writer other than the one that won it. */
+export interface SleepTimeline {
+  source: MeasurementSource | null;
+  deviceType: string | null;
+  /** The writer's spans, as `SleepSession.segments` holds the winner's. */
+  segments: SleepSegment[];
+  /** Earliest span start and latest span end, the timeline's own extent. */
+  start: Date;
+  end: Date;
+  /** Mid-sleep awakenings in this writer's order (`countAwakenings`). */
+  awakenings: number;
+}
+
+/**
+ * Pick the writer whose recorded order stands in for a session the winner
+ * knows only as totals. Only a writer that recorded asleep time in an order
+ * (`hasStageTimeline`) qualifies; among those the one with the most granular
+ * stages wins, then the sleep ladder, the device ladder, the most asleep
+ * minutes and the key, as in `pickSessionWriter`. Its spans are served on
+ * their own and never mixed with the winner's.
+ */
+function pickTimelineWriter(
+  session: readonly SleepStageRow[],
+  winner: string,
+  sleepLadder: readonly MeasurementSource[],
+  deviceLadder: readonly string[],
+): SleepTimeline | null {
+  const rowsByWriter = new Map<string, SleepStageRow[]>();
+  for (const r of session) {
+    const key = writerKeyOf(r);
+    if (key === winner) continue;
+    const list = rowsByWriter.get(key) ?? [];
+    list.push(r);
+    rowsByWriter.set(key, list);
+  }
+  const candidates: Array<{
+    key: string;
+    rows: SleepStageRow[];
+    segments: SleepSegment[];
+    asleep: number;
+  }> = [];
+  for (const [key, rows] of rowsByWriter) {
+    const asleep = asleepMinutesOf(rows);
+    if (asleep <= 0) continue;
+    const segments = writerSegments(rows);
+    if (!hasStageTimeline(segments)) continue;
+    candidates.push({ key, rows, segments, asleep });
+  }
+  if (candidates.length === 0) return null;
+  const rank = (ladder: readonly string[], value: string): number => {
+    const i = ladder.indexOf(value);
+    return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+  };
+  const best = candidates.sort(
+    (a, b) =>
+      granularStageCount(b.rows) - granularStageCount(a.rows) ||
+      rank(sleepLadder, sourceOfWriterKey(a.key)) -
+        rank(sleepLadder, sourceOfWriterKey(b.key)) ||
+      rank(deviceLadder, deviceOfWriterKey(a.key)) -
+        rank(deviceLadder, deviceOfWriterKey(b.key)) ||
+      b.asleep - a.asleep ||
+      (a.key < b.key ? -1 : 1),
+  )[0];
+  const source = sourceOfWriterKey(best.key);
+  let start = best.segments[0].start;
+  let end = best.segments[0].end;
+  for (const seg of best.segments) {
+    if (seg.start.getTime() < start.getTime()) start = seg.start;
+    if (seg.end.getTime() > end.getTime()) end = seg.end;
+  }
+  return {
+    source: source === NO_SOURCE ? null : (source as MeasurementSource),
+    deviceType: best.rows[0].deviceType ?? null,
+    segments: best.segments,
+    start,
+    end,
+    awakenings: countAwakenings(best.segments),
+  };
 }
 
 /** Resolve a stage row to its absolute span (start = end − duration). */
@@ -1151,6 +1241,9 @@ export function reconstructSleepSessions(
       // losing bucket's disagreement is visible; the served totals above
       // stay winner-only.
       sourceDiscrepancy: sessionSourceDiscrepancy(session),
+      timeline: timeline
+        ? null
+        : pickTimelineWriter(session, canonical, sleepLadder, deviceLadder),
       daytimeNap: isDaytimeNap(
         asleep,
         asleepMidpointMinutes(latest, asleep, zone),
