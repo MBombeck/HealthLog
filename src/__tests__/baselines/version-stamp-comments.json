@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2762,
-  "total": 8543,
+  "total": 8542,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -1757,7 +1757,7 @@
     "lib/analytics/score/reader.ts": 4,
     "lib/analytics/score/shared.ts": 1,
     "lib/analytics/score/types.ts": 5,
-    "lib/analytics/sleep-night.ts": 3,
+    "lib/analytics/sleep-night.ts": 2,
     "lib/analytics/source-priority.ts": 2,
     "lib/analytics/source-rank-sql.ts": 3,
     "lib/analytics/summaries-slice.ts": 32,

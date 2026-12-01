@@ -215,7 +215,7 @@ describe("reconstructSleepNights", () => {
     expect(nights[0].stages.AWAKE).toBe(30);
   });
 
-  it("includes a bare-only nap in the night total when the overnight is granular (MEDIUM-1, v1.11.5)", () => {
+  it("keeps a bare-only nap's minutes in the day total when the overnight is granular (MEDIUM-1, v1.11.5)", () => {
     // Same wake day: a granular WHOOP overnight (8 h) plus a bare-ASLEEP-only
     // Apple nap (45 min) more than 3 h later. Reconstructing over the MERGED
     // pool would set sawGranular from the overnight and wrongly drop the
@@ -231,15 +231,15 @@ describe("reconstructSleepNights", () => {
     ];
     const nights = reconstructSleepNights(rows, "UTC");
     expect(nights).toHaveLength(1);
-    // 480 (granular overnight) + 45 (bare nap) = 525, NOT 480 (nap dropped).
-    expect(nights[0].asleepMinutes).toBe(525);
-    // The night's stages carry the granular overnight AND the nap's bare
-    // ASLEEP — the nap was a separate session with no granular partition, so
-    // its bare aggregate is its only asleep signal and survives.
+    // The day: 480 (granular overnight) + 45 (bare nap) = 525, NOT 480 (nap
+    // dropped by a merged granular gate). The night: the overnight alone.
+    expect(nights[0].dayAsleepMinutes).toBe(525);
+    expect(nights[0].asleepMinutes).toBe(480);
+    // The night's stages are the overnight's; the nap adds none to them.
     expect(nights[0].stages.CORE).toBe(240);
     expect(nights[0].stages.DEEP).toBe(120);
     expect(nights[0].stages.REM).toBe(120);
-    expect(nights[0].stages.ASLEEP).toBe(45);
+    expect(nights[0].stages.ASLEEP).toBeUndefined();
   });
 
   it("falls back to the bare ASLEEP row when no granular stage exists", () => {
@@ -2231,11 +2231,12 @@ describe("sessions a source names", () => {
     expect(reconstructSleepSessions(unmarked, TZ)).toHaveLength(1);
   });
 
-  it("keeps two WHOOP sleeps apart and draws the night from the rows that describe it", () => {
+  it("joins two WHOOP sleeps an hour apart into one night, with the Apple Health order over both", () => {
+    // 23:00 → 07:00, an hour awake, 08:00 → 09:15 Berlin: one night.
     const second = whoopStored(
       "second",
-      "2026-11-23T07:15:00.000Z",
-      "2026-11-23T08:30:00.000Z",
+      "2026-11-23T07:00:00.000Z",
+      "2026-11-23T08:15:00.000Z",
       false,
       { awake: 5, core: 40, deep: 20, rem: 10 },
     );
@@ -2243,21 +2244,34 @@ describe("sessions a source names", () => {
       srcRow("2026-11-23T01:00:00.000Z", "ASLEEP", 180, "APPLE_HEALTH"),
       srcRow("2026-11-23T01:15:00.000Z", "AWAKE", 15, "APPLE_HEALTH"),
       srcRow("2026-11-23T06:00:00.000Z", "ASLEEP", 285, "APPLE_HEALTH"),
-      srcRow("2026-11-23T08:30:00.000Z", "ASLEEP", 70, "APPLE_HEALTH"),
+      srcRow("2026-11-23T08:15:00.000Z", "ASLEEP", 70, "APPLE_HEALTH"),
     ];
     const sessions = reconstructSleepSessions(
       [...night, ...second, ...apple],
       TZ,
     );
-    expect(sessions).toHaveLength(2);
+    expect(sessions).toHaveLength(1);
     const { main, naps } = pickMainNightAndNaps(sessions);
+    expect(naps).toHaveLength(0);
     expect(main!.source).toBe("WHOOP");
-    expect(main!.asleepMinutes).toBeCloseTo(450);
-    // The night's timeline holds Apple Health's night rows, not the morning.
+    // Totals of both sleeps; the night ends when the second does.
+    expect(main!.asleepMinutes).toBeCloseTo(450 + 70);
+    expect(main!.end.toISOString()).toBe("2026-11-23T08:15:00.000Z");
+    expect(main!.reconstructed).toBe(true);
+    // The drawn order shows the hour awake as the gap between the spans.
     expect(main!.timeline!.source).toBe("APPLE_HEALTH");
-    expect(main!.timeline!.segments).toHaveLength(3);
-    expect(main!.timeline!.end.toISOString()).toBe("2026-11-23T06:00:00.000Z");
-    expect(naps).toHaveLength(1);
-    expect(naps[0].timeline!.segments).toHaveLength(1);
+    expect(main!.timeline!.segments).toHaveLength(4);
+    expect(main!.timeline!.end.toISOString()).toBe("2026-11-23T08:15:00.000Z");
+  });
+
+  it("keeps two WHOOP sleeps more than 90 minutes apart as two sessions", () => {
+    const later = whoopStored(
+      "later",
+      "2026-11-23T07:45:00.000Z",
+      "2026-11-23T09:00:00.000Z",
+      false,
+      { awake: 5, core: 40, deep: 20, rem: 10 },
+    );
+    expect(reconstructSleepSessions([...night, ...later], TZ)).toHaveLength(2);
   });
 });

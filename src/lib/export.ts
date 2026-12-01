@@ -17,7 +17,7 @@
 import { formatInUserTz } from "./tz/format";
 import {
   reconstructSleepSessions,
-  daySleepMinutes,
+  nightSleepMinutes,
   pickMainNightAndNaps,
   type SleepStageRow,
 } from "./analytics/sleep-night";
@@ -32,7 +32,7 @@ function formatTimestamp(date: Date, userTz?: string): string {
   return date.toISOString();
 }
 
-interface ExportMeasurement {
+export interface ExportMeasurement {
   type: string;
   value: number;
   unit: string;
@@ -58,7 +58,7 @@ interface ExportMeasurement {
  * v1.11.5 — SLEEP_DURATION is stored one row per STAGE per night. A flat
  * export emitted a wall of per-stage minutes with no night attribution.
  * By default sleep rows are now COLLAPSED to one record per wake day (the
- * day's TIME ASLEEP, main night plus naps, `daySleepMinutes`) carrying the
+ * night's TIME ASLEEP, the main night alone, `nightSleepMinutes`) carrying the
  * main night's stage breakdown and the naps in `notes` so the single uniform CSV reads as one night, not
  * many stages. Pass `granularity: "raw"` to keep the per-stage rows for
  * power users. Storage is untouched either way.
@@ -160,9 +160,10 @@ export function formatMeasurementsForExport(
       at: lead.end,
       rec: {
         type: "SLEEP_DURATION",
-        // Headline value = the day's TIME ASLEEP in minutes, the main night
-        // plus its naps (`daySleepMinutes`), as the list and the series read.
-        value: Math.round(daySleepMinutes({ main, naps })),
+        // Headline value = the night's TIME ASLEEP in minutes, the main night
+        // alone (`nightSleepMinutes`), as the list and the series read; the
+        // naps are named in the note beside it.
+        value: Math.round(nightSleepMinutes({ main, naps })),
         unit: "minutes",
         measuredAt: formatTimestamp(lead.end, userTz),
         source: lead.source ?? "",

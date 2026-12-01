@@ -2,9 +2,10 @@
  * Cut a user's sleep stage rows into sessions, the one cut every sleep
  * reader shares (`analytics/sleep-night.ts`).
  *
- * A session a source marked (`session-mark.ts`) is that source's record and
- * nothing else: two records are never merged, however close, and a record
- * the source scored as a nap stays a nap. Every unmarked row joins the marked
+ * A session a source marked (`session-mark.ts`) is that source's record: two
+ * of its sleeps are one night only when the second starts within
+ * `MARKED_NIGHT_JOIN_GAP_MS` of the first's end, and a record the source
+ * scored as a nap stays a nap whatever the gap. Every unmarked row joins the marked
  * session it overlaps most, or failing that the nearest one within
  * `SESSION_GAP_MS`, so another writer's copy of the same sleep (an app's
  * write-back to Apple Health, a watch's stages) stays beside the record it
@@ -25,6 +26,12 @@ import { sleepSessionMarkOf } from "./session-mark";
  * the same cut, so this is the one value both read.
  */
 export const SESSION_GAP_MS = 3 * 60 * 60 * 1000;
+
+/**
+ * The longest gap between two records one source marked as sleeps (not
+ * naps) that still makes them one night: an hour or so awake before dawn.
+ */
+export const MARKED_NIGHT_JOIN_GAP_MS = 90 * 60 * 1000;
 
 /** The part of a stage row the cut reads. */
 export interface ClusterRow {
@@ -71,8 +78,36 @@ export function clusterSleepSessions<R extends ClusterRow>(
     }
   }
 
+  // One night is one night whichever source wrote it. A source that scores
+  // a night broken by an hour awake as two records gets them joined again
+  // when the gap is short, as an unmarked night's rows stay together; a
+  // record the source calls a nap stays apart whatever the gap.
+  const sessions: Array<{
+    rows: R[];
+    markedNap: boolean;
+    start: number;
+    end: number;
+    source: string;
+  }> = [];
+  for (const [key, s] of [...marked.entries()].sort(
+    (a, b) => a[1].start - b[1].start,
+  )) {
+    const source = key.slice(0, key.indexOf(":"));
+    const prev = sessions.findLast((p) => p.source === source && !p.markedNap);
+    if (
+      prev &&
+      !s.markedNap &&
+      s.start - prev.end <= MARKED_NIGHT_JOIN_GAP_MS
+    ) {
+      prev.rows.push(...s.rows);
+      prev.start = Math.min(prev.start, s.start);
+      prev.end = Math.max(prev.end, s.end);
+    } else {
+      sessions.push({ ...s, source });
+    }
+  }
+
   const leftovers: R[] = [];
-  const sessions = [...marked.values()];
   for (const r of unmarked) {
     const start = startOf(r);
     const end = r.measuredAt.getTime();

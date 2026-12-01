@@ -379,7 +379,7 @@ export const measurementResource = z
       .nullable()
       .optional()
       .describe(
-        "The main night's own time asleep in minutes; null on a day of naps alone. On a sleep row `value` is the day's total, the main night plus its naps.",
+        "The main night's own time asleep in minutes; null on a day of naps alone. On a sleep row `value` is the night: this figure, or on a day of naps alone the naps' total. A nap is never added to a night's `value`; the naps are in `napCount` and `napAsleepMinutes`.",
       ),
     napCount: z
       .number()

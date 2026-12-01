@@ -322,8 +322,15 @@ export interface SleepNight {
   night: string;
   /** Latest stage instant in the night — the night's representative timestamp. */
   measuredAt: Date;
-  /** Time asleep in minutes = CORE + DEEP + REM, or bare ASLEEP when granular stages are absent. */
+  /**
+   * The night's time asleep in minutes (CORE + DEEP + REM, or bare ASLEEP
+   * when granular stages are absent): the MAIN session's alone. On a day of
+   * naps alone, with `mainSession` null, the naps'. Every other figure here
+   * follows the same rule, so a nap is never added to a night silently.
+   */
   asleepMinutes: number;
+  /** The day's sleep: the main night plus every nap (`daySleepMinutes`). */
+  dayAsleepMinutes: number;
   /**
    * In-bed minutes when an IN_BED row exists ANYWHERE in the night's
    * sessions, else null. Union envelope across ALL writers — not
@@ -656,115 +663,79 @@ export function reconstructSleepNights(
 
   const nights: SleepNight[] = [];
   for (const [night, nightSessions] of byNight) {
-    let inBed = 0;
-    let awake = 0;
-    let sawInBed = false;
-    let sawAwake = false;
-    let asleep = 0;
-    // `nightSessions` and each session pool are non-empty by construction: a
-    // key is only added with a `pool` that has ≥ 1 row (the source-filter falls
-    // back to the full session when the canonical filter empties it), so
-    // `nightSessions[0].pool[0]` is safe. Unlike `reconstructSleepSessions`,
-    // this function never applies the granular-over-bare filter to the indexed
-    // pool, so it cannot empty the array here. Keep that invariant on future
-    // edits.
-    let latest = nightSessions[0].pool[0].measuredAt;
-    const stages: Partial<Record<SleepStage, number>> = {};
-    // MAIN session of the night = the main sleep (not a daytime nap) with
-    // the most asleep minutes (same per-session asleep total the headline
-    // sums; tie → later wake instant), exactly as `pickMainNightAndNaps`. Its FULL raw row set (every writer,
-    // pre-collapse) feeds the night's source-discrepancy annotation —
-    // per session, so a nap's writers never cross-compare against the
-    // overnight block's.
-    let mainSessionRows: SleepStageRow[] | null = null;
-    let mainSessionAsleep = 0;
-    let mainSessionEnd = Number.NEGATIVE_INFINITY;
-    for (const { pool: sessionRows, all, nap } of nightSessions) {
-      // In-bed: union envelope across ALL writers in the session (sessions
-      // are > 3 h apart, so per-session envelopes never overlap and summing
-      // them per wake day is exact).
-      const envelope = inBedEnvelopeMinutes(all);
-      if (envelope !== null) {
-        inBed += envelope;
-        sawInBed = true;
-        // ONE quantity, ONE computation: `stages.IN_BED` IS the in-bed
-        // envelope, so the legend can never contradict the headline. The
-        // per-stage loop below skips IN_BED entirely for that reason.
-        stages.IN_BED = (stages.IN_BED ?? 0) + envelope;
-      }
-      // v1.11.5 — decide the granular-over-bare gate PER SESSION. A granular
-      // overnight does not strip a bare-only nap's minutes, and the per-stage
-      // `stages` map drops the redundant bare ASLEEP aggregate only for the
-      // session that also carries the granular partition.
+    // Each session's own figures first; the night then reads its MAIN
+    // session's alone (the main sleep with the most asleep minutes, tie →
+    // later wake, exactly as `pickMainNightAndNaps`), so a nap is never
+    // added to the night silently. Only `dayAsleepMinutes` sums the day.
+    const per = nightSessions.map(({ pool: sessionRows, all, nap }) => {
+      // In-bed: union envelope across ALL writers in the session. ONE
+      // quantity, ONE computation: `stages.IN_BED` IS the envelope, so the
+      // legend can never contradict the headline; the stage loop skips it.
+      const inBed = inBedEnvelopeMinutes(all);
+      const stages: Partial<Record<SleepStage, number>> = {};
+      if (inBed !== null) stages.IN_BED = inBed;
+      // Granular-over-bare is decided per session, and the per-stage totals
+      // come from the overlap-merged spans, never from the raw row sum, so a
+      // re-exported period is counted once.
       const sawGranular = sawGranularStage(sessionRows);
-      // Asleep total: sum per session so a granular overnight + a bare-only
-      // nap both contribute (the merged-night nap under-count fix).
-      const sessionAsleep = asleepMinutesOf(sessionRows);
-      asleep += sessionAsleep;
-      let sessionEnd = Number.NEGATIVE_INFINITY;
-      for (const r of sessionRows) {
-        if (r.measuredAt.getTime() > latest.getTime()) latest = r.measuredAt;
-        if (r.measuredAt.getTime() > sessionEnd)
-          sessionEnd = r.measuredAt.getTime();
-      }
-      // Per-stage totals come from the OVERLAP-MERGED spans, never from the
-      // raw row sum: a device that re-exports a period it already wrote (a
-      // corrected envelope — same start, later end, fresh external id) would
-      // otherwise have both rows added and report the period twice. The
-      // granular-over-bare filter runs first, so `stages` is never the
-      // granular set PLUS its ~equal bare twin. IN_BED is skipped — it is the
-      // envelope, already carried above from the same union as `inBedMinutes`.
-      const merged = mergeOverlappingSegments(
+      const asleep = asleepMinutesOf(sessionRows);
+      let end = Number.NEGATIVE_INFINITY;
+      for (const r of sessionRows) end = Math.max(end, r.measuredAt.getTime());
+      let awake: number | null = null;
+      for (const seg of mergeOverlappingSegments(
         sessionRows
           .filter((r) => !isRedundantBareAsleep(r.sleepStage, sawGranular))
           .map(segmentOf),
-      );
-      for (const seg of merged) {
-        const stage = seg.stage;
-        if (stage == null || stage === "IN_BED") continue;
-        stages[stage] = (stages[stage] ?? 0) + seg.minutes;
-        if (stage === "AWAKE") {
-          awake += seg.minutes;
-          sawAwake = true;
-        }
+      )) {
+        if (seg.stage == null || seg.stage === "IN_BED") continue;
+        stages[seg.stage] = (stages[seg.stage] ?? 0) + seg.minutes;
+        if (seg.stage === "AWAKE") awake = (awake ?? 0) + seg.minutes;
       }
-      if (
-        sessionAsleep > 0 &&
+      const zone = sessionZoneOf(all, tz);
+      const isMain =
+        asleep > 0 &&
         !nap &&
         !isDaytimeNap(
-          sessionAsleep,
-          asleepMidpointMinutes(
-            new Date(sessionEnd),
-            sessionAsleep,
-            sessionZoneOf(all, tz),
-          ),
-        ) &&
-        (sessionAsleep > mainSessionAsleep ||
-          (sessionAsleep === mainSessionAsleep && sessionEnd > mainSessionEnd))
-      ) {
-        mainSessionAsleep = sessionAsleep;
-        mainSessionEnd = sessionEnd;
-        mainSessionRows = all;
-      }
+          asleep,
+          asleepMidpointMinutes(new Date(end), asleep, zone),
+        );
+      return { all, asleep, inBed, awake, stages, end, zone, isMain };
+    });
+    const main =
+      per
+        .filter((x) => x.isMain)
+        .sort((a, b) => b.asleep - a.asleep || b.end - a.end)[0] ?? null;
+    const day = per.reduce((sum, x) => sum + x.asleep, 0);
+    // A day of naps alone has no night: its figures are the naps', which
+    // every reader can tell by `mainSession` being null.
+    const shown = main ? [main] : per;
+    const sumOf = (pick: (x: (typeof per)[number]) => number | null) => {
+      const values = shown.map(pick).filter((v): v is number => v !== null);
+      return values.length > 0 ? values.reduce((a, b) => a + b, 0) : null;
+    };
+    const stages: Partial<Record<SleepStage, number>> = {};
+    for (const x of shown) {
+      for (const [k, v] of Object.entries(x.stages) as [SleepStage, number][])
+        stages[k] = (stages[k] ?? 0) + v;
     }
     nights.push({
       night,
-      measuredAt: latest,
-      asleepMinutes: asleep,
-      inBedMinutes: sawInBed ? inBed : null,
-      awakeMinutes: sawAwake ? awake : null,
+      measuredAt: new Date(
+        main ? main.end : Math.max(...per.map((x) => x.end)),
+      ),
+      asleepMinutes: main ? main.asleep : day,
+      dayAsleepMinutes: day,
+      inBedMinutes: sumOf((x) => x.inBed),
+      awakeMinutes: sumOf((x) => x.awake),
       stages,
-      sourceDiscrepancy: mainSessionRows
-        ? sessionSourceDiscrepancy(mainSessionRows)
+      sourceDiscrepancy: main ? sessionSourceDiscrepancy(main.all) : null,
+      mainSession: main
+        ? {
+            end: new Date(main.end),
+            asleepMinutes: main.asleep,
+            timeZone: main.zone,
+          }
         : null,
-      mainSession:
-        mainSessionRows && mainSessionAsleep > 0
-          ? {
-              end: new Date(mainSessionEnd),
-              asleepMinutes: mainSessionAsleep,
-              timeZone: sessionZoneOf(mainSessionRows, tz),
-            }
-          : null,
     });
   }
   return nights.sort((a, b) => (a.night < b.night ? -1 : 1));
@@ -1302,12 +1273,23 @@ export function separateNightsAndNaps(
 }
 
 /**
- * A wake day's sleep total, the one definition every reader states: the main
- * night plus every nap of the day. It equals `SleepNight.asleepMinutes` for
- * the same rows (both sum each session's canonical-writer asleep minutes),
- * which is what the series, the sleep score and the composition read; the
- * main night alone stays available as `main.asleepMinutes` /
- * `SleepNight.mainSession`. A day of naps alone totals its naps, not 0.
+ * The night's sleep as every night surface shows it: the main night alone,
+ * or on a day of naps alone the naps, never the two added together. Equals
+ * `SleepNight.asleepMinutes` for the same rows.
+ */
+export function nightSleepMinutes(day: {
+  main: SleepSession | null;
+  naps: readonly SleepSession[];
+}): number {
+  return day.main ? day.main.asleepMinutes : daySleepMinutes(day);
+}
+
+/**
+ * A wake day's sleep total: the main night plus every nap of the day. It
+ * equals `SleepNight.dayAsleepMinutes` for the same rows. Read it only where
+ * the day's total is meant and named as such (the sleep debt); a surface
+ * that shows the night reads `nightSleepMinutes`. A day of naps alone totals
+ * its naps, not 0.
  */
 export function daySleepMinutes(day: {
   main: SleepSession | null;
