@@ -5445,63 +5445,63 @@
       "steps": {
         "dashboardOverview": {
           "title": "Tu panel",
-          "body": "El panel reúne todos los módulos de un vistazo. Mantén pulsada una tarjeta para reordenarla u ocultarla. Cada tarjeta vale tanto como los datos que tiene detrás: los módulos siguientes los rellenan."
+          "body": "Tu día de un vistazo. Mantén pulsado un mosaico para moverlo u ocultarlo."
         },
         "quickAdd": {
           "title": "Registrado en segundos",
-          "body": "Con «+ Añadir» registras cualquier medición en segundos: peso, tensión, pulso, glucosa. Fuerza oculta: fechar valores olvidados. Todo lo que registras aquí alimenta las tendencias, la puntuación de salud y los insights de IA."
+          "body": "Registra una medición en segundos, también con fecha anterior."
         },
         "measurements": {
           "title": "Mediciones y rangos objetivo",
-          "body": "Mediciones muestra el historial y el rango objetivo de cada métrica. Joya oculta: define un rango por valor para que las desviaciones resalten en color. Estas series son la base de las correlaciones del Coach y del informe médico."
+          "body": "Cada medición con su historial y tu rango objetivo."
         },
         "medications": {
           "title": "Medicación y tomas",
-          "body": "Medicación gestiona horarios, tomas, existencias y titulación. Oculto: planes recurrentes (RRULE/rotativos) y avisos de poco stock. Tu tasa de tomas alimenta el pilar de cumplimiento del panel y el contexto de la IA."
+          "body": "Pautas, tomas y existencias, con un aviso antes de que se acaben."
         },
         "labs": {
           "title": "Resultados de laboratorio",
-          "body": "La página Resultados de laboratorio recoge biomarcadores con rangos de referencia: hemograma, colesterol, HbA1c. Fuerza: importación y exportación FHIR. Los resultados fuera de rango reaparecen como pruebas en Insights y en el informe médico."
+          "body": "Resultados de laboratorio con su rango de referencia, importados o a mano."
         },
         "illness": {
           "title": "Enfermedad",
-          "body": "Enfermedad registra episodios agudos y diagnósticos crónicos con sus brotes. Oculto: correlacionar un episodio con tus mediciones y el Modo descanso que pausa los recordatorios. Así el Coach entiende por qué los valores varían un tiempo."
+          "body": "Episodios y enfermedades crónicas, para que los valores que cambian tengan un motivo."
         },
         "vorsorge": {
           "title": "Revisiones",
-          "body": "Las revisiones te recuerdan controles y vacunas con su propio intervalo. Consejo: «Hecho» puede crear directamente una medición o un resultado de laboratorio. Lo pendiente aparece como recordatorio y en el informe médico."
+          "body": "Revisiones y vacunas, cada una con su propio intervalo."
         },
         "cycle": {
           "title": "Ciclo",
-          "body": "El seguimiento del ciclo registra fases y síntomas. Oculto: comparar síntomas con el ánimo y el sueño. El ciclo aporta contexto a variaciones que de otro modo parecerían inexplicables."
+          "body": "Fases y síntomas, junto al ánimo y el sueño."
         },
         "mood": {
           "title": "Estado de ánimo",
-          "body": "Ánimo capta cómo te sientes y etiquetas en dos segundos. Fuerza: tus propias etiquetas. Las tendencias de ánimo se correlacionan con el sueño, la medicación y el ciclo: el Coach detecta los patrones."
+          "body": "Cómo te sientes, con tus propias etiquetas, en dos segundos."
         },
         "insights": {
           "title": "Insights",
-          "body": "Insights es el corazón: análisis dinámico y basado en pruebas en lugar de consejos genéricos; cada afirmación apunta a tus datos reales. Oculto: el diseño es personalizable. Insights reúne todo lo que aportan los módulos anteriores."
+          "body": "Análisis de tus propios datos, cada afirmación con su evidencia."
         },
         "coach": {
           "title": "Coach",
-          "body": "El Coach responde preguntas sobre tus datos en diálogo, usando tu historial, medicación y resultados de laboratorio como contexto. Tú eliges el proveedor de IA (tu propia clave o local). No recalcula nada: lee las mismas cifras que el panel."
+          "body": "Pregunta sobre tus datos, con el proveedor de IA que elijas."
         },
         "integrations": {
           "title": "Integraciones",
-          "body": "Las integraciones sincronizan Withings, WHOOP, Polar, Oura y Apple Health automáticamente. Peso, sueño y recuperación se rellenan sin teclear, y a su vez alimentan Insights y el Coach."
+          "body": "Conecta una báscula, un anillo o un reloj y las mediciones llegan solas."
         },
         "export": {
           "title": "Informe médico",
-          "body": "El informe médico reúne mediciones, medicación, resultados de laboratorio y revisiones en PDF o FHIR para la cita. Aquí convergen todos los módulos: un informe completo solo sale de datos bien cuidados."
+          "body": "Un informe para la consulta médica, en PDF o FHIR."
         },
         "achievements": {
           "title": "Logros",
-          "body": "Los logros premian la constancia: rachas e hitos. Un pequeño bucle de motivación que facilita seguir adelante."
+          "body": "Rachas e hitos por mantener la constancia."
         },
         "wrapUp": {
           "title": "Fin del recorrido",
-          "body": "Este recorrido guiado se muestra una sola vez y no volverá a abrirse por sí solo. Todo lo que has visto sigue disponible, y puedes activar o desactivar funciones cuando quieras en Ajustes > Módulos."
+          "body": "Activa o desactiva módulos cuando quieras en Ajustes > Módulos."
         }
       }
     },

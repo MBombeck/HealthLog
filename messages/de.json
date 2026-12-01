@@ -5445,63 +5445,63 @@
       "steps": {
         "dashboardOverview": {
           "title": "Dein Dashboard",
-          "body": "Das Dashboard bündelt alle Module auf einen Blick. Halte eine Kachel lange gedrückt, um sie neu anzuordnen oder auszublenden. Jede Kachel ist nur so aussagekräftig wie die Daten dahinter. Die folgenden Module füllen sie."
+          "body": "Dein Tag auf einen Blick. Halte eine Kachel gedrückt, um sie zu verschieben oder auszublenden."
         },
         "quickAdd": {
           "title": "In Sekunden erfasst",
-          "body": "Über „+ Hinzufügen“ trägst du jeden Messwert in Sekunden ein: Gewicht, Blutdruck, Puls, Glukose. Versteckte Stärke: Werte lassen sich nachträglich datieren. Alles, was du hier einträgst, fließt in Trends, Gesundheitsscore und die KI-Insights."
+          "body": "Ein Messwert in Sekunden, auch nachträglich datiert."
         },
         "measurements": {
           "title": "Messwerte & Zielbereiche",
-          "body": "Messungen zeigt Verlauf und Zielbereiche pro Metrik. Hidden Gem: Zielbereiche pro Wert definieren, damit Abweichungen farblich auffallen. Diese Reihen sind die Grundlage für Korrelationen im Coach und den Arztbericht."
+          "body": "Jeder Messwert mit Verlauf und deinem Zielbereich."
         },
         "medications": {
           "title": "Medikamente & Einnahmen",
-          "body": "Medikamente verwaltet Zeitpläne, Einnahmen, Bestand und Titration. Versteckt: wiederkehrende Pläne (RRULE/rollierend) und Bestandswarnungen. Deine Einnahmequote speist die Therapietreue-Säule im Dashboard und den Kontext der KI."
+          "body": "Pläne, Einnahmen und Bestand, mit Warnung, bevor er ausgeht."
         },
         "labs": {
           "title": "Laborwerte",
-          "body": "Laborwerte erfasst Biomarker mit Referenzbereichen: Blutbild, Cholesterin, HbA1c. Stärke: Import und FHIR-Export. Auffällige Laborwerte tauchen als Belege in den Insights und im Arztbericht wieder auf."
+          "body": "Laborwerte mit Referenzbereich, importiert oder von Hand."
         },
         "illness": {
           "title": "Krankheit",
-          "body": "Unter Krankheit hältst du akute Episoden und chronische Diagnosen samt Schüben fest. Versteckt: die Korrelation einer Episode mit deinen Messwerten und der Ruhemodus, der Erinnerungen pausiert. So versteht der Coach, warum Werte zeitweise abweichen."
+          "body": "Episoden und chronische Erkrankungen, damit abweichende Werte einen Grund haben."
         },
         "vorsorge": {
           "title": "Vorsorge",
-          "body": "Vorsorge erinnert an Untersuchungen und Impfungen mit eigenem Intervall. Tipp: „Erledigt“ kann direkt eine Messung oder einen Laborwert hinzufügen. Fällige Vorsorgen erscheinen als Erinnerung und im Arztbericht."
+          "body": "Untersuchungen und Impfungen, jede mit eigenem Intervall."
         },
         "cycle": {
           "title": "Zyklus",
-          "body": "Die Zyklus-Verfolgung protokolliert Phasen und Symptome. Versteckt: Symptome lassen sich Stimmung und Schlaf gegenüberstellen. Der Zyklus liefert Kontext für Schwankungen, die sonst unerklärlich wären."
+          "body": "Phasen und Symptome, neben Stimmung und Schlaf."
         },
         "mood": {
           "title": "Stimmung",
-          "body": "Stimmung erfasst dein Befinden und Tags in zwei Sekunden. Stärke: eigene Tags. Stimmungsverläufe korrelieren mit Schlaf, Medikamenten und Zyklus, der Coach erkennt Muster."
+          "body": "Dein Befinden mit eigenen Tags, in zwei Sekunden."
         },
         "insights": {
           "title": "Insights",
-          "body": "Insights ist das Herzstück: belegbasierte, dynamische Auswertungen statt generischer Tipps. Jede Aussage verweist auf deine echten Daten. Versteckt: das Layout ist anpassbar. Insights zieht alles zusammen, was die Module oben liefern."
+          "body": "Auswertungen deiner eigenen Daten, jede Aussage mit Beleg."
         },
         "coach": {
           "title": "Coach",
-          "body": "Der Coach beantwortet Fragen zu deinen Daten im Dialog und nutzt Anamnese, Medikamente und Laborwerte als Kontext. Den KI-Anbieter wählst du selbst (eigener Schlüssel oder lokal). Er rechnet nichts neu, er liest dieselben Zahlen wie das Dashboard."
+          "body": "Fragen zu deinen Daten, mit dem KI-Anbieter deiner Wahl."
         },
         "integrations": {
           "title": "Integrationen",
-          "body": "Integrationen synchronisieren Withings, WHOOP, Polar, Oura und Apple Health automatisch. So füllen sich Gewicht, Schlaf und Erholung ohne manuelles Tippen und nähren wiederum Insights und Coach."
+          "body": "Waage, Ring oder Uhr verbinden, dann kommen die Werte von selbst."
         },
         "export": {
           "title": "Arztbericht",
-          "body": "Der Arztbericht bündelt Messwerte, Medikamente, Laborwerte und Vorsorge als PDF oder FHIR für den Termin. Hier laufen alle Module zusammen. Ein vollständiger Bericht entsteht nur bei gepflegten Daten."
+          "body": "Ein Bericht für den Arzttermin, als PDF oder FHIR."
         },
         "achievements": {
           "title": "Erfolge",
-          "body": "Erfolge belohnen Konsistenz: Streaks und Meilensteine. Ein kleiner Motivations-Loop, der das Dranbleiben leichter macht."
+          "body": "Serien und Meilensteine fürs Dranbleiben."
         },
         "wrapUp": {
           "title": "Das war die Tour",
-          "body": "Diese Führung läuft einmalig und öffnet sich nicht von selbst erneut. Alles Gezeigte bleibt erhalten, und du kannst Funktionen jederzeit unter Einstellungen > Module ein- oder ausschalten."
+          "body": "Module schaltest du jederzeit unter Einstellungen > Module ein oder aus."
         }
       }
     },
