@@ -8,8 +8,7 @@
  * matrix rules, and freeze where the sentinel instruction may come from at
  * all, so a new builder cannot pick it up unnoticed.
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -22,6 +21,10 @@ import {
   loadSafetyContracts,
 } from "@/lib/ai/prompts/safety-contracts";
 import { locales } from "@/lib/i18n/config";
+import {
+  readSourceText,
+  walkSourceFiles,
+} from "@/__tests__/helpers/source-files";
 
 const MATRIX_LOCALES = ["en", "de", "fr", "es", "it", "pl"] as const;
 const OPEN = "---KEYVALUES---";
@@ -93,22 +96,13 @@ describe("the evidence-block sentinel stays on the Coach", () => {
     const root = join(process.cwd(), "src");
     const spelled: string[] = [];
     const rendersRules: string[] = [];
-    const walk = (dir: string) => {
-      for (const name of readdirSync(dir)) {
-        const path = join(dir, name);
-        if (name === "__tests__" || name === "generated") continue;
-        if (statSync(path).isDirectory()) {
-          walk(path);
-          continue;
-        }
-        if (!/\.(ts|tsx)$/.test(name) || /\.test\.tsx?$/.test(name)) continue;
-        const text = readFileSync(path, "utf8");
-        const rel = relative(process.cwd(), path);
-        if (text.includes("KEYVALUES")) spelled.push(rel);
-        if (/getGroundRuleBody\s*\(/.test(text)) rendersRules.push(rel);
-      }
-    };
-    walk(root);
+    for (const rel of walkSourceFiles(root, { floor: 1000 })) {
+      if (rel.includes("__tests__/") || rel.startsWith("generated/")) continue;
+      if (/\.test\.tsx?$/.test(rel)) continue;
+      const text = readSourceText(join(root, rel));
+      if (text.includes("KEYVALUES")) spelled.push(`src/${rel}`);
+      if (/getGroundRuleBody\s*\(/.test(text)) rendersRules.push(`src/${rel}`);
+    }
     expect(spelled.length).toBeGreaterThan(0);
     for (const file of spelled) {
       const allowed =
