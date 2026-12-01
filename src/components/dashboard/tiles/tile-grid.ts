@@ -1,0 +1,26 @@
+/**
+ * The tile strip's grid, decided by CSS alone from the tile count.
+ *
+ * A tile is at least 10.5 rem wide with a 0.75 rem gap, so n columns fit
+ * once the strip is (11.25 n - 0.75) rem wide. Rows split evenly: six or
+ * more tiles take six columns where six fit, three where they do not, two on
+ * a phone (2+2+2); four and five take one row where it fits, two columns
+ * otherwise; three take a row or two columns. At 1440 px six fit, also beside
+ * the docked day. The grid sits inside a size container (`@container`); the
+ * class strings are literal so Tailwind sees them.
+ */
+const BASE = "grid auto-rows-fr gap-3 grid-cols-2";
+
+const BY_COUNT: Record<number, string> = {
+  3: `${BASE} @min-[33rem]:grid-cols-3`,
+  4: `${BASE} @min-[44.25rem]:grid-cols-4`,
+  5: `${BASE} @min-[55.5rem]:grid-cols-5`,
+};
+
+const SIX_UP = `${BASE} @min-[33rem]:grid-cols-3 @min-[66.75rem]:grid-cols-6`;
+
+/** The grid classes for a strip of `count` tiles. */
+export function tileGridClass(count: number): string {
+  if (count >= 6) return SIX_UP;
+  return BY_COUNT[count] ?? BASE;
+}
