@@ -14595,7 +14595,7 @@
     "noMatchDescription": "이 검색어와 맞는 항목이 없어요.",
     "createTitle": "항목 추가",
     "editTitle": "항목 편집",
-    "formDescription": "이름만 필수예요.",
+    "formDescription": "이름이나 기관 중 하나만 있으면 돼요.",
     "name": "이름",
     "specialty": "진료과",
     "practice": "병원",
