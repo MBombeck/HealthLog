@@ -35,6 +35,8 @@ export async function resetDashboardLayout(
       enabledHeroItemKinds: DEFAULT_DASHBOARD_LAYOUT.enabledHeroItemKinds,
       // A reset brings a hidden top card back.
       todayCardVisible: DEFAULT_DASHBOARD_LAYOUT.todayCardVisible,
+      // and the default tile set.
+      tilesCustomized: undefined,
     });
 
     const updated = await tx.user.update({

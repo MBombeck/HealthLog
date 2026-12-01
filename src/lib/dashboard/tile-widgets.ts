@@ -36,3 +36,24 @@ export const TILE_CAPABLE_WIDGET_IDS = [
 ] as const satisfies readonly DashboardWidgetId[];
 
 export type TileCapableWidgetId = (typeof TILE_CAPABLE_WIDGET_IDS)[number];
+
+/** The measurement types a tile reads, the one it shows first. */
+export const TILE_TYPES: Readonly<Record<string, readonly string[]>> = {
+  weight: ["WEIGHT"],
+  bp: ["BLOOD_PRESSURE_SYS", "BLOOD_PRESSURE_DIA"],
+  pulse: ["RESTING_HEART_RATE", "PULSE"],
+  hrv: ["HEART_RATE_VARIABILITY", "HRV_RMSSD"],
+  oxygenSaturation: ["OXYGEN_SATURATION"],
+  respiratoryRate: ["RESPIRATORY_RATE"],
+  wristTemperature: ["WRIST_TEMPERATURE"],
+  bodyFat: ["BODY_FAT"],
+  muscleMass: ["MUSCLE_MASS"],
+  totalBodyWater: ["TOTAL_BODY_WATER"],
+  boneMass: ["BONE_MASS"],
+  sleep: ["SLEEP_DURATION"],
+  steps: ["ACTIVITY_STEPS"],
+  vo2Max: ["VO2_MAX"],
+  glucose: ["BLOOD_GLUCOSE"],
+  waterIntake: ["NUTRIENT_WATER"],
+  energyIntake: ["NUTRIENT_ENERGY"],
+};

@@ -104,7 +104,14 @@ describe("resolveConfiguredTileCount (v1.16.8)", () => {
     // blood pressure included (one tile, systolic over diastolic);
     // medications and recentWorkouts are tile-visible in the stored layout
     // but paint no strip tile, so they must not inflate the silhouette.
-    expect(resolveConfiguredTileCount(DEFAULT_DASHBOARD_LAYOUT)).toBe(18);
+    // An account on the default set shows at most six of them.
+    expect(resolveConfiguredTileCount(DEFAULT_DASHBOARD_LAYOUT)).toBe(6);
+    expect(
+      resolveConfiguredTileCount({
+        ...DEFAULT_DASHBOARD_LAYOUT,
+        tilesCustomized: true,
+      }),
+    ).toBe(18);
   });
 
   it("ignores chart-only and iOS-pin-only widget ids", () => {
@@ -210,11 +217,11 @@ describe("v1.4.43 W11 — dashboard tile-strip skeleton (wiring)", () => {
 
   it("renders the skeleton with the same auto-fit grid track the real strip uses", () => {
     const src = dashboardSource();
-    // One grid definition for both (`ONE_ROW_GRID` in `one-row.ts`).
+    // One grid definition for both (`tileGridClass` in `tile-grid.ts`).
     expect(src).toMatch(
-      /showTileStripSkeleton\s*&&\s*\([\s\S]*?className=\{ONE_ROW_GRID\}/,
+      /showTileStripSkeleton\s*&&\s*\([\s\S]*?className=\{tileGridClass\(configuredTileCount\)\}/,
     );
-    expect(src.match(/className=\{ONE_ROW_GRID\}/g)?.length).toBe(2);
+    expect(src.match(/className=\{tileGridClass\(/g)?.length).toBe(2);
   });
 
   it("keys the skeleton card count off configuredTileCount", () => {

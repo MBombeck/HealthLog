@@ -12,35 +12,22 @@
  * to its structured `<TrendCardSkeleton>` strip + `<ChartSkeleton>` band, so
  * the very first frame a user saw was a flash of bare dark cards followed by
  * a layout jump. The fix reuses the exact same silhouette components and the
- * same auto-fit grid track (`repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr))`)
+ * same tile grid (`tileGridClass`)
  * as `src/app/page.tsx` — ONE skeleton source for every load phase, zero
  * intermediate "empty card" state, zero footprint change at swap time.
  */
 import { ChartSkeleton } from "@/components/charts/chart-skeleton";
 import { TrendCardSkeleton } from "@/components/charts/trend-card-skeleton";
-import {
-  ONE_ROW_GRID,
-  oneRowItemClass,
-} from "@/components/dashboard/tiles/one-row";
+import { tileGridClass } from "@/components/dashboard/tiles/tile-grid";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  DASHBOARD_WIDGET_IDS,
-  DEFAULT_DASHBOARD_LAYOUT,
-} from "@/lib/dashboard-layout";
+import { MAX_DEFAULT_TILES } from "@/lib/dashboard/default-tiles";
 
 /**
- * Default-layout visible web tiles. The page's own skeleton phase keys its
- * silhouette count off the user's resolved layout (`configuredTileCount` in
- * `src/app/page.tsx`); this fallback paints before any user data exists, so
- * the default layout is the best available guess — and the two counts agree
- * for any account that has not trimmed the strip in Settings → Dashboard.
- * Same filter expression as the page: web-known ids only, `tileVisible`
- * falling back to the legacy `visible` flag.
+ * This fallback paints before any user data exists, so it reserves the
+ * default set's footprint (`MAX_DEFAULT_TILES`), the most an account that
+ * has not chosen its tiles shows.
  */
-const webWidgetIds = new Set<string>(DASHBOARD_WIDGET_IDS);
-const DEFAULT_TILE_COUNT = DEFAULT_DASHBOARD_LAYOUT.widgets.filter(
-  (w) => webWidgetIds.has(w.id) && (w.tileVisible ?? w.visible),
-).length;
+const DEFAULT_TILE_COUNT = MAX_DEFAULT_TILES;
 
 export default function RootLoading() {
   return (
@@ -57,14 +44,10 @@ export default function RootLoading() {
         <div
           aria-hidden="true"
           data-slot="dashboard-tile-strip-skeleton"
-          className={ONE_ROW_GRID}
+          className={tileGridClass(DEFAULT_TILE_COUNT)}
         >
-          {/* One row, as the closed strip shows it (`one-row.ts`). */}
           {Array.from({ length: DEFAULT_TILE_COUNT }).map((_, i) => (
-            <TrendCardSkeleton
-              key={`tile-skeleton-${i}`}
-              className={oneRowItemClass(i)}
-            />
+            <TrendCardSkeleton key={`tile-skeleton-${i}`} />
           ))}
         </div>
       </div>
