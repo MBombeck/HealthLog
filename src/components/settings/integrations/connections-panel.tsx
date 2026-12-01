@@ -137,6 +137,10 @@ const PROVIDER_ONLY_REASONS: Partial<
   Record<OAuthOutcomeProvider, ReadonlySet<string>>
 > = {
   oura: new Set(["issuer"]),
+  // The connect route itself refuses with these: the stored app cannot be
+  // decrypted, or the callback address cannot be built (unset or malformed,
+  // or plain http on a host Google does not accept http for).
+  googleHealth: new Set(["credentials", "redirect_uri", "redirect_https"]),
 };
 
 type OAuthOutcome =
