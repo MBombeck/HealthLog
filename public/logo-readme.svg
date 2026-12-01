@@ -1,12 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
-  <defs>
-    <clipPath id="heart-clip">
-      <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-    </clipPath>
-  </defs>
   <circle cx="60" cy="60" r="58" fill="#F2F0EB" stroke="#DCD8D0" stroke-width="2"/>
-  <g transform="translate(24, 25) scale(3)">
-    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="#42403C" fill-opacity="0.15" stroke="#42403C" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-    <polyline points="3,12.5 8,12.5 9.5,9 11,16 12.5,7 14,12.5 15.5,12.5 21,12.5" fill="none" stroke="#42403C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#heart-clip)"/>
+  <g transform="translate(24 24) scale(3)" fill="none" stroke="#42403C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 21l-7-7C3.5 12.5 2 10.8 2 8.5A5.5 5.5 0 0 1 7.5 3c1.8 0 3 .5 4.5 2 1.5-1.5 2.7-2 4.5-2A5.5 5.5 0 0 1 22 8.5c0 2.3-1.5 4-3 5.5z" fill="#42403C" fill-opacity="0.15"/>
+    <polyline points="7,11 9,11 11,8 13,15 15,11 17,11"/>
   </g>
 </svg>
