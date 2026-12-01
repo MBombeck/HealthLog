@@ -22,7 +22,11 @@ import {
   mapLiveRecord,
 } from "@/lib/import/health-connect/records";
 import { importValue } from "@/lib/integrations/import-value";
-import { hcExternalId } from "@/lib/import/health-connect/mapper";
+import {
+  hcExternalId,
+  hcHydrationMl,
+  isHeavierFlow,
+} from "@/lib/import/health-connect/mapper";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import {
   invalidateUserHealthContext,
@@ -50,6 +54,12 @@ import {
   writeMeals,
   type MealWriteEntry,
 } from "@/lib/nutrition/meals/write";
+import { isModuleEnabled } from "@/lib/modules/gate";
+import { isCycleAvailableForUser } from "@/lib/cycle/gate";
+import { deleteHealthConnectCycleDayLogs } from "@/lib/cycle/delete-by-external-ids";
+import { HcCycleWriter } from "@/lib/import/health-connect/cycle-days";
+import { writeHcNutrientDays } from "@/lib/import/health-connect/nutrient-days";
+import type { HcCycleDay } from "@/lib/import/health-connect/records";
 
 /** Rows per write statement batch, as the export import writes them. */
 const WRITE_BATCH = 500;
@@ -161,6 +171,7 @@ async function writeRecords(run: BatchRun): Promise<void> {
     workout: Parameters<HealthConnectSink["writeWorkouts"]>[0][number];
   }> = [];
   const meals: Array<{ index: number; meal: MealWriteEntry }> = [];
+  const cycle: Array<{ index: number; uuid: string; days: HcCycleDay[] }> = [];
   const pendingRecords = new Map<number, string[]>();
   run.input.records.forEach((raw, index) => {
     const type =
@@ -221,7 +232,11 @@ async function writeRecords(run: BatchRun): Promise<void> {
       });
       return;
     }
-    const mapped = mapLiveRecord(record);
+    const mapped = mapLiveRecord(record, run.input.timezone);
+    if (mapped.kind === "cycle") {
+      cycle.push({ index, uuid: record.id, days: mapped.days });
+      return;
+    }
     if (mapped.kind === "workout") {
       if (mapped.workout.end <= mapped.workout.start) {
         run.results.push({
@@ -271,6 +286,7 @@ async function writeRecords(run: BatchRun): Promise<void> {
     });
   }
   if (meals.length > 0) await writeMealRecords(run, meals);
+  if (cycle.length > 0) await writeCycleRecords(run, cycle);
   if (workouts.length > 0) {
     const outcomes = await run.sink.writeWorkouts(
       workouts.map((w) => w.workout),
@@ -338,6 +354,185 @@ async function writeMealRecords(
   });
 }
 
+/**
+ * Menstruation records onto cycle day-logs, through the export import's own
+ * write (`HcCycleWriter`): one day-log per day, never over a day the person or
+ * another source logged. A flow record owns its day (`hc:<uuid>`); a period
+ * record fills each day it covers that no flow record names
+ * (`hc:<uuid>:<epoch day>`), as light flow. Of two flow records on one day
+ * the heavier flow stands, as the export's per-day maximum. A re-sent record
+ * that no longer names a day it wrote takes that day back out.
+ *
+ * Behind the cycle module: while it is off every cycle record answers
+ * `skipped`, reason `cycle_module_off`, and nothing is written.
+ */
+async function writeCycleRecords(
+  run: BatchRun,
+  records: ReadonlyArray<{ index: number; uuid: string; days: HcCycleDay[] }>,
+): Promise<void> {
+  const { prisma, input } = run;
+  if (!(await isCycleAvailableForUser(input.userId))) {
+    for (const { index } of records) {
+      run.results.push({
+        kind: "record",
+        index,
+        status: "skipped",
+        reason: "cycle_module_off",
+      });
+    }
+    return;
+  }
+
+  // The rows these records wrote before, to take back days they dropped.
+  const own = await prisma.cycleDayLog.findMany({
+    where: {
+      userId: input.userId,
+      source: HC_SOURCE,
+      deletedAt: null,
+      OR: records.flatMap(({ uuid }) => [
+        { externalId: hcExternalId(uuid) },
+        { externalId: { startsWith: `${hcExternalId(uuid)}:` } },
+      ]),
+    },
+    select: { id: true, date: true, externalId: true },
+  });
+  const named = new Set(
+    records.flatMap((r) => r.days.map((d) => `${d.externalId}|${d.dayKey}`)),
+  );
+  const dropped = own.filter((r) => !named.has(`${r.externalId}|${r.date}`));
+  if (dropped.length > 0) {
+    await deleteHealthConnectCycleDayLogs(input.userId, dropped, {
+      releaseExternalId: true,
+    });
+  }
+
+  const dates = [
+    ...new Set(records.flatMap((r) => r.days.map((d) => d.dayKey))),
+  ];
+  const byDate = new Map(
+    (
+      await prisma.cycleDayLog.findMany({
+        where: { userId: input.userId, date: { in: dates } },
+        select: {
+          date: true,
+          source: true,
+          externalId: true,
+          flow: true,
+          deletedAt: true,
+        },
+      })
+    ).map((r) => [r.date, r]),
+  );
+  const writer = await HcCycleWriter.load(prisma, input.userId, input.timezone);
+
+  // Flow records first, so a period in the same batch never fills a day a
+  // flow record names.
+  const ordered = [...records].sort(
+    (a, b) =>
+      Number(a.days[0]?.fromPeriod ?? true) -
+        Number(b.days[0]?.fromPeriod ?? true) || a.index - b.index,
+  );
+  let wrote = false;
+  for (const { index, days } of ordered) {
+    const outcomes: RowOutcome[] = [];
+    for (const day of days) {
+      const prior = byDate.get(day.dayKey);
+      if (prior && !HcCycleWriter.mayWrite(prior.source)) {
+        outcomes.push({ status: "skipped", reason: "day_logged_elsewhere" });
+        continue;
+      }
+      const ownedByOther =
+        prior !== undefined &&
+        prior.deletedAt === null &&
+        prior.externalId !== day.externalId;
+      if (ownedByOther) {
+        // A period day under another record: the day already bleeds.
+        if (day.fromPeriod) {
+          outcomes.push({ status: "unchanged" });
+          continue;
+        }
+        // Another flow record's day (`hc:<uuid>`, no day suffix) keeps the
+        // heavier flow; a period-filled or export-written day yields.
+        const otherFlow = /^hc:[^:]+$/.test(prior.externalId ?? "");
+        if (otherFlow && !isHeavierFlow(day.flow, prior.flow)) {
+          outcomes.push({ status: "skipped", reason: "heavier_flow_same_day" });
+          continue;
+        }
+      }
+      try {
+        const written = await writer.write(
+          day.dayKey,
+          day.flow,
+          day.externalId,
+        );
+        byDate.set(day.dayKey, {
+          date: day.dayKey,
+          source: HC_SOURCE,
+          externalId: day.externalId,
+          flow: day.flow,
+          deletedAt: null,
+        });
+        if (!written.existed) outcomes.push({ status: "inserted" });
+        else if (written.changed) outcomes.push({ status: "updated" });
+        else outcomes.push({ status: "unchanged" });
+        if (!written.existed || written.changed) wrote = true;
+      } catch {
+        outcomes.push({ status: "skipped", reason: "write_failed" });
+      }
+    }
+    run.results.push({
+      kind: "record",
+      index,
+      ...combine(outcomes, days.length === 0 ? ["malformed"] : []),
+    });
+  }
+  if (wrote) invalidateUserHealthContext(input.userId);
+}
+
+/**
+ * Hydration day totals onto the day's Health Connect `water` row, the row the
+ * export import writes (`writeHcNutrientDays`). Health Connect's own aggregate
+ * already applied its app priority; the read-time fold (`foldNutrientDay`)
+ * weighs the row against the other sources. Behind the opt-in nutrients
+ * module, as every nutrient ingest.
+ */
+async function writeHydration(
+  run: BatchRun,
+  days: ReadonlyArray<{ index: number; dayKey: string; litres: number }>,
+): Promise<void> {
+  if (days.length === 0) return;
+  if (!(await isModuleEnabled(run.input.userId, "nutrients"))) {
+    for (const { index } of days) {
+      run.results.push({
+        kind: "aggregate",
+        index,
+        status: "skipped",
+        reason: "nutrients_module_off",
+      });
+    }
+    return;
+  }
+  let wrote = false;
+  for (let at = 0; at < days.length; at += WRITE_BATCH) {
+    const chunk = days.slice(at, at + WRITE_BATCH);
+    const outcomes = await writeHcNutrientDays(
+      run.prisma,
+      run.input.userId,
+      chunk.map((d) => ({
+        day: d.dayKey,
+        code: "water",
+        amount: hcHydrationMl(d.litres),
+      })),
+    );
+    chunk.forEach((d, i) => {
+      const o = outcomes[i]!;
+      run.results.push({ kind: "aggregate", index: d.index, ...o });
+      if (o.status === "inserted" || o.status === "updated") wrote = true;
+    });
+  }
+  if (wrote) invalidateUserHealthContext(run.input.userId);
+}
+
 async function writeAggregates(run: BatchRun): Promise<void> {
   // ── Aggregates ────────────────────────────────────────────────────────
   const days = new Map<
@@ -345,6 +540,8 @@ async function writeAggregates(run: BatchRun): Promise<void> {
     Array<{ index: number; dayKey: string; value: number; computedAt?: Date }>
   >();
   const hourly: Array<{ index: number; row: PendingRow }> = [];
+  const hydration: Array<{ index: number; dayKey: string; litres: number }> =
+    [];
   run.input.aggregates.forEach((raw, index) => {
     const parsed = hcAggregateSchema.safeParse(raw);
     if (!parsed.success) {
@@ -354,6 +551,7 @@ async function writeAggregates(run: BatchRun): Promise<void> {
           : undefined;
       const known =
         metric === "HEART_RATE_BPM" ||
+        metric === "HYDRATION_VOLUME_TOTAL" ||
         (typeof metric === "string" && metric in DAILY_METRIC_TYPE);
       run.results.push(
         typeof metric === "string" && !known
@@ -375,6 +573,10 @@ async function writeAggregates(run: BatchRun): Promise<void> {
     const agg = parsed.data;
     if (agg.metric === "HEART_RATE_BPM") {
       hourly.push({ index, row: mapHourlyPulse(agg) });
+      return;
+    }
+    if (agg.metric === "HYDRATION_VOLUME_TOTAL") {
+      hydration.push({ index, dayKey: agg.day, litres: agg.value });
       return;
     }
     const { type, factor } = DAILY_METRIC_TYPE[agg.metric];
@@ -405,6 +607,7 @@ async function writeAggregates(run: BatchRun): Promise<void> {
       });
     }
   }
+  await writeHydration(run, hydration);
   for (let at = 0; at < hourly.length; at += WRITE_BATCH) {
     const chunk = hourly.slice(at, at + WRITE_BATCH);
     const outcomes = await run.sink.writeRows(
@@ -458,8 +661,8 @@ async function writeDeletes(
 
 /**
  * Soft-delete the rows the listed records became: `hc:<uuid>` and every
- * `hc:<uuid>:<n>` row (heart-rate samples, sleep stages) of this source, and
- * the workout of that id. Answers the ids that removed anything; pushes the
+ * `hc:<uuid>:<n>` row (heart-rate samples, sleep stages) of this source, the
+ * cycle days of a flow or period record, and the workout of that id. Answers the ids that removed anything; pushes the
  * removed rows' identities onto `touched` for the rollup tail.
  */
 async function deleteRecords(
@@ -508,6 +711,22 @@ async function deleteRecords(
     const uuid = externalId.split(":")[1];
     if (uuid) hit.add(uuid);
     mealDays.add(userDayKey(occurredAt, timezone));
+  }
+  const days = await prisma.cycleDayLog.findMany({
+    where: {
+      userId,
+      source: HC_SOURCE,
+      deletedAt: null,
+      OR: where.OR,
+    },
+    select: { id: true, date: true, externalId: true },
+  });
+  if (days.length > 0) {
+    await deleteHealthConnectCycleDayLogs(userId, days);
+    for (const d of days) {
+      const uuid = d.externalId?.split(":")[1];
+      if (uuid) hit.add(uuid);
+    }
   }
   const workouts = await deleteSourceWorkouts(
     userId,

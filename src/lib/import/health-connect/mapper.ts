@@ -18,6 +18,7 @@
  * meet an Apple Health row of the same name.
  */
 import type {
+  FlowLevel,
   GlucoseContext,
   MeasurementType,
 } from "@/generated/prisma/client";
@@ -396,6 +397,66 @@ export function hcMealNutrients(
 
 /** Litres of `hydration_record_table.volume` to the catalog's millilitres. */
 export const HYDRATION_ML_PER_LITRE = 1000;
+
+/** A day's hydration in litres onto the `water` nutrient's millilitres. */
+export function hcHydrationMl(litres: number): number {
+  return litres * HYDRATION_ML_PER_LITRE;
+}
+
+/** A period longer than this many days is clipped, not trusted. */
+export const HC_MAX_PERIOD_DAYS = 15;
+
+const FLOW_ORDER: Readonly<Record<FlowLevel, number>> = {
+  NONE: 0,
+  SPOTTING: 1,
+  LIGHT: 2,
+  MEDIUM: 3,
+  HEAVY: 4,
+};
+
+/**
+ * `MenstruationFlowRecord.flow` onto a flow level: 1 light, 2 medium, 3
+ * heavy; 0 is "flow of unknown amount", which is at least light, the way the
+ * Apple Health mapping reads it.
+ */
+export function hcFlowLevel(flow: number | null): FlowLevel {
+  return flow === 3 ? "HEAVY" : flow === 2 ? "MEDIUM" : "LIGHT";
+}
+
+/** Whether `a` is a heavier flow than `b` (a missing `b` is lighter). */
+export function isHeavierFlow(a: FlowLevel, b: FlowLevel | null): boolean {
+  return b === null || FLOW_ORDER[a] > FLOW_ORDER[b];
+}
+
+/**
+ * The local days (epoch days) a `MenstruationPeriodRecord` covers: from its
+ * first local day to the local day of its last instant, clipped to
+ * {@link HC_MAX_PERIOD_DAYS}. A period day without a flow record of its own
+ * counts as light bleeding.
+ */
+export function hcPeriodEpochDays(
+  firstEpochDay: number,
+  endMs: number,
+  endZoneOffsetSeconds: number,
+): number[] {
+  const last = Math.floor(
+    (endMs + endZoneOffsetSeconds * 1000 - 1) / 86_400_000,
+  );
+  const days: number[] = [];
+  for (
+    let d = firstEpochDay;
+    d <= Math.min(last, firstEpochDay + HC_MAX_PERIOD_DAYS - 1);
+    d++
+  ) {
+    days.push(d);
+  }
+  return days;
+}
+
+/** The local epoch day of an instant at its zone offset. */
+export function hcLocalEpochDay(ms: number, zoneOffsetSeconds: number): number {
+  return Math.floor((ms + zoneOffsetSeconds * 1000) / 86_400_000);
+}
 
 /** The database unit of `type`. */
 export function hcUnit(type: MeasurementType): string {

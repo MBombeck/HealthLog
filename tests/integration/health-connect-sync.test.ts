@@ -47,11 +47,25 @@ vi.mock("@/lib/nutrients/day-total-write", async (importOriginal) => {
   };
 });
 
+const gates = vi.hoisted(() => ({ nutrients: true, cycle: true }));
+vi.mock("@/lib/modules/gate", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/modules/gate")>()),
+  isModuleEnabled: vi.fn(async (_userId: string, key: string) =>
+    key === "nutrients" ? gates.nutrients : true,
+  ),
+}));
+vi.mock("@/lib/cycle/gate", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/cycle/gate")>()),
+  isCycleAvailableForUser: vi.fn(async () => gates.cycle),
+}));
+
 const DAY = 86_400_000;
 const scratch = mkdtempSync(join(tmpdir(), "hl-hc-sync-"));
 
 beforeEach(async () => {
   await truncateAllTables(getPrismaClient());
+  gates.nutrients = true;
+  gates.cycle = true;
 });
 
 afterAll(() => {
@@ -968,5 +982,272 @@ describe("batch", () => {
       where: { id: p.deviceId },
     });
     expect(device.healthIngestAt).not.toBeNull();
+  });
+});
+
+describe("batch: hydration and menstruation", () => {
+  const uuid = (n: number) =>
+    `${n.toString(16).padStart(8, "0")}-dddd-4eee-8fff-${n.toString(16).padStart(12, "0")}`;
+  const flow = (n: number, time: string, level: number) => ({
+    id: uuid(n),
+    type: "MenstruationFlowRecord",
+    time,
+    zoneOffsetSeconds: 3600,
+    flow: level,
+  });
+  const period = (n: number, start: string, end: string) => ({
+    id: uuid(n),
+    type: "MenstruationPeriodRecord",
+    start,
+    end,
+    startZoneOffsetSeconds: 3600,
+    endZoneOffsetSeconds: 3600,
+  });
+  const water = (day: string, litres: number) => ({
+    metric: "HYDRATION_VOLUME_TOTAL",
+    day,
+    value: litres,
+  });
+  const days = (userId: string) =>
+    getPrismaClient().cycleDayLog.findMany({
+      where: { userId, deletedAt: null },
+      orderBy: { date: "asc" },
+      select: { date: true, flow: true, source: true, externalId: true },
+    });
+
+  it("lists the new types in state", async () => {
+    const p = await pairDevice();
+    const state = await callRoute<{
+      wantedTypes: string[];
+      wantedAggregates: string[];
+      types: Record<string, { newestAt: string | null }>;
+    }>(readState, {
+      method: "GET",
+      route: "/api/health-connect/state",
+      auth: p.auth,
+    });
+    expect(state.data.wantedTypes).toEqual(
+      expect.arrayContaining([
+        "MenstruationFlowRecord",
+        "MenstruationPeriodRecord",
+      ]),
+    );
+    expect(state.data.wantedAggregates).toContain("HYDRATION_VOLUME_TOTAL");
+    expect(state.data.types.MenstruationFlowRecord).toEqual({ newestAt: null });
+  });
+
+  it("writes hydration as the day's Health Connect water total", async () => {
+    const p = await pairDevice();
+    const prisma = getPrismaClient();
+    // Water entered by hand stays its own row and adds on top at read time.
+    await prisma.nutrientIntakeDay.create({
+      data: {
+        userId: p.userId,
+        day: "2026-11-29",
+        nutrient: "water",
+        amount: 250,
+        unit: "ml",
+        source: "MANUAL",
+      },
+    });
+    const first = await send(p, {
+      phase: "live",
+      aggregates: [water("2026-11-29", 1.5), water("2026-11-30", 2)],
+    });
+    expect(first.data.results).toEqual([
+      { kind: "aggregate", index: 0, status: "inserted" },
+      { kind: "aggregate", index: 1, status: "inserted" },
+    ]);
+    const rows = () =>
+      prisma.nutrientIntakeDay.findMany({
+        where: { userId: p.userId, nutrient: "water" },
+        orderBy: [{ day: "asc" }, { source: "asc" }],
+        select: { day: true, source: true, amount: true, unit: true },
+      });
+    expect(await rows()).toEqual([
+      { day: "2026-11-29", source: "HEALTH_CONNECT", amount: 1500, unit: "ml" },
+      { day: "2026-11-29", source: "MANUAL", amount: 250, unit: "ml" },
+      { day: "2026-11-30", source: "HEALTH_CONNECT", amount: 2000, unit: "ml" },
+    ]);
+
+    // The same totals again change nothing; a recount updates; a recount to
+    // zero (the day's records deleted) removes the day's row.
+    const again = await send(p, {
+      phase: "live",
+      aggregates: [water("2026-11-29", 1.5), water("2026-11-30", 2)],
+    });
+    expect(again.data.results.map((r) => r.status)).toEqual([
+      "unchanged",
+      "unchanged",
+    ]);
+    const recount = await send(p, {
+      phase: "live",
+      aggregates: [water("2026-11-29", 1.75), water("2026-11-30", 0)],
+    });
+    expect(recount.data.results.map((r) => r.status)).toEqual([
+      "updated",
+      "updated",
+    ]);
+    expect(await rows()).toEqual([
+      { day: "2026-11-29", source: "HEALTH_CONNECT", amount: 1750, unit: "ml" },
+      { day: "2026-11-29", source: "MANUAL", amount: 250, unit: "ml" },
+    ]);
+  });
+
+  it("skips hydration while the nutrients module is off", async () => {
+    const p = await pairDevice();
+    gates.nutrients = false;
+    const res = await send(p, {
+      phase: "live",
+      aggregates: [water("2026-11-29", 1.5)],
+    });
+    expect(res.data.results).toEqual([
+      {
+        kind: "aggregate",
+        index: 0,
+        status: "skipped",
+        reason: "nutrients_module_off",
+      },
+    ]);
+    expect(
+      await getPrismaClient().nutrientIntakeDay.count({
+        where: { userId: p.userId },
+      }),
+    ).toBe(0);
+  });
+
+  it("writes flow and period days, idempotent on re-send, removed on delete", async () => {
+    const p = await pairDevice();
+    const batch = {
+      phase: "live",
+      records: [
+        period(2, "2026-11-20T07:00:00Z", "2026-11-23T20:00:00Z"),
+        flow(1, "2026-11-21T08:00:00Z", 3),
+      ],
+    };
+    const first = await send(p, batch);
+    expect(first.data.results).toEqual([
+      { kind: "record", index: 0, status: "inserted" },
+      { kind: "record", index: 1, status: "inserted" },
+    ]);
+    expect(await days(p.userId)).toEqual([
+      {
+        date: "2026-11-20",
+        flow: "LIGHT",
+        source: "HEALTH_CONNECT",
+        externalId: expect.stringMatching(new RegExp(`^hc:${uuid(2)}:\\d+$`)),
+      },
+      {
+        date: "2026-11-21",
+        flow: "HEAVY",
+        source: "HEALTH_CONNECT",
+        externalId: `hc:${uuid(1)}`,
+      },
+      {
+        date: "2026-11-22",
+        flow: "LIGHT",
+        source: "HEALTH_CONNECT",
+        externalId: expect.stringMatching(/^hc:/),
+      },
+      {
+        date: "2026-11-23",
+        flow: "LIGHT",
+        source: "HEALTH_CONNECT",
+        externalId: expect.stringMatching(/^hc:/),
+      },
+    ]);
+    // The first bleeding day opened a cycle, as every cycle writer does.
+    expect(
+      await getPrismaClient().menstrualCycle.count({
+        where: { userId: p.userId, deletedAt: null },
+      }),
+    ).toBe(1);
+
+    const again = await send(p, batch);
+    expect(again.data.results.map((r) => r.status)).toEqual([
+      "unchanged",
+      "unchanged",
+    ]);
+    expect(await days(p.userId)).toHaveLength(4);
+
+    // The period shortened in Health Connect: its last day goes.
+    await send(p, {
+      phase: "live",
+      records: [period(2, "2026-11-20T07:00:00Z", "2026-11-22T20:00:00Z")],
+    });
+    expect((await days(p.userId)).map((d) => d.date)).toEqual([
+      "2026-11-20",
+      "2026-11-21",
+      "2026-11-22",
+    ]);
+
+    const del = await send(p, { phase: "live", deletes: [uuid(1), uuid(2)] });
+    expect(del.data.results.map((r) => r.status)).toEqual([
+      "deleted",
+      "deleted",
+    ]);
+    expect(await days(p.userId)).toEqual([]);
+  });
+
+  it("never writes over a day logged by hand, and keeps the heavier flow", async () => {
+    const p = await pairDevice();
+    await getPrismaClient().cycleDayLog.create({
+      data: { userId: p.userId, date: "2026-11-21", flow: "MEDIUM" },
+    });
+    const res = await send(p, {
+      phase: "live",
+      records: [
+        flow(1, "2026-11-21T08:00:00Z", 3),
+        flow(3, "2026-11-22T08:00:00Z", 3),
+        flow(4, "2026-11-22T09:00:00Z", 1),
+      ],
+    });
+    expect(res.data.results).toEqual([
+      {
+        kind: "record",
+        index: 0,
+        status: "skipped",
+        reason: "day_logged_elsewhere",
+      },
+      { kind: "record", index: 1, status: "inserted" },
+      {
+        kind: "record",
+        index: 2,
+        status: "skipped",
+        reason: "heavier_flow_same_day",
+      },
+    ]);
+    expect(await days(p.userId)).toEqual([
+      {
+        date: "2026-11-21",
+        flow: "MEDIUM",
+        source: "MANUAL",
+        externalId: null,
+      },
+      {
+        date: "2026-11-22",
+        flow: "HEAVY",
+        source: "HEALTH_CONNECT",
+        externalId: `hc:${uuid(3)}`,
+      },
+    ]);
+  });
+
+  it("skips menstruation while the cycle module is off", async () => {
+    const p = await pairDevice();
+    gates.cycle = false;
+    const res = await send(p, {
+      phase: "live",
+      records: [flow(1, "2026-11-21T08:00:00Z", 2)],
+    });
+    expect(res.data.results).toEqual([
+      {
+        kind: "record",
+        index: 0,
+        status: "skipped",
+        reason: "cycle_module_off",
+      },
+    ]);
+    expect(await days(p.userId)).toEqual([]);
   });
 });

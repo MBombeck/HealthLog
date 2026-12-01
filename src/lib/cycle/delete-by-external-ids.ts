@@ -1,6 +1,7 @@
 /**
  * Tombstone the Apple Health cycle day-logs the iPhone app reports as deleted
- * (`DELETE /api/cycle/day-logs/by-external-ids`).
+ * (`DELETE /api/cycle/day-logs/by-external-ids`), and the Health Connect ones
+ * the Android sync reports gone (`@/lib/health-connect/batch`).
  *
  * Each row goes the way `DELETE /api/cycle/day-logs/{id}` takes one: a soft
  * delete (`deletedAt` + `syncVersion`, so the sync feed carries the
@@ -33,16 +34,40 @@ export async function deleteAppleHealthCycleDayLogs(
       deletedAt: null,
     },
     select: { id: true, date: true },
-    orderBy: { date: "asc" },
   });
+  return tombstoneCycleDayLogs(userId, rows, () => appleHealthDeletion());
+}
 
+/**
+ * Tombstone Health Connect day-logs the Android sync found gone: a record
+ * Health Connect reported deleted, or a day a re-sent record no longer
+ * names. `releaseExternalId` frees the row's record id, so the record can
+ * land on another day without colliding with its old one.
+ */
+export async function deleteHealthConnectCycleDayLogs(
+  userId: string,
+  rows: ReadonlyArray<{ id: string; date: string }>,
+  options: { releaseExternalId?: boolean } = {},
+): Promise<{ deleted: number; removedCycles: number }> {
+  return tombstoneCycleDayLogs(userId, rows, () => ({
+    deletedAt: new Date(),
+    ...(options.releaseExternalId ? { externalId: null } : {}),
+  }));
+}
+
+async function tombstoneCycleDayLogs(
+  userId: string,
+  unordered: ReadonlyArray<{ id: string; date: string }>,
+  deletion: () => { deletedAt: Date; externalId?: null },
+): Promise<{ deleted: number; removedCycles: number }> {
+  const rows = [...unordered].sort((a, b) => a.date.localeCompare(b.date));
   let deleted = 0;
   let removedCycles = 0;
   for (const row of rows) {
     const removed = await prisma.$transaction(async (db) => {
       const { count } = await db.cycleDayLog.updateMany({
-        where: { id: row.id, deletedAt: null },
-        data: { ...appleHealthDeletion(), syncVersion: { increment: 1 } },
+        where: { id: row.id, userId, deletedAt: null },
+        data: { ...deletion(), syncVersion: { increment: 1 } },
       });
       if (count === 0) return { count, cycle: null };
       return { count, cycle: await removeCycleStartedOn(db, userId, row.date) };
