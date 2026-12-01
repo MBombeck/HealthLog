@@ -2704,6 +2704,7 @@
         "saveFailed": "Dat is niet opgeslagen. Probeer het opnieuw.",
         "bpGateNote": "Bloeddrukinzichten tellen alleen medicatie mee in de ingebouwde categorie Bloeddruk.",
         "manage": "Categorieën beheren",
+        "manageAction": "Categorieën beheren…",
         "manageDescription": "Je eigen categorieën, weergegeven naast de ingebouwde.",
         "hidden": "Verborgen",
         "count": "{count, plural, one {# medicijn} other {# medicijnen}}",

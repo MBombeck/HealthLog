@@ -2704,6 +2704,7 @@
         "saveFailed": "That did not save. Please try again.",
         "bpGateNote": "Blood pressure insights only count medications in the built-in Blood pressure category.",
         "manage": "Manage categories",
+        "manageAction": "Manage categories…",
         "manageDescription": "Your own categories, shown next to the built-in ones.",
         "hidden": "Hidden",
         "count": "{count, plural, one {# medication} other {# medications}}",
