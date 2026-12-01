@@ -23,8 +23,8 @@
  */
 
 import {
-  GROUND_RULE_KEYS,
   getGroundRuleBody,
+  groundRuleKeysForSurface,
   loadSafetyContracts,
   type GroundRuleKey,
 } from "./safety-contracts";
@@ -255,36 +255,6 @@ COACH: To jest poza tym, w czym mogę pomóc — może zamiast tego rzucimy okie
 </example>`,
 };
 
-/**
- * Coach ground-rule key order — same numbering as the EN body
- * (1 prose-first through 10 drug-level refusal). The matrix has 15
- * rules but only the coach-flagged ones surface here.
- */
-const COACH_GROUND_RULE_ORDER: GroundRuleKey[] = [
-  // 1: prose-first / zero hallucination
-  "ground_rule_1_zero_hallucination",
-  // 2: evidence block sentinel
-  "ground_rule_2_evidence_block_sentinel",
-  // 3: missing-data pivot
-  "ground_rule_3_missing_data_pivot",
-  // 4: conservative phrasing
-  "ground_rule_4_conservative_phrasing",
-  // 5: motivational interviewing
-  "ground_rule_5_motivational_interviewing",
-  // 6: off-topic redirect
-  "ground_rule_6_off_topic_redirect",
-  // 7: ground in snapshot
-  "ground_rule_7_ground_in_snapshot",
-  // 8: no internal identifiers
-  "ground_rule_8_no_internal_identifiers",
-  // 9: GLP-1 dose refusal
-  "ground_rule_9_glp1_dose_refusal",
-  // 10: drug-level refusal (v1.4.25 W19c)
-  "ground_rule_15_drug_level_refusal",
-  // 11: conditional trajectory narration (v1.11.0 Epic B, Pillar 3)
-  "ground_rule_16_trajectory_conditional",
-];
-
 function renderGroundRules(
   locale: NativeCoachLocale,
   order: GroundRuleKey[],
@@ -306,7 +276,10 @@ export function buildNativeCoachPrompt(
   const headers = SECTION_HEADERS[locale];
   const matrix = loadSafetyContracts(locale);
   const persona = COACH_PERSONA[locale];
-  const groundRules = renderGroundRules(locale, COACH_GROUND_RULE_ORDER);
+  const groundRules = renderGroundRules(
+    locale,
+    groundRuleKeysForSurface(locale, "coach"),
+  );
   const dayLevel = DAY_LEVEL_BODY[locale];
   const evidence = EVIDENCE_BLOCK_BODY[locale];
   const examples = COACH_EXAMPLES[locale];
@@ -393,12 +366,6 @@ const INSIGHTS_OUTPUT_HEADER: Record<NativeCoachLocale, string> = {
   it: "FORMATO DI OUTPUT — SOLO JSON, niente prosa né recinti markdown.",
   pl: "FORMAT WYJŚCIA — TYLKO JSON, bez prozy i ogrodzeń markdown.",
 };
-
-/**
- * The full Insights ground-rule order. All 14 matrix rules apply — the
- * Insights prompt is a superset of the Coach contract.
- */
-const INSIGHTS_GROUND_RULE_ORDER: GroundRuleKey[] = [...GROUND_RULE_KEYS];
 
 const OUTPUT_SCHEMA_TEMPLATE = `{
   "summary": "2-3 sentences in the user's language",
@@ -487,9 +454,13 @@ export function buildNativeInsightsPrompt(
   const refusalShape = `  {\n    "summary": ${JSON.stringify(
     matrix.out_of_scope_refusal.summary,
   )},\n    "recommendations": [],\n    "citations": [],\n    "warnings": []\n  }`;
-  const groundRules = INSIGHTS_GROUND_RULE_ORDER.map(
-    (key, idx) => `${idx + 1}. ${getGroundRuleBody(locale, key).trim()}`,
-  ).join("\n\n");
+  // Only the rules marked for Insights (or both): the Coach's evidence-block
+  // sentinel once reached this prompt and the model wrote the block into
+  // the briefing paragraph (#1761).
+  const groundRules = renderGroundRules(
+    locale,
+    groundRuleKeysForSurface(locale, "insights"),
+  );
   return [
     INSIGHTS_PERSONA[locale],
     `${versionLabel[locale]}: ${promptVersion}.`,

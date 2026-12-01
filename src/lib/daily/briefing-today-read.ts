@@ -11,6 +11,7 @@
  */
 import type { DailyBriefing } from "@/lib/ai/schema";
 import { readDailyBriefing } from "@/lib/ai/briefing-blocks";
+import { stripKeyValuesBlocksDeep } from "@/lib/ai/coach/keyvalues";
 import { prisma } from "@/lib/db";
 import { readLatestEver } from "@/lib/dashboard/summary-reads";
 import type { Locale } from "@/lib/i18n/config";
@@ -56,16 +57,19 @@ export async function readSignalLastSeen(
  * null when the text was generated on an earlier day (or at an unknown
  * time), otherwise without signals whose metric was not measured today and
  * with every delta at its metric's precision. Anything that is not an
- * advisor payload with a valid briefing passes through untouched.
+ * advisor payload with a valid briefing passes through with only any Coach
+ * evidence block taken out of its text.
  */
 export async function insightsPayloadForToday(
   payload: unknown,
   ctx: { userId: string; timezone: string; language: Locale; now?: Date },
 ): Promise<unknown> {
   if (payload === null || typeof payload !== "object") return payload;
-  const record = payload as Record<string, unknown>;
+  // A payload stored before #1761 may carry a Coach evidence block in any
+  // model-written field; it is served without one.
+  const record = stripKeyValuesBlocksDeep(payload) as Record<string, unknown>;
   const read = readDailyBriefing(record.dailyBriefing);
-  if (read.state !== "valid") return payload;
+  if (read.state !== "valid") return record;
   const briefing: DailyBriefing = read.briefing;
   const now = ctx.now ?? new Date();
   const needsReadings = (briefing.signalsOfDay ?? []).some(
