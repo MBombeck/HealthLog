@@ -140,14 +140,6 @@ export function BackfillDosesSheet({
         <>
           <Button
             type="button"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={busy}
-          >
-            {t("common.cancel")}
-          </Button>
-          <Button
-            type="button"
             onClick={() => void confirm()}
             disabled={busy || !rangeValid || count === 0 || preview.isFetching}
             aria-busy={busy || undefined}
