@@ -78,9 +78,6 @@ export function Step8Summary({
         className="bg-muted/40 rounded-md border p-3 text-sm"
         data-slot="wizard-summary"
       >
-        <p className="mb-1 font-medium">
-          {t("medications.wizard.summary.title")}
-        </p>
         <p>{topSummary}</p>
         {payload.schedules.length <= 1 && <DoseWindowPlan draft={payload} />}
       </div>

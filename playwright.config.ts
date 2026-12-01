@@ -317,6 +317,10 @@ export default defineConfig({
         // account under the first. They prove server state through stable
         // data-slots, not a mobile layout, so they run in one project.
         "ai-optional-account.spec.ts",
+        // The AI-optional overview closes the setup hint on its account and
+        // reopens it for the next attempt; a second project would close it
+        // under the first between the reopen and the check.
+        "ai-optional-overview.spec.ts",
         // The score-history journey moves its account's top card and range
         // tabs; two projects on that one account would flip them under each
         // other. It checks the phone width by resizing inside the desktop

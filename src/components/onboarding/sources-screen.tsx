@@ -228,7 +228,7 @@ export function SourcesScreen({
       ) : null}
       <StepActions
         secondary={{
-          label: t("onboarding.shell.skip"),
+          label: t("setup.later"),
           onClick: () => void next(true),
         }}
         primary={{

@@ -52,12 +52,12 @@ function render(): string {
 }
 
 describe("<ThresholdsEditorSection> glucose unit", () => {
-  it("states the default, the fields and the bounds in mmol/L", () => {
+  it("states the range in force, the fields and the bounds in mmol/L", () => {
     authUser.current = { glucoseUnit: "mmol/L", unitPreference: "metric" };
     const html = render();
-    // 70–99 mg/dL is 3.9–5.5 mmol/L.
-    expect(html).toMatch(/3\.9–5\.5 mmol\/L/);
-    expect(html).not.toMatch(/70(\.0)?–99(\.0)? mg\/dL/);
+    // The stored 72–108 mg/dL override is the range in force: 4–6 mmol/L.
+    expect(html).toMatch(/4–6\smmol\/L/);
+    expect(html).not.toMatch(/72–108/);
     // The stored 72–108 mg/dL override seeds 4–6 mmol/L.
     expect(html).toContain('value="4"');
     expect(html).toContain('value="6"');
@@ -69,17 +69,17 @@ describe("<ThresholdsEditorSection> glucose unit", () => {
   it("keeps mg/dL for an mg/dL reader", () => {
     authUser.current = { glucoseUnit: "mg/dL", unitPreference: "metric" };
     const html = render();
-    expect(html).toMatch(/70(\.0)?–99(\.0)? mg\/dL/);
+    expect(html).toMatch(/72–108\smg\/dL/);
     expect(html).toContain('value="72"');
     expect(html).toContain('min="40"');
   });
 
-  it("prints a whole-number default without a trailing .0", () => {
+  it("prints a whole-number range without a trailing .0", () => {
     // A bound reads at its own precision: the fixed one decimal printed
     // "70.0–99.0 mg/dL" and "8,000.0–15,000.0 steps".
     authUser.current = { glucoseUnit: "mg/dL", unitPreference: "metric" };
     const html = render();
-    expect(html).toMatch(/70–99 mg\/dL/);
-    expect(html).not.toMatch(/70\.0–99\.0/);
+    expect(html).toMatch(/72–108\smg\/dL/);
+    expect(html).not.toMatch(/72\.0–108\.0/);
   });
 });

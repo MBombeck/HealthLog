@@ -276,14 +276,8 @@ export function SymptomEntryForm({
 
       <FieldGroup
         htmlFor={`${formId}-note`}
-        label={
-          <>
-            {t("common.note")}
-            <span className="text-muted-foreground ml-1 font-normal">
-              ({t("common.optional")})
-            </span>
-          </>
-        }
+        label={t("common.note")}
+        optional
         labelAccessory={
           <span className="text-muted-foreground text-xs">
             {note.length}/{NOTE_MAX_LENGTH}

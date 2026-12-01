@@ -238,6 +238,67 @@ describe("the record search", () => {
     ]);
   });
 
+  it("finds imaging exams by their sealed body part, by modality and by conclusion", async () => {
+    const db = getPrismaClient();
+    const owner = await makeUser("owner");
+    const other = await makeUser("other");
+    const exam = (userId: string, day: string, modality: "MRI" | "X_RAY") =>
+      db.imagingExam.create({
+        data: {
+          userId,
+          modality,
+          performedAt: new Date(`${day}T12:00:00Z`),
+          side: "LEFT",
+          bodyPartEncrypted: encryptToBytes("Lendenwirbelsäule"),
+          facilityEncrypted: encryptToBytes("Radiologie Mitte"),
+          conclusionEncrypted: encryptToBytes("Keine Bandscheibenvorwölbung"),
+        },
+      });
+    // One body part in several exams: every one of them is a hit.
+    const first = await exam(owner.id, "2025-04-10", "MRI");
+    const second = await exam(owner.id, "2026-01-20", "X_RAY");
+    await exam(other.id, "2026-02-01", "MRI");
+    await signIn(owner.id);
+
+    const found = all(await hits("lendenwirbelsaule", 20)).filter(
+      (h) => h.kind === "imaging",
+    );
+    expect(found.map((h) => h.id).sort()).toEqual(
+      [`imaging:${first.id}`, `imaging:${second.id}`].sort(),
+    );
+    const newest = found.find((h) => h.id === `imaging:${second.id}`)!;
+    expect(newest.path).toBe(`/imaging?exam=${second.id}`);
+    expect(newest.day).toBe("2026-01-20");
+    // The title names the modality and the region with its side, in the
+    // reader's language (the account reads German).
+    expect(newest.title?.text).toBe("Röntgen, Lendenwirbelsäule (links)");
+    expect(newest.context.map((c) => c.text)).toContain("Radiologie Mitte");
+
+    // The modality by its English name, the conclusion by a word in it.
+    expect(all(await hits("MRI")).map((h) => h.id)).toContain(
+      `imaging:${first.id}`,
+    );
+    const byConclusion = all(await hits("bandscheibenvorwolbung")).filter(
+      (h) => h.kind === "imaging",
+    );
+    expect(byConclusion).toHaveLength(2);
+    expect(byConclusion[0].snippet?.text).toContain("Bandscheiben");
+  });
+
+  it("an imaging exam is not searched with the imaging module off", async () => {
+    const owner = await makeUser("owner", { imaging: false });
+    await getPrismaClient().imagingExam.create({
+      data: {
+        userId: owner.id,
+        modality: "CT",
+        performedAt: new Date("2026-01-20T12:00:00Z"),
+        bodyPartEncrypted: encryptToBytes("Thorax"),
+      },
+    });
+    await signIn(owner.id);
+    expect(all(await hits("thorax"))).toEqual([]);
+  });
+
   it("never returns the other account's records", async () => {
     const owner = await makeUser("owner");
     const other = await makeUser("other");

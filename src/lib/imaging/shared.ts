@@ -9,10 +9,14 @@
  *
  * `userId` is never a body field. Nothing is mandatory but the modality and
  * the day: an exam saves with those two and fills in later.
+ *
+ * The day is a date-only value: `YYYY-MM-DD` (or the instant shipped clients
+ * send), judged in the owner's zone, stored at 12:00 UTC. The schemas are
+ * therefore built per request from that zone.
  */
 import { z } from "zod/v4";
 
-import { isoDateTime } from "@/lib/validations/datetime";
+import { dateOnlyInput } from "@/lib/validations/date-only";
 
 /** Mirrors the Prisma enum `ImagingModality`; append-only. */
 export const IMAGING_MODALITIES = [
@@ -40,22 +44,6 @@ export const IMAGING_TEXT_MAX = {
 /** The link service's own cap. */
 export const IMAGING_MAX_DOCUMENTS = 100;
 
-const DAY_SKEW_MS = 24 * 60 * 60 * 1000;
-
-/** A day an exam can have taken place: from 1900, not in the future. */
-const examDay = isoDateTime().refine(
-  (value) => {
-    const at = new Date(value).getTime();
-    if (Number.isNaN(at)) return false;
-    if (at < Date.UTC(1900, 0, 1)) return false;
-    return at <= Date.now() + DAY_SKEW_MS;
-  },
-  {
-    message:
-      "must be the day the exam took place (from 1900, not in the future)",
-  },
-);
-
 /** Free text: trimmed, an empty string clears the field. */
 function text(max: number) {
   return z
@@ -81,17 +69,21 @@ const fields = {
   documentIds,
 };
 
-export const imagingExamCreateSchema = z.object({
-  modality: z.enum(IMAGING_MODALITIES),
-  performedAt: examDay,
-  ...fields,
-});
+export function imagingExamCreateSchema(timeZone: string) {
+  return z.object({
+    modality: z.enum(IMAGING_MODALITIES),
+    performedAt: dateOnlyInput(timeZone),
+    ...fields,
+  });
+}
 
-export const imagingExamUpdateSchema = z.object({
-  modality: z.enum(IMAGING_MODALITIES).optional(),
-  performedAt: examDay.optional(),
-  ...fields,
-});
+export function imagingExamUpdateSchema(timeZone: string) {
+  return z.object({
+    modality: z.enum(IMAGING_MODALITIES).optional(),
+    performedAt: dateOnlyInput(timeZone).optional(),
+    ...fields,
+  });
+}
 
 /** One filed document. `label` and `date` are null when the grant cannot see the vault. */
 export interface ImagingExamDocumentDTO {
@@ -105,7 +97,7 @@ export interface ImagingExamDocumentDTO {
 export interface ImagingExamDTO {
   id: string;
   modality: ImagingModality;
-  /** The exam day, ISO-8601 at UTC midnight. */
+  /** The exam day, ISO-8601; its first ten characters are the date. */
   performedAt: string;
   side: ImagingSide | null;
   bodyPart: string | null;
@@ -119,4 +111,28 @@ export interface ImagingExamDTO {
 
 export interface ImagingExamListDTO {
   exams: ImagingExamDTO[];
+}
+
+/**
+ * The examined region as one phrase: the body part with its side, either
+ * alone, or null when the exam has neither. The side is never set straight
+ * after the part as an adjective: in a language with grammatical gender the
+ * adjective would have to agree with whatever noun the person typed
+ * ("Coluna lombar esquerdo"). The frame a visit's body site uses
+ * (`encounters.bodySiteWithSide`, "Knee (left)") sets it apart instead, and
+ * the side labels are phrased to stand on their own ("lado esquerdo", "côté
+ * gauche"), so the phrase reads right for every part.
+ */
+export function imagingRegionLabel(
+  t: (key: string, params?: Record<string, string | number>) => string,
+  bodyPart: string | null,
+  /** An `ImagingSide`; the report data carries it as a plain string. */
+  side: ImagingSide | string | null,
+): string | null {
+  const part = bodyPart?.trim() || null;
+  const sideLabel = side ? t(`imaging.side.${side}`) : null;
+  if (part && sideLabel) {
+    return t("encounters.bodySiteWithSide", { site: part, side: sideLabel });
+  }
+  return part ?? sideLabel;
 }

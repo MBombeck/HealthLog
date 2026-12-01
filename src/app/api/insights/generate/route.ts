@@ -7,7 +7,7 @@
  * `src/components/insights/use-insights-advisor.ts`, `AdvisorSettleState`):
  * the force POST generates INLINE and, on success, writes the fresh briefing
  * to the user cache (`insightsCachedAt` advances) — even when the client has
- * long since aborted its 45 s request. A failed inline generation writes a
+ * long since stopped waiting for it. A failed inline generation writes a
  * failure marker the GET reports as `generationFailed`. The client relies on
  * exactly those two signals to settle a timed-out regenerate: it polls the
  * GET until `cachedAt` advances past its baseline (success) or a NEWER
@@ -153,6 +153,10 @@ function refuse(refusal: BriefingRefusal) {
  * `consent.ai.required`, `ai.provider.none` 422, …) before the cache is read,
  * so stored briefing text is never served and no warm is enqueued.
  *
+ * `?warm=0` reads without asking for a warm: the poll that settles a
+ * regenerate the client stopped waiting for, while its inline generation is
+ * still running on the server.
+ *
  * `userId` is narrowed from the session / Bearer — never a body field.
  */
 export const GET = apiHandler(async (request: NextRequest) => {
@@ -166,6 +170,8 @@ export const GET = apiHandler(async (request: NextRequest) => {
       request,
       userId: user.id,
       userLocale: user.locale ?? null,
+      // `?warm=0`: the settle poll of a regenerate, read only.
+      warm: new URL(request.url).searchParams.get("warm") !== "0",
     }),
   );
 });

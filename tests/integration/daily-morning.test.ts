@@ -164,7 +164,9 @@ describe("the morning read on a real record", () => {
       locale: "en",
     });
     expect(morning.lead).toMatchObject({ rank: 3, key: "vital_outside" });
-    expect(morning.lead.text).toMatch(/blood pressure averages \d+ mmHg today/);
+    expect(morning.lead.text).toMatch(
+      /blood pressure averages \d+\smmHg today/,
+    );
   });
 
   it("serves the readiness the derived batch route serves", async () => {
@@ -370,7 +372,7 @@ describe("the morning read on a real record", () => {
     expectValid(morning);
     expect(morning.lead).toMatchObject({ rank: 0, key: "floor" });
     expect(morning.lead.text).toBe(
-      "Blood pressure reached 184/122 mmHg in the last 24 hours.",
+      "Blood pressure reached 184/122\u00a0mmHg in the last 24 hours.",
     );
   });
 
@@ -409,7 +411,7 @@ describe("the morning read on a real record", () => {
     expectValid(morning);
     expect(morning.lead.key).not.toBe("in_range");
     expect(morning.lead.text).toBe(
-      "Blood pressure reached 182/121 mmHg in the last 24 hours.",
+      "Blood pressure reached 182/121\u00a0mmHg in the last 24 hours.",
     );
   });
 

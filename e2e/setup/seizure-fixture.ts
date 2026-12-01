@@ -60,3 +60,27 @@ export async function setSeizuresModule(on: boolean): Promise<void> {
     );
   });
 }
+
+/** Store one seizure for the seeded user, `daysAgo` days back; its id. */
+export async function insertSeizure(daysAgo: number): Promise<string> {
+  return withUser(async (pool, userId) => {
+    const id = `e2e-seizure-${Date.now().toString(36)}`;
+    await pool.query(
+      `INSERT INTO seizure_events (id, user_id, onset_at, updated_at)
+       VALUES ($1, $2, now() - make_interval(days => $3::int), now())`,
+      [id, userId, daysAgo],
+    );
+    return id;
+  });
+}
+
+/** The stored count of one seizure. */
+export async function seizureCount(id: string): Promise<number | null> {
+  return withUser(async (pool) => {
+    const res = await pool.query<{ count: number }>(
+      "SELECT count FROM seizure_events WHERE id = $1",
+      [id],
+    );
+    return res.rows[0]?.count ?? null;
+  });
+}

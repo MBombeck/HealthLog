@@ -339,7 +339,10 @@ export function CycleView() {
                   animate={play}
                 />
               )}
-              {!calendarError ? (
+              {/* The ring itself reads "9, Follikelphase"; a caption that
+                  says the day again ("Tag 9 deines Zyklus") is left out. */}
+              {!calendarError &&
+              (verdict?.state === "OVERDUE" || verdict?.dayOfCycle == null) ? (
                 <p className="text-muted-foreground max-w-56 text-center text-xs">
                   {/* Beyond the typical length plus the server's grace window
                       the count stops being an observed fact, so the server
@@ -352,14 +355,7 @@ export function CycleView() {
                           days: verdict.overdueDays,
                         })
                       : t("cycle.ring.periodOverdue")
-                    : // The ring shows the bare number; the caption under it
-                      // reads as a whole phrase ("Tag 9 deines Zyklus"), not
-                      // a fragment hanging off the ring.
-                      verdict?.dayOfCycle != null
-                      ? t("cycle.insightsSummary.currentDay", {
-                          day: verdict.dayOfCycle,
-                        })
-                      : t("cycle.ring.caption")}
+                    : t("cycle.ring.caption")}
                 </p>
               ) : null}
               {/* Log CTA — first period when no cycle exists yet, next period

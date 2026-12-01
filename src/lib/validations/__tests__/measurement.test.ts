@@ -62,6 +62,40 @@ describe("measurement validation", () => {
     it("returns null for unknown types (no range = no opinion)", () => {
       expect(validateMeasurementRange("MADE_UP_TYPE", 9999)).toBeNull();
     });
+
+    // #1721: real Apple Health samples that the earlier bands refused.
+    it.each([
+      ["HEART_RATE_VARIABILITY", [204.74, 215.33, 226.7, 252.98, 300]],
+      ["AUDIO_EXPOSURE_HEADPHONE", [0, 7.21, 25.09, 28.46, 29.52]],
+      ["ACTIVITY_STEPS", [250_000, 300_000]],
+      ["WALKING_RUNNING_DISTANCE", [320_000, 400_000]],
+      ["ACTIVE_ENERGY_BURNED", [15_000, 20_000]],
+      ["FLIGHTS_CLIMBED", [3_000, 10_000]],
+    ])("accepts real %s readings beyond the old band", (type, values) => {
+      for (const value of values) {
+        expect(validateMeasurementRange(type, value)).toBeNull();
+      }
+    });
+
+    it.each([
+      ["HEART_RATE_VARIABILITY", [-5, 0, 300.1, 2_000]],
+      ["AUDIO_EXPOSURE_HEADPHONE", [-1, 140.1, 1_000]],
+      ["ACTIVITY_STEPS", [-1, 300_001, 10_000_000]],
+      ["WALKING_RUNNING_DISTANCE", [-1, 400_001, 50_000_000]],
+      ["ACTIVE_ENERGY_BURNED", [-1, 20_001, 1_000_000]],
+      ["FLIGHTS_CLIMBED", [-1, 10_001, 1_000_000]],
+    ])("still refuses junk %s values", (type, values) => {
+      for (const value of values) {
+        expect(validateMeasurementRange(type, value)).toMatch(/between/i);
+      }
+    });
+
+    it("keeps the environmental audio floor at 30 dBA", () => {
+      expect(validateMeasurementRange("AUDIO_EXPOSURE_ENV", 29.5)).toMatch(
+        /between/i,
+      );
+      expect(validateMeasurementRange("AUDIO_EXPOSURE_ENV", 30)).toBeNull();
+    });
   });
 
   describe("createMeasurementSchema", () => {

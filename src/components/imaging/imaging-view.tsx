@@ -2,10 +2,13 @@
 
 /**
  * Imaging exams (#1672), on the domain page template: the header, then one
- * group of rows, newest exam first. A row is the exam (modality, body part,
- * side) over one meta line (day and clinic); the trailing value is how many
- * files are filed against it. Tapping a row opens its sheet; an empty page
- * is the group's one add row. No summary zone, no hint text.
+ * group of rows per year, newest year and newest exam first. The years are
+ * cut from the served order (`performedAt` desc), the way the document vault
+ * cuts its months, so the payload stays the flat list the iOS client reads.
+ * A row is the exam (modality, body part, side) over one meta line (day and
+ * clinic); the trailing value is how many files are filed against it.
+ * Tapping a row opens its sheet; an empty page is one group's single add
+ * row. No summary zone, no hint text.
  */
 import { useState } from "react";
 import { Paperclip, Plus, ScanLine } from "lucide-react";
@@ -16,12 +19,33 @@ import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
+import { useDeepLinkedRecord } from "@/hooks/use-deep-linked-record";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { formatDate as formatCalendarDate } from "@/lib/date-format";
 import { useDateFormatPreference, useTranslations } from "@/lib/i18n/context";
 
+import { imagingRegionLabel } from "@/lib/imaging/shared";
+
 import { ImagingSheet } from "./imaging-sheet";
 import { useImagingExams, type ImagingExam } from "./use-imaging";
+
+/**
+ * The served order cut into calendar years. `performedAt` is a calendar day
+ * stored at 12:00 UTC, so its first four characters are the exam's year in
+ * every time zone. Order is kept, never re-sorted: the server's order wins.
+ */
+export function groupExamsByYear(
+  exams: readonly ImagingExam[],
+): { year: string; exams: ImagingExam[] }[] {
+  const groups: { year: string; exams: ImagingExam[] }[] = [];
+  for (const exam of exams) {
+    const year = exam.performedAt.slice(0, 4);
+    const last = groups.at(-1);
+    if (last?.year === year) last.exams.push(exam);
+    else groups.push({ year, exams: [exam] });
+  }
+  return groups;
+}
 
 export function ImagingView() {
   const { t, locale } = useTranslations();
@@ -44,12 +68,19 @@ export function ImagingView() {
     setOpen(true);
   };
 
+  // `?exam=<id>` — a search hit names the exam. Scroll to it and open its
+  // sheet; a reader below MANAGE gets the read-only one, as from the row.
+  useDeepLinkedRecord({
+    param: "exam",
+    records: data?.exams,
+    anchorAttribute: "data-exam-id",
+    open: openSheet,
+  });
+
   const title = (exam: ImagingExam) =>
     [
       t(`imaging.modality.${exam.modality}`),
-      [exam.bodyPart, exam.side ? t(`imaging.side.${exam.side}`) : null]
-        .filter(Boolean)
-        .join(" "),
+      imagingRegionLabel(t, exam.bodyPart, exam.side),
     ]
       .filter(Boolean)
       .join(", ");
@@ -91,62 +122,73 @@ export function ImagingView() {
           onRetry={() => void refetch()}
         />
       ) : (
-        <section className="space-y-2" data-slot="imaging-group">
-          {exams.length > 0 ? (
-            <h2 className="flex items-baseline gap-2 text-sm font-semibold">
-              {t("imaging.examsHeading")}
-              <span className="text-muted-foreground font-normal tabular-nums">
-                {exams.length}
-              </span>
-            </h2>
-          ) : null}
-          <ListGroup
-            empty={
-              canAdd
-                ? {
-                    label: t("imaging.addFirst"),
-                    onSelect: () => openSheet(null),
-                  }
-                : undefined
-            }
-          >
-            {exams.map((exam) => (
-              <ListItem
-                key={exam.id}
-                data-slot="imaging-row"
-                data-exam-id={exam.id}
-                icon={
-                  <span className="bg-muted text-muted-foreground flex size-8 items-center justify-center rounded-lg">
-                    <ScanLine className="size-4" aria-hidden />
+        <div className="space-y-6">
+          {exams.length === 0 ? (
+            <ListGroup
+              empty={
+                canAdd
+                  ? {
+                      label: t("imaging.addFirst"),
+                      onSelect: () => openSheet(null),
+                    }
+                  : undefined
+              }
+            />
+          ) : (
+            groupExamsByYear(exams).map((group) => (
+              <section
+                key={group.year}
+                className="space-y-2"
+                data-slot="imaging-group"
+                data-year={group.year}
+              >
+                <h2 className="flex items-baseline gap-2 text-sm font-semibold tabular-nums">
+                  {group.year}
+                  <span className="text-muted-foreground font-normal">
+                    {group.exams.length}
                   </span>
-                }
-                title={title(exam)}
-                meta={meta(exam)}
-                trailing={
-                  exam.documents.length > 0 ? (
-                    <span
-                      data-slot="imaging-file-count"
-                      className="inline-flex items-center gap-1"
-                      aria-label={t("imaging.fileCount", {
-                        count: exam.documents.length,
-                      })}
-                    >
-                      <Paperclip
-                        className="text-muted-foreground size-3.5"
-                        aria-hidden
-                      />
-                      {exam.documents.length}
-                    </span>
-                  ) : undefined
-                }
-                // One rule for the whole group: no row carries a chevron,
-                // whether it shows a file count or not.
-                chevron={false}
-                onSelect={() => openSheet(exam)}
-              />
-            ))}
-          </ListGroup>
-        </section>
+                </h2>
+                <ListGroup>
+                  {group.exams.map((exam) => (
+                    <ListItem
+                      key={exam.id}
+                      data-slot="imaging-row"
+                      data-exam-id={exam.id}
+                      icon={
+                        <span className="bg-muted text-muted-foreground flex size-8 items-center justify-center rounded-lg">
+                          <ScanLine className="size-4" aria-hidden />
+                        </span>
+                      }
+                      title={title(exam)}
+                      meta={meta(exam)}
+                      trailing={
+                        exam.documents.length > 0 ? (
+                          <span
+                            data-slot="imaging-file-count"
+                            className="inline-flex items-center gap-1"
+                            aria-label={t("imaging.fileCount", {
+                              count: exam.documents.length,
+                            })}
+                          >
+                            <Paperclip
+                              className="text-muted-foreground size-3.5"
+                              aria-hidden
+                            />
+                            {exam.documents.length}
+                          </span>
+                        ) : undefined
+                      }
+                      // One rule for every group: no row carries a chevron,
+                      // whether it shows a file count or not.
+                      chevron={false}
+                      onSelect={() => openSheet(exam)}
+                    />
+                  ))}
+                </ListGroup>
+              </section>
+            ))
+          )}
+        </div>
       )}
 
       <ImagingSheet

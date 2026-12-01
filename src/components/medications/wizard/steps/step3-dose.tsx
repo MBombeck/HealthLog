@@ -27,6 +27,7 @@ import { parseUnitsPerDoseInput } from "@/lib/medications/units-per-dose";
 import { useTranslations } from "@/lib/i18n/context";
 
 import type { StepProps } from "./step1-name";
+import { OptionalMark } from "@/components/ui/optional-mark";
 
 const DELIVERY_FORM_KEYS: readonly MedicationDeliveryForm[] = [
   "ORAL",
@@ -316,6 +317,7 @@ function PackSizeField({
       >
         <span className="text-sm font-medium">
           {t("medications.wizard.steps.step3.packSizeToggle")}
+          <OptionalMark />
         </span>
         {open ? (
           <ChevronUp aria-hidden="true" className="h-4 w-4" />

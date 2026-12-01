@@ -140,7 +140,7 @@ export function MedicationSettingsTab({
   /** Open the structural editor; absent when it is not offered. */
   onEdit?: () => void;
 }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const fmt = useFormatters();
   const joinTimes = useJoinTimes();
   const recordCaps = useRecordCapabilities();
@@ -165,7 +165,7 @@ export function MedicationSettingsTab({
   const timesValue = joinTimes(
     [...new Set(times)].sort().map((time) => fmt.wallTime(time)),
   );
-  const nameValue = [medication.name, formatDose(medication.dose, t)]
+  const nameValue = [medication.name, formatDose(medication.dose, t, locale)]
     .filter(Boolean)
     .join(", ");
   const scheduleSnapshots = scheduleSnapshotsOf(schedules);

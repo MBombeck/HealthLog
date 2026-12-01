@@ -150,7 +150,7 @@ const INVENTORY: Readonly<Record<string, Poll>> = {
     sites: 1,
     shape: "bounded",
     cadence:
-      "25 s, nextAdvisorPollInterval, attempts from the response timeout so the warm can land (advisor); 10 while settling",
+      "25 s, nextAdvisorPollInterval, attempts from the response timeout so the warm can land (advisor); while settling, what is left of the regenerate's own bound, at least 10",
   },
 };
 

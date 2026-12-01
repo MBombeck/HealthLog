@@ -291,8 +291,10 @@ export function SparklineDeltaTile({
         </span>
       )}
 
+      {/* The footer rests on the tile's bottom edge, so the footers of a
+          grid row line up whether or not a tile draws a sparkline. */}
       {footer ? (
-        <div className="mt-2" data-slot="sparkline-delta-tile-footer">
+        <div className="mt-auto pt-2" data-slot="sparkline-delta-tile-footer">
           {footer}
         </div>
       ) : null}

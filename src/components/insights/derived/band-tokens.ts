@@ -28,27 +28,6 @@ import {
 
 export type ScoreBand = "green" | "yellow" | "red";
 
-/** Tailwind text-colour class per band (the headline number colour). */
-export const BAND_NUMBER_CLASS: Record<ScoreBand, string> = {
-  green: "text-success",
-  yellow: "text-warning",
-  red: "text-destructive",
-};
-
-/** Tailwind background class per band (progress/fill bars). */
-export const BAND_PROGRESS_CLASS: Record<ScoreBand, string> = {
-  green: "bg-success",
-  yellow: "bg-warning",
-  red: "bg-destructive",
-};
-
-/** Tailwind border-colour class per band (card / chip outlines). */
-export const BAND_BORDER_CLASS: Record<ScoreBand, string> = {
-  green: "border-success/40",
-  yellow: "border-warning/40",
-  red: "border-destructive/40",
-};
-
 /**
  * Map a higher-is-better 0..100 score to its band, for a ring or row the
  * server sent no band for. It IS the server's rule (`scoreBand`, green from
@@ -103,19 +82,5 @@ export function scoreOriginLabelKey(
 ): string | null {
   if (origin === "estimate") return "insights.scores.origin.estimate";
   if (origin === "device") return "insights.scores.origin.device";
-  return null;
-}
-
-/**
- * The one sentence a score without factors shows where the factor rows would
- * stand, by origin: an estimate is worked out from heart data, a device's
- * number comes without its parts. Null for a blended score (its factors are
- * the rows).
- */
-export function scoreNoFactorsKey(
-  origin: ScoreOrigin | undefined,
-): string | null {
-  if (origin === "estimate") return "insights.scores.estimateNoFactors";
-  if (origin === "device") return "insights.scores.deviceNoFactors";
   return null;
 }

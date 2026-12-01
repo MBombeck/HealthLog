@@ -103,8 +103,11 @@ export function Stepper({
                 />
               </span>
               <span
+                // A long step name wraps (hyphenated in the page's
+                // language) rather than losing its end: six segments in
+                // the setup frame leave about 90 px each.
                 className={cn(
-                  "mt-1.5 hidden truncate text-left text-xs md:block",
+                  "mt-1.5 hidden text-left text-xs break-words hyphens-auto md:block",
                   isCurrent
                     ? "text-foreground font-medium"
                     : "text-muted-foreground",

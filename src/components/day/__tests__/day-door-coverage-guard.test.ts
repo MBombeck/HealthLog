@@ -21,7 +21,8 @@ import { stripComments } from "../../../__tests__/helpers/source-files";
  *      forwards its props unchanged (a lazy wrapper);
  *   B. a file that draws its own Recharts chart over a date axis (an
  *      `<XAxis>` keyed on a date-shaped field, or `scale="time"`) calls
- *      `useChartDayLinks` and renders its parts (`ChartDayFooter`,
+ *      `useChartDayLinks` (or `useChartPointDoors`, which wraps it) and
+ *      renders its parts (`ChartDayFooter`,
  *      `OPEN_DAY_LINE`, the tooltip's props and its touch action), and
  *      offers the keyboard way to the same days: a `<ChartDataTable
  *      dayLinks>` or a `DayLink` of its own, or an entry on
@@ -85,6 +86,8 @@ const NOT_HERE: Record<string, string> = {
     "A pairing of two values per day with no date axis; the pairs carry no date to open.",
   "src/components/admin/host-metrics-chart.tsx":
     "The server's own resource use, not a health record.",
+  "src/components/insights/score-page/score-day-bars.tsx":
+    "On a score page a bar picks the day the page itself describes, the same gesture as its day picker: the ring, the parts and their readings below change to that day. Opening the day view from the same tap would take that gesture away.",
   "src/components/insights/sleep/sleep-hypnogram-chart.tsx":
     "The axis is the clock hours of one night, all filed under one wake day; there is no second day on it to open.",
 };
@@ -234,7 +237,7 @@ function findMissingDoors(): {
       const dated = jsxTags(text, "XAxis").some(isDateAxis);
       if (dated) {
         const wired =
-          /\buseChartDayLinks\(/.test(text) &&
+          /\buseChart(?:DayLinks|PointDoors)\(/.test(text) &&
           /\bChartDayFooter\b/.test(text) &&
           /\bOPEN_DAY_LINE\b/.test(text) &&
           /\.tooltipProps\b/.test(text) &&
@@ -288,11 +291,12 @@ describe("every chart drawn in days opens its days, or says why not", () => {
     // HealthChart, the mood line and the nutrient bars themselves, sleep
     // stages, mood dimensions, lab marker, custom metric, questionnaire,
     // basal temperature, dose strength, efficacy, the adherence chart:
-    // twelve.
+    // eleven (the score history chart left with the 1.50 score pages,
+    // whose bars pick the page's day instead).
     expect(
       doors.chartFiles.length,
       doors.chartFiles.join("\n"),
-    ).toBeGreaterThanOrEqual(12);
+    ).toBeGreaterThanOrEqual(11);
     // The mood and the intake calendars.
     expect(doors.heatmaps).toBeGreaterThanOrEqual(2);
   });
@@ -341,7 +345,7 @@ describe("every chart drawn in days opens its days, or says why not", () => {
       "ChartDayFooter",
     );
     expect(source.get("src/components/charts/health-chart.tsx")).toMatch(
-      /\buseChartDayLinks\(/,
+      /\buseChart(?:DayLinks|PointDoors)\(/,
     );
   });
 

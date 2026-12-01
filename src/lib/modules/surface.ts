@@ -60,6 +60,8 @@ import { ownValue } from "@/lib/own-key";
  *    connection key. A source whose data reaches one module only goes
  *    unmentioned while that module is off: the ask, the Today line and the
  *    push all leave it out.
+ *  - `setup-task`: a row of a person's setup card, by its `PersonTaskId`.
+ *    A task whose owner is off is not offered at all.
  */
 export const SURFACE_KINDS = [
   "nav",
@@ -79,6 +81,7 @@ export const SURFACE_KINDS = [
   "timeline-lane",
   "search",
   "stall-source",
+  "setup-task",
 ] as const;
 
 export type SurfaceKind = (typeof SURFACE_KINDS)[number];
@@ -304,6 +307,7 @@ const STATIC_SURFACE_MODULE = {
   "search:vaccination": "vaccinations",
   "search:labAnalyte": "labs",
   "search:labNote": "labs",
+  "search:imaging": "imaging",
   "search:medication": "medications",
   "search:symptom": "illness",
   "search:symptomNote": "illness",
@@ -315,6 +319,9 @@ const STATIC_SURFACE_MODULE = {
   // Nightscout brings glucose and nothing else; every other source feeds a
   // core domain or several modules, so none of them has an owner here.
   "stall-source:nightscout": "glucose",
+
+  // ── Setup tasks (1.50) ──
+  "setup-task:medication": "medications",
 } as const satisfies Record<string, ModuleKey>;
 
 /** A surface id the map declares literally. */

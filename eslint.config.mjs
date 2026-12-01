@@ -153,7 +153,6 @@ const eslintConfig = defineConfig([
             "src/components/charts/chart-skeleton.tsx",
             "src/components/charts/chart-error-state.tsx",
             "src/components/charts/medication-compliance-chart.tsx",
-            "src/components/insights/derived/score-trend-chart.tsx",
             "src/components/insights/intraday-pulse-chart.tsx",
             // Table frames: a clipped, unpadded border around a table.
             "src/components/medications/medication-table.tsx",
@@ -279,7 +278,7 @@ const eslintConfig = defineConfig([
             "src/components/insights/recovery/device-recovery-block.tsx": 1,
             "src/components/insights/recovery/resilience-tile.tsx": 1,
             "src/components/insights/rhythm-events-card.tsx": 1,
-            "src/components/insights/sleep-stage-stacked-bar.tsx": 2,
+            "src/components/insights/sleep-stage-stacked-bar.tsx": 1,
             "src/components/insights/sleep/average-sleep-card.tsx": 1,
             "src/components/insights/sleep/chronotype-card.tsx": 4,
             "src/components/insights/workout-detail/day-context.tsx": 4,
@@ -287,7 +286,6 @@ const eslintConfig = defineConfig([
             "src/components/insights/workout-detail/route-map.tsx": 1,
             "src/components/insights/workout-detail/stats.tsx": 1,
             "src/components/labs/lab-biomarker-detail.tsx": 1,
-            "src/components/labs/lab-list-rows.tsx": 1,
             "src/components/medications/card-parts/medication-card-body.tsx": 1,
             "src/components/medications/detail/overview/intake-card.tsx": 1,
             "src/components/medications/intake-history-list-v2.tsx": 3,
@@ -419,7 +417,7 @@ const eslintConfig = defineConfig([
       "src/components/charts/workout-hr-chart.tsx",
       "src/components/charts/workout-elevation-chart.tsx",
       "src/components/insights/coach-panel/result-chart.tsx",
-      "src/components/insights/derived/score-trend-chart.tsx",
+      "src/components/insights/score-page/score-day-bars.tsx",
       // Browser tests draw a chart with Recharts itself to pin what it lays
       // out; a test file is never bundled, so it mints no chunk.
       "src/**/*.browser.test.tsx",

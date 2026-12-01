@@ -403,6 +403,21 @@ const REGISTRY: DestructiveEntry[] = [
     confirm: ["AlertDialog"],
   },
   {
+    file: "components/imaging/imaging-sheet.tsx",
+    destroys:
+      "a file uploaded into the exam form in this sitting, when the form is discarded or saved without it",
+    recovery: "restorable",
+    confirm: ["AlertDialog"],
+    unconfirmed: [
+      {
+        control:
+          "Cancel, or Save with the upload unselected — imaging-sheet.tsx",
+        reason:
+          "The file reached the vault only because it was uploaded into this unsaved form, a moment ago; nothing else links it. Leaving it behind would fill the vault with orphans the person never meant to keep. It is an ordinary soft delete, so the file waits in Recently deleted and comes back with one tap. A dismissal with unsaved input still asks first; a file the vault held before, or one the exam already linked, is never touched.",
+      },
+    ],
+  },
+  {
     file: "components/seizures/use-seizures.ts",
     destroys:
       "one recorded seizure with its rescue doses (and the intakes they wrote), one rescue dose, or a seizure type no seizure names",

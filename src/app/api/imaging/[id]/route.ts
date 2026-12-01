@@ -10,6 +10,7 @@
 import { NextRequest } from "next/server";
 
 import { prisma } from "@/lib/db";
+import { resolveStoredTimezone } from "@/lib/tz/resolver";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
@@ -25,7 +26,6 @@ import { imagingExamUpdateSchema } from "@/lib/imaging/shared";
 import {
   IMAGING_EXAM_INCLUDE,
   applyImagingExamDocuments,
-  examDayAtUtcMidnight,
   sealImagingText,
   toImagingExamDTO,
 } from "@/lib/imaging/server";
@@ -72,17 +72,21 @@ export const PATCH = apiHandler(
     });
     if (!existing) return notFound();
 
-    const parsed = await parseJsonBody(request, imagingExamUpdateSchema, {
-      maxBytes: 32 * 1024,
-      errorCode: "imaging.invalid",
-    });
+    const parsed = await parseJsonBody(
+      request,
+      imagingExamUpdateSchema(await resolveStoredTimezone(user.timezone)),
+      {
+        maxBytes: 32 * 1024,
+        errorCode: "imaging.invalid",
+      },
+    );
     if (!parsed.ok) return parsed.error;
     const entry = parsed.data;
 
     const data: Prisma.ImagingExamUpdateInput = {};
     if (entry.modality !== undefined) data.modality = entry.modality;
     if (entry.performedAt !== undefined) {
-      data.performedAt = examDayAtUtcMidnight(entry.performedAt);
+      data.performedAt = entry.performedAt;
     }
     if (entry.side !== undefined) data.side = entry.side;
     const bodyPart = sealImagingText(entry.bodyPart);

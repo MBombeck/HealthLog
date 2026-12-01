@@ -1173,7 +1173,7 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
   },
   "app/api/seizures/events/[id]/route.ts": {
     domain: "illness",
-    why: "One seizure of the record, fetch-then-guard against the resolved user. Reached only through this module's MANAGE arm.",
+    why: "One seizure of the record, fetch-then-guard against the resolved user. The GET is a READ (a link to a seizure outside the diary's period opens it by id); every change is reached only through this module's MANAGE arm.",
   },
   "app/api/seizures/events/[id]/rescue/route.ts": {
     domain: "illness",

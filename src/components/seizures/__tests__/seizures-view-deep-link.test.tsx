@@ -5,8 +5,12 @@
  * to. The repo convention is static markup, so the deep-link hook is mocked
  * and opens the linked record during render, as the real one does after it.
  *
+ * A seizure outside the period the list reads (the calendar links any age)
+ * is read on its own through `resolve`, the single-seizure GET.
+ *
  * Mutation checks (each seen red): drop the hook call; pass `open` without the
- * `canLog` gate; start the list collapsed regardless of the link.
+ * `canLog` gate; start the list collapsed regardless of the link; drop
+ * `resolve`.
  */
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -45,7 +49,9 @@ vi.mock("@/hooks/use-record-capabilities", () => ({
     canManageDomain: () => false,
   }),
 }));
+const fetchSeizureEvent = vi.hoisted(() => async () => null);
 vi.mock("../use-seizures", () => ({
+  fetchSeizureEvent,
   useSeizureDiary: () => ({
     isLoading: false,
     isError: false,
@@ -116,6 +122,18 @@ describe("SeizuresView deep link", () => {
     const html = render({ canWrite: false, wanted: "e3" });
     expect(state.hookArgs?.open).toBeUndefined();
     expect(html).not.toContain('data-testid="sheet"');
+  });
+
+  it("reads a linked seizure the list does not hold on its own", () => {
+    render({ canWrite: true, wanted: "old" });
+    expect(state.hookArgs?.resolve).toBe(fetchSeizureEvent);
+  });
+
+  it("offers the periods the list can read", () => {
+    const html = render({ canWrite: true, wanted: "e3" });
+    for (const label of ["30d", "90d", "1y", "3y"]) {
+      expect(html).toContain(`>${label}<`);
+    }
   });
 
   it("puts a linked seizure past the first twenty on the page", () => {

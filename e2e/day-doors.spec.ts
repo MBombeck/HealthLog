@@ -49,6 +49,10 @@ async function openFromPlot(page: Page, plot: Locator, testInfo: TestInfo) {
     await expect(open).toBeVisible();
     // A tap alone never opens a sheet: a point is a small target.
     await expect(panel(page)).toHaveCount(0);
+    // The floating Coach button steps aside while the action is on screen,
+    // so it cannot sit on top of it.
+    const fab = page.locator('[data-slot="coach-fab"]');
+    if (await fab.count()) await expect(fab).toHaveCSS("opacity", "0");
     // The button is a calm, full 44 px row. The tooltip re-renders while the
     // tap settles, so the measurement retries instead of reading a box from
     // a node that has just been replaced.
@@ -258,6 +262,63 @@ test.describe("the dashboard and the list of all values", () => {
     await expect(panel(page)).toHaveCount(0);
     await expect(page).toHaveURL(/\/$/);
   });
+
+  // The trend line and the 7-day average over the daily points (30 days),
+  // and the week points of the 90-day tab, each of which opens the newest
+  // day in it with a reading.
+  for (const [range, bucket] of [
+    ["30", "day"],
+    ["90", "week"],
+  ] as const) {
+    test(`the weight chart opens a day with the trend and the average on: ${range} days`, async ({
+      page,
+    }, testInfo) => {
+      if (!isPhone(testInfo)) {
+        await page.setViewportSize({ width: 1440, height: 900 });
+      }
+      await page.goto("/");
+      // The weight chart's card: the nearest box around its plot that also
+      // holds its overlay controls.
+      const card = page
+        .locator('[data-slot="chart-plot"]')
+        .locator(
+          'xpath=ancestor::*[.//*[@data-slot="chart-overlay-controls-trigger"]][1]',
+        )
+        .filter({ hasText: "Weight" })
+        .first();
+      const plot = card.locator('[data-slot="chart-plot"]');
+      await expect(plot).toBeVisible({ timeout: 20_000 });
+      await card
+        .locator('[data-slot="chart-overlay-controls-trigger"]')
+        .click();
+      for (const slot of [
+        "chart-overlay-toggle-trend-arrow",
+        "chart-overlay-toggle-trend-indicator",
+      ]) {
+        const toggle = page.locator(`[data-slot="${slot}"]`);
+        if ((await toggle.getAttribute("aria-checked")) !== "true") {
+          // Portalled into the body and possibly below the fold; see
+          // `chart-overlay-controls.spec.ts`.
+          await toggle.dispatchEvent("click");
+        }
+        await expect(toggle).toHaveAttribute("aria-checked", "true");
+      }
+      await page.keyboard.press("Escape");
+      await expect(
+        page.locator('[data-slot="chart-overlay-controls-content"]'),
+      ).toHaveCount(0);
+      await card
+        .locator(`[data-slot="chart-range-tab"][data-value="${range}"]`)
+        .click();
+      await expect(plot).toHaveAttribute("data-bucket", bucket);
+      // The row of day dots stays on the daily grain.
+      await expect(card.locator('[data-slot="day-rug"]')).toHaveCount(
+        bucket === "day" ? 1 : 0,
+      );
+      await openFromPlot(page, plot, testInfo);
+      await expect(page.locator('[data-slot="day-focus"]')).toBeVisible();
+    });
+  }
 
   test("a date in a metric's list of all values opens its day", async ({
     page,

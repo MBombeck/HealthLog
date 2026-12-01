@@ -253,13 +253,6 @@ body,
    * either client is one line here.
    */
   --color-primary-tonal: var(--primary-tonal);
-
-  /*
-   * The brand mark (the heart in the header and on the sign-in card). A
-   * brand question, not a UI accent: it keeps the purple the accent had
-   * before 1.50. Nothing else may read it.
-   */
-  --color-brand: var(--brand);
 }
 
 /*
@@ -409,7 +402,6 @@ body,
   --sidebar-accent-foreground: #f8f8f2;
   --sidebar-border: rgb(120 120 128 / 0.32);
   --sidebar-ring: #ebebf5;
-  --brand: #bd93f9;
 
   /*
    * Status-pill text in dark mode. "in" / "near" keep the Dracula
@@ -581,7 +573,6 @@ body,
   --sidebar-accent-foreground: #42403c;
   --sidebar-border: rgb(120 120 128 / 0.24);
   --sidebar-ring: #1f1d1a;
-  --brand: #644ac9;
 
   /*
    * v1.18.7 — wellness-ring per-metric arc colours (Alucard light), CALM pass.
@@ -1093,42 +1084,6 @@ html [data-sonner-toaster][data-y-position="bottom"] {
   pointer-events: none;
 }
 
-/*
- * v1.15.12 (F1/F3) — `.wellness-detail-card` is the score-anatomy detail
- * surface, deepened to match the dashboard ring tile the user tapped.
- *
- *   F1 — carries the SAME per-metric `--tile-hue` mix over the theme `--card`
- *        as `.wellness-tile`, so the tap-through reads as the same surface
- *        rather than a plain bordered card. The hue is set inline per metric.
- *   F3 — a SUBTLE vertical gradient that lightens toward the BOTTOM: the top
- *        carries a touch more of the hue (16%) and it eases to 6% at the foot,
- *        giving the card a premium, lit-from-below depth. Theme-aware by
- *        construction — both stops mix over the theme `--card`, so it stays
- *        luminous on the white Alucard card and rich on the dark Dracula one.
- *        Kept minimal (a 10pp swing) so it never reads as a heavy slab.
- *
- * Static, no hover lift (it is a page surface, not a tap target) — so it
- * needs no reduced-motion handling.
- */
-.wellness-detail-card {
-  --tile-hue: var(--dracula-purple);
-  position: relative;
-  /* The bottom-leaning gradient below is the card's OWN `background`, which is
-   * already clipped to `border-radius` — a painted background never bleeds past
-   * the rounded corners regardless of `overflow`. We deliberately do NOT set
-   * `overflow: hidden`: the ring's drop-shadow bloom (`.wellness-ring-arc`) is a
-   * CHILD box, and `overflow: hidden` would clip that glow at the card edge. The
-   * gradient stays corner-clipped; the glow renders uncut on all four sides. */
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--tile-hue) 16%, var(--card)) 0%,
-    color-mix(in srgb, var(--tile-hue) 6%, var(--card)) 100%
-  );
-  border: 1px solid color-mix(in srgb, var(--tile-hue) 22%, transparent);
-  box-shadow: 0 12px 34px -28px
-    color-mix(in srgb, var(--tile-hue) 42%, transparent);
-}
-
 @media (hover: hover) {
   .wellness-tile:hover {
     transform: translateY(-2px);
@@ -1524,6 +1479,113 @@ html [data-sonner-toaster][data-y-position="bottom"] {
     animation: none;
     opacity: 1;
   }
+}
+
+/* ── Text beside an action ───────────────────────────────────────────
+ * A sentence and the button that acts on it share a row while the sentence
+ * keeps at least 12 rem (or its own width, when it is shorter); below that
+ * the button wraps under the sentence. The row is
+ * `flex flex-wrap justify-between`, the text takes `beside-action`, the
+ * action stays `shrink-0`: on one line the action sits at the row's end,
+ * wrapped it starts the next line under the text. Without the floor the text
+ * was the only thing that could give, and at 390 px it ran down a 100 px
+ * column, or under the button. Measured, not a breakpoint: a short line
+ * keeps its action beside it on a phone. UI standards §11. */
+@utility beside-action {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: max-content;
+}
+
+/* ── A grid fills by count ───────────────────────────────────────────
+ * The columns of a grid of cards or tiles follow how many children it has,
+ * counted by the selectors themselves, so a tile that renders nothing does
+ * not count and no row ends half empty. One column on a phone; two from
+ * `sm`, where a child left alone in the last row spans it (a single child
+ * spans the whole grid); with `cols-by-count`, three from `lg` when three divide
+ * the count (3, 6, 9). `cols-by-count-2` stops at two, for cards that need the
+ * room. The element keeps its own `grid` and `gap-*`. UI standards §21. */
+@utility cols-by-count-2 {
+  grid-template-columns: minmax(0, 1fr);
+  @media (width >= 40rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    & > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+}
+@utility cols-by-count {
+  grid-template-columns: minmax(0, 1fr);
+  @media (width >= 40rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    & > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (width >= 64rem) {
+    &:has(> :last-child:nth-child(3n)) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      & > :last-child:nth-child(odd) {
+        grid-column: auto;
+      }
+    }
+  }
+}
+
+/* ── A row that scrolls sideways fades at the edge it continues past ──
+ * A pill or tile cut by the edge of a sideways scroller read as broken. The
+ * edge it continues past fades over 2 rem instead, and only that edge: the
+ * fade follows the scroll position (a scroll-driven animation), so a row that
+ * fits, or one scrolled to its end, shows no fade. A browser without scroll
+ * timelines shows the plain row. */
+@property --scroll-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes scroll-fade-x {
+  from {
+    --scroll-fade-start: 0px;
+    --scroll-fade-end: 2rem;
+  }
+  8% {
+    --scroll-fade-start: 2rem;
+  }
+  92% {
+    --scroll-fade-end: 2rem;
+  }
+  to {
+    --scroll-fade-start: 2rem;
+    --scroll-fade-end: 0px;
+  }
+}
+@utility scroll-fade-x {
+  @supports (animation-timeline: scroll()) {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--scroll-fade-start),
+      #000 calc(100% - var(--scroll-fade-end)),
+      transparent
+    );
+    animation: scroll-fade-x linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+
+/* ── The Coach button steps aside for a chart's day action ───────────
+ * On a touch screen a tapped chart point shows a tooltip with "View the
+ * whole day". Near the right edge of a chart at the bottom of the window,
+ * the floating Coach button sat on top of that action. While the action is
+ * on screen the button hides, as it does for the on-screen keyboard. */
+:root:has([data-slot="chart-tooltip-open-day"]) [data-slot="coach-fab"] {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* ── Global reduced-motion backstop ──────────────────────────────────

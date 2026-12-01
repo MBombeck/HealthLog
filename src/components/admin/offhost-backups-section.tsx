@@ -177,7 +177,7 @@ export function OffhostBackupsSection() {
         />
       ) : offhost && !offhost.configured ? (
         <EmptyState
-          icon={<CloudUpload className="size-6" />}
+          variant="plain"
           title={t("admin.section.backups.offhost.notConfiguredTitle")}
         />
       ) : offhost ? (

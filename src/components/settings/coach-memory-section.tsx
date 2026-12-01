@@ -34,6 +34,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Brain, Loader2, Pencil, Trash2 } from "lucide-react";
 
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
@@ -149,7 +150,7 @@ function FactRow({
             rows={2}
             onChange={(e) => setDraft(e.target.value)}
           />
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <ActionPair>
             <Button
               type="button"
               variant="outline"
@@ -177,7 +178,7 @@ function FactRow({
               ) : null}
               {t("settings.ai.saveCta")}
             </Button>
-          </div>
+          </ActionPair>
         </form>
       ) : (
         <div className="flex items-start justify-between gap-3">

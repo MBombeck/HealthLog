@@ -428,12 +428,9 @@ export function MedicationCard({
                     locale,
                     fmt.wallTime,
                   )}
-              {s.label && (
-                <span className="hidden sm:inline"> ({s.label})</span>
-              )}
               {s.dose && (
                 <span className="text-dose-accent hidden font-medium sm:inline">
-                  , {formatDose(s.dose, t)}
+                  , {formatDose(s.dose, t, locale)}
                 </span>
               )}
               {typeof s.unitsPerDose === "number" && s.unitsPerDose > 0 && (
@@ -454,7 +451,7 @@ export function MedicationCard({
       id={medication.id}
       highlighted={highlighted}
       name={medication.name}
-      dose={formatDose(medication.dose, t)}
+      dose={formatDose(medication.dose, t, locale)}
       note={medication.note ?? null}
       categoryLabel={categoryLabel}
       active={medication.active}

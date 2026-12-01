@@ -1,14 +1,17 @@
 /**
  * One recorded seizure (#1368).
  *
+ *   GET    /api/seizures/events/{id} — the seizure as the diary lists it,
+ *          whatever its age (what a link to a seizure outside the diary's
+ *          period opens).
  *   PATCH  /api/seizures/events/{id} — add the details later, or correct
  *          them. An absent field is left alone; `null` (or an empty string
  *          for text) clears it.
  *   DELETE /api/seizures/events/{id} — remove it with its rescue doses, and
  *          undo the intakes those doses wrote on the medication.
  *
- * Owner-scoped (another record's id is a 404), module-gated, MANAGE on a
- * shared record. Free text is never logged.
+ * Owner-scoped (another record's id is a 404), module-gated, READ for the
+ * GET and MANAGE for a change on a shared record. Free text is never logged.
  */
 import { NextRequest } from "next/server";
 
@@ -30,6 +33,7 @@ import {
 } from "@/lib/seizures/gate";
 import {
   listSeizureTypes,
+  readLoggerNames,
   sealOptional,
   seizureEventUpdateSchema,
   toSeizureEventDTO,
@@ -46,6 +50,43 @@ function notFound(): Response {
     errorCode: "seizures.event.notFound",
   });
 }
+
+export const GET = apiHandler(
+  async (_request: NextRequest, { params }: RouteParams) => {
+    const { user, actor, grantId } = await requireRecordAuth("read", "illness");
+
+    const gate = await requireSeizuresEnabled(user.id);
+    if (!gate.enabled) return gate.response;
+
+    const { id } = await params;
+    const row = await prisma.seizureEvent.findFirst({
+      where: { id, userId: user.id },
+      include: { rescueDoses: true },
+    });
+    if (!row) return notFound();
+
+    // The same type lookup and logger names the diary read uses, so the
+    // seizure reads the same here as in the list.
+    const [types, loggerNames] = await Promise.all([
+      listSeizureTypes(user.id, {
+        medicationsVisible: await seizureMedicationsReachable(grantId),
+      }),
+      readLoggerNames(user.id, [row]),
+    ]);
+
+    annotate({
+      action: {
+        name: "seizures.event.get",
+        entity_type: "seizure_event",
+        entity_id: id,
+      },
+    });
+
+    return apiSuccess(
+      toSeizureEventDTO(row, typeLookupOf(types), actor.id, loggerNames),
+    );
+  },
+);
 
 export const PATCH = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {

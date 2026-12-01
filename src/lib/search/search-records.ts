@@ -1,8 +1,9 @@
 /**
  * The in-app record search behind `POST /api/search` (Discussion #1117): one
  * query over visits, conditions, documents, vaccinations, lab results,
- * medications, symptoms, workouts and the free-text notes on mood entries,
- * readings and illness days, each hit with the in-app path that opens it.
+ * imaging exams, medications, symptoms, workouts and the free-text notes on
+ * mood entries, readings and illness days, each hit with the in-app path that
+ * opens it.
  *
  * Most of the record is ciphertext at rest, so matching cannot run in SQL.
  * The search reads the record's own rows newest first, decrypts them here and
@@ -63,6 +64,11 @@ import {
   type SearchNoteSource,
   type SearchResponse,
 } from "./contract";
+import {
+  IMAGING_SEARCH_SELECT,
+  imagingCandidate,
+  imagingSearchLabels,
+} from "./imaging-source";
 import {
   isHit,
   marked,
@@ -357,6 +363,24 @@ function labNoteCandidates(ctx: SearchContext): Promise<SearchCandidate[]> {
         }),
       );
     },
+  });
+}
+
+/** Imaging exams (#1672), newest first; the candidate is `./imaging-source`. */
+function imagingCandidates(ctx: SearchContext): Promise<SearchCandidate[]> {
+  const labels = imagingSearchLabels(ctx.display);
+  return scanNewest({
+    budget: ctx.budget,
+    wanted: ctx.wanted,
+    read: (cursor, take) =>
+      prisma.imagingExam.findMany({
+        where: { userId: ctx.recordId },
+        select: IMAGING_SEARCH_SELECT,
+        orderBy: [{ performedAt: "desc" }, { id: "desc" }],
+        take,
+        ...after(cursor),
+      }),
+    match: (row) => keepIfHit(ctx, imagingCandidate(row, labels, decryptText)),
   });
 }
 
@@ -942,6 +966,7 @@ export async function searchRecords(
   }
   add("labAnalyte", () => labAnalyteCandidates(ctx));
   add("labNote", () => labNoteCandidates(ctx));
+  add("imaging", () => imagingCandidates(ctx));
   add("medication", () => medicationCandidates(ctx));
   add("symptom", () => symptomCandidates(ctx, labels));
   add("symptomNote", () => symptomNoteCandidates(ctx, labels));

@@ -15319,15 +15319,27 @@ paths:
       description: 'The read-only advisor. It serves the cached payload and NEVER calls a provider — the surfaces that mount
         on page load used to POST here, which blocked first paint on the whole provider chain. When the cache is stale
         or missing AND a provider exists it enqueues an out-of-band warm and says so in `revalidating`; the next read
-        reflects it. User-initiated regeneration is the POST. Four honesty signals ride the payload and are the whole
-        point of it: `hasProvider: false` means no warm pass can ever refresh what is shown, so stop polling and offer
-        to connect one; `generationFailed` means the last attempt failed and the text is HELD rather than fresh;
-        `generationFailureClass` says which lever to point at; and `briefingOmittedReason: "ungrounded"` means a
-        generation SUCCEEDED and the grounding gate withheld the briefing, which is a different state from a failure. A
-        pure AI read: the payload is the model-written briefing and nothing else, so it requires the `briefing` AI
-        capability and refuses with the capability envelope before the cache is read; stored briefing text is never
-        served, and no warm is enqueued, while the capability is unavailable. Cookie or Bearer auth; the caller is
-        always resolved as themselves, so this read cannot be delegated to a shared record.'
+        reflects it; `?warm=0` reads without enqueueing one. User-initiated regeneration is the POST. Four honesty
+        signals ride the payload and are the whole point of it: `hasProvider: false` means no warm pass can ever refresh
+        what is shown, so stop polling and offer to connect one; `generationFailed` means the last attempt failed and
+        the text is HELD rather than fresh; `generationFailureClass` says which lever to point at; and
+        `briefingOmittedReason: "ungrounded"` means a generation SUCCEEDED and the grounding gate withheld the briefing,
+        which is a different state from a failure. A pure AI read: the payload is the model-written briefing and nothing
+        else, so it requires the `briefing` AI capability and refuses with the capability envelope before the cache is
+        read; stored briefing text is never served, and no warm is enqueued, while the capability is unavailable. Cookie
+        or Bearer auth; the caller is always resolved as themselves, so this read cannot be delegated to a shared
+        record.'
+      parameters:
+        - in: query
+          name: warm
+          schema:
+            description: "`0` reads without enqueueing a warm, and `revalidating` is then false: for the poll that settles a
+              regenerate the client stopped waiting for, while its inline generation still runs. Any other value, or
+              none, is the default read."
+            type: string
+          description: "`0` reads without enqueueing a warm, and `revalidating` is then false: for the poll that settles a
+            regenerate the client stopped waiting for, while its inline generation still runs. Any other value, or none,
+            is the default read."
       responses:
         "200":
           description: The cached payload, or the empty shape when nothing is cached. Always 200 — an absent briefing is a normal
@@ -16381,6 +16393,20 @@ paths:
             request, not a promise about coverage — `coverage.historyDays` is how many days of record actually backed
             the answer, and it is smaller than `windowDays` for anyone whose history is shorter than the window. Not
             accepted on the batch route, which always runs the engine defaults."
+        - in: query
+          name: day
+          schema:
+            description: "1.50 (`insights.score-detail-v2`) — the local calendar day (`YYYY-MM-DD`, the account's zone) a score page
+              shows, for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE: `detail` then describes
+              that day. Absent: the newest scored day. A day outside the page's 30-day window (today and the 29 days
+              before it), or on another metric, is a 422. The rest of the response is the score as it stands now either
+              way."
+            type: string
+            pattern: ^\d{4}-\d{2}-\d{2}$
+          description: "1.50 (`insights.score-detail-v2`) — the local calendar day (`YYYY-MM-DD`, the account's zone) a score page
+            shows, for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE: `detail` then describes that
+            day. Absent: the newest scored day. A day outside the page's 30-day window (today and the 29 days before
+            it), or on another metric, is a 422. The rest of the response is the score as it stands now either way."
       responses:
         "200":
           description: The flat derived-metric value (ok or insufficient).
@@ -16602,13 +16628,14 @@ paths:
       tags:
         - Insights
       summary: A score's daily history
-      description: "v1.42 — the daily course of the health score, readiness or the sleep score over a trailing window, one
-        point per local day, for the history chart on the score's page. Each point is the value the day view shows for
-        that day: the stored health-score day, the nightly readiness blend filed on its wake day, the sleep score of the
-        night that ended that morning. The health score's points carry `seamBreak` where the recipe changed, and the
-        chart draws no line across it. `band` is the usual range behind the newest point. Readiness is gated on the
-        `recovery` module and the sleep score on `sleep` (403 `module.disabled`); the health score is core. Pure reads,
-        no AI. Delegable at MANAGE level over the whole record. Additive. Cookie or Bearer auth."
+      description: "v1.42 — the daily course of a HealthLog score (health score, readiness, sleep score; stress and strain
+        since 1.50) over a trailing window, one point per local day, for the score page's bars and its All values list.
+        Each point is the value the day view shows for that day: the stored health-score day, the nightly readiness
+        blend filed on its wake day, the sleep score of the night that ended that morning. The health score's points
+        carry `seamBreak` where the recipe changed, and the chart draws no line across it. `band` is the usual range
+        behind the newest point. Readiness, stress and strain are gated on the `recovery` module and the sleep score on
+        `sleep` (403 `module.disabled`); the health score is core. Pure reads, no AI. Delegable at MANAGE level over the
+        whole record. Additive. Cookie or Bearer auth."
       parameters:
         - in: query
           name: score
@@ -16618,24 +16645,28 @@ paths:
               - HEALTH_SCORE
               - READINESS
               - SLEEP_SCORE
-            description: The score to chart. `HEALTH_SCORE` reads the stored day scores, `READINESS` the nightly readiness blend,
-              `SLEEP_SCORE` the per-night sleep score. The nightly recovery, stress and strain scores are stored
-              measurements and chart through the measurement series instead.
+              - STRESS_SCORE
+              - STRAIN_SCORE
+            description: The score. `HEALTH_SCORE` reads the stored day scores, `READINESS` the nightly readiness blend,
+              `SLEEP_SCORE` the per-night sleep score, `STRESS_SCORE` and `STRAIN_SCORE` (1.50,
+              `insights.score-detail-v2`) the nightly jobs' day scores, a strain from a band alone as a share of the
+              band's scale.
           required: true
-          description: The score to chart. `HEALTH_SCORE` reads the stored day scores, `READINESS` the nightly readiness blend,
-            `SLEEP_SCORE` the per-night sleep score. The nightly recovery, stress and strain scores are stored
-            measurements and chart through the measurement series instead.
+          description: The score. `HEALTH_SCORE` reads the stored day scores, `READINESS` the nightly readiness blend,
+            `SLEEP_SCORE` the per-night sleep score, `STRESS_SCORE` and `STRAIN_SCORE` (1.50,
+            `insights.score-detail-v2`) the nightly jobs' day scores, a strain from a band alone as a share of the
+            band's scale.
         - in: query
           name: days
           schema:
             type: integer
             minimum: 1
             maximum: 3650
-            description: Trailing window in local calendar days ending today (1–3650). The web chart sends 7, 30, 90, or 3650 for
-              its "All" tab. Out of range is a 422, never a silent clamp.
+            description: Trailing window in local calendar days ending today (1–3650). The score page's "All values" sends 30, 90,
+              or 3650 for "All". Out of range is a 422, never a silent clamp.
           required: true
-          description: Trailing window in local calendar days ending today (1–3650). The web chart sends 7, 30, 90, or 3650 for
-            its "All" tab. Out of range is a 422, never a silent clamp.
+          description: Trailing window in local calendar days ending today (1–3650). The score page's "All values" sends 30, 90,
+            or 3650 for "All". Out of range is a 422, never a silent clamp.
       responses:
         "200":
           description: The score's daily points and usual range.
@@ -27131,7 +27162,18 @@ paths:
         advanced `updatedAt` token. Optimistic concurrency (v1.32.16): send `baseUpdatedAt` (the token from a prior
         read) and the write 409s if the stored layout changed since — so a committed Save can never be silently reverted
         by a later request that started from an older snapshot; omit it for the legacy unconditional write. Invalid
-        bodies return the multi-issue 422 envelope."
+        bodies return the multi-issue 422 envelope. On a Bearer write, an ask-only category in `enabledHeroItemKinds`
+        (`feature_offer`) keeps its stored state unless the client names it in `X-HealthLog-Hero-Item-Kinds`; a client
+        that does not know the category cannot switch it off by leaving it out."
+      parameters:
+        - in: header
+          name: x-healthlog-hero-item-kinds
+          schema:
+            description: Comma-separated ask-only categories the client knows (`feature_offer`). Bearer only; the web always owns
+              every kind.
+            type: string
+          description: Comma-separated ask-only categories the client knows (`feature_offer`). Bearer only; the web always owns
+            every kind.
       requestBody:
         required: true
         content:
@@ -31690,6 +31732,36 @@ paths:
         "422": *a4
         "429": *a5
   /api/seizures/events/{id}:
+    get:
+      tags:
+        - Seizures
+      summary: Read one seizure (v1.50)
+      description: "The seizure with its rescue doses, shaped as the diary lists it, whatever its age: a seizure outside the
+        diary's period is read here by id. READ on a shared record. Announced by the server feature
+        `seizures.event-read`."
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: The seizure.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeizureEventEnvelope"
+        "401": *a1
+        "403": *a89
+        "404":
+          description: "`seizures.event.notFound`: no seizure with this id on the record."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422": *a4
+        "429": *a5
     patch:
       tags:
         - Seizures
@@ -47301,9 +47373,13 @@ components:
             - MAMMOGRAPHY
             - OTHER
         performedAt:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          anyOf:
+            - type: string
+              format: date
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
         bodyPart:
           anyOf:
             - type: string
@@ -47342,11 +47418,12 @@ components:
       required:
         - modality
         - performedAt
-      description: Record one imaging exam. `modality` and `performedAt` (the exam day; the time is dropped, stored at UTC
-        midnight, from 1900 and not in the future) are required. `bodyPart` (80), `facility` (120), `requestingDoctor`
-        (120) and `conclusion` (2000) are the person's own words, trimmed and encrypted at rest; an empty string stores
-        nothing. `documentIds` files vault documents (the report and the pictures, at most 100) against the exam; ids
-        the record does not own are dropped.
+      description: Record one imaging exam. `modality` and `performedAt` (the exam day as `YYYY-MM-DD`; an ISO instant is
+        still accepted and names the day it falls on in the profile's zone; stored at 12:00 UTC, from 1900 and not after
+        today in the profile's zone) are required. `bodyPart` (80), `facility` (120), `requestingDoctor` (120) and
+        `conclusion` (2000) are the person's own words, trimmed and encrypted at rest; an empty string stores nothing.
+        `documentIds` files vault documents (the report and the pictures, at most 100) against the exam; ids the record
+        does not own are dropped.
     UpdateImagingExamRequest:
       type: object
       properties:
@@ -47360,9 +47437,13 @@ components:
             - MAMMOGRAPHY
             - OTHER
         performedAt:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          anyOf:
+            - type: string
+              format: date
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
         bodyPart:
           anyOf:
             - type: string
@@ -47400,7 +47481,7 @@ components:
             maxLength: 40
       description: Partial edit. An omitted key is left alone; `null`, or an empty string for text, clears it. A present
         `documentIds` replaces the filed documents (an empty array unfiles all of them; the documents stay in the
-        vault).
+        vault). A filed document in the trash is not listed and keeps its filing; it reappears when restored.
     MedicationTreatmentClass:
       type: string
       enum:
@@ -47530,6 +47611,33 @@ components:
         primitives are mutually exclusive — enforced by the Zod refine on writes, the route layer, and a DB CHECK
         constraint (`medication_schedules_rrule_xor_rolling`). v1.7.0 adds `scheduleType` (SCHEDULED / PRN / CYCLIC) and
         the cyclic on/off-week fields.
+    ScoreObserved:
+      type: object
+      properties:
+        value:
+          type: number
+          description: The reading, in `unit`.
+        unit:
+          type: string
+          description: "Unit token: `bpm`, `ms`, `breaths/min`, `score`, `min` (a duration), `%`, `clock` (minutes after local
+            midnight), `sd-min` (a spread in minutes), or a pillar's own unit (`mmHg`, `mmol/L`, `mg/dL`, `steps/day`,
+            `min/night`, `ratio`)."
+        asOf:
+          type: string
+          description: "When the reading is from: an ISO 8601 instant, or the local day / wake day (`YYYY-MM-DD`) for a night or a
+            day figure."
+      required:
+        - value
+        - unit
+        - asOf
+    ScoreUsual:
+      type: object
+      properties:
+        value:
+          type: number
+          description: The person's usual, in the part's `observed.unit`.
+      required:
+        - value
     CycleCustomSymptomListEnvelope:
       type: object
       properties:
@@ -51097,6 +51205,10 @@ components:
               - workouts.list-vocabulary
               - activity.calendar-change
               - settings.workouts-summary-layout
+              - records.date-only-input
+              - dashboard.hero-item-kinds-declared
+              - insights.score-detail-v2
+              - seizures.event-read
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -51310,12 +51422,13 @@ components:
             made for the record, the offer was not set aside, the feature_offer switch (enabledHeroItemKinds) is on and
             Rest mode is off. title Emergency card, body Add to Wallet. Actions: Add (intent emergency_wallet.add, href
             /emergency-card#wallet for the web; the app opens its own add flow) and Later
-            (ask.later:emergency_wallet:offer, a dismiss key that names no day, so the offer does not return). Making a
-            pass writes the same key. GET /api/daily/morning card lines now carry href to the metric they name (its
-            page, else /insights); a line that names no metric keeps null. The today_different card never repeats a
-            reading the lead sentence states (the lead wins; the card moves on to the next finding or has one row
-            fewer). `records.imaging`: Imaging exams: GET/POST /api/imaging and GET/PATCH/DELETE /api/imaging/{id}, one
-            entry per exam with modality, day, side, body part, facility, requesting doctor, conclusion and the vault
+            (ask.later:ask-later:<today>:emergency_wallet:offer, which holds the offer back for 7 local days, then it
+            returns). A dismiss of emergency_wallet:offer itself is a no and ends the offer for good; making a pass
+            writes the same key. GET /api/daily/morning card lines now carry href to the metric they name (its page,
+            else /insights); a line that names no metric keeps null. The today_different card never repeats a reading
+            the lead sentence states (the lead wins; the card moves on to the next finding or has one row fewer).
+            `records.imaging`: Imaging exams: GET/POST /api/imaging and GET/PATCH/DELETE /api/imaging/{id}, one entry
+            per exam with modality, day, side, body part, facility, requesting doctor, conclusion and the vault
             documents filed against it (documentIds); module key imaging on /api/auth/me. `workouts.list-vocabulary`:
             GET /api/workouts carries, on the first page only (no cursor), sports (the account's sport types with their
             counts, most frequent first, over the whole history whatever the sport filter) and sources (the sources its
@@ -51323,11 +51436,32 @@ components:
             from the loaded rows. `activity.calendar-change`: GET /api/activity/calendar summary entries
             (ActivityPeriodComparison) carry change: completedValue against usualToDate as a signed fraction (0.18 = 18
             % above the usual), null while either is null or the usual is zero. Show it as given; never derive it from
-            the other fields. `settings.workouts-summary-layout`: GET and PUT /api/settings/module-list-layout know the
-            workouts list, and every list's layout now resolves with summary and summaryMeasure (only the workouts page
-            reads them): the layout accepts summary (boolean, the activity calendar on the workouts page; absent means
-            shown) and summaryMeasure (steps, activeMinutes or load). Unknown keys are refused, so send them only when
-            this key is listed."
+            the other fields. The calendar also serves measure, the measure its summary shows: the stored choice when
+            the period has data for it, else the first of steps, activeMinutes and load with data, else null.
+            `settings.workouts-summary-layout`: GET and PUT /api/settings/module-list-layout know the workouts list, and
+            every list's layout now resolves with summary and summaryMeasure (only the workouts page reads them): the
+            layout accepts summary (boolean, the activity calendar on the workouts page; absent means shown) and
+            summaryMeasure (steps, activeMinutes or load). Unknown keys are refused, so send them only when this key is
+            listed. `records.date-only-input`: Every date-only field a client writes (allergy onset, vaccination dose
+            day, date of birth, a lab result or report date, the dates on a filed document, medication course and
+            treatment-series days, an illness day log, the imaging exam day) accepts YYYY-MM-DD. Where such a field took
+            an ISO instant before, the instant stays accepted: at UTC midnight or noon it names its UTC date, otherwise
+            the day it falls on in the profile's zone. 'Not in the future' means not after today in the profile's zone,
+            and a day stored in a timestamp column sits at 12:00 UTC. `dashboard.hero-item-kinds-declared`: PUT
+            /api/dashboard/widgets over Bearer keeps the stored state of every ask-only category in enabledHeroItemKinds
+            (feature_offer) unless the request names it in the X-HealthLog-Hero-Item-Kinds header (comma-separated). A
+            client that shows the feature-offer switch sends the header; one that does not know it can write back the
+            rail kinds it knows without switching the offers off. `insights.score-detail-v2`: GET /api/insights/derived
+            for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE carries detail (ScoreDetail): the
+            day's score, band and coverage, comparison.mean30, the 30-day window's daily values (days), the day's parts
+            (components: key, value, weight, observed { value, unit, asOf, label }, usual { value }, valuesRoute) and
+            the method as criteria rows (method: origin, inputs with weight and window, criteria with range and band,
+            minimum, standard); a day=YYYY-MM-DD within the window picks the day. READINESS components and SLEEP_SCORE
+            subScores carry observed and usual too. Render only these values; the method replaces the explanation prose.
+            `seizures.event-read`: GET /api/seizures/events/{id} answers one seizure of the record, whatever its age,
+            shaped exactly as an entry of GET /api/seizures events (SeizureEvent, rescue doses included); 404
+            seizures.event.notFound for an id the record does not hold, the module refusal while the diary is off, READ
+            on a shared record. Open a link to a seizure outside the diary's period through it."
       required:
         - version
         - buildSha
@@ -64690,6 +64824,17 @@ components:
             - workouts
             - load
           additionalProperties: false
+        measure:
+          anyOf:
+            - type: string
+              enum:
+                - steps
+                - activeMinutes
+                - load
+            - type: "null"
+          description: "The measure the summary shows, resolved: the person's choice (the workouts list's `summaryMeasure` in
+            `/api/settings/module-list-layout`) when this period has data for it, otherwise the first of steps,
+            activeMinutes and load that has data; null when none has. Render it as served."
         previous:
           type: string
           format: date
@@ -64719,6 +64864,7 @@ components:
         - goals
         - goalProgress
         - available
+        - measure
         - previous
         - next
       additionalProperties: false
@@ -85995,6 +86141,13 @@ components:
           type:
             - string
             - "null"
+        detail:
+          description: 1.50 (`insights.score-detail-v2`) — the score page's payload for READINESS, SLEEP_SCORE, HEALTH_SCORE,
+            STRESS_SCORE and STRAIN_SCORE, for `day` when one is asked; null for every other metric. Present on the
+            single-metric route only.
+          anyOf:
+            - $ref: "#/components/schemas/ScoreDetail"
+            - type: "null"
       required:
         - metric
         - status
@@ -86027,6 +86180,308 @@ components:
         - text
         - source
         - updatedAt
+      additionalProperties: false
+    ScoreDetail:
+      type: object
+      properties:
+        metric:
+          type: string
+          enum:
+            - READINESS
+            - SLEEP_SCORE
+            - HEALTH_SCORE
+            - STRESS_SCORE
+            - STRAIN_SCORE
+          description: The score.
+        day:
+          type: string
+          description: "The day the page describes (`YYYY-MM-DD`): the `day` asked for, else the newest day with a score, else
+            today."
+        today:
+          type: string
+          description: "The reader's local today: the last day a page can pick."
+        score:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+          description: The day's score, the same number as its bar in `days`; null when the day has none.
+        band:
+          anyOf:
+            - type: string
+              enum:
+                - green
+                - yellow
+                - red
+            - type: "null"
+          description: The day's band; colour the ring with it, never re-band. Null with no score, and for a device's own number.
+        coverage:
+          type: object
+          properties:
+            present:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+              description: Parts that counted that day.
+            required:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+              description: Parts the score knows.
+          required:
+            - present
+            - required
+          additionalProperties: false
+          description: How many parts made the day's score.
+        comparison:
+          type: object
+          properties:
+            mean30:
+              anyOf:
+                - type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                - type: "null"
+              description: Mean of the window's daily values; null without any.
+          required:
+            - mean30
+          additionalProperties: false
+          description: The one comparison the page shows beside the score.
+        withheld:
+          type: array
+          items:
+            type: string
+          description: The health score's pillar ids held back that day for safety signposting (a questionnaire answer pointing to
+            support). Say so on the page with the way to that support (the mental wellbeing page). Empty for every other
+            score and day.
+        components:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+                description: "The part: a readiness contributor (`rhr`, `hrv`, `sleep`, `respiratory`, `mood`), a sleep sub-score, or a
+                  health score pillar id."
+              value:
+                description: The part's own 0–100 that day.
+                type:
+                  - number
+                  - "null"
+              weight:
+                description: Its weight in that day's blend, 0–1; null when not known for a past day.
+                type:
+                  - number
+                  - "null"
+              observed:
+                anyOf:
+                  - $ref: "#/components/schemas/ScoreDetailObserved"
+                  - type: "null"
+                description: What the part was scored from; null when the day keeps no reading (a past health score day).
+              usual:
+                anyOf:
+                  - $ref: "#/components/schemas/ScoreUsualOutput"
+                  - type: "null"
+                description: The person's usual in the same unit, or null.
+              valuesRoute:
+                description: The web path of the part's own page or value list (level 2); the app maps it to its own screen.
+                type:
+                  - string
+                  - "null"
+            required:
+              - key
+              - value
+              - weight
+              - observed
+              - usual
+              - valuesRoute
+            additionalProperties: false
+          description: The day's parts that counted, heaviest first. Empty for stress and strain, which have no parts.
+        days:
+          type: array
+          items:
+            type: object
+            properties:
+              day:
+                type: string
+                description: Local day, `YYYY-MM-DD`.
+              value:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+                description: The day's score, 0–100.
+            required:
+              - day
+              - value
+            additionalProperties: false
+          description: The 30-day window's daily values for the bars, oldest first; a day without a score is absent.
+        method:
+          type: object
+          properties:
+            origin:
+              type: string
+              enum:
+                - computed
+                - estimate
+                - device
+              description: Who made the number.
+            inputs:
+              type: array
+              items:
+                type: object
+                properties:
+                  key:
+                    type: string
+                    description: The part, as in `components[].key`.
+                  weight:
+                    description: Base weight 0–1; null when parts are not weighted.
+                    type:
+                      - number
+                      - "null"
+                  window:
+                    type: object
+                    properties:
+                      unit:
+                        type: string
+                        enum:
+                          - day
+                          - night
+                      count:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                        description: The latest days or nights the part reads.
+                      against:
+                        anyOf:
+                          - type: integer
+                            minimum: -9007199254740991
+                            maximum: 9007199254740991
+                          - type: "null"
+                        description: The days of the person's own baseline it is scored against, or null.
+                    required:
+                      - unit
+                      - count
+                      - against
+                    additionalProperties: false
+                    description: What the part reads.
+                required:
+                  - key
+                  - weight
+                  - window
+                additionalProperties: false
+              description: The inputs, as the criteria rows list them.
+            criteria:
+              type: array
+              items:
+                type: object
+                properties:
+                  range:
+                    type: object
+                    properties:
+                      min:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      max:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                    required:
+                      - min
+                      - max
+                    additionalProperties: false
+                  band:
+                    type: string
+                    enum:
+                      - green
+                      - yellow
+                      - red
+                required:
+                  - range
+                  - band
+                additionalProperties: false
+              description: The bands, best first; empty for a device's number.
+            minimum:
+              anyOf:
+                - type: object
+                  properties:
+                    count:
+                      type: integer
+                      minimum: -9007199254740991
+                      maximum: 9007199254740991
+                    of:
+                      type: integer
+                      minimum: -9007199254740991
+                      maximum: 9007199254740991
+                  required:
+                    - count
+                    - of
+                  additionalProperties: false
+                - type: "null"
+              description: The fewest parts a score is made from, or null.
+            standard:
+              anyOf:
+                - type: object
+                  properties:
+                    name:
+                      type: string
+                    url:
+                      type: string
+                  required:
+                    - name
+                    - url
+                  additionalProperties: false
+                - type: "null"
+              description: The cited standard.
+          required:
+            - origin
+            - inputs
+            - criteria
+            - minimum
+            - standard
+          additionalProperties: false
+          description: How the score is made, as criteria rows. Replaces the method prose; render the rows, write no sentence
+            around them.
+      required:
+        - metric
+        - day
+        - today
+        - score
+        - band
+        - coverage
+        - comparison
+        - withheld
+        - components
+        - days
+        - method
+      additionalProperties: false
+      description: "1.50 (`insights.score-detail-v2`) — one score page for one day, resolved on the server: the day's score
+        and band, the 30-day mean, the window's bars, the day's parts with their reading against the person's usual and
+        a link to their values, and the method. Both clients draw only these values."
+    ScoreDetailObserved:
+      type: object
+      properties:
+        value:
+          type: number
+          description: The reading, in `unit`.
+        unit:
+          type: string
+          description: Unit token, as on `ScoreObserved`, or a pillar's own unit.
+        asOf:
+          type: string
+          description: ISO 8601 instant, or the local day (`YYYY-MM-DD`).
+        label:
+          description: Set only where one number cannot say the reading (a blood pressure pair, a lipid panel, a questionnaire
+            total); show it as given.
+          type:
+            - string
+            - "null"
+      required:
+        - value
+        - unit
+        - asOf
+        - label
       additionalProperties: false
     DerivedBatchResponseEnvelope:
       type: object
@@ -86089,6 +86544,8 @@ components:
             - HEALTH_SCORE
             - READINESS
             - SLEEP_SCORE
+            - STRESS_SCORE
+            - STRAIN_SCORE
         days:
           type: integer
           minimum: -9007199254740991
@@ -113087,6 +113544,7 @@ components:
                   - document
                   - vaccination
                   - lab
+                  - imaging
                   - medication
                   - symptom
                   - workout
@@ -113123,6 +113581,7 @@ components:
             - document
             - vaccination
             - lab
+            - imaging
             - medication
             - symptom
             - workout
@@ -115070,6 +115529,23 @@ components:
         - data
         - error
       additionalProperties: false
+    SeizureEventEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/SeizureEvent"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
     UpdateSeizureEventEnvelope:
       type: object
       properties:
@@ -115845,6 +116321,15 @@ components:
       description: Per-account diabetes opt-in (v1.18.6). `true` selects the ADA glycemic GOAL bands (fasting 80–130,
         postprandial < 180) for glucose targets instead of the general non-diabetic bands. A user-declared preference
         only — never inferred from a value, never a diagnosis.
+    ScoreUsualOutput:
+      type: object
+      properties:
+        value:
+          type: number
+          description: The person's usual, in the part's `observed.unit`.
+      required:
+        - value
+      additionalProperties: false
     TourProgressOutput:
       type: object
       properties:
@@ -115880,6 +116365,26 @@ components:
       additionalProperties: false
       description: Resumable module-tour progress point. `lastStopId` seeds the resume index; `status` is the running/terminal
         state.
+    ScoreObservedOutput:
+      type: object
+      properties:
+        value:
+          type: number
+          description: The reading, in `unit`.
+        unit:
+          type: string
+          description: "Unit token: `bpm`, `ms`, `breaths/min`, `score`, `min` (a duration), `%`, `clock` (minutes after local
+            midnight), `sd-min` (a spread in minutes), or a pillar's own unit (`mmHg`, `mmol/L`, `mg/dL`, `steps/day`,
+            `min/night`, `ratio`)."
+        asOf:
+          type: string
+          description: "When the reading is from: an ISO 8601 instant, or the local day / wake day (`YYYY-MM-DD`) for a night or a
+            day figure."
+      required:
+        - value
+        - unit
+        - asOf
+      additionalProperties: false
     Medication:
       type: object
       properties:
@@ -116501,6 +117006,17 @@ components:
                 enum:
                   - few_nights
                   - no_main_sleep
+              observed:
+                description: 1.50 (`insights.score-detail-v2`) — what the part was scored from; null when the part has no value.
+                anyOf:
+                  - $ref: "#/components/schemas/ScoreObservedOutput"
+                  - type: "null"
+              usual:
+                description: 1.50 (`insights.score-detail-v2`) — the person's usual in the same unit (baseline centre, window mean,
+                  habitual midpoint); null where there is none.
+                anyOf:
+                  - $ref: "#/components/schemas/ScoreUsualOutput"
+                  - type: "null"
             required:
               - key
               - value
@@ -116581,6 +117097,17 @@ components:
               weight:
                 type: number
                 description: Effective weight after redistributing missing contributors.
+              observed:
+                description: 1.50 (`insights.score-detail-v2`) — what the part was scored from; null when the part has no value.
+                anyOf:
+                  - $ref: "#/components/schemas/ScoreObservedOutput"
+                  - type: "null"
+              usual:
+                description: 1.50 (`insights.score-detail-v2`) — the person's usual in the same unit (baseline centre, window mean,
+                  habitual midpoint); null where there is none.
+                anyOf:
+                  - $ref: "#/components/schemas/ScoreUsualOutput"
+                  - type: "null"
             required:
               - key
               - value

@@ -1907,7 +1907,7 @@
                 "observed": {
                   "value": 130,
                   "unit": "mmHg",
-                  "label": "130/82 mmHg",
+                  "label": "130/82 mmHg",
                   "asOf": "anchor+0d+00:00:00",
                   "sources": [
                     "MANUAL"
@@ -1917,14 +1917,14 @@
                   "kind": "clinical-threshold",
                   "low": 120,
                   "high": 129,
-                  "label": "120–129/70–79 mmHg",
+                  "label": "120–129/70–79 mmHg",
                   "source": "ESH 2023"
                 },
                 "personalReference": {
                   "kind": "guideline-band",
                   "low": 100,
                   "high": 125,
-                  "label": "100–125/60–80 mmHg",
+                  "label": "100–125/60–80 mmHg",
                   "source": "personal target"
                 },
                 "noiseFloor": 1,

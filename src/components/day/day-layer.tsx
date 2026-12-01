@@ -183,16 +183,16 @@ function DayLayer() {
   const { user } = useAuth();
   const owner = user ? `${user.id}:${getRecordScope() ?? "own"}` : null;
   useEffect(() => {
-    if (date !== null && owner !== null) writeLastDay(owner, date);
-  }, [date, owner]);
+    if (date !== null && owner !== null) writeLastDay(owner, date, today);
+  }, [date, owner, today]);
   const lastDay = useSyncExternalStore(
     subscribeLastDay,
-    () => readLastDay(owner),
+    () => readLastDay(owner, today),
     () => null,
   );
   const leftOpen = useSyncExternalStore(
     subscribeLastDay,
-    () => readDayOpen(owner),
+    () => readDayOpen(owner, today),
     () => false,
   );
   // Every way the person folds or closes the day goes through here, so a page
@@ -280,10 +280,10 @@ function DayLayer() {
       return;
     }
     // Read again, not from the render: a Back on this page has just closed it.
-    if (!readDayOpen(owner)) return;
+    if (!readDayOpen(owner, today)) return;
     restoring.current = true;
     writeUrlState((params) => params.set(DAY_QUERY_PARAM, railDay));
-  }, [shell, raw, leftOpen, railDay, owner]);
+  }, [shell, raw, leftOpen, railDay, owner, today]);
 
   // What the polite region says: the day that just opened or was stepped to.
   const announcement = date !== null ? longLabel(date) : "";
@@ -312,7 +312,7 @@ function DayLayer() {
       }
       // Gone from the URL by a page change, not by the person: the day comes
       // back on the new page, and focus stays with the page.
-      if (readDayOpen(owner)) {
+      if (readDayOpen(owner, today)) {
         collapsing.current = false;
         return;
       }
@@ -325,7 +325,7 @@ function DayLayer() {
       }
     }
     collapsing.current = false;
-  }, [date, shell, owner, focusTitle, cancelTitleFocus]);
+  }, [date, shell, owner, today, focusTitle, cancelTitleFocus]);
 
   const onStep = useCallback(
     (delta: number) => {

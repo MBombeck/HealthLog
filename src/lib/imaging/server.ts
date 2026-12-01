@@ -142,11 +142,3 @@ export async function applyImagingExamDocuments(
   });
   return result.unknownTargetIds;
 }
-
-/** Normalise an ISO instant to the UTC midnight of its calendar day. */
-export function examDayAtUtcMidnight(iso: string): Date {
-  const at = new Date(iso);
-  return new Date(
-    Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()),
-  );
-}

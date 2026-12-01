@@ -14,6 +14,8 @@
  *      type or a scheduled medication as a rescue medication.
  *   5. The report section, the FHIR export and the MCP tool read the same
  *      derived figures.
+ *   6. One seizure is read by id whatever its age, in the diary's own shape,
+ *      and only from its own record.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
@@ -26,6 +28,7 @@ import { GET as readTimeline } from "@/app/api/timeline/route";
 import { POST as createEvent } from "@/app/api/seizures/events/route";
 import {
   DELETE as deleteEvent,
+  GET as readEvent,
   PATCH as patchEvent,
 } from "@/app/api/seizures/events/[id]/route";
 import { POST as createType } from "@/app/api/seizures/types/route";
@@ -351,6 +354,79 @@ describe("the quick log's write lands whole", () => {
   });
 });
 
+describe("one seizure read by id", () => {
+  async function getEvent(id: string) {
+    return readEvent(json("GET", `/api/seizures/events/${id}`), params({ id }));
+  }
+
+  it("reads a seizure older than the diary's period, as the diary lists it", async () => {
+    const owner = await person("owner");
+    signIn(owner);
+    const created = await newEvent({
+      onsetAt: ago(200 * DAY_MS).toISOString(),
+      note: "after a late night",
+      rescueDoses: [
+        { medicationName: "Midazolam", givenAt: ago(200 * DAY_MS - 60_000) },
+      ],
+    });
+    expect(created.status).toBe(201);
+    const { id } = ((await created.json()) as { data: { id: string } }).data;
+
+    // The default read (90 days) does not hold it.
+    const listed = (await (await diary()).json()) as {
+      data: { events: Array<{ id: string }> };
+    };
+    expect(listed.data.events.some((e) => e.id === id)).toBe(false);
+
+    const res = await getEvent(id);
+    expect(res.status).toBe(200);
+    const one = ((await res.json()) as { data: Record<string, unknown> }).data;
+    expect(one.id).toBe(id);
+    expect(one.note).toBe("after a late night");
+    expect(one.rescueDoses).toHaveLength(1);
+
+    // The same shape a period that holds it lists.
+    const wide = await readDiary(
+      json(
+        "GET",
+        `/api/seizures?from=${encodeURIComponent(ago(365 * DAY_MS).toISOString())}&to=${encodeURIComponent(new Date().toISOString())}`,
+      ),
+    );
+    const inList = (
+      (await wide.json()) as { data: { events: Array<{ id: string }> } }
+    ).data.events.find((e) => e.id === id);
+    expect(one).toEqual(inList);
+  });
+
+  it("answers 404 for another account's seizure and for an unknown id", async () => {
+    const other = await person("other");
+    const theirs = await getPrismaClient().seizureEvent.create({
+      data: { userId: other.id, onsetAt: ago(DAY_MS) },
+    });
+    const owner = await person("owner");
+    signIn(owner);
+    for (const id of [theirs.id, "does-not-exist"]) {
+      const res = await getEvent(id);
+      expect(res.status).toBe(404);
+      expect((await res.json()).meta?.errorCode).toBe(
+        "seizures.event.notFound",
+      );
+    }
+  });
+
+  it("refuses without a session and while the diary is off", async () => {
+    const owner = await person("owner", false);
+    const row = await getPrismaClient().seizureEvent.create({
+      data: { userId: owner.id, onsetAt: ago(DAY_MS) },
+    });
+    expect((await getEvent(row.id)).status).toBe(401);
+    signIn(owner);
+    const off = await getEvent(row.id);
+    expect(off.status).toBe(403);
+    expect((await off.json()).meta?.errorCode).toBe("seizures.disabled");
+  });
+});
+
 describe("the module gates every route", () => {
   it("answers seizures.disabled while the diary is off, even for a valid write", async () => {
     const owner = await person("owner", false);
@@ -501,6 +577,14 @@ describe("an adult's shared record holds the grant levels", () => {
 
     const read = await diary();
     expect(read.status).toBe(200);
+    const { id } = (
+      (await read.json()) as { data: { events: Array<{ id: string }> } }
+    ).data.events[0];
+    const one = await readEvent(
+      json("GET", `/api/seizures/events/${id}`),
+      params({ id }),
+    );
+    expect(one.status).toBe(200);
     const write = await newEvent({ onsetAt: ago(60_000).toISOString() });
     expect(write.status).toBe(403);
     expect(
@@ -649,14 +733,28 @@ describe("an adult's shared record holds the grant levels", () => {
     const owner = await person("owner");
     const carer = await delegateWith(owner.id, "WRITE");
     const prisma = getPrismaClient();
-    const create = (msAgo: number, loggedByUserId: string | null) =>
+    const create = (
+      msAgo: number,
+      loggedByUserId: string | null,
+      createdAt?: Date,
+    ) =>
       prisma.seizureEvent.create({
-        data: { userId: owner.id, onsetAt: ago(msAgo), loggedByUserId },
+        data: {
+          userId: owner.id,
+          onsetAt: ago(msAgo),
+          loggedByUserId,
+          ...(createdAt ? { createdAt } : {}),
+        },
       });
     await create(3 * 3_600_000, null);
     const forming = await create(3_600_000, carer.id);
     // The carer logs again before the first notifier has read the diary.
-    await create(60_000, carer.id);
+    // Stored a second later, so the order does not hang on the clock.
+    await create(
+      60_000,
+      carer.id,
+      new Date(forming.createdAt.getTime() + 1_000),
+    );
     dispatched.length = 0;
     const { notifySeizureCluster } =
       await import("@/lib/seizures/cluster-notify");
@@ -665,6 +763,41 @@ describe("an adult's shared record holds the grant levels", () => {
       actorId: carer.id,
       eventId: forming.id,
     });
+    expect(dispatched).toHaveLength(1);
+  });
+
+  it("still alerts once when two seizures are stored in the same millisecond", async () => {
+    const owner = await person("owner");
+    const carer = await delegateWith(owner.id, "WRITE");
+    const prisma = getPrismaClient();
+    await prisma.seizureEvent.create({
+      data: { userId: owner.id, onsetAt: ago(3 * 3_600_000) },
+    });
+    // Two seizures that share their `createdAt` to the millisecond, each
+    // enough on its own to form a cluster with the first.
+    const storedAt = new Date();
+    const [a, b] = await Promise.all(
+      [3_600_000, 60_000].map((msAgo) =>
+        prisma.seizureEvent.create({
+          data: {
+            userId: owner.id,
+            onsetAt: ago(msAgo),
+            loggedByUserId: carer.id,
+            createdAt: storedAt,
+          },
+        }),
+      ),
+    );
+    dispatched.length = 0;
+    const { notifySeizureCluster } =
+      await import("@/lib/seizures/cluster-notify");
+    for (const event of [a!, b!]) {
+      await notifySeizureCluster({
+        ownerId: owner.id,
+        actorId: carer.id,
+        eventId: event.id,
+      });
+    }
     expect(dispatched).toHaveLength(1);
   });
 

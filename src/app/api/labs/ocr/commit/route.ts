@@ -15,7 +15,6 @@
  * confirmed row turned out to be a duplicate reported "saved 0 readings" under
  * a tick. The verdict is the server's to compute; the dialog only renders it.
  */
-import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { textEquals } from "@/lib/db-like";
 import { NextRequest } from "next/server";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
@@ -57,7 +56,7 @@ import {
   labReadingDay,
   labReadingDaySearchRange,
 } from "@/lib/labs/reading-day";
-import { resolveUserTimezone } from "@/lib/tz/resolver";
+import { resolveStoredTimezone, resolveUserTimezone } from "@/lib/tz/resolver";
 
 export const POST = apiHandler(withIdempotency<[NextRequest]>(commitOcrRows));
 
@@ -158,7 +157,7 @@ async function commitOcrRows(request: NextRequest) {
   // keeps a full report in one body with room to spare.
   const parsed = await parseJsonBody(
     request,
-    ocrCommitSchema(user.timezone ?? DEFAULT_TIMEZONE),
+    ocrCommitSchema(await resolveStoredTimezone(user.timezone)),
     {
       maxBytes: 512 * 1024,
       action: "labs.ocr.commit.validation-failed",

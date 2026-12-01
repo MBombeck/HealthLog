@@ -254,9 +254,11 @@ for (const viewport of [
       await expectBand(page);
       const backBox = await box(back);
       const backFooter = await box(footer);
-      expect(
-        Math.abs(backBox.x - backFooter.x - (cancelBox.x - cancelFooter.x)),
-      ).toBeLessThanOrEqual(TOLERANCE);
+      // The footer pair (`ActionPair`): Back takes Cancel's side, left of
+      // Next, in the same row and look. Both are as wide as the wider label,
+      // so the pair's width follows its labels; the side does not change.
+      const next = page.locator('[data-slot="wizard-next"]');
+      expect(backBox.x).toBeLessThan((await box(next)).x);
       expect(
         Math.abs(backBox.y - backFooter.y - (cancelBox.y - cancelFooter.y)),
       ).toBeLessThanOrEqual(TOLERANCE);

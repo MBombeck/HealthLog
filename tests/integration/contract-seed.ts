@@ -916,14 +916,17 @@ export async function seedContractAccount(
       usualDurationSec: 90,
     },
   );
-  await write("seizure", "POST", "api/seizures/events", {
-    typeProfileId: seizureType?.id ?? null,
-    onsetAt: daysAgo(3).toISOString(),
-    durationSec: 95,
-    durationSource: "TIMED",
-    sleepState: "ASLEEP",
-    triggers: ["FEVER"],
-  });
+  keep(
+    "seizure",
+    await write("seizure", "POST", "api/seizures/events", {
+      typeProfileId: seizureType?.id ?? null,
+      onsetAt: daysAgo(3).toISOString(),
+      durationSec: 95,
+      durationSource: "TIMED",
+      sleepState: "ASLEEP",
+      triggers: ["FEVER"],
+    }),
+  );
   await write("seizure-rule", "PATCH", "api/seizures/settings", {
     clusterCount: 2,
     clusterWindowHours: 24,
@@ -1264,6 +1267,7 @@ const PATH_PARAM_SOURCES: Record<string, Record<string, string>> = {
   "/api/managed-profiles/{id}/handover": { id: "managedProfile" },
   "/api/managed-profiles/{id}/activity": { id: "managedProfile" },
   "/api/symptoms/events/{id}": { id: "symptomEvent" },
+  "/api/seizures/events/{id}": { id: "seizure" },
   "/api/workouts/{id}": { id: "workout" },
   "/api/biomarkers/{id}": { id: "biomarker" },
   "/api/biomarkers/{id}/series": { id: "biomarker" },

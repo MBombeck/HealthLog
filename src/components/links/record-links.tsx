@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useSheetLinkClick } from "@/components/ui/sheet-leave";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -162,6 +163,8 @@ export function RecordLinkChip({
   slot?: string;
 }) {
   const { t } = useTranslations();
+  // Inside a form sheet, opening the record asks before dropping the form.
+  const onOpen = useSheetLinkClick();
   const Icon = RECORD_LINK_ICONS[chip.kind];
   const body = (
     <>
@@ -193,6 +196,7 @@ export function RecordLinkChip({
   return (
     <Link
       href={chip.href}
+      onClick={onOpen}
       data-slot={slot}
       data-kind={chip.kind}
       tabIndex={tabIndex}

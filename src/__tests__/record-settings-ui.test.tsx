@@ -104,7 +104,6 @@ describe("managed record settings UI", () => {
       const sharedRecord = JSON.parse(bundle).settings.sharedRecord;
       expect(sharedRecord).toMatchObject({
         unavailableTitle: expect.any(String),
-        integrationStatusDescription: expect.any(String),
         managedSettings: {
           profile: {
             title: expect.any(String),

@@ -19,8 +19,6 @@ const SRC = join(__dirname, "..");
 const WORDS_THE_BAND = [
   // The morning push's band sentence ("Looking steady today.").
   /daily\.push\.band\./g,
-  // The health score's band word or band sentence.
-  /bandWord\("health"|scoreBandWordKey\("health"|insights\.healthScore\.band\./g,
   // The evidence handed to the arrival line's model.
   /Health score: \$\{/g,
   // The Insights tile's ring drawn in the composite's number band.
@@ -48,9 +46,11 @@ describe("the health score's band is never said without its weakest pillar", () 
   const files = [...new Set(matches.map((m) => m.file))].sort();
 
   it("finds the surfaces it guards", () => {
-    // The push, the evidence, the Insights tile and panel, and the start
-    // page's score row. Fewer means a matcher went blind.
-    expect(files.length).toBeGreaterThanOrEqual(5);
+    // The push, the evidence, the Insights tile and the start page's score
+    // row (the panel left with the 1.50 score page, which shows the number's
+    // band and lists every pillar beside it). Fewer means a matcher went
+    // blind.
+    expect(files.length).toBeGreaterThanOrEqual(4);
   });
 
   it.each(files)("%s reads the setter", (file) => {

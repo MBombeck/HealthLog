@@ -43,19 +43,3 @@ export const RING_GRADIENT: Record<RingHue, [string, string]> = {
   // family is the sleep score's.
   health: ["var(--ring-recovery-from)", "var(--ring-recovery-to)"],
 };
-
-/**
- * The surface tint per metric — the `--tile-hue` the `.wellness-tile` CSS
- * mixes (gently) over the theme `--card`. Set inline by each `RingTile`.
- */
-export const TILE_HUE: Record<RingHue, string> = {
-  readiness: "var(--tile-readiness)",
-  sleep: "var(--tile-sleep)",
-  recovery: "var(--tile-recovery)",
-  stress: "var(--tile-stress)",
-  strain: "var(--tile-strain)",
-  // No wellness tile carries the meds hue; the dose ring lives on the
-  // dashboard hero only. Primary keeps the record total.
-  meds: "var(--primary)",
-  health: "var(--tile-recovery)",
-};

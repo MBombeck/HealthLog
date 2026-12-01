@@ -2,13 +2,15 @@
  * The doctor report's imaging table (#1672). Reference data (not
  * time-windowed), populated when the IMAGING_EXAMS leaf is selected AND the
  * `imaging` module is on AND an exam exists. Oldest first, like the surgical
- * history above it. The exam is the modality with the body part and side;
+ * history; drawn as its own group right after the lab results. The exam is the modality with the body part and side;
  * the conclusion is the person's own words, never an interpretation. Returns
  * the cursor below the table, or the cursor it was given when there is
  * nothing to draw.
  */
 import type { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+
+import { imagingRegionLabel } from "@/lib/imaging/shared";
 
 import { PDF_FONT_FAMILY } from "./fonts";
 import type { DoctorReportPdfRenderContext } from "./render-context";
@@ -41,8 +43,7 @@ export function drawImagingTable(
     fmtCalendarDate(row.performedAt),
     [
       t(`imaging.modality.${row.modality}`),
-      row.bodyPart,
-      row.side ? t(`imaging.side.${row.side}`) : null,
+      imagingRegionLabel(t, row.bodyPart, row.side),
     ]
       .filter(Boolean)
       .join(", "),

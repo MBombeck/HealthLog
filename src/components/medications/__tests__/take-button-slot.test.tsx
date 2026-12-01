@@ -49,11 +49,15 @@ afterEach(() => {
 });
 
 describe("the take button's slot", () => {
-  it("names today's slot and says nothing more while the dose is due", () => {
+  // The button keeps its one word on every slot, as on the detail page; the
+  // slot's time stands on the card's next-dose line, and the early line
+  // under the pair says when a pinned dose opens.
+  it("keeps the one word and says nothing more while the dose is due", () => {
     const now = new Date("2026-11-21T08:10:00.000Z");
     vi.setSystemTime(now);
     const html = render(cardTakeSlot(dose("due"), SLOT, now));
-    expect(html).toMatch(/Take \(\d{1,2}:00( AM)?\)/);
+    expect(html).toMatch(/>Take<\/button>/);
+    expect(html).not.toMatch(/Take \(/);
     expect(html).not.toContain('data-slot="medication-intake-early"');
   });
 
@@ -72,7 +76,7 @@ describe("the take button's slot", () => {
     expect(cardTakeSlot(dose("upcoming"), SLOT, now)?.earlyFrom).toBeNull();
   });
 
-  it("names the day of a slot that is not today", () => {
+  it("keeps the one word for a slot that is not today", () => {
     const now = new Date("2026-11-20T20:00:00.000Z");
     vi.setSystemTime(now);
     const html = render({
@@ -80,7 +84,7 @@ describe("the take button's slot", () => {
       earlyFrom: null,
       binding: "pinned",
     });
-    expect(html).toMatch(/Take \([^)]*, \d{1,2}:00( AM)?\)/);
+    expect(html).toMatch(/>Take<\/button>/);
   });
 
   it("keeps the plain label without a slot", () => {
@@ -93,8 +97,8 @@ describe("the take button's slot", () => {
  * At noon "Take (07:00 PM)" posted the evening slot as `scheduledFor`; the
  * server does not bind a named slot ahead of the take, filed an extra dose,
  * and the card said "taken" while the 19:00 dose stayed open. Every take
- * now carries a binding the server honours, and the one that would not
- * count says so on the button.
+ * now carries a binding the server honours, the one that would not count
+ * says so on the button, and a pinned early take says so under the pair.
  */
 describe("the take button counts for the slot it names", () => {
   const EVENING = "2026-11-21T19:00:00.000Z";
@@ -154,11 +158,11 @@ describe("the take button counts for the slot it names", () => {
     expect(html).not.toMatch(/Take \(/);
   });
 
-  it("names the slot and the early opening when the take is pinned to it", () => {
+  it("says the early opening when the take is pinned to the slot", () => {
     const now = at("16:00");
     vi.setSystemTime(now);
     const html = render(cardTakeSlot(evening("upcoming"), EVENING, now));
-    expect(html).toMatch(/Take \(\d{1,2}:00( PM)?\)/);
+    expect(html).toMatch(/>Take<\/button>/);
     expect(html).toContain("Early: this dose is due from");
   });
 });

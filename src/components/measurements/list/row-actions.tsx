@@ -6,6 +6,8 @@ import { DeleteButton } from "@/components/data-list";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "@/lib/i18n/context";
 
+import { MEASUREMENT_TYPE_SHORT_LABEL_KEYS } from "@/lib/measurements/type-label-keys";
+
 import { MEASUREMENT_TYPE_LABEL_KEYS as TYPE_LABEL_KEYS } from "../measurement-list-meta";
 
 import { isGroupedRow, type Measurement } from "./list-model";
@@ -13,8 +15,16 @@ import type { MeasurementRowDisplay } from "./use-measurement-row-display";
 
 type Translate = ReturnType<typeof useTranslations>["t"];
 
-/** A type's name, or the raw type for one the catalogue does not know. */
+/**
+ * A type's name in the one-line form every list row uses (the glossary's
+ * short form, "BMI", on the phone and the desktop alike), or the raw type for
+ * one the catalogue does not know.
+ */
 export function typeLabel(type: string, t: Translate): string {
+  const shortKey = (
+    MEASUREMENT_TYPE_SHORT_LABEL_KEYS as Record<string, string | undefined>
+  )[type];
+  if (shortKey) return t(shortKey);
   return TYPE_LABEL_KEYS[type] ? t(TYPE_LABEL_KEYS[type]) : type;
 }
 
