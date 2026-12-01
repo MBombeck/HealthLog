@@ -1,7 +1,8 @@
 /**
  * GET /api/google-health/connect is a browser navigation, so every refusal
  * goes back to the settings page with a reason the card shows. None of them
- * is a JSON envelope or a 500.
+ * is a JSON envelope or a 500. The real `apiHandler` runs, so the session
+ * resolution and the envelope wrapping are on the path.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
@@ -9,14 +10,14 @@ import { NextRequest } from "next/server";
 const m = vi.hoisted(() => ({
   start: vi.fn(),
   rate: vi.fn(async () => ({ allowed: true })),
+  session: vi.fn(),
 }));
 
-vi.mock("@/lib/api-handler", () => ({
-  apiHandler: <T extends (...args: unknown[]) => unknown>(fn: T) => fn,
-  requireAuth: vi.fn(async () => ({ user: { id: "u-1" } })),
+vi.mock("@/lib/auth/session", () => ({ getSession: m.session }));
+vi.mock("@/lib/rate-limit", async (orig) => ({
+  ...(await orig<typeof import("@/lib/rate-limit")>()),
+  checkRateLimit: m.rate,
 }));
-vi.mock("@/lib/rate-limit", () => ({ checkRateLimit: m.rate }));
-vi.mock("@/lib/logging/context", () => ({ annotate: vi.fn() }));
 vi.mock("@/lib/integrations/oauth-kit/connect-start", async (orig) => ({
   ...(await orig<
     typeof import("@/lib/integrations/oauth-kit/connect-start")
@@ -32,10 +33,14 @@ import { GET } from "../route";
 const req = new NextRequest(
   "https://health.example.test/api/google-health/connect",
 );
-const call = GET as unknown as (r: NextRequest) => Promise<Response>;
+const call = (r: NextRequest) => GET(r);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  m.session.mockResolvedValue({
+    session: { id: "sess-1", expiresAt: new Date(Date.now() + 3_600_000) },
+    user: { id: "u-1", username: "tester", role: "USER" },
+  });
 });
 
 describe("GET /api/google-health/connect", () => {
