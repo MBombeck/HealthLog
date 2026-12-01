@@ -4,6 +4,7 @@
  * `./mapping.md`. `__tests__/map-fixtures.test.ts` pins what each makes of
  * sanitised fixtures.
  */
+import { WHOOP_NAP_TAG } from "@/lib/sleep/session-mark";
 import { importValue } from "@/lib/integrations/import-value";
 import type {
   WhoopRecovery,
@@ -154,6 +155,10 @@ export function mapSleep(s: WhoopSleep): MappedMeasurement[] {
   // laid as a leading segment from onset so the asleep stages still partition
   // the remaining window.
   const onset = new Date(s.start).getTime();
+  // A nap's rows say so in their ids, so the night reader keeps the nap a
+  // session of its own (`sleep/session-mark.ts`); the segment sweep clears
+  // the rows an earlier sync wrote under the plain ids.
+  const napTag = s.nap ? WHOOP_NAP_TAG : "";
   // Order the laid-out stages: a brief AWAKE settling-in block, then the asleep
   // stages CORE → DEEP → REM. Each carries its own duration; the shared builder
   // walks the cursor forward so the spans are contiguous and non-overlapping,
@@ -191,14 +196,14 @@ export function mapSleep(s: WhoopSleep): MappedMeasurement[] {
       inBed: {
         durationMs: stages.total_in_bed_time_milli,
         measuredAt,
-        fieldTag: "sleep_in_bed",
+        fieldTag: `${napTag}sleep_in_bed`,
       },
       // The sync layer keys reconstructed rows by this externalId verbatim;
       // the stage tag keeps the several rows of one night distinct under
       // userId_type_source_externalId (one segment per stage, no positional
       // index — an index renumbered on a re-score when a stage's duration
       // flipped 0↔positive, minting fresh ids that double-counted the night).
-      externalIdFor: (tag) => `${s.id}:seg:${tag}`,
+      externalIdFor: (tag) => `${s.id}:${napTag}seg:${tag}`,
     }),
   );
 

@@ -2128,3 +2128,136 @@ describe("a night of totals drawn from another writer's recorded order", () => {
     expect(s.inBedMinutes).toBe(Math.round(324.2 + 60));
   });
 });
+
+/**
+ * A source that names its sessions keeps them apart, whatever the gap:
+ * WHOOP keys every stage row under the sleep's id and a nap's under
+ * `<id>:nap:`. Built through the real mapper and the sync's id rule.
+ */
+describe("sessions a source names", () => {
+  function whoopStored(
+    id: string,
+    start: string,
+    end: string,
+    nap: boolean,
+    minutes: { awake: number; core: number; deep: number; rem: number },
+  ): SleepStageRow[] {
+    const ms = (m: number) => m * 60_000;
+    const record: WhoopSleep = {
+      id,
+      user_id: 1,
+      created_at: end,
+      updated_at: end,
+      start,
+      end,
+      nap,
+      score_state: "SCORED",
+      score: {
+        stage_summary: {
+          total_in_bed_time_milli:
+            new Date(end).getTime() - new Date(start).getTime(),
+          total_awake_time_milli: ms(minutes.awake),
+          total_light_sleep_time_milli: ms(minutes.core),
+          total_slow_wave_sleep_time_milli: ms(minutes.deep),
+          total_rem_sleep_time_milli: ms(minutes.rem),
+        },
+        sleep_needed: {
+          baseline_milli: 0,
+          need_from_sleep_debt_milli: 0,
+          need_from_recent_strain_milli: 0,
+          need_from_recent_nap_milli: 0,
+        },
+        sleep_performance_percentage: 90,
+      },
+    };
+    return mapSleep(record)
+      .filter((m) => m.type === "SLEEP_DURATION")
+      .map((m) => ({
+        measuredAt: m.measuredAt,
+        sleepStage: m.sleepStage ?? null,
+        value: m.value,
+        source: "WHOOP" as const,
+        // The sync's rule (`whoop/sync-sleep.ts`).
+        externalId: m.externalId ?? `${id}:${m.fieldTag}`,
+      }));
+  }
+
+  // 23:00 → 07:00 Europe/Berlin, then a nap 08:00 → 09:00: an hour apart.
+  const night = whoopStored(
+    "night",
+    "2026-11-22T22:00:00.000Z",
+    "2026-11-23T06:00:00.000Z",
+    false,
+    { awake: 30, core: 250, deep: 90, rem: 110 },
+  );
+  const nap = whoopStored(
+    "nap",
+    "2026-11-23T07:00:00.000Z",
+    "2026-11-23T08:00:00.000Z",
+    true,
+    { awake: 5, core: 40, deep: 10, rem: 5 },
+  );
+  const TZ = "Europe/Berlin";
+
+  it("keeps a WHOOP nap an hour after waking out of the night", () => {
+    const sessions = reconstructSleepSessions([...night, ...nap], TZ);
+    expect(sessions).toHaveLength(2);
+    const { main, naps } = pickMainNightAndNaps(sessions);
+    // The night is exactly the night: totals, writer, no timeline.
+    expect(main!.asleepMinutes).toBeCloseTo(250 + 90 + 110);
+    expect(main!.stages).toMatchObject({ CORE: 250, DEEP: 90, REM: 110 });
+    expect(main!.inBedMinutes).toBe(480);
+    expect(main!.end.toISOString()).toBe("2026-11-23T06:00:00.000Z");
+    expect(main!.reconstructed).toBe(true);
+    expect(main!.timeline).toBeNull();
+    // The nap is a nap by WHOOP's word, though the clock calls 08:30 night.
+    expect(naps).toHaveLength(1);
+    expect(naps[0].daytimeNap).toBe(true);
+    expect(naps[0].asleepMinutes).toBeCloseTo(40 + 10 + 5);
+  });
+
+  it("files the night's main session without the nap on the night level", () => {
+    const [day] = reconstructSleepNights([...night, ...nap], TZ);
+    expect(day.night).toBe("2026-11-23");
+    expect(day.mainSession!.asleepMinutes).toBeCloseTo(450);
+    expect(day.mainSession!.end.toISOString()).toBe("2026-11-23T06:00:00.000Z");
+  });
+
+  it("merges the same rows by proximity when no source names them", () => {
+    const unmarked = [...night, ...nap].map((r) => ({
+      ...r,
+      externalId: null,
+    }));
+    expect(reconstructSleepSessions(unmarked, TZ)).toHaveLength(1);
+  });
+
+  it("keeps two WHOOP sleeps apart and draws the night from the rows that describe it", () => {
+    const second = whoopStored(
+      "second",
+      "2026-11-23T07:15:00.000Z",
+      "2026-11-23T08:30:00.000Z",
+      false,
+      { awake: 5, core: 40, deep: 20, rem: 10 },
+    );
+    const apple = [
+      srcRow("2026-11-23T01:00:00.000Z", "ASLEEP", 180, "APPLE_HEALTH"),
+      srcRow("2026-11-23T01:15:00.000Z", "AWAKE", 15, "APPLE_HEALTH"),
+      srcRow("2026-11-23T06:00:00.000Z", "ASLEEP", 285, "APPLE_HEALTH"),
+      srcRow("2026-11-23T08:30:00.000Z", "ASLEEP", 70, "APPLE_HEALTH"),
+    ];
+    const sessions = reconstructSleepSessions(
+      [...night, ...second, ...apple],
+      TZ,
+    );
+    expect(sessions).toHaveLength(2);
+    const { main, naps } = pickMainNightAndNaps(sessions);
+    expect(main!.source).toBe("WHOOP");
+    expect(main!.asleepMinutes).toBeCloseTo(450);
+    // The night's timeline holds Apple Health's night rows, not the morning.
+    expect(main!.timeline!.source).toBe("APPLE_HEALTH");
+    expect(main!.timeline!.segments).toHaveLength(3);
+    expect(main!.timeline!.end.toISOString()).toBe("2026-11-23T06:00:00.000Z");
+    expect(naps).toHaveLength(1);
+    expect(naps[0].timeline!.segments).toHaveLength(1);
+  });
+});

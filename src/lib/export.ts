@@ -43,6 +43,8 @@ interface ExportMeasurement {
   sleepStage?: SleepStage | null;
   /** Writer tag for the per-night sleep collapse (watch vs phone). */
   deviceType?: string | null;
+  /** Read only to cut sleep sessions (`sleep/session-mark.ts`); never exported. */
+  externalId?: string | null;
 }
 
 /**
@@ -122,6 +124,7 @@ export function formatMeasurementsForExport(
     sleepStage: m.sleepStage ?? null,
     source: m.source as SleepStageRow["source"],
     deviceType: m.deviceType ?? null,
+    externalId: m.externalId ?? null,
   }));
   const sessions = reconstructSleepSessions(
     stageRows,

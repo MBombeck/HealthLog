@@ -40,6 +40,12 @@ Stage durations are ms→minutes (`÷ 60000`). One row per stage per night
 fields are optional. `disturbance_count` (v1.12.8) is a per-night tally — a
 plain integer, stored as-is.
 
+A record with `nap: true` maps to its five `SLEEP_DURATION` rows only, keyed
+`<sleep_id>:nap:seg:<tag>` and `<sleep_id>:nap:sleep_in_bed`; the night
+scores below the stage rows are not written for it. Every stage row's id
+starts with the sleep id, and the night reader keeps each WHOOP sleep a
+session of its own by that id (`src/lib/sleep/session-mark.ts`).
+
 ## Cycle (`/v2/cycle`) — record `start` is `measuredAt`
 
 | Source field                     | MeasurementType         | Unit  | fieldTag     | Note                                                                                                                                                                          |

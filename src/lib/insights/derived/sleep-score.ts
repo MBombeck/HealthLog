@@ -371,6 +371,8 @@ interface SleepRow {
    */
   source?: MeasurementSource | null;
   deviceType?: string | null;
+  /** The session a source recorded the row in (`sleep/session-mark.ts`). */
+  externalId?: string | null;
   /** The row's own zone, which files a night slept abroad (`wakeDayOf`). */
   timeZone?: string | null;
 }
@@ -422,6 +424,7 @@ export function reconstructNights(
     sleepStage: r.sleepStage,
     source: r.source ?? null,
     deviceType: r.deviceType ?? null,
+    externalId: r.externalId ?? null,
     timeZone: r.timeZone ?? null,
   }));
   const nights = reconstructSleepNights(stageRows, tz, priorityJson);
@@ -533,6 +536,7 @@ export async function computeSleepScore(
       value: true,
       measuredAt: true,
       sleepStage: true,
+      externalId: true,
       source: true,
       deviceType: true,
       timeZone: true,
@@ -773,6 +777,7 @@ export async function computeSleepScoreHistory(
       value: true,
       measuredAt: true,
       sleepStage: true,
+      externalId: true,
       source: true,
       deviceType: true,
     },

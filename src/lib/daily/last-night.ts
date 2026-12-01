@@ -66,6 +66,7 @@ export function readLastNight(
             value: true,
             measuredAt: true,
             sleepStage: true,
+            externalId: true,
             source: true,
             deviceType: true,
             timeZone: true,

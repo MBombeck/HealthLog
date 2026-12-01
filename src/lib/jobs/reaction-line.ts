@@ -202,6 +202,7 @@ export async function loadArrivalEvidence(
         value: true,
         measuredAt: true,
         sleepStage: true,
+        externalId: true,
         source: true,
         deviceType: true,
       },
