@@ -14595,7 +14595,7 @@
     "noMatchDescription": "Nessuna voce corrisponde a questa ricerca.",
     "createTitle": "Aggiungi una voce",
     "editTitle": "Modifica la voce",
-    "formDescription": "Solo il nome è obbligatorio.",
+    "formDescription": "Basta un nome o uno studio.",
     "name": "Nome",
     "specialty": "Specializzazione",
     "practice": "Studio",
