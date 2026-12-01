@@ -3968,6 +3968,7 @@
         "summary": "сон {asleep}, {awakenings, plural, one {# пробуждение} few {# пробуждения} many {# пробуждений} other {# пробуждения}}",
         "asleepOnly": "сон {asleep}",
         "source": "из {source}",
+        "timelineSource": "Ход ночи из {source}",
         "previous": "Предыдущая ночь",
         "next": "Следующая ночь",
         "empty": "Для этого дня ночь не записана.",
@@ -14918,7 +14919,6 @@
     "values": {
       "menuTitle": "Значения под дорожками",
       "trigger": "Значения ({count})",
-      "noneInWindow": "В этом диапазоне нет значений",
       "series": {
         "BLOOD_PRESSURE_SYS": "АД систолическое",
         "BLOOD_PRESSURE_DIA": "АД диастолическое"

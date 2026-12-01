@@ -3968,6 +3968,7 @@
         "summary": "수면 {asleep}, 깸 {awakenings, plural, other {#회}}",
         "asleepOnly": "수면 {asleep}",
         "source": "{source} 기준",
+        "timelineSource": "{source}의 흐름",
         "previous": "이전 밤",
         "next": "다음 밤",
         "empty": "이 날에 기록된 밤이 없습니다.",
@@ -14918,7 +14919,6 @@
     "values": {
       "menuTitle": "레인 아래 수치",
       "trigger": "수치 ({count})",
-      "noneInWindow": "이 기간에 수치 없음",
       "series": {
         "BLOOD_PRESSURE_SYS": "수축기 혈압",
         "BLOOD_PRESSURE_DIA": "이완기 혈압"

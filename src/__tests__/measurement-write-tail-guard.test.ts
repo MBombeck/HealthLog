@@ -68,6 +68,7 @@ const WRITE_SITES: Record<string, string> = {
   "lib/measurements/create-from-telegram.ts": TAIL,
   "lib/whoop/sync-body.ts": TAIL,
   "lib/whoop/webhook-handler.ts": TAIL,
+  "lib/whoop/sync-sleep.ts": TAIL,
   // Retiring the rows of Oura sleep periods the person rejected or deleted.
   "lib/oura/sync.ts": TAIL,
   // Retiring the rows of nights Garmin no longer reports.

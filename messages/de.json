@@ -3968,6 +3968,7 @@
         "summary": "{asleep} Schlaf, {awakenings, plural, other {#× wach}}",
         "asleepOnly": "{asleep} Schlaf",
         "source": "von {source}",
+        "timelineSource": "Verlauf von {source}",
         "previous": "Vorherige Nacht",
         "next": "Nächste Nacht",
         "empty": "Für diesen Tag ist keine Nacht erfasst.",
@@ -14918,7 +14919,6 @@
     "values": {
       "menuTitle": "Werte unter den Spuren",
       "trigger": "Werte ({count})",
-      "noneInWindow": "Keine Werte in diesem Zeitraum",
       "series": {
         "BLOOD_PRESSURE_SYS": "Blutdruck sys.",
         "BLOOD_PRESSURE_DIA": "Blutdruck dia."

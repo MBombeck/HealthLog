@@ -71,9 +71,13 @@ export const MAIN_SCROLL_CLASS =
  * renders in. Its bottom padding, `--floating-action-clearance`, sits on top
  * of `<main>`'s `--chrome-bottom` and lets the last line scroll clear of the
  * floating Coach button in either shell.
+ *
+ * Its width has one variant, `data-page-width="wide"` (`pageWidth` in
+ * `full-bleed.ts`): from a 1600 px viewport such a frame grows with the
+ * window up to 2200 px. Below 1600 px it is the standard frame.
  */
 export const MAIN_CONTENT_WRAPPER_CLASS =
-  "mx-auto max-w-screen-xl px-4 pt-6 pb-(--floating-action-clearance) md:px-6";
+  "mx-auto max-w-screen-xl px-4 pt-6 pb-(--floating-action-clearance) md:px-6 min-[1600px]:data-[page-width=wide]:max-w-[2200px]";
 
 /**
  * The app-chrome header band: one 4rem strip whose bottom border draws the

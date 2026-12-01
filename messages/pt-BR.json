@@ -3968,6 +3968,7 @@
         "summary": "{asleep} dormindo, {awakenings, plural, one {# despertar} other {# despertares}}",
         "asleepOnly": "{asleep} dormindo",
         "source": "de {source}",
+        "timelineSource": "Evolução de {source}",
         "previous": "Noite anterior",
         "next": "Próxima noite",
         "empty": "Nenhuma noite registrada para este dia.",
@@ -14918,7 +14919,6 @@
     "values": {
       "menuTitle": "Valores sob as faixas",
       "trigger": "Valores ({count})",
-      "noneInWindow": "Nenhum valor nesta faixa",
       "series": {
         "BLOOD_PRESSURE_SYS": "Pressão arterial sistólica",
         "BLOOD_PRESSURE_DIA": "Pressão arterial diastólica"

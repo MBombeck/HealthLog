@@ -3968,6 +3968,7 @@
         "summary": "{asleep} slaap, {awakenings, plural, other {#×}} wakker",
         "asleepOnly": "{asleep} slaap",
         "source": "van {source}",
+        "timelineSource": "Verloop van {source}",
         "previous": "Vorige nacht",
         "next": "Volgende nacht",
         "empty": "Voor deze dag is geen nacht vastgelegd.",
@@ -14918,7 +14919,6 @@
     "values": {
       "menuTitle": "Waarden onder de rijen",
       "trigger": "Waarden ({count})",
-      "noneInWindow": "Geen waarden in deze periode",
       "series": {
         "BLOOD_PRESSURE_SYS": "Bloeddruk sys.",
         "BLOOD_PRESSURE_DIA": "Bloeddruk dia."
