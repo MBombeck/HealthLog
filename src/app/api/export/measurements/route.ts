@@ -79,6 +79,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
     glucoseContext: true,
     sleepStage: true,
     deviceType: true,
+    externalId: true,
   })[Symbol.asyncIterator]();
 
   // Prime one bounded page before sending headers. Authentication, metadata,

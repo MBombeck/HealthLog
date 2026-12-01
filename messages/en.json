@@ -3967,6 +3967,7 @@
         "summary": "{asleep} asleep, {awakenings, plural, one {# awakening} other {# awakenings}}",
         "asleepOnly": "{asleep} asleep",
         "source": "from {source}",
+        "timelineSource": "Timeline from {source}",
         "previous": "Previous night",
         "next": "Next night",
         "empty": "No night recorded for this day.",

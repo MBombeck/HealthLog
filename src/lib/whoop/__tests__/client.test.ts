@@ -335,6 +335,15 @@ describe("mapSleep", () => {
     },
   };
 
+  it("maps a nap to its stage rows alone, without the night's scores", () => {
+    const rows = mapSleep({ ...base, nap: true });
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((r) => r.type === "SLEEP_DURATION")).toBe(true);
+    expect(mapSleep(base).some((r) => r.type === "SLEEP_PERFORMANCE")).toBe(
+      true,
+    );
+  });
+
   it("maps per-stage SLEEP_DURATION rows (ms→min) with sleepStage", () => {
     const rows = mapSleep(base);
     const dur = rows.filter((r) => r.type === "SLEEP_DURATION");
