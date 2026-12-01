@@ -2886,6 +2886,20 @@
       "removedToast": "Link al foglietto illustrativo rimosso",
       "saveError": "Impossibile salvare il link al foglietto illustrativo.",
       "searchShort": "Cerca"
+    },
+    "backfillRange": {
+      "action": "Registra un periodo",
+      "from": "Dal",
+      "to": "Al",
+      "openCount": "{count, plural, one {# dose aperta} other {# dosi aperte}}",
+      "stock": "Scala {units, plural, one {# unità} other {# unità}} dalla scorta.",
+      "empty": "Nessuna dose aperta in questo periodo.",
+      "confirm": "{count, plural, one {Segna # dose come assunta} other {Segna # dosi come assunte}}",
+      "rangeInvalid": "Scegli al massimo {days, plural, one {# giorno} other {# giorni}}, fino a oggi al più tardi.",
+      "loadFailed": "Impossibile caricare le dosi aperte.",
+      "done": "{count, plural, one {# dose registrata come assunta} other {# dosi registrate come assunte}}",
+      "nothing": "Niente da registrare, tutte le dosi del periodo sono già registrate.",
+      "failed": "Impossibile registrare le dosi. Riprova."
     }
   },
   "charts": {

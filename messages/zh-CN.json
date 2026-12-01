@@ -2886,6 +2886,20 @@
       "removedToast": "说明书链接已移除",
       "saveError": "无法保存该说明书链接",
       "searchShort": "搜索"
+    },
+    "backfillRange": {
+      "action": "补记一段时间",
+      "from": "从",
+      "to": "到",
+      "openCount": "{count, plural, other {#次未记录的服药}}",
+      "stock": "将从库存中扣除{units, plural, other {#个单位}}。",
+      "empty": "这段时间内没有未记录的服药。",
+      "confirm": "{count, plural, other {将#次标记为已服}}",
+      "rangeInvalid": "最多选择{days, plural, other {#天}}，最晚到今天。",
+      "loadFailed": "无法加载未记录的服药。",
+      "done": "{count, plural, other {已将#次补记为已服}}",
+      "nothing": "无需补记，这段时间内的服药都已记录。",
+      "failed": "无法补记服药，请重试。"
     }
   },
   "charts": {

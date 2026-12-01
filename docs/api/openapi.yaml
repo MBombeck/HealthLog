@@ -10023,6 +10023,105 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "429": *a5
+  /api/medications/{id}/intake/backfill:
+    get:
+      tags:
+        - Medications
+      summary: Preview the open doses of a range of days
+      description: Since v1.50.0. The scheduled doses of the medication in the local days `from` to `to` (inclusive, in the
+        record owner's zone) that are neither taken nor skipped and whose time has come, and the stock recording them
+        would use. The server resolves the doses from the dose ledger the history and the compliance rate read; a client
+        names days, never doses. The range ends by today and spans at most 90 days. The owner, or the guardian of a
+        managed profile (an adult's delegate is refused), 30 requests a minute per caller.
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+        - in: query
+          name: from
+          schema:
+            type: string
+            description: First local day of the range, `YYYY-MM-DD`.
+          required: true
+          description: First local day of the range, `YYYY-MM-DD`.
+        - in: query
+          name: to
+          schema:
+            type: string
+            description: Last local day of the range, `YYYY-MM-DD`, inclusive; not after today, at most 90 days after `from`.
+          required: true
+          description: Last local day of the range, `YYYY-MM-DD`, inclusive; not after today, at most 90 days after `from`.
+      responses:
+        "200":
+          description: The open doses of the range.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetMedicationBackfillPreviewResponse"
+        "401": *a1
+        "403": *a9
+        "404":
+          description: Medication not found (or owned by another user).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422":
+          description: A day that is not `YYYY-MM-DD`, `to` before `from` (`backfill.range.order`), a range ending after today
+            (`backfill.range.future`) or longer than 90 days (`backfill.range.too_long`), or a medication whose intake
+            is not tracked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "429": *a5
+    post:
+      tags:
+        - Medications
+      summary: Log the open doses of a range of days as taken
+      description: "Since v1.50.0. Records every dose the preview of the same range lists as taken at its scheduled time,
+        through the same slot write as a single take: stock is used once per dose, and a dose already taken or skipped
+        is not touched, so a repeated request records nothing twice. Past doses send no reminder and no per-dose
+        confirmation push; the other devices get one silent intake sync. One audit row per request
+        (`medication.intake.backfill`). Idempotent via the `Idempotency-Key` header as well."
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+        - *a6
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MedicationBackfillRange"
+      responses:
+        "200":
+          description: What the request recorded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PostMedicationBackfillResponse"
+        "401": *a1
+        "403": *a9
+        "404":
+          description: Medication not found (or owned by another user).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409": *a7
+        "422":
+          description: Body validation failed, or the range is refused as in the preview.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "429": *a5
   /api/medications/{id}/schedule-revisions:
     get:
       tags:
@@ -36655,6 +36754,19 @@ components:
         override so the resolver reverts to the derived (ATC class prefix → name inference) target; otherwise pin
         exactly ONE of `measurementType` (a metric series) / `biomarkerId` (a lab analyte). `userId` is never a field —
         ownership is narrowed through the medication (and the biomarker for a lab target).
+    MedicationBackfillRange:
+      type: object
+      properties:
+        from:
+          type: string
+          description: First local day of the range, `YYYY-MM-DD`.
+        to:
+          type: string
+          description: Last local day of the range, `YYYY-MM-DD`, inclusive; not after today, at most 90 days after `from`.
+      required:
+        - from
+        - to
+      additionalProperties: false
     CreateScheduleRevisionRequest:
       type: object
       properties:
@@ -51186,6 +51298,7 @@ components:
               - insights.briefing-glucose
               - medication.side-effect-headache
               - medication.low-stock-trigger
+              - medication.intake-backfill
               - insights.score-origin
               - integrations.overview
               - medication.efficacy-result
@@ -51343,13 +51456,17 @@ components:
             `medication.low-stock-trigger`: GET /api/medications and GET /api/medications/{id} (and the create and edit
             answers) carry lowStockTriggerDays: max(lowStockRunwayDays, reorderLeadDays + one dose-interval) with the
             medication's own lead over the account default, null when the alert is off or nothing is consumed on a
-            cadence; a row is low on stock when runwayDays <= lowStockTriggerDays. `insights.score-origin`:
-            RECOVERY_SCORE, STRESS_SCORE and STRAIN_SCORE values on GET /api/insights/derived carry origin (estimate |
-            device | computed) and deviceSource (the measurement source of a device value, else null); the health score
-            composite carries weights (one { id, weight } per counted pillar, summing to 1) and each snapshot
-            healthScore.pillars row its weight (null when it did not count); every scored pillar carries its own band
-            (green | yellow | red), resolved on the server: value.band on the score report's pillars (/api/analytics)
-            and band on each snapshot healthScore.pillars row (null when it did not count). `integrations.overview`: GET
+            cadence; a row is low on stock when runwayDays <= lowStockTriggerDays. `medication.intake-backfill`: GET
+            /api/medications/{id}/intake/backfill?from=&to= (local days YYYY-MM-DD, at most 90, ending by today) lists
+            the open scheduled doses of the range, resolved on the server (count, stockUnits, slots[] with slotInstant
+            and dayKey); POST with { from, to } records each as taken at its slot time, stock used once per dose,
+            nothing twice on a repeat, no per-dose push. `insights.score-origin`: RECOVERY_SCORE, STRESS_SCORE and
+            STRAIN_SCORE values on GET /api/insights/derived carry origin (estimate | device | computed) and
+            deviceSource (the measurement source of a device value, else null); the health score composite carries
+            weights (one { id, weight } per counted pillar, summing to 1) and each snapshot healthScore.pillars row its
+            weight (null when it did not count); every scored pillar carries its own band (green | yellow | red),
+            resolved on the server: value.band on the score report's pillars (/api/analytics) and band on each snapshot
+            healthScore.pillars row (null when it did not count). `integrations.overview`: GET
             /api/integrations/overview returns one row per data source and delivery channel: key, group (source |
             channel), setUp, status (active | error | off, null when not set up), reason (a connection-health reason, or
             not_connected | paused | switched_off | auto_disabled | sending_paused | delivery_failing), lastAt, offered
@@ -72422,6 +72539,119 @@ components:
         - takenVia
         - intakeId
         - pinned
+      additionalProperties: false
+    GetMedicationBackfillPreviewResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/MedicationBackfillPreview"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    MedicationBackfillPreview:
+      type: object
+      properties:
+        from:
+          type: string
+          description: First local day of the range, as sent.
+        to:
+          type: string
+          description: Last local day of the range, as sent.
+        count:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: How many open doses the range holds (the length of `slots`).
+        stockUnits:
+          description: Units recording them would take from stock, capped at the stock on hand; null when there is no stock or
+            nothing open.
+          type:
+            - number
+            - "null"
+        slots:
+          type: array
+          items:
+            type: object
+            properties:
+              slotInstant:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                description: The dose's scheduled time, the instant it is recorded at.
+              dayKey:
+                type: string
+                description: The local day the dose belongs to in the record owner's zone, `YYYY-MM-DD`, for grouping.
+            required:
+              - slotInstant
+              - dayKey
+            additionalProperties: false
+          description: The open doses, oldest first.
+      required:
+        - from
+        - to
+        - count
+        - stockUnits
+        - slots
+      additionalProperties: false
+      description: "The scheduled doses of the range that are neither taken nor skipped and whose time has come, from the same
+        dose ledger and resolver as the dose history and the compliance rate: weekdays, interval and cyclic weeks,
+        courses and schedule eras honoured, pause eras left out."
+    PostMedicationBackfillResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/MedicationBackfillResult"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    MedicationBackfillResult:
+      type: object
+      properties:
+        from:
+          type: string
+        to:
+          type: string
+        recorded:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: Doses this request recorded as taken at their scheduled time.
+        alreadyTaken:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: Open doses another write recorded first; nothing was stored for them.
+        slots:
+          type: array
+          items:
+            type: string
+            format: date-time
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          description: The scheduled times this request recorded, oldest first.
+      required:
+        - from
+        - to
+        - recorded
+        - alreadyTaken
+        - slots
       additionalProperties: false
     ListScheduleRevisionsResponse:
       type: object

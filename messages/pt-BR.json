@@ -2886,6 +2886,20 @@
       "removedToast": "Link da bula removido",
       "saveError": "Não foi possível salvar o link da bula.",
       "searchShort": "Buscar"
+    },
+    "backfillRange": {
+      "action": "Registrar um período",
+      "from": "De",
+      "to": "Até",
+      "openCount": "{count, plural, one {# dose em aberto} other {# doses em aberto}}",
+      "stock": "Desconta {units, plural, one {# unidade} other {# unidades}} do estoque.",
+      "empty": "Nenhuma dose em aberto neste período.",
+      "confirm": "{count, plural, one {Marcar # dose como tomada} other {Marcar # doses como tomadas}}",
+      "rangeInvalid": "Escolha no máximo {days, plural, one {# dia} other {# dias}}, até hoje no máximo.",
+      "loadFailed": "Não foi possível carregar as doses em aberto.",
+      "done": "{count, plural, one {# dose registrada como tomada} other {# doses registradas como tomadas}}",
+      "nothing": "Nada a registrar, todas as doses do período já estão anotadas.",
+      "failed": "Não foi possível registrar as doses. Tente novamente."
     }
   },
   "charts": {
