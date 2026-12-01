@@ -1533,38 +1533,25 @@ html [data-sonner-toaster][data-y-position="bottom"] {
   max-width: max-content;
 }
 
-/* ── A grid fills by count ───────────────────────────────────────────
- * The columns of a grid of cards or tiles follow how many children it has,
- * counted by the selectors themselves, so a tile that renders nothing does
- * not count and no row ends half empty. One column on a phone; two from
- * `sm`, where a child left alone in the last row spans it (a single child
- * spans the whole grid); with `cols-by-count`, three from `lg` when three divide
- * the count (3, 6, 9). `cols-by-count-2` stops at two, for cards that need the
- * room. The element keeps its own `grid` and `gap-*`. UI standards §21. */
-@utility cols-by-count-2 {
+/* ── Card grids keep their column width ──────────────────────────────
+ * A fixed column count per breakpoint: one on a phone, two from `sm`, and
+ * with `card-grid` three from `lg`. `card-grid-2` stops at two, for cards
+ * that need the room. Every card keeps its column width, whatever the
+ * count: the last card of an odd count stays one column wide and a half row
+ * is fine. The element keeps its own `grid` and `gap-*`. UI standards §21. */
+@utility card-grid-2 {
   grid-template-columns: minmax(0, 1fr);
   @media (width >= 40rem) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    & > :last-child:nth-child(odd) {
-      grid-column: 1 / -1;
-    }
   }
 }
-@utility cols-by-count {
+@utility card-grid {
   grid-template-columns: minmax(0, 1fr);
   @media (width >= 40rem) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    & > :last-child:nth-child(odd) {
-      grid-column: 1 / -1;
-    }
   }
   @media (width >= 64rem) {
-    &:has(> :last-child:nth-child(3n)) {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      & > :last-child:nth-child(odd) {
-        grid-column: auto;
-      }
-    }
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
