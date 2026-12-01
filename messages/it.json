@@ -2750,7 +2750,8 @@
         "oneShot": "Un farmaco una tantum ha un solo ciclo.",
         "invalidRange": "L’ultimo giorno non può precedere il primo.",
         "generic": "Il salvataggio non è riuscito. Riprova."
-      }
+      },
+      "changeDose": "Modifica dose"
     },
     "composition": {
       "title": "Composizione",

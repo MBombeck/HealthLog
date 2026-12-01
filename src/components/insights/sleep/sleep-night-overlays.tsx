@@ -134,6 +134,8 @@ export function useNightOverlays(
         points: metric.points.map((p) => ({ at: p.at, value: p.value })),
         maxBridgeMinutes: NIGHT_OVERLAY_MAX_BRIDGE_MINUTES[kind],
         format: (value) => format(metric, value),
+        formatTick: (value) => format(metric, value, true),
+        unit: units.unitFor(metric.type),
       };
     });
     const chartOverlay =
@@ -160,8 +162,8 @@ export function useNightOverlays(
 
 /**
  * The toggles under the chart, one per metric with a series. A chosen
- * toggle shows its line's colour and the range its scale spans, which is
- * how a line without an axis of its own is read.
+ * toggle shows its line's colour and the range of the night's readings; the
+ * line's own axis on the right of the chart gives its scale.
  */
 export function SleepNightOverlayChips({
   state,
