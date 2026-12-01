@@ -483,9 +483,9 @@ describe("mapCycle", () => {
     expect(byType.STRAIN_SCORE).toBeUndefined();
     expect(byType.ENERGY_EXPENDITURE_KJ?.value).toBe(8765.4);
     expect(byType.ENERGY_EXPENDITURE_KJ?.unit).toBe("kJ");
-    // measuredAt uses cycle.start.
+    // Every row stands twelve hours past the cycle start, on the day it covers.
     expect(byType.DAY_STRAIN?.measuredAt.toISOString()).toBe(
-      "2026-06-01T00:00:00.000Z",
+      "2026-06-01T12:00:00.000Z",
     );
   });
 

@@ -2,7 +2,7 @@
 
 Single source of truth for the WHOOP v2 field → HealthLog `Measurement`
 mapping. Keep this in sync with `WHOOP_FIELD_MAP` and the `mapRecovery` /
-`mapSleep` / `mapCycle` mappers in `client.ts`. Every WHOOP row ingests
+`mapSleep` / `mapCycle` mappers in `map.ts`. Every WHOOP row ingests
 server-side with `source = WHOOP` and `externalId = <resource-uuid>:<fieldTag>`
 (the field-tag disambiguates the several measurements derived from one WHOOP
 resource). WHOOP rows tag `deviceType = band`.
@@ -40,7 +40,14 @@ Stage durations are ms→minutes (`÷ 60000`). One row per stage per night
 fields are optional. `disturbance_count` (v1.12.8) is a per-night tally — a
 plain integer, stored as-is.
 
-## Cycle (`/v2/cycle`) — record `start` is `measuredAt`
+## Cycle (`/v2/cycle`) — `start + 12 h` is `measuredAt`
+
+A cycle runs from one sleep onset to the next, so its `start` usually falls on
+the evening before the day it covers. Its rows stand twelve hours past the
+start (`cycleMeasuredAt`), which is on the day the WHOOP app shows that strain
+under for any bedtime between noon and noon, before or after midnight. The
+instant reads only `start`, so a cycle still open today keeps it once it
+closes, and two cycles never share one.
 
 | Source field                     | MeasurementType         | Unit  | fieldTag     | Note                                                                                                                                                                          |
 | -------------------------------- | ----------------------- | ----- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -82,11 +89,15 @@ Ingested by `sync-body.ts` (`syncUserBody`), wired into the `syncUserWhoop`
 loop + the backfill. The body endpoint is a single object, not a paginated
 collection.
 
-| Source field           | Destination                    | Unit | Note                                                                                                                                                                                                                                                                                   |
-| ---------------------- | ------------------------------ | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `body.weight_kilogram` | `WEIGHT`                       | kg   | Source = WHOOP, STABLE externalId `whoop:body:weight` with overwrite semantics — a single self-reported profile value, not a time series, so a re-sync updates the same row rather than accumulating duplicates. `measuredAt` = the fetch time. Picker ranks a real scale above WHOOP. |
-| `body.max_heart_rate`  | `WhoopConnection.maxHeartRate` | bpm  | Profile constant — stored on the connection, not a `Measurement`.                                                                                                                                                                                                                      |
-| `body.height_meter`    | `User.heightCm`                | cm   | Profile seed (m→cm). Written ONLY when `User.heightCm` is currently null — never overwrites a user-set height, never minted as a `Measurement`.                                                                                                                                        |
+`body.weight_kilogram` is not imported. It is a self-reported profile value,
+not a reading, and stored as a `WEIGHT` row it kept surfacing as the newest
+weight whatever a scale said. The sync removes the row earlier versions wrote
+under `whoop:body:weight` and stores nothing in its place.
+
+| Source field          | Destination                    | Unit | Note                                                                                                                                            |
+| --------------------- | ------------------------------ | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `body.max_heart_rate` | `WhoopConnection.maxHeartRate` | bpm  | Profile constant — stored on the connection, not a `Measurement`.                                                                               |
+| `body.height_meter`   | `User.heightCm`                | cm   | Profile seed (m→cm). Written ONLY when `User.heightCm` is currently null — never overwrites a user-set height, never minted as a `Measurement`. |
 
 ## Blood pressure — watch-only
 

@@ -261,14 +261,43 @@ export function mapSleep(s: WhoopSleep): MappedMeasurement[] {
 }
 
 /**
+ * How far past a cycle's start its rows stand. A cycle runs from one sleep
+ * onset to the next, so its start sits on the evening before the day it
+ * covers when the member falls asleep before midnight, and on that day itself
+ * when they fall asleep after. Twelve hours past the start lands inside the
+ * waking period either way.
+ */
+const CYCLE_DAY_OFFSET_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * The instant a WHOOP cycle's day-level rows carry: twelve hours past its
+ * start. WHOOP labels a cycle with the day its waking period covers: a cycle
+ * that starts at 23:00 on Monday is Tuesday's strain, and so is one that
+ * starts at 00:30 on Tuesday. Twelve hours past the start is on that day in
+ * the user's zone for any bedtime between noon and noon.
+ *
+ * Reading the day from `end` instead would push a past-midnight bedtime onto
+ * the following day and leave the open cycle without a day until it closes.
+ * The start-based instant is the same for an open and a closed cycle, so a
+ * cycle never moves once it is written, and it is distinct per cycle, so two
+ * short cycles on one day keep a row each instead of one overwriting the
+ * other through the `(type, measuredAt, source)` identity, as a shared
+ * day anchor such as local noon would.
+ */
+export function cycleMeasuredAt(c: Pick<WhoopCycle, "start">): Date {
+  return new Date(new Date(c.start).getTime() + CYCLE_DAY_OFFSET_MS);
+}
+
+/**
  * Map one WHOOP cycle (day) record: `DAY_STRAIN` (distinct from the COMPUTED
  * `STRAIN_SCORE`), `ENERGY_EXPENDITURE_KJ` (kept in native kJ), and the day's
- * whole-cycle `AVERAGE_HEART_RATE` / `MAX_HEART_RATE`. Energy is NOT converted
- * to kcal here — that conversion is for the workout path only.
+ * whole-cycle `AVERAGE_HEART_RATE` / `MAX_HEART_RATE`, all on the day the
+ * cycle covers (`cycleMeasuredAt`). Energy is NOT converted to kcal here —
+ * that conversion is for the workout path only.
  */
 export function mapCycle(c: WhoopCycle): MappedMeasurement[] {
   if (!c.score) return [];
-  const measuredAt = new Date(c.start);
+  const measuredAt = cycleMeasuredAt(c);
   const out: MappedMeasurement[] = [
     {
       type: "DAY_STRAIN",
@@ -315,12 +344,12 @@ export function mapCycle(c: WhoopCycle): MappedMeasurement[] {
 const M_TO_CM = 100;
 
 /**
- * The three destinations a WHOOP body-measurement object fans out to. Unlike
- * the collection mappers it does NOT emit `MappedMeasurement[]` directly,
- * because only `weight` lands in `Measurement` — `maxHeartRate` is a profile
- * constant on `WhoopConnection` and `heightCm` is a one-time `User` profile
- * seed (written only when the user has no height yet). The sync layer routes
- * each piece to its own table.
+ * What a WHOOP body-measurement object maps to. Unlike the collection
+ * mappers it emits no `MappedMeasurement[]`: nothing in it lands in
+ * `Measurement`. `maxHeartRate` is a profile constant on `WhoopConnection`
+ * and `heightCm` is a one-time `User` profile seed (written only when the
+ * user has no height yet). `weightKg` is read but not stored: the profile
+ * weight is not imported (see `sync-body.ts`).
  */
 export interface MappedBodyMeasurement {
   /** Self-reported profile weight in kg, or null when WHOOP omits it. */
@@ -332,11 +361,10 @@ export interface MappedBodyMeasurement {
 }
 
 /**
- * Map a WHOOP body-measurement object onto its three destinations. The body
- * measurement is a single self-reported profile value, not a timestamped
- * reading, so the sync layer stamps the weight row's `measuredAt` with the
- * fetch time. Every field is optional on the wire — an absent field maps to
- * null and the sync layer skips it.
+ * Map a WHOOP body-measurement object. The body measurement is a single
+ * self-reported profile snapshot, not a timestamped reading. Every field is
+ * optional on the wire — an absent field maps to null and the sync layer
+ * skips it.
  */
 export function mapBody(b: WhoopBodyMeasurement): MappedBodyMeasurement {
   // WHOOP body fields are self-reported profile data. Guard against absent,
@@ -421,11 +449,6 @@ export const WHOOP_FIELD_MAP: Record<
     unit: "kcal",
     factor: KJ_TO_KCAL,
     note: "kJ→kcal for the workout row",
-  },
-  "body.weight_kilogram": {
-    type: "WEIGHT",
-    unit: "kg",
-    note: "picker ranks a real scale above WHOOP",
   },
   "body.max_heart_rate": {
     type: "WhoopConnection.maxHeartRate",
