@@ -25,3 +25,19 @@ export function isFullBleedPage(args: {
     !args.moduleOff
   );
 }
+
+/**
+ * The page frame's width. Every page keeps the standard frame
+ * (`max-w-screen-xl`) except the timeline, whose chart reads better the more
+ * of the window it gets: from a 1600 px viewport its frame grows with the
+ * window up to the wide cap in `MAIN_CONTENT_WRAPPER_CLASS`. The header sits
+ * in the same frame, so it stays aligned with the chart. Exactly
+ * `/timeline`, and only this list: a wider page is a decision, not a default.
+ */
+export type PageWidth = "standard" | "wide";
+
+const WIDE_PATHS: ReadonlySet<string> = new Set(["/timeline"]);
+
+export function pageWidth(pathname: string): PageWidth {
+  return WIDE_PATHS.has(pathname) ? "wide" : "standard";
+}

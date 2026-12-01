@@ -14916,7 +14916,6 @@
     "values": {
       "menuTitle": "Valores sob as faixas",
       "trigger": "Valores ({count})",
-      "noneInWindow": "Nenhum valor nesta faixa",
       "series": {
         "BLOOD_PRESSURE_SYS": "Pressão arterial sistólica",
         "BLOOD_PRESSURE_DIA": "Pressão arterial diastólica"

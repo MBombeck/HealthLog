@@ -14916,7 +14916,6 @@
     "values": {
       "menuTitle": "Waarden onder de rijen",
       "trigger": "Waarden ({count})",
-      "noneInWindow": "Geen waarden in deze periode",
       "series": {
         "BLOOD_PRESSURE_SYS": "Bloeddruk sys.",
         "BLOOD_PRESSURE_DIA": "Bloeddruk dia."

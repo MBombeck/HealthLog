@@ -14916,7 +14916,6 @@
     "values": {
       "menuTitle": "泳道下方的数值",
       "trigger": "数值（{count}）",
-      "noneInWindow": "此范围内没有数值",
       "series": {
         "BLOOD_PRESSURE_SYS": "收缩压",
         "BLOOD_PRESSURE_DIA": "舒张压"

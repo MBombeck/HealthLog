@@ -44,7 +44,7 @@ import {
   switchedOffModule,
 } from "@/components/layout/module-page-gate";
 import { cn } from "@/lib/utils";
-import { isFullBleedPage } from "./full-bleed";
+import { isFullBleedPage, pageWidth } from "./full-bleed";
 import { useDocumentScrollMode } from "./document-scroll-mode";
 import {
   MAIN_CONTENT_WRAPPER_CLASS,
@@ -587,6 +587,7 @@ export function AuthShell({
               <div
                 data-slot="main-content-wrapper"
                 data-full-bleed={fullBleed ? "true" : undefined}
+                data-page-width={fullBleed ? undefined : pageWidth(pathname)}
                 className={
                   fullBleed
                     ? "flex min-h-0 flex-1 flex-col"

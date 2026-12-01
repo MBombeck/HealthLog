@@ -14916,7 +14916,6 @@
     "values": {
       "menuTitle": "Valeurs sous les lignes",
       "trigger": "Valeurs ({count})",
-      "noneInWindow": "Aucune valeur sur cette période",
       "series": {
         "BLOOD_PRESSURE_SYS": "Tension systolique",
         "BLOOD_PRESSURE_DIA": "Tension diastolique"
