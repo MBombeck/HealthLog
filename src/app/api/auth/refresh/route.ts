@@ -125,7 +125,8 @@ export const POST = apiHandler(async (request: NextRequest) => {
   }
 
   // `recovered`: the consumed token of a rotation whose answer never reached
-  // the device, exchanged again instead of read as a replay.
+  // the device, exchanged again instead of read as a replay. That exchange
+  // also wrote its own `auth.refresh.grace` row, under the account.
   const recovered = result.recovered === true;
   await auditLog("auth.token.refresh", {
     ipAddress: ip,

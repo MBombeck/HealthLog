@@ -116,21 +116,19 @@ describe("refresh rotation — paired access-token sunset", () => {
     const rotated = await rotate(first.refreshToken);
     if (!rotated.ok) throw new Error(`rotation failed: ${rotated.reason}`);
 
-    // The phone received the new pair and used it, so a replay of the
+    // The phone received the new pair and rotated it on, so a replay of the
     // consumed token is the stolen-token signal, not a lost answer.
-    await getPrismaClient().apiToken.update({
-      where: { tokenHash: hashToken(rotated.bundle.accessToken) },
-      data: { lastUsedAt: new Date() },
-    });
+    const live = await rotate(rotated.bundle.refreshToken);
+    if (!live.ok) throw new Error(`rotation failed: ${live.reason}`);
 
     // Replay of the consumed refresh token: the stolen-token defence.
     const replay = await rotate(first.refreshToken);
     expect(replay).toEqual({ ok: false, reason: "already_used" });
 
     // No window here: the live pair's access token is revoked, not sunset.
-    expect(await bearerVerdict(rotated.bundle.accessToken)).toBe("revoked");
+    expect(await bearerVerdict(live.bundle.accessToken)).toBe("revoked");
     const revokedRow = await getPrismaClient().apiToken.findUnique({
-      where: { tokenHash: hashToken(rotated.bundle.accessToken) },
+      where: { tokenHash: hashToken(live.bundle.accessToken) },
       select: { revoked: true },
     });
     expect(revokedRow?.revoked).toBe(true);

@@ -438,6 +438,8 @@ export function providerForAction(action: string): AuthProvider {
     action === "auth.token.refresh" ||
     action === "auth.token.refresh.failed" ||
     action === "auth.token.refresh.revoke" ||
+    action === "auth.refresh.grace" ||
+    action === "auth.refresh.reuse" ||
     action === "auth.token.revoke"
   ) {
     return "api_token";
