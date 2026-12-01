@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * The row of links under a feature page's header to the settings that act on
- * that page: the reminders and the care calendar on Check-ups, the calendar on
+ * The links from a feature page to the settings that act on that page: the
+ * reminders, the screening hints and the care calendar of Check-ups (rows on
+ * the page its wrench opens, through `useContextLinks`), the calendar on
  * Vaccinations, the report schedule on Documents, the emergency card on the
  * profile.
  *
@@ -90,23 +91,28 @@ export const CONTEXT_LINKS = {
 
 export type ContextLinkPage = keyof typeof CONTEXT_LINKS;
 
-export function ContextLinks({ page }: { page: ContextLinkPage }) {
-  const { t } = useTranslations();
+/** The page's links that apply to the viewer and the record on screen. */
+export function useContextLinks(
+  page: ContextLinkPage,
+): ReadonlyArray<ContextLink> {
   const { user } = useAuth();
   const viewer = useRecordViewer();
-  const links = (CONTEXT_LINKS[page] as ReadonlyArray<ContextLink>).filter(
-    (link) => {
-      if (link.module && user?.modules?.[link.module] === false) return false;
-      if (!viewer.inSharedRecord) return true;
-      return link.record
-        ? isRecordSurfacePartPresentable(
-            link.record.page,
-            link.record.part as never,
-            viewer,
-          )
-        : false;
-    },
-  );
+  return (CONTEXT_LINKS[page] as ReadonlyArray<ContextLink>).filter((link) => {
+    if (link.module && user?.modules?.[link.module] === false) return false;
+    if (!viewer.inSharedRecord) return true;
+    return link.record
+      ? isRecordSurfacePartPresentable(
+          link.record.page,
+          link.record.part as never,
+          viewer,
+        )
+      : false;
+  });
+}
+
+export function ContextLinks({ page }: { page: ContextLinkPage }) {
+  const { t } = useTranslations();
+  const links = useContextLinks(page);
   if (links.length === 0) return null;
   return (
     <div
