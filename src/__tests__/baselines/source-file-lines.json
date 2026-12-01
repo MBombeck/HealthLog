@@ -13,7 +13,7 @@
     "components/mood/mood-list.tsx": 1104,
     "components/records/life-circumstances-manager.tsx": 821,
     "components/timeline/timeline-chart.tsx": 1095,
-    "components/timeline/timeline-geometry.ts": 1291,
+    "components/timeline/timeline-geometry.ts": 1236,
     "lib/ai/anthropic-client.ts": 804,
     "lib/ai/coach/about-me.ts": 1001,
     "lib/ai/coach/coach-prose-grounding.ts": 1074,

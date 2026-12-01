@@ -14,21 +14,23 @@ import {
   placeText,
   seriesNameLines,
   createScale,
-  dateAtPointer,
   estimateTextWidth,
   fitText,
   gridTicks,
-  itemsInPeriod,
-  latestDataDate,
   layoutLane,
   layoutTimeline,
-  stepSelection,
   todayLabelFits,
   windowFor,
   wrapToWidth,
   type LaneLayout,
   type TimelineLayout,
 } from "../timeline-geometry";
+import {
+  dateAtPointer,
+  itemsInPeriod,
+  latestDataDate,
+  stepSelection,
+} from "../timeline-interaction";
 import { layoutSeries } from "../series-geometry";
 import { itemLine } from "../item-words";
 import { dayNumber } from "../timeline-dates";

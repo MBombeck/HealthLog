@@ -73,19 +73,18 @@ import {
 import {
   AXIS_HEIGHT,
   LANE_COLOR,
-  dateAtPointer,
   estimateTextWidth,
   fitText,
   gridTicks,
   todayLabelFits,
   wrapToWidth,
   layoutTimeline,
-  stepSelection,
   zoomShape,
   type PlacedPoint,
   type PlacedSpan,
   type TimeWindow,
 } from "./timeline-geometry";
+import { dateAtPointer, stepSelection } from "./timeline-interaction";
 import { SERIES_HEIGHT } from "./series-geometry";
 import { SeriesRowLabel } from "./series-row-label";
 import {
