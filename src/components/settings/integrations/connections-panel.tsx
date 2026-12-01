@@ -15,7 +15,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast, type ExternalToast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
 import { AppleHealthCard } from "@/components/settings/integrations/apple-health-card";
@@ -194,20 +194,21 @@ export function oauthReasonKey(
 /**
  * The toast action for a refusal that is fixed outside HealthLog: an account
  * without a Google Health profile. The guide says how, so the toast links to
- * it. Every other outcome gets no action.
+ * it. Every other outcome gets no action. The returned action carries only the
+ * label and a fixed docs link; nothing from the redirect's reason reaches it.
  */
-function oauthGuideAction(
+function setupGuideToastAction(
   provider: OAuthOutcomeProvider,
   reason: string,
   label: string,
-) {
-  if (provider !== "googleHealth" || reason !== "account_not_linked") return {};
+): ExternalToast["action"] {
+  if (provider !== "googleHealth" || reason !== "account_not_linked") {
+    return undefined;
+  }
   const guide = integrationDocsHref("google-health");
   return {
-    action: {
-      label,
-      onClick: () => window.open(guide, "_blank", "noopener"),
-    },
+    label,
+    onClick: () => window.open(guide, "_blank", "noopener"),
   };
 }
 
@@ -320,7 +321,7 @@ export function ConnectionsPanel({
       showErrorToast(t(`settings.${provider}OauthFailed`), {
         description: t(oauthReasonKey(provider, oauthOutcome.reason)),
         duration: 10_000,
-        ...oauthGuideAction(
+        action: setupGuideToastAction(
           provider,
           oauthOutcome.reason,
           t("settings.googleHealthOauthGuide"),
