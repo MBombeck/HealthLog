@@ -1,3 +1,5 @@
+import { pageHref } from "@/lib/links/hrefs";
+
 /**
  * Whether the shell renders a page edge to edge.
  *
@@ -36,7 +38,7 @@ export function isFullBleedPage(args: {
  */
 export type PageWidth = "standard" | "wide";
 
-const WIDE_PATHS: ReadonlySet<string> = new Set(["/timeline"]);
+const WIDE_PATHS: ReadonlySet<string> = new Set([pageHref("timeline")]);
 
 export function pageWidth(pathname: string): PageWidth {
   return WIDE_PATHS.has(pathname) ? "wide" : "standard";
