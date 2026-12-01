@@ -39,11 +39,11 @@ export function PageCustomizeButton({ onClick }: { onClick: () => void }) {
       title={t("pageCustomize.title")}
       onClick={onClick}
       className={cn(
-        "text-muted-foreground hover:text-foreground relative size-10",
+        "text-muted-foreground hover:text-foreground relative",
         "before:absolute before:-inset-1.5 before:content-['']",
       )}
     >
-      <Wrench className="size-5" aria-hidden="true" />
+      <Wrench className="size-4.5" aria-hidden="true" />
     </Button>
   );
 }

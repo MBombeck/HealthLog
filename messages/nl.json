@@ -2887,6 +2887,20 @@
       "removedToast": "Link naar bijsluiter verwijderd",
       "saveError": "De link naar de bijsluiter kon niet worden opgeslagen.",
       "searchShort": "Zoeken"
+    },
+    "backfillRange": {
+      "action": "Periode achteraf invoeren",
+      "from": "Van",
+      "to": "Tot en met",
+      "openCount": "{count, plural, one {# open dosis} other {# open doses}}",
+      "stock": "Trekt {units, plural, one {# eenheid} other {# eenheden}} van de voorraad af.",
+      "empty": "Geen open doses in deze periode.",
+      "confirm": "{count, plural, one {# dosis markeren als ingenomen} other {# doses markeren als ingenomen}}",
+      "rangeInvalid": "Kies hoogstens {days, plural, one {# dag} other {# dagen}}, uiterlijk tot vandaag.",
+      "loadFailed": "De open doses konden niet worden geladen.",
+      "done": "{count, plural, one {# dosis als ingenomen ingevoerd} other {# doses als ingenomen ingevoerd}}",
+      "nothing": "Niets in te voeren, alle doses in de periode zijn vastgelegd.",
+      "failed": "De doses konden niet worden ingevoerd. Probeer het opnieuw."
     }
   },
   "charts": {

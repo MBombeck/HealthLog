@@ -18,7 +18,8 @@ import { useTranslations } from "@/lib/i18n/context";
  * w-11` hit area so the 44 px WCAG 2.5.5 floor is honoured on touch.
  * The icon stays at 16 px; the surrounding padding does the work. The
  * input itself gets `pr-12` so user input never collides with the
- * toggle glyph.
+ * toggle glyph. On a desktop (`desk:`) the toggle is the 32 px compact
+ * tier, so it sits inside the 36 px field instead of standing out of it.
  */
 export function PasswordInput({
   className,
@@ -56,7 +57,7 @@ export function PasswordInput({
           visible ? t("common.hidePassword") : t("common.showPassword")
         }
         onClick={() => setVisible((v) => !v)}
-        className="text-muted-foreground hover:text-foreground absolute top-1/2 right-1 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md"
+        className="text-muted-foreground hover:text-foreground desk:size-control-compact absolute top-1/2 right-1 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md"
       >
         {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
       </button>

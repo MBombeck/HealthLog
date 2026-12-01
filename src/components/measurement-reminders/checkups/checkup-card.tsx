@@ -113,7 +113,7 @@ function CheckupMenu({
         <Button
           variant="ghost"
           size="icon-lg"
-          className="sm:size-10"
+          className="desk:size-control-compact sm:size-10"
           aria-label={t("common.moreOptions")}
         >
           <MoreVertical className="h-4 w-4" />
