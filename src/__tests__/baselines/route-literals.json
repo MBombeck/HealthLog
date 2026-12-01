@@ -1,7 +1,7 @@
 {
   "$comment": "Route literals for a page src/lib/links/hrefs.ts owns, per file under src outside the registry and tests. Maintained by src/__tests__/route-literal-guard.test.ts.",
-  "count": 130,
-  "total": 266,
+  "count": 127,
+  "total": 261,
   "entries": {
     "app/coach/page-client.tsx": 1,
     "app/custom-metrics/[id]/page.tsx": 1,
@@ -18,7 +18,6 @@
     "app/insights/steps/page.tsx": 1,
     "app/insights/weight/page.tsx": 1,
     "app/insights/workouts/[id]/page.tsx": 1,
-    "app/labs/[biomarkerId]/page.tsx": 1,
     "app/labs/[biomarkerId]/values/page.tsx": 1,
     "app/labs/page.tsx": 1,
     "app/measurements/page.tsx": 1,
@@ -63,7 +62,6 @@
     "components/labs/biomarker-header-actions.tsx": 1,
     "components/labs/lab-biomarker-detail.tsx": 1,
     "components/labs/lab-latest-values.tsx": 1,
-    "components/labs/lab-list-rows.tsx": 2,
     "components/layout/bottom-nav.tsx": 3,
     "components/layout/capture-picker.tsx": 1,
     "components/layout/context-links.tsx": 3,

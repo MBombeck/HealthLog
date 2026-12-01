@@ -61,6 +61,17 @@ describe("oauthReasonKey", () => {
     );
   });
 
+  it("names Google Health's connect refusals with their own copy", () => {
+    for (const reason of ["credentials", "redirect_uri", "redirect_https"]) {
+      expect(oauthReasonKey("googleHealth", reason)).toBe(
+        `settings.googleHealthOauthError.${reason}`,
+      );
+      expect(oauthReasonKey("whoop", reason)).toBe(
+        "settings.whoopOauthError.generic",
+      );
+    }
+  });
+
   it("names Oura's issuer refusal with its own copy, and only for Oura", () => {
     expect(oauthReasonKey("oura", "issuer")).toBe(
       "settings.ouraOauthError.issuer",

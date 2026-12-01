@@ -7163,7 +7163,10 @@
       "nocreds": "Google Health no está configurado. Añade arriba tus credenciales de OAuth de Google e inténtalo de nuevo.",
       "token": "El intercambio de token con Google falló. Vuelve a iniciar la conexión.",
       "generic": "Error desconocido al conectar. Vuelve a iniciar la conexión.",
-      "already_linked": "Esta cuenta de Google ya está conectada a otro perfil de HealthLog. Inicia sesión en Google con la cuenta de este perfil o desconéctala primero del otro perfil."
+      "already_linked": "Esta cuenta de Google ya está conectada a otro perfil de HealthLog. Inicia sesión en Google con la cuenta de este perfil o desconéctala primero del otro perfil.",
+      "credentials": "Las credenciales OAuth de Google guardadas ya no se pueden leer, normalmente porque cambió la clave de cifrado del servidor. Vuelve a guardar arriba el Client ID y el Client Secret.",
+      "redirect_uri": "HealthLog no puede construir su dirección de retorno de Google. Pide al operador que defina NEXT_PUBLIC_APP_URL con la dirección exacta en la que se accede a HealthLog (o GOOGLE_HEALTH_REDIRECT_URI en el mismo origen).",
+      "redirect_https": "Google solo acepta una dirección de retorno https (http solo funciona con localhost). Pide al operador que sirva HealthLog por https y defina NEXT_PUBLIC_APP_URL con esa dirección."
     },
     "integrations": {
       "withings": {
@@ -14390,7 +14393,7 @@
     "noMatchTitle": "Sin coincidencias",
     "createTitle": "Añadir una entrada",
     "editTitle": "Editar la entrada",
-    "formDescription": "Solo el nombre es obligatorio.",
+    "formDescription": "Basta con un nombre o un centro.",
     "name": "Nombre",
     "specialty": "Especialidad",
     "practice": "Consulta",

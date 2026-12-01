@@ -124,6 +124,10 @@ export class OpenAIClient implements AIProvider {
   reasoningEffort: ReasoningEffort | null = null;
   private config: OpenAIClientConfig;
 
+  get model(): string {
+    return this.config.model;
+  }
+
   constructor(config: OpenAIClientConfig) {
     this.config = config;
     this.type = config.providerType ?? "admin-key";
