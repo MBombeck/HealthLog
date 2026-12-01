@@ -11304,7 +11304,8 @@
       "openCollapsed": "Geen",
       "orderWithinGroups": "De volgorde geldt binnen elke categorie.",
       "orderHeading": "Volgorde van de categorieën",
-      "orderDefault": "Tot je er een verplaatst, staan de ingebouwde categorieën in een vaste volgorde, je eigen alfabetisch daarna en {other} als laatste."
+      "orderDefault": "Tot je er een verplaatst, staan de ingebouwde categorieën in een vaste volgorde, je eigen alfabetisch daarna en {other} als laatste.",
+      "singleCategory": "Al je waarden vallen in één categorie, dus de lijst blijft zonder groepen."
     },
     "sourceRange": {
       "fromReport": "Bereik van het lab: {range}",

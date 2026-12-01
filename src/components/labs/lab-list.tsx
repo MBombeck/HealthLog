@@ -337,7 +337,7 @@ export function LabList({
   const { t, locale } = useTranslations();
   const { canWriteDomain } = useRecordCapabilities();
   const canAddLab = canWriteDomain("labs");
-  const { prefs } = useModuleListPrefs("labs");
+  const { prefs, setGroupBy } = useModuleListPrefs("labs");
   const displayTz = useDisplayTimezone();
 
   // v1.22 — a short, factual line under each marker heading describing what the
@@ -440,8 +440,11 @@ export function LabList({
   );
 
   // Categories only when the person asked for them and the server says they
-  // add something; otherwise the flat list it always was.
-  const grouped = prefs.groupBy === "category" && data?.grouped === true;
+  // add something; otherwise the flat list it always was. The server groups
+  // from two categories on, one of them not "other" (`categoriseOverview`),
+  // so a single category, or only "other", stays flat and says why below.
+  const wantsGroups = prefs.groupBy === "category";
+  const grouped = wantsGroups && data?.grouped === true;
   const groups = useMemo(
     () => (grouped && categories ? groupMarkerRows(rows, categories) : null),
     [grouped, categories, rows],
@@ -488,8 +491,25 @@ export function LabList({
       categories={categories}
       sources={sources}
       total={rows.length}
+      grouping={
+        data?.grouped === true || wantsGroups
+          ? { value: prefs.groupBy, onChange: setGroupBy }
+          : undefined
+      }
     />
   );
+
+  // Asked for categories, but every value sits in one: say so rather than
+  // ignore the choice without a word.
+  const singleCategoryNote =
+    wantsGroups && data?.grouped === false ? (
+      <p
+        className="text-muted-foreground text-sm"
+        data-slot="labs-groups-single-category"
+      >
+        {t("labs.groups.singleCategory")}
+      </p>
+    ) : null;
 
   if (rows.length === 0) {
     return (
@@ -503,6 +523,7 @@ export function LabList({
   return (
     <div className="space-y-6">
       {filterRail}
+      {singleCategoryNote}
       <LabListContent
         view={prefs.view}
         rows={rows}

@@ -11304,7 +11304,8 @@
       "openCollapsed": "Keine",
       "orderWithinGroups": "Die Reihenfolge gilt innerhalb jeder Kategorie.",
       "orderHeading": "Reihenfolge der Kategorien",
-      "orderDefault": "Bis du eine verschiebst, stehen eingebaute Kategorien in fester Folge, deine eigenen alphabetisch und {other} zuletzt."
+      "orderDefault": "Bis du eine verschiebst, stehen eingebaute Kategorien in fester Folge, deine eigenen alphabetisch und {other} zuletzt.",
+      "singleCategory": "Alle deine Werte gehören zu einer Kategorie, daher bleibt die Liste ungruppiert."
     },
     "sourceRange": {
       "fromReport": "Laborbereich {range}",

@@ -11304,7 +11304,8 @@
       "openCollapsed": "Ninguna",
       "orderWithinGroups": "El orden se aplica dentro de cada categoría.",
       "orderHeading": "Orden de las categorías",
-      "orderDefault": "Hasta que muevas una, las categorías integradas siguen un orden fijo, las tuyas van por orden alfabético y {other} al final."
+      "orderDefault": "Hasta que muevas una, las categorías integradas siguen un orden fijo, las tuyas van por orden alfabético y {other} al final.",
+      "singleCategory": "Todos tus valores pertenecen a una sola categoría, así que la lista no se agrupa."
     },
     "sourceRange": {
       "fromReport": "Rango del laboratorio {range}",
