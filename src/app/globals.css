@@ -121,6 +121,39 @@ body,
 }
 
 /*
+ * `--control-h` — the standard control height the primitives read (`Button`
+ * `default` and `icon`, the fields from `sm` up): 40 px, and 36 px on a
+ * desktop (`desk:` below). A call site's own height class still wins over
+ * it, so the older hand-set heights stay what they were until they are swept.
+ */
+:root {
+  --control-h: 2.5rem;
+}
+@media (min-width: 40rem) and (hover: hover) and (pointer: fine) {
+  :root {
+    --control-h: 2.25rem;
+  }
+}
+
+/*
+ * `desk:` — a desktop: at least 640 px wide AND a mouse or trackpad. The
+ * control heights (UI standards §12) switch on this and on nothing else, so a
+ * phone, a touch tablet and a narrow window under a finger keep the 44 px
+ * touch sizes, and a width breakpoint alone never shrinks a target under a
+ * finger. Two heights under it:
+ *
+ *   h-control          36 px  page-level actions, form fields, footers
+ *   h-control-compact  32 px  actions inside a list row or a card header
+ *
+ * One row holds one of the two, never both.
+ */
+@custom-variant desk {
+  @media (min-width: 40rem) and (hover: hover) and (pointer: fine) {
+    @slot;
+  }
+}
+
+/*
  * `keyboard-open:` — while the on-screen keyboard is up (see the keyboard
  * rules further down). A bottom sheet then stands on the keyboard, not on
  * the home indicator, so its safe-area padding has nothing left to clear.
@@ -138,6 +171,9 @@ body,
      default scale starts at sm (640px), which leaves a gap between an iPhone SE
      and a small tablet where two-up grids of fixed-width content overflow. */
   --breakpoint-xs: 30rem;
+  /* Control heights under `desk:` (see the variant above). */
+  --spacing-control: 2.25rem;
+  --spacing-control-compact: 2rem;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);

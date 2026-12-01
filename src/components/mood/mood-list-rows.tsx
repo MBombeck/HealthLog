@@ -135,6 +135,7 @@ export function MoodTableRow({
           )}
           <DeleteButton
             domain="mind"
+            className="desk:size-control-compact"
             onConfirm={onDelete}
             title={t("mood.deleteConfirmTitle")}
             description={t("mood.deleteConfirmDescription")}
