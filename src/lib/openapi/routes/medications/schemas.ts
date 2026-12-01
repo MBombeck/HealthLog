@@ -1446,6 +1446,65 @@ export const resolvedSlotsResponse = z
       "Every active medication of the record that can be due (active, not as-needed, intake tracked), each with its resolved slots over the window.",
   });
 
+// `GET` / `POST /api/medications/{id}/intake/backfill` (v1.50.0): the open
+// scheduled doses of a range of days, and recording them as taken.
+export const medicationBackfillPreviewResponse = z
+  .object({
+    from: z.string().describe("First local day of the range, as sent."),
+    to: z.string().describe("Last local day of the range, as sent."),
+    count: z
+      .number()
+      .int()
+      .describe("How many open doses the range holds (the length of `slots`)."),
+    stockUnits: z
+      .number()
+      .nullable()
+      .describe(
+        "Units recording them would take from stock, capped at the stock on hand; null when there is no stock or nothing open.",
+      ),
+    slots: z
+      .array(
+        z.object({
+          slotInstant: isoDateTime().describe(
+            "The dose's scheduled time, the instant it is recorded at.",
+          ),
+          dayKey: z
+            .string()
+            .describe(
+              "The local day the dose belongs to in the record owner's zone, `YYYY-MM-DD`, for grouping.",
+            ),
+        }),
+      )
+      .describe("The open doses, oldest first."),
+  })
+  .meta({
+    id: "MedicationBackfillPreview",
+    description:
+      "The scheduled doses of the range that are neither taken nor skipped and whose time has come, from the same dose ledger and resolver as the dose history and the compliance rate: weekdays, interval and cyclic weeks, courses and schedule eras honoured, pause eras left out.",
+  });
+
+export const medicationBackfillResult = z
+  .object({
+    from: z.string(),
+    to: z.string(),
+    recorded: z
+      .number()
+      .int()
+      .describe(
+        "Doses this request recorded as taken at their scheduled time.",
+      ),
+    alreadyTaken: z
+      .number()
+      .int()
+      .describe(
+        "Open doses another write recorded first; nothing was stored for them.",
+      ),
+    slots: z
+      .array(isoDateTime())
+      .describe("The scheduled times this request recorded, oldest first."),
+  })
+  .meta({ id: "MedicationBackfillResult" });
+
 // Zod 4's `.meta()` returns a NEW instance carrying the id rather than
 // annotating in place, so the annotated clone is exported and the path table
 // references it — a bare call would register nothing.

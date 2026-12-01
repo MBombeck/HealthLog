@@ -11,6 +11,7 @@ import type {
   SleepNightOverlays,
 } from "@/hooks/use-sleep-night";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { isWholeNumberType } from "@/lib/measurements/vital-precision";
 import {
   NIGHT_OVERLAY_MAX_BRIDGE_MINUTES,
   nextOverlaySelection,
@@ -37,14 +38,6 @@ import { cn } from "@/lib/utils";
  */
 
 const SLOT_COLORS = ["var(--foreground)", "var(--chart-5)"] as const;
-
-/** Types whose readings read as whole numbers. */
-const WHOLE_NUMBER_TYPES = new Set([
-  "PULSE",
-  "HEART_RATE_VARIABILITY",
-  "HRV_RMSSD",
-  "OXYGEN_SATURATION",
-]);
 
 const KIND_LABEL_KEYS: Record<NightOverlayKind, string> = {
   pulse: "insights.sleep.hypnogram.overlay.kinds.pulse",
@@ -105,7 +98,7 @@ export function useNightOverlays(
       bare = false,
     ) => {
       const display = units.toDisplay(metric.type, value);
-      const digits = WHOLE_NUMBER_TYPES.has(metric.type)
+      const digits = isWholeNumberType(metric.type)
         ? 0
         : units.decimalsFor(metric.type);
       const number = fmt.number(display, digits);
@@ -134,6 +127,8 @@ export function useNightOverlays(
         points: metric.points.map((p) => ({ at: p.at, value: p.value })),
         maxBridgeMinutes: NIGHT_OVERLAY_MAX_BRIDGE_MINUTES[kind],
         format: (value) => format(metric, value),
+        formatTick: (value) => format(metric, value, true),
+        unit: units.unitFor(metric.type),
       };
     });
     const chartOverlay =
@@ -160,8 +155,8 @@ export function useNightOverlays(
 
 /**
  * The toggles under the chart, one per metric with a series. A chosen
- * toggle shows its line's colour and the range its scale spans, which is
- * how a line without an axis of its own is read.
+ * toggle shows its line's colour and the range of the night's readings; the
+ * line's own axis on the right of the chart gives its scale.
  */
 export function SleepNightOverlayChips({
   state,

@@ -24,8 +24,9 @@ import { cn } from "@/lib/utils";
  * Labels are written to fit half a phone row. Should one not (a long locale
  * on a narrow phone), the two buttons stack, each the full width, the
  * primary last: a last resort, measured rather than guessed from a
- * breakpoint. The row owns the buttons' height: 44 px on a phone, the
- * button's own size above it. Guard: `action-pair-guard.test.ts` (two
+ * breakpoint. The row owns the buttons' height: 44 px on a phone, 36 px on a
+ * desktop (`desk:`, the standard control tier), the button's own size
+ * between the two. A `compact` pair keeps the 32 px compact tier. Guard: `action-pair-guard.test.ts` (two
  * buttons per footer).
  */
 function ActionPair({
@@ -184,7 +185,7 @@ type ActionPairVariant = "footer" | "compact";
 
 const PAIR_CLASS: Record<ActionPairVariant, string> = {
   footer:
-    "ml-auto grid w-max shrink-0 auto-cols-fr grid-flow-col gap-2 *:w-full data-[stacked=true]:w-auto data-[stacked=true]:min-w-0 data-[stacked=true]:flex-1 data-[stacked=true]:auto-cols-auto data-[stacked=true]:grid-flow-row max-sm:w-full max-sm:*:min-h-11 *:data-[variant=outline]:border-transparent *:data-[variant=outline]:bg-muted *:data-[variant=outline]:text-muted-foreground *:data-[variant=outline]:font-normal *:data-[variant=outline]:shadow-none *:data-[variant=outline]:hover:bg-muted/70 *:data-[variant=outline]:hover:text-foreground",
+    "ml-auto grid w-max shrink-0 auto-cols-fr grid-flow-col gap-2 *:w-full data-[stacked=true]:w-auto data-[stacked=true]:min-w-0 data-[stacked=true]:flex-1 data-[stacked=true]:auto-cols-auto data-[stacked=true]:grid-flow-row max-sm:w-full max-sm:*:min-h-11 desk:*:min-h-control *:data-[variant=outline]:border-transparent *:data-[variant=outline]:bg-muted *:data-[variant=outline]:text-muted-foreground *:data-[variant=outline]:font-normal *:data-[variant=outline]:shadow-none *:data-[variant=outline]:hover:bg-muted/70 *:data-[variant=outline]:hover:text-foreground",
   compact: "grid w-full grid-cols-[1fr_1fr] gap-2 *:w-full *:only:col-start-2",
 };
 

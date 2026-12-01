@@ -66,6 +66,7 @@ export function readLastNight(
             value: true,
             measuredAt: true,
             sleepStage: true,
+            externalId: true,
             source: true,
             deviceType: true,
             timeZone: true,
@@ -80,7 +81,9 @@ export function readLastNight(
       return latest
         ? {
             night: latest.night,
-            asleepMinutes: Math.round(latest.asleepMinutes),
+            // Last night is the main night alone: a nap the same wake day
+            // belongs to the day's total, not to the night.
+            asleepMinutes: Math.round(latest.mainSession!.asleepMinutes),
           }
         : null;
     },

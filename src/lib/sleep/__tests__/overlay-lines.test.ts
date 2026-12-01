@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildOverlayRows,
+  overlayAxisTicks,
   rawKey,
   soloKey,
   type OverlayLineInput,
@@ -195,5 +196,69 @@ describe("buildOverlayRows", () => {
     const [lo, hi] = domains.pulse!;
     expect(lo).toBeLessThan(50);
     expect(hi).toBeGreaterThan(70);
+  });
+});
+
+describe("buildOverlayRows on a sparse night", () => {
+  it("keeps a few scattered readings apart: points, short pieces, gaps", () => {
+    // One reading, an hour of nothing, two readings 15 minutes apart, then
+    // one 25 minutes later: a point, one short piece, and another point.
+    const { rows } = build([
+      [4, 95],
+      [16, 94],
+      [19, 97],
+      [24, 96],
+    ]);
+    expect(valueAt(rows, 4, soloKey("pulse"))).toBe(1);
+    for (let idx = 5; idx < 16; idx++) expect(valueAt(rows, idx)).toBeNull();
+    expect(valueAt(rows, 17)).toBe(95);
+    expect(valueAt(rows, 17, rawKey("pulse"))).toBeNull();
+    expect(valueAt(rows, 16, soloKey("pulse"))).toBeNull();
+    for (let idx = 20; idx < 24; idx++) expect(valueAt(rows, idx)).toBeNull();
+    expect(valueAt(rows, 24, soloKey("pulse"))).toBe(1);
+  });
+
+  it("draws hourly readings as points only, however few", () => {
+    const { rows } = build([
+      [4, 95],
+      [16, 94],
+      [26, 97],
+    ]);
+    const drawn = rows.filter((r) => typeof r.pulse === "number");
+    expect(drawn.map((r) => r.t)).toEqual(
+      [4, 16, 26].map((i) => GRID_FROM + i * BUCKET),
+    );
+    expect(drawn.every((r) => r[soloKey("pulse")] === 1)).toBe(true);
+  });
+});
+
+describe("overlayAxisTicks", () => {
+  const whole = (v: number) => String(Math.round(v));
+  const oneDecimal = (v: number) => v.toFixed(1);
+
+  it("puts at most three round ticks inside the domain", () => {
+    const ticks = overlayAxisTicks([48.2, 71.9], whole);
+    expect(ticks).toEqual([50, 60, 70]);
+  });
+
+  it("never repeats a label on a narrow whole-number range", () => {
+    const ticks = overlayAxisTicks([93.4, 97.6], whole);
+    expect(ticks.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(ticks.map(whole)).size).toBe(ticks.length);
+    for (const t of ticks) expect(Number.isInteger(t)).toBe(true);
+  });
+
+  it("steps in tenths where the metric reads in tenths", () => {
+    const ticks = overlayAxisTicks([33.62, 34.08], oneDecimal);
+    // A step of 0.1 gives four ticks, too many; 0.2 is the next that fits.
+    expect(ticks).toEqual([33.8, 34]);
+  });
+
+  it("gives the middle when no two round ticks fit", () => {
+    expect(overlayAxisTicks([95.6, 96.4], whole)).toEqual([96]);
+  });
+
+  it("has nothing for an empty domain", () => {
+    expect(overlayAxisTicks([5, 5], whole)).toEqual([]);
   });
 });

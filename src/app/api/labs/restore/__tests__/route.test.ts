@@ -16,9 +16,20 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
+/** The rows the restore reads before it writes, in the shape it selects. */
+interface Candidate {
+  id: string;
+  value: number | null;
+  unit: string;
+  biomarker: { unit: string } | null;
+}
+const { findMany } = vi.hoisted(() => ({
+  findMany: vi.fn<(args: unknown) => Promise<Candidate[]>>(),
+}));
+
 vi.mock("@/lib/db", () => ({
   prisma: {
-    labResult: { updateMany: vi.fn() },
+    labResult: { findMany, updateMany: vi.fn() },
   },
 }));
 
@@ -77,6 +88,10 @@ beforeEach(() => {
     remaining: 59,
     reset: Date.now() + 60_000,
   } as never);
+  findMany.mockResolvedValue([
+    { id: "lab-1", value: 5.2, unit: "mmol/L", biomarker: { unit: "mmol/L" } },
+    { id: "lab-2", value: null, unit: "", biomarker: null },
+  ]);
   vi.mocked(prisma.labResult.updateMany).mockResolvedValue({
     count: 2,
   } as never);
@@ -91,12 +106,48 @@ describe("POST /api/labs/restore", () => {
       where: Record<string, unknown>;
       data: Record<string, unknown>;
     };
+    const read = findMany.mock.calls[0][0] as {
+      where: Record<string, unknown>;
+    };
+    expect(read.where).toEqual({
+      id: { in: ["lab-1", "lab-2"] },
+      userId: "user-1",
+      deletedAt: { not: null },
+    });
     expect(call.where).toEqual({
       id: { in: ["lab-1", "lab-2"] },
       userId: "user-1",
       deletedAt: { not: null },
     });
     expect(call.data).toEqual({ deletedAt: null });
+  });
+
+  it("keeps a number deleted once its marker's unit changed (#1116)", async () => {
+    findMany.mockResolvedValue([
+      { id: "lab-1", value: 30, unit: "ng/mL", biomarker: { unit: "µg/L" } },
+      { id: "lab-2", value: 4.1, unit: "mg/dl", biomarker: { unit: "mg/dL" } },
+      { id: "lab-3", value: null, unit: "ng/mL", biomarker: { unit: "µg/L" } },
+    ]);
+
+    await POST(postReq({ ids: ["lab-1", "lab-2", "lab-3"] }));
+
+    const call = vi.mocked(prisma.labResult.updateMany).mock.calls[0][0] as {
+      where: { id: { in: string[] } };
+    };
+    // A text result carries no number to mislabel; a spelling of the same
+    // unit relabels nothing.
+    expect(call.where.id.in).toEqual(["lab-2", "lab-3"]);
+  });
+
+  it("writes nothing when every candidate was written in another unit", async () => {
+    findMany.mockResolvedValue([
+      { id: "lab-1", value: 30, unit: "ng/mL", biomarker: { unit: "µg/L" } },
+    ]);
+
+    const res = await POST(postReq({ ids: ["lab-1"] }));
+    const json = (await res.json()) as { data: { restored: number } };
+    expect(json.data.restored).toBe(0);
+    expect(prisma.labResult.updateMany).not.toHaveBeenCalled();
   });
 
   it("writes an audit row naming how many readings came back", async () => {
@@ -113,9 +164,7 @@ describe("POST /api/labs/restore", () => {
   });
 
   it("reports zero and leaves the health score alone when nothing matched", async () => {
-    vi.mocked(prisma.labResult.updateMany).mockResolvedValue({
-      count: 0,
-    } as never);
+    findMany.mockResolvedValue([]);
 
     const res = await POST(postReq({ ids: ["forged"] }));
     expect(res.status).toBe(200);

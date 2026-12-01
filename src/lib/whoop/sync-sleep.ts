@@ -40,6 +40,61 @@ import {
   type WhoopMeasurementUpsert,
 } from "./sync-core";
 import { prisma } from "@/lib/db";
+import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
+import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
+import { getEvent } from "@/lib/logging/context";
+
+/**
+ * The night scores `mapSleep` writes for a main sleep and never for a nap,
+ * by the field tag that ends their externalId (`<sleep_id>:<tag>`).
+ */
+const NIGHT_SCORE_TAGS = [
+  "sleep_need",
+  "sleep_perf",
+  "sleep_eff",
+  "sleep_consistency",
+  "resp_rate",
+  "disturbances",
+] as const;
+
+/**
+ * Tombstone the night scores an earlier sync wrote for records WHOOP marks
+ * as naps; `mapSleep` no longer writes them, and the stored ones would keep
+ * standing in for the night. Bounded to the exact externalIds of the naps in
+ * this fetch, live rows only, soft delete; best effort like the segment
+ * sweep, so a failure warns and the next sync retries.
+ */
+async function sweepNapNightScores(
+  userId: string,
+  napIds: readonly string[],
+): Promise<void> {
+  if (napIds.length === 0) return;
+  try {
+    const stale = await prisma.measurement.findMany({
+      where: {
+        userId,
+        source: "WHOOP",
+        deletedAt: null,
+        externalId: {
+          in: napIds.flatMap((id) => NIGHT_SCORE_TAGS.map((t) => `${id}:${t}`)),
+        },
+      },
+      select: { id: true, type: true, measuredAt: true },
+    });
+    if (stale.length === 0) return;
+    await prisma.measurement.updateMany({
+      where: { id: { in: stale.map((r) => r.id) }, deletedAt: null },
+      data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
+    });
+    await afterMeasurementMutation(userId, stale, {
+      source: "sync",
+      label: "whoop.nap-scores",
+    });
+    invalidateUserMeasurements(userId);
+  } catch (err) {
+    getEvent()?.addWarning(`whoop: nap night-score sweep failed: ${err}`);
+  }
+}
 
 function enqueueMorningRefreshForMeasuredAts(
   userId: string,
@@ -102,6 +157,10 @@ export async function syncUserSleep(
   // Clear whatever an earlier scoring left under the re-fetched records before
   // the fresh set upserts (mirrors Google Health's replace-by-window order).
   await sweepStaleSleepSegments(userId, "WHOOP", sweeps);
+  await sweepNapNightScores(
+    userId,
+    records.filter((r) => r.nap && r.score).map((r) => r.id),
+  );
 
   // Accumulate committed chunks, then trigger once after the write pass settles.
   // The finally path also covers a later chunk failure without generating from
@@ -169,6 +228,9 @@ export async function syncWhoopSleepById(
   await sweepStaleSleepSegments(userId, "WHOOP", [
     { prefix: `${record.id}:`, keepIds },
   ]);
+  if (record.nap && record.score) {
+    await sweepNapNightScores(userId, [record.id]);
+  }
 
   const insertedSleepMeasuredAts: Date[] = [];
   const imported = await upsertWhoopMeasurements(userId, readings, {

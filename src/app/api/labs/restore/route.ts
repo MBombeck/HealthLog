@@ -21,6 +21,7 @@ import { prisma } from "@/lib/db";
 import { invalidateUserHealthScore } from "@/lib/cache/invalidate";
 import { withIdempotency } from "@/lib/idempotency";
 import { annotate } from "@/lib/logging/context";
+import { sameLabUnit } from "@/lib/labs/unit-normalise";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 const MAX_IDS_PER_BATCH = 200;
@@ -63,10 +64,38 @@ async function postRestore(request: NextRequest): Promise<Response> {
   const { ids } = parsed.data;
 
   // `userId`-scoped + `deletedAt != null`: a foreign / live id is skipped.
-  const { count } = await prisma.labResult.updateMany({
+  // A number whose marker changed its unit after the delete stays deleted:
+  // readers label it with the marker's unit, so bringing it back would show
+  // the old value under the new unit unconverted. The unit lock lets that
+  // change through once no live reading holds the old unit (#1116).
+  const candidates = await prisma.labResult.findMany({
     where: { id: { in: ids }, userId: user.id, deletedAt: { not: null } },
-    data: { deletedAt: null },
+    select: {
+      id: true,
+      value: true,
+      unit: true,
+      biomarker: { select: { unit: true } },
+    },
   });
+  const restorable = candidates
+    .filter(
+      (row) =>
+        row.value === null ||
+        row.biomarker === null ||
+        sameLabUnit(row.unit, row.biomarker.unit),
+    )
+    .map((row) => row.id);
+  const { count } =
+    restorable.length === 0
+      ? { count: 0 }
+      : await prisma.labResult.updateMany({
+          where: {
+            id: { in: restorable },
+            userId: user.id,
+            deletedAt: { not: null },
+          },
+          data: { deletedAt: null },
+        });
   if (count > 0) invalidateUserHealthScore(user.id);
 
   // Bringing a reading back is a health-data write and earns the same durable

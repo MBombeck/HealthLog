@@ -27,6 +27,7 @@ import { LabFilterRail } from "./lab-filter-rail";
 import {
   buildMarkerCategoryMap,
   filterMarkerRows,
+  labListFiltersToSearch,
   sortMarkerRows,
 } from "./lab-list-filters";
 import { useLabListFilters } from "./use-lab-list-filters";
@@ -40,6 +41,7 @@ import {
 import {
   LabCard,
   LabListRow,
+  LabListSearchContext,
   LIST_GRID_CLASS,
   LIST_SUBGRID_CLASS,
   toMarkerRows,
@@ -154,12 +156,9 @@ function CardGrid({
 }) {
   return (
     <ul
-      className={cn(
-        "grid list-none gap-4 p-0",
-        // A lone lab spans the full row rather than orphaning half of it;
-        // two or more fall into the two-up grid.
-        rows.length > 1 && "sm:grid-cols-2",
-      )}
+      // Two-up from `sm`; every card keeps its column width, a lone one too
+      // (`card-grid-2`, globals.css).
+      className="card-grid-2 grid list-none gap-4 p-0"
     >
       {rows.map((row) => (
         <LabCard key={row.key} row={row} underCategory={underCategory} />
@@ -503,13 +502,17 @@ export function LabList({
   return (
     <div className="space-y-6">
       {filterRail}
-      <LabListContent
-        view={prefs.view}
-        rows={rows}
-        groups={groups}
-        groupsOpen={groupsOpen}
-        isFiltered={effectiveIsFiltered}
-      />
+      <LabListSearchContext.Provider
+        value={labListFiltersToSearch(effectiveFilters)}
+      >
+        <LabListContent
+          view={prefs.view}
+          rows={rows}
+          groups={groups}
+          groupsOpen={groupsOpen}
+          isFiltered={effectiveIsFiltered}
+        />
+      </LabListSearchContext.Provider>
     </div>
   );
 }

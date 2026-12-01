@@ -237,11 +237,7 @@ export default function InsightsMedikamentePage() {
       {/* No `<MetricRangeControls>` here: medication compliance is
           event-driven, not a MeasurementType series, so the period-over-period
           range read has nothing to aggregate. */}
-      <div
-        className={
-          medications.length >= 2 ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"
-        }
-      >
+      <div className="card-grid-2 grid gap-4">
         {medications.map((med) => {
           const medicationSummary = medicationSummaryById.get(med.id);
           // The per-medication card runs its header through `<TileHeader>`

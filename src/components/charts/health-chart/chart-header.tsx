@@ -112,3 +112,15 @@ export function HealthChartHeader({
     </div>
   );
 }
+
+/** One line per drawn trend, under the header; nothing when there is none. */
+export function ChartTrendInfo({ info }: { info: readonly string[] }) {
+  if (info.length === 0) return null;
+  return (
+    <div className="text-muted-foreground mb-3 flex flex-wrap gap-3 text-xs">
+      {info.map((line) => (
+        <span key={line}>{line}</span>
+      ))}
+    </div>
+  );
+}

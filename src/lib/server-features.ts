@@ -52,6 +52,7 @@ export const SERVER_FEATURES = [
   "insights.briefing-glucose",
   "medication.side-effect-headache",
   "medication.low-stock-trigger",
+  "medication.intake-backfill",
   "insights.score-origin",
   "integrations.overview",
   "medication.efficacy-result",
@@ -174,6 +175,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "Medication side effects take entry HEADACHE (category COGNITIVE) on POST /api/medications/{id}/side-effects, and the list and the backup carry it.",
   "medication.low-stock-trigger":
     "GET /api/medications and GET /api/medications/{id} (and the create and edit answers) carry lowStockTriggerDays: max(lowStockRunwayDays, reorderLeadDays + one dose-interval) with the medication's own lead over the account default, null when the alert is off or nothing is consumed on a cadence; a row is low on stock when runwayDays <= lowStockTriggerDays.",
+  "medication.intake-backfill":
+    "GET /api/medications/{id}/intake/backfill?from=&to= (local days YYYY-MM-DD, at most 90, ending by today) lists the open scheduled doses of the range, resolved on the server (count, stockUnits, slots[] with slotInstant and dayKey); POST with { from, to } records each as taken at its slot time, stock used once per dose, nothing twice on a repeat, no per-dose push.",
   "insights.score-origin":
     "RECOVERY_SCORE, STRESS_SCORE and STRAIN_SCORE values on GET /api/insights/derived carry origin (estimate | device | computed) and deviceSource (the measurement source of a device value, else null); the health score composite carries weights (one { id, weight } per counted pillar, summing to 1) and each snapshot healthScore.pillars row its weight (null when it did not count); every scored pillar carries its own band (green | yellow | red), resolved on the server: value.band on the score report's pillars (/api/analytics) and band on each snapshot healthScore.pillars row (null when it did not count).",
   "medication.efficacy-result":

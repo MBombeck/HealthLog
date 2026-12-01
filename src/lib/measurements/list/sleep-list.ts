@@ -11,7 +11,7 @@
  *    source's per-stage spans), read exactly as the night view reads them.
  *  - no `dayKey` → one synthetic row per night, value = the day's TIME ASLEEP
  *    in minutes (the canonical unit): the main night plus that day's naps,
- *    `daySleepMinutes`, the same total the series and the sleep score read.
+ *    `nightSleepMinutes`, the same total the series and the sleep score read.
  *    The main night alone rides as `mainAsleepMinutes`, beside its stage
  *    breakdown, nap count and awakenings, so the UI can caption the night
  *    without a second fetch.
@@ -30,7 +30,7 @@ import { getUnitForType } from "@/lib/validations/measurement";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { resolveStoredTimezone } from "@/lib/tz/resolver";
 import {
-  daySleepMinutes,
+  nightSleepMinutes,
   pickMainNightAndNaps,
   reconstructSleepSessions,
   type SleepSession,
@@ -135,7 +135,7 @@ export async function sleepListResponse(
       // Synthetic id mirrors the series route's `sleep:<night>` shape.
       id: `sleep:${night}`,
       type: "SLEEP_DURATION",
-      value: Math.round(daySleepMinutes({ main, naps })),
+      value: Math.round(nightSleepMinutes({ main, naps })),
       mainAsleepMinutes: main ? Math.round(main.asleepMinutes) : null,
       unit: dayUnit,
       source: main?.source ?? naps[0]?.source ?? "MANUAL",

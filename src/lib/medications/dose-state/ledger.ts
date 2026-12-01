@@ -245,7 +245,14 @@ export async function loadDoseLedgers(input: {
   return out;
 }
 
-/** The ledger of `medication` over `[from, to]`. */
+/**
+ * The ledger of `medication` over `[from, to]`.
+ *
+ * `assumeTaken` adds takes that are not stored, each on its own instant, as
+ * if they had been recorded: the slots a planned write would fill. A rolling
+ * cadence re-anchors its grid at every take, so the slots after a gap only
+ * appear once the slot before them counts as taken.
+ */
 export async function loadDoseLedger(input: {
   medication: DoseLedgerMedication;
   userId: string;
@@ -253,14 +260,45 @@ export async function loadDoseLedger(input: {
   from: Date;
   to: Date;
   now: Date;
+  assumeTaken?: readonly Date[];
 }): Promise<DoseLedger> {
-  const ledgers = await loadDoseLedgers({
-    userId: input.userId,
+  if (!input.assumeTaken?.length) {
+    const ledgers = await loadDoseLedgers({
+      userId: input.userId,
+      userTz: input.userTz,
+      now: input.now,
+      ledgers: [input],
+    });
+    return ledgers.get(input.medication.id) as DoseLedger;
+  }
+  const reads = await readWindowIntakesBatch(input.userId, [
+    { medicationId: input.medication.id, from: input.from },
+  ]);
+  const read = reads.get(input.medication.id) ?? {
+    events: [],
+    anchorBefore: null,
+  };
+  const assumed: WindowIntake[] = input.assumeTaken.map((at, i) => ({
+    id: `assumed-${i}`,
+    medicationId: input.medication.id,
+    scheduledFor: at,
+    takenAt: at,
+    skipped: false,
+    autoMissed: false,
+    attributionSource: "AUTO",
+    doseTaken: null,
+    source: "WEB",
+    autoRecorded: false,
+  }));
+  return composeDoseLedger({
+    medication: input.medication,
     userTz: input.userTz,
+    from: input.from,
+    to: input.to,
     now: input.now,
-    ledgers: [input],
+    events: [...read.events, ...assumed],
+    anchorBefore: read.anchorBefore,
   });
-  return ledgers.get(input.medication.id) as DoseLedger;
 }
 
 /** The ledger from its intakes: pure, no database. */
