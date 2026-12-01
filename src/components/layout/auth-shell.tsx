@@ -44,7 +44,7 @@ import {
   switchedOffModule,
 } from "@/components/layout/module-page-gate";
 import { cn } from "@/lib/utils";
-import { isFullBleedPage } from "./full-bleed";
+import { isFullBleedPage, pageWidth } from "./full-bleed";
 import { useDocumentScrollMode } from "./document-scroll-mode";
 import {
   MAIN_CONTENT_WRAPPER_CLASS,
@@ -572,33 +572,13 @@ export function AuthShell({
                 fullBleed ? "flex flex-col" : "[scrollbar-gutter:stable]",
               )}
             >
-              {/*
-              v1.4.33 — container normalised on `max-w-screen-xl`
-              (1280 px) so dashboard / settings / admin all hit the
-              same content frame. Pre-v1.4.33 the dashboard
-              shell capped at `max-w-[76.8rem]` (1228 px) while the
-              settings/admin shells used `max-w-screen-xl`, producing a
-              52 px lateral wobble on every route switch.
-
-              The bottom padding clears the floating Coach button in
-              either shell (`MAIN_CONTENT_WRAPPER_CLASS`,
-              `--floating-action-clearance` in globals.css).
-            */}
-              <div
-                data-slot="main-content-wrapper"
-                data-full-bleed={fullBleed ? "true" : undefined}
-                className={
-                  fullBleed
-                    ? "flex min-h-0 flex-1 flex-col"
-                    : MAIN_CONTENT_WRAPPER_CLASS
-                }
-              >
+              <MainContentFrame fullBleed={fullBleed} pathname={pathname}>
                 {outsideSharedRecord ? (
                   <SharedRecordUnavailable />
                 ) : (
                   <ModulePageGate>{children}</ModulePageGate>
                 )}
-              </div>
+              </MainContentFrame>
             </main>
           </div>
           {/* A page's side panel (the Coach's docked conversations) is a
@@ -659,5 +639,40 @@ export function AuthShell({
           code loads on first use. */}
       <CommandPaletteMount />
     </CoachLaunchProvider>
+  );
+}
+
+/**
+ * The content frame inside `<main>`.
+ *
+ * Every page shares one `max-w-screen-xl` (1280 px) frame, so dashboard,
+ * settings and admin hold the same content width and a route switch does not
+ * shift the content sideways. A wide page (`pageWidth`) grows past it on large
+ * windows.
+ *
+ * The bottom padding clears the floating Coach button in either shell
+ * (`MAIN_CONTENT_WRAPPER_CLASS`, `--floating-action-clearance` in
+ * globals.css). A full-bleed page drops the frame and its padding.
+ */
+function MainContentFrame({
+  fullBleed,
+  pathname,
+  children,
+}: {
+  fullBleed: boolean;
+  pathname: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      data-slot="main-content-wrapper"
+      data-full-bleed={fullBleed ? "true" : undefined}
+      data-page-width={fullBleed ? undefined : pageWidth(pathname)}
+      className={
+        fullBleed ? "flex min-h-0 flex-1 flex-col" : MAIN_CONTENT_WRAPPER_CLASS
+      }
+    >
+      {children}
+    </div>
   );
 }
