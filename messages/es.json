@@ -14595,7 +14595,7 @@
     "noMatchDescription": "Ninguna entrada coincide con esta búsqueda.",
     "createTitle": "Añadir una entrada",
     "editTitle": "Editar la entrada",
-    "formDescription": "Solo el nombre es obligatorio.",
+    "formDescription": "Basta con un nombre o un centro.",
     "name": "Nombre",
     "specialty": "Especialidad",
     "practice": "Consulta",

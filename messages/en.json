@@ -14595,7 +14595,7 @@
     "noMatchDescription": "No entry matches this search.",
     "createTitle": "Add an entry",
     "editTitle": "Edit entry",
-    "formDescription": "Only the name is required.",
+    "formDescription": "A name or a practice is enough.",
     "name": "Name",
     "specialty": "Specialty",
     "practice": "Practice",
