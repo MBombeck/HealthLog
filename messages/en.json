@@ -7429,7 +7429,10 @@
       "nocreds": "Google Health is not configured. Add your Google OAuth credentials above and try again.",
       "token": "The token exchange with Google failed. Please start the connection again.",
       "generic": "Unknown error while connecting. Please start the connection again.",
-      "already_linked": "This Google account is already connected to another HealthLog profile. Sign in to Google with the account that belongs to this profile, or disconnect it from the other profile first."
+      "already_linked": "This Google account is already connected to another HealthLog profile. Sign in to Google with the account that belongs to this profile, or disconnect it from the other profile first.",
+      "credentials": "The saved Google OAuth credentials can no longer be read, usually because the server's encryption key changed. Save the Client ID and Client Secret again above.",
+      "redirect_uri": "HealthLog cannot build its Google callback address. Ask the operator to set NEXT_PUBLIC_APP_URL to the exact address HealthLog is reached at (or GOOGLE_HEALTH_REDIRECT_URI on the same origin).",
+      "redirect_https": "Google only accepts an https callback address (http works for localhost alone). Ask the operator to serve HealthLog over https and set NEXT_PUBLIC_APP_URL to that address."
     },
     "integrations": {
       "withings": {
