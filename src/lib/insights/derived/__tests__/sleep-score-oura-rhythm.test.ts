@@ -130,8 +130,9 @@ describe("Sleep Score rhythm on an Oura month", () => {
       (n) => n.night >= "2026-09-02",
     );
     const napOnly = nights.find((n) => n.night === "2026-09-10")!;
-    // The day still counts its nap...
-    expect(napOnly.asleepMinutes).toBeGreaterThan(0);
+    // The day still counts its nap, as the day's total; it has no night.
+    expect(napOnly.dayAsleepMinutes).toBeGreaterThan(0);
+    expect(napOnly.asleepMinutes).toBe(0);
     // ...but a nap is no point on the sleep rhythm.
     expect(napOnly.midpoint).toBeNull();
     const regular = nights.find((n) => n.night === "2026-09-11")!;
