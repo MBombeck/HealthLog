@@ -16,7 +16,7 @@
  * Reads and writes the same payload as the alert cards
  * (`event-switch-card.tsx`), so the two cannot disagree.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Grid3x3 } from "lucide-react";
 
@@ -60,6 +60,14 @@ interface PreferencesData {
    * a response cached by a build before the field.
    */
   eventDefaults?: Record<string, boolean>;
+}
+
+interface MatrixProps {
+  eventTypes: string[];
+  channels: ChannelInfo[];
+  isEnabled: (channelId: string, eventType: string) => boolean;
+  pending: boolean;
+  onToggle: (channelId: string, eventType: string, enabled: boolean) => void;
 }
 
 export function NotificationMatrix({
@@ -135,6 +143,15 @@ export function NotificationMatrix({
   const channels = data?.channels ?? [];
   const eventTypes = data?.eventTypes ?? [];
   const active = channels.filter((ch) => ch.globallyEnabled);
+  const ready = !isLoading && !isError && active.length > 0;
+
+  // The group renders after its data, so the browser's own jump to
+  // `#per-channel` (the old address forwards here) finds nothing yet.
+  useEffect(() => {
+    if (ready && window.location.hash === "#per-channel") {
+      document.getElementById("per-channel")?.scrollIntoView();
+    }
+  }, [ready]);
 
   if (!isAuthenticated) return null;
   if (!isLoading && !isError && active.length === 0) return null;
@@ -176,71 +193,15 @@ export function NotificationMatrix({
         />
       ) : (
         <>
-          <div className="bg-card border-border hidden overflow-hidden rounded-xl border md:block">
-            <table className="w-full">
-              <thead>
-                <tr className="border-border border-b">
-                  <th className="text-muted-foreground px-4 py-3 text-left text-xs font-medium">
-                    {t("notifications.eventColumn")}
-                  </th>
-                  {active.map((ch) => (
-                    <th
-                      key={ch.id}
-                      className="px-4 py-3 text-center text-xs font-medium"
-                    >
-                      <span className="text-muted-foreground">{ch.label}</span>
-                      {!ch.enabled && (
-                        <span className="text-muted-foreground block text-xs">
-                          {t("notifications.channelDisabled")}
-                        </span>
-                      )}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {eventTypes.map((eventType, idx) => {
-                  const nameKey = eventTranslationKey(eventType);
-                  return (
-                    <tr
-                      key={eventType}
-                      className={
-                        idx < eventTypes.length - 1
-                          ? "border-border border-b"
-                          : ""
-                      }
-                    >
-                      <td className="px-4 py-3">
-                        <div className="text-sm font-medium">{t(nameKey)}</div>
-                        <div className="text-muted-foreground text-xs">
-                          {t(eventDescriptionTranslationKey(eventType))}
-                        </div>
-                      </td>
-                      {active.map((ch) => {
-                        const disabled = !ch.enabled;
-                        return (
-                          <td key={ch.id} className="px-4 py-3 text-center">
-                            <Switch
-                              aria-label={`${t(nameKey)} - ${ch.label}`}
-                              checked={isEnabled(ch.id, eventType) && !disabled}
-                              disabled={disabled || toggle.isPending}
-                              onCheckedChange={(checked: boolean) =>
-                                toggle.mutate({
-                                  channelId: ch.id,
-                                  eventType,
-                                  enabled: checked,
-                                })
-                              }
-                            />
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <MatrixTable
+            eventTypes={eventTypes}
+            channels={active}
+            isEnabled={isEnabled}
+            pending={toggle.isPending}
+            onToggle={(channelId, eventType, enabled) =>
+              toggle.mutate({ channelId, eventType, enabled })
+            }
+          />
 
           <PhoneKinds
             eventTypes={eventTypes}
@@ -266,6 +227,78 @@ export function NotificationMatrix({
   );
 }
 
+/** On a wide screen: every kind a row, every channel a column. */
+function MatrixTable({
+  eventTypes,
+  channels,
+  isEnabled,
+  pending,
+  onToggle,
+}: MatrixProps) {
+  const { t } = useTranslations();
+  return (
+    <div className="bg-card border-border hidden overflow-hidden rounded-xl border md:block">
+      <table className="w-full">
+        <thead>
+          <tr className="border-border border-b">
+            <th className="text-muted-foreground px-4 py-3 text-left text-xs font-medium">
+              {t("notifications.eventColumn")}
+            </th>
+            {channels.map((ch) => (
+              <th
+                key={ch.id}
+                className="px-4 py-3 text-center text-xs font-medium"
+              >
+                <span className="text-muted-foreground">{ch.label}</span>
+                {!ch.enabled && (
+                  <span className="text-muted-foreground block text-xs">
+                    {t("notifications.channelDisabled")}
+                  </span>
+                )}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {eventTypes.map((eventType, idx) => {
+            const nameKey = eventTranslationKey(eventType);
+            return (
+              <tr
+                key={eventType}
+                className={
+                  idx < eventTypes.length - 1 ? "border-border border-b" : ""
+                }
+              >
+                <td className="px-4 py-3">
+                  <div className="text-sm font-medium">{t(nameKey)}</div>
+                  <div className="text-muted-foreground text-xs">
+                    {t(eventDescriptionTranslationKey(eventType))}
+                  </div>
+                </td>
+                {channels.map((ch) => {
+                  const disabled = !ch.enabled;
+                  return (
+                    <td key={ch.id} className="px-4 py-3 text-center">
+                      <Switch
+                        aria-label={`${t(nameKey)} - ${ch.label}`}
+                        checked={isEnabled(ch.id, eventType) && !disabled}
+                        disabled={disabled || pending}
+                        onCheckedChange={(checked: boolean) =>
+                          onToggle(ch.id, eventType, checked)
+                        }
+                      />
+                    </td>
+                  );
+                })}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /**
  * On a phone: one row per kind, naming the channels it reaches; a tap opens
  * the kind's switches in a sheet. The table needs a wider screen.
@@ -276,13 +309,7 @@ function PhoneKinds({
   isEnabled,
   pending,
   onToggle,
-}: {
-  eventTypes: string[];
-  channels: ChannelInfo[];
-  isEnabled: (channelId: string, eventType: string) => boolean;
-  pending: boolean;
-  onToggle: (channelId: string, eventType: string, enabled: boolean) => void;
-}) {
+}: MatrixProps) {
   const { t } = useTranslations();
   const [openEvent, setOpenEvent] = useState<string | null>(null);
   return (
