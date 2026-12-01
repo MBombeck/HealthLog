@@ -2,12 +2,14 @@
 
 /**
  * One notification kind as a card in Settings > Notifications: its name, what
- * it is for, and one switch for every delivery channel at once.
+ * it is for, one switch for every delivery channel at once and, when there
+ * are several channels, a switch for each.
  *
- * The matrix under "Notifications per channel" holds the same answer per
- * channel; this card writes the same rows (`PUT /api/notifications/
- * preferences`, one per active channel) and reads the same payload, so the two
- * cannot disagree. It exists so a kind that matters on its own (a new sign-in,
+ * The card is the one place its kind is switched: the per-channel group at
+ * the foot of the page leaves these kinds out (`CARD_OWNED_EVENTS` in
+ * `notification-matrix.tsx`). It writes the same rows (`PUT
+ * /api/notifications/preferences`, one per channel) and reads the same
+ * payload. It exists so a kind that matters on its own (a new sign-in,
  * a lasting change in a vital) can be found and switched where people look for
  * notifications, and so it is visible before any channel is set up: then the
  * switch waits, and the one note above the group (`AlertsNoChannelNote`) says
@@ -22,6 +24,7 @@ import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { InlineAction } from "@/components/ui/inline-action";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Switch } from "@/components/ui/switch";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { apiGet, apiPut } from "@/lib/api/api-fetch";
 import { CONFIRM_SAVED } from "@/lib/api/mutation-feedback";
 import { showErrorToast } from "@/lib/errors/error-toast";
@@ -36,6 +39,7 @@ import { queryKeys } from "@/lib/query-keys";
 interface PreferencesPayload {
   channels: Array<{
     id: string;
+    label: string;
     enabled: boolean;
     globallyEnabled: boolean;
   }>;
@@ -133,6 +137,21 @@ export function EventSwitchCard({
       }),
   });
 
+  const channelWrite = useMutation({
+    meta: CONFIRM_SAVED,
+    mutationFn: (v: { channelId: string; enabled: boolean }) =>
+      apiPut("/api/notifications/preferences", { ...v, eventType }),
+    onError: (error) => {
+      showErrorToast(t("settings.sections.notifications.alerts.saveError"), {
+        cause: error,
+      });
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.notificationsPreferences(),
+      }),
+  });
+
   if (!offered) return null;
   const name = t(eventTranslationKey(eventType));
   const noChannel = prefs.isSuccess && channels.length === 0;
@@ -158,6 +177,26 @@ export function EventSwitchCard({
           />
         }
       />
+      {channels.length > 1 ? (
+        <div
+          className="divide-border divide-y"
+          data-slot="event-switch-channels"
+        >
+          {channels.map((ch) => (
+            <SwitchRow
+              key={ch.id}
+              id={`${anchor}-${ch.id}`}
+              label={ch.label}
+              aria-label={`${name} - ${ch.label}`}
+              checked={preferenceCellEnabled(prefs.data, ch.id, eventType)}
+              disabled={write.isPending || channelWrite.isPending}
+              onCheckedChange={(checked: boolean) =>
+                channelWrite.mutate({ channelId: ch.id, enabled: checked })
+              }
+            />
+          ))}
+        </div>
+      ) : null}
       {prefs.isError ? (
         <QueryErrorRow
           inset

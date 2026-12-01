@@ -33,16 +33,16 @@ import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { VorsorgeReminderSwitchesCard } from "@/components/measurement-reminders/vorsorge-settings";
 import { Button } from "@/components/ui/button";
 import { InlineAction } from "@/components/ui/inline-action";
-import { NOTIFICATIONS_PER_CHANNEL_HREF } from "@/lib/links/hrefs";
 
 /**
  * `<NotificationsSection>` — Settings → Notifications ("Benachrichtigungen").
  *
  * The one home for every reminder kind. A reminder whose settings belong to
  * one place is set here; a reminder that is set where its subject lives (a
- * medication's dose times on the medication, the cycle reminders in the
- * per-channel group at the foot) gets a row here that says where, so nothing has to be
- * found by luck.
+ * medication's dose times on the medication) gets a row here that says
+ * where, so nothing has to be found by luck. Which channel a kind reaches is
+ * the per-channel group at the foot; the cycle reminders, which have no
+ * settings of their own, are switched only there.
  *
  * Each card is shown only while its module is on, read from the resolved
  * `useAuth().user.modules` map and failing open, so a stale `/me` payload
@@ -66,7 +66,6 @@ export function NotificationsSection() {
 
   const moodEnabled = user?.modules?.mood !== false;
   const medsEnabled = user?.modules?.medications !== false;
-  const cycleEnabled = user?.modules?.cycle !== false;
   const coachEnabled =
     !mounted || isSurfaceVisible("settings:coach", user?.modules);
 
@@ -110,7 +109,7 @@ export function NotificationsSection() {
 
         {/* Reminders set where their subject lives. One row each, saying
             where; nothing here writes. */}
-        {medsEnabled || cycleEnabled ? (
+        {medsEnabled ? (
           <SettingsCard data-slot="notifications-elsewhere">
             <SettingsCardHeader
               anchor="other-reminders"
@@ -133,33 +132,17 @@ export function NotificationsSection() {
                   </InlineAction>
                 </li>
               ) : null}
-              {cycleEnabled ? (
-                <li
-                  id="cycle-reminders"
-                  className="scroll-mt-28 space-y-1 py-3 first:pt-0"
-                >
-                  <p className="text-sm font-medium">
-                    {t("settings.sections.notifications.elsewhere.cycle.title")}
-                  </p>
-                  <InlineAction asChild tone="muted">
-                    <Link href={NOTIFICATIONS_PER_CHANNEL_HREF}>
-                      {t(
-                        "settings.sections.notifications.elsewhere.cycle.link",
-                      )}
-                      <ChevronRight className="size-3.5" aria-hidden="true" />
-                    </Link>
-                  </InlineAction>
-                </li>
-              ) : null}
             </ul>
           </SettingsCard>
         ) : null}
       </section>
 
       {/* Group 2 — Alerts: what the app tells you about on its own, not a
-          reminder you set. Each card switches its kind on every channel at
-          once and stays visible before any channel exists, so a kind that is
-          off by default can be found at all. */}
+          reminder you set. Each card owns its kind: one switch for every
+          channel at once, and a switch per channel when there are several,
+          so the per-channel group below leaves these kinds out. The cards
+          stay visible before any channel exists, so a kind that is off by
+          default can be found at all. */}
       <section className="space-y-4">
         <SectionHeading
           icon={Siren}
@@ -198,8 +181,8 @@ export function NotificationsSection() {
         </div>
       </section>
 
-      {/* Group 4 — every kind against every channel. Absent until a channel
-          exists; the alerts group says where one is added. */}
+      {/* Group 4 — which channel each remaining kind reaches. Absent until a
+          channel exists; the alerts group says where one is added. */}
       <NotificationMatrix isAuthenticated={isAuthenticated} />
 
       {/* The way to the delivery channels, at the END of the page: a screen

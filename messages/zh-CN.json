@@ -5751,10 +5751,6 @@
           "doses": {
             "title": "服药剂量",
             "link": "打开用药"
-          },
-          "cycle": {
-            "title": "周期",
-            "link": "打开通知矩阵"
           }
         },
         "snooze": {

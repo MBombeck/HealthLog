@@ -65,7 +65,7 @@ test.describe("notifications per channel live in Settings", () => {
     if (isMobile) {
       // One row per kind; a tap opens that kind's channel switches.
       const row = group.locator(
-        '[data-slot="notifications-kinds"] [data-event-type="SECURITY_ALERT"]',
+        '[data-slot="notifications-kinds"] [data-event-type="MEDICATION_REMINDER"]',
       );
       await expect(row).toBeVisible();
       await row.click();
@@ -73,8 +73,11 @@ test.describe("notifications per channel live in Settings", () => {
         page.getByRole("switch", { name: /- Telegram$/ }),
       ).toBeVisible();
     } else {
-      await expect(group.locator("table th")).toHaveCount(2);
-      await expect(group.getByRole("switch")).toHaveCount(2);
+      // One reminder row; the security alert is its card's, not the table's.
+      await expect(group.getByRole("switch")).toHaveCount(1);
+      await expect(
+        page.getByRole("switch", { name: "Medication reminder - Telegram" }),
+      ).toBeVisible();
     }
   });
 });

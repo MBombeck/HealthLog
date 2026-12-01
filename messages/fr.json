@@ -5751,10 +5751,6 @@
           "doses": {
             "title": "Prises de médicaments",
             "link": "Ouvrir les médicaments"
-          },
-          "cycle": {
-            "title": "Cycle",
-            "link": "Ouvrir la grille des notifications"
           }
         },
         "snooze": {

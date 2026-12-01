@@ -5751,10 +5751,6 @@
           "doses": {
             "title": "약 복용",
             "link": "약 열기"
-          },
-          "cycle": {
-            "title": "주기",
-            "link": "알림 표 열기"
           }
         },
         "snooze": {

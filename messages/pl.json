@@ -5751,10 +5751,6 @@
           "doses": {
             "title": "Dawki leków",
             "link": "Otwórz leki"
-          },
-          "cycle": {
-            "title": "Cykl",
-            "link": "Otwórz tabelę powiadomień"
           }
         },
         "snooze": {

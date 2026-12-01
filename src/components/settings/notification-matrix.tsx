@@ -8,13 +8,17 @@
  * under the same name and bell, so one place answered "notifications" twice.
  * The old address forwards here (next.config.ts).
  *
+ * It answers one question, which channel a kind reaches, so a row is a name
+ * and its switches; what a kind is says its card above or, on a phone, the
+ * sheet. The kinds an alert card owns (`CARD_OWNED_EVENTS`) are left out:
+ * that card holds their channel switches, and a kind is switched in one
+ * place. The rest is sorted under the page's own two headings, reminders and
+ * alerts.
+ *
  * Wide screens get the table; a phone gets one row per kind naming the
  * channels it reaches, and a tap opens that kind's switches in a sheet. The
  * group is absent while no channel exists: the alerts group above already
  * says where a channel is added, and a matrix without columns says nothing.
- *
- * Reads and writes the same payload as the alert cards
- * (`event-switch-card.tsx`), so the two cannot disagree.
  */
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -62,8 +66,53 @@ interface PreferencesData {
   eventDefaults?: Record<string, boolean>;
 }
 
-interface MatrixProps {
+/** The kinds whose card in the alerts group holds their channel switches. */
+export const CARD_OWNED_EVENTS: readonly string[] = [
+  "SECURITY_ALERT",
+  "MEASUREMENT_ANOMALY",
+  "SYNC_STALLED",
+];
+
+/** Kinds that remind of something the person set up or keeps. */
+const REMINDER_EVENTS = new Set([
+  "MEDICATION_REMINDER",
+  "MOOD_REMINDER",
+  "CYCLE_PERIOD_SOON",
+  "CYCLE_PERIOD_CONFIRM",
+  "CYCLE_FERTILE_SOON",
+  "TRYING_TO_CONCEIVE",
+  "COACH_NUDGE",
+  "MEDICATION_LOW_STOCK",
+  "MEASUREMENT_REMINDER",
+  "DAILY_BRIEFING",
+]);
+
+interface KindGroup {
+  key: "reminders" | "alerts";
+  titleKey: string;
   eventTypes: string[];
+}
+
+/** The kinds the matrix shows, under the page's two headings; empty groups drop. */
+export function groupMatrixKinds(eventTypes: string[]): KindGroup[] {
+  const shown = eventTypes.filter((e) => !CARD_OWNED_EVENTS.includes(e));
+  const groups: KindGroup[] = [
+    {
+      key: "reminders",
+      titleKey: "settings.sections.notifications.remindersHeading",
+      eventTypes: shown.filter((e) => REMINDER_EVENTS.has(e)),
+    },
+    {
+      key: "alerts",
+      titleKey: "settings.sections.notifications.alerts.heading",
+      eventTypes: shown.filter((e) => !REMINDER_EVENTS.has(e)),
+    },
+  ];
+  return groups.filter((g) => g.eventTypes.length > 0);
+}
+
+interface MatrixProps {
+  groups: KindGroup[];
   channels: ChannelInfo[];
   isEnabled: (channelId: string, eventType: string) => boolean;
   pending: boolean;
@@ -141,7 +190,7 @@ export function NotificationMatrix({
     preferenceCellEnabled(data, channelId, eventType);
 
   const channels = data?.channels ?? [];
-  const eventTypes = data?.eventTypes ?? [];
+  const groups = groupMatrixKinds(data?.eventTypes ?? []);
   const active = channels.filter((ch) => ch.globallyEnabled);
   const ready = !isLoading && !isError && active.length > 0;
 
@@ -194,7 +243,7 @@ export function NotificationMatrix({
       ) : (
         <>
           <MatrixTable
-            eventTypes={eventTypes}
+            groups={groups}
             channels={active}
             isEnabled={isEnabled}
             pending={toggle.isPending}
@@ -204,7 +253,7 @@ export function NotificationMatrix({
           />
 
           <PhoneKinds
-            eventTypes={eventTypes}
+            groups={groups}
             channels={active}
             isEnabled={isEnabled}
             pending={toggle.isPending}
@@ -229,7 +278,7 @@ export function NotificationMatrix({
 
 /** On a wide screen: every kind a row, every channel a column. */
 function MatrixTable({
-  eventTypes,
+  groups,
   channels,
   isEnabled,
   pending,
@@ -259,41 +308,45 @@ function MatrixTable({
             ))}
           </tr>
         </thead>
-        <tbody>
-          {eventTypes.map((eventType, idx) => {
-            const nameKey = eventTranslationKey(eventType);
-            return (
-              <tr
-                key={eventType}
-                className={
-                  idx < eventTypes.length - 1 ? "border-border border-b" : ""
-                }
+        {groups.map((group) => (
+          <tbody key={group.key} data-group={group.key}>
+            <tr className="border-border border-b">
+              <th
+                scope="colgroup"
+                colSpan={channels.length + 1}
+                className="px-4 pt-4 pb-2 text-left text-sm font-medium"
               >
-                <td className="px-4 py-3">
-                  <div className="text-sm font-medium">{t(nameKey)}</div>
-                  <div className="text-muted-foreground text-xs">
-                    {t(eventDescriptionTranslationKey(eventType))}
-                  </div>
-                </td>
-                {channels.map((ch) => {
-                  const disabled = !ch.enabled;
-                  return (
-                    <td key={ch.id} className="px-4 py-3 text-center">
-                      <Switch
-                        aria-label={`${t(nameKey)} - ${ch.label}`}
-                        checked={isEnabled(ch.id, eventType) && !disabled}
-                        disabled={disabled || pending}
-                        onCheckedChange={(checked: boolean) =>
-                          onToggle(ch.id, eventType, checked)
-                        }
-                      />
-                    </td>
-                  );
-                })}
-              </tr>
-            );
-          })}
-        </tbody>
+                {t(group.titleKey)}
+              </th>
+            </tr>
+            {group.eventTypes.map((eventType) => {
+              const name = t(eventTranslationKey(eventType));
+              return (
+                <tr
+                  key={eventType}
+                  className="border-border border-b last:border-b-0"
+                >
+                  <td className="px-4 py-3 text-sm">{name}</td>
+                  {channels.map((ch) => {
+                    const disabled = !ch.enabled;
+                    return (
+                      <td key={ch.id} className="px-4 py-3 text-center">
+                        <Switch
+                          aria-label={`${name} - ${ch.label}`}
+                          checked={isEnabled(ch.id, eventType) && !disabled}
+                          disabled={disabled || pending}
+                          onCheckedChange={(checked: boolean) =>
+                            onToggle(ch.id, eventType, checked)
+                          }
+                        />
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        ))}
       </table>
     </div>
   );
@@ -304,7 +357,7 @@ function MatrixTable({
  * the kind's switches in a sheet. The table needs a wider screen.
  */
 function PhoneKinds({
-  eventTypes,
+  groups,
   channels,
   isEnabled,
   pending,
@@ -314,26 +367,31 @@ function PhoneKinds({
   const [openEvent, setOpenEvent] = useState<string | null>(null);
   return (
     <>
-      <ListGroup className="md:hidden" data-slot="notifications-kinds">
-        {eventTypes.map((eventType) => {
-          const on = channels.filter(
-            (ch) => ch.enabled && isEnabled(ch.id, eventType),
-          );
-          return (
-            <ListItem
-              key={eventType}
-              data-event-type={eventType}
-              onSelect={() => setOpenEvent(eventType)}
-              title={t(eventTranslationKey(eventType))}
-              meta={
-                on.length > 0
-                  ? on.map((ch) => ch.label).join(", ")
-                  : t("common.status.off")
-              }
-            />
-          );
-        })}
-      </ListGroup>
+      {groups.map((group) => (
+        <div key={group.key} className="space-y-2 md:hidden">
+          <h3 className="text-sm font-medium">{t(group.titleKey)}</h3>
+          <ListGroup data-slot="notifications-kinds" data-group={group.key}>
+            {group.eventTypes.map((eventType) => {
+              const on = channels.filter(
+                (ch) => ch.enabled && isEnabled(ch.id, eventType),
+              );
+              return (
+                <ListItem
+                  key={eventType}
+                  data-event-type={eventType}
+                  onSelect={() => setOpenEvent(eventType)}
+                  title={t(eventTranslationKey(eventType))}
+                  meta={
+                    on.length > 0
+                      ? on.map((ch) => ch.label).join(", ")
+                      : t("common.status.off")
+                  }
+                />
+              );
+            })}
+          </ListGroup>
+        </div>
+      ))}
       <ResponsiveSheet
         open={openEvent !== null}
         onOpenChange={(open) => {

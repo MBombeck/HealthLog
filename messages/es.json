@@ -5751,10 +5751,6 @@
           "doses": {
             "title": "Tomas de medicación",
             "link": "Abrir medicamentos"
-          },
-          "cycle": {
-            "title": "Ciclo",
-            "link": "Abrir la matriz de notificaciones"
           }
         },
         "snooze": {

@@ -5751,10 +5751,6 @@
           "doses": {
             "title": "Medicatie-innames",
             "link": "Medicatie openen"
-          },
-          "cycle": {
-            "title": "Cyclus",
-            "link": "Meldingenoverzicht openen"
           }
         },
         "snooze": {

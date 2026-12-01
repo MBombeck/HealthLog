@@ -5751,10 +5751,6 @@
           "doses": {
             "title": "Medication doses",
             "link": "Open medications"
-          },
-          "cycle": {
-            "title": "Cycle",
-            "link": "Open the notification matrix"
           }
         },
         "snooze": {

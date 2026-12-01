@@ -42,7 +42,11 @@ vi.mock("@tanstack/react-query", () => ({
   }),
 }));
 
-import { NotificationMatrix } from "../notification-matrix";
+import {
+  CARD_OWNED_EVENTS,
+  groupMatrixKinds,
+  NotificationMatrix,
+} from "../notification-matrix";
 
 function render() {
   return renderToStaticMarkup(
@@ -173,5 +177,22 @@ describe("<NotificationMatrix>", () => {
     expect(html).toMatch(
       /aria-label="Mood reminder - Telegram"[^>]*data-state="unchecked"|data-state="unchecked"[^>]*aria-label="Mood reminder - Telegram"/,
     );
+  });
+
+  it("leaves out the kinds an alert card owns and sorts the rest under two headings", () => {
+    const groups = groupMatrixKinds([
+      "MEDICATION_REMINDER",
+      "SECURITY_ALERT",
+      "SYNC_STALLED",
+      "MEASUREMENT_ANOMALY",
+      "BACKUP_HEALTH",
+      "CYCLE_PERIOD_SOON",
+    ]);
+    expect(groups.map((g) => [g.key, g.eventTypes])).toEqual([
+      ["reminders", ["MEDICATION_REMINDER", "CYCLE_PERIOD_SOON"]],
+      ["alerts", ["BACKUP_HEALTH"]],
+    ]);
+    const shown = groups.flatMap((g) => g.eventTypes);
+    for (const owned of CARD_OWNED_EVENTS) expect(shown).not.toContain(owned);
   });
 });
