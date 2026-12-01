@@ -14931,7 +14931,6 @@
     "values": {
       "menuTitle": "Werte unter den Spuren",
       "trigger": "Werte ({count})",
-      "noneInWindow": "Keine Werte in diesem Zeitraum",
       "series": {
         "BLOOD_PRESSURE_SYS": "Blutdruck sys.",
         "BLOOD_PRESSURE_DIA": "Blutdruck dia."

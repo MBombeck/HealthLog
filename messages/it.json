@@ -14931,7 +14931,6 @@
     "values": {
       "menuTitle": "Valori sotto le corsie",
       "trigger": "Valori ({count})",
-      "noneInWindow": "Nessun valore in questo periodo",
       "series": {
         "BLOOD_PRESSURE_SYS": "Pressione sistolica",
         "BLOOD_PRESSURE_DIA": "Pressione diastolica"

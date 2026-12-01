@@ -492,7 +492,6 @@ describe("value line colours", () => {
               selectedBucket="2026-01-01"
               seriesLabel={seriesLabel}
               seriesColor={seriesColor}
-              t={(key) => key}
               fmt={format}
             />
           </svg>

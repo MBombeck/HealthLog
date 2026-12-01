@@ -14931,7 +14931,6 @@
     "values": {
       "menuTitle": "Values under the lanes",
       "trigger": "Values ({count})",
-      "noneInWindow": "No values in this range",
       "series": {
         "BLOOD_PRESSURE_SYS": "Blood pressure sys.",
         "BLOOD_PRESSURE_DIA": "Blood pressure dia."
