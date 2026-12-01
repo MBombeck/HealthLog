@@ -16396,7 +16396,6 @@
   },
   "imaging": {
     "title": "영상 검사",
-    "examsHeading": "검사",
     "addFirst": "첫 검사 추가",
     "createTitle": "새 검사",
     "editTitle": "검사 편집",
