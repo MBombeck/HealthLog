@@ -4,9 +4,8 @@ import {
   currentCourseNumber,
   type MedicationCourseFields,
 } from "@/components/medications/course-fields";
-import { useState, useEffect, useReducer } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { showErrorToast } from "@/lib/errors/error-toast";
+import { useEffect, useReducer } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useMedicationIntake } from "@/components/medications/use-medication-intake";
 import { useCardDoseSnooze } from "@/components/medications/card-parts/use-dose-snooze";
 import { MedicationCardMenu } from "@/components/medications/medication-card-menu";
@@ -30,17 +29,11 @@ import { shownAdherence } from "@/lib/medications/shown-adherence";
 import { resolveNextDueDayLabel } from "@/lib/medications/next-due-day-label";
 import { cardLowStockRunwayDays } from "@/lib/medications/supply-runway";
 import { useTranslations, useFormatters } from "@/lib/i18n/context";
-import {
-  invalidateKeys,
-  medicationDependentKeys,
-  queryKeys,
-} from "@/lib/query-keys";
-import { apiGet, apiPost } from "@/lib/api/api-fetch";
+import { queryKeys } from "@/lib/query-keys";
+import { apiGet } from "@/lib/api/api-fetch";
 import { useMedicationComplianceSummary } from "@/lib/queries/use-medication-compliance-summary";
-import { LogInjectionSiteDialog } from "@/components/medications/log-injection-site-dialog";
-import { useGlobalExcludedInjectionSites } from "@/lib/medications/use-injection-site-prefs";
+import { useInjectionSitePrompt } from "@/components/medications/use-injection-site-prompt";
 import { useAuth } from "@/hooks/use-auth";
-import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 
 interface Schedule {
@@ -81,6 +74,8 @@ interface Medication {
   trackInjectionSites?: boolean;
   /** v1.8.5 — per-medication allowed / preferred injection sites. */
   allowedInjectionSites?: string[];
+  /** #1784 — the sites a picker offers, resolved by the server. */
+  offeredInjectionSites?: string[];
   active: boolean;
   notificationsEnabled: boolean;
   pausedAt: string | null;
@@ -168,7 +163,6 @@ export function MedicationCard({
   onOpenHistory,
   highlighted = false,
 }: MedicationCardProps) {
-  const queryClient = useQueryClient();
   const { t, locale } = useTranslations();
   // v1.16.9 — the card reasons in the PROFILE timezone (the snapshot the
   // session carries); Berlin stays the last-resort fallback so logged-out
@@ -177,25 +171,13 @@ export function MedicationCard({
   const userTz = user?.timezone || DEFAULT_TIMEZONE;
   const fmt = useFormatters();
   const weekdayLabel = useWeekdayLabel();
-  // v1.8.5 — post-dose injection-site prompt state. Holds the intake
-  // event id returned by the take POST so the confirm handler can PATCH
-  // the chosen site onto it. Null = dialog closed.
-  const [siteIntakeId, setSiteIntakeId] = useState<string | null>(null);
-  const globalExcluded = useGlobalExcludedInjectionSites();
-  const tracksInjection =
-    medication.deliveryForm === "INJECTION" &&
-    medication.trackInjectionSites === true;
-
   // Take / skip / Undo live in a hook shared with the GLP-1 card; the card
   // keeps its follow-up, the (skippable) injection-site prompt.
   const snooze = useCardDoseSnooze(medication);
+  const sitePrompt = useInjectionSitePrompt(medication);
   const { intakeLoading, recordIntake } = useMedicationIntake({
     medication,
-    onRecorded: (eventId, skipped) => {
-      if (!skipped && tracksInjection && eventId) {
-        setSiteIntakeId(eventId);
-      }
-    },
+    onRecorded: sitePrompt.onRecorded,
   });
 
   // v1.16.8 — the per-card compliance read rides the ONE batched
@@ -230,28 +212,6 @@ export function MedicationCard({
     const interval = setInterval(forceUpdate, 60_000);
     return () => clearInterval(interval);
   }, []);
-
-  async function confirmInjectionSite(site: InjectionSiteKey) {
-    const intakeId = siteIntakeId;
-    if (!intakeId) return;
-    // v1.11.5 — keep the dialog open until the PATCH resolves. On failure
-    // surface a toast and re-throw so the dialog stays mounted with the
-    // chosen site instead of dismissing as though the site had been saved.
-    try {
-      await apiPost("/api/medications/intake", {
-        intakeId,
-        status: "taken",
-        injectionSite: site,
-      });
-    } catch (err) {
-      showErrorToast(t("medications.logInjectionSiteSaveFailed"), {
-        cause: err,
-      });
-      throw err;
-    }
-    await invalidateKeys(queryClient, medicationDependentKeys);
-    setSiteIntakeId(null);
-  }
 
   // v1.8.6 — the two compliance windows scale with the dosing cadence. When
   // the server supplies `complianceDisplay` the card reads its cadence-scaled
@@ -456,20 +416,8 @@ export function MedicationCard({
       takeSlot={takeSlot}
       snooze={snooze}
     >
-      {/* v1.8.5 — post-dose injection-site capture (optional, skippable). */}
-      {tracksInjection && (
-        <LogInjectionSiteDialog
-          open={siteIntakeId !== null}
-          medicationName={medication.name}
-          allowedInjectionSites={
-            (medication.allowedInjectionSites ?? []) as InjectionSiteKey[]
-          }
-          globalExcludedInjectionSites={globalExcluded}
-          history={[]}
-          onConfirm={confirmInjectionSite}
-          onSkip={() => setSiteIntakeId(null)}
-        />
-      )}
+      {/* The post-dose injection-site prompt (optional, skippable). */}
+      {sitePrompt.dialog}
     </MedicationCardBody>
   );
 }

@@ -8,6 +8,8 @@ import {
   isSiteAllowed,
   nearestSiteAt,
   nextInjectionSite,
+  offeredInjectionSites,
+  type InjectionSiteKey,
 } from "@/lib/medications/injection-sites";
 
 describe("injection-sites", () => {
@@ -218,6 +220,52 @@ describe("injection-sites", () => {
         expect(SITE_COORDS[site].x).toBeGreaterThanOrEqual(0);
         expect(SITE_COORDS[site].y).toBeGreaterThanOrEqual(0);
       }
+    });
+  });
+
+  describe("offeredInjectionSites() — the resolved wire list (#1784)", () => {
+    const injection = {
+      deliveryForm: "INJECTION",
+      trackInjectionSites: true,
+      allowedInjectionSites: [] as InjectionSiteKey[],
+    };
+
+    it("offers every site minus the exclusion when none is chosen", () => {
+      expect(offeredInjectionSites(injection, ["THIGH_LEFT"])).toEqual(
+        INJECTION_SITE_KEYS.filter((s) => s !== "THIGH_LEFT"),
+      );
+    });
+
+    it("offers the chosen sites minus the exclusion, in canonical order", () => {
+      expect(
+        offeredInjectionSites(
+          {
+            ...injection,
+            allowedInjectionSites: [
+              "THIGH_RIGHT",
+              "THIGH_LEFT",
+              "ABDOMEN_LEFT",
+            ],
+          },
+          ["THIGH_LEFT"],
+        ),
+      ).toEqual(["ABDOMEN_LEFT", "THIGH_RIGHT"]);
+    });
+
+    it("offers nothing when sites are not tracked or it is not an injection", () => {
+      expect(
+        offeredInjectionSites(
+          {
+            ...injection,
+            trackInjectionSites: false,
+            allowedInjectionSites: ["THIGH_LEFT"],
+          },
+          [],
+        ),
+      ).toEqual([]);
+      expect(
+        offeredInjectionSites({ ...injection, deliveryForm: "ORAL" }, []),
+      ).toEqual([]);
     });
   });
 });

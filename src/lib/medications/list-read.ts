@@ -47,6 +47,7 @@ import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 import { withMedicationNote } from "@/lib/medications/medication-note";
 import { withLowStockTriggers } from "@/lib/medications/low-stock-trigger";
+import { offeredInjectionSites } from "@/lib/medications/injection-sites";
 
 export type MedicationsListResult = Array<Record<string, unknown>>;
 
@@ -82,6 +83,7 @@ export async function buildMedicationsList(
     eraFloors,
     usableStock,
     inventoryCounts,
+    siteOwner,
   ] = await Promise.all([
     prisma.medication.findMany({
       where: { userId },
@@ -167,6 +169,12 @@ export async function buildMedicationsList(
       by: ["medicationId"],
       where: { userId },
       _count: { id: true },
+    }),
+    // The account-wide injection-site exclusion, for the resolved
+    // `offeredInjectionSites` each row publishes.
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { globalExcludedInjectionSites: true },
     }),
   ]);
 
@@ -340,6 +348,12 @@ export async function buildMedicationsList(
       // Apple Health) from a native HealthLog medication. NULL for a native
       // medication.
       externalSource: m.externalSource ?? null,
+      // #1784 — the sites a picker offers, resolved here so no client
+      // re-derives "empty means every site" or the account exclusion.
+      offeredInjectionSites: offeredInjectionSites(
+        m,
+        siteOwner?.globalExcludedInjectionSites ?? [],
+      ),
       lastTakenAt: lastTakenAtByMedicationId[m.id] ?? null,
       todayEventCount:
         (todayEventCountByMedId[m.id] ?? 0) +
