@@ -160,8 +160,13 @@ export function PageHeader({
       {topSlot}
       <div
         data-slot="page-header-row"
+        // One action's height (`min-h-11`) at the least, with or without
+        // actions: a page's content then starts the same distance below its
+        // title whether the header carries a 44 px button, a 36 px one or
+        // none. Check-ups' four views each bring their own header, and the
+        // view switch moved by up to 12 px from one view to the next.
         className={cn(
-          "grid items-start gap-x-3 gap-y-1.5",
+          "grid min-h-11 items-start gap-x-3 gap-y-1.5",
           actions ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-1",
           actions && stackActionsOnPhone && "max-sm:grid-cols-1",
         )}

@@ -128,9 +128,9 @@ const BARE_CHECKUPS: Record<string, { count: number; why: string }> = {
     count: 1,
     why: "the key of the checkups page's own context-link row, not a link",
   },
-  "components/measurement-reminders/vorsorge-section.tsx": {
+  "components/settings/vorsorge-section.tsx": {
     count: 1,
-    why: "the checkups page mounting its own context-link row",
+    why: "the checkups wrench page reading the checkups page's context links",
   },
   "components/measurement-reminders/vorsorge-dashboard-card.tsx": {
     count: 1,
