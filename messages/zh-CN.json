@@ -11327,7 +11327,8 @@
       "openCollapsed": "不展开",
       "orderWithinGroups": "顺序在每个类别内生效。",
       "orderHeading": "类别顺序",
-      "orderDefault": "在你调整之前，内置类别保持固定顺序，自建类别按字母排在后面，{other} 排最后。"
+      "orderDefault": "在你调整之前，内置类别保持固定顺序，自建类别按字母排在后面，{other} 排最后。",
+      "singleCategory": "你的所有数值都属于同一类别，因此列表不分组。"
     },
     "sourceRange": {
       "fromReport": "化验单范围 {range}",

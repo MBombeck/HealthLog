@@ -82,7 +82,7 @@ export const nutritionMealPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Nutrients"],
       summary: "List meal entries (v1.50)",
       description:
-        "The live meals of a window, oldest first (at most 2000). Default window: the last 7 days; `from` and `to` at most 93 days apart. Cookie or wildcard token; READ on the measurements section of a shared record. Behind the opt-in `nutrients` module.",
+        "The live meals of a window, oldest first (at most 2000), and of each local day only the meals its energy total counts: the source whose day total wins, and within it one app (the one a Health Connect day total sums), so two apps mirroring the same meal list it once and the rows add up to the day total. Default window: the last 7 days; `from` and `to` at most 93 days apart. Cookie or wildcard token; READ on the measurements section of a shared record. Behind the opt-in `nutrients` module.",
       requestParams: { query: mealListQuerySchema },
       responses: {
         "200": ok("The meals.", mealListResponseSchema, "MealListEnvelope"),

@@ -58,11 +58,24 @@ export function dayTotalFromMeals(
   }>,
   appRank?: AppRank,
 ): Record<string, number> {
-  const byApp = new Map<string, Array<Record<string, number>>>();
+  return sumMealNutrients(mealsOfDayApp(meals, appRank));
+}
+
+/**
+ * The meals of the one app a day counts: the best ranked app where a ranking
+ * is given, else the one with the most meals, then the first by name. The
+ * day total sums these, and the meal list shows only these
+ * (`mealsShownPerDay`), so the rows under a total always add up to it.
+ */
+export function mealsOfDayApp<T extends { sourceApp: string | null }>(
+  meals: readonly T[],
+  appRank?: AppRank,
+): T[] {
+  const byApp = new Map<string, T[]>();
   for (const meal of meals) {
     const key = meal.sourceApp ?? "";
     const list = byApp.get(key) ?? [];
-    list.push(storedNutrients(meal.nutrients));
+    list.push(meal);
     byApp.set(key, list);
   }
   const rank = (app: string) => (appRank ? appRank(app) : 0);
@@ -70,9 +83,18 @@ export function dayTotalFromMeals(
     ([a, x], [b, y]) =>
       rank(a) - rank(b) || y.length - x.length || a.localeCompare(b),
   )[0];
+  return chosen?.[1] ?? [];
+}
+
+/** The per-code sum of the meals' stored nutrients. */
+export function sumMealNutrients(
+  meals: ReadonlyArray<{ nutrients: Prisma.JsonValue }>,
+): Record<string, number> {
   const sum = ownRecord<number>();
-  for (const nutrients of chosen?.[1] ?? []) {
-    for (const [code, amount] of Object.entries(nutrients)) {
+  for (const meal of meals) {
+    for (const [code, amount] of Object.entries(
+      storedNutrients(meal.nutrients),
+    )) {
       sum[code] = (sum[code] ?? 0) + amount;
     }
   }

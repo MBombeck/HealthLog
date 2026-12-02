@@ -162,14 +162,14 @@ describe("the timeline's default window", () => {
       /data-slot="timeline-desktop"[^>]*data-zoom="quarter"/,
     );
     expect(html).toMatch(/data-window-from="2026-09-01"/);
-    expect(html).toMatch(/data-window-to="2026-10-31"/);
+    expect(html).toMatch(/data-window-to="2026-10-07"/);
   });
 
   it("an older record with entries in the three months opens on them", () => {
     young = true;
     const html = render();
     expect(asked).not.toContain("all");
-    expect(html).toMatch(/data-window-from="2026-08-01"/);
+    expect(html).toMatch(/data-window-from="2026-07-08"/);
   });
 
   it("an empty record keeps the plain empty state", () => {

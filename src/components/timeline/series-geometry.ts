@@ -150,7 +150,7 @@ export function layoutSeries(
     const y = (v: number) => rowTop + height * (1 - (v - lo) / (hi - lo));
     const points = inside.map((p) => {
       const mid = (dayNumber(p.t) + dayNumber(bucketAfter(p.t, bucket))) / 2;
-      const x = Math.min(scale.x1, Math.max(scale.x0, scale.x(mid)));
+      const x = Math.min(scale.markX1, Math.max(scale.markX0, scale.x(mid)));
       return {
         t: p.t,
         mean: p.mean,
@@ -257,7 +257,7 @@ export function layoutLabSeries(
     const y = (v: number) => rowTop + height * (1 - (v - lo) / (hi - lo));
     const points = inside.map((p) => ({
       ...p,
-      x: Math.min(scale.x1, Math.max(scale.x0, scale.xMid(p.date))),
+      x: Math.min(scale.markX1, Math.max(scale.markX0, scale.xMid(p.date))),
       y: y(p.value),
     }));
     // eslint-disable-next-line healthlog/no-unlocalised-decimal -- SVG coordinates, read by the renderer, not a person

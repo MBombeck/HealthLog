@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 299,
-  "total": 92575,
+  "total": 92571,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 275,
     "app/api/admin/notifications/reminder-check/route.ts :: apiHandler(arg)": 206,
@@ -139,7 +139,7 @@
     "components/medications/sections/api-tokens-row.tsx :: ApiTokensRow": 293,
     "components/medications/sections/composition-section.tsx :: CompositionEditor": 359,
     "components/medications/sections/inventory-dialogs.tsx :: AddInventoryDialog": 226,
-    "components/medications/sections/inventory-section.tsx :: InventorySection": 367,
+    "components/medications/sections/inventory-section.tsx :: InventorySection": 363,
     "components/medications/side-effects-section.tsx :: SideEffectsSection": 517,
     "components/medications/wizard/medication-wizard-dialog.tsx :: WizardDialogShell": 431,
     "components/mood/manage/tag-groups-card.tsx :: TagGroupsCard": 251,

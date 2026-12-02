@@ -88,7 +88,8 @@ import {
   timelineSearch,
   type TimelineRange,
 } from "./timeline-url";
-import { LANE_ORDER, latestDataDate, windowFor } from "./timeline-geometry";
+import { LANE_ORDER, windowFor } from "./timeline-geometry";
+import { latestDataDate } from "./timeline-interaction";
 import {
   LayersMenu,
   TimelineValuesMenu,

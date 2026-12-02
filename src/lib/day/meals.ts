@@ -8,12 +8,13 @@
  *
  * Meals ride the values section and the nutrients module, as the day's
  * nutrient totals do. They are a detail of those totals and are never added
- * into them.
+ * into them; the day lists only the meals its total counts
+ * (`readShownMeals`), the same rows as the meal list.
  */
 import type { DayEvent } from "@/lib/day/contract";
 import { prisma } from "@/lib/db";
 import { recordHref } from "@/lib/links/hrefs";
-import { MEAL_DTO_SELECT, toMealDTO } from "@/lib/nutrition/meals/read";
+import { readShownMeals } from "@/lib/nutrition/meals/read";
 import type { MealEntryDTO } from "@/lib/nutrition/meals/shared";
 
 /** The `meta` code of a meal row; exported for the unit suite. */
@@ -41,18 +42,14 @@ export function mealDayEvent(meal: MealEntryDTO): DayEvent {
 
 export async function readDayMeals(
   userId: string,
+  timezone: string,
   dayStart: Date,
   dayEnd: Date,
 ): Promise<DayEvent[]> {
-  const rows = await prisma.mealEntry.findMany({
-    where: {
-      userId,
-      deletedAt: null,
-      occurredAt: { gte: dayStart, lt: dayEnd },
-    },
-    orderBy: [{ occurredAt: "asc" }, { id: "asc" }],
-    select: MEAL_DTO_SELECT,
+  const meals = await readShownMeals(prisma, userId, timezone, {
+    from: dayStart,
+    to: dayEnd,
     take: 100,
   });
-  return rows.map((row) => mealDayEvent(toMealDTO(row)));
+  return meals.map(mealDayEvent);
 }
