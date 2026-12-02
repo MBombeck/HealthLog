@@ -4,6 +4,7 @@
  * `./mapping.md`. `__tests__/map-fixtures.test.ts` pins what each makes of
  * sanitised fixtures.
  */
+import { WHOOP_NAP_TAG } from "@/lib/sleep/session-mark";
 import { importValue } from "@/lib/integrations/import-value";
 import type {
   WhoopRecovery,
@@ -12,6 +13,7 @@ import type {
   WhoopBodyMeasurement,
 } from "./wire-types";
 import { reconstructContiguousSleepTimeline } from "@/lib/sleep/reconstruct-timeline";
+import { startOfLocalDayInTz } from "@/lib/tz/local-day";
 
 // ─── Field → Measurement mapping ───────────────────────────────
 // The single source of truth is `src/lib/whoop/mapping.md` — keep both in
@@ -154,6 +156,10 @@ export function mapSleep(s: WhoopSleep): MappedMeasurement[] {
   // laid as a leading segment from onset so the asleep stages still partition
   // the remaining window.
   const onset = new Date(s.start).getTime();
+  // A nap's rows say so in their ids, so the night reader keeps the nap a
+  // session of its own (`sleep/session-mark.ts`); the segment sweep clears
+  // the rows an earlier sync wrote under the plain ids.
+  const napTag = s.nap ? WHOOP_NAP_TAG : "";
   // Order the laid-out stages: a brief AWAKE settling-in block, then the asleep
   // stages CORE → DEEP → REM. Each carries its own duration; the shared builder
   // walks the cursor forward so the spans are contiguous and non-overlapping,
@@ -191,16 +197,23 @@ export function mapSleep(s: WhoopSleep): MappedMeasurement[] {
       inBed: {
         durationMs: stages.total_in_bed_time_milli,
         measuredAt,
-        fieldTag: "sleep_in_bed",
+        fieldTag: `${napTag}sleep_in_bed`,
       },
       // The sync layer keys reconstructed rows by this externalId verbatim;
       // the stage tag keeps the several rows of one night distinct under
       // userId_type_source_externalId (one segment per stage, no positional
       // index — an index renumbered on a re-score when a stage's duration
       // flipped 0↔positive, minting fresh ids that double-counted the night).
-      externalIdFor: (tag) => `${s.id}:seg:${tag}`,
+      externalIdFor: (tag) => `${s.id}:${napTag}seg:${tag}`,
     }),
   );
+
+  // A nap is stored as its stages and nothing else. Its performance, need,
+  // efficiency, consistency, breathing rate and disturbances are scored for
+  // the nap, and stamped on its end they would stand in for the night's on
+  // every reader that takes the day's latest value (the morning card) and
+  // mix into every daily mean.
+  if (s.nap) return out;
 
   const need = s.score.sleep_needed;
   const totalNeedMilli =
@@ -261,14 +274,60 @@ export function mapSleep(s: WhoopSleep): MappedMeasurement[] {
 }
 
 /**
+ * How far past a cycle's start its rows stand. A cycle runs from one sleep
+ * onset to the next, so its start sits on the evening before the day it
+ * covers when the member falls asleep before midnight, and on that day itself
+ * when they fall asleep after. Twelve hours past the start lands inside the
+ * waking period either way.
+ */
+const CYCLE_DAY_OFFSET_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * The instant a WHOOP cycle's day-level rows carry. WHOOP labels a cycle with
+ * the day its waking period covers: a cycle that starts at 23:00 on Monday is
+ * Tuesday's strain, and so is one that starts at 00:30 on Tuesday. Twelve
+ * hours past the start is on that day in the user's zone for any bedtime
+ * between noon and noon, and a closed cycle stands there.
+ *
+ * The open cycle, today's, may not stand in the future: every reader that
+ * bounds by `measuredAt <= now` would miss today's strain until noon. It
+ * stands at `now`, held no earlier than the first instant of its day, so it
+ * never slips back onto yesterday, and moves through the externalId
+ * overwrite on each sync until it reaches `start + 12 h`. Between bedtime and
+ * midnight that floor is still ahead of `now`; the value then belongs to a
+ * day that has not begun, and no reader of today should count it.
+ *
+ * Reading the day from `end` instead would push a past-midnight bedtime onto
+ * the following day. A closed cycle's instant is distinct per cycle, so two
+ * short cycles on one day keep a row each instead of one overwriting the
+ * other through the `(type, measuredAt, source)` identity, as a shared day
+ * anchor such as local noon would.
+ */
+export function cycleMeasuredAt(
+  c: Pick<WhoopCycle, "start" | "end">,
+  tz: string,
+  now: Date,
+): Date {
+  const anchor = new Date(c.start).getTime() + CYCLE_DAY_OFFSET_MS;
+  if (c.end) return new Date(anchor);
+  const dayStart = startOfLocalDayInTz(new Date(anchor), tz).getTime();
+  return new Date(Math.min(anchor, Math.max(now.getTime(), dayStart)));
+}
+
+/**
  * Map one WHOOP cycle (day) record: `DAY_STRAIN` (distinct from the COMPUTED
  * `STRAIN_SCORE`), `ENERGY_EXPENDITURE_KJ` (kept in native kJ), and the day's
- * whole-cycle `AVERAGE_HEART_RATE` / `MAX_HEART_RATE`. Energy is NOT converted
- * to kcal here — that conversion is for the workout path only.
+ * whole-cycle `AVERAGE_HEART_RATE` / `MAX_HEART_RATE`, all on the day the
+ * cycle covers (`cycleMeasuredAt`). Energy is NOT converted to kcal here —
+ * that conversion is for the workout path only.
  */
-export function mapCycle(c: WhoopCycle): MappedMeasurement[] {
+export function mapCycle(
+  c: WhoopCycle,
+  tz: string,
+  now: Date = new Date(),
+): MappedMeasurement[] {
   if (!c.score) return [];
-  const measuredAt = new Date(c.start);
+  const measuredAt = cycleMeasuredAt(c, tz, now);
   const out: MappedMeasurement[] = [
     {
       type: "DAY_STRAIN",
@@ -315,12 +374,12 @@ export function mapCycle(c: WhoopCycle): MappedMeasurement[] {
 const M_TO_CM = 100;
 
 /**
- * The three destinations a WHOOP body-measurement object fans out to. Unlike
- * the collection mappers it does NOT emit `MappedMeasurement[]` directly,
- * because only `weight` lands in `Measurement` — `maxHeartRate` is a profile
- * constant on `WhoopConnection` and `heightCm` is a one-time `User` profile
- * seed (written only when the user has no height yet). The sync layer routes
- * each piece to its own table.
+ * What a WHOOP body-measurement object maps to. Unlike the collection
+ * mappers it emits no `MappedMeasurement[]`: nothing in it lands in
+ * `Measurement`. `maxHeartRate` is a profile constant on `WhoopConnection`
+ * and `heightCm` is a one-time `User` profile seed (written only when the
+ * user has no height yet). `weightKg` is read but not stored: the profile
+ * weight is not imported (see `sync-body.ts`).
  */
 export interface MappedBodyMeasurement {
   /** Self-reported profile weight in kg, or null when WHOOP omits it. */
@@ -332,11 +391,10 @@ export interface MappedBodyMeasurement {
 }
 
 /**
- * Map a WHOOP body-measurement object onto its three destinations. The body
- * measurement is a single self-reported profile value, not a timestamped
- * reading, so the sync layer stamps the weight row's `measuredAt` with the
- * fetch time. Every field is optional on the wire — an absent field maps to
- * null and the sync layer skips it.
+ * Map a WHOOP body-measurement object. The body measurement is a single
+ * self-reported profile snapshot, not a timestamped reading. Every field is
+ * optional on the wire — an absent field maps to null and the sync layer
+ * skips it.
  */
 export function mapBody(b: WhoopBodyMeasurement): MappedBodyMeasurement {
   // WHOOP body fields are self-reported profile data. Guard against absent,
@@ -421,11 +479,6 @@ export const WHOOP_FIELD_MAP: Record<
     unit: "kcal",
     factor: KJ_TO_KCAL,
     note: "kJ→kcal for the workout row",
-  },
-  "body.weight_kilogram": {
-    type: "WEIGHT",
-    unit: "kg",
-    note: "picker ranks a real scale above WHOOP",
   },
   "body.max_heart_rate": {
     type: "WhoopConnection.maxHeartRate",

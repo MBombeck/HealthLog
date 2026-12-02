@@ -2887,6 +2887,20 @@
       "removedToast": "Usunięto link do ulotki",
       "saveError": "Nie udało się zapisać linku do ulotki.",
       "searchShort": "Szukaj"
+    },
+    "backfillRange": {
+      "action": "Uzupełnij okres",
+      "from": "Od",
+      "to": "Do",
+      "openCount": "{count, plural, one {# otwarta dawka} few {# otwarte dawki} many {# otwartych dawek} other {# otwartej dawki}}",
+      "stock": "Odejmuje {units, plural, one {# jednostkę} few {# jednostki} many {# jednostek} other {# jednostki}} z zapasu.",
+      "empty": "Brak otwartych dawek w tym okresie.",
+      "confirm": "{count, plural, one {Oznacz # dawkę jako przyjętą} few {Oznacz # dawki jako przyjęte} many {Oznacz # dawek jako przyjęte} other {Oznacz # dawki jako przyjęte}}",
+      "rangeInvalid": "Wybierz najwyżej {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}, najpóźniej do dziś.",
+      "loadFailed": "Nie udało się wczytać otwartych dawek.",
+      "done": "{count, plural, one {# dawka zapisana jako przyjęta} few {# dawki zapisane jako przyjęte} many {# dawek zapisanych jako przyjęte} other {# dawki zapisanej jako przyjęte}}",
+      "nothing": "Nie ma czego uzupełniać, wszystkie dawki z okresu są zapisane.",
+      "failed": "Nie udało się zapisać dawek. Spróbuj ponownie."
     }
   },
   "charts": {
@@ -3967,6 +3981,7 @@
         "summary": "{asleep} snu, {awakenings, plural, one {# wybudzenie} few {# wybudzenia} many {# wybudzeń} other {# wybudzenia}}",
         "asleepOnly": "{asleep} snu",
         "source": "z {source}",
+        "timelineSource": "Przebieg z {source}",
         "previous": "Poprzednia noc",
         "next": "Następna noc",
         "empty": "Brak zapisanej nocy dla tego dnia.",
@@ -7161,7 +7176,10 @@
       "nocreds": "Google Health nie jest skonfigurowany. Dodaj powyżej swoje dane OAuth Google i spróbuj ponownie.",
       "token": "Wymiana tokenu z Google nie powiodła się. Rozpocznij połączenie ponownie.",
       "generic": "Nieznany błąd podczas łączenia. Rozpocznij połączenie ponownie.",
-      "already_linked": "To konto Google jest już połączone z innym profilem HealthLog. Zaloguj się do Google kontem należącym do tego profilu albo najpierw odłącz je od tamtego profilu."
+      "already_linked": "To konto Google jest już połączone z innym profilem HealthLog. Zaloguj się do Google kontem należącym do tego profilu albo najpierw odłącz je od tamtego profilu.",
+      "credentials": "Zapisanych danych OAuth Google nie da się już odczytać, zwykle dlatego, że zmienił się klucz szyfrowania serwera. Zapisz ponownie powyżej Client ID i Client Secret.",
+      "redirect_uri": "HealthLog nie może zbudować swojego adresu zwrotnego Google. Poproś administratora o ustawienie NEXT_PUBLIC_APP_URL na dokładny adres, pod którym działa HealthLog (albo GOOGLE_HEALTH_REDIRECT_URI w tym samym originie).",
+      "redirect_https": "Google akceptuje tylko adres zwrotny https (http działa tylko dla localhost). Poproś administratora o udostępnienie HealthLog przez https i ustawienie NEXT_PUBLIC_APP_URL na ten adres."
     },
     "integrations": {
       "withings": {
@@ -14388,7 +14406,7 @@
     "noMatchTitle": "Brak wyników",
     "createTitle": "Dodaj wpis",
     "editTitle": "Edytuj wpis",
-    "formDescription": "Wymagana jest tylko nazwa.",
+    "formDescription": "Wystarczy nazwa lub placówka.",
     "name": "Nazwa",
     "specialty": "Specjalizacja",
     "practice": "Gabinet",

@@ -78,6 +78,7 @@ import {
 import { RELAY_CONSENT_TEXT_VERSION } from "@/lib/push-relay/config";
 import { generateX25519 } from "@/lib/push-relay/hpke";
 import { runLiveActivityRelayPass } from "@/lib/push-relay/live-activity";
+import { activateRelayBinding } from "@/lib/push-relay/medication-pushes";
 
 let fake: FakeRelay;
 const TOKEN = "a1".repeat(32);
@@ -247,6 +248,20 @@ async function setUp() {
     startField,
     activityEntry,
   };
+}
+
+/**
+ * Apple accepts a push for the device: the relay holds its binding as active
+ * from then on, so a Live Activity refusal can only mean the statement or
+ * the key does not hold. Until then the relay refuses every Live Activity
+ * push of the provisional binding with the same code.
+ */
+async function bindingActive(userId: string, deviceId: string) {
+  await activateRelayBinding(userId, deviceId);
+  const accepted = await getPrismaClient().pushRelayDelivery.count({
+    where: { deviceId, status: "accepted" },
+  });
+  expect(accepted).toBeGreaterThan(0);
 }
 
 /**
@@ -876,6 +891,7 @@ describe("a start or update counts once the relay accepted it", () => {
       liveActivityStart: t.startField(),
     });
     await dueDose(t.session.userId, 30);
+    await bindingActive(t.session.userId, t.deviceId);
     fake.itemAnswer = (item) =>
       item.class === "liveactivity"
         ? { status: 403, error: "activity_refused" }
@@ -2629,6 +2645,7 @@ describe("a reinstall that made a new binding key", () => {
         }),
       ],
     });
+    await bindingActive(t.session.userId, t.deviceId);
     fake.itemAnswer = (item) =>
       item.class === "liveactivity"
         ? { status: 403, error: "activity_refused" }
@@ -2721,13 +2738,14 @@ describe("a reinstall that made a new binding key", () => {
     expect(starts()).toBe(1);
   });
 
-  it("retires a push-to-start statement the relay refuses", async () => {
+  it("retires a push-to-start statement the relay refuses on an active binding", async () => {
     const t = await setUp();
     await t.reg({
       liveActivityConsent: t.consent(),
       liveActivityStart: t.startField(),
     });
     await dueDose(t.session.userId, 90);
+    await bindingActive(t.session.userId, t.deviceId);
     fake.itemAnswer = (item) =>
       item.class === "liveactivity"
         ? { status: 403, error: "activity_refused" }
@@ -2738,5 +2756,82 @@ describe("a reinstall that made a new binding key", () => {
       select: { laStartToken: true },
     });
     expect(row.laStartToken).toBeNull();
+  });
+
+  it("keeps a just-bound device's start token while its binding may be provisional", async () => {
+    const t = await setUp();
+    await t.reg({
+      liveActivityConsent: t.consent(),
+      liveActivityStart: t.startField(),
+    });
+    await dueDose(t.session.userId, 90);
+    // No push of this binding has been accepted yet: the relay refuses
+    // every Live Activity push of a provisional binding.
+    fake.itemAnswer = (item) =>
+      item.class === "liveactivity"
+        ? { status: 403, error: "activity_refused" }
+        : null;
+    const starts = () =>
+      fake.wire.filter(
+        (i) =>
+          i.class === "liveactivity" &&
+          (i.activity as { event?: string }).event === "start",
+      ).length;
+    await runLiveActivityRelayPass();
+    expect(starts()).toBe(1);
+    const startRow = () =>
+      getPrismaClient().device.findFirstOrThrow({
+        where: { apnsToken: TOKEN },
+        select: { laStartToken: true, laStartSignature: true },
+      });
+    const kept = await startRow();
+    expect(kept.laStartToken).toBe(START_TOKEN);
+    expect(kept.laStartSignature).not.toBeNull();
+    await new Promise((r) => setTimeout(r, 200));
+    expect(
+      await getPrismaClient().pushAttempt.count({
+        where: {
+          userId: t.session.userId,
+          reason: { startsWith: "live_activity" },
+        },
+      }),
+    ).toBe(0);
+
+    // Once Apple accepted a push for the binding, the same refusal can only
+    // mean the statement or the key is stale: past the cool-down the next
+    // refused start retires the token.
+    await bindingActive(t.session.userId, t.deviceId);
+    await getPrismaClient().pushRelayDelivery.updateMany({
+      where: { pushClass: "liveactivity" },
+      data: { createdAt: new Date(Date.now() - 31 * 60_000) },
+    });
+    await runLiveActivityRelayPass();
+    expect(starts()).toBe(2);
+    expect((await startRow()).laStartToken).toBeNull();
+  });
+
+  it("keeps a just-bound device's Activity statement while its binding may be provisional", async () => {
+    const t = await setUp();
+    await t.reg({ liveActivityConsent: t.consent() });
+    const { medication, slot } = await dueDose(t.session.userId, -90);
+    await t.reg({
+      liveActivityTokens: [
+        t.activityEntry({
+          relayStart: true,
+          medicationId: medication.id,
+          slotInstant: slot.toISOString(),
+        }),
+      ],
+    });
+    fake.itemAnswer = (item) =>
+      item.class === "liveactivity"
+        ? { status: 403, error: "activity_refused" }
+        : null;
+    expect(await runLiveActivityRelayPass()).toMatchObject({ updated: 0 });
+    expect(activityItems()).toHaveLength(1);
+    const row = await device();
+    expect(row.liveActivities).toEqual([
+      { activitySignature: expect.any(String) },
+    ]);
   });
 });

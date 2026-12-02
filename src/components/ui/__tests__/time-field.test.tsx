@@ -130,7 +130,7 @@ describe("<TimeField> SSR", () => {
   it("ships the height-parity classes", () => {
     const html = render(<TimeField value="08:30" />, "de");
     expect(html).toContain("min-h-11");
-    expect(html).toContain("sm:h-10");
+    expect(html).toContain("sm:h-(--control-h)");
   });
   it("uses the Input focus vocabulary — a neutral border, no ring", () => {
     // Drift guard shared with <DateField>: neutral border, no ring, so the

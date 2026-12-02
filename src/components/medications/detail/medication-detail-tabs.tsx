@@ -38,6 +38,7 @@ import type { MedicationIngredientDto } from "@/components/medications/sections/
 import { useAuth } from "@/hooks/use-auth";
 import {
   holdsGuardianSurfaces,
+  holdsOwnerRights,
   useRecordCapabilities,
 } from "@/hooks/use-record-capabilities";
 import { useUrlSearch, writeUrlState } from "@/lib/url-state";
@@ -49,6 +50,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BackfillDosesSheet } from "@/components/medications/backfill-doses-sheet";
 import { Segmented } from "@/components/ui/segmented";
 import { MedicationDetailSummary } from "@/components/medications/medication-detail-summary";
 import { EfficacyTab } from "@/components/medications/detail/efficacy/efficacy-tab";
@@ -267,6 +269,7 @@ export function MedicationDetailTabs({
   const [editOpen, setEditOpen] = useState(shouldOpenEditFromUrl);
   const [endOpen, setEndOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [backfillOpen, setBackfillOpen] = useState(false);
   const [retargetOpen, setRetargetOpen] = useState(false);
   // Verlauf: the ledger covers a trailing 90-day window; "all" swaps in the
   // full paginated intake list so older doses stay reachable.
@@ -389,54 +392,28 @@ export function MedicationDetailTabs({
     timesOfDay: s.timesOfDay,
   }));
 
-  const pause = usePauseToggle({ medicationId: id, active: medication.active });
   const onEdit = canManageMedications ? () => setEditOpen(true) : undefined;
   const ownRecord = !inSharedRecord;
-
+  // A range of past doses: a scheduled, tracked medication, under the owner
+  // rule its route resolves through (`requireAuth()`).
+  const onBackfill =
+    holdsOwnerRights(recordCaps) && !asNeeded && !recordOnly && !oneShot
+      ? () => setBackfillOpen(true)
+      : undefined;
   const menu =
-    onEdit || ownRecord ? (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="outline"
-            size="icon"
-            className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
-            aria-label={t("medications.detail.menu.label")}
-            data-slot="medication-detail-menu"
-          >
-            <MoreVertical aria-hidden="true" className="size-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {onEdit && (
-            <DropdownMenuItem
-              onClick={onEdit}
-              data-slot="medication-detail-menu-edit"
-            >
-              {t("common.edit")}
-            </DropdownMenuItem>
-          )}
-          {ownRecord && (
-            <DropdownMenuItem
-              onClick={() => void pause.toggle(!pause.paused)}
-              disabled={pause.busy}
-              data-slot="medication-detail-menu-pause"
-            >
-              {pause.paused
-                ? t("medications.detail.menu.resume")
-                : t("medications.detail.zone.pause.title")}
-            </DropdownMenuItem>
-          )}
-          {ownRecord && medication.canEndCourse === true && (
-            <DropdownMenuItem
-              onClick={() => setEndOpen(true)}
-              data-slot="medication-detail-menu-end"
-            >
-              {t("medications.detail.zone.end.button")}
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+    onEdit || ownRecord || onBackfill ? (
+      <MedicationDetailMenu
+        medicationId={id}
+        active={medication.active}
+        onEdit={onEdit}
+        ownRecord={ownRecord}
+        onBackfill={onBackfill}
+        onEnd={
+          ownRecord && medication.canEndCourse === true
+            ? () => setEndOpen(true)
+            : undefined
+        }
+      />
     ) : null;
 
   const threeCards = hasEfficacyTarget;
@@ -676,6 +653,14 @@ export function MedicationDetailTabs({
         />
       )}
 
+      {backfillOpen && (
+        <BackfillDosesSheet
+          open={backfillOpen}
+          onOpenChange={setBackfillOpen}
+          medicationId={id}
+        />
+      )}
+
       {mayRetarget && efficacy.data && (
         <RetargetSheet
           medicationId={id}
@@ -686,5 +671,77 @@ export function MedicationDetailTabs({
         />
       )}
     </div>
+  );
+}
+
+/** The detail header's "⋯": edit, log past doses, pause or resume, end. */
+function MedicationDetailMenu({
+  medicationId,
+  active,
+  onEdit,
+  ownRecord,
+  onBackfill,
+  onEnd,
+}: {
+  medicationId: string;
+  active: boolean;
+  onEdit?: () => void;
+  ownRecord: boolean;
+  onBackfill?: () => void;
+  onEnd?: () => void;
+}) {
+  const { t } = useTranslations();
+  const pause = usePauseToggle({ medicationId, active });
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="outline"
+          size="icon"
+          className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
+          aria-label={t("medications.detail.menu.label")}
+          data-slot="medication-detail-menu"
+        >
+          <MoreVertical aria-hidden="true" className="size-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {onEdit && (
+          <DropdownMenuItem
+            onClick={onEdit}
+            data-slot="medication-detail-menu-edit"
+          >
+            {t("common.edit")}
+          </DropdownMenuItem>
+        )}
+        {onBackfill && (
+          <DropdownMenuItem
+            onClick={onBackfill}
+            data-slot="medication-detail-menu-backfill"
+          >
+            {t("medications.backfillRange.action")}
+          </DropdownMenuItem>
+        )}
+        {ownRecord && (
+          <DropdownMenuItem
+            onClick={() => void pause.toggle(!pause.paused)}
+            disabled={pause.busy}
+            data-slot="medication-detail-menu-pause"
+          >
+            {pause.paused
+              ? t("medications.detail.menu.resume")
+              : t("medications.detail.zone.pause.title")}
+          </DropdownMenuItem>
+        )}
+        {onEnd && (
+          <DropdownMenuItem
+            onClick={onEnd}
+            data-slot="medication-detail-menu-end"
+          >
+            {t("medications.detail.zone.end.button")}
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

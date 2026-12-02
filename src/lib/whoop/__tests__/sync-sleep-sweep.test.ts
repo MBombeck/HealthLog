@@ -9,38 +9,53 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { updateManyMock, upsertMeasurementsMock, morningRefreshMock } =
-  vi.hoisted(() => ({
-    updateManyMock: vi.fn(async () => ({ count: 0 })),
-    upsertMeasurementsMock: vi.fn(
-      async (
-        _userId: string,
-        readings: Array<{ type: string; measuredAt: Date }>,
-        opts?: {
-          onInserted?: (
-            rows: Array<{ id: string; type: string; measuredAt: Date }>,
-          ) => void;
-        },
-      ) => {
-        opts?.onInserted?.(
-          readings.map((row, index) => ({ ...row, id: `inserted-${index}` })),
-        );
-        return 1;
+const {
+  updateManyMock,
+  findManyMock,
+  afterMutationMock,
+  upsertMeasurementsMock,
+  morningRefreshMock,
+} = vi.hoisted(() => ({
+  updateManyMock: vi.fn(async () => ({ count: 0 })),
+  findManyMock: vi.fn(
+    async (): Promise<
+      Array<{ id: string; type: string; measuredAt: Date }>
+    > => [],
+  ),
+  afterMutationMock: vi.fn(async () => ({ rollupFailed: false })),
+  upsertMeasurementsMock: vi.fn(
+    async (
+      _userId: string,
+      readings: Array<{ type: string; measuredAt: Date }>,
+      opts?: {
+        onInserted?: (
+          rows: Array<{ id: string; type: string; measuredAt: Date }>,
+        ) => void;
       },
-    ),
-    morningRefreshMock: vi.fn<(...args: unknown[]) => Promise<void>>(
-      async () => {},
-    ),
-  }));
+    ) => {
+      opts?.onInserted?.(
+        readings.map((row, index) => ({ ...row, id: `inserted-${index}` })),
+      );
+      return 1;
+    },
+  ),
+  morningRefreshMock: vi.fn<(...args: unknown[]) => Promise<void>>(
+    async () => {},
+  ),
+}));
 
 vi.mock("@/lib/daily/morning-refresh-trigger", () => ({
   maybeEnqueueMorningRefresh: (...args: unknown[]) =>
     morningRefreshMock(...args),
 }));
 
+vi.mock("@/lib/rollups/after-measurement-mutation", () => ({
+  afterMeasurementMutation: afterMutationMock,
+}));
+
 vi.mock("@/lib/db", () => ({
   prisma: {
-    measurement: { updateMany: updateManyMock },
+    measurement: { updateMany: updateManyMock, findMany: findManyMock },
     whoopConnection: {
       findUnique: vi.fn(async () => ({
         lastSyncedAt: null,
@@ -99,6 +114,8 @@ const NIGHT: WhoopSleep = {
 
 beforeEach(() => {
   updateManyMock.mockClear().mockResolvedValue({ count: 0 });
+  findManyMock.mockReset().mockResolvedValue([]);
+  afterMutationMock.mockClear();
   upsertMeasurementsMock.mockClear();
   fetchSleepsMock.mockReset();
   morningRefreshMock.mockClear();
@@ -235,5 +252,70 @@ describe("syncUserSleep — record-scoped stale-segment sweep", () => {
     );
 
     expect(morningRefreshMock).toHaveBeenCalledWith("user-1", [measuredAt]);
+  });
+});
+
+describe("syncUserSleep — a nap is stored as its stages only", () => {
+  const NAP: WhoopSleep = {
+    ...NIGHT,
+    id: "nap-uuid",
+    start: "2026-06-01T12:30:00.000Z",
+    end: "2026-06-01T13:10:00.000Z",
+    nap: true,
+  };
+
+  it("writes no night score for a nap and tombstones the ones an earlier sync wrote", async () => {
+    const stored = [
+      {
+        id: "m1",
+        type: "SLEEP_PERFORMANCE",
+        measuredAt: new Date(NAP.end),
+      },
+    ];
+    findManyMock.mockResolvedValue(stored);
+    fetchSleepsMock.mockResolvedValue([NIGHT, NAP]);
+
+    await syncUserSleep("user-1");
+
+    const written = (
+      upsertMeasurementsMock.mock.calls[0]! as unknown[]
+    )[1] as Array<{
+      type: string;
+      externalId: string;
+    }>;
+    const napRows = written.filter((r) => r.externalId.startsWith("nap-uuid:"));
+    expect(napRows.length).toBeGreaterThan(0);
+    expect(napRows.every((r) => r.type === "SLEEP_DURATION")).toBe(true);
+    // The night keeps its scores.
+    expect(written.some((r) => r.externalId === "sleep-uuid:sleep_perf")).toBe(
+      true,
+    );
+
+    // The lookup is bounded to the naps' own score ids.
+    const lookup = (findManyMock.mock.calls[0]! as unknown[])[0] as {
+      where: { userId: string; source: string; externalId: { in: string[] } };
+    };
+    expect(lookup.where).toMatchObject({ userId: "user-1", source: "WHOOP" });
+    expect(lookup.where.externalId.in).toContain("nap-uuid:sleep_perf");
+    expect(lookup.where.externalId.in).toContain("nap-uuid:sleep_need");
+    expect(
+      lookup.where.externalId.in.every((id) => id.startsWith("nap-uuid:")),
+    ).toBe(true);
+    // Soft delete by id, then the rollup tail over exactly those rows.
+    const tombstone = updateManyMock.mock.calls
+      .map((c) => (c as unknown[])[0] as { where: { id?: { in: string[] } } })
+      .find((a) => a.where.id !== undefined);
+    expect(tombstone!.where.id!.in).toEqual(["m1"]);
+    expect(afterMutationMock).toHaveBeenCalledWith("user-1", stored, {
+      source: "sync",
+      label: "whoop.nap-scores",
+    });
+  });
+
+  it("looks for no night score when no nap was fetched", async () => {
+    fetchSleepsMock.mockResolvedValue([NIGHT]);
+    await syncUserSleep("user-1");
+    expect(findManyMock).not.toHaveBeenCalled();
+    expect(afterMutationMock).not.toHaveBeenCalled();
   });
 });

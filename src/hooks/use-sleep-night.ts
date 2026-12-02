@@ -26,6 +26,15 @@ export interface SleepNightSegment {
   minutes: number;
 }
 
+export interface SleepNightTimeline {
+  source: string | null;
+  deviceType: string | null;
+  start: string;
+  end: string;
+  awakenings: number;
+  segments: SleepNightSegment[];
+}
+
 export interface SleepNightSession {
   /** `YYYY-MM-DD` wake-day key. */
   night: string;
@@ -43,6 +52,12 @@ export interface SleepNightSession {
   reconstructed: boolean;
   stages: Record<string, number>;
   segments: SleepNightSegment[];
+  /**
+   * On a `reconstructed` night, the order another writer of the same sleep
+   * recorded, named by its source; null otherwise. Draw it in place of
+   * `segments`, labelled as that source's; the totals stay the night's.
+   */
+  timeline?: SleepNightTimeline | null;
   /** Two writers reported clearly different totals; observational only. */
   sourceDiscrepancy?: SleepSourceDiscrepancyDto | null;
 }

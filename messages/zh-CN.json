@@ -2887,6 +2887,20 @@
       "removedToast": "说明书链接已移除",
       "saveError": "无法保存该说明书链接",
       "searchShort": "搜索"
+    },
+    "backfillRange": {
+      "action": "补记一段时间",
+      "from": "从",
+      "to": "到",
+      "openCount": "{count, plural, other {#次未记录的服药}}",
+      "stock": "将从库存中扣除{units, plural, other {#个单位}}。",
+      "empty": "这段时间内没有未记录的服药。",
+      "confirm": "{count, plural, other {将#次标记为已服}}",
+      "rangeInvalid": "最多选择{days, plural, other {#天}}，最晚到今天。",
+      "loadFailed": "无法加载未记录的服药。",
+      "done": "{count, plural, other {已将#次补记为已服}}",
+      "nothing": "无需补记，这段时间内的服药都已记录。",
+      "failed": "无法补记服药，请重试。"
     }
   },
   "charts": {
@@ -3967,6 +3981,7 @@
         "summary": "睡眠 {asleep}，{awakenings, plural, other {#次夜醒}}",
         "asleepOnly": "睡眠 {asleep}",
         "source": "来自 {source}",
+        "timelineSource": "过程来自 {source}",
         "previous": "前一晚",
         "next": "后一晚",
         "empty": "这一天没有记录夜间睡眠。",
@@ -7161,7 +7176,10 @@
       "nocreds": "Google Health 尚未配置。请在上方添加你的 Google OAuth 凭据后重试。",
       "token": "与 Google 的令牌交换失败。请重新开始连接。",
       "generic": "连接时发生未知错误。请重新开始连接。",
-      "already_linked": "该 Google 账户已连接到另一个 HealthLog 档案。请用属于此档案的账户登录 Google，或先在其他档案中断开。"
+      "already_linked": "该 Google 账户已连接到另一个 HealthLog 档案。请用属于此档案的账户登录 Google，或先在其他档案中断开。",
+      "credentials": "已保存的 Google OAuth 凭据无法再读取，通常是因为服务器的加密密钥已更改。请在上方重新保存客户端 ID 和客户端密钥。",
+      "redirect_uri": "HealthLog 无法生成其 Google 回调地址。请让运维人员将 NEXT_PUBLIC_APP_URL 设置为访问 HealthLog 的确切地址（或在同一来源上设置 GOOGLE_HEALTH_REDIRECT_URI）。",
+      "redirect_https": "Google 只接受 https 回调地址（http 仅适用于 localhost）。请让运维人员通过 https 提供 HealthLog，并将 NEXT_PUBLIC_APP_URL 设置为该地址。"
     },
     "integrations": {
       "withings": {

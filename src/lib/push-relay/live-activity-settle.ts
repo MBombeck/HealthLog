@@ -14,8 +14,8 @@
  *   for good (refused, or dropped at its deadline) holds nothing, so a later
  *   pass starts the dose anew. The row's own status says all of it: nothing
  *   else is written here.
- *   A start refused or reported gone also retires the push-to-start token it
- *   used ({@link retireStartToken}).
+ *   A start refused on an active binding, or reported gone, also retires the
+ *   push-to-start token it used ({@link retireStartToken}).
  * - an update: `accepted` stores its content state as the Activity's
  *   `lastRelayState`; a failed one leaves the state that is really showing,
  *   so the next pass sends the change again.
@@ -73,15 +73,22 @@ export async function settleLiveActivityPush(
   status: "accepted" | "dropped" | "failed",
   reason: string | null = null,
 ): Promise<void> {
-  if (status === "failed" && reason === "activity_refused") {
+  // A refusal retires something only once the binding is known to be
+  // active: the relay refuses every Live Activity push of a provisional
+  // binding with the same `activity_refused` ({@link bindingProvenActive}).
+  const refusedForGood =
+    status === "failed" &&
+    reason === "activity_refused" &&
+    (await bindingProvenActive(push.deviceId));
+  if (refusedForGood) {
     await dropRefusedStatement(push);
   }
   if (
     push.eventType === LA_START_EVENT &&
     status === "failed" &&
-    (reason === "activity_refused" || reason === "activity_gone")
+    (refusedForGood || reason === "activity_gone")
   ) {
-    await retireStartToken(push, reason);
+    await retireStartToken(push, reason ?? "activity_refused");
   }
   if (push.eventType !== LA_UPDATE_EVENT || status !== "accepted") return;
   const { token, state } = activityOf(push.item);
@@ -97,12 +104,41 @@ export async function settleLiveActivityPush(
   });
 }
 
+/**
+ * Whether the relay is known to hold the device's binding as active: Apple
+ * accepted a push for the device since this server last bound it. The relay
+ * holds a new binding as `provisional` until Apple accepts its first push,
+ * and refuses every Live Activity push of a provisional binding with the
+ * same `403 activity_refused` it gives a statement or key that does not hold
+ * (`spec/protocol.md`, push check 4). The answer cannot tell the two apart,
+ * so a refusal before that first accepted push only waits out the cool-down
+ * ({@link refusedRecently}); it says nothing about the token or statement,
+ * which belong to a device that has just been set up.
+ */
+async function bindingProvenActive(deviceId: string): Promise<boolean> {
+  const device = await prisma.device.findUnique({
+    where: { id: deviceId },
+    select: { relayBoundAt: true },
+  });
+  if (!device?.relayBoundAt) return false;
+  const accepted = await prisma.pushRelayDelivery.findFirst({
+    where: {
+      deviceId,
+      status: "accepted",
+      acceptedAt: { gte: device.relayBoundAt },
+    },
+    select: { id: true },
+  });
+  return accepted !== null;
+}
+
 /** The `push_attempts` reason of a push-to-start token the relay or Apple will not take any more. */
 export const LA_START_RETIRED_REASON = "live_activity_start_retired";
 
 /**
- * A start the relay refused (`activity_refused`: its statement or key does
- * not hold for the binding) or that Apple reported gone (`activity_gone`:
+ * A start the relay refused (`activity_refused` on a binding known to be
+ * active, {@link bindingProvenActive}: its statement or key does not hold
+ * for the binding) or that Apple reported gone (`activity_gone`:
  * the push-to-start token belongs to an install that no longer exists)
  * retires the device's push-to-start token and its statement. Without this,
  * a row left behind by a reinstall that also got a new APNs token went on
@@ -168,8 +204,8 @@ async function retireStartToken(
 /**
  * The relay refused an update or end of an Activity (`403 activity_refused`):
  * the statement it carried does not verify for this binding (a key the relay
- * does not hold, a statement signed for another instance), or the binding is
- * not usable. Sending the same statement again cannot change that, so it is
+ * does not hold, a statement signed for another instance). Only called once
+ * the binding is known to be active ({@link bindingProvenActive}). Sending the same statement again cannot change that, so it is
  * dropped from the Activity: no later pass sends an update or end with it,
  * and the next registration that brings a fresh statement makes the Activity
  * reachable again. The refusal is recorded once in `push_attempts` with its
