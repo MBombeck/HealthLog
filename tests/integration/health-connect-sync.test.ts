@@ -31,10 +31,21 @@ import { DELETE as deleteDevice } from "@/app/api/auth/me/devices/[id]/route";
 import { DELETE as revokeToken } from "@/app/api/tokens/[id]/route";
 import { loadConnectionFacts } from "@/lib/integrations/connection-health-load";
 import { runDeviceStallPass } from "@/lib/sync-stall/devices";
+import { writeNutrientDayTotals } from "@/lib/nutrients/day-total-write";
 
 vi.mock("@/lib/insights/status-invalidation", () => ({
   invalidateStatusInsightsForTypes: vi.fn().mockResolvedValue(undefined),
 }));
+
+// The real writer, wrapped so one test can make a day-total write fail.
+vi.mock("@/lib/nutrients/day-total-write", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/nutrients/day-total-write")>();
+  return {
+    ...actual,
+    writeNutrientDayTotals: vi.fn(actual.writeNutrientDayTotals),
+  };
+});
 
 const DAY = 86_400_000;
 const scratch = mkdtempSync(join(tmpdir(), "hl-hc-sync-"));
@@ -714,6 +725,195 @@ describe("batch", () => {
       status: "skipped",
       reason: "deleted_in_healthlog",
     });
+  });
+
+  it("writes a nutrition record as a meal, and its delete tombstones it", async () => {
+    const p = await pairDevice();
+    const db = getPrismaClient();
+    const meal = {
+      id: uuid(9),
+      type: "NutritionRecord",
+      start: new Date(t0).toISOString(),
+      end: new Date(t0 + 20 * 60_000).toISOString(),
+      name: "Oat porridge",
+      mealType: 1,
+      fields: { energy: 350_000, protein: 12.5, total_carbohydrate: 54 },
+    };
+    // The nutrients module is off: the meal is skipped, nothing stored.
+    const off = await send(p, { phase: "live", records: [meal] });
+    expect(off.data.results[0]).toMatchObject({
+      status: "skipped",
+      reason: "nutrients_module_off",
+    });
+    await db.user.update({
+      where: { id: p.userId },
+      data: { modulePreferencesJson: { nutrients: true } },
+    });
+    const on = await send(p, { phase: "live", records: [meal] });
+    expect(on.data.results[0]).toMatchObject({ status: "inserted" });
+    const row = await db.mealEntry.findFirstOrThrow({
+      where: { userId: p.userId },
+    });
+    expect(row).toMatchObject({
+      source: "HEALTH_CONNECT",
+      externalId: `hc:${uuid(9)}`,
+      mealType: "breakfast",
+      nutrients: { energy: 350, protein: 12.5, carbohydrates: 54 },
+    });
+    expect(row.endedAt?.toISOString()).toBe(meal.end);
+    // The sync sends no day totals; the meal makes the day's.
+    const totals = () =>
+      db.nutrientIntakeDay.findMany({
+        where: { userId: p.userId, source: "HEALTH_CONNECT" },
+        select: { nutrient: true, amount: true },
+        orderBy: { nutrient: "asc" },
+      });
+    expect(await totals()).toEqual([
+      { nutrient: "carbohydrates", amount: 54 },
+      { nutrient: "energy", amount: 350 },
+      { nutrient: "protein", amount: 12.5 },
+    ]);
+    const again = await send(p, { phase: "live", records: [meal] });
+    expect(again.data.results[0]).toMatchObject({ status: "unchanged" });
+
+    const del = await send(p, { phase: "live", deletes: [uuid(9)] });
+    expect(del.data.results).toEqual([
+      { kind: "delete", index: 0, status: "deleted" },
+    ]);
+    // The deleted meal leaves the day's total.
+    expect((await totals()).every((t) => t.amount === 0)).toBe(true);
+    const back = await send(p, { phase: "live", records: [meal] });
+    expect(back.data.results[0]).toMatchObject({
+      status: "skipped",
+      reason: "deleted",
+    });
+  });
+
+  it("puts a day total right on the retry of a batch whose refresh failed", async () => {
+    const p = await pairDevice();
+    const db = getPrismaClient();
+    await db.user.update({
+      where: { id: p.userId },
+      data: { modulePreferencesJson: { nutrients: true } },
+    });
+    const meal = {
+      id: uuid(40),
+      type: "NutritionRecord",
+      start: new Date(t0).toISOString(),
+      end: new Date(t0).toISOString(),
+      fields: { energy: 450_000 },
+    };
+    vi.mocked(writeNutrientDayTotals).mockImplementationOnce(
+      async (_userId, _source, entries) => ({
+        inserted: 0,
+        updated: 0,
+        statuses: entries.map((e) => ({
+          index: e.index,
+          status: "failed" as const,
+        })),
+      }),
+    );
+    // The meal lands, the total does not: the batch fails, not a success
+    // over a missing total.
+    const failed = await callRoute(postBatch, {
+      method: "POST",
+      route: "/api/health-connect/batch",
+      auth: p.auth,
+      headers: { "Idempotency-Key": `batch-key-fail-${Date.now()}` },
+      body: { phase: "live", records: [meal] },
+      contract: { skip: "an injected server failure, which no route declares" },
+    });
+    expect(failed.status).toBe(500);
+    expect(await db.mealEntry.count({ where: { userId: p.userId } })).toBe(1);
+    expect(
+      await db.nutrientIntakeDay.count({ where: { userId: p.userId } }),
+    ).toBe(0);
+    // The retry finds the meal unchanged and still derives its day.
+    const retry = await send(p, { phase: "live", records: [meal] });
+    expect(retry.data.results[0]).toMatchObject({ status: "unchanged" });
+    expect(
+      await db.nutrientIntakeDay.findMany({
+        where: { userId: p.userId, nutrient: "energy" },
+        select: { amount: true },
+      }),
+    ).toEqual([{ amount: 450 }]);
+  });
+
+  it("moves a meal's energy to its new day when the meal moves", async () => {
+    const p = await pairDevice();
+    const db = getPrismaClient();
+    await db.user.update({
+      where: { id: p.userId },
+      data: { modulePreferencesJson: { nutrients: true } },
+    });
+    const meal = (start: number) => ({
+      id: uuid(30),
+      type: "NutritionRecord",
+      start: new Date(start).toISOString(),
+      end: new Date(start).toISOString(),
+      fields: { energy: 500_000 },
+    });
+    await send(p, { phase: "live", records: [meal(t0)] });
+    const moved = await send(p, {
+      phase: "live",
+      records: [meal(t0 - 2 * DAY)],
+    });
+    expect(moved.data.results[0]).toMatchObject({ status: "updated" });
+    const rows = await db.nutrientIntakeDay.findMany({
+      where: { userId: p.userId, nutrient: "energy" },
+      select: { day: true, amount: true },
+      orderBy: { day: "asc" },
+    });
+    expect(rows.map((r) => r.amount)).toEqual([500, 0]);
+  });
+
+  it("sums one app's meals into the day total, not two apps mirroring them", async () => {
+    const p = await pairDevice();
+    const db = getPrismaClient();
+    await db.user.update({
+      where: { id: p.userId },
+      data: { modulePreferencesJson: { nutrients: true } },
+    });
+    // Minutes apart, so the three land on one local day.
+    const at = (m: number) => new Date(t0 + m * 60_000).toISOString();
+    const meal = (n: number, pkg: string, m: number, kcal: number) => ({
+      id: uuid(20 + n),
+      type: "NutritionRecord",
+      package: pkg,
+      start: at(m),
+      end: at(m),
+      mealType: 0,
+      fields: { energy: kcal * 1000 },
+    });
+    const res = await send(p, {
+      phase: "live",
+      records: [
+        // The tracker logs two meals; a second app mirrors one of them.
+        meal(1, "com.tracker", 0, 400),
+        meal(2, "com.tracker", 10, 300),
+        meal(3, "com.mirror", 0, 400),
+      ],
+    });
+    expect(res.data.results.map((r) => r.status)).toEqual([
+      "inserted",
+      "inserted",
+      "inserted",
+    ]);
+    const energy = await db.nutrientIntakeDay.findMany({
+      where: { userId: p.userId, source: "HEALTH_CONNECT", nutrient: "energy" },
+      select: { amount: true },
+    });
+    expect(energy).toEqual([{ amount: 700 }]);
+    // The meals are all kept as entries, each under its app.
+    expect(
+      (
+        await db.mealEntry.findMany({
+          where: { userId: p.userId },
+          select: { sourceApp: true },
+          orderBy: { sourceApp: "asc" },
+        })
+      ).map((m) => m.sourceApp),
+    ).toEqual(["com.mirror", "com.tracker", "com.tracker"]);
   });
 
   it("requires an Idempotency-Key and replays a retry", async () => {

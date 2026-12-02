@@ -7,7 +7,7 @@
  * heap; see `backup-schema-lazy-guard.test.ts`).
  */
 import { z } from "zod/v4";
-import { isoDateTime } from "@/lib/export/backup-schema-kit";
+import { base64BytesSchema, isoDateTime } from "@/lib/export/backup-schema-kit";
 
 /**
  * A day's total for one nutrient, from one source.
@@ -32,5 +32,29 @@ export const nutrientDaySchema = z
     // Disaster-recovery files only; without it the day is stamped with the
     // restore, as before.
     updatedAt: isoDateTime.optional(),
+  })
+  .passthrough();
+
+/**
+ * One meal entry (#1116). The name travels as ciphertext on a
+ * disaster-recovery file (`nameEncrypted`) and readable on a portable one.
+ * Tombstones (`deletedAt`) travel too, so a restored account keeps a deleted
+ * meal deleted.
+ */
+export const mealEntryBackupSchema = z
+  .object({
+    id: z.string().min(1),
+    occurredAt: isoDateTime,
+    endedAt: isoDateTime.nullable().optional(),
+    name: z.string().nullable().optional(),
+    nameEncrypted: base64BytesSchema.nullable().optional(),
+    mealType: z.string().min(1),
+    source: z.string().min(1),
+    sourceApp: z.string().nullable().optional(),
+    externalId: z.string().min(1),
+    nutrients: z.record(z.string(), z.number()),
+    deletedAt: isoDateTime.nullable().optional(),
+    createdAt: isoDateTime,
+    updatedAt: isoDateTime,
   })
   .passthrough();

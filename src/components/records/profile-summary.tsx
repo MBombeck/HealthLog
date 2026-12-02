@@ -2,7 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { ContextLinks } from "@/components/layout/context-links";
+import { useContextLinks } from "@/components/layout/context-links";
+import { PageFoot } from "@/components/layout/page-foot";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -133,14 +134,19 @@ export function ProfileSummaryPage() {
     queryKey: queryKeys.profileSummary(),
     queryFn: () => apiGet<ProfileSummaryPayload>("/api/profile/summary"),
   });
+  // The emergency card, for the guardian who holds the profile's: a
+  // secondary destination, so it sits at the foot of the page.
+  const footLinks = useContextLinks("/profile").map((link) => ({
+    href: link.href,
+    label: t(link.labelKey),
+    slot: "profile-foot-link",
+  }));
 
   return (
     // The shell owns the page frame (gutter, width, top space) and the
     // <main> landmark; this page only sets its rhythm.
     <div className="space-y-6">
       <PageHeader title={t("settings.sections.anamnesis.title")} />
-      {/* The emergency card, for the guardian who holds the profile's. */}
-      <ContextLinks page="/profile" />
       {summary.isPending ? (
         <p className="text-muted-foreground text-sm" aria-live="polite">
           {t("common.loading")}
@@ -153,6 +159,7 @@ export function ProfileSummaryPage() {
         />
       ) : null}
       {summary.data ? <ProfileSummary summary={summary.data} /> : null}
+      <PageFoot links={footLinks} />
     </div>
   );
 }

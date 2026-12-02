@@ -10,7 +10,6 @@ import {
   type FilterBarSelectOption,
 } from "@/components/ui/filter-bar";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { ALL_MEDICATION_CATEGORIES } from "@/lib/medications/category-filter";
 
@@ -119,29 +118,25 @@ export function MedicationFilterRail({
           />
 
           {showCategoryFilter && (
-            <>
-              <FilterBarSelect
-                label={t("medications.category.filter.label")}
-                value={category}
-                onValueChange={onCategoryChange}
-                options={categoryOptions}
-                allValue={ALL_MEDICATION_CATEGORIES}
-                allLabel={t("medications.category.filter.all")}
-              />
-
-              {canManageCategories && onOpenManageCategories && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="text-muted-foreground hover:text-foreground min-h-11 shrink-0 rounded-full sm:min-h-9"
-                  onClick={onOpenManageCategories}
-                  data-slot="medication-categories-manage"
-                >
-                  {t("medications.category.custom.manage")}
-                </Button>
-              )}
-            </>
+            // Managing the categories is the menu's last item, behind a
+            // divider, so it cannot read as a category of its own.
+            <FilterBarSelect
+              label={t("medications.category.filter.label")}
+              value={category}
+              onValueChange={onCategoryChange}
+              options={categoryOptions}
+              allValue={ALL_MEDICATION_CATEGORIES}
+              allLabel={t("medications.category.filter.all")}
+              action={
+                canManageCategories && onOpenManageCategories
+                  ? {
+                      label: t("medications.category.custom.manageAction"),
+                      onSelect: onOpenManageCategories,
+                      slot: "medication-categories-manage",
+                    }
+                  : undefined
+              }
+            />
           )}
         </FilterBar>
         {isReversed && (

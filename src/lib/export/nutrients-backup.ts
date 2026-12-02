@@ -1,11 +1,19 @@
 /**
- * The nutrient day totals, with both backup ends in one file.
+ * The nutrient day totals and the meal entries (#1116), with both backup ends
+ * in one file.
  */
+import type { Prisma } from "@/generated/prisma/client";
 import type {
   BackupExportContext,
   BackupExportPart,
 } from "@/lib/export/export-context";
 import type { RestoreContext } from "@/lib/export/restore-context";
+import {
+  encodeSealedBytes,
+  openSealedBytesForExport,
+  sealBytesForRestore,
+} from "@/lib/export/sealed-text";
+import { recordUnknownKeys } from "@/lib/export/restore-skips";
 
 // ── Export ───────────────────────────────────────────────────────────────────
 
@@ -37,8 +45,31 @@ export async function buildNutrientsBackupPart(
     },
     orderBy: [{ day: "desc" }, { nutrient: "asc" }, { source: "asc" }],
   });
+  // Meals: the name travels sealed on a disaster-recovery file and readable
+  // on a portable one, the imaging rule. Tombstones ride along, so a restore
+  // keeps a deleted meal deleted when the source posts it again.
+  const meals = await ctx.prisma.mealEntry.findMany({
+    where: { userId: ctx.userId },
+    orderBy: [{ occurredAt: "desc" }, { id: "asc" }],
+  });
   return {
     section: {
+      mealEntries: meals.map((m) => ({
+        id: m.id,
+        occurredAt: m.occurredAt.toISOString(),
+        endedAt: m.endedAt?.toISOString() ?? null,
+        ...(ctx.disasterRecovery
+          ? { nameEncrypted: encodeSealedBytes(m.nameEncrypted) }
+          : { name: openSealedBytesForExport(m.nameEncrypted, "meal name") }),
+        mealType: m.mealType,
+        source: m.source,
+        sourceApp: m.sourceApp,
+        externalId: m.externalId,
+        nutrients: m.nutrients,
+        deletedAt: m.deletedAt?.toISOString() ?? null,
+        createdAt: m.createdAt.toISOString(),
+        updatedAt: m.updatedAt.toISOString(),
+      })),
       nutrientDays: nutrientDays.map((n) => ({
         day: n.day,
         nutrient: n.nutrient,
@@ -54,7 +85,7 @@ export async function buildNutrientsBackupPart(
           : {}),
       })),
     },
-    counts: { nutrientDays: nutrientDays.length },
+    counts: { nutrientDays: nutrientDays.length, mealEntries: meals.length },
   };
 }
 
@@ -88,4 +119,41 @@ export async function restoreNutrientDays(ctx: RestoreContext): Promise<void> {
       ...(n.updatedAt ? { updatedAt: new Date(n.updatedAt) } : {}),
     })),
   });
+}
+
+export async function clearMealEntries(ctx: RestoreContext): Promise<void> {
+  const meals = await ctx.tx.mealEntry.deleteMany({
+    where: { userId: ctx.ownerId },
+  });
+  ctx.cleared.mealEntries = meals.count;
+}
+
+export async function restoreMealEntries(ctx: RestoreContext): Promise<void> {
+  const { tx, ownerId, payload, skips } = ctx;
+  if (payload.mealEntries.length === 0) return;
+  const unopened: string[] = [];
+  await tx.mealEntry.createMany({
+    data: payload.mealEntries.map((m) => ({
+      id: m.id,
+      userId: ownerId,
+      occurredAt: new Date(m.occurredAt),
+      endedAt: m.endedAt ? new Date(m.endedAt) : null,
+      nameEncrypted: sealBytesForRestore(
+        m.nameEncrypted,
+        m.name,
+        `mealEntries.${m.id}.nameEncrypted`,
+        unopened,
+      ),
+      mealType: m.mealType,
+      source: m.source,
+      sourceApp: m.sourceApp ?? null,
+      externalId: m.externalId,
+      nutrients: m.nutrients as Prisma.InputJsonValue,
+      deletedAt: m.deletedAt ? new Date(m.deletedAt) : null,
+      createdAt: new Date(m.createdAt),
+      updatedAt: new Date(m.updatedAt),
+    })),
+    skipDuplicates: true,
+  });
+  recordUnknownKeys(skips, "mealCiphertext", unopened, unopened);
 }

@@ -124,6 +124,7 @@ export const MEASUREMENT_TYPE_COLORS: Record<string, string> = {
   SLEEP_EFFICIENCY: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
   SLEEP_CONSISTENCY: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
   SLEEP_NEED: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
+  SLEEP_DEBT: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
   ENERGY_EXPENDITURE_KJ: "bg-chart-4/10 text-chart-4 dark:bg-chart-4/20",
   // ── v1.12.8 — WHOOP cycle + sleep coverage completion ──
   // chart-3 (cardio family) for the daily-aggregate heart-rate pair;

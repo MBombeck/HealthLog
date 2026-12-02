@@ -1,19 +1,23 @@
 "use client";
 
 /**
- * The row of links under a feature page's header to the settings that act on
- * that page: the reminders and the care calendar on Check-ups, the calendar on
- * Vaccinations, the report schedule on Documents, the emergency card on the
- * profile.
+ * The links from a feature page to the settings and feeds that act on it:
+ * the report schedule on Documents, the care calendar on Vaccinations, the
+ * emergency card on the profile, the reminders and the care calendar on
+ * Check-ups.
  *
- * The pattern existed on Check-ups and Labs as hand-written buttons, and every
- * setting that produced something on a page but lived in Settings had to be
- * found by luck. Here each page names its links by surface id, with that
- * surface's address and name written beside it. They are not read from the
- * registry at runtime, which would pull the whole navigation, Settings and
- * Admin model into every page bundle; `surface-registry-guard.test.ts` holds
- * each link to the registry entry of its id, so a link reads exactly like the
- * card it opens and cannot point at an anchor that is gone.
+ * A link of this kind is never a chip row between the page header and the
+ * content (`page-header-chip-row-guard.test.ts`). A setting or a feed is a
+ * row in the page's wrench sheet; a secondary destination is a quiet line at
+ * the foot of the page (`PageFoot`). `useContextLinks` gives either the
+ * page's links, filtered for the module and the record on screen.
+ *
+ * Each page names its links by surface id, with that surface's address and
+ * name written beside it. They are not read from the registry at runtime,
+ * which would pull the whole navigation, Settings and Admin model into every
+ * page bundle; `surface-registry-guard.test.ts` holds each link to the
+ * registry entry of its id, so a link reads exactly like the card it opens
+ * and cannot point at an anchor that is gone.
  */
 import Link from "next/link";
 
@@ -90,23 +94,32 @@ export const CONTEXT_LINKS = {
 
 export type ContextLinkPage = keyof typeof CONTEXT_LINKS;
 
-export function ContextLinks({ page }: { page: ContextLinkPage }) {
-  const { t } = useTranslations();
+/** The page's links that apply to the viewer and the record on screen. */
+export function useContextLinks(
+  page: ContextLinkPage,
+): ReadonlyArray<ContextLink> {
   const { user } = useAuth();
   const viewer = useRecordViewer();
-  const links = (CONTEXT_LINKS[page] as ReadonlyArray<ContextLink>).filter(
-    (link) => {
-      if (link.module && user?.modules?.[link.module] === false) return false;
-      if (!viewer.inSharedRecord) return true;
-      return link.record
-        ? isRecordSurfacePartPresentable(
-            link.record.page,
-            link.record.part as never,
-            viewer,
-          )
-        : false;
-    },
-  );
+  return (CONTEXT_LINKS[page] as ReadonlyArray<ContextLink>).filter((link) => {
+    if (link.module && user?.modules?.[link.module] === false) return false;
+    if (!viewer.inSharedRecord) return true;
+    return link.record
+      ? isRecordSurfacePartPresentable(
+          link.record.page,
+          link.record.part as never,
+          viewer,
+        )
+      : false;
+  });
+}
+
+/**
+ * Check-ups' chip row, the last of its kind: it leaves with that page's own
+ * rework. No other page mounts it (`page-header-chip-row-guard.test.ts`).
+ */
+export function ContextLinks({ page }: { page: ContextLinkPage }) {
+  const { t } = useTranslations();
+  const links = useContextLinks(page);
   if (links.length === 0) return null;
   return (
     <div

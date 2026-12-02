@@ -6,6 +6,7 @@
 import { describe, it, expect } from "vitest";
 
 import {
+  cardLowStockRunwayDays,
   cadenceIntervalDays,
   classifyLowStockState,
   effectiveUnitsPerDose,
@@ -464,5 +465,93 @@ describe("whole counts survive binary floating point", () => {
       timesOfDay: ["08:00", "12:00", "20:00"],
     });
     expect(estimateRunwayDays(9, [s])).toBe(7);
+  });
+});
+
+describe("cardLowStockRunwayDays", () => {
+  const daily = [schedule({ timesOfDay: ["08:00"] })];
+  const thresholds = { lowStockRunwayDays: 7, reorderLeadDays: 10 };
+
+  it("shows no line when no stock was ever recorded, even with a stale runway", () => {
+    // Unknown stock is not empty stock: a supplement nobody counted reads
+    // nothing, never "≈ 0 days".
+    for (const runwayDays of [undefined, null, 0]) {
+      expect(
+        cardLowStockRunwayDays({
+          stockDosesRemaining: null,
+          runwayDays,
+          schedules: daily,
+          thresholds,
+        }),
+      ).toBeNull();
+    }
+    expect(cardLowStockRunwayDays({ schedules: daily, thresholds })).toBeNull();
+  });
+
+  it("shows 0 when recorded containers are used up", () => {
+    expect(
+      cardLowStockRunwayDays({
+        stockDosesRemaining: 0,
+        runwayDays: 0,
+        schedules: daily,
+        thresholds,
+      }),
+    ).toBe(0);
+    // A payload without the server's runway falls back to the estimate.
+    expect(
+      cardLowStockRunwayDays({
+        stockDosesRemaining: 0,
+        schedules: daily,
+        thresholds,
+      }),
+    ).toBe(0);
+  });
+
+  it("stays quiet above the trigger, for as-needed and with the alert off", () => {
+    expect(
+      cardLowStockRunwayDays({
+        stockDosesRemaining: 60,
+        runwayDays: 60,
+        schedules: daily,
+        thresholds,
+      }),
+    ).toBeNull();
+    expect(
+      cardLowStockRunwayDays({
+        asNeeded: true,
+        stockDosesRemaining: 0,
+        runwayDays: 0,
+        schedules: daily,
+        thresholds,
+      }),
+    ).toBeNull();
+    expect(
+      cardLowStockRunwayDays({
+        stockDosesRemaining: 0,
+        runwayDays: 0,
+        schedules: daily,
+        thresholds: { lowStockRunwayDays: null },
+      }),
+    ).toBeNull();
+  });
+
+  it("lights at or under the reorder-lead-aware trigger", () => {
+    // Daily: trigger max(7, 10 + 1) = 11.
+    expect(
+      cardLowStockRunwayDays({
+        stockDosesRemaining: 11,
+        runwayDays: 11,
+        schedules: daily,
+        thresholds,
+      }),
+    ).toBe(11);
+    expect(
+      cardLowStockRunwayDays({
+        stockDosesRemaining: 12,
+        runwayDays: 12,
+        schedules: daily,
+        thresholds,
+      }),
+    ).toBeNull();
   });
 });

@@ -131,7 +131,8 @@ export function mapRecovery(r: WhoopRecovery): MappedMeasurement[] {
 /**
  * Map one WHOOP sleep record into Measurement readings: per-stage
  * `SLEEP_DURATION` rows (ms→min, one per stage), `SLEEP_NEED` (ms→min, summed
- * components), the `SLEEP_*` percentage scores, and `RESPIRATORY_RATE`.
+ * components), `SLEEP_DEBT` (the debt component of that need), the `SLEEP_*`
+ * percentage scores, and `RESPIRATORY_RATE`.
  */
 export function mapSleep(s: WhoopSleep): MappedMeasurement[] {
   if (!s.score) return [];
@@ -228,6 +229,22 @@ export function mapSleep(s: WhoopSleep): MappedMeasurement[] {
     measuredAt,
     fieldTag: "sleep_need",
   });
+
+  // The share of that need WHOOP puts down to sleep debt, on a row of its
+  // own: summed into SLEEP_NEED alone it could not be read back. The
+  // sleep-debt card shows it when WHOOP leads the user's `sleepDebt` source
+  // ladder. A nap carries a need of its own and is not the night's debt.
+  if (!s.nap && Number.isFinite(need.need_from_sleep_debt_milli)) {
+    out.push({
+      type: "SLEEP_DEBT",
+      value: importValue(
+        Math.max(0, need.need_from_sleep_debt_milli) * MS_TO_MIN,
+      ),
+      unit: "minutes",
+      measuredAt,
+      fieldTag: "sleep_debt",
+    });
+  }
 
   const pct: Array<[string, number | undefined, string]> = [
     ["SLEEP_PERFORMANCE", s.score.sleep_performance_percentage, "sleep_perf"],
@@ -367,6 +384,26 @@ export function mapCycle(
     });
   }
 
+  // The cycle's step total, one row per cycle on the same instant as the
+  // rows above: it takes this function's `measuredAt` and stamps nothing of
+  // its own, so it follows wherever the cycle's rows are placed. The open
+  // cycle counts up through the day and the `cycle:` externalId overwrites
+  // in place, so the row is a day total and never a sum of deliveries. Null
+  // means WHOOP has no step data for the cycle.
+  if (
+    typeof c.step_count === "number" &&
+    Number.isFinite(c.step_count) &&
+    c.step_count >= 0
+  ) {
+    out.push({
+      type: "ACTIVITY_STEPS",
+      value: Math.round(c.step_count),
+      unit: "steps",
+      measuredAt,
+      fieldTag: "steps",
+    });
+  }
+
   return out;
 }
 
@@ -451,6 +488,12 @@ export const WHOOP_FIELD_MAP: Record<
     factor: MS_TO_MIN,
     note: "baseline + debt + strain + nap components summed",
   },
+  "sleep.score.sleep_needed.need_from_sleep_debt_milli": {
+    type: "SLEEP_DEBT",
+    unit: "minutes",
+    factor: MS_TO_MIN,
+    note: "the debt component on its own row; main sleeps only",
+  },
   "sleep.score.sleep_performance_percentage": {
     type: "SLEEP_PERFORMANCE",
     unit: "%",
@@ -469,6 +512,11 @@ export const WHOOP_FIELD_MAP: Record<
   },
   "cycle.score.strain": { type: "DAY_STRAIN", unit: "score" },
   "cycle.score.kilojoule": { type: "ENERGY_EXPENDITURE_KJ", unit: "kJ" },
+  "cycle.step_count": {
+    type: "ACTIVITY_STEPS",
+    unit: "steps",
+    note: "one row per cycle, overwritten as the open cycle counts up; last on the `steps` ladder",
+  },
   "workout.score.strain": {
     type: "WORKOUT_STRAIN",
     unit: "score",
