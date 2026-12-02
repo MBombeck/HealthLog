@@ -11,7 +11,6 @@ import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ContextLinks } from "@/components/layout/context-links";
 import { InHeaderSlot } from "@/components/layout/header-slot";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
@@ -190,8 +189,9 @@ export function VorsorgeSection({
     </Button>
   ) : null;
 
-  // The wrench links to the Vorsorge settings page (view,
-  // reorder, per-reminder enable toggles), left of the Add button — the
+  // The wrench links to the Vorsorge settings page (view, reorder, and
+  // the links to the reminder switches, the screening hints and the care
+  // calendar), left of the Add button — the
   // canonical medication-page pattern. The old kebab "Anpassen" sheet is
   // gone (MOD-07); its toggles moved to the settings page. `/settings` is the
   // caller's, not the record's, so no grant reaches it.
@@ -234,13 +234,6 @@ export function VorsorgeSection({
             }
           />
         </InHeaderSlot>
-      ) : null}
-      {variant === "page" ? (
-        // The reminder switches and screening hints (Notifications, Health
-        // profile) and the care calendar (Health record) stay one tap away
-        // from the page they are about; the links decide what a shared
-        // record shows.
-        <ContextLinks page="/care" />
       ) : null}
       {variant === "page" ? null : (
         <SettingsCardHeader
