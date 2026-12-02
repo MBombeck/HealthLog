@@ -168,7 +168,7 @@ export async function loadDay(args: LoadDayArgs): Promise<DayResponse> {
       // Meals carry a name the person's tracker wrote; a day read for a model
       // leaves them out (#1116 adds nothing to the Coach).
       nutrientsReadable && args.modelBound !== true
-        ? readDayMeals(recordId, dayStart, dayEnd)
+        ? readDayMeals(recordId, tz, dayStart, dayEnd)
         : Promise.resolve([]),
     ]);
 
