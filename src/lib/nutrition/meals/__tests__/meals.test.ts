@@ -153,3 +153,87 @@ describe("Health Connect day totals from meals", () => {
     ).toEqual({ energy: 2 });
   });
 });
+
+describe("the meals a day shows", () => {
+  const TZ = "Europe/Berlin";
+  let n = 0;
+  function meal(
+    source: string,
+    sourceApp: string | null,
+    occurredAt: string,
+    energy: number,
+  ) {
+    n += 1;
+    return {
+      id: `m${n}`,
+      occurredAt: new Date(occurredAt),
+      endedAt: null,
+      nameEncrypted: null,
+      mealType: "lunch",
+      source,
+      sourceApp,
+      nutrients: { energy },
+    };
+  }
+
+  it("shows one app of two mirroring the same lunch, and the rows add up to the total", async () => {
+    const { mealsShownPerDay } = await import("@/lib/nutrition/meals/read");
+    const { dayTotalFromMeals } =
+      await import("@/lib/nutrition/meals/day-totals");
+    const meals = [
+      meal("HEALTH_CONNECT", "com.myfitnesspal", "2026-11-30T11:30:00Z", 520),
+      meal("HEALTH_CONNECT", "com.yazio", "2026-11-30T11:31:00Z", 520),
+      meal("HEALTH_CONNECT", "com.yazio", "2026-11-30T17:00:00Z", 300),
+    ];
+    const shown = mealsShownPerDay(meals, TZ, []);
+    expect(shown.map((m) => m.sourceApp)).toEqual(["com.yazio", "com.yazio"]);
+    expect(shown.reduce((sum, m) => sum + m.nutrients.energy, 0)).toBe(
+      dayTotalFromMeals(meals).energy,
+    );
+  });
+
+  it("shows the source whose day total counts, per day", async () => {
+    const { mealsShownPerDay } = await import("@/lib/nutrition/meals/read");
+    const { foldNutrientDay } = await import("@/lib/nutrients/day-total");
+    const meals = [
+      meal("APPLE_HEALTH", null, "2026-11-30T11:30:00Z", 520),
+      meal("HEALTH_CONNECT", "com.yazio", "2026-11-30T11:30:00Z", 520),
+      meal("HEALTH_CONNECT", "com.yazio", "2026-11-30T17:00:00Z", 300),
+      meal("APPLE_HEALTH", null, "2026-12-01T08:00:00Z", 400),
+      meal("HEALTH_CONNECT", "com.yazio", "2026-12-01T08:00:00Z", 350),
+    ];
+    const totals = [
+      { day: "2026-11-30", source: "APPLE_HEALTH", amount: 520 },
+      { day: "2026-11-30", source: "HEALTH_CONNECT", amount: 820 },
+      { day: "2026-12-01", source: "APPLE_HEALTH", amount: 400 },
+      { day: "2026-12-01", source: "HEALTH_CONNECT", amount: 350 },
+    ];
+    const shown = mealsShownPerDay(meals, TZ, totals);
+    expect(shown.map((m) => m.id)).toEqual([
+      meals[1]!.id,
+      meals[2]!.id,
+      meals[3]!.id,
+    ]);
+    for (const day of ["2026-11-30", "2026-12-01"]) {
+      const fold = foldNutrientDay(totals.filter((t) => t.day === day));
+      const rows = shown.filter(
+        (m) => m.occurredAt.toISOString().slice(0, 10) === day,
+      );
+      expect(rows.reduce((sum, m) => sum + m.nutrients.energy, 0)).toBe(
+        fold.total,
+      );
+    }
+  });
+
+  it("falls back to the meals' energy where a source wrote no total", async () => {
+    const { mealsShownPerDay } = await import("@/lib/nutrition/meals/read");
+    const meals = [
+      meal("EXTERNAL", "bridge", "2026-11-30T11:30:00Z", 500),
+      meal("APPLE_HEALTH", null, "2026-11-30T11:30:00Z", 500),
+    ];
+    // Equal amounts: the bridge comes first in DAY_TOTAL_SOURCES.
+    expect(mealsShownPerDay(meals, TZ, []).map((m) => m.source)).toEqual([
+      "EXTERNAL",
+    ]);
+  });
+});
