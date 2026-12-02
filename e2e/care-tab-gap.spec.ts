@@ -87,12 +87,20 @@ test.describe("care tab gap", () => {
         "data-state",
         "active",
       );
+      // The visits, procedure and body-site views load their code on first
+      // show and draw nothing until it arrives, so no skeleton marks the
+      // wait: wait for the view's first painted box, then for its data.
+      const measure = () =>
+        gapBelow(
+          page,
+          `[data-testid="checkups-tab-${tab}"]`,
+          '[data-slot="tabs-content"][data-state="active"]',
+        );
+      await expect
+        .poll(measure, { timeout: 15_000 })
+        .toBeLessThan(Number.POSITIVE_INFINITY);
       await settle(page);
-      gaps[tab] = await gapBelow(
-        page,
-        `[data-testid="checkups-tab-${tab}"]`,
-        '[data-slot="tabs-content"][data-state="active"]',
-      );
+      gaps[tab] = await measure();
       heads[tab] = await page.evaluate(() => {
         const row = document.querySelector(
           'main [data-slot="page-header-row"]',
