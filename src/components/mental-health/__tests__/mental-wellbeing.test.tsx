@@ -28,7 +28,7 @@ import { MentalWellbeing } from "../mental-wellbeing";
 import { CheckInWizard } from "../check-in-wizard";
 import { AssessmentResult } from "../assessment-result";
 import { AssessmentHistory } from "../assessment-history";
-import { InstrumentRow } from "../instrument-row";
+import { InstrumentCard } from "../instrument-card";
 import { InstrumentDetail } from "../instrument-detail";
 import type { AssessmentRow, CreateResponse } from "../types";
 
@@ -187,10 +187,10 @@ describe("history rendering", () => {
 describe("WHO-5 / SCI on the same infrastructure (v1.27.9)", () => {
   it("renders all four instrument cards on the landing", () => {
     const html = withProviders(<MentalWellbeing />);
-    expect(html).toContain(mh.instrument.phq9);
-    expect(html).toContain(mh.instrument.gad7);
-    expect(html).toContain(mh.instrument.who5);
-    expect(html).toContain(mh.instrument.sci);
+    expect(html).toContain(mh.topic.phq9);
+    expect(html).toContain(mh.topic.gad7);
+    expect(html).toContain(mh.topic.who5);
+    expect(html).toContain(mh.topic.sci);
     // The landing stays lean: no rhythm-hint paragraph between the header
     // and the cards (removed on maintainer review of v1.27.10).
     expect(html).not.toContain("Rhythmus");
@@ -300,53 +300,115 @@ describe("WHO-5 / SCI on the same infrastructure (v1.27.9)", () => {
   });
 });
 
-describe("instrument row (one row per instrument, opens the detail)", () => {
+describe("instrument card (no result before the check-in)", () => {
   const lastRow: AssessmentRow = {
     id: "l1",
     instrument: "PHQ9",
     locale: "en",
     wording: "validated",
-    totalScore: 8,
-    severityBand: "mild",
+    totalScore: 17,
+    severityBand: "modSevere",
     item9Flagged: false,
     crisisShownAt: null,
     takenAt: "2026-06-20T00:00:00.000Z",
   };
 
-  function row(
+  function card(
     instrument: AssessmentRow["instrument"],
     last?: AssessmentRow,
+    canStart = true,
   ): string {
     return withProviders(
-      <ul>
-        <InstrumentRow
-          instrument={instrument}
-          last={last}
-          onOpenDetail={() => {}}
-        />
-      </ul>,
+      <InstrumentCard
+        instrument={instrument}
+        last={last}
+        reminder={undefined}
+        now={Date.parse("2026-06-22T10:00:00.000Z")}
+        canStart={canStart}
+        onStart={() => {}}
+        onOpenHistory={() => {}}
+      />,
     );
   }
 
-  it("names the instrument and says calmly that there is no check-in yet", () => {
-    const html = row("PHQ9");
-    expect(html).toContain(mh.instrument.phq9);
-    expect(html).toContain('data-slot="instrument-row"');
-    expect(html).toContain(mh.noResultYet);
-    // The whole row opens the detail; Start lives in its sheet.
-    expect(html).toContain('data-slot="list-item-action"');
-    expect(html).not.toContain(mh.start);
+  it("names the questionnaire and its topic, and says it was not filled in yet", () => {
+    const html = card("PHQ9");
+    expect(html).toContain('data-slot="instrument-card"');
+    expect(html).toContain("PHQ-9");
+    expect(html).toContain(mh.topic.phq9);
+    expect(html).toContain(mh.card.neverTaken);
+    expect(html).toContain('data-slot="instrument-card-start"');
+    // Nothing to look back on: History is there but cannot open.
+    expect(html).toMatch(/data-slot="instrument-card-history"[^>]*disabled/);
   });
 
-  it("shows the last result as one line: when, score, band word", () => {
-    const html = row("PHQ9", lastRow);
-    expect(html).toContain('data-slot="instrument-row-last"');
-    expect(html).toContain(mh.band.PHQ9.mild);
-    expect(html).not.toContain(mh.noResultYet);
+  it("says when it was last filled in, never the score or its range", () => {
+    const html = card("PHQ9", lastRow);
+    expect(html).toContain('data-slot="instrument-card-last"');
+    expect(html).not.toContain(mh.card.neverTaken);
+    expect(html).not.toContain(mh.band.PHQ9.modSevere);
+    expect(html).not.toContain(">17<");
+    expect(html).not.toContain(mh.lastScore);
+  });
+
+  it("offers no start inside somebody else's record", () => {
+    const html = card("GAD7", undefined, false);
+    expect(html).not.toContain('data-slot="instrument-card-start"');
+    expect(html).toContain('data-slot="instrument-card-history"');
   });
 });
 
-describe("instrument detail (v1.27.9 — opened from a card)", () => {
+describe("landing shows no result before a check-in", () => {
+  it("renders four cards and none of the stored scores or ranges", () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const rows: AssessmentRow[] = (
+      [
+        ["PHQ9", 21, "severe"],
+        ["GAD7", 12, "moderate"],
+        ["WHO5", 36, "low"],
+        ["SCI", 9, "belowThreshold"],
+      ] as const
+    ).map(([instrument, totalScore, severityBand], i) => ({
+      id: `r${i}`,
+      instrument,
+      locale: "en",
+      wording: "validated",
+      totalScore,
+      severityBand,
+      item9Flagged: false,
+      crisisShownAt: null,
+      takenAt: "2026-06-20T00:00:00.000Z",
+    }));
+    queryClient.setQueryData(queryKeys.mentalHealthAssessments(), {
+      data: { assessments: rows },
+      cap: null,
+    });
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider initialLocale="en">
+          <MentalWellbeing />
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+    expect(html.match(/data-slot="instrument-card"/g)).toHaveLength(4);
+    for (const band of [
+      mh.band.PHQ9.severe,
+      mh.band.GAD7.moderate,
+      mh.band.WHO5.low,
+      mh.band.SCI.belowThreshold,
+    ]) {
+      expect(html).not.toContain(band);
+    }
+    for (const score of [21, 12, 36, 9]) {
+      expect(html).not.toContain(`>${score}<`);
+    }
+    expect(html).not.toContain('data-slot="instrument-detail"');
+  });
+});
+
+describe("instrument history (opened from a card's History action)", () => {
   const rows: AssessmentRow[] = [
     {
       id: "d1",

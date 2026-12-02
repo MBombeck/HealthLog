@@ -8,6 +8,7 @@
  */
 import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
 import { foldBoundary } from "@/lib/measurements/consolidation-tz";
+import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import { loadFoldTimezone } from "@/lib/measurements/folded-window";
 import { HC_RAW_PULSE_WINDOW_MS } from "@/lib/import/health-connect/mapper";
 import {
@@ -15,6 +16,7 @@ import {
   packagesToSkip,
 } from "@/lib/import/health-connect/skip-packages";
 import {
+  HC_CYCLE_RECORD_TYPES,
   HC_DAILY_METRICS,
   HC_SYNC_MAX_BYTES,
   HC_SYNC_MAX_ITEMS,
@@ -28,7 +30,12 @@ export const HC_BATCHES_PER_MINUTE = 60;
 
 /** The measurement type a record type's newest reading is read from. */
 const NEWEST_TYPE: Record<
-  Exclude<HcSyncRecordType, "ExerciseSessionRecord" | "NutritionRecord">,
+  Exclude<
+    HcSyncRecordType,
+    | "ExerciseSessionRecord"
+    | "NutritionRecord"
+    | (typeof HC_CYCLE_RECORD_TYPES)[number]
+  >,
   MeasurementType
 > = {
   WeightRecord: "WEIGHT",
@@ -52,11 +59,12 @@ export async function buildHealthConnectState(
 ) {
   const now = input.now ?? new Date();
   const types = Object.values(NEWEST_TYPE);
-  const [integrations, tz, newest, workout, meal] = await Promise.all([
-    connectedDirectIntegrations(prisma, input.userId),
-    loadFoldTimezone(prisma, input.userId),
-    // One indexed probe per type: the newest live Health Connect row.
-    prisma.$queryRaw<Array<{ type: MeasurementType; at: Date | null }>>`
+  const [integrations, tz, newest, workout, meal, cycleDay] = await Promise.all(
+    [
+      connectedDirectIntegrations(prisma, input.userId),
+      loadFoldTimezone(prisma, input.userId),
+      // One indexed probe per type: the newest live Health Connect row.
+      prisma.$queryRaw<Array<{ type: MeasurementType; at: Date | null }>>`
       SELECT t.type::text AS type, m.measured_at AS at
         FROM unnest(${types}::text[]) AS t(type)
         LEFT JOIN LATERAL (
@@ -68,17 +76,30 @@ export async function buildHealthConnectState(
            ORDER BY measured_at DESC
            LIMIT 1
         ) m ON true`,
-    prisma.workout.findFirst({
-      where: { userId: input.userId, source: "HEALTH_CONNECT" },
-      orderBy: { startedAt: "desc" },
-      select: { startedAt: true },
-    }),
-    prisma.mealEntry.findFirst({
-      where: { userId: input.userId, source: "HEALTH_CONNECT" },
-      orderBy: { occurredAt: "desc" },
-      select: { occurredAt: true },
-    }),
-  ]);
+      prisma.workout.findFirst({
+        where: { userId: input.userId, source: "HEALTH_CONNECT" },
+        orderBy: { startedAt: "desc" },
+        select: { startedAt: true },
+      }),
+      prisma.mealEntry.findFirst({
+        where: { userId: input.userId, source: "HEALTH_CONNECT" },
+        orderBy: { occurredAt: "desc" },
+        select: { occurredAt: true },
+      }),
+      prisma.cycleDayLog.findFirst({
+        where: {
+          userId: input.userId,
+          source: "HEALTH_CONNECT",
+          deletedAt: null,
+        },
+        orderBy: { date: "desc" },
+        select: { date: true },
+      }),
+    ],
+  );
+  // A cycle day is a calendar date; its newest is that day's local start.
+  const cycleAt = cycleDay ? startOfLocalDayKey(cycleDay.date, tz) : null;
+  const cycleTypes: ReadonlySet<string> = new Set(HC_CYCLE_RECORD_TYPES);
   const byType = new Map(newest.map((r) => [r.type, r.at]));
   const typesOut: Record<string, { newestAt: string | null }> = {};
   for (const recordType of HC_SYNC_RECORD_TYPES) {
@@ -87,7 +108,11 @@ export async function buildHealthConnectState(
         ? (workout?.startedAt ?? null)
         : recordType === "NutritionRecord"
           ? (meal?.occurredAt ?? null)
-          : (byType.get(NEWEST_TYPE[recordType]) ?? null);
+          : cycleTypes.has(recordType)
+            ? cycleAt
+            : (byType.get(
+                NEWEST_TYPE[recordType as keyof typeof NEWEST_TYPE],
+              ) ?? null);
     typesOut[recordType] = { newestAt: at ? at.toISOString() : null };
   }
 

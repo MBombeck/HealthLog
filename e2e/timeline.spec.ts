@@ -30,6 +30,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
+import { PLOT_GUTTER } from "@/components/timeline/timeline-geometry";
+
 import { TIMELINE_STORAGE_STATE_PATH } from "./setup/global-setup";
 import { expect, test } from "./setup/test";
 import { SYS_MISSING, SYS_THIN, mockTimeline } from "./utils/mock-timeline";
@@ -1408,5 +1410,46 @@ test("the day's strip stays at the right edge, opens and closes the day, and nev
     });
     await toggle.click();
     await expect(panel).toHaveCount(0);
+  }
+});
+
+test("the axis ends at today with the same small margin at both edges", async ({
+  page,
+}) => {
+  await setTimelineModuleOn(page);
+  await mockTimeline(page, "full", TODAY);
+  for (const zoom of ["quarter", "year", "all"]) {
+    for (const width of [1440, 1920]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto(`/timeline?zoom=${zoom}`);
+      const where = `${zoom} at ${width}px`;
+      const today = page.locator('[data-slot="timeline-today"] line');
+      await expect(today, where).toHaveCount(1, { timeout: 20_000 });
+      const m = await page.evaluate(() => {
+        const svg = document.querySelector<SVGSVGElement>(
+          '[data-slot="timeline-chart"] > svg',
+        )!;
+        const line = document.querySelector<SVGLineElement>(
+          '[data-slot="timeline-today"] line',
+        )!;
+        return {
+          plotLeft: Number(svg.dataset.plotLeft),
+          plotRight: Number(svg.dataset.plotRight),
+          axisStart: Number(svg.dataset.axisStart),
+          svgWidth: svg.getBoundingClientRect().width,
+          todayX: Number(line.getAttribute("x1")),
+        };
+      });
+      // The plot runs to the chart's edge; nothing is reserved for the
+      // future past today.
+      expect(m.plotRight, where).toBeCloseTo(m.svgWidth, 0);
+      const right = m.plotRight - m.todayX;
+      const left = m.axisStart - m.plotLeft;
+      expect(right, where).toBeGreaterThanOrEqual(PLOT_GUTTER - 0.5);
+      expect(right, where).toBeLessThanOrEqual(PLOT_GUTTER + 2);
+      expect(left, where).toBeGreaterThanOrEqual(PLOT_GUTTER - 0.5);
+      expect(left, where).toBeLessThanOrEqual(PLOT_GUTTER + 2);
+      expect(Math.abs(right - left), where).toBeLessThanOrEqual(0.5);
+    }
   }
 });

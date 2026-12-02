@@ -11287,7 +11287,8 @@
       "openCollapsed": "Nessuna",
       "orderWithinGroups": "L’ordine vale all’interno di ogni categoria.",
       "orderHeading": "Ordine delle categorie",
-      "orderDefault": "Finché non ne sposti una, le categorie predefinite seguono un ordine fisso, le tue l’ordine alfabetico e {other} viene per ultima."
+      "orderDefault": "Finché non ne sposti una, le categorie predefinite seguono un ordine fisso, le tue l’ordine alfabetico e {other} viene per ultima.",
+      "singleCategory": "Tutti i tuoi valori rientrano in una sola categoria, quindi l’elenco resta senza gruppi."
     },
     "sourceRange": {
       "fromReport": "Intervallo del laboratorio {range}",
@@ -12104,7 +12105,6 @@
     "pageTitle": "Benessere mentale",
     "attributionLabel": "Fonte",
     "choosePrompt": "Scegli un check-in",
-    "start": "Inizia",
     "back": "Indietro",
     "submit": "Vedi il mio risultato",
     "submitting": "Salvataggio…",
@@ -12115,6 +12115,12 @@
       "gad7": "GAD-7 (preoccupazione)",
       "who5": "WHO-5 (benessere)",
       "sci": "SCI (sonno)"
+    },
+    "topic": {
+      "phq9": "Umore",
+      "gad7": "Preoccupazione",
+      "who5": "Benessere",
+      "sci": "Sonno"
     },
     "functionalOptionalHint": "Facoltativo: puoi inviare anche senza rispondere a questa domanda.",
     "result": {
@@ -12224,7 +12230,6 @@
     "next": "Avanti",
     "lastResult": "Ultimo test",
     "lastScore": "Ultimo risultato",
-    "noResultYet": "Ancora nessun check-in",
     "backToList": "Panoramica",
     "followUpHint": {
       "phq9": "Il tuo punteggio è in un intervallo in cui parlare con un professionista sanitario può aiutare.",
@@ -12232,7 +12237,6 @@
       "who5": "Un punteggio di benessere pari o inferiore a 50 può meritare uno sguardo più attento. Se vuoi, il PHQ-9 in questa pagina esplora l'umore più in dettaglio.",
       "sci": "Nello studio di questo questionario, punteggi pari o inferiori a 16 erano associati a insonnia probabile. Se dormire male continua a pesarti, parlare con un professionista sanitario può aiutare."
     },
-    "openDetail": "Mostra dettagli",
     "historyLoadError": "Non è stato possibile caricare la cronologia dei test",
     "historyLoadErrorHint": "Questo non significa che non ci siano risultati: non è stato possibile recuperare l'elenco. Riprova.",
     "privacyNote": "Le tue risposte sono salvate cifrate. Risposte e punteggi non raggiungono mai il Coach IA, un'altra funzione IA o un assistente IA che hai collegato.",
@@ -12288,6 +12292,13 @@
       "showTranslation": "Mostra la traduzione",
       "resultUnvalidated": "Risposte date in una traduzione non validata scientificamente; considera il risultato come un orientamento.",
       "historyUnvalidated": "Risposte date in una traduzione non validata scientificamente"
+    },
+    "card": {
+      "fill": "Compila",
+      "history": "Cronologia",
+      "lastTaken": "Ultima compilazione",
+      "neverTaken": "Non ancora compilato",
+      "questions": "{count, plural, one {# domanda} other {# domande}}"
     }
   },
   "records": {

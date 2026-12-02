@@ -10,13 +10,10 @@
  * the page's wrench sheet, a secondary destination or a meta line sits at
  * the foot of the page (`PageFoot`), content stays where it is.
  *
- * Two checks hold it:
- *
- * 1. Wherever `<PageHeader` is rendered, the first element after it is not a
- *    link, a button or the `ContextLinks` chip row, whether it is rendered
- *    plainly or behind a `cond ? (` / `cond && (`.
- * 2. `<ContextLinks` itself, the chip row component, is mounted nowhere but
- *    on Check-ups, whose own rework removes it.
+ * Wherever `<PageHeader` is rendered, the first element after it is not a
+ * link or a button, whether it is rendered plainly or behind a `cond ? (` /
+ * `cond && (`. The `ContextLinks` chip row component itself is gone; Check-ups,
+ * its last mount, reads its links into the wrench page (`useContextLinks`).
  */
 import { describe, expect, it } from "vitest";
 
@@ -36,15 +33,7 @@ const SOURCES = [
 ];
 
 /** What may not stand right under a page header. */
-const FORBIDDEN_AFTER_HEADER = new Set(["Link", "a", "Button", "ContextLinks"]);
-
-/**
- * The one remaining mount of the chip row: Check-ups, whose rework takes it
- * out. Not a place to add a second.
- */
-const CONTEXT_LINKS_MOUNTS = new Set([
-  "src/components/measurement-reminders/vorsorge-section.tsx",
-]);
+const FORBIDDEN_AFTER_HEADER = new Set(["Link", "a", "Button"]);
 
 /** The index just past the `<PageHeader …/>` (or `</PageHeader>`) at `start`. */
 function endOfElement(text: string, start: number): number {
@@ -122,14 +111,5 @@ describe("page headers carry no chip row", () => {
       offenders,
       "A setting or feed goes into the wrench sheet, a secondary link or meta line into <PageFoot> at the bottom",
     ).toEqual([]);
-  });
-
-  it("mounts the ContextLinks chip row nowhere new", () => {
-    const mounts = SOURCES.filter(([, text]) =>
-      text.includes("<ContextLinks"),
-    ).map(([file]) => file);
-    expect(mounts.filter((file) => !CONTEXT_LINKS_MOUNTS.has(file))).toEqual(
-      [],
-    );
   });
 });

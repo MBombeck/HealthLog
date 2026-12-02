@@ -3,8 +3,8 @@
 /**
  * The links from a feature page to the settings and feeds that act on it:
  * the report schedule on Documents, the care calendar on Vaccinations, the
- * emergency card on the profile, the reminders and the care calendar on
- * Check-ups.
+ * emergency card on the profile, the reminders, the screening hints and the
+ * care calendar on Check-ups.
  *
  * A link of this kind is never a chip row between the page header and the
  * content (`page-header-chip-row-guard.test.ts`). A setting or a feed is a
@@ -19,12 +19,8 @@
  * registry entry of its id, so a link reads exactly like the card it opens
  * and cannot point at an anchor that is gone.
  */
-import Link from "next/link";
-
-import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useRecordViewer } from "@/hooks/use-record-surface";
-import { useTranslations } from "@/lib/i18n/context";
 import type { ModuleKey } from "@/lib/modules/registry";
 import {
   isRecordSurfacePartPresentable,
@@ -111,35 +107,4 @@ export function useContextLinks(
         )
       : false;
   });
-}
-
-/**
- * Check-ups' chip row, the last of its kind: it leaves with that page's own
- * rework. No other page mounts it (`page-header-chip-row-guard.test.ts`).
- */
-export function ContextLinks({ page }: { page: ContextLinkPage }) {
-  const { t } = useTranslations();
-  const links = useContextLinks(page);
-  if (links.length === 0) return null;
-  return (
-    <div
-      className="flex flex-wrap gap-2"
-      data-slot="context-links"
-      data-page={page}
-    >
-      {links.map((link) => (
-        <Button
-          key={link.surface}
-          asChild
-          variant="outline"
-          size="sm"
-          className="min-h-11 sm:min-h-9"
-        >
-          <Link href={link.href} data-surface={link.surface}>
-            {t(link.labelKey)}
-          </Link>
-        </Button>
-      ))}
-    </div>
-  );
 }

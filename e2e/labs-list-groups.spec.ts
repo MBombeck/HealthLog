@@ -101,4 +101,56 @@ test.describe("the lab list under its categories", () => {
       .analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);
   });
+  test("switches to categories from the list itself and saves the choice", async ({
+    page,
+  }) => {
+    // The shared account keeps its stored layout: the read is passed
+    // through, the write is answered here with what the server would store.
+    let stored: { lists: { labs: Record<string, unknown> } } | null = null;
+    let written: Record<string, unknown> | null = null;
+    await page.route(LAYOUT, async (route) => {
+      const request = route.request();
+      if (request.method() === "GET") {
+        const response = await route.fetch();
+        const body = (await response.json()) as {
+          data: { lists: { labs: Record<string, unknown> } };
+        };
+        body.data.lists.labs = { ...body.data.lists.labs, groupBy: "none" };
+        stored = body.data;
+        return route.fulfill({ response, json: body });
+      }
+      written = request.postDataJSON() as Record<string, unknown>;
+      const base = stored ?? { lists: { labs: {} } };
+      return route.fulfill({
+        json: {
+          data: {
+            ...base,
+            lists: {
+              ...base.lists,
+              labs: {
+                ...base.lists.labs,
+                groupBy: written.groupBy,
+                saved: true,
+              },
+            },
+          },
+          error: null,
+        },
+      });
+    });
+    await page.goto("/labs", { waitUntil: "domcontentloaded" });
+    await expect(
+      page.locator('[data-slot="lab-list-analyte"]').first(),
+    ).toBeVisible();
+    await expect(page.locator(GROUP)).toHaveCount(0);
+
+    await page.getByRole("combobox", { name: "Gruppierung" }).click();
+    await page.getByRole("option", { name: "Nach Kategorie" }).click();
+
+    await expect(page.locator(GROUP)).toHaveCount(2);
+    await expect(
+      page.getByRole("combobox", { name: "Gruppierung: Nach Kategorie" }),
+    ).toBeVisible();
+    expect(written).toMatchObject({ list: "labs", groupBy: "category" });
+  });
 });

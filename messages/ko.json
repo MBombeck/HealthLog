@@ -11287,7 +11287,8 @@
       "openCollapsed": "없음",
       "orderWithinGroups": "순서는 각 카테고리 안에서 적용돼요.",
       "orderHeading": "카테고리 순서",
-      "orderDefault": "직접 옮기기 전에는 기본 카테고리가 정해진 순서로, 직접 만든 카테고리가 가나다순으로 이어지고 {other}가 마지막에 와요."
+      "orderDefault": "직접 옮기기 전에는 기본 카테고리가 정해진 순서로, 직접 만든 카테고리가 가나다순으로 이어지고 {other}가 마지막에 와요.",
+      "singleCategory": "모든 값이 한 카테고리에 속해 있어 목록을 그룹으로 나누지 않습니다."
     },
     "sourceRange": {
       "fromReport": "검사기관 범위 {range}",
@@ -12104,7 +12105,6 @@
     "pageTitle": "정신 건강",
     "attributionLabel": "출처",
     "choosePrompt": "점검을 선택하세요",
-    "start": "시작",
     "back": "뒤로",
     "submit": "결과 보기",
     "submitting": "저장 중…",
@@ -12115,6 +12115,12 @@
       "gad7": "GAD-7 (걱정)",
       "who5": "WHO-5 (웰빙)",
       "sci": "SCI (수면)"
+    },
+    "topic": {
+      "phq9": "기분",
+      "gad7": "걱정",
+      "who5": "웰빙",
+      "sci": "수면"
     },
     "functionalOptionalHint": "선택 사항이에요. 이 문항에 답하지 않아도 제출할 수 있어요.",
     "result": {
@@ -12224,7 +12230,6 @@
     "next": "다음",
     "lastResult": "최근 검사",
     "lastScore": "최근 결과",
-    "noResultYet": "아직 점검 기록 없음",
     "backToList": "개요",
     "followUpHint": {
       "phq9": "점수가 전문가와 이야기해 보면 도움이 될 수 있는 구간이에요.",
@@ -12232,7 +12237,6 @@
       "who5": "웰빙 점수가 50점 이하라면 좀 더 살펴볼 만해요. 원한다면 이 페이지의 PHQ-9 점검이 기분을 더 자세히 살펴봐요.",
       "sci": "이 설문의 바탕이 된 연구에서는 16점 이하가 불면증 가능성과 관련이 있었어요. 수면 문제가 계속 힘들게 한다면 전문가와 이야기해 보는 게 도움이 될 수 있어요."
     },
-    "openDetail": "자세히 보기",
     "historyLoadError": "검사 기록을 불러오지 못했어요",
     "historyLoadErrorHint": "결과가 없다는 뜻은 아니에요. 목록을 가져오지 못했을 뿐이에요. 다시 시도해 주세요.",
     "privacyNote": "답변은 암호화되어 저장돼요. 답변과 점수는 AI 코치, 다른 AI 기능, 연결한 AI 어시스턴트 어디에도 전달되지 않아요.",
@@ -12288,6 +12292,13 @@
       "showTranslation": "번역 보기",
       "resultUnvalidated": "과학적으로 검증되지 않은 번역으로 답했어요. 결과는 참고용으로만 봐 주세요.",
       "historyUnvalidated": "과학적으로 검증되지 않은 번역으로 답함"
+    },
+    "card": {
+      "fill": "작성하기",
+      "history": "기록",
+      "lastTaken": "마지막 작성",
+      "neverTaken": "아직 작성하지 않음",
+      "questions": "{count, plural, other {#문항}}"
     }
   },
   "records": {
