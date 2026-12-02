@@ -63,12 +63,23 @@ export const HC_INSTANT_RECORD_TABLES = {
 
 export type HcInstantRecordType = keyof typeof HC_INSTANT_RECORD_TABLES;
 
+/**
+ * The menstruation record types. They become cycle day-logs and are taken
+ * only while the account's cycle module is on.
+ */
+export const HC_CYCLE_RECORD_TYPES = [
+  "MenstruationFlowRecord",
+  "MenstruationPeriodRecord",
+] as const;
+
 /** Every record type the batch accepts, in the order `state` lists them. */
 export const HC_SYNC_RECORD_TYPES = [
   ...(Object.keys(HC_INSTANT_RECORD_TABLES) as HcInstantRecordType[]),
   "HeartRateRecord",
   "SleepSessionRecord",
   "ExerciseSessionRecord",
+  "NutritionRecord",
+  ...HC_CYCLE_RECORD_TYPES,
 ] as const;
 
 export type HcSyncRecordType = (typeof HC_SYNC_RECORD_TYPES)[number];
@@ -78,6 +89,7 @@ export const HC_DAILY_METRICS = [
   "STEPS_COUNT_TOTAL",
   "ACTIVE_CALORIES_TOTAL",
   "DISTANCE_TOTAL",
+  "HYDRATION_VOLUME_TOTAL",
 ] as const;
 
 const recordBase = {
@@ -188,17 +200,83 @@ export const hcExerciseRecordSchema = z
   .strict()
   .meta({ id: "HealthConnectExerciseSessionRecord" });
 
+/**
+ * A logged meal or food (#1116). Becomes a meal entry; the day's nutrient
+ * totals are then derived from the meals, as for the export import
+ * (`@/lib/nutrition/meals/day-totals`).
+ */
+export const hcNutritionRecordSchema = z
+  .object({
+    ...recordBase,
+    type: z.literal("NutritionRecord"),
+    ...interval,
+    name: z.string().max(400).nullable().optional().meta({
+      description: "`NutritionRecord.name`.",
+    }),
+    mealType: z.number().int().min(0).max(64).optional().meta({
+      description: "`NutritionRecord.mealType` (`MealType.MEAL_TYPE_*`).",
+    }),
+    fields: z
+      .record(z.string().min(1).max(64), fieldValue)
+      .refine((v) => Object.keys(v).length <= 64, {
+        message: "At most 64 fields",
+      })
+      .meta({
+        description:
+          "The record's nutrients under the Health Connect export's column names and units: `energy` in small calories (`Energy.inCalories`), every mass in grams (`protein`, `total_carbohydrate`, `total_fat`, `saturated_fat`, `monounsaturated_fat`, `polyunsaturated_fat`, `sugar`, `dietary_fiber`, `cholesterol`, `sodium`, `potassium`, `caffeine`, the vitamins and minerals by their snake_case names). Unknown fields are ignored.",
+      }),
+  })
+  .strict()
+  .meta({ id: "HealthConnectNutritionRecord" });
+
+export const hcMenstruationFlowRecordSchema = z
+  .object({
+    ...recordBase,
+    type: z.literal("MenstruationFlowRecord"),
+    time: isoDateTime(),
+    zoneOffsetSeconds: zoneOffset.optional().meta({
+      description:
+        "The record's zone offset; the local day is read in it. Without it the account's time zone decides.",
+    }),
+    flow: z.number().int().min(0).max(3).meta({
+      description:
+        "`MenstruationFlowRecord.flow`: 1 light, 2 medium, 3 heavy, 0 unknown (stored as light).",
+    }),
+  })
+  .strict()
+  .meta({ id: "HealthConnectMenstruationFlowRecord" });
+
+export const hcMenstruationPeriodRecordSchema = z
+  .object({
+    ...recordBase,
+    type: z.literal("MenstruationPeriodRecord"),
+    ...interval,
+  })
+  .strict()
+  .meta({
+    id: "HealthConnectMenstruationPeriodRecord",
+    description:
+      "Every local day the period covers, at most 15, becomes a light-flow day unless a flow record names that day.",
+  });
+
 export const hcRecordSchema = z
   .discriminatedUnion("type", [
     hcInstantRecordSchema,
     hcHeartRateRecordSchema,
     hcSleepRecordSchema,
     hcExerciseRecordSchema,
+    hcNutritionRecordSchema,
+    hcMenstruationFlowRecordSchema,
+    hcMenstruationPeriodRecordSchema,
   ])
   .meta({ id: "HealthConnectRecord" });
 
 export type HcRecord = z.infer<typeof hcRecordSchema>;
 export type HcInstantRecord = z.infer<typeof hcInstantRecordSchema>;
+export type HcCycleRecord = z.infer<
+  | typeof hcMenstruationFlowRecordSchema
+  | typeof hcMenstruationPeriodRecordSchema
+>;
 
 const dayKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
@@ -210,7 +288,7 @@ export const hcDailyAggregateSchema = z
     }),
     value: z.number().min(0).meta({
       description:
-        "Steps as a count, active energy in small calories (`Energy.inCalories`), distance in metres.",
+        "Steps as a count, active energy in small calories (`Energy.inCalories`), distance in metres, hydration in litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect water figure.",
     }),
     computedAt: isoDateTime().optional().meta({
       description:
@@ -242,6 +320,9 @@ export const hcAggregateSchema = z
       metric: z.literal("ACTIVE_CALORIES_TOTAL"),
     }),
     hcDailyAggregateSchema.extend({ metric: z.literal("DISTANCE_TOTAL") }),
+    hcDailyAggregateSchema.extend({
+      metric: z.literal("HYDRATION_VOLUME_TOTAL"),
+    }),
     hcHourlyHeartRateSchema,
   ])
   .meta({ id: "HealthConnectAggregate" });
@@ -269,7 +350,7 @@ export const hcBatchRequestSchema = z
     aggregates: z.array(hcAggregateSchema).max(HC_SYNC_MAX_ITEMS).optional(),
     deletes: z.array(hcRecordId).max(HC_SYNC_MAX_ITEMS).optional().meta({
       description:
-        "Record ids Health Connect reported deleted. Each removes the rows that record became (a spot reading, a heart-rate series, a sleep session's stages, a workout).",
+        "Record ids Health Connect reported deleted. Each removes the rows that record became (a spot reading, a heart-rate series, a sleep session's stages, a workout, a meal, the cycle days of a flow or period record).",
     }),
   })
   .strict()
@@ -305,7 +386,7 @@ export const hcBatchResultSchema = z
           status: z.enum(HC_ITEM_STATUSES),
           reason: z.string().optional().meta({
             description:
-              "Why an item was skipped or rejected: `out_of_range`, `same_reading_other_source`, `same_instant_exists`, `folded_window`, `hour_already_raw`, `deleted_in_healthlog`, `stale`, `skipped_package`, `type_not_wanted`, `unknown_stage`, `out_of_bed`, `unmapped_stage`, `no_value`, `malformed`.",
+              "Why an item was skipped or rejected: `out_of_range`, `same_reading_other_source`, `same_instant_exists`, `folded_window`, `hour_already_raw`, `deleted_in_healthlog`, `stale`, `skipped_package`, `type_not_wanted`, `cycle_module_off`, `nutrients_module_off`, `day_logged_elsewhere`, `heavier_flow_same_day`, `write_failed`, `unknown_stage`, `out_of_bed`, `unmapped_stage`, `no_value`, `malformed`.",
           }),
         })
         .strict(),

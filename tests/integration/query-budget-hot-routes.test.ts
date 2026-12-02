@@ -92,7 +92,10 @@ const BUDGET = {
   // (`loadUserSourcePriority`): every reader shares one pending read, where
   // before each read on its own and Prisma batched whichever landed in the
   // same tick, so the count followed the scheduling.
-  dashboardSummary: 37,
+  // 37 → 38: the sleep card reads a device's own sleep debt
+  // (`loadNativeSleepDebt`, one bounded read of the two once-a-night types)
+  // so the summary shows the figure the sleep page shows.
+  dashboardSummary: 38,
   // 101 → 89 (1.49.0): the summaries slice reads the source ladder and the
   // zone once instead of four and two times, and the year-ago baseline of
   // every type in one statement instead of one per type.

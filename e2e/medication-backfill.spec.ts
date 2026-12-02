@@ -103,9 +103,9 @@ test.describe("log past doses", () => {
         startsOn: days.started,
         schedules: [
           {
-            windowStart: "00:05",
-            windowEnd: "00:05",
-            timesOfDay: ["00:05"],
+            windowStart: "00:00",
+            windowEnd: "00:00",
+            timesOfDay: ["00:00"],
             rrule: "FREQ=DAILY",
           },
         ],
@@ -131,7 +131,9 @@ test.describe("log past doses", () => {
       const sheet = page.locator('[data-slot="backfill-sheet"]');
       await expect(sheet).toBeVisible();
       const rows = sheet.locator('[data-slot="backfill-days"] > li');
-      // The last seven days, today's 00:05 dose included: one row each.
+      // The last seven days, today's dose included: one row each. The dose
+      // sits at midnight because a dose not yet due is not open: at 00:05 the
+      // spec saw six rows whenever it ran in the first minutes of the day.
       await expect(rows).toHaveCount(7, { timeout: 15_000 });
 
       await page.locator('[data-slot="backfill-confirm"]').click();

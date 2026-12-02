@@ -1102,6 +1102,7 @@
     "typeSleepEfficiency": "睡眠效率",
     "typeSleepConsistency": "睡眠一致性",
     "typeSleepNeed": "睡眠需求",
+    "typeSleepDebt": "睡眠债",
     "typeEnergyExpenditureKj": "能量消耗",
     "typeAverageHeartRate": "平均心率",
     "typeMaxHeartRate": "最高心率",
@@ -2704,6 +2705,7 @@
         "saveFailed": "未能保存，请重试。",
         "bpGateNote": "血压洞察只统计归入内置“血压”类别的药物。",
         "manage": "管理类别",
+        "manageAction": "管理类别……",
         "manageDescription": "你的自建类别，与内置类别并列显示。",
         "hidden": "已隐藏",
         "count": "{count, plural, other {# 种药物}}",
@@ -4129,6 +4131,7 @@
         "statsStepCount": "步数",
         "statsElevation": "爬升",
         "statsPace": "配速",
+        "statsStrain": "负荷",
         "statsAerobicEffect": "有氧训练效果",
         "statsAnaerobicEffect": "无氧训练效果",
         "statsTrainingLoad": "训练负荷",
@@ -8955,6 +8958,7 @@
         "restoreSkippedSeizureMedicationReference": "癫痫应急方案或剂量关联到文件中不存在的药物（已保留，但去掉关联）",
         "restoreSkippedSeizureTypeReference": "癫痫发作关联到文件中不存在的发作类型（已保留，但去掉类型）",
         "restoreSkippedSeizureIntakeReference": "癫痫应急剂量关联到文件中不存在的服药记录（已保留，但去掉关联）",
+        "restoreSkippedMealCiphertext": "餐食名称使用本服务器没有的密钥加密（餐食已保留，但不含名称）",
         "restoreSkippedImagingCiphertext": "影像检查文本使用本服务器没有的密钥加密（检查已保留，不含该文本）"
       },
       "danger-zone": {
@@ -12140,7 +12144,6 @@
     "pageTitle": "心理健康",
     "attributionLabel": "来源标注",
     "choosePrompt": "选择一项自评",
-    "start": "开始",
     "back": "返回",
     "submit": "查看我的结果",
     "submitting": "正在保存……",
@@ -12151,6 +12154,12 @@
       "gad7": "GAD-7（担忧）",
       "who5": "WHO-5（幸福感）",
       "sci": "SCI（睡眠）"
+    },
+    "topic": {
+      "phq9": "情绪",
+      "gad7": "担忧",
+      "who5": "幸福感",
+      "sci": "睡眠"
     },
     "functionalOptionalHint": "可选：不回答此题也可以提交。",
     "result": {
@@ -12260,7 +12269,6 @@
     "next": "下一步",
     "lastResult": "上次测试",
     "lastScore": "上次结果",
-    "noResultYet": "还没有自评记录",
     "backToList": "概览",
     "followUpHint": {
       "phq9": "你的分数处于“与专业人员谈谈可能有帮助”的范围。",
@@ -12268,7 +12276,6 @@
       "who5": "幸福感分数在 50 或以下值得进一步留意。如果你愿意，本页的 PHQ-9 自评会更深入地了解情绪。",
       "sci": "在该问卷背后的研究中，16分或以下与可能的失眠相关。如果睡眠不佳持续困扰你，与专业人员谈谈可能有帮助。"
     },
-    "openDetail": "显示详情",
     "historyLoadError": "无法加载你的评估历史",
     "historyLoadErrorHint": "这并不表示你没有结果；是列表没能取回。请重试。",
     "privacyNote": "你的回答会加密存储。回答与分数绝不会进入 AI 教练、任何其他 AI 功能，或你连接的 AI 助手。",
@@ -12324,6 +12331,13 @@
       "showTranslation": "显示译文",
       "resultUnvalidated": "以尚未经过科学验证的译文作答；请将结果视为参考。",
       "historyUnvalidated": "以尚未经过科学验证的译文作答"
+    },
+    "card": {
+      "fill": "填写",
+      "history": "历史",
+      "lastTaken": "上次填写",
+      "neverTaken": "尚未填写",
+      "questions": "{count, plural, other {# 题}}"
     }
   },
   "records": {
@@ -13397,6 +13411,32 @@
       "estimated": "这些天中有 {days}天，静息能量是根据你的体重、身高、年龄与性别估算的（Mifflin-St Jeor），因为没有收到相关读数。",
       "needsProfile": "你的摄入量在此，但没有收到静息能量。请在个人资料中添加身高、出生日期与性别，并提供一条体重读数，即可估算能量平衡。",
       "needsExpenditure": "你的摄入量在此，但同几天没有收到活动能量，因此暂时无法显示能量平衡。"
+    },
+    "meals": {
+      "title": "餐食",
+      "loadError": "无法加载餐食。",
+      "kcal": "{value}千卡",
+      "protein": "蛋白质{value}克",
+      "delete": "删除餐食",
+      "deleteTitle": "删除这餐？",
+      "deleteBody": "即使饮食应用再次同步，它也会保持删除状态。每日总量不变。",
+      "type": {
+        "breakfast": "早餐",
+        "lunch": "午餐",
+        "dinner": "晚餐",
+        "snack": "加餐",
+        "unknown": "餐食"
+      },
+      "after": {
+        "title": "餐后",
+        "windowLabel": "餐后时段",
+        "hours": "{count, plural, other {#小时}}",
+        "heartRate": "心率",
+        "glucose": "血糖",
+        "peak": "峰值 {value}",
+        "before": "餐前30分钟 {value}",
+        "nothing": "此时段内没有记录。"
+      }
     }
   },
   "daily": {

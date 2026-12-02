@@ -425,10 +425,10 @@ describe("context links point at registry entries and read like them", () => {
       .map(([, text]) => text)
       .join("\n");
     // A page reads its links (`useContextLinks`) for its wrench sheet or its
-    // foot; only Check-ups still mounts the old chip row.
-    const mounted =
-      sources.includes(`useContextLinks("${page}")`) ||
-      sources.includes(`<ContextLinks page="${page}"`);
-    expect(mounted, `${page} reads no context links`).toBe(true);
+    // foot.
+    expect(
+      sources.includes(`useContextLinks("${page}")`),
+      `${page} reads no context links`,
+    ).toBe(true);
   });
 });

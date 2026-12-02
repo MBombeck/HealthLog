@@ -42,11 +42,7 @@ import {
   cardWindowPill,
 } from "@/lib/medications/dose-state/pill";
 import { shownAdherence } from "@/lib/medications/shown-adherence";
-import {
-  estimateDailyDoseCount,
-  estimateRunwayDays,
-  lowStockTriggerDays,
-} from "@/lib/medications/supply-runway";
+import { cardLowStockRunwayDays } from "@/lib/medications/supply-runway";
 import { useAuth } from "@/hooks/use-auth";
 import { useMedicationComplianceSummary } from "@/lib/queries/use-medication-compliance-summary";
 import {
@@ -364,40 +360,13 @@ export function Glp1MedicationCard({
   // (max(lowStockRunwayDays, lead + cadenceIntervalDays)), so the weekly
   // GLP-1 cadence is warned before its last dose. Stock 0 with a consuming
   // schedule is runway 0 (mirrors `evaluateMedicationRunway`).
-  const lowStockFloor = thresholds == null ? 7 : thresholds.lowStockRunwayDays;
-  const leadDays =
-    medication.reorderLeadDays != null
-      ? medication.reorderLeadDays
-      : (thresholds?.reorderLeadDays ?? 10);
-  // v1.37.19 — prefer the server's slot-aware `runwayDays`; client
-  // estimate only as the stale-payload fallback.
-  const stockRunwayDays =
-    medication.stockDosesRemaining == null
-      ? null
-      : medication.runwayDays !== undefined
-        ? medication.runwayDays
-        : medication.stockDosesRemaining > 0
-          ? estimateRunwayDays(
-              medication.stockDosesRemaining,
-              medication.schedules,
-            )
-          : estimateDailyDoseCount(medication.schedules) > 0
-            ? 0
-            : null;
-  const lowStockTrigger =
-    lowStockFloor === null
-      ? null
-      : lowStockTriggerDays({
-          lowStockRunwayDays: lowStockFloor,
-          leadDays,
-          schedules: medication.schedules,
-        });
-  const lowStockRunwayDays =
-    stockRunwayDays !== null &&
-    lowStockTrigger !== null &&
-    stockRunwayDays <= lowStockTrigger
-      ? stockRunwayDays
-      : null;
+  const lowStockRunwayDays = cardLowStockRunwayDays({
+    stockDosesRemaining: medication.stockDosesRemaining,
+    runwayDays: medication.runwayDays,
+    schedules: medication.schedules,
+    reorderLeadDays: medication.reorderLeadDays,
+    thresholds,
+  });
 
   // v1.15.9 — the recent-injection list now feeds ONLY the post-dose
   // injection-site dialog's rotation history; the card surface no longer

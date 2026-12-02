@@ -139,6 +139,8 @@ const unitMap: Record<string, string> = {
   SLEEP_CONSISTENCY: "%",
   // Recommended sleep duration in minutes (WHOOP reports ms; mapper ÷60000).
   SLEEP_NEED: "minutes",
+  // The share of that need a device attributes to sleep debt, in minutes.
+  SLEEP_DEBT: "minutes",
   // Day energy expenditure in kilojoules (WHOOP-native; kept in kJ so the
   // device value round-trips rather than being converted to kcal).
   ENERGY_EXPENDITURE_KJ: "kJ",

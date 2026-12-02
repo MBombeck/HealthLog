@@ -110,6 +110,7 @@ export const ALLOWED_CHART_TOKENS = [
   "metric:SLEEP_EFFICIENCY",
   "metric:SLEEP_CONSISTENCY",
   "metric:SLEEP_NEED",
+  "metric:SLEEP_DEBT",
   "metric:ENERGY_EXPENDITURE_KJ",
   // v1.12.8 — WHOOP cycle + sleep coverage completion. Continuous daily
   // series, so each carries a `metric:<TYPE>` token and renders through the

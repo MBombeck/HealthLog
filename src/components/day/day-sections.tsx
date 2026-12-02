@@ -13,6 +13,7 @@ import {
   FlaskConical,
   Flag,
   Footprints,
+  Utensils,
   PauseCircle,
   Pill,
   ShieldAlert,
@@ -67,6 +68,11 @@ import {
 import { cycleRunningLine } from "./day-cycle-line";
 import { DayGkiTile } from "./day-gki-tile";
 import { useDayValueFormat } from "./use-day-value-format";
+import {
+  mealMeta,
+  mealTitle,
+  parseMealEventMeta,
+} from "@/components/insights/nutrients/meal-format";
 
 /**
  * The sections of one day: the value the person came from, what ran through
@@ -630,6 +636,7 @@ const EVENT_ICON: Record<DayEventKind, LucideIcon> = {
   workout: Footprints,
   cycleDayLog: CalendarHeart,
   lifeEvent: Flag,
+  meal: Utensils,
 };
 
 /**
@@ -651,12 +658,17 @@ export function DayEvents({ events }: { events: readonly DayEvent[] }) {
           const Icon = EVENT_ICON[event.kind];
           const doseInName =
             !!event.meta && DOSE_META_EVENT_KINDS.has(event.kind);
-          const title = dayTitle(event.kind, event.title, t);
+          const meal =
+            event.kind === "meal" ? parseMealEventMeta(event.meta ?? "") : null;
+          const title = meal
+            ? mealTitle(event.title, meal.type, t)
+            : dayTitle(event.kind, event.title, t);
           const name = doseInName
             ? `${title} ${formatDose(event.meta, t, locale)}`
             : title;
-          const meta =
-            event.meta && !doseInName
+          const meta = meal
+            ? mealMeta({ named: !!event.title.trim(), ...meal }, t, fmt.integer)
+            : event.meta && !doseInName
               ? dayMeta(event.kind, event.meta, t, event.title)
               : null;
           return (

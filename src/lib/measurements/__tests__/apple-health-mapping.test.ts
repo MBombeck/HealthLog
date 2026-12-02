@@ -66,6 +66,7 @@ const MEASUREMENT_TYPES_WITHOUT_HK_COUNTERPART = new Set<MeasurementType>([
   "SLEEP_EFFICIENCY",
   "SLEEP_CONSISTENCY",
   "SLEEP_NEED",
+  "SLEEP_DEBT",
   "ENERGY_EXPENDITURE_KJ",
   // v1.12.8 — WHOOP cycle + sleep coverage completion. These ingest
   // server-side from the WHOOP API (source = WHOOP), never from HealthKit:

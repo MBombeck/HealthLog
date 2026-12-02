@@ -33,6 +33,7 @@
  * list then showed.
  */
 import type { MeasurementSource } from "@/generated/prisma/client";
+import { plausibleFigure } from "@/lib/workouts/performance-metrics";
 
 import {
   getSourceLadder,
@@ -242,18 +243,28 @@ function enrichFromWhoopTwin<T extends WorkoutPickerRow>(
     donorZones != null && winnerMetadata?.zoneDurations == null;
   const needsAvg = winner.avgHeartRate == null && donor.avgHeartRate != null;
   const needsMax = winner.maxHeartRate == null && donor.maxHeartRate != null;
+  // The band's strain for the session: the winner has none of its own (no
+  // other source computes one), so it is carried whenever the donor holds a
+  // plausible one, read through the same range check the detail applies.
+  const donorStrain = plausibleFigure(
+    "strain",
+    jsonRecord(donor.metadata)?.whoopWorkoutStrain,
+  );
+  const needsStrain =
+    donorStrain != null && winnerMetadata?.whoopWorkoutStrain == null;
 
-  if (!needsAvg && !needsMax && !needsZones) return winner;
+  if (!needsAvg && !needsMax && !needsZones && !needsStrain) return winner;
 
   return {
     ...winner,
     ...(needsAvg ? { avgHeartRate: donor.avgHeartRate } : {}),
     ...(needsMax ? { maxHeartRate: donor.maxHeartRate } : {}),
-    ...(needsZones
+    ...(needsZones || needsStrain
       ? {
           metadata: {
             ...(winnerMetadata ?? {}),
-            zoneDurations: donorZones,
+            ...(needsZones ? { zoneDurations: donorZones } : {}),
+            ...(needsStrain ? { whoopWorkoutStrain: donorStrain } : {}),
           },
         }
       : {}),

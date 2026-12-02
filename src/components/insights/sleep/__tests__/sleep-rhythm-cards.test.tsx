@@ -143,3 +143,42 @@ describe("<ChronotypeCard>", () => {
     expect(html).not.toContain("Corrected mid-sleep");
   });
 });
+
+describe("SleepDebtCard with a device's own debt", () => {
+  const WHOOP_DEBT: SleepDebtDto = {
+    state: "ready",
+    debtMinutes: 65,
+    needMinutes: 505,
+    nightsCounted: 1,
+    windowNights: 1,
+    nightsUntilReady: 0,
+    source: "WHOOP",
+  };
+
+  it("shows the device's figure and names the device where the window stood", () => {
+    const html = render(<SleepDebtCard debt={WHOOP_DEBT} />);
+    expect(html).toContain("1h 5m short");
+    expect(html).toContain("WHOOP");
+    // The balance's own wording does not describe a device's figure.
+    expect(html).not.toContain("Outstanding balance");
+    expect(html).not.toContain("HealthLog&#x27;s own estimate");
+  });
+
+  it("keeps the card's anatomy: one figure, one muted line", () => {
+    const device = render(<SleepDebtCard debt={WHOOP_DEBT} />);
+    const computed = render(<SleepDebtCard debt={READY_DEBT} />);
+    const shape = (html: string) => ({
+      figures: html.split("text-2xl").length - 1,
+      metaLines: html.split("text-muted-foreground text-xs").length - 1,
+    });
+    expect(shape(device)).toEqual(shape(computed));
+  });
+
+  it("reads a settled device debt as caught up", () => {
+    const html = render(
+      <SleepDebtCard debt={{ ...WHOOP_DEBT, debtMinutes: 0 }} />,
+    );
+    expect(html).toContain("All caught up");
+    expect(html).toContain("WHOOP");
+  });
+});
