@@ -2831,6 +2831,7 @@
       "timeLabel": "Tijdstip",
       "doseLabel": "Dosis",
       "doseHint": "Vooraf ingevuld met de geplande dosis. Pas hem alleen aan als je een andere hoeveelheid nam.",
+      "injectionSiteLabel": "Injectieplaats",
       "countsFor": "Telt voor de dosis van {time}.",
       "countsForLate": "Telt voor de dosis van {time}, als te laat.",
       "countsForEarly": "Telt voor de dosis van {time}, eerder ingenomen.",

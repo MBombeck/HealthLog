@@ -64,8 +64,7 @@ describe("<LogInjectionSiteDialog>", () => {
       <LogInjectionSiteDialog
         open
         medicationName="Mounjaro"
-        allowedInjectionSites={[]}
-        globalExcludedInjectionSites={[]}
+        sites={["THIGH_LEFT", "THIGH_RIGHT"]}
         history={[]}
         onConfirm={vi.fn()}
         onSkip={vi.fn()}

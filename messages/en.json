@@ -2831,6 +2831,7 @@
       "timeLabel": "Time",
       "doseLabel": "Dose",
       "doseHint": "Pre-filled with the planned dose. Change it only if you took a different amount.",
+      "injectionSiteLabel": "Injection site",
       "countsFor": "Counts for the {time} dose.",
       "countsForLate": "Counts for the {time} dose, as late.",
       "countsForEarly": "Counts for the {time} dose, taken early.",

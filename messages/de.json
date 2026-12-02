@@ -2831,6 +2831,7 @@
       "timeLabel": "Zeitpunkt",
       "doseLabel": "Dosis",
       "doseHint": "Vorbelegt mit der geplanten Dosis. Ändere sie nur, wenn du eine andere Menge genommen hast.",
+      "injectionSiteLabel": "Injektionsstelle",
       "countsFor": "Zählt für die Dosis um {time}.",
       "countsForLate": "Zählt für die Dosis um {time}, als verspätet.",
       "countsForEarly": "Zählt für die Dosis um {time}, früher genommen.",

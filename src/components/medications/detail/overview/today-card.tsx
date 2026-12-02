@@ -18,6 +18,7 @@ import { InlineAction } from "@/components/ui/inline-action";
 import { DoseStateLabel } from "@/components/medications/dose-state-label";
 import { useCardDoseSnooze } from "@/components/medications/card-parts/use-dose-snooze";
 import { useMedicationIntake } from "@/components/medications/use-medication-intake";
+import { useInjectionSitePrompt } from "@/components/medications/use-injection-site-prompt";
 import { useNextDoseText } from "@/components/medications/detail/overview-status-section";
 import type { MedicationDetailSnapshot } from "@/components/medications/detail/medication-detail-tabs";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
@@ -309,7 +310,11 @@ function TodayActions({
   const { t } = useTranslations();
   const fmt = useFormatters();
   const { canWriteDomain } = useRecordCapabilities();
-  const { intakeLoading, recordIntake } = useMedicationIntake({ medication });
+  const sitePrompt = useInjectionSitePrompt(medication);
+  const { intakeLoading, recordIntake } = useMedicationIntake({
+    medication,
+    onRecorded: sitePrompt.onRecorded,
+  });
   const snooze = useCardDoseSnooze({
     ...medication,
     trackIntake: !recordOnly,
@@ -398,6 +403,7 @@ function TodayActions({
           </Button>
         }
       </ActionPair>
+      {sitePrompt.dialog}
     </div>
   );
 }

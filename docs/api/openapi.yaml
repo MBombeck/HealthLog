@@ -69632,6 +69632,23 @@ components:
               - THIGH_RIGHT
               - UPPER_ARM_LEFT
               - UPPER_ARM_RIGHT
+        offeredInjectionSites:
+          description: "The sites a site picker offers for this medication, resolved by the server: `allowedInjectionSites` (every
+            site when it is empty) minus the account's `globalExcludedInjectionSites`, in canonical order. Empty when
+            the medication is not an `INJECTION` or does not track its sites. Clients render this list and do not
+            re-derive it."
+          type: array
+          items:
+            type: string
+            enum:
+              - ABDOMEN_LEFT
+              - ABDOMEN_RIGHT
+              - ABDOMEN_UPPER_LEFT
+              - ABDOMEN_UPPER_RIGHT
+              - THIGH_LEFT
+              - THIGH_RIGHT
+              - UPPER_ARM_LEFT
+              - UPPER_ARM_RIGHT
         externalSource:
           anyOf:
             - type: string
@@ -70167,6 +70184,23 @@ components:
           type: boolean
         allowedInjectionSites:
           description: The sites the rotation offers; empty means every site.
+          type: array
+          items:
+            type: string
+            enum:
+              - ABDOMEN_LEFT
+              - ABDOMEN_RIGHT
+              - ABDOMEN_UPPER_LEFT
+              - ABDOMEN_UPPER_RIGHT
+              - THIGH_LEFT
+              - THIGH_RIGHT
+              - UPPER_ARM_LEFT
+              - UPPER_ARM_RIGHT
+        offeredInjectionSites:
+          description: "The sites a site picker offers for this medication, resolved by the server: `allowedInjectionSites` (every
+            site when it is empty) minus the account's `globalExcludedInjectionSites`, in canonical order. Empty when
+            the medication is not an `INJECTION` or does not track its sites. Clients render this list and do not
+            re-derive it."
           type: array
           items:
             type: string
@@ -117786,6 +117820,23 @@ components:
           type: boolean
         allowedInjectionSites:
           description: The sites the rotation offers; empty means every site.
+          type: array
+          items:
+            type: string
+            enum:
+              - ABDOMEN_LEFT
+              - ABDOMEN_RIGHT
+              - ABDOMEN_UPPER_LEFT
+              - ABDOMEN_UPPER_RIGHT
+              - THIGH_LEFT
+              - THIGH_RIGHT
+              - UPPER_ARM_LEFT
+              - UPPER_ARM_RIGHT
+        offeredInjectionSites:
+          description: "The sites a site picker offers for this medication, resolved by the server: `allowedInjectionSites` (every
+            site when it is empty) minus the account's `globalExcludedInjectionSites`, in canonical order. Empty when
+            the medication is not an `INJECTION` or does not track its sites. Clients render this list and do not
+            re-derive it."
           type: array
           items:
             type: string

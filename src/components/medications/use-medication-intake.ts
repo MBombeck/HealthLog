@@ -361,6 +361,8 @@ export async function runLogIntake(deps: {
    * configured medication / schedule dose.
    */
   doseTaken?: string;
+  /** #1784 — the injection site, from the sites the server offers. */
+  injectionSite?: string;
   t: Translator;
   queryClient: QueryClient;
   /**
@@ -392,6 +394,7 @@ export async function runLogIntake(deps: {
     forceSlotInstant,
     extraDose,
     doseTaken,
+    injectionSite,
     t,
     queryClient,
     undoIntake,
@@ -407,6 +410,7 @@ export async function runLogIntake(deps: {
     if (!skipped && forceSlotInstant) body.forceSlotInstant = forceSlotInstant;
     if (!skipped && extraDose) body.extraDose = true;
     if (!skipped && doseTaken) body.doseTaken = doseTaken;
+    if (!skipped && injectionSite) body.injectionSite = injectionSite;
     // v1.30.1 — the route returns the created event
     // (`apiSuccess(event, 201)`, same as the card's `runRecordIntake`);
     // its id drives the Undo action below.
