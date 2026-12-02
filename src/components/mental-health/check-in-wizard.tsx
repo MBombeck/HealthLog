@@ -489,11 +489,7 @@ function QuestionStep({
       <StepTop>
         {note}
         {stem && (
-          <p
-            className="text-sm"
-            lang={lang}
-            data-slot="check-in-stem"
-          >
+          <p className="text-sm" lang={lang} data-slot="check-in-stem">
             {stem}
           </p>
         )}
