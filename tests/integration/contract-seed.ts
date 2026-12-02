@@ -954,6 +954,24 @@ export async function seedContractAccount(
       amount: 80 + n,
     })),
   });
+  // A meal with a name and its nutrients (#1116), for the list and the
+  // after-meal view.
+  const meals = await write("meals", "POST", "api/nutrition/meals/batch", {
+    meals: [
+      {
+        externalId: "contract-meal-1",
+        occurredAt: daysAgo(1).toISOString(),
+        name: "Contract lunch",
+        mealType: "lunch",
+        nutrients: {
+          energy: { amount: 520, unit: "kcal" },
+          protein: { amount: 32, unit: "g" },
+        },
+      },
+    ],
+  });
+  const mealId = (meals?.meals as Array<{ id?: unknown }> | undefined)?.[0]?.id;
+  if (typeof mealId === "string") ids.meal = mealId;
   await write("medication-category", "POST", "api/medications/categories", {
     label: "Contract category",
   });
@@ -1254,6 +1272,7 @@ const PATH_PARAM_SOURCES: Record<string, Record<string, string>> = {
   "/api/encounters/{id}": { id: "encounter" },
   "/api/vaccinations/{id}": { id: "vaccination" },
   "/api/imaging/{id}": { id: "imagingExam" },
+  "/api/nutrition/meals/{id}/after": { id: "meal" },
   "/api/illness/episodes/{id}": { id: "illness" },
   "/api/illness/episodes/{id}/day-logs": { id: "illness" },
   "/api/illness/episodes/{id}/correlation": { id: "illness" },

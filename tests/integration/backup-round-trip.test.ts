@@ -243,6 +243,7 @@ const COUNT_BACK: Record<
   Workout: (p, userId) => p.workout.count({ where: { userId } }),
   NutrientIntakeDay: (p, userId) =>
     p.nutrientIntakeDay.count({ where: { userId } }),
+  MealEntry: (p, userId) => p.mealEntry.count({ where: { userId } }),
   InboundDocument: (p, userId) =>
     p.inboundDocument.count({ where: { userId } }),
   Practitioner: (p, userId) => p.practitioner.count({ where: { userId } }),

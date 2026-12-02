@@ -1,7 +1,5 @@
 "use client";
 
-"use client";
-
 /**
  * The Dokumente vault — one wide, calm, filing-cabinet-fast surface.
  *
@@ -23,7 +21,6 @@ import { FolderOpen, Loader2, SearchX, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ContextLinks } from "@/components/layout/context-links";
 import { PageHeader } from "@/components/ui/page-header";
 import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh-indicator";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
@@ -47,7 +44,7 @@ import { DocumentDetailSheet } from "./document-detail-sheet";
 import { DocumentFilterBar } from "./document-filter-bar";
 import { DocumentShareSheet } from "./document-share-sheet";
 import { DocumentTimeline } from "./document-timeline";
-import { UploadZone } from "./upload-zone";
+import { DocumentStorageFoot, UploadZone } from "./upload-zone";
 import { countActiveFilters } from "./vault-utils";
 import { useVaultDetail } from "./vault/use-vault-detail";
 import { useVaultFilters } from "./vault/use-vault-filters";
@@ -213,17 +210,14 @@ export function DocumentsView() {
       <PageHeader
         title={t("documents.title")}
         actions={
-          canManageDocuments || !inSharedRecord ? (
-            <VaultPageActions
-              canManageDocuments={canManageDocuments}
-              inSharedRecord={inSharedRecord}
-              hideUpload={showEmpty && !isFiltered}
-              uploadInputRef={uploadInputRef}
-            />
-          ) : null
+          <VaultPageActions
+            canManageDocuments={canManageDocuments}
+            inSharedRecord={inSharedRecord}
+            hideUpload={showEmpty && !isFiltered}
+            uploadInputRef={uploadInputRef}
+          />
         }
       />
-      <ContextLinks page="/documents" />
 
       {canManageDocuments && (
         <UploadZone
@@ -345,6 +339,9 @@ export function DocumentsView() {
           onPrefetch={prefetchDetail}
         />
       )}
+
+      {/* Meta, so under the documents; the warning block stays on top. */}
+      {canManageDocuments ? <DocumentStorageFoot usage={usage.data} /> : null}
 
       <DocumentDetailSheet
         documentId={detailId}

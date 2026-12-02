@@ -111,6 +111,7 @@ export const RESTORE_CLEARED_KEYS = [
   "seizureTypes",
   "seizureEvents",
   "imagingExams",
+  "mealEntries",
 ] as const;
 
 export type RestoreClearedKey = (typeof RESTORE_CLEARED_KEYS)[number];

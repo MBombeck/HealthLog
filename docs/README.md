@@ -65,6 +65,8 @@ notes, and machine-readable specs that ship alongside the source:
   [`using/energy-balance.md`](./using/energy-balance.md) explains the daily
   energy balance, when a day has none, and how it reaches the correlations
   and the Coach.
+  [`using/meals.md`](./using/meals.md) covers meals from a food tracker, the
+  after-meal view, and the meal batch for developers.
   [`using/scheduled-doctor-report.md`](./using/scheduled-doctor-report.md)
   covers filing the doctor report into the documents every month, quarter
   or year.
