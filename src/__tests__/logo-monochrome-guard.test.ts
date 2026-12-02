@@ -3,7 +3,7 @@
  * the favicon, the web app manifest and the README marks carry no purple
  * (the two hex values are the dark and light purple the mark had before).
  * Every static copy is generated from `src/components/ui/logo-mark.json`
- * by `scripts/brand/generate-icons.mjs`; a copy edited by hand, or a
+ * by the icon generator in `scripts/brand`; a copy edited by hand, or a
  * favicon.ico left in `src/app` (Next links it ahead of the SVG), would
  * show a different heart on one surface than on the others.
  */
@@ -15,6 +15,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import MARK from "@/components/ui/logo-mark.json";
+import { readSource } from "./helpers/source-files";
 import { Logo } from "@/components/ui/logo";
 
 const ROOT = join(__dirname, "..", "..");
@@ -48,13 +49,12 @@ describe("brand mark is monochrome", () => {
   });
 
   it.each(ASSETS)("%s holds no purple hex", (file) => {
-    const text = readFileSync(join(ROOT, file), "utf8");
-    expect(text.length).toBeGreaterThan(0);
+    const text = readSource(file, file.endsWith(".json") ? '"icons"' : "<svg");
     expect(text).not.toMatch(PURPLE);
   });
 
   it("the favicon switches its ink with the colour scheme", () => {
-    const text = readFileSync(join(ROOT, "public/favicon.svg"), "utf8");
+    const text = readSource("public/favicon.svg", "<svg");
     expect(text).toMatch(/#42403C/i);
     expect(text).toMatch(/@media \(prefers-color-scheme: dark\)[^}]*#EBEBF5/i);
   });
@@ -97,7 +97,7 @@ describe("brand mark has one geometry", () => {
   });
 
   it.each(MARK_SVGS)("%s carries the generated mark", (file) => {
-    const text = readFileSync(join(ROOT, file), "utf8");
+    const text = readSource(file, "<svg");
     expect(text).toContain(`d="${MARK.heart}"`);
     expect(text).toContain(`d="${MARK.heart} ${MARK.pulse}"`);
     expect(text).toContain(`stroke-width="${MARK.stroke}"`);
