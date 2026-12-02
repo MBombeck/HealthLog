@@ -186,7 +186,8 @@
         "lifeEvents": 0,
         "seizureTypes": 0,
         "seizureEvents": 0,
-        "imagingExams": 0
+        "imagingExams": 0,
+        "mealEntries": 0
       }
     }
   },
@@ -409,7 +410,8 @@
           "lifeEvents": 0,
           "seizureTypes": 0,
           "seizureEvents": 0,
-          "imagingExams": 0
+          "imagingExams": 0,
+          "mealEntries": 0
         },
         "accountSettingsApplied": 4,
         "skipped": {
@@ -733,6 +735,7 @@
     "HealthScoreRecord": [],
     "Workout": [],
     "NutrientIntakeDay": [],
+    "MealEntry": [],
     "InboundDocument": [],
     "Practitioner": [],
     "TreatmentSeries": [],

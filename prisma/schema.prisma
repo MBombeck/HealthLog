@@ -1194,6 +1194,7 @@ model User {
   // (vitamins, minerals, water, caffeine). Opt-in `nutrients` module, off
   // by default; the ingest route refuses while the module is off.
   nutrientIntakeDays                        NutrientIntakeDay[]
+  mealEntries                               MealEntry[]
   // v1.25 (W-DOCS-IN) — inbound clinical documents (doctor reports /
   // discharge letters) the user uploads. The raw document is encrypted at
   // rest; extracted facts land in a review-then-confirm staging area
@@ -10911,6 +10912,55 @@ model NutrientIntakeDay {
   @@id([userId, day, nutrient, source])
   @@index([userId, nutrient, day(sort: Desc)])
   @@map("nutrient_intake_days")
+}
+
+/// One meal or food entry as a food tracker logged it (#1116), the detail
+/// layer under `NutrientIntakeDay`. HealthLog is not a food tracker: rows
+/// arrive from Apple Health (a `HKCorrelationTypeIdentifierFood` sample),
+/// Health Connect (a `NutritionRecord`) or a bridge, never from a form. The
+/// day totals stay the source of every chart and sum. Apple Health and a
+/// bridge send their own; Health Connect sends none, so its day totals are
+/// derived from its meals (`@/lib/nutrition/meals/day-totals`), one app per
+/// day, and the reads count the largest day total across sources.
+model MealEntry {
+  id            String    @id @default(cuid())
+  userId        String    @map("user_id")
+  /// When the meal was eaten (HealthKit `startDate`, Health Connect
+  /// `startTime`).
+  occurredAt    DateTime  @map("occurred_at")
+  /// The end of the meal where the source records one later than the start.
+  endedAt       DateTime? @map("ended_at")
+  /// The food or meal name as the tracker wrote it, sealed at rest.
+  nameEncrypted Bytes?    @map("name_encrypted")
+  /// "breakfast" | "lunch" | "dinner" | "snack" | "unknown" (closed set in
+  /// `@/lib/nutrition/meals/shared`, not a DB enum).
+  mealType      String    @default("unknown") @map("meal_type")
+  /// The app that logged the meal, where the source names it (the Health
+  /// Connect `dataOrigin` package). The Android sync derives the day totals
+  /// from one app per day, as the export import does, so two apps mirroring
+  /// the same meals are not added up.
+  sourceApp     String?   @map("source_app")
+  /// "APPLE_HEALTH" | "HEALTH_CONNECT" | "EXTERNAL", resolved from the
+  /// credential, never from the body.
+  source        String
+  /// The source's own id: the HealthKit sample or correlation UUID, `hc:<uuid>`
+  /// for Health Connect, a bridge's own key. Unique per user and source; a
+  /// re-post of the same id updates the row.
+  externalId    String    @map("external_id")
+  /// `{ "<catalog code>": amount }` in the catalog's canonical unit
+  /// (`@/lib/nutrients/catalog`), syncable codes only.
+  nutrients     Json
+  /// Deleted in HealthLog, or deleted at the source. A tombstone: a re-post
+  /// of the same id does not bring a meal back.
+  deletedAt     DateTime? @map("deleted_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, source, externalId])
+  @@index([userId, occurredAt])
+  @@map("meal_entries")
 }
 
 // ─── Visits: encounters and practitioners (v1.38.0) ────────────────

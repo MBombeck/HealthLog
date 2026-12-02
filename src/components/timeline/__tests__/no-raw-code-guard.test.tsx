@@ -35,6 +35,7 @@ import {
 } from "@/lib/day/contract";
 import { I18nProvider } from "@/lib/i18n/context";
 import { MOOD_ENUM_VALUES } from "@/lib/mood/labels";
+import { MEAL_TYPES } from "@/lib/nutrition/meals/shared";
 import { INBOUND_DOCUMENT_KINDS } from "@/lib/validations/inbound-documents";
 
 import { SelectionBar } from "../selection-bar";
@@ -544,6 +545,10 @@ function everyEvent(): DayEvent[] {
     ),
     ...LIFE_EVENT_CATEGORIES.map((category, i) =>
       event("lifeEvent", `le-${i}`, `Ereignis ${i}`, category),
+    ),
+    // An unnamed meal is worded by its type; a named one keeps its name.
+    ...MEAL_TYPES.map((type, i) =>
+      event("meal", `meal-${i}`, i % 2 ? "Haferbrei" : "", `${type} 520 -`),
     ),
   ];
   expect([...new Set(out.map((e) => e.kind))].sort()).toEqual(

@@ -36,6 +36,45 @@ const panel = (page: Page) => page.locator('[data-slot="day-panel"]');
 const isPhone = (testInfo: TestInfo) =>
   testInfo.project.name === "chromium-mobile";
 
+/**
+ * Keep the weight chart's overlay switches and range tab in this page.
+ *
+ * Both range tests, in both projects, run in parallel on the one day-doors
+ * account, and every switch or tab sends the chart's whole prefs object. A
+ * sibling's write built from an older read put a switch back to off after
+ * this test had turned it on, and the refetch then showed it off. The PUT is
+ * answered here and the layout GET carries what this page saved, so no test
+ * writes the shared row and none reads another's.
+ */
+async function keepOverlayPrefsInPage(page: Page) {
+  const saved = new Map<string, unknown>();
+  await page.route("**/api/dashboard/chart-overlay-prefs", async (route) => {
+    if (route.request().method() !== "PUT") return route.fallback();
+    const body = route.request().postDataJSON() as {
+      chartKey: string;
+      prefs: unknown;
+    };
+    saved.set(body.chartKey, body.prefs);
+    await route.fulfill({ json: { data: { saved: true }, error: null } });
+  });
+  await page.route("**/api/dashboard/widgets", async (route) => {
+    if (route.request().method() !== "GET" || saved.size === 0) {
+      return route.fallback();
+    }
+    const response = await route.fetch();
+    const body = (await response.json()) as {
+      data: { chartOverlayPrefs?: Record<string, unknown> } | null;
+    };
+    if (body.data) {
+      body.data.chartOverlayPrefs = {
+        ...(body.data.chartOverlayPrefs ?? {}),
+        ...Object.fromEntries(saved),
+      };
+    }
+    await route.fulfill({ response, json: body });
+  });
+}
+
 /** Open the day of the point at 80 % across a day-linked plot. */
 async function openFromPlot(page: Page, plot: Locator, testInfo: TestInfo) {
   await plot.scrollIntoViewIfNeeded();
@@ -276,6 +315,7 @@ test.describe("the dashboard and the list of all values", () => {
       if (!isPhone(testInfo)) {
         await page.setViewportSize({ width: 1440, height: 900 });
       }
+      await keepOverlayPrefsInPage(page);
       await page.goto("/");
       // The weight chart's card: the nearest box around its plot that also
       // holds its overlay controls.

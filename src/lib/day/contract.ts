@@ -230,6 +230,9 @@ export const DAY_EVENT_KINDS = [
   "workout",
   "cycleDayLog",
   "lifeEvent",
+  // A meal a food tracker logged (#1116); `meta` is
+  // `<mealType> <kcal> <protein g>`.
+  "meal",
 ] as const;
 
 export type DayEventKind = (typeof DAY_EVENT_KINDS)[number];

@@ -125,7 +125,8 @@
         "lifeEvents": 3,
         "seizureTypes": 1,
         "seizureEvents": 2,
-        "imagingExams": 1
+        "imagingExams": 1,
+        "mealEntries": 2
       }
     }
   },
@@ -348,7 +349,8 @@
           "lifeEvents": 3,
           "seizureTypes": 1,
           "seizureEvents": 2,
-          "imagingExams": 1
+          "imagingExams": 1,
+          "mealEntries": 2
         },
         "accountSettingsApplied": 70,
         "skipped": {

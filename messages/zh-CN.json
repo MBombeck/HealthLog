@@ -2705,6 +2705,7 @@
         "saveFailed": "未能保存，请重试。",
         "bpGateNote": "血压洞察只统计归入内置“血压”类别的药物。",
         "manage": "管理类别",
+        "manageAction": "管理类别……",
         "manageDescription": "你的自建类别，与内置类别并列显示。",
         "hidden": "已隐藏",
         "count": "{count, plural, other {# 种药物}}",
@@ -8957,6 +8958,7 @@
         "restoreSkippedSeizureMedicationReference": "癫痫应急方案或剂量关联到文件中不存在的药物（已保留，但去掉关联）",
         "restoreSkippedSeizureTypeReference": "癫痫发作关联到文件中不存在的发作类型（已保留，但去掉类型）",
         "restoreSkippedSeizureIntakeReference": "癫痫应急剂量关联到文件中不存在的服药记录（已保留，但去掉关联）",
+        "restoreSkippedMealCiphertext": "餐食名称使用本服务器没有的密钥加密（餐食已保留，但不含名称）",
         "restoreSkippedImagingCiphertext": "影像检查文本使用本服务器没有的密钥加密（检查已保留，不含该文本）"
       },
       "danger-zone": {
@@ -13399,6 +13401,32 @@
       "estimated": "这些天中有 {days}天，静息能量是根据你的体重、身高、年龄与性别估算的（Mifflin-St Jeor），因为没有收到相关读数。",
       "needsProfile": "你的摄入量在此，但没有收到静息能量。请在个人资料中添加身高、出生日期与性别，并提供一条体重读数，即可估算能量平衡。",
       "needsExpenditure": "你的摄入量在此，但同几天没有收到活动能量，因此暂时无法显示能量平衡。"
+    },
+    "meals": {
+      "title": "餐食",
+      "loadError": "无法加载餐食。",
+      "kcal": "{value}千卡",
+      "protein": "蛋白质{value}克",
+      "delete": "删除餐食",
+      "deleteTitle": "删除这餐？",
+      "deleteBody": "即使饮食应用再次同步，它也会保持删除状态。每日总量不变。",
+      "type": {
+        "breakfast": "早餐",
+        "lunch": "午餐",
+        "dinner": "晚餐",
+        "snack": "加餐",
+        "unknown": "餐食"
+      },
+      "after": {
+        "title": "餐后",
+        "windowLabel": "餐后时段",
+        "hours": "{count, plural, other {#小时}}",
+        "heartRate": "心率",
+        "glucose": "血糖",
+        "peak": "峰值 {value}",
+        "before": "餐前30分钟 {value}",
+        "nothing": "此时段内没有记录。"
+      }
     }
   },
   "daily": {
