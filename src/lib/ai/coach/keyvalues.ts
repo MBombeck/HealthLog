@@ -265,3 +265,69 @@ export function parseKeyValuesSentinel(raw: string): SentinelParseResult {
     malformedEntries,
   };
 }
+
+/**
+ * The text with every evidence block taken out, for surfaces that render
+ * model prose but never asked for the block (#1761: the Insights briefing
+ * once received the Coach's sentinel rule and wrote the block into its
+ * paragraph). Each block is cut by the same rule the Coach parser applies,
+ * so the two can never disagree on where the block starts: everything from
+ * the opening marker goes, up to and including the closing one. Text after
+ * a closed block is kept; an unterminated block runs to the end and goes
+ * whole. Text without the opening marker comes back unchanged (same
+ * reference).
+ */
+export function stripKeyValuesBlocks(raw: string): string {
+  if (!raw.includes(OPEN_SENTINEL)) return raw;
+  let rest = raw;
+  const kept: string[] = [];
+  while (rest.includes(OPEN_SENTINEL)) {
+    const openIdx = rest.indexOf(OPEN_SENTINEL);
+    kept.push(parseKeyValuesSentinel(rest).prose);
+    const closeIdx = rest.indexOf(
+      CLOSE_SENTINEL,
+      openIdx + OPEN_SENTINEL.length,
+    );
+    rest =
+      closeIdx === -1
+        ? ""
+        : rest.slice(closeIdx + CLOSE_SENTINEL.length).replace(/^\s+/u, "");
+  }
+  kept.push(rest);
+  return kept
+    .filter((part) => part.length > 0)
+    .join("\n\n")
+    .replace(/\s+$/u, "");
+}
+
+/**
+ * `stripKeyValuesBlocks` over every string in a parsed model reply or a
+ * stored payload, at any depth. Values without a block keep their identity,
+ * so an untouched payload comes back as the same object.
+ */
+export function stripKeyValuesBlocksDeep<T>(value: T): T {
+  if (typeof value === "string") {
+    return stripKeyValuesBlocks(value) as T;
+  }
+  if (Array.isArray(value)) {
+    let changed = false;
+    const next = value.map((item) => {
+      const stripped = stripKeyValuesBlocksDeep(item);
+      if (stripped !== item) changed = true;
+      return stripped;
+    });
+    return (changed ? next : value) as T;
+  }
+  if (value !== null && typeof value === "object") {
+    if (Object.getPrototypeOf(value) !== Object.prototype) return value;
+    let changed = false;
+    const next: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) {
+      const stripped = stripKeyValuesBlocksDeep(item);
+      if (stripped !== item) changed = true;
+      next[key] = stripped;
+    }
+    return (changed ? next : value) as T;
+  }
+  return value;
+}
