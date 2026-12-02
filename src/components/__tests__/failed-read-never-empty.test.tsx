@@ -48,6 +48,7 @@ vi.mock("@/hooks/use-auth", () => ({
 import { MentalWellbeing } from "@/components/mental-health/mental-wellbeing";
 import { MicronutrientsCard } from "@/components/insights/nutrients/micronutrients-card";
 import InsightsNutrientsPage from "@/app/insights/nutrients/page";
+import { MEAL_LIST_DAYS } from "@/components/insights/nutrients/meals-section";
 
 function makeClient() {
   return new QueryClient({
@@ -180,6 +181,8 @@ describe("/insights/nutrients page — overview read shares the micronutrients q
 
   it("still renders the honest empty state when the window genuinely has no rows", () => {
     const client = makeClient();
+    // Meals count as data on this page; an empty week keeps it empty.
+    client.setQueryData(queryKeys.meals(MEAL_LIST_DAYS), { meals: [] });
     client.setQueryData(queryKeys.nutrientIntake(30), {
       nutrients: [],
       lastAttempt: null,
@@ -199,6 +202,8 @@ describe("/insights/nutrients page — overview read shares the micronutrients q
   // raw wire code.
   it("names the sync attempt and its reason instead of the generic empty state", () => {
     const client = makeClient();
+    // Meals count as data on this page; an empty week keeps it empty.
+    client.setQueryData(queryKeys.meals(MEAL_LIST_DAYS), { meals: [] });
     client.setQueryData(queryKeys.nutrientIntake(30), {
       nutrients: [],
       lastAttempt: {
@@ -219,6 +224,8 @@ describe("/insights/nutrients page — overview read shares the micronutrients q
 
   it("falls back to the generic reason sentence for an unmapped code", () => {
     const client = makeClient();
+    // Meals count as data on this page; an empty week keeps it empty.
+    client.setQueryData(queryKeys.meals(MEAL_LIST_DAYS), { meals: [] });
     client.setQueryData(queryKeys.nutrientIntake(30), {
       nutrients: [],
       lastAttempt: {

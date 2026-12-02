@@ -24,7 +24,12 @@ import {
 import { importValue } from "@/lib/integrations/import-value";
 import { hcExternalId } from "@/lib/import/health-connect/mapper";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
-import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
+import {
+  invalidateUserHealthContext,
+  invalidateUserMeasurements,
+} from "@/lib/cache/invalidate";
+import { refreshHealthConnectDayTotals } from "@/lib/nutrition/meals/day-totals";
+import { userDayKey } from "@/lib/tz/format";
 import {
   HC_SYNC_RECORD_TYPES,
   hcAggregateSchema,
@@ -33,6 +38,18 @@ import {
   type HcItemStatus,
 } from "@/lib/validations/health-connect-sync";
 import { deleteSourceWorkouts } from "@/lib/workouts/delete-by-external-ids";
+import {
+  hcMealNutrients,
+  hcMealType,
+} from "@/lib/import/health-connect/mapper";
+import { isModuleEnabled } from "@/lib/modules/gate";
+import { ownValue } from "@/lib/own-key";
+import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
+import {
+  deleteMealsByExternalId,
+  writeMeals,
+  type MealWriteEntry,
+} from "@/lib/nutrition/meals/write";
 
 /** Rows per write statement batch, as the export import writes them. */
 const WRITE_BATCH = 500;
@@ -84,6 +101,9 @@ function combine(outcomes: readonly RowOutcome[], extraSkips: string[]) {
 
 /** One batch's shared state while its three parts are written. */
 interface BatchRun {
+  prisma: PrismaClient;
+  /** Local days whose Health Connect meals changed, for their day totals. */
+  mealDays: Set<string>;
   sink: HealthConnectSink;
   input: HcBatchInput;
   results: HcItemResult[];
@@ -96,6 +116,8 @@ export async function ingestHealthConnectBatch(
   prisma: PrismaClient = defaultPrisma,
 ): Promise<HcBatchOutcome> {
   const run: BatchRun = {
+    prisma,
+    mealDays: new Set(),
     sink: new HealthConnectSink(prisma, input.userId),
     input,
     results: [],
@@ -105,6 +127,17 @@ export async function ingestHealthConnectBatch(
   await writeRecords(run);
   await writeAggregates(run);
   await writeDeletes(run, prisma);
+  // The sync sends meals, not nutrient day totals: derive those from the
+  // meals (`@/lib/nutrition/meals/day-totals`).
+  if (run.mealDays.size > 0) {
+    const changed = await refreshHealthConnectDayTotals(
+      prisma,
+      input.userId,
+      input.timezone,
+      run.mealDays,
+    );
+    if (changed > 0) invalidateUserHealthContext(input.userId);
+  }
   const { results, touched, delivered } = run;
 
   if (touched.length > 0) {
@@ -127,6 +160,7 @@ async function writeRecords(run: BatchRun): Promise<void> {
     index: number;
     workout: Parameters<HealthConnectSink["writeWorkouts"]>[0][number];
   }> = [];
+  const meals: Array<{ index: number; meal: MealWriteEntry }> = [];
   const pendingRecords = new Map<number, string[]>();
   run.input.records.forEach((raw, index) => {
     const type =
@@ -159,6 +193,31 @@ async function writeRecords(run: BatchRun): Promise<void> {
         index,
         status: "skipped",
         reason: "skipped_package",
+      });
+      return;
+    }
+    if (record.type === "NutritionRecord") {
+      const start = new Date(record.start);
+      const end = new Date(record.end);
+      meals.push({
+        index,
+        meal: {
+          externalId: hcExternalId(record.id),
+          occurredAt: start,
+          endedAt: end > start ? end : null,
+          name: record.name ?? null,
+          mealType: hcMealType(record.mealType ?? null),
+          sourceApp: record.package ?? null,
+          nutrients: hcMealNutrients((column) => {
+            const v = ownValue(record.fields, column);
+            if (typeof v === "number") return v;
+            if (typeof v === "string" && v.trim() !== "") {
+              const n = Number(v);
+              return Number.isFinite(n) ? n : null;
+            }
+            return null;
+          }),
+        },
       });
       return;
     }
@@ -211,6 +270,7 @@ async function writeRecords(run: BatchRun): Promise<void> {
       ...combine(rowOutcomes.get(index) ?? [], skipped),
     });
   }
+  if (meals.length > 0) await writeMealRecords(run, meals);
   if (workouts.length > 0) {
     const outcomes = await run.sink.writeWorkouts(
       workouts.map((w) => w.workout),
@@ -228,6 +288,54 @@ async function writeRecords(run: BatchRun): Promise<void> {
       invalidateUserMeasurements(run.input.userId);
     }
   }
+}
+
+/**
+ * Meals (#1116), through the one meal write path. The opt-in nutrients module
+ * refuses them while off, the day-total import's rule; the item answers
+ * `skipped` then, so the phone moves on.
+ */
+async function writeMealRecords(
+  run: BatchRun,
+  meals: ReadonlyArray<{ index: number; meal: MealWriteEntry }>,
+): Promise<void> {
+  if (!(await isModuleEnabled(run.input.userId, "nutrients"))) {
+    for (const { index } of meals) {
+      run.results.push({
+        kind: "record",
+        index,
+        status: "skipped",
+        reason: "nutrients_module_off",
+      });
+    }
+    return;
+  }
+  const outcomes = await writeMeals(
+    run.prisma,
+    run.input.userId,
+    MEAL_SOURCE.HEALTH_CONNECT,
+    meals.map((m) => m.meal),
+  );
+  meals.forEach(({ index }, i) => {
+    const o = outcomes[i]!;
+    if (o.status === "skipped") {
+      run.results.push({
+        kind: "record",
+        index,
+        status: o.reason === "upsert_failed" ? "rejected" : "skipped",
+        reason: o.reason,
+      });
+      return;
+    }
+    run.results.push({ kind: "record", index, status: o.status });
+    if (o.status === "updated" && o.previousOccurredAt) {
+      run.mealDays.add(userDayKey(o.previousOccurredAt, run.input.timezone));
+    }
+    // Every delivered meal's day, an unchanged one included: the refresh is
+    // idempotent, so a retry of a batch whose refresh failed puts the total
+    // right instead of finding nothing changed.
+    run.mealDays.add(userDayKey(meals[i]!.meal.occurredAt, run.input.timezone));
+  });
 }
 
 async function writeAggregates(run: BatchRun): Promise<void> {
@@ -336,6 +444,7 @@ async function writeDeletes(
       run.input.userId,
       ids.map((d) => d.id),
       run.touched,
+      { mealDays: run.mealDays, timezone: run.input.timezone },
     );
     for (const { index, id } of ids) {
       run.results.push({
@@ -358,7 +467,9 @@ async function deleteRecords(
   userId: string,
   uuids: readonly string[],
   touched: Array<{ type: MeasurementType; measuredAt: Date }>,
+  meals: { mealDays: Set<string>; timezone: string },
 ): Promise<Set<string>> {
+  const { mealDays, timezone } = meals;
   const unique = [...new Set(uuids)];
   const where = {
     userId,
@@ -386,6 +497,17 @@ async function deleteRecords(
       const uuid = r.externalId?.split(":")[1];
       if (uuid) hit.add(uuid);
     }
+  }
+  const mealIds = await deleteMealsByExternalId(
+    prisma,
+    userId,
+    MEAL_SOURCE.HEALTH_CONNECT,
+    unique.map((uuid) => hcExternalId(uuid)),
+  );
+  for (const [externalId, occurredAt] of mealIds) {
+    const uuid = externalId.split(":")[1];
+    if (uuid) hit.add(uuid);
+    mealDays.add(userDayKey(occurredAt, timezone));
   }
   const workouts = await deleteSourceWorkouts(
     userId,

@@ -2704,6 +2704,7 @@
         "saveFailed": "Das wurde nicht gespeichert. Bitte versuch es noch einmal.",
         "bpGateNote": "Die Blutdruck-Insights zählen nur Medikamente in der eingebauten Kategorie Blutdruck.",
         "manage": "Kategorien verwalten",
+        "manageAction": "Kategorien verwalten…",
         "manageDescription": "Deine eigenen Kategorien, neben den eingebauten.",
         "hidden": "Ausgeblendet",
         "count": "{count, plural, one {# Medikament} other {# Medikamente}}",
@@ -8955,6 +8956,7 @@
         "restoreSkippedSeizureMedicationReference": "Notfallplan oder Notfalldosis eines Anfalls verweist auf ein Medikament, das nicht in der Datei enthalten ist (ohne Verknüpfung übernommen)",
         "restoreSkippedSeizureTypeReference": "Anfall verweist auf eine Anfallsart, die nicht in der Datei enthalten ist (ohne Anfallsart übernommen)",
         "restoreSkippedSeizureIntakeReference": "Notfalldosis eines Anfalls verweist auf eine Einnahme, die nicht in der Datei enthalten ist (ohne Verknüpfung übernommen)",
+        "restoreSkippedMealCiphertext": "Name einer Mahlzeit, versiegelt mit einem Schlüssel, den dieser Server nicht hat (Mahlzeit ohne ihn übernommen)",
         "restoreSkippedImagingCiphertext": "Text einer Bildgebung, versiegelt mit einem Schlüssel, den dieser Server nicht hat (Untersuchung ohne ihn übernommen)"
       },
       "danger-zone": {
@@ -13407,6 +13409,32 @@
       "estimated": "An {days} dieser Tage ist die Ruheenergie eine Schätzung aus Gewicht, Größe, Alter und Geschlecht (Mifflin-St Jeor), weil kein Messwert ankam.",
       "needsProfile": "Deine Aufnahme ist da, aber keine Ruheenergie kam an. Trag Größe, Geburtsdatum und Geschlecht im Profil ein und erfasse ein Gewicht, dann wird die Bilanz geschätzt.",
       "needsExpenditure": "Deine Aufnahme ist da, aber an denselben Tagen kam keine Aktivenergie an, daher gibt es noch keine Bilanz."
+    },
+    "meals": {
+      "title": "Mahlzeiten",
+      "loadError": "Die Mahlzeiten konnten nicht geladen werden.",
+      "kcal": "{value} kcal",
+      "protein": "{value} g Eiweiß",
+      "delete": "Mahlzeit löschen",
+      "deleteTitle": "Diese Mahlzeit löschen?",
+      "deleteBody": "Sie bleibt gelöscht, auch wenn deine Ernährungs-App sie erneut überträgt. Die Tageswerte ändern sich nicht.",
+      "type": {
+        "breakfast": "Frühstück",
+        "lunch": "Mittagessen",
+        "dinner": "Abendessen",
+        "snack": "Snack",
+        "unknown": "Mahlzeit"
+      },
+      "after": {
+        "title": "Nach dem Essen",
+        "windowLabel": "Zeitraum nach dem Essen",
+        "hours": "{count, plural, one {# h} other {# h}}",
+        "heartRate": "Puls",
+        "glucose": "Glukose",
+        "peak": "Spitze {value}",
+        "before": "30 min davor {value}",
+        "nothing": "In diesem Zeitraum wurde nichts erfasst."
+      }
     }
   },
   "daily": {

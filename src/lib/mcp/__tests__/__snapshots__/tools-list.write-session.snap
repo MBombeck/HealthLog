@@ -2589,7 +2589,8 @@
                       "assessment",
                       "workout",
                       "cycleDayLog",
-                      "lifeEvent"
+                      "lifeEvent",
+                      "meal"
                     ]
                   },
                   "section": {

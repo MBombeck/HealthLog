@@ -2704,6 +2704,7 @@
         "saveFailed": "Isso não salvou. Tente novamente.",
         "bpGateNote": "Os insights de pressão arterial contam apenas medicamentos na categoria integrada Pressão arterial.",
         "manage": "Gerenciar categorias",
+        "manageAction": "Gerenciar categorias…",
         "manageDescription": "Suas categorias próprias, exibidas ao lado das integradas.",
         "hidden": "Ocultas",
         "count": "{count, plural, one {# medicamento} other {# medicamentos}}",
@@ -8955,6 +8956,7 @@
         "restoreSkippedSeizureMedicationReference": "Plano de resgate ou dose de resgate de uma crise vinculados a um medicamento que não está no arquivo (mantidos sem o vínculo)",
         "restoreSkippedSeizureTypeReference": "Crise vinculada a um tipo de crise que não está no arquivo (mantida sem o tipo)",
         "restoreSkippedSeizureIntakeReference": "Dose de resgate de uma crise vinculada a uma tomada que não está no arquivo (mantida sem o vínculo)",
+        "restoreSkippedMealCiphertext": "Nome da refeição selado com uma chave que este servidor não tem (refeição mantida sem ele)",
         "restoreSkippedImagingCiphertext": "Texto de exame de imagem selado com uma chave que este servidor não tem (exame mantido sem ele)"
       },
       "danger-zone": {
@@ -13407,6 +13409,32 @@
       "estimated": "Em {days} desses dias a energia em repouso é uma estimativa a partir do seu peso, altura, idade e sexo (Mifflin-St Jeor), porque nenhuma medição chegou.",
       "needsProfile": "Sua ingestão está aqui, mas nenhuma energia em repouso chegou. Adicione altura, data de nascimento e sexo ao perfil, com uma medição de peso, e o balanço será estimado.",
       "needsExpenditure": "Sua ingestão está aqui, mas nenhuma energia ativa chegou nos mesmos dias, então ainda não há balanço."
+    },
+    "meals": {
+      "title": "Refeições",
+      "loadError": "Não foi possível carregar as refeições.",
+      "kcal": "{value} kcal",
+      "protein": "{value} g de proteína",
+      "delete": "Excluir refeição",
+      "deleteTitle": "Excluir esta refeição?",
+      "deleteBody": "Ela continua excluída mesmo que seu app de alimentação a sincronize de novo. Os totais do dia não mudam.",
+      "type": {
+        "breakfast": "Café da manhã",
+        "lunch": "Almoço",
+        "dinner": "Jantar",
+        "snack": "Lanche",
+        "unknown": "Refeição"
+      },
+      "after": {
+        "title": "Depois da refeição",
+        "windowLabel": "Período depois da refeição",
+        "hours": "{count, plural, one {# h} other {# h}}",
+        "heartRate": "Frequência cardíaca",
+        "glucose": "Glicose",
+        "peak": "pico {value}",
+        "before": "30 min antes {value}",
+        "nothing": "Nada registrado neste período."
+      }
     }
   },
   "daily": {

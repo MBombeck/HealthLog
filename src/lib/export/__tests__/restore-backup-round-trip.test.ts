@@ -110,6 +110,7 @@ function sourceClient() {
     moodEntry: empty,
     moodTag: empty,
     nutrientIntakeDay: empty,
+    mealEntry: empty,
     // Cycle: one day-log whose symptom is one the ACCOUNT defined, which is
     // the case the payload assembly used to drop.
     cycleProfile: { findUnique: vi.fn().mockResolvedValue(null) },
