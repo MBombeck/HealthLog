@@ -174,9 +174,11 @@ export type HcDayTotalOutcome =
  *
  * The amount is rounded to three places and compared with the stored row:
  * nothing is written where it already holds the amount, or where a day with
- * no row is still 0. So a 0 over a stored total writes 0 (a deleted meal, a
- * recount after the hydration records were deleted), and a 0 for a day that
- * never had one stores nothing. A figure above the catalog's plausible daily
+ * no row is still 0. A 0 over a stored total writes 0 for a meal total; with
+ * `zeroRemoves` (hydration) it removes the row instead, since Health Connect
+ * sends 0 only when no record is left for the day, and a day with no record
+ * has no figure rather than a figure of 0: the read then falls back to the
+ * other sources, or shows none. A figure above the catalog's plausible daily
  * maximum is refused, never clamped. Of two entries for one day and nutrient
  * the last stands. The write goes through `writeNutrientDayTotals` on `db`,
  * so a caller's transaction holds it, and it throws when a row could not be
@@ -186,6 +188,7 @@ export async function writeHealthConnectDayTotals(
   db: PrismaClient | Prisma.TransactionClient,
   userId: string,
   totals: readonly HcDayTotal[],
+  options: { zeroRemoves?: boolean } = {},
 ): Promise<HcDayTotalOutcome[]> {
   const outcomes: HcDayTotalOutcome[] = new Array(totals.length);
   if (totals.length === 0) return outcomes;
@@ -206,6 +209,8 @@ export async function writeHealthConnectDayTotals(
   const last = new Map<string, number>();
   totals.forEach((t, i) => last.set(`${t.day}|${t.code}`, i));
   const entries: ValidNutrientEntry[] = [];
+  const removals: Array<{ index: number; day: string; code: NutrientCode }> =
+    [];
   for (const [key, i] of last) {
     const t = totals[i]!;
     const def = NUTRIENT_CATALOG[t.code];
@@ -214,6 +219,8 @@ export async function writeHealthConnectDayTotals(
       outcomes[i] = { status: "skipped", reason: "out_of_range" };
     } else if (amount === (stored.get(key) ?? 0)) {
       outcomes[i] = { status: "unchanged" };
+    } else if (amount === 0 && options.zeroRemoves === true) {
+      removals.push({ index: i, day: t.day, code: t.code });
     } else {
       entries.push({
         index: i,
@@ -233,6 +240,16 @@ export async function writeHealthConnectDayTotals(
   );
   if (written.statuses.some((s) => s.status === "failed")) {
     throw new Error("Health Connect day totals could not be written");
+  }
+  if (removals.length > 0) {
+    await db.nutrientIntakeDay.deleteMany({
+      where: {
+        userId,
+        source: NUTRIENT_SOURCE.HEALTH_CONNECT,
+        OR: removals.map((r) => ({ day: r.day, nutrient: r.code })),
+      },
+    });
+    for (const r of removals) outcomes[r.index] = { status: "updated" };
   }
   for (const s of written.statuses) {
     outcomes[s.index] = { status: s.status as "inserted" | "updated" };

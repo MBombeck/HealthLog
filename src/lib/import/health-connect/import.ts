@@ -1011,10 +1011,12 @@ class ImportRun {
   private async writeNutrients(entries: readonly HcDayTotal[]): Promise<void> {
     if (entries.length === 0) return;
     this.nutrients.entries += entries.length;
+    // Hydration only: a day without water has no figure, not 0.
     const outcomes = await writeHealthConnectDayTotals(
       this.prisma,
       this.userId,
       entries,
+      { zeroRemoves: true },
     );
     outcomes.forEach((o, i) => {
       if (o.status === "skipped") {

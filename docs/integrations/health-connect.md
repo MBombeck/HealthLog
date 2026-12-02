@@ -291,8 +291,9 @@ Health Connect reports deleted. `state` lists what is taken.
 Meals and hydration need the Nutrients module and cycle records need cycle
 tracking; while either is off, its items answer `skipped` with
 `nutrients_module_off` or `cycle_module_off` and nothing is stored. A water
-total of 0 for a day sets that day's Health Connect figure to 0, so a recount
-after a deletion clears it; a 0 for a day with no figure stores nothing.
+total of 0 for a day means no hydration record is left for it and removes
+that day's Health Connect figure, so the day shows another source's figure
+or none, never 0 ml.
 Water entered by hand stays its own entry and adds on top; of the whole-day
 sources (Apple Health, Health Connect, a bridge) the largest counts.
 

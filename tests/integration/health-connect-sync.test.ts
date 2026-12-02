@@ -23,6 +23,7 @@ import { importHealthConnectExport } from "@/lib/import/health-connect/import";
 import { hcUuid } from "@/lib/import/health-connect/reader";
 import { HC_INSTANT_RECORD_TABLES } from "@/lib/validations/health-connect-sync";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { foldNutrientDays } from "@/lib/nutrients/day-total";
 import { POST as mintPairing } from "@/app/api/health-connect/pairing/route";
 import { POST as pair } from "@/app/api/health-connect/pair/route";
 import { GET as readState } from "@/app/api/health-connect/state/route";
@@ -1068,8 +1069,7 @@ describe("batch: hydration and menstruation", () => {
     ]);
 
     // The same totals again change nothing; a recount updates; a recount to
-    // zero (the day's records deleted) sets the day's figure to 0, the rule
-    // the meal day totals follow through the same write.
+    // zero (the day's records deleted) removes the day's figure.
     const again = await send(p, {
       phase: "live",
       aggregates: [water("2026-11-29", 1.5), water("2026-11-30", 2)],
@@ -1089,9 +1089,8 @@ describe("batch: hydration and menstruation", () => {
     expect(await rows()).toEqual([
       { day: "2026-11-29", source: "HEALTH_CONNECT", amount: 1750, unit: "ml" },
       { day: "2026-11-29", source: "MANUAL", amount: 250, unit: "ml" },
-      { day: "2026-11-30", source: "HEALTH_CONNECT", amount: 0, unit: "ml" },
     ]);
-    // A zero for a day that never had a figure stores nothing; two totals for
+    // A zero for a day that never had a figure changes nothing; two totals for
     // one day in a batch leave the last.
     const tail = await send(p, {
       phase: "live",
@@ -1113,6 +1112,62 @@ describe("batch: hydration and menstruation", () => {
     ).toEqual([
       { day: "2026-12-01", source: "HEALTH_CONNECT", amount: 500, unit: "ml" },
     ]);
+  });
+
+  it("a hydration total recounted to 0 leaves the day without a Health Connect figure", async () => {
+    const p = await pairDevice();
+    const prisma = getPrismaClient();
+    await prisma.user.update({
+      where: { id: p.userId },
+      data: { modulePreferencesJson: { nutrients: true } },
+    });
+    // Another whole-day source on the first day, none on the second.
+    await prisma.nutrientIntakeDay.create({
+      data: {
+        userId: p.userId,
+        day: "2026-11-29",
+        nutrient: "water",
+        amount: 800,
+        unit: "ml",
+        source: "APPLE_HEALTH",
+      },
+    });
+    await send(p, {
+      phase: "live",
+      aggregates: [water("2026-11-29", 1.5), water("2026-11-30", 2)],
+    });
+    const fold = async () =>
+      foldNutrientDays(
+        await prisma.nutrientIntakeDay.findMany({
+          where: { userId: p.userId, nutrient: "water" },
+          select: { day: true, source: true, amount: true },
+        }),
+        (r) => r.day,
+      );
+    expect((await fold()).get("2026-11-29")?.total).toBe(1500);
+    expect((await fold()).get("2026-11-30")?.total).toBe(2000);
+
+    // Every hydration record of both days deleted on the phone.
+    const zero = await send(p, {
+      phase: "live",
+      aggregates: [water("2026-11-29", 0), water("2026-11-30", 0)],
+    });
+    expect(zero.data.results.map((r) => r.status)).toEqual([
+      "updated",
+      "updated",
+    ]);
+    expect(
+      await prisma.nutrientIntakeDay.count({
+        where: { userId: p.userId, source: "HEALTH_CONNECT" },
+      }),
+    ).toBe(0);
+    const after = await fold();
+    // The other source's figure counts again; the day without one has none.
+    expect(after.get("2026-11-29")).toMatchObject({
+      total: 800,
+      bySource: { APPLE_HEALTH: 800 },
+    });
+    expect(after.has("2026-11-30")).toBe(false);
   });
 
   it("skips hydration while the nutrients module is off", async () => {

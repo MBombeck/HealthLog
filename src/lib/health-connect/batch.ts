@@ -533,6 +533,7 @@ async function writeHydration(
         code: "water",
         amount: hcHydrationMl(d.litres),
       })),
+      { zeroRemoves: true },
     );
     chunk.forEach((d, i) => {
       const o = outcomes[i]!;
