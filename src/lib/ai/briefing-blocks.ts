@@ -18,9 +18,16 @@
  * `keyFindings` list reads as empty. What cannot be repaired (no paragraph,
  * a block or list of the wrong type) is `invalid`.
  *
- * Client-safe: imports only the schema module, so the Insights hook can load
- * it lazily next to the schemas it already loaded.
+ * Model-written text loses any Coach evidence block (`---KEYVALUES---` …
+ * `---END---`) here as well, by the Coach's own parser: the briefing prompt
+ * never asks for one, so a block in a paragraph is a slip, and a payload
+ * stored before the prompt was fixed reads clean too (#1761).
+ *
+ * Client-safe: imports only the schema module and the evidence-block parser,
+ * so the Insights hook can load it lazily next to the schemas it already
+ * loaded.
  */
+import { stripKeyValuesBlocksDeep } from "./coach/keyvalues";
 import {
   dailyBriefingKeyFindingSchema,
   dailyBriefingSchema,
@@ -83,7 +90,8 @@ function readRows<T>(
  * Unknown keys on the block are kept, so a field a later version adds
  * survives the round trip.
  */
-export function readDailyBriefing(candidate: unknown): DailyBriefingRead {
+export function readDailyBriefing(raw: unknown): DailyBriefingRead {
+  const candidate = stripKeyValuesBlocksDeep(raw);
   if (candidate === null || candidate === undefined) return { state: "absent" };
   if (typeof candidate !== "object" || Array.isArray(candidate)) {
     return { state: "invalid", issues: ["dailyBriefing: not an object"] };
@@ -150,9 +158,8 @@ export function readDailyBriefing(candidate: unknown): DailyBriefingRead {
  * that fails its rule (empty, over 200 characters, not a string) is dropped
  * and the others stay. Null when nothing usable is left.
  */
-export function readTrendAnnotations(
-  candidate: unknown,
-): TrendAnnotations | null {
+export function readTrendAnnotations(raw: unknown): TrendAnnotations | null {
+  const candidate = stripKeyValuesBlocksDeep(raw);
   if (
     candidate === null ||
     typeof candidate !== "object" ||
@@ -190,7 +197,9 @@ export function gateBriefingBlocks<T extends object>(
   insights: T,
   options: { briefingRequired: boolean },
 ): GatedInsightBlocks<T> {
-  const record = insights as Record<string, unknown>;
+  // Every model-written field of the reply, not only the two blocks below:
+  // the summary and the recommendations are prose the model wrote too.
+  const record = stripKeyValuesBlocksDeep(insights) as Record<string, unknown>;
   const briefing = readDailyBriefing(record.dailyBriefing);
   if (briefing.state === "invalid") {
     return { ok: false, issues: briefing.issues };

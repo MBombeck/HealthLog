@@ -160,6 +160,27 @@ export const GROUND_RULE_KEYS: readonly GroundRuleKey[] = [
   "ground_rule_16_trajectory_conditional",
 ] as const;
 
+/** A prompt that composes ground rules from the matrix. */
+export type GroundRuleSurface = "coach" | "insights";
+
+/**
+ * The ground rules one prompt carries, in matrix order: those marked for its
+ * surface plus those marked `both`. Every builder that renders matrix rules
+ * takes its list from here, so a Coach-only rule (the evidence-block
+ * sentinel, the follow-up question habit) never reaches the Insights model
+ * (#1761), and an Insights-only one never reaches the Coach.
+ */
+export function groundRuleKeysForSurface(
+  locale: Locale,
+  surface: GroundRuleSurface,
+): GroundRuleKey[] {
+  const rules = loadSafetyContracts(locale).ground_rules;
+  return GROUND_RULE_KEYS.filter((key) => {
+    const marked = rules[key].surface;
+    return marked === "both" || marked === surface;
+  });
+}
+
 const ALL_LOCALES = ["en", "de", "fr", "es", "it", "pl"] as const;
 
 let cache: Partial<Record<Locale, SafetyContractMatrix>> = {};
