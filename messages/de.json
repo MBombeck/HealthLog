@@ -2704,6 +2704,7 @@
         "saveFailed": "Das wurde nicht gespeichert. Bitte versuch es noch einmal.",
         "bpGateNote": "Die Blutdruck-Insights zählen nur Medikamente in der eingebauten Kategorie Blutdruck.",
         "manage": "Kategorien verwalten",
+        "manageAction": "Kategorien verwalten…",
         "manageDescription": "Deine eigenen Kategorien, neben den eingebauten.",
         "hidden": "Ausgeblendet",
         "count": "{count, plural, one {# Medikament} other {# Medikamente}}",

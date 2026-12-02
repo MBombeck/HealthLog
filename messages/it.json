@@ -2704,6 +2704,7 @@
         "saveFailed": "Il salvataggio non è riuscito. Riprova.",
         "bpGateNote": "L'analisi della pressione conta solo i farmaci nella categoria integrata Pressione sanguigna.",
         "manage": "Gestisci categorie",
+        "manageAction": "Gestisci categorie…",
         "manageDescription": "Le tue categorie, accanto a quelle integrate.",
         "hidden": "Nascosta",
         "count": "{count, plural, one {# farmaco} other {# farmaci}}",

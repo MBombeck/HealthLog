@@ -2704,6 +2704,7 @@
         "saveFailed": "No se ha guardado. Inténtalo de nuevo.",
         "bpGateNote": "El análisis de la presión arterial solo cuenta los medicamentos de la categoría integrada Presión arterial.",
         "manage": "Gestionar categorías",
+        "manageAction": "Gestionar categorías…",
         "manageDescription": "Tus propias categorías, junto a las integradas.",
         "hidden": "Oculta",
         "count": "{count, plural, one {# medicamento} other {# medicamentos}}",
