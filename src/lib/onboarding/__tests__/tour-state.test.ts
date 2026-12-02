@@ -17,72 +17,36 @@ import {
 const FULL_ORDER = [
   "dashboardOverview",
   "quickAdd",
-  "measurements",
-  "medications",
-  "labs",
-  "illness",
-  "vorsorge",
-  "cycle",
-  "mood",
   "insights",
-  "coach",
-  "integrations",
   "export",
-  "achievements",
   "wrapUp",
 ];
 
 describe("tour-state", () => {
   describe("buildTourStops()", () => {
-    it("returns all 15 module stops in order with every module on", () => {
+    it("returns the five stops in order", () => {
       const stops = buildTourStops();
       expect(stops.map((s) => s.id)).toEqual(FULL_ORDER);
     });
 
-    it("drops a stop whose module resolves to false (default-on otherwise)", () => {
+    it("keeps all five with every module off: none stands on a module page", () => {
       const stops = buildTourStops({
-        modules: { cycle: false, mood: false, achievements: false },
+        modules: {
+          insights: false,
+          coach: false,
+          medications: false,
+          labs: false,
+          mood: false,
+          cycle: false,
+          achievements: false,
+        },
       });
-      const ids = stops.map((s) => s.id);
-      expect(ids).not.toContain("cycle");
-      expect(ids).not.toContain("mood");
-      expect(ids).not.toContain("achievements");
-      // Core + un-disabled modules survive.
-      expect(ids).toContain("dashboardOverview");
-      expect(ids).toContain("labs");
-      expect(ids).toContain("wrapUp");
+      expect(stops.map((s) => s.id)).toEqual(FULL_ORDER);
     });
 
-    it("keeps the Insights stop with AI analysis off", () => {
-      const stops = buildTourStops({ modules: { insights: false } });
-      expect(stops.map((s) => s.id)).toContain("insights");
-    });
-
-    it("drops the Coach and Medications stops with their modules off", () => {
-      const ids = buildTourStops({
-        modules: { coach: false, medications: false },
-      }).map((s) => s.id);
-      expect(ids).not.toContain("coach");
-      expect(ids).not.toContain("medications");
-    });
-
-    it("keeps a module stop when its key is absent or true (fail-open)", () => {
-      const stops = buildTourStops({ modules: { labs: true } });
-      expect(stops.map((s) => s.id)).toContain("labs");
-      expect(stops.map((s) => s.id)).toContain("mood");
-    });
-
-    it("filterToStop narrows to a single module card", () => {
-      const stops = buildTourStops({ filterToStop: "labs" });
-      expect(stops.map((s) => s.id)).toEqual(["labs"]);
-    });
-
-    it("filterToStop yields nothing when the module is disabled", () => {
-      const stops = buildTourStops({
-        filterToStop: "cycle",
-        modules: { cycle: false },
-      });
-      expect(stops).toEqual([]);
+    it("filterToStop narrows to a single stop", () => {
+      const stops = buildTourStops({ filterToStop: "export" });
+      expect(stops.map((s) => s.id)).toEqual(["export"]);
     });
 
     it("every stop carries a distinct, namespaced i18n title and body key", () => {
@@ -116,16 +80,24 @@ describe("tour-state", () => {
     });
 
     it("resumes from a persisted stop id", () => {
-      const state = initTourState(buildTourStops(), "labs");
-      expect(currentStop(state)?.id).toBe("labs");
+      const state = initTourState(buildTourStops(), "export");
+      expect(currentStop(state)?.id).toBe("export");
     });
 
-    it("ignores a resume id absent from the resolved list", () => {
-      const state = initTourState(
-        buildTourStops({ modules: { cycle: false } }),
-        "cycle",
+    it("resumes a stop the tour no longer has at the stop that followed it", () => {
+      const stops = buildTourStops();
+      expect(currentStop(initTourState(stops, "labs"))?.id).toBe("insights");
+      expect(currentStop(initTourState(stops, "integrations"))?.id).toBe(
+        "export",
       );
-      expect(state.index).toBe(0);
+      expect(currentStop(initTourState(stops, "achievements"))?.id).toBe(
+        "wrapUp",
+      );
+    });
+
+    it("starts over on an unknown resume id", () => {
+      expect(initTourState(buildTourStops(), "nope").index).toBe(0);
+      expect(initTourState(buildTourStops(), "constructor").index).toBe(0);
     });
 
     it("nextStep advances through the list", () => {
@@ -166,11 +138,8 @@ describe("tour-state", () => {
       expect(stepCounter(state).current).toBe(2);
     });
 
-    it("total tracks the gated list so the counter stays honest", () => {
-      const stops = buildTourStops({ modules: { cycle: false, mood: false } });
-      const state = initTourState(stops);
-      expect(stepCounter(state).total).toBe(stops.length);
-      expect(stops.length).toBe(13);
+    it("counts five", () => {
+      expect(stepCounter(initTourState(buildTourStops())).total).toBe(5);
     });
   });
 
@@ -180,12 +149,12 @@ describe("tour-state", () => {
       state = nextStep(state);
       state = nextStep(state);
       const p = deriveProgress(state);
-      expect(p.lastStopId).toBe("measurements");
+      expect(p.lastStopId).toBe("insights");
       expect(p.status).toBe("in_progress");
       expect(p.completedStopIds).toEqual([
         "dashboardOverview",
         "quickAdd",
-        "measurements",
+        "insights",
       ]);
     });
 
@@ -269,24 +238,24 @@ describe("a stop whose page sends the person elsewhere", () => {
 
   it("is dropped going forward: the next stop takes its place and Back never lands on it", () => {
     const steps = buildTourStops();
-    const at = steps.findIndex((s) => s.id === "coach");
+    const at = steps.findIndex((s) => s.id === "insights");
     const state = dropRedirectedStop(
       { index: at, steps, outcome: null },
       "forward",
     );
-    expect(currentStop(state)?.id).toBe("integrations");
-    expect(state.steps.map((s) => s.id)).not.toContain("coach");
-    expect(currentStop(prevStep(state))?.id).toBe("insights");
+    expect(currentStop(state)?.id).toBe("export");
+    expect(state.steps.map((s) => s.id)).not.toContain("insights");
+    expect(currentStop(prevStep(state))?.id).toBe("quickAdd");
   });
 
   it("is dropped going back: the previous stop takes over", () => {
     const steps = buildTourStops();
-    const at = steps.findIndex((s) => s.id === "coach");
+    const at = steps.findIndex((s) => s.id === "insights");
     const state = dropRedirectedStop(
       { index: at, steps, outcome: null },
       "back",
     );
-    expect(currentStop(state)?.id).toBe("insights");
+    expect(currentStop(state)?.id).toBe("quickAdd");
   });
 
   it("completes the tour when the dropped stop was the last one", () => {
@@ -296,14 +265,5 @@ describe("a stop whose page sends the person elsewhere", () => {
       "forward",
     );
     expect(state.outcome).toBe("completed");
-  });
-});
-
-describe("the tour's Coach stop follows the Coach's capability", () => {
-  it("drops the Coach stop from a capability-folded module map", () => {
-    // `useNavModules()` folds an unavailable Coach capability (no provider,
-    // no consent) into `coach: false`; the tour reads that map.
-    const ids = buildTourStops({ modules: { coach: false } }).map((s) => s.id);
-    expect(ids).not.toContain("coach");
   });
 });

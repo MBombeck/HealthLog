@@ -5448,63 +5448,23 @@
       "steps": {
         "dashboardOverview": {
           "title": "Votre tableau de bord",
-          "body": "Le tableau de bord rassemble tous les modules d’un coup d’œil. Appuyez longuement sur une tuile pour la réorganiser ou la masquer. Une tuile ne vaut que par les données derrière elle, et les modules suivants les remplissent."
+          "body": "Votre journée en un coup d'œil. Appuyez longuement sur une tuile pour la déplacer ou la masquer."
         },
         "quickAdd": {
           "title": "Saisi en quelques secondes",
-          "body": "Avec « + Ajouter », saisissez n’importe quelle mesure en quelques secondes : poids, tension, pouls, glycémie. Atout caché : antidater les valeurs oubliées. Tout ce que vous saisissez ici alimente les tendances, le score de santé et les analyses IA."
-        },
-        "measurements": {
-          "title": "Mesures et plages cibles",
-          "body": "Mesures affiche l’historique et la plage cible de chaque métrique. Astuce cachée : définir une plage par valeur pour que les écarts ressortent en couleur. Ces séries sont la base des corrélations du Coach et du rapport médical."
-        },
-        "medications": {
-          "title": "Médicaments et prises",
-          "body": "Médicaments gère plannings, prises, stock et titration. Caché : plans récurrents (RRULE/glissants) et alertes de stock bas. Votre taux de prise alimente le pilier d’observance du tableau de bord et le contexte de l’IA."
-        },
-        "labs": {
-          "title": "Résultats de laboratoire",
-          "body": "Résultats de laboratoire recense les biomarqueurs avec plages de référence : hémogramme, cholestérol, HbA1c. Atout : import et export FHIR. Les résultats hors plage réapparaissent comme preuves dans les analyses et le rapport médical."
-        },
-        "illness": {
-          "title": "Maladie",
-          "body": "La section Maladie consigne les épisodes aigus et les diagnostics chroniques avec leurs poussées. Caché : corréler un épisode à vos mesures et le Mode repos qui suspend les rappels. Le Coach comprend ainsi pourquoi les valeurs dérivent un temps."
-        },
-        "vorsorge": {
-          "title": "Examens",
-          "body": "Les examens vous rappellent dépistages et vaccins selon leur propre intervalle. Astuce : « Fait » peut créer directement une mesure ou un résultat de laboratoire. Les échéances apparaissent en rappels et dans le rapport médical."
-        },
-        "cycle": {
-          "title": "Cycle",
-          "body": "Le suivi du cycle consigne phases et symptômes. Caché : comparer les symptômes à l’humeur et au sommeil. Le cycle donne du contexte aux variations qui paraîtraient autrement inexpliquées."
-        },
-        "mood": {
-          "title": "Humeur",
-          "body": "Humeur saisit votre ressenti et des tags en deux secondes. Atout : vos propres tags. Les tendances d’humeur se corrèlent au sommeil, aux médicaments et au cycle, et le Coach repère les schémas."
+          "body": "Une mesure saisie en quelques secondes, même antidatée."
         },
         "insights": {
           "title": "Analyses",
-          "body": "Analyses, c’est le cœur : une analyse dynamique et fondée sur des preuves plutôt que des conseils génériques, où chaque affirmation pointe vos données réelles. Caché : la disposition est personnalisable. Analyses réunit tout ce que les modules ci-dessus fournissent."
-        },
-        "coach": {
-          "title": "Coach",
-          "body": "Le Coach répond à vos questions sur vos données en dialogue, en utilisant antécédents, médicaments et résultats comme contexte. Vous choisissez le fournisseur IA (votre clé ou local). Il ne recalcule rien : il lit les mêmes chiffres que le tableau de bord."
-        },
-        "integrations": {
-          "title": "Intégrations",
-          "body": "Les intégrations synchronisent Withings, WHOOP, Polar, Oura et Apple Santé automatiquement. Poids, sommeil et récupération se remplissent sans saisie, et alimentent à leur tour les analyses et le Coach."
+          "body": "Analyses de vos propres données, chaque affirmation avec sa preuve."
         },
         "export": {
           "title": "Rapport médical",
-          "body": "Le rapport médical regroupe mesures, médicaments, résultats de laboratoire et examens en PDF ou FHIR pour le rendez-vous. Tous les modules convergent ici : un rapport complet ne vient que de données bien tenues."
-        },
-        "achievements": {
-          "title": "Réussites",
-          "body": "Les réussites récompensent la régularité : séries et jalons. Une petite boucle de motivation qui aide à tenir bon."
+          "body": "Un rapport pour le rendez-vous médical, en PDF ou FHIR."
         },
         "wrapUp": {
           "title": "C’est la fin de la visite",
-          "body": "Cette visite guidée ne s'affiche qu'une fois et ne se rouvrira pas d'elle-même. Tout ce qu'elle a montré reste en place, et vous pouvez activer ou désactiver des fonctionnalités à tout moment dans Réglages > Modules."
+          "body": "Activez ou désactivez les modules à tout moment dans Réglages > Modules."
         }
       }
     },
