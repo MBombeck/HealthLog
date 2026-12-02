@@ -48,17 +48,12 @@ import { importValue } from "@/lib/integrations/import-value";
 import type {
   FlowLevel,
   MeasurementType,
-  Prisma,
   PrismaClient,
 } from "@/generated/prisma/client";
-import { valuesMatch } from "@/lib/measurements/cross-source-merge";
 import { FOLDED_WINDOW_REASON } from "@/lib/measurements/folded-window";
 import { foldBoundary } from "@/lib/measurements/consolidation-tz";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
-import { upsertCycleDayLog } from "@/lib/cycle/day-log-write";
-import { NUTRIENT_CATALOG, type NutrientCode } from "@/lib/nutrients/catalog";
-
 import {
   hcInt,
   hcNumber,
@@ -71,11 +66,14 @@ import {
   AppRanking,
   DAILY_SUM_SPECS,
   HC_CATEGORY,
-  HYDRATION_ML_PER_LITRE,
+  hcHydrationMl,
   INSTANT_OPTIONAL_COLUMNS,
   INSTANT_SPECS,
   dayKeyFromEpochDay,
   deviceClassFromHc,
+  hcFlowLevel,
+  hcPeriodEpochDays,
+  isHeavierFlow,
   hcExternalId,
   hcHourlyPulseExternalId,
   HC_RAW_PULSE_WINDOW_MS,
@@ -91,19 +89,19 @@ import {
   mapHealthConnectSleepStage,
 } from "./sleep-stage-map";
 import { packagesToSkip, type DirectIntegration } from "./skip-packages";
+import { HcCycleWriter } from "./cycle-days";
 import { ownRecord } from "@/lib/own-key";
 import { importHealthConnectMeals } from "./meals";
-import { refreshHealthConnectDayTotals } from "@/lib/nutrition/meals/day-totals";
+import {
+  refreshHealthConnectDayTotals,
+  writeHealthConnectDayTotals,
+  type HcDayTotal,
+} from "@/lib/nutrition/meals/day-totals";
 
-const SOURCE = "HEALTH_CONNECT" as const;
 const HOUR_MS = 3_600_000;
-const DAY_MS = 86_400_000;
 
 /** Rows written per statement batch. */
 const WRITE_BATCH = 500;
-
-/** A period longer than this many days is clipped, not trusted. */
-const MAX_PERIOD_DAYS = 15;
 
 /** Per-type outcome counts. */
 export interface HealthConnectTypeStat {
@@ -984,8 +982,7 @@ class ImportRun {
       return;
     }
 
-    const entries: Array<{ day: string; code: NutrientCode; amount: number }> =
-      [];
+    const entries: HcDayTotal[] = [];
     const flushIfFull = async () => {
       if (entries.length >= WRITE_BATCH)
         await this.writeNutrients(entries.splice(0));
@@ -1000,7 +997,7 @@ class ImportRun {
         entries.push({
           day: day.dayKey,
           code: "water",
-          amount: day.total * HYDRATION_ML_PER_LITRE,
+          amount: hcHydrationMl(day.total),
         });
         await flushIfFull();
       }
@@ -1011,76 +1008,29 @@ class ImportRun {
     await this.writeNutrients(entries);
   }
 
-  private async writeNutrients(
-    entries: ReadonlyArray<{ day: string; code: NutrientCode; amount: number }>,
-  ): Promise<void> {
+  private async writeNutrients(entries: readonly HcDayTotal[]): Promise<void> {
     if (entries.length === 0) return;
-    const valid = entries.filter((e) => {
-      const amount = importValue(e.amount, 3);
-      if (amount > NUTRIENT_CATALOG[e.code].plausibleDailyMax) {
-        this.nutrients.outOfRange += 1;
-        this.skip("out_of_range", 1, `nutrient:${e.code}`);
-        return false;
-      }
-      return true;
-    });
     this.nutrients.entries += entries.length;
-    if (valid.length === 0) return;
-    const existing = new Map(
-      (
-        await this.prisma.nutrientIntakeDay.findMany({
-          where: {
-            userId: this.userId,
-            source: SOURCE,
-            OR: valid.map((e) => ({ day: e.day, nutrient: e.code })),
-          },
-          select: { day: true, nutrient: true, amount: true },
-        })
-      ).map((r) => [`${r.day}|${r.nutrient}`, r.amount]),
+    // Hydration only: a day without water has no figure, not 0.
+    const outcomes = await writeHealthConnectDayTotals(
+      this.prisma,
+      this.userId,
+      entries,
+      { zeroRemoves: true },
     );
-    const fresh: Prisma.NutrientIntakeDayCreateManyInput[] = [];
-    for (const e of valid) {
-      const amount = importValue(e.amount, 3);
-      const prior = existing.get(`${e.day}|${e.code}`);
-      if (prior === undefined) {
-        fresh.push({
-          userId: this.userId,
-          day: e.day,
-          nutrient: e.code,
-          amount,
-          unit: NUTRIENT_CATALOG[e.code].unit,
-          source: SOURCE,
-        });
-      } else if (valuesMatch(prior, amount)) {
+    outcomes.forEach((o, i) => {
+      if (o.status === "skipped") {
+        this.nutrients.outOfRange += 1;
+        this.skip("out_of_range", 1, `nutrient:${entries[i]!.code}`);
+      } else if (o.status === "unchanged") {
         this.nutrients.unchanged += 1;
       } else {
-        await this.prisma.nutrientIntakeDay.update({
-          where: {
-            userId_day_nutrient_source: {
-              userId: this.userId,
-              day: e.day,
-              nutrient: e.code,
-              source: SOURCE,
-            },
-          },
-          data: { amount },
-        });
         this.nutrients.written += 1;
         this.rowsUpserted += 1;
       }
-    }
-    if (fresh.length > 0) {
-      const created = await this.prisma.nutrientIntakeDay.createMany({
-        data: fresh,
-        skipDuplicates: true,
-      });
-      this.nutrients.written += created.count;
-      this.rowsUpserted += created.count;
-    }
+    });
     await this.progress();
   }
-
-  // ── Meals (#1116) ───────────────────────────────────────────────────────
 
   // ── Cycle ───────────────────────────────────────────────────────────────
 
@@ -1100,16 +1050,10 @@ class ImportRun {
     if (!flowUsable && !periodUsable) return;
 
     const flowByDay = new Map<number, FlowLevel>();
-    const order: Record<FlowLevel, number> = {
-      NONE: 0,
-      SPOTTING: 1,
-      LIGHT: 2,
-      MEDIUM: 3,
-      HEAVY: 4,
-    };
     const raise = (day: number, level: FlowLevel) => {
-      const current = flowByDay.get(day);
-      if (!current || order[level] > order[current]) flowByDay.set(day, level);
+      if (isHeavierFlow(level, flowByDay.get(day) ?? null)) {
+        flowByDay.set(day, level);
+      }
     };
     if (flowUsable) {
       for (const row of await this.hc.all(
@@ -1118,10 +1062,7 @@ class ImportRun {
         if (!this.admit(hcInt(row.app), hcInt(row.n) ?? 0)) continue;
         const day = hcInt(row.day);
         if (day === null) continue;
-        // 1 light, 2 medium, 3 heavy; 0 is "flow of unknown amount", which
-        // is at least light, the way the Apple Health mapping reads it.
-        const flow = hcInt(row.flow);
-        raise(day, flow === 3 ? "HEAVY" : flow === 2 ? "MEDIUM" : "LIGHT");
+        raise(day, hcFlowLevel(hcInt(row.flow)));
       }
     }
     if (periodUsable) {
@@ -1133,14 +1074,7 @@ class ImportRun {
           const first = hcInt(row.day);
           const end = hcInt(row.e);
           if (first === null || end === null) continue;
-          const last = Math.floor(
-            (end + (hcInt(row.eo) ?? 0) * 1000 - 1) / DAY_MS,
-          );
-          for (
-            let d = first;
-            d <= Math.min(last, first + MAX_PERIOD_DAYS - 1);
-            d++
-          ) {
+          for (const d of hcPeriodEpochDays(first, end, hcInt(row.eo) ?? 0)) {
             if (!flowByDay.has(d)) raise(d, "LIGHT");
           }
         }
@@ -1160,23 +1094,7 @@ class ImportRun {
         dayKey: dayKeyFromEpochDay(d),
         flow: flowByDay.get(d)!,
       }));
-    const cycles = await this.prisma.menstrualCycle.findMany({
-      where: { userId: this.userId, deletedAt: null },
-      orderBy: { startDate: "asc" },
-      select: { id: true, startDate: true },
-    });
-    const owningCycle = (date: string): string | null => {
-      let id: string | null = null;
-      for (const c of cycles) {
-        if (c.startDate <= date) id = c.id;
-        else break;
-      }
-      return id;
-    };
-    const profile = await this.prisma.cycleProfile.findUnique({
-      where: { userId: this.userId },
-      select: { sensitiveCategoryEncryption: true },
-    });
+    const writer = await HcCycleWriter.load(this.prisma, this.userId, this.tz);
     for (let at = 0; at < days.length; at += WRITE_BATCH) {
       const chunk = days.slice(at, at + WRITE_BATCH);
       const logged = new Map(
@@ -1193,25 +1111,15 @@ class ImportRun {
       for (const { dayKey, flow } of chunk) {
         const prior = logged.get(dayKey);
         // A day already logged by hand or by another source is theirs.
-        if (prior !== undefined && prior !== SOURCE) {
+        if (!HcCycleWriter.mayWrite(prior)) {
           this.cycle.keptExisting += 1;
           continue;
         }
         try {
-          const written = await upsertCycleDayLog(
-            this.userId,
-            {
-              date: dayKey,
-              flow,
-              source: SOURCE,
-              externalId: `hccycle:${dayKey}`,
-              loggedAt: `${dayKey}T12:00:00.000Z`,
-            } as Parameters<typeof upsertCycleDayLog>[1],
-            this.tz,
-            owningCycle(dayKey),
-            profile?.sensitiveCategoryEncryption ?? true,
-          );
-          if (!written.existed || written.changed) {
+          const written = await writer.write(dayKey, flow, `hccycle:${dayKey}`);
+          // A day the person deleted in HealthLog stays deleted.
+          if (written.refused) this.cycle.keptExisting += 1;
+          else if (!written.existed || written.changed) {
             this.cycle.written += 1;
             this.rowsUpserted += 1;
           }
