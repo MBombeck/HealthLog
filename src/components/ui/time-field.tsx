@@ -36,7 +36,8 @@ import { hourCycleOptions } from "@/lib/format-locale";
  * `min-h-11 h-11 sm:min-h-10 sm:h-10` floor (WCAG 2.5.5) and field chrome.
  */
 
-const FIELD_HEIGHT_CLASSES = "min-h-11 h-11 sm:min-h-10 sm:h-10";
+const FIELD_HEIGHT_CLASSES =
+  "min-h-11 h-11 sm:min-h-(--control-h) sm:h-(--control-h)";
 
 // `min-w-0` mirrors `<DateField>` and carries the same reason: a flex item's
 // automatic minimum size would otherwise be the 20-character intrinsic width of

@@ -1,5 +1,7 @@
 "use client";
 
+import type * as React from "react";
+
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslations } from "@/lib/i18n/context";
 
@@ -19,6 +21,7 @@ export function HealthChartFallback({
   dataTable,
   error,
   title,
+  legend,
   onRetry,
 }: {
   state: "loading" | "error" | "empty";
@@ -28,6 +31,13 @@ export function HealthChartFallback({
   dataTable: boolean;
   error: unknown;
   title: string;
+  /**
+   * The legend the painted chart shows under its plot. Its series are known
+   * before the data, so the loading body draws it in the same place: without
+   * it a two-series chart (blood pressure) grew by the legend's row when the
+   * data landed, under a reader already scrolled past it.
+   */
+  legend?: React.ReactNode;
   onRetry: () => void;
 }) {
   const { t } = useTranslations();
@@ -38,7 +48,11 @@ export function HealthChartFallback({
       <>
         <Skeleton className={`w-full ${heightClass}`} />
         {mini ? null : (
-          <ChartFooterReserve dayLinks={dayLinks} dataTable={dataTable} />
+          <>
+            <ChartFooterReserve dayLinks={dayLinks} />
+            {legend}
+            <ChartFooterReserve dataTable={dataTable} />
+          </>
         )}
       </>
     );
