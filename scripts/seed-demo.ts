@@ -22,7 +22,12 @@
  * - 90 days of cardio fitness + vitals (HRV SDNN + RMSSD, SpO2, respiratory
  *   rate, VO2 max, active energy, walking/running distance, flights climbed)
  * - 90 days of WHOOP-style scores (recovery, day strain, sleep
- *   performance/efficiency/consistency) coherent with the sleep nights
+ *   performance/efficiency/consistency, sleep need and sleep debt) coherent
+ *   with the sleep nights
+ * - the last seven nights as timed stage segments, and two afternoon naps
+ *   as the band records them
+ * - a month of daily nutrients and two weeks of the meals behind them
+ * - a paired Android phone, emergency details and a fortnightly WHO-5
  * - ~3-4 workouts/week (running, strength, cycling) with per-workout HR
  *   samples and per-workout strain
  * - 3 medications with schedules and ~90 days of intake history at high
@@ -82,7 +87,7 @@
  */
 
 import { Buffer } from "node:buffer";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -894,25 +899,142 @@ export async function seed(given?: pg.Pool) {
     // mix (~55% core, ~22% REM, ~18% deep, ~5% awake). Source APPLE_HEALTH
     // with device_type 'watch' so the night reads as device-tracked rather
     // than a manual estimate.
+    //
+    // Each night is written as the watch records it: one row per stage
+    // segment, its value the segment's minutes and `measured_at` its end. The
+    // night timeline draws a block per row, so four totals stamped on the
+    // wake instant drew four blocks on top of each other and no night at all.
+    // The order follows a night's usual course: deep sleep in the first
+    // cycles, longer REM towards morning, a few short wakes between cycles.
     console.log("Creating per-stage sleep nights (7 nights)...");
-    const sleepStages: Array<{ stage: string; fraction: number }> = [
-      { stage: "AWAKE", fraction: 0.05 },
-      { stage: "REM", fraction: 0.22 },
-      { stage: "CORE", fraction: 0.55 },
-      { stage: "DEEP", fraction: 0.18 },
+    const NIGHT_COURSE: Array<[stage: string, weight: number]> = [
+      ["CORE", 6],
+      ["DEEP", 9],
+      ["CORE", 4],
+      ["REM", 3],
+      ["AWAKE", 0.8],
+      ["CORE", 7],
+      ["DEEP", 6],
+      ["CORE", 5],
+      ["REM", 5],
+      ["CORE", 8],
+      ["DEEP", 3],
+      ["CORE", 6],
+      ["REM", 6],
+      ["AWAKE", 1.4],
+      ["CORE", 9],
+      ["REM", 7],
+      ["CORE", 6],
+      ["AWAKE", 1],
+      ["CORE", 3],
+      ["REM", 2],
     ];
+    const courseWeight = NIGHT_COURSE.reduce((sum, [, w]) => sum + w, 0);
+    const sleepRows: unknown[][] = [];
     for (let n = 1; n <= 7; n++) {
       // Wake at ~06:50 with small per-night jitter; total ~7.5 h.
       const wake = daysAgoAt(n - 1, 6, 40 + Math.floor(Math.random() * 25));
       const totalMin = 440 + Math.floor(Math.random() * 40); // 7h20m – 8h
-      for (const { stage, fraction } of sleepStages) {
-        const stageMin = Math.round(totalMin * fraction);
+      const segments = NIGHT_COURSE.map(([stage, weight]) => ({
+        stage,
+        minutes: Math.max(
+          1,
+          Math.round(
+            ((totalMin * weight) / courseWeight) * (0.85 + Math.random() * 0.3),
+          ),
+        ),
+      }));
+      const nightMin = segments.reduce((sum, s) => sum + s.minutes, 0);
+      let end = wake.getTime() - nightMin * 60_000;
+      for (const segment of segments) {
+        end += segment.minutes * 60_000;
+        const at = new Date(end);
+        sleepRows.push([
+          cuid(),
+          userId,
+          "SLEEP_DURATION",
+          segment.minutes,
+          "minutes",
+          "APPLE_HEALTH",
+          segment.stage,
+          "watch",
+          at,
+          at,
+          at,
+        ]);
+      }
+    }
+    await bulkInsert(
+      client,
+      "measurements",
+      [
+        "id",
+        "user_id",
+        "type",
+        "value",
+        "unit",
+        "source",
+        "sleep_stage",
+        "device_type",
+        "measured_at",
+        "created_at",
+        "updated_at",
+      ],
+      sleepRows,
+    );
+
+    // ── Naps (the band's own records) ──
+    // Two afternoon naps as WHOOP stores one: its stages and the time in bed,
+    // keyed under the sleep's id with the nap tag (`whoop/map.ts`), and none
+    // of the scores a night gets. The tag is what keeps a nap a session of its
+    // own, so it shows as a nap and never adds to the night before or after.
+    console.log("Creating naps...");
+    for (const nap of [
+      { daysBack: 1, hour: 14, minute: 10, awake: 3, core: 19, deep: 4 },
+      { daysBack: 5, hour: 13, minute: 35, awake: 4, core: 16, deep: 0 },
+    ]) {
+      const start = berlinHmAsUtc(
+        nap.hour,
+        nap.minute,
+        new Date(Date.now() - nap.daysBack * 86_400_000),
+      );
+      const napId = createHash("sha256")
+        .update(`demo-nap-${nap.daysBack}`)
+        .digest("hex")
+        .slice(0, 24);
+      let cursor = start.getTime();
+      const napRows: Array<[tag: string, stage: string, minutes: number]> = [
+        ["sleep_awake", "AWAKE", nap.awake],
+        ["sleep_core", "CORE", nap.core],
+        ["sleep_deep", "DEEP", nap.deep],
+      ];
+      for (const [tag, stage, minutes] of napRows) {
+        if (minutes === 0) continue;
+        cursor += minutes * 60_000;
         await client.query(
-          `INSERT INTO measurements (id, user_id, type, value, unit, source, sleep_stage, device_type, measured_at, created_at, updated_at)
-           VALUES ($1, $2, 'SLEEP_DURATION', $3, 'minutes', 'APPLE_HEALTH', $4, 'watch', $5, $5, $5)`,
-          [cuid(), userId, stageMin, stage, wake],
+          `INSERT INTO measurements (id, user_id, type, value, unit, source, sleep_stage, device_type, external_id, measured_at, created_at, updated_at)
+           VALUES ($1, $2, 'SLEEP_DURATION', $3, 'minutes', 'WHOOP', $4, 'band', $5, $6, $6, $6)`,
+          [
+            cuid(),
+            userId,
+            minutes,
+            stage,
+            `${napId}:nap:seg:${tag}`,
+            new Date(cursor),
+          ],
         );
       }
+      await client.query(
+        `INSERT INTO measurements (id, user_id, type, value, unit, source, sleep_stage, device_type, external_id, measured_at, created_at, updated_at)
+         VALUES ($1, $2, 'SLEEP_DURATION', $3, 'minutes', 'WHOOP', 'IN_BED', 'band', $4, $5, $5, $5)`,
+        [
+          cuid(),
+          userId,
+          nap.awake + nap.core + nap.deep,
+          `${napId}:nap:sleep_in_bed`,
+          new Date(cursor),
+        ],
+      );
     }
 
     // ── Body composition (smart-scale series) ──
@@ -1225,6 +1347,9 @@ export async function seed(given?: pg.Pool) {
       6,
       VALUE_RANGES.SLEEP_CONSISTENCY,
     );
+    // A small debt that eases over the window: about 45 minutes down to 20.
+    const sleepDebt = randomWalk(45, 20, span, 10, { min: 0, max: 120 });
+    const sleepNeed = sleepDebt.map((debt) => 455 + debt + jitter(8));
     for (let i = 0; i < span; i++) {
       // Anchor scores to the morning wake instant so a night's recovery sits
       // on the day it belongs to.
@@ -1250,6 +1375,19 @@ export async function seed(given?: pg.Pool) {
           type: "SLEEP_CONSISTENCY",
           value: Math.round(sleepConsistency[i]),
           unit: "%",
+        },
+        // The band's sleep need for the night and the share of it that is
+        // debt, both in minutes on the same instant (`whoop/map.ts`). The
+        // sleep-debt card shows the band's figure while it is fresh.
+        {
+          type: "SLEEP_NEED",
+          value: Math.round(sleepNeed[i]),
+          unit: "minutes",
+        },
+        {
+          type: "SLEEP_DEBT",
+          value: Math.round(sleepDebt[i]),
+          unit: "minutes",
         },
       ];
       for (const s of scores) {
@@ -1743,6 +1881,20 @@ export async function seed(given?: pg.Pool) {
       `INSERT INTO measurement_reminders (id, user_id, label, interval_days, anchor_date, origin, notify_hour, location, next_due_at, created_at, updated_at)
        VALUES ($1, $2, 'Annual physical', 365, $3, 'VORSORGE', 9, 'Family doctor', $4, NOW(), NOW())`,
       [cuid(), userId, daysAgo(275), physicalNextDue],
+    );
+    // A fortnightly WHO-5, so its card on the mental wellbeing page carries a
+    // due date. The last one was filled in six days ago (see the screeners
+    // above), which puts the next eight days out.
+    await client.query(
+      `INSERT INTO measurement_reminders (id, user_id, label, measurement_type, interval_days, anchor_date, origin, notify_hour, next_due_at, last_satisfied_at, created_at, updated_at)
+       VALUES ($1, $2, 'WHO-5 check-in', $3, 14, $4, 'VORSORGE', 19, $5, $4, NOW(), NOW())`,
+      [
+        cuid(),
+        userId,
+        INSTRUMENT_MEASUREMENT_TYPE.WHO5,
+        daysAgoAt(6, 20, 15),
+        daysAgoAt(-8, 19, 0),
+      ],
     );
 
     // ── Lab panels (biomarkers across two dates) ──
@@ -3035,8 +3187,229 @@ export async function seed(given?: pg.Pool) {
       );
     }
 
-    // The timeline module is opt-in; the demo shows it. The home location
-    // is sealed the way the settings route writes it.
+    // ── Meals and daily nutrients ─────────────
+    // What a food tracker writing into Apple Health leaves behind: day totals
+    // for a month, and for the last two weeks the meals behind them, each with
+    // its time, its name (sealed at rest) and its own nutrients. A day's
+    // totals are the sum of its meals, as they are on a real account, so the
+    // meal list adds up to the figure above it. Meal times sit just before
+    // the bumps of the glucose stream above, which is what "after the meal"
+    // has to show. Water is a day total of its own.
+    console.log("Creating meals and daily nutrients...");
+    type DemoMeal = {
+      type: "breakfast" | "lunch" | "dinner" | "snack";
+      name: string;
+      energy: number;
+      protein: number;
+      carbohydrates: number;
+      fat: number;
+      fiber: number;
+    };
+    const meal = (
+      type: DemoMeal["type"],
+      name: string,
+      energy: number,
+      protein: number,
+      carbohydrates: number,
+      fat: number,
+      fiber: number,
+    ): DemoMeal => ({ type, name, energy, protein, carbohydrates, fat, fiber });
+    const MENU: Record<DemoMeal["type"], DemoMeal[]> = {
+      breakfast: [
+        meal("breakfast", "Oat porridge with berries", 420, 16, 62, 11, 9),
+        meal(
+          "breakfast",
+          "Wholegrain toast, eggs and tomato",
+          390,
+          22,
+          34,
+          17,
+          6,
+        ),
+        meal("breakfast", "Greek yoghurt with muesli", 360, 20, 44, 10, 5),
+      ],
+      lunch: [
+        meal("lunch", "Chicken, rice and vegetables", 640, 42, 68, 18, 7),
+        meal("lunch", "Lentil soup with bread", 520, 26, 74, 11, 14),
+        meal("lunch", "Salmon, potatoes and spinach", 610, 36, 48, 27, 6),
+        meal("lunch", "Wholegrain pasta with tomato sauce", 590, 21, 92, 13, 9),
+      ],
+      snack: [
+        meal("snack", "Apple and almonds", 210, 5, 22, 12, 5),
+        meal("snack", "Banana", 105, 1, 27, 0, 3),
+        meal("snack", "Cottage cheese with cucumber", 150, 17, 7, 5, 1),
+      ],
+      dinner: [
+        meal("dinner", "Vegetable stir-fry with tofu", 540, 28, 52, 22, 9),
+        meal("dinner", "Turkey wrap with salad", 510, 33, 49, 18, 6),
+        meal("dinner", "Baked cod with quinoa", 480, 38, 41, 15, 5),
+        meal("dinner", "Chickpea curry with rice", 620, 22, 88, 17, 12),
+      ],
+    };
+    const MEAL_TIMES: Array<[DemoMeal["type"], number, number]> = [
+      ["breakfast", 7, 40],
+      ["lunch", 12, 40],
+      ["snack", 15, 45],
+      ["dinner", 18, 40],
+    ];
+    const MACROS = [
+      ["energy", "kcal"],
+      ["protein", "g"],
+      ["carbohydrates", "g"],
+      ["fat", "g"],
+      ["fiber", "g"],
+    ] as const;
+    const MEAL_DAYS = 14;
+    const NUTRIENT_DAYS = 30;
+    const mealRows: unknown[][] = [];
+    const nutrientRows: unknown[][] = [];
+    const seedNow = new Date();
+    for (let n = NUTRIENT_DAYS - 1; n >= 0; n--) {
+      const ref = new Date(seedNow.getTime() - n * 86_400_000);
+      const day = berlinDayKey(ref);
+      const eaten: DemoMeal[] = [];
+      for (const [type, hour, minute] of MEAL_TIMES) {
+        const at = berlinHmAsUtc(hour, minute + Math.round(jitter(12)), ref);
+        // Today holds only what has been eaten so far.
+        if (at.getTime() > seedNow.getTime()) continue;
+        const options = MENU[type];
+        const dish = options[(n + hour) % options.length];
+        eaten.push(dish);
+        if (n >= MEAL_DAYS) continue;
+        mealRows.push([
+          cuid(),
+          userId,
+          at,
+          encBytes(dish.name),
+          type,
+          "APPLE_HEALTH",
+          `demo-meal:${day}:${type}`,
+          JSON.stringify({
+            energy: dish.energy,
+            protein: dish.protein,
+            carbohydrates: dish.carbohydrates,
+            fat: dish.fat,
+            fiber: dish.fiber,
+          }),
+          at,
+          at,
+        ]);
+      }
+      if (eaten.length === 0) continue;
+      const stamp = berlinHmAsUtc(21, 30, ref);
+      const writtenAt = stamp.getTime() > seedNow.getTime() ? seedNow : stamp;
+      for (const [code, unit] of MACROS) {
+        nutrientRows.push([
+          userId,
+          day,
+          code,
+          eaten.reduce((sum, dish) => sum + dish[code], 0),
+          unit,
+          "APPLE_HEALTH",
+          writtenAt,
+          writtenAt,
+        ]);
+      }
+      // About two litres on a full day, less on a day still running.
+      nutrientRows.push([
+        userId,
+        day,
+        "water",
+        Math.round(((1900 + jitter(350)) * eaten.length) / 4 / 50) * 50,
+        "ml",
+        "APPLE_HEALTH",
+        writtenAt,
+        writtenAt,
+      ]);
+    }
+    await bulkInsert(
+      client,
+      "meal_entries",
+      [
+        "id",
+        "user_id",
+        "occurred_at",
+        "name_encrypted",
+        "meal_type",
+        "source",
+        "external_id",
+        "nutrients",
+        "created_at",
+        "updated_at",
+      ],
+      mealRows,
+    );
+    await bulkInsert(
+      client,
+      "nutrient_intake_days",
+      [
+        "user_id",
+        "day",
+        "nutrient",
+        "amount",
+        "unit",
+        "source",
+        "created_at",
+        "updated_at",
+      ],
+      nutrientRows,
+    );
+
+    // ── Emergency details ─────────────────────
+    // The emergency card and page one of the doctor report read these. A
+    // blood type and one contact, so the card shows more than a name; the
+    // contact is sealed the way the medical history writes it.
+    await client.query(
+      `INSERT INTO user_health_profiles (id, user_id, emergency_blood_type, emergency_contacts_encrypted, created_at, updated_at)
+       VALUES ($1, $2, 'A_POS', $3, NOW(), NOW())
+       ON CONFLICT (user_id) DO UPDATE
+         SET emergency_blood_type = EXCLUDED.emergency_blood_type,
+             emergency_contacts_encrypted = EXCLUDED.emergency_contacts_encrypted,
+             updated_at = NOW()`,
+      [cuid(), userId, encBytes("Alex Demo (partner), 030 555 0142")],
+    );
+
+    // ── A paired Android phone ────────────────
+    // HealthLog Sync on a phone, as the pairing leaves it (`health-connect/
+    // pair`): a device row bound to a token with the one scope
+    // `health-connect:write`. The integrations list shows a source only once
+    // it is set up, and for Android the paired device is the whole setup.
+    // The token's hash is the hash of bytes nobody keeps, so no request can
+    // ever present it. Nothing here calls out: the phone pushes, the server
+    // never asks. The OAuth sources (Withings, WHOOP) get no connection row
+    // on purpose, because the hourly sync would then call the provider with
+    // a credential that does not exist.
+    const androidTokenId = cuid();
+    const androidSeenAt = new Date(seedNow.getTime() - 40 * 60_000);
+    await client.query(
+      `INSERT INTO api_tokens (id, user_id, name, token_hash, permissions, last_used_at, expires_at, created_at)
+       VALUES ($1, $2, 'HealthLog Sync (Pixel 8)', $3, $4, $5, $6, $7)`,
+      [
+        androidTokenId,
+        userId,
+        createHash("sha256").update(randomBytes(32)).digest("hex"),
+        ["health-connect:write"],
+        androidSeenAt,
+        new Date(seedNow.getTime() + 365 * 86_400_000),
+        daysAgoAt(21, 19, 5),
+      ],
+    );
+    await client.query(
+      `INSERT INTO devices (id, user_id, platform, token, bundle_id, model, app_version, api_token_id, health_ingest_at, last_seen, created_at, updated_at)
+       VALUES ($1, $2, 'android', $3, 'dev.healthlog.sync', 'Pixel 8', NULL, $4, $5, $5, $6, $5)`,
+      [
+        cuid(),
+        userId,
+        `android:demo-${cuid()}`,
+        androidTokenId,
+        androidSeenAt,
+        daysAgoAt(21, 19, 5),
+      ],
+    );
+
+    // The timeline module is opt-in; the demo shows it, and the nutrients
+    // module with it. The home location is sealed the way the settings route
+    // writes it.
     const homeSince = daysAgoAt(HISTORY_DAYS, 12);
     await client.query(
       `UPDATE users
@@ -3048,7 +3421,7 @@ export async function seed(given?: pg.Pool) {
         WHERE id = $1`,
       [
         userId,
-        JSON.stringify({ timeline: true }),
+        JSON.stringify({ timeline: true, nutrients: true }),
         sealDemoLocation(DEMO_HOME),
         homeSince,
       ],
@@ -4055,7 +4428,8 @@ export async function seed(given?: pg.Pool) {
       `  Cardio + vitals: HRV (SDNN + RMSSD), SpO2, resp. rate, VO2max, active energy, distance, flights`,
     );
     console.log(
-      `  Scores: recovery, day strain, sleep performance/efficiency/consistency`,
+      `  Scores: recovery, day strain, sleep performance/efficiency/consistency, sleep need and debt`,
+      `  Meals: ${mealRows.length} over two weeks, daily nutrients over a month`,
     );
     console.log(
       `  Sleep: 7 per-stage nights (4 stages each) + daily aggregate`,
