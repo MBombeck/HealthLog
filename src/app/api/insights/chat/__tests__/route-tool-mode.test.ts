@@ -169,9 +169,12 @@ vi.mock("@/lib/ai/coach/snapshot", () => ({
 vi.mock("@/lib/workouts/hr-series", () => ({
   buildWorkoutHrSeries: vi.fn(async () => null),
 }));
+vi.mock("@/lib/workouts/measured-hr-max", () => ({
+  loadMeasuredHrMax: vi.fn(async () => null),
+}));
 vi.mock("@/lib/workouts/zones", () => ({
   computeZones: vi.fn(() => null),
-  hrMaxFromAge: vi.fn(() => 185),
+  resolveHrMax: vi.fn(() => 185),
   parseWhoopZoneDurations: vi.fn(() => null),
 }));
 vi.mock("@/lib/workouts/sport-context", () => ({

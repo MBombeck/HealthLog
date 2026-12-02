@@ -1473,6 +1473,20 @@
           "slope30": null,
           "avg30LastMonth": null,
           "avg30LastYear": null
+        },
+        "SLEEP_DEBT": {
+          "count": 0,
+          "latest": null,
+          "min": null,
+          "max": null,
+          "mean": null,
+          "median": null,
+          "avg7": null,
+          "avg30": null,
+          "slope7": null,
+          "slope30": null,
+          "avg30LastMonth": null,
+          "avg30LastYear": null
         }
       },
       "bmi": 25.9,
@@ -2463,7 +2477,8 @@
         "RUNNING_POWER": null,
         "RUNNING_GROUND_CONTACT_TIME": null,
         "RUNNING_VERTICAL_OSCILLATION": null,
-        "RUNNING_STRIDE_LENGTH": null
+        "RUNNING_STRIDE_LENGTH": null,
+        "SLEEP_DEBT": null
       }
     },
     "error": null

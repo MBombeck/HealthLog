@@ -931,6 +931,7 @@ describe("buildCoachSnapshot", () => {
       state: expected.sleepDebt.state,
       debtMinutes: expected.sleepDebt.debtMinutes,
       needMinutes: expected.sleepDebt.needMinutes,
+      source: "COMPUTED",
     });
     expect(parsed.sleepRhythm.chronotype).toEqual({
       state: expected.chronotype.state,

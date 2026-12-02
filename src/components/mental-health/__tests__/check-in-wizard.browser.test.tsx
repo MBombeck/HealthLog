@@ -84,15 +84,15 @@ describe("<CheckInWizard> steps", () => {
     await expect.element(button("Back")).toBeDisabled();
     await expect.element(button("Next")).toBeDisabled();
     await expect.element(button("See my result")).not.toBeInTheDocument();
-    // The instrument's own explanation heads the check-in; the landing's
-    // self-test disclaimer does not follow the person into it.
+    // What the questionnaire is sits behind the title's (i), not between
+    // the title and the question: the period is in the stem above. The
+    // landing's self-test disclaimer does not follow the person in either.
     await expect
-      .element(
-        screen.getByText(
-          "5-question well-being check. Answer for the last two weeks; higher numbers mean better well-being.",
-        ),
-      )
-      .toBeVisible();
+      .element(screen.getByText(/5-question well-being check/))
+      .not.toBeInTheDocument();
+    expect(
+      document.querySelector('[data-hint="page-header-info"]'),
+    ).toBeTruthy();
     await expect
       .element(screen.getByText(/not a diagnosis/i))
       .not.toBeInTheDocument();
@@ -280,17 +280,17 @@ describe("<CheckInWizard> in the reader's language", () => {
 
 describe("the check-in from the overview", () => {
   it("posts the answers with the instrument and the reader's language, then shows the result", async () => {
-    const api = stubFetch().on("GET", "/api/mental-health/assessments", {
-      data: { assessments: [] },
-    });
+    const api = stubFetch()
+      .on("GET", "/api/mental-health/assessments", {
+        data: { assessments: [] },
+      })
+      .on("GET", "/api/measurement-reminders", { data: [] });
     const post = api.deferred("POST", "/api/mental-health/assessments");
     const { screen } = await renderWithApp(<MentalWellbeing />);
 
-    // The row opens the instrument's sheet; Start sits in its footer.
-    const open = '[data-instrument="WHO5"] [data-slot="list-item-action"]';
-    await expect.poll(() => document.querySelector(open)).toBeTruthy();
-    await page.elementLocator(document.querySelector(open)!).click();
-    const start = '[data-slot="instrument-detail-start"]';
+    // The card's primary action starts the check-in, with no sheet between.
+    const start =
+      '[data-instrument="WHO5"] [data-slot="instrument-card-start"]';
     await expect.poll(() => document.querySelector(start)).toBeTruthy();
     await page.elementLocator(document.querySelector(start)!).click();
     await expect.element(screen.getByText(WHO5.items[0])).toBeVisible();

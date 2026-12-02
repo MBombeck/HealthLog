@@ -1102,6 +1102,7 @@
     "typeSleepEfficiency": "Schlafeffizienz",
     "typeSleepConsistency": "Schlafkonsistenz",
     "typeSleepNeed": "Schlafbedarf",
+    "typeSleepDebt": "Schlafschuld",
     "typeEnergyExpenditureKj": "Energieverbrauch",
     "typeAverageHeartRate": "Durchschnittlicher Puls",
     "typeMaxHeartRate": "Maximaler Puls",
@@ -4130,6 +4131,7 @@
         "statsStepCount": "Schritte",
         "statsElevation": "Höhenmeter",
         "statsPace": "Pace",
+        "statsStrain": "Belastung",
         "statsAerobicEffect": "Aerober Trainingseffekt",
         "statsAnaerobicEffect": "Anaerober Trainingseffekt",
         "statsTrainingLoad": "Trainingsbelastung",
@@ -12143,7 +12145,6 @@
     "pageTitle": "Seelisches Wohlbefinden",
     "attributionLabel": "Quelle",
     "choosePrompt": "Check-in auswählen",
-    "start": "Starten",
     "back": "Zurück",
     "submit": "Ergebnis ansehen",
     "submitting": "Wird gespeichert…",
@@ -12154,6 +12155,12 @@
       "gad7": "GAD-7 (Sorgen)",
       "who5": "WHO-5 (Wohlbefinden)",
       "sci": "SCI (Schlaf)"
+    },
+    "topic": {
+      "phq9": "Stimmung",
+      "gad7": "Sorgen",
+      "who5": "Wohlbefinden",
+      "sci": "Schlaf"
     },
     "functionalOptionalHint": "Optional: Du kannst auch ohne Antwort auf diese Frage absenden.",
     "result": {
@@ -12263,7 +12270,6 @@
     "next": "Weiter",
     "lastResult": "Letzter Test",
     "lastScore": "Letztes Ergebnis",
-    "noResultYet": "Noch kein Check-in",
     "backToList": "Übersicht",
     "followUpHint": {
       "phq9": "Dein Wert liegt in einem Bereich, in dem ein Gespräch mit einer Fachperson helfen kann.",
@@ -12271,7 +12277,6 @@
       "who5": "Ein Wohlbefindens-Wert von 50 oder darunter kann einen genaueren Blick wert sein. Wenn du magst, schaut der PHQ-9-Check-in auf dieser Seite genauer auf die Stimmung.",
       "sci": "In der Studie zu diesem Fragebogen waren Werte von 16 oder darunter mit wahrscheinlicher Insomnie verbunden. Wenn schlechter Schlaf dich weiter belastet, kann ein Gespräch mit einer Fachperson helfen."
     },
-    "openDetail": "Details anzeigen",
     "historyLoadError": "Dein Testverlauf konnte nicht geladen werden",
     "historyLoadErrorHint": "Das heißt nicht, dass keine Ergebnisse vorliegen. Die Liste konnte nicht abgerufen werden. Versuche es erneut.",
     "privacyNote": "Deine Antworten sind verschlüsselt gespeichert. Antworten und Ergebnisse erreichen weder den KI-Coach noch eine andere KI-Funktion oder einen verbundenen KI-Assistenten.",
@@ -12327,6 +12332,13 @@
       "showTranslation": "Übersetzung zeigen",
       "resultUnvalidated": "Beantwortet in einer Übersetzung, die nicht wissenschaftlich validiert ist; nimm das Ergebnis als Orientierung.",
       "historyUnvalidated": "Beantwortet in einer nicht wissenschaftlich validierten Übersetzung"
+    },
+    "card": {
+      "fill": "Ausfüllen",
+      "history": "Verlauf",
+      "lastTaken": "Zuletzt ausgefüllt",
+      "neverTaken": "Noch nicht ausgefüllt",
+      "questions": "{count, plural, one {# Frage} other {# Fragen}}"
     }
   },
   "records": {
