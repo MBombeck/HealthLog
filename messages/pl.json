@@ -27,6 +27,8 @@
     "disabled": "Wyłączone",
     "networkError": "Błąd sieci",
     "openDatePicker": "Otwórz wybór daty",
+    "chooseMonth": "Wybierz miesiąc",
+    "chooseYear": "Wybierz rok",
     "openTimePicker": "Otwórz wybór godziny",
     "hours": "Godziny",
     "minutes": "Minuty",
@@ -5714,10 +5716,6 @@
           "doses": {
             "title": "Dawki leków",
             "link": "Otwórz leki"
-          },
-          "cycle": {
-            "title": "Cykl",
-            "link": "Otwórz tabelę powiadomień"
           }
         },
         "snooze": {
@@ -7130,6 +7128,7 @@
     "googleHealthNoCredentials": "Wprowadź powyżej swoje dane API, aby połączyć Google Health.",
     "googleHealthOauthConnected": "Google Health połączony. Pierwsza synchronizacja startuje w tle.",
     "googleHealthOauthFailed": "Połączenie z Google Health nie powiodło się",
+    "googleHealthOauthGuide": "Instrukcja konfiguracji",
     "googleHealthOauthError": {
       "csrf1": "Kontrola bezpieczeństwa nie powiodła się, ponieważ brakowało pliku cookie przeglądarki. Rozpocznij połączenie ponownie w tej samej przeglądarce.",
       "state": "Odpowiedź od Google nie pasowała do żadnego otwartego żądania połączenia. Rozpocznij połączenie ponownie.",
@@ -7142,7 +7141,8 @@
       "already_linked": "To konto Google jest już połączone z innym profilem HealthLog. Zaloguj się do Google kontem należącym do tego profilu albo najpierw odłącz je od tamtego profilu.",
       "credentials": "Zapisanych danych OAuth Google nie da się już odczytać, zwykle dlatego, że zmienił się klucz szyfrowania serwera. Zapisz ponownie powyżej Client ID i Client Secret.",
       "redirect_uri": "HealthLog nie może zbudować swojego adresu zwrotnego Google. Poproś administratora o ustawienie NEXT_PUBLIC_APP_URL na dokładny adres, pod którym działa HealthLog (albo GOOGLE_HEALTH_REDIRECT_URI w tym samym originie).",
-      "redirect_https": "Google akceptuje tylko adres zwrotny https (http działa tylko dla localhost). Poproś administratora o udostępnienie HealthLog przez https i ustawienie NEXT_PUBLIC_APP_URL na ten adres."
+      "redirect_https": "Google akceptuje tylko adres zwrotny https (http działa tylko dla localhost). Poproś administratora o udostępnienie HealthLog przez https i ustawienie NEXT_PUBLIC_APP_URL na ten adres.",
+      "account_not_linked": "To konto Google nie ma jeszcze profilu Google Health. Zaloguj się nim raz w aplikacji Google Health (lub przenieś tam swoje konto Fitbit), a potem połącz ponownie."
     },
     "integrations": {
       "withings": {
@@ -9843,8 +9843,6 @@
     "title": "Powiadomienia wg kanału",
     "eventColumn": "Zdarzenie",
     "loadError": "Nie udało się załadować ustawień powiadomień.",
-    "noChannels": "Najpierw skonfiguruj kanał powiadomień w Ustawienia > Integracje.",
-    "goToSettings": "Przejdź do ustawień kanału",
     "channelDisabled": "Wyłączone",
     "admin": {
       "deployFailedTitle": "Wdrożenie nie powiodło się: {application}",
@@ -9969,10 +9967,7 @@
       "bodyTaken": "{medication}: oznaczona jako przyjęta przez {name}.",
       "bodySkipped": "{medication}: oznaczona jako pominięta przez {name}."
     },
-    "loginRequired": "Zaloguj się, aby zarządzać powiadomieniami.",
     "someChannelsGloballyDisabled": "Co najmniej jeden kanał jest wyłączony w ustawieniach i nie będzie otrzymywać powiadomień.",
-    "reminderSettingsLink": "Ustawienia powiadomień",
-    "channelsLink": "Kanały dostarczania",
     "handover": {
       "claimedTitle": "{name} ma teraz własne konto",
       "claimedEnd": "{name} przejmuje swoją kartę zdrowia. Twój dostęp się zakończył.",

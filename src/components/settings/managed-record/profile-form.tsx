@@ -76,6 +76,7 @@ export function ProfileSettingsForm({
           defaultValue={asString(settings.dateOfBirth)}
           disabled={disabled}
           id="managed-date-of-birth"
+          range="past-long"
           name="dateOfBirth"
           autoComplete="bday"
         />

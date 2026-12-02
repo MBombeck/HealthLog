@@ -9,7 +9,6 @@
     "/settings/health-record": 493,
     "/settings/privacy": 480,
     "/settings/api": 200,
-    "/notifications": 330,
     "/admin/backups": 299,
     "/achievements": 270
   },
@@ -31,7 +30,6 @@
     "/measurements": 0,
     "/medications": 3,
     "/mental-wellbeing": 1,
-    "/notifications": 1,
     "/settings/access": 6,
     "/settings/anamnesis": 5,
     "/settings/environment": 2,

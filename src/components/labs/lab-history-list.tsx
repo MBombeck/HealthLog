@@ -558,6 +558,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
               <Label htmlFor="lab-edit-takenAt">{t("labs.form.takenAt")}</Label>
               <DateTimeField
                 id="lab-edit-takenAt"
+                range="past"
                 value={editTakenAt}
                 onChange={setEditTakenAt}
                 required

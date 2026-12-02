@@ -227,6 +227,7 @@ export function FreeTextTakeOver({
                 </Label>
                 <DateField
                   id="take-over-condition-onset"
+                  range="past"
                   value={onset}
                   onChange={setOnset}
                 />

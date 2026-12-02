@@ -27,6 +27,8 @@
     "disabled": "비활성",
     "networkError": "네트워크 오류",
     "openDatePicker": "날짜 선택기 열기",
+    "chooseMonth": "월 선택",
+    "chooseYear": "연도 선택",
     "openTimePicker": "시각 선택기 열기",
     "hours": "시",
     "minutes": "분",
@@ -5714,10 +5716,6 @@
           "doses": {
             "title": "약 복용",
             "link": "약 열기"
-          },
-          "cycle": {
-            "title": "주기",
-            "link": "알림 표 열기"
           }
         },
         "snooze": {
@@ -7130,6 +7128,7 @@
     "googleHealthNoCredentials": "Google Health를 연결하려면 위에 API 자격 증명을 입력해 주세요.",
     "googleHealthOauthConnected": "Google Health를 연결했어요. 첫 동기화가 백그라운드에서 시작돼요.",
     "googleHealthOauthFailed": "Google Health 연결에 실패했어요",
+    "googleHealthOauthGuide": "설정 가이드",
     "googleHealthOauthError": {
       "csrf1": "브라우저 쿠키가 없어서 보안 확인에 실패했어요. 같은 브라우저에서 연결을 다시 시작해 주세요.",
       "state": "Google의 응답이 진행 중인 연결 요청과 맞지 않아요. 연결을 다시 시작해 주세요.",
@@ -7142,7 +7141,8 @@
       "already_linked": "이 Google 계정은 이미 다른 HealthLog 프로필에 연결되어 있어요. 이 프로필의 Google 계정으로 로그인하거나, 먼저 다른 프로필에서 연결을 해제해 주세요.",
       "credentials": "저장된 Google OAuth 자격 증명을 더 이상 읽을 수 없어요. 보통 서버의 암호화 키가 바뀐 경우예요. 위에서 Client ID와 Client Secret을 다시 저장해 주세요.",
       "redirect_uri": "HealthLog가 Google 콜백 주소를 만들 수 없어요. 운영자에게 NEXT_PUBLIC_APP_URL을 HealthLog에 접속하는 정확한 주소로 설정해 달라고 요청해 주세요(또는 같은 오리진의 GOOGLE_HEALTH_REDIRECT_URI).",
-      "redirect_https": "Google은 https 콜백 주소만 받아요(http는 localhost에서만 돼요). 운영자에게 HealthLog를 https로 제공하고 NEXT_PUBLIC_APP_URL을 그 주소로 설정해 달라고 요청해 주세요."
+      "redirect_https": "Google은 https 콜백 주소만 받아요(http는 localhost에서만 돼요). 운영자에게 HealthLog를 https로 제공하고 NEXT_PUBLIC_APP_URL을 그 주소로 설정해 달라고 요청해 주세요.",
+      "account_not_linked": "이 Google 계정에는 아직 Google Health 프로필이 없어요. 이 계정으로 Google Health 앱에 한 번 로그인하거나(또는 Fitbit 계정을 그곳으로 이전하고) 다시 연결해 주세요."
     },
     "integrations": {
       "withings": {
@@ -9843,8 +9843,6 @@
     "title": "채널별 알림",
     "eventColumn": "이벤트",
     "loadError": "알림 설정을 불러오지 못했어요.",
-    "noChannels": "설정 > 연동에서 알림 채널을 먼저 설정해 주세요.",
-    "goToSettings": "채널 설정으로 이동",
     "channelDisabled": "사용 안 함",
     "admin": {
       "deployFailedTitle": "배포 실패: {application}",
@@ -9969,10 +9967,7 @@
       "bodyTaken": "{medication}: {name} 님이 복용으로 표시했어요.",
       "bodySkipped": "{medication}: {name} 님이 건너뜀으로 표시했어요."
     },
-    "loginRequired": "알림을 관리하려면 로그인해 주세요.",
     "someChannelsGloballyDisabled": "설정에서 꺼둔 채널이 있어서 그 채널로는 알림을 받지 못해요.",
-    "reminderSettingsLink": "알림 설정",
-    "channelsLink": "전송 채널",
     "handover": {
       "claimedTitle": "{name} 님에게 이제 자신의 계정이 있습니다",
       "claimedEnd": "{name} 님이 자신의 건강 기록을 넘겨받았습니다. 내 접근 권한은 종료되었습니다.",

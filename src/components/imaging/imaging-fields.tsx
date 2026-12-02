@@ -77,6 +77,7 @@ export function ImagingFields({
         <Label htmlFor="imaging-day">{t("imaging.form.date")}</Label>
         <DateField
           id="imaging-day"
+          range="past"
           value={draft.day}
           max={today}
           onChange={(value) => set("day", value)}

@@ -63,6 +63,32 @@ describe("EventSwitchCard", () => {
     expect(html).toMatch(/role="switch"[^>]*aria-checked="true"/);
   });
 
+  it("holds a switch per channel once there are several, and none for one", () => {
+    const two = render({
+      channels: [
+        { id: "c1", label: "Telegram", enabled: true, globallyEnabled: true },
+        { id: "c2", label: "ntfy", enabled: true, globallyEnabled: true },
+      ],
+      preferences: [
+        { channelId: "c2", eventType: "MEASUREMENT_ANOMALY", enabled: true },
+      ],
+      eventTypes: KINDS,
+      eventDefaults: { MEASUREMENT_ANOMALY: false },
+    });
+    expect(two).toContain('data-slot="channel-switches"');
+    expect(two).toMatch(
+      /aria-label="Lasting change in a vital - ntfy"[^>]*aria-checked="true"|aria-checked="true"[^>]*aria-label="Lasting change in a vital - ntfy"/,
+    );
+    const one = render({
+      channels: [
+        { id: "c1", label: "Telegram", enabled: true, globallyEnabled: true },
+      ],
+      preferences: [],
+      eventTypes: KINDS,
+    });
+    expect(one).not.toContain('data-slot="channel-switches"');
+  });
+
   it("renders nothing for a kind this account is not offered", () => {
     const html = render({
       channels: [],

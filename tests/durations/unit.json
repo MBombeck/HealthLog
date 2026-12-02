@@ -641,7 +641,6 @@
     "src/app/medications/__tests__/take-all-due-affordance.test.tsx": 0.1,
     "src/app/mood/__tests__/add-param-record-scope.test.tsx": 0,
     "src/app/mood/__tests__/page-prefetch.test.tsx": 0,
-    "src/app/notifications/__tests__/page.test.tsx": 0,
     "src/app/onboarding/__tests__/page.test.tsx": 0,
     "src/app/privacy/__tests__/page.test.tsx": 0.2,
     "src/components/__tests__/delegated-write-affordances.test.tsx": 0.1,
