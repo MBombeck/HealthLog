@@ -38,9 +38,9 @@ const REVOCATION_WRITERS: Record<
   { writes: number; hookedIn: string[]; why: string }
 > = {
   "lib/auth/refresh-token.ts": {
-    writes: 5,
+    writes: 6,
     hookedIn: ["lib/auth/refresh-token.ts"],
-    why: "reuse detection, the rotation race's retired pair (its winner is live), the Bearer logout, the handoff replay and the refresh-token logout",
+    why: "reuse detection, the rotation race's retired pair (its winner is live), the unreceived pair of a lost rotation answer (a fresh pair replaces it), the Bearer logout, the handoff replay and the refresh-token logout",
   },
   "lib/auth/session.ts": {
     writes: 1,

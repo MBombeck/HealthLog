@@ -12,6 +12,12 @@
  * still resolve to a dead provider at call time (revoked key, unreachable
  * local host); the route surfaces that as an extract failure.
  */
+import type { AIProvider } from "./types";
+import {
+  adminProviderSpec,
+  DEFAULT_ANTHROPIC_MODEL,
+  DEFAULT_OPENAI_MODEL,
+} from "./default-models";
 import { openAIModelFamily } from "./openai-model-family";
 
 /**
@@ -127,14 +133,79 @@ export function supportsVisionForConfig(
 }
 
 /**
- * Whether PDFs are supported for a given provider. Only Anthropic accepts a
- * native `document` block over the Messages API; OpenAI / local read images
- * only (a server-side rasterizer is a deferred follow-up). The route uses this
- * to reject a PDF upload with a clear "use a photo / configure Claude" message
- * on a non-Anthropic provider.
+ * Whether a built client reads images, decided on what it sends: its wire
+ * (`type`) and its model. A chain entry's tag names a slot, not a wire (the
+ * operator's `admin-openai` slot builds an Anthropic client for an Anthropic
+ * base URL), and a saved model column may be empty while the client sends
+ * its default. Reading the client keeps the capability, the display and the
+ * request on one answer. Codex picks its slug per request and is asked
+ * through its sign-in instead (`chainEntryReadsImages`).
  */
-export function supportsPdfForProvider(
-  providerType: VisionProviderType,
+export function providerReadsImages(
+  provider: Pick<AIProvider, "type" | "model">,
 ): boolean {
-  return providerType === "anthropic";
+  switch (provider.type) {
+    case "anthropic":
+      return supportsVisionForConfig("anthropic", provider.model ?? null);
+    case "admin-key":
+      return supportsVisionForConfig("admin-key", provider.model ?? null);
+    case "local":
+    case "openai-compatible":
+      return supportsVisionForConfig(provider.type, provider.model ?? null);
+    default:
+      return false;
+  }
+}
+
+/**
+ * Whether a built client takes a PDF natively. Only the Anthropic wire
+ * accepts a `document` block over the Messages API, the operator's slot
+ * included when its base URL is Anthropic; every other vision client reads a
+ * PDF as rasterised page images.
+ */
+export function providerReadsPdf(provider: Pick<AIProvider, "type">): boolean {
+  return provider.type === "anthropic";
+}
+
+/**
+ * The (wire, model) pair a chain entry's client is built with, from the saved
+ * columns and without building it: the presence probe reads no credential.
+ * Mirrors `resolveProviderForType` and `resolveAdminProvider` through the
+ * shared defaults in `default-models.ts`.
+ */
+export function chainEntryVisionConfig(
+  providerType: string,
+  saved: {
+    user: string | null;
+    local: string | null;
+    admin: string | null;
+    adminBaseUrl: string | null;
+  },
+): { type: VisionProviderType; model: string | null } {
+  switch (providerType) {
+    case "openai":
+      return { type: "openai", model: saved.user ?? DEFAULT_OPENAI_MODEL };
+    case "anthropic":
+      return {
+        type: "anthropic",
+        model: saved.user ?? DEFAULT_ANTHROPIC_MODEL,
+      };
+    case "admin-openai": {
+      const spec = adminProviderSpec({
+        adminAiModel: saved.admin,
+        adminAiBaseUrl: saved.adminBaseUrl,
+      });
+      return {
+        type: spec.wire === "anthropic" ? "anthropic" : "admin-openai",
+        model: spec.model,
+      };
+    }
+    case "local":
+      return { type: "local", model: saved.local };
+    default:
+      return {
+        type: providerType as VisionProviderType,
+        model: saved.user,
+      };
+  }
 }

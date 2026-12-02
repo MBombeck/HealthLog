@@ -1241,6 +1241,7 @@ const PATH_PARAM_SOURCES: Record<string, Record<string, string>> = {
   "/api/medications/{id}/side-effects": { id: "medication" },
   "/api/medications/{id}/courses": { id: "medication" },
   "/api/medications/{id}/intake": { id: "medication" },
+  "/api/medications/{id}/intake/backfill": { id: "medication" },
   "/api/medications/{id}/inventory": { id: "medication" },
   "/api/medications/{id}/cadence": { id: "medication" },
   "/api/medications/{id}/compliance": { id: "medication" },

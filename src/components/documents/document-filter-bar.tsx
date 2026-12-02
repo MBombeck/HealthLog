@@ -61,7 +61,7 @@ const TRIGGER_ACTIVE =
  * floor, 40 px from `sm`), so the row reads as one line of controls.
  */
 const TRIGGER_CLASSES =
-  "h-11 min-w-11 shrink-0 gap-1.5 font-normal sm:h-10 sm:min-w-0";
+  "h-11 min-w-11 shrink-0 gap-1.5 font-normal sm:h-10 sm:min-w-0 desk:h-control";
 
 /**
  * The facet label is the whole point of the trigger — but four text labels

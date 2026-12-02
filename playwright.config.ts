@@ -234,6 +234,9 @@ export default defineConfig({
         // to a question neither test asked. It proves flows through stable
         // data-slots, not a mobile layout, so it runs in one project.
         "medication-compliance-journey.spec.ts",
+        // "Log past doses" writes a week of doses on the shared account and
+        // reads the range back; a second project would record them first.
+        "medication-backfill.spec.ts",
         // The doctor-report journey seeds a few weeks of readings into its own
         // account, presses Generate and reads the PDF back off the download.
         // Two projects doing that in parallel would leave a second set of rows

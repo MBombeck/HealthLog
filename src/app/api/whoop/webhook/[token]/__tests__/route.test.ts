@@ -19,6 +19,10 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
+vi.mock("@/lib/whoop/credentials", () => ({
+  getUserWhoopCredentials: vi.fn(),
+}));
+
 vi.mock("@/lib/jobs/boss-instance", () => ({
   getGlobalBoss: vi.fn(),
 }));
@@ -44,6 +48,32 @@ import { POST } from "../route";
 import { prisma } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getGlobalBoss } from "@/lib/jobs/boss-instance";
+import { getUserWhoopCredentials } from "@/lib/whoop/credentials";
+import type { WhoopConnection } from "@/generated/prisma/client";
+
+/** The local connection of WHOOP user 42. */
+const CONNECTION: WhoopConnection = {
+  id: "conn-1",
+  userId: "user-1",
+  whoopUserId: "42",
+  accessToken: "sealed-access",
+  refreshToken: "sealed-refresh",
+  tokenExpiresAt: new Date("2027-01-01T00:00:00.000Z"),
+  scope: null,
+  lastSyncedAt: null,
+  resourceCursors: null,
+  backfillCompletedAt: null,
+  sleepTimelineBackfillAt: null,
+  maxHeartRate: null,
+  createdAt: new Date("2026-01-01T00:00:00.000Z"),
+  updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+};
+
+/**
+ * The client secret of the user's WHOOP app. WHOOP signs every delivery with
+ * it; the path secret above is a different value and never signs anything.
+ */
+const CLIENT_SECRET = "whoop-app-client-secret-for-tests";
 
 const SECRET = "test-whoop-webhook-secret";
 const ORIGINAL_SECRET = process.env.WHOOP_WEBHOOK_SECRET;
@@ -51,11 +81,17 @@ const NOW = 1_700_000_000_000;
 
 function signedRequest(
   body: object,
-  opts: { signatureValid?: boolean; timestamp?: number } = {},
+  opts: {
+    signatureValid?: boolean;
+    timestamp?: number;
+    signingSecret?: string;
+  } = {},
 ): NextRequest {
   const rawBody = JSON.stringify(body);
   const timestamp = String(opts.timestamp ?? NOW);
-  const signingSecret = opts.signatureValid === false ? "wrong" : SECRET;
+  const signingSecret =
+    opts.signingSecret ??
+    (opts.signatureValid === false ? "wrong" : CLIENT_SECRET);
   const signature = createHmac("sha256", signingSecret)
     .update(timestamp + rawBody, "utf8")
     .digest("base64");
@@ -87,6 +123,10 @@ beforeEach(() => {
     remaining: 59,
     reset: NOW + 60_000,
   } as never);
+  vi.mocked(getUserWhoopCredentials).mockResolvedValue({
+    clientId: "client-id",
+    clientSecret: CLIENT_SECRET,
+  });
 });
 
 afterEach(() => {
@@ -130,6 +170,7 @@ describe("POST /api/whoop/webhook/[token]", () => {
   });
 
   it("rejects a forged HMAC signature with 401, no work done", async () => {
+    vi.mocked(prisma.whoopConnection.findUnique).mockResolvedValue(CONNECTION);
     const req = signedRequest(
       { user_id: 42, id: "abc", type: "recovery.updated" },
       { signatureValid: false },
@@ -137,10 +178,74 @@ describe("POST /api/whoop/webhook/[token]", () => {
     const res = await POST(req, ctx(SECRET));
 
     expect(res.status).toBe(401);
-    expect(prisma.whoopConnection.findUnique).not.toHaveBeenCalled();
+    expect(getGlobalBoss).not.toHaveBeenCalled();
+    expect(prisma.measurement.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("accepts a delivery signed the WHOOP way, with the app's client secret", async () => {
+    const send = vi.fn().mockResolvedValue("job-id");
+    vi.mocked(getGlobalBoss).mockReturnValue({ send } as never);
+    vi.mocked(prisma.whoopConnection.findUnique).mockResolvedValue(CONNECTION);
+
+    // base64(HMAC-SHA256(timestamp + raw body, client_secret)), byte for
+    // byte as WHOOP documents it.
+    const rawBody =
+      '{"user_id":42,"id":"abc","type":"sleep.updated","trace_id":"t-1"}';
+    const timestamp = String(NOW);
+    const signature = createHmac("sha256", CLIENT_SECRET)
+      .update(timestamp + rawBody)
+      .digest("base64");
+    const req = new NextRequest(
+      "https://app.example.com/api/whoop/webhook/" + SECRET,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "X-WHOOP-Signature": signature,
+          "X-WHOOP-Signature-Timestamp": timestamp,
+        },
+        body: rawBody,
+      },
+    );
+    const res = await POST(req, ctx(SECRET));
+
+    expect(res.status).toBe(200);
+    expect(getUserWhoopCredentials).toHaveBeenCalledWith("user-1");
+    expect(send).toHaveBeenCalledWith("whoop-sleep-sync", {
+      userId: "user-1",
+      resourceId: "abc",
+    });
+  });
+
+  it("refuses a body signed with the path secret instead of the client secret", async () => {
+    vi.mocked(prisma.whoopConnection.findUnique).mockResolvedValue(CONNECTION);
+    const req = signedRequest(
+      { user_id: 42, id: "abc", type: "recovery.updated" },
+      { signingSecret: SECRET },
+    );
+    const res = await POST(req, ctx(SECRET));
+
+    expect(res.status).toBe(401);
+    expect(getGlobalBoss).not.toHaveBeenCalled();
+  });
+
+  it("does nothing for a user whose app credentials are gone", async () => {
+    vi.mocked(prisma.whoopConnection.findUnique).mockResolvedValue(CONNECTION);
+    vi.mocked(getUserWhoopCredentials).mockResolvedValue(null);
+    const req = signedRequest({
+      user_id: 42,
+      id: "abc",
+      type: "recovery.deleted",
+    });
+    const res = await POST(req, ctx(SECRET));
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ status: "unknown_user" });
+    expect(prisma.measurement.updateMany).not.toHaveBeenCalled();
   });
 
   it("rejects a stale timestamp with 401", async () => {
+    vi.mocked(prisma.whoopConnection.findUnique).mockResolvedValue(CONNECTION);
     const req = signedRequest(
       { user_id: 42, id: "abc", type: "recovery.updated" },
       { timestamp: NOW - 10 * 60 * 1000 },
@@ -152,9 +257,7 @@ describe("POST /api/whoop/webhook/[token]", () => {
   it("enqueues the matching per-resource sync on a valid `*.updated`", async () => {
     const send = vi.fn().mockResolvedValue("job-id");
     vi.mocked(getGlobalBoss).mockReturnValue({ send } as never);
-    vi.mocked(prisma.whoopConnection.findUnique).mockResolvedValue({
-      userId: "user-1",
-    } as never);
+    vi.mocked(prisma.whoopConnection.findUnique).mockResolvedValue(CONNECTION);
 
     const req = signedRequest({
       user_id: 42,
@@ -192,9 +295,7 @@ describe("POST /api/whoop/webhook/[token]", () => {
   });
 
   it("soft-deletes the recovery's own rows on a `recovery.deleted` event", async () => {
-    vi.mocked(prisma.whoopConnection.findUnique).mockResolvedValue({
-      userId: "user-1",
-    } as never);
+    vi.mocked(prisma.whoopConnection.findUnique).mockResolvedValue(CONNECTION);
 
     // The v2 recovery webhook id is the associated sleep's UUID, which also
     // prefixes the night's sleep rows — the match names the recovery's ids.

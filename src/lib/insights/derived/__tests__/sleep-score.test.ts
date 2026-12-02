@@ -188,8 +188,9 @@ describe("reconstructNights", () => {
 
   it("places the midpoint on the main session, not on a nap the same wake day", () => {
     // Overnight 23:00 to 07:00 (480 asleep minutes, midpoint 03:00) and an
-    // afternoon nap 14:00 to 15:00 that wakes on the same day. The night's
-    // totals carry the nap; its place on the clock must not.
+    // afternoon nap 14:00 to 15:00 that wakes on the same day. The day's
+    // total carries the nap; the night's figures and its place on the clock
+    // do not.
     const rows = night("2026-06-02", [
       ["CORE", 60, "00:00"],
       ["CORE", 420, "07:00"],
@@ -197,7 +198,8 @@ describe("reconstructNights", () => {
     ]);
     const nights = reconstructNights(rows);
     expect(nights).toHaveLength(1);
-    expect(nights[0].asleepMinutes).toBe(540);
+    expect(nights[0].asleepMinutes).toBe(480);
+    expect(nights[0].dayAsleepMinutes).toBe(540);
     expect(nights[0].midpoint).toBe(3 * 60);
   });
 
@@ -328,6 +330,47 @@ describe("computeSleepScore", () => {
       expect(byKey.consistency).toBe(100);
       expect(byKey.timing).toBe(100);
     }
+  });
+
+  it("leaves the score to the night when a nap joins the day, and counts the nap in the day's total", async () => {
+    // Seven nights 23:00 to 07:00; the last wake day adds a WHOOP-style nap
+    // an hour after waking, 08:00 to 09:00, marked as a nap in its ids.
+    const base: ReturnType<typeof srcNight> = [];
+    for (let i = 0; i < 7; i += 1) {
+      const day = new Date(Date.UTC(2026, 4, 27 + i))
+        .toISOString()
+        .slice(0, 10);
+      base.push(
+        ...srcNight(day, "WHOOP", [
+          ["IN_BED", 480, "07:00"],
+          ["CORE", 240, "03:00"],
+          ["DEEP", 120, "05:00"],
+          ["REM", 120, "07:00"],
+        ]).map((r, k) => ({ ...r, externalId: `n${i}:seg:${k}` })),
+      );
+    }
+    const nap = srcNight("2026-06-02", "WHOOP", [
+      ["IN_BED", 60, "09:00"],
+      ["CORE", 40, "08:40"],
+      ["DEEP", 20, "09:00"],
+    ]).map((r, k) => ({ ...r, externalId: `nap1:nap:seg:${k}` }));
+    const opts = { now: new Date("2026-06-02T16:00:00Z") };
+
+    findMany.mockResolvedValue(base);
+    const without = await computeSleepScore("u1", PROFILE, opts);
+    findMany.mockResolvedValue([...base, ...nap]);
+    const withNap = await computeSleepScore("u1", PROFILE, opts);
+
+    expect(without.status).toBe("ok");
+    expect(withNap.status).toBe("ok");
+    if (without.status === "ok" && withNap.status === "ok") {
+      expect(withNap.value.score).toBe(without.value.score);
+      expect(withNap.value.subScores).toEqual(without.value.subScores);
+    }
+    const days = reconstructNights([...base, ...nap]);
+    const last = days.find((n) => n.night === "2026-06-02")!;
+    expect(last.asleepMinutes).toBe(480);
+    expect(last.dayAsleepMinutes).toBe(540);
   });
 
   it("returns insufficient when no sleep rows exist", async () => {
