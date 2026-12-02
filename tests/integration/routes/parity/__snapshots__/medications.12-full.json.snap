@@ -85,6 +85,10 @@
       "courseCount": 1,
       "previousCourseEndedOn": null,
       "canStartCourse": false,
+      "offeredInjectionSites": [
+        "ABDOMEN_LEFT",
+        "THIGH_RIGHT"
+      ],
       "nextDueAt": "2026-10-19T16:30:00.000Z",
       "remindersActive": false,
       "nextDueOverdue": false,

@@ -44,6 +44,7 @@
       "courseCount": 0,
       "previousCourseEndedOn": null,
       "canStartCourse": false,
+      "offeredInjectionSites": [],
       "nextDueAt": null,
       "remindersActive": false,
       "nextDueOverdue": false,
