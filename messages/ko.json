@@ -2704,6 +2704,7 @@
         "saveFailed": "저장하지 못했어요. 다시 시도해 주세요.",
         "bpGateNote": "혈압 분석은 기본 제공되는 혈압 카테고리의 약만 계산해요.",
         "manage": "카테고리 관리",
+        "manageAction": "카테고리 관리…",
         "manageDescription": "기본 카테고리 옆에 보이는 나만의 카테고리예요.",
         "hidden": "숨김",
         "count": "약 {count, plural, other {#개}}",
@@ -8930,6 +8931,7 @@
         "restoreSkippedSeizureMedicationReference": "파일에 없는 약에 연결된 발작 응급 계획 또는 응급약 투여 (연결 없이 보존)",
         "restoreSkippedSeizureTypeReference": "파일에 없는 발작 유형에 연결된 발작 (유형 없이 보존)",
         "restoreSkippedSeizureIntakeReference": "파일에 없는 복용 기록에 연결된 발작 응급약 투여 (연결 없이 보존)",
+        "restoreSkippedMealCiphertext": "이 서버에 없는 키로 봉인된 식사 이름 (이름 없이 식사 유지)",
         "restoreSkippedImagingCiphertext": "이 서버에 없는 키로 봉인된 영상 검사 텍스트 (텍스트 없이 검사 유지)"
       },
       "danger-zone": {
@@ -13397,6 +13399,32 @@
       "estimated": "이 중 {days}일은 측정값이 없어 휴식 에너지를 체중, 키, 나이, 성별로 추정했습니다(Mifflin-St Jeor).",
       "needsProfile": "섭취량은 있지만 휴식 에너지가 들어오지 않았습니다. 프로필에 키, 생년월일, 성별을 추가하고 체중을 기록하면 균형이 추정됩니다.",
       "needsExpenditure": "섭취량은 있지만 같은 날 활동 에너지가 들어오지 않아 아직 보여 줄 균형이 없습니다."
+    },
+    "meals": {
+      "title": "식사",
+      "loadError": "식사를 불러오지 못했습니다.",
+      "kcal": "{value} kcal",
+      "protein": "단백질 {value} g",
+      "delete": "식사 삭제",
+      "deleteTitle": "이 식사를 삭제할까요?",
+      "deleteBody": "식단 앱이 다시 동기화해도 삭제된 상태로 유지됩니다. 하루 합계는 바뀌지 않습니다.",
+      "type": {
+        "breakfast": "아침",
+        "lunch": "점심",
+        "dinner": "저녁",
+        "snack": "간식",
+        "unknown": "식사"
+      },
+      "after": {
+        "title": "식사 후",
+        "windowLabel": "식사 후 기간",
+        "hours": "{count, plural, other {# 시간}}",
+        "heartRate": "심박수",
+        "glucose": "혈당",
+        "peak": "최고 {value}",
+        "before": "30분 전 {value}",
+        "nothing": "이 기간에 기록된 항목이 없습니다."
+      }
     }
   },
   "daily": {

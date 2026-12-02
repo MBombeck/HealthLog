@@ -84,7 +84,10 @@ import {
   hiddenMoodTagSchema,
   moodEntrySchema,
 } from "@/lib/export/mood-backup-schema";
-import { nutrientDaySchema } from "@/lib/export/nutrients-backup-schema";
+import {
+  mealEntryBackupSchema,
+  nutrientDaySchema,
+} from "@/lib/export/nutrients-backup-schema";
 import { onboardingRecordBackupSchema } from "@/lib/export/onboarding-backup-schema";
 import {
   correlationPatternBackupSchema,
@@ -214,6 +217,8 @@ export const backupPayloadSchema = z
     // a file written before the import ledger travelled carries no key.
     documentImportKeys: z.array(documentImportKeyBackupSchema).default([]),
     nutrientDays: z.array(nutrientDaySchema).default([]),
+    // Meal entries (#1116). Defaulted: a file from before v1.50 carries no key.
+    mealEntries: z.array(mealEntryBackupSchema).default([]),
     // Durable self-context and user-defined series. Defaulted so files written
     // before either rode the wire still parse; an account with neither writes
     // `null` / `[]`.

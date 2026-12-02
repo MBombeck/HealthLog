@@ -742,6 +742,10 @@ async function main() {
       await rotateBytesColumn("SeizureEvent", field, prisma.seizureEvent),
     );
   }
+  // Meal entries (#1116): the food or meal name. NULL names are skipped.
+  results.push(
+    await rotateBytesColumn("MealEntry", "nameEncrypted", prisma.mealEntry),
+  );
   // Imaging exams (#1672): body part, facility, requesting doctor and
   // conclusion. NULL columns are skipped by the walk.
   for (const field of [

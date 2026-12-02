@@ -74,7 +74,6 @@ import {
   HYDRATION_ML_PER_LITRE,
   INSTANT_OPTIONAL_COLUMNS,
   INSTANT_SPECS,
-  NUTRITION_COLUMNS,
   dayKeyFromEpochDay,
   deviceClassFromHc,
   hcExternalId,
@@ -93,6 +92,8 @@ import {
 } from "./sleep-stage-map";
 import { packagesToSkip, type DirectIntegration } from "./skip-packages";
 import { ownRecord } from "@/lib/own-key";
+import { importHealthConnectMeals } from "./meals";
+import { refreshHealthConnectDayTotals } from "@/lib/nutrition/meals/day-totals";
 
 const SOURCE = "HEALTH_CONNECT" as const;
 const HOUR_MS = 3_600_000;
@@ -255,6 +256,32 @@ class ImportRun {
     await this.importWorkouts();
     for (const spec of DAILY_SUM_SPECS) await this.importDailySum(spec);
     await this.importNutrients();
+    // Every `NutritionRecord` as a meal, and the nutrient day totals derived
+    // from them, as the Android sync does (#1116); see `./meals`.
+    if (!this.nutrients.moduleOff) {
+      const meals = await importHealthConnectMeals({
+        ...{ hc: this.hc, prisma: this.prisma, userId: this.userId },
+        ...{ admit: (id) => this.admit(id), timezone: this.tz },
+        ...{ batchSize: WRITE_BATCH, progress: () => this.progress() },
+        appPackage: (id) => this.apps.get(id) ?? null,
+        skip: (reason) => this.skip(reason, 1, "MEAL"),
+      });
+      const rankOf = new Map(
+        [...this.apps].map(([id, pkg]) => [
+          pkg,
+          this.ranking.rank(HC_CATEGORY.NUTRITION, id),
+        ]),
+      );
+      this.rowsUpserted +=
+        meals.written +
+        (await refreshHealthConnectDayTotals(
+          this.prisma,
+          this.userId,
+          this.tz,
+          meals.days,
+          { appRank: (pkg) => rankOf.get(pkg) ?? Number.MAX_SAFE_INTEGER },
+        ));
+    }
     await this.importCycle();
     await this.progress(true);
   }
@@ -979,61 +1006,8 @@ class ImportRun {
       }
     }
 
-    if (nutritionBase) {
-      const cols = this.hc.columns("nutrition_record_table")!;
-      const present = (
-        Object.entries(NUTRITION_COLUMNS) as Array<
-          [NutrientCode, { column: string; factor: number }]
-        >
-      ).filter(([, def]) => cols.has(def.column));
-      if (present.length > 0) {
-        // One app per day (the one with the most meals logged that day, after
-        // the priority list), then that app's sum per nutrient.
-        const sums = present
-          .map(([code, def]) => `SUM(${def.column}) AS "${code}"`)
-          .join(", ");
-        const sql = `SELECT local_date AS day, app_info_id AS app, COUNT(*) AS n, ${sums}
-          FROM nutrition_record_table GROUP BY local_date, app_info_id ORDER BY local_date, app_info_id`;
-        let day: number | null = null;
-        let rows: HcRow[] = [];
-        const settle = async () => {
-          if (day === null || rows.length === 0) return;
-          const best = this.ranking.pickDaily(
-            HC_CATEGORY.NUTRITION,
-            rows.map((r) => ({
-              appId: hcInt(r.app) ?? 0,
-              total: hcInt(r.n) ?? 0,
-              row: r,
-            })),
-          );
-          rows = [];
-          if (!best) return;
-          for (const [code, def] of present) {
-            const grams = hcNumber(best.row[code]);
-            if (grams === null || grams <= 0) continue;
-            entries.push({
-              day: dayKeyFromEpochDay(day),
-              code,
-              amount: grams * def.factor,
-            });
-          }
-          await flushIfFull();
-        };
-        for await (const batch of this.hc.batches(sql)) {
-          for (const row of batch) {
-            const d = hcInt(row.day);
-            if (d === null) continue;
-            if (d !== day) {
-              await settle();
-              day = d;
-            }
-            if (!this.admit(hcInt(row.app), hcInt(row.n) ?? 0)) continue;
-            rows.push(row);
-          }
-        }
-        await settle();
-      }
-    }
+    // The nutrition records' day totals are derived from the meals after
+    // this (`importHealthConnectMeals`), one path with the Android sync.
     await this.writeNutrients(entries);
   }
 
@@ -1105,6 +1079,8 @@ class ImportRun {
     }
     await this.progress();
   }
+
+  // ── Meals (#1116) ───────────────────────────────────────────────────────
 
   // ── Cycle ───────────────────────────────────────────────────────────────
 

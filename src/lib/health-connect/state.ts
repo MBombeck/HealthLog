@@ -28,7 +28,7 @@ export const HC_BATCHES_PER_MINUTE = 60;
 
 /** The measurement type a record type's newest reading is read from. */
 const NEWEST_TYPE: Record<
-  Exclude<HcSyncRecordType, "ExerciseSessionRecord">,
+  Exclude<HcSyncRecordType, "ExerciseSessionRecord" | "NutritionRecord">,
   MeasurementType
 > = {
   WeightRecord: "WEIGHT",
@@ -52,7 +52,7 @@ export async function buildHealthConnectState(
 ) {
   const now = input.now ?? new Date();
   const types = Object.values(NEWEST_TYPE);
-  const [integrations, tz, newest, workout] = await Promise.all([
+  const [integrations, tz, newest, workout, meal] = await Promise.all([
     connectedDirectIntegrations(prisma, input.userId),
     loadFoldTimezone(prisma, input.userId),
     // One indexed probe per type: the newest live Health Connect row.
@@ -73,6 +73,11 @@ export async function buildHealthConnectState(
       orderBy: { startedAt: "desc" },
       select: { startedAt: true },
     }),
+    prisma.mealEntry.findFirst({
+      where: { userId: input.userId, source: "HEALTH_CONNECT" },
+      orderBy: { occurredAt: "desc" },
+      select: { occurredAt: true },
+    }),
   ]);
   const byType = new Map(newest.map((r) => [r.type, r.at]));
   const typesOut: Record<string, { newestAt: string | null }> = {};
@@ -80,7 +85,9 @@ export async function buildHealthConnectState(
     const at =
       recordType === "ExerciseSessionRecord"
         ? (workout?.startedAt ?? null)
-        : (byType.get(NEWEST_TYPE[recordType]) ?? null);
+        : recordType === "NutritionRecord"
+          ? (meal?.occurredAt ?? null)
+          : (byType.get(NEWEST_TYPE[recordType]) ?? null);
     typesOut[recordType] = { newestAt: at ? at.toISOString() : null };
   }
 
