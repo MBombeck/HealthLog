@@ -15,7 +15,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast, type ExternalToast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
 import { AppleHealthCard } from "@/components/settings/integrations/apple-health-card";
@@ -30,6 +30,7 @@ import {
   OAUTH_INTEGRATIONS,
   OAuthIntegrationCard,
 } from "@/components/settings/integrations/oauth-integration-card";
+import { integrationDocsHref } from "@/components/settings/integrations/setup-guide-link";
 import {
   pickStatus,
   useIntegrationStatuses,
@@ -140,7 +141,13 @@ const PROVIDER_ONLY_REASONS: Partial<
   // The connect route itself refuses with these: the stored app cannot be
   // decrypted, or the callback address cannot be built (unset or malformed,
   // or plain http on a host Google does not accept http for).
-  googleHealth: new Set(["credentials", "redirect_uri", "redirect_https"]),
+  googleHealth: new Set([
+    "credentials",
+    "redirect_uri",
+    "redirect_https",
+    // The grant worked, but the Google account has no Google Health profile.
+    "account_not_linked",
+  ]),
 };
 
 type OAuthOutcome =
@@ -182,6 +189,27 @@ export function oauthReasonKey(
     PROVIDER_ONLY_REASONS[provider]?.has(reason)
     ? `${base}.${reason}`
     : `${base}.generic`;
+}
+
+/**
+ * The toast action for a refusal that is fixed outside HealthLog: an account
+ * without a Google Health profile. The guide says how, so the toast links to
+ * it. Every other outcome gets no action. The returned action carries only the
+ * label and a fixed docs link; nothing from the redirect's reason reaches it.
+ */
+function setupGuideToastAction(
+  provider: OAuthOutcomeProvider,
+  reason: string,
+  label: string,
+): ExternalToast["action"] {
+  if (provider !== "googleHealth" || reason !== "account_not_linked") {
+    return undefined;
+  }
+  const guide = integrationDocsHref("google-health");
+  return {
+    label,
+    onClick: () => window.open(guide, "_blank", "noopener"),
+  };
 }
 
 /**
@@ -293,6 +321,11 @@ export function ConnectionsPanel({
       showErrorToast(t(`settings.${provider}OauthFailed`), {
         description: t(oauthReasonKey(provider, oauthOutcome.reason)),
         duration: 10_000,
+        action: setupGuideToastAction(
+          provider,
+          oauthOutcome.reason,
+          t("settings.googleHealthOauthGuide"),
+        ),
       });
     }
   }, [oauthOutcome, router, queryClient, t]);
