@@ -12144,7 +12144,6 @@
     "pageTitle": "Mentaal welzijn",
     "attributionLabel": "Bronvermelding",
     "choosePrompt": "Kies een check-in",
-    "start": "Starten",
     "back": "Terug",
     "submit": "Bekijk mijn resultaat",
     "submitting": "Opslaan…",
@@ -12155,6 +12154,12 @@
       "gad7": "GAD-7 (piekeren)",
       "who5": "WHO-5 (welzijn)",
       "sci": "SCI (slaap)"
+    },
+    "topic": {
+      "phq9": "Stemming",
+      "gad7": "Piekeren",
+      "who5": "Welzijn",
+      "sci": "Slaap"
     },
     "functionalOptionalHint": "Optioneel: je kunt ook versturen zonder deze vraag te beantwoorden.",
     "result": {
@@ -12264,7 +12269,6 @@
     "next": "Volgende",
     "lastResult": "Laatste test",
     "lastScore": "Laatste resultaat",
-    "noResultYet": "Nog geen check-in",
     "backToList": "Overzicht",
     "followUpHint": {
       "phq9": "Je score valt in een bereik waarbij een gesprek met een zorgverlener kan helpen.",
@@ -12272,7 +12276,6 @@
       "who5": "Een welzijnsscore van 50 of lager kan het waard zijn om beter naar te kijken. Als je wilt, gaat de PHQ-9-check-in op deze pagina dieper in op je stemming.",
       "sci": "In het onderzoek achter deze vragenlijst hingen scores van 16 of lager samen met waarschijnlijke slapeloosheid. Blijf je last houden van slecht slapen, dan kan een gesprek met een zorgverlener helpen."
     },
-    "openDetail": "Details tonen",
     "historyLoadError": "Je testgeschiedenis kon niet worden geladen",
     "historyLoadErrorHint": "Dit betekent niet dat je geen resultaten hebt; de lijst kon niet worden opgehaald. Probeer het opnieuw.",
     "privacyNote": "Je antwoorden worden versleuteld opgeslagen. Antwoorden en scores komen nooit bij de AI-coach, een andere AI-functie of een AI-assistent die je hebt gekoppeld.",
@@ -12328,6 +12331,13 @@
       "showTranslation": "Vertaling tonen",
       "resultUnvalidated": "Beantwoord in een vertaling die niet wetenschappelijk gevalideerd is; zie de uitkomst als een indicatie.",
       "historyUnvalidated": "Beantwoord in een niet wetenschappelijk gevalideerde vertaling"
+    },
+    "card": {
+      "fill": "Invullen",
+      "history": "Geschiedenis",
+      "lastTaken": "Laatst ingevuld",
+      "neverTaken": "Nog niet ingevuld",
+      "questions": "{count, plural, one {# vraag} other {# vragen}}"
     }
   },
   "records": {
