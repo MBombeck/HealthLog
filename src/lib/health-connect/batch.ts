@@ -25,6 +25,8 @@ import { importValue } from "@/lib/integrations/import-value";
 import {
   hcExternalId,
   hcHydrationMl,
+  hcMealNutrients,
+  hcMealType,
   isHeavierFlow,
 } from "@/lib/import/health-connect/mapper";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
@@ -45,10 +47,6 @@ import {
   type HcItemStatus,
 } from "@/lib/validations/health-connect-sync";
 import { deleteSourceWorkouts } from "@/lib/workouts/delete-by-external-ids";
-import {
-  hcMealNutrients,
-  hcMealType,
-} from "@/lib/import/health-connect/mapper";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { ownValue } from "@/lib/own-key";
 import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
