@@ -138,14 +138,15 @@ describe("<VorsorgeSection> loading + empty", () => {
     expect(html).not.toContain('data-slot="vorsorge-loading"');
   });
 
-  it("links the checkups page to the reminder and screening settings that moved", () => {
+  it("keeps the settings links off the checkups page; the wrench page holds them", () => {
     remindersMock.mockReturnValue({ data: [], isLoading: false });
     const page = render(<VorsorgeSection variant="page" />);
-    expect(page).toContain('href="/settings/notifications#vorsorge-reminders"');
-    expect(page).toContain('href="/settings/anamnesis#screening-hints"');
-    // The embedded settings card is already in Settings and carries no links.
-    const embedded = render(<VorsorgeSection />);
-    expect(embedded).not.toContain('data-slot="vorsorge-settings-links"');
+    // No second row of buttons under the view switch.
+    expect(page).not.toContain('data-slot="context-links"');
+    expect(page).not.toContain(
+      'href="/settings/notifications#vorsorge-reminders"',
+    );
+    expect(page).toContain('href="/settings/layout/checkups"');
   });
 
   it("renders reminder cards once data lands", () => {

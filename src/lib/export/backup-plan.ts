@@ -152,6 +152,7 @@ export const BACKED_UP_MODELS = [
   "WorkoutRoute",
   "WorkoutSamples",
   "NutrientIntakeDay",
+  "MealEntry",
   "PersonalRecord",
   "UserAchievement",
 
@@ -409,6 +410,7 @@ export const TWO_ENDED_MODELS = [
   "HealthScoreRecord",
   "Workout",
   "NutrientIntakeDay",
+  "MealEntry",
   "InboundDocument",
   // Visits travel both ways from the release that introduces them. A
   // COVERAGE_PENDING neighbour already says what the alternative costs — the

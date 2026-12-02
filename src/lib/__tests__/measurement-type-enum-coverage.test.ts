@@ -156,6 +156,7 @@ const EXPECTED_TYPES = [
   "RUNNING_GROUND_CONTACT_TIME",
   "RUNNING_VERTICAL_OSCILLATION",
   "RUNNING_STRIDE_LENGTH",
+  "SLEEP_DEBT",
 ] as const;
 
 describe("measurementTypeEnum coverage", () => {

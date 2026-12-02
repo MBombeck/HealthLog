@@ -683,13 +683,15 @@ const sleepDebtResource = z.object({
     .int()
     .nonnegative()
     .describe(
-      "Outstanding sleep-debt balance over the window, in minutes, after caps. A night below need adds its shortfall; a night above need pays the balance down (floored at 0).",
+      "Outstanding sleep-debt balance over the window, in minutes, after caps. A night below need adds its shortfall; a night above need pays the balance down (floored at 0). With a device `source`, the device's own sleep debt instead.",
     ),
   needMinutes: z
     .number()
     .int()
     .nonnegative()
-    .describe("Age-based sleep need (minutes) used for the per-night deficit."),
+    .describe(
+      "Age-based sleep need (minutes) used for the per-night deficit. With a device `source`, the device's own sleep need from the same record.",
+    ),
   nightsCounted: z.number().int().nonnegative(),
   windowNights: z
     .number()
@@ -704,7 +706,7 @@ const sleepDebtResource = z.object({
       "Nights still needed before the debt is asserted (0 when ready).",
     ),
   source: measurementSourceEnum.describe(
-    "v1.25.0 — the active source the debt is resolved FROM, picked off the user's `sleepDebt` source ladder. `COMPUTED` is HealthLog's own rolling-balance estimate (the only producer today); a provider value would be a device-native debt. Clients explain the figure when it is `COMPUTED`.",
+    "The source the debt figure comes from, picked off the user's `sleepDebt` source ladder. `COMPUTED` is HealthLog's own rolling balance; clients explain the figure when it is `COMPUTED`. A device (`WHOOP`) means the figure is the device's own from its last sleep record, no older than 36 hours: `state` is `ready`, `debtMinutes` and `needMinutes` are the device's, and `nightsCounted` and `windowNights` are 1, so a client names the device in place of a window of nights.",
   ),
 });
 

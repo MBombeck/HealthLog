@@ -4,6 +4,7 @@ import {
   computeZones,
   parseWhoopZoneDurations,
   hrMaxFromAge,
+  resolveHrMax,
 } from "@/lib/workouts/zones";
 import type { HrSeriesPoint } from "@/lib/workouts/hr-series";
 
@@ -118,5 +119,52 @@ describe("parseWhoopZoneDurations", () => {
     expect(
       parseWhoopZoneDurations({ zoneDurations: { zone_one_milli: 0 } }),
     ).toBeNull();
+  });
+});
+
+describe("resolveHrMax", () => {
+  it("takes the device's maximum heart rate over the age estimate", () => {
+    // Tanaka at 40 is 180; the band has seen 192.
+    expect(hrMaxFromAge(40)).toBe(180);
+    expect(resolveHrMax(40, 192)).toBe(192);
+    expect(resolveHrMax(40, 191.6)).toBe(192);
+  });
+
+  it("stands in for a missing birth date", () => {
+    expect(resolveHrMax(null, 188)).toBe(188);
+  });
+
+  it("falls back to the age estimate without a device value", () => {
+    expect(resolveHrMax(40, null)).toBe(180);
+    expect(resolveHrMax(40, undefined)).toBe(180);
+    expect(resolveHrMax(null, null)).toBeNull();
+  });
+
+  it("does not believe a value outside 100 to 230 bpm", () => {
+    for (const implausible of [0, 60, 99, 231, 400, Number.NaN]) {
+      expect(resolveHrMax(40, implausible)).toBe(180);
+    }
+    expect(resolveHrMax(40, 100)).toBe(100);
+    expect(resolveHrMax(40, 230)).toBe(230);
+  });
+
+  it("moves the zone bounds the detail draws", () => {
+    const series = [pt(0, 150), pt(60, 150)];
+    const age = computeZones({
+      hrMax: resolveHrMax(40, null),
+      series,
+      bucketSec: 60,
+      whoopZoneDurations: null,
+    });
+    const device = computeZones({
+      hrMax: resolveHrMax(40, 200),
+      series,
+      bucketSec: 60,
+      whoopZoneDurations: null,
+    });
+    // 150 bpm is 83 % of 180 (zone 4) and 75 % of 200 (zone 3).
+    expect(age?.zones[3]?.seconds).toBe(120);
+    expect(device?.zones[2]?.seconds).toBe(120);
+    expect(device?.zones[4]?.lowBpm).toBe(180);
   });
 });

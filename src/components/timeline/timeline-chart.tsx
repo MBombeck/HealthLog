@@ -73,19 +73,18 @@ import {
 import {
   AXIS_HEIGHT,
   LANE_COLOR,
-  dateAtPointer,
   estimateTextWidth,
   fitText,
   gridTicks,
   todayLabelFits,
   wrapToWidth,
   layoutTimeline,
-  stepSelection,
   zoomShape,
   type PlacedPoint,
   type PlacedSpan,
   type TimeWindow,
 } from "./timeline-geometry";
+import { dateAtPointer, stepSelection } from "./timeline-interaction";
 import { SERIES_HEIGHT } from "./series-geometry";
 import { SeriesRowLabel } from "./series-row-label";
 import {
@@ -256,6 +255,9 @@ export function TimelineChart({
             height={layout.height}
             viewBox={`0 0 ${layout.width} ${layout.height}`}
             data-plot-left={layout.scale.x0}
+            data-plot-right={layout.scale.x1}
+            data-axis-start={layout.scale.xMid(layout.scale.fromDay)}
+            data-axis-end={layout.scale.xMid(layout.scale.toDay - 1)}
             aria-hidden="true"
             className="block select-none"
             onClick={(e) => {

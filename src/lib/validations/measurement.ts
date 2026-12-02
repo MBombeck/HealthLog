@@ -197,6 +197,8 @@ export const measurementTypeEnum = z.enum([
   "RUNNING_GROUND_CONTACT_TIME",
   "RUNNING_VERTICAL_OSCILLATION",
   "RUNNING_STRIDE_LENGTH",
+  // The sleep debt a device reports for the night (WHOOP), in minutes.
+  "SLEEP_DEBT",
 ]);
 
 /**

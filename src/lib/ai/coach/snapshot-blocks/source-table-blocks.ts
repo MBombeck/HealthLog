@@ -5,6 +5,7 @@
  * block's source gate and hands it its inputs.
  */
 import type { SleepStageRow } from "@/lib/analytics/sleep-night";
+import { loadNativeSleepDebt } from "@/lib/insights/derived/native-sleep-debt";
 import { loadFreeWeekdaySpansForPrompt } from "@/lib/profile/life-circumstances";
 import type { ReferenceMetric } from "@/lib/reference-ranges";
 import type { RegisterBlock } from "../series-condense";
@@ -76,6 +77,13 @@ export async function buildSourceTableBlocks(
       userTz,
       ageYears: ctx.ageYears,
       freeWeekdaySpans: await loadFreeWeekdaySpansForPrompt(ctx.userId),
+      // The same resolution the sleep page and the dashboard read, so the
+      // debt the model quotes is the one the user sees.
+      nativeSleepDebt: await loadNativeSleepDebt(
+        ctx.userId,
+        ctx.sourcePriorityJson,
+        ctx.now,
+      ),
       snapshot,
       metrics,
       registerBlock,

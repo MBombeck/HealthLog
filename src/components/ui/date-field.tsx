@@ -283,35 +283,78 @@ function formatPlaceholder(
 
 /**
  * Best-effort parse of a free-typed date into ISO `yyyy-MM-dd`. Accepts the
- * active preference's field order with `.`, `/`, or `-` separators, plus a
- * bare ISO string. Returns null when the parts don't form a real calendar
- * date so the caller can reject the draft.
+ * active preference's field order with `.`, `/`, or `-` separators, the same
+ * order typed as bare digits (8 digits with a four-digit year, 6 with a
+ * two-digit one: "30112026" and "301126" in day-month-year), plus a bare ISO
+ * string. Returns null when the parts don't form a real calendar date so the
+ * caller can reject the draft.
+ *
+ * A two-digit year lands in the century that puts it at most 20 years ahead
+ * of `now` and otherwise in the past: in 2026, "46" is 2046 and "47" is 1947.
+ * A birth date typed short reads as the past, an expiry date as the future.
  */
-function parseTypedDate(
+export function parseTypedDate(
   input: string,
   dateFormat: ReturnType<typeof useDateFormatPreference>,
   locale: ReturnType<typeof useTranslations>["locale"],
+  now: Date = new Date(),
 ): string | null {
   // A clean ISO string always wins.
   const isoDirect = parseIsoDate(input);
   if (isoDirect) return toIso(isoDirect);
 
-  const parts = input.split(/[./-]/).map((p) => p.trim());
-  if (parts.length !== 3 || parts.some((p) => p === "" || !/^\d+$/.test(p))) {
-    return null;
-  }
+  const order = resolveOrder(dateFormat, locale);
+  const parts = splitTypedDate(input.trim(), order);
+  if (!parts) return null;
   const nums = parts.map(Number) as [number, number, number];
 
-  const order = resolveOrder(dateFormat, locale);
   let year: number, month: number, day: number;
   if (order === "MDY") [month, day, year] = nums;
   else if (order === "YMD") [year, month, day] = nums;
   else [day, month, year] = nums; // DMY
 
-  if (year < 100) year += year >= 70 ? 1900 : 2000;
+  if (year < 100) year = expandTwoDigitYear(year, now);
   const candidate = `${pad(year, 4)}-${pad(month, 2)}-${pad(day, 2)}`;
   const round = parseIsoDate(candidate);
   return round ? candidate : null;
+}
+
+/**
+ * The three numeric parts of a typed date, in the typed order: split on a
+ * separator, or, for bare digits, cut by the order's field widths (8 digits
+ * carry a four-digit year, 6 a two-digit one). Anything else is null.
+ */
+function splitTypedDate(
+  input: string,
+  order: "DMY" | "MDY" | "YMD",
+): [string, string, string] | null {
+  if (/^\d+$/.test(input)) {
+    if (input.length !== 8 && input.length !== 6) return null;
+    const yearWidth = input.length === 8 ? 4 : 2;
+    if (order === "YMD") {
+      return [
+        input.slice(0, yearWidth),
+        input.slice(yearWidth, yearWidth + 2),
+        input.slice(yearWidth + 2),
+      ];
+    }
+    return [input.slice(0, 2), input.slice(2, 4), input.slice(4)];
+  }
+  const parts = input.split(/[./-]/).map((p) => p.trim());
+  if (parts.length !== 3 || parts.some((p) => p === "" || !/^\d+$/.test(p))) {
+    return null;
+  }
+  return parts as [string, string, string];
+}
+
+/** Two-digit year → full year: at most 20 years ahead of `now`, else past. */
+function expandTwoDigitYear(twoDigit: number, now: Date): number {
+  const current = now.getFullYear();
+  const century = Math.floor(current / 100) * 100;
+  let year = century + twoDigit;
+  if (year > current + 20) year -= 100;
+  else if (year <= current + 20 - 100) year += 100;
+  return year;
 }
 
 function resolveOrder(

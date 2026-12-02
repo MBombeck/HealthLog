@@ -940,6 +940,30 @@ export async function seedEveryTwoEndedModel(
       source: "MANUAL",
     },
   });
+  // Meal entries (#1116): one live meal and one tombstone, so a restore that
+  // dropped the deleted flag would bring the meal back.
+  await prisma.mealEntry.create({
+    data: {
+      userId: OWNER_ID,
+      occurredAt: AT("2026-07-01T12:30:00.000Z"),
+      nameEncrypted: encryptToBytes("Lentil soup"),
+      mealType: "lunch",
+      source: "APPLE_HEALTH",
+      externalId: "6f1c2d3e-0a1b-4c5d-8e9f-001122334455",
+      nutrients: { energy: 420, protein: 21.5 },
+    },
+  });
+  await prisma.mealEntry.create({
+    data: {
+      userId: OWNER_ID,
+      occurredAt: AT("2026-07-01T19:00:00.000Z"),
+      mealType: "dinner",
+      source: "HEALTH_CONNECT",
+      externalId: "hc:0d9e8f7a-1111-2222-3333-444455556666",
+      nutrients: { energy: 610 },
+      deletedAt: AT("2026-07-02T08:00:00.000Z"),
+    },
+  });
 
   const documentBytes = encryptBytes(Buffer.from("round-trip document bytes"));
   const contentEncrypted = new Uint8Array(

@@ -1102,6 +1102,7 @@
     "typeSleepEfficiency": "Efficacité du sommeil",
     "typeSleepConsistency": "Régularité du sommeil",
     "typeSleepNeed": "Besoin de sommeil",
+    "typeSleepDebt": "Dette de sommeil",
     "typeEnergyExpenditureKj": "Dépense énergétique",
     "typeAverageHeartRate": "Fréquence cardiaque moyenne",
     "typeMaxHeartRate": "Fréquence cardiaque maximale",
@@ -2704,6 +2705,7 @@
         "saveFailed": "L'enregistrement a échoué. Réessayez.",
         "bpGateNote": "L'analyse de la tension ne compte que les médicaments de la catégorie intégrée Tension artérielle.",
         "manage": "Gérer les catégories",
+        "manageAction": "Gérer les catégories…",
         "manageDescription": "Vos propres catégories, à côté des catégories intégrées.",
         "hidden": "Masquée",
         "count": "{count, plural, one {# médicament} other {# médicaments}}",
@@ -4129,6 +4131,7 @@
         "statsStepCount": "Pas",
         "statsElevation": "Dénivelé",
         "statsPace": "Allure",
+        "statsStrain": "Effort",
         "statsAerobicEffect": "Effet aérobie",
         "statsAnaerobicEffect": "Effet anaérobie",
         "statsTrainingLoad": "Charge d'entraînement",
@@ -8951,6 +8954,7 @@
         "restoreSkippedSeizureMedicationReference": "Plan de secours ou dose de secours d'une crise lié à un médicament absent du fichier (conservé sans le lien)",
         "restoreSkippedSeizureTypeReference": "Crise liée à un type de crise absent du fichier (conservée sans le type)",
         "restoreSkippedSeizureIntakeReference": "Dose de secours d'une crise liée à une prise absente du fichier (conservée sans le lien)",
+        "restoreSkippedMealCiphertext": "Nom de repas scellé avec une clé que ce serveur ne détient pas (repas conservé sans lui)",
         "restoreSkippedImagingCiphertext": "Texte d'un examen d'imagerie scellé avec une clé absente de ce serveur (examen conservé sans lui)"
       },
       "danger-zone": {
@@ -11314,7 +11318,8 @@
       "openCollapsed": "Aucune",
       "orderWithinGroups": "L’ordre s’applique au sein de chaque catégorie.",
       "orderHeading": "Ordre des catégories",
-      "orderDefault": "Tant que vous n’en déplacez aucune, les catégories intégrées suivent un ordre fixe, les vôtres l’ordre alphabétique et {other} vient en dernier."
+      "orderDefault": "Tant que vous n’en déplacez aucune, les catégories intégrées suivent un ordre fixe, les vôtres l’ordre alphabétique et {other} vient en dernier.",
+      "singleCategory": "Toutes vos valeurs relèvent d’une seule catégorie, la liste reste donc sans groupes."
     },
     "sourceRange": {
       "fromReport": "Plage du laboratoire {range}",
@@ -12131,7 +12136,6 @@
     "pageTitle": "Bien-être mental",
     "attributionLabel": "Source",
     "choosePrompt": "Choisissez un bilan",
-    "start": "Commencer",
     "back": "Retour",
     "submit": "Voir mon résultat",
     "submitting": "Enregistrement…",
@@ -12142,6 +12146,12 @@
       "gad7": "GAD-7 (inquiétude)",
       "who5": "WHO-5 (bien-être)",
       "sci": "SCI (sommeil)"
+    },
+    "topic": {
+      "phq9": "Humeur",
+      "gad7": "Inquiétude",
+      "who5": "Bien-être",
+      "sci": "Sommeil"
     },
     "functionalOptionalHint": "Facultatif : vous pouvez envoyer sans répondre à cette question.",
     "result": {
@@ -12251,7 +12261,6 @@
     "next": "Suivant",
     "lastResult": "Dernier test",
     "lastScore": "Dernier résultat",
-    "noResultYet": "Pas encore de check-in",
     "backToList": "Vue d'ensemble",
     "followUpHint": {
       "phq9": "Votre score se situe dans une plage où parler à un professionnel de santé peut aider.",
@@ -12259,7 +12268,6 @@
       "who5": "Un score de bien-être de 50 ou moins peut mériter un regard plus attentif. Si vous le souhaitez, le PHQ-9 sur cette page explore l'humeur plus en détail.",
       "sci": "Dans l'étude de ce questionnaire, des scores de 16 ou moins étaient associés à une insomnie probable. Si un mauvais sommeil continue de vous peser, parler à un professionnel de santé peut aider."
     },
-    "openDetail": "Voir les détails",
     "historyLoadError": "Votre historique d'évaluations n'a pas pu être chargé",
     "historyLoadErrorHint": "Cela ne veut pas dire que vous n'avez aucun résultat : la liste n'a pas pu être récupérée. Réessayez.",
     "privacyNote": "Vos réponses sont stockées chiffrées. Ni les réponses ni les scores n'atteignent jamais le Coach IA, une autre fonction d'IA ou un assistant IA que vous avez connecté.",
@@ -12315,6 +12323,13 @@
       "showTranslation": "Afficher la traduction",
       "resultUnvalidated": "Réponses données dans une traduction qui n’a pas été validée scientifiquement ; considérez le résultat comme une indication.",
       "historyUnvalidated": "Réponses données dans une traduction non validée scientifiquement"
+    },
+    "card": {
+      "fill": "Remplir",
+      "history": "Historique",
+      "lastTaken": "Dernière fois",
+      "neverTaken": "Pas encore rempli",
+      "questions": "{count, plural, one {# question} other {# questions}}"
     }
   },
   "records": {
@@ -13388,6 +13403,32 @@
       "estimated": "Sur {days} de ces jours, l'énergie au repos est une estimation à partir de votre poids, votre taille, votre âge et votre sexe (Mifflin-St Jeor), faute de mesure.",
       "needsProfile": "Votre apport est là, mais aucune énergie au repos n'est arrivée. Ajoutez votre taille, votre date de naissance et votre sexe au profil, avec une mesure de poids, et le bilan sera estimé.",
       "needsExpenditure": "Votre apport est là, mais aucune énergie active n'est arrivée les mêmes jours, il n'y a donc pas encore de bilan."
+    },
+    "meals": {
+      "title": "Repas",
+      "loadError": "Impossible de charger les repas.",
+      "kcal": "{value} kcal",
+      "protein": "{value} g de protéines",
+      "delete": "Supprimer le repas",
+      "deleteTitle": "Supprimer ce repas ?",
+      "deleteBody": "Il reste supprimé même si votre appli de nutrition le synchronise de nouveau. Les totaux du jour ne changent pas.",
+      "type": {
+        "breakfast": "Petit-déjeuner",
+        "lunch": "Déjeuner",
+        "dinner": "Dîner",
+        "snack": "En-cas",
+        "unknown": "Repas"
+      },
+      "after": {
+        "title": "Après le repas",
+        "windowLabel": "Durée après le repas",
+        "hours": "{count, plural, one {# h} other {# h}}",
+        "heartRate": "Fréquence cardiaque",
+        "glucose": "Glycémie",
+        "peak": "pic {value}",
+        "before": "30 min avant {value}",
+        "nothing": "Rien d’enregistré sur cette durée."
+      }
     }
   },
   "daily": {

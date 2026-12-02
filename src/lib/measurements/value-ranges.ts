@@ -211,6 +211,8 @@ export const VALUE_RANGES: Record<string, { min: number; max: number }> = {
   SLEEP_CONSISTENCY: { min: 0, max: 100 },
   // Recommended sleep duration in minutes — 0..1440 covers the 24-hour day.
   SLEEP_NEED: { min: 0, max: 1440 },
+  // Sleep debt in minutes: 0 is a settled balance, a day is the ceiling.
+  SLEEP_DEBT: { min: 0, max: 1440 },
   // Day energy expenditure in kJ — 50 000 kJ (~12 000 kcal) is a generous
   // ceiling over any plausible ultra-endurance day.
   ENERGY_EXPENDITURE_KJ: { min: 0, max: 50000 },
