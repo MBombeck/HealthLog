@@ -2888,6 +2888,20 @@
       "removedToast": "Usunięto link do ulotki",
       "saveError": "Nie udało się zapisać linku do ulotki.",
       "searchShort": "Szukaj"
+    },
+    "backfillRange": {
+      "action": "Uzupełnij okres",
+      "from": "Od",
+      "to": "Do",
+      "openCount": "{count, plural, one {# otwarta dawka} few {# otwarte dawki} many {# otwartych dawek} other {# otwartej dawki}}",
+      "stock": "Odejmuje {units, plural, one {# jednostkę} few {# jednostki} many {# jednostek} other {# jednostki}} z zapasu.",
+      "empty": "Brak otwartych dawek w tym okresie.",
+      "confirm": "{count, plural, one {Oznacz # dawkę jako przyjętą} few {Oznacz # dawki jako przyjęte} many {Oznacz # dawek jako przyjęte} other {Oznacz # dawki jako przyjęte}}",
+      "rangeInvalid": "Wybierz najwyżej {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}, najpóźniej do dziś.",
+      "loadFailed": "Nie udało się wczytać otwartych dawek.",
+      "done": "{count, plural, one {# dawka zapisana jako przyjęta} few {# dawki zapisane jako przyjęte} many {# dawek zapisanych jako przyjęte} other {# dawki zapisanej jako przyjęte}}",
+      "nothing": "Nie ma czego uzupełniać, wszystkie dawki z okresu są zapisane.",
+      "failed": "Nie udało się zapisać dawek. Spróbuj ponownie."
     }
   },
   "charts": {

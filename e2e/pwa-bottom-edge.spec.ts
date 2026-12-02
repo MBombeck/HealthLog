@@ -222,6 +222,11 @@ for (const viewport of VIEWPORTS) {
         await scrollMainToEnd(page);
 
         const m = await page.evaluate(() => {
+          // Scroll again in the same task as the reading: a card that grows
+          // after the last settle check (a late query on a loaded runner)
+          // would otherwise leave the end short of the bottom by its growth.
+          const main = document.getElementById("main-content")!;
+          main.scrollTop = main.scrollHeight;
           const wrapper = document.querySelector<HTMLElement>(
             '#main-content [data-slot="main-content-wrapper"]',
           )!;

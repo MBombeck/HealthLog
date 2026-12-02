@@ -2888,6 +2888,20 @@
       "removedToast": "Leaflet link removed",
       "saveError": "The leaflet link could not be saved",
       "searchShort": "Search"
+    },
+    "backfillRange": {
+      "action": "Log past doses",
+      "from": "From",
+      "to": "To",
+      "openCount": "{count, plural, one {# open dose} other {# open doses}}",
+      "stock": "Uses {units, plural, one {# unit} other {# units}} from stock.",
+      "empty": "No open doses in this range.",
+      "confirm": "{count, plural, one {Mark # dose as taken} other {Mark # doses as taken}}",
+      "rangeInvalid": "Choose at most {days, plural, one {# day} other {# days}}, ending today at the latest.",
+      "loadFailed": "The open doses could not be loaded.",
+      "done": "{count, plural, one {# dose logged as taken} other {# doses logged as taken}}",
+      "nothing": "Nothing to log, the doses of these days are already recorded.",
+      "failed": "The doses could not be logged. Please try again."
     }
   },
   "charts": {
