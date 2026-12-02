@@ -225,6 +225,7 @@ export function EncounterForm({
       >
         <DateTimeField
           id="encounter-occurred-at"
+          range="span"
           value={draft.occurredAt}
           onChange={(value) => patch({ occurredAt: value })}
           required

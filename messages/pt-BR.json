@@ -27,6 +27,8 @@
     "disabled": "Desativado",
     "networkError": "Erro de rede",
     "openDatePicker": "Abrir seletor de data",
+    "chooseMonth": "Escolher mês",
+    "chooseYear": "Escolher ano",
     "openTimePicker": "Abrir seletor de horário",
     "hours": "Horas",
     "minutes": "Minutos",

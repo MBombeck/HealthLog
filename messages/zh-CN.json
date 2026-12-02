@@ -27,6 +27,8 @@
     "disabled": "已禁用",
     "networkError": "网络错误",
     "openDatePicker": "打开日期选择器",
+    "chooseMonth": "选择月份",
+    "chooseYear": "选择年份",
     "openTimePicker": "打开时间选择器",
     "hours": "小时",
     "minutes": "分钟",

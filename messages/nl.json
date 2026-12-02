@@ -27,6 +27,8 @@
     "disabled": "Uitgeschakeld",
     "networkError": "Netwerkfout",
     "openDatePicker": "Datumkiezer openen",
+    "chooseMonth": "Maand kiezen",
+    "chooseYear": "Jaar kiezen",
     "openTimePicker": "Tijdkiezer openen",
     "hours": "Uren",
     "minutes": "Minuten",

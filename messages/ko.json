@@ -27,6 +27,8 @@
     "disabled": "비활성",
     "networkError": "네트워크 오류",
     "openDatePicker": "날짜 선택기 열기",
+    "chooseMonth": "월 선택",
+    "chooseYear": "연도 선택",
     "openTimePicker": "시각 선택기 열기",
     "hours": "시",
     "minutes": "분",

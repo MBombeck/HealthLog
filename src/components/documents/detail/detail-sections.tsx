@@ -283,6 +283,7 @@ export function DocumentDetailFields({
         trailing={
           <RowValueDate
             id="document-date-field"
+            range="past"
             disabled={!canManageDocuments}
             value={doc.documentDate ?? ""}
             onChange={(value) =>

@@ -27,6 +27,8 @@
     "disabled": "Выключено",
     "networkError": "Ошибка сети",
     "openDatePicker": "Открыть выбор даты",
+    "chooseMonth": "Выбрать месяц",
+    "chooseYear": "Выбрать год",
     "openTimePicker": "Открыть выбор времени",
     "hours": "Часы",
     "minutes": "Минуты",

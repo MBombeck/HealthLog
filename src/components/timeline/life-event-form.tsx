@@ -156,6 +156,7 @@ function PrecisionDate({
     return (
       <DateField
         id={id}
+        range="past-long"
         value={value}
         onChange={onChange}
         aria-invalid={invalid || undefined}
