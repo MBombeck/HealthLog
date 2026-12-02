@@ -7420,6 +7420,7 @@
     "googleHealthNoCredentials": "Bitte gib oben deine API-Zugangsdaten ein, um Google Health zu verbinden.",
     "googleHealthOauthConnected": "Google Health verbunden. Die erste Synchronisierung startet im Hintergrund.",
     "googleHealthOauthFailed": "Verbindung zu Google Health fehlgeschlagen",
+    "googleHealthOauthGuide": "Einrichtungsanleitung",
     "googleHealthOauthError": {
       "csrf1": "Die Sicherheitsprüfung ist fehlgeschlagen, weil das Browser-Cookie fehlte. Bitte starte die Verbindung im selben Browser erneut.",
       "state": "Die Antwort von Google passte zu keiner offenen Verbindungsanfrage. Bitte starte die Verbindung erneut.",
@@ -7432,7 +7433,8 @@
       "already_linked": "Dieses Google-Konto ist schon mit einem anderen HealthLog-Profil verbunden. Melde dich bei Google mit dem Konto an, das zu diesem Profil gehört, oder trenne es zuerst vom anderen Profil.",
       "credentials": "Die gespeicherten Google-OAuth-Zugangsdaten lassen sich nicht mehr lesen, meist weil sich der Verschlüsselungsschlüssel des Servers geändert hat. Speichere Client-ID und Client-Secret oben erneut.",
       "redirect_uri": "HealthLog kann seine Google-Callback-Adresse nicht bilden. Bitte den Betreiber, NEXT_PUBLIC_APP_URL auf genau die Adresse zu setzen, unter der HealthLog erreichbar ist (oder GOOGLE_HEALTH_REDIRECT_URI auf demselben Origin).",
-      "redirect_https": "Google akzeptiert nur eine https-Callback-Adresse (http nur für localhost). Bitte den Betreiber, HealthLog über https bereitzustellen und NEXT_PUBLIC_APP_URL auf diese Adresse zu setzen."
+      "redirect_https": "Google akzeptiert nur eine https-Callback-Adresse (http nur für localhost). Bitte den Betreiber, HealthLog über https bereitzustellen und NEXT_PUBLIC_APP_URL auf diese Adresse zu setzen.",
+      "account_not_linked": "Dieses Google-Konto hat noch kein Google-Health-Profil. Melde dich mit diesem Konto einmal in der Google-Health-App an (oder migriere dort dein Fitbit-Konto) und verbinde dann erneut."
     },
     "integrations": {
       "withings": {
