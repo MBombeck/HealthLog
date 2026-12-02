@@ -1,0 +1,70 @@
+import { expect, test } from "./setup/test";
+
+import { STORAGE_STATE_PATH } from "./setup/global-setup";
+
+/**
+ * The per-channel matrix is the last group of Settings > Notifications. It
+ * was a page of its own at `/notifications`; that address now forwards to
+ * `/settings/notifications#per-channel`, so a bookmark or an installed PWA's
+ * cached link still lands on the switches.
+ *
+ * The preferences payload is mocked so the group renders with one channel
+ * whatever the seeded account has set up.
+ */
+const PREFERENCES = {
+  channels: [
+    {
+      id: "e2e-channel",
+      type: "TELEGRAM",
+      label: "Telegram",
+      enabled: true,
+      globallyEnabled: true,
+    },
+  ],
+  preferences: [],
+  eventTypes: ["MEDICATION_REMINDER", "SECURITY_ALERT"],
+  eventDefaults: { MEDICATION_REMINDER: true, SECURITY_ALERT: true },
+};
+
+test.describe("notifications per channel live in Settings", () => {
+  test.use({ storageState: STORAGE_STATE_PATH });
+
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/api/notifications/preferences", (route) =>
+      route.request().method() === "GET"
+        ? route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({ data: PREFERENCES, error: null }),
+          })
+        : route.continue(),
+    );
+  });
+
+  test("the old address answers with a permanent redirect", async ({
+    page,
+  }) => {
+    const res = await page.request.get("/notifications", { maxRedirects: 0 });
+    expect(res.status()).toBe(308);
+    expect(res.headers()["location"]).toBe(
+      "/settings/notifications#per-channel",
+    );
+  });
+
+  test("the old address lands on the per-channel group", async ({ page }) => {
+    await page.goto("/notifications");
+    await expect(page).toHaveURL(/\/settings\/notifications#per-channel$/);
+
+    const group = page.locator('[data-slot="notification-matrix"]');
+    await expect(group).toBeVisible();
+    await expect(group).toHaveAttribute("id", "per-channel");
+
+    // One channel: a plain list of switches at every width, no channel
+    // column. The security alert is its card's, not the group's.
+    await expect(group.locator("table")).toHaveCount(0);
+    await expect(group.getByRole("switch")).toHaveCount(1);
+    await expect(
+      group.getByRole("switch", { name: "Medication reminder - Telegram" }),
+    ).toBeVisible();
+  });
+});
