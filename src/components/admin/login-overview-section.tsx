@@ -498,7 +498,10 @@ function LoginOverviewTable({
   const AUTH_PROVIDER_LABELS = useAuthProviderLabels();
   return (
     <div className="relative overflow-x-auto">
-      <table className="w-full text-sm">
+      {/* One line per row: a long username or action label scrolls
+          sideways instead of wrapping, so a page of rows has one height
+          whatever it holds. */}
+      <table className="w-full text-sm whitespace-nowrap">
         <thead>
           <tr className="text-muted-foreground border-b text-xs">
             <th className="px-3 py-2 text-left font-medium">
