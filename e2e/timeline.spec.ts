@@ -30,6 +30,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
+import { PLOT_GUTTER } from "@/components/timeline/timeline-geometry";
+
 import { TIMELINE_STORAGE_STATE_PATH } from "./setup/global-setup";
 import { expect, test } from "./setup/test";
 import { SYS_MISSING, SYS_THIN, mockTimeline } from "./utils/mock-timeline";
@@ -1069,6 +1071,172 @@ test("the timeline page ends where its content does, at every desktop width", as
   }
 });
 
+/** A lab line for the label-column checks: a long name, or no readings. */
+function labelLine(id: string, name: string, dates: readonly string[]) {
+  return {
+    key: `lab:${id}`,
+    biomarkerId: id,
+    name,
+    panel: null,
+    unit: "U/L",
+    band: { low: 10, high: 50 },
+    points: dates.map((date, i) => ({
+      id: `${id}-${i}`,
+      date,
+      value: 20 + i * 10,
+      sourceValue: null,
+      rangeStatus: "in-range",
+      referenceLow: 10,
+      referenceHigh: 50,
+      report: null,
+    })),
+    excluded: 0,
+  };
+}
+
+test("the label column holds its names and values, and only the timeline grows past the standard width", async ({
+  page,
+}) => {
+  await setTimelineModuleOn(page);
+  await mockTimeline(page, "full", TODAY, {
+    labLines: [
+      labelLine(
+        "bm-spo2",
+        "Sauerstoffsättigung im arteriellen Blut nach Pulsoxymetrie",
+        [daysAgo(40), daysAgo(10)],
+      ),
+      labelLine("bm-ggt", "Gamma-Glutamyltransferase (GGT)", []),
+      labelLine("bm-got", "GOT", []),
+    ],
+  });
+  for (const width of [390, 1440, 1920, 2560]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto("/timeline");
+    const where = `${width}px`;
+    const m = await (async () => {
+      if (width < 768) {
+        await expect(page.locator('[data-slot="timeline-mobile"]')).toBeVisible(
+          { timeout: 20_000 },
+        );
+      } else {
+        await expect(
+          page.locator('[data-slot="timeline-chart"] > svg'),
+        ).toBeVisible({ timeout: 20_000 });
+        await expect(
+          page.locator('[data-lab-series="lab:bm-ggt"]'),
+        ).toHaveCount(1);
+      }
+      return page.evaluate(() => {
+        const main = document.getElementById("main-content")!;
+        const doc = document.scrollingElement!;
+        const frame = document.querySelector<HTMLElement>(
+          '[data-slot="main-content-wrapper"]',
+        )!;
+        const svg = document.querySelector<SVGSVGElement>(
+          '[data-slot="timeline-chart"] > svg',
+        );
+        const visible = !!svg && svg.getBoundingClientRect().width > 0;
+        const plotLeft = visible
+          ? svg.getBoundingClientRect().left + Number(svg.dataset.plotLeft)
+          : 0;
+        // Every text of the label column, and how far past the plot's left
+        // edge it reaches (none: zero or less).
+        const overrun = visible
+          ? [
+              ...svg.querySelectorAll(
+                [
+                  'text[data-slot="timeline-series-name"]',
+                  'text[data-slot="timeline-series-value"]',
+                  'text[data-slot="timeline-series-empty"]',
+                ].join(","),
+              ),
+            ].map((el) => ({
+              text: el.textContent,
+              past: el.getBoundingClientRect().right - plotLeft,
+            }))
+          : [];
+        const empty = (key: string) => {
+          const row = svg?.querySelector(`[data-lab-series="${key}"]`);
+          return row
+            ? {
+                dash: !!row.querySelector(
+                  '[data-slot="timeline-series-empty"]',
+                ),
+                band: !!row.querySelector('[data-slot="timeline-lab-band"]'),
+                height: row.getBoundingClientRect().height,
+              }
+            : null;
+        };
+        const header = document
+          .querySelector(
+            '[data-slot="timeline-page"] [data-slot="page-header-row"]',
+          )
+          ?.getBoundingClientRect();
+        const card = svg
+          ?.closest('[data-slot="card"]')
+          ?.getBoundingClientRect();
+        return {
+          mainSw: main.scrollWidth,
+          mainCw: main.clientWidth,
+          docSw: doc.scrollWidth,
+          docCw: doc.clientWidth,
+          frameWidth: frame.getBoundingClientRect().width,
+          pageWidth: frame.dataset.pageWidth,
+          overrun,
+          ggt: empty("lab:bm-ggt"),
+          got: empty("lab:bm-got"),
+          edges:
+            header && card
+              ? {
+                  left: header.left - card.left,
+                  right: header.right - card.right,
+                }
+              : null,
+        };
+      });
+    })();
+    expect(m.mainSw, where).toBeLessThanOrEqual(m.mainCw + 1);
+    expect(m.docSw, where).toBeLessThanOrEqual(m.docCw + 1);
+    expect(m.pageWidth, where).toBe("wide");
+    if (width < 768) {
+      // The phone shows the chronicle, not the chart.
+      expect(m.overrun, where).toEqual([]);
+      continue;
+    }
+    // Names and values stay left of the plot, the long name cut to fit.
+    expect(m.overrun.length, where).toBeGreaterThan(0);
+    for (const label of m.overrun) {
+      expect(label.past, `${where} ${label.text}`).toBeLessThanOrEqual(0);
+    }
+    // A line with no readings in the window is a compact row: its name, a
+    // dash, no sentence and no range band.
+    for (const row of [m.ggt, m.got]) {
+      expect(row, where).toMatchObject({ dash: true, band: false });
+      expect(row!.height, where).toBeLessThan(30);
+    }
+    // The header and the chart share the frame's edges.
+    expect(Math.abs(m.edges!.left), where).toBeLessThanOrEqual(1);
+    expect(Math.abs(m.edges!.right), where).toBeLessThanOrEqual(1);
+    // Standard frame below 1600 px, wider above, capped at 2200 px.
+    if (width === 1440) expect(m.frameWidth, where).toBeLessThanOrEqual(1280);
+    if (width === 1920) expect(m.frameWidth, where).toBeGreaterThan(1280);
+    if (width === 2560) expect(m.frameWidth, where).toBe(2200);
+  }
+});
+
+test("every other page keeps the standard frame on a wide screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 2560, height: 1000 });
+  await page.goto("/insights");
+  const frame = page.locator('[data-slot="main-content-wrapper"]');
+  await expect(frame).toHaveAttribute("data-page-width", "standard", {
+    timeout: 20_000,
+  });
+  const box = await frame.boundingBox();
+  expect(box!.width).toBeLessThanOrEqual(1280);
+});
+
 test("listing all of a day's values scrolls the panel, never the page", async ({
   page,
 }) => {
@@ -1231,5 +1399,46 @@ test("the day's strip stays at the right edge, opens and closes the day, and nev
     });
     await toggle.click();
     await expect(panel).toHaveCount(0);
+  }
+});
+
+test("the axis ends at today with the same small margin at both edges", async ({
+  page,
+}) => {
+  await setTimelineModuleOn(page);
+  await mockTimeline(page, "full", TODAY);
+  for (const zoom of ["quarter", "year", "all"]) {
+    for (const width of [1440, 1920]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto(`/timeline?zoom=${zoom}`);
+      const where = `${zoom} at ${width}px`;
+      const today = page.locator('[data-slot="timeline-today"] line');
+      await expect(today, where).toHaveCount(1, { timeout: 20_000 });
+      const m = await page.evaluate(() => {
+        const svg = document.querySelector<SVGSVGElement>(
+          '[data-slot="timeline-chart"] > svg',
+        )!;
+        const line = document.querySelector<SVGLineElement>(
+          '[data-slot="timeline-today"] line',
+        )!;
+        return {
+          plotLeft: Number(svg.dataset.plotLeft),
+          plotRight: Number(svg.dataset.plotRight),
+          axisStart: Number(svg.dataset.axisStart),
+          svgWidth: svg.getBoundingClientRect().width,
+          todayX: Number(line.getAttribute("x1")),
+        };
+      });
+      // The plot runs to the chart's edge; nothing is reserved for the
+      // future past today.
+      expect(m.plotRight, where).toBeCloseTo(m.svgWidth, 0);
+      const right = m.plotRight - m.todayX;
+      const left = m.axisStart - m.plotLeft;
+      expect(right, where).toBeGreaterThanOrEqual(PLOT_GUTTER - 0.5);
+      expect(right, where).toBeLessThanOrEqual(PLOT_GUTTER + 2);
+      expect(left, where).toBeGreaterThanOrEqual(PLOT_GUTTER - 0.5);
+      expect(left, where).toBeLessThanOrEqual(PLOT_GUTTER + 2);
+      expect(Math.abs(right - left), where).toBeLessThanOrEqual(0.5);
+    }
   }
 });

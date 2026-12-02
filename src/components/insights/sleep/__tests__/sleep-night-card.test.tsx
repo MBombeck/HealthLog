@@ -208,6 +208,52 @@ describe("<SleepNightCard>", () => {
     expect(html).not.toContain("awakening");
   });
 
+  it("draws another writer's recorded order for a night of totals, named as theirs", () => {
+    // WHOOP sends the night as totals; the WHOOP app's asleep and awake
+    // times in Apple Health give it an order.
+    const totals = {
+      ...session(true),
+      source: "WHOOP",
+      awakenings: 0,
+      timeline: {
+        source: "APPLE_HEALTH",
+        deviceType: null,
+        start: "2026-06-01T21:00:00.000Z",
+        end: "2026-06-02T04:40:00.000Z",
+        awakenings: 1,
+        segments: [
+          {
+            stage: "ASLEEP",
+            start: "2026-06-01T21:00:00.000Z",
+            end: "2026-06-02T01:00:00.000Z",
+            minutes: 240,
+          },
+          {
+            stage: "AWAKE",
+            start: "2026-06-02T01:00:00.000Z",
+            end: "2026-06-02T01:15:00.000Z",
+            minutes: 15,
+          },
+          {
+            stage: "ASLEEP",
+            start: "2026-06-02T01:15:00.000Z",
+            end: "2026-06-02T04:40:00.000Z",
+            minutes: 205,
+          },
+        ],
+      },
+    };
+    reads.latest = {
+      data: { night: "2026-06-02", main: totals, naps: [] },
+    };
+    const html = render();
+    expect(html).toContain('data-slot="hypnogram-chart"');
+    expect(html).not.toContain('data-slot="sleep-hypnogram-estimate-note"');
+    expect(html).toContain('data-slot="sleep-hypnogram-timeline-source"');
+    expect(html).toContain("Timeline from Apple Health");
+    expect(html).toContain("from WHOOP");
+  });
+
   it("says a day carried no night", () => {
     reads.latest = { data: { night: null, main: null, naps: [] } };
     const html = render();

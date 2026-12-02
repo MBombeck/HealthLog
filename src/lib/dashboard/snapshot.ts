@@ -129,11 +129,8 @@ import {
   toProfileSex,
   type ProfileSex,
 } from "@/lib/profile/sex";
-import {
-  buildNutrientTileBlocks,
-  foldNutrientTiles,
-} from "@/lib/dashboard/nutrient-tiles";
-import { withDefaultTiles } from "./default-tiles";
+import { buildNutrientTileBlocks } from "@/lib/dashboard/nutrient-tiles";
+import { servedTiles } from "./served-tiles";
 import { type TileComparisonMap, withTileOrder } from "./tile-attention";
 import type { TileAttentionMap } from "@/lib/dashboard/tile-priority";
 
@@ -150,11 +147,6 @@ const BRIEFING_TTL_MS = 24 * 60 * 60 * 1000;
 export {
   WIDGET_MODULE_BY_ID,
   SUMMARY_TYPE_MODULE,
-} from "@/lib/dashboard/widget-modules";
-import {
-  gateSummariesByModules,
-  hideModuleWidgets,
-  unavailableWidgetIds,
 } from "@/lib/dashboard/widget-modules";
 import { translateOrNull } from "@/lib/i18n/translate-code";
 
@@ -1026,26 +1018,6 @@ async function isThickPhaseWarm(
 }
 
 /**
- * The layout the snapshot publishes: widgets of a switched-off module, and
- * widgets that cannot paint for this account, forced invisible. Same rule the
- * Settings screen hides their toggles with, so the dashboard and the switches
- * never disagree. The stored layout is untouched.
- */
-function gateLayoutByModules(
-  layout: DashboardLayout,
-  modules: Record<ModuleKey, boolean>,
-  summaries: Record<string, DataSummary>,
-): DashboardLayout {
-  const unavailable = new Set(
-    unavailableWidgetIds(modules, {
-      hasSdnn: (summaries.HEART_RATE_VARIABILITY?.count ?? 0) > 0,
-      hasRmssd: (summaries.HRV_RMSSD?.count ?? 0) > 0,
-    }),
-  );
-  return hideModuleWidgets(layout, modules, unavailable);
-}
-
-/**
  * v1.21.2 — map the machine-derived coach memory block onto the briefing
  * card's `{ recall, forward }` shape, both already-localised. `recall` is the
  * prior period's narrative headline (locale-generated prose). `forward` points
@@ -1263,15 +1235,18 @@ export async function buildDashboardSnapshot(
           heldBackScore(prisma, user, coverage, now, modulesPromise, locale),
         ),
   ]);
-  const { summaries: slimSummaries, lastSeenByType: slimLastSeen } =
-    foldNutrientTiles(slimRaw, nutrientTiles, nowMs);
-
   // v1.18.0 — strip disabled-module data before it leaves the server.
   // Mood is blanked when the mood module is off; sleep / glucose summary
   // types are dropped from the slim slice; the glucose clinical panel +
   // per-context block are cleared when glucose is off; the layout +
-  // catalogue hide every disabled-module widget.
-  const slim = gateSummariesByModules(slimSummaries, slimLastSeen, modules);
+  // catalogue hide every disabled-module widget (`servedTiles`).
+  const { slim, layout, defaultTiles } = servedTiles(storedLayout, {
+    slice: slimRaw,
+    nutrientTiles,
+    moodEntries: moodRaw.entries,
+    modules,
+    now,
+  });
   const mood =
     modules.mood === false
       ? { summary: null, entries: [] as DashboardSnapshotMoodEntry[] }
@@ -1284,11 +1259,6 @@ export async function buildDashboardSnapshot(
     });
   }
 
-  const { layout, defaultTiles } = withDefaultTiles(
-    storedLayout,
-    gateLayoutByModules(storedLayout, modules, slim.summaries),
-    { lastSeenByType: slim.lastSeenByType, moodEntries: mood.entries, now },
-  );
   // The Daily Briefing is the dashboard's one AI surface. The builder lifts
   // it from the cache unconditionally; the `briefing` capability (operator
   // switch, the AI analysis opt-out, provider, consent) is applied per read

@@ -1102,6 +1102,7 @@
     "typeSleepEfficiency": "Slaapefficiëntie",
     "typeSleepConsistency": "Slaapregelmaat",
     "typeSleepNeed": "Slaapbehoefte",
+    "typeSleepDebt": "Slaaptekort",
     "typeEnergyExpenditureKj": "Energieverbruik",
     "typeAverageHeartRate": "Gemiddelde hartslag",
     "typeMaxHeartRate": "Maximale hartslag",
@@ -2704,6 +2705,7 @@
         "saveFailed": "Dat is niet opgeslagen. Probeer het opnieuw.",
         "bpGateNote": "Bloeddrukinzichten tellen alleen medicatie mee in de ingebouwde categorie Bloeddruk.",
         "manage": "Categorieën beheren",
+        "manageAction": "Categorieën beheren…",
         "manageDescription": "Je eigen categorieën, weergegeven naast de ingebouwde.",
         "hidden": "Verborgen",
         "count": "{count, plural, one {# medicijn} other {# medicijnen}}",
@@ -2887,6 +2889,20 @@
       "removedToast": "Link naar bijsluiter verwijderd",
       "saveError": "De link naar de bijsluiter kon niet worden opgeslagen.",
       "searchShort": "Zoeken"
+    },
+    "backfillRange": {
+      "action": "Periode achteraf invoeren",
+      "from": "Van",
+      "to": "Tot en met",
+      "openCount": "{count, plural, one {# open dosis} other {# open doses}}",
+      "stock": "Trekt {units, plural, one {# eenheid} other {# eenheden}} van de voorraad af.",
+      "empty": "Geen open doses in deze periode.",
+      "confirm": "{count, plural, one {# dosis markeren als ingenomen} other {# doses markeren als ingenomen}}",
+      "rangeInvalid": "Kies hoogstens {days, plural, one {# dag} other {# dagen}}, uiterlijk tot vandaag.",
+      "loadFailed": "De open doses konden niet worden geladen.",
+      "done": "{count, plural, one {# dosis als ingenomen ingevoerd} other {# doses als ingenomen ingevoerd}}",
+      "nothing": "Niets in te voeren, alle doses in de periode zijn vastgelegd.",
+      "failed": "De doses konden niet worden ingevoerd. Probeer het opnieuw."
     }
   },
   "charts": {
@@ -3967,6 +3983,7 @@
         "summary": "{asleep} slaap, {awakenings, plural, other {#×}} wakker",
         "asleepOnly": "{asleep} slaap",
         "source": "van {source}",
+        "timelineSource": "Verloop van {source}",
         "previous": "Vorige nacht",
         "next": "Volgende nacht",
         "empty": "Voor deze dag is geen nacht vastgelegd.",
@@ -4114,6 +4131,7 @@
         "statsStepCount": "Stappen",
         "statsElevation": "Hoogteverschil",
         "statsPace": "Tempo",
+        "statsStrain": "Belasting",
         "statsAerobicEffect": "Aeroob trainingseffect",
         "statsAnaerobicEffect": "Anaeroob trainingseffect",
         "statsTrainingLoad": "Trainingsbelasting",
@@ -7161,7 +7179,10 @@
       "nocreds": "Google Health is niet geconfigureerd. Voeg hierboven je Google-OAuth-inloggegevens toe en probeer het opnieuw.",
       "token": "De tokenuitwisseling met Google is mislukt. Start de koppeling opnieuw.",
       "generic": "Onbekende fout bij het koppelen. Start de koppeling opnieuw.",
-      "already_linked": "Dit Google-account is al gekoppeld aan een ander HealthLog-profiel. Log bij Google in met het account van dit profiel, of ontkoppel het eerst van het andere profiel."
+      "already_linked": "Dit Google-account is al gekoppeld aan een ander HealthLog-profiel. Log bij Google in met het account van dit profiel, of ontkoppel het eerst van het andere profiel.",
+      "credentials": "De opgeslagen Google-OAuth-gegevens zijn niet meer leesbaar, meestal omdat de versleutelingssleutel van de server is gewijzigd. Sla de Client ID en het Client Secret hierboven opnieuw op.",
+      "redirect_uri": "HealthLog kan zijn Google-callbackadres niet opbouwen. Vraag de beheerder om NEXT_PUBLIC_APP_URL in te stellen op het exacte adres waarop HealthLog bereikbaar is (of GOOGLE_HEALTH_REDIRECT_URI op dezelfde origin).",
+      "redirect_https": "Google accepteert alleen een https-callbackadres (http werkt alleen voor localhost). Vraag de beheerder om HealthLog via https aan te bieden en NEXT_PUBLIC_APP_URL op dat adres in te stellen."
     },
     "integrations": {
       "withings": {
@@ -8937,6 +8958,7 @@
         "restoreSkippedSeizureMedicationReference": "Noodplan of nooddosis van een aanval gekoppeld aan een medicijn dat niet in het bestand staat (bewaard zonder de koppeling)",
         "restoreSkippedSeizureTypeReference": "Aanval gekoppeld aan een aanvalstype dat niet in het bestand staat (bewaard zonder het type)",
         "restoreSkippedSeizureIntakeReference": "Nooddosis van een aanval gekoppeld aan een inname die niet in het bestand staat (bewaard zonder de koppeling)",
+        "restoreSkippedMealCiphertext": "Naam van een maaltijd, verzegeld met een sleutel die deze server niet heeft (maaltijd zonder naam behouden)",
         "restoreSkippedImagingCiphertext": "Tekst van een beeldvormingsonderzoek, verzegeld met een sleutel die deze server niet heeft (onderzoek zonder tekst behouden)"
       },
       "danger-zone": {
@@ -11305,7 +11327,8 @@
       "openCollapsed": "Geen",
       "orderWithinGroups": "De volgorde geldt binnen elke categorie.",
       "orderHeading": "Volgorde van de categorieën",
-      "orderDefault": "Tot je er een verplaatst, staan de ingebouwde categorieën in een vaste volgorde, je eigen alfabetisch daarna en {other} als laatste."
+      "orderDefault": "Tot je er een verplaatst, staan de ingebouwde categorieën in een vaste volgorde, je eigen alfabetisch daarna en {other} als laatste.",
+      "singleCategory": "Al je waarden vallen in één categorie, dus de lijst blijft zonder groepen."
     },
     "sourceRange": {
       "fromReport": "Bereik van het lab: {range}",
@@ -12122,7 +12145,6 @@
     "pageTitle": "Mentaal welzijn",
     "attributionLabel": "Bronvermelding",
     "choosePrompt": "Kies een check-in",
-    "start": "Starten",
     "back": "Terug",
     "submit": "Bekijk mijn resultaat",
     "submitting": "Opslaan…",
@@ -12133,6 +12155,12 @@
       "gad7": "GAD-7 (piekeren)",
       "who5": "WHO-5 (welzijn)",
       "sci": "SCI (slaap)"
+    },
+    "topic": {
+      "phq9": "Stemming",
+      "gad7": "Piekeren",
+      "who5": "Welzijn",
+      "sci": "Slaap"
     },
     "functionalOptionalHint": "Optioneel: je kunt ook versturen zonder deze vraag te beantwoorden.",
     "result": {
@@ -12242,7 +12270,6 @@
     "next": "Volgende",
     "lastResult": "Laatste test",
     "lastScore": "Laatste resultaat",
-    "noResultYet": "Nog geen check-in",
     "backToList": "Overzicht",
     "followUpHint": {
       "phq9": "Je score valt in een bereik waarbij een gesprek met een zorgverlener kan helpen.",
@@ -12250,7 +12277,6 @@
       "who5": "Een welzijnsscore van 50 of lager kan het waard zijn om beter naar te kijken. Als je wilt, gaat de PHQ-9-check-in op deze pagina dieper in op je stemming.",
       "sci": "In het onderzoek achter deze vragenlijst hingen scores van 16 of lager samen met waarschijnlijke slapeloosheid. Blijf je last houden van slecht slapen, dan kan een gesprek met een zorgverlener helpen."
     },
-    "openDetail": "Details tonen",
     "historyLoadError": "Je testgeschiedenis kon niet worden geladen",
     "historyLoadErrorHint": "Dit betekent niet dat je geen resultaten hebt; de lijst kon niet worden opgehaald. Probeer het opnieuw.",
     "privacyNote": "Je antwoorden worden versleuteld opgeslagen. Antwoorden en scores komen nooit bij de AI-coach, een andere AI-functie of een AI-assistent die je hebt gekoppeld.",
@@ -12306,6 +12332,13 @@
       "showTranslation": "Vertaling tonen",
       "resultUnvalidated": "Beantwoord in een vertaling die niet wetenschappelijk gevalideerd is; zie de uitkomst als een indicatie.",
       "historyUnvalidated": "Beantwoord in een niet wetenschappelijk gevalideerde vertaling"
+    },
+    "card": {
+      "fill": "Invullen",
+      "history": "Geschiedenis",
+      "lastTaken": "Laatst ingevuld",
+      "neverTaken": "Nog niet ingevuld",
+      "questions": "{count, plural, one {# vraag} other {# vragen}}"
     }
   },
   "records": {
@@ -13379,6 +13412,32 @@
       "estimated": "Op {days} van deze dagen is de rustenergie een schatting uit gewicht, lengte, leeftijd en geslacht (Mifflin-St Jeor), omdat er geen meting binnenkwam.",
       "needsProfile": "Je inname is er, maar er kwam geen rustenergie binnen. Vul lengte, geboortedatum en geslacht in je profiel in, met een gewichtsmeting, en de balans wordt geschat.",
       "needsExpenditure": "Je inname is er, maar op dezelfde dagen kwam geen actieve energie binnen, dus er is nog geen balans."
+    },
+    "meals": {
+      "title": "Maaltijden",
+      "loadError": "De maaltijden konden niet worden geladen.",
+      "kcal": "{value} kcal",
+      "protein": "{value} g eiwit",
+      "delete": "Maaltijd verwijderen",
+      "deleteTitle": "Deze maaltijd verwijderen?",
+      "deleteBody": "Hij blijft verwijderd, ook als je voedingsapp hem opnieuw synchroniseert. De dagtotalen veranderen niet.",
+      "type": {
+        "breakfast": "Ontbijt",
+        "lunch": "Lunch",
+        "dinner": "Avondeten",
+        "snack": "Tussendoortje",
+        "unknown": "Maaltijd"
+      },
+      "after": {
+        "title": "Na het eten",
+        "windowLabel": "Periode na het eten",
+        "hours": "{count, plural, one {# u} other {# u}}",
+        "heartRate": "Hartslag",
+        "glucose": "Glucose",
+        "peak": "piek {value}",
+        "before": "30 min ervoor {value}",
+        "nothing": "Niets vastgelegd in deze periode."
+      }
     }
   },
   "daily": {
@@ -14388,7 +14447,7 @@
     "noMatchTitle": "Geen resultaat",
     "createTitle": "Vermelding toevoegen",
     "editTitle": "Vermelding bewerken",
-    "formDescription": "Alleen de naam is verplicht.",
+    "formDescription": "Een naam of een praktijk is genoeg.",
     "name": "Naam",
     "specialty": "Specialisme",
     "practice": "Praktijk",
@@ -14917,7 +14976,6 @@
     "values": {
       "menuTitle": "Waarden onder de rijen",
       "trigger": "Waarden ({count})",
-      "noneInWindow": "Geen waarden in deze periode",
       "series": {
         "BLOOD_PRESSURE_SYS": "Bloeddruk sys.",
         "BLOOD_PRESSURE_DIA": "Bloeddruk dia."

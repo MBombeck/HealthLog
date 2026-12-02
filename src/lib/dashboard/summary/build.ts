@@ -43,6 +43,7 @@ import {
   computeSleepRhythmFromNights,
   type SleepRhythmDto,
 } from "@/lib/insights/derived/sleep-rhythm";
+import { loadNativeSleepDebt } from "@/lib/insights/derived/native-sleep-debt";
 
 import { plainCard, SPARK_DAYS, withVerdicts, type MetricCard } from "./cards";
 import { withMonthTrends } from "./month-trend";
@@ -217,6 +218,7 @@ async function readSummaryInputs(
           value: true,
           measuredAt: true,
           sleepStage: true,
+          externalId: true,
           source: true,
           deviceType: true,
         },
@@ -339,10 +341,15 @@ export async function buildDashboardSummary(
   // SAME canonical reconstruction the Sleep page + Sleep Score read, so iOS
   // renders identical values. Both signals carry a calm partial / learning
   // state below their night thresholds, never an assertion off thin data.
+  // The debt in it is the one the sleep page shows: a device's own figure
+  // when the user's `sleepDebt` ladder selects it, else the computed balance.
+  const nativeSleepDebt = await time("nativeSleepDebt", () =>
+    loadNativeSleepDebt(userId, sleepPriorityJson, now),
+  );
   const sleepRhythm: SleepRhythmDto = computeSleepRhythmFromNights(
     reconstructNights(sleepRows, userTz, sleepPriorityJson),
     sleepNeedMinutes(sleepProfile.ageYears),
-    "COMPUTED",
+    nativeSleepDebt,
     freeWeekdaySpans,
   );
 

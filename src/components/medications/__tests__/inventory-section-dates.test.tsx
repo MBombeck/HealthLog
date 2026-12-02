@@ -117,6 +117,7 @@ interface Row {
   unitsRemaining: number | null;
   printedExpiry: string | null;
   firstUseAt: string | null;
+  manufacturer: string | null;
 }
 
 const BASE = {
@@ -125,6 +126,7 @@ const BASE = {
   containerType: "BLISTER",
   unitsTotal: 60,
   unitsRemaining: 54,
+  manufacturer: null,
 } satisfies Omit<Row, "printedExpiry" | "firstUseAt">;
 
 describe("<InventorySection> — item-row dates", () => {
@@ -275,5 +277,72 @@ describe("<AddInventoryDialog> — printed expiry on create", () => {
       />,
     );
     expect(html).toContain('id="inventory-add-expiry"');
+  });
+});
+
+describe("pack manufacturer", () => {
+  it("shows the maker on the pack row beside the container", () => {
+    seedItems([
+      {
+        ...BASE,
+        firstUseAt: null,
+        printedExpiry: null,
+        manufacturer: "Example Pharma",
+      },
+    ]);
+    const html = render(
+      <InventorySection medicationId="med-1" unitsPerDose={1} />,
+    );
+    expect(html).toContain('data-slot="inventory-item-manufacturer"');
+    expect(html).toContain("Example Pharma");
+  });
+
+  it("shows nothing extra when no maker was recorded", () => {
+    seedItems([{ ...BASE, firstUseAt: null, printedExpiry: null }]);
+    const html = render(
+      <InventorySection medicationId="med-1" unitsPerDose={1} />,
+    );
+    expect(html).not.toContain('data-slot="inventory-item-manufacturer"');
+  });
+
+  it("asks for the maker on every container type, the strength only on a pen", () => {
+    for (const type of ["BLISTER", "BOTTLE", "PEN"] as const) {
+      const html = render(
+        <AddInventoryDialog
+          medicationId="med-1"
+          defaultUnitsTotal={30}
+          unitsPerDose={1}
+          initialContainerType={type}
+          onClose={() => {}}
+        />,
+      );
+      expect(html, type).toContain('id="inventory-add-manufacturer"');
+      expect(html.includes('id="inventory-add-dose-strength"'), type).toBe(
+        type === "PEN",
+      );
+    }
+  });
+
+  it("lets a pack's maker be corrected, prefilled from the item", () => {
+    const html = render(
+      <AdjustInventoryDialog
+        medicationId="med-1"
+        item={{
+          ...BASE,
+          firstUseAt: null,
+          printedExpiry: null,
+          manufacturer: "Example Pharma",
+        }}
+        onClose={() => {}}
+      />,
+    );
+    expect(html).toContain('id="inventory-edit-manufacturer"');
+    expect(html).toContain('value="Example Pharma"');
+  });
+
+  it("sends the maker only when it changed, a cleared one as null", () => {
+    expect(src).toMatch(
+      /\.\.\.\(manufacturer\.trim\(\) !== initialManufacturer\.trim\(\) && \{\s*\n?\s*manufacturer: manufacturer\.trim\(\) \|\| null,/,
+    );
   });
 });

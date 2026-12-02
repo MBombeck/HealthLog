@@ -26,7 +26,7 @@
           "label": null
         },
         "usual": {
-          "value": 388
+          "value": 386
         },
         "valuesRoute": "/insights/sleep"
       },
@@ -164,7 +164,7 @@
       },
       {
         "day": "day-2",
-        "value": 97
+        "value": 95
       },
       {
         "day": "day-1",

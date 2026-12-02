@@ -108,6 +108,7 @@ import { moodPaths, moodTagLayout } from "./mood";
 import { notificationTransportPaths } from "./notifications-transport";
 import { notificationChannelPaths } from "./notifications";
 import { nutrientPaths } from "./nutrients";
+import { nutritionMealPaths } from "./nutrition-meals";
 import { onboardingPaths } from "./onboarding";
 import { profilePaths } from "./profile";
 import { recordSettingsPaths } from "./record-settings";
@@ -178,6 +179,7 @@ const registeredPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   ...onboardingPaths,
   // v1.28 — nutrient-intake sync (appended; spread order is load-bearing).
   ...nutrientPaths,
+  ...nutritionMealPaths,
   // v1.28 — HealthKit integration config (appended; spread order is
   // load-bearing).
   ...integrationPaths,

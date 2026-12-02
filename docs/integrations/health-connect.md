@@ -84,22 +84,23 @@ read-only. The file is treated as untrusted input:
 
 ### What becomes what
 
-| Health Connect                                                 | HealthLog                                                                                                                  |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Weight, lean body mass (grams)                                 | `WEIGHT`, `LEAN_BODY_MASS` in kg                                                                                           |
-| Body fat                                                       | `BODY_FAT` in %                                                                                                            |
-| Blood pressure                                                 | `BLOOD_PRESSURE_SYS` and `BLOOD_PRESSURE_DIA`, one pair per reading                                                        |
-| Resting heart rate, heart-rate variability (RMSSD)             | `RESTING_HEART_RATE`, `HRV_RMSSD`                                                                                          |
-| Oxygen saturation, respiratory rate, body temperature, VO2 max | the matching types                                                                                                         |
-| Blood glucose (mmol/L)                                         | `BLOOD_GLUCOSE` in mg/dL, fasting and after-meal context kept                                                              |
-| Heart rate                                                     | per minute for the last 90 days; older history as hourly means with the hour's minimum and maximum                         |
-| Steps, active calories, distance                               | one total per day                                                                                                          |
-| Sleep sessions and stages                                      | one row per stage; light sleep becomes core sleep, both awake stages awake time; a session without stages counts as asleep |
-| Exercise sessions                                              | workouts, with the Health Connect exercise type kept on the workout                                                        |
-| Menstruation flow and periods                                  | cycle day logs (needs cycle tracking switched on)                                                                          |
-| Hydration and vitamins and minerals                            | daily nutrient totals (needs the Nutrients module)                                                                         |
+| Health Connect                                                 | HealthLog                                                                                                                                 |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Weight, lean body mass (grams)                                 | `WEIGHT`, `LEAN_BODY_MASS` in kg                                                                                                          |
+| Body fat                                                       | `BODY_FAT` in %                                                                                                                           |
+| Blood pressure                                                 | `BLOOD_PRESSURE_SYS` and `BLOOD_PRESSURE_DIA`, one pair per reading                                                                       |
+| Resting heart rate, heart-rate variability (RMSSD)             | `RESTING_HEART_RATE`, `HRV_RMSSD`                                                                                                         |
+| Oxygen saturation, respiratory rate, body temperature, VO2 max | the matching types                                                                                                                        |
+| Blood glucose (mmol/L)                                         | `BLOOD_GLUCOSE` in mg/dL, fasting and after-meal context kept                                                                             |
+| Heart rate                                                     | per minute for the last 90 days; older history as hourly means with the hour's minimum and maximum                                        |
+| Steps, active calories, distance                               | one total per day                                                                                                                         |
+| Sleep sessions and stages                                      | one row per stage; light sleep becomes core sleep, both awake stages awake time; a session without stages counts as asleep                |
+| Exercise sessions                                              | workouts, with the Health Connect exercise type kept on the workout                                                                       |
+| Menstruation flow and periods                                  | cycle day logs (needs cycle tracking switched on)                                                                                         |
+| Hydration                                                      | daily water totals (needs the Nutrients module)                                                                                           |
+| Nutrition records (meals)                                      | one meal each, with its name, meal type, time and nutrients; the day's nutrient totals are derived from them (needs the Nutrients module) |
 
-Left out on purpose: food energy and macronutrients, exercise routes,
+Left out on purpose: exercise routes,
 planned workouts, Health Connect's access logs, the "out of bed" sleep
 stage, and an "unknown" sleep stage inside a session that also has real
 stages.
@@ -278,8 +279,37 @@ rate, RMSSD, SpO2, respiratory rate, glucose, body temperature, VO2 max),
 heart-rate series, sleep with its stages, and exercise sessions as records;
 steps, active energy and distance as day totals computed by Health Connect,
 so its own app priority already removed doubles; heart rate older than 90
-days as hourly means; and the ids Health Connect reports deleted. Hydration,
-nutrition and cycle records are not taken yet; `state` lists what is.
+days as hourly means; nutrition records as meals (`NutritionRecord` with
+`name`, `mealType` and its nutrients in `fields` under the export's column
+names: `energy` in small calories, masses in grams); the server derives the day's nutrient totals from them,
+one app per day as the export import does; hydration as day totals computed
+by Health Connect (`HYDRATION_VOLUME_TOTAL`, litres), written as the day's
+Health Connect water figure through the same day-total write as the meal
+totals; menstruation flow and period records as cycle day logs; and the ids
+Health Connect reports deleted. `state` lists what is taken.
+
+Meals and hydration need the Nutrients module and cycle records need cycle
+tracking; while either is off, its items answer `skipped` with
+`nutrients_module_off` or `cycle_module_off` and nothing is stored. A water
+total of 0 for a day means no hydration record is left for it and removes
+that day's Health Connect figure, so the day shows another source's figure
+or none, never 0 ml.
+Water entered by hand stays its own entry and adds on top; of the whole-day
+sources (Apple Health, Health Connect, a bridge) the largest counts.
+
+A flow record writes the cycle day it falls on (in its own zone offset), a
+period record every day it covers, at most 15, as light flow unless a flow
+record names that day. A day you or another source already logged stays as
+it is (`day_logged_elsewhere`); of two flow records on one day the heavier
+flow stands (`heavier_flow_same_day`). Sending a record again changes
+nothing; a period sent again with a shorter span takes its dropped days back
+out, and deleting a record removes the days it wrote. A day you deleted in
+HealthLog stays deleted when its record is sent again (`deleted_in_healthlog`);
+a day the record's own deletion in Health Connect removed comes back if the
+record does. The first bleeding day opens its cycle, as it does for every
+other way of logging a period.
+Cervical mucus, ovulation tests, intermenstrual bleeding and sexual activity
+are not taken, as the export import does not read them either.
 
 ### The wire
 
@@ -331,6 +361,19 @@ seconds; instants carry `zoneOffsetSeconds`, sessions and series
       "start": "…Z",
       "end": "…Z",
       "exerciseType": 56
+    },
+    {
+      "id": "…",
+      "type": "MenstruationFlowRecord",
+      "time": "…Z",
+      "zoneOffsetSeconds": 3600,
+      "flow": 2
+    },
+    {
+      "id": "…",
+      "type": "MenstruationPeriodRecord",
+      "start": "…Z",
+      "end": "…Z"
     }
   ],
   "aggregates": [
@@ -338,6 +381,12 @@ seconds; instants carry `zoneOffsetSeconds`, sessions and series
       "metric": "STEPS_COUNT_TOTAL",
       "day": "2026-11-29",
       "value": 9123,
+      "computedAt": "…Z"
+    },
+    {
+      "metric": "HYDRATION_VOLUME_TOTAL",
+      "day": "2026-11-29",
+      "value": 1.75,
       "computedAt": "…Z"
     },
     {

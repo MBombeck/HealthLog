@@ -16,9 +16,16 @@ import { Plus, Syringe } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ContextLinks } from "@/components/layout/context-links";
+import { useContextLinks } from "@/components/layout/context-links";
+import { ListItem } from "@/components/ui/list-row";
+import {
+  PageCustomizeButton,
+  PageCustomizeGroup,
+  PageCustomizeSheet,
+} from "@/components/ui/page-customize";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
+import { RowValue } from "@/components/ui/row-value";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDeepLinkedRecord } from "@/hooks/use-deep-linked-record";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
@@ -64,6 +71,10 @@ export function VaccinationsView() {
   // The just-created dose whose catalogue entry carries a booster interval;
   // drives the one-time mint offer, cleared on confirm or decline.
   const [boosterFor, setBoosterFor] = useState<Vaccination | null>(null);
+  // Boosters coming due also reach the care calendar, a feed: its row sits
+  // in the wrench sheet, never as a chip under the header.
+  const feedLinks = useContextLinks("/vaccinations");
+  const [customizeOpen, setCustomizeOpen] = useState(false);
 
   const openCreate = () => {
     setEditing(null);
@@ -107,11 +118,28 @@ export function VaccinationsView() {
         // The empty state carries the add action while the Impfpass is
         // empty; the header offers it once there is a list to add to.
         actions={
-          !isLoading && !isError && records.length === 0 ? null : addButton
+          <>
+            {feedLinks.length > 0 ? (
+              <PageCustomizeButton onClick={() => setCustomizeOpen(true)} />
+            ) : null}
+            {!isLoading && !isError && records.length === 0 ? null : addButton}
+          </>
         }
       />
-      {/* Boosters coming due also reach the care calendar. */}
-      <ContextLinks page="/vaccinations" />
+      <PageCustomizeSheet open={customizeOpen} onOpenChange={setCustomizeOpen}>
+        <PageCustomizeGroup group="data">
+          {feedLinks.map((link) => (
+            <ListItem
+              key={link.surface}
+              data-slot="vaccinations-customize-link"
+              data-surface={link.surface}
+              title={t(link.labelKey)}
+              href={link.href}
+              trailing={<RowValue chevron />}
+            />
+          ))}
+        </PageCustomizeGroup>
+      </PageCustomizeSheet>
 
       <VaccinationSheet
         key={session}
@@ -120,8 +148,9 @@ export function VaccinationsView() {
         vaccination={editing}
         onCreated={(created) => {
           // Offer the booster only when the catalogue entry carries an
-          // interval; a free-text or one-off dose never prompts.
-          if (canPlanBooster && boosterOfferFor(created))
+          // interval and its antigen has none planned yet; a free-text or
+          // one-off dose never prompts.
+          if (canPlanBooster && boosterOfferFor(created, data?.renewals ?? []))
             setBoosterFor(created);
         }}
       />

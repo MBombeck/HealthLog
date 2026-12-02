@@ -52,6 +52,7 @@ export const SERVER_FEATURES = [
   "insights.briefing-glucose",
   "medication.side-effect-headache",
   "medication.low-stock-trigger",
+  "medication.intake-backfill",
   "insights.score-origin",
   "integrations.overview",
   "medication.efficacy-result",
@@ -68,6 +69,7 @@ export const SERVER_FEATURES = [
   "health-connect.sync",
   "daily.ask-emergency-wallet",
   "records.imaging",
+  "nutrition.meals",
   "workouts.list-vocabulary",
   "activity.calendar-change",
   "settings.workouts-summary-layout",
@@ -173,6 +175,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "Medication side effects take entry HEADACHE (category COGNITIVE) on POST /api/medications/{id}/side-effects, and the list and the backup carry it.",
   "medication.low-stock-trigger":
     "GET /api/medications and GET /api/medications/{id} (and the create and edit answers) carry lowStockTriggerDays: max(lowStockRunwayDays, reorderLeadDays + one dose-interval) with the medication's own lead over the account default, null when the alert is off or nothing is consumed on a cadence; a row is low on stock when runwayDays <= lowStockTriggerDays.",
+  "medication.intake-backfill":
+    "GET /api/medications/{id}/intake/backfill?from=&to= (local days YYYY-MM-DD, at most 90, ending by today) lists the open scheduled doses of the range, resolved on the server (count, stockUnits, slots[] with slotInstant and dayKey); POST with { from, to } records each as taken at its slot time, stock used once per dose, nothing twice on a repeat, no per-dose push.",
   "insights.score-origin":
     "RECOVERY_SCORE, STRESS_SCORE and STRAIN_SCORE values on GET /api/insights/derived carry origin (estimate | device | computed) and deviceSource (the measurement source of a device value, else null); the health score composite carries weights (one { id, weight } per counted pillar, summing to 1) and each snapshot healthScore.pillars row its weight (null when it did not count); every scored pillar carries its own band (green | yellow | red), resolved on the server: value.band on the score report's pillars (/api/analytics) and band on each snapshot healthScore.pillars row (null when it did not count).",
   "medication.efficacy-result":
@@ -203,6 +207,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/insights/derived for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE carries detail (ScoreDetail): the day's score, band and coverage, comparison.mean30, the 30-day window's daily values (days), the day's parts (components: key, value, weight, observed { value, unit, asOf, label }, usual { value }, valuesRoute) and the method as criteria rows (method: origin, inputs with weight and window, criteria with range and band, minimum, standard); a day=YYYY-MM-DD within the window picks the day. READINESS components and SLEEP_SCORE subScores carry observed and usual too. Render only these values; the method replaces the explanation prose.",
   "daily.ask-emergency-wallet":
     "GET /api/daily/digest asks may carry kind emergency_wallet (tier due, itemKey emergency_wallet:offer, ranked last): the reader's own emergency card holds something beyond the name and date of birth, emergencyCard.wallet.apple.state is available, no Wallet pass was ever made for the record, the offer was not set aside, the feature_offer switch (enabledHeroItemKinds) is on and Rest mode is off. title Emergency card, body Add to Wallet. Actions: Add (intent emergency_wallet.add, href /emergency-card#wallet for the web; the app opens its own add flow) and Later (ask.later:ask-later:<today>:emergency_wallet:offer, which holds the offer back for 7 local days, then it returns). A dismiss of emergency_wallet:offer itself is a no and ends the offer for good; making a pass writes the same key. GET /api/daily/morning card lines now carry href to the metric they name (its page, else /insights); a line that names no metric keeps null. The today_different card never repeats a reading the lead sentence states (the lead wins; the card moves on to the next finding or has one row fewer).",
+  "nutrition.meals":
+    "Meal entries as a food tracker logged them, a detail layer under the nutrient day totals (which stay the only source of sums and charts): POST /api/nutrition/meals/batch (cookie, wildcard or measurements:write Bearer; meals with externalId, occurredAt, endedAt, name, mealType and nutrients keyed by catalog code as { amount, unit }, plus deletes by externalId; per-entry inserted | updated | unchanged | skipped), GET /api/nutrition/meals?from&to, DELETE /api/nutrition/meals/{id}, and GET /api/nutrition/meals/{id}/after?hours=1|2|3|6 (heart rate, glucose and symptoms after the meal against the 30 minutes before). Behind the nutrients module.",
   "records.imaging":
     "Imaging exams: GET/POST /api/imaging and GET/PATCH/DELETE /api/imaging/{id}, one entry per exam with modality, day, side, body part, facility, requesting doctor, conclusion and the vault documents filed against it (documentIds); module key imaging on /api/auth/me.",
   "workouts.list-vocabulary":

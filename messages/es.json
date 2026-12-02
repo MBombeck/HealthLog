@@ -1102,6 +1102,7 @@
     "typeSleepEfficiency": "Eficiencia del sueño",
     "typeSleepConsistency": "Consistencia del sueño",
     "typeSleepNeed": "Necesidad de sueño",
+    "typeSleepDebt": "Deuda de sueño",
     "typeEnergyExpenditureKj": "Gasto energético",
     "typeAverageHeartRate": "Frecuencia cardíaca media",
     "typeMaxHeartRate": "Frecuencia cardíaca máxima",
@@ -2704,6 +2705,7 @@
         "saveFailed": "No se ha guardado. Inténtalo de nuevo.",
         "bpGateNote": "El análisis de la presión arterial solo cuenta los medicamentos de la categoría integrada Presión arterial.",
         "manage": "Gestionar categorías",
+        "manageAction": "Gestionar categorías…",
         "manageDescription": "Tus propias categorías, junto a las integradas.",
         "hidden": "Oculta",
         "count": "{count, plural, one {# medicamento} other {# medicamentos}}",
@@ -2887,6 +2889,20 @@
       "removedToast": "Enlace al prospecto quitado",
       "saveError": "No se pudo guardar el enlace al prospecto.",
       "searchShort": "Buscar"
+    },
+    "backfillRange": {
+      "action": "Registrar dosis pasadas",
+      "from": "Desde",
+      "to": "Hasta",
+      "openCount": "{count, plural, one {# dosis pendiente} other {# dosis pendientes}}",
+      "stock": "Descuenta {units, plural, one {# unidad} other {# unidades}} del inventario.",
+      "empty": "No hay dosis pendientes en este periodo.",
+      "confirm": "{count, plural, one {Marcar # dosis como tomada} other {Marcar # dosis como tomadas}}",
+      "rangeInvalid": "Elige como máximo {days, plural, one {# día} other {# días}}, hasta hoy como muy tarde.",
+      "loadFailed": "No se pudieron cargar las dosis pendientes.",
+      "done": "{count, plural, one {# dosis registrada como tomada} other {# dosis registradas como tomadas}}",
+      "nothing": "Nada que registrar, todas las dosis del periodo están anotadas.",
+      "failed": "No se pudieron registrar las dosis. Inténtalo de nuevo."
     }
   },
   "charts": {
@@ -3967,6 +3983,7 @@
         "summary": "{asleep} dormido, {awakenings, plural, one {# despertar} other {# despertares}}",
         "asleepOnly": "{asleep} dormido",
         "source": "de {source}",
+        "timelineSource": "Evolución según {source}",
         "previous": "Noche anterior",
         "next": "Noche siguiente",
         "empty": "No hay ninguna noche registrada para este día.",
@@ -4114,6 +4131,7 @@
         "statsStepCount": "Pasos",
         "statsElevation": "Desnivel",
         "statsPace": "Ritmo",
+        "statsStrain": "Esfuerzo",
         "statsAerobicEffect": "Efecto aeróbico",
         "statsAnaerobicEffect": "Efecto anaeróbico",
         "statsTrainingLoad": "Carga de entrenamiento",
@@ -7161,7 +7179,10 @@
       "nocreds": "Google Health no está configurado. Añade arriba tus credenciales de OAuth de Google e inténtalo de nuevo.",
       "token": "El intercambio de token con Google falló. Vuelve a iniciar la conexión.",
       "generic": "Error desconocido al conectar. Vuelve a iniciar la conexión.",
-      "already_linked": "Esta cuenta de Google ya está conectada a otro perfil de HealthLog. Inicia sesión en Google con la cuenta de este perfil o desconéctala primero del otro perfil."
+      "already_linked": "Esta cuenta de Google ya está conectada a otro perfil de HealthLog. Inicia sesión en Google con la cuenta de este perfil o desconéctala primero del otro perfil.",
+      "credentials": "Las credenciales OAuth de Google guardadas ya no se pueden leer, normalmente porque cambió la clave de cifrado del servidor. Vuelve a guardar arriba el Client ID y el Client Secret.",
+      "redirect_uri": "HealthLog no puede construir su dirección de retorno de Google. Pide al operador que defina NEXT_PUBLIC_APP_URL con la dirección exacta en la que se accede a HealthLog (o GOOGLE_HEALTH_REDIRECT_URI en el mismo origen).",
+      "redirect_https": "Google solo acepta una dirección de retorno https (http solo funciona con localhost). Pide al operador que sirva HealthLog por https y defina NEXT_PUBLIC_APP_URL con esa dirección."
     },
     "integrations": {
       "withings": {
@@ -8937,6 +8958,7 @@
         "restoreSkippedSeizureMedicationReference": "Plan de rescate o dosis de rescate de una crisis vinculados a un medicamento que no está en el archivo (se conservan sin el vínculo)",
         "restoreSkippedSeizureTypeReference": "Crisis vinculada a un tipo de crisis que no está en el archivo (se conserva sin el tipo)",
         "restoreSkippedSeizureIntakeReference": "Dosis de rescate de una crisis vinculada a una toma que no está en el archivo (se conserva sin el vínculo)",
+        "restoreSkippedMealCiphertext": "Nombre de comida sellado con una clave que este servidor no tiene (comida conservada sin él)",
         "restoreSkippedImagingCiphertext": "Texto de un estudio de imagen sellado con una clave que este servidor no tiene (estudio conservado sin él)"
       },
       "danger-zone": {
@@ -11305,7 +11327,8 @@
       "openCollapsed": "Ninguna",
       "orderWithinGroups": "El orden se aplica dentro de cada categoría.",
       "orderHeading": "Orden de las categorías",
-      "orderDefault": "Hasta que muevas una, las categorías integradas siguen un orden fijo, las tuyas van por orden alfabético y {other} al final."
+      "orderDefault": "Hasta que muevas una, las categorías integradas siguen un orden fijo, las tuyas van por orden alfabético y {other} al final.",
+      "singleCategory": "Todos tus valores pertenecen a una sola categoría, así que la lista no se agrupa."
     },
     "sourceRange": {
       "fromReport": "Rango del laboratorio {range}",
@@ -12122,7 +12145,6 @@
     "pageTitle": "Bienestar mental",
     "attributionLabel": "Fuente",
     "choosePrompt": "Elige un cuestionario",
-    "start": "Empezar",
     "back": "Atrás",
     "submit": "Ver mi resultado",
     "submitting": "Guardando…",
@@ -12133,6 +12155,12 @@
       "gad7": "GAD-7 (preocupación)",
       "who5": "WHO-5 (bienestar)",
       "sci": "SCI (sueño)"
+    },
+    "topic": {
+      "phq9": "Ánimo",
+      "gad7": "Preocupación",
+      "who5": "Bienestar",
+      "sci": "Sueño"
     },
     "functionalOptionalHint": "Opcional: puedes enviar sin responder esta pregunta.",
     "result": {
@@ -12242,7 +12270,6 @@
     "next": "Siguiente",
     "lastResult": "Última prueba",
     "lastScore": "Último resultado",
-    "noResultYet": "Aún sin check-in",
     "backToList": "Vista general",
     "followUpHint": {
       "phq9": "Tu puntuación está en un rango en el que hablar con un profesional de salud puede ayudar.",
@@ -12250,7 +12277,6 @@
       "who5": "Una puntuación de bienestar de 50 o menos puede merecer una mirada más atenta. Si quieres, el PHQ-9 de esta página explora el estado de ánimo con más detalle.",
       "sci": "En el estudio de este cuestionario, puntuaciones de 16 o menos se asociaron con insomnio probable. Si dormir mal te sigue afectando, hablar con un profesional de salud puede ayudar."
     },
-    "openDetail": "Ver detalles",
     "historyLoadError": "No se pudo cargar tu historial de evaluaciones",
     "historyLoadErrorHint": "Esto no significa que no tengas resultados: no se pudo obtener la lista. Vuelve a intentarlo.",
     "privacyNote": "Tus respuestas se guardan cifradas. Ni las respuestas ni las puntuaciones llegan nunca al Coach de IA, a otra función de IA ni a un asistente de IA que hayas conectado.",
@@ -12306,6 +12332,13 @@
       "showTranslation": "Ver la traducción",
       "resultUnvalidated": "Respondido con una traducción que no ha sido validada científicamente; toma el resultado como orientación.",
       "historyUnvalidated": "Respondido con una traducción no validada científicamente"
+    },
+    "card": {
+      "fill": "Rellenar",
+      "history": "Historial",
+      "lastTaken": "Última vez",
+      "neverTaken": "Aún sin rellenar",
+      "questions": "{count, plural, one {# pregunta} other {# preguntas}}"
     }
   },
   "records": {
@@ -13379,6 +13412,32 @@
       "estimated": "En {days} de estos días la energía en reposo es una estimación a partir de tu peso, altura, edad y sexo (Mifflin-St Jeor), porque no llegó ninguna lectura.",
       "needsProfile": "Tu ingesta está aquí, pero no llegó energía en reposo. Añade tu altura, fecha de nacimiento y sexo al perfil, con una lectura de peso, y el balance se estimará.",
       "needsExpenditure": "Tu ingesta está aquí, pero no llegó energía activa en los mismos días, así que aún no hay balance que mostrar."
+    },
+    "meals": {
+      "title": "Comidas",
+      "loadError": "No se pudieron cargar las comidas.",
+      "kcal": "{value} kcal",
+      "protein": "{value} g de proteína",
+      "delete": "Eliminar comida",
+      "deleteTitle": "¿Eliminar esta comida?",
+      "deleteBody": "Seguirá eliminada aunque tu app de alimentación la vuelva a sincronizar. Los totales del día no cambian.",
+      "type": {
+        "breakfast": "Desayuno",
+        "lunch": "Almuerzo",
+        "dinner": "Cena",
+        "snack": "Tentempié",
+        "unknown": "Comida"
+      },
+      "after": {
+        "title": "Después de comer",
+        "windowLabel": "Intervalo después de comer",
+        "hours": "{count, plural, one {# h} other {# h}}",
+        "heartRate": "Frecuencia cardiaca",
+        "glucose": "Glucosa",
+        "peak": "máx. {value}",
+        "before": "30 min antes {value}",
+        "nothing": "No hay registros en este intervalo."
+      }
     }
   },
   "daily": {
@@ -14388,7 +14447,7 @@
     "noMatchTitle": "Sin coincidencias",
     "createTitle": "Añadir una entrada",
     "editTitle": "Editar la entrada",
-    "formDescription": "Solo el nombre es obligatorio.",
+    "formDescription": "Basta con un nombre o un centro.",
     "name": "Nombre",
     "specialty": "Especialidad",
     "practice": "Consulta",
@@ -14917,7 +14976,6 @@
     "values": {
       "menuTitle": "Valores bajo los carriles",
       "trigger": "Valores ({count})",
-      "noneInWindow": "Sin valores en este periodo",
       "series": {
         "BLOOD_PRESSURE_SYS": "Presión sistólica",
         "BLOOD_PRESSURE_DIA": "Presión diastólica"

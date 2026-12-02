@@ -48,6 +48,7 @@ import {
   listEnvelope,
 } from "../shared";
 import { isoDateTime } from "@/lib/validations/datetime";
+import { medicationBackfillRangeSchema } from "@/lib/validations/medication-backfill";
 
 // Zod 4's `.meta()` returns a NEW instance carrying the id rather than
 // annotating in place, so each annotated schema is bound to a const and the
@@ -92,6 +93,8 @@ import {
   recordedIntakeEventResource,
   resolvedSlotsQuery,
   resolvedSlotsResponse,
+  medicationBackfillPreviewResponse,
+  medicationBackfillResult,
   medicationCadenceResponse,
   medicationComplianceResponse,
   medicationComplianceSummaryEntry,
@@ -2195,6 +2198,81 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "422": {
           description:
             "Query validation failed: an instant that is not ISO 8601, `to` before `from`, or a window over 14 days.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+      },
+    },
+  },
+  "/api/medications/{id}/intake/backfill": {
+    get: {
+      tags: ["Medications"],
+      summary: "Preview the open doses of a range of days",
+      description:
+        "Since v1.50.0. The scheduled doses of the medication in the local days `from` to `to` (inclusive, in the record owner's zone) that are neither taken nor skipped and whose time has come, and the stock recording them would use. The server resolves the doses from the dose ledger the history and the compliance rate read; a client names days, never doses. The range ends by today and spans at most 90 days. The owner, or the guardian of a managed profile (an adult's delegate is refused), 30 requests a minute per caller.",
+      requestParams: {
+        path: z.object({ id: z.string() }),
+        query: medicationBackfillRangeSchema,
+      },
+      responses: {
+        "200": {
+          description: "The open doses of the range.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                medicationBackfillPreviewResponse,
+                "GetMedicationBackfillPreviewResponse",
+              ),
+            },
+          },
+        },
+        "404": {
+          description: "Medication not found (or owned by another user).",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        ...stdResponses,
+        "422": {
+          description:
+            "A day that is not `YYYY-MM-DD`, `to` before `from` (`backfill.range.order`), a range ending after today (`backfill.range.future`) or longer than 90 days (`backfill.range.too_long`), or a medication whose intake is not tracked.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+      },
+    },
+    post: {
+      parameters: [idempotencyKeyParameter],
+      tags: ["Medications"],
+      summary: "Log the open doses of a range of days as taken",
+      description:
+        "Since v1.50.0. Records every dose the preview of the same range lists as taken at its scheduled time, through the same slot write as a single take: stock is used once per dose, and a dose already taken or skipped is not touched, so a repeated request records nothing twice. Past doses send no reminder and no per-dose confirmation push; the other devices get one silent intake sync. One audit row per request (`medication.intake.backfill`). Idempotent via the `Idempotency-Key` header as well.",
+      requestParams: {
+        path: z.object({ id: z.string() }),
+      },
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": { schema: medicationBackfillRangeSchema },
+        },
+      },
+      responses: {
+        ...idempotentWrite(),
+        "200": {
+          description: "What the request recorded.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                medicationBackfillResult,
+                "PostMedicationBackfillResponse",
+              ),
+            },
+          },
+        },
+        "404": {
+          description: "Medication not found (or owned by another user).",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        ...stdResponses,
+        "422": {
+          description:
+            "Body validation failed, or the range is refused as in the preview.",
           content: { "application/json": { schema: errorEnvelope } },
         },
       },

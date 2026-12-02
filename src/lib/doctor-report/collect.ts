@@ -259,6 +259,7 @@ export async function collectDoctorReportData(
           source: true,
           deviceType: true,
           sleepStage: true,
+          externalId: true,
           glucoseContext: true,
         },
       }),

@@ -50,7 +50,7 @@ describe("<MedicationFilterRail>", () => {
       onOpenManageCategories: vi.fn(),
     });
     expect(html).not.toContain('aria-label="Category"');
-    expect(html).not.toContain('data-slot="medication-categories-manage"');
+    expect(html).not.toContain('"medication-categories-manage"');
   });
 
   it("shows the manage entry only with a manage handler and permission", () => {
@@ -59,7 +59,9 @@ describe("<MedicationFilterRail>", () => {
       onOpenManageCategories: vi.fn(),
     });
     expect(html).toContain('aria-label="Category"');
-    expect(html).toContain('data-slot="medication-categories-manage"');
+    // The entry is the Category menu's last item, not a button beside it.
+    expect(html).toContain('data-action="medication-categories-manage"');
+    expect(html).not.toContain('data-slot="medication-categories-manage"');
   });
 
   it("flags a reversed treatment period with an alert", () => {

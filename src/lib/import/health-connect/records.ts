@@ -21,12 +21,17 @@ import type {
   HcAggregate,
   HcRecord,
 } from "@/lib/validations/health-connect-sync";
-import type { MeasurementType } from "@/generated/prisma/client";
+import type { FlowLevel, MeasurementType } from "@/generated/prisma/client";
+import { tzOffsetMinutes, userDayKey } from "@/lib/tz/format";
 import { ownRecord } from "@/lib/own-key";
 import { importValue } from "@/lib/integrations/import-value";
 
 import {
   INSTANT_SPECS,
+  dayKeyFromEpochDay,
+  hcFlowLevel,
+  hcLocalEpochDay,
+  hcPeriodEpochDays,
   deviceClassFromHc,
   hcExternalId,
   hcHourlyPulseExternalId,
@@ -49,14 +54,79 @@ export type MappedRecord =
       /** Parts of the record left out by the mapping, with why. */
       skipped: string[];
     }
-  | { kind: "workout"; workout: PendingWorkout };
+  | { kind: "workout"; workout: PendingWorkout }
+  | { kind: "cycle"; days: HcCycleDay[] };
+
+/**
+ * One cycle day a menstruation record names. `fromPeriod` marks a day a
+ * period record fills: it yields to a flow record of the same day.
+ */
+export interface HcCycleDay {
+  dayKey: string;
+  flow: FlowLevel;
+  externalId: string;
+  fromPeriod: boolean;
+}
 
 const SPEC_BY_TABLE = new Map(INSTANT_SPECS.map((s) => [s.table, s]));
 
-/** Map one validated record. */
-export function mapLiveRecord(record: HcRecord): MappedRecord {
+/**
+ * Map one validated record. `timezone` names the local day of a flow record
+ * that carries no zone offset of its own.
+ */
+export function mapLiveRecord(
+  record: HcRecord,
+  timezone: string,
+): MappedRecord {
   const deviceType = deviceClassFromHc(record.deviceType ?? null);
   switch (record.type) {
+    case "MenstruationFlowRecord": {
+      const t = Date.parse(record.time);
+      const dayKey =
+        record.zoneOffsetSeconds === undefined
+          ? userDayKey(new Date(t), timezone)
+          : dayKeyFromEpochDay(hcLocalEpochDay(t, record.zoneOffsetSeconds));
+      return {
+        kind: "cycle",
+        days: [
+          {
+            dayKey,
+            flow: hcFlowLevel(record.flow),
+            externalId: hcExternalId(record.id),
+            fromPeriod: false,
+          },
+        ],
+      };
+    }
+    case "MenstruationPeriodRecord": {
+      const start = Date.parse(record.start);
+      const end = Date.parse(record.end);
+      const startOffset =
+        record.startZoneOffsetSeconds ??
+        tzOffsetMinutes(new Date(start), timezone) * 60;
+      const endOffset =
+        record.endZoneOffsetSeconds ??
+        tzOffsetMinutes(new Date(end), timezone) * 60;
+      // A period record spells its days from its local start, as the export's
+      // `local_date`; each day is `hc:<uuid>:<epoch day>`.
+      const days =
+        end > start
+          ? hcPeriodEpochDays(
+              hcLocalEpochDay(start, startOffset),
+              end,
+              endOffset,
+            )
+          : [];
+      return {
+        kind: "cycle",
+        days: days.map((d) => ({
+          dayKey: dayKeyFromEpochDay(d),
+          flow: "LIGHT" as const,
+          externalId: hcExternalId(record.id, d),
+          fromPeriod: true,
+        })),
+      };
+    }
     case "HeartRateRecord":
       return {
         kind: "rows",
@@ -126,6 +196,15 @@ export function mapLiveRecord(record: HcRecord): MappedRecord {
       }
       return { kind: "rows", sameReadingCheck: false, skipped, rows };
     }
+    // A meal is no measurement row: the batch writes it through the meal
+    // path (`@/lib/nutrition/meals/write`) before it reaches this mapper.
+    case "NutritionRecord":
+      return {
+        kind: "rows",
+        sameReadingCheck: false,
+        skipped: ["meal_record"],
+        rows: [],
+      };
     case "ExerciseSessionRecord":
       return {
         kind: "workout",

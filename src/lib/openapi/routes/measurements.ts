@@ -379,7 +379,7 @@ export const measurementResource = z
       .nullable()
       .optional()
       .describe(
-        "The main night's own time asleep in minutes; null on a day of naps alone. On a sleep row `value` is the day's total, the main night plus its naps.",
+        "The main night's own time asleep in minutes; null on a day of naps alone. On a sleep row `value` is the night: this figure, or on a day of naps alone the naps' total. A nap is never added to a night's `value`; the naps are in `napCount` and `napAsleepMinutes`.",
       ),
     napCount: z
       .number()
@@ -558,6 +558,20 @@ const sleepSessionResource = z.object({
       "Minutes per stage. Only the stages the night recorded are present; an absent stage is not zero minutes, it was not measured.",
     ),
   segments: z.array(sleepSegmentResource),
+  timeline: z
+    .object({
+      source: measurementSourceEnum.nullable(),
+      deviceType: z.string().nullable(),
+      start: isoDateTime(),
+      end: isoDateTime(),
+      awakenings: z.number().int().nonnegative(),
+      segments: z.array(sleepSegmentResource),
+    })
+    .nullable()
+    .optional()
+    .describe(
+      "On a `reconstructed` night, the order another writer of the same sleep recorded, such as the asleep and awake times the WHOOP app writes to Apple Health for a night WHOOP itself sends only as totals. Draw these segments in place of `segments`, over `start`…`end`, and name `source` as the timeline's source; the totals, `source` and score of the night stay the winner's. Null when the night is measured (its `segments` are the timeline) or no other writer recorded an order.",
+    ),
   sourceDiscrepancy: z
     .object({
       deltaMinutes: z
@@ -643,7 +657,7 @@ const sleepNightResponse = z
     overlays: sleepNightOverlays
       .nullable()
       .describe(
-        "Night metrics to draw as lines over the main night's timeline (#1419), resolved and bucketed server-side; draw them as given. Null when there is no main night, or when the main night is `reconstructed` (stage totals have no timeline to lay a line on).",
+        "Night metrics to draw as lines over the main night's timeline (#1419), resolved and bucketed server-side; draw them as given. On a `reconstructed` night with a `timeline` they lie over that timeline. Null when there is no main night, or when the main night is `reconstructed` without a `timeline` (stage totals have no timeline to lay a line on).",
       ),
   })
   .meta({
@@ -669,13 +683,15 @@ const sleepDebtResource = z.object({
     .int()
     .nonnegative()
     .describe(
-      "Outstanding sleep-debt balance over the window, in minutes, after caps. A night below need adds its shortfall; a night above need pays the balance down (floored at 0).",
+      "Outstanding sleep-debt balance over the window, in minutes, after caps. A night below need adds its shortfall; a night above need pays the balance down (floored at 0). With a device `source`, the device's own sleep debt instead.",
     ),
   needMinutes: z
     .number()
     .int()
     .nonnegative()
-    .describe("Age-based sleep need (minutes) used for the per-night deficit."),
+    .describe(
+      "Age-based sleep need (minutes) used for the per-night deficit. With a device `source`, the device's own sleep need from the same record.",
+    ),
   nightsCounted: z.number().int().nonnegative(),
   windowNights: z
     .number()
@@ -690,7 +706,7 @@ const sleepDebtResource = z.object({
       "Nights still needed before the debt is asserted (0 when ready).",
     ),
   source: measurementSourceEnum.describe(
-    "v1.25.0 — the active source the debt is resolved FROM, picked off the user's `sleepDebt` source ladder. `COMPUTED` is HealthLog's own rolling-balance estimate (the only producer today); a provider value would be a device-native debt. Clients explain the figure when it is `COMPUTED`.",
+    "The source the debt figure comes from, picked off the user's `sleepDebt` source ladder. `COMPUTED` is HealthLog's own rolling balance; clients explain the figure when it is `COMPUTED`. A device (`WHOOP`) means the figure is the device's own from its last sleep record, no older than 36 hours: `state` is `ready`, `debtMinutes` and `needMinutes` are the device's, and `nightsCounted` and `windowNights` are 1, so a client names the device in place of a window of nights.",
   ),
 });
 

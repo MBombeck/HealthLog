@@ -66,7 +66,7 @@ import { metricKeyForType } from "@/lib/measurements/cumulative-day-sum";
 import { pickCanonicalSourceRows } from "@/lib/analytics/source-priority";
 import {
   reconstructSleepSessions,
-  daySleepMinutes,
+  nightSleepMinutes,
   pickMainNightAndNaps,
   type SleepStageRow,
 } from "@/lib/analytics/sleep-night";
@@ -540,6 +540,7 @@ export async function fetchMeasurementWindowSeries(
       source: m.source,
       deviceType: m.deviceType,
       sleepStage: m.sleepStage,
+      externalId: m.externalId ?? null,
     });
     byType.set(m.type, list);
   }
@@ -745,6 +746,8 @@ export interface MeasurementSeriesRow {
   deviceType: string | null;
   /** Only populated (and only consulted) for SLEEP_DURATION rows. */
   sleepStage: SleepStageRow["sleepStage"] | null;
+  /** A sleep row's externalId, for the session mark (`sleep/session-mark.ts`). */
+  externalId?: string | null;
 }
 
 /**
@@ -804,6 +807,7 @@ function buildSleepDailySeries(
     sleepStage: r.sleepStage,
     source: r.source,
     deviceType: r.deviceType,
+    externalId: r.externalId ?? null,
   }));
   const sessions = reconstructSleepSessions(stageRows, tz, priorityJson);
 
@@ -814,13 +818,13 @@ function buildSleepDailySeries(
     byNight.set(s.night, list);
   }
 
-  // A day's sleep is the main night plus its naps (`daySleepMinutes`), the
-  // total the series route and the sleep score read.
+  // A day's sleep point is the night (`nightSleepMinutes`), as the series
+  // route and the sleep score read it; a nap is not added to it.
   const points: DailySeriesPoint[] = [];
   for (const [night, nightSessions] of byNight) {
     const day = pickMainNightAndNaps(nightSessions);
     if (!day.main && day.naps.length === 0) continue;
-    points.push({ day: night, value: daySleepMinutes(day) });
+    points.push({ day: night, value: nightSleepMinutes(day) });
   }
   return points.sort((a, b) => (a.day < b.day ? -1 : 1));
 }

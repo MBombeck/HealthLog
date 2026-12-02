@@ -257,6 +257,8 @@ describe("<LabList>", () => {
 
     // The category header reflects the filtered 1 row (tested further in browser DOM suite)
     expect(html).toContain("1 of 1 outside range");
+    // The row carries the filter into the detail, whose back link restores it.
+    expect(html).toContain('href="/labs/b1?list=status%3Dbelow"');
   });
 
   it("sorts by the saved preference and ignores a sort param in the URL", () => {
@@ -400,5 +402,67 @@ describe("<LabList>", () => {
     expect(html).not.toContain('aria-label="Category');
     expect(html).not.toContain("Reset");
     expect(html).not.toContain("stale_unknown_category");
+  });
+  describe("grouping pill on the list", () => {
+    function renderWith(overview: LabOverviewResponse): string {
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      queryClient.setQueryData(queryKeys.labResultsOverview("en"), overview);
+      return renderToStaticMarkup(
+        <QueryClientProvider client={queryClient}>
+          <I18nProvider initialLocale="en">
+            <LabList />
+          </I18nProvider>
+        </QueryClientProvider>,
+      );
+    }
+    const category = (key: string, markerKeys: string[]) => ({
+      key,
+      label: key,
+      markerKeys,
+      counts: { inRange: markerKeys.length, below: 0, above: 0, unknown: 0 },
+      status: "in-range" as const,
+    });
+    const markers = [
+      { key: "bm:b1", count: 1, trend: [80], latest: mockReading({}) },
+      {
+        key: "bm:b2",
+        count: 1,
+        trend: [5],
+        latest: mockReading({ id: "r2", biomarkerId: "b2", analyte: "LDL" }),
+      },
+    ];
+
+    it("offers the grouping when the server can group", () => {
+      const html = renderWith({
+        markers,
+        categories: [category("iron", ["bm:b1"]), category("other", ["bm:b2"])],
+        grouped: true,
+      });
+      expect(html).toContain('aria-label="Grouping"');
+      expect(html).not.toContain('data-slot="labs-groups-single-category"');
+    });
+
+    it("hides the pill when there is nothing to group and nobody asked", () => {
+      const html = renderWith({
+        markers,
+        categories: [category("iron", ["bm:b1", "bm:b2"])],
+        grouped: false,
+      });
+      expect(html).not.toContain('aria-label="Grouping');
+    });
+
+    it("keeps the pill and says why the list is flat when one category holds everything", () => {
+      mockModulePrefs = { ...mockModulePrefs, groupBy: "category" };
+      const html = renderWith({
+        markers,
+        categories: [category("iron", ["bm:b1", "bm:b2"])],
+        grouped: false,
+      });
+      expect(html).toContain('aria-label="Grouping: By category"');
+      expect(html).toContain('data-slot="labs-groups-single-category"');
+      expect(html).toContain("All your values fall into one category");
+    });
   });
 });

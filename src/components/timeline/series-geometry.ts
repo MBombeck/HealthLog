@@ -18,6 +18,27 @@ import type { Scale, TimeWindow } from "./timeline-geometry";
 /** Height of one value line, label included. */
 export const SERIES_HEIGHT = 60;
 
+/**
+ * Height of a line with nothing inside the window: its name and a muted dash
+ * on one line, no plot and no band. An empty full-height row only showed
+ * blank space, and its sentence in the label column ran into the plot.
+ */
+export const EMPTY_SERIES_HEIGHT = 28;
+
+/** The slot a row takes, its gap included. */
+export function seriesRowSpan(points: number): number {
+  return points === 0 ? EMPTY_SERIES_HEIGHT : SERIES_HEIGHT;
+}
+
+/** Where the row after `rows` starts: `top` when there are none. */
+export function seriesRowsEnd(
+  rows: readonly { top: number; span: number }[],
+  top: number,
+): number {
+  const last = rows.at(-1);
+  return last ? last.top - 6 + last.span : top;
+}
+
 /* ─── Value lines ─────────────────────────────────────────────────────────── */
 
 export interface SeriesPointLayout {
@@ -37,6 +58,8 @@ export interface SeriesLayout {
   unit: string | null;
   top: number;
   height: number;
+  /** The row's whole slot: {@link SERIES_HEIGHT}, or less when empty. */
+  span: number;
   /** SVG path data of the solid runs; empty when no two points touch. */
   path: string;
   /** SVG path data of the dashed bridges over short gaps; may be empty. */
@@ -87,20 +110,24 @@ export function layoutSeries(
   scale: Scale,
   bucket: TimelineBucket,
 ): SeriesLayout[] {
-  return series.map((s, index) => {
-    const rowTop = top + index * SERIES_HEIGHT + 6;
+  let cursor = top;
+  return series.map((s) => {
+    const rowTop = cursor + 6;
     const height = SERIES_HEIGHT - 16;
     // A bucket that starts before the window still belongs to it while any
     // of its days lie inside.
     const inside = s.points
       .filter((p) => p.t <= window.to && bucketAfter(p.t, bucket) > window.from)
       .sort((a, b) => (a.t < b.t ? -1 : 1));
+    const span = seriesRowSpan(inside.length);
+    cursor += span;
     if (inside.length === 0) {
       return {
         key: s.key,
         unit: s.unit,
         top: rowTop,
-        height,
+        height: span - 12,
+        span,
         path: "",
         bridges: "",
         latest: null,
@@ -123,7 +150,7 @@ export function layoutSeries(
     const y = (v: number) => rowTop + height * (1 - (v - lo) / (hi - lo));
     const points = inside.map((p) => {
       const mid = (dayNumber(p.t) + dayNumber(bucketAfter(p.t, bucket))) / 2;
-      const x = Math.min(scale.x1, Math.max(scale.x0, scale.x(mid)));
+      const x = Math.min(scale.markX1, Math.max(scale.markX0, scale.x(mid)));
       return {
         t: p.t,
         mean: p.mean,
@@ -156,6 +183,7 @@ export function layoutSeries(
       unit: s.unit,
       top: rowTop,
       height,
+      span,
       path,
       bridges,
       latest: inside[inside.length - 1].mean,
@@ -177,6 +205,8 @@ export interface LabSeriesLayout {
   unit: string;
   top: number;
   height: number;
+  /** The row's whole slot: {@link SERIES_HEIGHT}, or less when empty. */
+  span: number;
   /** SVG path data joining the points in time order; empty under two. */
   path: string;
   /**
@@ -205,18 +235,21 @@ export function layoutLabSeries(
   window: TimeWindow,
   scale: Scale,
 ): LabSeriesLayout[] {
-  return series.map((s, index) => {
-    const rowTop = top + index * SERIES_HEIGHT + 6;
-    const height = SERIES_HEIGHT - 16;
+  let cursor = top;
+  return series.map((s) => {
+    const rowTop = cursor + 6;
     const inside = s.points.filter(
       (p) => p.date >= window.from && p.date <= window.to,
     );
+    const span = seriesRowSpan(inside.length);
+    cursor += span;
+    const height = span === SERIES_HEIGHT ? SERIES_HEIGHT - 16 : span - 12;
     const bounds = [s.band?.low, s.band?.high].filter(
       (b): b is number => typeof b === "number",
     );
-    const span = [...inside.map((p) => p.value), ...bounds];
-    let lo = span.length > 0 ? Math.min(...span) : 0;
-    let hi = span.length > 0 ? Math.max(...span) : 1;
+    const values = [...inside.map((p) => p.value), ...bounds];
+    let lo = values.length > 0 ? Math.min(...values) : 0;
+    let hi = values.length > 0 ? Math.max(...values) : 1;
     // A lone value, or a range of one number, still needs a span to sit in.
     const pad = hi > lo ? (hi - lo) * 0.12 : Math.abs(hi) * 0.1 || 1;
     lo -= pad;
@@ -224,7 +257,7 @@ export function layoutLabSeries(
     const y = (v: number) => rowTop + height * (1 - (v - lo) / (hi - lo));
     const points = inside.map((p) => ({
       ...p,
-      x: Math.min(scale.x1, Math.max(scale.x0, scale.xMid(p.date))),
+      x: Math.min(scale.markX1, Math.max(scale.markX0, scale.xMid(p.date))),
       y: y(p.value),
     }));
     // eslint-disable-next-line healthlog/no-unlocalised-decimal -- SVG coordinates, read by the renderer, not a person
@@ -233,8 +266,11 @@ export function layoutLabSeries(
       points.length > 1
         ? points.map((p, i) => `${i === 0 ? "M" : "L"}${xy(p)}`).join("")
         : "";
+    // An empty row paints no range: a band with nothing on it is noise.
     const band =
-      s.band && (s.band.low !== null || s.band.high !== null)
+      points.length > 0 &&
+      s.band &&
+      (s.band.low !== null || s.band.high !== null)
         ? {
             top: s.band.high === null ? null : y(s.band.high),
             bottom: s.band.low === null ? null : y(s.band.low),
@@ -246,6 +282,7 @@ export function layoutLabSeries(
       unit: s.unit,
       top: rowTop,
       height,
+      span,
       path,
       band,
       latest: points.at(-1) ?? null,

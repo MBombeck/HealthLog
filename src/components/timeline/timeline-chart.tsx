@@ -73,29 +73,25 @@ import {
 import {
   AXIS_HEIGHT,
   LANE_COLOR,
-  dateAtPointer,
   estimateTextWidth,
   fitText,
-  seriesNameLines,
   gridTicks,
   todayLabelFits,
   wrapToWidth,
   layoutTimeline,
-  stepSelection,
   zoomShape,
   type PlacedPoint,
   type PlacedSpan,
   type TimeWindow,
 } from "./timeline-geometry";
+import { dateAtPointer, stepSelection } from "./timeline-interaction";
 import { SERIES_HEIGHT } from "./series-geometry";
+import { SeriesRowLabel } from "./series-row-label";
 import {
   formatSeriesValue,
   type MeanPart,
   type SeriesValueFormat,
 } from "./series-format";
-
-/** Where a value line's name and latest value start, right of its swatch. */
-const SERIES_TEXT_X = 16;
 
 export const LANE_ICON: Readonly<Record<TimelineLaneKey, LucideIcon>> = {
   life: Flag,
@@ -258,6 +254,10 @@ export function TimelineChart({
             width={layout.width}
             height={layout.height}
             viewBox={`0 0 ${layout.width} ${layout.height}`}
+            data-plot-left={layout.scale.x0}
+            data-plot-right={layout.scale.x1}
+            data-axis-start={layout.scale.xMid(layout.scale.fromDay)}
+            data-axis-end={layout.scale.xMid(layout.scale.toDay - 1)}
             aria-hidden="true"
             className="block select-none"
             onClick={(e) => {
@@ -349,11 +349,13 @@ export function SeriesNameLinks({
     ...layout.series.map((s) => ({
       key: s.key,
       top: s.top,
+      span: s.span,
       href: metricHref(s.key),
     })),
     ...layout.labSeries.map((s) => ({
       key: s.key,
       top: s.top,
+      span: s.span,
       href: `/labs/${encodeURIComponent(s.biomarkerId)}`,
     })),
   ];
@@ -373,9 +375,15 @@ export function SeriesNameLinks({
             onClick={(event) => event.stopPropagation()}
             className="hover:bg-foreground/5 focus-visible:ring-ring/50 absolute left-0 rounded-md outline-none focus-visible:ring-2"
             style={{
-              top: series.top - 4,
+              // A full row takes a 44 px target; a compact empty row its
+              // own slot, so the targets of stacked rows never overlap.
+              top:
+                series.span < SERIES_HEIGHT ? series.top - 6 : series.top - 4,
               width: layout.scale.x0 - 8,
-              height: Math.max(44, SERIES_HEIGHT - 12),
+              height:
+                series.span < SERIES_HEIGHT
+                  ? series.span
+                  : Math.max(44, SERIES_HEIGHT - 12),
             }}
           />
         );
@@ -547,7 +555,6 @@ function ChartBody({
         selectedBucket={selectedBucket}
         seriesLabel={seriesLabel}
         seriesColor={seriesColor}
-        t={t}
         fmt={fmt}
       />
 
@@ -690,7 +697,6 @@ export function SeriesLines({
   selectedBucket,
   seriesLabel,
   seriesColor,
-  t,
   fmt,
 }: {
   layout: NonNullable<ReturnType<typeof layoutTimeline>>;
@@ -698,12 +704,9 @@ export function SeriesLines({
   selectedBucket: string | null;
   seriesLabel: (key: string) => string;
   seriesColor: (key: string) => string;
-  t: ReturnType<typeof useTranslations>["t"];
   fmt: SeriesValueFormat;
 }) {
   const { scale, seriesTop } = layout;
-  const nameLines = (key: string) =>
-    seriesNameLines(seriesLabel(key), scale.x0 - 12 - SERIES_TEXT_X, 13);
   return (
     <>
       {layout.series.length > 0 && (
@@ -724,45 +727,21 @@ export function SeriesLines({
             data-color={color}
             color={color}
           >
-            <line
-              data-slot="timeline-series-swatch"
-              x1={1.5}
-              x2={10.5}
-              y1={series.top + 8}
-              y2={series.top + 8}
-              stroke="currentColor"
-              strokeWidth={3}
-              strokeLinecap="round"
+            <SeriesRowLabel
+              top={series.top}
+              columnRight={scale.x0 - 12}
+              name={seriesLabel(series.key)}
+              value={
+                series.latest === null
+                  ? null
+                  : formatSeriesValue(
+                      series.key,
+                      series.latest,
+                      series.unit,
+                      fmt,
+                    )
+              }
             />
-            <text
-              data-slot="timeline-series-name"
-              x={SERIES_TEXT_X}
-              y={series.top + 12}
-              fontSize={13}
-              fontWeight={500}
-              fill="var(--foreground)"
-            >
-              {nameLines(series.key).map((line, i) => (
-                <tspan key={i} x={SERIES_TEXT_X} dy={i === 0 ? 0 : 15}>
-                  {line}
-                </tspan>
-              ))}
-            </text>
-            <text
-              x={SERIES_TEXT_X}
-              y={series.top + 30 + (nameLines(series.key).length - 1) * 15}
-              fontSize={12}
-              fill="var(--muted-foreground)"
-            >
-              {series.latest === null
-                ? t("timeline.values.noneInWindow")
-                : formatSeriesValue(
-                    series.key,
-                    series.latest,
-                    series.unit,
-                    fmt,
-                  )}
-            </text>
             {series.path && (
               <path
                 d={series.path}

@@ -14,7 +14,6 @@ import {
 import type { ComponentType } from "react";
 
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
-import { cn } from "@/lib/utils";
 
 /**
  * v1.8.6 — narrative takeaway feed.
@@ -69,17 +68,11 @@ export function MoodNarrativeFeed({ items }: { items: MoodNarrativeItem[] }) {
   if (items.length === 0) return null;
 
   return (
-    // v1.12.4 — the takeaways are short one-liners, so a single
-    // full-width column wasted horizontal space and stacked into a long
-    // ladder. Lay them two-up on anything wider than a phone; a lone
-    // takeaway still spans the row rather than orphaning half of it.
+    // The takeaways are short one-liners, so they lay out two-up on
+    // anything wider than a phone; every card keeps its column width, a
+    // lone one too (`card-grid-2`, globals.css).
     <ul
-      className={cn(
-        "grid gap-2",
-        // A lone takeaway spans the row rather than orphaning half of it;
-        // two or more lay out two-up on anything wider than a phone.
-        items.length > 1 && "sm:grid-cols-2",
-      )}
+      className="card-grid-2 grid gap-2"
       data-slot="mood-narrative-feed"
       aria-label={t("insights.mood.narrative.title")}
     >

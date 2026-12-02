@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { mapHourlyPulse, mapLiveRecord } from "../records";
+import {
+  hcFlowLevel,
+  hcHydrationMl,
+  hcPeriodEpochDays,
+  isHeavierFlow,
+} from "../mapper";
 import { hcRecordSchema } from "@/lib/validations/health-connect-sync";
 
 const ID = "6b1f0c2e-1a2b-4c3d-8e9f-0123456789ab";
@@ -9,9 +15,11 @@ function record(raw: unknown) {
   return hcRecordSchema.parse(raw);
 }
 
+const map = (r: ReturnType<typeof record>) => mapLiveRecord(r, "UTC");
+
 describe("mapLiveRecord", () => {
   it("maps a spot reading through the export's own spec", () => {
-    const mapped = mapLiveRecord(
+    const mapped = map(
       record({
         id: ID.toUpperCase(),
         type: "WeightRecord",
@@ -41,7 +49,7 @@ describe("mapLiveRecord", () => {
   });
 
   it("keeps a blood pressure pair together and drops half of one", () => {
-    const pair = mapLiveRecord(
+    const pair = map(
       record({
         id: ID,
         type: "BloodPressureRecord",
@@ -53,7 +61,7 @@ describe("mapLiveRecord", () => {
       "BLOOD_PRESSURE_SYS",
       "BLOOD_PRESSURE_DIA",
     ]);
-    const half = mapLiveRecord(
+    const half = map(
       record({
         id: ID,
         type: "BloodPressureRecord",
@@ -65,7 +73,7 @@ describe("mapLiveRecord", () => {
   });
 
   it("converts glucose to mg/dL and reads the meal relation as the export does", () => {
-    const mapped = mapLiveRecord(
+    const mapped = map(
       record({
         id: ID,
         type: "BloodGlucoseRecord",
@@ -80,7 +88,7 @@ describe("mapLiveRecord", () => {
   });
 
   it("writes one row per heart-rate sample keyed by its instant", () => {
-    const mapped = mapLiveRecord(
+    const mapped = map(
       record({
         id: ID,
         type: "HeartRateRecord",
@@ -103,7 +111,7 @@ describe("mapLiveRecord", () => {
   it("maps sleep stages, leaves out unknown and out-of-bed beside real ones", () => {
     const at = (h: number) =>
       new Date(Date.UTC(2026, 10, 29, 22 + h)).toISOString();
-    const mapped = mapLiveRecord(
+    const mapped = map(
       record({
         id: ID,
         type: "SleepSessionRecord",
@@ -130,7 +138,7 @@ describe("mapLiveRecord", () => {
   });
 
   it("makes a session without stages one asleep stretch", () => {
-    const mapped = mapLiveRecord(
+    const mapped = map(
       record({
         id: ID,
         type: "SleepSessionRecord",
@@ -163,5 +171,118 @@ describe("mapHourlyPulse", () => {
       measuredAt: new Date("2026-03-01T06:30:00Z"),
       externalId: "stats:HKQuantityTypeIdentifierHeartRate:2026-03-01T07",
     });
+  });
+});
+
+describe("mapLiveRecord: menstruation", () => {
+  it("puts a flow record on its local day, at its own offset", () => {
+    // 23:30 UTC at +02:00 is the next local day.
+    const mapped = mapLiveRecord(
+      record({
+        id: ID,
+        type: "MenstruationFlowRecord",
+        time: "2026-11-29T23:30:00Z",
+        zoneOffsetSeconds: 7200,
+        flow: 3,
+      }),
+      "UTC",
+    );
+    expect(mapped).toEqual({
+      kind: "cycle",
+      days: [
+        {
+          dayKey: "2026-11-30",
+          flow: "HEAVY",
+          externalId: `hc:${ID}`,
+          fromPeriod: false,
+        },
+      ],
+    });
+  });
+
+  it("reads a flow record without an offset in the account's zone", () => {
+    const mapped = mapLiveRecord(
+      record({
+        id: ID,
+        type: "MenstruationFlowRecord",
+        time: "2026-11-29T23:30:00Z",
+        flow: 0,
+      }),
+      "Europe/Berlin",
+    );
+    expect(mapped.kind === "cycle" && mapped.days[0]).toMatchObject({
+      dayKey: "2026-11-30",
+      // Unknown amount reads as light, as the export does.
+      flow: "LIGHT",
+    });
+  });
+
+  it("fills every local day of a period, clipped at fifteen", () => {
+    const mapped = mapLiveRecord(
+      record({
+        id: ID,
+        type: "MenstruationPeriodRecord",
+        start: "2026-11-27T06:00:00Z",
+        end: "2026-11-30T00:00:00Z",
+        startZoneOffsetSeconds: 3600,
+        endZoneOffsetSeconds: 3600,
+      }),
+      "UTC",
+    );
+    expect(mapped.kind).toBe("cycle");
+    const days = mapped.kind === "cycle" ? mapped.days : [];
+    expect(days.map((d) => d.dayKey)).toEqual([
+      "2026-11-27",
+      "2026-11-28",
+      "2026-11-29",
+      "2026-11-30",
+    ]);
+    expect(days.every((d) => d.fromPeriod && d.flow === "LIGHT")).toBe(true);
+    const epochDay = Date.parse("2026-11-27T00:00:00Z") / 86_400_000;
+    expect(days[0]!.externalId).toBe(`hc:${ID}:${epochDay}`);
+
+    const long = mapLiveRecord(
+      record({
+        id: ID,
+        type: "MenstruationPeriodRecord",
+        start: "2026-10-01T06:00:00Z",
+        end: "2026-11-01T06:00:00Z",
+      }),
+      "UTC",
+    );
+    expect(long.kind === "cycle" && long.days.length).toBe(15);
+  });
+
+  it("maps an empty or inverted period to no days", () => {
+    const mapped = mapLiveRecord(
+      record({
+        id: ID,
+        type: "MenstruationPeriodRecord",
+        start: "2026-11-27T06:00:00Z",
+        end: "2026-11-27T06:00:00Z",
+      }),
+      "UTC",
+    );
+    expect(mapped).toEqual({ kind: "cycle", days: [] });
+  });
+});
+
+describe("shared export mapping", () => {
+  it("reads flow codes and period days the way the export import does", () => {
+    expect([0, 1, 2, 3].map(hcFlowLevel)).toEqual([
+      "LIGHT",
+      "LIGHT",
+      "MEDIUM",
+      "HEAVY",
+    ]);
+    expect(isHeavierFlow("MEDIUM", "LIGHT")).toBe(true);
+    expect(isHeavierFlow("LIGHT", "LIGHT")).toBe(false);
+    expect(isHeavierFlow("LIGHT", null)).toBe(true);
+    // An end exactly at local midnight does not reach into that day.
+    expect(hcPeriodEpochDays(100, 102 * 86_400_000, 0)).toEqual([100, 101]);
+  });
+
+  it("turns hydration litres into the water nutrient's millilitres", () => {
+    expect(hcHydrationMl(1.25)).toBe(1250);
   });
 });

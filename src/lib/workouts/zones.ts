@@ -4,16 +4,24 @@
  * verdict or a cardiac interpretation (non-diagnostic standard).
  *
  * Display model: five %HRmax zones (Z1 50–60 %, Z2 60–70 %, Z3 70–80 %,
- * Z4 80–90 %, Z5 90 %+), HRmax from the grounded `tanakaHrMax()`
- * (profile age). %HRmax over Karvonen because it needs only age and
- * matches every consumer device's zone labelling — the strain engine
- * owns the HRR/TRIMP math internally; the detail page merely describes.
+ * Z4 80–90 %, Z5 90 %+). HRmax is the one a connected device holds for the
+ * user when there is one, else the grounded `tanakaHrMax()` from the profile
+ * age (`resolveHrMax`). %HRmax over Karvonen because it needs no resting
+ * heart rate and matches every consumer device's zone labelling — the strain
+ * engine owns the HRR/TRIMP math internally; the detail page merely
+ * describes.
+ *
+ * The strain engine itself stays on the age-predicted HRmax. It stores each
+ * day's training impulse and a personal reference built from them
+ * (`strain_trimp_cache`) and has no path to recompute that history, so a
+ * different HRmax from one day to the next would bend the reference and the
+ * training load read from it. Moving it needs a rebuild of that cache.
  *
  * Resolution order:
  *   1. WHOOP `metadata.zoneDurations` — device-authoritative time in
  *      zone, parsed through a narrow slice (JSON is never duck-typed).
- *   2. Computed time-in-zone from the HR series, when profile age
- *      exists.
+ *   2. Computed time-in-zone from the HR series, when an HRmax
+ *      resolves (a device's, or the profile age's).
  *   3. Neither → `null`, and the caller hides the zones card.
  */
 import { z } from "zod/v4";
@@ -159,4 +167,34 @@ export function computeZones(input: ComputeZonesInput): WorkoutZones | null {
 /** Convenience: HRmax from profile age (Tanaka), or null when no age. */
 export function hrMaxFromAge(ageYears: number | null): number | null {
   return ageYears != null ? Math.round(tanakaHrMax(ageYears)) : null;
+}
+
+/**
+ * The bounds a device's maximum heart rate must sit in to be believed. Below
+ * 100 or above 230 bpm it is a profile left at a placeholder or a typing
+ * slip, and the age estimate is the better guide.
+ */
+const MEASURED_HR_MAX_MIN = 100;
+const MEASURED_HR_MAX_MAX = 230;
+
+/**
+ * The HRmax the effort zones are drawn against: the one a connected device
+ * holds for the user (`loadMeasuredHrMax`) when it is plausible, else the
+ * age-predicted one, else null. A formula from age is off by ten beats or
+ * more for many people; a band that has watched the heart at full effort
+ * knows better.
+ */
+export function resolveHrMax(
+  ageYears: number | null,
+  measuredHrMax: number | null | undefined,
+): number | null {
+  if (
+    typeof measuredHrMax === "number" &&
+    Number.isFinite(measuredHrMax) &&
+    measuredHrMax >= MEASURED_HR_MAX_MIN &&
+    measuredHrMax <= MEASURED_HR_MAX_MAX
+  ) {
+    return Math.round(measuredHrMax);
+  }
+  return hrMaxFromAge(ageYears);
 }

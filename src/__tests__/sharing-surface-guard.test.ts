@@ -1069,6 +1069,14 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
     domain: "measurements",
     why: "One nutrient's daily series over the record, scoped by the resolved user id.",
   },
+  "app/api/nutrition/meals/route.ts": {
+    domain: "measurements",
+    why: "The record's meals in a window, scoped by the resolved user id. The name is opened for the reader; nothing beyond the meal rows.",
+  },
+  "app/api/nutrition/meals/[id]/after/route.ts": {
+    domain: "measurements",
+    why: 'Readings after one of the record\'s meals: its pulse, its glucose while that module is on, all read for the resolved user id; its symptoms only while the illness module is on AND the grant opens the illness section (`actingDomainVisibility(…)("illness")`), else none. Arithmetic only, no generation.',
+  },
   "app/api/nutrients/energy-balance/route.ts": {
     domain: "measurements",
     why: "The record's daily energy balance, read-only: its intake and energy readings plus the profile height, birth date and sex the resting estimate needs, all read for the resolved user id.",
@@ -2696,7 +2704,7 @@ const ACTOR_ROUTES: Record<string, string> = {
  * Imaging exams (#1672) join the record, write and manage lists: the list and
  * detail routes, the create arm, and the edit and delete. 360 -> 364.
  */
-const FROZEN_ENTRY_COUNT = 364;
+const FROZEN_ENTRY_COUNT = 366;
 
 /**
  * The two surfaces that authenticate a Bearer token outside `requireAuth` —

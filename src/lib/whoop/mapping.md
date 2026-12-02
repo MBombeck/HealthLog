@@ -2,7 +2,7 @@
 
 Single source of truth for the WHOOP v2 field → HealthLog `Measurement`
 mapping. Keep this in sync with `WHOOP_FIELD_MAP` and the `mapRecovery` /
-`mapSleep` / `mapCycle` mappers in `client.ts`. Every WHOOP row ingests
+`mapSleep` / `mapCycle` mappers in `map.ts`. Every WHOOP row ingests
 server-side with `source = WHOOP` and `externalId = <resource-uuid>:<fieldTag>`
 (the field-tag disambiguates the several measurements derived from one WHOOP
 resource). WHOOP rows tag `deviceType = band`.
@@ -29,6 +29,7 @@ A recovery record with `score === null` (WHOOP still scoring) maps to nothing.
 | `stage_summary.total_awake_time_milli`                   | `SLEEP_DURATION`          | minutes     | `sleep_awake`       | `AWAKE`    |
 | `stage_summary.total_in_bed_time_milli`                  | `SLEEP_DURATION`          | minutes     | `sleep_in_bed`      | `IN_BED`   |
 | `sleep_needed.{baseline,debt,strain,nap}_milli` (summed) | `SLEEP_NEED`              | minutes     | `sleep_need`        | —          |
+| `sleep_needed.need_from_sleep_debt_milli`                | `SLEEP_DEBT`              | minutes     | `sleep_debt`        | —          |
 | `sleep_performance_percentage`                           | `SLEEP_PERFORMANCE`       | %           | `sleep_perf`        | —          |
 | `sleep_efficiency_percentage`                            | `SLEEP_EFFICIENCY`        | %           | `sleep_eff`         | —          |
 | `sleep_consistency_percentage`                           | `SLEEP_CONSISTENCY`       | %           | `sleep_consistency` | —          |
@@ -40,23 +41,47 @@ Stage durations are ms→minutes (`÷ 60000`). One row per stage per night
 fields are optional. `disturbance_count` (v1.12.8) is a per-night tally — a
 plain integer, stored as-is.
 
-## Cycle (`/v2/cycle`) — record `start` is `measuredAt`
+A record with `nap: true` maps to its five `SLEEP_DURATION` rows only, keyed
+`<sleep_id>:nap:seg:<tag>` and `<sleep_id>:nap:sleep_in_bed`; the night
+scores below the stage rows are not written for it. Every stage row's id
+starts with the sleep id, and the night reader keeps each WHOOP sleep a
+session of its own by that id (`src/lib/sleep/session-mark.ts`).
 
-| Source field                     | MeasurementType         | Unit  | fieldTag     | Note                                                                                                                                                                          |
-| -------------------------------- | ----------------------- | ----- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cycle.score.strain`             | `DAY_STRAIN`            | score | `day_strain` | 0–21 WHOOP scale. Distinct from the COMPUTED `STRAIN_SCORE` (0–100 TRIMP proxy).                                                                                              |
-| `cycle.score.kilojoule`          | `ENERGY_EXPENDITURE_KJ` | kJ    | `energy_kj`  | Native kJ — NOT converted to kcal (the workout path converts).                                                                                                                |
-| `cycle.score.average_heart_rate` | `AVERAGE_HEART_RATE`    | bpm   | `avg_hr`     | v1.12.8 — the day's whole-cycle average HR. Fetched but dropped before v1.12.8; now mapped. Distinct from spot `PULSE` / `RESTING_HEART_RATE` / `WALKING_HEART_RATE_AVERAGE`. |
-| `cycle.score.max_heart_rate`     | `MAX_HEART_RATE`        | bpm   | `max_hr`     | v1.12.8 — the day's whole-cycle peak HR. Fetched but dropped before v1.12.8; now mapped.                                                                                      |
+`SLEEP_DEBT` is the debt component of the night's need on a row of its own,
+written for main sleeps only. The sleep-debt figure on the sleep page, the
+dashboard summary and the Coach snapshot is this row when WHOOP stands above
+`COMPUTED` on the user's `sleepDebt` source ladder and the row is no older
+than 36 hours; otherwise it is HealthLog's own rolling balance. The other
+three components (baseline, strain, nap) are not stored on their own.
+
+## Cycle (`/v2/cycle`) — on the day the cycle covers
+
+A cycle runs from one sleep onset to the next, so its `start` usually falls on
+the evening before the day it covers. A closed cycle's rows stand twelve hours
+past the start (`cycleMeasuredAt`), which is on the day the WHOOP app shows that
+strain under for any bedtime between noon and noon, before or after midnight,
+and is distinct per cycle. The open cycle, today's, stands at the sync time,
+held no earlier than the first instant of its day and no later than
+`start + 12 h`, so it is never in the future once its day has begun and
+readers bounded by "now" see today's strain. Each sync moves it forward
+through the externalId overwrite until it reaches `start + 12 h`.
+
+| Source field                     | MeasurementType         | Unit  | fieldTag     | Note                                                                                                                                                                                                                                                                                 |
+| -------------------------------- | ----------------------- | ----- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `cycle.score.strain`             | `DAY_STRAIN`            | score | `day_strain` | 0–21 WHOOP scale. Distinct from the COMPUTED `STRAIN_SCORE` (0–100 TRIMP proxy).                                                                                                                                                                                                     |
+| `cycle.score.kilojoule`          | `ENERGY_EXPENDITURE_KJ` | kJ    | `energy_kj`  | Native kJ — NOT converted to kcal (the workout path converts).                                                                                                                                                                                                                       |
+| `cycle.score.average_heart_rate` | `AVERAGE_HEART_RATE`    | bpm   | `avg_hr`     | v1.12.8 — the day's whole-cycle average HR. Fetched but dropped before v1.12.8; now mapped. Distinct from spot `PULSE` / `RESTING_HEART_RATE` / `WALKING_HEART_RATE_AVERAGE`.                                                                                                        |
+| `cycle.score.max_heart_rate`     | `MAX_HEART_RATE`        | bpm   | `max_hr`     | v1.12.8 — the day's whole-cycle peak HR. Fetched but dropped before v1.12.8; now mapped.                                                                                                                                                                                             |
+| `cycle.step_count`               | `ACTIVITY_STEPS`        | steps | `steps`      | The cycle's step total (API field since 2026-09-23, scope `read:cycles`). One row per cycle, overwritten in place while the open cycle counts up. WHOOP stands last on the default `steps` ladder, so a day another source counted keeps that source's total. `null` writes nothing. |
 
 ## Workout (`/v2/activity/workout`) — into `Workout`, not `Measurement`
 
-| Source field                                                                | Destination                                                                  | Unit  | Note                                                                                                                                                                 |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `workout.sport_id` / `workout.sport_name`                                   | `Workout.sportType`                                                          | —     | Canonical `WorkoutSportType` via `mapWhoopSportType()` (`sport-map.ts`) — see below. Raw values also kept in `Workout.metadata` (`whoopSportId` / `whoopSportName`). |
-| `workout.score.strain`                                                      | `Workout.metadata` (`WORKOUT_STRAIN` type exists for the rare detached case) | score | Tied to the workout row so a phantom strain row never survives workout dedup.                                                                                        |
-| `workout.score.kilojoule`                                                   | `Workout.totalEnergyKcal`                                                    | kcal  | kJ→kcal (`÷ 4.184`).                                                                                                                                                 |
-| `workout.score.{zone_durations,percent_recorded,distance_meter,altitude_*}` | `Workout.metadata`                                                           | —     | HR-zone durations + recording quality + altitude.                                                                                                                    |
+| Source field                                                                | Destination                                                                                     | Unit  | Note                                                                                                                                                                                                       |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workout.sport_id` / `workout.sport_name`                                   | `Workout.sportType`                                                                             | —     | Canonical `WorkoutSportType` via `mapWhoopSportType()` (`sport-map.ts`) — see below. Raw values also kept in `Workout.metadata` (`whoopSportId` / `whoopSportName`).                                       |
+| `workout.score.strain`                                                      | `Workout.metadata.whoopWorkoutStrain` (`WORKOUT_STRAIN` type exists for the rare detached case) | score | Tied to the workout row so a phantom strain row never survives workout dedup. Read as `performance.strain` on the workout detail, and carried onto the canonical row when another source wins the session. |
+| `workout.score.kilojoule`                                                   | `Workout.totalEnergyKcal`                                                                       | kcal  | kJ→kcal (`÷ 4.184`).                                                                                                                                                                                       |
+| `workout.score.{zone_durations,percent_recorded,distance_meter,altitude_*}` | `Workout.metadata`                                                                              | —     | HR-zone durations + recording quality + altitude.                                                                                                                                                          |
 
 Workout ingest + dedup lands in W3/W6 (the E-slice); this module only owns the
 fetch + the score→energy conversion factor (`KJ_TO_KCAL`).
@@ -82,11 +107,15 @@ Ingested by `sync-body.ts` (`syncUserBody`), wired into the `syncUserWhoop`
 loop + the backfill. The body endpoint is a single object, not a paginated
 collection.
 
-| Source field           | Destination                    | Unit | Note                                                                                                                                                                                                                                                                                   |
-| ---------------------- | ------------------------------ | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `body.weight_kilogram` | `WEIGHT`                       | kg   | Source = WHOOP, STABLE externalId `whoop:body:weight` with overwrite semantics — a single self-reported profile value, not a time series, so a re-sync updates the same row rather than accumulating duplicates. `measuredAt` = the fetch time. Picker ranks a real scale above WHOOP. |
-| `body.max_heart_rate`  | `WhoopConnection.maxHeartRate` | bpm  | Profile constant — stored on the connection, not a `Measurement`.                                                                                                                                                                                                                      |
-| `body.height_meter`    | `User.heightCm`                | cm   | Profile seed (m→cm). Written ONLY when `User.heightCm` is currently null — never overwrites a user-set height, never minted as a `Measurement`.                                                                                                                                        |
+`body.weight_kilogram` is not imported. It is a self-reported profile value,
+not a reading, and stored as a `WEIGHT` row it kept surfacing as the newest
+weight whatever a scale said. The sync removes the row earlier versions wrote
+under `whoop:body:weight` and stores nothing in its place.
+
+| Source field          | Destination                    | Unit | Note                                                                                                                                            |
+| --------------------- | ------------------------------ | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `body.max_heart_rate` | `WhoopConnection.maxHeartRate` | bpm  | Profile constant — stored on the connection, not a `Measurement`. Read by `resolveHrMax` for the effort zones in place of the age estimate.     |
+| `body.height_meter`   | `User.heightCm`                | cm   | Profile seed (m→cm). Written ONLY when `User.heightCm` is currently null — never overwrites a user-set height, never minted as a `Measurement`. |
 
 ## Blood pressure — watch-only
 

@@ -48,6 +48,7 @@ vi.mock("@/hooks/use-auth", () => ({
 import { MentalWellbeing } from "@/components/mental-health/mental-wellbeing";
 import { MicronutrientsCard } from "@/components/insights/nutrients/micronutrients-card";
 import InsightsNutrientsPage from "@/app/insights/nutrients/page";
+import { MEAL_LIST_DAYS } from "@/components/insights/nutrients/meals-section";
 
 function makeClient() {
   return new QueryClient({
@@ -106,7 +107,7 @@ describe("mental wellbeing — screening history", () => {
     expect(html).toContain(en.common.retry);
     // The load-bearing assertion: the instrument cards' "not taken yet" copy
     // must NOT appear. That sentence is a claim about the user's record.
-    expect(html).not.toContain(mh.noResultYet);
+    expect(html).not.toContain(mh.card.neverTaken);
   });
 
   it("still renders the instrument cards when the record is genuinely empty", () => {
@@ -118,13 +119,13 @@ describe("mental wellbeing — screening history", () => {
 
     expect(html).not.toContain('data-slot="query-error-card"');
     // An honest empty record: the cards render and invite a first check-in.
-    expect(html).toContain(mh.noResultYet);
+    expect(html).toContain(mh.card.neverTaken);
   });
 
   it("shows neither the empty copy nor an error while the read is in flight", () => {
     const html = render(<MentalWellbeing />, makeClient());
     expect(html).not.toContain('data-slot="query-error-card"');
-    expect(html).not.toContain(mh.noResultYet);
+    expect(html).not.toContain(mh.card.neverTaken);
   });
 });
 
@@ -180,6 +181,8 @@ describe("/insights/nutrients page — overview read shares the micronutrients q
 
   it("still renders the honest empty state when the window genuinely has no rows", () => {
     const client = makeClient();
+    // Meals count as data on this page; an empty week keeps it empty.
+    client.setQueryData(queryKeys.meals(MEAL_LIST_DAYS), { meals: [] });
     client.setQueryData(queryKeys.nutrientIntake(30), {
       nutrients: [],
       lastAttempt: null,
@@ -199,6 +202,8 @@ describe("/insights/nutrients page — overview read shares the micronutrients q
   // raw wire code.
   it("names the sync attempt and its reason instead of the generic empty state", () => {
     const client = makeClient();
+    // Meals count as data on this page; an empty week keeps it empty.
+    client.setQueryData(queryKeys.meals(MEAL_LIST_DAYS), { meals: [] });
     client.setQueryData(queryKeys.nutrientIntake(30), {
       nutrients: [],
       lastAttempt: {
@@ -219,6 +224,8 @@ describe("/insights/nutrients page — overview read shares the micronutrients q
 
   it("falls back to the generic reason sentence for an unmapped code", () => {
     const client = makeClient();
+    // Meals count as data on this page; an empty week keeps it empty.
+    client.setQueryData(queryKeys.meals(MEAL_LIST_DAYS), { meals: [] });
     client.setQueryData(queryKeys.nutrientIntake(30), {
       nutrients: [],
       lastAttempt: {

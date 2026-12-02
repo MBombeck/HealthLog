@@ -1102,6 +1102,7 @@
     "typeSleepEfficiency": "Efektywność snu",
     "typeSleepConsistency": "Regularność snu",
     "typeSleepNeed": "Zapotrzebowanie na sen",
+    "typeSleepDebt": "Dług snu",
     "typeEnergyExpenditureKj": "Wydatek energetyczny",
     "typeAverageHeartRate": "Średnie tętno",
     "typeMaxHeartRate": "Maksymalne tętno",
@@ -2704,6 +2705,7 @@
         "saveFailed": "Nie udało się zapisać. Spróbuj ponownie.",
         "bpGateNote": "Analiza ciśnienia uwzględnia tylko leki z wbudowanej kategorii Ciśnienie krwi.",
         "manage": "Zarządzaj kategoriami",
+        "manageAction": "Zarządzaj kategoriami…",
         "manageDescription": "Twoje własne kategorie, obok wbudowanych.",
         "hidden": "Ukryta",
         "count": "{count, plural, one {# lek} few {# leki} many {# leków} other {# leku}}",
@@ -2887,6 +2889,20 @@
       "removedToast": "Usunięto link do ulotki",
       "saveError": "Nie udało się zapisać linku do ulotki.",
       "searchShort": "Szukaj"
+    },
+    "backfillRange": {
+      "action": "Uzupełnij okres",
+      "from": "Od",
+      "to": "Do",
+      "openCount": "{count, plural, one {# otwarta dawka} few {# otwarte dawki} many {# otwartych dawek} other {# otwartej dawki}}",
+      "stock": "Odejmuje {units, plural, one {# jednostkę} few {# jednostki} many {# jednostek} other {# jednostki}} z zapasu.",
+      "empty": "Brak otwartych dawek w tym okresie.",
+      "confirm": "{count, plural, one {Oznacz # dawkę jako przyjętą} few {Oznacz # dawki jako przyjęte} many {Oznacz # dawek jako przyjęte} other {Oznacz # dawki jako przyjęte}}",
+      "rangeInvalid": "Wybierz najwyżej {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}, najpóźniej do dziś.",
+      "loadFailed": "Nie udało się wczytać otwartych dawek.",
+      "done": "{count, plural, one {# dawka zapisana jako przyjęta} few {# dawki zapisane jako przyjęte} many {# dawek zapisanych jako przyjęte} other {# dawki zapisanej jako przyjęte}}",
+      "nothing": "Nie ma czego uzupełniać, wszystkie dawki z okresu są zapisane.",
+      "failed": "Nie udało się zapisać dawek. Spróbuj ponownie."
     }
   },
   "charts": {
@@ -3967,6 +3983,7 @@
         "summary": "{asleep} snu, {awakenings, plural, one {# wybudzenie} few {# wybudzenia} many {# wybudzeń} other {# wybudzenia}}",
         "asleepOnly": "{asleep} snu",
         "source": "z {source}",
+        "timelineSource": "Przebieg z {source}",
         "previous": "Poprzednia noc",
         "next": "Następna noc",
         "empty": "Brak zapisanej nocy dla tego dnia.",
@@ -4114,6 +4131,7 @@
         "statsStepCount": "Kroki",
         "statsElevation": "Przewyższenie",
         "statsPace": "Tempo",
+        "statsStrain": "Obciążenie",
         "statsAerobicEffect": "Efekt tlenowy",
         "statsAnaerobicEffect": "Efekt beztlenowy",
         "statsTrainingLoad": "Obciążenie treningowe",
@@ -7161,7 +7179,10 @@
       "nocreds": "Google Health nie jest skonfigurowany. Dodaj powyżej swoje dane OAuth Google i spróbuj ponownie.",
       "token": "Wymiana tokenu z Google nie powiodła się. Rozpocznij połączenie ponownie.",
       "generic": "Nieznany błąd podczas łączenia. Rozpocznij połączenie ponownie.",
-      "already_linked": "To konto Google jest już połączone z innym profilem HealthLog. Zaloguj się do Google kontem należącym do tego profilu albo najpierw odłącz je od tamtego profilu."
+      "already_linked": "To konto Google jest już połączone z innym profilem HealthLog. Zaloguj się do Google kontem należącym do tego profilu albo najpierw odłącz je od tamtego profilu.",
+      "credentials": "Zapisanych danych OAuth Google nie da się już odczytać, zwykle dlatego, że zmienił się klucz szyfrowania serwera. Zapisz ponownie powyżej Client ID i Client Secret.",
+      "redirect_uri": "HealthLog nie może zbudować swojego adresu zwrotnego Google. Poproś administratora o ustawienie NEXT_PUBLIC_APP_URL na dokładny adres, pod którym działa HealthLog (albo GOOGLE_HEALTH_REDIRECT_URI w tym samym originie).",
+      "redirect_https": "Google akceptuje tylko adres zwrotny https (http działa tylko dla localhost). Poproś administratora o udostępnienie HealthLog przez https i ustawienie NEXT_PUBLIC_APP_URL na ten adres."
     },
     "integrations": {
       "withings": {
@@ -8937,6 +8958,7 @@
         "restoreSkippedSeizureMedicationReference": "Plan ratunkowy lub dawka ratunkowa napadu powiązane z lekiem, którego nie ma w pliku (zachowane bez powiązania)",
         "restoreSkippedSeizureTypeReference": "Napad powiązany z rodzajem napadu, którego nie ma w pliku (zachowany bez rodzaju)",
         "restoreSkippedSeizureIntakeReference": "Dawka ratunkowa napadu powiązana z przyjęciem leku, którego nie ma w pliku (zachowana bez powiązania)",
+        "restoreSkippedMealCiphertext": "Nazwa posiłku zapieczętowana kluczem, którego ten serwer nie ma (posiłek zachowany bez niej)",
         "restoreSkippedImagingCiphertext": "Tekst badania obrazowego zaszyfrowany kluczem, którego ten serwer nie ma (badanie zachowane bez niego)"
       },
       "danger-zone": {
@@ -11305,7 +11327,8 @@
       "openCollapsed": "Żadne",
       "orderWithinGroups": "Kolejność obowiązuje w obrębie każdej kategorii.",
       "orderHeading": "Kolejność kategorii",
-      "orderDefault": "Dopóki żadnej nie przesuniesz, wbudowane kategorie mają stałą kolejność, twoje własne idą alfabetycznie, a {other} na końcu."
+      "orderDefault": "Dopóki żadnej nie przesuniesz, wbudowane kategorie mają stałą kolejność, twoje własne idą alfabetycznie, a {other} na końcu.",
+      "singleCategory": "Wszystkie Twoje wartości należą do jednej kategorii, więc lista pozostaje bez grup."
     },
     "sourceRange": {
       "fromReport": "Zakres laboratorium {range}",
@@ -12122,7 +12145,6 @@
     "pageTitle": "Dobrostan psychiczny",
     "attributionLabel": "Źródło",
     "choosePrompt": "Wybierz sprawdzenie",
-    "start": "Rozpocznij",
     "back": "Wstecz",
     "submit": "Zobacz mój wynik",
     "submitting": "Zapisywanie…",
@@ -12133,6 +12155,12 @@
       "gad7": "GAD-7 (lęk)",
       "who5": "WHO-5 (samopoczucie)",
       "sci": "SCI (sen)"
+    },
+    "topic": {
+      "phq9": "Nastrój",
+      "gad7": "Lęk",
+      "who5": "Samopoczucie",
+      "sci": "Sen"
     },
     "functionalOptionalHint": "Opcjonalne: możesz wysłać bez odpowiedzi na to pytanie.",
     "result": {
@@ -12242,7 +12270,6 @@
     "next": "Dalej",
     "lastResult": "Ostatni test",
     "lastScore": "Ostatni wynik",
-    "noResultYet": "Brak check-inów",
     "backToList": "Przegląd",
     "followUpHint": {
       "phq9": "Twój wynik mieści się w zakresie, w którym rozmowa ze specjalistą może pomóc.",
@@ -12250,7 +12277,6 @@
       "who5": "Wynik samopoczucia 50 lub niższy może być wart bliższego spojrzenia. Jeśli chcesz, PHQ-9 na tej stronie przygląda się nastrojowi dokładniej.",
       "sci": "W badaniu tego kwestionariusza wyniki 16 lub niższe wiązały się z prawdopodobną bezsennością. Jeśli zły sen nadal Ci doskwiera, rozmowa ze specjalistą może pomóc."
     },
-    "openDetail": "Pokaż szczegóły",
     "historyLoadError": "Nie udało się wczytać historii testów",
     "historyLoadErrorHint": "To nie znaczy, że nie masz wyników; nie udało się pobrać listy. Spróbuj ponownie.",
     "privacyNote": "Twoje odpowiedzi są przechowywane w postaci zaszyfrowanej. Odpowiedzi i wyniki nigdy nie trafiają do Coacha AI, innej funkcji AI ani do podłączonego asystenta AI.",
@@ -12306,6 +12332,13 @@
       "showTranslation": "Pokaż tłumaczenie",
       "resultUnvalidated": "Odpowiedzi udzielone w tłumaczeniu, które nie zostało zwalidowane naukowo; traktuj wynik jako orientacyjny.",
       "historyUnvalidated": "Odpowiedzi w tłumaczeniu niezwalidowanym naukowo"
+    },
+    "card": {
+      "fill": "Wypełnij",
+      "history": "Historia",
+      "lastTaken": "Ostatnio wypełniono",
+      "neverTaken": "Jeszcze nie wypełniono",
+      "questions": "{count, plural, one {# pytanie} few {# pytania} many {# pytań} other {# pytania}}"
     }
   },
   "records": {
@@ -13379,6 +13412,32 @@
       "estimated": "W {days} z tych dni energia spoczynkowa jest szacunkiem z masy ciała, wzrostu, wieku i płci (Mifflin-St Jeor), bo nie dotarł żaden pomiar.",
       "needsProfile": "Twoje spożycie jest tutaj, ale nie dotarła energia spoczynkowa. Dodaj wzrost, datę urodzenia i płeć w profilu oraz pomiar masy ciała, a bilans zostanie oszacowany.",
       "needsExpenditure": "Twoje spożycie jest tutaj, ale w te same dni nie dotarła energia aktywna, więc nie ma jeszcze bilansu."
+    },
+    "meals": {
+      "title": "Posiłki",
+      "loadError": "Nie udało się wczytać posiłków.",
+      "kcal": "{value} kcal",
+      "protein": "{value} g białka",
+      "delete": "Usuń posiłek",
+      "deleteTitle": "Usunąć ten posiłek?",
+      "deleteBody": "Pozostanie usunięty, nawet jeśli aplikacja do śledzenia jedzenia zsynchronizuje go ponownie. Sumy dnia się nie zmienią.",
+      "type": {
+        "breakfast": "Śniadanie",
+        "lunch": "Obiad",
+        "dinner": "Kolacja",
+        "snack": "Przekąska",
+        "unknown": "Posiłek"
+      },
+      "after": {
+        "title": "Po posiłku",
+        "windowLabel": "Okres po posiłku",
+        "hours": "{count, plural, one {# h} few {# h} many {# h} other {# h}}",
+        "heartRate": "Tętno",
+        "glucose": "Glukoza",
+        "peak": "szczyt {value}",
+        "before": "30 min wcześniej {value}",
+        "nothing": "W tym okresie nic nie zapisano."
+      }
     }
   },
   "daily": {
@@ -14388,7 +14447,7 @@
     "noMatchTitle": "Brak wyników",
     "createTitle": "Dodaj wpis",
     "editTitle": "Edytuj wpis",
-    "formDescription": "Wymagana jest tylko nazwa.",
+    "formDescription": "Wystarczy nazwa lub placówka.",
     "name": "Nazwa",
     "specialty": "Specjalizacja",
     "practice": "Gabinet",
@@ -14917,7 +14976,6 @@
     "values": {
       "menuTitle": "Wartości pod ścieżkami",
       "trigger": "Wartości ({count})",
-      "noneInWindow": "Brak wartości w tym okresie",
       "series": {
         "BLOOD_PRESSURE_SYS": "Ciśnienie skurczowe",
         "BLOOD_PRESSURE_DIA": "Ciśnienie rozkurczowe"

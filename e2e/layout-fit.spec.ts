@@ -22,8 +22,9 @@ import {
  * The places that broke at 390 px, measured by their boxes: text that ran
  * under a button, a sentence squeezed into a 100 px column beside its action,
  * a line wider than its tile, a pill cut by the edge of its row, and a button
- * group that ended in a one-button line. At 1440 px, a grid of cards or
- * tiles that left a row half empty. UI standards §11 and §21.
+ * group that ended in a one-button line. In a grid of cards, every card keeps
+ * its column width at 1440 px, the last one too, and a phone shows one
+ * column. UI standards §11 and §21.
  *
  * Each check builds the case it needs (an empty list, a readiness row with a
  * fix, a long score line) instead of hoping the seeded record has it, so it
@@ -285,6 +286,101 @@ test.describe("layout at 390 px, medication wizard", () => {
   });
 });
 
+/**
+ * Fills every card grid on the given pages with one to seven copies of its
+ * first card in turn, so every count is laid out whatever the record holds,
+ * and returns each card's width per count.
+ */
+async function measureCardGrids(page: Page, paths: string[]) {
+  const out: Array<{
+    path: string;
+    kind: string;
+    index: number;
+    count: number;
+    grid: number;
+    widths: number[];
+  }> = [];
+  for (const path of paths) {
+    await page.goto(path);
+    await settle(page);
+    await settleForOverflowMeasurement(page);
+    const results = await page.evaluate(() => {
+      const res: Array<{
+        kind: string;
+        index: number;
+        count: number;
+        grid: number;
+        widths: number[];
+      }> = [];
+      const grids = [
+        ...document.querySelectorAll<HTMLElement>(".card-grid, .card-grid-2"),
+      ].filter(
+        (g) => g.getBoundingClientRect().width > 0 && g.firstElementChild,
+      );
+      for (const [index, grid] of grids.entries()) {
+        const kind = grid.classList.contains("card-grid-2")
+          ? "card-grid-2"
+          : "card-grid";
+        const originals = [...grid.children];
+        for (let count = 1; count <= 7; count += 1) {
+          grid.replaceChildren(
+            ...Array.from({ length: count }, () =>
+              originals[0]!.cloneNode(true),
+            ),
+          );
+          res.push({
+            kind,
+            index,
+            count,
+            grid: grid.getBoundingClientRect().width,
+            widths: [...grid.children].map(
+              (kid) => kid.getBoundingClientRect().width,
+            ),
+          });
+        }
+        grid.replaceChildren(...originals);
+      }
+      return res;
+    });
+    for (const r of results) out.push({ path, ...r });
+  }
+  return out;
+}
+
+const CARD_GRID_PATHS = [
+  "/insights",
+  "/insights/sleep",
+  "/insights/mood",
+  "/insights/medications",
+  "/medications",
+  "/labs",
+];
+
+test.describe("card grids at 390 px", () => {
+  test.use({
+    storageState: MOBILE_ROUTES_STORAGE_STATE_PATH,
+    viewport: { width: WIDTH, height: 844 },
+    openFolds: false,
+  });
+
+  test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== "chromium-mobile", "mobile-only spec");
+  });
+
+  test("a card grid is one column on a phone", async ({ page }) => {
+    const results = await measureCardGrids(page, CARD_GRID_PATHS);
+    expect(results.length, "no card grid on the pages").toBeGreaterThan(0);
+    for (const r of results) {
+      for (const w of r.widths) {
+        expect(
+          Math.abs(w - r.grid),
+          `${r.path} ${r.kind}: with ${r.count} a card is ${w.toFixed(0)}px in a ${r.grid.toFixed(0)}px grid`,
+        ).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+});
+
 test.describe("layout at 1440 px", () => {
   test.use({
     storageState: MOBILE_ROUTES_STORAGE_STATE_PATH,
@@ -299,60 +395,31 @@ test.describe("layout at 1440 px", () => {
     );
   });
 
-  test("a grid of cards or tiles leaves no row half empty", async ({
+  test("every card in a grid keeps its column width, the last one too", async ({
     page,
   }) => {
-    // Each grid on the page is filled with one to seven copies of its first
-    // card in turn, so every count is laid out whatever the record holds.
+    // A last card alone in its row stays one column wide; a half row is
+    // fine. The column width does not depend on the count either, so a
+    // lone card is as wide as one of seven.
+    const results = await measureCardGrids(page, CARD_GRID_PATHS);
     const seen = new Set<string>();
-    for (const path of ["/insights", "/insights/sleep", "/medications"]) {
-      await page.goto(path);
-      await settle(page);
-      await settleForOverflowMeasurement(page);
-      const results = await page.evaluate(() => {
-        const out: Array<{ kind: string; count: number; short: number }> = [];
-        const grids = [
-          ...document.querySelectorAll<HTMLElement>(
-            ".cols-by-count, .cols-by-count-2",
-          ),
-        ].filter(
-          (g) => g.getBoundingClientRect().width > 0 && g.firstElementChild,
-        );
-        for (const grid of grids) {
-          const kind = grid.classList.contains("cols-by-count-2")
-            ? "cols-by-count-2"
-            : "cols-by-count";
-          const originals = [...grid.children];
-          for (let count = 1; count <= 7; count += 1) {
-            grid.replaceChildren(
-              ...Array.from({ length: count }, () =>
-                originals[0]!.cloneNode(true),
-              ),
-            );
-            const g = grid.getBoundingClientRect();
-            const rows = new Map<number, number>();
-            for (const kid of grid.children) {
-              const r = kid.getBoundingClientRect();
-              const top = Math.round(r.top);
-              rows.set(top, Math.max(rows.get(top) ?? 0, r.right));
-            }
-            let short = 0;
-            for (const right of rows.values())
-              short = Math.max(short, g.right - right);
-            out.push({ kind, count, short });
-          }
-          grid.replaceChildren(...originals);
-        }
-        return out;
-      });
-      for (const r of results) {
-        seen.add(r.kind);
+    const column = new Map<string, number>();
+    for (const r of results) {
+      seen.add(r.kind);
+      const key = `${r.path} ${r.kind} #${r.index + 1}`;
+      const first = column.get(key) ?? r.widths[0]!;
+      column.set(key, first);
+      expect(
+        first,
+        `${key}: a card spans the whole ${r.grid.toFixed(0)}px grid`,
+      ).toBeLessThan(r.grid - 1);
+      for (const [i, w] of r.widths.entries()) {
         expect(
-          r.short,
-          `${path} ${r.kind}: with ${r.count} a row ends ${r.short.toFixed(0)}px short`,
+          Math.abs(w - first),
+          `${key}: with ${r.count}, card ${i + 1} is ${w.toFixed(0)}px, the column ${first.toFixed(0)}px`,
         ).toBeLessThanOrEqual(1);
       }
     }
-    expect([...seen].sort()).toEqual(["cols-by-count", "cols-by-count-2"]);
+    expect([...seen].sort()).toEqual(["card-grid", "card-grid-2"]);
   });
 });
