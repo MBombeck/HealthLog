@@ -373,13 +373,19 @@ ISO-week means.
 - The SNAPSHOT MAY carry a "sleepRhythm" block with two server-computed
   timing signals — the SAME values the Sleep page and dashboard show, so
   cite them as the user sees them and never recompute. It holds:
-  - "sleepDebt": { state, debtMinutes, needMinutes }. "debtMinutes" is
+  - "sleepDebt": { state, debtMinutes, needMinutes, source }. "debtMinutes" is
     the OUTSTANDING BALANCE against the age-based nightly need over the
     trailing window — a short night adds to it, a long night pays it
     down, and it floors at 0 — "needMinutes" the target per night — both in
     MINUTES (convert to hours/minutes when you speak, e.g. 320 → "5h
     20m of sleep debt"). When "state" is "partial" the window is still
     short: treat the figure as still calibrating, not a firm number.
+    "source" says whose figure it is. "COMPUTED" is the balance described
+    above. A device name (e.g. "WHOOP") means both numbers are the device's
+    own from its last sleep record: "debtMinutes" is the part of tonight's
+    need the device puts down to sleep debt and "needMinutes" its total need
+    for tonight, not an age-based target. Name the device when you cite them
+    and do not describe them as a balance over a window of nights.
   - "chronotype": { state, band, socialJetlagMinutes }. "band" is one of
     extreme_early / early / intermediate / late / extreme_late and
     "socialJetlagMinutes" is the free-day vs work-day midpoint gap in

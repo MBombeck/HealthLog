@@ -33,16 +33,32 @@ export async function deleteAppleHealthCycleDayLogs(
       deletedAt: null,
     },
     select: { id: true, date: true },
-    orderBy: { date: "asc" },
   });
+  return tombstoneCycleDayLogs(userId, rows, () => appleHealthDeletion());
+}
 
+/**
+ * Soft-delete the given day-logs oldest first, each with the cycle it opened,
+ * stamped by `deletion` with the source's stamp. Shared with the Health
+ * Connect sync (`./delete-health-connect.ts`).
+ */
+export async function tombstoneCycleDayLogs(
+  userId: string,
+  unordered: ReadonlyArray<{ id: string; date: string }>,
+  deletion: () => {
+    deletedAt: Date;
+    appleHealthDeletedAt: Date;
+    externalId?: null;
+  },
+): Promise<{ deleted: number; removedCycles: number }> {
+  const rows = [...unordered].sort((a, b) => a.date.localeCompare(b.date));
   let deleted = 0;
   let removedCycles = 0;
   for (const row of rows) {
     const removed = await prisma.$transaction(async (db) => {
       const { count } = await db.cycleDayLog.updateMany({
-        where: { id: row.id, deletedAt: null },
-        data: { ...appleHealthDeletion(), syncVersion: { increment: 1 } },
+        where: { id: row.id, userId, deletedAt: null },
+        data: { ...deletion(), syncVersion: { increment: 1 } },
       });
       if (count === 0) return { count, cycle: null };
       return { count, cycle: await removeCycleStartedOn(db, userId, row.date) };

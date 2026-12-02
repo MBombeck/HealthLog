@@ -67,14 +67,56 @@ async function expectNoSeriousViolations(page: Page, label: string) {
   expect(blocking, `axe on ${label}`).toEqual([]);
 }
 
-/** The row opens the instrument's sheet; Start sits in its footer. */
+/** The card's primary action starts the check-in at once, with no sheet. */
 async function startInstrument(page: Page, id: string) {
   await page
-    .locator(`[data-slot="instrument-row"][data-instrument="${id}"]`)
-    .locator('[data-slot="list-item-action"]')
+    .locator(`[data-slot="instrument-card"][data-instrument="${id}"]`)
+    .locator('[data-slot="instrument-card-start"]')
     .click();
-  await page.locator('[data-slot="instrument-detail-start"]').click();
 }
+
+test.describe("mental-health landing", () => {
+  test.use({ storageState: STORAGE_STATE_PATH });
+
+  test("a card starts its check-in at once; results sit behind History", async ({
+    page,
+  }) => {
+    await page.goto("/mental-wellbeing");
+    const card = page.locator(
+      '[data-slot="instrument-card"][data-instrument="GAD7"]',
+    );
+    await expect(card).toBeVisible();
+    // The card shows no score and no range before the check-in.
+    await expect(card.locator('[data-slot="result-score"]')).toHaveCount(0);
+    await expect(page.locator('[data-slot="instrument-detail"]')).toHaveCount(
+      0,
+    );
+
+    // A tap anywhere on the card starts it: no sheet in between.
+    // Near the title, away from the buttons: the start target covers it.
+    await card.click({ position: { x: 24, y: 24 } });
+    const wizard = page.locator(
+      '[data-slot="mental-health-check-in"][data-instrument="GAD7"]',
+    );
+    await expect(wizard).toBeVisible();
+    await expect(page.locator('[data-slot="instrument-detail"]')).toHaveCount(
+      0,
+    );
+    await wizard.locator('[data-slot="check-in-back-to-landing"]').click();
+
+    // History opens the results, with no start beside them.
+    const history = card.locator('[data-slot="instrument-card-history"]');
+    if (await history.isEnabled()) {
+      await history.click();
+      await expect(
+        page.locator('[data-slot="instrument-detail"]'),
+      ).toBeVisible();
+      await expect(
+        page.locator('[data-slot="instrument-detail-start"]'),
+      ).toHaveCount(0);
+    }
+  });
+});
 
 test.describe("mental-health check-in, every instrument", () => {
   test.use({ storageState: STORAGE_STATE_PATH });
