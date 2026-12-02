@@ -12,6 +12,16 @@ import { STORAGE_STATE_PATH } from "./setup/global-setup";
  * calendar switch is a stored preference and the goal is a stored value.
  * Run beside each other, one test's "off" is the other's missing calendar,
  * so the file runs its tests one after another.
+ *
+ * The file runs with reduced motion. On the CI runner's headless Chromium,
+ * the first frame of this sheet's slide-in now and then never reaches the
+ * screen: the page keeps answering, but stops drawing frames for good, so
+ * any click into the sheet waits on a stability check that cannot finish
+ * (about 1 in 200 openings on the runner, never locally). A plain anchor
+ * for the link rows, prefetch off, touch off and a scale factor of 1 all
+ * still stalled; with reduced motion it did not, in 2,400 openings. The
+ * spec checks the stored preference, not the motion, which
+ * `bottom-sheet.spec.ts` covers in WebKit.
  */
 test.describe.configure({ mode: "serial" });
 
@@ -19,6 +29,7 @@ test.describe("workouts page", () => {
   test.use({
     storageState: STORAGE_STATE_PATH,
     viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
   });
 
   test("draws the month and pages back", async ({ page }) => {
