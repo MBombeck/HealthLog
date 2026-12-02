@@ -2717,6 +2717,7 @@
       "timeLabel": "Godzina",
       "doseLabel": "Dawka",
       "doseHint": "Wstępnie wpisana zaplanowana dawka. Zmień ją tylko, jeśli przyjęto inną ilość.",
+      "injectionSiteLabel": "Miejsce wstrzyknięcia",
       "countsFor": "Liczy się jako dawka z {time}.",
       "countsForLate": "Liczy się jako dawka z {time}, z opóźnieniem.",
       "countsForEarly": "Liczy się jako dawka z {time}, przyjęta wcześniej.",

@@ -74,6 +74,8 @@ export interface DoseHistoryLedgerProps {
   medicationName: string;
   /** The configured dose, the add form's starting dose. */
   medicationDose?: string;
+  /** #1784 — the sites the add form offers, resolved by the server. */
+  offeredInjectionSites?: string[];
   schedules: LedgerSchedule[];
   /** Trailing window in days the ledger renders. Defaults to 90. */
   windowDays?: number;
@@ -83,6 +85,7 @@ export function DoseHistoryLedger({
   medicationId,
   medicationName,
   medicationDose,
+  offeredInjectionSites,
   schedules,
   windowDays = 90,
 }: DoseHistoryLedgerProps) {
@@ -237,6 +240,7 @@ export function DoseHistoryLedger({
           medicationId={medicationId}
           medicationName={medicationName}
           medicationDose={medicationDose}
+          offeredInjectionSites={offeredInjectionSites}
           schedules={schedules}
           ledgerKey={queryKey}
         />

@@ -7,10 +7,7 @@ import { Loader2 } from "lucide-react";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { Button } from "@/components/ui/button";
 import { InjectionSitePicker } from "@/components/medications/injection-site-picker";
-import {
-  effectiveAllowedSites,
-  type InjectionSiteKey,
-} from "@/lib/medications/injection-sites";
+import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
 import { useTranslations } from "@/lib/i18n/context";
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -20,18 +17,16 @@ import { EmptyState } from "@/components/ui/empty-state";
  * Shown after a taken dose for a medication with
  * `deliveryForm === "INJECTION"` and `trackInjectionSites === true`. The
  * capture is OPTIONAL and always skippable — closing or "skip" records
- * no site, the dose stays logged regardless. The picker is constrained
- * to the medication's effective allowed set (per-medication allowed sites
- * minus the user's global exclusion), and the rotation suggestion runs
- * within that set.
+ * no site, the dose stays logged regardless. The picker offers exactly
+ * the sites the server resolved for the medication (`offeredInjectionSites`:
+ * its allowed sites minus the account's exclusion), and the rotation
+ * suggestion runs within that set.
  */
 interface LogInjectionSiteDialogProps {
   open: boolean;
   medicationName: string;
-  /** Per-medication allowed / preferred sites ([] = no restriction). */
-  allowedInjectionSites: ReadonlyArray<InjectionSiteKey>;
-  /** User-level global exclusion deny-list. */
-  globalExcludedInjectionSites: ReadonlyArray<InjectionSiteKey>;
+  /** The sites to offer, as the server resolved them. */
+  sites: ReadonlyArray<InjectionSiteKey>;
   /** Recent rotation history (most recent first) for the dashed-ring hint. */
   history: ReadonlyArray<InjectionSiteKey>;
   /**
@@ -48,8 +43,7 @@ interface LogInjectionSiteDialogProps {
 export function LogInjectionSiteDialog({
   open,
   medicationName,
-  allowedInjectionSites,
-  globalExcludedInjectionSites,
+  sites: allowed,
   history,
   onConfirm,
   onSkip,
@@ -62,11 +56,6 @@ export function LogInjectionSiteDialog({
   // parent throws on failure so a rejected PATCH keeps the dialog (and the
   // chosen site) in place.
   const [submitting, setSubmitting] = useState(false);
-
-  const allowed = effectiveAllowedSites(
-    allowedInjectionSites,
-    globalExcludedInjectionSites,
-  );
 
   async function handleConfirm() {
     if (selected === null || submitting) return;

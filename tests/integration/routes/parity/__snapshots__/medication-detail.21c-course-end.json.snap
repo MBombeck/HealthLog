@@ -85,6 +85,7 @@
       "courseCount": 2,
       "previousCourseEndedOn": "2026-08-31",
       "canStartCourse": false,
+      "offeredInjectionSites": [],
       "nextDueAt": "2026-10-16T06:00:00.000Z",
       "remindersActive": true,
       "nextDueOverdue": false,

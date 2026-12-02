@@ -274,6 +274,12 @@ export const medicationResource = z
       .array(injectionSiteEnum)
       .optional()
       .describe("The sites the rotation offers; empty means every site."),
+    offeredInjectionSites: z
+      .array(injectionSiteEnum)
+      .optional()
+      .describe(
+        "The sites a site picker offers for this medication, resolved by the server: `allowedInjectionSites` (every site when it is empty) minus the account's `globalExcludedInjectionSites`, in canonical order. Empty when the medication is not an `INJECTION` or does not track its sites. Clients render this list and do not re-derive it.",
+      ),
     externalSource: z
       .literal("APPLE_HEALTH")
       .nullable()

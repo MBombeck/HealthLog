@@ -80,6 +80,8 @@ interface Schedule {
 export interface MedicationOption extends DefaultMedicationOption {
   dose: string;
   schedules: Schedule[];
+  /** #1784 — the sites the server offers for the medication. */
+  offeredInjectionSites?: string[];
   /**
    * The server's answer to "does this medication offer a dose today"
    * (active, intake tracked, course includes today; see

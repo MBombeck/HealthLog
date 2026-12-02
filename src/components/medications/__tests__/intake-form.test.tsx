@@ -312,6 +312,34 @@ describe("IntakeFormFields", () => {
   });
 });
 
+describe("IntakeFormFields injection site (#1784)", () => {
+  it("offers exactly the sites the server resolved for the medication", () => {
+    const html = render({
+      takenAt: "2026-06-01T07:10",
+      medication: {
+        ...MED,
+        offeredInjectionSites: ["ABDOMEN_LEFT", "THIGH_RIGHT"],
+      },
+    });
+    expect(html).toContain('data-slot="intake-form-injection-site"');
+    expect(html).toContain(">Injection site<");
+    const options = [...html.matchAll(/<option value="([A-Z_]+)"/g)].map(
+      (m) => m[1],
+    );
+    expect(options).toEqual(["ABDOMEN_LEFT", "THIGH_RIGHT"]);
+  });
+
+  it("has no site field when the medication offers none", () => {
+    for (const offeredInjectionSites of [undefined, null, []]) {
+      const html = render({
+        takenAt: "2026-06-01T07:10",
+        medication: { ...MED, offeredInjectionSites },
+      });
+      expect(html).not.toContain('data-slot="intake-form-injection-site"');
+    }
+  });
+});
+
 describe("IntakeFormFields on a weekly medication", () => {
   const WEEKLY: IntakeFormMedication = {
     ...MED,

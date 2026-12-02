@@ -9,7 +9,8 @@
  * fields, in this order, with these labels:
  *
  *   Medication (when the form is not opened from one) · Taken / Skipped ·
- *   Time · Dose · where it counts ("Counts for the 08:00 dose").
+ *   Time · Dose · Injection site (when the server offers sites for the
+ *   medication) · where it counts ("Counts for the 08:00 dose").
  *
  * The caller owns the frame (sheet, footer) and the submit button; the state
  * and the write live here.
@@ -27,6 +28,10 @@ import { MedicationNote } from "@/components/medications/medication-note";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { formatDose } from "@/lib/medications/format-dose";
 import { DOSE_STATE_TERM } from "@/lib/medications/dose-state/terms";
+import {
+  describeInjectionSite,
+  type InjectionSiteKey,
+} from "@/lib/medications/injection-sites";
 import {
   attributeIntake,
   slotFieldsOf,
@@ -50,6 +55,15 @@ export interface IntakeFormMedication {
   dose: string;
   note?: string | null;
   schedules: IntakeFormSchedule[];
+  /** The sites the server offers for this medication (#1784); none hides the field. */
+  offeredInjectionSites?: string[] | null;
+}
+
+/** The sites the form offers for a medication, as the server resolved them. */
+function offeredSites(
+  medication: IntakeFormMedication | undefined,
+): InjectionSiteKey[] {
+  return (medication?.offeredInjectionSites ?? []) as InjectionSiteKey[];
 }
 
 /** `YYYY-MM-DDTHH:mm` in the browser's local time, the date-time field's value. */
@@ -76,6 +90,7 @@ export function useIntakeFormState({
   const [outcome, setOutcome] = useState<IntakeOutcome>("taken");
   const [doseOverride, setDoseOverride] = useState<string | null>(null);
   const [countNear, setCountNear] = useState(true);
+  const [injectionSite, setInjectionSite] = useState<InjectionSiteKey | "">("");
 
   const { status: slotsStatus, slots } = useIntakeDaySlots({
     medicationId: medication?.id,
@@ -110,6 +125,11 @@ export function useIntakeFormState({
     return medication.dose ?? "";
   }, [medication, attribution]);
   const dose = doseOverride ?? configuredDose;
+  // A site only counts while the medication offers it.
+  const site =
+    injectionSite !== "" && offeredSites(medication).includes(injectionSite)
+      ? injectionSite
+      : null;
 
   return {
     takenAt,
@@ -124,8 +144,13 @@ export function useIntakeFormState({
     countNear,
     setCountNear,
     attribution,
-    /** A medication switch starts its dose over. */
-    resetForMedication: () => setDoseOverride(null),
+    injectionSite: site,
+    setInjectionSite,
+    /** A medication switch starts its dose and its site over. */
+    resetForMedication: () => {
+      setDoseOverride(null);
+      setInjectionSite("");
+    },
   };
 }
 
@@ -139,6 +164,7 @@ export function intakeWriteOf(form: IntakeFormState): {
   forceSlotInstant?: string;
   extraDose?: true;
   doseTaken?: string;
+  injectionSite?: InjectionSiteKey;
 } {
   const skipped = form.outcome === "skipped";
   const trimmed = form.dose.trim();
@@ -149,6 +175,9 @@ export function intakeWriteOf(form: IntakeFormState): {
     takenAt: new Date(form.takenAt).toISOString(),
     ...slotFieldsOf(form.attribution),
     ...(deviates ? { doseTaken: trimmed } : {}),
+    ...(!skipped && form.injectionSite
+      ? { injectionSite: form.injectionSite }
+      : {}),
   };
 }
 
@@ -254,6 +283,7 @@ export function IntakeFormFields({
   const skipped = form.outcome === "skipped";
   // A day without an open slot has no dose to skip.
   const canSkip = form.canSkip;
+  const sites = offeredSites(medication);
 
   return (
     <div className="space-y-4" data-slot="intake-form">
@@ -334,6 +364,32 @@ export function IntakeFormFields({
           <p className="text-muted-foreground text-xs">
             {t("medications.intakeForm.doseHint")}
           </p>
+        </div>
+      )}
+
+      {!skipped && sites.length > 0 && (
+        <div className="space-y-2">
+          <Label htmlFor={`${idPrefix}-injection-site`}>
+            {t("medications.intakeForm.injectionSiteLabel")}
+          </Label>
+          <NativeSelect
+            id={`${idPrefix}-injection-site`}
+            data-slot="intake-form-injection-site"
+            data-testid={
+              testIdPrefix ? `${testIdPrefix}-injection-site` : undefined
+            }
+            value={form.injectionSite ?? ""}
+            onChange={(e) =>
+              form.setInjectionSite(e.target.value as InjectionSiteKey | "")
+            }
+          >
+            <option value="">–</option>
+            {sites.map((site) => (
+              <option key={site} value={site}>
+                {t(describeInjectionSite(site))}
+              </option>
+            ))}
+          </NativeSelect>
         </div>
       )}
 
