@@ -253,46 +253,91 @@ describe("withDefaultTiles", () => {
 describe("settleTileChoice", () => {
   const stored = resolveDashboardLayout(null);
   const served = applyDefaultTiles(stored, ["bp", "pulse", "weight"]);
+  const delivered = (tiles: string[] | null) => async () => tiles;
   const tileOnIds = (l: { widgets?: DashboardLayout["widgets"] }) =>
     (l.widgets ?? [])
       .filter((w) => w.tileVisible)
       .map((w) => w.id)
       .sort();
 
-  it("keeps the stored tiles when a save sends the served set back", () => {
-    const out = settleTileChoice(stored, served);
+  it("keeps the stored tiles when a save sends the served set back", async () => {
+    const out = await settleTileChoice(
+      stored,
+      served,
+      delivered(["bp", "pulse", "weight"]),
+    );
     expect(out.tilesCustomized).toBeUndefined();
     expect(tileOnIds(out)).toEqual(tileOnIds(stored));
     expect(isTileChoiceDeliberate(resolveDashboardLayout(out))).toBe(false);
   });
 
-  it("stores and marks a tile edit, marked or not", () => {
+  it("stores a tile hidden from the served six by a client that does not mark it", async () => {
+    // The default set is six; an app build without `tilesCustomized` hides
+    // one and sends five, every one of them on in the stored layout.
+    const six = ["bp", "pulse", "sleep", "steps", "weight", "mood"];
+    const five = applyDefaultTiles(
+      stored,
+      six.filter((id) => id !== "sleep"),
+    );
+    const out = await settleTileChoice(stored, five, delivered(six));
+    expect(out.tilesCustomized).toBe(true);
+    expect(tileOnIds(out)).toEqual(
+      ["bp", "pulse", "steps", "weight", "mood"].sort(),
+    );
+    expect(isTileChoiceDeliberate(resolveDashboardLayout(out))).toBe(true);
+  });
+
+  it("reads the served set only when the save could be an echo", async () => {
+    let reads = 0;
+    const counted = async () => {
+      reads += 1;
+      return ["bp"];
+    };
     const edited = {
       ...stored,
       widgets: stored.widgets.map((w) =>
         w.id === "hrv" ? { ...w, tileVisible: false } : w,
       ),
     };
-    const out = settleTileChoice(stored, edited);
+    await settleTileChoice(stored, stored, counted);
+    await settleTileChoice(stored, edited, counted);
+    expect(reads).toBe(0);
+  });
+
+  it("stores and marks a tile edit, marked or not", async () => {
+    const edited = {
+      ...stored,
+      widgets: stored.widgets.map((w) =>
+        w.id === "hrv" ? { ...w, tileVisible: false } : w,
+      ),
+    };
+    const out = await settleTileChoice(stored, edited, delivered(null));
     expect(out.tilesCustomized).toBe(true);
     expect(tileOnIds(out)).not.toContain("hrv");
-    const marked = settleTileChoice(stored, {
-      ...served,
-      tilesCustomized: true,
-    });
+    const marked = await settleTileChoice(
+      stored,
+      { ...served, tilesCustomized: true },
+      delivered(null),
+    );
     expect(tileOnIds(marked)).toEqual(["bp", "pulse", "weight"]);
-    const pinned = settleTileChoice(stored, {
-      ...served,
-      widgets: served.widgets.map((w) =>
-        w.id === "bp" ? { ...w, pinned: true } : w,
-      ),
-    });
+    const pinned = await settleTileChoice(
+      stored,
+      {
+        ...served,
+        widgets: served.widgets.map((w) =>
+          w.id === "bp" ? { ...w, pinned: true } : w,
+        ),
+      },
+      delivered(["bp", "pulse", "weight"]),
+    );
     expect(pinned.tilesCustomized).toBe(true);
   });
 
-  it("stores what an account that already chose sends", () => {
+  it("stores what an account that already chose sends", async () => {
     const chosen = { ...stored, tilesCustomized: true };
-    expect(settleTileChoice(chosen, served)).toBe(served);
+    expect(await settleTileChoice(chosen, served, delivered(null))).toBe(
+      served,
+    );
   });
 });
 

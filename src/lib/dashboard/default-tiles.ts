@@ -177,17 +177,22 @@ export function withDefaultTiles<L extends DashboardLayout>(
 /**
  * The tile flags a layout save stores, decided here rather than by each
  * client. An account on the default set is shown the default set, so a save
- * that sends the served tiles back (at most six of its stored switched-on
- * tiles, none pinned anew) carries the server's flags, not the owner's: the
- * stored ones stay and the account keeps getting the default set. Any other
- * change to a tile's switch or pin is a choice and is stored and marked as
- * one, from any client, whether or not it sent `tilesCustomized`. An account
- * that already chose stores what it sends.
+ * that sends exactly the served tiles back (none pinned anew) carries the
+ * server's flags, not the owner's: the stored ones stay and the account
+ * keeps getting the default set. Which set was served is worked out again
+ * (`delivered`), only when the switched-on tiles could be it: six or fewer,
+ * all of them on in the stored layout. A client that does not send
+ * `tilesCustomized` and hides one of the six sends five such tiles, and only
+ * the comparison tells that from an echo. Any other change to a tile's
+ * switch or pin is a choice and is stored and marked as one, from any
+ * client, whether or not it sent `tilesCustomized`. An account that already
+ * chose stores what it sends.
  */
-export function settleTileChoice<L extends Partial<DashboardLayout>>(
+export async function settleTileChoice<L extends Partial<DashboardLayout>>(
   stored: DashboardLayout,
   incoming: L,
-): L {
+  delivered: () => Promise<readonly string[] | null>,
+): Promise<L> {
   if (!incoming.widgets || isTileChoiceDeliberate(stored)) return incoming;
   if (incoming.tilesCustomized === true) return incoming;
   const storedById = new Map(stored.widgets.map((w) => [w.id, w]));
@@ -204,15 +209,20 @@ export function settleTileChoice<L extends Partial<DashboardLayout>>(
   const on = tiles.filter(tileOn);
   const unchanged = tiles.every((w) => tileOn(w) === storedOn(w.id));
   if (unchanged && !pinChanged) return incoming;
-  const servedSet =
-    on.length <= MAX_DEFAULT_TILES && on.every((w) => storedOn(w.id));
-  if (servedSet && !pinChanged) {
-    return {
-      ...incoming,
-      widgets: incoming.widgets.map((w) =>
-        storedById.has(w.id) ? { ...w, tileVisible: storedOn(w.id) } : w,
-      ),
-    };
+  const mayBeServed =
+    !pinChanged &&
+    on.length <= MAX_DEFAULT_TILES &&
+    on.every((w) => storedOn(w.id));
+  if (mayBeServed) {
+    const served = new Set(await delivered());
+    if (on.length === served.size && on.every((w) => served.has(w.id))) {
+      return {
+        ...incoming,
+        widgets: incoming.widgets.map((w) =>
+          storedById.has(w.id) ? { ...w, tileVisible: storedOn(w.id) } : w,
+        ),
+      };
+    }
   }
   return { ...incoming, tilesCustomized: true };
 }

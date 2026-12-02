@@ -82,6 +82,13 @@ export interface WhoopCycle {
     average_heart_rate: number;
     max_heart_rate: number;
   } | null;
+  /**
+   * Steps taken during the cycle (on the API since 2026-09-23, under the
+   * `read:cycles` scope the connection already holds). The open cycle
+   * reports the steps so far. Null when the cycle has no step data, absent
+   * on a record fetched before the field existed.
+   */
+  step_count?: number | null;
 }
 
 /** Workout activity record. */

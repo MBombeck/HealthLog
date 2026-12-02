@@ -95,6 +95,7 @@ export const MEASUREMENT_TYPE_LABEL_KEYS: Record<MeasurementType, string> = {
   SLEEP_EFFICIENCY: "measurements.typeSleepEfficiency",
   SLEEP_CONSISTENCY: "measurements.typeSleepConsistency",
   SLEEP_NEED: "measurements.typeSleepNeed",
+  SLEEP_DEBT: "measurements.typeSleepDebt",
   ENERGY_EXPENDITURE_KJ: "measurements.typeEnergyExpenditureKj",
   // ── v1.12.8 — WHOOP cycle + sleep coverage completion ──
   AVERAGE_HEART_RATE: "measurements.typeAverageHeartRate",

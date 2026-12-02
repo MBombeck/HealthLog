@@ -19,6 +19,10 @@ vi.mock("@/lib/logging/context", () => ({ annotate: vi.fn() }));
 vi.mock("@/lib/logging/background", () => ({
   withBackgroundEvent: vi.fn(),
 }));
+// No connected device holds a maximum heart rate: the age estimate stands.
+vi.mock("@/lib/workouts/measured-hr-max", () => ({
+  userHrMax: vi.fn(async () => 185),
+}));
 vi.mock("@/lib/db", () => ({
   prisma: {
     $executeRaw: vi.fn(),

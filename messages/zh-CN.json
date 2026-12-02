@@ -1102,6 +1102,7 @@
     "typeSleepEfficiency": "睡眠效率",
     "typeSleepConsistency": "睡眠一致性",
     "typeSleepNeed": "睡眠需求",
+    "typeSleepDebt": "睡眠债",
     "typeEnergyExpenditureKj": "能量消耗",
     "typeAverageHeartRate": "平均心率",
     "typeMaxHeartRate": "最高心率",
@@ -4130,6 +4131,7 @@
         "statsStepCount": "步数",
         "statsElevation": "爬升",
         "statsPace": "配速",
+        "statsStrain": "负荷",
         "statsAerobicEffect": "有氧训练效果",
         "statsAnaerobicEffect": "无氧训练效果",
         "statsTrainingLoad": "训练负荷",
@@ -12142,7 +12144,6 @@
     "pageTitle": "心理健康",
     "attributionLabel": "来源标注",
     "choosePrompt": "选择一项自评",
-    "start": "开始",
     "back": "返回",
     "submit": "查看我的结果",
     "submitting": "正在保存……",
@@ -12153,6 +12154,12 @@
       "gad7": "GAD-7（担忧）",
       "who5": "WHO-5（幸福感）",
       "sci": "SCI（睡眠）"
+    },
+    "topic": {
+      "phq9": "情绪",
+      "gad7": "担忧",
+      "who5": "幸福感",
+      "sci": "睡眠"
     },
     "functionalOptionalHint": "可选：不回答此题也可以提交。",
     "result": {
@@ -12262,7 +12269,6 @@
     "next": "下一步",
     "lastResult": "上次测试",
     "lastScore": "上次结果",
-    "noResultYet": "还没有自评记录",
     "backToList": "概览",
     "followUpHint": {
       "phq9": "你的分数处于“与专业人员谈谈可能有帮助”的范围。",
@@ -12270,7 +12276,6 @@
       "who5": "幸福感分数在 50 或以下值得进一步留意。如果你愿意，本页的 PHQ-9 自评会更深入地了解情绪。",
       "sci": "在该问卷背后的研究中，16分或以下与可能的失眠相关。如果睡眠不佳持续困扰你，与专业人员谈谈可能有帮助。"
     },
-    "openDetail": "显示详情",
     "historyLoadError": "无法加载你的评估历史",
     "historyLoadErrorHint": "这并不表示你没有结果；是列表没能取回。请重试。",
     "privacyNote": "你的回答会加密存储。回答与分数绝不会进入 AI 教练、任何其他 AI 功能，或你连接的 AI 助手。",
@@ -12326,6 +12331,13 @@
       "showTranslation": "显示译文",
       "resultUnvalidated": "以尚未经过科学验证的译文作答；请将结果视为参考。",
       "historyUnvalidated": "以尚未经过科学验证的译文作答"
+    },
+    "card": {
+      "fill": "填写",
+      "history": "历史",
+      "lastTaken": "上次填写",
+      "neverTaken": "尚未填写",
+      "questions": "{count, plural, other {# 题}}"
     }
   },
   "records": {
