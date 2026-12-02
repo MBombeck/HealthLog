@@ -18,6 +18,7 @@ import { useCardDoseSnooze } from "@/components/medications/card-parts/use-dose-
 import { useWeekdayLabel } from "@/components/medications/card-parts/medication-next-last-slot";
 import { DoseStateLabel } from "@/components/medications/dose-state-label";
 import { useMedicationIntake } from "@/components/medications/use-medication-intake";
+import { useInjectionSitePrompt } from "@/components/medications/use-injection-site-prompt";
 import { formatUnitCount } from "@/components/medications/units-per-dose";
 import { useAuth } from "@/hooks/use-auth";
 import { apiGet } from "@/lib/api/api-fetch";
@@ -140,7 +141,11 @@ export function OverviewStatusSection({
     courseStatus !== "ENDED" &&
     courseStatus !== "UPCOMING";
   const takeSlot = cardTakeSlot(currentDose, medication.nextDueAt, now);
-  const { intakeLoading, recordIntake } = useMedicationIntake({ medication });
+  const sitePrompt = useInjectionSitePrompt(medication);
+  const { intakeLoading, recordIntake } = useMedicationIntake({
+    medication,
+    onRecorded: sitePrompt.onRecorded,
+  });
   const snooze = useCardDoseSnooze({
     ...medication,
     trackIntake: !recordOnly,
@@ -187,6 +192,7 @@ export function OverviewStatusSection({
               snooze={snooze}
             />
           )}
+          {sitePrompt.dialog}
         </li>
         {/* As-needed never reminds; the row would only mislead. */}
         {!asNeeded && !recordOnly && (

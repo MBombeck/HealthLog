@@ -58,6 +58,8 @@ export interface LogIntakeMedication extends DefaultMedicationOption {
   dose: string;
   /** #1371 — the person's own note, shown under the picker when present. */
   note?: string | null;
+  /** #1784 — the sites the server offers for the medication. */
+  offeredInjectionSites?: string[];
   schedules: LogIntakeSchedule[];
 }
 

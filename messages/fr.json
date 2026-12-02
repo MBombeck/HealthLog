@@ -2717,6 +2717,7 @@
       "timeLabel": "Heure",
       "doseLabel": "Dose",
       "doseHint": "Préremplie avec la dose prévue. Ne la changez que si vous avez pris une autre quantité.",
+      "injectionSiteLabel": "Site d'injection",
       "countsFor": "Compte pour la dose de {time}.",
       "countsForLate": "Compte pour la dose de {time}, comme prise en retard.",
       "countsForEarly": "Compte pour la dose de {time}, prise en avance.",

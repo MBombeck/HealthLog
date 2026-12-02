@@ -28,6 +28,7 @@ import {
   estimateUnitsRunwayDays,
 } from "@/lib/medications/supply-runway";
 import { serializeScheduleUnitsPerDose } from "@/lib/medications/schedule-units-dto";
+import { offeredInjectionSites } from "@/lib/medications/injection-sites";
 import {
   dueSchedules,
   isRecordOnly,
@@ -286,6 +287,12 @@ export async function medicationDetail(input: {
     )
   ).get(id);
 
+  // #1784 — the account-wide exclusion behind `offeredInjectionSites`.
+  const siteOwner = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { globalExcludedInjectionSites: true },
+  });
+
   const body = {
     // The row with its sealed note swapped for the decrypted `note` (#1371);
     // the ciphertext column never leaves the server.
@@ -297,6 +304,11 @@ export async function medicationDetail(input: {
     category,
     categoryLabel,
     ...courseFields,
+    // #1784 — the sites a picker offers, resolved (see the list read).
+    offeredInjectionSites: offeredInjectionSites(
+      medication,
+      siteOwner?.globalExcludedInjectionSites ?? [],
+    ),
     nextDueAt: display ? display.at.toISOString() : null,
     // The server's own reminder decision, published resolved.
     remindersActive: sendsMedicationReminders(medication, {
