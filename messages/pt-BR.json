@@ -11327,7 +11327,8 @@
       "openCollapsed": "Nenhuma",
       "orderWithinGroups": "A ordem vale dentro de cada categoria.",
       "orderHeading": "Ordem das categorias",
-      "orderDefault": "Até você mover uma, as categorias integradas seguem uma ordem fixa, as suas vêm em ordem alfabética e {other} fica por último."
+      "orderDefault": "Até você mover uma, as categorias integradas seguem uma ordem fixa, as suas vêm em ordem alfabética e {other} fica por último.",
+      "singleCategory": "Todos os seus valores estão em uma única categoria, então a lista fica sem grupos."
     },
     "sourceRange": {
       "fromReport": "Faixa do laboratório {range}",

@@ -11327,7 +11327,8 @@
       "openCollapsed": "Nessuna",
       "orderWithinGroups": "L’ordine vale all’interno di ogni categoria.",
       "orderHeading": "Ordine delle categorie",
-      "orderDefault": "Finché non ne sposti una, le categorie predefinite seguono un ordine fisso, le tue l’ordine alfabetico e {other} viene per ultima."
+      "orderDefault": "Finché non ne sposti una, le categorie predefinite seguono un ordine fisso, le tue l’ordine alfabetico e {other} viene per ultima.",
+      "singleCategory": "Tutti i tuoi valori rientrano in una sola categoria, quindi l’elenco resta senza gruppi."
     },
     "sourceRange": {
       "fromReport": "Intervallo del laboratorio {range}",

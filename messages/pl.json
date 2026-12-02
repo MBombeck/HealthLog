@@ -11327,7 +11327,8 @@
       "openCollapsed": "Żadne",
       "orderWithinGroups": "Kolejność obowiązuje w obrębie każdej kategorii.",
       "orderHeading": "Kolejność kategorii",
-      "orderDefault": "Dopóki żadnej nie przesuniesz, wbudowane kategorie mają stałą kolejność, twoje własne idą alfabetycznie, a {other} na końcu."
+      "orderDefault": "Dopóki żadnej nie przesuniesz, wbudowane kategorie mają stałą kolejność, twoje własne idą alfabetycznie, a {other} na końcu.",
+      "singleCategory": "Wszystkie Twoje wartości należą do jednej kategorii, więc lista pozostaje bez grup."
     },
     "sourceRange": {
       "fromReport": "Zakres laboratorium {range}",

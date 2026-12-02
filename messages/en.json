@@ -11327,7 +11327,8 @@
       "openCollapsed": "None",
       "orderWithinGroups": "The order applies within each category.",
       "orderHeading": "Category order",
-      "orderDefault": "Until you move one, built-in categories keep a fixed order, your own follow alphabetically and {other} comes last."
+      "orderDefault": "Until you move one, built-in categories keep a fixed order, your own follow alphabetically and {other} comes last.",
+      "singleCategory": "All your values fall into one category, so the list stays flat."
     },
     "sourceRange": {
       "fromReport": "Lab's range {range}",

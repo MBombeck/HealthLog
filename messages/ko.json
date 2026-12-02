@@ -11327,7 +11327,8 @@
       "openCollapsed": "없음",
       "orderWithinGroups": "순서는 각 카테고리 안에서 적용돼요.",
       "orderHeading": "카테고리 순서",
-      "orderDefault": "직접 옮기기 전에는 기본 카테고리가 정해진 순서로, 직접 만든 카테고리가 가나다순으로 이어지고 {other}가 마지막에 와요."
+      "orderDefault": "직접 옮기기 전에는 기본 카테고리가 정해진 순서로, 직접 만든 카테고리가 가나다순으로 이어지고 {other}가 마지막에 와요.",
+      "singleCategory": "모든 값이 한 카테고리에 속해 있어 목록을 그룹으로 나누지 않습니다."
     },
     "sourceRange": {
       "fromReport": "검사기관 범위 {range}",
