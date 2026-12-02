@@ -39,6 +39,25 @@ Two honest limits, set by the API itself:
 There is **no webhook** at launch: Google Health syncs on the safety-net cron
 pull, the same model as Oura and Polar.
 
+## Before you start: the Google account needs a Google Health profile
+
+The Google account you connect must already have an active Google Health
+profile. It gets one when its owner signs in to the Google Health mobile app
+with that Google account and either creates a profile there or migrates an
+existing Fitbit account to it. A classic Fitbit login that has not been
+migrated to a Google account is not visible to the API.
+
+Without that profile, Google's consent screen still completes, but the first
+API call answers `400 FAILED_PRECONDITION` with the reason
+`ACCOUNT_NOT_LINKED` ("The account is not linked to Google Health"). HealthLog
+then returns to Settings with "The token exchange with Google failed" and
+stores no connection. Create or migrate the profile in the app, then click
+**Connect with Google** again. If Google shows "Can't use Fitbit with this
+Google Account", the email address is still registered as a classic Fitbit
+account and needs migrating first. Sources:
+[Troubleshooting](https://developers.google.com/health/troubleshooting),
+[error catalog](https://developers.google.com/health/reference/rest/v4/errors).
+
 ## 1. Create a Google Cloud project and enable the Health API
 
 1. In the **Google Cloud console** (<https://console.cloud.google.com>) create a
@@ -117,6 +136,10 @@ The resolved `redirect_uri` is asserted at connect time to be absolute, `https`
 when `GOOGLE_HEALTH_REDIRECT_URI` is set alongside `NEXT_PUBLIC_APP_URL` — to
 share its origin. A misconfigured value fails closed rather than redirecting
 elsewhere.
+
+Set `NEXT_PUBLIC_APP_URL` exactly once in `.env`: when the variable appears
+twice, the later line wins, and a stale value there sends Google's callback to
+the wrong address.
 
 ## Optional instance env var
 
