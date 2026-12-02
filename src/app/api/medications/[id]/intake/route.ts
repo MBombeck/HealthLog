@@ -55,13 +55,15 @@ async function postIntake(request: NextRequest, { params }: RouteParams) {
    * drift apart. Files under the OWNER — `auditLog` stamps the actor from the
    * request's acting context — so a refused attempt reaches the activity panel
    * the same way the sibling route's does, under the same action name.
+   * Awaited like the sibling's: a row written after the answer has left can
+   * outlive the request that owns it, and when it fails nothing catches it.
    */
-  function refuseOutcomeChange(): Response {
+  async function refuseOutcomeChange(): Promise<Response> {
     annotate({
       action: { name: "medications.intake.update.refused" },
       meta: { reason: "resolved_event" },
     });
-    void auditLog("medications.intake.update.refused", {
+    await auditLog("medications.intake.update.refused", {
       userId: user.id,
       ipAddress: getClientIp(request),
       details: { medicationId: id, reason: "resolved_event" },
