@@ -74,6 +74,9 @@ export function pageHref(page: AppPage): string {
 /** The cycle page on its settings tab (`?tab=` is read by the cycle page). */
 export const CYCLE_SETTINGS_HREF = `${PAGES.cycle}?tab=settings`;
 
+/** The vault filtered to lab reports (`?kind=` is read by the documents page). */
+export const LAB_DOCUMENTS_HREF = `${PAGES.documents}?kind=LAB_RESULT`;
+
 /** The workouts page, a domain page the Insights shell hosts. */
 export const WORKOUTS_HREF = `${PAGES.insights}/workouts`;
 

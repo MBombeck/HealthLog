@@ -2704,6 +2704,7 @@
         "saveFailed": "Nie udało się zapisać. Spróbuj ponownie.",
         "bpGateNote": "Analiza ciśnienia uwzględnia tylko leki z wbudowanej kategorii Ciśnienie krwi.",
         "manage": "Zarządzaj kategoriami",
+        "manageAction": "Zarządzaj kategoriami…",
         "manageDescription": "Twoje własne kategorie, obok wbudowanych.",
         "hidden": "Ukryta",
         "count": "{count, plural, one {# lek} few {# leki} many {# leków} other {# leku}}",

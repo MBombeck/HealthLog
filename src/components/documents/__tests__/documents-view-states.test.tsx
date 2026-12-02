@@ -53,6 +53,7 @@ function render(
   search: string,
   seedList?: { kinds?: never } | object,
   layout: object | null = { version: 1, view: "cards", arrangement: "stacked" },
+  usage?: object,
 ) {
   mockSearch = search;
   const queryClient = new QueryClient({
@@ -60,6 +61,9 @@ function render(
   });
   if (layout !== null) {
     queryClient.setQueryData(queryKeys.documentsLayout(), layout);
+  }
+  if (usage !== undefined) {
+    queryClient.setQueryData(queryKeys.inboundDocumentUsage(), usage);
   }
   if (seedList !== undefined) {
     queryClient.setQueryData(queryKeys.inboundDocumentList(seedList), {
@@ -87,12 +91,30 @@ describe("<DocumentsView> states", () => {
     expect(html).not.toContain("Your document vault is empty");
   });
 
-  it("header: a wrench opens the vault's display settings, left of Upload", () => {
-    const html = render("", {});
-    const wrench = html.indexOf('data-slot="documents-customize"');
+  it("header: the wrench sits left of Upload, and no chip row or storage line stands under the header", () => {
+    const html = render("", {}, undefined, {
+      usedBytes: 12 * 1024 * 1024,
+      quotaBytes: 1024 * 1024 * 1024,
+      maxFileBytes: 25 * 1024 * 1024,
+      acceptedExtensions: [".pdf"],
+      linkedEpisodes: [],
+      linkedProcedures: [],
+      assistAvailable: false,
+      contentIndex: { enabled: false, indexedCount: 0, totalCount: 0 },
+      deletedCount: 0,
+    });
+    const wrench = html.indexOf('data-slot="page-customize"');
     expect(wrench).toBeGreaterThan(-1);
-    expect(html).toContain('href="/settings/layout/documents"');
     expect(html.indexOf("Upload", wrench)).toBeGreaterThan(wrench);
+    // The report schedule is a row behind the wrench, not a chip.
+    expect(html).not.toContain('data-slot="context-links"');
+    // The storage use sits at the foot, after the filter bar.
+    const foot = html.indexOf('data-slot="page-foot-meta"');
+    expect(foot).toBeGreaterThan(
+      html.indexOf('data-slot="document-filter-bar"'),
+    );
+    expect(html.indexOf('data-slot="document-filter-bar"')).toBeGreaterThan(-1);
+    expect(html).not.toContain('data-slot="document-storage-used"');
   });
 
   it("first load waits for the presentation, then paints the list skeleton for a list reader", () => {

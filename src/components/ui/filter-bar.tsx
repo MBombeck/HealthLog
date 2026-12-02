@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ListFilter, X } from "lucide-react";
+import { X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
@@ -16,6 +16,7 @@ import {
   Select,
   SelectContent,
   SelectItem,
+  SelectSeparator,
   SelectTrigger,
 } from "@/components/ui/select";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
@@ -28,7 +29,7 @@ import { cn } from "@/lib/utils";
  * instead of the per-page rows of large labelled Selects + date inputs
  * that had drifted apart. The grammar:
  *
- *   [filter icon] [Zeitraum] [Typ] [Quelle] … [Zurücksetzen]   [count]
+ *   [Zeitraum] [Typ] [Quelle] … [Zurücksetzen]   [count]
  *
  * - Each dimension renders as ONE compact pill that is trigger and
  *   active-filter chip at once: inactive it shows just the dimension
@@ -38,6 +39,10 @@ import { cn } from "@/lib/utils";
  * - Canonical order at the call sites: date range, type, source —
  *   surface-specific dimensions append after.
  * - Reset appears only while at least one dimension is active.
+ * - No leading filter glyph: it named the group and did nothing, and the
+ *   pills say what they are by themselves.
+ * - A "manage X" action belongs to X's own menu (`FilterBarSelect`
+ *   `action`), last and behind a divider, never as a button beside it.
  * - Mobile (< sm): the rail is a horizontal scroll row (hidden
  *   scrollbar, edge-bleed) so pills never wrap into a tall block; the
  *   result count drops onto its own line.
@@ -107,10 +112,6 @@ export function FilterBar({
           right edge so a pill cut off there reads as "scroll for more"),
           wrapping flex row on desktop. */}
       <div className="-mx-4 flex [scrollbar-width:none] items-center gap-2 overflow-x-auto px-4 max-sm:mask-r-from-90% sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
-        <ListFilter
-          className="text-muted-foreground size-4 shrink-0"
-          aria-hidden="true"
-        />
         {children}
         {isFiltered && (
           <Button
@@ -152,6 +153,9 @@ export interface FilterBarSelectOption {
   label: string;
 }
 
+/** Stands in the Select for the menu's action item; never a filter value. */
+const SELECT_ACTION_VALUE = "__filter-bar-action__";
+
 /**
  * One enum dimension as a pill-shaped Radix Select. `allValue` is the
  * "no filter" sentinel (the surfaces use `"ALL"`); the pill counts as
@@ -165,6 +169,7 @@ export function FilterBarSelect({
   options,
   allValue = "ALL",
   allLabel,
+  action,
 }: {
   label: string;
   value: string;
@@ -172,6 +177,12 @@ export function FilterBarSelect({
   options: FilterBarSelectOption[];
   allValue?: string;
   allLabel: string;
+  /**
+   * The dimension's own "manage" action ("Kategorien verwalten…"), as the
+   * menu's last item behind a divider. Choosing it runs `onSelect` and
+   * leaves the filter as it was.
+   */
+  action?: { label: string; onSelect: () => void; slot?: string };
 }) {
   const active = value !== allValue;
   const activeLabel = active
@@ -179,13 +190,22 @@ export function FilterBarSelect({
     : null;
   return (
     <span className="relative inline-flex shrink-0">
-      <Select value={value} onValueChange={onValueChange}>
+      <Select
+        value={value}
+        onValueChange={(next) => {
+          if (next === SELECT_ACTION_VALUE) action?.onSelect();
+          else onValueChange(next);
+        }}
+      >
         <SelectTrigger
           // A combobox takes no name from its content, so it is named here,
           // with exactly the text it shows (WCAG 2.5.3).
           aria-label={active ? `${label}: ${activeLabel}` : label}
           data-slot="filter-bar-pill"
           data-active={active ? "true" : "false"}
+          // Names the menu's action item while the menu is closed (and in a
+          // server render, which never has the menu).
+          data-action={action ? (action.slot ?? "action") : undefined}
           className={cn(
             PILL_CLASSES,
             active && cn(PILL_ACTIVE_CLASSES, "pr-8"),
@@ -214,6 +234,18 @@ export function FilterBarSelect({
               {opt.label}
             </SelectItem>
           ))}
+          {action ? (
+            <>
+              <SelectSeparator />
+              <SelectItem
+                value={SELECT_ACTION_VALUE}
+                data-slot={action.slot ?? "filter-bar-select-action"}
+                className="text-muted-foreground"
+              >
+                {action.label}
+              </SelectItem>
+            </>
+          ) : null}
         </SelectContent>
       </Select>
       {active && (

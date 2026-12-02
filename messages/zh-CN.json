@@ -2704,6 +2704,7 @@
         "saveFailed": "未能保存，请重试。",
         "bpGateNote": "血压洞察只统计归入内置“血压”类别的药物。",
         "manage": "管理类别",
+        "manageAction": "管理类别……",
         "manageDescription": "你的自建类别，与内置类别并列显示。",
         "hidden": "已隐藏",
         "count": "{count, plural, other {# 种药物}}",

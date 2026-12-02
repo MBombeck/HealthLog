@@ -68,7 +68,13 @@ test.describe("documents", () => {
       await expect(timeline).toHaveAttribute("data-view", "cards");
       await expect(timeline).toHaveAttribute("data-arrangement", "stacked");
 
-      await page.locator('[data-slot="documents-customize"]').click();
+      // The wrench opens "Seite anpassen"; its display row leads on.
+      await page.locator('[data-slot="page-customize"]').click();
+      await page
+        .locator(
+          '[data-slot="documents-customize"] [data-slot="list-item-action"]',
+        )
+        .click();
       await expect(page).toHaveURL(/\/settings\/layout\/documents$/);
       const settings = page.locator('[data-slot="documents-layout-settings"]');
       await settings.locator('[data-slot="module-view-list"]').click();

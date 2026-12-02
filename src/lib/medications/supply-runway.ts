@@ -271,6 +271,54 @@ export function lowStockTriggerDays(input: {
   return Math.max(input.lowStockRunwayDays, input.leadDays + interval);
 }
 
+/**
+ * The runway a medication card shows as "Vorrat: ≈ N Tage", or null for no
+ * line. Unknown stock is not empty stock: `stockDosesRemaining` is null when
+ * no container was ever recorded, and then there is no line at all, whatever
+ * the schedule. Zero is only ever the server's answer for recorded
+ * containers that are used up or expired. The server's slot-aware
+ * `runwayDays` wins; the client estimate is the stale-payload fallback. The
+ * line shows only at a runway at or under the reorder-lead-aware trigger
+ * (`lowStockTriggerDays`); a `lowStockRunwayDays` of null is the alert
+ * switched off. As-needed has no runway.
+ */
+export function cardLowStockRunwayDays(input: {
+  asNeeded?: boolean;
+  stockDosesRemaining?: number | null;
+  runwayDays?: number | null;
+  schedules: RunwaySchedule[];
+  reorderLeadDays?: number | null;
+  /** The thresholds read; null or undefined while it has not answered. */
+  thresholds:
+    | { lowStockRunwayDays: number | null; reorderLeadDays?: number }
+    | null
+    | undefined;
+}): number | null {
+  if (input.asNeeded || input.stockDosesRemaining == null) return null;
+  const floor =
+    input.thresholds == null ? 7 : input.thresholds.lowStockRunwayDays;
+  if (floor === null) return null;
+  const runway =
+    input.runwayDays !== undefined
+      ? input.runwayDays
+      : input.stockDosesRemaining > 0
+        ? estimateRunwayDays(input.stockDosesRemaining, input.schedules)
+        : estimateDailyDoseCount(input.schedules) > 0
+          ? 0
+          : null;
+  if (runway === null) return null;
+  const leadDays =
+    input.reorderLeadDays != null
+      ? input.reorderLeadDays
+      : (input.thresholds?.reorderLeadDays ?? 10);
+  const trigger = lowStockTriggerDays({
+    lowStockRunwayDays: floor,
+    leadDays,
+    schedules: input.schedules,
+  });
+  return runway <= trigger ? runway : null;
+}
+
 /** v1.17.0 — informational vs actionable low-stock presentation state. */
 export type LowStockState = "running_low" | "last_dose";
 

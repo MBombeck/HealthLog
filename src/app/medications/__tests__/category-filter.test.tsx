@@ -119,7 +119,7 @@ describe("/medications — category filter", () => {
       med("m2", "Liothyronine", "THYROID"),
     ]);
     expect(html).not.toContain('aria-label="Category"');
-    expect(html).not.toContain('data-slot="medication-categories-manage"');
+    expect(html).not.toContain('"medication-categories-manage"');
   });
 
   it("shows the filter, with its manage entry, when the record has categories of its own", () => {
@@ -136,6 +136,8 @@ describe("/medications — category filter", () => {
       ],
     );
     expect(html).toContain('data-slot="filter-bar"');
-    expect(html).toContain('data-slot="medication-categories-manage"');
+    // The entry is the Category menu's last item, not a button beside it.
+    expect(html).toContain('data-action="medication-categories-manage"');
+    expect(html).not.toContain('data-slot="medication-categories-manage"');
   });
 });

@@ -66,16 +66,12 @@ describe("<LabFilterRail> layout", () => {
     expect(searchRect.width).toBeGreaterThan(340);
     expect(dateRect.top).toBeGreaterThan(searchRect.bottom);
 
-    // The filter icon leads the pill row instead of sitting on a line of
-    // its own between the search field and the pills.
-    const icon = dateRange
-      .element()
-      .closest('[data-slot="filter-bar"]')
-      ?.querySelector("svg.lucide-list-filter, svg.lucide-funnel");
-    expect(icon).toBeTruthy();
+    // No glyph leads the pill row: it named the group and did nothing.
+    const bar = dateRange.element().closest('[data-slot="filter-bar"]');
+    expect(bar).toBeTruthy();
     expect(
-      Math.abs(centerY(icon!) - centerY(dateRange.element())),
-    ).toBeLessThan(2);
+      bar!.querySelector("svg.lucide-list-filter, svg.lucide-funnel"),
+    ).toBeNull();
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
   });
 
