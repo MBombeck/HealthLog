@@ -331,11 +331,10 @@ async function writeMealRecords(
     if (o.status === "updated" && o.previousOccurredAt) {
       run.mealDays.add(userDayKey(o.previousOccurredAt, run.input.timezone));
     }
-    if (o.status !== "unchanged") {
-      run.mealDays.add(
-        userDayKey(meals[i]!.meal.occurredAt, run.input.timezone),
-      );
-    }
+    // Every delivered meal's day, an unchanged one included: the refresh is
+    // idempotent, so a retry of a batch whose refresh failed puts the total
+    // right instead of finding nothing changed.
+    run.mealDays.add(userDayKey(meals[i]!.meal.occurredAt, run.input.timezone));
   });
 }
 

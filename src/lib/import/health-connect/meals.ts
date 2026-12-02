@@ -2,8 +2,8 @@
  * Meals from a Health Connect export (#1116): every `NutritionRecord` row as
  * a meal entry, keyed `hc:<uuid>`, through the one meal write path. Records of
  * an app the account receives directly are left out, as everywhere. Answers
- * how many meals it wrote new or changed, and the local days they touched,
- * whose nutrient day totals the caller derives from the meals
+ * how many meals it wrote new or changed, and the local days of every stored
+ * meal, whose nutrient day totals the caller derives from the meals
  * (`@/lib/nutrition/meals/day-totals`), the same way the Android sync does.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -72,9 +72,13 @@ export async function importHealthConnectMeals(
     const batch = pending;
     pending = [];
     results.forEach((r, i) => {
+      // Every stored meal's day, an unchanged one included: a re-import
+      // then repairs a total an earlier run could not write.
+      if (r.status !== "skipped") {
+        days.add(userDayKey(batch[i]!.occurredAt, run.timezone));
+      }
       if (r.status === "inserted" || r.status === "updated") {
         written++;
-        days.add(userDayKey(batch[i]!.occurredAt, run.timezone));
         if (r.status === "updated" && r.previousOccurredAt) {
           days.add(userDayKey(r.previousOccurredAt, run.timezone));
         }

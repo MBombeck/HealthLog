@@ -40,23 +40,24 @@ export const DELETE = apiHandler(
         errorCode: "nutrition.meals.notFound",
       });
     }
-    await prisma.mealEntry.updateMany({
-      where: { id, userId: user.id, deletedAt: null },
-      data: { deletedAt: new Date() },
-    });
-
-    // A Health Connect day total is derived from its meals; the day the meal
-    // was eaten is computed again without it.
-    if (existing.source === MEAL_SOURCE.HEALTH_CONNECT) {
+    // A Health Connect day total is derived from its meals: the day the meal
+    // was eaten is computed again without it, in the same transaction, so a
+    // failed refresh leaves the meal in place and the delete can be retried.
+    const changed = await prisma.$transaction(async (tx) => {
+      await tx.mealEntry.updateMany({
+        where: { id, userId: user.id, deletedAt: null },
+        data: { deletedAt: new Date() },
+      });
+      if (existing.source !== MEAL_SOURCE.HEALTH_CONNECT) return 0;
       const tz = user.timezone || DEFAULT_TIMEZONE;
-      const changed = await refreshHealthConnectDayTotals(
-        prisma,
+      return refreshHealthConnectDayTotals(
+        tx,
         user.id,
         tz,
         new Set([userDayKey(existing.occurredAt, tz)]),
       );
-      if (changed > 0) invalidateUserHealthContext(user.id);
-    }
+    });
+    if (changed > 0) invalidateUserHealthContext(user.id);
 
     await auditLog("nutrition.meals.delete", {
       userId: user.id,

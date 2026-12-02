@@ -14,7 +14,7 @@
  *   - another account's meal is a 404 on delete and on the after view;
  *   - meals never touch the day totals.
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { User } from "@/generated/prisma/client";
 import { POST } from "@/app/api/nutrition/meals/batch/route";
@@ -24,6 +24,7 @@ import { GET as AFTER } from "@/app/api/nutrition/meals/[id]/after/route";
 import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import { MEASUREMENTS_WRITE_SCOPE } from "@/lib/measurements/scopes";
 import { WORKOUTS_WRITE_SCOPE } from "@/lib/workouts/scopes";
+import { writeNutrientDayTotals } from "@/lib/nutrients/day-total-write";
 
 import { callRoute, type RouteAuth } from "../../kit/call-route";
 import {
@@ -34,6 +35,28 @@ import {
   makeUser,
 } from "../../kit/factories";
 import { getPrismaClient, switchSessionTo, truncateAllTables } from "../setup";
+
+// The real writer, wrapped so a test can make a day-total write fail.
+vi.mock("@/lib/nutrients/day-total-write", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/nutrients/day-total-write")>();
+  return {
+    ...actual,
+    writeNutrientDayTotals: vi.fn(actual.writeNutrientDayTotals),
+  };
+});
+
+const failNextDayTotalWrite = () =>
+  vi
+    .mocked(writeNutrientDayTotals)
+    .mockImplementationOnce(async (_userId, _source, entries) => ({
+      inserted: 0,
+      updated: 0,
+      statuses: entries.map((e) => ({
+        index: e.index,
+        status: "failed" as const,
+      })),
+    }));
 
 const prisma = getPrismaClient();
 const BATCH = "/api/nutrition/meals/batch";
@@ -557,5 +580,72 @@ describe("Health Connect meals and their derived day totals", () => {
     });
     expect(del.status).toBe(200);
     expect(await energy()).toEqual({ amount: 300 });
+  });
+
+  it("keeps the meal when its day total cannot be written, so the delete can be retried", async () => {
+    const user = await mealUser();
+    const session = await makeSession(user);
+    const a = await hcMeal(user.id, "hc:a", "2026-11-30T09:00:00.000Z", 400);
+    await hcMeal(user.id, "hc:b", "2026-11-30T12:00:00.000Z", 300);
+    const { refreshHealthConnectDayTotals } =
+      await import("@/lib/nutrition/meals/day-totals");
+    await refreshHealthConnectDayTotals(
+      prisma,
+      user.id,
+      "Europe/Berlin",
+      new Set(["2026-11-30"]),
+    );
+    const energy = () =>
+      prisma.nutrientIntakeDay.findFirst({
+        where: { userId: user.id, nutrient: "energy" },
+        select: { amount: true },
+      });
+    const remove = (contract?: { skip: string }) =>
+      callRoute(DELETE, {
+        method: "DELETE",
+        route: "/api/nutrition/meals/{id}",
+        params: { id: a.id },
+        auth: session,
+        contract,
+      });
+    failNextDayTotalWrite();
+    const failed = await remove({
+      skip: "an injected server failure, which no route declares",
+    });
+    expect(failed.status).toBe(500);
+    // The delete rolled back with the refresh: the meal and its total stand.
+    expect(
+      await prisma.mealEntry.findUniqueOrThrow({
+        where: { id: a.id },
+        select: { deletedAt: true },
+      }),
+    ).toEqual({ deletedAt: null });
+    expect(await energy()).toEqual({ amount: 700 });
+    expect((await remove()).status).toBe(200);
+    expect(await energy()).toEqual({ amount: 300 });
+  });
+
+  it("refuses to report a failed refresh as done, and a second run restores the total", async () => {
+    const user = await mealUser();
+    await hcMeal(user.id, "hc:a", "2026-11-30T09:00:00.000Z", 400);
+    const { refreshHealthConnectDayTotals } =
+      await import("@/lib/nutrition/meals/day-totals");
+    const refresh = () =>
+      refreshHealthConnectDayTotals(
+        prisma,
+        user.id,
+        "Europe/Berlin",
+        new Set(["2026-11-30"]),
+      );
+    failNextDayTotalWrite();
+    await expect(refresh()).rejects.toThrow();
+    expect(await prisma.nutrientIntakeDay.count()).toBe(0);
+    await refresh();
+    expect(
+      await prisma.nutrientIntakeDay.findMany({
+        where: { userId: user.id, nutrient: "energy" },
+        select: { amount: true },
+      }),
+    ).toEqual([{ amount: 400 }]);
   });
 });

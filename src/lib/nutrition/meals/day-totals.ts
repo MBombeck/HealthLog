@@ -77,20 +77,49 @@ export function dayTotalFromMeals(
   return sum;
 }
 
+/** Days per refresh read and write; keeps each `IN` and `OR` list short. */
+const REFRESH_CHUNK_DAYS = 30;
+
 /**
  * Recompute the `HEALTH_CONNECT` day totals of `days` (local day keys in
  * `timezone`) from the live Health Connect meals. Answers how many day rows
- * it wrote. One read over the whole span, grouped by local day.
+ * it wrote. One read per chunk of days, grouped by local day.
+ *
+ * The refresh is a pure function of the stored meals, so running it again
+ * repairs whatever an earlier run left. It throws when a row could not be
+ * written: the caller's request fails and its retry (or the caller's
+ * transaction rollback) puts the total right, rather than a stale total
+ * standing behind a success.
  */
 export async function refreshHealthConnectDayTotals(
-  db: Pick<PrismaClient, "mealEntry" | "nutrientIntakeDay">,
+  db: PrismaClient | Prisma.TransactionClient,
   userId: string,
   timezone: string,
   days: ReadonlySet<string>,
   options: { appRank?: AppRank } = {},
 ): Promise<number> {
-  if (days.size === 0) return 0;
   const dayList = [...days].sort();
+  let written = 0;
+  for (let i = 0; i < dayList.length; i += REFRESH_CHUNK_DAYS) {
+    written += await refreshChunk(
+      db,
+      userId,
+      timezone,
+      dayList.slice(i, i + REFRESH_CHUNK_DAYS),
+      options.appRank,
+    );
+  }
+  return written;
+}
+
+async function refreshChunk(
+  db: PrismaClient | Prisma.TransactionClient,
+  userId: string,
+  timezone: string,
+  dayList: readonly string[],
+  appRank: AppRank | undefined,
+): Promise<number> {
+  const wanted = new Set(dayList);
   const from = localDayWindow(dayList[0]!, timezone).dayStart;
   const to = localDayWindow(dayList[dayList.length - 1]!, timezone).dayEnd;
   const [existing, meals] = await Promise.all([
@@ -98,10 +127,10 @@ export async function refreshHealthConnectDayTotals(
       where: {
         userId,
         source: NUTRIENT_SOURCE.HEALTH_CONNECT,
-        day: { in: dayList },
+        day: { in: [...dayList] },
         nutrient: { in: [...MEAL_CODES] },
       },
-      select: { day: true, nutrient: true },
+      select: { day: true, nutrient: true, amount: true },
     }),
     db.mealEntry.findMany({
       where: {
@@ -116,21 +145,27 @@ export async function refreshHealthConnectDayTotals(
   const mealsByDay = new Map<string, typeof meals>();
   for (const meal of meals) {
     const day = userDayKey(meal.occurredAt, timezone);
-    if (!days.has(day)) continue;
+    if (!wanted.has(day)) continue;
     const list = mealsByDay.get(day) ?? [];
     list.push(meal);
     mealsByDay.set(day, list);
   }
+  const storedByDay = new Map<string, Map<string, number>>();
+  for (const row of existing) {
+    const stored = storedByDay.get(row.day) ?? new Map<string, number>();
+    stored.set(row.nutrient, row.amount);
+    storedByDay.set(row.day, stored);
+  }
   const entries: ValidNutrientEntry[] = [];
   for (const day of dayList) {
-    const sum = dayTotalFromMeals(mealsByDay.get(day) ?? [], options.appRank);
-    const stored = new Set(
-      existing.filter((r) => r.day === day).map((r) => r.nutrient),
-    );
+    const sum = dayTotalFromMeals(mealsByDay.get(day) ?? [], appRank);
+    const stored = storedByDay.get(day);
     for (const code of MEAL_CODES) {
       const def = NUTRIENT_CATALOG[code];
       const amount = Math.round((sum[code] ?? 0) * 1000) / 1000;
-      if (amount === 0 && !stored.has(code)) continue;
+      // Nothing to write where the stored total already holds the amount,
+      // or where a code the day never held is still 0.
+      if (amount === (stored?.get(code) ?? 0)) continue;
       if (amount > def.plausibleDailyMax) continue;
       entries.push({
         index: entries.length,
@@ -146,6 +181,10 @@ export async function refreshHealthConnectDayTotals(
     userId,
     NUTRIENT_SOURCE.HEALTH_CONNECT,
     entries,
+    db,
   );
+  if (written.statuses.some((s) => s.status === "failed")) {
+    throw new Error("Health Connect day totals could not be written");
+  }
   return written.inserted + written.updated;
 }
