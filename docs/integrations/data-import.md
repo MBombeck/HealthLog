@@ -194,6 +194,7 @@ hand-authored.
 | `WRIST_TEMPERATURE`              | °C (overnight wrist) |
 | `SLEEP_DURATION`                 | minutes              |
 | `SLEEP_NEED`                     | minutes              |
+| `SLEEP_DEBT`                     | minutes              |
 | `SLEEP_PERFORMANCE`              | percent (0–100)      |
 | `SLEEP_EFFICIENCY`               | percent (0–100)      |
 | `SLEEP_CONSISTENCY`              | percent (0–100)      |

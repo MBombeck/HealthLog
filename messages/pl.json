@@ -1102,6 +1102,7 @@
     "typeSleepEfficiency": "Efektywność snu",
     "typeSleepConsistency": "Regularność snu",
     "typeSleepNeed": "Zapotrzebowanie na sen",
+    "typeSleepDebt": "Dług snu",
     "typeEnergyExpenditureKj": "Wydatek energetyczny",
     "typeAverageHeartRate": "Średnie tętno",
     "typeMaxHeartRate": "Maksymalne tętno",
@@ -4130,6 +4131,7 @@
         "statsStepCount": "Kroki",
         "statsElevation": "Przewyższenie",
         "statsPace": "Tempo",
+        "statsStrain": "Obciążenie",
         "statsAerobicEffect": "Efekt tlenowy",
         "statsAnaerobicEffect": "Efekt beztlenowy",
         "statsTrainingLoad": "Obciążenie treningowe",
@@ -12142,7 +12144,6 @@
     "pageTitle": "Dobrostan psychiczny",
     "attributionLabel": "Źródło",
     "choosePrompt": "Wybierz sprawdzenie",
-    "start": "Rozpocznij",
     "back": "Wstecz",
     "submit": "Zobacz mój wynik",
     "submitting": "Zapisywanie…",
@@ -12153,6 +12154,12 @@
       "gad7": "GAD-7 (lęk)",
       "who5": "WHO-5 (samopoczucie)",
       "sci": "SCI (sen)"
+    },
+    "topic": {
+      "phq9": "Nastrój",
+      "gad7": "Lęk",
+      "who5": "Samopoczucie",
+      "sci": "Sen"
     },
     "functionalOptionalHint": "Opcjonalne: możesz wysłać bez odpowiedzi na to pytanie.",
     "result": {
@@ -12262,7 +12269,6 @@
     "next": "Dalej",
     "lastResult": "Ostatni test",
     "lastScore": "Ostatni wynik",
-    "noResultYet": "Brak check-inów",
     "backToList": "Przegląd",
     "followUpHint": {
       "phq9": "Twój wynik mieści się w zakresie, w którym rozmowa ze specjalistą może pomóc.",
@@ -12270,7 +12276,6 @@
       "who5": "Wynik samopoczucia 50 lub niższy może być wart bliższego spojrzenia. Jeśli chcesz, PHQ-9 na tej stronie przygląda się nastrojowi dokładniej.",
       "sci": "W badaniu tego kwestionariusza wyniki 16 lub niższe wiązały się z prawdopodobną bezsennością. Jeśli zły sen nadal Ci doskwiera, rozmowa ze specjalistą może pomóc."
     },
-    "openDetail": "Pokaż szczegóły",
     "historyLoadError": "Nie udało się wczytać historii testów",
     "historyLoadErrorHint": "To nie znaczy, że nie masz wyników; nie udało się pobrać listy. Spróbuj ponownie.",
     "privacyNote": "Twoje odpowiedzi są przechowywane w postaci zaszyfrowanej. Odpowiedzi i wyniki nigdy nie trafiają do Coacha AI, innej funkcji AI ani do podłączonego asystenta AI.",
@@ -12326,6 +12331,13 @@
       "showTranslation": "Pokaż tłumaczenie",
       "resultUnvalidated": "Odpowiedzi udzielone w tłumaczeniu, które nie zostało zwalidowane naukowo; traktuj wynik jako orientacyjny.",
       "historyUnvalidated": "Odpowiedzi w tłumaczeniu niezwalidowanym naukowo"
+    },
+    "card": {
+      "fill": "Wypełnij",
+      "history": "Historia",
+      "lastTaken": "Ostatnio wypełniono",
+      "neverTaken": "Jeszcze nie wypełniono",
+      "questions": "{count, plural, one {# pytanie} few {# pytania} many {# pytań} other {# pytania}}"
     }
   },
   "records": {

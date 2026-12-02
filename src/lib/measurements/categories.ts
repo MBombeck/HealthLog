@@ -179,6 +179,7 @@ export const MEASUREMENT_CATEGORIES: ReadonlyMap<
   ["SLEEP_EFFICIENCY", "sleep"],
   ["SLEEP_CONSISTENCY", "sleep"],
   ["SLEEP_NEED", "sleep"],
+  ["SLEEP_DEBT", "sleep"],
   // Day energy expenditure is a cumulative activity metric (kJ analogue of
   // ACTIVE_ENERGY_BURNED).
   ["ENERGY_EXPENDITURE_KJ", "activity"],

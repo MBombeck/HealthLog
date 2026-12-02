@@ -26,6 +26,7 @@ import {
   computeSleepRhythmFromNights,
   type SleepRhythmDto,
 } from "@/lib/insights/derived/sleep-rhythm";
+import type { NativeSleepDebt } from "@/lib/insights/derived/native-sleep-debt";
 import { annotate } from "@/lib/logging/context";
 import type { ReferenceMetric } from "@/lib/reference-ranges";
 import { bucketWeekly, tzWeekday } from "../snapshot-series";
@@ -166,6 +167,8 @@ interface SleepRhythmBlockContext {
   ageYears: number | null;
   /** v1.43 — the record's dated free-weekday answers for the day type. */
   freeWeekdaySpans: readonly FreeWeekdaysSpan[];
+  /** The device debt the user's `sleepDebt` ladder selects, or null. */
+  nativeSleepDebt: NativeSleepDebt | null;
   snapshot: Record<string, unknown>;
   metrics: Set<CoachProvenanceMetric>;
   registerBlock: (key: string, source: CoachScopeSource) => void;
@@ -185,7 +188,9 @@ interface SleepRhythmBlockContext {
  * assembler. The `needMinutes` is the SAME age-resolved need the derived
  * block + Sleep Score read (`sleepNeedMinutes(ageYears)`), and the
  * `sourcePriorityJson` is the one already loaded for the per-stage sleep
- * block — no extra read beyond the rhythm rows.
+ * block. When the user's `sleepDebt` ladder selects a device's own debt
+ * (`nativeSleepDebt`), the block carries that figure and its `source`, the
+ * same as the page.
  *
  * LEARNING-GATE HONESTY: both signals carry a calm `partial` / `learning`
  * state below their night thresholds. The chronotype `band` is emitted ONLY
@@ -208,7 +213,7 @@ export function buildSleepRhythmBlock(
   const rhythm: SleepRhythmDto = computeSleepRhythmFromNights(
     reconstructNights(sleepRhythmRows, userTz, sourcePriorityJson),
     sleepNeedMinutes(ageYears),
-    "COMPUTED",
+    ctx.nativeSleepDebt,
     freeWeekdaySpans,
   );
   const chronotypeReady = rhythm.chronotype.state === "ready";
@@ -217,6 +222,7 @@ export function buildSleepRhythmBlock(
       state: rhythm.sleepDebt.state,
       debtMinutes: rhythm.sleepDebt.debtMinutes,
       needMinutes: rhythm.sleepDebt.needMinutes,
+      source: rhythm.sleepDebt.source,
     },
     chronotype: {
       state: rhythm.chronotype.state,

@@ -5,17 +5,18 @@
  * signals the Sleep page + the iOS client render off the SAME canonical night
  * reconstruction the Sleep Score uses:
  *
- *   - `sleepDebt`   — outstanding balance over the rolling window (surplus
- *                     sleep pays it down), with a calm
- *                     `partial` state under the night threshold.
+ *   - `sleepDebt`   — a device's own debt when the user's `sleepDebt` ladder
+ *                     selects one, else the outstanding balance over the
+ *                     rolling window (surplus sleep pays it down), with a
+ *                     calm `partial` state under the night threshold.
  *   - `chronotype`  — MCTQ MSF / MSFsc band + social jetlag, with a `learning`
  *                     state until enough free-day nights exist.
  *
  * The math lives in `sleep-debt.ts` / `chronotype.ts`; this route is the auth +
  * read boundary over `buildSleepRhythm`, which owns the DB read, the canonical
  * reconstruction, the age-based `needMinutes`, and the weekday/weekend day-type
- * default. No schema, no new type — a view over the existing per-stage
- * `SLEEP_DURATION` rows.
+ * default. A view over the per-stage `SLEEP_DURATION` rows, plus the one
+ * `SLEEP_DEBT` row a device debt is read from.
  *
  * Auth: cookie session OR Bearer token (`requireAuth`). Soft-delete-filtered.
  */
@@ -40,6 +41,7 @@ export const GET = apiHandler(async () => {
     action: { name: "sleep.rhythm" },
     meta: {
       debt_state: rhythm.sleepDebt.state,
+      debt_source: rhythm.sleepDebt.source,
       chronotype_state: rhythm.chronotype.state,
     },
   });

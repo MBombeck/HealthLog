@@ -5841,6 +5841,7 @@ paths:
               - RUNNING_GROUND_CONTACT_TIME
               - RUNNING_VERTICAL_OSCILLATION
               - RUNNING_STRIDE_LENGTH
+              - SLEEP_DEBT
         - in: query
           name: from
           schema:
@@ -7022,6 +7023,7 @@ paths:
               - RUNNING_GROUND_CONTACT_TIME
               - RUNNING_VERTICAL_OSCILLATION
               - RUNNING_STRIDE_LENGTH
+              - SLEEP_DEBT
             description: The metric.
           required: true
           description: The metric.
@@ -7173,6 +7175,7 @@ paths:
               - RUNNING_GROUND_CONTACT_TIME
               - RUNNING_VERTICAL_OSCILLATION
               - RUNNING_STRIDE_LENGTH
+              - SLEEP_DEBT
             description: The metric.
           required: true
           description: The metric.
@@ -33654,7 +33657,7 @@ components:
               type: number
               const: 2
             leaves:
-              maxItems: 134
+              maxItems: 135
               type: array
               items:
                 type: string
@@ -33717,7 +33720,7 @@ components:
               type: number
               const: 2
             leaves:
-              maxItems: 134
+              maxItems: 135
               type: array
               items:
                 type: string
@@ -34665,6 +34668,7 @@ components:
             - RUNNING_GROUND_CONTACT_TIME
             - RUNNING_VERTICAL_OSCILLATION
             - RUNNING_STRIDE_LENGTH
+            - SLEEP_DEBT
         value:
           type: number
         measuredAt:
@@ -36917,6 +36921,7 @@ components:
             - RUNNING_GROUND_CONTACT_TIME
             - RUNNING_VERTICAL_OSCILLATION
             - RUNNING_STRIDE_LENGTH
+            - SLEEP_DEBT
         biomarkerId:
           type: string
           minLength: 1
@@ -37499,7 +37504,7 @@ components:
           type: number
           const: 2
         leaves:
-          maxItems: 134
+          maxItems: 135
           type: array
           items:
             type: string
@@ -38829,6 +38834,7 @@ components:
         - RUNNING_GROUND_CONTACT_TIME
         - RUNNING_VERTICAL_OSCILLATION
         - RUNNING_STRIDE_LENGTH
+        - SLEEP_DEBT
       description: DB-stored measurement category. v1.4.23 added 7 Apple Health values (HRV, resting HR, active energy,
         flights, walking/running distance, VO2 max, body temperature).
     InsightsSettingsPutRequest:
@@ -40596,7 +40602,7 @@ components:
             $ref: "#/components/schemas/HealthConnectAggregate"
         deletes:
           description: Record ids Health Connect reported deleted. Each removes the rows that record became (a spot reading, a
-            heart-rate series, a sleep session's stages, a workout, a meal).
+            heart-rate series, a sleep session's stages, a workout, a meal, the cycle days of a flow or period record).
           maxItems: 500
           type: array
           items:
@@ -40614,6 +40620,8 @@ components:
         - $ref: "#/components/schemas/HealthConnectSleepSessionRecord"
         - $ref: "#/components/schemas/HealthConnectExerciseSessionRecord"
         - $ref: "#/components/schemas/HealthConnectNutritionRecord"
+        - $ref: "#/components/schemas/HealthConnectMenstruationFlowRecord"
+        - $ref: "#/components/schemas/HealthConnectMenstruationPeriodRecord"
       type: object
       discriminator:
         propertyName: type
@@ -40633,6 +40641,8 @@ components:
           SleepSessionRecord: "#/components/schemas/HealthConnectSleepSessionRecord"
           ExerciseSessionRecord: "#/components/schemas/HealthConnectExerciseSessionRecord"
           NutritionRecord: "#/components/schemas/HealthConnectNutritionRecord"
+          MenstruationFlowRecord: "#/components/schemas/HealthConnectMenstruationFlowRecord"
+          MenstruationPeriodRecord: "#/components/schemas/HealthConnectMenstruationPeriodRecord"
     HealthConnectInstantRecord:
       type: object
       properties:
@@ -40961,6 +40971,97 @@ components:
         - end
         - fields
       additionalProperties: false
+    HealthConnectMenstruationFlowRecord:
+      type: object
+      properties:
+        id:
+          description: The record's Health Connect `metadata.id`, a UUID. Matched case-insensitively.
+          type: string
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        package:
+          description: "`metadata.dataOrigin.packageName`."
+          type: string
+          minLength: 1
+          maxLength: 255
+        deviceType:
+          description: "`metadata.device.type` (Health Connect `Device.TYPE_*`)."
+          type: integer
+          minimum: 0
+          maximum: 64
+        lastModified:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        type:
+          type: string
+          const: MenstruationFlowRecord
+        time:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        zoneOffsetSeconds:
+          description: The record's zone offset; the local day is read in it. Without it the account's time zone decides.
+          type: integer
+          minimum: -64800
+          maximum: 64800
+        flow:
+          type: integer
+          minimum: 0
+          maximum: 3
+          description: "`MenstruationFlowRecord.flow`: 1 light, 2 medium, 3 heavy, 0 unknown (stored as light)."
+      required:
+        - id
+        - type
+        - time
+        - flow
+      additionalProperties: false
+    HealthConnectMenstruationPeriodRecord:
+      type: object
+      properties:
+        id:
+          description: The record's Health Connect `metadata.id`, a UUID. Matched case-insensitively.
+          type: string
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        package:
+          description: "`metadata.dataOrigin.packageName`."
+          type: string
+          minLength: 1
+          maxLength: 255
+        deviceType:
+          description: "`metadata.device.type` (Health Connect `Device.TYPE_*`)."
+          type: integer
+          minimum: 0
+          maximum: 64
+        lastModified:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        type:
+          type: string
+          const: MenstruationPeriodRecord
+        start:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        end:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        startZoneOffsetSeconds:
+          type: integer
+          minimum: -64800
+          maximum: 64800
+        endZoneOffsetSeconds:
+          type: integer
+          minimum: -64800
+          maximum: 64800
+      required:
+        - id
+        - type
+        - start
+        - end
+      additionalProperties: false
+      description: Every local day the period covers, at most 15, becomes a light-flow day unless a flow record names that day.
     HealthConnectAggregate:
       oneOf:
         - type: object
@@ -40975,7 +41076,8 @@ components:
             value:
               type: number
               minimum: 0
-              description: Steps as a count, active energy in small calories (`Energy.inCalories`), distance in metres.
+              description: Steps as a count, active energy in small calories (`Energy.inCalories`), distance in metres, hydration in
+                litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect water figure.
             computedAt:
               description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
                 reason `stale`.
@@ -40999,7 +41101,8 @@ components:
             value:
               type: number
               minimum: 0
-              description: Steps as a count, active energy in small calories (`Energy.inCalories`), distance in metres.
+              description: Steps as a count, active energy in small calories (`Energy.inCalories`), distance in metres, hydration in
+                litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect water figure.
             computedAt:
               description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
                 reason `stale`.
@@ -41023,7 +41126,33 @@ components:
             value:
               type: number
               minimum: 0
-              description: Steps as a count, active energy in small calories (`Energy.inCalories`), distance in metres.
+              description: Steps as a count, active energy in small calories (`Energy.inCalories`), distance in metres, hydration in
+                litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect water figure.
+            computedAt:
+              description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
+                reason `stale`.
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          required:
+            - metric
+            - day
+            - value
+          additionalProperties: false
+        - type: object
+          properties:
+            metric:
+              type: string
+              const: HYDRATION_VOLUME_TOTAL
+            day:
+              type: string
+              pattern: ^\d{4}-\d{2}-\d{2}$
+              description: The local calendar day the total covers, `YYYY-MM-DD`.
+            value:
+              type: number
+              minimum: 0
+              description: Steps as a count, active energy in small calories (`Energy.inCalories`), distance in metres, hydration in
+                litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect water figure.
             computedAt:
               description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
                 reason `stale`.
@@ -52891,6 +53020,7 @@ components:
                   - RUNNING_GROUND_CONTACT_TIME
                   - RUNNING_VERTICAL_OSCILLATION
                   - RUNNING_STRIDE_LENGTH
+                  - SLEEP_DEBT
               value:
                 type: number
               valueMin:
@@ -53717,6 +53847,7 @@ components:
                             - RUNNING_GROUND_CONTACT_TIME
                             - RUNNING_VERTICAL_OSCILLATION
                             - RUNNING_STRIDE_LENGTH
+                            - SLEEP_DEBT
                         - type: "null"
                     biomarkerName:
                       anyOf:
@@ -57177,6 +57308,7 @@ components:
                   - RUNNING_GROUND_CONTACT_TIME
                   - RUNNING_VERTICAL_OSCILLATION
                   - RUNNING_STRIDE_LENGTH
+                  - SLEEP_DEBT
               dateKey:
                 type: string
                 pattern: ^\d{4}-\d{2}-\d{2}$
@@ -58505,6 +58637,7 @@ components:
                       - RUNNING_GROUND_CONTACT_TIME
                       - RUNNING_VERTICAL_OSCILLATION
                       - RUNNING_STRIDE_LENGTH
+                      - SLEEP_DEBT
                   - type: "null"
               intervalDays:
                 anyOf:
@@ -58752,6 +58885,7 @@ components:
                   - RUNNING_GROUND_CONTACT_TIME
                   - RUNNING_VERTICAL_OSCILLATION
                   - RUNNING_STRIDE_LENGTH
+                  - SLEEP_DEBT
               metricSlot:
                 type:
                   - string
@@ -64131,12 +64265,14 @@ components:
               minimum: 0
               maximum: 9007199254740991
               description: Outstanding sleep-debt balance over the window, in minutes, after caps. A night below need adds its
-                shortfall; a night above need pays the balance down (floored at 0).
+                shortfall; a night above need pays the balance down (floored at 0). With a device `source`, the device's
+                own sleep debt instead.
             needMinutes:
               type: integer
               minimum: 0
               maximum: 9007199254740991
-              description: Age-based sleep need (minutes) used for the per-night deficit.
+              description: Age-based sleep need (minutes) used for the per-night deficit. With a device `source`, the device's own
+                sleep need from the same record.
             nightsCounted:
               type: integer
               minimum: 0
@@ -64152,9 +64288,11 @@ components:
               maximum: 9007199254740991
               description: Nights still needed before the debt is asserted (0 when ready).
             source:
-              description: v1.25.0 — the active source the debt is resolved FROM, picked off the user's `sleepDebt` source ladder.
-                `COMPUTED` is HealthLog's own rolling-balance estimate (the only producer today); a provider value would
-                be a device-native debt. Clients explain the figure when it is `COMPUTED`.
+              description: "The source the debt figure comes from, picked off the user's `sleepDebt` source ladder. `COMPUTED` is
+                HealthLog's own rolling balance; clients explain the figure when it is `COMPUTED`. A device (`WHOOP`)
+                means the figure is the device's own from its last sleep record, no older than 36 hours: `state` is
+                `ready`, `debtMinutes` and `needMinutes` are the device's, and `nightsCounted` and `windowNights` are 1,
+                so a client names the device in place of a window of nights."
               $ref: "#/components/schemas/MeasurementSource"
           required:
             - state
@@ -64702,6 +64840,12 @@ components:
     WorkoutPerformance:
       type: object
       properties:
+        strain:
+          description: WHOOP's strain for the session, 0–21. Also present on a session another source won when a WHOOP band
+            recorded it too.
+          type:
+            - number
+            - "null"
         aerobicTrainingEffect:
           description: 0–5 score.
           type:
@@ -64744,6 +64888,7 @@ components:
             - number
             - "null"
       required:
+        - strain
         - aerobicTrainingEffect
         - anaerobicTrainingEffect
         - trainingLoad
@@ -64861,6 +65006,8 @@ components:
               minimum: -9007199254740991
               maximum: 9007199254740991
             - type: "null"
+          description: "The maximum heart rate the zone bounds are drawn against: the one a connected WHOOP holds for the user
+            when there is one, else the age-predicted value (Tanaka). Null without either."
         zones:
           type: array
           items:
@@ -65862,6 +66009,7 @@ components:
             - RUNNING_GROUND_CONTACT_TIME
             - RUNNING_VERTICAL_OSCILLATION
             - RUNNING_STRIDE_LENGTH
+            - SLEEP_DEBT
         date:
           type: string
           format: date
@@ -66163,6 +66311,7 @@ components:
             - RUNNING_GROUND_CONTACT_TIME
             - RUNNING_VERTICAL_OSCILLATION
             - RUNNING_STRIDE_LENGTH
+            - SLEEP_DEBT
         from:
           type: string
           format: date
@@ -93249,7 +93398,9 @@ components:
               reason:
                 description: "Why an item was skipped or rejected: `out_of_range`, `same_reading_other_source`, `same_instant_exists`,
                   `folded_window`, `hour_already_raw`, `deleted_in_healthlog`, `stale`, `skipped_package`,
-                  `type_not_wanted`, `unknown_stage`, `out_of_bed`, `unmapped_stage`, `no_value`, `malformed`."
+                  `type_not_wanted`, `cycle_module_off`, `nutrients_module_off`, `day_logged_elsewhere`,
+                  `heavier_flow_same_day`, `write_failed`, `unknown_stage`, `out_of_bed`, `unmapped_stage`, `no_value`,
+                  `malformed`."
                 type: string
             required:
               - kind

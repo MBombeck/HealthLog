@@ -25,7 +25,7 @@ type T = (key: string, params?: Record<string, string | number>) => string;
 const K = "insights.workouts.detail";
 
 /**
- * The watch's own figures for the session (#1343), as stat tiles beside
+ * The watch's or band's own figures for the session (#1343), as stat tiles beside
  * duration and heart rate. Only figures the source computed get a tile.
  * Values are the server's; this only formats them.
  */
@@ -38,6 +38,13 @@ export function performanceTiles(
   const tiles: PerformanceTile[] = [];
   const add = (icon: ReactNode, key: string, value: string) =>
     tiles.push({ icon, label: t(`${K}.${key}`), value });
+  if (p.strain != null) {
+    add(
+      <Activity className="size-4" />,
+      "statsStrain",
+      formatNumber(p.strain, locale, 1),
+    );
+  }
   if (p.aerobicTrainingEffect != null) {
     add(
       <TrendingUp className="size-4" />,

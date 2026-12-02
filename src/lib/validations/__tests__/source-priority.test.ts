@@ -9,6 +9,7 @@ import {
   getSourceLadder,
   normalizeDeviceType,
   parseSourcePriority,
+  resolveSleepDebtSource,
   sourcePrioritySchema,
 } from "../source-priority";
 import { measurementSourceEnum } from "../measurement";
@@ -617,5 +618,55 @@ describe("DEFAULT_SOURCE_PRIORITY — the sources that had no place (v1.43.11)",
         measurementSourceEnum.options.length,
       );
     }
+  });
+});
+
+describe("WHOOP on the steps ladder", () => {
+  it("stands last, behind every source it used to rank behind unnamed", () => {
+    const ladder = DEFAULT_SOURCE_PRIORITY.steps;
+    expect(ladder[ladder.length - 1]).toBe("WHOOP");
+    // The phone and the Android relay keep the day they counted.
+    expect(ladder.indexOf("APPLE_HEALTH")).toBeLessThan(
+      ladder.indexOf("WHOOP"),
+    );
+    expect(ladder.indexOf("HEALTH_CONNECT")).toBeLessThan(
+      ladder.indexOf("WHOOP"),
+    );
+  });
+
+  it("is appended to a ladder a user saved before WHOOP wrote steps", () => {
+    const resolved = parseSourcePriority({
+      metricPriority: { steps: ["WITHINGS", "APPLE_HEALTH"] },
+    });
+    const ladder = resolved.metricPriority.steps;
+    expect(ladder.slice(0, 2)).toEqual(["WITHINGS", "APPLE_HEALTH"]);
+    expect(ladder).toContain("WHOOP");
+  });
+});
+
+describe("resolveSleepDebtSource", () => {
+  const defaults = parseSourcePriority(null);
+
+  it("is the computed balance when no device has a figure", () => {
+    expect(resolveSleepDebtSource(defaults)).toBe("COMPUTED");
+    expect(resolveSleepDebtSource(defaults, new Set())).toBe("COMPUTED");
+  });
+
+  it("is the band when it has a figure and the default ladder stands", () => {
+    expect(resolveSleepDebtSource(defaults, new Set(["WHOOP"]))).toBe("WHOOP");
+  });
+
+  it("stays computed for a user who ranks it above the band", () => {
+    const own = parseSourcePriority({
+      metricPriority: { sleepDebt: ["COMPUTED", "WHOOP"] },
+    });
+    expect(resolveSleepDebtSource(own, new Set(["WHOOP"]))).toBe("COMPUTED");
+  });
+
+  it("skips a ladder source that stores no debt of its own", () => {
+    // Oura and Polar are named on the ladder and write no `SLEEP_DEBT`.
+    expect(resolveSleepDebtSource(defaults, new Set(["OURA"]))).toBe(
+      "COMPUTED",
+    );
   });
 });
