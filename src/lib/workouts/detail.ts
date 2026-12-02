@@ -5,7 +5,10 @@
  * the stored Activity Insight while it may be served. The route owns
  * authentication, the module gate and the AI capability.
  */
-import { readWorkoutPerformance } from "@/lib/workouts/performance-metrics";
+import {
+  mergeWorkoutPerformance,
+  readWorkoutPerformance,
+} from "@/lib/workouts/performance-metrics";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import {
@@ -20,11 +23,8 @@ import type { aiCapabilityToServe } from "@/lib/ai/capabilities/gate";
 import { ageInYears } from "@/lib/tz/date-only";
 import { decryptFromBytes } from "@/lib/ai/coach/bytes-codec";
 import { buildWorkoutHrSeries } from "@/lib/workouts/hr-series";
-import {
-  computeZones,
-  hrMaxFromAge,
-  parseWhoopZoneDurations,
-} from "@/lib/workouts/zones";
+import { computeZones, parseWhoopZoneDurations } from "@/lib/workouts/zones";
+import { userHrMax } from "@/lib/workouts/measured-hr-max";
 import { computeSplits } from "@/lib/workouts/splits";
 import { buildSportContext } from "@/lib/workouts/sport-context";
 import type { RouteCoordinate } from "@/lib/workouts/route-svg";
@@ -213,10 +213,11 @@ async function readEnrichment(
   });
 
   // Effort zones: WHOOP device durations win; else %HRmax fold from
-  // the series when profile age exists; else null.
+  // the series when an HRmax resolves (a connected device's own, else the
+  // profile age's); else null.
   const ageYears = ageInYears(userRow?.dateOfBirth, timezone);
   const zones = computeZones({
-    hrMax: hrMaxFromAge(ageYears),
+    hrMax: await userHrMax(userId, ageYears),
     series: hrSeries?.points ?? [],
     bucketSec: hrSeries?.bucketSec ?? 0,
     whoopZoneDurations: parseWhoopZoneDurations(
@@ -381,11 +382,14 @@ function shapeDetail(
     externalId: row.externalId,
     metadata: row.metadata,
     // #1343 — the watch's own figures for the session, read by name from
-    // the metadata (FIT import keys, Garmin's as a fallback). Null when
-    // the workout carries none.
-    performance:
-      readWorkoutPerformance(row.metadata) ??
+    // the metadata (FIT import keys, Garmin's and WHOOP's as a fallback).
+    // The row's own figures stand; what it lacks comes from the canonical
+    // row of its cluster, which carries a WHOOP twin's strain. Null when
+    // neither has any.
+    performance: mergeWorkoutPerformance(
+      readWorkoutPerformance(row.metadata),
       readWorkoutPerformance(canonical?.metadata),
+    ),
     route,
     samples,
     // #67 enrichment — all additive, all over existing tables.
