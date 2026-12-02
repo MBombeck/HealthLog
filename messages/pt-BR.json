@@ -2831,6 +2831,7 @@
       "timeLabel": "Horário",
       "doseLabel": "Dose",
       "doseHint": "Pré-preenchida com a dose prevista. Mude só se tomou outra quantidade.",
+      "injectionSiteLabel": "Local da injeção",
       "countsFor": "Conta para a dose das {time}.",
       "countsForLate": "Conta para a dose das {time}, como atrasada.",
       "countsForEarly": "Conta para a dose das {time}, tomada antes da hora.",

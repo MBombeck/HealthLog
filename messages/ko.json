@@ -2831,6 +2831,7 @@
       "timeLabel": "시간",
       "doseLabel": "용량",
       "doseHint": "계획된 용량이 채워져 있어요. 다른 양을 복용했을 때만 바꾸세요.",
+      "injectionSiteLabel": "주사 부위",
       "countsFor": "{time} 복용분으로 기록돼요.",
       "countsForLate": "{time} 복용분으로, 늦게 복용한 것으로 기록돼요.",
       "countsForEarly": "{time} 복용분으로, 일찍 복용한 것으로 기록돼요.",

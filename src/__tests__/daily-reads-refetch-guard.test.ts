@@ -106,8 +106,7 @@ function count(s: string, re: RegExp): number {
 const NO_REFETCH_ALLOWLIST = [
   // Injection-site metadata saved AFTER an already-recorded (and already
   // refetched) take — it does not change any dose's due/taken state.
-  "components/medications/glp1-medication-card.tsx",
-  "components/medications/medication-card.tsx",
+  "components/medications/use-injection-site-prompt.tsx",
   // Pull-to-refresh: a current-surface read gesture on the medications page,
   // not a hero-affecting write (audit B, B-5).
   "app/medications/page-client.tsx",

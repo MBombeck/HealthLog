@@ -2831,6 +2831,7 @@
       "timeLabel": "时间",
       "doseLabel": "剂量",
       "doseHint": "已按计划剂量预填。只有服用了不同数量时才需修改。",
+      "injectionSiteLabel": "注射部位",
       "countsFor": "计入 {time} 那次剂量。",
       "countsForLate": "计入 {time} 那次剂量，算作延迟。",
       "countsForEarly": "计入 {time} 那次剂量，算作提前。",

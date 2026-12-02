@@ -24,6 +24,7 @@ import { parseJsonBody } from "@/lib/api/body";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { prisma } from "@/lib/db";
+import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import {
   INJECTION_SITE_VALUES,
@@ -86,6 +87,9 @@ export const PATCH = apiHandler(async (request: NextRequest) => {
     where: { id: user.id },
     data: { globalExcludedInjectionSites: next },
   });
+  // The medication reads publish `offeredInjectionSites` resolved against
+  // this list; the cached list must not keep offering an excluded site.
+  invalidateUserMedications(user.id, { evict: true });
 
   await auditLog("user.injection-site-prefs.update", {
     userId: user.id,

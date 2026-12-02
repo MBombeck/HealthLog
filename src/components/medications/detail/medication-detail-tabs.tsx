@@ -169,6 +169,8 @@ export interface MedicationDetailSnapshot {
   unitsPerDose?: number | null;
   trackInjectionSites?: boolean;
   allowedInjectionSites?: string[];
+  /** #1784 — the sites a picker offers, resolved by the server. */
+  offeredInjectionSites?: string[];
   active: boolean;
   notificationsEnabled: boolean;
   pausedAt: string | null;
@@ -572,6 +574,7 @@ export function MedicationDetailTabs({
                 medicationId={id}
                 medicationName={medication.name}
                 medicationDose={medication.dose}
+                offeredInjectionSites={medication.offeredInjectionSites}
                 schedules={schedulesForAdd}
                 controls={historyToggle}
               />
