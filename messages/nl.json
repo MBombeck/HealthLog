@@ -27,6 +27,8 @@
     "disabled": "Uitgeschakeld",
     "networkError": "Netwerkfout",
     "openDatePicker": "Datumkiezer openen",
+    "chooseMonth": "Maand kiezen",
+    "chooseYear": "Jaar kiezen",
     "openTimePicker": "Tijdkiezer openen",
     "hours": "Uren",
     "minutes": "Minuten",
@@ -5448,63 +5450,23 @@
       "steps": {
         "dashboardOverview": {
           "title": "Je dashboard",
-          "body": "Het dashboard brengt alle modules in één oogopslag samen. Houd een tegel lang ingedrukt om hem te verplaatsen of te verbergen. Elke tegel is maar zo veelzeggend als de gegevens erachter, en de modules die nu volgen vullen ze."
+          "body": "Je dag in één oogopslag. Houd een tegel ingedrukt om hem te verplaatsen of te verbergen."
         },
         "quickAdd": {
           "title": "In enkele seconden vastgelegd",
-          "body": "Gebruik “+ Toevoegen” om elke meting in enkele seconden vast te leggen: gewicht, bloeddruk, hartslag, glucose. Verborgen kracht: leg metingen die je vergeten was achteraf vast met een eerdere datum. Alles wat je hier vastlegt, voedt de trends, de gezondheidsscore en de AI-inzichten."
-        },
-        "measurements": {
-          "title": "Metingen en streefbereiken",
-          "body": "Metingen toont de geschiedenis en het streefbereik van elke meetwaarde. Verborgen pareltje: stel per waarde een streefbereik in, zodat afwijkingen in kleur opvallen. Deze meetreeksen vormen de basis voor de correlaties van de Coach en het artsenrapport."
-        },
-        "medications": {
-          "title": "Medicatie en innames",
-          "body": "Medicatie beheert schema's, innames, voorraad en titratie. Verborgen: terugkerende plannen (RRULE/doorlopend) en waarschuwingen bij lage voorraad. Je innamepercentage voedt de pijler therapietrouw op het dashboard en de context van de AI."
-        },
-        "labs": {
-          "title": "Labuitslagen",
-          "body": "Labuitslagen legt biomarkers vast met referentiebereiken: bloedbeeld, cholesterol, HbA1c. Kracht: importeren en FHIR-export. Labuitslagen buiten het bereik komen terug als onderbouwing in de inzichten en het artsenrapport."
-        },
-        "illness": {
-          "title": "Ziekte",
-          "body": "Ziekte legt acute episodes en chronische diagnoses vast, met hun opflakkeringen. Verborgen: koppel een episode aan je metingen, en de rustmodus die herinneringen pauzeert. Zo begrijpt de Coach waarom waarden een tijdje afwijken."
-        },
-        "vorsorge": {
-          "title": "Controles",
-          "body": "Controles herinneren je aan screenings en vaccinaties, elk met een eigen interval. Tip: met “Gedaan” kun je direct een meting of labuitslag aanmaken. Items die aan de beurt zijn, verschijnen als herinnering en in het artsenrapport."
-        },
-        "cycle": {
-          "title": "Cyclus",
-          "body": "Met cyclustracking leg je fasen en symptomen vast. Verborgen: vergelijk symptomen met stemming en slaap. De cyclus geeft context aan schommelingen die anders onverklaard zouden lijken."
-        },
-        "mood": {
-          "title": "Stemming",
-          "body": "Met Stemming leg je in twee seconden vast hoe je je voelt, plus tags. Kracht: je eigen tags. Stemmingstrends hangen samen met slaap, medicatie en cyclus, en de Coach herkent de patronen."
+          "body": "Een meting in een paar seconden, ook met een eerdere datum."
         },
         "insights": {
           "title": "Inzichten",
-          "body": "Inzichten is het hart van de app: op bewijs gebaseerde, dynamische analyse in plaats van algemene tips. Elke uitspraak verwijst naar je echte gegevens. Verborgen: de indeling is aan te passen. Inzichten brengt alles samen wat de modules hierboven aanleveren."
-        },
-        "coach": {
-          "title": "Coach",
-          "body": "De Coach beantwoordt in een gesprek vragen over je gegevens, met je geschiedenis, medicatie en labuitslagen als context. Je kiest zelf je AI-provider (je eigen sleutel of lokaal). De Coach berekent niets opnieuw; hij leest dezelfde cijfers als het dashboard."
-        },
-        "integrations": {
-          "title": "Koppelingen",
-          "body": "Koppelingen synchroniseren Withings, WHOOP, Polar, Oura en Apple Health automatisch. Gewicht, slaap en herstel worden aangevuld zonder handmatig invoeren en voeden op hun beurt de inzichten en de Coach."
+          "body": "Analyses van je eigen gegevens, elke uitspraak met bewijs."
         },
         "export": {
           "title": "Artsenrapport",
-          "body": "Het artsenrapport bundelt metingen, medicatie, labuitslagen en controles als PDF of FHIR voor het bezoek. Hier komen alle modules samen: een volledig rapport ontstaat alleen uit goed bijgehouden gegevens."
-        },
-        "achievements": {
-          "title": "Prestaties",
-          "body": "Prestaties belonen regelmaat: reeksen en mijlpalen. Een kleine motivatielus die het makkelijker maakt om vol te houden."
+          "body": "Een rapport voor je doktersbezoek, als PDF of FHIR."
         },
         "wrapUp": {
           "title": "Dat was de rondleiding",
-          "body": "Deze rondleiding wordt één keer getoond en gaat niet vanzelf opnieuw open. Alles wat erin aan bod kwam, blijft staan, en je kunt functies altijd aan- of uitzetten onder Instellingen > Modules."
+          "body": "Zet modules altijd aan of uit onder Instellingen > Modules."
         }
       }
     },
@@ -5754,10 +5716,6 @@
           "doses": {
             "title": "Medicatie-innames",
             "link": "Medicatie openen"
-          },
-          "cycle": {
-            "title": "Cyclus",
-            "link": "Meldingenoverzicht openen"
           }
         },
         "snooze": {
@@ -9883,8 +9841,6 @@
     "title": "Meldingen per kanaal",
     "eventColumn": "Gebeurtenis",
     "loadError": "Je meldingsvoorkeuren konden niet worden geladen.",
-    "noChannels": "Stel eerst een meldingskanaal in via Instellingen > Integraties.",
-    "goToSettings": "Naar kanaalinstellingen",
     "channelDisabled": "Uitgeschakeld",
     "admin": {
       "deployFailedTitle": "Deployment mislukt: {application}",
@@ -10009,10 +9965,7 @@
       "bodyTaken": "{medication}: door {name} gemarkeerd als ingenomen.",
       "bodySkipped": "{medication}: door {name} gemarkeerd als overgeslagen."
     },
-    "loginRequired": "Log in om je meldingen te beheren.",
     "someChannelsGloballyDisabled": "Een of meer kanalen zijn uitgeschakeld in Instellingen en ontvangen geen meldingen.",
-    "reminderSettingsLink": "Meldingsinstellingen",
-    "channelsLink": "Bezorgkanalen",
     "handover": {
       "claimedTitle": "{name} heeft nu een eigen account",
       "claimedEnd": "{name} heeft het eigen gezondheidsdossier overgenomen. Je toegang is beëindigd.",

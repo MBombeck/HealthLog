@@ -434,7 +434,7 @@ export function IllnessView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={<span data-tour-id="illness-hero">{t("illness.title")}</span>}
+        title={t("illness.title")}
         actions={
           <>
             {/* v1.18.6 — wrench left of the primary Add, linking to the

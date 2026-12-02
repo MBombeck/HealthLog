@@ -1,5 +1,6 @@
 "use client";
 
+import { EventChannelSwitches } from "@/components/settings/notification-channel-prefs";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -325,6 +326,10 @@ export function LowStockCard({
           </Link>
         </InlineAction>
       </p>
+      <EventChannelSwitches
+        eventType="MEDICATION_LOW_STOCK"
+        isAuthenticated={isAuthenticated}
+      />
     </SettingsCard>
   );
 }

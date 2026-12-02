@@ -14,6 +14,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { NativeSelect } from "@/components/ui/native-select";
 
 function Calendar({
   className,
@@ -33,15 +34,21 @@ function Calendar({
     <DayPicker
       showOutsideDays={showOutsideDays}
       className={cn(
-        "group/calendar bg-background p-3 [--cell-size:--spacing(8)] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent",
+        "group/calendar bg-background p-3 [--caption-h:var(--cell-size)] [--cell-size:--spacing(8)] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent",
+        // The month and year selects take 44 px under a finger; the caption
+        // and the arrows beside it grow with them so all three stay centred.
+        captionLayout !== "label" &&
+          "pointer-coarse:[--caption-h:--spacing(11)]",
         String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
         String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
         className,
       )}
       captionLayout={captionLayout}
       formatters={{
-        formatMonthDropdown: (date) =>
-          date.toLocaleString("default", { month: "short" }),
+        // Short month names keep the month and year selects side by side
+        // in the calendar's width, in the calendar's own language.
+        formatMonthDropdown: (date, dateLib) =>
+          dateLib?.format(date, "LLL") ?? "",
         ...formatters,
       }}
       classNames={{
@@ -52,7 +59,7 @@ function Calendar({
         ),
         month: cn("flex w-full flex-col gap-4", defaultClassNames.month),
         nav: cn(
-          "absolute inset-x-0 top-0 flex w-full items-center justify-between gap-1",
+          "absolute inset-x-0 top-0 flex h-(--caption-h) w-full items-center justify-between gap-1",
           defaultClassNames.nav,
         ),
         button_previous: cn(
@@ -66,26 +73,15 @@ function Calendar({
           defaultClassNames.button_next,
         ),
         month_caption: cn(
-          "flex h-(--cell-size) w-full items-center justify-center px-(--cell-size)",
+          "flex h-(--caption-h) w-full items-center justify-center px-(--cell-size)",
           defaultClassNames.month_caption,
         ),
         dropdowns: cn(
-          "flex h-(--cell-size) w-full items-center justify-center gap-1.5 text-sm font-medium",
+          "flex w-full items-center justify-center gap-1.5",
           defaultClassNames.dropdowns,
         ),
-        dropdown_root: cn(
-          "relative rounded-md border border-input shadow-xs has-focus:border-input-focus",
-          defaultClassNames.dropdown_root,
-        ),
-        dropdown: cn(
-          "absolute inset-0 bg-popover opacity-0",
-          defaultClassNames.dropdown,
-        ),
         caption_label: cn(
-          "font-medium select-none",
-          captionLayout === "label"
-            ? "text-sm"
-            : "flex h-8 items-center gap-1 rounded-md pr-1 pl-2 text-sm [&>svg]:size-3.5 [&>svg]:text-muted-foreground",
+          "text-sm font-medium select-none",
           defaultClassNames.caption_label,
         ),
         month_grid: cn("w-full border-collapse", defaultClassNames.month_grid),
@@ -162,6 +158,24 @@ function Calendar({
             <ChevronDownIcon className={cn("size-4", className)} {...props} />
           );
         },
+        // The month and year jump (`captionLayout="dropdown"`) is the app's
+        // own select: native, so a phone opens its own wheel, at the compact
+        // 32 px face with a 44 px floor under a finger.
+        Dropdown: ({ options, className, ...props }) => (
+          <NativeSelect
+            className={cn(
+              "h-8 w-auto ps-2.5 pe-8 font-medium sm:h-8 pointer-coarse:min-h-11",
+              className,
+            )}
+            {...props}
+          >
+            {options?.map(({ value, label, disabled }) => (
+              <option key={value} value={value} disabled={disabled}>
+                {label}
+              </option>
+            ))}
+          </NativeSelect>
+        ),
         DayButton: CalendarDayButton,
         WeekNumber: ({ children, ...props }) => {
           return (

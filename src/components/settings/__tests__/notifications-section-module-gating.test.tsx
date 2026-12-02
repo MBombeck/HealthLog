@@ -6,7 +6,9 @@
  * v1.44 — the Coach nudges came back (gated on the Coach surface), the
  * checkup reminder switches joined (not a module, always shown), and a card
  * names the reminders set where their subject lives (dose times on the
- * medication, the cycle reminders in the per-event matrix).
+ * medication). The cycle reminders have no settings of their own and are
+ * switched in the per-channel group alone, so they get no row here: the
+ * row pointed at a page that now forwards to this one.
  */
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -56,7 +58,7 @@ describe("<NotificationsSection> reminder kinds", () => {
     expect(html).toContain('id="coach-nudge"');
     expect(html).toContain('id="vorsorge-reminders"');
     expect(html).toContain('data-slot="notifications-elsewhere"');
-    expect(html).toContain('id="cycle-reminders"');
+    expect(html).not.toContain('id="cycle-reminders"');
   });
 
   it("hides the mood card when the mood module is disabled", () => {
@@ -82,9 +84,10 @@ describe("<NotificationsSection> reminder kinds", () => {
     expect(html).toContain('id="vorsorge-reminders"');
   });
 
-  it("links to the per-event matrix and to the delivery channels", () => {
+  it("never links to the old page or back to itself", () => {
     const html = render({});
-    expect(html).toContain('href="/notifications"');
+    expect(html).not.toContain('href="/notifications"');
+    expect(html).not.toContain('href="/settings/notifications#per-channel"');
     expect(html).toContain('href="/settings/integrations#channels"');
   });
 });

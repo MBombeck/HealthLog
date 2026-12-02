@@ -500,6 +500,7 @@ export function LabForm({
             <Label htmlFor="lab-takenAt">{t("labs.form.takenAt")}</Label>
             <DateTimeField
               id="lab-takenAt"
+              range="past"
               value={takenAt}
               onChange={setTakenAt}
               max={defaultTakenAtValue()}

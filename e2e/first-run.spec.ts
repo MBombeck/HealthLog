@@ -62,6 +62,30 @@ async function axeClean(page: Page, label: string) {
 
 test.beforeAll(emptyServer);
 
+/**
+ * Where the frame's top row sits at a phone and at a desktop width. The
+ * claim screens are painted inside the auth layout and the setup screens
+ * after them are not; both have to start at the same edge and width, or the
+ * column jumps between the two.
+ */
+async function frameEdges(page: Page) {
+  const out: Array<{ x: number; y: number; width: number }> = [];
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const box = await page
+      .locator('[data-slot="onboarding-shell"] > header')
+      .boundingBox();
+    expect(box).not.toBeNull();
+    out.push({
+      x: Math.round(box!.x),
+      y: Math.round(box!.y),
+      width: Math.round(box!.width),
+    });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  return out;
+}
+
 test("a fresh server, from the setup code to the owner's dashboard", async ({
   page,
 }) => {
@@ -73,6 +97,7 @@ test("a fresh server, from the setup code to the owner's dashboard", async ({
   await expect(page).toHaveURL(/\/auth\/register$/, { timeout: 15_000 });
   await expect(page.locator('[data-slot="first-account-setup"]')).toBeVisible();
   await axeClean(page, "setup code");
+  const claimEdges = await frameEdges(page);
   await page.locator("#setup-token").fill(TOKEN ?? "");
   await page.locator('[data-slot="onboarding-next"]').click();
 
@@ -110,8 +135,10 @@ test("a fresh server, from the setup code to the owner's dashboard", async ({
   await expectScreen(page, "recovery");
   await page.locator('[data-slot="onboarding-skip"]').click();
 
-  // The owner's own setup follows.
+  // The owner's own setup follows, in a column that starts where the claim's
+  // did.
   await expectScreen(page, "who");
+  expect(await frameEdges(page)).toEqual(claimEdges);
   await choose(page, "who", ["me"]);
   await acknowledge(page);
   await next(page);

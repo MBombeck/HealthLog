@@ -156,7 +156,7 @@ const eslintConfig = defineConfig([
             "src/components/insights/intraday-pulse-chart.tsx",
             // Table frames: a clipped, unpadded border around a table.
             "src/components/medications/medication-table.tsx",
-            "src/app/notifications/page.tsx",
+            "src/components/settings/notification-matrix.tsx",
             // Surfaces that render outside the app shell: sign-in, register,
             // claim, the key-mismatch gate.
             "src/app/auth/login/page.tsx",
@@ -191,7 +191,7 @@ const eslintConfig = defineConfig([
           allow: {
             // Not a row: a cell of a matrix, or a list row that also holds
             // reorder, weight or remove controls.
-            "src/app/notifications/page.tsx": 1,
+            "src/components/settings/notification-matrix.tsx": 1,
             "src/components/settings/dashboard-layout/widget-lists.tsx": 5,
             "src/components/settings/ai/fallback-chain-card.tsx": 1,
             "src/components/settings/score-pillar-row.tsx": 1,

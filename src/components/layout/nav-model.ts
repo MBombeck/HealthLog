@@ -343,8 +343,8 @@ export const NAV_DESTINATIONS: ReadonlyArray<NavDestination> = [
  * Order is the footer/menu order: Settings → Notifications.
  *
  * Notifications is one place: Settings > Notifications, under the same name
- * and bell as its Settings row. The per-channel matrix (`/notifications`) is a
- * page inside it, linked from there, not a second door with its own name.
+ * and bell as its Settings row. The per-channel matrix is that page's last
+ * group (`#per-channel`); `/notifications` forwards there.
  *
  * Admin is intentionally NOT here: it is a role-gated surface that never
  * appears under a switch, so it stays local to each bar.

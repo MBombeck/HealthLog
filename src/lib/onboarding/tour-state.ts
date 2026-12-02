@@ -1,14 +1,14 @@
 /**
  * v1.4.15 — onboarding tour state model.
  * v1.18.6 — rebuilt as a 15-stop module-by-module guided tour.
+ * 1.50 — cut to five stops.
  *
  * Pure data + state-machine helpers for the spotlight tour. Kept
  * DOM-free so vitest (Node environment, no jsdom) can exercise the
  * navigation logic directly.
  *
- * The tour walks every module in the order data → intelligence →
- * export, teaching each module's value, one hidden capability, and how
- * it feeds the others. The UI layer (`src/components/onboarding/tour.tsx`)
+ * The tour shows the dashboard, the Add button, Insights, the doctor
+ * report and the module switch, one sentence each. The UI layer (`src/components/onboarding/tour.tsx`)
  * builds the step list once on mount and then drives navigation through
  * these helpers.
  *
@@ -20,27 +20,12 @@
  * back to a centred-screen tooltip so the tour never blocks.
  */
 
-import { CARE_WEB_PATH } from "@/lib/encounters/visit-links";
 import type { ModuleKey } from "@/lib/modules/registry";
 import { isSurfaceVisible } from "@/lib/modules/surface";
 
 /** Stable IDs for every stop in the tour, in presentation order. */
 export type TourStopId =
-  | "dashboardOverview"
-  | "quickAdd"
-  | "measurements"
-  | "medications"
-  | "labs"
-  | "illness"
-  | "vorsorge"
-  | "cycle"
-  | "mood"
-  | "insights"
-  | "coach"
-  | "integrations"
-  | "export"
-  | "achievements"
-  | "wrapUp";
+  "dashboardOverview" | "quickAdd" | "insights" | "export" | "wrapUp";
 
 /**
  * One step in the tour. The `targetId` matches a `data-tour-id` on a
@@ -74,8 +59,11 @@ export interface TourStop {
 }
 
 /**
- * v1.18.6 — the canonical 15-stop module tour. Each entry is a literal
- * so the order, anchors, routes and gates are one auditable list.
+ * The tour's five stops. Each entry is a literal so the order, anchors,
+ * routes and gates are one auditable list. The dashboard setup card
+ * already asks for a first reading, a medication, a data source and the
+ * Coach, so the tour does not repeat them: it shows the dashboard, the
+ * Add button, Insights, the doctor report and where modules are switched.
  */
 const ALL_STOPS: readonly TourStop[] = [
   {
@@ -95,84 +83,12 @@ const ALL_STOPS: readonly TourStop[] = [
     bodyKey: "onboarding.tour.steps.quickAdd.body",
   },
   {
-    id: "measurements",
-    targetId: "measurements-hero",
-    placement: "bottom",
-    route: "/measurements",
-    titleKey: "onboarding.tour.steps.measurements.title",
-    bodyKey: "onboarding.tour.steps.measurements.body",
-  },
-  {
-    id: "medications",
-    targetId: "medications-hero",
-    placement: "bottom",
-    route: "/medications",
-    titleKey: "onboarding.tour.steps.medications.title",
-    bodyKey: "onboarding.tour.steps.medications.body",
-  },
-  {
-    id: "labs",
-    targetId: "labs-hero",
-    placement: "bottom",
-    route: "/labs",
-    titleKey: "onboarding.tour.steps.labs.title",
-    bodyKey: "onboarding.tour.steps.labs.body",
-  },
-  {
-    id: "illness",
-    targetId: "illness-hero",
-    placement: "bottom",
-    route: "/illness",
-    titleKey: "onboarding.tour.steps.illness.title",
-    bodyKey: "onboarding.tour.steps.illness.body",
-  },
-  {
-    id: "vorsorge",
-    targetId: "vorsorge-hero",
-    placement: "bottom",
-    route: CARE_WEB_PATH,
-    titleKey: "onboarding.tour.steps.vorsorge.title",
-    bodyKey: "onboarding.tour.steps.vorsorge.body",
-  },
-  {
-    id: "cycle",
-    targetId: "cycle-hero",
-    placement: "bottom",
-    route: "/cycle",
-    titleKey: "onboarding.tour.steps.cycle.title",
-    bodyKey: "onboarding.tour.steps.cycle.body",
-  },
-  {
-    id: "mood",
-    targetId: "mood-hero",
-    placement: "bottom",
-    route: "/mood",
-    titleKey: "onboarding.tour.steps.mood.title",
-    bodyKey: "onboarding.tour.steps.mood.body",
-  },
-  {
     id: "insights",
     targetId: "insights-hero",
     placement: "bottom",
     route: "/insights",
     titleKey: "onboarding.tour.steps.insights.title",
     bodyKey: "onboarding.tour.steps.insights.body",
-  },
-  {
-    id: "coach",
-    targetId: "coach-hero",
-    placement: "bottom",
-    route: "/coach",
-    titleKey: "onboarding.tour.steps.coach.title",
-    bodyKey: "onboarding.tour.steps.coach.body",
-  },
-  {
-    id: "integrations",
-    targetId: "integrations-hero",
-    placement: "bottom",
-    route: "/settings/integrations",
-    titleKey: "onboarding.tour.steps.integrations.title",
-    bodyKey: "onboarding.tour.steps.integrations.body",
   },
   {
     id: "export",
@@ -183,14 +99,6 @@ const ALL_STOPS: readonly TourStop[] = [
     bodyKey: "onboarding.tour.steps.export.body",
   },
   {
-    id: "achievements",
-    targetId: "achievements-hero",
-    placement: "bottom",
-    route: "/achievements",
-    titleKey: "onboarding.tour.steps.achievements.title",
-    bodyKey: "onboarding.tour.steps.achievements.body",
-  },
-  {
     id: "wrapUp",
     targetId: null,
     placement: "center",
@@ -198,6 +106,27 @@ const ALL_STOPS: readonly TourStop[] = [
     bodyKey: "onboarding.tour.steps.wrapUp.body",
   },
 ];
+
+/**
+ * Stops the tour used to have, mapped to the stop that followed them in the
+ * longer tour. A person who left the tour on one of them resumes there
+ * instead of starting over.
+ */
+const RETIRED_STOP_RESUME: ReadonlyMap<string, TourStopId> = new Map<
+  string,
+  TourStopId
+>([
+  ["measurements", "insights"],
+  ["medications", "insights"],
+  ["labs", "insights"],
+  ["illness", "insights"],
+  ["vorsorge", "insights"],
+  ["cycle", "insights"],
+  ["mood", "insights"],
+  ["coach", "export"],
+  ["integrations", "export"],
+  ["achievements", "wrapUp"],
+]);
 
 /**
  * A partial map of `ModuleKey → enabled` — the `modules` field from
@@ -253,6 +182,7 @@ export interface TourState {
  * persisted resume point — if the id is present in the resolved list,
  * the tour opens there; otherwise it starts at the first stop (e.g. the
  * resume stop's module was disabled since the checkpoint was written).
+ * A stop the tour no longer has resumes at the stop that followed it.
  */
 export function initTourState(
   steps: TourStop[],
@@ -260,7 +190,8 @@ export function initTourState(
 ): TourState {
   let index = 0;
   if (resumeFromStopId) {
-    const found = steps.findIndex((s) => s.id === resumeFromStopId);
+    const id = RETIRED_STOP_RESUME.get(resumeFromStopId) ?? resumeFromStopId;
+    const found = steps.findIndex((s) => s.id === id);
     if (found >= 0) index = found;
   }
   return { index, steps, outcome: null };

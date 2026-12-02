@@ -27,6 +27,8 @@
     "disabled": "Disabled",
     "networkError": "Network error",
     "openDatePicker": "Open date picker",
+    "chooseMonth": "Choose month",
+    "chooseYear": "Choose year",
     "openTimePicker": "Open time picker",
     "hours": "Hours",
     "minutes": "Minutes",
@@ -5448,63 +5450,23 @@
       "steps": {
         "dashboardOverview": {
           "title": "Your dashboard",
-          "body": "The dashboard pulls every module together at a glance. Long-press a tile to reorder or hide it. Each tile is only as telling as the data behind it, and the modules ahead fill them."
+          "body": "Today at a glance. Long-press a tile to move or hide it."
         },
         "quickAdd": {
           "title": "Logged in seconds",
-          "body": "Use “+ Add” to log any reading in seconds: weight, blood pressure, pulse, glucose. Hidden strength: backdate readings you forgot to enter. Everything you log here feeds trends, the health score, and the AI insights."
-        },
-        "measurements": {
-          "title": "Readings & target ranges",
-          "body": "Measurements shows the history and target range for each metric. Hidden gem: set a target range per value so deviations stand out in color. These series are the basis for the Coach’s correlations and the doctor report."
-        },
-        "medications": {
-          "title": "Medications & intakes",
-          "body": "Medications manages schedules, intakes, stock, and titration. Hidden: recurring plans (RRULE/rolling) and low-stock warnings. Your intake rate feeds the adherence pillar on the dashboard and the AI’s context."
-        },
-        "labs": {
-          "title": "Lab results",
-          "body": "The lab results page captures biomarkers with reference ranges: blood count, cholesterol, HbA1c. Strength: import and FHIR export. Out-of-range lab results resurface as evidence in the insights and the doctor report."
-        },
-        "illness": {
-          "title": "Illness",
-          "body": "Illness records acute episodes and chronic diagnoses with their flares. Hidden: correlate an episode with your readings, and Rest Mode that pauses reminders. That’s how the Coach understands why values drift for a while."
-        },
-        "vorsorge": {
-          "title": "Care",
-          "body": "Care reminds you of screenings and vaccinations on their own interval. Tip: “Done” can create a reading or a lab result directly. Due items appear as reminders and in the doctor report."
-        },
-        "cycle": {
-          "title": "Cycle",
-          "body": "Cycle tracking logs phases and symptoms. Hidden: compare symptoms against mood and sleep. The cycle gives context for swings that would otherwise look unexplained."
-        },
-        "mood": {
-          "title": "Mood",
-          "body": "Mood captures how you feel plus tags in two seconds. Strength: your own tags. Mood trends correlate with sleep, medications, and cycle, and the Coach spots the patterns."
+          "body": "Log a reading in seconds, backdated if you forgot one."
         },
         "insights": {
           "title": "Insights",
-          "body": "Insights is the heart of it: evidence-based, dynamic analysis instead of generic tips. Every statement points at your real data. Hidden: the layout is customizable. Insights pulls together everything the modules above provide."
-        },
-        "coach": {
-          "title": "Coach",
-          "body": "The Coach answers questions about your data in a dialogue, using your history, medications, and lab results as context. Pick your AI provider yourself (your own key or local). It recomputes nothing; it reads the same numbers as the dashboard."
-        },
-        "integrations": {
-          "title": "Integrations",
-          "body": "Integrations sync Withings, WHOOP, Polar, Oura, and Apple Health automatically. Weight, sleep, and recovery fill in without manual typing and feed the insights and Coach in turn."
+          "body": "Analysis of your own data, every statement with its evidence."
         },
         "export": {
           "title": "Doctor report",
-          "body": "The doctor report bundles readings, medications, lab results and check-ups as PDF or FHIR for the visit. This is where every module converges: a complete report only comes from well-kept data."
-        },
-        "achievements": {
-          "title": "Achievements",
-          "body": "Achievements reward consistency: streaks and milestones. A small motivation loop that makes sticking with it easier."
+          "body": "A report for your doctor's visit, as PDF or FHIR."
         },
         "wrapUp": {
           "title": "That’s the tour",
-          "body": "This walkthrough runs once and won't reopen on its own. Everything it covered stays put, and you can turn features on or off any time under Settings > Modules."
+          "body": "Switch modules on or off any time under Settings > Modules."
         }
       }
     },
@@ -5754,10 +5716,6 @@
           "doses": {
             "title": "Medication doses",
             "link": "Open medications"
-          },
-          "cycle": {
-            "title": "Cycle",
-            "link": "Open the notification matrix"
           }
         },
         "snooze": {
@@ -9883,8 +9841,6 @@
     "title": "Notifications per channel",
     "eventColumn": "Event",
     "loadError": "Notification preferences could not be loaded.",
-    "noChannels": "Configure a notification channel in Settings > Integrations first.",
-    "goToSettings": "Go to channel settings",
     "channelDisabled": "Disabled",
     "admin": {
       "deployFailedTitle": "Deployment failed: {application}",
@@ -10009,10 +9965,7 @@
       "bodyTaken": "{medication}: marked as taken by {name}.",
       "bodySkipped": "{medication}: marked as skipped by {name}."
     },
-    "loginRequired": "Please sign in to manage notifications.",
     "someChannelsGloballyDisabled": "One or more channels are turned off in Settings and won’t receive notifications.",
-    "reminderSettingsLink": "Notification settings",
-    "channelsLink": "Delivery channels",
     "handover": {
       "claimedTitle": "{name} now has their own account",
       "claimedEnd": "{name} took over their health record. Your access has ended.",

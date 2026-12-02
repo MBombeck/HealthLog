@@ -610,9 +610,6 @@ export const ROUTE_PATTERNS: Record<string, RouteEntry> = {
     pattern: "A",
     textBudget: TEXT_NOT_MEASURED,
   },
-  "/notifications": {
-    pattern: "A",
-  },
   "/onboarding": {
     pattern: "G",
     textBudget: TEXT_NOT_MEASURED,

@@ -18,6 +18,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Separator } from "@/components/ui/separator";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { useTranslations } from "@/lib/i18n/context";
+import { NOTIFICATIONS_PER_CHANNEL_HREF } from "@/lib/links/hrefs";
 import type { CycleGoal, CycleProfileDTO, SecondarySymptom } from "./types";
 import { useUpdateCyclePrefs } from "./use-cycle";
 
@@ -304,7 +305,7 @@ function LinkRow({
         asChild
         className="min-h-11 shrink-0 sm:min-h-9"
       >
-        <Link href="/notifications">{linkLabel}</Link>
+        <Link href={NOTIFICATIONS_PER_CHANNEL_HREF}>{linkLabel}</Link>
       </Button>
     </div>
   );

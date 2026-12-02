@@ -27,6 +27,8 @@
     "disabled": "Wyłączone",
     "networkError": "Błąd sieci",
     "openDatePicker": "Otwórz wybór daty",
+    "chooseMonth": "Wybierz miesiąc",
+    "chooseYear": "Wybierz rok",
     "openTimePicker": "Otwórz wybór godziny",
     "hours": "Godziny",
     "minutes": "Minuty",
@@ -5448,63 +5450,23 @@
       "steps": {
         "dashboardOverview": {
           "title": "Twój pulpit",
-          "body": "Pulpit zbiera wszystkie moduły na jednym ekranie. Przytrzymaj kafelek, aby go przestawić lub ukryć. Kafelek jest wart tyle, ile dane za nim, a kolejne moduły je wypełniają."
+          "body": "Twój dzień w skrócie. Przytrzymaj kafelek, aby go przesunąć lub ukryć."
         },
         "quickAdd": {
           "title": "Zapisane w kilka sekund",
-          "body": "Przez „+ Dodaj” zapiszesz każdy pomiar w sekundy: wagę, ciśnienie, tętno, glukozę. Ukryta moc: datowanie wstecz zapomnianych wartości. Wszystko, co tu wpiszesz, zasila trendy, wynik zdrowia i analizy AI."
-        },
-        "measurements": {
-          "title": "Pomiary i zakresy docelowe",
-          "body": "Pomiary pokazują historię i zakres docelowy każdej metryki. Ukryta perełka: ustaw zakres na wartość, aby odchylenia rzucały się w oczy kolorem. Te serie są podstawą korelacji Coacha i raportu dla lekarza."
-        },
-        "medications": {
-          "title": "Leki i przyjęcia",
-          "body": "Leki zarządzają harmonogramami, przyjęciami, zapasem i titracją. Ukryte: plany cykliczne (RRULE/przesuwne) i ostrzeżenia o niskim zapasie. Twój wskaźnik przyjęć zasila filar stosowania na pulpicie oraz kontekst AI."
-        },
-        "labs": {
-          "title": "Wyniki badań",
-          "body": "Wyniki badań gromadzą biomarkery z zakresami referencyjnymi: morfologia, cholesterol, HbA1c. Atut: import i eksport FHIR. Wyniki poza zakresem wracają jako dowody w analizach i w raporcie dla lekarza."
-        },
-        "illness": {
-          "title": "Choroby",
-          "body": "Choroby zapisują ostre epizody i przewlekłe diagnozy wraz z zaostrzeniami. Ukryte: korelacja epizodu z pomiarami oraz Tryb odpoczynku wstrzymujący przypomnienia. Dzięki temu Coach rozumie, czemu wartości przez chwilę odbiegają."
-        },
-        "vorsorge": {
-          "title": "Profilaktyka",
-          "body": "Profilaktyka przypomina o badaniach przesiewowych i szczepieniach, każdym z własnym interwałem. Wskazówka: „Wykonane” może od razu utworzyć pomiar lub wynik badania. Pozycje do wykonania pojawiają się jako przypomnienia i w raporcie dla lekarza."
-        },
-        "cycle": {
-          "title": "Cykl",
-          "body": "Śledzenie cyklu zapisuje fazy i objawy. Ukryte: zestawienie objawów z nastrojem i snem. Cykl daje kontekst wahaniom, które inaczej wyglądałyby na niewyjaśnione."
-        },
-        "mood": {
-          "title": "Nastrój",
-          "body": "Nastrój zapisuje samopoczucie i tagi w dwie sekundy. Atut: własne tagi. Trendy nastroju korelują ze snem, lekami i cyklem, a Coach dostrzega wzorce."
+          "body": "Pomiar w kilka sekund, także z wcześniejszą datą."
         },
         "insights": {
           "title": "Analizy",
-          "body": "Analizy to serce aplikacji: dynamiczna analiza oparta na dowodach zamiast ogólnych porad, a każde stwierdzenie wskazuje na Twoje realne dane. Ukryte: układ można dostosować. Analizy łączą wszystko, co dostarczają moduły powyżej."
-        },
-        "coach": {
-          "title": "Coach",
-          "body": "Coach odpowiada na pytania o Twoje dane w dialogu, korzystając z wywiadu, leków i wyników jako kontekstu. Dostawcę AI wybierasz sam (własny klucz lub lokalnie). Niczego nie przelicza, czyta te same liczby co pulpit."
-        },
-        "integrations": {
-          "title": "Integracje",
-          "body": "Integracje synchronizują Withings, WHOOP, Polar, Oura i Apple Health automatycznie. Waga, sen i regeneracja uzupełniają się bez wpisywania, a z kolei zasilają analizy i Coacha."
+          "body": "Analizy Twoich danych, każde stwierdzenie z dowodem."
         },
         "export": {
           "title": "Raport dla lekarza",
-          "body": "Raport dla lekarza łączy pomiary, leki, wyniki badań i badania profilaktyczne w PDF lub FHIR na wizytę. Tu zbiegają się wszystkie moduły, więc pełny raport powstaje tylko z zadbanych danych."
-        },
-        "achievements": {
-          "title": "Osiągnięcia",
-          "body": "Osiągnięcia nagradzają konsekwencję: passy i kamienie milowe. Mała pętla motywacji, dzięki której łatwiej wytrwać."
+          "body": "Raport na wizytę u lekarza, jako PDF lub FHIR."
         },
         "wrapUp": {
           "title": "To koniec przewodnika",
-          "body": "Ten przewodnik pokazuje się tylko raz i nie otworzy się ponownie sam. Wszystko, co pokazał, zostaje na miejscu, a funkcje możesz włączać i wyłączać w dowolnym momencie w Ustawienia > Moduły."
+          "body": "Włączaj i wyłączaj moduły w dowolnej chwili w Ustawienia > Moduły."
         }
       }
     },
@@ -5754,10 +5716,6 @@
           "doses": {
             "title": "Dawki leków",
             "link": "Otwórz leki"
-          },
-          "cycle": {
-            "title": "Cykl",
-            "link": "Otwórz tabelę powiadomień"
           }
         },
         "snooze": {
@@ -9883,8 +9841,6 @@
     "title": "Powiadomienia wg kanału",
     "eventColumn": "Zdarzenie",
     "loadError": "Nie udało się załadować ustawień powiadomień.",
-    "noChannels": "Najpierw skonfiguruj kanał powiadomień w Ustawienia > Integracje.",
-    "goToSettings": "Przejdź do ustawień kanału",
     "channelDisabled": "Wyłączone",
     "admin": {
       "deployFailedTitle": "Wdrożenie nie powiodło się: {application}",
@@ -10009,10 +9965,7 @@
       "bodyTaken": "{medication}: oznaczona jako przyjęta przez {name}.",
       "bodySkipped": "{medication}: oznaczona jako pominięta przez {name}."
     },
-    "loginRequired": "Zaloguj się, aby zarządzać powiadomieniami.",
     "someChannelsGloballyDisabled": "Co najmniej jeden kanał jest wyłączony w ustawieniach i nie będzie otrzymywać powiadomień.",
-    "reminderSettingsLink": "Ustawienia powiadomień",
-    "channelsLink": "Kanały dostarczania",
     "handover": {
       "claimedTitle": "{name} ma teraz własne konto",
       "claimedEnd": "{name} przejmuje swoją kartę zdrowia. Twój dostęp się zakończył.",

@@ -102,6 +102,15 @@ export interface DateFieldProps {
   /** ISO `yyyy-MM-dd`. */
   max?: string;
   placeholder?: string;
+  /**
+   * How far the calendar's month and year selects reach, for fields where an
+   * old date is normal. Unset, the calendar pages month by month.
+   * `past-long`: 120 years back to this month (a date of birth). `past`: 30
+   * years back to this month (a diagnosis, a vaccination, a lab result).
+   * `span`: 30 years back to 10 ahead (a date that may still be coming).
+   * `min` and `max` narrow each one further.
+   */
+  range?: DateFieldRange;
   className?: string;
   "aria-label"?: string;
   "aria-describedby"?: string;
@@ -124,6 +133,7 @@ export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(
       min,
       max,
       placeholder,
+      range,
       className,
       "aria-label": ariaLabel,
       "aria-describedby": ariaDescribedBy,
@@ -251,7 +261,10 @@ export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(
             </button>
           </PopoverTrigger>
         </div>
-        <PopoverContent className="w-auto p-0" align="start">
+        {/* `max-w-none`: under a finger the calendar's 44 px days make it
+            332 px wide, past the popover's 320 px cap, and the last column
+            ran over the edge. The popover still stays inside the viewport. */}
+        <PopoverContent className="w-auto max-w-none p-0" align="start">
           <DateFieldCalendar
             selected={selectedDate}
             onSelect={(d) => {
@@ -260,6 +273,11 @@ export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(
             }}
             disabled={disabledMatchers.length ? disabledMatchers : undefined}
             defaultMonth={selectedDate ?? new Date()}
+            span={
+              range
+                ? calendarSpan(range, { minDate, maxDate, selectedDate })
+                : undefined
+            }
             appLocale={locale}
           />
         </PopoverContent>
@@ -267,6 +285,47 @@ export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(
     );
   },
 );
+
+export type DateFieldRange = "past-long" | "past" | "span";
+
+const YEARS_BACK: Record<DateFieldRange, number> = {
+  "past-long": 120,
+  past: 30,
+  span: 30,
+};
+const SPAN_YEARS_AHEAD = 10;
+
+/**
+ * The first and last month the calendar's month and year selects offer:
+ * the range's reach from `now`, narrowed to `min` / `max`, and widened to
+ * the selected date so a stored value outside the reach still opens on its
+ * own month.
+ */
+export function calendarSpan(
+  range: DateFieldRange,
+  {
+    minDate,
+    maxDate,
+    selectedDate,
+  }: { minDate?: Date; maxDate?: Date; selectedDate?: Date },
+  now: Date = new Date(),
+): { startMonth: Date; endMonth: Date } {
+  let start = new Date(now.getFullYear() - YEARS_BACK[range], 0, 1);
+  let end =
+    range === "span"
+      ? new Date(now.getFullYear() + SPAN_YEARS_AHEAD, 11, 1)
+      : new Date(now.getFullYear(), now.getMonth(), 1);
+  if (minDate && minDate > start) start = monthOf(minDate);
+  if (maxDate) end = monthOf(maxDate);
+  if (selectedDate && selectedDate < start) start = monthOf(selectedDate);
+  if (selectedDate && selectedDate > end) end = monthOf(selectedDate);
+  if (end < start) end = start;
+  return { startMonth: start, endMonth: end };
+}
+
+function monthOf(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), 1);
+}
 
 /** Placeholder that mirrors the active field order, e.g. "DD.MM.YYYY". */
 function formatPlaceholder(
