@@ -7128,6 +7128,7 @@
     "googleHealthNoCredentials": "Wprowadź powyżej swoje dane API, aby połączyć Google Health.",
     "googleHealthOauthConnected": "Google Health połączony. Pierwsza synchronizacja startuje w tle.",
     "googleHealthOauthFailed": "Połączenie z Google Health nie powiodło się",
+    "googleHealthOauthGuide": "Instrukcja konfiguracji",
     "googleHealthOauthError": {
       "csrf1": "Kontrola bezpieczeństwa nie powiodła się, ponieważ brakowało pliku cookie przeglądarki. Rozpocznij połączenie ponownie w tej samej przeglądarce.",
       "state": "Odpowiedź od Google nie pasowała do żadnego otwartego żądania połączenia. Rozpocznij połączenie ponownie.",
@@ -7140,7 +7141,8 @@
       "already_linked": "To konto Google jest już połączone z innym profilem HealthLog. Zaloguj się do Google kontem należącym do tego profilu albo najpierw odłącz je od tamtego profilu.",
       "credentials": "Zapisanych danych OAuth Google nie da się już odczytać, zwykle dlatego, że zmienił się klucz szyfrowania serwera. Zapisz ponownie powyżej Client ID i Client Secret.",
       "redirect_uri": "HealthLog nie może zbudować swojego adresu zwrotnego Google. Poproś administratora o ustawienie NEXT_PUBLIC_APP_URL na dokładny adres, pod którym działa HealthLog (albo GOOGLE_HEALTH_REDIRECT_URI w tym samym originie).",
-      "redirect_https": "Google akceptuje tylko adres zwrotny https (http działa tylko dla localhost). Poproś administratora o udostępnienie HealthLog przez https i ustawienie NEXT_PUBLIC_APP_URL na ten adres."
+      "redirect_https": "Google akceptuje tylko adres zwrotny https (http działa tylko dla localhost). Poproś administratora o udostępnienie HealthLog przez https i ustawienie NEXT_PUBLIC_APP_URL na ten adres.",
+      "account_not_linked": "To konto Google nie ma jeszcze profilu Google Health. Zaloguj się nim raz w aplikacji Google Health (lub przenieś tam swoje konto Fitbit), a potem połącz ponownie."
     },
     "integrations": {
       "withings": {

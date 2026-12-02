@@ -213,3 +213,45 @@ describe("previousRenderableBriefing", () => {
     expect(previousRenderableBriefing(null)).toBeNull();
   });
 });
+
+describe("the Coach evidence block in a briefing (#1761)", () => {
+  // The layout a self-hoster reported on a Polish briefing.
+  const REPORTED =
+    "Krótki akapit z podsumowaniem dnia.\n\n---KEYVALUES---\nKroki: 4200 [kroków/dzień] (ostatnie 7 dni)\nZapisy snu: 5 [zapisów] (ostatnie 7 dni)\n---END---\n";
+
+  it("the reader serves the paragraph without the block", () => {
+    const read = valid({ ...BRIEFING, paragraph: REPORTED });
+    expect(read.briefing.paragraph).toBe("Krótki akapit z podsumowaniem dnia.");
+  });
+
+  it("the commit gate stores every model-written field without it", () => {
+    const gated = gateBriefingBlocks(
+      {
+        summary: `Summary.\n---KEYVALUES---\nSteps: 4200 [steps]\n---END---`,
+        dailyBriefing: { ...BRIEFING, paragraph: REPORTED },
+        trendAnnotations: {
+          weight: "Weight steady.\n---KEYVALUES---\nWeight: 80 [kg]",
+        },
+      },
+      { briefingRequired: true },
+    );
+    expect(gated.ok).toBe(true);
+    if (!gated.ok) return;
+    expect(JSON.stringify(gated.insights)).not.toContain("KEYVALUES");
+    const out = gated.insights as Record<string, unknown>;
+    expect(out.summary).toBe("Summary.");
+    expect((out.dailyBriefing as { paragraph: string }).paragraph).toBe(
+      "Krótki akapit z podsumowaniem dnia.",
+    );
+    expect(out.trendAnnotations).toEqual({ weight: "Weight steady." });
+  });
+
+  it("a paragraph that was only the block is not a briefing", () => {
+    expect(
+      readDailyBriefing({
+        ...BRIEFING,
+        paragraph: "---KEYVALUES---\nKroki: 4200\n---END---",
+      }).state,
+    ).toBe("invalid");
+  });
+});
