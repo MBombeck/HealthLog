@@ -94,7 +94,44 @@ const SCALE_UNITS: ReadonlyMap<string, readonly [FamilyName, number]> = new Map<
   ["x10E6/µL", ["count", 6 - VOLUME.µL]] as const,
   ["10E6/µL", ["count", 6 - VOLUME.µL]] as const,
   ["M/µL", ["count", 6 - VOLUME.µL]] as const,
+  // A bare count per volume, as German reports print it: `/nL` is 10^9/L and
+  // `/pL` is 10^12/L.
+  ["/µL", ["count", -VOLUME.µL]] as const,
+  ["/nL", ["count", 9]] as const,
+  ["/pL", ["count", 12]] as const,
 ]);
+
+/** A cubic millimetre is a microlitre exactly (1 L = 10^6 mm³). */
+const CUBIC_MILLIMETRE = /\/(?:mm³|mm\^?3|cu ?mm|cmm)$/i;
+const NANO_OR_PICO_LITRE = /\/([np])l$/i;
+/**
+ * A count's multiplier written as a word. Only words that mean one number in
+ * every language that prints them: German `Tsd.` and `Mio.`, English `thou`,
+ * `thousand`, `million`. `mil` is left out on purpose: it is a thousand on
+ * Spanish and Portuguese reports and a million on US ones, so a report that
+ * prints it is not converted by a guess.
+ */
+const THOUSAND = /^(?:tsd\.?|thou\.?|thousand) ?\//i;
+const MILLION = /^(?:mio\.?|million) ?\//i;
+
+/**
+ * Other ways a blood count's unit is printed, in the spelling the table
+ * holds: `Tsd./mm³` and `x10^3/µL` read `10^3/µL`. These are different units of the same
+ * size, not spellings of one, so they are resolved here and not in
+ * `normaliseLabUnit`: the reading is converted by a factor of one and keeps
+ * the unit its report printed beside it.
+ */
+function countSpelling(unit: string): string {
+  return unit
+    .replace(/^x ?(?=10\^)/i, "")
+    .replace(CUBIC_MILLIMETRE, "/µL")
+    .replace(
+      NANO_OR_PICO_LITRE,
+      (_, prefix: string) => `/${prefix.toLowerCase()}L`,
+    )
+    .replace(THOUSAND, "10^3/")
+    .replace(MILLION, "10^6/");
+}
 
 export interface ScaleUnit {
   family: FamilyName;
@@ -104,7 +141,7 @@ export interface ScaleUnit {
 
 /** The family a unit belongs to, or null for a unit that has none. */
 export function scaleUnitOf(unit: string): ScaleUnit | null {
-  const found = SCALE_UNITS.get(normaliseLabUnit(unit));
+  const found = SCALE_UNITS.get(countSpelling(normaliseLabUnit(unit)));
   return found ? { family: found[0], exponent: found[1] } : null;
 }
 
