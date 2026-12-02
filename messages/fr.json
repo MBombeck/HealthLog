@@ -11147,7 +11147,9 @@
         "renal": "Rein",
         "liver": "Foie",
         "electrolytes": "Électrolytes",
-        "bloodCount": "Numération sanguine"
+        "bloodCount": "Numération sanguine",
+        "vision": "Examen de la vue",
+        "hearing": "Test auditif"
       },
       "desc": {
         "total-cholesterol": "Le cholestérol total est la somme du cholestérol transporté par l'ensemble des particules de lipoprotéines du sang, y compris les fractions LDL, HDL et les résidus. Le cholestérol est lui-même un constituant essentiel des membranes cellulaires, des hormones et des acides biliaires. En tant que chiffre unique, il reste une mesure grossière, car une part élevée de HDL comme une part élevée de LDL font monter le total ; on le lit donc généralement avec les fractions individuelles. Il est suivi surtout dans le cadre de l'évaluation du risque cardiovasculaire à long terme.",
@@ -11188,7 +11190,25 @@
       "fasting-insulin": "Insuline à jeun",
       "omega-3-index": "Indice oméga-3",
       "alkaline-phosphatase": "Phosphatases alcalines (PAL)",
-      "bilirubin-total": "Bilirubine totale"
+      "bilirubin-total": "Bilirubine totale",
+      "visual-acuity-right": "Acuité visuelle, œil droit",
+      "visual-acuity-left": "Acuité visuelle, œil gauche",
+      "sphere-right": "Sphère, œil droit",
+      "sphere-left": "Sphère, œil gauche",
+      "cylinder-right": "Cylindre, œil droit",
+      "cylinder-left": "Cylindre, œil gauche",
+      "hearing-250-right": "Seuil auditif 250 Hz, oreille droite",
+      "hearing-250-left": "Seuil auditif 250 Hz, oreille gauche",
+      "hearing-500-right": "Seuil auditif 500 Hz, oreille droite",
+      "hearing-500-left": "Seuil auditif 500 Hz, oreille gauche",
+      "hearing-1000-right": "Seuil auditif 1000 Hz, oreille droite",
+      "hearing-1000-left": "Seuil auditif 1000 Hz, oreille gauche",
+      "hearing-2000-right": "Seuil auditif 2000 Hz, oreille droite",
+      "hearing-2000-left": "Seuil auditif 2000 Hz, oreille gauche",
+      "hearing-4000-right": "Seuil auditif 4000 Hz, oreille droite",
+      "hearing-4000-left": "Seuil auditif 4000 Hz, oreille gauche",
+      "hearing-8000-right": "Seuil auditif 8000 Hz, oreille droite",
+      "hearing-8000-left": "Seuil auditif 8000 Hz, oreille gauche"
     },
     "noteLoadFailed": "La note n’a pas pu être chargée ; elle restera inchangée à l’enregistrement.",
     "showingLatestOf": "Affichage des {shown} derniers résultats sur {total, plural, other {#}}",

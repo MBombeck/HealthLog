@@ -92,7 +92,7 @@ export function BiomarkerForm({
   function applySeed(slug: string) {
     const seed = BIOMARKER_CATALOG.find((s) => s.slug === slug);
     if (!seed) return;
-    setName(t(`labs.catalog.${seed.slug}`));
+    setName(t(`labs.catalog.${seed.slug}`).replace(/\u00a0/g, " "));
     setUnit(seed.unit);
     setLower(seed.lowerBound != null ? String(seed.lowerBound) : "");
     setUpper(seed.upperBound != null ? String(seed.upperBound) : "");

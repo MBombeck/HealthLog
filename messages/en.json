@@ -11147,7 +11147,9 @@
         "renal": "Kidney",
         "liver": "Liver",
         "electrolytes": "Electrolytes",
-        "bloodCount": "Blood count"
+        "bloodCount": "Blood count",
+        "vision": "Eye test",
+        "hearing": "Hearing test"
       },
       "desc": {
         "total-cholesterol": "Total cholesterol is the sum of the cholesterol carried across all lipoprotein particles in the blood, including the LDL, HDL, and remnant fractions. Cholesterol itself is an essential building block for cell membranes, hormones, and bile acids. As a single number it is a coarse summary, because both a healthy HDL share and a high LDL share lift the total, so it is usually read alongside the individual fractions. It is tracked mainly as part of long-term cardiovascular risk assessment.",
@@ -11188,7 +11190,25 @@
       "fasting-insulin": "Fasting insulin",
       "omega-3-index": "Omega-3 index",
       "alkaline-phosphatase": "Alkaline phosphatase (ALP)",
-      "bilirubin-total": "Total bilirubin"
+      "bilirubin-total": "Total bilirubin",
+      "visual-acuity-right": "Visual acuity, right eye",
+      "visual-acuity-left": "Visual acuity, left eye",
+      "sphere-right": "Sphere, right eye",
+      "sphere-left": "Sphere, left eye",
+      "cylinder-right": "Cylinder, right eye",
+      "cylinder-left": "Cylinder, left eye",
+      "hearing-250-right": "Hearing threshold 250 Hz, right ear",
+      "hearing-250-left": "Hearing threshold 250 Hz, left ear",
+      "hearing-500-right": "Hearing threshold 500 Hz, right ear",
+      "hearing-500-left": "Hearing threshold 500 Hz, left ear",
+      "hearing-1000-right": "Hearing threshold 1000 Hz, right ear",
+      "hearing-1000-left": "Hearing threshold 1000 Hz, left ear",
+      "hearing-2000-right": "Hearing threshold 2000 Hz, right ear",
+      "hearing-2000-left": "Hearing threshold 2000 Hz, left ear",
+      "hearing-4000-right": "Hearing threshold 4000 Hz, right ear",
+      "hearing-4000-left": "Hearing threshold 4000 Hz, left ear",
+      "hearing-8000-right": "Hearing threshold 8000 Hz, right ear",
+      "hearing-8000-left": "Hearing threshold 8000 Hz, left ear"
     },
     "noteLoadFailed": "Note could not be loaded; it will be kept unchanged when you save.",
     "showingLatestOf": "Showing the latest {shown} of {total, plural, one {# reading} other {# readings}}",

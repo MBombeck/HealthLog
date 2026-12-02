@@ -11147,7 +11147,9 @@
         "renal": "Nerki",
         "liver": "Wątroba",
         "electrolytes": "Elektrolity",
-        "bloodCount": "Morfologia krwi"
+        "bloodCount": "Morfologia krwi",
+        "vision": "Badanie wzroku",
+        "hearing": "Badanie słuchu"
       },
       "desc": {
         "total-cholesterol": "Cholesterol całkowity to suma cholesterolu przenoszonego przez wszystkie cząstki lipoprotein we krwi, w tym frakcje LDL, HDL i pozostałości. Sam cholesterol jest niezbędnym budulcem błon komórkowych, hormonów i kwasów żółciowych. Jako pojedyncza liczba pozostaje miarą zgrubną, ponieważ zarówno wysoki udział HDL, jak i wysoki udział LDL podnoszą sumę, dlatego zwykle odczytuje się go wraz z poszczególnymi frakcjami. Oznacza się go przede wszystkim w ramach długoterminowej oceny ryzyka sercowo-naczyniowego.",
@@ -11188,7 +11190,25 @@
       "fasting-insulin": "Insulina na czczo",
       "omega-3-index": "Indeks omega-3",
       "alkaline-phosphatase": "Fosfataza alkaliczna (ALP)",
-      "bilirubin-total": "Bilirubina całkowita"
+      "bilirubin-total": "Bilirubina całkowita",
+      "visual-acuity-right": "Ostrość wzroku, oko prawe",
+      "visual-acuity-left": "Ostrość wzroku, oko lewe",
+      "sphere-right": "Sfera, oko prawe",
+      "sphere-left": "Sfera, oko lewe",
+      "cylinder-right": "Cylinder, oko prawe",
+      "cylinder-left": "Cylinder, oko lewe",
+      "hearing-250-right": "Próg słyszenia 250 Hz, ucho prawe",
+      "hearing-250-left": "Próg słyszenia 250 Hz, ucho lewe",
+      "hearing-500-right": "Próg słyszenia 500 Hz, ucho prawe",
+      "hearing-500-left": "Próg słyszenia 500 Hz, ucho lewe",
+      "hearing-1000-right": "Próg słyszenia 1000 Hz, ucho prawe",
+      "hearing-1000-left": "Próg słyszenia 1000 Hz, ucho lewe",
+      "hearing-2000-right": "Próg słyszenia 2000 Hz, ucho prawe",
+      "hearing-2000-left": "Próg słyszenia 2000 Hz, ucho lewe",
+      "hearing-4000-right": "Próg słyszenia 4000 Hz, ucho prawe",
+      "hearing-4000-left": "Próg słyszenia 4000 Hz, ucho lewe",
+      "hearing-8000-right": "Próg słyszenia 8000 Hz, ucho prawe",
+      "hearing-8000-left": "Próg słyszenia 8000 Hz, ucho lewe"
     },
     "noteLoadFailed": "Nie udało się wczytać notatki; pozostanie niezmieniona po zapisaniu.",
     "showingLatestOf": "Wyświetlanie najnowszych {shown} z {total, plural, one {# wyniku} few {# wyników} many {# wyników} other {# wyniku}}",

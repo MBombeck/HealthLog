@@ -11147,7 +11147,9 @@
         "renal": "신장",
         "liver": "간",
         "electrolytes": "전해질",
-        "bloodCount": "혈구 수치"
+        "bloodCount": "혈구 수치",
+        "vision": "시력 검사",
+        "hearing": "청력 검사"
       },
       "desc": {
         "total-cholesterol": "총콜레스테롤은 혈액 속 모든 지단백 입자가 나르는 콜레스테롤의 합으로, LDL과 HDL, 잔여 분획을 모두 포함해요. 콜레스테롤 자체는 세포막과 호르몬, 담즙산을 만드는 필수 재료예요. 다만 하나의 숫자로는 거친 요약이에요. 건강한 HDL 비중도, 높은 LDL 비중도 총량을 함께 올리기 때문에 보통 개별 분획과 함께 읽어요. 주로 장기적인 심혈관 위험 평가의 일부로 관리해요.",
@@ -11188,7 +11190,25 @@
       "fasting-insulin": "공복 인슐린",
       "omega-3-index": "오메가3 지수",
       "alkaline-phosphatase": "알칼리성 인산분해효소(ALP)",
-      "bilirubin-total": "총빌리루빈"
+      "bilirubin-total": "총빌리루빈",
+      "visual-acuity-right": "시력, 오른쪽 눈",
+      "visual-acuity-left": "시력, 왼쪽 눈",
+      "sphere-right": "구면 도수, 오른쪽 눈",
+      "sphere-left": "구면 도수, 왼쪽 눈",
+      "cylinder-right": "원주 도수, 오른쪽 눈",
+      "cylinder-left": "원주 도수, 왼쪽 눈",
+      "hearing-250-right": "청력 역치 250 Hz, 오른쪽 귀",
+      "hearing-250-left": "청력 역치 250 Hz, 왼쪽 귀",
+      "hearing-500-right": "청력 역치 500 Hz, 오른쪽 귀",
+      "hearing-500-left": "청력 역치 500 Hz, 왼쪽 귀",
+      "hearing-1000-right": "청력 역치 1000 Hz, 오른쪽 귀",
+      "hearing-1000-left": "청력 역치 1000 Hz, 왼쪽 귀",
+      "hearing-2000-right": "청력 역치 2000 Hz, 오른쪽 귀",
+      "hearing-2000-left": "청력 역치 2000 Hz, 왼쪽 귀",
+      "hearing-4000-right": "청력 역치 4000 Hz, 오른쪽 귀",
+      "hearing-4000-left": "청력 역치 4000 Hz, 왼쪽 귀",
+      "hearing-8000-right": "청력 역치 8000 Hz, 오른쪽 귀",
+      "hearing-8000-left": "청력 역치 8000 Hz, 왼쪽 귀"
     },
     "noteLoadFailed": "메모를 불러오지 못했어요. 저장해도 메모는 그대로 유지돼요.",
     "showingLatestOf": "측정값 {total, plural, other {#개}} 중 최근 {shown}개를 보여주고 있어요",

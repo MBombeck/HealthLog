@@ -11147,7 +11147,9 @@
         "renal": "Nieren",
         "liver": "Lever",
         "electrolytes": "Elektrolyten",
-        "bloodCount": "Bloedbeeld"
+        "bloodCount": "Bloedbeeld",
+        "vision": "Oogmeting",
+        "hearing": "Gehoortest"
       },
       "desc": {
         "total-cholesterol": "Totaal cholesterol is de som van het cholesterol dat door alle lipoproteïnedeeltjes in het bloed wordt vervoerd, inclusief de LDL-, HDL- en remnantfracties. Cholesterol zelf is een essentiële bouwstof voor celmembranen, hormonen en galzuren. Als los getal is het een grove samenvatting, omdat zowel een gezond HDL-aandeel als een hoog LDL-aandeel het totaal verhoogt; daarom wordt het meestal samen met de afzonderlijke fracties beoordeeld. Het wordt vooral gevolgd als onderdeel van de beoordeling van het cardiovasculaire risico op lange termijn.",
@@ -11188,7 +11190,25 @@
       "fasting-insulin": "Nuchtere insuline",
       "omega-3-index": "Omega-3-index",
       "alkaline-phosphatase": "Alkalische fosfatase (ALP)",
-      "bilirubin-total": "Totaal bilirubine"
+      "bilirubin-total": "Totaal bilirubine",
+      "visual-acuity-right": "Gezichtsscherpte, rechteroog",
+      "visual-acuity-left": "Gezichtsscherpte, linkeroog",
+      "sphere-right": "Sfeer, rechteroog",
+      "sphere-left": "Sfeer, linkeroog",
+      "cylinder-right": "Cilinder, rechteroog",
+      "cylinder-left": "Cilinder, linkeroog",
+      "hearing-250-right": "Gehoordrempel 250 Hz, rechteroor",
+      "hearing-250-left": "Gehoordrempel 250 Hz, linkeroor",
+      "hearing-500-right": "Gehoordrempel 500 Hz, rechteroor",
+      "hearing-500-left": "Gehoordrempel 500 Hz, linkeroor",
+      "hearing-1000-right": "Gehoordrempel 1000 Hz, rechteroor",
+      "hearing-1000-left": "Gehoordrempel 1000 Hz, linkeroor",
+      "hearing-2000-right": "Gehoordrempel 2000 Hz, rechteroor",
+      "hearing-2000-left": "Gehoordrempel 2000 Hz, linkeroor",
+      "hearing-4000-right": "Gehoordrempel 4000 Hz, rechteroor",
+      "hearing-4000-left": "Gehoordrempel 4000 Hz, linkeroor",
+      "hearing-8000-right": "Gehoordrempel 8000 Hz, rechteroor",
+      "hearing-8000-left": "Gehoordrempel 8000 Hz, linkeroor"
     },
     "noteLoadFailed": "De notitie kon niet worden geladen; bij het opslaan blijft ze ongewijzigd.",
     "showingLatestOf": "De laatste {shown} van {total, plural, one {# meting} other {# metingen}} worden getoond",

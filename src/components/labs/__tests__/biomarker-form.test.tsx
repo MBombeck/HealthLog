@@ -136,7 +136,9 @@ describe("<BiomarkerForm> panel suggestions", () => {
     expect(values).toContain("Lipids");
     expect(values).toContain("Blood count");
     expect(values).toContain("Annual check");
-    expect(values).toHaveLength(11);
+    expect(values).toContain("Eye test");
+    expect(values).toContain("Hearing test");
+    expect(values).toHaveLength(13);
     const id = /<datalist[^>]*id="([^"]+)"/.exec(html)![1];
     expect(html).toContain(`list="${id}"`);
   });
