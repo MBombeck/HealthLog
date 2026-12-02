@@ -181,6 +181,7 @@ export const SOFT_DELETE_RETENTION: Readonly<
     live("vaccination_records", "custom_vaccine_id"),
   ]),
   LifeEvent: standard("life_events"),
+  MealEntry: standard("meal_entries"),
 };
 
 const TABLE = /^[a-z_]+$/;

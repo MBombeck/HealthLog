@@ -18,6 +18,7 @@
  * caused it (unavoidable once the write is batched); the request itself never
  * fails.
  */
+import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import type { NutrientCode } from "@/lib/nutrients/catalog";
@@ -41,10 +42,15 @@ export interface NutrientWriteOutcome {
   statuses: Array<{ index: number; status: "inserted" | "updated" | "failed" }>;
 }
 
+/**
+ * `db` is the client to write through; a caller passes its transaction so the
+ * totals land or roll back with the write they derive from.
+ */
 export async function writeNutrientDayTotals(
   userId: string,
   source: NutrientSource,
   entries: ReadonlyArray<ValidNutrientEntry>,
+  db: PrismaClient | Prisma.TransactionClient = prisma,
 ): Promise<NutrientWriteOutcome> {
   const outcome: NutrientWriteOutcome = {
     inserted: 0,
@@ -53,7 +59,7 @@ export async function writeNutrientDayTotals(
   };
   if (entries.length === 0) return outcome;
 
-  const existing = await prisma.nutrientIntakeDay.findMany({
+  const existing = await db.nutrientIntakeDay.findMany({
     where: {
       userId,
       source,
@@ -71,7 +77,7 @@ export async function writeNutrientDayTotals(
 
   if (toInsert.length > 0) {
     try {
-      const result = await prisma.nutrientIntakeDay.createMany({
+      const result = await db.nutrientIntakeDay.createMany({
         data: toInsert.map((e) => ({
           userId,
           day: e.day,
@@ -108,28 +114,31 @@ export async function writeNutrientDayTotals(
 
   if (toUpdate.length > 0) {
     try {
-      await prisma.$transaction(
-        toUpdate.map((e) =>
-          prisma.nutrientIntakeDay.update({
-            where: {
-              userId_day_nutrient_source: {
-                userId,
-                day: e.day,
-                nutrient: e.nutrient,
-                source,
-              },
+      const update = (client: typeof db, e: ValidNutrientEntry) =>
+        client.nutrientIntakeDay.update({
+          where: {
+            userId_day_nutrient_source: {
+              userId,
+              day: e.day,
+              nutrient: e.nutrient,
+              source,
             },
-            data: {
-              // Last-writer-wins on the day total: a client re-posts the
-              // current and previous local day on every sync as the totals
-              // grow, and a bridge posts 0 to correct a day.
-              amount: e.amount,
-              unit: e.unit,
-              externalSourceVersion: e.externalSourceVersion,
-            },
-          }),
-        ),
-      );
+          },
+          data: {
+            // Last-writer-wins on the day total: a client re-posts the
+            // current and previous local day on every sync as the totals
+            // grow, and a bridge posts 0 to correct a day.
+            amount: e.amount,
+            unit: e.unit,
+            externalSourceVersion: e.externalSourceVersion,
+          },
+        });
+      if ("$transaction" in db) {
+        await db.$transaction(toUpdate.map((e) => update(db, e)));
+      } else {
+        // Already inside the caller's transaction.
+        for (const e of toUpdate) await update(db, e);
+      }
       outcome.updated += toUpdate.length;
       for (const e of toUpdate) {
         outcome.statuses.push({ index: e.index, status: "updated" });

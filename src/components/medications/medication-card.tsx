@@ -28,11 +28,7 @@ import {
 } from "@/lib/medications/dose-state/pill";
 import { shownAdherence } from "@/lib/medications/shown-adherence";
 import { resolveNextDueDayLabel } from "@/lib/medications/next-due-day-label";
-import {
-  estimateDailyDoseCount,
-  estimateRunwayDays,
-  lowStockTriggerDays,
-} from "@/lib/medications/supply-runway";
+import { cardLowStockRunwayDays } from "@/lib/medications/supply-runway";
 import { useTranslations, useFormatters } from "@/lib/i18n/context";
 import {
   invalidateKeys,
@@ -310,41 +306,14 @@ export function MedicationCard({
   // `reorderLeadDays` overrides the default. The notice lights at runway
   // ≤ trigger (matching the daily cron), so a weekly med is warned before
   // its last dose, not at it.
-  const lowStockFloor = thresholds == null ? 7 : thresholds.lowStockRunwayDays;
-  const leadDays =
-    medication.reorderLeadDays != null
-      ? medication.reorderLeadDays
-      : (thresholds?.reorderLeadDays ?? 10);
-  // v1.37.19 — prefer the server's slot-aware `runwayDays` (published on
-  // the list wire); the client estimate stays only as the stale-payload
-  // fallback.
-  const stockRunwayDays =
-    medication.asNeeded || medication.stockDosesRemaining == null
-      ? null
-      : medication.runwayDays !== undefined
-        ? medication.runwayDays
-        : medication.stockDosesRemaining > 0
-          ? estimateRunwayDays(
-              medication.stockDosesRemaining,
-              medication.schedules,
-            )
-          : estimateDailyDoseCount(medication.schedules) > 0
-            ? 0
-            : null;
-  const lowStockTrigger =
-    lowStockFloor === null
-      ? null
-      : lowStockTriggerDays({
-          lowStockRunwayDays: lowStockFloor,
-          leadDays,
-          schedules: medication.schedules,
-        });
-  const lowStockRunwayDays =
-    stockRunwayDays !== null &&
-    lowStockTrigger !== null &&
-    stockRunwayDays <= lowStockTrigger
-      ? stockRunwayDays
-      : null;
+  const lowStockRunwayDays = cardLowStockRunwayDays({
+    asNeeded: medication.asNeeded,
+    stockDosesRemaining: medication.stockDosesRemaining,
+    runwayDays: medication.runwayDays,
+    schedules: medication.schedules,
+    reorderLeadDays: medication.reorderLeadDays,
+    thresholds,
+  });
 
   const stateBadges = (
     <MedicationStateBadges

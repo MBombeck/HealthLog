@@ -76,6 +76,7 @@ const DECISIONS: Record<string, Decision> = {
   imaging_exam_document_links_exam_id_document_id_key: {
     reason: CAME_WITH_TABLE,
   },
+  meal_entries_user_id_source_external_id_key: { reason: CAME_WITH_TABLE },
 };
 
 const UNIQUE_INDEX =

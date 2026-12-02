@@ -25,6 +25,11 @@ export const nutrientKeys = {
   /** The daily energy balance from `GET /api/nutrients/energy-balance`. */
   energyBalance: (days: number) =>
     ["nutrients", "energy-balance", days] as const,
+  /** The meals of the last `days` days (#1116). */
+  meals: (days: number) => ["nutrients", "meals", days] as const,
+  /** The after-meal view of one meal for a window (#1116). */
+  mealAfter: (mealId: string, hours: number) =>
+    ["nutrients", "meals", "after", mealId, hours] as const,
   // No key for `GET /api/nutrients/targets`: no web view reads it. The
   // target editor reads a code's target from the daily series above and
   // invalidates that series after a save. The route serves the API and the
