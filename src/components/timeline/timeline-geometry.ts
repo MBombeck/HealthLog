@@ -20,8 +20,8 @@ import type {
   TimelineBucket,
   TimelineItem,
   TimelineItemKind,
-  TimelineLabSeries,
   TimelineLane,
+  TimelineLabSeries,
   TimelineLaneKey,
   TimelineSeries,
   TimelineZoom,
@@ -38,7 +38,6 @@ import {
 import {
   doseSegments,
   medicationGroups,
-  medicationPeriodItem,
   strayDoses,
   type MedicationGroup,
 } from "./medication-rows";
@@ -132,10 +131,11 @@ export interface TimeWindow {
  * The window a zoom shows.
  *
  * `all` follows the server's range (it knows where the record begins); the
- * fallback before an answer is the current and the previous year. `year` and
- * `quarter` are 12 and 3 whole months that keep `anchor` (the selected day)
- * in view, end no later than the month of `today`, and so never open onto an
- * empty future. `range` is exactly the chosen stretch (`serverRange`).
+ * fallback before an answer is the previous year up to today. `year` and
+ * `quarter` are the last 12 and 3 months up to today while `anchor` (the
+ * selected day) lies in them; an older anchor gets 12 and 3 whole months
+ * that keep it in view. No window opens onto an empty future. `range` is
+ * exactly the chosen stretch (`serverRange`), a future end included.
  */
 export function windowFor(
   zoom: TimelineZoom,
@@ -146,11 +146,18 @@ export function windowFor(
   if (zoom === "all" || zoom === "range") {
     if (serverRange) return { from: serverRange.from, to: serverRange.to };
     const year = Number(today.slice(0, 4));
-    return { from: `${year - 1}-01-01`, to: `${year}-12-31` };
+    return { from: `${year - 1}-01-01`, to: today };
   }
   const months = zoom === "year" ? 12 : 3;
+  // The latest stretch ends at today, not at the end of today's month: the
+  // rest of the month is empty future, a third of a quarter at its start.
+  const latest = {
+    from: dayKey(dayNumber(addMonths(today, -months)) + 1),
+    to: today,
+  };
+  if (!anchor || anchor > today || anchor >= latest.from) return latest;
   const ahead = zoom === "year" ? 5 : 1;
-  const base = anchor && anchor <= today ? anchor : today;
+  const base = anchor;
   const lastMonth = startOfMonth(addMonths(startOfMonth(base), ahead));
   const capped =
     lastMonth > startOfMonth(today) ? startOfMonth(today) : lastMonth;
@@ -177,12 +184,34 @@ export function zoomShape(
   return "quarter";
 }
 
-/** A linear map from calendar days to x, over `[from, to + 1 day)`. */
+/**
+ * Room at each end of the plot for what is drawn past a day's middle: the
+ * arrowhead of a period still running (7 px) and a ringed or diamond mark on
+ * the first or last day. The same on both sides, in pixels, never a share
+ * of time.
+ */
+export const PLOT_GUTTER = 8;
+
+/**
+ * A linear map from calendar days to x over `[x0, x1]`. Without a gutter
+ * the days `[from, to + 1)` fill it edge to edge. With one, the middle of
+ * the first day sits `gutter` in from `x0` and the middle of the last day
+ * `gutter` in from `x1`, so both ends carry the same small margin; when a
+ * day is wider than two gutters the days fill the plot as before (half a
+ * day is margin enough).
+ */
 export interface Scale {
   readonly x0: number;
   readonly x1: number;
   readonly fromDay: number;
   readonly toDay: number;
+  /**
+   * Where marks may sit: `x0` and `x1`, or with a gutter the middle of the
+   * first and the last day. A mark of a bucket that reaches past the window
+   * is held here, so it stays clear of the edge.
+   */
+  readonly markX0: number;
+  readonly markX1: number;
   /** x of the start of a day (a key or a day number). */
   x: (day: string | number) => number;
   /** x of the middle of a day. */
@@ -191,24 +220,35 @@ export interface Scale {
   dayAt: (x: number) => string;
 }
 
-export function createScale(window: TimeWindow, x0: number, x1: number) {
+export function createScale(
+  window: TimeWindow,
+  x0: number,
+  x1: number,
+  gutter = 0,
+) {
   const fromDay = dayNumber(window.from);
   const toDay = dayNumber(window.to) + 1;
   const span = Math.max(1, toDay - fromDay);
   const width = Math.max(1, x1 - x0);
+  const cell = width / span;
+  const fill = span <= 1 || cell >= 2 * gutter || width <= 2 * gutter;
+  const dayPx = fill ? cell : (width - 2 * gutter) / (span - 1);
+  // x of the start of the first day.
+  const start = fill ? x0 : x0 + gutter - dayPx / 2;
   const toNumber = (d: string | number) =>
     typeof d === "number" ? d : dayNumber(d);
-  const x = (d: string | number) =>
-    x0 + ((toNumber(d) - fromDay) / span) * width;
+  const x = (d: string | number) => start + (toNumber(d) - fromDay) * dayPx;
   return {
     x0,
     x1,
     fromDay,
     toDay,
+    markX0: gutter > 0 ? x(fromDay + 0.5) : x0,
+    markX1: gutter > 0 ? x(toDay - 0.5) : x1,
     x,
     xMid: (d: string | number) => x(toNumber(d) + 0.5),
     dayAt: (px: number) => {
-      const raw = Math.floor(fromDay + ((px - x0) / width) * span);
+      const raw = Math.floor(fromDay + (px - start) / dayPx);
       return dayKey(Math.min(toDay - 1, Math.max(fromDay, raw)));
     },
   } satisfies Scale;
@@ -314,6 +354,28 @@ export function placeText(
   if (!occ.fits(line, a, a + cutWidth, margin)) return null;
   occ.add(line, a, a + cutWidth);
   return cut;
+}
+
+/**
+ * A label that would run past the plot's right edge `right` from `a`, put
+ * whole against that edge instead (its end on the edge, as an end-anchored
+ * text), when that spot is free. Returns where it starts, or null when the
+ * text fits from `a` anyway, is wider than the plot, or the spot is taken.
+ */
+export function placeInsideEdge(
+  occ: LineOccupancy,
+  line: string,
+  a: number,
+  text: string,
+  x0: number,
+  right: number,
+  margin = LABEL_MARGIN,
+): number | null {
+  const width = estimateTextWidth(text);
+  if (a + width <= right) return null;
+  const start = right - width;
+  if (start < x0) return null;
+  return occ.tryAdd(line, start, right, margin) ? start : null;
 }
 
 /**
@@ -625,7 +687,7 @@ export function layoutLane(
   const procedureRow = hasPlainPoints ? 1 : 0;
 
   const rowY = (row: number) => top + LANE_PAD_TOP + row * ROW_HEIGHT;
-  const todayX = scale.x(dayNumber(options.today) + 1);
+  const todayX = openEndX(scale, options.today);
 
   // Period packing: the first row whose last bar ended before this one.
   const rowEnds: number[] = [];
@@ -682,6 +744,15 @@ export function layoutLane(
   return { key: lane.key, top, height, rows, spans, points, labels };
 }
 
+/**
+ * Where a period still running ends: at the today line, or at the middle of
+ * the window's last day when today lies past it, so its arrowhead stays in
+ * the plot's gutter.
+ */
+function openEndX(scale: Scale, today: string): number {
+  return Math.min(scale.xMid(today), scale.markX1);
+}
+
 /** Air between two dose pieces of one bar, so the cut reads as a cut. */
 const SEGMENT_GAP = 1.5;
 
@@ -710,7 +781,7 @@ function layoutMedicationLane(
     ),
   );
   const rowY = (row: number) => top + LANE_PAD_TOP + row * ROW_HEIGHT;
-  const todayX = scale.x(dayNumber(options.today) + 1);
+  const todayX = openEndX(scale, options.today);
   const endX = (end: string | null) =>
     Math.min(scale.x1, end ? scale.x(dayNumber(end) + 1) : todayX);
 
@@ -832,20 +903,31 @@ function placeMedicationLabels(
     margin = LABEL_MARGIN,
   ) => {
     if (a < scale.x0) return false;
-    const placed = placeText(
-      occ,
-      line(row, where),
-      a,
-      text,
-      scale.x1 - 2,
-      margin,
-    );
+    // A name above a bar near the right edge moves left, whole, to end on
+    // the edge instead of being cut there.
+    const inside =
+      where === "above"
+        ? placeInsideEdge(
+            occ,
+            line(row, where),
+            a,
+            text,
+            scale.x0,
+            scale.x1 - 2,
+            margin,
+          )
+        : null;
+    const placed =
+      inside !== null
+        ? text
+        : placeText(occ, line(row, where), a, text, scale.x1 - 2, margin);
     if (placed === null) return false;
-    shareBand(occ, row, where, a, a + estimateTextWidth(placed));
+    const x = inside ?? a;
+    shareBand(occ, row, where, x, x + estimateTextWidth(placed));
     labels.push({
       itemId: id,
       text: placed,
-      x: a,
+      x,
       y: where === "above" ? y - 7 : y + 4,
       strong: false,
     });
@@ -966,13 +1048,25 @@ function placeLabels(
   const aboveLabel = (s: PlacedSpan, text: string) => {
     const a = s.xStart + (s.clippedLeft ? 26 : 2);
     if (a < scale.x0) return false;
-    const placed = placeText(occ, line(s.row, "above"), a, text, scale.x1 - 2);
+    const inside = placeInsideEdge(
+      occ,
+      line(s.row, "above"),
+      a,
+      text,
+      scale.x0,
+      scale.x1 - 2,
+    );
+    const placed =
+      inside !== null
+        ? text
+        : placeText(occ, line(s.row, "above"), a, text, scale.x1 - 2);
     if (placed === null) return false;
-    shareBand(occ, s.row, "above", a, a + estimateTextWidth(placed));
+    const x = inside ?? a;
+    shareBand(occ, s.row, "above", x, x + estimateTextWidth(placed));
     labels.push({
       itemId: s.item.id,
       text: placed,
-      x: a,
+      x,
       y: s.y - 7,
       strong: false,
     });
@@ -985,9 +1079,12 @@ function placeLabels(
     y: number,
     text: string,
     strong: boolean,
+    cutAtEdge = true,
   ) => {
     const a = x;
     if (a < scale.x0) return false;
+    // Against the right edge a name first tries the other side whole.
+    if (!cutAtEdge && a + estimateTextWidth(text) > scale.x1 - 2) return false;
     // The label already keeps its own distance from the mark it names, so a
     // smaller margin behind it; ahead of it, it keeps a full gap from the
     // next mark, or is cut short, or left out.
@@ -1034,9 +1131,13 @@ function placeLabels(
     const strong = kind === "lifeEvent";
     for (const p of points.filter((p) => p.item.kind === kind)) {
       const { label } = words(p.item);
-      if (rightLabel(p.item.id, p.row, besideGlyph(p), p.y, label, strong))
+      if (
+        rightLabel(p.item.id, p.row, besideGlyph(p), p.y, label, strong, false)
+      )
         continue;
-      leftLabel(p.item.id, p.row, leftOfGlyph(p), p.y, label, strong);
+      if (leftLabel(p.item.id, p.row, leftOfGlyph(p), p.y, label, strong))
+        continue;
+      rightLabel(p.item.id, p.row, besideGlyph(p), p.y, label, strong);
     }
   }
   // A period's name goes right of its bar, else above it, else left of it.
@@ -1049,9 +1150,10 @@ function placeLabels(
     if (shownOnRow.has(rowKey)) continue;
     const strong = s.item.kind === "lifeEvent";
     const placed =
-      rightLabel(s.item.id, s.row, s.xEnd + 6, s.y, text, strong) ||
+      rightLabel(s.item.id, s.row, s.xEnd + 6, s.y, text, strong, false) ||
       aboveLabel(s, text) ||
-      leftLabel(s.item.id, s.row, s.xStart - 6, s.y, text, strong);
+      leftLabel(s.item.id, s.row, s.xStart - 6, s.y, text, strong) ||
+      rightLabel(s.item.id, s.row, s.xEnd + 6, s.y, text, strong);
     if (placed) shownOnRow.add(rowKey);
   }
   // A labelled point with no room left is simply drawn without its name.
@@ -1089,7 +1191,7 @@ export function layoutTimeline(input: {
   today: string;
 }): TimelineLayout {
   const x0 = labelColumnWidth(input.width);
-  const scale = createScale(input.window, x0, input.width - 8);
+  const scale = createScale(input.window, x0, input.width, PLOT_GUTTER);
   let top = AXIS_HEIGHT;
   const lanes: LaneLayout[] = [];
   for (const key of LANE_ORDER) {
@@ -1131,160 +1233,4 @@ export function layoutTimeline(input: {
     series,
     labSeries,
   };
-}
-
-/* ─── Interaction ─────────────────────────────────────────────────────────── */
-
-/**
- * The date a pointer at (x, y) selects: the date of a mark within reach, the
- * start of a period it lands on, otherwise the day under the pointer.
- */
-export function dateAtPointer(
-  layout: TimelineLayout,
-  x: number,
-  y: number,
-): string {
-  let best: { distance: number; date: string } | null = null;
-  for (const lane of layout.lanes) {
-    if (y < lane.top || y > lane.top + lane.height) continue;
-    for (const p of lane.points) {
-      const distance = Math.hypot(p.x - x, (p.y - y) / 2);
-      if (distance <= HIT_SLOP && (!best || distance < best.distance)) {
-        best = { distance, date: p.item.start };
-      }
-    }
-    if (best) return best.date;
-    for (const s of lane.spans) {
-      if (
-        Math.abs(s.y - y) <= HIT_SLOP &&
-        x >= s.xStart - 2 &&
-        x <= s.xEnd + 2
-      ) {
-        // A dose's piece of a bar selects the day that dose began.
-        const start = s.segment?.change?.start ?? s.item.start;
-        const startInside = start >= layout.scale.dayAt(layout.scale.x0);
-        return startInside ? start : layout.scale.dayAt(x);
-      }
-    }
-  }
-  return layout.scale.dayAt(x);
-}
-
-/**
- * The selection after an arrow key: a day in `quarter`, a month in `year`,
- * a year in `all`, never past `today` and never before `floor`.
- */
-export function stepSelection(
-  current: string,
-  direction: -1 | 1,
-  zoom: Exclude<TimelineZoom, "range">,
-  today: string,
-  floor: string,
-): string {
-  let next: string;
-  if (zoom === "quarter") next = dayKey(dayNumber(current) + direction);
-  else if (zoom === "year") next = addMonths(current, direction);
-  else next = addMonths(current, 12 * direction);
-  if (next > today) return today;
-  if (next < floor) return floor;
-  return next;
-}
-
-/**
- * What the selection bar names for the period `[from, to]` (the bucket that
- * holds the selected day): everything that happens, starts or ends in it,
- * and every closed period that runs through it. A period that has been open
- * since before the period (a chronic condition, a standing medication, an
- * allergy) is the backdrop of every period and is left out, as are
- * documents, which the day lists with their visit. Lane order kept. The
- * same rule holds for a week, a month and a quarter. A medication is one
- * entry however many of its items touch the period
- * (`medicationPeriodItem`), so a course and its medication never read as
- * two.
- */
-export function itemsInPeriod(
-  lanes: readonly TimelineLane[],
-  from: string,
-  to: string,
-  today: string,
-): Array<{ lane: TimelineLaneKey; item: TimelineItem; through: boolean }> {
-  const out: Array<{
-    lane: TimelineLaneKey;
-    item: TimelineItem;
-    through: boolean;
-  }> = [];
-  for (const key of LANE_ORDER) {
-    if (key === "documents") continue;
-    const lane = lanes.find((l) => l.key === key);
-    if (!lane) continue;
-    if (key === "medications") {
-      for (const group of medicationGroups(lane.items)) {
-        const item = medicationPeriodItem(group, from, to, today);
-        if (!item) continue;
-        const end = item.open ? today : (item.end ?? item.start);
-        out.push({
-          lane: key,
-          item,
-          through: item.start < from && !item.open && end > to,
-        });
-      }
-      continue;
-    }
-    for (const item of lane.items) {
-      const end = item.open ? today : (item.end ?? item.start);
-      if (item.start > to || end < from) continue;
-      const startsInside = item.start >= from;
-      if (item.open && !startsInside) continue;
-      const endsInside = !item.open && end <= to;
-      out.push({ lane: key, item, through: !startsInside && !endsInside });
-    }
-  }
-  return out;
-}
-
-/**
- * The day to select before anyone has picked one: the latest day inside
- * `window` (and not after today) that the selection bar has something for,
- * so the bar opens on the newest bucket with data, never on an empty one.
- * A lane entry counts on the last day `itemsInPeriod` would name it (an open
- * period on its start, a closed one on its end); a value line counts on the
- * first day of its newest bucket. Null when the window holds nothing.
- */
-export function latestDataDate(
-  timeline: {
-    lanes: readonly TimelineLane[];
-    series: readonly TimelineSeries[];
-    labSeries?: readonly TimelineLabSeries[];
-  },
-  today: string,
-  window: TimeWindow,
-): string | null {
-  const last = window.to < today ? window.to : today;
-  let best: string | null = null;
-  const consider = (day: string) => {
-    if (day < window.from || day > last) return;
-    if (!best || day > best) best = day;
-  };
-  for (const lane of timeline.lanes) {
-    if (lane.key === "documents") continue;
-    for (const item of lane.items) {
-      if (item.start > last) continue;
-      if (item.open) {
-        consider(item.start);
-        continue;
-      }
-      const end = item.end ?? item.start;
-      // A closed period still running past the window's end is named in
-      // every bucket up to it; its last named day here is the window's end.
-      consider(end > last ? last : end);
-    }
-  }
-  for (const series of timeline.series) {
-    for (const point of series.points) consider(point.t);
-  }
-  // A lab reading counts on its own day.
-  for (const series of timeline.labSeries ?? []) {
-    for (const point of series.points) consider(point.date);
-  }
-  return best;
 }

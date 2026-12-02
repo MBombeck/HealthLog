@@ -149,7 +149,10 @@ export default function CarePageClient() {
       <PullToRefreshIndicator {...pull} />
       <div ref={setHeaderSlot} data-slot="checkups-view-header" />
       <HeaderSlotProvider value={headerSlot}>
-        <Tabs value={view} onValueChange={setView}>
+        {/* The view switch stands one section gap (`gap-6`, the page's
+            `space-y-6`) above every view's content, the distance a peer page
+            such as Medications keeps between its header and its content. */}
+        <Tabs value={view} onValueChange={setView} className="gap-6">
           <TabsList aria-label={t("checkups.viewSwitchLabel")}>
             <TabsTrigger value="vorsorge" data-testid="checkups-tab-vorsorge">
               {t("checkups.tabVorsorge")}
