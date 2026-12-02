@@ -35,6 +35,7 @@ const { issueAccessAndRefresh, rotateRefreshToken, LOST_ROTATION_WINDOW_MS } =
 const { resolveBearerToken, BearerAuthError } =
   await import("@/lib/auth/bearer");
 const { hashToken } = await import("@/lib/auth/hmac");
+const { prisma } = await import("@/lib/db");
 
 const NATIVE_POLICY = {
   policy: "native" as const,
@@ -171,6 +172,47 @@ describe("refresh rotation — an answer lost on its way to the device", () => {
 
     // The pair both answers carried rotates on.
     expect((await rotate(a.bundle.refreshToken)).ok).toBe(true);
+  });
+
+  it("RACE: a replay that read its row before another replay committed still gets that replay's pair", async () => {
+    const { user, pair } = await signIn("race-stale-replay");
+    const lost = await rotate(pair.refreshToken);
+    if (!lost.ok) throw new Error(`rotation failed: ${lost.reason}`);
+
+    // The second replay reads the consumed row (still pointing at the pair
+    // `lost` carried), then the first replay runs to its commit, then the
+    // second one goes on with what it read. `Promise.all` rarely lands here.
+    const presentedHash = hashToken(pair.refreshToken);
+    const original = prisma.refreshToken.findUnique.bind(prisma.refreshToken);
+    let first: Awaited<ReturnType<typeof rotate>> | null = null;
+    let armed = true;
+    // Prisma's delegate returns a lazy thenable rather than a Promise; the
+    // spy's implementation type is widened for that alone.
+    const spy = vi
+      .spyOn(prisma.refreshToken, "findUnique")
+      .mockImplementation((async (args: { where: { tokenHash?: string } }) => {
+        const result = await original(args as never);
+        if (armed && args.where.tokenHash === presentedHash) {
+          armed = false;
+          first = await rotate(pair.refreshToken);
+        }
+        return result;
+      }) as never);
+    const second = await rotate(pair.refreshToken);
+    spy.mockRestore();
+
+    const a = first as Awaited<ReturnType<typeof rotate>> | null;
+    if (!a?.ok || !second.ok) {
+      throw new Error(`replay refused: ${JSON.stringify([a, second])}`);
+    }
+    expect(second.bundle.refreshToken).toBe(a.bundle.refreshToken);
+    expect(second.bundle.accessToken).toBe(a.bundle.accessToken);
+    expect(await bearerVerdict(a.bundle.accessToken)).toBe("accepted");
+    expect(await liveFamily(user.id)).toHaveLength(1);
+    const actions = await auditActions(user.id);
+    expect(actions).not.toContain("auth.refresh.reuse");
+    expect(signals.alarm).not.toHaveBeenCalled();
+    expect(signals.pushStrip).not.toHaveBeenCalled();
   });
 
   it("still revokes the family and audits the reuse once the rotated refresh token has rotated on", async () => {
