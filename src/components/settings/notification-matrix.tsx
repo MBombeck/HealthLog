@@ -31,7 +31,6 @@ import {
   type ChannelInfo,
 } from "@/components/settings/notification-channel-prefs";
 import { ListGroup, ListItem } from "@/components/ui/list-row";
-import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -92,7 +91,7 @@ export function NotificationMatrix({
   isAuthenticated: boolean;
 }) {
   const { t } = useTranslations();
-  const { data, isLoading, isError, error, refetch } =
+  const { data, isLoading, isError } =
     useNotificationPreferences(isAuthenticated);
   const toggle = useChannelToggle();
 
@@ -114,9 +113,9 @@ export function NotificationMatrix({
     }
   }, [ready]);
 
-  if (!isAuthenticated) return null;
-  if (!isLoading && !isError && (active.length === 0 || groups.length === 0))
-    return null;
+  // A failed read is said once at the head of the page.
+  if (!isAuthenticated || isError) return null;
+  if (!isLoading && (active.length === 0 || groups.length === 0)) return null;
 
   const props: MatrixProps = {
     groups,
@@ -152,12 +151,6 @@ export function NotificationMatrix({
             </div>
           ))}
         </div>
-      ) : isError ? (
-        <QueryErrorRow
-          error={error}
-          message={t("notifications.loadError")}
-          onRetry={() => void refetch()}
-        />
       ) : (
         <>
           {active.length === 1 ? (

@@ -21,6 +21,7 @@ import type { LucideIcon } from "lucide-react";
 
 import {
   EventChannelSwitches,
+  PREFERENCE_SAVE_ERROR_TOAST_ID,
   useNotificationPreferences,
   type PreferencesData,
 } from "@/components/settings/notification-channel-prefs";
@@ -107,6 +108,7 @@ export function EventSwitchCard({
     },
     onError: (error) => {
       showErrorToast(t("settings.sections.notifications.alerts.saveError"), {
+        id: PREFERENCE_SAVE_ERROR_TOAST_ID,
         cause: error,
       });
     },

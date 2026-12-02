@@ -63,6 +63,12 @@ export const CARD_OWNED_EVENTS: readonly string[] = [
   "MEASUREMENT_REMINDER",
 ];
 
+/**
+ * One toast for every failed preference write on the page: several switches
+ * that fail together say so once, not once per switch.
+ */
+export const PREFERENCE_SAVE_ERROR_TOAST_ID = "notification-preferences-save";
+
 export function useNotificationPreferences(isAuthenticated: boolean) {
   return useQuery({
     queryKey: queryKeys.notificationsPreferences(),
@@ -115,6 +121,7 @@ export function useChannelToggle() {
     },
     onError: (err, _vars, context) => {
       showErrorToast(t("settings.sections.notifications.alerts.saveError"), {
+        id: PREFERENCE_SAVE_ERROR_TOAST_ID,
         cause: err,
       });
       if (context?.prev) {
@@ -188,22 +195,11 @@ export function EventChannelSwitches({
   eventType: string;
   isAuthenticated: boolean;
 }) {
-  const { t } = useTranslations();
   const prefs = useNotificationPreferences(isAuthenticated);
   const toggle = useChannelToggle();
   const channels = shownChannels(prefs.data);
-  // A failed read says so on the card, with Retry, once: the card's own
-  // switch waits on the same read.
-  if (prefs.isError) {
-    return (
-      <QueryErrorRow
-        inset
-        error={prefs.error}
-        message={t("notifications.loadError")}
-        onRetry={() => void prefs.refetch()}
-      />
-    );
-  }
+  // A failed read is said once for the page (`NotificationPreferencesLoadError`);
+  // the card's own switch waits on the same read.
   if (!prefs.isSuccess || channels.length < 2) return null;
   if (!prefs.data.eventTypes.includes(eventType)) return null;
   return (
@@ -217,6 +213,28 @@ export function EventChannelSwitches({
       onToggle={(channelId, type, enabled) =>
         toggle.mutate({ channelId, eventType: type, enabled })
       }
+    />
+  );
+}
+
+/**
+ * The one line for a failed preferences read, with Retry, at the head of
+ * Settings > Notifications. Every card and the per-channel group read the
+ * same payload, so each of them stays quiet and this says it once.
+ */
+export function NotificationPreferencesLoadError({
+  isAuthenticated,
+}: {
+  isAuthenticated: boolean;
+}) {
+  const { t } = useTranslations();
+  const prefs = useNotificationPreferences(isAuthenticated);
+  if (!isAuthenticated || !prefs.isError) return null;
+  return (
+    <QueryErrorRow
+      error={prefs.error}
+      message={t("notifications.loadError")}
+      onRetry={() => void prefs.refetch()}
     />
   );
 }

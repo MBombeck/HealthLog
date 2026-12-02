@@ -26,6 +26,7 @@ import {
 import { LowStockCard } from "@/components/settings/low-stock-card";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { NotificationMatrix } from "@/components/settings/notification-matrix";
+import { NotificationPreferencesLoadError } from "@/components/settings/notification-channel-prefs";
 import { MoodReminderCard } from "@/components/settings/mood-reminder-card";
 import { NotificationContentCard } from "@/components/settings/notification-content-card";
 import { SettingsCard } from "@/components/settings/settings-card";
@@ -71,6 +72,10 @@ export function NotificationsSection() {
 
   return (
     <div className="space-y-10">
+      {/* Every card below reads the same preferences; a failed read is
+          said here, once, not on each card. */}
+      <NotificationPreferencesLoadError isAuthenticated={isAuthenticated} />
+
       {/* Group 1 — Reminders ("what you receive"). The checkup reminders are
           not a module and always show, so the group always has content. */}
       <section className="space-y-4">

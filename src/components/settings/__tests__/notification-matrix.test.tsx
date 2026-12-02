@@ -6,7 +6,8 @@ import { I18nProvider } from "@/lib/i18n/context";
 /**
  * The per-channel group of Settings > Notifications (`#per-channel`), once
  * the `/notifications` page:
- *   - a skeleton while loading, an inline retry on a failed load;
+ *   - a skeleton while loading, nothing on a failed load (the page's one
+ *     line says it);
  *   - absent while no channel exists (the alerts group says where one is
  *     added), so it never shows a matrix without columns;
  *   - the globally-disabled hint reads as a full sentence;
@@ -66,11 +67,11 @@ describe("<NotificationMatrix>", () => {
     expect(html).not.toContain("animate-spin");
   });
 
-  it("renders an inline retry on load failure", () => {
+  it("stays quiet on a failed load: the page says it once at its head", () => {
     queryState.isError = true;
     const html = render();
-    expect(html).toContain('id="per-channel"');
-    expect(html).toContain("Notification preferences could not be loaded.");
+    expect(html).not.toContain('id="per-channel"');
+    expect(html).not.toContain("Notification preferences could not be loaded.");
   });
 
   it("renders nothing while no channel exists", () => {
