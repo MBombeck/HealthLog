@@ -2,16 +2,15 @@
 
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   useInfiniteQuery,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { ArrowRight, FlaskConical, FolderOpen, Plus } from "lucide-react";
+import { FlaskConical, Plus } from "lucide-react";
 
-import { useAuth } from "@/hooks/use-auth";
+import { LabDocumentsFoot } from "@/components/labs/lab-documents-foot";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -90,7 +89,6 @@ const READINGS_PAGE_SIZE = 200;
  * it. Mirrors the measurement-detail layout.
  */
 export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
-  const { user } = useAuth();
   const { canWriteDomain, canManageDomain } = useRecordCapabilities();
   const canAddLab = canWriteDomain("labs");
   const canManageLabs = canManageDomain("labs");
@@ -371,22 +369,6 @@ export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
         <BiomarkerAliases marker={marker} canEdit={false} />
       ) : null}
 
-      {/* Bridge to the source report PDFs. There is no per-value document
-          relation in the data model yet, so this links to the vault filtered
-          to lab-result documents rather than the exact scan behind one value.
-          Only when the documents module is enabled. */}
-      {user?.modules?.inboundDocuments ? (
-        <Link
-          href="/documents?kind=LAB_RESULT"
-          data-slot="lab-biomarker-documents-link"
-          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex items-center gap-1.5 rounded-md text-sm transition-colors focus-visible:ring-[3px] focus-visible:outline-none"
-        >
-          <FolderOpen className="size-4" aria-hidden="true" />
-          {t("labs.documentsLink")}
-          <ArrowRight className="size-3.5" aria-hidden="true" />
-        </Link>
-      ) : null}
-
       {isLoading ? (
         <Card>
           <CardContent>
@@ -479,6 +461,8 @@ export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
           preparing={assessment?.preparing ?? false}
         />
       ) : null}
+
+      <LabDocumentsFoot slot="lab-biomarker-documents-link" />
 
       <ResponsiveSheet
         open={addOpen}

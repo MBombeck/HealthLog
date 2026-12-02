@@ -2704,6 +2704,7 @@
         "saveFailed": "L'enregistrement a échoué. Réessayez.",
         "bpGateNote": "L'analyse de la tension ne compte que les médicaments de la catégorie intégrée Tension artérielle.",
         "manage": "Gérer les catégories",
+        "manageAction": "Gérer les catégories…",
         "manageDescription": "Vos propres catégories, à côté des catégories intégrées.",
         "hidden": "Masquée",
         "count": "{count, plural, one {# médicament} other {# médicaments}}",

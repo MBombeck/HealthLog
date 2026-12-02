@@ -2704,6 +2704,7 @@
         "saveFailed": "저장하지 못했어요. 다시 시도해 주세요.",
         "bpGateNote": "혈압 분석은 기본 제공되는 혈압 카테고리의 약만 계산해요.",
         "manage": "카테고리 관리",
+        "manageAction": "카테고리 관리…",
         "manageDescription": "기본 카테고리 옆에 보이는 나만의 카테고리예요.",
         "hidden": "숨김",
         "count": "약 {count, plural, other {#개}}",

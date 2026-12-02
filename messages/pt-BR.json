@@ -2704,6 +2704,7 @@
         "saveFailed": "Isso não salvou. Tente novamente.",
         "bpGateNote": "Os insights de pressão arterial contam apenas medicamentos na categoria integrada Pressão arterial.",
         "manage": "Gerenciar categorias",
+        "manageAction": "Gerenciar categorias…",
         "manageDescription": "Suas categorias próprias, exibidas ao lado das integradas.",
         "hidden": "Ocultas",
         "count": "{count, plural, one {# medicamento} other {# medicamentos}}",
