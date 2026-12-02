@@ -201,7 +201,7 @@
 
 ### Updating
 
-- Take a backup first. This update brings migrations 0562 to 0570, 0572 to 0575, 0577 to 0580 and 0582. With the `backups` volume the container writes a pre-migration dump before it migrates; without it, run `docker compose exec -T db pg_dump -U healthlog -Fc healthlog > healthlog-before-update.dump` (or your own `pg_dump`) before you pull the new image.
+- Take a backup first. This update brings migrations 0562 to 0570, 0572 to 0575, 0577 to 0580 and 0582 to 0584. With the `backups` volume the container writes a pre-migration dump before it migrates; without it, run `docker compose exec -T db pg_dump -U healthlog -Fc healthlog > healthlog-before-update.dump` (or your own `pg_dump`) before you pull the new image.
 - The job queue library moves its own schema from version 46 to 48 on the first start. It adds two empty columns, `sent_on` to `pgboss.schedule` and `paused_on` to `pgboss.queue`, in one short transaction. No row is rewritten, no index is built and the job table is not touched, so it takes well under a second however many jobs the queue holds. The boot log says `queue schema migrated as the owner` once; later starts say nothing.
 - Scheduled jobs (reminders, syncs, the nightly passes) are now created by the queue's schedule check itself instead of through its internal `__pgboss__send-it` queue. The schedules carry on from the first start without being set up again, and a job still waiting on that internal queue from before the update is passed on.
 - Stop the old container (and a separate worker or web container) before the new one starts. An old container that starts or reconnects beside the upgraded schema refuses to queue anything (`pg-boss database requires migrations`).
@@ -218,6 +218,12 @@
 - Migration 0572 adds headache to the side effects. Nothing stored changes.
 - Migration 0573 adds one column to `users`: whether the person said no to the emergency card's prompt that Wallet needs the push relay. It only adds a column with a default; nothing stored changes.
 - Migration 0574 adds the time the "ready for Wallet" push went out for each Wallet pass (`wallet_passes.ready_push_sent_at`) and whether the person turned that push down (`users.wallet_ready_push_dismissed`). It only adds two columns; nothing stored changes.
+- Migrations 0575, 0577 and 0579 only add columns: `users.dismissed_hints`, `users.insurance_number_country` and `users.insurance_group_number`, and `onboarding_records.plan_json` and `onboarding_records.card_dismissed_at`. Nothing stored changes.
+- Migration 0578 adds the Health Connect pairing table and an empty `devices.api_token_id` column with its unique index. Nothing stored changes, and the index is built over a column that is still empty, so it takes a moment on any size of database.
+- Migration 0580 adds the start page's "Features" asks to every saved start-page layout that lists the asks it shows, so a layout saved before they existed does not read as having switched them off. A layout with every ask turned off stays that way. It updates only those `users` rows.
+- Migration 0582 adds the imaging exam tables and their two types. Nothing stored changes.
+- Migration 0583 adds the meal table (`meal_entries`). Nothing stored changes.
+- Migration 0584 adds `SLEEP_DEBT` to the measurement types. It only extends the type; no table is rewritten and nothing stored changes.
 - A history import from WHOOP or Google Health that stopped after a provider outage before the update picks up again from where it stopped on the first start. Nothing to do.
 - Going back to 1.49 after the update is not supported: the migrations above and the upgraded queue schema do not reverse. To return, restore the dump you took before updating with the 1.49.1 image (`HEALTHLOG_IMAGE_REF=:v1.49.1`; `docs/ops/disaster-recovery.md`, "Going back to before a migration"), not starting the old image on the upgraded database.
 
