@@ -7128,6 +7128,7 @@
     "googleHealthNoCredentials": "请在上方输入你的 API 凭据以连接 Google Health。",
     "googleHealthOauthConnected": "已连接 Google Health。首次同步将在后台开始。",
     "googleHealthOauthFailed": "Google Health 连接失败",
+    "googleHealthOauthGuide": "设置指南",
     "googleHealthOauthError": {
       "csrf1": "浏览器 Cookie 缺失，安全检查未通过。请在同一浏览器中重新开始连接。",
       "state": "Google 的响应与任何进行中的连接请求都不匹配。请重新开始连接。",
@@ -7140,7 +7141,8 @@
       "already_linked": "该 Google 账户已连接到另一个 HealthLog 档案。请用属于此档案的账户登录 Google，或先在其他档案中断开。",
       "credentials": "已保存的 Google OAuth 凭据无法再读取，通常是因为服务器的加密密钥已更改。请在上方重新保存客户端 ID 和客户端密钥。",
       "redirect_uri": "HealthLog 无法生成其 Google 回调地址。请让运维人员将 NEXT_PUBLIC_APP_URL 设置为访问 HealthLog 的确切地址（或在同一来源上设置 GOOGLE_HEALTH_REDIRECT_URI）。",
-      "redirect_https": "Google 只接受 https 回调地址（http 仅适用于 localhost）。请让运维人员通过 https 提供 HealthLog，并将 NEXT_PUBLIC_APP_URL 设置为该地址。"
+      "redirect_https": "Google 只接受 https 回调地址（http 仅适用于 localhost）。请让运维人员通过 https 提供 HealthLog，并将 NEXT_PUBLIC_APP_URL 设置为该地址。",
+      "account_not_linked": "此 Google 账户还没有 Google Health 档案。请先用该账户登录一次 Google Health 应用（或在那里迁移你的 Fitbit 账户），然后重新连接。"
     },
     "integrations": {
       "withings": {
