@@ -5714,10 +5714,6 @@
           "doses": {
             "title": "Medikamenten-Einnahmen",
             "link": "Medikamente öffnen"
-          },
-          "cycle": {
-            "title": "Zyklus",
-            "link": "Benachrichtigungsübersicht öffnen"
           }
         },
         "snooze": {
@@ -9843,8 +9839,6 @@
     "title": "Benachrichtigungen je Kanal",
     "eventColumn": "Ereignis",
     "loadError": "Benachrichtigungseinstellungen konnten nicht geladen werden.",
-    "noChannels": "Konfiguriere zuerst einen Benachrichtigungskanal unter Einstellungen > Integrationen.",
-    "goToSettings": "Zu den Kanal-Einstellungen",
     "channelDisabled": "Deaktiviert",
     "admin": {
       "deployFailedTitle": "Bereitstellung fehlgeschlagen: {application}",
@@ -9969,10 +9963,7 @@
       "bodyTaken": "{medication}: von {name} als genommen markiert.",
       "bodySkipped": "{medication}: von {name} als übersprungen markiert."
     },
-    "loginRequired": "Bitte melde dich an, um Benachrichtigungen zu verwalten.",
     "someChannelsGloballyDisabled": "Ein oder mehrere Kanäle sind in den Einstellungen deaktiviert und erhalten keine Benachrichtigungen.",
-    "reminderSettingsLink": "Benachrichtigungseinstellungen",
-    "channelsLink": "Zustellkanäle",
     "handover": {
       "claimedTitle": "{name} hat jetzt ein eigenes Konto",
       "claimedEnd": "{name} hat die eigene Gesundheitsakte übernommen. Dein Zugriff ist beendet.",

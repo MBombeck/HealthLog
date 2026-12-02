@@ -5714,10 +5714,6 @@
           "doses": {
             "title": "Tomas de medicación",
             "link": "Abrir medicamentos"
-          },
-          "cycle": {
-            "title": "Ciclo",
-            "link": "Abrir la matriz de notificaciones"
           }
         },
         "snooze": {
@@ -9843,8 +9839,6 @@
     "title": "Notificaciones por canal",
     "eventColumn": "Evento",
     "loadError": "No se han podido cargar los ajustes de notificación.",
-    "noChannels": "Configura primero un canal de notificación en Ajustes > Integraciones.",
-    "goToSettings": "Ir a los ajustes del canal",
     "channelDisabled": "Desactivado",
     "admin": {
       "deployFailedTitle": "Despliegue fallido: {application}",
@@ -9969,10 +9963,7 @@
       "bodyTaken": "{medication}: marcada como tomada por {name}.",
       "bodySkipped": "{medication}: marcada como omitida por {name}."
     },
-    "loginRequired": "Inicia sesión para gestionar las notificaciones.",
     "someChannelsGloballyDisabled": "Uno o más canales están desactivados en los ajustes y no recibirán notificaciones.",
-    "reminderSettingsLink": "Ajustes de notificaciones",
-    "channelsLink": "Canales de entrega",
     "handover": {
       "claimedTitle": "{name} ya tiene su propia cuenta",
       "claimedEnd": "{name} ha asumido su historial de salud. Tu acceso ha terminado.",

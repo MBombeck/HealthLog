@@ -5714,10 +5714,6 @@
           "doses": {
             "title": "Medicatie-innames",
             "link": "Medicatie openen"
-          },
-          "cycle": {
-            "title": "Cyclus",
-            "link": "Meldingenoverzicht openen"
           }
         },
         "snooze": {
@@ -9843,8 +9839,6 @@
     "title": "Meldingen per kanaal",
     "eventColumn": "Gebeurtenis",
     "loadError": "Je meldingsvoorkeuren konden niet worden geladen.",
-    "noChannels": "Stel eerst een meldingskanaal in via Instellingen > Integraties.",
-    "goToSettings": "Naar kanaalinstellingen",
     "channelDisabled": "Uitgeschakeld",
     "admin": {
       "deployFailedTitle": "Deployment mislukt: {application}",
@@ -9969,10 +9963,7 @@
       "bodyTaken": "{medication}: door {name} gemarkeerd als ingenomen.",
       "bodySkipped": "{medication}: door {name} gemarkeerd als overgeslagen."
     },
-    "loginRequired": "Log in om je meldingen te beheren.",
     "someChannelsGloballyDisabled": "Een of meer kanalen zijn uitgeschakeld in Instellingen en ontvangen geen meldingen.",
-    "reminderSettingsLink": "Meldingsinstellingen",
-    "channelsLink": "Bezorgkanalen",
     "handover": {
       "claimedTitle": "{name} heeft nu een eigen account",
       "claimedEnd": "{name} heeft het eigen gezondheidsdossier overgenomen. Je toegang is beëindigd.",

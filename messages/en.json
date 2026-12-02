@@ -5714,10 +5714,6 @@
           "doses": {
             "title": "Medication doses",
             "link": "Open medications"
-          },
-          "cycle": {
-            "title": "Cycle",
-            "link": "Open the notification matrix"
           }
         },
         "snooze": {
@@ -9843,8 +9839,6 @@
     "title": "Notifications per channel",
     "eventColumn": "Event",
     "loadError": "Notification preferences could not be loaded.",
-    "noChannels": "Configure a notification channel in Settings > Integrations first.",
-    "goToSettings": "Go to channel settings",
     "channelDisabled": "Disabled",
     "admin": {
       "deployFailedTitle": "Deployment failed: {application}",
@@ -9969,10 +9963,7 @@
       "bodyTaken": "{medication}: marked as taken by {name}.",
       "bodySkipped": "{medication}: marked as skipped by {name}."
     },
-    "loginRequired": "Please sign in to manage notifications.",
     "someChannelsGloballyDisabled": "One or more channels are turned off in Settings and won’t receive notifications.",
-    "reminderSettingsLink": "Notification settings",
-    "channelsLink": "Delivery channels",
     "handover": {
       "claimedTitle": "{name} now has their own account",
       "claimedEnd": "{name} took over their health record. Your access has ended.",

@@ -5714,10 +5714,6 @@
           "doses": {
             "title": "服药剂量",
             "link": "打开用药"
-          },
-          "cycle": {
-            "title": "周期",
-            "link": "打开通知矩阵"
           }
         },
         "snooze": {
@@ -9843,8 +9839,6 @@
     "title": "各渠道的通知",
     "eventColumn": "事件",
     "loadError": "无法加载通知偏好。",
-    "noChannels": "请先在“设置 > 集成”中配置一个通知渠道。",
-    "goToSettings": "前往渠道设置",
     "channelDisabled": "已禁用",
     "admin": {
       "deployFailedTitle": "部署失败：{application}",
@@ -9969,10 +9963,7 @@
       "bodyTaken": "{medication}：由 {name} 标记为已服用。",
       "bodySkipped": "{medication}：由 {name} 标记为已跳过。"
     },
-    "loginRequired": "请登录以管理通知。",
     "someChannelsGloballyDisabled": "有一个或多个渠道已在“设置”中关闭，不会接收通知。",
-    "reminderSettingsLink": "通知设置",
-    "channelsLink": "投递渠道",
     "handover": {
       "claimedTitle": "{name} 现在有了自己的账户",
       "claimedEnd": "{name} 接管了自己的健康记录。你的访问权已终止。",

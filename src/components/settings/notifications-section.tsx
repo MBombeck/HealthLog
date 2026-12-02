@@ -25,6 +25,8 @@ import {
 } from "@/components/settings/event-switch-card";
 import { LowStockCard } from "@/components/settings/low-stock-card";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { NotificationMatrix } from "@/components/settings/notification-matrix";
+import { NotificationPreferencesLoadError } from "@/components/settings/notification-channel-prefs";
 import { MoodReminderCard } from "@/components/settings/mood-reminder-card";
 import { NotificationContentCard } from "@/components/settings/notification-content-card";
 import { SettingsCard } from "@/components/settings/settings-card";
@@ -38,9 +40,10 @@ import { InlineAction } from "@/components/ui/inline-action";
  *
  * The one home for every reminder kind. A reminder whose settings belong to
  * one place is set here; a reminder that is set where its subject lives (a
- * medication's dose times on the medication, the cycle reminders in the
- * per-event matrix) gets a row here that says where, so nothing has to be
- * found by luck.
+ * medication's dose times on the medication) gets a row here that says
+ * where, so nothing has to be found by luck. Which channel a kind reaches is
+ * the per-channel group at the foot; the cycle reminders, which have no
+ * settings of their own, are switched only there.
  *
  * Each card is shown only while its module is on, read from the resolved
  * `useAuth().user.modules` map and failing open, so a stale `/me` payload
@@ -51,7 +54,9 @@ import { InlineAction } from "@/components/ui/inline-action";
  * (they are delivery providers); `/settings/channels` redirects there and this
  * page links to them. v1.44 — the Coach nudges came back from Settings > Coach
  * and the checkup reminder switches from the checkups arrangement page; both
- * old places link here (`/settings/coach#coach-nudge` forwards).
+ * old places link here (`/settings/coach#coach-nudge` forwards). The
+ * per-channel matrix moved in from `/notifications`, which forwards to
+ * `#per-channel`.
  */
 export function NotificationsSection() {
   const { isAuthenticated, user } = useAuth();
@@ -62,12 +67,15 @@ export function NotificationsSection() {
 
   const moodEnabled = user?.modules?.mood !== false;
   const medsEnabled = user?.modules?.medications !== false;
-  const cycleEnabled = user?.modules?.cycle !== false;
   const coachEnabled =
     !mounted || isSurfaceVisible("settings:coach", user?.modules);
 
   return (
     <div className="space-y-10">
+      {/* Every card below reads the same preferences; a failed read is
+          said here, once, not on each card. */}
+      <NotificationPreferencesLoadError isAuthenticated={isAuthenticated} />
+
       {/* Group 1 — Reminders ("what you receive"). The checkup reminders are
           not a module and always show, so the group always has content. */}
       <section className="space-y-4">
@@ -101,61 +109,39 @@ export function NotificationsSection() {
         ) : null}
 
         <div id="vorsorge-reminders" className="scroll-mt-28">
-          <VorsorgeReminderSwitchesCard />
+          <VorsorgeReminderSwitchesCard isAuthenticated={isAuthenticated} />
         </div>
 
-        {/* Reminders set where their subject lives. One row each, saying
+        {/* Reminders set where their subject lives: a row that says
             where; nothing here writes. */}
-        {medsEnabled || cycleEnabled ? (
+        {medsEnabled ? (
           <SettingsCard data-slot="notifications-elsewhere">
             <SettingsCardHeader
               anchor="other-reminders"
               icon={BellRing}
               title={t("settings.sections.notifications.elsewhere.title")}
             />
-            <ul className="divide-border divide-y">
-              {medsEnabled ? (
-                <li className="space-y-1 py-3 first:pt-0">
-                  <p className="text-sm font-medium">
-                    {t("settings.sections.notifications.elsewhere.doses.title")}
-                  </p>
-                  <InlineAction asChild tone="muted">
-                    <Link href="/medications">
-                      {t(
-                        "settings.sections.notifications.elsewhere.doses.link",
-                      )}
-                      <ChevronRight className="size-3.5" aria-hidden="true" />
-                    </Link>
-                  </InlineAction>
-                </li>
-              ) : null}
-              {cycleEnabled ? (
-                <li
-                  id="cycle-reminders"
-                  className="scroll-mt-28 space-y-1 py-3 first:pt-0"
-                >
-                  <p className="text-sm font-medium">
-                    {t("settings.sections.notifications.elsewhere.cycle.title")}
-                  </p>
-                  <InlineAction asChild tone="muted">
-                    <Link href="/notifications">
-                      {t(
-                        "settings.sections.notifications.elsewhere.cycle.link",
-                      )}
-                      <ChevronRight className="size-3.5" aria-hidden="true" />
-                    </Link>
-                  </InlineAction>
-                </li>
-              ) : null}
-            </ul>
+            <div className="space-y-1">
+              <p className="text-sm font-medium">
+                {t("settings.sections.notifications.elsewhere.doses.title")}
+              </p>
+              <InlineAction asChild tone="muted">
+                <Link href="/medications">
+                  {t("settings.sections.notifications.elsewhere.doses.link")}
+                  <ChevronRight className="size-3.5" aria-hidden="true" />
+                </Link>
+              </InlineAction>
+            </div>
           </SettingsCard>
         ) : null}
       </section>
 
       {/* Group 2 — Alerts: what the app tells you about on its own, not a
-          reminder you set. Each card switches its kind on every channel at
-          once and stays visible before any channel exists, so a kind that is
-          off by default can be found at all. */}
+          reminder you set. Each card owns its kind: one switch for every
+          channel at once, and a switch per channel when there are several,
+          so the per-channel group below leaves these kinds out. The cards
+          stay visible before any channel exists, so a kind that is off by
+          default can be found at all. */}
       <section className="space-y-4">
         <SectionHeading
           icon={Siren}
@@ -193,18 +179,17 @@ export function NotificationsSection() {
           <NotificationContentCard isAuthenticated={isAuthenticated} />
         </div>
       </section>
-      {/* Cross-links to the other two notification surfaces. At the END of
-          the page: a screen that opens with two ways off it never says what
-          it is for. */}
+
+      {/* Group 4 — which channel each remaining kind reaches. Absent until a
+          channel exists; the alerts group says where one is added. */}
+      <NotificationMatrix isAuthenticated={isAuthenticated} />
+
+      {/* The way to the delivery channels, at the END of the page: a screen
+          that opens with a way off it never says what it is for. */}
       <div
         className="flex flex-wrap gap-2"
         data-slot="notifications-crosslinks"
       >
-        <Button asChild variant="outline" size="sm">
-          <Link href="/notifications">
-            {t("settings.sections.notifications.matrixLink")}
-          </Link>
-        </Button>
         <Button asChild variant="outline" size="sm">
           <Link href={CHANNELS_HREF}>
             {t("settings.sections.notifications.channelsLink")}

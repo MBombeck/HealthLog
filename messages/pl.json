@@ -5714,10 +5714,6 @@
           "doses": {
             "title": "Dawki leków",
             "link": "Otwórz leki"
-          },
-          "cycle": {
-            "title": "Cykl",
-            "link": "Otwórz tabelę powiadomień"
           }
         },
         "snooze": {
@@ -9843,8 +9839,6 @@
     "title": "Powiadomienia wg kanału",
     "eventColumn": "Zdarzenie",
     "loadError": "Nie udało się załadować ustawień powiadomień.",
-    "noChannels": "Najpierw skonfiguruj kanał powiadomień w Ustawienia > Integracje.",
-    "goToSettings": "Przejdź do ustawień kanału",
     "channelDisabled": "Wyłączone",
     "admin": {
       "deployFailedTitle": "Wdrożenie nie powiodło się: {application}",
@@ -9969,10 +9963,7 @@
       "bodyTaken": "{medication}: oznaczona jako przyjęta przez {name}.",
       "bodySkipped": "{medication}: oznaczona jako pominięta przez {name}."
     },
-    "loginRequired": "Zaloguj się, aby zarządzać powiadomieniami.",
     "someChannelsGloballyDisabled": "Co najmniej jeden kanał jest wyłączony w ustawieniach i nie będzie otrzymywać powiadomień.",
-    "reminderSettingsLink": "Ustawienia powiadomień",
-    "channelsLink": "Kanały dostarczania",
     "handover": {
       "claimedTitle": "{name} ma teraz własne konto",
       "claimedEnd": "{name} przejmuje swoją kartę zdrowia. Twój dostęp się zakończył.",

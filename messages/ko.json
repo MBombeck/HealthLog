@@ -5714,10 +5714,6 @@
           "doses": {
             "title": "약 복용",
             "link": "약 열기"
-          },
-          "cycle": {
-            "title": "주기",
-            "link": "알림 표 열기"
           }
         },
         "snooze": {
@@ -9843,8 +9839,6 @@
     "title": "채널별 알림",
     "eventColumn": "이벤트",
     "loadError": "알림 설정을 불러오지 못했어요.",
-    "noChannels": "설정 > 연동에서 알림 채널을 먼저 설정해 주세요.",
-    "goToSettings": "채널 설정으로 이동",
     "channelDisabled": "사용 안 함",
     "admin": {
       "deployFailedTitle": "배포 실패: {application}",
@@ -9969,10 +9963,7 @@
       "bodyTaken": "{medication}: {name} 님이 복용으로 표시했어요.",
       "bodySkipped": "{medication}: {name} 님이 건너뜀으로 표시했어요."
     },
-    "loginRequired": "알림을 관리하려면 로그인해 주세요.",
     "someChannelsGloballyDisabled": "설정에서 꺼둔 채널이 있어서 그 채널로는 알림을 받지 못해요.",
-    "reminderSettingsLink": "알림 설정",
-    "channelsLink": "전송 채널",
     "handover": {
       "claimedTitle": "{name} 님에게 이제 자신의 계정이 있습니다",
       "claimedEnd": "{name} 님이 자신의 건강 기록을 넘겨받았습니다. 내 접근 권한은 종료되었습니다.",
