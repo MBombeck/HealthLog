@@ -125,7 +125,8 @@
         "lifeEvents": 0,
         "seizureTypes": 0,
         "seizureEvents": 0,
-        "imagingExams": 0
+        "imagingExams": 0,
+        "mealEntries": 0
       }
     }
   },
@@ -348,7 +349,8 @@
           "lifeEvents": 0,
           "seizureTypes": 0,
           "seizureEvents": 0,
-          "imagingExams": 0
+          "imagingExams": 0,
+          "mealEntries": 0
         },
         "accountSettingsApplied": 0,
         "skipped": {
@@ -936,6 +938,7 @@
         "updatedAt": "<now>"
       }
     ],
+    "MealEntry": [],
     "InboundDocument": [],
     "Practitioner": [],
     "TreatmentSeries": [],
@@ -1924,6 +1927,7 @@
     "encounterVaccinationLinks": [],
     "medicationDocumentLinks": [],
     "medicationConditionLinks": [],
+    "mealEntries": [],
     "nutrientDays": [
       {
         "day": "2026-07-04",

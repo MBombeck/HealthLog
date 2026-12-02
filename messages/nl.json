@@ -2704,6 +2704,7 @@
         "saveFailed": "Dat is niet opgeslagen. Probeer het opnieuw.",
         "bpGateNote": "Bloeddrukinzichten tellen alleen medicatie mee in de ingebouwde categorie Bloeddruk.",
         "manage": "Categorieën beheren",
+        "manageAction": "Categorieën beheren…",
         "manageDescription": "Je eigen categorieën, weergegeven naast de ingebouwde.",
         "hidden": "Verborgen",
         "count": "{count, plural, one {# medicijn} other {# medicijnen}}",
@@ -8955,6 +8956,7 @@
         "restoreSkippedSeizureMedicationReference": "Noodplan of nooddosis van een aanval gekoppeld aan een medicijn dat niet in het bestand staat (bewaard zonder de koppeling)",
         "restoreSkippedSeizureTypeReference": "Aanval gekoppeld aan een aanvalstype dat niet in het bestand staat (bewaard zonder het type)",
         "restoreSkippedSeizureIntakeReference": "Nooddosis van een aanval gekoppeld aan een inname die niet in het bestand staat (bewaard zonder de koppeling)",
+        "restoreSkippedMealCiphertext": "Naam van een maaltijd, verzegeld met een sleutel die deze server niet heeft (maaltijd zonder naam behouden)",
         "restoreSkippedImagingCiphertext": "Tekst van een beeldvormingsonderzoek, verzegeld met een sleutel die deze server niet heeft (onderzoek zonder tekst behouden)"
       },
       "danger-zone": {
@@ -13398,6 +13400,32 @@
       "estimated": "Op {days} van deze dagen is de rustenergie een schatting uit gewicht, lengte, leeftijd en geslacht (Mifflin-St Jeor), omdat er geen meting binnenkwam.",
       "needsProfile": "Je inname is er, maar er kwam geen rustenergie binnen. Vul lengte, geboortedatum en geslacht in je profiel in, met een gewichtsmeting, en de balans wordt geschat.",
       "needsExpenditure": "Je inname is er, maar op dezelfde dagen kwam geen actieve energie binnen, dus er is nog geen balans."
+    },
+    "meals": {
+      "title": "Maaltijden",
+      "loadError": "De maaltijden konden niet worden geladen.",
+      "kcal": "{value} kcal",
+      "protein": "{value} g eiwit",
+      "delete": "Maaltijd verwijderen",
+      "deleteTitle": "Deze maaltijd verwijderen?",
+      "deleteBody": "Hij blijft verwijderd, ook als je voedingsapp hem opnieuw synchroniseert. De dagtotalen veranderen niet.",
+      "type": {
+        "breakfast": "Ontbijt",
+        "lunch": "Lunch",
+        "dinner": "Avondeten",
+        "snack": "Tussendoortje",
+        "unknown": "Maaltijd"
+      },
+      "after": {
+        "title": "Na het eten",
+        "windowLabel": "Periode na het eten",
+        "hours": "{count, plural, one {# u} other {# u}}",
+        "heartRate": "Hartslag",
+        "glucose": "Glucose",
+        "peak": "piek {value}",
+        "before": "30 min ervoor {value}",
+        "nothing": "Niets vastgelegd in deze periode."
+      }
     }
   },
   "daily": {

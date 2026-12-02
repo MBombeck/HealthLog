@@ -2704,6 +2704,7 @@
         "saveFailed": "That did not save. Please try again.",
         "bpGateNote": "Blood pressure insights only count medications in the built-in Blood pressure category.",
         "manage": "Manage categories",
+        "manageAction": "Manage categories…",
         "manageDescription": "Your own categories, shown next to the built-in ones.",
         "hidden": "Hidden",
         "count": "{count, plural, one {# medication} other {# medications}}",
@@ -8955,6 +8956,7 @@
         "restoreSkippedSeizureMedicationReference": "Seizure rescue plan or dose linked to a medication the file does not contain (kept without the link)",
         "restoreSkippedSeizureTypeReference": "Seizure linked to a seizure type the file does not contain (kept without the type)",
         "restoreSkippedSeizureIntakeReference": "Seizure rescue dose linked to a medication intake the file does not contain (kept without the link)",
+        "restoreSkippedMealCiphertext": "Meal name sealed with a key this server does not hold (meal kept without it)",
         "restoreSkippedImagingCiphertext": "Imaging exam text sealed with a key this server does not hold (exam kept without it)"
       },
       "danger-zone": {
@@ -13398,6 +13400,32 @@
       "estimated": "On {days} of these days resting energy is an estimate from your weight, height, age and sex (Mifflin-St Jeor), because no reading arrived.",
       "needsProfile": "Your intake is here, but no resting energy arrived. Add your height, date of birth and sex to your profile, with a weight reading, and the balance is estimated.",
       "needsExpenditure": "Your intake is here, but no active energy arrived on the same days, so there is no balance to show yet."
+    },
+    "meals": {
+      "title": "Meals",
+      "loadError": "Meals could not be loaded.",
+      "kcal": "{value} kcal",
+      "protein": "{value} g protein",
+      "delete": "Delete meal",
+      "deleteTitle": "Delete this meal?",
+      "deleteBody": "It stays deleted even when your food tracker syncs it again. The day totals do not change.",
+      "type": {
+        "breakfast": "Breakfast",
+        "lunch": "Lunch",
+        "dinner": "Dinner",
+        "snack": "Snack",
+        "unknown": "Meal"
+      },
+      "after": {
+        "title": "After the meal",
+        "windowLabel": "Window after the meal",
+        "hours": "{count, plural, one {# h} other {# h}}",
+        "heartRate": "Heart rate",
+        "glucose": "Glucose",
+        "peak": "peak {value}",
+        "before": "30 min before {value}",
+        "nothing": "Nothing recorded in this window."
+      }
     }
   },
   "daily": {

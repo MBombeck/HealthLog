@@ -90,6 +90,9 @@ function catalogueLabel(
   if (catalogue === "vaccinationCiphertext") {
     return t("admin.section.backups.restoreSkippedVaccinationCiphertext");
   }
+  if (catalogue === "mealCiphertext") {
+    return t("admin.section.backups.restoreSkippedMealCiphertext");
+  }
   if (catalogue === "imagingCiphertext") {
     return t("admin.section.backups.restoreSkippedImagingCiphertext");
   }

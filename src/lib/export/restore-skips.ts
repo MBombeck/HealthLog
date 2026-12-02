@@ -195,6 +195,9 @@ import { ownValue } from "@/lib/own-key";
  * four text fields (`imagingExams.<id>.conclusionEncrypted`); the exam
  * restores without the field. A dropped document link of an exam is named
  * under `relationLink`.
+ *
+ * `mealCiphertext` is the same rule for a meal's name
+ * (`mealEntries.<id>.nameEncrypted`); the meal restores without a name.
  */
 export type SkippedCatalogue =
   | "cycleSymptom"
@@ -226,6 +229,7 @@ export type SkippedCatalogue =
   | "visitCiphertext"
   | "vaccinationCiphertext"
   | "imagingCiphertext"
+  | "mealCiphertext"
   | "environmentLocationCiphertext";
 
 /** One key this instance does not know, and the links it cost. */

@@ -126,6 +126,15 @@ export function mapLiveRecord(record: HcRecord): MappedRecord {
       }
       return { kind: "rows", sameReadingCheck: false, skipped, rows };
     }
+    // A meal is no measurement row: the batch writes it through the meal
+    // path (`@/lib/nutrition/meals/write`) before it reaches this mapper.
+    case "NutritionRecord":
+      return {
+        kind: "rows",
+        sameReadingCheck: false,
+        skipped: ["meal_record"],
+        rows: [],
+      };
     case "ExerciseSessionRecord":
       return {
         kind: "workout",

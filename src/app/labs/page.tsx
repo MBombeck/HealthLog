@@ -4,15 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowRight,
-  FolderOpen,
-  Loader2,
-  Pencil,
-  Plus,
-  ScanLine,
-  Wrench,
-} from "lucide-react";
+import { Loader2, Pencil, Plus, ScanLine, Wrench } from "lucide-react";
 
 import { LabForm } from "@/components/labs/lab-form";
 import { LabList } from "@/components/labs/lab-list";
@@ -29,6 +21,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { LabDocumentsFoot } from "@/components/labs/lab-documents-foot";
 import { PageHeader } from "@/components/ui/page-header";
 import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh-indicator";
 import {
@@ -207,20 +200,6 @@ export default function LabsPage() {
         }
       />
 
-      {/* Entry point into the document vault, pre-filtered to lab-result
-          documents (the original report PDFs behind these values). Only
-          rendered when the documents module is enabled for this account. */}
-      {user?.modules?.inboundDocuments ? (
-        <Link
-          href="/documents?kind=LAB_RESULT"
-          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex items-center gap-1.5 rounded-md text-sm transition-colors focus-visible:ring-[3px] focus-visible:outline-none"
-        >
-          <FolderOpen className="size-4" aria-hidden />
-          {t("labs.documentsLink")}
-          <ArrowRight className="size-3.5" aria-hidden />
-        </Link>
-      ) : null}
-
       <ResponsiveSheet
         open={dialogOpen}
         onOpenChange={setDialogOpen}
@@ -265,6 +244,8 @@ export default function LabsPage() {
         onAddFirst={() => setDialogOpen(true)}
         onEmptyChange={setListEmpty}
       />
+
+      <LabDocumentsFoot slot="labs-documents-link" />
     </div>
   );
 }
