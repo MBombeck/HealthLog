@@ -3,7 +3,9 @@
  * import and the Android sync share.
  *
  * One day-log per day, source `HEALTH_CONNECT`, never over a day the person
- * or another source already logged (that day is theirs). The day is
+ * or another source already logged (that day is theirs), and never over a
+ * day the person deleted in HealthLog (`refused`); a day the sync deleted
+ * because Health Connect did may come back. The day is
  * attributed to the cycle whose start precedes it, as the export import has
  * always done, and the account's sensitive-category flag is resolved once.
  */
@@ -92,6 +94,7 @@ export class HcCycleWriter {
       this.tz,
       this.owningCycle(dayKey),
       this.encryptSensitive,
+      { refuseDayDeletedInHealthLog: true },
     );
   }
 }

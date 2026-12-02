@@ -47,13 +47,7 @@ vi.mock("@/lib/nutrients/day-total-write", async (importOriginal) => {
   };
 });
 
-const gates = vi.hoisted(() => ({ nutrients: true, cycle: true }));
-vi.mock("@/lib/modules/gate", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/modules/gate")>()),
-  isModuleEnabled: vi.fn(async (_userId: string, key: string) =>
-    key === "nutrients" ? gates.nutrients : true,
-  ),
-}));
+const gates = vi.hoisted(() => ({ cycle: true }));
 vi.mock("@/lib/cycle/gate", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/cycle/gate")>()),
   isCycleAvailableForUser: vi.fn(async () => gates.cycle),
@@ -64,7 +58,6 @@ const scratch = mkdtempSync(join(tmpdir(), "hl-hc-sync-"));
 
 beforeEach(async () => {
   await truncateAllTables(getPrismaClient());
-  gates.nutrients = true;
   gates.cycle = true;
 });
 
@@ -1039,6 +1032,10 @@ describe("batch: hydration and menstruation", () => {
   it("writes hydration as the day's Health Connect water total", async () => {
     const p = await pairDevice();
     const prisma = getPrismaClient();
+    await prisma.user.update({
+      where: { id: p.userId },
+      data: { modulePreferencesJson: { nutrients: true } },
+    });
     // Water entered by hand stays its own row and adds on top at read time.
     await prisma.nutrientIntakeDay.create({
       data: {
@@ -1071,7 +1068,8 @@ describe("batch: hydration and menstruation", () => {
     ]);
 
     // The same totals again change nothing; a recount updates; a recount to
-    // zero (the day's records deleted) removes the day's row.
+    // zero (the day's records deleted) sets the day's figure to 0, the rule
+    // the meal day totals follow through the same write.
     const again = await send(p, {
       phase: "live",
       aggregates: [water("2026-11-29", 1.5), water("2026-11-30", 2)],
@@ -1091,12 +1089,35 @@ describe("batch: hydration and menstruation", () => {
     expect(await rows()).toEqual([
       { day: "2026-11-29", source: "HEALTH_CONNECT", amount: 1750, unit: "ml" },
       { day: "2026-11-29", source: "MANUAL", amount: 250, unit: "ml" },
+      { day: "2026-11-30", source: "HEALTH_CONNECT", amount: 0, unit: "ml" },
+    ]);
+    // A zero for a day that never had a figure stores nothing; two totals for
+    // one day in a batch leave the last.
+    const tail = await send(p, {
+      phase: "live",
+      aggregates: [
+        water("2026-11-28", 0),
+        water("2026-12-01", 1),
+        water("2026-12-01", 0.5),
+      ],
+    });
+    expect(tail.data.results.map((r) => r.status)).toEqual([
+      "unchanged",
+      "inserted",
+      "inserted",
+    ]);
+    expect(
+      (await rows()).filter(
+        (r) => r.day !== "2026-11-29" && r.day !== "2026-11-30",
+      ),
+    ).toEqual([
+      { day: "2026-12-01", source: "HEALTH_CONNECT", amount: 500, unit: "ml" },
     ]);
   });
 
   it("skips hydration while the nutrients module is off", async () => {
+    // The nutrients module is opt-in, so a new account has it off.
     const p = await pairDevice();
-    gates.nutrients = false;
     const res = await send(p, {
       phase: "live",
       aggregates: [water("2026-11-29", 1.5)],
@@ -1230,6 +1251,100 @@ describe("batch: hydration and menstruation", () => {
         source: "HEALTH_CONNECT",
         externalId: `hc:${uuid(3)}`,
       },
+    ]);
+  });
+
+  // What `DELETE /api/cycle/day-logs/{id}` writes: the person's delete.
+  const deleteInHealthLog = (userId: string, date: string) =>
+    getPrismaClient().cycleDayLog.update({
+      where: { userId_date: { userId, date } },
+      data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
+    });
+
+  it("keeps a day the person deleted deleted when its record is sent again", async () => {
+    const p = await pairDevice();
+    await send(p, {
+      phase: "live",
+      records: [period(2, "2026-11-20T07:00:00Z", "2026-11-22T20:00:00Z")],
+    });
+    await deleteInHealthLog(p.userId, "2026-11-21");
+
+    // The period grows a day in Health Connect and is sent again whole; a
+    // flow record on the deleted day does not bring it back either.
+    const res = await send(p, {
+      phase: "live",
+      records: [
+        period(2, "2026-11-20T07:00:00Z", "2026-11-23T20:00:00Z"),
+        flow(1, "2026-11-21T08:00:00Z", 3),
+      ],
+    });
+    expect(res.data.results).toEqual([
+      { kind: "record", index: 0, status: "inserted" },
+      {
+        kind: "record",
+        index: 1,
+        status: "skipped",
+        reason: "deleted_in_healthlog",
+      },
+    ]);
+    expect((await days(p.userId)).map((d) => d.date)).toEqual([
+      "2026-11-20",
+      "2026-11-22",
+      "2026-11-23",
+    ]);
+    const again = await send(p, {
+      phase: "live",
+      records: [period(2, "2026-11-20T07:00:00Z", "2026-11-23T20:00:00Z")],
+    });
+    expect(again.data.results.map((r) => r.status)).toEqual(["unchanged"]);
+    expect((await days(p.userId)).map((d) => d.date)).not.toContain(
+      "2026-11-21",
+    );
+  });
+
+  it("brings back a day Health Connect deleted when the phone writes it again", async () => {
+    const p = await pairDevice();
+    await send(p, {
+      phase: "live",
+      records: [
+        flow(1, "2026-11-21T08:00:00Z", 2),
+        period(2, "2026-11-24T07:00:00Z", "2026-11-26T20:00:00Z"),
+      ],
+    });
+    // Deleted on the phone: the flow record, and the period's last day.
+    await send(p, { phase: "live", deletes: [uuid(1)] });
+    await send(p, {
+      phase: "live",
+      records: [period(2, "2026-11-24T07:00:00Z", "2026-11-25T20:00:00Z")],
+    });
+    expect((await days(p.userId)).map((d) => d.date)).toEqual([
+      "2026-11-24",
+      "2026-11-25",
+    ]);
+
+    // Re-created on the phone: a new flow record on the same day, and the
+    // period stretched back to its old end.
+    const res = await send(p, {
+      phase: "live",
+      records: [
+        flow(5, "2026-11-21T08:00:00Z", 1),
+        period(2, "2026-11-24T07:00:00Z", "2026-11-26T20:00:00Z"),
+      ],
+    });
+    expect(res.data.results.map((r) => r.status)).toEqual([
+      "updated",
+      "updated",
+    ]);
+    expect(await days(p.userId)).toEqual([
+      {
+        date: "2026-11-21",
+        flow: "LIGHT",
+        source: "HEALTH_CONNECT",
+        externalId: `hc:${uuid(5)}`,
+      },
+      expect.objectContaining({ date: "2026-11-24" }),
+      expect.objectContaining({ date: "2026-11-25" }),
+      expect.objectContaining({ date: "2026-11-26", flow: "LIGHT" }),
     ]);
   });
 

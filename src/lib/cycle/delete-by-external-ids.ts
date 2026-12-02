@@ -39,13 +39,17 @@ export async function deleteAppleHealthCycleDayLogs(
 
 /**
  * Soft-delete the given day-logs oldest first, each with the cycle it opened,
- * stamped by `deletion`. Shared with the Health Connect sync
- * (`./delete-health-connect.ts`), whose deletion is not Apple Health's.
+ * stamped by `deletion` with the source's stamp. Shared with the Health
+ * Connect sync (`./delete-health-connect.ts`).
  */
 export async function tombstoneCycleDayLogs(
   userId: string,
   unordered: ReadonlyArray<{ id: string; date: string }>,
-  deletion: () => { deletedAt: Date; externalId?: null },
+  deletion: () => {
+    deletedAt: Date;
+    appleHealthDeletedAt: Date;
+    externalId?: null;
+  },
 ): Promise<{ deleted: number; removedCycles: number }> {
   const rows = [...unordered].sort((a, b) => a.date.localeCompare(b.date));
   let deleted = 0;

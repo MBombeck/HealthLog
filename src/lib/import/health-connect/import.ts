@@ -54,8 +54,6 @@ import { FOLDED_WINDOW_REASON } from "@/lib/measurements/folded-window";
 import { foldBoundary } from "@/lib/measurements/consolidation-tz";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
-import type { NutrientCode } from "@/lib/nutrients/catalog";
-
 import {
   hcInt,
   hcNumber,
@@ -91,11 +89,14 @@ import {
   mapHealthConnectSleepStage,
 } from "./sleep-stage-map";
 import { packagesToSkip, type DirectIntegration } from "./skip-packages";
-import { writeHcNutrientDays, type HcNutrientDay } from "./nutrient-days";
 import { HcCycleWriter } from "./cycle-days";
 import { ownRecord } from "@/lib/own-key";
 import { importHealthConnectMeals } from "./meals";
-import { refreshHealthConnectDayTotals } from "@/lib/nutrition/meals/day-totals";
+import {
+  refreshHealthConnectDayTotals,
+  writeHealthConnectDayTotals,
+  type HcDayTotal,
+} from "@/lib/nutrition/meals/day-totals";
 
 const HOUR_MS = 3_600_000;
 
@@ -981,7 +982,7 @@ class ImportRun {
       return;
     }
 
-    const entries: HcNutrientDay[] = [];
+    const entries: HcDayTotal[] = [];
     const flushIfFull = async () => {
       if (entries.length >= WRITE_BATCH)
         await this.writeNutrients(entries.splice(0));
@@ -1007,12 +1008,10 @@ class ImportRun {
     await this.writeNutrients(entries);
   }
 
-  private async writeNutrients(
-    entries: readonly HcNutrientDay[],
-  ): Promise<void> {
+  private async writeNutrients(entries: readonly HcDayTotal[]): Promise<void> {
     if (entries.length === 0) return;
     this.nutrients.entries += entries.length;
-    const outcomes = await writeHcNutrientDays(
+    const outcomes = await writeHealthConnectDayTotals(
       this.prisma,
       this.userId,
       entries,
@@ -1030,8 +1029,6 @@ class ImportRun {
     });
     await this.progress();
   }
-
-  // ── Meals (#1116) ───────────────────────────────────────────────────────
 
   // ── Cycle ───────────────────────────────────────────────────────────────
 
@@ -1118,7 +1115,9 @@ class ImportRun {
         }
         try {
           const written = await writer.write(dayKey, flow, `hccycle:${dayKey}`);
-          if (!written.existed || written.changed) {
+          // A day the person deleted in HealthLog stays deleted.
+          if (written.refused) this.cycle.keptExisting += 1;
+          else if (!written.existed || written.changed) {
             this.cycle.written += 1;
             this.rowsUpserted += 1;
           }

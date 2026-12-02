@@ -59,11 +59,12 @@ export async function buildHealthConnectState(
 ) {
   const now = input.now ?? new Date();
   const types = Object.values(NEWEST_TYPE);
-  const [integrations, tz, newest, workout, meal, cycleDay] = await Promise.all([
-    connectedDirectIntegrations(prisma, input.userId),
-    loadFoldTimezone(prisma, input.userId),
-    // One indexed probe per type: the newest live Health Connect row.
-    prisma.$queryRaw<Array<{ type: MeasurementType; at: Date | null }>>`
+  const [integrations, tz, newest, workout, meal, cycleDay] = await Promise.all(
+    [
+      connectedDirectIntegrations(prisma, input.userId),
+      loadFoldTimezone(prisma, input.userId),
+      // One indexed probe per type: the newest live Health Connect row.
+      prisma.$queryRaw<Array<{ type: MeasurementType; at: Date | null }>>`
       SELECT t.type::text AS type, m.measured_at AS at
         FROM unnest(${types}::text[]) AS t(type)
         LEFT JOIN LATERAL (
@@ -75,26 +76,27 @@ export async function buildHealthConnectState(
            ORDER BY measured_at DESC
            LIMIT 1
         ) m ON true`,
-    prisma.workout.findFirst({
-      where: { userId: input.userId, source: "HEALTH_CONNECT" },
-      orderBy: { startedAt: "desc" },
-      select: { startedAt: true },
-    }),
-    prisma.mealEntry.findFirst({
-      where: { userId: input.userId, source: "HEALTH_CONNECT" },
-      orderBy: { occurredAt: "desc" },
-      select: { occurredAt: true },
-    }),
-    prisma.cycleDayLog.findFirst({
-      where: {
-        userId: input.userId,
-        source: "HEALTH_CONNECT",
-        deletedAt: null,
-      },
-      orderBy: { date: "desc" },
-      select: { date: true },
-    }),
-  ]);
+      prisma.workout.findFirst({
+        where: { userId: input.userId, source: "HEALTH_CONNECT" },
+        orderBy: { startedAt: "desc" },
+        select: { startedAt: true },
+      }),
+      prisma.mealEntry.findFirst({
+        where: { userId: input.userId, source: "HEALTH_CONNECT" },
+        orderBy: { occurredAt: "desc" },
+        select: { occurredAt: true },
+      }),
+      prisma.cycleDayLog.findFirst({
+        where: {
+          userId: input.userId,
+          source: "HEALTH_CONNECT",
+          deletedAt: null,
+        },
+        orderBy: { date: "desc" },
+        select: { date: true },
+      }),
+    ],
+  );
   // A cycle day is a calendar date; its newest is that day's local start.
   const cycleAt = cycleDay ? startOfLocalDayKey(cycleDay.date, tz) : null;
   const cycleTypes: ReadonlySet<string> = new Set(HC_CYCLE_RECORD_TYPES);
@@ -108,8 +110,9 @@ export async function buildHealthConnectState(
           ? (meal?.occurredAt ?? null)
           : cycleTypes.has(recordType)
             ? cycleAt
-            : (byType.get(NEWEST_TYPE[recordType as keyof typeof NEWEST_TYPE]) ??
-              null);
+            : (byType.get(
+                NEWEST_TYPE[recordType as keyof typeof NEWEST_TYPE],
+              ) ?? null);
     typesOut[recordType] = { newestAt: at ? at.toISOString() : null };
   }
 

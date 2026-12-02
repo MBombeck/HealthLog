@@ -15,8 +15,9 @@
  * not counted twice either.
  *
  * A code the day no longer holds is written as 0, so a deleted meal leaves
- * the total. Water is never touched: it comes from hydration records, not
- * meals.
+ * the total. Water is never touched here: it comes from hydration records,
+ * not meals, and both paths write it through the same day-total write
+ * ({@link writeHealthConnectDayTotals}).
  */
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import {
@@ -29,6 +30,7 @@ import {
   type ValidNutrientEntry,
 } from "@/lib/nutrients/day-total-write";
 import { NUTRIENT_SOURCE } from "@/lib/nutrients/sources";
+import { importValue } from "@/lib/integrations/import-value";
 import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
 import { storedNutrients } from "@/lib/nutrition/meals/write";
 import { ownRecord } from "@/lib/own-key";
@@ -122,26 +124,15 @@ async function refreshChunk(
   const wanted = new Set(dayList);
   const from = localDayWindow(dayList[0]!, timezone).dayStart;
   const to = localDayWindow(dayList[dayList.length - 1]!, timezone).dayEnd;
-  const [existing, meals] = await Promise.all([
-    db.nutrientIntakeDay.findMany({
-      where: {
-        userId,
-        source: NUTRIENT_SOURCE.HEALTH_CONNECT,
-        day: { in: [...dayList] },
-        nutrient: { in: [...MEAL_CODES] },
-      },
-      select: { day: true, nutrient: true, amount: true },
-    }),
-    db.mealEntry.findMany({
-      where: {
-        userId,
-        source: MEAL_SOURCE.HEALTH_CONNECT,
-        deletedAt: null,
-        occurredAt: { gte: from, lt: to },
-      },
-      select: { occurredAt: true, sourceApp: true, nutrients: true },
-    }),
-  ]);
+  const meals = await db.mealEntry.findMany({
+    where: {
+      userId,
+      source: MEAL_SOURCE.HEALTH_CONNECT,
+      deletedAt: null,
+      occurredAt: { gte: from, lt: to },
+    },
+    select: { occurredAt: true, sourceApp: true, nutrients: true },
+  });
   const mealsByDay = new Map<string, typeof meals>();
   for (const meal of meals) {
     const day = userDayKey(meal.occurredAt, timezone);
@@ -150,27 +141,84 @@ async function refreshChunk(
     list.push(meal);
     mealsByDay.set(day, list);
   }
-  const storedByDay = new Map<string, Map<string, number>>();
-  for (const row of existing) {
-    const stored = storedByDay.get(row.day) ?? new Map<string, number>();
-    stored.set(row.nutrient, row.amount);
-    storedByDay.set(row.day, stored);
-  }
-  const entries: ValidNutrientEntry[] = [];
+  const totals: HcDayTotal[] = [];
   for (const day of dayList) {
     const sum = dayTotalFromMeals(mealsByDay.get(day) ?? [], appRank);
-    const stored = storedByDay.get(day);
     for (const code of MEAL_CODES) {
-      const def = NUTRIENT_CATALOG[code];
-      const amount = Math.round((sum[code] ?? 0) * 1000) / 1000;
-      // Nothing to write where the stored total already holds the amount,
-      // or where a code the day never held is still 0.
-      if (amount === (stored?.get(code) ?? 0)) continue;
-      if (amount > def.plausibleDailyMax) continue;
+      totals.push({ day, code, amount: sum[code] ?? 0 });
+    }
+  }
+  const outcomes = await writeHealthConnectDayTotals(db, userId, totals);
+  return outcomes.filter(
+    (o) => o.status === "inserted" || o.status === "updated",
+  ).length;
+}
+
+/** One Health Connect day total: a day, a nutrient, its whole-day amount. */
+export interface HcDayTotal {
+  /** `YYYY-MM-DD`, the day in the account's zone. */
+  day: string;
+  code: NutrientCode;
+  /** In the catalog's canonical unit. */
+  amount: number;
+}
+
+export type HcDayTotalOutcome =
+  | { status: "inserted" | "updated" | "unchanged" }
+  | { status: "skipped"; reason: "out_of_range" };
+
+/**
+ * The one write of the `HEALTH_CONNECT` day totals, for the meal refresh above
+ * and for hydration (the Android sync's `HYDRATION_VOLUME_TOTAL`, the export's
+ * hydration records). One outcome per entry, in order.
+ *
+ * The amount is rounded to three places and compared with the stored row:
+ * nothing is written where it already holds the amount, or where a day with
+ * no row is still 0. So a 0 over a stored total writes 0 (a deleted meal, a
+ * recount after the hydration records were deleted), and a 0 for a day that
+ * never had one stores nothing. A figure above the catalog's plausible daily
+ * maximum is refused, never clamped. Of two entries for one day and nutrient
+ * the last stands. The write goes through `writeNutrientDayTotals` on `db`,
+ * so a caller's transaction holds it, and it throws when a row could not be
+ * written rather than leave a stale total behind a success.
+ */
+export async function writeHealthConnectDayTotals(
+  db: PrismaClient | Prisma.TransactionClient,
+  userId: string,
+  totals: readonly HcDayTotal[],
+): Promise<HcDayTotalOutcome[]> {
+  const outcomes: HcDayTotalOutcome[] = new Array(totals.length);
+  if (totals.length === 0) return outcomes;
+  const stored = new Map(
+    (
+      await db.nutrientIntakeDay.findMany({
+        where: {
+          userId,
+          source: NUTRIENT_SOURCE.HEALTH_CONNECT,
+          day: { in: [...new Set(totals.map((t) => t.day))] },
+          nutrient: { in: [...new Set(totals.map((t) => t.code))] },
+        },
+        select: { day: true, nutrient: true, amount: true },
+      })
+    ).map((r) => [`${r.day}|${r.nutrient}`, r.amount]),
+  );
+  // The last entry per key stands; every entry of that key answers its fate.
+  const last = new Map<string, number>();
+  totals.forEach((t, i) => last.set(`${t.day}|${t.code}`, i));
+  const entries: ValidNutrientEntry[] = [];
+  for (const [key, i] of last) {
+    const t = totals[i]!;
+    const def = NUTRIENT_CATALOG[t.code];
+    const amount = importValue(t.amount, 3);
+    if (amount > def.plausibleDailyMax) {
+      outcomes[i] = { status: "skipped", reason: "out_of_range" };
+    } else if (amount === (stored.get(key) ?? 0)) {
+      outcomes[i] = { status: "unchanged" };
+    } else {
       entries.push({
-        index: entries.length,
-        day,
-        nutrient: code,
+        index: i,
+        day: t.day,
+        nutrient: t.code,
         amount,
         unit: def.unit,
         externalSourceVersion: null,
@@ -186,5 +234,11 @@ async function refreshChunk(
   if (written.statuses.some((s) => s.status === "failed")) {
     throw new Error("Health Connect day totals could not be written");
   }
-  return written.inserted + written.updated;
+  for (const s of written.statuses) {
+    outcomes[s.index] = { status: s.status as "inserted" | "updated" };
+  }
+  totals.forEach((t, i) => {
+    outcomes[i] ??= outcomes[last.get(`${t.day}|${t.code}`)!]!;
+  });
+  return outcomes;
 }

@@ -32,7 +32,10 @@ import {
   invalidateUserHealthContext,
   invalidateUserMeasurements,
 } from "@/lib/cache/invalidate";
-import { refreshHealthConnectDayTotals } from "@/lib/nutrition/meals/day-totals";
+import {
+  refreshHealthConnectDayTotals,
+  writeHealthConnectDayTotals,
+} from "@/lib/nutrition/meals/day-totals";
 import { userDayKey } from "@/lib/tz/format";
 import {
   HC_SYNC_RECORD_TYPES,
@@ -54,11 +57,10 @@ import {
   writeMeals,
   type MealWriteEntry,
 } from "@/lib/nutrition/meals/write";
-import { isModuleEnabled } from "@/lib/modules/gate";
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
+import { DELETED_IN_HEALTHLOG_ENTRY } from "@/lib/sync/tombstone-repost";
 import { deleteHealthConnectCycleDayLogs } from "@/lib/cycle/delete-health-connect";
 import { HcCycleWriter } from "@/lib/import/health-connect/cycle-days";
-import { writeHcNutrientDays } from "@/lib/import/health-connect/nutrient-days";
 import type { HcCycleDay } from "@/lib/import/health-connect/records";
 
 /** Rows per write statement batch, as the export import writes them. */
@@ -465,6 +467,11 @@ async function writeCycleRecords(
           day.flow,
           day.externalId,
         );
+        if (written.refused) {
+          // The person deleted this day in HealthLog: it stays deleted.
+          outcomes.push(DELETED_IN_HEALTHLOG_ENTRY);
+          continue;
+        }
         byDate.set(day.dayKey, {
           date: day.dayKey,
           source: HC_SOURCE,
@@ -476,7 +483,8 @@ async function writeCycleRecords(
         else if (written.changed) outcomes.push({ status: "updated" });
         else outcomes.push({ status: "unchanged" });
         if (!written.existed || written.changed) wrote = true;
-      } catch {
+      } catch (err: unknown) {
+        console.error("[health-connect] cycle day write failed", err);
         outcomes.push({ status: "skipped", reason: "write_failed" });
       }
     }
@@ -490,11 +498,13 @@ async function writeCycleRecords(
 }
 
 /**
- * Hydration day totals onto the day's Health Connect `water` row, the row the
- * export import writes (`writeHcNutrientDays`). Health Connect's own aggregate
- * already applied its app priority; the read-time fold (`foldNutrientDay`)
- * weighs the row against the other sources. Behind the opt-in nutrients
- * module, as every nutrient ingest.
+ * Hydration day totals onto the day's Health Connect `water` row, through the
+ * one Health Connect day-total write the meal totals and the export import
+ * use (`writeHealthConnectDayTotals`). Health Connect's own aggregate already
+ * applied its app priority; the read-time fold (`foldNutrientDay`) weighs the
+ * row against the other sources. Behind the opt-in nutrients module, as every
+ * nutrient ingest. A failed write throws, so the batch fails and the phone
+ * sends it again.
  */
 async function writeHydration(
   run: BatchRun,
@@ -515,7 +525,7 @@ async function writeHydration(
   let wrote = false;
   for (let at = 0; at < days.length; at += WRITE_BATCH) {
     const chunk = days.slice(at, at + WRITE_BATCH);
-    const outcomes = await writeHcNutrientDays(
+    const outcomes = await writeHealthConnectDayTotals(
       run.prisma,
       run.input.userId,
       chunk.map((d) => ({
