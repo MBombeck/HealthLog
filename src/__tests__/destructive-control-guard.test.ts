@@ -395,6 +395,13 @@ const REGISTRY: DestructiveEntry[] = [
     confirm: ["AlertDialog"],
   },
   {
+    file: "components/insights/nutrients/meal-sheet.tsx",
+    destroys:
+      "one meal a food tracker logged; it is kept as a tombstone so the next sync does not bring it back, and the day totals do not change",
+    recovery: "tombstoned-no-restore",
+    confirm: ["ConfirmButton"],
+  },
+  {
     file: "components/imaging/use-imaging.ts",
     destroys:
       "one imaging exam with its document links; the report and the pictures stay in the vault",
