@@ -2888,6 +2888,20 @@
       "removedToast": "Enlace al prospecto quitado",
       "saveError": "No se pudo guardar el enlace al prospecto.",
       "searchShort": "Buscar"
+    },
+    "backfillRange": {
+      "action": "Registrar dosis pasadas",
+      "from": "Desde",
+      "to": "Hasta",
+      "openCount": "{count, plural, one {# dosis pendiente} other {# dosis pendientes}}",
+      "stock": "Descuenta {units, plural, one {# unidad} other {# unidades}} del inventario.",
+      "empty": "No hay dosis pendientes en este periodo.",
+      "confirm": "{count, plural, one {Marcar # dosis como tomada} other {Marcar # dosis como tomadas}}",
+      "rangeInvalid": "Elige como máximo {days, plural, one {# día} other {# días}}, hasta hoy como muy tarde.",
+      "loadFailed": "No se pudieron cargar las dosis pendientes.",
+      "done": "{count, plural, one {# dosis registrada como tomada} other {# dosis registradas como tomadas}}",
+      "nothing": "Nada que registrar, todas las dosis del periodo están anotadas.",
+      "failed": "No se pudieron registrar las dosis. Inténtalo de nuevo."
     }
   },
   "charts": {

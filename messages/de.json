@@ -2888,6 +2888,20 @@
       "removedToast": "Link zum Beipackzettel entfernt",
       "saveError": "Der Link zum Beipackzettel konnte nicht gespeichert werden.",
       "searchShort": "Suchen"
+    },
+    "backfillRange": {
+      "action": "Zeitraum nachtragen",
+      "from": "Von",
+      "to": "Bis",
+      "openCount": "{count, plural, one {# offene Dosis} other {# offene Dosen}}",
+      "stock": "Zieht {units, plural, one {# Einheit} other {# Einheiten}} vom Bestand ab.",
+      "empty": "Keine offenen Dosen in diesem Zeitraum.",
+      "confirm": "{count, plural, one {# Dosis als genommen markieren} other {# Dosen als genommen markieren}}",
+      "rangeInvalid": "Wähle höchstens {days, plural, one {# Tag} other {# Tage}}, spätestens bis heute.",
+      "loadFailed": "Die offenen Dosen konnten nicht geladen werden.",
+      "done": "{count, plural, one {# Dosis als genommen nachgetragen} other {# Dosen als genommen nachgetragen}}",
+      "nothing": "Nichts nachzutragen, alle Dosen im Zeitraum sind erfasst.",
+      "failed": "Die Dosen konnten nicht nachgetragen werden. Bitte versuche es erneut."
     }
   },
   "charts": {

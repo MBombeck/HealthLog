@@ -2888,6 +2888,20 @@
       "removedToast": "Lien vers la notice supprimé",
       "saveError": "Impossible d’enregistrer le lien vers la notice.",
       "searchShort": "Rechercher"
+    },
+    "backfillRange": {
+      "action": "Rattraper une période",
+      "from": "Du",
+      "to": "Au",
+      "openCount": "{count, plural, one {# dose ouverte} other {# doses ouvertes}}",
+      "stock": "Retire {units, plural, one {# unité} other {# unités}} du stock.",
+      "empty": "Aucune dose ouverte sur cette période.",
+      "confirm": "{count, plural, one {Marquer # dose comme prise} other {Marquer # doses comme prises}}",
+      "rangeInvalid": "Choisis au plus {days, plural, one {# jour} other {# jours}}, jusqu’à aujourd’hui au plus tard.",
+      "loadFailed": "Impossible de charger les doses ouvertes.",
+      "done": "{count, plural, one {# dose enregistrée comme prise} other {# doses enregistrées comme prises}}",
+      "nothing": "Rien à rattraper, toutes les doses de la période sont enregistrées.",
+      "failed": "Impossible d’enregistrer les doses. Réessaie."
     }
   },
   "charts": {
