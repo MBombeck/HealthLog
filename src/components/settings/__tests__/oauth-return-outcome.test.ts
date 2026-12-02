@@ -62,7 +62,12 @@ describe("oauthReasonKey", () => {
   });
 
   it("names Google Health's connect refusals with their own copy", () => {
-    for (const reason of ["credentials", "redirect_uri", "redirect_https"]) {
+    for (const reason of [
+      "credentials",
+      "redirect_uri",
+      "redirect_https",
+      "account_not_linked",
+    ]) {
       expect(oauthReasonKey("googleHealth", reason)).toBe(
         `settings.googleHealthOauthError.${reason}`,
       );
