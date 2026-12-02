@@ -27,8 +27,9 @@ import { hourlyStatsExternalId } from "@/lib/measurements/dense-intraday-retenti
 import { getUnitForType } from "@/lib/validations/measurement";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 import { isStableExternalId } from "@/lib/validations/external-id";
-import type { NutrientCode } from "@/lib/nutrients/catalog";
-import { ownValue } from "@/lib/own-key";
+import { NUTRIENT_CATALOG, type NutrientCode } from "@/lib/nutrients/catalog";
+import { ownRecord, ownValue } from "@/lib/own-key";
+import { importValue } from "@/lib/integrations/import-value";
 
 /** Health Connect `HealthDataCategory` values the importer ranks apps by. */
 export const HC_CATEGORY = {
@@ -290,10 +291,8 @@ export const DAILY_SUM_SPECS: readonly DailySumSpec[] = [
 
 /**
  * Nutrition columns (grams) onto the nutrient catalog: the vitamins, the
- * minerals this import has always read, and caffeine. Energy, the
- * macronutrients, sodium and potassium are in the catalog since #1402 but not
- * read from a Health Connect export yet; they arrive through the HealthKit sync
- * or a bridge token.
+ * minerals and caffeine. {@link MEAL_NUTRITION_COLUMNS} adds energy, the
+ * macronutrients, sodium and potassium; a meal reads that full set.
  */
 export const NUTRITION_COLUMNS: Readonly<
   Partial<Record<NutrientCode, { column: string; factor: number }>>
@@ -331,6 +330,69 @@ export const NUTRITION_COLUMNS: Readonly<
     codes.map(([code, factor]) => [code, { column: code, factor }]),
   );
 })();
+
+/**
+ * A `NutritionRecord`'s columns onto a meal's nutrients (#1116): everything
+ * {@link NUTRITION_COLUMNS} reads, plus energy (small calories to kcal), the
+ * macronutrients, sodium and potassium. The day totals of nutrition are
+ * derived from the meals (`@/lib/nutrition/meals/day-totals`).
+ */
+export const MEAL_NUTRITION_COLUMNS: Readonly<
+  Partial<Record<NutrientCode, { column: string; factor: number }>>
+> = {
+  ...NUTRITION_COLUMNS,
+  energy: { column: "energy", factor: 1 / 1000 },
+  protein: { column: "protein", factor: 1 },
+  carbohydrates: { column: "total_carbohydrate", factor: 1 },
+  fat: { column: "total_fat", factor: 1 },
+  saturated_fat: { column: "saturated_fat", factor: 1 },
+  monounsaturated_fat: { column: "monounsaturated_fat", factor: 1 },
+  polyunsaturated_fat: { column: "polyunsaturated_fat", factor: 1 },
+  sugar: { column: "sugar", factor: 1 },
+  fiber: { column: "dietary_fiber", factor: 1 },
+  cholesterol: { column: "cholesterol", factor: 1000 },
+  sodium: { column: "sodium", factor: 1000 },
+  potassium: { column: "potassium", factor: 1000 },
+};
+
+/** Health Connect `MealType.MEAL_TYPE_*` onto the meal types. */
+export function hcMealType(
+  value: number | null,
+): "breakfast" | "lunch" | "dinner" | "snack" | "unknown" {
+  switch (value) {
+    case 1:
+      return "breakfast";
+    case 2:
+      return "lunch";
+    case 3:
+      return "dinner";
+    case 4:
+      return "snack";
+    default:
+      return "unknown";
+  }
+}
+
+/**
+ * The nutrients of one `NutritionRecord` row (export column names and units)
+ * in the catalog's canonical units, with the unit echoed for the meal write.
+ * Absent, null and zero columns are left out.
+ */
+export function hcMealNutrients(
+  read: (column: string) => number | null,
+): Record<string, { amount: number; unit: string }> {
+  const out = ownRecord<{ amount: number; unit: string }>();
+  for (const [code, def] of Object.entries(MEAL_NUTRITION_COLUMNS)) {
+    if (!def) continue;
+    const raw = read(def.column);
+    if (raw === null || !Number.isFinite(raw) || raw <= 0) continue;
+    out[code] = {
+      amount: importValue(raw * def.factor, 3),
+      unit: NUTRIENT_CATALOG[code as NutrientCode].unit,
+    };
+  }
+  return out;
+}
 
 /** Litres of `hydration_record_table.volume` to the catalog's millilitres. */
 export const HYDRATION_ML_PER_LITRE = 1000;

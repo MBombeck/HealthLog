@@ -86,6 +86,8 @@ const OWN_BUCKET: Record<string, string> = {
     "The standalone adoption sends 200 entries per request in sequence; the route's own bulk bucket meters it.",
   "app/api/cycle/day-logs/bulk/route.ts":
     "The cycle HealthKit sweep sends 500-day slices in sequence; the route's own bulk bucket meters it.",
+  "app/api/nutrition/meals/batch/route.ts":
+    "The meal sync sends up to 500 meals per batch in sequence on a first sync; the route's own batch bucket meters it, with a separate bucket for bridge tokens.",
   "app/api/nutrients/batch/route.ts":
     "The nutrient sync sends 500-row batches in sequence; the route's own batch bucket meters it, with a separate bucket for bridge tokens.",
   "app/api/labs/fhir-batch/route.ts":

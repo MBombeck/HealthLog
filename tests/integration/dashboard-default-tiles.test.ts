@@ -220,6 +220,31 @@ describe("tiles.defaultTiles on the dashboard snapshot (real Postgres)", () => {
     expect(again.tiles.defaultTiles).toEqual(served.tiles.defaultTiles);
   });
 
+  it("keeps a tile hidden from the served six by an unmarked save", async () => {
+    await prisma.user.update({
+      where: { id: USER },
+      data: { dashboardWidgetsJson: toJson(foreignLayout) },
+    });
+    const served = await snapshotTiles();
+    const six = served.tiles.defaultTiles ?? [];
+    expect(six).toHaveLength(6);
+    const hidden = six[2];
+    // An app build that does not send `tilesCustomized` hides one of the
+    // six it was shown and saves the other five.
+    await putWidgets({
+      version: 1,
+      widgets: served.layout.widgets.map((w) =>
+        w.id === hidden ? { ...w, tileVisible: false } : w,
+      ),
+    });
+    const stored = await storedLayout();
+    expect(stored.tilesCustomized).toBe(true);
+    const { tiles } = await snapshotTiles();
+    expect(tiles.defaultTiles).toBeNull();
+    expect(tiles.order).not.toContain(hidden);
+    expect(tiles.order).toHaveLength(5);
+  });
+
   it("marks a tile switched off in an unmarked save as the owner's choice", async () => {
     await prisma.user.update({
       where: { id: USER },
