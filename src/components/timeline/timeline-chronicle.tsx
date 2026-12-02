@@ -311,12 +311,12 @@ export function TimelineChronicle({
                 data-group={row.group}
               >
                 <Rails rails={row.rails} />
-                <h3 className="text-sm font-semibold">
+                <h3 className="shrink-0 text-sm font-semibold whitespace-nowrap">
                   {groupLabel(row.group)}
                 </h3>
                 {bucketMeans && parts.length > 0 && (
                   <span
-                    className={MEAN_PARTS_ROW}
+                    className={cn(MEAN_PARTS_ROW, "min-w-0 justify-end")}
                     data-slot="timeline-chronicle-means"
                     data-bucket={bucketMeans.start}
                   >

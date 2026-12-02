@@ -120,6 +120,16 @@ function findTourTarget(targetId: string): HTMLElement | null {
   return all[0] ?? null;
 }
 
+function sameRect(a: SpotlightRect | null, b: SpotlightRect | null) {
+  if (a === null || b === null) return a === b;
+  return (
+    a.top === b.top &&
+    a.left === b.left &&
+    a.width === b.width &&
+    a.height === b.height
+  );
+}
+
 function measureTarget(targetId: string | null): SpotlightRect | null {
   if (!targetId) return null;
   if (typeof document === "undefined") return null;
@@ -247,6 +257,19 @@ export function computeTooltipPosition(
   return { top: 0, left: 0, placement: "sheet" };
 }
 
+/**
+ * The edge the bottom-sheet card docks to. A sheet at the bottom would
+ * cover a target in the lower half (the phone's bottom-bar plus), so it
+ * docks at the top then: a card never covers the element it points at.
+ */
+export function sheetEdge(
+  rect: { top: number; height: number } | null,
+  viewportHeight: number,
+): "top" | "bottom" {
+  if (!rect) return "bottom";
+  return rect.top + rect.height / 2 > viewportHeight / 2 ? "top" : "bottom";
+}
+
 const TOOLTIP_WIDTH = 320;
 const TOOLTIP_HEIGHT = 220; // enough headroom for two-line title + 4-line body + footer
 /** Minimum gap the tooltip keeps from every viewport edge. */
@@ -358,7 +381,8 @@ export function OnboardingTour({
 
     const measureNow = () => {
       if (cancelled) return;
-      setRect(measureTarget(stop.targetId));
+      const next = measureTarget(stop.targetId);
+      setRect((prev) => (sameRect(prev, next) ? prev : next));
     };
     const measure = () => {
       cancelAnimationFrame(raf);
@@ -402,9 +426,13 @@ export function OnboardingTour({
 
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, true);
+    // Content that paints late (a banner above the anchor, a strip that
+    // remounts) moves the target without a scroll or resize event.
+    const settle = window.setInterval(measure, 300);
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
+      window.clearInterval(settle);
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", measure, true);
     };
@@ -554,30 +582,12 @@ export function OnboardingTour({
   // the whole card (footer included) inside the viewport.
   const asSheet =
     viewportWidth < SHEET_BREAKPOINT || tooltipPos.placement === "sheet";
+  const sheetSide = sheetEdge(rect, viewportHeight);
 
-  // v1.4.33 — onboarding overlay was a single full-viewport `<button>`
-  // with a `clip-path` punching a hole around the spotlight. The clip-path
-  // only changed PAINT — the button's hit-box still covered every pixel,
-  // so every click on the underlying page (Hinzufügen, sidebar links,
-  // header avatar) hit the dim layer and triggered Skip without forwarding
-  // the click to the real target. New users were effectively locked out.
-  //
-  // Initial fix (f9b8f3bd) split the dim into four rectangles around the
-  // spotlight with `pointer-events: auto` + an `onClick={handleSkip}` on
-  // each. That made the spotlight region click-through but kept blocking
-  // every other interactive element on the page (the header sits ABOVE
-  // the tile-strip spotlight, so the top dim strip still ate the click on
-  // the Hinzufügen dropdown — the very target the audit named).
-  //
-  // The right contract: the dim is purely VISUAL. The whole tour layer is
-  // `pointer-events: none`, and only the tooltip card opts back into hit
-  // testing. Skip lives where users expect it — the explicit "Skip tour"
-  // button in the tooltip footer. The page underneath stays fully usable,
-  // matching the spotlight-tour conventions used by Joyride, Shepherd,
-  // and Intro.js. The four-panel split survives because it still serves
-  // the visual purpose of NOT dimming the spotlighted target, but the
-  // panels are now non-interactive `<div>`s without their own click
-  // handlers.
+  // The dim is purely visual: the whole tour layer is `pointer-events:
+  // none` and only the card opts back in, so the page underneath stays
+  // usable (v1.4.33; a clickable dim once ate the click on Add). The four
+  // panels only keep the spotlighted target undimmed.
   const backdropClass =
     "pointer-events-none absolute bg-black/70 transition-opacity duration-150 motion-reduce:transition-none";
   const vw = typeof window !== "undefined" ? window.innerWidth : 0;
@@ -706,7 +716,10 @@ export function OnboardingTour({
               // centred above the bottom edge on wide ones (`mx-auto` +
               // `max-w`). Used on EVERY viewport when no anchored
               // placement keeps the footer buttons inside the viewport.
-              "bg-card border-border pointer-events-auto absolute inset-x-2 bottom-[calc(var(--safe-area-bottom)+0.5rem)] mx-auto max-h-[70vh] max-w-[22rem] overflow-x-hidden overflow-y-auto rounded-xl border p-4 shadow-2xl md:p-6"
+              // Docks at the top instead when its target sits low.
+              sheetSide === "bottom"
+              ? "bg-card border-border pointer-events-auto absolute inset-x-2 bottom-[calc(var(--safe-area-bottom)+0.5rem)] mx-auto max-h-[70vh] max-w-[22rem] overflow-x-hidden overflow-y-auto rounded-xl border p-4 shadow-2xl md:p-6"
+              : "bg-card border-border pointer-events-auto absolute inset-x-2 top-[calc(var(--safe-area-top)+0.5rem)] mx-auto max-h-[70vh] max-w-[22rem] overflow-x-hidden overflow-y-auto rounded-xl border p-4 shadow-2xl md:p-6"
             : "bg-card border-border pointer-events-auto absolute max-w-[22rem] overflow-x-hidden overflow-y-auto rounded-xl border p-4 shadow-2xl md:p-6"
         }
         style={

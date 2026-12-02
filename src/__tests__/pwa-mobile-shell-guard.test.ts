@@ -149,6 +149,10 @@ describe("the shell owns the safe area", () => {
     expect(card).toMatch(
       /\bbottom-\[calc\(var\(--safe-area-bottom\)\+0\.5rem\)\]/,
     );
+    // Docked at the top over a low target, it clears the status bar.
+    expect(tour).toMatch(
+      /"[^"]*absolute inset-x-2 top-\[calc\(var\(--safe-area-top\)\+0\.5rem\)\][^"]*"/,
+    );
   });
 
   it("the sheet primitives name their side for those rules", () => {

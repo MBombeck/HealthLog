@@ -648,4 +648,70 @@ describe("Health Connect meals and their derived day totals", () => {
       }),
     ).toEqual([{ amount: 400 }]);
   });
+
+  it("lists one app's meals where two apps mirror the same lunch, matching the day total", async () => {
+    const user = await mealUser();
+    const session = await makeSession(user);
+    const twice = async (
+      externalId: string,
+      app: string,
+      at: string,
+      kcal: number,
+    ) =>
+      prisma.mealEntry.create({
+        data: {
+          userId: user.id,
+          source: "HEALTH_CONNECT",
+          sourceApp: app,
+          externalId,
+          occurredAt: new Date(at),
+          mealType: "lunch",
+          nutrients: { energy: kcal },
+        },
+      });
+    await twice(
+      "hc:mfp-lunch",
+      "com.myfitnesspal",
+      "2026-11-30T11:30:00.000Z",
+      520,
+    );
+    await twice("hc:yz-lunch", "com.yazio", "2026-11-30T11:31:00.000Z", 520);
+    await twice("hc:yz-dinner", "com.yazio", "2026-11-30T17:00:00.000Z", 300);
+    const { refreshHealthConnectDayTotals } =
+      await import("@/lib/nutrition/meals/day-totals");
+    await refreshHealthConnectDayTotals(
+      prisma,
+      user.id,
+      "Europe/Berlin",
+      new Set(["2026-11-30"]),
+    );
+
+    const list = await callRoute<{
+      meals: Array<{ id: string; nutrients: { energy: { amount: number } } }>;
+    }>(LIST, {
+      method: "GET",
+      route: "/api/nutrition/meals",
+      query: {
+        from: "2026-11-29T23:00:00.000Z",
+        to: "2026-11-30T23:00:00.000Z",
+      },
+      auth: session,
+    });
+    expect(list.status).toBe(200);
+    expect(list.data.meals).toHaveLength(2);
+    const total = await prisma.nutrientIntakeDay.findFirstOrThrow({
+      where: { userId: user.id, nutrient: "energy", day: "2026-11-30" },
+      select: { amount: true },
+    });
+    expect(
+      list.data.meals.reduce((sum, m) => sum + m.nutrients.energy.amount, 0),
+    ).toBe(total.amount);
+
+    // The day view reads the same rows.
+    const { readDayMeals } = await import("@/lib/day/meals");
+    const { localDayWindow } = await import("@/lib/tz/local-day");
+    const { dayStart, dayEnd } = localDayWindow("2026-11-30", "Europe/Berlin");
+    const rows = await readDayMeals(user.id, "Europe/Berlin", dayStart, dayEnd);
+    expect(rows.map((r) => r.id)).toEqual(list.data.meals.map((m) => m.id));
+  });
 });

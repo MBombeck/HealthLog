@@ -688,6 +688,17 @@ test("on a phone the chronicle replaces the chart and opens a day per row", asyn
   await expect(
     means.first().locator('[data-slot="timeline-series-dot"]').first(),
   ).toBeVisible();
+  // A month name keeps one line beside its means; they wrap, it does not.
+  const monthLines = await page
+    .locator('[data-slot="timeline-chronicle-month"] h3')
+    .evaluateAll((els) =>
+      els.map((el) => {
+        const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
+        return Math.round(el.getBoundingClientRect().height / lineHeight);
+      }),
+    );
+  expect(monthLines.length).toBeGreaterThan(0);
+  for (const lines of monthLines) expect(lines).toBe(1);
 
   // One medication, one start: its course and its own span are one row,
   // with the dose taken then.
