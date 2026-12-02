@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2762,
-  "total": 8533,
+  "total": 8532,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -1194,7 +1194,7 @@
     "components/onboarding/__tests__/tour-launcher-gate.test.ts": 1,
     "components/onboarding/__tests__/tour-launcher-keys.test.ts": 2,
     "components/onboarding/tour-launcher.tsx": 15,
-    "components/onboarding/tour.tsx": 7,
+    "components/onboarding/tour.tsx": 6,
     "components/profile/__tests__/height-entry-surfaces.test.tsx": 1,
     "components/profile/height-field-control.tsx": 1,
     "components/providers.tsx": 2,

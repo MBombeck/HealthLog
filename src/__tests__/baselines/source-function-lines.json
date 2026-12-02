@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 299,
-  "total": 92575,
+  "total": 92564,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 275,
     "app/api/admin/notifications/reminder-check/route.ts :: apiHandler(arg)": 206,
@@ -123,7 +123,7 @@
     "components/layout/sidebar-nav.tsx :: SidebarNav": 305,
     "components/links/entity-link-picker.tsx :: EntityLinkPicker": 384,
     "components/measurement-reminders/vorsorge-dashboard-card.tsx :: VorsorgeDashboardCard": 214,
-    "components/measurement-reminders/vorsorge-section.tsx :: VorsorgeSection": 329,
+    "components/measurement-reminders/vorsorge-section.tsx :: VorsorgeSection": 325,
     "components/measurements/measurement-form.tsx :: MeasurementForm": 380,
     "components/medications/detail/efficacy/efficacy-chart.tsx :: EfficacyChart": 364,
     "components/medications/detail/medication-detail-tabs.tsx :: MedicationDetailTabs": 435,
@@ -147,7 +147,7 @@
     "components/mood/mood-form.tsx :: MoodForm": 485,
     "components/mood/mood-list.tsx :: MoodList": 951,
     "components/mood/mood-tag-picker.tsx :: MoodTagPicker": 257,
-    "components/onboarding/tour.tsx :: OnboardingTour": 529,
+    "components/onboarding/tour.tsx :: OnboardingTour": 521,
     "components/practitioners/practitioner-list.tsx :: PractitionerList": 219,
     "components/provenance/source-provenance-view.tsx :: SourceProvenanceView": 361,
     "components/records/allergy-form.tsx :: AllergyForm": 222,
