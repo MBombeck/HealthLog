@@ -359,6 +359,139 @@ describe("PUT /api/biomarkers/{id} — a marker without a unit (#1393)", () => {
   });
 });
 
+/**
+ * #1785 — older reports printed a count bare, so its marker was set up with
+ * no unit; newer ones print the unit. The numbers the marker holds state no
+ * unit, so naming one converts nothing: they take it with the marker.
+ */
+async function seedUnitlessMarkerWithNumbers(name: string, unit: "" | "1") {
+  const prisma = getPrismaClient();
+  const marker = await prisma.biomarker.create({
+    data: { userId: USER_ID, name, unit, lowerBound: 0, upperBound: 1 },
+  });
+  const reading = (value: number, day: string, deletedAt: Date | null) => ({
+    userId: USER_ID,
+    biomarkerId: marker.id,
+    analyte: name,
+    unit,
+    value,
+    takenAt: new Date(`2026-${day}T08:00:00.000Z`),
+    deletedAt,
+  });
+  await prisma.labResult.createMany({
+    data: [
+      reading(0.21, "06-20", null),
+      reading(0.18, "05-20", null),
+      reading(0.3, "04-20", new Date("2026-04-21T08:00:00.000Z")),
+      {
+        userId: USER_ID,
+        biomarkerId: marker.id,
+        analyte: name,
+        unit: "",
+        valueText: "SEE NOTE",
+        takenAt: new Date("2026-03-20T08:00:00.000Z"),
+      },
+    ],
+  });
+  return marker;
+}
+
+describe("PUT /api/biomarkers/{id} — naming the unit of a marker that had none (#1785)", () => {
+  it.each(["1", ""] as const)(
+    "gives a marker kept in %j and its numbers a real unit, values unchanged",
+    async (stored) => {
+      const { PUT } = await import("@/app/api/biomarkers/[id]/route");
+      const prisma = getPrismaClient();
+      const marker = await seedUnitlessMarkerWithNumbers(
+        `Eosinophils ${stored || "empty"}`,
+        stored,
+      );
+
+      const res = await PUT(
+        putReq(marker.id, { unit: "10^3/µL" }),
+        params(marker.id),
+      );
+
+      expect(res.status).toBe(200);
+      const row = await prisma.biomarker.findUniqueOrThrow({
+        where: { id: marker.id },
+      });
+      expect(row.unit).toBe("10^3/µL");
+      // The window came with no unit and the edit sent none.
+      expect(row.lowerBound).toBeNull();
+      expect(row.upperBound).toBeNull();
+      const readings = await prisma.labResult.findMany({
+        where: { biomarkerId: marker.id },
+        orderBy: { takenAt: "desc" },
+        select: { value: true, valueText: true, unit: true, sourceUnit: true },
+      });
+      expect(readings).toEqual([
+        { value: 0.21, valueText: null, unit: "10^3/µL", sourceUnit: null },
+        { value: 0.18, valueText: null, unit: "10^3/µL", sourceUnit: null },
+        // A deleted number too, so an undo returns it under the marker's unit.
+        { value: 0.3, valueText: null, unit: "10^3/µL", sourceUnit: null },
+        // A text result states no unit and keeps none.
+        { value: null, valueText: "SEE NOTE", unit: "", sourceUnit: null },
+      ]);
+    },
+  );
+
+  it("locks the unit again once it is a real one", async () => {
+    const { PUT } = await import("@/app/api/biomarkers/[id]/route");
+    const marker = await seedUnitlessMarkerWithNumbers("Basophils", "1");
+    expect(
+      (await PUT(putReq(marker.id, { unit: "10^3/µL" }), params(marker.id)))
+        .status,
+    ).toBe(200);
+
+    const res = await PUT(
+      putReq(marker.id, { unit: "10^9/L" }),
+      params(marker.id),
+    );
+
+    expect(res.status).toBe(422);
+    expect((await res.json()).meta).toMatchObject({
+      errorCode: "biomarkers.unit.locked",
+      readingCount: 2,
+    });
+  });
+
+  it("never touches a reading that states a real unit, nor another marker's", async () => {
+    const { PUT } = await import("@/app/api/biomarkers/[id]/route");
+    const prisma = getPrismaClient();
+    const marker = await seedUnitlessMarkerWithNumbers("Monocytes", "1");
+    const other = await seedUnitlessMarkerWithNumbers("Lymphocytes", "1");
+    // Deleted while the marker was in another unit, before it lost it.
+    const stale = await prisma.labResult.create({
+      data: {
+        userId: USER_ID,
+        biomarkerId: marker.id,
+        analyte: "Monocytes",
+        unit: "%",
+        value: 7,
+        takenAt: new Date("2026-02-20T08:00:00.000Z"),
+        deletedAt: new Date("2026-02-21T08:00:00.000Z"),
+      },
+    });
+
+    const res = await PUT(
+      putReq(marker.id, { unit: "10^3/µL" }),
+      params(marker.id),
+    );
+
+    expect(res.status).toBe(200);
+    expect(
+      (await prisma.labResult.findUniqueOrThrow({ where: { id: stale.id } }))
+        .unit,
+    ).toBe("%");
+    const untouched = await prisma.labResult.findMany({
+      where: { biomarkerId: other.id, value: { not: null } },
+      select: { unit: true },
+    });
+    expect(untouched.map((r) => r.unit)).toEqual(["1", "1", "1"]);
+  });
+});
+
 describe("DELETE /api/biomarkers/{id} (real Postgres)", () => {
   it("drops the marker together with its readings", async () => {
     const { DELETE } = await import("@/app/api/biomarkers/[id]/route");

@@ -25,7 +25,7 @@ import { serialiseBiomarker } from "@/lib/labs/biomarker-dto";
 import { mergedInto } from "@/lib/labs/biomarker-merge";
 import { encryptContextToBytes } from "@/lib/labs/biomarker-store";
 import { matchAnalyteKey } from "@/lib/labs/analyte-match";
-import { markerHasNoUnit } from "@/lib/labs/dimensionless";
+import { DIMENSIONLESS_UNIT, markerHasNoUnit } from "@/lib/labs/dimensionless";
 import { sameLabUnit } from "@/lib/labs/unit-normalise";
 import { annotate } from "@/lib/logging/context";
 import { computeLabTrend } from "@/lib/labs/lab-trend";
@@ -146,6 +146,64 @@ function liveNumericReadings(userId: string, biomarkerId: string) {
   } satisfies Prisma.LabResultWhereInput;
 }
 
+/**
+ * A marker's unit labels every number linked to it: readers resolve the unit
+ * from the marker, and the stored numbers are in the old unit. A change while
+ * numeric readings exist would relabel history without converting a single
+ * value, so it is refused. Only live readings count (`liveNumericReadings`).
+ *
+ * Only a real change is one: another spelling of the same unit relabels
+ * nothing, and the caller does not ask. And only numbers lock it: a text
+ * result ("negative") carries no value the unit could misstate.
+ *
+ * A marker without a unit (empty, or the unity) is not locked and never gets
+ * here. Its numbers state no unit, so there is none to convert from: naming
+ * one is the person's statement about every number the marker holds, and
+ * those readings take it with the marker (`stampFirstUnit`). Older reports
+ * that printed a count bare and newer ones that print its unit meet this way
+ * (#1785). Once it has a real unit the lock holds as for any other.
+ */
+async function refuseLockedUnit(userId: string, biomarkerId: string) {
+  const readingCount = await prisma.labResult.count({
+    where: liveNumericReadings(userId, biomarkerId),
+  });
+  if (readingCount === 0) return null;
+  annotate({
+    action: { name: "labs.biomarker.update.unit-locked" },
+    meta: { biomarkerId, readingCount },
+  });
+  return apiError(
+    "The unit of a biomarker with readings cannot be changed",
+    422,
+    { errorCode: "biomarkers.unit.locked", readingCount },
+  );
+}
+
+/**
+ * The numbers of a marker that had no unit, written under the unit it was
+ * just given. Values are untouched: they never stated a unit, so there is
+ * nothing to convert. Deleted readings are included, so an undo brings them
+ * back under the unit the marker now has (`labs/restore` compares the two).
+ * A reading that states a real unit is never matched.
+ */
+async function stampFirstUnit(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  biomarkerId: string,
+  unit: string,
+): Promise<number> {
+  const { count } = await tx.labResult.updateMany({
+    where: {
+      userId,
+      biomarkerId,
+      value: { not: null },
+      unit: { in: ["", DIMENSIONLESS_UNIT] },
+    },
+    data: { unit },
+  });
+  return count;
+}
+
 export const PUT = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
     // v1.37.0 — MANAGE, and the closest call in this domain: a reference range
@@ -202,32 +260,12 @@ export const PUT = apiHandler(
       }
     }
 
-    // A marker's unit labels every number linked to it: readers resolve the
-    // unit from the marker, and the stored numbers are in the old unit. A
-    // change while numeric readings exist would relabel history without
-    // converting a single value, so it is refused. Only live readings count
-    // (`liveNumericReadings`).
-    //
-    // Only a real change is one: another spelling of the same unit relabels
-    // nothing. And only numbers lock it: a text result ("negative") carries
-    // no value the unit could misstate. That is what frees a marker minted
-    // from a text result, whose empty unit nothing has chosen yet (#1393);
-    // its first number would have set the unit the same way.
-    if (d.unit !== undefined && !sameLabUnit(d.unit, existing.unit)) {
-      const readingCount = await prisma.labResult.count({
-        where: liveNumericReadings(user.id, id),
-      });
-      if (readingCount > 0) {
-        annotate({
-          action: { name: "labs.biomarker.update.unit-locked" },
-          meta: { biomarkerId: id, readingCount },
-        });
-        return apiError(
-          "The unit of a biomarker with readings cannot be changed",
-          422,
-          { errorCode: "biomarkers.unit.locked", readingCount },
-        );
-      }
+    const unitChanges =
+      d.unit !== undefined && !sameLabUnit(d.unit, existing.unit);
+    const namesFirstUnit = unitChanges && markerHasNoUnit(existing.unit);
+    if (unitChanges && !namesFirstUnit) {
+      const locked = await refuseLockedUnit(user.id, id);
+      if (locked) return locked;
     }
 
     // v1.43 — the aliases, when sent, become the marker's whole set. A
@@ -288,8 +326,12 @@ export const PUT = apiHandler(
 
     const aliasesBefore =
       (await aliasNamesByMarker(prisma, user.id, [existing])).get(id) ?? [];
+    let restamped = 0;
     const updated = await prisma.$transaction(async (tx) => {
       const row = await tx.biomarker.update({ where: { id }, data });
+      if (namesFirstUnit) {
+        restamped = await stampFirstUnit(tx, user.id, id, row.unit);
+      }
       if (d.aliases !== undefined) {
         await replaceAliases(tx, user.id, row, d.aliases);
       }
@@ -308,6 +350,8 @@ export const PUT = apiHandler(
       // never quoted; it is encrypted on the row.
       details: {
         biomarkerId: id,
+        // How many stored numbers took the unit a marker without one was given.
+        ...(restamped > 0 ? { restampedReadings: restamped } : {}),
         ...overwriteDetails({
           before: {
             name: existing.name,
@@ -338,7 +382,7 @@ export const PUT = apiHandler(
 
     annotate({
       action: { name: "labs.biomarker.update" },
-      meta: { biomarkerId: id },
+      meta: { biomarkerId: id, restampedReadings: restamped },
     });
 
     return apiSuccess(serialiseBiomarker(updated, aliasesAfter));

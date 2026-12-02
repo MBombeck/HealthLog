@@ -27,7 +27,7 @@ import {
 } from "@/lib/labs/biomarker-catalog";
 import { useTranslations } from "@/lib/i18n/context";
 
-import { buildBiomarkerBody, formUnit } from "./biomarker-form-body";
+import { buildBiomarkerBody, formUnit, unitLocks } from "./biomarker-form-body";
 import { BiomarkerPanelField } from "./biomarker-panel-field";
 import { LabUnitInput } from "./lab-unit-input";
 import type { BiomarkerDto } from "./types";
@@ -74,7 +74,7 @@ export function BiomarkerForm({
 }: BiomarkerFormProps) {
   const { t } = useTranslations();
   const formId = useId();
-  const unitHintId = `${formId}-unit-hint`;
+  const unitHintId = unitLocks(existing) ? `${formId}-unit-hint` : undefined;
 
   const [name, setName] = useState(existing?.name ?? "");
   const [unit, setUnit] = useState(existing ? formUnit(existing.unit) : "");
@@ -226,9 +226,9 @@ export function BiomarkerForm({
             placeholder={t("labs.biomarker.form.unitPlaceholder")}
             maxLength={40}
             required
-            aria-describedby={existing ? unitHintId : undefined}
+            aria-describedby={unitHintId}
           />
-          {existing ? (
+          {unitHintId ? (
             // The server refuses a unit change while readings are linked:
             // every reading is shown in the marker's unit, so a new unit
             // would relabel stored numbers without converting them.

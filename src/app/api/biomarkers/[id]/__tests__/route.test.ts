@@ -21,6 +21,7 @@ vi.mock("@/lib/db", () => {
       deleteMany: vi.fn(),
       findMany: vi.fn(async () => []),
       count: vi.fn(async () => 0),
+      updateMany: vi.fn(async () => ({ count: 0 })),
     },
     labResultImportKey: { createMany: vi.fn() },
     auditLog: { create: vi.fn().mockResolvedValue({}) },
@@ -105,6 +106,7 @@ beforeEach(() => {
   vi.mocked(prisma.biomarkerAlias.findMany).mockResolvedValue([]);
   vi.mocked(prisma.biomarker.findMany).mockResolvedValue([]);
   vi.mocked(prisma.biomarkerMerge.findFirst).mockResolvedValue(null);
+  vi.mocked(prisma.labResult.updateMany).mockResolvedValue({ count: 0 });
 });
 
 describe("GET /api/biomarkers/[id] — trend (v1.44)", () => {
@@ -270,6 +272,34 @@ describe("PUT /api/biomarkers/[id] — a no-unit marker given a unit", () => {
       lowerBound: null,
       upperBound: null,
     });
+  });
+
+  it("writes the numbers the marker holds under the unit it was given", async () => {
+    setUp();
+    vi.mocked(prisma.biomarker.update).mockResolvedValue({
+      ...TEXT_MARKER,
+      unit: "mg/dL",
+    });
+    const res = await PUT(putReq({ unit: "mg/dL" }), params("bm-1"));
+    expect(res.status).toBe(200);
+    // No count is asked: a marker without a unit is not locked by its numbers.
+    expect(prisma.labResult.count).not.toHaveBeenCalled();
+    expect(prisma.labResult.updateMany).toHaveBeenCalledWith({
+      where: {
+        userId: TEXT_MARKER.userId,
+        biomarkerId: "bm-1",
+        value: { not: null },
+        unit: { in: ["", "1"] },
+      },
+      data: { unit: "mg/dL" },
+    });
+  });
+
+  it("restamps nothing on an edit that leaves the unit alone", async () => {
+    setUp();
+    const res = await PUT(putReq({ panel: "Urine" }), params("bm-1"));
+    expect(res.status).toBe(200);
+    expect(prisma.labResult.updateMany).not.toHaveBeenCalled();
   });
 
   it("keeps the bounds the edit sends with the unit", async () => {

@@ -92,3 +92,13 @@ function sameFormUnit(unit: string, initial: string): boolean {
   if (unit === initial.trim()) return true;
   return markerHasNoUnit(unit) && markerHasNoUnit(initial);
 }
+
+/**
+ * Whether the marker being edited has a unit its readings lock. A marker
+ * without one (empty, or the unity) may still be given a unit: the numbers it
+ * holds state none and take the new one unchanged, so the editor shows no
+ * lock note for it. A new marker has nothing to lock.
+ */
+export function unitLocks(existing: { unit: string } | undefined): boolean {
+  return existing !== undefined && !markerHasNoUnit(existing.unit);
+}
