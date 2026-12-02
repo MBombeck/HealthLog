@@ -490,7 +490,7 @@ function QuestionStep({
         {note}
         {stem && (
           <p
-            className="text-muted-foreground text-sm"
+            className="text-sm"
             lang={lang}
             data-slot="check-in-stem"
           >
