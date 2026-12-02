@@ -238,6 +238,7 @@ export function AllergyForm({
           </Label>
           <DateField
             id="allergy-onset"
+            range="past"
             value={onsetDate}
             onChange={setOnsetDate}
           />

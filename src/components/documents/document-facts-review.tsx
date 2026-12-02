@@ -359,6 +359,7 @@ export function FactRow({
               </Label>
               <DateField
                 id={`fact-date-${fact.id}`}
+                range="span"
                 value={draft.date}
                 onChange={(value) => setDraft((d) => ({ ...d, date: value }))}
                 aria-label={t("documents.review.fieldDate")}

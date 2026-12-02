@@ -211,6 +211,7 @@ export function ManagedProfileCreateForm({
         >
           <DateField
             id="managed-profile-dob"
+            range="past-long"
             data-slot="managed-profile-dob"
             data-testid="managed-profile-dob-input"
             value={dateOfBirth}

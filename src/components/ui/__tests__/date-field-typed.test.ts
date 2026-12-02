@@ -77,3 +77,36 @@ describe("parseTypedDate — what already worked", () => {
     expect(parseTypedDate("2026-11-30", "DMY", "de", NOW)).toBe("2026-11-30");
   });
 });
+
+describe("parseTypedDate — every separator", () => {
+  it.each([
+    ["DMY", "de", "15.03.1996"],
+    ["DMY", "de", "15/03/1996"],
+    ["DMY", "de", "15-03-1996"],
+    ["DMY", "de", "15.3.1996"],
+    ["MDY", "en", "03.15.1996"],
+    ["MDY", "en", "03/15/1996"],
+    ["MDY", "en", "3/15/1996"],
+    ["MDY", "en", "03-15-1996"],
+    ["YMD", "en", "1996.03.15"],
+    ["YMD", "en", "1996/03/15"],
+    ["YMD", "en", "1996-03-15"],
+    ["YMD", "en", "1996/3/15"],
+  ] as const)("%s reads %s", (order, locale, typed) => {
+    expect(parseTypedDate(typed, order, locale, NOW)).toBe("1996-03-15");
+  });
+
+  it("follows the AUTO order with a slash in every interface language", () => {
+    for (const locale of locales) {
+      const typed = locale === "en" ? "03/15/1996" : "15/03/1996";
+      expect(parseTypedDate(typed, "AUTO", locale, NOW), locale).toBe(
+        "1996-03-15",
+      );
+    }
+  });
+
+  it("rejects a separator that is not one of the three", () => {
+    expect(parseTypedDate("15,03,1996", "DMY", "de", NOW)).toBeNull();
+    expect(parseTypedDate("15.03.1996.", "DMY", "de", NOW)).toBeNull();
+  });
+});

@@ -27,6 +27,8 @@
     "disabled": "Disabled",
     "networkError": "Network error",
     "openDatePicker": "Open date picker",
+    "chooseMonth": "Choose month",
+    "chooseYear": "Choose year",
     "openTimePicker": "Open time picker",
     "hours": "Hours",
     "minutes": "Minutes",
