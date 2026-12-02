@@ -5,10 +5,13 @@
  * body, so we verify an HMAC-SHA256 signature in addition to the path-segment
  * secret (Withings can't sign, so it only has the path secret).
  *
- * WHOOP webhook contract (API v2):
+ * WHOOP webhook contract (API v2, developer.whoop.com/docs/developing/webhooks):
  *   - headers `X-WHOOP-Signature` (base64) + `X-WHOOP-Signature-Timestamp`
  *     (ms epoch);
- *   - signature = `base64(HMAC-SHA256(timestamp + rawBody, secret))`;
+ *   - signature = `base64(HMAC-SHA256(timestamp + rawBody, client_secret))`,
+ *     keyed with the client secret of the WHOOP app the webhook is registered
+ *     on. WHOOP has no separate signing key. Every user brings their own app,
+ *     so the key is the client secret stored for the user the body names;
  *   - body `{ user_id: number, id: string|number, type: string, trace_id }`
  *     where `type` is e.g. `recovery.updated` / `sleep.updated` /
  *     `workout.updated` (+ the matching `*.deleted`). Creates arrive as
@@ -18,7 +21,8 @@
  * Auth layering, in order (every leg short-circuits before any work):
  *   1. per-source rate limit (BEFORE secret verify — DoS floor);
  *   2. path-segment secret `timingSafeStringEqual`;
- *   3. HMAC body signature `timingSafeEqual` over the raw bytes + a stale
+ *   3. HMAC body signature `timingSafeEqual` over the raw bytes, keyed with
+ *      the named user's client secret (`whoopSigningSecretFor`), + a stale
  *      timestamp reject.
  *
  * Always returns 200 (even for an unknown WHOOP user) so WHOOP doesn't queue
@@ -40,6 +44,7 @@ import {
   WHOOP_WORKOUT_SYNC_QUEUE,
 } from "@/lib/jobs/integration-poll-queues";
 import { ownValue } from "@/lib/own-key";
+import { getUserWhoopCredentials } from "./credentials";
 
 /**
  * Maximum age of a webhook timestamp before it is treated as a replay. Five
@@ -96,7 +101,8 @@ export async function applyWebhookRateLimit(
 /**
  * Verify the WHOOP HMAC body signature against the raw request bytes.
  *
- * `secret` is the per-instance `WHOOP_WEBHOOK_SECRET`. The base string is
+ * `secret` is the client secret of the WHOOP app that sent the delivery
+ * (`whoopSigningSecretFor`). The base string is
  * `timestamp + rawBody` (timestamp first, per the WHOOP v2 spec). Returns
  * true only when the timestamp is fresh AND the recomputed signature matches
  * the `X-WHOOP-Signature` header byte-for-byte under a constant-time compare.
@@ -124,6 +130,24 @@ export function verifyWhoopSignature(args: {
   const b = Buffer.from(signature, "utf8");
   if (a.length !== b.length) return false;
   return timingSafeEqual(a, b);
+}
+
+/**
+ * The key a delivery for `whoopUserId` is signed with: the client secret of
+ * the WHOOP app that user connected through. Null when no connection or no
+ * stored credentials match, in which case nothing can be verified and nothing
+ * is done.
+ */
+export async function whoopSigningSecretFor(
+  whoopUserId: string,
+): Promise<string | null> {
+  const connection = await prisma.whoopConnection.findUnique({
+    where: { whoopUserId },
+    select: { userId: true },
+  });
+  if (!connection) return null;
+  const credentials = await getUserWhoopCredentials(connection.userId);
+  return credentials?.clientSecret || null;
 }
 
 /**

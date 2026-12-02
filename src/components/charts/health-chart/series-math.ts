@@ -4,7 +4,7 @@
  * land. No React and no Recharts, so each piece has direct unit coverage.
  */
 import { chartPointDayKey } from "@/components/day/chart-day";
-import { isWholeNumberType } from "@/components/day/use-day-value-format";
+import { isWholeNumberType } from "@/lib/measurements/vital-precision";
 import { translateOrNull } from "@/lib/i18n/translate-code";
 
 import { computeTickGrid, type TickLayout } from "@/lib/charts/x-axis-density";

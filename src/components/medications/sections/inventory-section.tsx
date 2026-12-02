@@ -104,6 +104,22 @@ const STATE_BADGE: Record<
   USED_UP: "outline",
 };
 
+/** A container's type, then its manufacturer where one is recorded. */
+function InventoryItemTitle({ item }: { item: InventoryItem }) {
+  const { t } = useTranslations();
+  return (
+    <span className="block">
+      {t(`medications.detail.bestand.containerType.${item.containerType}`)}
+      {item.manufacturer ? (
+        <span data-slot="inventory-item-manufacturer">
+          {", "}
+          {item.manufacturer}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 export function InventorySection({
   medicationId,
   dosesPerUnit,
@@ -374,17 +390,7 @@ export function InventorySection({
             data-slot="inventory-item-row"
           >
             <span className="text-foreground text-sm">
-              <span className="block">
-                {t(
-                  `medications.detail.bestand.containerType.${item.containerType}`,
-                )}
-                {item.manufacturer ? (
-                  <span data-slot="inventory-item-manufacturer">
-                    {" · "}
-                    {item.manufacturer}
-                  </span>
-                ) : null}
-              </span>
+              <InventoryItemTitle item={item} />
               {/* Meta line: per-container figures with the state badge
                   inline at meta-text size — read-only, never a control. */}
               <span className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">

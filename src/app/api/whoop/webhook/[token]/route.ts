@@ -6,6 +6,7 @@ import {
   processWhoopNotification,
   timingSafeStringEqual,
   verifyWhoopSignature,
+  whoopSigningSecretFor,
 } from "@/lib/whoop/webhook-handler";
 
 /**
@@ -17,7 +18,11 @@ import {
  *   2. path-segment secret `timingSafeStringEqual` against
  *      `WHOOP_WEBHOOK_SECRET` (scrubbed from logs by `PATH_SECRET_PATHS`);
  *   3. HMAC body signature `timingSafeEqual` over the RAW request bytes +
- *      a stale-timestamp reject.
+ *      a stale-timestamp reject. WHOOP keys it with the client secret of the
+ *      app the webhook is registered on, and every user brings their own app,
+ *      so the key is looked up from the `user_id` the body names. Until that
+ *      check passes the parsed body only selects the key; nothing is synced
+ *      or deleted.
  *
  * The path segment keeps the secret out of the reverse-proxy `query_string`
  * access-log column; the HMAC binds the request body so a captured URL alone
@@ -63,9 +68,30 @@ export const POST = apiHandler(
         { status: 413 },
       );
     }
-    const secret = process.env.WHOOP_WEBHOOK_SECRET;
+    let body: unknown;
+    try {
+      body = JSON.parse(rawBody);
+    } catch {
+      return NextResponse.json({ status: "ignored" }, { status: 200 });
+    }
+    if (typeof body !== "object" || body === null) {
+      return NextResponse.json({ status: "ignored" }, { status: 200 });
+    }
+    const userId = (body as { user_id?: unknown }).user_id;
+    if (typeof userId !== "number" && typeof userId !== "string") {
+      annotate({ action: { name: "whoop.webhook.ignored" } });
+      return NextResponse.json({ status: "ignored" }, { status: 200 });
+    }
+
+    // An account that is not connected here has no key to check against.
+    // Answer as `processWhoopNotification` does for an unknown user, so WHOOP
+    // stops retrying, and do nothing.
+    const secret = await whoopSigningSecretFor(String(userId));
+    if (!secret) {
+      annotate({ action: { name: "whoop.webhook.unknown_user" } });
+      return NextResponse.json({ status: "unknown_user" }, { status: 200 });
+    }
     if (
-      !secret ||
       !verifyWhoopSignature({
         rawBody,
         signature: request.headers.get("X-WHOOP-Signature"),
@@ -75,16 +101,6 @@ export const POST = apiHandler(
     ) {
       annotate({ action: { name: "whoop.webhook.bad_signature" } });
       return NextResponse.json({ status: "unauthorized" }, { status: 401 });
-    }
-
-    let body: unknown;
-    try {
-      body = JSON.parse(rawBody);
-    } catch {
-      return NextResponse.json({ status: "ignored" }, { status: 200 });
-    }
-    if (typeof body !== "object" || body === null) {
-      return NextResponse.json({ status: "ignored" }, { status: 200 });
     }
 
     return processWhoopNotification(body);

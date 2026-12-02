@@ -336,6 +336,8 @@ const EXEMPT_ROUTES: ReadonlyArray<string> = [
   "src/app/api/medications/[id]/glp1/dose-changes/route.ts",
   "src/app/api/medications/[id]/phase-config/route.ts",
   "src/app/api/medications/[id]/intake/route.ts",
+  // Logging past doses over a range writes the same intake rows.
+  "src/app/api/medications/[id]/intake/backfill/route.ts",
   "src/app/api/medications/[id]/intake/[eventId]/route.ts",
   "src/app/api/medications/[id]/intake/bulk-delete/route.ts",
   "src/app/api/medications/[id]/intake/import/route.ts",

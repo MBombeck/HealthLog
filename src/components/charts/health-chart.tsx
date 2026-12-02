@@ -32,7 +32,7 @@ import { ChartDataTable } from "./chart-data-table";
 import { DEFAULT_CHART_RANGE } from "./chart-range-tabs";
 import { ChartBandOverlay } from "./health-chart/band-overlay";
 import { HealthChartFallback } from "./health-chart/chart-fallback";
-import { HealthChartHeader } from "./health-chart/chart-header";
+import { ChartTrendInfo, HealthChartHeader } from "./health-chart/chart-header";
 import {
   annotationLayers,
   baselineLayers,
@@ -297,6 +297,15 @@ export function HealthChart({
     showTrend,
     t,
   });
+  const legend = (
+    <ChartLegend
+      series={legendSeries}
+      marks={context.marks ?? null}
+      formatDate={tzFmt.date}
+      showCycle={context.showCycle}
+      onShowCycleChange={context.setShowCycle}
+    />
+  );
   const animationsEnabled = !prefersReducedMotion();
 
   // Mini mode fits the rationale card: tighter padding, no tabs or toggles.
@@ -342,13 +351,7 @@ export function HealthChart({
         </div>
       )}
 
-      {!mini && showTrend && trendInfo.length > 0 ? (
-        <div className="text-muted-foreground mb-3 flex flex-wrap gap-3 text-xs">
-          {trendInfo.map((info) => (
-            <span key={info}>{info}</span>
-          ))}
-        </div>
-      ) : null}
+      {!mini && showTrend ? <ChartTrendInfo info={trendInfo} /> : null}
 
       {isLoading || isError || !chartData?.length ? (
         <HealthChartFallback
@@ -359,6 +362,7 @@ export function HealthChart({
           dataTable={showDataTable}
           error={error}
           title={title}
+          legend={legend}
           onRetry={() => void refetch()}
         />
       ) : (
@@ -504,15 +508,7 @@ export function HealthChart({
               insetRight={plotInsetRight}
             />
           ) : null}
-          {!mini ? (
-            <ChartLegend
-              series={legendSeries}
-              marks={context.marks ?? null}
-              formatDate={tzFmt.date}
-              showCycle={context.showCycle}
-              onShowCycleChange={context.setShowCycle}
-            />
-          ) : null}
+          {!mini ? legend : null}
           {/* The points the chart just drew, as a table, read from the same
               expression `<ComposedChart data>` is handed. Inside this branch
               on purpose: an empty window shows the empty state and no table. */}

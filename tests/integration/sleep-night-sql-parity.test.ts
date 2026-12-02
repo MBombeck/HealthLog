@@ -306,14 +306,14 @@ describe("sleep nights: SQL page and JS reconstruction agree", () => {
     for (const row of rows) {
       const view = await nightView(row.dayKey);
       expect(view.data.night).toBe(row.dayKey);
-      // The row's value is the day's sleep, main night plus naps; the main
-      // night alone rides beside it.
+      // The row's value is the night: the main night alone, or on a day of
+      // naps alone the naps' total. A nap is never added to a night.
       const napMinutes = view.data.naps.reduce(
         (sum, n) => sum + n.asleepMinutes,
         0,
       );
       expect(row.value).toBe(
-        Math.round((view.data.main?.asleepMinutes ?? 0) + napMinutes),
+        Math.round(view.data.main?.asleepMinutes ?? napMinutes),
       );
       expect(row.mainAsleepMinutes).toBe(
         view.data.main ? Math.round(view.data.main.asleepMinutes) : null,

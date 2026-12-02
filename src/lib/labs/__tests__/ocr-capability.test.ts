@@ -11,7 +11,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/db", () => ({
   prisma: {
     user: { findUnique: vi.fn() },
-    appSettings: { findUnique: vi.fn() },
   },
 }));
 vi.mock("@/lib/ai/provider", () => ({
@@ -39,18 +38,21 @@ import {
   resolveOcrCapability,
 } from "../ocr-capability";
 
-function entry(providerType: string) {
-  return { providerType, instance: { type: providerType } } as never;
+/** A chain entry as the chain builds it: its slot tag over a client. */
+function entry(
+  providerType: string,
+  instance: { type: string; model?: string } = {
+    type: providerType === "admin-openai" ? "admin-key" : providerType,
+    model: providerType === "anthropic" ? "claude-sonnet-4-5" : "gpt-4o",
+  },
+) {
+  return { providerType, instance } as never;
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(prisma.user.findUnique).mockResolvedValue({
-    aiModel: "claude-sonnet-4-5",
     labsLocalOcrEnabled: true,
-  } as never);
-  vi.mocked(prisma.appSettings.findUnique).mockResolvedValue({
-    adminAiModel: null,
   } as never);
   vi.mocked(aiEgressRefusal).mockResolvedValue(null);
   vi.mocked(getAiCapability).mockResolvedValue({
@@ -154,5 +156,47 @@ describe("resolveOcrCapability", () => {
     });
     const dto = await resolveOcrCapability("u1");
     expect(dto).toMatchObject({ available: true, mode: "vision" });
+  });
+});
+
+describe("resolveOcrCapability on the operator's key", () => {
+  beforeEach(() => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+      labsLocalOcrEnabled: false,
+    } as never);
+  });
+
+  it("offers the scan on the model the client sends, whatever the saved column", async () => {
+    vi.mocked(resolveProviderChain).mockResolvedValue([
+      entry("admin-openai", { type: "admin-key", model: "gpt-4o" }),
+    ]);
+    await expect(resolveOcrCapability("u1")).resolves.toMatchObject({
+      available: true,
+      mode: "vision",
+    });
+  });
+
+  it("offers the scan when the slot speaks the Anthropic wire", async () => {
+    vi.mocked(resolveProviderChain).mockResolvedValue([
+      entry("admin-openai", { type: "anthropic", model: "claude-sonnet-4-6" }),
+    ]);
+    const pick = await requireLabsOcrProvider("u1", "vision");
+    expect(pick.providerType).toBe("admin-openai");
+    // The Anthropic wire takes the PDF itself.
+    expect(pick.pdfSupported).toBe(true);
+    await expect(resolveOcrCapability("u1")).resolves.toMatchObject({
+      available: true,
+      mode: "vision",
+    });
+  });
+
+  it("offers no scan on a model that cannot read images", async () => {
+    vi.mocked(resolveProviderChain).mockResolvedValue([
+      entry("admin-openai", { type: "admin-key", model: "gpt-3.5-turbo" }),
+    ]);
+    await expect(resolveOcrCapability("u1")).resolves.toMatchObject({
+      available: false,
+      reason: "enable-local-ocr",
+    });
   });
 });

@@ -228,8 +228,8 @@ describe("GET /api/measurements?type=SLEEP_DURATION", () => {
     expect(firstBody.data.meta.windowFrom).toBeUndefined();
     expect(firstBody.data.measurements).toHaveLength(25);
     expect(firstBody.data.measurements[0].dayKey).toBe(dayKeyOf(morning));
-    // The day's sleep counts the nap; the main night rides beside it.
-    expect(firstBody.data.measurements[0].value).toBe(450);
+    // The row is the night; the nap is counted beside it, never added.
+    expect(firstBody.data.measurements[0].value).toBe(420);
     expect(firstBody.data.measurements[0].mainAsleepMinutes).toBe(420);
     expect(firstBody.data.measurements[0].napCount).toBe(1);
     // The stage read covered the page's nights, not the history.
@@ -256,7 +256,7 @@ describe("GET /api/measurements?type=SLEEP_DURATION", () => {
       for (const row of body.data.measurements) {
         seen.push(row.dayKey!);
         expect(row.mainAsleepMinutes).toBe(420);
-        expect(row.value).toBe(row.napCount ? 450 : 420);
+        expect(row.value).toBe(420);
       }
     }
     expect(seen).toHaveLength(NIGHTS);

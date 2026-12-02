@@ -8,6 +8,7 @@
  * lenient — an unknown facet drops silently — and serialisation omits defaults
  * so the unfiltered list keeps a clean URL.
  */
+import { pageHref, recordHref } from "@/lib/links/hrefs";
 import { applyOrder } from "@/lib/module-list-prefs";
 import type { ModuleSortDir } from "@/lib/settings/module-list-layout";
 import { isCalendarDateKey } from "@/lib/tz/date-only";
@@ -132,6 +133,29 @@ export function labListFiltersToSearch(filters: LabListFilters): string {
   if (filters.fromDay) sp.set("from", filters.fromDay);
   if (filters.toDay) sp.set("to", filters.toDay);
   return sp.toString();
+}
+
+/**
+ * The detail link from the list carries the list's filters as `?list=`, so
+ * the detail's back link returns to the list as it was left (#1116). An
+ * installed app has no browser back button, and a bare `/labs` dropped every
+ * filter. The value is the list's own serialised filters, and the detail
+ * re-parses it through the same whitelist, so nothing else can ride along
+ * and the target is always `/labs`.
+ */
+export function labDetailHref(biomarkerId: string, listSearch: string): string {
+  return `${recordHref("biomarker", biomarkerId)}${listSearch ? `?list=${encodeURIComponent(listSearch)}` : ""}`;
+}
+
+/** The list a detail page returns to, from its `?list=` value. */
+export function labListHref(list: string | null): string {
+  const search = list
+    ? labListFiltersToSearch(
+        parseLabListSearchParams(new URLSearchParams(list)),
+      )
+    : "";
+  const base = pageHref("labs");
+  return search ? `${base}?${search}` : base;
 }
 
 /**

@@ -2887,6 +2887,20 @@
       "removedToast": "Enlace al prospecto quitado",
       "saveError": "No se pudo guardar el enlace al prospecto.",
       "searchShort": "Buscar"
+    },
+    "backfillRange": {
+      "action": "Registrar dosis pasadas",
+      "from": "Desde",
+      "to": "Hasta",
+      "openCount": "{count, plural, one {# dosis pendiente} other {# dosis pendientes}}",
+      "stock": "Descuenta {units, plural, one {# unidad} other {# unidades}} del inventario.",
+      "empty": "No hay dosis pendientes en este periodo.",
+      "confirm": "{count, plural, one {Marcar # dosis como tomada} other {Marcar # dosis como tomadas}}",
+      "rangeInvalid": "Elige como máximo {days, plural, one {# día} other {# días}}, hasta hoy como muy tarde.",
+      "loadFailed": "No se pudieron cargar las dosis pendientes.",
+      "done": "{count, plural, one {# dosis registrada como tomada} other {# dosis registradas como tomadas}}",
+      "nothing": "Nada que registrar, todas las dosis del periodo están anotadas.",
+      "failed": "No se pudieron registrar las dosis. Inténtalo de nuevo."
     }
   },
   "charts": {
@@ -3967,6 +3981,7 @@
         "summary": "{asleep} dormido, {awakenings, plural, one {# despertar} other {# despertares}}",
         "asleepOnly": "{asleep} dormido",
         "source": "de {source}",
+        "timelineSource": "Evolución según {source}",
         "previous": "Noche anterior",
         "next": "Noche siguiente",
         "empty": "No hay ninguna noche registrada para este día.",
@@ -7161,7 +7176,10 @@
       "nocreds": "Google Health no está configurado. Añade arriba tus credenciales de OAuth de Google e inténtalo de nuevo.",
       "token": "El intercambio de token con Google falló. Vuelve a iniciar la conexión.",
       "generic": "Error desconocido al conectar. Vuelve a iniciar la conexión.",
-      "already_linked": "Esta cuenta de Google ya está conectada a otro perfil de HealthLog. Inicia sesión en Google con la cuenta de este perfil o desconéctala primero del otro perfil."
+      "already_linked": "Esta cuenta de Google ya está conectada a otro perfil de HealthLog. Inicia sesión en Google con la cuenta de este perfil o desconéctala primero del otro perfil.",
+      "credentials": "Las credenciales OAuth de Google guardadas ya no se pueden leer, normalmente porque cambió la clave de cifrado del servidor. Vuelve a guardar arriba el Client ID y el Client Secret.",
+      "redirect_uri": "HealthLog no puede construir su dirección de retorno de Google. Pide al operador que defina NEXT_PUBLIC_APP_URL con la dirección exacta en la que se accede a HealthLog (o GOOGLE_HEALTH_REDIRECT_URI en el mismo origen).",
+      "redirect_https": "Google solo acepta una dirección de retorno https (http solo funciona con localhost). Pide al operador que sirva HealthLog por https y defina NEXT_PUBLIC_APP_URL con esa dirección."
     },
     "integrations": {
       "withings": {
@@ -14389,7 +14407,7 @@
     "noMatchTitle": "Sin coincidencias",
     "createTitle": "Añadir una entrada",
     "editTitle": "Editar la entrada",
-    "formDescription": "Solo el nombre es obligatorio.",
+    "formDescription": "Basta con un nombre o un centro.",
     "name": "Nombre",
     "specialty": "Especialidad",
     "practice": "Consulta",
@@ -14918,7 +14936,6 @@
     "values": {
       "menuTitle": "Valores bajo los carriles",
       "trigger": "Valores ({count})",
-      "noneInWindow": "Sin valores en este periodo",
       "series": {
         "BLOOD_PRESSURE_SYS": "Presión sistólica",
         "BLOOD_PRESSURE_DIA": "Presión diastólica"

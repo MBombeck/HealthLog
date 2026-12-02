@@ -93,6 +93,7 @@ type MeasurementRow = {
   deviceType: string | null;
   glucoseContext?: GlucoseContext | null;
   sleepStage?: SleepStage | null;
+  externalId?: string | null;
 };
 
 type Settled<T> = { ok: true; value: T } | { ok: false; value: T };
@@ -197,6 +198,7 @@ async function readMeasurements(
       deviceType: true,
       glucoseContext: true,
       sleepStage: true,
+      externalId: true,
     },
   });
 }
@@ -487,6 +489,7 @@ function scoreInputsFor(args: {
       sleepStage: row.sleepStage ?? null,
       source: row.source,
       deviceType: row.deviceType,
+      externalId: row.externalId,
     })),
     tz,
     input.profile.sourcePriorityJson,

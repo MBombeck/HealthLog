@@ -257,7 +257,7 @@
         },
         "averagePerNight": {
           "state": "ready",
-          "averageMinutes": 388,
+          "averageMinutes": 386,
           "nightsCounted": 21,
           "nightsUntilReady": 0
         }
