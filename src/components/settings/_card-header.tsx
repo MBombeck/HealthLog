@@ -81,6 +81,8 @@ export interface SettingsCardHeaderProps {
    *  anchors it relies on are pinned in `src/lib/command-palette/
    *  settings-cards.ts`. */
   anchor?: string;
+  /** Stable spotlight-tour anchor, rendered as `data-tour-id` on the header. */
+  tourId?: string;
   /** Optional right-aligned status surface — typically a badge. */
   status?: React.ReactNode;
   /** Optional extra classes applied to the outer wrapper. */
@@ -96,6 +98,7 @@ export function SettingsCardHeader({
   info,
   status,
   anchor,
+  tourId,
   className,
 }: SettingsCardHeaderProps) {
   // In an integration sheet the sheet's own title names the card it is about;
@@ -112,6 +115,7 @@ export function SettingsCardHeader({
   return (
     <header
       id={anchor}
+      data-tour-id={tourId}
       className={cn(
         "flex items-start gap-2",
         anchor && "scroll-mt-28",

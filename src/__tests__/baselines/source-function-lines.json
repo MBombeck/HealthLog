@@ -177,7 +177,7 @@
     "components/settings/low-stock-card.tsx :: LowStockCard": 285,
     "components/settings/mcp-section.tsx :: McpTokensCard": 253,
     "components/settings/mood-reminder-card.tsx :: MoodReminderCard": 220,
-    "components/settings/report-selection/selection-panel.tsx :: HealthRecordExportPanel": 366,
+    "components/settings/report-selection/selection-panel.tsx :: HealthRecordExportPanel": 367,
     "components/settings/score-section.tsx :: ScoreSection": 382,
     "components/settings/security-section/passkey-list-section.tsx :: PasskeyListSection": 387,
     "components/settings/security-section/security-keys-card.tsx :: SecurityKeysCard": 285,

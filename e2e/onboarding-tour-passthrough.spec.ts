@@ -230,6 +230,37 @@ test.describe("v1.4.33 F2 — onboarding tour passes clicks through to the page"
     await expect(tourRoot).toBeHidden({ timeout: 5_000 });
   });
 
+  test("walks five steps and finishes", async ({ page }) => {
+    // Keep the shared e2e account's tour state untouched.
+    await page.route("**/api/onboarding/tour", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ data: { ok: true }, error: null }),
+      }),
+    );
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+
+    const tourRoot = page.locator('[data-testid="onboarding-tour"]');
+    const tooltip = page.locator('[data-testid="onboarding-tour-tooltip"]');
+    await expect(tourRoot).toBeVisible({ timeout: 10_000 });
+
+    const pages: Record<number, RegExp> = {
+      3: /\/insights/,
+      4: /\/settings\/health-record/,
+    };
+    for (let step = 1; step <= 5; step++) {
+      await expect(tooltip).toContainText(`Step ${step} of 5`, {
+        timeout: 15_000,
+      });
+      const expected = pages[step];
+      if (expected) await expect(page).toHaveURL(expected);
+      await page.locator('[data-testid="onboarding-tour-primary"]').click();
+    }
+
+    await expect(tourRoot).toBeHidden({ timeout: 5_000 });
+  });
+
   test("dim panels render as non-interactive visual layers", async ({
     page,
   }) => {

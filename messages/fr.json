@@ -5454,53 +5454,13 @@
           "title": "Saisi en quelques secondes",
           "body": "Une mesure saisie en quelques secondes, même antidatée."
         },
-        "measurements": {
-          "title": "Mesures et plages cibles",
-          "body": "Chaque mesure avec son historique et votre plage cible."
-        },
-        "medications": {
-          "title": "Médicaments et prises",
-          "body": "Schémas, prises et stock, avec une alerte avant la rupture."
-        },
-        "labs": {
-          "title": "Résultats de laboratoire",
-          "body": "Résultats de laboratoire avec leur plage de référence, importés ou saisis."
-        },
-        "illness": {
-          "title": "Maladie",
-          "body": "Épisodes et maladies chroniques, pour que les valeurs qui dérivent aient une raison."
-        },
-        "vorsorge": {
-          "title": "Examens",
-          "body": "Examens et vaccins, chacun à son propre intervalle."
-        },
-        "cycle": {
-          "title": "Cycle",
-          "body": "Phases et symptômes, à côté de l'humeur et du sommeil."
-        },
-        "mood": {
-          "title": "Humeur",
-          "body": "Votre ressenti, avec vos propres étiquettes, en deux secondes."
-        },
         "insights": {
           "title": "Analyses",
           "body": "Analyses de vos propres données, chaque affirmation avec sa preuve."
         },
-        "coach": {
-          "title": "Coach",
-          "body": "Posez des questions sur vos données, avec le fournisseur d'IA de votre choix."
-        },
-        "integrations": {
-          "title": "Intégrations",
-          "body": "Connectez une balance, une bague ou une montre et les mesures arrivent seules."
-        },
         "export": {
           "title": "Rapport médical",
           "body": "Un rapport pour le rendez-vous médical, en PDF ou FHIR."
-        },
-        "achievements": {
-          "title": "Réussites",
-          "body": "Séries et étapes pour rester régulier."
         },
         "wrapUp": {
           "title": "C’est la fin de la visite",

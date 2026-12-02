@@ -5454,53 +5454,13 @@
           "title": "Zapisane w kilka sekund",
           "body": "Pomiar w kilka sekund, także z wcześniejszą datą."
         },
-        "measurements": {
-          "title": "Pomiary i zakresy docelowe",
-          "body": "Każdy pomiar z historią i Twoim zakresem docelowym."
-        },
-        "medications": {
-          "title": "Leki i przyjęcia",
-          "body": "Schematy, przyjęcia i zapas, z ostrzeżeniem, zanim się skończy."
-        },
-        "labs": {
-          "title": "Wyniki badań",
-          "body": "Wyniki badań z zakresem referencyjnym, zaimportowane lub wpisane ręcznie."
-        },
-        "illness": {
-          "title": "Choroby",
-          "body": "Epizody i choroby przewlekłe, aby odchylenia wartości miały przyczynę."
-        },
-        "vorsorge": {
-          "title": "Profilaktyka",
-          "body": "Badania profilaktyczne i szczepienia, każde z własnym odstępem."
-        },
-        "cycle": {
-          "title": "Cykl",
-          "body": "Fazy i objawy obok nastroju i snu."
-        },
-        "mood": {
-          "title": "Nastrój",
-          "body": "Twoje samopoczucie z własnymi tagami, w dwie sekundy."
-        },
         "insights": {
           "title": "Analizy",
           "body": "Analizy Twoich danych, każde stwierdzenie z dowodem."
         },
-        "coach": {
-          "title": "Coach",
-          "body": "Pytaj o swoje dane, z wybranym dostawcą AI."
-        },
-        "integrations": {
-          "title": "Integracje",
-          "body": "Połącz wagę, pierścień lub zegarek, a pomiary przyjdą same."
-        },
         "export": {
           "title": "Raport dla lekarza",
           "body": "Raport na wizytę u lekarza, jako PDF lub FHIR."
-        },
-        "achievements": {
-          "title": "Osiągnięcia",
-          "body": "Serie i kamienie milowe za wytrwałość."
         },
         "wrapUp": {
           "title": "To koniec przewodnika",

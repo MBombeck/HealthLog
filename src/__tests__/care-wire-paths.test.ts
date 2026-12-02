@@ -73,7 +73,6 @@ const WIRE_SENDERS: Record<string, string> = {
 /** Modules that name the page for the browser, through the web constant. */
 const WEB_USERS: Record<string, string> = {
   "lib/navigation/shared-record.ts": "browser route families, not links",
-  "lib/onboarding/tour-state.ts": "the tour step's route in the browser",
 };
 
 describe("wire paths for the care page", () => {

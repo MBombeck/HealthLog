@@ -254,6 +254,7 @@ export function HealthRecordExportPanel() {
     >
       <SettingsCardHeader
         anchor="health-record"
+        tourId="export-hero"
         icon={FileText}
         titleId="health-record-export-title"
         title={t("settings.healthRecord.title")}

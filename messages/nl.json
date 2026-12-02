@@ -5454,53 +5454,13 @@
           "title": "In enkele seconden vastgelegd",
           "body": "Een meting in een paar seconden, ook met een eerdere datum."
         },
-        "measurements": {
-          "title": "Metingen en streefbereiken",
-          "body": "Elke meting met haar verloop en je doelbereik."
-        },
-        "medications": {
-          "title": "Medicatie en innames",
-          "body": "Schema's, innames en voorraad, met een waarschuwing voordat hij op is."
-        },
-        "labs": {
-          "title": "Labuitslagen",
-          "body": "Labuitslagen met hun referentiebereik, geïmporteerd of ingetypt."
-        },
-        "illness": {
-          "title": "Ziekte",
-          "body": "Episodes en chronische aandoeningen, zodat afwijkende waarden een reden hebben."
-        },
-        "vorsorge": {
-          "title": "Controles",
-          "body": "Onderzoeken en vaccinaties, elk met een eigen interval."
-        },
-        "cycle": {
-          "title": "Cyclus",
-          "body": "Fasen en symptomen, naast stemming en slaap."
-        },
-        "mood": {
-          "title": "Stemming",
-          "body": "Hoe je je voelt, met je eigen tags, in twee seconden."
-        },
         "insights": {
           "title": "Inzichten",
           "body": "Analyses van je eigen gegevens, elke uitspraak met bewijs."
         },
-        "coach": {
-          "title": "Coach",
-          "body": "Stel vragen over je gegevens, met de AI-aanbieder van je keuze."
-        },
-        "integrations": {
-          "title": "Koppelingen",
-          "body": "Koppel een weegschaal, ring of horloge en metingen komen vanzelf binnen."
-        },
         "export": {
           "title": "Artsenrapport",
           "body": "Een rapport voor je doktersbezoek, als PDF of FHIR."
-        },
-        "achievements": {
-          "title": "Prestaties",
-          "body": "Reeksen en mijlpalen voor het volhouden."
         },
         "wrapUp": {
           "title": "Dat was de rondleiding",

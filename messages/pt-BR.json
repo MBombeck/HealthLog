@@ -5454,53 +5454,13 @@
           "title": "Registrado em segundos",
           "body": "Uma medição em segundos, inclusive com data anterior."
         },
-        "measurements": {
-          "title": "Leituras e faixas alvo",
-          "body": "Cada medição com seu histórico e sua faixa-alvo."
-        },
-        "medications": {
-          "title": "Medicamentos e tomadas",
-          "body": "Esquemas, tomadas e estoque, com um aviso antes de acabar."
-        },
-        "labs": {
-          "title": "Resultados laboratoriais",
-          "body": "Exames laboratoriais com sua faixa de referência, importados ou digitados."
-        },
-        "illness": {
-          "title": "Doenças",
-          "body": "Episódios e doenças crônicas, para que valores fora do comum tenham um motivo."
-        },
-        "vorsorge": {
-          "title": "Prevenção",
-          "body": "Exames preventivos e vacinas, cada um com seu próprio intervalo."
-        },
-        "cycle": {
-          "title": "Ciclo",
-          "body": "Fases e sintomas, ao lado do humor e do sono."
-        },
-        "mood": {
-          "title": "Humor",
-          "body": "Como você se sente, com suas próprias tags, em dois segundos."
-        },
         "insights": {
           "title": "Insights",
           "body": "Análises dos seus próprios dados, cada afirmação com sua evidência."
         },
-        "coach": {
-          "title": "Coach",
-          "body": "Pergunte sobre seus dados, com o provedor de IA que você escolher."
-        },
-        "integrations": {
-          "title": "Integrações",
-          "body": "Conecte uma balança, um anel ou um relógio e as medições chegam sozinhas."
-        },
         "export": {
           "title": "Relatório médico",
           "body": "Um relatório para a consulta médica, em PDF ou FHIR."
-        },
-        "achievements": {
-          "title": "Conquistas",
-          "body": "Sequências e marcos por manter a constância."
         },
         "wrapUp": {
           "title": "Esse é o tour",

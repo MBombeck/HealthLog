@@ -5454,53 +5454,13 @@
           "title": "In Sekunden erfasst",
           "body": "Ein Messwert in Sekunden, auch nachträglich datiert."
         },
-        "measurements": {
-          "title": "Messwerte & Zielbereiche",
-          "body": "Jeder Messwert mit Verlauf und deinem Zielbereich."
-        },
-        "medications": {
-          "title": "Medikamente & Einnahmen",
-          "body": "Pläne, Einnahmen und Bestand, mit Warnung, bevor er ausgeht."
-        },
-        "labs": {
-          "title": "Laborwerte",
-          "body": "Laborwerte mit Referenzbereich, importiert oder von Hand."
-        },
-        "illness": {
-          "title": "Krankheit",
-          "body": "Episoden und chronische Erkrankungen, damit abweichende Werte einen Grund haben."
-        },
-        "vorsorge": {
-          "title": "Vorsorge",
-          "body": "Untersuchungen und Impfungen, jede mit eigenem Intervall."
-        },
-        "cycle": {
-          "title": "Zyklus",
-          "body": "Phasen und Symptome, neben Stimmung und Schlaf."
-        },
-        "mood": {
-          "title": "Stimmung",
-          "body": "Dein Befinden mit eigenen Tags, in zwei Sekunden."
-        },
         "insights": {
           "title": "Insights",
           "body": "Auswertungen deiner eigenen Daten, jede Aussage mit Beleg."
         },
-        "coach": {
-          "title": "Coach",
-          "body": "Fragen zu deinen Daten, mit dem KI-Anbieter deiner Wahl."
-        },
-        "integrations": {
-          "title": "Integrationen",
-          "body": "Waage, Ring oder Uhr verbinden, dann kommen die Werte von selbst."
-        },
         "export": {
           "title": "Arztbericht",
           "body": "Ein Bericht für den Arzttermin, als PDF oder FHIR."
-        },
-        "achievements": {
-          "title": "Erfolge",
-          "body": "Serien und Meilensteine fürs Dranbleiben."
         },
         "wrapUp": {
           "title": "Das war die Tour",

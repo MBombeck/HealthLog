@@ -298,13 +298,7 @@ export default function AchievementsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={
-          <span data-tour-id="achievements-hero">
-            {t("achievements.title")}
-          </span>
-        }
-      />
+      <PageHeader title={t("achievements.title")} />
 
       <section
         data-slot="achievements-summary"

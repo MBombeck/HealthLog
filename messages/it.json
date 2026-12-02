@@ -5454,53 +5454,13 @@
           "title": "Registrato in pochi secondi",
           "body": "Una misurazione in pochi secondi, anche con data passata."
         },
-        "measurements": {
-          "title": "Misurazioni e intervalli obiettivo",
-          "body": "Ogni misurazione con il suo andamento e il tuo intervallo obiettivo."
-        },
-        "medications": {
-          "title": "Farmaci e assunzioni",
-          "body": "Schemi, assunzioni e scorte, con un avviso prima che finiscano."
-        },
-        "labs": {
-          "title": "Esami di laboratorio",
-          "body": "Esami di laboratorio con il loro intervallo di riferimento, importati o inseriti a mano."
-        },
-        "illness": {
-          "title": "Malattia",
-          "body": "Episodi e malattie croniche, così i valori che cambiano hanno un motivo."
-        },
-        "vorsorge": {
-          "title": "Controlli",
-          "body": "Controlli e vaccini, ciascuno con il proprio intervallo."
-        },
-        "cycle": {
-          "title": "Ciclo",
-          "body": "Fasi e sintomi, accanto a umore e sonno."
-        },
-        "mood": {
-          "title": "Umore",
-          "body": "Come ti senti, con i tuoi tag, in due secondi."
-        },
         "insights": {
           "title": "Insights",
           "body": "Analisi dei tuoi dati, ogni affermazione con la sua prova."
         },
-        "coach": {
-          "title": "Coach",
-          "body": "Fai domande sui tuoi dati, con il fornitore di IA che scegli."
-        },
-        "integrations": {
-          "title": "Integrazioni",
-          "body": "Collega una bilancia, un anello o un orologio e le misurazioni arrivano da sole."
-        },
         "export": {
           "title": "Referto medico",
           "body": "Un referto per la visita medica, in PDF o FHIR."
-        },
-        "achievements": {
-          "title": "Traguardi",
-          "body": "Serie e traguardi per la costanza."
         },
         "wrapUp": {
           "title": "Questa è la visita guidata",

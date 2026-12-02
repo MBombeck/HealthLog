@@ -5454,53 +5454,13 @@
           "title": "Registrado en segundos",
           "body": "Registra una medición en segundos, también con fecha anterior."
         },
-        "measurements": {
-          "title": "Mediciones y rangos objetivo",
-          "body": "Cada medición con su historial y tu rango objetivo."
-        },
-        "medications": {
-          "title": "Medicación y tomas",
-          "body": "Pautas, tomas y existencias, con un aviso antes de que se acaben."
-        },
-        "labs": {
-          "title": "Resultados de laboratorio",
-          "body": "Resultados de laboratorio con su rango de referencia, importados o a mano."
-        },
-        "illness": {
-          "title": "Enfermedad",
-          "body": "Episodios y enfermedades crónicas, para que los valores que cambian tengan un motivo."
-        },
-        "vorsorge": {
-          "title": "Revisiones",
-          "body": "Revisiones y vacunas, cada una con su propio intervalo."
-        },
-        "cycle": {
-          "title": "Ciclo",
-          "body": "Fases y síntomas, junto al ánimo y el sueño."
-        },
-        "mood": {
-          "title": "Estado de ánimo",
-          "body": "Cómo te sientes, con tus propias etiquetas, en dos segundos."
-        },
         "insights": {
           "title": "Insights",
           "body": "Análisis de tus propios datos, cada afirmación con su evidencia."
         },
-        "coach": {
-          "title": "Coach",
-          "body": "Pregunta sobre tus datos, con el proveedor de IA que elijas."
-        },
-        "integrations": {
-          "title": "Integraciones",
-          "body": "Conecta una báscula, un anillo o un reloj y las mediciones llegan solas."
-        },
         "export": {
           "title": "Informe médico",
           "body": "Un informe para la consulta médica, en PDF o FHIR."
-        },
-        "achievements": {
-          "title": "Logros",
-          "body": "Rachas e hitos por mantener la constancia."
         },
         "wrapUp": {
           "title": "Fin del recorrido",

@@ -5454,53 +5454,13 @@
           "title": "Logged in seconds",
           "body": "Log a reading in seconds, backdated if you forgot one."
         },
-        "measurements": {
-          "title": "Readings & target ranges",
-          "body": "Every reading with its history and your target range."
-        },
-        "medications": {
-          "title": "Medications & intakes",
-          "body": "Schedules, intakes and stock, with a warning before it runs out."
-        },
-        "labs": {
-          "title": "Lab results",
-          "body": "Lab results with their reference ranges, imported or typed in."
-        },
-        "illness": {
-          "title": "Illness",
-          "body": "Episodes and chronic conditions, so drifting values have a reason."
-        },
-        "vorsorge": {
-          "title": "Care",
-          "body": "Screenings and vaccinations, each on its own interval."
-        },
-        "cycle": {
-          "title": "Cycle",
-          "body": "Phases and symptoms, next to mood and sleep."
-        },
-        "mood": {
-          "title": "Mood",
-          "body": "How you feel, with your own tags, in two seconds."
-        },
         "insights": {
           "title": "Insights",
           "body": "Analysis of your own data, every statement with its evidence."
         },
-        "coach": {
-          "title": "Coach",
-          "body": "Ask about your data, with the AI provider you choose."
-        },
-        "integrations": {
-          "title": "Integrations",
-          "body": "Connect a scale, ring or watch and readings arrive by themselves."
-        },
         "export": {
           "title": "Doctor report",
           "body": "A report for your doctor's visit, as PDF or FHIR."
-        },
-        "achievements": {
-          "title": "Achievements",
-          "body": "Streaks and milestones for keeping at it."
         },
         "wrapUp": {
           "title": "That’s the tour",
