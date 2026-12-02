@@ -15,6 +15,7 @@ function t(key: string, params?: Record<string, string | number>): string {
 }
 
 const NONE = {
+  strain: null,
   aerobicTrainingEffect: null,
   anaerobicTrainingEffect: null,
   trainingLoad: null,
@@ -48,6 +49,18 @@ describe("performanceTiles", () => {
     const byLabel = Object.fromEntries(tiles.map((x) => [x.label, x.value]));
     expect(byLabel["Vertical oscillation"]).toBe("10.4 cm");
     expect(byLabel["Recovery time"]).toMatch(/31/);
+  });
+
+  it("leads with a WHOOP workout's strain, to one decimal", () => {
+    const tiles = performanceTiles(
+      { ...NONE, strain: 12.34, trainingLoad: 61 },
+      t,
+      "en",
+    );
+    expect(tiles.map((x) => [x.label, x.value])).toEqual([
+      ["Strain", "12.3"],
+      ["Training load", "61"],
+    ]);
   });
 
   it("draws nothing for a workout without figures", () => {

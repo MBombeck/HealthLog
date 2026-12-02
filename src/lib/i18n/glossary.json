@@ -6766,6 +6766,71 @@
       }
     },
     {
+      "id": "metric.sleepDebt",
+      "description": "The Sleep debt metric (SLEEP_DEBT): the sleep debt a device reports for the night.",
+      "decision": "One name for the debt, whichever source it comes from: the card on the sleep page and the metric carry the same words.",
+      "terms": {
+        "de": {
+          "name": "Schlafschuld"
+        },
+        "en": {
+          "name": "Sleep debt"
+        },
+        "fr": {
+          "name": "Dette de sommeil"
+        },
+        "es": {
+          "name": "Deuda de sueño"
+        },
+        "it": {
+          "name": "Debito di sonno"
+        },
+        "pl": {
+          "name": "Dług snu"
+        },
+        "ko": {
+          "name": "수면 부채"
+        },
+        "nl": {
+          "name": "Slaaptekort"
+        },
+        "pt-BR": {
+          "name": "Dívida de sono"
+        },
+        "ru": {
+          "name": "Дефицит сна"
+        },
+        "zh-CN": {
+          "name": "睡眠债"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeSleepDebt",
+          "form": "name",
+          "match": "exact"
+        },
+        {
+          "key": "insights.sleep.debt.title",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
       "id": "metric.averageHeartRate",
       "description": "The Average heart rate metric (AVERAGE_HEART_RATE).",
       "decision": "Short forms agreed with the iOS client for one-line headings; the full name stays in running text, tooltips, accessible names and the doctor report.",
