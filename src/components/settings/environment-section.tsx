@@ -370,6 +370,7 @@ export function EnvironmentSection() {
               type="submit"
               variant="outline"
               size="sm"
+              className="min-h-11 sm:min-h-9"
               disabled={homeQuery.trim().length === 0 || searchHome.isPending}
             >
               {t("settings.sections.environment.search")}
@@ -394,6 +395,7 @@ export function EnvironmentSection() {
                   <Button
                     type="button"
                     size="sm"
+                    className="min-h-11 sm:min-h-9"
                     disabled={setHome.isPending}
                     onClick={() => setHome.mutate(r)}
                   >
@@ -448,6 +450,7 @@ export function EnvironmentSection() {
                     destructive
                     size="icon"
                     variant="ghost"
+                    className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
                     ariaLabel={t("settings.sections.environment.travel.remove")}
                     label=""
                     icon={<Trash2 className="size-4" aria-hidden />}
@@ -495,6 +498,7 @@ export function EnvironmentSection() {
               type="submit"
               variant="outline"
               size="sm"
+              className="min-h-11 sm:min-h-9"
               disabled={
                 travelQuery.trim().length === 0 || searchTravel.isPending
               }
@@ -521,6 +525,7 @@ export function EnvironmentSection() {
                   <Button
                     type="button"
                     size="sm"
+                    className="min-h-11 sm:min-h-9"
                     variant={
                       travelLoc?.label === r.label ? "default" : "secondary"
                     }
@@ -557,6 +562,7 @@ export function EnvironmentSection() {
               <Button
                 type="button"
                 size="sm"
+                className="min-h-11 sm:min-h-9"
                 disabled={travelStart > travelEnd || addTravel.isPending}
                 onClick={() => addTravel.mutate()}
               >

@@ -223,7 +223,8 @@ export function IntradayPulseChart({
             <Button
               type="button"
               variant="ghost"
-              size="icon-sm"
+              size="icon"
+              className="min-h-11 min-w-11 sm:size-8"
               onClick={goToPreviousDay}
               aria-label={t("insights.intradayPulse.previousDay")}
             >
@@ -239,7 +240,8 @@ export function IntradayPulseChart({
             <Button
               type="button"
               variant="ghost"
-              size="icon-sm"
+              size="icon"
+              className="min-h-11 min-w-11 sm:size-8"
               onClick={goToNextDay}
               disabled={isToday}
               aria-label={t("insights.intradayPulse.nextDay")}

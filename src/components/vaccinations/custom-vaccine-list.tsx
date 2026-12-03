@@ -59,6 +59,7 @@ export function CustomVaccineList({
             <Button
               variant="outline"
               size="sm"
+              className="min-h-11 sm:min-h-9"
               data-slot="custom-vaccine-add"
               onClick={() => openSheet(null)}
             >

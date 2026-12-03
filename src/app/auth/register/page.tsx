@@ -152,7 +152,7 @@ export default function RegisterPage() {
           <Button
             type="button"
             size="lg"
-            className="mt-8 w-full"
+            className="mt-8 min-h-11 w-full"
             onClick={handleSignOut}
             disabled={signingOut}
             aria-busy={signingOut || undefined}
@@ -276,7 +276,12 @@ export default function RegisterPage() {
               floor and the `lg` size so the primary action stays
               reachable on a narrow viewport without falling under the
               iOS keyboard's accessory bar. */}
-          <Button type="submit" size="lg" className="w-full" disabled={loading}>
+          <Button
+            type="submit"
+            size="lg"
+            className="min-h-11 w-full"
+            disabled={loading}
+          >
             {loading ? (
               <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
             ) : (

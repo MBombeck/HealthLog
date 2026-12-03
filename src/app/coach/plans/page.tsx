@@ -128,6 +128,7 @@ function CoachPlansBody({ readOnly }: { readOnly: boolean }) {
                 type="button"
                 variant="outline"
                 size="sm"
+                className="min-h-9"
                 disabled={busy}
                 data-slot="coach-plan-accept"
                 onClick={() =>
@@ -148,6 +149,7 @@ function CoachPlansBody({ readOnly }: { readOnly: boolean }) {
                 type="button"
                 variant="ghost"
                 size="sm"
+                className="min-h-9"
                 disabled={busy}
                 data-slot="coach-plan-decline"
                 onClick={() => remove.mutate(plan.id)}
@@ -163,6 +165,7 @@ function CoachPlansBody({ readOnly }: { readOnly: boolean }) {
                 type="button"
                 variant="outline"
                 size="sm"
+                className="min-h-9"
                 disabled={busy}
                 data-slot="coach-plan-met"
                 onClick={() => setStatus.mutate({ id: plan.id, status: "met" })}
@@ -174,6 +177,7 @@ function CoachPlansBody({ readOnly }: { readOnly: boolean }) {
                 type="button"
                 variant="ghost"
                 size="sm"
+                className="min-h-9"
                 disabled={busy}
                 data-slot="coach-plan-abandon"
                 onClick={() =>
@@ -191,6 +195,7 @@ function CoachPlansBody({ readOnly }: { readOnly: boolean }) {
               destructive
               variant="ghost"
               size="sm"
+              className="min-h-9"
               icon={<Trash2 className="size-3.5" aria-hidden="true" />}
               label={t("coach.plans.remove")}
               title={t("coach.plans.removeTitle")}

@@ -237,8 +237,8 @@ export function SecurityKeysCard({
                         <Button
                           type="submit"
                           variant="ghost"
-                          size="icon-sm"
-                          className="shrink-0"
+                          size="icon"
+                          className="min-h-11 min-w-11 shrink-0 sm:h-8 sm:min-h-0 sm:w-8 sm:min-w-0"
                           disabled={
                             rename.isPending || editName.trim().length === 0
                           }
@@ -253,8 +253,8 @@ export function SecurityKeysCard({
                         <Button
                           type="button"
                           variant="ghost"
-                          size="icon-sm"
-                          className="shrink-0"
+                          size="icon"
+                          className="min-h-11 min-w-11 shrink-0 sm:h-8 sm:min-h-0 sm:w-8 sm:min-w-0"
                           onClick={() => setEditingId(null)}
                           aria-label={t("common.cancel")}
                         >
@@ -286,7 +286,8 @@ export function SecurityKeysCard({
                       <Button
                         type="button"
                         variant="ghost"
-                        size="icon-sm"
+                        size="icon"
+                        className="min-h-11 min-w-11 sm:h-8 sm:min-h-0 sm:w-8 sm:min-w-0"
                         onClick={() => {
                           setEditingId(key.id);
                           setEditName(key.name);
@@ -306,9 +307,9 @@ export function SecurityKeysCard({
                           remove.isPending && remove.variables === key.id
                         }
                         disabled={remove.isPending}
-                        size="icon-sm"
+                        size="icon"
                         variant="ghost"
-                        className="text-muted-foreground hover:text-foreground"
+                        className="text-muted-foreground hover:text-foreground min-h-11 min-w-11 sm:h-8 sm:min-h-0 sm:w-8 sm:min-w-0"
                         icon={<Trash2 className="h-4 w-4" />}
                         destructive
                       />

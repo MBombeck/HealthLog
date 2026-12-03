@@ -208,6 +208,7 @@ function DefinitionMenu({
           <Button
             variant="ghost"
             size="icon"
+            className="size-11 sm:size-9"
             aria-label={t("symptoms.section.menuLabel", {
               symptom: definition.label ?? "",
             })}
@@ -301,6 +302,7 @@ export function SymptomEventMenu({
           <Button
             variant="ghost"
             size="icon"
+            className="size-11 sm:size-9"
             aria-label={t("symptoms.section.eventMenuLabel", {
               symptom: label,
             })}
@@ -427,6 +429,7 @@ export function SymptomsSection() {
               <Button
                 variant="outline"
                 size="sm"
+                className="min-h-11 sm:min-h-9"
                 onClick={() => setLogOpen(true)}
               >
                 <Plus className="size-4" />

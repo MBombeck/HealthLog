@@ -145,6 +145,7 @@ export function ArchivedTagsCard({ catalog }: ArchivedTagsCardProps) {
                   type="button"
                   variant="outline"
                   size="sm"
+                  className="min-h-11 sm:min-h-9"
                   onClick={() => void restore(tag)}
                 >
                   <ArchiveRestore className="h-4 w-4" aria-hidden="true" />
@@ -154,7 +155,7 @@ export function ArchivedTagsCard({ catalog }: ArchivedTagsCardProps) {
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="text-muted-foreground hover:text-foreground"
+                  className="text-muted-foreground hover:text-foreground size-11 sm:size-9"
                   onClick={() => setPurgeTag(tag)}
                   aria-label={`${t("mood.manage.purgeAction")}: ${name}`}
                   title={t("mood.manage.purgeAction")}

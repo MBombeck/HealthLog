@@ -260,7 +260,7 @@ function CoachConversationsBody({ readOnly }: { readOnly: boolean }) {
                       <Button
                         type="button"
                         variant="ghost"
-                        size="icon-sm"
+                        size="icon-lg"
                         onClick={() => handleDeleteRequest(c.id)}
                         aria-label={t("insights.coach.historyDeleteAria")}
                         data-slot="coach-conversations-delete"

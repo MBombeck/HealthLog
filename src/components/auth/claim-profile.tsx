@@ -145,7 +145,7 @@ export function ClaimProfile({
         <Button
           type="button"
           size="lg"
-          className="mt-8 w-full"
+          className="mt-8 min-h-11 w-full"
           onClick={() => void signOut()}
           disabled={signingOut}
           data-slot="claim-sign-out"
@@ -179,7 +179,7 @@ export function ClaimProfile({
           asChild
           variant="outline"
           size="lg"
-          className="mt-8 w-full"
+          className="mt-8 min-h-11 w-full"
           data-slot="claim-to-login"
         >
           <Link href="/auth/login">
@@ -202,7 +202,7 @@ export function ClaimProfile({
           asChild
           variant="outline"
           size="lg"
-          className="mt-8 w-full"
+          className="mt-8 min-h-11 w-full"
           data-slot="claim-to-login"
         >
           <Link href="/auth/login">{t("auth.login")}</Link>
@@ -237,7 +237,7 @@ export function ClaimProfile({
           type="button"
           variant="outline"
           size="lg"
-          className="mt-8 w-full"
+          className="mt-8 min-h-11 w-full"
           onClick={() => void preview.refetch()}
         >
           {t("common.retry")}
@@ -418,7 +418,7 @@ export function ClaimProfile({
           <Button
             type="submit"
             size="lg"
-            className="w-full"
+            className="min-h-11 w-full"
             disabled={claim.isPending || usernameReserved}
             data-slot="claim-submit"
           >
@@ -450,7 +450,7 @@ export function ClaimProfile({
               type="button"
               size="lg"
               variant={offersPassword ? "outline" : "default"}
-              className="w-full"
+              className="min-h-11 w-full"
               disabled={
                 claimSso.isPending || usernameReserved || username.length < 3
               }

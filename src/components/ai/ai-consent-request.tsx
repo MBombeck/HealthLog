@@ -86,6 +86,7 @@ export function AiConsentRequest({
     <Button
       type="button"
       size="sm"
+      className="min-h-11 sm:min-h-9"
       data-slot="ai-consent-request-agree"
       disabled={grant.isPending}
       onClick={() => grant.mutate()}
@@ -131,7 +132,7 @@ export function AiConsentRequest({
               aria-label={t("settings.ai.consent.request.dismiss")}
               title={t("settings.ai.consent.request.dismiss")}
               data-slot="ai-consent-request-dismiss"
-              className="-my-2.5 shrink-0 sm:-my-2"
+              className="-my-2.5 size-11 shrink-0 sm:-my-2 sm:size-10"
             >
               <X className="size-4" aria-hidden="true" />
             </Button>

@@ -357,6 +357,7 @@ function TypeActions({
     <div className="flex flex-wrap gap-2">
       <Button
         variant="outline"
+        className="min-h-11 sm:min-h-9"
         disabled={update.isPending}
         onClick={async () => {
           try {

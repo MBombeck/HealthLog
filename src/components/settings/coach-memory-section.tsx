@@ -155,6 +155,7 @@ function FactRow({
               type="button"
               variant="outline"
               size="sm"
+              className="min-h-11 sm:min-h-9"
               onClick={() => {
                 setDraft(fact.text);
                 setEditing(false);
@@ -165,6 +166,7 @@ function FactRow({
             <Button
               type="submit"
               size="sm"
+              className="min-h-11 sm:min-h-9"
               data-slot="settings-coach-memory-edit-save"
               disabled={!trimmed || edit.isPending}
             >
@@ -204,6 +206,7 @@ function FactRow({
               aria-label={t(COACH_MEMORY_LIST_KEYS.edit)}
               title={t(COACH_MEMORY_LIST_KEYS.edit)}
               disabled={!isAuthenticated}
+              className="size-11 sm:size-9"
               onClick={() => {
                 setDraft(fact.text);
                 setEditing(true);
@@ -219,6 +222,7 @@ function FactRow({
               destructive
               variant="ghost"
               size="icon"
+              className="size-11 sm:size-9"
               ariaLabel={t("settings.ai.coachMemory.forgetAria")}
               icon={<Trash2 className="size-4" aria-hidden />}
               label=""

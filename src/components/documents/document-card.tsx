@@ -532,8 +532,8 @@ export function UploadStateCard({
           {item.status === "error" ? (
             <Button
               variant="ghost"
-              size="icon-sm"
-              className="shrink-0"
+              size="icon"
+              className="size-8 shrink-0"
               onClick={() => onDismiss(item.localId)}
               aria-label={t("documents.card.dismissFailed")}
             >

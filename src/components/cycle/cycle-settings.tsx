@@ -299,7 +299,12 @@ function LinkRow({
         <p className="text-sm font-medium">{title}</p>
         <p className="text-muted-foreground text-xs">{description}</p>
       </div>
-      <Button variant="outline" size="sm" asChild className="shrink-0">
+      <Button
+        variant="outline"
+        size="sm"
+        asChild
+        className="min-h-11 shrink-0 sm:min-h-9"
+      >
         <Link href={NOTIFICATIONS_PER_CHANNEL_HREF}>{linkLabel}</Link>
       </Button>
     </div>

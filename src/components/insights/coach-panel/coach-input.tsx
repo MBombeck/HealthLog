@@ -243,7 +243,7 @@ export function CoachInput({
         data-slot="coach-input-stop"
         aria-label={t("insights.coach.stop")}
         title={t("insights.coach.stop")}
-        className="shrink-0 rounded-xl"
+        className="size-11 shrink-0 rounded-xl sm:size-9"
       >
         <Square className="size-3.5 fill-current" aria-hidden="true" />
       </Button>
@@ -255,7 +255,7 @@ export function CoachInput({
         data-slot="coach-input-send"
         aria-label={t("insights.coach.send")}
         title={t("insights.coach.send")}
-        className="shrink-0 rounded-xl"
+        className="size-11 shrink-0 rounded-xl sm:size-9"
       >
         {isStreaming ? (
           <Loader2
@@ -296,7 +296,7 @@ export function CoachInput({
             data-slot="coach-input-attach"
             aria-label={t("insights.coach.attach.trigger")}
             title={t("insights.coach.attach.trigger")}
-            className="text-muted-foreground hover:text-foreground shrink-0 rounded-xl"
+            className="text-muted-foreground hover:text-foreground size-11 shrink-0 rounded-xl sm:size-9"
           >
             <Paperclip className="size-5 sm:size-4" aria-hidden="true" />
           </Button>

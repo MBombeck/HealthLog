@@ -122,7 +122,7 @@ export function ShareUnlockGate({ strings, token }: ShareUnlockGateProps) {
         <Button
           type="submit"
           disabled={pending || !passphrase.trim()}
-          className="w-full"
+          className="min-h-11 w-full sm:min-h-9"
         >
           {strings.submit}
         </Button>

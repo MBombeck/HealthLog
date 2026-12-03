@@ -129,7 +129,7 @@ export function CatalogPicker({
               aria-label={t("vaccinations.form.catalogLabel")}
               disabled={disabled}
               data-slot="vaccination-catalog-trigger"
-              className="min-w-0 flex-1 justify-between font-normal"
+              className="min-h-11 min-w-0 flex-1 justify-between font-normal"
             >
               <span
                 className={cn(
@@ -232,7 +232,7 @@ export function CatalogPicker({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="mt-1 w-full justify-start"
+                className="mt-1 min-h-11 w-full justify-start"
                 data-slot="vaccination-custom-add"
                 onClick={() => {
                   setOpen(false);
@@ -251,7 +251,7 @@ export function CatalogPicker({
             type="button"
             variant="ghost"
             size="icon"
-            className="shrink-0"
+            className="size-11 shrink-0"
             aria-label={t("vaccinations.form.catalogClear")}
             onClick={() => onChange(null)}
           >

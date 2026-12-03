@@ -162,6 +162,7 @@ export function EfficacyTab({
           <Button
             variant="outline"
             size="sm"
+            className="min-h-11 sm:min-h-9"
             onClick={() => setRetargetOpen(true)}
             data-slot="medication-wirkung-retarget-open"
           >

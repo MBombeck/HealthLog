@@ -99,6 +99,7 @@ export function LabValuesList({ biomarkerId }: { biomarkerId: string }) {
         <div className="flex justify-center">
           <Button
             variant="outline"
+            className="min-h-11 sm:min-h-9"
             disabled={isFetchingNextPage}
             onClick={() => fetchNextPage()}
           >

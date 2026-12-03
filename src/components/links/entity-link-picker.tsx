@@ -650,6 +650,7 @@ export function EntityLinkPicker({
               type="button"
               variant="outline"
               size="sm"
+              className="min-h-9"
               data-slot={`${slot}-add`}
               onClick={() => setOpen(true)}
             >
@@ -723,7 +724,7 @@ function PageButton({
       type="button"
       variant="ghost"
       size="sm"
-      className="w-full"
+      className="min-h-11 w-full"
       data-slot={slot}
       disabled={loading}
       aria-busy={loading}

@@ -206,6 +206,7 @@ export function ManagedIntegrationStatus() {
         <Button
           type="button"
           size="sm"
+          className="min-h-11 sm:min-h-9"
           onClick={() => connect.mutate(provider)}
           disabled={pending}
           aria-busy={pending || undefined}

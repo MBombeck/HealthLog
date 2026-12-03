@@ -85,6 +85,7 @@ export function ScoreCompositionNotice({
         onClick={onDismiss}
         disabled={dismissing}
         data-slot="score-composition-notice-dismiss"
+        className="min-h-11 sm:min-h-9"
       >
         {dismissing ? (
           <Loader2

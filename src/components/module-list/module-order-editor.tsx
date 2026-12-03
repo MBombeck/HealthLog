@@ -201,6 +201,7 @@ function SortableRow({
         type="button"
         variant="ghost"
         size="icon"
+        className="size-11 sm:size-9"
         onClick={() => onMove(item.id, -1)}
         disabled={index === 0}
         aria-label={`${labels.moveUp}: ${item.name}`}
@@ -211,6 +212,7 @@ function SortableRow({
         type="button"
         variant="ghost"
         size="icon"
+        className="size-11 sm:size-9"
         onClick={() => onMove(item.id, 1)}
         disabled={index === total - 1}
         aria-label={`${labels.moveDown}: ${item.name}`}

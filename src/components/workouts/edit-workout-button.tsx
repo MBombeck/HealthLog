@@ -65,7 +65,7 @@ export function EditWorkoutButton({
         title={t("insights.workouts.manual.editTitle")}
         onClick={() => setOpen(true)}
         className={cn(
-          "text-muted-foreground hover:text-foreground relative",
+          "text-muted-foreground hover:text-foreground relative size-10",
           "before:absolute before:-inset-1.5 before:content-['']",
         )}
       >

@@ -330,7 +330,12 @@ export function CoachPrefsSection({ isAuthenticated }: CoachPrefsSectionProps) {
               >
                 {sourcesSummary(draft, t)}
               </p>
-              <Button asChild variant="outline" size="sm" className="shrink-0">
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="min-h-11 shrink-0 sm:min-h-9"
+              >
                 <Link href="/coach?settings=data">
                   {t("insights.coach.settingsSourcesPointerLink")}
                 </Link>

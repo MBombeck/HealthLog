@@ -146,6 +146,7 @@ export function BiomarkerManager() {
         <Button
           size="icon"
           variant="ghost"
+          className="size-11 sm:size-9"
           onClick={() =>
             hiddenMutation.mutate({ id: marker.id, hidden: !marker.hidden })
           }
@@ -165,6 +166,7 @@ export function BiomarkerManager() {
         <Button
           size="icon"
           variant="ghost"
+          className="size-11 sm:size-9"
           onClick={() => openEdit(marker)}
           aria-label={t("labs.biomarker.edit")}
         >
@@ -176,6 +178,7 @@ export function BiomarkerManager() {
           title={t("labs.biomarker.deleteConfirmTitle")}
           description={t("labs.biomarker.deleteConfirmDescription")}
           confirmLabel={t("labs.biomarker.delete")}
+          className="size-11 sm:size-9"
           iconClassName="h-4 w-4"
         />
       </li>

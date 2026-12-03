@@ -174,7 +174,7 @@ export function DoseHistoryLedger({
               variant="outline"
               size="sm"
               onClick={() => setAddOpen(true)}
-              className="shrink-0"
+              className="min-h-11 shrink-0 sm:min-h-9"
               data-slot="ledger-add"
             >
               <Plus aria-hidden="true" className="size-4" />
@@ -394,7 +394,7 @@ function LedgerWeeks({
       {weeks.length > shownWeeks && (
         <Button
           variant="outline"
-          className="w-full"
+          className="min-h-11 w-full sm:min-h-9"
           onClick={() => setShownWeeks((n) => n + WEEKS_MORE)}
           data-slot="ledger-more"
         >

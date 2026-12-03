@@ -103,7 +103,7 @@ export function CoachSettingsBody({
         <SourcesRail className="h-auto p-0" />
       </section>
       <div className="border-border border-t pt-4">
-        <Button asChild variant="outline" size="sm">
+        <Button asChild variant="outline" size="sm" className="min-h-11">
           <Link href="/settings/ai" data-slot="coach-settings-all">
             {t("insights.coach.frame.allSettings")}
           </Link>

@@ -246,6 +246,7 @@ export function DocumentChatSheet({
           <Button
             type="submit"
             size="icon"
+            className="min-h-11 min-w-11"
             disabled={draft.trim() === "" || streaming !== null}
             aria-label={t("insights.coach.send")}
           >

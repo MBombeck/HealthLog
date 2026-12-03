@@ -275,7 +275,7 @@ export function ScheduleTimesEditor({
           onClick={() => void save()}
           disabled={busy}
           aria-busy={busy || undefined}
-          className="shrink-0"
+          className="min-h-11 shrink-0 sm:min-h-9"
           data-slot="zeitplan-save"
         >
           {t("medications.detail.zeitplan.save")}

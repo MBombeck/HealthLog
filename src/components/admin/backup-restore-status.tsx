@@ -320,7 +320,12 @@ export function RestoreJobStatus({
               )}
             />
           </div>
-          <Button size="sm" variant="ghost" onClick={onDismiss}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={onDismiss}
+            className="min-h-11"
+          >
             {t("common.dismiss")}
           </Button>
         </div>
@@ -358,7 +363,12 @@ export function RestoreJobStatus({
             ) : null}
           </div>
         </div>
-        <Button size="sm" variant="ghost" onClick={onDismiss}>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={onDismiss}
+          className="min-h-11"
+        >
           {t("common.dismiss")}
         </Button>
       </div>

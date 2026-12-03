@@ -462,7 +462,8 @@ export function SourcesSection() {
                               <Button
                                 type="button"
                                 variant="ghost"
-                                size="icon-sm"
+                                size="icon"
+                                className="h-11 w-11"
                                 onClick={() => moveSource(metric, source, -1)}
                                 disabled={index === 0 || saveMutation.isPending}
                                 aria-label={t(
@@ -474,7 +475,8 @@ export function SourcesSection() {
                               <Button
                                 type="button"
                                 variant="ghost"
-                                size="icon-sm"
+                                size="icon"
+                                className="h-11 w-11"
                                 onClick={() => moveSource(metric, source, 1)}
                                 disabled={
                                   index === list.length - 1 ||
@@ -634,7 +636,8 @@ export function SourcesSection() {
                           <Button
                             type="button"
                             variant="ghost"
-                            size="icon-sm"
+                            size="icon"
+                            className="h-11 w-11"
                             onClick={() => moveDeviceType(null, index, -1)}
                             disabled={index === 0 || saveMutation.isPending}
                             aria-label={t("settings.sections.sources.moveUp")}
@@ -644,7 +647,8 @@ export function SourcesSection() {
                           <Button
                             type="button"
                             variant="ghost"
-                            size="icon-sm"
+                            size="icon"
+                            className="h-11 w-11"
                             onClick={() => moveDeviceType(null, index, 1)}
                             disabled={
                               index === list.length - 1 ||

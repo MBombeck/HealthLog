@@ -299,7 +299,7 @@ export function TagManagerCard({ catalog }: TagManagerCardProps) {
           type="button"
           variant="outline"
           size="sm"
-          className="shrink-0"
+          className="min-h-11 shrink-0 sm:min-h-9"
           onClick={() => {
             setEditorTag(undefined);
             setEditorOpen(true);
@@ -583,6 +583,7 @@ function SortableTagRow({
           type="button"
           variant="ghost"
           size="icon"
+          className="size-11 sm:size-9"
           onClick={() => onToggleVisibility(tag)}
           disabled={disabled}
           aria-pressed={tag.custom ? undefined : isHidden}
@@ -613,6 +614,7 @@ function SortableTagRow({
           type="button"
           variant="ghost"
           size="icon"
+          className="size-11 sm:size-9"
           onClick={() => onMove(groupKey, tag.key, -1)}
           disabled={index === 0 || disabled}
           aria-label={`${t("mood.manage.moveUp")}: ${name}`}
@@ -623,6 +625,7 @@ function SortableTagRow({
           type="button"
           variant="ghost"
           size="icon"
+          className="size-11 sm:size-9"
           onClick={() => onMove(groupKey, tag.key, 1)}
           disabled={index === total - 1 || disabled}
           aria-label={`${t("mood.manage.moveDown")}: ${name}`}
@@ -635,6 +638,7 @@ function SortableTagRow({
               type="button"
               variant="ghost"
               size="icon"
+              className="size-11 sm:size-9"
               aria-label={`${t("common.moreOptions")}: ${name}`}
             >
               <MoreHorizontal className="h-4 w-4" />

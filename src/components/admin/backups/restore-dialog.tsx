@@ -280,6 +280,7 @@ export function RestoreRowDialog({
           aria-label={t("admin.section.backups.restoreAria", {
             username: row.username,
           })}
+          className="min-h-11"
         >
           {pending ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />

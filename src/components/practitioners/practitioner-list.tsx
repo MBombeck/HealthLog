@@ -124,6 +124,7 @@ export function PractitionerList({ enabled = true }: { enabled?: boolean }) {
   const addButton = canAddPractitioner ? (
     <Button
       type="button"
+      className="min-h-11"
       data-slot="practitioner-add"
       onClick={() => openSheet("new")}
     >
@@ -218,7 +219,8 @@ export function PractitionerList({ enabled = true }: { enabled?: boolean }) {
                             <Button
                               type="button"
                               variant="ghost"
-                              size="icon-sm"
+                              size="icon"
+                              className="size-11"
                               aria-label={t("common.edit")}
                               onClick={() => openSheet(row)}
                             >
@@ -227,7 +229,8 @@ export function PractitionerList({ enabled = true }: { enabled?: boolean }) {
                             <Button
                               type="button"
                               variant="ghost"
-                              size="icon-sm"
+                              size="icon"
+                              className="size-11"
                               aria-label={t("common.delete")}
                               onClick={() => setDeleting(row)}
                             >

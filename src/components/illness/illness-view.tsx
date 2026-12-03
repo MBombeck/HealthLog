@@ -174,6 +174,7 @@ function EpisodeCard({
               <Button
                 variant="outline"
                 size="sm"
+                className="min-h-11 sm:min-h-9"
                 onClick={() => onLogDay(episode.id)}
               >
                 {t("illness.logDay")}
@@ -260,7 +261,10 @@ function EpisodeCard({
             button. */}
         {canManageIllness && (
           <div className="mt-auto pt-0">
-            <Button className="w-full" onClick={() => onLogDay(episode.id)}>
+            <Button
+              className="min-h-11 w-full sm:min-h-9"
+              onClick={() => onLogDay(episode.id)}
+            >
               {t("illness.logDay")}
             </Button>
           </div>
@@ -437,7 +441,12 @@ export function IllnessView() {
                 Illness settings page (view + reorder). `/settings` is the
                 caller's, not the record's, so no grant reaches it. */}
             {!inSharedRecord && (
-              <Button asChild variant="ghost" size="icon">
+              <Button
+                asChild
+                variant="ghost"
+                size="icon"
+                className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
+              >
                 <Link
                   href="/settings/layout/illness"
                   aria-label={t("illness.customize")}
@@ -452,7 +461,10 @@ export function IllnessView() {
             {/* Hidden while there is no episode: the empty state below
                 carries the add action then. */}
             {canAddEpisode && (isLoading || isError || hasEpisodes) && (
-              <Button onClick={() => setNewOpen(true)}>
+              <Button
+                onClick={() => setNewOpen(true)}
+                className="min-h-11 sm:min-h-9"
+              >
                 <Plus className="h-4 w-4" />
                 {t("common.add")}
               </Button>

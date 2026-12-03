@@ -96,6 +96,7 @@ export function EncounterSuggestionField({
               type="button"
               variant={chosen ? "default" : "outline"}
               size="sm"
+              className="min-h-11"
               aria-pressed={chosen}
               data-slot={`${slot}-option`}
               onClick={() => onChange(chosen ? null : candidate.id)}
@@ -115,6 +116,7 @@ export function EncounterSuggestionField({
             type="button"
             variant="ghost"
             size="sm"
+            className="min-h-11"
             data-slot={`${slot}-undo`}
             onClick={() => onChange(null)}
           >

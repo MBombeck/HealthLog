@@ -277,6 +277,7 @@ export function HealthRecordExportPanel() {
                   aria-checked={format === f}
                   variant={format === f ? "default" : "outline"}
                   size="sm"
+                  className="min-h-11 sm:min-h-9"
                   onClick={() => setFormat(f)}
                   {...getFormatRadioProps(index)}
                 >
@@ -445,7 +446,7 @@ export function HealthRecordExportPanel() {
             disabled={busy || selected.size === 0}
             aria-describedby={scopeSummaryId}
             data-testid="health-record-generate"
-            className="ml-auto shrink-0"
+            className="ml-auto min-h-11 shrink-0 sm:min-h-9"
           >
             {busy ? (
               <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />

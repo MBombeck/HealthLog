@@ -174,6 +174,7 @@ export function ManagedProfileGuardians({
                       slot="managed-profile-guardian-remove"
                       destructive
                       size="sm"
+                      className="min-h-11 sm:min-h-9"
                       label={t("recordSharing.managed.guardianRemove")}
                       title={t("recordSharing.managed.guardianRemoveTitle", {
                         name: accountLabel(guardian.account),

@@ -477,6 +477,7 @@ export function ColumnCoverage({
                 type="button"
                 variant="outline"
                 size="sm"
+                className="min-h-11 sm:min-h-9"
                 onClick={() => setShowAll((prev) => !prev)}
                 aria-pressed={showAll}
                 data-testid="encryption-columns-show-all"

@@ -258,6 +258,7 @@ export function CoachResultTable({
               type="button"
               variant="ghost"
               size="sm"
+              className="min-h-11 sm:min-h-9"
               aria-expanded={expanded}
               aria-controls={regionId}
               onClick={() => setExpanded((open) => !open)}

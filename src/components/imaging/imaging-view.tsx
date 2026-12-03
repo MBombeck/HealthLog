@@ -98,7 +98,11 @@ export function ImagingView() {
         title={t("imaging.title")}
         actions={
           canAdd && exams.length > 0 ? (
-            <Button data-slot="imaging-add" onClick={() => openSheet(null)}>
+            <Button
+              className="min-h-11 sm:min-h-9"
+              data-slot="imaging-add"
+              onClick={() => openSheet(null)}
+            >
               <Plus className="size-4" />
               {t("common.add")}
             </Button>

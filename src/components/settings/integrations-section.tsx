@@ -108,6 +108,7 @@ export function IntegrationsSection({
             type="button"
             variant="outline"
             size="sm"
+            className="min-h-11 sm:min-h-9"
             onClick={() => openIntegrationsAdd(true)}
           >
             {t("common.add")}

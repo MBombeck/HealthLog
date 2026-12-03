@@ -310,6 +310,7 @@ function RecordCsvImportSheet({
             type="button"
             variant="outline"
             size="sm"
+            className="min-h-11 sm:min-h-9"
             data-slot="record-import-template"
             onClick={() => downloadTemplate(kind)}
           >

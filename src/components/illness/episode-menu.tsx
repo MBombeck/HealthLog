@@ -88,6 +88,7 @@ export function EpisodeMenu({
           <Button
             variant="ghost"
             size="icon"
+            className="size-11 sm:size-9"
             aria-label={t("illness.menu.label")}
             onClick={(e) => e.stopPropagation()}
           >

@@ -585,8 +585,8 @@ describe("<TakeAllDueDialog> — confirm dialog lists the due medications", () =
       /async function handleConfirm\(\) \{[\s\S]*setSubmitting\(true\)[\s\S]*await runTakeAllDue\([\s\S]*finally \{[\s\S]*setSubmitting\(false\)/,
     );
     expect(dialogSrc).toContain("if (submitting && !next) return;");
-    // The footer actions take their height from the size, not a class.
-    expect(dialogSrc).not.toContain("sm:min-h-9");
+    // 44-px mobile tap floor on both footer actions.
+    expect(dialogSrc).toContain('className="min-h-11 sm:min-h-9"');
   });
 
   it("earns its medications-page header slot only when at least two medications are due (source pin)", () => {

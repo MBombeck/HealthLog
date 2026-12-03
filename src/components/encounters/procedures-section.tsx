@@ -73,6 +73,7 @@ export function ProceduresSection({ enabled = true }: { enabled?: boolean }) {
   const addButton = canAdd ? (
     <Button
       type="button"
+      className="min-h-11"
       data-slot="procedures-add"
       onClick={() => openSheet("new")}
     >
@@ -152,7 +153,7 @@ export function ProceduresSection({ enabled = true }: { enabled?: boolean }) {
                   variant={filtered ? "outline" : "secondary"}
                   aria-pressed={!filtered}
                   data-slot="procedures-site-all"
-                  className="rounded-full"
+                  className="min-h-11 rounded-full sm:min-h-9"
                   onClick={() => pick(null)}
                 >
                   {t("encounters.procedures.allSites")}
@@ -167,7 +168,7 @@ export function ProceduresSection({ enabled = true }: { enabled?: boolean }) {
                       variant={picked ? "secondary" : "outline"}
                       aria-pressed={picked}
                       data-slot="procedures-site"
-                      className="rounded-full"
+                      className="min-h-11 rounded-full sm:min-h-9"
                       onClick={() => pick(picked ? null : facet)}
                     >
                       {bodySiteText(t, facet.bodySite, facet.laterality)}
@@ -196,6 +197,7 @@ export function ProceduresSection({ enabled = true }: { enabled?: boolean }) {
                 <Button
                   type="button"
                   variant="outline"
+                  className="min-h-11"
                   onClick={() => pick(null)}
                 >
                   {t("encounters.procedures.clearFilter")}

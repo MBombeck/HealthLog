@@ -283,7 +283,7 @@ export function CoursesRow({
             variant="outline"
             size="sm"
             onClick={() => setStarting(true)}
-            className="shrink-0"
+            className="min-h-11 shrink-0 sm:min-h-9"
             data-slot="medication-course-start-new"
           >
             <CalendarPlus aria-hidden="true" className="size-4" />
@@ -331,6 +331,7 @@ export function CoursesRow({
                     type="button"
                     variant="ghost"
                     size="icon"
+                    className="size-11 sm:size-9"
                     onClick={() => setEditing(course)}
                     aria-label={t("medications.course.editTitle")}
                     title={t("medications.course.editTitle")}
@@ -341,7 +342,7 @@ export function CoursesRow({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="text-muted-foreground hover:text-foreground"
+                    className="text-muted-foreground hover:text-foreground size-11 sm:size-9"
                     onClick={() => setDeleting(course)}
                     aria-label={t("medications.course.delete")}
                     title={t("medications.course.delete")}

@@ -330,6 +330,7 @@ function CheckMyCopy({ kit }: { kit: RecoveryKit }) {
           type="submit"
           variant="outline"
           disabled={!candidate.trim() || verify.isPending}
+          className="desk:min-h-control min-h-11 sm:min-h-10"
         >
           {verify.isPending && (
             <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />

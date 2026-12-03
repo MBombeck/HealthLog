@@ -238,8 +238,8 @@ export function ScheduleHistoryTimeline({
                     <Button
                       type="button"
                       variant="ghost"
-                      size="icon-sm"
-                      className="text-muted-foreground hover:text-foreground"
+                      size="icon"
+                      className="text-muted-foreground hover:text-foreground size-11 sm:size-8"
                       aria-label={t(
                         "medications.detail.zeitplan.history.editAria",
                       )}
@@ -252,8 +252,8 @@ export function ScheduleHistoryTimeline({
                       <Button
                         type="button"
                         variant="ghost"
-                        size="icon-sm"
-                        className="text-muted-foreground hover:text-foreground"
+                        size="icon"
+                        className="text-muted-foreground hover:text-foreground size-11 sm:size-8"
                         aria-label={t(
                           "medications.detail.zeitplan.history.deleteAria",
                         )}

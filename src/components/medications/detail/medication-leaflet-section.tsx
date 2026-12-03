@@ -342,6 +342,7 @@ function SavedLeafletEditor({
           type="button"
           variant="outline"
           size="sm"
+          className="min-h-11"
           onClick={() => setEditing(false)}
           disabled={busy}
         >
@@ -350,6 +351,7 @@ function SavedLeafletEditor({
         <Button
           type="submit"
           size="sm"
+          className="min-h-11"
           disabled={busy || invalid}
           data-slot="medication-leaflet-save"
         >

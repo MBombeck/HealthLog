@@ -47,6 +47,7 @@ export function TreatmentSeriesSessions({
           type="button"
           variant="outline"
           size="sm"
+          className="min-h-11"
           data-slot="treatment-series-add-session"
           onClick={() => onAddSession(series)}
         >
