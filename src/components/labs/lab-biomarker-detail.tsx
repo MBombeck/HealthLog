@@ -24,7 +24,7 @@ import { useInsightBiomarkerAssessment } from "@/hooks/use-insight-status";
 import { useMounted } from "@/hooks/use-mounted";
 import { ApiError, apiGet } from "@/lib/api/api-fetch";
 import { summarize, type DataSummary } from "@/lib/analytics/trends";
-import { BIOMARKER_CATALOG } from "@/lib/labs/biomarker-catalog";
+import { DESCRIBED_SEEDS } from "@/lib/labs/biomarker-catalog";
 import { useTranslations } from "@/lib/i18n/context";
 import { LabSourceLine } from "./lab-source-line";
 import {
@@ -130,7 +130,7 @@ export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
   }, [enBundle]);
   const slugByName = useMemo(() => {
     const map = new Map<string, string>();
-    for (const seed of BIOMARKER_CATALOG) {
+    for (const seed of DESCRIBED_SEEDS) {
       const localized = t(`labs.catalog.${seed.slug}`).trim().toLowerCase();
       if (localized) map.set(localized, seed.slug);
       const canonical = enBundle

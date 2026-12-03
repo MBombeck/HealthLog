@@ -119,7 +119,7 @@ export function IntegrationsSection({
   );
 
   return (
-    <div className="space-y-6" data-tour-id="integrations-hero">
+    <div className="space-y-6">
       {overview.data?.fitbitRemovalNotice === true ? (
         <FitbitRemovalNotice />
       ) : null}

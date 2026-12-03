@@ -60,4 +60,6 @@ export interface InventoryItem {
   printedExpiry: string | null;
   /** ISO instant. When the container was opened; null while sealed. */
   firstUseAt: string | null;
+  /** Maker as printed on the carton; null when none was recorded. */
+  manufacturer: string | null;
 }

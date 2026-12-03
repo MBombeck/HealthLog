@@ -27,6 +27,8 @@
     "disabled": "Désactivé",
     "networkError": "Erreur réseau",
     "openDatePicker": "Ouvrir le sélecteur de date",
+    "chooseMonth": "Choisir le mois",
+    "chooseYear": "Choisir l’année",
     "openTimePicker": "Ouvrir le sélecteur d’heure",
     "hours": "Heures",
     "minutes": "Minutes",
@@ -2829,6 +2831,7 @@
       "timeLabel": "Heure",
       "doseLabel": "Dose",
       "doseHint": "Préremplie avec la dose prévue. Ne la changez que si vous avez pris une autre quantité.",
+      "injectionSiteLabel": "Site d'injection",
       "countsFor": "Compte pour la dose de {time}.",
       "countsForLate": "Compte pour la dose de {time}, comme prise en retard.",
       "countsForEarly": "Compte pour la dose de {time}, prise en avance.",
@@ -5448,63 +5451,23 @@
       "steps": {
         "dashboardOverview": {
           "title": "Votre tableau de bord",
-          "body": "Le tableau de bord rassemble tous les modules d’un coup d’œil. Appuyez longuement sur une tuile pour la réorganiser ou la masquer. Une tuile ne vaut que par les données derrière elle, et les modules suivants les remplissent."
+          "body": "Votre journée en un coup d'œil. Appuyez longuement sur une tuile pour la déplacer ou la masquer."
         },
         "quickAdd": {
           "title": "Saisi en quelques secondes",
-          "body": "Avec « + Ajouter », saisissez n’importe quelle mesure en quelques secondes : poids, tension, pouls, glycémie. Atout caché : antidater les valeurs oubliées. Tout ce que vous saisissez ici alimente les tendances, le score de santé et les analyses IA."
-        },
-        "measurements": {
-          "title": "Mesures et plages cibles",
-          "body": "Mesures affiche l’historique et la plage cible de chaque métrique. Astuce cachée : définir une plage par valeur pour que les écarts ressortent en couleur. Ces séries sont la base des corrélations du Coach et du rapport médical."
-        },
-        "medications": {
-          "title": "Médicaments et prises",
-          "body": "Médicaments gère plannings, prises, stock et titration. Caché : plans récurrents (RRULE/glissants) et alertes de stock bas. Votre taux de prise alimente le pilier d’observance du tableau de bord et le contexte de l’IA."
-        },
-        "labs": {
-          "title": "Résultats de laboratoire",
-          "body": "Résultats de laboratoire recense les biomarqueurs avec plages de référence : hémogramme, cholestérol, HbA1c. Atout : import et export FHIR. Les résultats hors plage réapparaissent comme preuves dans les analyses et le rapport médical."
-        },
-        "illness": {
-          "title": "Maladie",
-          "body": "La section Maladie consigne les épisodes aigus et les diagnostics chroniques avec leurs poussées. Caché : corréler un épisode à vos mesures et le Mode repos qui suspend les rappels. Le Coach comprend ainsi pourquoi les valeurs dérivent un temps."
-        },
-        "vorsorge": {
-          "title": "Examens",
-          "body": "Les examens vous rappellent dépistages et vaccins selon leur propre intervalle. Astuce : « Fait » peut créer directement une mesure ou un résultat de laboratoire. Les échéances apparaissent en rappels et dans le rapport médical."
-        },
-        "cycle": {
-          "title": "Cycle",
-          "body": "Le suivi du cycle consigne phases et symptômes. Caché : comparer les symptômes à l’humeur et au sommeil. Le cycle donne du contexte aux variations qui paraîtraient autrement inexpliquées."
-        },
-        "mood": {
-          "title": "Humeur",
-          "body": "Humeur saisit votre ressenti et des tags en deux secondes. Atout : vos propres tags. Les tendances d’humeur se corrèlent au sommeil, aux médicaments et au cycle, et le Coach repère les schémas."
+          "body": "Une mesure saisie en quelques secondes, même antidatée."
         },
         "insights": {
           "title": "Analyses",
-          "body": "Analyses, c’est le cœur : une analyse dynamique et fondée sur des preuves plutôt que des conseils génériques, où chaque affirmation pointe vos données réelles. Caché : la disposition est personnalisable. Analyses réunit tout ce que les modules ci-dessus fournissent."
-        },
-        "coach": {
-          "title": "Coach",
-          "body": "Le Coach répond à vos questions sur vos données en dialogue, en utilisant antécédents, médicaments et résultats comme contexte. Vous choisissez le fournisseur IA (votre clé ou local). Il ne recalcule rien : il lit les mêmes chiffres que le tableau de bord."
-        },
-        "integrations": {
-          "title": "Intégrations",
-          "body": "Les intégrations synchronisent Withings, WHOOP, Polar, Oura et Apple Santé automatiquement. Poids, sommeil et récupération se remplissent sans saisie, et alimentent à leur tour les analyses et le Coach."
+          "body": "Analyses de vos propres données, chaque affirmation avec sa preuve."
         },
         "export": {
           "title": "Rapport médical",
-          "body": "Le rapport médical regroupe mesures, médicaments, résultats de laboratoire et examens en PDF ou FHIR pour le rendez-vous. Tous les modules convergent ici : un rapport complet ne vient que de données bien tenues."
-        },
-        "achievements": {
-          "title": "Réussites",
-          "body": "Les réussites récompensent la régularité : séries et jalons. Une petite boucle de motivation qui aide à tenir bon."
+          "body": "Un rapport pour le rendez-vous médical, en PDF ou FHIR."
         },
         "wrapUp": {
           "title": "C’est la fin de la visite",
-          "body": "Cette visite guidée ne s'affiche qu'une fois et ne se rouvrira pas d'elle-même. Tout ce qu'elle a montré reste en place, et vous pouvez activer ou désactiver des fonctionnalités à tout moment dans Réglages > Modules."
+          "body": "Activez ou désactivez les modules à tout moment dans Réglages > Modules."
         }
       }
     },
@@ -5754,10 +5717,6 @@
           "doses": {
             "title": "Prises de médicaments",
             "link": "Ouvrir les médicaments"
-          },
-          "cycle": {
-            "title": "Cycle",
-            "link": "Ouvrir la grille des notifications"
           }
         },
         "snooze": {
@@ -7170,6 +7129,7 @@
     "googleHealthNoCredentials": "Saisissez vos identifiants d'API ci-dessus pour connecter Google Health.",
     "googleHealthOauthConnected": "Google Health connecté. La première synchronisation démarre en arrière-plan.",
     "googleHealthOauthFailed": "Échec de la connexion à Google Health",
+    "googleHealthOauthGuide": "Guide de configuration",
     "googleHealthOauthError": {
       "csrf1": "La vérification de sécurité a échoué car le cookie du navigateur était manquant. Relancez la connexion dans le même navigateur.",
       "state": "La réponse de Google ne correspondait à aucune demande de connexion ouverte. Relancez la connexion.",
@@ -7182,7 +7142,8 @@
       "already_linked": "Ce compte Google est déjà connecté à un autre profil HealthLog. Connectez-vous à Google avec le compte de ce profil, ou déconnectez-le d'abord de l'autre profil.",
       "credentials": "Les identifiants OAuth Google enregistrés ne sont plus lisibles, généralement parce que la clé de chiffrement du serveur a changé. Enregistrez à nouveau le Client ID et le Client Secret ci-dessus.",
       "redirect_uri": "HealthLog ne peut pas construire son adresse de retour Google. Demandez à l'opérateur de définir NEXT_PUBLIC_APP_URL sur l'adresse exacte de HealthLog (ou GOOGLE_HEALTH_REDIRECT_URI sur la même origine).",
-      "redirect_https": "Google n'accepte qu'une adresse de retour en https (http uniquement pour localhost). Demandez à l'opérateur de servir HealthLog en https et de définir NEXT_PUBLIC_APP_URL sur cette adresse."
+      "redirect_https": "Google n'accepte qu'une adresse de retour en https (http uniquement pour localhost). Demandez à l'opérateur de servir HealthLog en https et de définir NEXT_PUBLIC_APP_URL sur cette adresse.",
+      "account_not_linked": "Ce compte Google n'a pas encore de profil Google Health. Connectez-vous une fois avec lui dans l'app Google Health (ou migrez-y votre compte Fitbit), puis reconnectez."
     },
     "integrations": {
       "withings": {
@@ -9883,8 +9844,6 @@
     "title": "Notifications par canal",
     "eventColumn": "Événement",
     "loadError": "Impossible de charger les paramètres de notification.",
-    "noChannels": "Configurez d’abord un canal de notification dans Paramètres > Intégrations.",
-    "goToSettings": "Aller aux paramètres du canal",
     "channelDisabled": "Désactivé",
     "admin": {
       "deployFailedTitle": "Échec du déploiement : {application}",
@@ -10009,10 +9968,7 @@
       "bodyTaken": "{medication} : marquée comme prise par {name}.",
       "bodySkipped": "{medication} : marquée comme sautée par {name}."
     },
-    "loginRequired": "Connectez-vous pour gérer les notifications.",
     "someChannelsGloballyDisabled": "Un ou plusieurs canaux sont désactivés dans les paramètres et ne recevront pas de notifications.",
-    "reminderSettingsLink": "Réglages des notifications",
-    "channelsLink": "Canaux de diffusion",
     "handover": {
       "claimedTitle": "{name} a maintenant son propre compte",
       "claimedEnd": "{name} a repris son dossier de santé. Votre accès a pris fin.",
@@ -11125,6 +11081,9 @@
         "unit": "Unité",
         "unitPlaceholder": "ex. mg/dL",
         "unitLockedHint": "Dès que ce marqueur a des valeurs, son unité reste la même. Sinon, les valeurs enregistrées s'afficheraient dans une nouvelle unité sans être converties.",
+        "unitStampTitle": "Donner l'unité {unit} à ce marqueur ?",
+        "unitStampBody": "{count, plural, one {La # valeur déjà enregistrée la reprend aussi} other {Les # valeurs déjà enregistrées la reprennent aussi}}, sans modification. Ce n'est pas réversible, vérifie donc que l'unité est la bonne.",
+        "unitStampConfirm": "Définir l'unité",
         "panel": "Panel",
         "panelPlaceholder": "ex. Lipides",
         "panelHint": "Choisissez une suggestion ou saisissez la vôtre. Les panels du catalogue sont reconnus dans toutes les langues.",
@@ -11187,7 +11146,9 @@
         "renal": "Rein",
         "liver": "Foie",
         "electrolytes": "Électrolytes",
-        "bloodCount": "Numération sanguine"
+        "bloodCount": "Numération sanguine",
+        "vision": "Examen de la vue",
+        "hearing": "Test auditif"
       },
       "desc": {
         "total-cholesterol": "Le cholestérol total est la somme du cholestérol transporté par l'ensemble des particules de lipoprotéines du sang, y compris les fractions LDL, HDL et les résidus. Le cholestérol est lui-même un constituant essentiel des membranes cellulaires, des hormones et des acides biliaires. En tant que chiffre unique, il reste une mesure grossière, car une part élevée de HDL comme une part élevée de LDL font monter le total ; on le lit donc généralement avec les fractions individuelles. Il est suivi surtout dans le cadre de l'évaluation du risque cardiovasculaire à long terme.",
@@ -11228,7 +11189,25 @@
       "fasting-insulin": "Insuline à jeun",
       "omega-3-index": "Indice oméga-3",
       "alkaline-phosphatase": "Phosphatases alcalines (PAL)",
-      "bilirubin-total": "Bilirubine totale"
+      "bilirubin-total": "Bilirubine totale",
+      "visual-acuity-right": "Acuité visuelle, œil droit",
+      "visual-acuity-left": "Acuité visuelle, œil gauche",
+      "sphere-right": "Sphère, œil droit",
+      "sphere-left": "Sphère, œil gauche",
+      "cylinder-right": "Cylindre, œil droit",
+      "cylinder-left": "Cylindre, œil gauche",
+      "hearing-250-right": "Seuil auditif 250 Hz, oreille droite",
+      "hearing-250-left": "Seuil auditif 250 Hz, oreille gauche",
+      "hearing-500-right": "Seuil auditif 500 Hz, oreille droite",
+      "hearing-500-left": "Seuil auditif 500 Hz, oreille gauche",
+      "hearing-1000-right": "Seuil auditif 1000 Hz, oreille droite",
+      "hearing-1000-left": "Seuil auditif 1000 Hz, oreille gauche",
+      "hearing-2000-right": "Seuil auditif 2000 Hz, oreille droite",
+      "hearing-2000-left": "Seuil auditif 2000 Hz, oreille gauche",
+      "hearing-4000-right": "Seuil auditif 4000 Hz, oreille droite",
+      "hearing-4000-left": "Seuil auditif 4000 Hz, oreille gauche",
+      "hearing-8000-right": "Seuil auditif 8000 Hz, oreille droite",
+      "hearing-8000-left": "Seuil auditif 8000 Hz, oreille gauche"
     },
     "noteLoadFailed": "La note n’a pas pu être chargée ; elle restera inchangée à l’enregistrement.",
     "showingLatestOf": "Affichage des {shown} derniers résultats sur {total, plural, other {#}}",
@@ -11327,7 +11306,8 @@
       "openCollapsed": "Aucune",
       "orderWithinGroups": "L’ordre s’applique au sein de chaque catégorie.",
       "orderHeading": "Ordre des catégories",
-      "orderDefault": "Tant que vous n’en déplacez aucune, les catégories intégrées suivent un ordre fixe, les vôtres l’ordre alphabétique et {other} vient en dernier."
+      "orderDefault": "Tant que vous n’en déplacez aucune, les catégories intégrées suivent un ordre fixe, les vôtres l’ordre alphabétique et {other} vient en dernier.",
+      "singleCategory": "Toutes vos valeurs relèvent d’une seule catégorie, la liste reste donc sans groupes."
     },
     "sourceRange": {
       "fromReport": "Plage du laboratoire {range}",
@@ -13358,7 +13338,7 @@
       "rowMeta": "{days} sur {window, plural, one {# jour} other {# jours}}, réf. {value} {unit} ({authority})",
       "rowMetaNoRef": "{days} sur {window, plural, one {# jour} other {# jours}}",
       "footer": "{tracked} des {total} micronutriments suivis ont des données sur cette période.",
-      "emptyTitle": "Aucune donnée de micronutriments synchronisée pour l'instant",
+      "info": "Ce que vos applis ont enregistré, pas tout ce que vous avez mangé : une valeur basse indique le plus souvent un suivi incomplet, pas une carence. Quand plusieurs applis indiquent le même jour, le total le plus élevé compte et les compléments s'y ajoutent.",
       "loadError": "Vos données de nutriments n'ont pas pu être chargées",
       "sourcePart": "{source} {value} {unit}",
       "aboveUpperLimit": "Au-dessus de la limite supérieure de sécurité pour les adultes de {value} {unit} par jour ({source}).",
@@ -13370,7 +13350,6 @@
         "alpha_tocopherol": "La limite est fixée pour l'alpha-tocophérol."
       }
     },
-    "sparseNote": "Une valeur basse ici signifie généralement un suivi partiel, pas une carence : les totaux journaliers reflètent ce que vos applis ont enregistré, pas l'apport alimentaire total. Quand une appli de suivi et Apple Health indiquent le même jour, c'est le total le plus élevé qui compte.",
     "units": {
       "IU": "UI"
     },

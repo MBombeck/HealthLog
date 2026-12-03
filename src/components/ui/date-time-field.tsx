@@ -3,7 +3,7 @@
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
-import { DateField } from "@/components/ui/date-field";
+import { DateField, type DateFieldRange } from "@/components/ui/date-field";
 import { TimeField } from "@/components/ui/time-field";
 
 /**
@@ -41,6 +41,8 @@ export interface DateTimeFieldProps {
   /** Local `yyyy-MM-ddTHH:mm`. */
   max?: string;
   placeholder?: string;
+  /** The calendar's month and year reach, see `DateField`. */
+  range?: DateFieldRange;
   className?: string;
   "aria-label"?: string;
   "aria-describedby"?: string;
@@ -65,6 +67,7 @@ export const DateTimeField = React.forwardRef<
     min,
     max,
     placeholder,
+    range,
     className,
     "aria-label": ariaLabel,
     "aria-describedby": ariaDescribedBy,
@@ -144,6 +147,7 @@ export const DateTimeField = React.forwardRef<
         min={min ? splitDate(min) : undefined}
         max={max ? splitDate(max) : undefined}
         placeholder={placeholder}
+        range={range}
         className="min-w-0 flex-1"
         aria-label={ariaLabel}
         aria-describedby={ariaDescribedBy}

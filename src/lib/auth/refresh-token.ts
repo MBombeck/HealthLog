@@ -344,11 +344,21 @@ async function reissueLostRotation(
 
   // The usual reuse case needs no transaction: the successor has moved on.
   // Decided again under the lock below.
+  //
+  // Only `usedAt` ends it here, never `revokedAt`. `row` was read before this
+  // call, so `row.replacedById` can be stale: a replay of the same token that
+  // committed in between has retired that successor (revoked, `usedAt` left
+  // null) and moved the consumed row's pointer to the pair it issued. Read as
+  // revoked, a legitimate repeat would land in reuse detection and end the
+  // family the first replay just answered. The transaction re-reads the
+  // pointer under the lock and decides revocation there. A successor with
+  // `usedAt` set rotated on in the ordinary way, and a reissue never moves
+  // the pointer off such a row, so that verdict cannot be stale.
   const glance = await prisma.refreshToken.findUnique({
     where: { id: row.replacedById },
-    select: { usedAt: true, revokedAt: true },
+    select: { usedAt: true },
   });
-  if (!glance || glance.usedAt || glance.revokedAt) return null;
+  if (!glance || glance.usedAt) return null;
 
   return prisma.$transaction(async (tx) => {
     const [current] = await tx.$queryRaw<

@@ -15,6 +15,7 @@
  * Mirrors `<MoodReminderCard>` (optimistic switch, auto-clearing inline
  * status line, NativeSelect for the enum pref).
  */
+import { EventChannelSwitches } from "@/components/settings/notification-channel-prefs";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageCircleHeart } from "lucide-react";
@@ -288,6 +289,10 @@ export function CoachNudgeCard({
           {msg}
         </p>
       )}
+      <EventChannelSwitches
+        eventType="COACH_NUDGE"
+        isAuthenticated={isAuthenticated}
+      />
     </SettingsCard>
   );
 }

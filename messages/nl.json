@@ -27,6 +27,8 @@
     "disabled": "Uitgeschakeld",
     "networkError": "Netwerkfout",
     "openDatePicker": "Datumkiezer openen",
+    "chooseMonth": "Maand kiezen",
+    "chooseYear": "Jaar kiezen",
     "openTimePicker": "Tijdkiezer openen",
     "hours": "Uren",
     "minutes": "Minuten",
@@ -2829,6 +2831,7 @@
       "timeLabel": "Tijdstip",
       "doseLabel": "Dosis",
       "doseHint": "Vooraf ingevuld met de geplande dosis. Pas hem alleen aan als je een andere hoeveelheid nam.",
+      "injectionSiteLabel": "Injectieplaats",
       "countsFor": "Telt voor de dosis van {time}.",
       "countsForLate": "Telt voor de dosis van {time}, als te laat.",
       "countsForEarly": "Telt voor de dosis van {time}, eerder ingenomen.",
@@ -5448,63 +5451,23 @@
       "steps": {
         "dashboardOverview": {
           "title": "Je dashboard",
-          "body": "Het dashboard brengt alle modules in één oogopslag samen. Houd een tegel lang ingedrukt om hem te verplaatsen of te verbergen. Elke tegel is maar zo veelzeggend als de gegevens erachter, en de modules die nu volgen vullen ze."
+          "body": "Je dag in één oogopslag. Houd een tegel ingedrukt om hem te verplaatsen of te verbergen."
         },
         "quickAdd": {
           "title": "In enkele seconden vastgelegd",
-          "body": "Gebruik “+ Toevoegen” om elke meting in enkele seconden vast te leggen: gewicht, bloeddruk, hartslag, glucose. Verborgen kracht: leg metingen die je vergeten was achteraf vast met een eerdere datum. Alles wat je hier vastlegt, voedt de trends, de gezondheidsscore en de AI-inzichten."
-        },
-        "measurements": {
-          "title": "Metingen en streefbereiken",
-          "body": "Metingen toont de geschiedenis en het streefbereik van elke meetwaarde. Verborgen pareltje: stel per waarde een streefbereik in, zodat afwijkingen in kleur opvallen. Deze meetreeksen vormen de basis voor de correlaties van de Coach en het artsenrapport."
-        },
-        "medications": {
-          "title": "Medicatie en innames",
-          "body": "Medicatie beheert schema's, innames, voorraad en titratie. Verborgen: terugkerende plannen (RRULE/doorlopend) en waarschuwingen bij lage voorraad. Je innamepercentage voedt de pijler therapietrouw op het dashboard en de context van de AI."
-        },
-        "labs": {
-          "title": "Labuitslagen",
-          "body": "Labuitslagen legt biomarkers vast met referentiebereiken: bloedbeeld, cholesterol, HbA1c. Kracht: importeren en FHIR-export. Labuitslagen buiten het bereik komen terug als onderbouwing in de inzichten en het artsenrapport."
-        },
-        "illness": {
-          "title": "Ziekte",
-          "body": "Ziekte legt acute episodes en chronische diagnoses vast, met hun opflakkeringen. Verborgen: koppel een episode aan je metingen, en de rustmodus die herinneringen pauzeert. Zo begrijpt de Coach waarom waarden een tijdje afwijken."
-        },
-        "vorsorge": {
-          "title": "Controles",
-          "body": "Controles herinneren je aan screenings en vaccinaties, elk met een eigen interval. Tip: met “Gedaan” kun je direct een meting of labuitslag aanmaken. Items die aan de beurt zijn, verschijnen als herinnering en in het artsenrapport."
-        },
-        "cycle": {
-          "title": "Cyclus",
-          "body": "Met cyclustracking leg je fasen en symptomen vast. Verborgen: vergelijk symptomen met stemming en slaap. De cyclus geeft context aan schommelingen die anders onverklaard zouden lijken."
-        },
-        "mood": {
-          "title": "Stemming",
-          "body": "Met Stemming leg je in twee seconden vast hoe je je voelt, plus tags. Kracht: je eigen tags. Stemmingstrends hangen samen met slaap, medicatie en cyclus, en de Coach herkent de patronen."
+          "body": "Een meting in een paar seconden, ook met een eerdere datum."
         },
         "insights": {
           "title": "Inzichten",
-          "body": "Inzichten is het hart van de app: op bewijs gebaseerde, dynamische analyse in plaats van algemene tips. Elke uitspraak verwijst naar je echte gegevens. Verborgen: de indeling is aan te passen. Inzichten brengt alles samen wat de modules hierboven aanleveren."
-        },
-        "coach": {
-          "title": "Coach",
-          "body": "De Coach beantwoordt in een gesprek vragen over je gegevens, met je geschiedenis, medicatie en labuitslagen als context. Je kiest zelf je AI-provider (je eigen sleutel of lokaal). De Coach berekent niets opnieuw; hij leest dezelfde cijfers als het dashboard."
-        },
-        "integrations": {
-          "title": "Koppelingen",
-          "body": "Koppelingen synchroniseren Withings, WHOOP, Polar, Oura en Apple Health automatisch. Gewicht, slaap en herstel worden aangevuld zonder handmatig invoeren en voeden op hun beurt de inzichten en de Coach."
+          "body": "Analyses van je eigen gegevens, elke uitspraak met bewijs."
         },
         "export": {
           "title": "Artsenrapport",
-          "body": "Het artsenrapport bundelt metingen, medicatie, labuitslagen en controles als PDF of FHIR voor het bezoek. Hier komen alle modules samen: een volledig rapport ontstaat alleen uit goed bijgehouden gegevens."
-        },
-        "achievements": {
-          "title": "Prestaties",
-          "body": "Prestaties belonen regelmaat: reeksen en mijlpalen. Een kleine motivatielus die het makkelijker maakt om vol te houden."
+          "body": "Een rapport voor je doktersbezoek, als PDF of FHIR."
         },
         "wrapUp": {
           "title": "Dat was de rondleiding",
-          "body": "Deze rondleiding wordt één keer getoond en gaat niet vanzelf opnieuw open. Alles wat erin aan bod kwam, blijft staan, en je kunt functies altijd aan- of uitzetten onder Instellingen > Modules."
+          "body": "Zet modules altijd aan of uit onder Instellingen > Modules."
         }
       }
     },
@@ -5754,10 +5717,6 @@
           "doses": {
             "title": "Medicatie-innames",
             "link": "Medicatie openen"
-          },
-          "cycle": {
-            "title": "Cyclus",
-            "link": "Meldingenoverzicht openen"
           }
         },
         "snooze": {
@@ -7170,6 +7129,7 @@
     "googleHealthNoCredentials": "Voer hierboven je API-inloggegevens in om Google Health te koppelen.",
     "googleHealthOauthConnected": "Google Health gekoppeld. De eerste synchronisatie start op de achtergrond.",
     "googleHealthOauthFailed": "Koppeling met Google Health mislukt",
+    "googleHealthOauthGuide": "Installatiehandleiding",
     "googleHealthOauthError": {
       "csrf1": "De beveiligingscontrole is mislukt omdat de browsercookie ontbrak. Start de koppeling opnieuw in dezelfde browser.",
       "state": "Het antwoord van Google kwam niet overeen met een openstaand koppelingsverzoek. Start de koppeling opnieuw.",
@@ -7182,7 +7142,8 @@
       "already_linked": "Dit Google-account is al gekoppeld aan een ander HealthLog-profiel. Log bij Google in met het account van dit profiel, of ontkoppel het eerst van het andere profiel.",
       "credentials": "De opgeslagen Google-OAuth-gegevens zijn niet meer leesbaar, meestal omdat de versleutelingssleutel van de server is gewijzigd. Sla de Client ID en het Client Secret hierboven opnieuw op.",
       "redirect_uri": "HealthLog kan zijn Google-callbackadres niet opbouwen. Vraag de beheerder om NEXT_PUBLIC_APP_URL in te stellen op het exacte adres waarop HealthLog bereikbaar is (of GOOGLE_HEALTH_REDIRECT_URI op dezelfde origin).",
-      "redirect_https": "Google accepteert alleen een https-callbackadres (http werkt alleen voor localhost). Vraag de beheerder om HealthLog via https aan te bieden en NEXT_PUBLIC_APP_URL op dat adres in te stellen."
+      "redirect_https": "Google accepteert alleen een https-callbackadres (http werkt alleen voor localhost). Vraag de beheerder om HealthLog via https aan te bieden en NEXT_PUBLIC_APP_URL op dat adres in te stellen.",
+      "account_not_linked": "Dit Google-account heeft nog geen Google Health-profiel. Meld je er één keer mee aan in de Google Health-app (of migreer daar je Fitbit-account) en verbind daarna opnieuw."
     },
     "integrations": {
       "withings": {
@@ -9883,8 +9844,6 @@
     "title": "Meldingen per kanaal",
     "eventColumn": "Gebeurtenis",
     "loadError": "Je meldingsvoorkeuren konden niet worden geladen.",
-    "noChannels": "Stel eerst een meldingskanaal in via Instellingen > Integraties.",
-    "goToSettings": "Naar kanaalinstellingen",
     "channelDisabled": "Uitgeschakeld",
     "admin": {
       "deployFailedTitle": "Deployment mislukt: {application}",
@@ -10009,10 +9968,7 @@
       "bodyTaken": "{medication}: door {name} gemarkeerd als ingenomen.",
       "bodySkipped": "{medication}: door {name} gemarkeerd als overgeslagen."
     },
-    "loginRequired": "Log in om je meldingen te beheren.",
     "someChannelsGloballyDisabled": "Een of meer kanalen zijn uitgeschakeld in Instellingen en ontvangen geen meldingen.",
-    "reminderSettingsLink": "Meldingsinstellingen",
-    "channelsLink": "Bezorgkanalen",
     "handover": {
       "claimedTitle": "{name} heeft nu een eigen account",
       "claimedEnd": "{name} heeft het eigen gezondheidsdossier overgenomen. Je toegang is beëindigd.",
@@ -11125,6 +11081,9 @@
         "unit": "Eenheid",
         "unitPlaceholder": "bijv. mg/dL",
         "unitLockedHint": "Zodra deze marker metingen heeft, blijft de eenheid zoals die is. Anders zouden de opgeslagen waarden zonder omrekening in een nieuwe eenheid worden getoond.",
+        "unitStampTitle": "Deze marker de eenheid {unit} geven?",
+        "unitStampBody": "{count, plural, one {De # al opgeslagen waarde neemt die ook over} other {Alle # al opgeslagen waarden nemen die ook over}}, ongewijzigd. Dit kan niet ongedaan worden gemaakt, dus controleer of de eenheid klopt.",
+        "unitStampConfirm": "Eenheid instellen",
         "panel": "Groep",
         "panelPlaceholder": "bijv. Lipiden",
         "panelHint": "Kies een suggestie of typ je eigen groep. Groepen uit de catalogus worden in elke taal herkend.",
@@ -11187,7 +11146,9 @@
         "renal": "Nieren",
         "liver": "Lever",
         "electrolytes": "Elektrolyten",
-        "bloodCount": "Bloedbeeld"
+        "bloodCount": "Bloedbeeld",
+        "vision": "Oogmeting",
+        "hearing": "Gehoortest"
       },
       "desc": {
         "total-cholesterol": "Totaal cholesterol is de som van het cholesterol dat door alle lipoproteïnedeeltjes in het bloed wordt vervoerd, inclusief de LDL-, HDL- en remnantfracties. Cholesterol zelf is een essentiële bouwstof voor celmembranen, hormonen en galzuren. Als los getal is het een grove samenvatting, omdat zowel een gezond HDL-aandeel als een hoog LDL-aandeel het totaal verhoogt; daarom wordt het meestal samen met de afzonderlijke fracties beoordeeld. Het wordt vooral gevolgd als onderdeel van de beoordeling van het cardiovasculaire risico op lange termijn.",
@@ -11228,7 +11189,25 @@
       "fasting-insulin": "Nuchtere insuline",
       "omega-3-index": "Omega-3-index",
       "alkaline-phosphatase": "Alkalische fosfatase (ALP)",
-      "bilirubin-total": "Totaal bilirubine"
+      "bilirubin-total": "Totaal bilirubine",
+      "visual-acuity-right": "Gezichtsscherpte, rechteroog",
+      "visual-acuity-left": "Gezichtsscherpte, linkeroog",
+      "sphere-right": "Sfeer, rechteroog",
+      "sphere-left": "Sfeer, linkeroog",
+      "cylinder-right": "Cilinder, rechteroog",
+      "cylinder-left": "Cilinder, linkeroog",
+      "hearing-250-right": "Gehoordrempel 250 Hz, rechteroor",
+      "hearing-250-left": "Gehoordrempel 250 Hz, linkeroor",
+      "hearing-500-right": "Gehoordrempel 500 Hz, rechteroor",
+      "hearing-500-left": "Gehoordrempel 500 Hz, linkeroor",
+      "hearing-1000-right": "Gehoordrempel 1000 Hz, rechteroor",
+      "hearing-1000-left": "Gehoordrempel 1000 Hz, linkeroor",
+      "hearing-2000-right": "Gehoordrempel 2000 Hz, rechteroor",
+      "hearing-2000-left": "Gehoordrempel 2000 Hz, linkeroor",
+      "hearing-4000-right": "Gehoordrempel 4000 Hz, rechteroor",
+      "hearing-4000-left": "Gehoordrempel 4000 Hz, linkeroor",
+      "hearing-8000-right": "Gehoordrempel 8000 Hz, rechteroor",
+      "hearing-8000-left": "Gehoordrempel 8000 Hz, linkeroor"
     },
     "noteLoadFailed": "De notitie kon niet worden geladen; bij het opslaan blijft ze ongewijzigd.",
     "showingLatestOf": "De laatste {shown} van {total, plural, one {# meting} other {# metingen}} worden getoond",
@@ -11327,7 +11306,8 @@
       "openCollapsed": "Geen",
       "orderWithinGroups": "De volgorde geldt binnen elke categorie.",
       "orderHeading": "Volgorde van de categorieën",
-      "orderDefault": "Tot je er een verplaatst, staan de ingebouwde categorieën in een vaste volgorde, je eigen alfabetisch daarna en {other} als laatste."
+      "orderDefault": "Tot je er een verplaatst, staan de ingebouwde categorieën in een vaste volgorde, je eigen alfabetisch daarna en {other} als laatste.",
+      "singleCategory": "Al je waarden vallen in één categorie, dus de lijst blijft zonder groepen."
     },
     "sourceRange": {
       "fromReport": "Bereik van het lab: {range}",
@@ -13358,7 +13338,7 @@
       "rowMeta": "{days} van {window, plural, one {# dag} other {# dagen}}, ref. {value} {unit} ({authority})",
       "rowMetaNoRef": "{days} van {window, plural, one {# dag} other {# dagen}}",
       "footer": "{tracked} van {total} gevolgde micronutriënten hebben gegevens in deze periode.",
-      "emptyTitle": "Nog geen gegevens over micronutriënten gesynchroniseerd",
+      "info": "Wat je apps hebben vastgelegd, niet alles wat je hebt gegeten: een lage waarde wijst meestal op een gat in de registratie, niet op een tekort. Melden meerdere apps dezelfde dag, dan telt het grootste totaal en komen supplementen erbij.",
       "loadError": "Je gegevens over voedingsstoffen konden niet worden geladen",
       "sourcePart": "{source} {value} {unit}",
       "aboveUpperLimit": "Boven de aanvaardbare bovengrens van inname voor volwassenen van {value} {unit} per dag ({source}).",
@@ -13370,7 +13350,6 @@
         "alpha_tocopherol": "De grens is vastgesteld voor alfa-tocoferol."
       }
     },
-    "sparseNote": "Een laag getal betekent hier meestal dat er weinig is vastgelegd, niet dat er een tekort is. Dagtotalen weerspiegelen wat je apps hebben vastgelegd, niet je totale inname via voeding. Melden een voedingsapp en Apple Health dezelfde dag, dan telt het grootste totaal.",
     "units": {
       "IU": "IE"
     },

@@ -27,6 +27,8 @@
     "disabled": "Disabled",
     "networkError": "Network error",
     "openDatePicker": "Open date picker",
+    "chooseMonth": "Choose month",
+    "chooseYear": "Choose year",
     "openTimePicker": "Open time picker",
     "hours": "Hours",
     "minutes": "Minutes",
@@ -2829,6 +2831,7 @@
       "timeLabel": "Time",
       "doseLabel": "Dose",
       "doseHint": "Pre-filled with the planned dose. Change it only if you took a different amount.",
+      "injectionSiteLabel": "Injection site",
       "countsFor": "Counts for the {time} dose.",
       "countsForLate": "Counts for the {time} dose, as late.",
       "countsForEarly": "Counts for the {time} dose, taken early.",
@@ -5448,63 +5451,23 @@
       "steps": {
         "dashboardOverview": {
           "title": "Your dashboard",
-          "body": "The dashboard pulls every module together at a glance. Long-press a tile to reorder or hide it. Each tile is only as telling as the data behind it, and the modules ahead fill them."
+          "body": "Today at a glance. Long-press a tile to move or hide it."
         },
         "quickAdd": {
           "title": "Logged in seconds",
-          "body": "Use “+ Add” to log any reading in seconds: weight, blood pressure, pulse, glucose. Hidden strength: backdate readings you forgot to enter. Everything you log here feeds trends, the health score, and the AI insights."
-        },
-        "measurements": {
-          "title": "Readings & target ranges",
-          "body": "Measurements shows the history and target range for each metric. Hidden gem: set a target range per value so deviations stand out in color. These series are the basis for the Coach’s correlations and the doctor report."
-        },
-        "medications": {
-          "title": "Medications & intakes",
-          "body": "Medications manages schedules, intakes, stock, and titration. Hidden: recurring plans (RRULE/rolling) and low-stock warnings. Your intake rate feeds the adherence pillar on the dashboard and the AI’s context."
-        },
-        "labs": {
-          "title": "Lab results",
-          "body": "The lab results page captures biomarkers with reference ranges: blood count, cholesterol, HbA1c. Strength: import and FHIR export. Out-of-range lab results resurface as evidence in the insights and the doctor report."
-        },
-        "illness": {
-          "title": "Illness",
-          "body": "Illness records acute episodes and chronic diagnoses with their flares. Hidden: correlate an episode with your readings, and Rest Mode that pauses reminders. That’s how the Coach understands why values drift for a while."
-        },
-        "vorsorge": {
-          "title": "Care",
-          "body": "Care reminds you of screenings and vaccinations on their own interval. Tip: “Done” can create a reading or a lab result directly. Due items appear as reminders and in the doctor report."
-        },
-        "cycle": {
-          "title": "Cycle",
-          "body": "Cycle tracking logs phases and symptoms. Hidden: compare symptoms against mood and sleep. The cycle gives context for swings that would otherwise look unexplained."
-        },
-        "mood": {
-          "title": "Mood",
-          "body": "Mood captures how you feel plus tags in two seconds. Strength: your own tags. Mood trends correlate with sleep, medications, and cycle, and the Coach spots the patterns."
+          "body": "Log a reading in seconds, backdated if you forgot one."
         },
         "insights": {
           "title": "Insights",
-          "body": "Insights is the heart of it: evidence-based, dynamic analysis instead of generic tips. Every statement points at your real data. Hidden: the layout is customizable. Insights pulls together everything the modules above provide."
-        },
-        "coach": {
-          "title": "Coach",
-          "body": "The Coach answers questions about your data in a dialogue, using your history, medications, and lab results as context. Pick your AI provider yourself (your own key or local). It recomputes nothing; it reads the same numbers as the dashboard."
-        },
-        "integrations": {
-          "title": "Integrations",
-          "body": "Integrations sync Withings, WHOOP, Polar, Oura, and Apple Health automatically. Weight, sleep, and recovery fill in without manual typing and feed the insights and Coach in turn."
+          "body": "Analysis of your own data, every statement with its evidence."
         },
         "export": {
           "title": "Doctor report",
-          "body": "The doctor report bundles readings, medications, lab results and check-ups as PDF or FHIR for the visit. This is where every module converges: a complete report only comes from well-kept data."
-        },
-        "achievements": {
-          "title": "Achievements",
-          "body": "Achievements reward consistency: streaks and milestones. A small motivation loop that makes sticking with it easier."
+          "body": "A report for your doctor's visit, as PDF or FHIR."
         },
         "wrapUp": {
           "title": "That’s the tour",
-          "body": "This walkthrough runs once and won't reopen on its own. Everything it covered stays put, and you can turn features on or off any time under Settings > Modules."
+          "body": "Switch modules on or off any time under Settings > Modules."
         }
       }
     },
@@ -5754,10 +5717,6 @@
           "doses": {
             "title": "Medication doses",
             "link": "Open medications"
-          },
-          "cycle": {
-            "title": "Cycle",
-            "link": "Open the notification matrix"
           }
         },
         "snooze": {
@@ -7170,6 +7129,7 @@
     "googleHealthNoCredentials": "Please enter your API credentials above to connect Google Health.",
     "googleHealthOauthConnected": "Google Health connected. The first sync starts in the background.",
     "googleHealthOauthFailed": "Google Health connection failed",
+    "googleHealthOauthGuide": "Setup guide",
     "googleHealthOauthError": {
       "csrf1": "The security check failed because the browser cookie was missing. Please start the connection again in the same browser.",
       "state": "The response from Google did not match any open connection request. Please start the connection again.",
@@ -7182,7 +7142,8 @@
       "already_linked": "This Google account is already connected to another HealthLog profile. Sign in to Google with the account that belongs to this profile, or disconnect it from the other profile first.",
       "credentials": "The saved Google OAuth credentials can no longer be read, usually because the server's encryption key changed. Save the Client ID and Client Secret again above.",
       "redirect_uri": "HealthLog cannot build its Google callback address. Ask the operator to set NEXT_PUBLIC_APP_URL to the exact address HealthLog is reached at (or GOOGLE_HEALTH_REDIRECT_URI on the same origin).",
-      "redirect_https": "Google only accepts an https callback address (http works for localhost alone). Ask the operator to serve HealthLog over https and set NEXT_PUBLIC_APP_URL to that address."
+      "redirect_https": "Google only accepts an https callback address (http works for localhost alone). Ask the operator to serve HealthLog over https and set NEXT_PUBLIC_APP_URL to that address.",
+      "account_not_linked": "This Google account has no Google Health profile yet. Sign in to the Google Health app with it once (or migrate your Fitbit account there), then connect again."
     },
     "integrations": {
       "withings": {
@@ -9883,8 +9844,6 @@
     "title": "Notifications per channel",
     "eventColumn": "Event",
     "loadError": "Notification preferences could not be loaded.",
-    "noChannels": "Configure a notification channel in Settings > Integrations first.",
-    "goToSettings": "Go to channel settings",
     "channelDisabled": "Disabled",
     "admin": {
       "deployFailedTitle": "Deployment failed: {application}",
@@ -10009,10 +9968,7 @@
       "bodyTaken": "{medication}: marked as taken by {name}.",
       "bodySkipped": "{medication}: marked as skipped by {name}."
     },
-    "loginRequired": "Please sign in to manage notifications.",
     "someChannelsGloballyDisabled": "One or more channels are turned off in Settings and won’t receive notifications.",
-    "reminderSettingsLink": "Notification settings",
-    "channelsLink": "Delivery channels",
     "handover": {
       "claimedTitle": "{name} now has their own account",
       "claimedEnd": "{name} took over their health record. Your access has ended.",
@@ -11125,6 +11081,9 @@
         "unit": "Unit",
         "unitPlaceholder": "e.g. mg/dL",
         "unitLockedHint": "Once this marker holds numeric readings, its unit stays as it is. The stored values would otherwise be shown in a new unit without being converted.",
+        "unitStampTitle": "Give this marker the unit {unit}?",
+        "unitStampBody": "{count, plural, one {The # value already stored takes it over too} other {All # values already stored take it over too}}, unchanged. This can't be undone, so check that the unit is right.",
+        "unitStampConfirm": "Set unit",
         "panel": "Panel",
         "panelPlaceholder": "e.g. Lipids",
         "panelHint": "Pick a suggestion or type your own. Catalog panels are recognized in every language.",
@@ -11187,7 +11146,9 @@
         "renal": "Kidney",
         "liver": "Liver",
         "electrolytes": "Electrolytes",
-        "bloodCount": "Blood count"
+        "bloodCount": "Blood count",
+        "vision": "Eye test",
+        "hearing": "Hearing test"
       },
       "desc": {
         "total-cholesterol": "Total cholesterol is the sum of the cholesterol carried across all lipoprotein particles in the blood, including the LDL, HDL, and remnant fractions. Cholesterol itself is an essential building block for cell membranes, hormones, and bile acids. As a single number it is a coarse summary, because both a healthy HDL share and a high LDL share lift the total, so it is usually read alongside the individual fractions. It is tracked mainly as part of long-term cardiovascular risk assessment.",
@@ -11228,7 +11189,25 @@
       "fasting-insulin": "Fasting insulin",
       "omega-3-index": "Omega-3 index",
       "alkaline-phosphatase": "Alkaline phosphatase (ALP)",
-      "bilirubin-total": "Total bilirubin"
+      "bilirubin-total": "Total bilirubin",
+      "visual-acuity-right": "Visual acuity, right eye",
+      "visual-acuity-left": "Visual acuity, left eye",
+      "sphere-right": "Sphere, right eye",
+      "sphere-left": "Sphere, left eye",
+      "cylinder-right": "Cylinder, right eye",
+      "cylinder-left": "Cylinder, left eye",
+      "hearing-250-right": "Hearing threshold 250 Hz, right ear",
+      "hearing-250-left": "Hearing threshold 250 Hz, left ear",
+      "hearing-500-right": "Hearing threshold 500 Hz, right ear",
+      "hearing-500-left": "Hearing threshold 500 Hz, left ear",
+      "hearing-1000-right": "Hearing threshold 1000 Hz, right ear",
+      "hearing-1000-left": "Hearing threshold 1000 Hz, left ear",
+      "hearing-2000-right": "Hearing threshold 2000 Hz, right ear",
+      "hearing-2000-left": "Hearing threshold 2000 Hz, left ear",
+      "hearing-4000-right": "Hearing threshold 4000 Hz, right ear",
+      "hearing-4000-left": "Hearing threshold 4000 Hz, left ear",
+      "hearing-8000-right": "Hearing threshold 8000 Hz, right ear",
+      "hearing-8000-left": "Hearing threshold 8000 Hz, left ear"
     },
     "noteLoadFailed": "Note could not be loaded; it will be kept unchanged when you save.",
     "showingLatestOf": "Showing the latest {shown} of {total, plural, one {# reading} other {# readings}}",
@@ -11327,7 +11306,8 @@
       "openCollapsed": "None",
       "orderWithinGroups": "The order applies within each category.",
       "orderHeading": "Category order",
-      "orderDefault": "Until you move one, built-in categories keep a fixed order, your own follow alphabetically and {other} comes last."
+      "orderDefault": "Until you move one, built-in categories keep a fixed order, your own follow alphabetically and {other} comes last.",
+      "singleCategory": "All your values fall into one category, so the list stays flat."
     },
     "sourceRange": {
       "fromReport": "Lab's range {range}",
@@ -13358,7 +13338,7 @@
       "rowMeta": "{days} of {window, plural, one {# day} other {# days}}, ref {value} {unit} ({authority})",
       "rowMetaNoRef": "{days} of {window, plural, one {# day} other {# days}}",
       "footer": "{tracked} of {total} tracked micronutrients have data in this window.",
-      "emptyTitle": "No micronutrient data synced yet",
+      "info": "What your apps logged, not everything you ate: a low value usually means a gap in logging, not a deficiency. When several apps report the same day, the largest total counts and supplements add to it.",
       "loadError": "Your nutrient data could not be loaded",
       "sourcePart": "{source} {value} {unit}",
       "aboveUpperLimit": "Above the tolerable upper intake level for adults of {value} {unit} a day ({source}).",
@@ -13370,7 +13350,6 @@
         "alpha_tocopherol": "The level is set for alpha-tocopherol."
       }
     },
-    "sparseNote": "A low number here usually means sparse logging, not a deficiency. Day totals reflect what your apps logged, not total dietary intake. When a tracker and Apple Health report the same day, the larger total counts.",
     "units": {
       "IU": "IU"
     },

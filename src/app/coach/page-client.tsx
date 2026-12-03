@@ -259,7 +259,6 @@ export default function CoachPageClient() {
   return (
     <div
       data-slot="coach-page"
-      data-tour-id="coach-hero"
       // Full-bleed conversation surface. The shell renders `/coach` without
       // its centred container, padding or reserved scrollbar gutter, and its
       // `<main>` already clears the top bar and, on phones, the bottom nav,

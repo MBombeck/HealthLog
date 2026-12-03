@@ -229,6 +229,7 @@ function ManagedProfileEditFields({
           </Label>
           <DateField
             id={`managed-profile-edit-dob-${profile.id}`}
+            range="past-long"
             data-slot="managed-profile-edit-dob"
             value={dateOfBirth}
             onChange={setDateOfBirth}

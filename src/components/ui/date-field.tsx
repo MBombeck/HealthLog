@@ -102,6 +102,15 @@ export interface DateFieldProps {
   /** ISO `yyyy-MM-dd`. */
   max?: string;
   placeholder?: string;
+  /**
+   * How far the calendar's month and year selects reach, for fields where an
+   * old date is normal. Unset, the calendar pages month by month.
+   * `past-long`: 120 years back to this month (a date of birth). `past`: 30
+   * years back to this month (a diagnosis, a vaccination, a lab result).
+   * `span`: 30 years back to 10 ahead (a date that may still be coming).
+   * `min` and `max` narrow each one further.
+   */
+  range?: DateFieldRange;
   className?: string;
   "aria-label"?: string;
   "aria-describedby"?: string;
@@ -124,6 +133,7 @@ export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(
       min,
       max,
       placeholder,
+      range,
       className,
       "aria-label": ariaLabel,
       "aria-describedby": ariaDescribedBy,
@@ -251,7 +261,10 @@ export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(
             </button>
           </PopoverTrigger>
         </div>
-        <PopoverContent className="w-auto p-0" align="start">
+        {/* `max-w-none`: under a finger the calendar's 44 px days make it
+            332 px wide, past the popover's 320 px cap, and the last column
+            ran over the edge. The popover still stays inside the viewport. */}
+        <PopoverContent className="w-auto max-w-none p-0" align="start">
           <DateFieldCalendar
             selected={selectedDate}
             onSelect={(d) => {
@@ -260,6 +273,11 @@ export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(
             }}
             disabled={disabledMatchers.length ? disabledMatchers : undefined}
             defaultMonth={selectedDate ?? new Date()}
+            span={
+              range
+                ? calendarSpan(range, { minDate, maxDate, selectedDate })
+                : undefined
+            }
             appLocale={locale}
           />
         </PopoverContent>
@@ -267,6 +285,47 @@ export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(
     );
   },
 );
+
+export type DateFieldRange = "past-long" | "past" | "span";
+
+const YEARS_BACK: Record<DateFieldRange, number> = {
+  "past-long": 120,
+  past: 30,
+  span: 30,
+};
+const SPAN_YEARS_AHEAD = 10;
+
+/**
+ * The first and last month the calendar's month and year selects offer:
+ * the range's reach from `now`, narrowed to `min` / `max`, and widened to
+ * the selected date so a stored value outside the reach still opens on its
+ * own month.
+ */
+export function calendarSpan(
+  range: DateFieldRange,
+  {
+    minDate,
+    maxDate,
+    selectedDate,
+  }: { minDate?: Date; maxDate?: Date; selectedDate?: Date },
+  now: Date = new Date(),
+): { startMonth: Date; endMonth: Date } {
+  let start = new Date(now.getFullYear() - YEARS_BACK[range], 0, 1);
+  let end =
+    range === "span"
+      ? new Date(now.getFullYear() + SPAN_YEARS_AHEAD, 11, 1)
+      : new Date(now.getFullYear(), now.getMonth(), 1);
+  if (minDate && minDate > start) start = monthOf(minDate);
+  if (maxDate) end = monthOf(maxDate);
+  if (selectedDate && selectedDate < start) start = monthOf(selectedDate);
+  if (selectedDate && selectedDate > end) end = monthOf(selectedDate);
+  if (end < start) end = start;
+  return { startMonth: start, endMonth: end };
+}
+
+function monthOf(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), 1);
+}
 
 /** Placeholder that mirrors the active field order, e.g. "DD.MM.YYYY". */
 function formatPlaceholder(
@@ -283,35 +342,78 @@ function formatPlaceholder(
 
 /**
  * Best-effort parse of a free-typed date into ISO `yyyy-MM-dd`. Accepts the
- * active preference's field order with `.`, `/`, or `-` separators, plus a
- * bare ISO string. Returns null when the parts don't form a real calendar
- * date so the caller can reject the draft.
+ * active preference's field order with `.`, `/`, or `-` separators, the same
+ * order typed as bare digits (8 digits with a four-digit year, 6 with a
+ * two-digit one: "30112026" and "301126" in day-month-year), plus a bare ISO
+ * string. Returns null when the parts don't form a real calendar date so the
+ * caller can reject the draft.
+ *
+ * A two-digit year lands in the century that puts it at most 20 years ahead
+ * of `now` and otherwise in the past: in 2026, "46" is 2046 and "47" is 1947.
+ * A birth date typed short reads as the past, an expiry date as the future.
  */
-function parseTypedDate(
+export function parseTypedDate(
   input: string,
   dateFormat: ReturnType<typeof useDateFormatPreference>,
   locale: ReturnType<typeof useTranslations>["locale"],
+  now: Date = new Date(),
 ): string | null {
   // A clean ISO string always wins.
   const isoDirect = parseIsoDate(input);
   if (isoDirect) return toIso(isoDirect);
 
-  const parts = input.split(/[./-]/).map((p) => p.trim());
-  if (parts.length !== 3 || parts.some((p) => p === "" || !/^\d+$/.test(p))) {
-    return null;
-  }
+  const order = resolveOrder(dateFormat, locale);
+  const parts = splitTypedDate(input.trim(), order);
+  if (!parts) return null;
   const nums = parts.map(Number) as [number, number, number];
 
-  const order = resolveOrder(dateFormat, locale);
   let year: number, month: number, day: number;
   if (order === "MDY") [month, day, year] = nums;
   else if (order === "YMD") [year, month, day] = nums;
   else [day, month, year] = nums; // DMY
 
-  if (year < 100) year += year >= 70 ? 1900 : 2000;
+  if (year < 100) year = expandTwoDigitYear(year, now);
   const candidate = `${pad(year, 4)}-${pad(month, 2)}-${pad(day, 2)}`;
   const round = parseIsoDate(candidate);
   return round ? candidate : null;
+}
+
+/**
+ * The three numeric parts of a typed date, in the typed order: split on a
+ * separator, or, for bare digits, cut by the order's field widths (8 digits
+ * carry a four-digit year, 6 a two-digit one). Anything else is null.
+ */
+function splitTypedDate(
+  input: string,
+  order: "DMY" | "MDY" | "YMD",
+): [string, string, string] | null {
+  if (/^\d+$/.test(input)) {
+    if (input.length !== 8 && input.length !== 6) return null;
+    const yearWidth = input.length === 8 ? 4 : 2;
+    if (order === "YMD") {
+      return [
+        input.slice(0, yearWidth),
+        input.slice(yearWidth, yearWidth + 2),
+        input.slice(yearWidth + 2),
+      ];
+    }
+    return [input.slice(0, 2), input.slice(2, 4), input.slice(4)];
+  }
+  const parts = input.split(/[./-]/).map((p) => p.trim());
+  if (parts.length !== 3 || parts.some((p) => p === "" || !/^\d+$/.test(p))) {
+    return null;
+  }
+  return parts as [string, string, string];
+}
+
+/** Two-digit year → full year: at most 20 years ahead of `now`, else past. */
+function expandTwoDigitYear(twoDigit: number, now: Date): number {
+  const current = now.getFullYear();
+  const century = Math.floor(current / 100) * 100;
+  let year = century + twoDigit;
+  if (year > current + 20) year -= 100;
+  else if (year <= current + 20 - 100) year += 100;
+  return year;
 }
 
 function resolveOrder(

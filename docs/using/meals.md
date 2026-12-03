@@ -22,7 +22,10 @@ bridge they are what your tracker reported for the day. Health Connect keeps
 no day totals, so for it HealthLog adds up the day's meals of one app (the
 first in Health Connect's app priority, else the app with the most meals),
 so two apps mirroring the same meals are not counted twice. Across sources
-the largest day total counts. All of this needs the Nutrients module.
+the largest day total counts. The meal lists follow the same choice: a day
+shows only the meals of the source and app its total counts, so a lunch two
+apps both logged appears once and the meals add up to the day's total. All
+of this needs the Nutrients module.
 
 ## Deleting a meal
 

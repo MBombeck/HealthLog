@@ -218,11 +218,7 @@ export function VorsorgeSection({
         <InHeaderSlot>
           <PageHeader
             titleId="vorsorge-section-title"
-            title={
-              <span data-tour-id="vorsorge-hero">
-                {t("measurementReminders.sectionTitle")}
-              </span>
-            }
+            title={t("measurementReminders.sectionTitle")}
             actions={
               <>
                 {wrenchButton}

@@ -76,6 +76,7 @@
       "courseCount": 1,
       "previousCourseEndedOn": null,
       "canStartCourse": false,
+      "offeredInjectionSites": [],
       "nextDueAt": "2026-10-20T07:00:00.000Z",
       "remindersActive": true,
       "nextDueOverdue": false,

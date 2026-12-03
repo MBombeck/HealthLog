@@ -81,10 +81,33 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
+/** Google's refusal for an account without a Google Health profile. */
+const NOT_LINKED_BODY = {
+  error: {
+    code: 400,
+    message: "The account is not linked to Google Health.",
+    status: "FAILED_PRECONDITION",
+    details: [
+      {
+        "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+        reason: "ACCOUNT_NOT_LINKED",
+        domain: "health.googleapis.com",
+      },
+    ],
+  },
+};
+
 /** Google as one account sees it: its profile and identity. */
 function googleAs(
   healthUserId: string,
-  opts: { profileName?: string; identityStatus?: number } = {},
+  opts: {
+    profileName?: string;
+    identityStatus?: number;
+    /** Which read answers Google's `ACCOUNT_NOT_LINKED` refusal. */
+    notLinked?: "profile" | "identity";
+    /** A 400 on the profile read that is not `ACCOUNT_NOT_LINKED`. */
+    profileRefused?: boolean;
+  } = {},
 ) {
   vi.mocked(globalThis.fetch).mockImplementation(async (input) => {
     const url = urlOf(input);
@@ -96,12 +119,20 @@ function googleAs(
       });
     }
     if (url === PROFILE_URL) {
+      if (opts.notLinked === "profile") return json(NOT_LINKED_BODY, 400);
+      if (opts.profileRefused) {
+        return json(
+          { error: { code: 400, status: "INVALID_ARGUMENT", message: "bad" } },
+          400,
+        );
+      }
       return json({
         name: opts.profileName ?? `users/${healthUserId}/profile`,
         age: 40,
       });
     }
     if (url === IDENTITY_URL) {
+      if (opts.notLinked === "identity") return json(NOT_LINKED_BODY, 400);
       if (opts.identityStatus && opts.identityStatus !== 200) {
         return json(
           { error: { code: opts.identityStatus } },
@@ -228,6 +259,28 @@ describe("Google Health account id", () => {
     googleAs("555", { profileName: "users/me/profile", identityStatus: 403 });
     expect(await connect(SECOND)).toContain("googleHealth=connected");
     expect(await storedId(SECOND)).toBeNull();
+  });
+});
+
+describe("Google Health account without a Google Health profile", () => {
+  it("names the refusal from the profile read and stores nothing", async () => {
+    googleAs("666", { notLinked: "profile" });
+    const location = await connect(FIRST);
+    expect(location).toContain("googleHealth=error");
+    expect(location).toContain("reason=account_not_linked");
+    expect(await storedId(FIRST)).toBeUndefined();
+  });
+
+  it("names the refusal from the identity read and stores nothing", async () => {
+    googleAs("777", { profileName: "users/me/profile", notLinked: "identity" });
+    expect(await connect(FIRST)).toContain("reason=account_not_linked");
+    expect(await storedId(FIRST)).toBeUndefined();
+  });
+
+  it("keeps the generic token reason for any other profile refusal", async () => {
+    googleAs("888", { profileRefused: true });
+    expect(await connect(FIRST)).toContain("reason=token");
+    expect(await storedId(FIRST)).toBeUndefined();
   });
 });
 

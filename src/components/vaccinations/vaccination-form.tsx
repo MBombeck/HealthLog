@@ -227,6 +227,7 @@ export function VaccinationForm({
       >
         <DateField
           id="vaccination-occurred-at"
+          range="past"
           value={draft.occurredAt}
           onChange={(value) => patch({ occurredAt: value })}
           max={todayLocal()}

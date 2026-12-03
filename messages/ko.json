@@ -27,6 +27,8 @@
     "disabled": "비활성",
     "networkError": "네트워크 오류",
     "openDatePicker": "날짜 선택기 열기",
+    "chooseMonth": "월 선택",
+    "chooseYear": "연도 선택",
     "openTimePicker": "시각 선택기 열기",
     "hours": "시",
     "minutes": "분",
@@ -2829,6 +2831,7 @@
       "timeLabel": "시간",
       "doseLabel": "용량",
       "doseHint": "계획된 용량이 채워져 있어요. 다른 양을 복용했을 때만 바꾸세요.",
+      "injectionSiteLabel": "주사 부위",
       "countsFor": "{time} 복용분으로 기록돼요.",
       "countsForLate": "{time} 복용분으로, 늦게 복용한 것으로 기록돼요.",
       "countsForEarly": "{time} 복용분으로, 일찍 복용한 것으로 기록돼요.",
@@ -5448,63 +5451,23 @@
       "steps": {
         "dashboardOverview": {
           "title": "내 대시보드",
-          "body": "대시보드는 모든 모듈을 한눈에 모아 보여줘요. 타일을 길게 누르면 순서를 바꾸거나 숨길 수 있어요. 타일은 그 뒤에 쌓인 데이터만큼만 말해 줘요. 앞으로 나올 모듈들이 그 데이터를 채워요."
+          "body": "오늘을 한눈에. 타일을 길게 눌러 옮기거나 숨기세요."
         },
         "quickAdd": {
           "title": "몇 초면 기록 끝",
-          "body": "'+ 추가'로 체중, 혈압, 맥박, 혈당 등 어떤 측정값이든 몇 초 만에 기록해요. 숨은 강점: 깜빡한 측정값을 지난 날짜로 넣을 수 있어요. 여기서 기록한 건 모두 추이, 건강 점수, AI 인사이트로 이어져요."
-        },
-        "measurements": {
-          "title": "측정값과 목표 범위",
-          "body": "측정에서는 지표별 기록과 목표 범위를 볼 수 있어요. 숨은 보석: 값마다 목표 범위를 정해 두면 벗어난 값이 색으로 눈에 띄어요. 이 기록들이 코치의 상관관계 분석과 진료용 리포트의 바탕이 돼요."
-        },
-        "medications": {
-          "title": "복약과 복용 기록",
-          "body": "복약에서 일정, 복용, 재고, 용량 조절을 관리해요. 숨은 기능: 반복 일정(RRULE/롤링)과 재고 부족 경고가 있어요. 복용률은 대시보드의 복약 순응도 항목과 AI의 맥락으로 쓰여요."
-        },
-        "labs": {
-          "title": "검사 결과",
-          "body": "검사 결과에서는 혈액검사, 콜레스테롤, HbA1c 같은 지표를 참고 범위와 함께 기록해요. 강점: 불러오기와 FHIR 내보내기. 참고 범위를 벗어난 결과는 인사이트와 진료용 리포트에 근거로 다시 등장해요."
-        },
-        "illness": {
-          "title": "아픈 날",
-          "body": "아픈 날에서는 급성 증상과 만성 진단, 악화 시기를 기록해요. 숨은 기능: 증상을 내 측정값과 견줘 보고, 알림을 멈추는 휴식 모드도 있어요. 값이 한동안 흔들리는 이유를 코치가 이렇게 이해해요."
-        },
-        "vorsorge": {
-          "title": "건강검진",
-          "body": "건강검진은 검사와 예방접종을 각자의 주기에 맞춰 알려 줘요. 팁: '완료'를 누르면 측정값이나 검사 결과를 바로 만들 수 있어요. 받을 때가 된 항목은 알림과 진료용 리포트에 나타나요."
-        },
-        "cycle": {
-          "title": "생리 주기",
-          "body": "주기 기록으로 시기와 증상을 남겨요. 숨은 기능: 증상을 기분·수면과 비교해 볼 수 있어요. 주기를 알면 설명되지 않던 변화의 맥락이 보여요."
-        },
-        "mood": {
-          "title": "기분",
-          "body": "기분은 지금 느낌과 태그를 2초 만에 남겨요. 강점: 나만의 태그. 기분 추이는 수면, 약, 주기와 맞물리고, 코치가 그 패턴을 찾아 줘요."
+          "body": "몇 초 만에 측정값을 기록하고, 지난 날짜로도 입력할 수 있어요."
         },
         "insights": {
           "title": "인사이트",
-          "body": "인사이트가 핵심이에요. 뻔한 조언 대신 근거 기반의 동적 분석이라, 모든 문장이 실제 내 데이터를 가리켜요. 숨은 기능: 레이아웃을 원하는 대로 바꿀 수 있어요. 앞의 모듈들이 모은 것을 인사이트가 한데 엮어요."
-        },
-        "coach": {
-          "title": "코치",
-          "body": "코치는 내 기록, 약, 검사 결과를 맥락 삼아 대화로 질문에 답해요. AI 제공자는 직접 고르면 돼요(내 키 또는 로컬). 새로 계산하지 않고 대시보드와 같은 숫자를 읽어요."
-        },
-        "integrations": {
-          "title": "연동",
-          "body": "연동하면 Withings, WHOOP, Polar, Oura, Apple Health가 자동으로 동기화돼요. 체중, 수면, 회복이 직접 입력 없이 채워지고, 그게 다시 인사이트와 코치로 이어져요."
+          "body": "내 데이터 분석, 모든 내용에 근거가 있어요."
         },
         "export": {
           "title": "진료용 리포트",
-          "body": "진료용 리포트는 측정값, 약, 검사 결과, 건강검진을 PDF나 FHIR로 묶어 진료에 가져갈 수 있게 해 줘요. 모든 모듈이 여기서 만나요. 잘 쌓인 데이터라야 온전한 리포트가 나와요."
-        },
-        "achievements": {
-          "title": "업적",
-          "body": "업적은 꾸준함에 보상을 줘요: 연속 기록과 이정표. 계속하기 쉽게 만드는 작은 동기 장치예요."
+          "body": "진료용 보고서, PDF 또는 FHIR."
         },
         "wrapUp": {
           "title": "둘러보기 끝",
-          "body": "이 안내는 한 번만 나오고 저절로 다시 열리지 않아요. 살펴본 내용은 그대로 있고, 설정 > 모듈에서 언제든 기능을 켜고 끌 수 있어요."
+          "body": "설정 > 모듈에서 언제든 모듈을 켜고 끌 수 있어요."
         }
       }
     },
@@ -5754,10 +5717,6 @@
           "doses": {
             "title": "약 복용",
             "link": "약 열기"
-          },
-          "cycle": {
-            "title": "주기",
-            "link": "알림 표 열기"
           }
         },
         "snooze": {
@@ -7170,6 +7129,7 @@
     "googleHealthNoCredentials": "Google Health를 연결하려면 위에 API 자격 증명을 입력해 주세요.",
     "googleHealthOauthConnected": "Google Health를 연결했어요. 첫 동기화가 백그라운드에서 시작돼요.",
     "googleHealthOauthFailed": "Google Health 연결에 실패했어요",
+    "googleHealthOauthGuide": "설정 가이드",
     "googleHealthOauthError": {
       "csrf1": "브라우저 쿠키가 없어서 보안 확인에 실패했어요. 같은 브라우저에서 연결을 다시 시작해 주세요.",
       "state": "Google의 응답이 진행 중인 연결 요청과 맞지 않아요. 연결을 다시 시작해 주세요.",
@@ -7182,7 +7142,8 @@
       "already_linked": "이 Google 계정은 이미 다른 HealthLog 프로필에 연결되어 있어요. 이 프로필의 Google 계정으로 로그인하거나, 먼저 다른 프로필에서 연결을 해제해 주세요.",
       "credentials": "저장된 Google OAuth 자격 증명을 더 이상 읽을 수 없어요. 보통 서버의 암호화 키가 바뀐 경우예요. 위에서 Client ID와 Client Secret을 다시 저장해 주세요.",
       "redirect_uri": "HealthLog가 Google 콜백 주소를 만들 수 없어요. 운영자에게 NEXT_PUBLIC_APP_URL을 HealthLog에 접속하는 정확한 주소로 설정해 달라고 요청해 주세요(또는 같은 오리진의 GOOGLE_HEALTH_REDIRECT_URI).",
-      "redirect_https": "Google은 https 콜백 주소만 받아요(http는 localhost에서만 돼요). 운영자에게 HealthLog를 https로 제공하고 NEXT_PUBLIC_APP_URL을 그 주소로 설정해 달라고 요청해 주세요."
+      "redirect_https": "Google은 https 콜백 주소만 받아요(http는 localhost에서만 돼요). 운영자에게 HealthLog를 https로 제공하고 NEXT_PUBLIC_APP_URL을 그 주소로 설정해 달라고 요청해 주세요.",
+      "account_not_linked": "이 Google 계정에는 아직 Google Health 프로필이 없어요. 이 계정으로 Google Health 앱에 한 번 로그인하거나(또는 Fitbit 계정을 그곳으로 이전하고) 다시 연결해 주세요."
     },
     "integrations": {
       "withings": {
@@ -9883,8 +9844,6 @@
     "title": "채널별 알림",
     "eventColumn": "이벤트",
     "loadError": "알림 설정을 불러오지 못했어요.",
-    "noChannels": "설정 > 연동에서 알림 채널을 먼저 설정해 주세요.",
-    "goToSettings": "채널 설정으로 이동",
     "channelDisabled": "사용 안 함",
     "admin": {
       "deployFailedTitle": "배포 실패: {application}",
@@ -10009,10 +9968,7 @@
       "bodyTaken": "{medication}: {name} 님이 복용으로 표시했어요.",
       "bodySkipped": "{medication}: {name} 님이 건너뜀으로 표시했어요."
     },
-    "loginRequired": "알림을 관리하려면 로그인해 주세요.",
     "someChannelsGloballyDisabled": "설정에서 꺼둔 채널이 있어서 그 채널로는 알림을 받지 못해요.",
-    "reminderSettingsLink": "알림 설정",
-    "channelsLink": "전송 채널",
     "handover": {
       "claimedTitle": "{name} 님에게 이제 자신의 계정이 있습니다",
       "claimedEnd": "{name} 님이 자신의 건강 기록을 넘겨받았습니다. 내 접근 권한은 종료되었습니다.",
@@ -11125,6 +11081,9 @@
         "unit": "단위",
         "unitPlaceholder": "예: mg/dL",
         "unitLockedHint": "이 마커에 기록된 값이 있으면 단위는 그대로 유지돼요. 그렇지 않으면 저장된 값이 변환되지 않은 채 새 단위로 표시돼요.",
+        "unitStampTitle": "이 마커의 단위를 {unit}(으)로 정할까요?",
+        "unitStampBody": "{count, plural, other {이미 저장된 값 #개도 그대로 이 단위를 갖게 돼요}}. 되돌릴 수 없으니 단위가 맞는지 확인하세요.",
+        "unitStampConfirm": "단위 설정",
         "panel": "패널",
         "panelPlaceholder": "예: 지질",
         "panelHint": "제안에서 고르거나 직접 입력하세요. 카탈로그 패널은 모든 언어에서 인식돼요.",
@@ -11187,7 +11146,9 @@
         "renal": "신장",
         "liver": "간",
         "electrolytes": "전해질",
-        "bloodCount": "혈구 수치"
+        "bloodCount": "혈구 수치",
+        "vision": "시력 검사",
+        "hearing": "청력 검사"
       },
       "desc": {
         "total-cholesterol": "총콜레스테롤은 혈액 속 모든 지단백 입자가 나르는 콜레스테롤의 합으로, LDL과 HDL, 잔여 분획을 모두 포함해요. 콜레스테롤 자체는 세포막과 호르몬, 담즙산을 만드는 필수 재료예요. 다만 하나의 숫자로는 거친 요약이에요. 건강한 HDL 비중도, 높은 LDL 비중도 총량을 함께 올리기 때문에 보통 개별 분획과 함께 읽어요. 주로 장기적인 심혈관 위험 평가의 일부로 관리해요.",
@@ -11228,7 +11189,25 @@
       "fasting-insulin": "공복 인슐린",
       "omega-3-index": "오메가3 지수",
       "alkaline-phosphatase": "알칼리성 인산분해효소(ALP)",
-      "bilirubin-total": "총빌리루빈"
+      "bilirubin-total": "총빌리루빈",
+      "visual-acuity-right": "시력, 오른쪽 눈",
+      "visual-acuity-left": "시력, 왼쪽 눈",
+      "sphere-right": "구면 도수, 오른쪽 눈",
+      "sphere-left": "구면 도수, 왼쪽 눈",
+      "cylinder-right": "원주 도수, 오른쪽 눈",
+      "cylinder-left": "원주 도수, 왼쪽 눈",
+      "hearing-250-right": "청력 역치 250 Hz, 오른쪽 귀",
+      "hearing-250-left": "청력 역치 250 Hz, 왼쪽 귀",
+      "hearing-500-right": "청력 역치 500 Hz, 오른쪽 귀",
+      "hearing-500-left": "청력 역치 500 Hz, 왼쪽 귀",
+      "hearing-1000-right": "청력 역치 1000 Hz, 오른쪽 귀",
+      "hearing-1000-left": "청력 역치 1000 Hz, 왼쪽 귀",
+      "hearing-2000-right": "청력 역치 2000 Hz, 오른쪽 귀",
+      "hearing-2000-left": "청력 역치 2000 Hz, 왼쪽 귀",
+      "hearing-4000-right": "청력 역치 4000 Hz, 오른쪽 귀",
+      "hearing-4000-left": "청력 역치 4000 Hz, 왼쪽 귀",
+      "hearing-8000-right": "청력 역치 8000 Hz, 오른쪽 귀",
+      "hearing-8000-left": "청력 역치 8000 Hz, 왼쪽 귀"
     },
     "noteLoadFailed": "메모를 불러오지 못했어요. 저장해도 메모는 그대로 유지돼요.",
     "showingLatestOf": "측정값 {total, plural, other {#개}} 중 최근 {shown}개를 보여주고 있어요",
@@ -11327,7 +11306,8 @@
       "openCollapsed": "없음",
       "orderWithinGroups": "순서는 각 카테고리 안에서 적용돼요.",
       "orderHeading": "카테고리 순서",
-      "orderDefault": "직접 옮기기 전에는 기본 카테고리가 정해진 순서로, 직접 만든 카테고리가 가나다순으로 이어지고 {other}가 마지막에 와요."
+      "orderDefault": "직접 옮기기 전에는 기본 카테고리가 정해진 순서로, 직접 만든 카테고리가 가나다순으로 이어지고 {other}가 마지막에 와요.",
+      "singleCategory": "모든 값이 한 카테고리에 속해 있어 목록을 그룹으로 나누지 않습니다."
     },
     "sourceRange": {
       "fromReport": "검사기관 범위 {range}",
@@ -13358,7 +13338,7 @@
       "rowMeta": "{window, plural, other {#일}} 중 {days}일, 기준 {value} {unit} ({authority})",
       "rowMetaNoRef": "{window, plural, other {#일}} 중 {days}일",
       "footer": "이 기간에 데이터가 있는 미량영양소는 추적 중인 {total}개 중 {tracked}개예요.",
-      "emptyTitle": "아직 동기화된 미량영양소 데이터가 없어요",
+      "info": "앱이 기록한 양이지 먹은 전부가 아니에요. 수치가 낮은 건 보통 결핍이 아니라 기록 공백이에요. 여러 앱이 같은 날을 보고하면 가장 큰 합계가 반영되고 보충제는 그 위에 더해져요.",
       "loadError": "영양소 데이터를 불러오지 못했어요",
       "sourcePart": "{source} {value} {unit}",
       "aboveUpperLimit": "성인 하루 상한 섭취량 {value} {unit}을(를) 넘었어요 ({source}).",
@@ -13370,7 +13350,6 @@
         "alpha_tocopherol": "이 상한은 알파토코페롤 기준이에요."
       }
     },
-    "sparseNote": "여기 수치가 낮은 건 보통 결핍이 아니라 기록이 드물다는 뜻이에요. 하루 합계는 앱이 기록한 양만 반영하고, 전체 식이 섭취량은 아니에요. 식단 기록 앱과 Apple Health가 같은 날을 보고하면 더 큰 합계가 반영돼요.",
     "units": {
       "IU": "IU"
     },

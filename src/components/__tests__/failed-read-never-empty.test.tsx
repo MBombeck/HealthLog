@@ -142,16 +142,15 @@ describe("micronutrients card", () => {
     expect(html).not.toContain('data-slot="query-error-card"');
     expect(html).toContain(mn.loadError);
     expect(html).toContain(en.common.retry);
-    expect(html).not.toContain(mn.emptyTitle);
+    expect(html).toContain('data-slot="nutrients-micronutrients-card"');
   });
 
-  it("still renders the empty state when the record is genuinely empty", () => {
+  it("renders nothing when the record genuinely has no micronutrients", () => {
     const client = makeClient();
     client.setQueryData(queryKeys.nutrientIntake(30), { nutrients: [] });
     const html = render(<MicronutrientsCard />, client);
 
-    expect(html).not.toContain('data-slot="nutrients-micronutrients-error"');
-    expect(html).toContain(mn.emptyTitle);
+    expect(html).toBe("");
   });
 });
 

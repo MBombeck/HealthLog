@@ -19,8 +19,15 @@ import { loadDocument } from "@/lib/navigation/load-document";
 import { queryKeys } from "@/lib/query-keys";
 import { detectBrowserTimezone } from "@/lib/tz/format";
 
-/** Inside the auth layout, which brings its own gutter and centring. */
-const FRAME_CLASS = "px-0 pt-0 md:pt-6 md:pb-6";
+/**
+ * Inside the auth layout, which brings its own gutter and centres its child.
+ * The frame stretches to the layout's full height instead, so these screens
+ * start at the same top edge as the setup screens after them (the auth
+ * layout's 24 px plus 40 px is the frame's own 64 px from `md`), hold their
+ * action row at the bottom edge on a phone, and from `md` take the same
+ * content width (the frame's own side padding).
+ */
+const FRAME_CLASS = "self-stretch px-0 pt-0 md:px-4 md:pt-10 md:pb-10";
 
 /**
  * The start of a fresh server (1.50), on `/auth/register`, before any

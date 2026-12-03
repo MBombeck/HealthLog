@@ -30,8 +30,13 @@ vi.mock("@/lib/db", () => ({
     medicationSchedule: {
       deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
-    // The low-stock preferences behind `lowStockTriggerDays`.
-    user: { findUnique: vi.fn().mockResolvedValue(null) },
+    // The low-stock preferences behind `lowStockTriggerDays` and the account
+    // exclusion behind `offeredInjectionSites` (#1784).
+    user: {
+      findUnique: vi
+        .fn()
+        .mockResolvedValue({ globalExcludedInjectionSites: [] }),
+    },
     $transaction: vi.fn(),
   },
 }));

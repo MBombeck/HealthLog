@@ -19,7 +19,8 @@
  * not a second spelling of `"1"`: the unity refuses a reading in mg/dL, an
  * empty unit takes it. Both hold no number in a unit, so the editor shows
  * both as "no unit" (`markerHasNoUnit`), and the unit lock, which guards the
- * numbers stored under a unit, never fires on either while they hold none.
+ * numbers stored under a unit, never fires on either: a unit named later is
+ * taken by the numbers the marker already holds, unchanged.
  *
  * Pure and dependency-free.
  */
@@ -76,4 +77,4 @@ export const LAB_UNIT_DESCRIPTION =
   'The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `"1"`, the UCUM unity, means the value has no unit: a ratio or an index such as INR or cholesterol/HDL. It is an explicit choice and a unit of its own: it matches only `"1"`, so a reading without a unit is refused under a marker kept in a real unit and the other way round. Clients show nothing beside such a value. An empty unit on a numeric value is never read as `"1"` and stays refused.';
 
 /** How the API contract describes a marker's stored unit. */
-export const BIOMARKER_UNIT_DESCRIPTION = `${LAB_UNIT_DESCRIPTION} On a marker, an empty unit means none has been chosen yet: the marker was minted from a text result, and its first numeric reading gives it that reading's unit. It is not the unity: it holds no number, so a \`PUT\` may set any unit on it. The range a marker without a unit (empty or \`"1"\`) holds came with none: a \`PUT\` that gives it a real unit clears each bound it does not send.`;
+export const BIOMARKER_UNIT_DESCRIPTION = `${LAB_UNIT_DESCRIPTION} On a marker, an empty unit means none has been chosen yet: the marker was minted from a text result, and its first numeric reading gives it that reading's unit. A \`PUT\` may set a unit on a marker without one (empty or \`"1"\`) even while it holds numbers: they state no unit, so they are stored under the new one unchanged. The range a marker without a unit (empty or \`"1"\`) holds came with none: a \`PUT\` that gives it a real unit clears each bound it does not send.`;

@@ -38,6 +38,8 @@ export interface LedgerAddDialogProps {
   medicationName: string;
   /** The medication's configured dose, the dose field's starting value. */
   medicationDose?: string;
+  /** #1784 — the sites the server offers for the medication. */
+  offeredInjectionSites?: string[];
   schedules: LedgerSchedule[];
   /** The history's ledger key, refreshed alongside the medication reads. */
   ledgerKey: QueryKey;
@@ -49,6 +51,7 @@ export function LedgerAddDialog({
   medicationId,
   medicationName,
   medicationDose = "",
+  offeredInjectionSites,
   schedules,
   ledgerKey,
 }: LedgerAddDialogProps) {
@@ -64,8 +67,15 @@ export function LedgerAddDialog({
       name: medicationName,
       dose: medicationDose,
       schedules,
+      offeredInjectionSites,
     }),
-    [medicationId, medicationName, medicationDose, schedules],
+    [
+      medicationId,
+      medicationName,
+      medicationDose,
+      schedules,
+      offeredInjectionSites,
+    ],
   );
   const form = useIntakeFormState({ medication });
   const [busy, setBusy] = useState(false);

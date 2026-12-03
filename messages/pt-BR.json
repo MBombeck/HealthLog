@@ -27,6 +27,8 @@
     "disabled": "Desativado",
     "networkError": "Erro de rede",
     "openDatePicker": "Abrir seletor de data",
+    "chooseMonth": "Escolher mês",
+    "chooseYear": "Escolher ano",
     "openTimePicker": "Abrir seletor de horário",
     "hours": "Horas",
     "minutes": "Minutos",
@@ -2829,6 +2831,7 @@
       "timeLabel": "Horário",
       "doseLabel": "Dose",
       "doseHint": "Pré-preenchida com a dose prevista. Mude só se tomou outra quantidade.",
+      "injectionSiteLabel": "Local da injeção",
       "countsFor": "Conta para a dose das {time}.",
       "countsForLate": "Conta para a dose das {time}, como atrasada.",
       "countsForEarly": "Conta para a dose das {time}, tomada antes da hora.",
@@ -5448,63 +5451,23 @@
       "steps": {
         "dashboardOverview": {
           "title": "Seu painel",
-          "body": "O painel reúne todos os módulos de relance. Pressione longamente um bloco para reordenar ou ocultá-lo. Cada bloco só é tão informativo quanto os dados por trás dele, e os módulos à frente os preenchem."
+          "body": "Seu dia num relance. Toque e segure um bloco para movê-lo ou ocultá-lo."
         },
         "quickAdd": {
           "title": "Registrado em segundos",
-          "body": "Use “+ Adicionar” para registrar qualquer leitura em segundos: peso, pressão arterial, pulso, glicose. Força oculta: retrodate leituras que esqueceu de inserir. Tudo que registra aqui alimenta tendências, a pontuação de saúde e os insights de IA."
-        },
-        "measurements": {
-          "title": "Leituras e faixas alvo",
-          "body": "Medições mostra o histórico e a faixa alvo de cada métrica. Joia oculta: defina uma faixa alvo por valor para que desvios se destaquem em cor. Essas séries são a base para as correlações do Coach e o relatório médico."
-        },
-        "medications": {
-          "title": "Medicamentos e tomadas",
-          "body": "Medicamentos gerencia cronogramas, tomadas, estoque e titulação. Ocultos: planos recorrentes (RRULE/contínuos) e alertas de estoque baixo. Sua taxa de tomadas alimenta o pilar de adesão no painel e o contexto da IA."
-        },
-        "labs": {
-          "title": "Resultados laboratoriais",
-          "body": "Resultados laboratoriais registra biomarcadores com faixas de referência: hemograma, colesterol, HbA1c. Força: importação e exportação FHIR. Resultados laboratoriais fora da faixa ressurgem como evidência nos insights e no relatório médico."
-        },
-        "illness": {
-          "title": "Doenças",
-          "body": "Doenças registra episódios agudos e diagnósticos crônicos com seus surtos. Oculto: correlacione um episódio com suas leituras e o Modo de Repouso que pausa lembretes. É assim que o Coach entende por que os valores oscilam por um tempo."
-        },
-        "vorsorge": {
-          "title": "Prevenção",
-          "body": "Prevenção lembra você de triagens e vacinas no seu próprio intervalo. Dica: “Concluído” pode criar uma leitura ou resultado laboratorial diretamente. Itens previstos aparecem como lembretes e no relatório médico."
-        },
-        "cycle": {
-          "title": "Ciclo",
-          "body": "O acompanhamento do ciclo registra fases e sintomas. Oculto: compare sintomas com humor e sono. O ciclo dá contexto para oscilações que de outra forma pareceriam inexplicáveis."
-        },
-        "mood": {
-          "title": "Humor",
-          "body": "Humor captura como você se sente mais tags em dois segundos. Força: suas próprias tags. Tendências de humor se correlacionam com sono, medicamentos e ciclo, e o Coach identifica os padrões."
+          "body": "Uma medição em segundos, inclusive com data anterior."
         },
         "insights": {
           "title": "Insights",
-          "body": "Insights é o coração disso: análise dinâmica baseada em evidências em vez de dicas genéricas. Cada afirmação aponta para seus dados reais. Oculto: o layout é personalizável. Insights reúne tudo que os módulos acima fornecem."
-        },
-        "coach": {
-          "title": "Coach",
-          "body": "O Coach responde perguntas sobre seus dados em diálogo, usando seu histórico, medicamentos e resultados laboratoriais como contexto. Escolha seu provedor de IA você mesmo (sua própria chave ou local). Ele não recalcula nada; lê os mesmos números que o painel."
-        },
-        "integrations": {
-          "title": "Integrações",
-          "body": "Integrações sincronizam Withings, WHOOP, Polar, Oura e Apple Health automaticamente. Peso, sono e recuperação se preenchem sem digitação manual e alimentam os insights e o Coach por sua vez."
+          "body": "Análises dos seus próprios dados, cada afirmação com sua evidência."
         },
         "export": {
           "title": "Relatório médico",
-          "body": "O relatório médico reúne leituras, medicamentos, resultados laboratoriais e check-ups em PDF ou FHIR para a consulta. É aqui que todos os módulos convergem: um relatório completo só vem de dados bem mantidos."
-        },
-        "achievements": {
-          "title": "Conquistas",
-          "body": "Conquistas recompensam consistência: sequências e marcos. Um pequeno ciclo de motivação que facilita manter o hábito."
+          "body": "Um relatório para a consulta médica, em PDF ou FHIR."
         },
         "wrapUp": {
           "title": "Esse é o tour",
-          "body": "Este passo a passo roda uma vez e não reabre sozinho. Tudo que cobriu permanece, e você pode ligar ou desligar recursos a qualquer momento em Configurações > Módulos."
+          "body": "Ative ou desative módulos quando quiser em Configurações > Módulos."
         }
       }
     },
@@ -5754,10 +5717,6 @@
           "doses": {
             "title": "Doses de medicamentos",
             "link": "Abrir medicamentos"
-          },
-          "cycle": {
-            "title": "Ciclo",
-            "link": "Abrir a matriz de notificações"
           }
         },
         "snooze": {
@@ -7170,6 +7129,7 @@
     "googleHealthNoCredentials": "Digite suas credenciais de API acima para conectar o Google Health.",
     "googleHealthOauthConnected": "Google Health conectado. A primeira sincronização começa em segundo plano.",
     "googleHealthOauthFailed": "Falha na conexão com o Google Health",
+    "googleHealthOauthGuide": "Guia de configuração",
     "googleHealthOauthError": {
       "csrf1": "A verificação de segurança falhou porque o cookie do navegador estava ausente. Inicie a conexão novamente no mesmo navegador.",
       "state": "A resposta do Google não correspondeu a nenhuma solicitação de conexão aberta. Inicie a conexão novamente.",
@@ -7182,7 +7142,8 @@
       "already_linked": "Esta conta Google já está conectada a outro perfil do HealthLog. Entre no Google com a conta que pertence a este perfil ou desconecte-a do outro perfil primeiro.",
       "credentials": "As credenciais OAuth do Google salvas não podem mais ser lidas, geralmente porque a chave de criptografia do servidor mudou. Salve novamente o Client ID e o Client Secret acima.",
       "redirect_uri": "O HealthLog não consegue montar seu endereço de retorno do Google. Peça ao operador para definir NEXT_PUBLIC_APP_URL com o endereço exato em que o HealthLog é acessado (ou GOOGLE_HEALTH_REDIRECT_URI na mesma origem).",
-      "redirect_https": "O Google só aceita um endereço de retorno https (http funciona apenas para localhost). Peça ao operador para servir o HealthLog por https e definir NEXT_PUBLIC_APP_URL com esse endereço."
+      "redirect_https": "O Google só aceita um endereço de retorno https (http funciona apenas para localhost). Peça ao operador para servir o HealthLog por https e definir NEXT_PUBLIC_APP_URL com esse endereço.",
+      "account_not_linked": "Esta conta do Google ainda não tem um perfil do Google Health. Entre uma vez com ela no app Google Health (ou migre sua conta Fitbit para lá) e conecte de novo."
     },
     "integrations": {
       "withings": {
@@ -9883,8 +9844,6 @@
     "title": "Notificações por canal",
     "eventColumn": "Evento",
     "loadError": "Não foi possível carregar as preferências de notificação.",
-    "noChannels": "Configure primeiro um canal de notificação em Configurações > Integrações.",
-    "goToSettings": "Ir para as configurações de canais",
     "channelDisabled": "Desativado",
     "admin": {
       "deployFailedTitle": "Falha na implantação: {application}",
@@ -10009,10 +9968,7 @@
       "bodyTaken": "{medication}: marcada como tomada por {name}.",
       "bodySkipped": "{medication}: marcada como pulada por {name}."
     },
-    "loginRequired": "Faça login para gerenciar as notificações.",
     "someChannelsGloballyDisabled": "Um ou mais canais estão desativados nas Configurações e não receberão notificações.",
-    "reminderSettingsLink": "Configurações de notificações",
-    "channelsLink": "Canais de entrega",
     "handover": {
       "claimedTitle": "{name} agora tem sua própria conta",
       "claimedEnd": "{name} assumiu o próprio registro de saúde. Seu acesso terminou.",
@@ -11125,6 +11081,9 @@
         "unit": "Unidade",
         "unitPlaceholder": "ex.: mg/dL",
         "unitLockedHint": "Depois que este marcador tiver leituras, sua unidade permanece como está. Caso contrário, os valores armazenados seriam exibidos em uma nova unidade sem serem convertidos.",
+        "unitStampTitle": "Dar a este marcador a unidade {unit}?",
+        "unitStampBody": "{count, plural, one {O # valor já armazenado também a adota} other {Todos os # valores já armazenados também a adotam}}, sem alteração. Isso não pode ser desfeito, então confira se a unidade está correta.",
+        "unitStampConfirm": "Definir unidade",
         "panel": "Painel",
         "panelPlaceholder": "ex.: Lipídios",
         "panelHint": "Escolha uma sugestão ou digite o seu. Os painéis do catálogo são reconhecidos em todos os idiomas.",
@@ -11187,7 +11146,9 @@
         "renal": "Rins",
         "liver": "Fígado",
         "electrolytes": "Eletrólitos",
-        "bloodCount": "Hemograma"
+        "bloodCount": "Hemograma",
+        "vision": "Exame de vista",
+        "hearing": "Exame de audição"
       },
       "desc": {
         "total-cholesterol": "O colesterol total é a soma do colesterol transportado por todas as partículas lipoproteicas no sangue, incluindo as frações LDL, HDL e remanescentes. O colesterol em si é um componente essencial para membranas celulares, hormônios e ácidos biliares. Como um único número, é um resumo grosseiro, porque tanto uma parcela saudável de HDL quanto uma parcela alta de LDL elevam o total, então ele costuma ser lido junto com as frações individuais. É acompanhado principalmente como parte da avaliação de risco cardiovascular de longo prazo.",
@@ -11228,7 +11189,25 @@
       "fasting-insulin": "Insulina em jejum",
       "omega-3-index": "Índice de ômega-3",
       "alkaline-phosphatase": "Fosfatase alcalina (ALP)",
-      "bilirubin-total": "Bilirrubina total"
+      "bilirubin-total": "Bilirrubina total",
+      "visual-acuity-right": "Acuidade visual, olho direito",
+      "visual-acuity-left": "Acuidade visual, olho esquerdo",
+      "sphere-right": "Esférico, olho direito",
+      "sphere-left": "Esférico, olho esquerdo",
+      "cylinder-right": "Cilíndrico, olho direito",
+      "cylinder-left": "Cilíndrico, olho esquerdo",
+      "hearing-250-right": "Limiar auditivo 250 Hz, orelha direita",
+      "hearing-250-left": "Limiar auditivo 250 Hz, orelha esquerda",
+      "hearing-500-right": "Limiar auditivo 500 Hz, orelha direita",
+      "hearing-500-left": "Limiar auditivo 500 Hz, orelha esquerda",
+      "hearing-1000-right": "Limiar auditivo 1000 Hz, orelha direita",
+      "hearing-1000-left": "Limiar auditivo 1000 Hz, orelha esquerda",
+      "hearing-2000-right": "Limiar auditivo 2000 Hz, orelha direita",
+      "hearing-2000-left": "Limiar auditivo 2000 Hz, orelha esquerda",
+      "hearing-4000-right": "Limiar auditivo 4000 Hz, orelha direita",
+      "hearing-4000-left": "Limiar auditivo 4000 Hz, orelha esquerda",
+      "hearing-8000-right": "Limiar auditivo 8000 Hz, orelha direita",
+      "hearing-8000-left": "Limiar auditivo 8000 Hz, orelha esquerda"
     },
     "noteLoadFailed": "Não foi possível carregar a nota; ela será mantida inalterada quando você salvar.",
     "showingLatestOf": "Mostrando as {shown} leituras mais recentes de {total, plural, other {#}}",
@@ -11327,7 +11306,8 @@
       "openCollapsed": "Nenhuma",
       "orderWithinGroups": "A ordem vale dentro de cada categoria.",
       "orderHeading": "Ordem das categorias",
-      "orderDefault": "Até você mover uma, as categorias integradas seguem uma ordem fixa, as suas vêm em ordem alfabética e {other} fica por último."
+      "orderDefault": "Até você mover uma, as categorias integradas seguem uma ordem fixa, as suas vêm em ordem alfabética e {other} fica por último.",
+      "singleCategory": "Todos os seus valores estão em uma única categoria, então a lista fica sem grupos."
     },
     "sourceRange": {
       "fromReport": "Faixa do laboratório {range}",
@@ -13358,7 +13338,7 @@
       "rowMeta": "{days} de {window, plural, one {# dia} other {# dias}}, ref. {value} {unit} ({authority})",
       "rowMetaNoRef": "{days} de {window, plural, one {# dia} other {# dias}}",
       "footer": "{tracked} de {total} micronutrientes acompanhados têm dados nesta janela.",
-      "emptyTitle": "Nenhum dado de micronutriente sincronizado ainda",
+      "info": "O que seus apps registraram, não tudo o que você comeu: um valor baixo costuma indicar uma lacuna no registro, não uma deficiência. Quando vários apps informam o mesmo dia, vale o maior total e os suplementos somam a ele.",
       "loadError": "Não foi possível carregar seus dados de nutrientes",
       "sourcePart": "{source} {value} {unit}",
       "aboveUpperLimit": "Acima do nível de ingestão superior tolerável para adultos de {value} {unit} por dia ({source}).",
@@ -13370,7 +13350,6 @@
         "alpha_tocopherol": "O nível é definido para alfa-tocoferol."
       }
     },
-    "sparseNote": "Um número baixo aqui geralmente significa registro esparso, não deficiência. Os totais diários refletem o que seus aplicativos registraram, não a ingestão dietética total. Quando um app de dieta e o Apple Health informam o mesmo dia, vale o total maior.",
     "units": {
       "IU": "UI"
     },

@@ -565,6 +565,7 @@ export function AccountSection() {
               <Label htmlFor="dob">{t("settings.dateOfBirth")}</Label>
               <DateField
                 id="dob"
+                range="past-long"
                 value={dateOfBirth}
                 onChange={(next) => {
                   setDateOfBirth(next);

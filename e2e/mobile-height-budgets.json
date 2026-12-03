@@ -34,7 +34,7 @@
       "target": 1700
     },
     "/settings/notifications": {
-      "budget": 2700,
+      "budget": 2400,
       "target": 1700
     },
     "/mood": {
@@ -52,10 +52,6 @@
     "/settings/modules": {
       "budget": 2300,
       "target": 1200
-    },
-    "/notifications": {
-      "budget": 800,
-      "target": 800
     },
     "/medications": {
       "budget": 900,

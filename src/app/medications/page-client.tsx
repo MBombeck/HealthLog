@@ -106,6 +106,8 @@ interface Medication {
   trackInjectionSites?: boolean;
   /** v1.8.5 — per-medication allowed / preferred injection sites. */
   allowedInjectionSites?: string[];
+  /** #1784 — the sites a picker offers, resolved by the server. */
+  offeredInjectionSites?: string[];
   active: boolean;
   notificationsEnabled: boolean;
   pausedAt: string | null;
@@ -705,6 +707,7 @@ export default function MedicationsPageClient() {
               name: m.name,
               dose: m.dose,
               note: m.note ?? null,
+              offeredInjectionSites: m.offeredInjectionSites,
               active: m.active,
               intakeActionable: m.intakeActionable === true,
               lastTakenAt: m.lastTakenAt,

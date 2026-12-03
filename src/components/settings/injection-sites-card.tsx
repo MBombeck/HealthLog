@@ -28,7 +28,8 @@ import { showErrorToast } from "@/lib/errors/error-toast";
  * medication's injection-site picker and are rejected (422) at intake —
  * even when a medication lists them as preferred (deny always wins).
  * Reads + PATCHes `GET/PATCH /api/auth/me/injection-site-prefs`; the
- * mutation invalidates `injectionSitePrefs()` so every picker re-reads.
+ * mutation invalidates `injectionSitePrefs()` and the medication reads,
+ * whose `offeredInjectionSites` every picker renders.
  */
 export function InjectionSitesCard({
   isAuthenticated,
@@ -68,6 +69,9 @@ export function InjectionSitesCard({
       void queryClient.invalidateQueries({
         queryKey: queryKeys.injectionSitePrefs(),
       });
+      // The medication reads publish the offered sites resolved against
+      // this list (#1784).
+      void queryClient.invalidateQueries({ queryKey: queryKeys.medications() });
       toastWrittenOutcome("success", t("settings.saved"));
     },
     onError: (failure) =>

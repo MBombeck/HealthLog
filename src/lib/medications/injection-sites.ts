@@ -116,6 +116,29 @@ export function effectiveAllowedSites(
 }
 
 /**
+ * The sites a picker offers for one medication, as the medication reads put
+ * them on the wire (`offeredInjectionSites`): the effective allowed set when
+ * the medication is an injection that tracks its sites, otherwise none. The
+ * clients render this list as it stands; none of them re-derives it from
+ * `allowedInjectionSites`, whose empty value means "every site".
+ */
+export function offeredInjectionSites(
+  medication: {
+    deliveryForm: string;
+    trackInjectionSites: boolean;
+    allowedInjectionSites: ReadonlyArray<InjectionSiteKey>;
+  },
+  globalExcluded: ReadonlyArray<InjectionSiteKey>,
+): InjectionSiteKey[] {
+  if (medication.deliveryForm !== "INJECTION") return [];
+  if (!medication.trackInjectionSites) return [];
+  return effectiveAllowedSites(
+    medication.allowedInjectionSites,
+    globalExcluded,
+  );
+}
+
+/**
  * v1.8.5 — server-side guard: is `site` a member of the effective
  * allowed set for this medication? Used by the intake write path to
  * reject (422) a site the user can no longer pick.

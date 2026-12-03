@@ -27,6 +27,8 @@
     "disabled": "已禁用",
     "networkError": "网络错误",
     "openDatePicker": "打开日期选择器",
+    "chooseMonth": "选择月份",
+    "chooseYear": "选择年份",
     "openTimePicker": "打开时间选择器",
     "hours": "小时",
     "minutes": "分钟",
@@ -2829,6 +2831,7 @@
       "timeLabel": "时间",
       "doseLabel": "剂量",
       "doseHint": "已按计划剂量预填。只有服用了不同数量时才需修改。",
+      "injectionSiteLabel": "注射部位",
       "countsFor": "计入 {time} 那次剂量。",
       "countsForLate": "计入 {time} 那次剂量，算作延迟。",
       "countsForEarly": "计入 {time} 那次剂量，算作提前。",
@@ -5448,63 +5451,23 @@
       "steps": {
         "dashboardOverview": {
           "title": "你的面板",
-          "body": "面板把每个模块汇总成一眼可见。长按卡片可重新排序或隐藏。每张卡片的信息量取决于它背后的数据，后续模块会逐步填满它们。"
+          "body": "一眼看清今天。长按卡片可移动或隐藏。"
         },
         "quickAdd": {
           "title": "几秒完成记录",
-          "body": "用“+ 添加”在几秒内记录任何读数：体重、血压、脉搏、血糖。隐藏实力：可以补录忘记录入的读数。你在这里记录的一切都会进入趋势、健康评分与 AI 洞察。"
-        },
-        "measurements": {
-          "title": "读数与目标区间",
-          "body": "“测量”显示每个指标的历史与目标区间。隐藏亮点：为每个数值设定目标区间，偏离就会以颜色突出。这些序列是教练相关性分析与医生报告的基础。"
-        },
-        "medications": {
-          "title": "用药与服药",
-          "body": "“用药”管理方案、服药、库存与滴定。隐藏内容：循环计划（RRULE/滚动）与低库存警告。你的服药率会进入面板的依从性方面，也作为 AI 的上下文。"
-        },
-        "labs": {
-          "title": "化验结果",
-          "body": "化验结果页面记录带参考范围的生物标志物：血常规、胆固醇、HbA1c。实力：导入与 FHIR 导出。超出范围的化验结果会在洞察与医生报告中再次作为证据出现。"
-        },
-        "illness": {
-          "title": "疾病",
-          "body": "“疾病”记录急性发作与慢性诊断及其复发。隐藏内容：把某次发作与你的读数关联，以及会暂停提醒的休息模式。教练就是这样理解为什么某些数值会在一段时间内偏移。"
-        },
-        "vorsorge": {
-          "title": "保健",
-          "body": "“保健”按各自的周期提醒筛查与疫苗接种。小技巧：“完成”可以直接创建一条读数或化验结果。到期项目会显示为提醒并进入医生报告。"
-        },
-        "cycle": {
-          "title": "周期",
-          "body": "周期追踪记录阶段与症状。隐藏内容：把症状与心情、睡眠对比。周期能为原本看似无解的波动提供背景。"
-        },
-        "mood": {
-          "title": "心情",
-          "body": "“心情”用两秒记录你的感受与标签。实力：你自己的标签。心情趋势与睡眠、用药和周期相关，教练会发现其中的规律。"
+          "body": "几秒记下一条测量，也可补记过去的日期。"
         },
         "insights": {
           "title": "洞察",
-          "body": "“洞察”是核心：基于证据的动态分析，而不是通用建议。每一句都指向你的真实数据。隐藏内容：布局可自定义。洞察把上面各模块提供的一切汇总起来。"
-        },
-        "coach": {
-          "title": "教练",
-          "body": "教练以对话形式回答关于你数据的问题，用你的历史、用药与化验结果作为上下文。AI 提供商由你自己选择（自有密钥或本地）。它不会重算任何东西；它读的是与面板相同的数字。"
-        },
-        "integrations": {
-          "title": "集成",
-          "body": "“集成”会自动同步 Withings、WHOOP、Polar、Oura 与 Apple Health。体重、睡眠与恢复无需手动输入即可补齐，并反过来供给洞察与教练。"
+          "body": "基于你自己数据的分析，每个结论都有依据。"
         },
         "export": {
           "title": "医生报告",
-          "body": "医生报告把读数、用药、化验结果与体检打包成 PDF 或 FHIR，供就诊使用。这里是各模块汇聚之处：完整的报告只能来自维护良好的数据。"
-        },
-        "achievements": {
-          "title": "成就",
-          "body": "“成就”奖励坚持：连续记录与里程碑。一个小激励循环，让坚持下去更容易。"
+          "body": "就诊用的报告，PDF 或 FHIR 格式。"
         },
         "wrapUp": {
           "title": "导览结束",
-          "body": "这段导览只运行一次，不会自行重新打开。它介绍的一切都会保留，你随时可以在“设置 > 模块”中开启或关闭功能。"
+          "body": "随时在 设置 > 模块 中开启或关闭模块。"
         }
       }
     },
@@ -5754,10 +5717,6 @@
           "doses": {
             "title": "服药剂量",
             "link": "打开用药"
-          },
-          "cycle": {
-            "title": "周期",
-            "link": "打开通知矩阵"
           }
         },
         "snooze": {
@@ -7170,6 +7129,7 @@
     "googleHealthNoCredentials": "请在上方输入你的 API 凭据以连接 Google Health。",
     "googleHealthOauthConnected": "已连接 Google Health。首次同步将在后台开始。",
     "googleHealthOauthFailed": "Google Health 连接失败",
+    "googleHealthOauthGuide": "设置指南",
     "googleHealthOauthError": {
       "csrf1": "浏览器 Cookie 缺失，安全检查未通过。请在同一浏览器中重新开始连接。",
       "state": "Google 的响应与任何进行中的连接请求都不匹配。请重新开始连接。",
@@ -7182,7 +7142,8 @@
       "already_linked": "该 Google 账户已连接到另一个 HealthLog 档案。请用属于此档案的账户登录 Google，或先在其他档案中断开。",
       "credentials": "已保存的 Google OAuth 凭据无法再读取，通常是因为服务器的加密密钥已更改。请在上方重新保存客户端 ID 和客户端密钥。",
       "redirect_uri": "HealthLog 无法生成其 Google 回调地址。请让运维人员将 NEXT_PUBLIC_APP_URL 设置为访问 HealthLog 的确切地址（或在同一来源上设置 GOOGLE_HEALTH_REDIRECT_URI）。",
-      "redirect_https": "Google 只接受 https 回调地址（http 仅适用于 localhost）。请让运维人员通过 https 提供 HealthLog，并将 NEXT_PUBLIC_APP_URL 设置为该地址。"
+      "redirect_https": "Google 只接受 https 回调地址（http 仅适用于 localhost）。请让运维人员通过 https 提供 HealthLog，并将 NEXT_PUBLIC_APP_URL 设置为该地址。",
+      "account_not_linked": "此 Google 账户还没有 Google Health 档案。请先用该账户登录一次 Google Health 应用（或在那里迁移你的 Fitbit 账户），然后重新连接。"
     },
     "integrations": {
       "withings": {
@@ -9883,8 +9844,6 @@
     "title": "各渠道的通知",
     "eventColumn": "事件",
     "loadError": "无法加载通知偏好。",
-    "noChannels": "请先在“设置 > 集成”中配置一个通知渠道。",
-    "goToSettings": "前往渠道设置",
     "channelDisabled": "已禁用",
     "admin": {
       "deployFailedTitle": "部署失败：{application}",
@@ -10009,10 +9968,7 @@
       "bodyTaken": "{medication}：由 {name} 标记为已服用。",
       "bodySkipped": "{medication}：由 {name} 标记为已跳过。"
     },
-    "loginRequired": "请登录以管理通知。",
     "someChannelsGloballyDisabled": "有一个或多个渠道已在“设置”中关闭，不会接收通知。",
-    "reminderSettingsLink": "通知设置",
-    "channelsLink": "投递渠道",
     "handover": {
       "claimedTitle": "{name} 现在有了自己的账户",
       "claimedEnd": "{name} 接管了自己的健康记录。你的访问权已终止。",
@@ -11125,6 +11081,9 @@
         "unit": "单位",
         "unitPlaceholder": "例如：mg/dL",
         "unitLockedHint": "一旦这项指标有了数值读数，单位就固定不变。否则已有数值会以新单位显示，却没有换算。",
+        "unitStampTitle": "将此指标的单位设为 {unit}？",
+        "unitStampBody": "{count, plural, other {已保存的 #个数值也会原样使用该单位}}。此操作无法撤销，请确认单位正确。",
+        "unitStampConfirm": "设置单位",
         "panel": "分组",
         "panelPlaceholder": "例如：血脂",
         "panelHint": "选择建议项或自行输入。目录中的分组在任何语言下都能识别。",
@@ -11187,7 +11146,9 @@
         "renal": "肾脏",
         "liver": "肝脏",
         "electrolytes": "电解质",
-        "bloodCount": "血常规"
+        "bloodCount": "血常规",
+        "vision": "视力检查",
+        "hearing": "听力检查"
       },
       "desc": {
         "total-cholesterol": "总胆固醇是血液中所有脂蛋白颗粒所携带胆固醇的总和，包含 LDL、HDL 与残粒部分。胆固醇本身是细胞膜、激素和胆汁酸的必需构成成分。作为单一数值它只是一个粗略概括，因为健康的 HDL 占比与偏高的 LDL 占比都会推高总数，所以通常要结合各个脂蛋白分级一起判读。它主要作为长期心血管风险评估的一部分被追踪。",
@@ -11228,7 +11189,25 @@
       "fasting-insulin": "空腹胰岛素",
       "omega-3-index": "Omega-3 指数",
       "alkaline-phosphatase": "碱性磷酸酶（ALP）",
-      "bilirubin-total": "总胆红素"
+      "bilirubin-total": "总胆红素",
+      "visual-acuity-right": "视力，右眼",
+      "visual-acuity-left": "视力，左眼",
+      "sphere-right": "球镜度数，右眼",
+      "sphere-left": "球镜度数，左眼",
+      "cylinder-right": "柱镜度数，右眼",
+      "cylinder-left": "柱镜度数，左眼",
+      "hearing-250-right": "听阈 250 Hz，右耳",
+      "hearing-250-left": "听阈 250 Hz，左耳",
+      "hearing-500-right": "听阈 500 Hz，右耳",
+      "hearing-500-left": "听阈 500 Hz，左耳",
+      "hearing-1000-right": "听阈 1000 Hz，右耳",
+      "hearing-1000-left": "听阈 1000 Hz，左耳",
+      "hearing-2000-right": "听阈 2000 Hz，右耳",
+      "hearing-2000-left": "听阈 2000 Hz，左耳",
+      "hearing-4000-right": "听阈 4000 Hz，右耳",
+      "hearing-4000-left": "听阈 4000 Hz，左耳",
+      "hearing-8000-right": "听阈 8000 Hz，右耳",
+      "hearing-8000-left": "听阈 8000 Hz，左耳"
     },
     "noteLoadFailed": "备注未能加载；保存时会保持原样。",
     "showingLatestOf": "显示 {total, plural, other {#次读数}}中最近的 {shown}次",
@@ -11327,7 +11306,8 @@
       "openCollapsed": "不展开",
       "orderWithinGroups": "顺序在每个类别内生效。",
       "orderHeading": "类别顺序",
-      "orderDefault": "在你调整之前，内置类别保持固定顺序，自建类别按字母排在后面，{other} 排最后。"
+      "orderDefault": "在你调整之前，内置类别保持固定顺序，自建类别按字母排在后面，{other} 排最后。",
+      "singleCategory": "你的所有数值都属于同一类别，因此列表不分组。"
     },
     "sourceRange": {
       "fromReport": "化验单范围 {range}",
@@ -13358,7 +13338,7 @@
       "rowMeta": "{window, plural, other {#天}}中有 {days}天，参考 {value} {unit}（{authority}）",
       "rowMetaNoRef": "{window, plural, other {#天}}中有 {days}天",
       "footer": "此时间窗内，{total} 种受追踪的微量营养素中有 {tracked} 种有数据。",
-      "emptyTitle": "还没有同步微量营养素数据",
+      "info": "这是应用记录的量，而不是你吃下的全部：数值低通常是记录有空缺，而不是营养缺乏。多个应用报告同一天时，取最大的总计，补充剂另外加上。",
       "loadError": "无法加载你的营养素数据",
       "sourcePart": "{source} {value} {unit}",
       "aboveUpperLimit": "高于成人每日可耐受最高摄入量 {value} {unit}（{source}）。",
@@ -13370,7 +13350,6 @@
         "alpha_tocopherol": "该水平按 α-生育酚设定。"
       }
     },
-    "sparseNote": "这里的低数值通常表示记录稀疏，而不是营养缺乏。每日总计反映的是你的应用记录了什么，而不是全部膳食摄入。当记录应用与 Apple Health 报告同一天的数据时，取较大的总计。",
     "units": {
       "IU": "IU"
     },

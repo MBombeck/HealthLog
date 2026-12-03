@@ -271,7 +271,7 @@ export function fullTimeline(today: string) {
     zoom: "all",
     range: {
       from: "2019-01-01",
-      to: `${today.slice(0, 4)}-12-31`,
+      to: today,
       dataFrom: "2019-01-01",
     },
     lanes: [
@@ -661,7 +661,7 @@ export function readyTimeline(today: string) {
     zoom: "all",
     range: {
       from: "2024-01-01",
-      to: `${today.slice(0, 4)}-12-31`,
+      to: today,
       dataFrom: "2024-05-01",
     },
     lanes: [

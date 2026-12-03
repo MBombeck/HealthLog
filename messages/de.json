@@ -27,6 +27,8 @@
     "disabled": "Deaktiviert",
     "networkError": "Netzwerkfehler",
     "openDatePicker": "Datumsauswahl öffnen",
+    "chooseMonth": "Monat wählen",
+    "chooseYear": "Jahr wählen",
     "openTimePicker": "Uhrzeitauswahl öffnen",
     "hours": "Stunden",
     "minutes": "Minuten",
@@ -2829,6 +2831,7 @@
       "timeLabel": "Zeitpunkt",
       "doseLabel": "Dosis",
       "doseHint": "Vorbelegt mit der geplanten Dosis. Ändere sie nur, wenn du eine andere Menge genommen hast.",
+      "injectionSiteLabel": "Injektionsstelle",
       "countsFor": "Zählt für die Dosis um {time}.",
       "countsForLate": "Zählt für die Dosis um {time}, als verspätet.",
       "countsForEarly": "Zählt für die Dosis um {time}, früher genommen.",
@@ -5448,63 +5451,23 @@
       "steps": {
         "dashboardOverview": {
           "title": "Dein Dashboard",
-          "body": "Das Dashboard bündelt alle Module auf einen Blick. Halte eine Kachel lange gedrückt, um sie neu anzuordnen oder auszublenden. Jede Kachel ist nur so aussagekräftig wie die Daten dahinter. Die folgenden Module füllen sie."
+          "body": "Dein Tag auf einen Blick. Halte eine Kachel gedrückt, um sie zu verschieben oder auszublenden."
         },
         "quickAdd": {
           "title": "In Sekunden erfasst",
-          "body": "Über „+ Hinzufügen“ trägst du jeden Messwert in Sekunden ein: Gewicht, Blutdruck, Puls, Glukose. Versteckte Stärke: Werte lassen sich nachträglich datieren. Alles, was du hier einträgst, fließt in Trends, Gesundheitsscore und die KI-Insights."
-        },
-        "measurements": {
-          "title": "Messwerte & Zielbereiche",
-          "body": "Messungen zeigt Verlauf und Zielbereiche pro Metrik. Hidden Gem: Zielbereiche pro Wert definieren, damit Abweichungen farblich auffallen. Diese Reihen sind die Grundlage für Korrelationen im Coach und den Arztbericht."
-        },
-        "medications": {
-          "title": "Medikamente & Einnahmen",
-          "body": "Medikamente verwaltet Zeitpläne, Einnahmen, Bestand und Titration. Versteckt: wiederkehrende Pläne (RRULE/rollierend) und Bestandswarnungen. Deine Einnahmequote speist die Therapietreue-Säule im Dashboard und den Kontext der KI."
-        },
-        "labs": {
-          "title": "Laborwerte",
-          "body": "Laborwerte erfasst Biomarker mit Referenzbereichen: Blutbild, Cholesterin, HbA1c. Stärke: Import und FHIR-Export. Auffällige Laborwerte tauchen als Belege in den Insights und im Arztbericht wieder auf."
-        },
-        "illness": {
-          "title": "Krankheit",
-          "body": "Unter Krankheit hältst du akute Episoden und chronische Diagnosen samt Schüben fest. Versteckt: die Korrelation einer Episode mit deinen Messwerten und der Ruhemodus, der Erinnerungen pausiert. So versteht der Coach, warum Werte zeitweise abweichen."
-        },
-        "vorsorge": {
-          "title": "Vorsorge",
-          "body": "Vorsorge erinnert an Untersuchungen und Impfungen mit eigenem Intervall. Tipp: „Erledigt“ kann direkt eine Messung oder einen Laborwert hinzufügen. Fällige Vorsorgen erscheinen als Erinnerung und im Arztbericht."
-        },
-        "cycle": {
-          "title": "Zyklus",
-          "body": "Die Zyklus-Verfolgung protokolliert Phasen und Symptome. Versteckt: Symptome lassen sich Stimmung und Schlaf gegenüberstellen. Der Zyklus liefert Kontext für Schwankungen, die sonst unerklärlich wären."
-        },
-        "mood": {
-          "title": "Stimmung",
-          "body": "Stimmung erfasst dein Befinden und Tags in zwei Sekunden. Stärke: eigene Tags. Stimmungsverläufe korrelieren mit Schlaf, Medikamenten und Zyklus, der Coach erkennt Muster."
+          "body": "Ein Messwert in Sekunden, auch nachträglich datiert."
         },
         "insights": {
           "title": "Insights",
-          "body": "Insights ist das Herzstück: belegbasierte, dynamische Auswertungen statt generischer Tipps. Jede Aussage verweist auf deine echten Daten. Versteckt: das Layout ist anpassbar. Insights zieht alles zusammen, was die Module oben liefern."
-        },
-        "coach": {
-          "title": "Coach",
-          "body": "Der Coach beantwortet Fragen zu deinen Daten im Dialog und nutzt Anamnese, Medikamente und Laborwerte als Kontext. Den KI-Anbieter wählst du selbst (eigener Schlüssel oder lokal). Er rechnet nichts neu, er liest dieselben Zahlen wie das Dashboard."
-        },
-        "integrations": {
-          "title": "Integrationen",
-          "body": "Integrationen synchronisieren Withings, WHOOP, Polar, Oura und Apple Health automatisch. So füllen sich Gewicht, Schlaf und Erholung ohne manuelles Tippen und nähren wiederum Insights und Coach."
+          "body": "Auswertungen deiner eigenen Daten, jede Aussage mit Beleg."
         },
         "export": {
           "title": "Arztbericht",
-          "body": "Der Arztbericht bündelt Messwerte, Medikamente, Laborwerte und Vorsorge als PDF oder FHIR für den Termin. Hier laufen alle Module zusammen. Ein vollständiger Bericht entsteht nur bei gepflegten Daten."
-        },
-        "achievements": {
-          "title": "Erfolge",
-          "body": "Erfolge belohnen Konsistenz: Streaks und Meilensteine. Ein kleiner Motivations-Loop, der das Dranbleiben leichter macht."
+          "body": "Ein Bericht für den Arzttermin, als PDF oder FHIR."
         },
         "wrapUp": {
           "title": "Das war die Tour",
-          "body": "Diese Führung läuft einmalig und öffnet sich nicht von selbst erneut. Alles Gezeigte bleibt erhalten, und du kannst Funktionen jederzeit unter Einstellungen > Module ein- oder ausschalten."
+          "body": "Module schaltest du jederzeit unter Einstellungen > Module ein oder aus."
         }
       }
     },
@@ -5754,10 +5717,6 @@
           "doses": {
             "title": "Medikamenten-Einnahmen",
             "link": "Medikamente öffnen"
-          },
-          "cycle": {
-            "title": "Zyklus",
-            "link": "Benachrichtigungsübersicht öffnen"
           }
         },
         "snooze": {
@@ -7170,6 +7129,7 @@
     "googleHealthNoCredentials": "Bitte gib oben deine API-Zugangsdaten ein, um Google Health zu verbinden.",
     "googleHealthOauthConnected": "Google Health verbunden. Die erste Synchronisierung startet im Hintergrund.",
     "googleHealthOauthFailed": "Verbindung zu Google Health fehlgeschlagen",
+    "googleHealthOauthGuide": "Einrichtungsanleitung",
     "googleHealthOauthError": {
       "csrf1": "Die Sicherheitsprüfung ist fehlgeschlagen, weil das Browser-Cookie fehlte. Bitte starte die Verbindung im selben Browser erneut.",
       "state": "Die Antwort von Google passte zu keiner offenen Verbindungsanfrage. Bitte starte die Verbindung erneut.",
@@ -7182,7 +7142,8 @@
       "already_linked": "Dieses Google-Konto ist schon mit einem anderen HealthLog-Profil verbunden. Melde dich bei Google mit dem Konto an, das zu diesem Profil gehört, oder trenne es zuerst vom anderen Profil.",
       "credentials": "Die gespeicherten Google-OAuth-Zugangsdaten lassen sich nicht mehr lesen, meist weil sich der Verschlüsselungsschlüssel des Servers geändert hat. Speichere Client-ID und Client-Secret oben erneut.",
       "redirect_uri": "HealthLog kann seine Google-Callback-Adresse nicht bilden. Bitte den Betreiber, NEXT_PUBLIC_APP_URL auf genau die Adresse zu setzen, unter der HealthLog erreichbar ist (oder GOOGLE_HEALTH_REDIRECT_URI auf demselben Origin).",
-      "redirect_https": "Google akzeptiert nur eine https-Callback-Adresse (http nur für localhost). Bitte den Betreiber, HealthLog über https bereitzustellen und NEXT_PUBLIC_APP_URL auf diese Adresse zu setzen."
+      "redirect_https": "Google akzeptiert nur eine https-Callback-Adresse (http nur für localhost). Bitte den Betreiber, HealthLog über https bereitzustellen und NEXT_PUBLIC_APP_URL auf diese Adresse zu setzen.",
+      "account_not_linked": "Dieses Google-Konto hat noch kein Google-Health-Profil. Melde dich mit diesem Konto einmal in der Google-Health-App an (oder migriere dort dein Fitbit-Konto) und verbinde dann erneut."
     },
     "integrations": {
       "withings": {
@@ -9883,8 +9844,6 @@
     "title": "Benachrichtigungen je Kanal",
     "eventColumn": "Ereignis",
     "loadError": "Benachrichtigungseinstellungen konnten nicht geladen werden.",
-    "noChannels": "Konfiguriere zuerst einen Benachrichtigungskanal unter Einstellungen > Integrationen.",
-    "goToSettings": "Zu den Kanal-Einstellungen",
     "channelDisabled": "Deaktiviert",
     "admin": {
       "deployFailedTitle": "Bereitstellung fehlgeschlagen: {application}",
@@ -10009,10 +9968,7 @@
       "bodyTaken": "{medication}: von {name} als genommen markiert.",
       "bodySkipped": "{medication}: von {name} als übersprungen markiert."
     },
-    "loginRequired": "Bitte melde dich an, um Benachrichtigungen zu verwalten.",
     "someChannelsGloballyDisabled": "Ein oder mehrere Kanäle sind in den Einstellungen deaktiviert und erhalten keine Benachrichtigungen.",
-    "reminderSettingsLink": "Benachrichtigungseinstellungen",
-    "channelsLink": "Zustellkanäle",
     "handover": {
       "claimedTitle": "{name} hat jetzt ein eigenes Konto",
       "claimedEnd": "{name} hat die eigene Gesundheitsakte übernommen. Dein Zugriff ist beendet.",
@@ -11125,6 +11081,9 @@
         "unit": "Einheit",
         "unitPlaceholder": "z. B. mg/dl",
         "unitLockedHint": "Sobald dieser Marker Werte hat, bleibt seine Einheit, wie sie ist. Sonst würden die gespeicherten Werte in einer neuen Einheit angezeigt, ohne umgerechnet zu werden.",
+        "unitStampTitle": "Diesem Marker die Einheit {unit} geben?",
+        "unitStampBody": "{count, plural, one {Der # gespeicherte Wert übernimmt sie auch} other {Alle # gespeicherten Werte übernehmen sie auch}}, unverändert. Das lässt sich nicht rückgängig machen, prüf also, ob die Einheit stimmt.",
+        "unitStampConfirm": "Einheit setzen",
         "panel": "Panel",
         "panelPlaceholder": "z. B. Lipide",
         "panelHint": "Wähle einen Vorschlag oder gib ein eigenes ein. Panels aus dem Katalog werden in jeder Sprache erkannt.",
@@ -11187,7 +11146,9 @@
         "renal": "Niere",
         "liver": "Leber",
         "electrolytes": "Elektrolyte",
-        "bloodCount": "Blutbild"
+        "bloodCount": "Blutbild",
+        "vision": "Sehtest",
+        "hearing": "Hörtest"
       },
       "desc": {
         "total-cholesterol": "Das Gesamtcholesterin ist die Summe des Cholesterins über alle Lipoprotein-Partikel im Blut, einschließlich der LDL-, HDL- und Remnant-Fraktion. Cholesterin selbst ist ein unverzichtbarer Baustein für Zellmembranen, Hormone und Gallensäuren. Als einzelner Wert bleibt es ein grobes Maß, denn sowohl ein hoher HDL- als auch ein hoher LDL-Anteil heben die Summe. Deshalb liest man es meist gemeinsam mit den Einzelfraktionen. Erfasst wird es vor allem im Rahmen der langfristigen kardiovaskulären Risikoeinschätzung.",
@@ -11228,7 +11189,25 @@
       "fasting-insulin": "Nüchtern-Insulin",
       "omega-3-index": "Omega-3-Index",
       "alkaline-phosphatase": "Alkalische Phosphatase (AP)",
-      "bilirubin-total": "Bilirubin gesamt"
+      "bilirubin-total": "Bilirubin gesamt",
+      "visual-acuity-right": "Visus, rechtes Auge",
+      "visual-acuity-left": "Visus, linkes Auge",
+      "sphere-right": "Sphäre, rechtes Auge",
+      "sphere-left": "Sphäre, linkes Auge",
+      "cylinder-right": "Zylinder, rechtes Auge",
+      "cylinder-left": "Zylinder, linkes Auge",
+      "hearing-250-right": "Hörschwelle 250 Hz, rechtes Ohr",
+      "hearing-250-left": "Hörschwelle 250 Hz, linkes Ohr",
+      "hearing-500-right": "Hörschwelle 500 Hz, rechtes Ohr",
+      "hearing-500-left": "Hörschwelle 500 Hz, linkes Ohr",
+      "hearing-1000-right": "Hörschwelle 1000 Hz, rechtes Ohr",
+      "hearing-1000-left": "Hörschwelle 1000 Hz, linkes Ohr",
+      "hearing-2000-right": "Hörschwelle 2000 Hz, rechtes Ohr",
+      "hearing-2000-left": "Hörschwelle 2000 Hz, linkes Ohr",
+      "hearing-4000-right": "Hörschwelle 4000 Hz, rechtes Ohr",
+      "hearing-4000-left": "Hörschwelle 4000 Hz, linkes Ohr",
+      "hearing-8000-right": "Hörschwelle 8000 Hz, rechtes Ohr",
+      "hearing-8000-left": "Hörschwelle 8000 Hz, linkes Ohr"
     },
     "noteLoadFailed": "Notiz konnte nicht geladen werden; sie bleibt beim Speichern unverändert.",
     "showingLatestOf": "Die neuesten {shown} von {total, plural, one {# Messwert} other {# Messwerten}} werden angezeigt",
@@ -11327,7 +11306,8 @@
       "openCollapsed": "Keine",
       "orderWithinGroups": "Die Reihenfolge gilt innerhalb jeder Kategorie.",
       "orderHeading": "Reihenfolge der Kategorien",
-      "orderDefault": "Bis du eine verschiebst, stehen eingebaute Kategorien in fester Folge, deine eigenen alphabetisch und {other} zuletzt."
+      "orderDefault": "Bis du eine verschiebst, stehen eingebaute Kategorien in fester Folge, deine eigenen alphabetisch und {other} zuletzt.",
+      "singleCategory": "Alle deine Werte gehören zu einer Kategorie, daher bleibt die Liste ungruppiert."
     },
     "sourceRange": {
       "fromReport": "Laborbereich {range}",
@@ -13358,7 +13338,7 @@
       "rowMeta": "{days} von {window, plural, one {# Tag} other {# Tagen}}, Richtwert {value} {unit} ({authority})",
       "rowMetaNoRef": "{days} von {window, plural, one {# Tag} other {# Tagen}}",
       "footer": "{tracked} von {total} erfassten Mikronährstoffen haben Daten in diesem Zeitraum.",
-      "emptyTitle": "Noch keine Mikronährstoffdaten synchronisiert",
+      "info": "Was deine Apps erfasst haben, nicht alles, was du gegessen hast: Ein niedriger Wert heißt meist eine Lücke in der Erfassung, keinen Mangel. Melden mehrere Apps denselben Tag, zählt die größte Summe, Nahrungsergänzungen kommen hinzu.",
       "loadError": "Deine Nährstoffdaten konnten nicht geladen werden",
       "sourcePart": "{source} {value} {unit}",
       "aboveUpperLimit": "Über der tolerierbaren Höchstmenge für Erwachsene von {value} {unit} pro Tag ({source}).",
@@ -13370,7 +13350,6 @@
         "alpha_tocopherol": "Die Höchstmenge ist für Alpha-Tocopherol festgelegt."
       }
     },
-    "sparseNote": "Ein niedriger Wert bedeutet hier meist lückenhafte Erfassung, keinen Mangel. Die Tagessummen spiegeln wider, was deine Apps erfasst haben, nicht die gesamte Nahrungsaufnahme. Melden ein Tracker und Apple Health denselben Tag, zählt die größere Summe.",
     "units": {
       "IU": "IE"
     },

@@ -334,6 +334,11 @@ export const SETTINGS_CARDS: ReadonlyArray<SettingsCardEntry> = [
     anchor: "sync-stalled",
     titleKey: "notifications.eventSyncStalled",
   },
+  {
+    section: "notifications",
+    anchor: "per-channel",
+    titleKey: "settings.sections.notifications.matrixLink",
+  },
   // ── Anamnesis ──
   {
     section: "anamnesis",
