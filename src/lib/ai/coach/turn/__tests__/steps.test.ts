@@ -221,6 +221,7 @@ function fuzzResult(r: () => number): CoachToolResult | undefined {
     "outside_window",
     "outside_reach",
     "unavailable_in_scope",
+    "no_summary",
     "no_data_unconfirmed",
     "retrieval_failed",
     "invalid_arguments",
@@ -434,9 +435,11 @@ describe("toStep — mapping", () => {
       status: "failed",
       reason: "invalid_arguments",
     });
-    const inScope = at("unavailable_in_scope");
-    expect(inScope?.status).toBe("empty");
-    expect(inScope?.reason).toBeUndefined();
+    for (const code of ["unavailable_in_scope", "no_summary"]) {
+      const step = at(code);
+      expect(step?.status).toBe("empty");
+      expect(step?.reason).toBeUndefined();
+    }
   });
 
   it("uses the conversation window when the call names none", () => {

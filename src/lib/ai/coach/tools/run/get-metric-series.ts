@@ -16,6 +16,7 @@ import {
   pickSection,
   readToolSnapshot,
 } from "./shared";
+import { scopeAdmits } from "./prior-results";
 import type { CoachToolResult } from "./types";
 
 export async function getMetricSeries(
@@ -73,6 +74,7 @@ export async function getMetricSeries(
       subjectForTool("get_metric_series", metric),
       limitWindow(window ?? fallbackWindow, reach),
       reach,
+      scopeAdmits(snapshot.sections, metric),
     );
   }
   if (sourceSnapshot) {

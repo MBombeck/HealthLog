@@ -54,6 +54,7 @@ export async function getCycle(
       subjectForTool("get_cycle"),
       sharedScope?.window,
       reach,
+      true,
     );
   }
   return { present: true, data: cycle };

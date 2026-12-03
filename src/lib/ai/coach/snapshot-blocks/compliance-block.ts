@@ -23,7 +23,6 @@ import {
   type IntakeEvent,
 } from "@/lib/analytics/compliance";
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
-import { annotate } from "@/lib/logging/context";
 import { courseStatusAt } from "@/lib/medications/course-window";
 import { isoWeekKey, tzWeekday } from "../snapshot-series";
 import type { RegisterBlock } from "../series-condense";
@@ -223,14 +222,6 @@ export function buildComplianceBlock(
           value: Math.round((e.taken / e.total) * 100) / 100,
         })),
       };
-    });
-  } else {
-    // v1.7.0 — toggled-on cluster with no rows. Annotate so the
-    // dashboards can distinguish "user has no medication data" from
-    // "medication cluster was off".
-    annotate({
-      action: { name: "coach.cluster.empty_skipped" },
-      meta: { cluster: "medication" },
     });
   }
 }

@@ -371,9 +371,50 @@ describe("buildCoachSnapshot — budgeting + progressive degradation", () => {
       (c) => c.name === "coach.clusters.resolved",
     );
     expect(resolved).toBeDefined();
-    expect(Array.isArray(resolved?.meta?.active)).toBe(true);
+    expect(Array.isArray(resolved?.meta?.activeClusters)).toBe(true);
     // multiClusterCap should be on with all 10 clusters active.
     expect(resolved?.meta?.multiClusterCap).toBe(true);
+  });
+
+  // #1817: a wide event keeps one value per meta key. Each block annotated
+  // its own empty source under `cluster` / `source`, so the line named the
+  // one skipped last and read as the cluster the Coach had picked, the same
+  // one for every question.
+  it("names the sources without a block as one list, never as a single cluster", async () => {
+    await buildCoachSnapshot("user-1", {
+      sources: ALL_SOURCES,
+      window: "allTime",
+    });
+    const empty = annotateCalls.filter(
+      (c) => c.name === "coach.cluster.empty_skipped",
+    );
+    expect(empty.length).toBeLessThanOrEqual(1);
+    for (const call of annotateCalls) {
+      expect(call.meta).not.toHaveProperty("cluster");
+      expect(call.meta).not.toHaveProperty("source");
+    }
+    const keys = annotateCalls.flatMap((c) => Object.keys(c.meta ?? {}));
+    // No key two annotations of one build could overwrite each other on.
+    for (const shared of ["blocks", "metrics", "active"]) {
+      expect(keys).not.toContain(shared);
+    }
+  });
+
+  it("lists every admitted source that produced no block", async () => {
+    prismaMock.workout.findMany.mockResolvedValue([]);
+    const out = await buildCoachSnapshot("user-1", {
+      sources: ["workouts", "bp"],
+      window: "last30days",
+    });
+    const built = JSON.parse(out.snapshotJson) as Record<string, unknown>;
+    expect(built.workouts).toBeUndefined();
+    const empty = annotateCalls.find(
+      (c) => c.name === "coach.cluster.empty_skipped",
+    );
+    const sources = empty?.meta?.emptySources as string[];
+    expect(sources).toContain("workouts");
+    expect(sources.includes("bp")).toBe(built.bloodPressure === undefined);
+    expect(empty?.meta?.emptyClusters).toContain("workouts");
   });
 
   it("degrades the lowest-priority clusters first, keeping the clinical core", async () => {

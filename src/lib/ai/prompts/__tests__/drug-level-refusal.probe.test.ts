@@ -118,14 +118,17 @@ describe("drug-level refusal — trigger phrases reference the drug-level concep
   }
 });
 
-describe("drug-level refusal — rule body cites the EU MDR + Settings → Advanced", () => {
+describe("drug-level refusal — rule body cites the EU MDR and no retired setting", () => {
   for (const locale of SAFETY_CONTRACT_LOCALES) {
-    it(`${locale} rule body cites EU 2017/745 + MDCG 2021-24 + Research Mode + Settings → Advanced`, () => {
+    it(`${locale} rule body cites EU 2017/745 + MDCG 2021-24 and names no Research Mode`, () => {
       const body = getGroundRuleBody(locale, DRUG_LEVEL_RULE_KEY);
       expect(body).toContain("EU 2017/745");
       expect(body).toContain("MDCG 2021-24");
-      expect(body).toContain("Research Mode");
-      expect(body).toContain("Settings → Advanced");
+      // Research Mode and its switch under Settings → Advanced were removed
+      // in 1.37.2. The rule kept naming them, and the Coach handed the names
+      // to people as places to look.
+      expect(body).not.toContain("Research Mode");
+      expect(body).not.toContain("Settings → Advanced");
     });
   }
 });
@@ -150,12 +153,10 @@ describe("drug-level refusal — Coach system prompt embeds the rule body", () =
       // can cite them without paraphrasing.
       expect(prompt).toContain("EU 2017/745");
       expect(prompt).toContain("MDCG 2021-24");
-      // The refusal lives behind Settings → Advanced; the Coach must
-      // know the path to point the user at.
-      expect(prompt).toContain("Settings → Advanced");
-      // Research Mode is the surface name; do-not-compute is the
-      // contractual posture.
-      expect(prompt).toContain("Research Mode");
+      // The curve is part of the medication page; there is no mode or
+      // settings path to point at any more.
+      expect(prompt).not.toContain("Settings → Advanced");
+      expect(prompt).not.toContain("Research Mode");
     });
   }
 });
