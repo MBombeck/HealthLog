@@ -219,7 +219,7 @@ export function MentalWellbeing() {
               />
             ) : historyPending ? (
               <div
-                className="cols-by-count-2 grid gap-4"
+                className="card-grid-2 grid gap-4"
                 aria-busy="true"
                 data-slot="instrument-list-loading"
               >
@@ -229,7 +229,7 @@ export function MentalWellbeing() {
               </div>
             ) : (
               <div
-                className="cols-by-count-2 grid gap-4"
+                className="card-grid-2 grid gap-4"
                 data-slot="instrument-list"
               >
                 {INSTRUMENT_ORDER.map((id) => (
