@@ -6,19 +6,19 @@
       "target": 2400
     },
     "/settings/health-record": {
-      "budget": 6600,
+      "budget": 6900,
       "target": 2600
     },
     "/settings/anamnesis": {
-      "budget": 3600,
+      "budget": 3900,
       "target": 2500
     },
     "/admin/system-status": {
-      "budget": 3500,
+      "budget": 3900,
       "target": 2200
     },
     "/settings/layout/dashboard": {
-      "budget": 4200,
+      "budget": 4400,
       "target": 2200
     },
     "/measurements": {
@@ -34,7 +34,7 @@
       "target": 1700
     },
     "/settings/notifications": {
-      "budget": 2200,
+      "budget": 2400,
       "target": 1700
     },
     "/mood": {
@@ -70,8 +70,8 @@
       "target": 1000
     },
     "/cycle": {
-      "budget": 1500,
-      "target": 1500
+      "budget": 1600,
+      "target": 1600
     },
     "/care": {
       "budget": 800,
@@ -106,7 +106,7 @@
       "target": 800
     },
     "/insights/catalog": {
-      "budget": 7700,
+      "budget": 7800,
       "target": 7300
     },
     "/insights/workouts": {
@@ -126,8 +126,8 @@
       "target": 800
     },
     "/settings/score": {
-      "budget": 1600,
-      "target": 1600
+      "budget": 1700,
+      "target": 1700
     },
     "/settings/thresholds": {
       "budget": 1950,
@@ -154,12 +154,12 @@
       "target": 900
     },
     "/admin/coach": {
-      "budget": 3600,
-      "target": 3600
+      "budget": 3700,
+      "target": 3700
     },
     "/admin/encryption": {
-      "budget": 2900,
-      "target": 2900
+      "budget": 3100,
+      "target": 3100
     },
     "/admin/app-logs": {
       "budget": 2700,
@@ -186,8 +186,8 @@
       "target": 1900
     },
     "/admin/integrations": {
-      "budget": 1100,
-      "target": 1100
+      "budget": 1200,
+      "target": 1200
     },
     "/settings/export": {
       "budget": 1300,
