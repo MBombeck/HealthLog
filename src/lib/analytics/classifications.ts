@@ -39,7 +39,7 @@ export function bmiCategory(bmi: number): BmiCategory {
 const BMI_CLASSIFICATIONS: Record<BmiCategory, BmiClassification> = {
   underweight: {
     category: "Underweight",
-    color: "var(--scale-mid)",
+    color: "var(--dracula-yellow)",
     severity: "warning",
   },
   normal: { category: "Normal", color: "var(--success)", severity: "normal" },
@@ -95,7 +95,7 @@ const BP_CLASSIFICATIONS: Record<BpCategory, BpClassification> = {
   normal: { category: "Normal", color: "var(--info)", severity: "normal" },
   highNormal: {
     category: "High-normal",
-    color: "var(--scale-mid)",
+    color: "var(--dracula-yellow)",
     severity: "elevated",
   },
   grade1: {
@@ -293,7 +293,7 @@ export function classifyBodyFat(
   if (pct <= essentialMax) {
     return {
       category: "Essential",
-      color: "var(--scale-mid)",
+      color: "var(--dracula-yellow)",
       severity: "warning",
     };
   }
@@ -351,7 +351,7 @@ export function classifySteps(steps: number): StepsClassification {
   if (steps < 7500) {
     return {
       category: "Moderately active",
-      color: "var(--scale-mid)",
+      color: "var(--dracula-yellow)",
       severity: "info",
     };
   }

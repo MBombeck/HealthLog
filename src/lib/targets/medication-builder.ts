@@ -123,7 +123,7 @@ export function buildMedicationTarget({
         ? complianceRate7 >= 90
           ? { category: "Very good", color: "var(--success)" }
           : complianceRate7 >= 70
-            ? { category: "Good", color: "var(--scale-mid)" }
+            ? { category: "Good", color: "var(--dracula-yellow)" }
             : { category: "Low", color: "var(--destructive)" }
         : null,
     source: "7-day",

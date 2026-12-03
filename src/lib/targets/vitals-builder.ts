@@ -298,7 +298,7 @@ export function buildVitalTargets({
           ? rate >= 70
             ? { category: "Good", color: "var(--success)" }
             : rate >= 40
-              ? { category: "Moderate", color: "var(--scale-mid)" }
+              ? { category: "Moderate", color: "var(--dracula-yellow)" }
               : { category: "Low", color: "var(--destructive)" }
           : null,
       source: "ESH 2023",

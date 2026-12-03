@@ -11,7 +11,8 @@
  *
  * The rule, over the chart and insight folders ({@link ROOTS}):
  *
- * - no `--dracula-*` token in code;
+ * - no `--dracula-*` token in code, except the strings the server
+ *   answers with ({@link WIRE_COLOURS});
  * - no literal colour (hex, `rgb()`, `hsl()`, `oklch()`) in code;
  * - no status token in a file that hands out series colours
  *   ({@link SERIES_PALETTES});
@@ -75,6 +76,21 @@ const SERIES_PALETTES = [
 ] as const;
 const STATUS = /var\(--(?:destructive|success|warning|info)\)/g;
 
+/**
+ * Colour strings that leave the server. `/api/insights/targets` answers a
+ * classification with its `color`, and the iOS client maps exactly these
+ * strings to its chip tones, so they are a wire contract and not a token
+ * choice: renaming one is a contract change that both clients ship
+ * together. `path` → the primitives it still names, in order.
+ */
+const WIRE_COLOURS: Record<string, string[]> = {
+  "src/lib/analytics/classifications.ts": Array(4).fill("--dracula-yellow"),
+  "src/lib/targets/glucose-builder.ts": ["--dracula-yellow"],
+  "src/lib/targets/medication-builder.ts": ["--dracula-yellow"],
+  "src/lib/targets/mood-builder.ts": Array(2).fill("--dracula-yellow"),
+  "src/lib/targets/vitals-builder.ts": ["--dracula-yellow"],
+};
+
 function codeFiles(): string[] {
   return ROOTS.flatMap(({ root, floor }) =>
     walkSourceFiles(root, { floor })
@@ -105,7 +121,7 @@ describe("chart colour tokens", () => {
 
   it("no chart file reads a raw palette primitive", () => {
     const hits = sweep(PRIMITIVE);
-    expect(Object.fromEntries(hits)).toEqual({});
+    expect(Object.fromEntries(hits)).toEqual(WIRE_COLOURS);
   });
 
   it("no chart file carries a literal colour outside the allowlist", () => {

@@ -77,7 +77,7 @@ export function buildMoodTargets({
           ? current >= 3.5
             ? { category: "Good", color: "var(--success)" }
             : current >= 2
-              ? { category: "Moderate", color: "var(--scale-mid)" }
+              ? { category: "Moderate", color: "var(--dracula-yellow)" }
               : { category: "Low", color: "var(--destructive)" }
           : null,
       source: "Mood entries",
@@ -100,7 +100,7 @@ export function buildMoodTargets({
         spread <= 0.5
           ? { category: "Very stable", color: "var(--success)" }
           : spread <= 1
-            ? { category: "Stable", color: "var(--scale-mid)" }
+            ? { category: "Stable", color: "var(--dracula-yellow)" }
             : { category: "Fluctuating", color: "var(--destructive)" },
       source: "Mood entries",
       ...consistency,
