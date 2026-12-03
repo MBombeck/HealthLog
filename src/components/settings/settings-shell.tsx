@@ -25,7 +25,6 @@ import { cn } from "@/lib/utils";
 import { DESTINATION_ICONS as ICON } from "@/components/layout/destination-icons";
 import { DocsLink } from "@/components/ui/docs-link";
 import { PageHeader } from "@/components/ui/page-header";
-import { SETTINGS_DOCS } from "@/components/settings/section-docs";
 import { ApiNewTokenButton } from "@/components/settings/api-new-token-button";
 import { IntegrationsAddButton } from "@/components/settings/integrations/integrations-add-button";
 import { SUB_SHELL_GRID_FLOOR } from "@/components/layout/shell-metrics";
@@ -310,6 +309,12 @@ export function settingsNavGroups<T extends { group: SettingsSectionGroup }>(
 
 export interface SettingsShellProps {
   /**
+   * The section's page on the docs site, shown as the one docs link beside
+   * its title on both widths. The route resolves it on the server
+   * (`section-docs.ts`), so the list of targets never reaches the browser.
+   */
+  docsHref?: string | null;
+  /**
    * Optional override for the active section. When omitted the shell reads
    * the active slug from `usePathname()` (the production behaviour). Tests
    * pass an explicit value so they don't need to mock the router.
@@ -391,16 +396,6 @@ function deriveActiveSlug(
 }
 
 /**
- * One docs link per section, beside its title on both widths. A Layout child
- * editor shares the Layout hub's page.
- */
-function docsLinkFor(slug: SettingsSectionSlug | undefined) {
-  return slug ? (
-    <DocsLink href={SETTINGS_DOCS[navHighlightSlug(slug)]} />
-  ) : undefined;
-}
-
-/**
  * The desktop heading. On a phone the title is the section switcher
  * (`SettingsMobileNav`, a heading-role copy), so only this one is a real H1. Both go through `PageHeader`, as Admin's do.
  */
@@ -427,6 +422,7 @@ function DesktopHeading({
 export function SettingsShell({
   active,
   heading,
+  docsHref,
   children,
 }: SettingsShellProps) {
   const pathname = usePathname();
@@ -510,7 +506,7 @@ export function SettingsShell({
         }
       : null);
 
-  const docsLink = docsLinkFor(activeSection?.slug);
+  const docsLink = docsHref ? <DocsLink href={docsHref} /> : undefined;
   const headingBlock = () => (
     <DesktopHeading heading={resolvedHeading} docsLink={docsLink} />
   );

@@ -4,6 +4,7 @@ import {
   SETTINGS_SECTION_SLUGS,
   isSettingsSectionSlug,
 } from "@/lib/settings/section-slugs";
+import { SETTINGS_DOCS } from "@/components/settings/section-docs";
 import { SettingsShell } from "@/components/settings/settings-shell";
 import {
   SettingsSectionLoader,
@@ -57,7 +58,7 @@ export default async function SettingsSectionPage({ params }: PageProps) {
   // wrapped in the labelled `<section>` so the historic
   // `settings-section-<slug>-title` `aria-labelledby` linkage still resolves.
   return (
-    <SettingsShell active={section}>
+    <SettingsShell active={section} docsHref={SETTINGS_DOCS[section]}>
       <SettingsSectionPreload section={section} />
       <RecordSettingsSectionGate section={section}>
         <section

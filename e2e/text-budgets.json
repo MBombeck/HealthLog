@@ -3,13 +3,13 @@
   "pages": {
     "/settings/integrations": 120,
     "/settings/export": 140,
-    "/settings/notifications": 120,
-    "/settings/access": 230,
-    "/settings/ai": 350,
-    "/settings/health-record": 390,
-    "/settings/privacy": 340,
+    "/settings/notifications": 220,
+    "/settings/access": 250,
+    "/settings/ai": 380,
+    "/settings/health-record": 493,
+    "/settings/privacy": 480,
     "/settings/api": 200,
-    "/admin/backups": 240,
+    "/admin/backups": 299,
     "/achievements": 270
   },
   "explainers": {

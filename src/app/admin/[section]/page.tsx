@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { AdminShell } from "@/components/admin/admin-shell";
+import { ADMIN_DOCS } from "@/components/settings/section-docs";
 import { AdminSectionRenderer } from "./renderer";
 import {
   ADMIN_SECTION_SLUGS,
@@ -28,7 +29,7 @@ export default async function AdminSectionPage({ params }: PageProps) {
   }
 
   return (
-    <AdminShell active={section}>
+    <AdminShell active={section} docsHref={ADMIN_DOCS[section]}>
       <AdminSectionRenderer slug={section} />
     </AdminShell>
   );

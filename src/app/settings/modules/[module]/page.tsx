@@ -9,6 +9,7 @@ import {
   moduleSettingsPageKeys,
   moduleSettingsPageModule,
 } from "@/components/settings/module-settings-page-ids";
+import { SETTINGS_DOCS } from "@/components/settings/section-docs";
 import { SettingsShell } from "@/components/settings/settings-shell";
 import { SettingsHubBackLink } from "@/components/settings/settings-hub-back-link";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
@@ -45,6 +46,7 @@ export default async function SettingsModulePage({ params }: PageProps) {
   return (
     <SettingsShell
       active="modules"
+      docsHref={SETTINGS_DOCS.modules}
       heading={{
         title: t(titleKey),
         headingId,

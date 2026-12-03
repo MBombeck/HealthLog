@@ -6,7 +6,9 @@ import type { SettingsSectionSlug } from "@/lib/settings/section-slugs";
  *
  * A section explains itself in at most one short line; the longer account
  * lives on the docs site, and the section's header carries exactly one link
- * to it (`DocsLink` beside the title, mounted by the two shells). A card does
+ * to it (`DocsLink` beside the title, mounted by the two shells from the
+ * `docsHref` their route resolves on the server, so this list stays out of
+ * the client bundle). A card does
  * not add a second one: `settings-text-ratchet.test.ts` counts docs links per
  * file and fails on a new one outside the reasoned list.
  *
