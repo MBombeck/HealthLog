@@ -39,8 +39,9 @@ import {
 } from "./reference-grounding";
 import { COACH_SOURCE_MEASUREMENT_TYPES } from "@/lib/ai/coach/source-measurement-types";
 import type { ReferenceMetric } from "@/lib/reference-ranges";
-import { CLUSTER_PRIORITY } from "./clusters";
-import type { CoachProvenance, CoachScope } from "./types";
+import { CLUSTER_PRIORITY, sourceCluster } from "./clusters";
+import { COACH_SOURCE_SNAPSHOT_KEY } from "./tools/source-keys";
+import type { CoachProvenance, CoachScope, CoachScopeSource } from "./types";
 import {
   readSnapshotCache,
   snapshotCacheKey,
@@ -248,7 +249,7 @@ async function buildCoachSnapshotImpl(
   annotate({
     action: { name: "coach.clusters.resolved" },
     meta: {
-      active: Array.from(activeClusters).sort(),
+      activeClusters: Array.from(activeClusters).sort(),
       window,
       multiClusterCap: multiClusterCapActive,
     },
@@ -338,6 +339,8 @@ async function buildCoachSnapshotImpl(
     acc,
   });
 
+  annotateEmptySources(sources, acc.snapshot);
+
   return finaliseSnapshot({
     snapshot: acc.snapshot,
     scope,
@@ -350,6 +353,35 @@ async function buildCoachSnapshotImpl(
     windows: acc.windows,
     metrics: acc.metrics,
     counts: acc.counts,
+  });
+}
+
+/**
+ * Which admitted sources produced no block, as ONE list per build. Each block
+ * used to annotate its own miss under the shared `cluster` / `source` keys,
+ * and a wide event keeps one value per key: the line showed whichever source
+ * happened to be skipped last, next to the event's last action name, and read
+ * as "the Coach selected this cluster" for every question asked.
+ */
+function annotateEmptySources(
+  sources: ReadonlySet<CoachScopeSource>,
+  snapshot: Record<string, unknown>,
+): void {
+  const emptySources = Array.from(sources)
+    .filter((source) => {
+      const block = snapshot[COACH_SOURCE_SNAPSHOT_KEY[source] ?? source];
+      return block === undefined || block === null;
+    })
+    .sort();
+  if (emptySources.length === 0) return;
+  annotate({
+    action: { name: "coach.cluster.empty_skipped" },
+    meta: {
+      emptySources,
+      emptyClusters: Array.from(
+        new Set(emptySources.map((s) => sourceCluster(s) ?? "unmapped")),
+      ).sort(),
+    },
   });
 }
 
@@ -388,7 +420,7 @@ function finaliseSnapshot(input: {
   if (freshness.stale.length > 0) {
     annotate({
       action: { name: "coach.snapshot.stale_blocks" },
-      meta: { blocks: freshness.stale.sort() },
+      meta: { staleBlocks: freshness.stale.sort() },
     });
   }
   // A rollup band that no longer reconciles with the rows underneath it is an
@@ -397,7 +429,7 @@ function finaliseSnapshot(input: {
   if (freshness.coarseWithheld.length > 0) {
     annotate({
       action: { name: "coach.snapshot.coarse_withheld" },
-      meta: { blocks: freshness.coarseWithheld.sort() },
+      meta: { coarseWithheldBlocks: freshness.coarseWithheld.sort() },
     });
   }
 
@@ -450,7 +482,7 @@ function finaliseSnapshot(input: {
     annotate({
       action: { name: "coach.grounding.attached" },
       meta: {
-        metrics: groundingMetrics.map((m) => m.metric).sort(),
+        groundingMetrics: groundingMetrics.map((m) => m.metric).sort(),
       },
     });
   }

@@ -115,7 +115,7 @@
   },
   {
     "name": "get_medication_compliance",
-    "description": "Fetch the user's medication compliance: the dose-weighted adherence rate plus a recent timeline, and any GLP-1 titration context. Returns { present: false } with a reason — no_data means no doses were ever logged, outside_window means they were and lie older than the window searched.",
+    "description": "Fetch the user's medication intake: the dose-weighted adherence rate plus a recent timeline for scheduled medication, any GLP-1 titration context, and under takenWithoutSchedule each medication taken as needed with how often and on which dates it was taken in the window. Medication without a schedule has no adherence rate: report its takes and dates, never a percentage. Returns { present: false } with a reason — no_data means no doses were ever logged, outside_window means they were and lie older than the window searched.",
     "parameters": {
       "type": "object",
       "additionalProperties": false,

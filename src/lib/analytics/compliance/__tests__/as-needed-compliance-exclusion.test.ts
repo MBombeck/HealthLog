@@ -34,10 +34,10 @@ const CALL_SITES: Array<{ file: string; surface: string }> = [
     file: "src/lib/insights/comprehensive-overview/medication-compliance.ts",
     surface: "comprehensive insight",
   },
-  {
-    file: "src/lib/ai/coach/snapshot-blocks/snapshot-reads.ts",
-    surface: "Coach prompt compliance context",
-  },
+  // The Coach's read is not listed: it reads as-needed medication on purpose,
+  // to state how often it was taken, and keeps it out of the rate in the
+  // block itself (`compliance-block.ts`, pinned by
+  // `compliance-block-unscheduled.test.ts`).
   {
     file: "src/app/api/medications/compliance/route.ts",
     surface: "batched card/table compliance payload",

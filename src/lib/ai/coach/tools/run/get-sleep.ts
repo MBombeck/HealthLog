@@ -9,6 +9,7 @@ import {
   pickSection,
   readToolSnapshot,
 } from "./shared";
+import { scopeAdmits } from "./prior-results";
 import type { CoachToolResult } from "./types";
 
 export async function getSleep(
@@ -38,6 +39,7 @@ export async function getSleep(
       subjectForTool("get_sleep"),
       limitWindow(parsed.data.window ?? fallbackWindow, reach),
       reach,
+      scopeAdmits(snapshot.sections, "sleep"),
     );
   }
   return {

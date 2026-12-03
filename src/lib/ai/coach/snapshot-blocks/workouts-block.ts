@@ -30,7 +30,6 @@ import {
   type WindowedWorkouts,
 } from "@/lib/workouts/canonical-read";
 import type { MeasurementSource } from "@/generated/prisma/client";
-import { annotate } from "@/lib/logging/context";
 import { tzWeekday } from "../snapshot-series";
 import type {
   CoachProvenance,
@@ -94,12 +93,7 @@ export function buildWorkoutsBlock(ctx: Readonly<WorkoutsBlockContext>): void {
     rawWorkoutRows,
     sourcePriorityJson ?? null,
   ).sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime());
-  if (workoutRows.length === 0) {
-    annotate({
-      action: { name: "coach.cluster.empty_skipped" },
-      meta: { cluster: "workouts", source: "workouts" },
-    });
-  } else {
+  if (workoutRows.length > 0) {
     const recentList = workoutRows.slice(0, WORKOUT_RECENT_CAP).map((w) => ({
       date: userDayKey(w.startedAt, userTz),
       weekday: tzWeekday(w.startedAt, userTz),

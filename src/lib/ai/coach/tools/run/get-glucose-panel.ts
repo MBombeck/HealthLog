@@ -9,6 +9,7 @@ import {
   pickSection,
   readToolSnapshot,
 } from "./shared";
+import { scopeAdmits } from "./prior-results";
 import type { CoachToolResult } from "./types";
 
 export async function getGlucosePanel(
@@ -37,6 +38,7 @@ export async function getGlucosePanel(
       subjectForTool("get_glucose_panel"),
       limitWindow(parsed.data.window ?? fallbackWindow, reach),
       reach,
+      scopeAdmits(snapshot.sections, "glucose"),
     );
   }
   return {
