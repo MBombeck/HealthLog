@@ -81,6 +81,15 @@ export const updateBiomarkerSchema = z
     // set: what is listed stays or is added, what is not is removed. Omitted
     // leaves them untouched, so an older client's PUT keeps them.
     aliases: z.array(z.string().trim().min(1).max(120)).max(50).optional(),
+    // The person's yes to giving a marker without a unit its first
+    // unit while numbers are linked: they take it and keep it. Without it the
+    // edit is answered 409 `biomarkers.unit.confirmStamp` with the count.
+    confirmUnitStamp: z
+      .boolean()
+      .optional()
+      .describe(
+        "Confirms that the numeric readings of a marker without a unit take the unit being set, for good.",
+      ),
   })
   .refine(
     (d) =>

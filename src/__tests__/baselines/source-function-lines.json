@@ -108,7 +108,7 @@
     "components/insights/sleep-stage-stacked-bar.tsx :: SleepStageStackedBar": 349,
     "components/insights/sub-page-shell.tsx :: SubPageShell": 223,
     "components/insights/trends-row.tsx :: TrendsRow": 211,
-    "components/labs/biomarker-form.tsx :: BiomarkerForm": 229,
+    "components/labs/biomarker-form.tsx :: BiomarkerForm": 218,
     "components/labs/biomarker-manager.tsx :: BiomarkerManager": 238,
     "components/labs/biomarker-merge-sheet.tsx :: BiomarkerMergeSheet": 232,
     "components/labs/lab-biomarker-chart.tsx :: LabBiomarkerChart": 367,
