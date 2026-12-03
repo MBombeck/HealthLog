@@ -186,6 +186,35 @@ async function refuseLockedUnit(userId: string, biomarkerId: string) {
  * back under the unit the marker now has (`labs/restore` compares the two).
  * A reading that states a real unit is never matched.
  */
+/**
+ * Asks before a first unit is stamped onto numbers. The stamp cannot be taken
+ * back: afterwards the readings carry the unit like any reading entered under
+ * it, nothing on the row tells the two apart, and the ordinary lock holds. A
+ * wrong unit (mg/dL for mmol/L, or a ratio such as the INR kept in `"1"` on
+ * purpose) would label the whole history. So the change waits for
+ * `confirmUnitStamp: true`, and the refusal carries how many live numbers
+ * would take the unit, for the question the editor asks. Nothing to stamp,
+ * nothing to ask.
+ */
+async function askBeforeStamp(userId: string, biomarkerId: string) {
+  const readingCount = await prisma.labResult.count({
+    where: {
+      ...liveNumericReadings(userId, biomarkerId),
+      unit: { in: ["", DIMENSIONLESS_UNIT] },
+    },
+  });
+  if (readingCount === 0) return null;
+  annotate({
+    action: { name: "labs.biomarker.update.unit-stamp-unconfirmed" },
+    meta: { biomarkerId, readingCount },
+  });
+  return apiError(
+    "Giving this biomarker a unit relabels its readings; confirm first",
+    409,
+    { errorCode: "biomarkers.unit.confirmStamp", readingCount },
+  );
+}
+
 async function stampFirstUnit(
   tx: Prisma.TransactionClient,
   userId: string,
@@ -266,6 +295,10 @@ export const PUT = apiHandler(
     if (unitChanges && !namesFirstUnit) {
       const locked = await refuseLockedUnit(user.id, id);
       if (locked) return locked;
+    }
+    if (namesFirstUnit && d.confirmUnitStamp !== true) {
+      const unconfirmed = await askBeforeStamp(user.id, id);
+      if (unconfirmed) return unconfirmed;
     }
 
     // v1.43 — the aliases, when sent, become the marker's whole set. A

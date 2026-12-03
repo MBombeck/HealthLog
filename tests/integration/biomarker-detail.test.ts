@@ -408,7 +408,7 @@ describe("PUT /api/biomarkers/{id} — naming the unit of a marker that had none
       );
 
       const res = await PUT(
-        putReq(marker.id, { unit: "10^3/µL" }),
+        putReq(marker.id, { unit: "10^3/µL", confirmUnitStamp: true }),
         params(marker.id),
       );
 
@@ -436,12 +436,42 @@ describe("PUT /api/biomarkers/{id} — naming the unit of a marker that had none
     },
   );
 
+  it("asks before the numbers take the unit, counting the live ones", async () => {
+    const { PUT } = await import("@/app/api/biomarkers/[id]/route");
+    const prisma = getPrismaClient();
+    const marker = await seedUnitlessMarkerWithNumbers("Neutrophils", "1");
+
+    const res = await PUT(
+      putReq(marker.id, { unit: "10^3/µL" }),
+      params(marker.id),
+    );
+
+    expect(res.status).toBe(409);
+    expect((await res.json()).meta).toMatchObject({
+      errorCode: "biomarkers.unit.confirmStamp",
+      readingCount: 2,
+    });
+    const row = await prisma.biomarker.findUniqueOrThrow({
+      where: { id: marker.id },
+    });
+    expect(row.unit).toBe("1");
+    const units = await prisma.labResult.findMany({
+      where: { biomarkerId: marker.id, value: { not: null } },
+      select: { unit: true },
+    });
+    expect(units.map((r) => r.unit)).toEqual(["1", "1", "1"]);
+  });
+
   it("locks the unit again once it is a real one", async () => {
     const { PUT } = await import("@/app/api/biomarkers/[id]/route");
     const marker = await seedUnitlessMarkerWithNumbers("Basophils", "1");
     expect(
-      (await PUT(putReq(marker.id, { unit: "10^3/µL" }), params(marker.id)))
-        .status,
+      (
+        await PUT(
+          putReq(marker.id, { unit: "10^3/µL", confirmUnitStamp: true }),
+          params(marker.id),
+        )
+      ).status,
     ).toBe(200);
 
     const res = await PUT(
@@ -475,7 +505,7 @@ describe("PUT /api/biomarkers/{id} — naming the unit of a marker that had none
     });
 
     const res = await PUT(
-      putReq(marker.id, { unit: "10^3/µL" }),
+      putReq(marker.id, { unit: "10^3/µL", confirmUnitStamp: true }),
       params(marker.id),
     );
 

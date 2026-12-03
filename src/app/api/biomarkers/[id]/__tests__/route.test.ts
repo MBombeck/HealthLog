@@ -280,9 +280,13 @@ describe("PUT /api/biomarkers/[id] — a no-unit marker given a unit", () => {
       ...TEXT_MARKER,
       unit: "mg/dL",
     });
-    const res = await PUT(putReq({ unit: "mg/dL" }), params("bm-1"));
+    const res = await PUT(
+      putReq({ unit: "mg/dL", confirmUnitStamp: true }),
+      params("bm-1"),
+    );
     expect(res.status).toBe(200);
-    // No count is asked: a marker without a unit is not locked by its numbers.
+    // Confirmed, so nothing is counted: a marker without a unit is not locked
+    // by its numbers, and the question was already asked.
     expect(prisma.labResult.count).not.toHaveBeenCalled();
     expect(prisma.labResult.updateMany).toHaveBeenCalledWith({
       where: {
@@ -293,6 +297,38 @@ describe("PUT /api/biomarkers/[id] — a no-unit marker given a unit", () => {
       },
       data: { unit: "mg/dL" },
     });
+  });
+
+  it("asks first while numbers would take the unit, and writes nothing", async () => {
+    setUp();
+    vi.mocked(prisma.labResult.count).mockResolvedValue(3);
+    const res = await PUT(putReq({ unit: "mg/dL" }), params("bm-1"));
+    expect(res.status).toBe(409);
+    expect((await res.json()).meta).toMatchObject({
+      errorCode: "biomarkers.unit.confirmStamp",
+      readingCount: 3,
+    });
+    expect(prisma.labResult.count).toHaveBeenCalledWith({
+      where: {
+        userId: TEXT_MARKER.userId,
+        biomarkerId: "bm-1",
+        value: { not: null },
+        deletedAt: null,
+        unit: { in: ["", "1"] },
+      },
+    });
+    expect(prisma.biomarker.update).not.toHaveBeenCalled();
+    expect(prisma.labResult.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("asks nothing when no number would take the unit", async () => {
+    setUp();
+    vi.mocked(prisma.biomarker.update).mockResolvedValue({
+      ...TEXT_MARKER,
+      unit: "mg/dL",
+    });
+    const res = await PUT(putReq({ unit: "mg/dL" }), params("bm-1"));
+    expect(res.status).toBe(200);
   });
 
   it("restamps nothing on an edit that leaves the unit alone", async () => {
