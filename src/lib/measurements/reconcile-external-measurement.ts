@@ -17,6 +17,7 @@ import {
   measurementWriteUnchanged,
   reconciledRow,
   sameNaturalIdentity,
+  WRITTEN_COLUMNS,
 } from "@/lib/measurements/reconcile-rules";
 import { deletedInHealthLog } from "@/lib/sync/tombstone-repost";
 
@@ -36,22 +37,8 @@ const rowSelect = {
   statsComputedAt: true,
 } satisfies PrismaTypes.MeasurementSelect;
 
-/** `rowSelect` plus every column an overwrite writes (`measurementWriteUnchanged`). */
-const storedSelect = {
-  ...rowSelect,
-  value: true,
-  valueMin: true,
-  valueMax: true,
-  unit: true,
-  timeZone: true,
-  notes: true,
-  notesEncrypted: true,
-  externalSourceVersion: true,
-  glucoseContext: true,
-  rhythmClassification: true,
-  deviceType: true,
-  ingestTokenId: true,
-} satisfies PrismaTypes.MeasurementSelect;
+/** `rowSelect` plus every column an overwrite writes. */
+const storedSelect = { ...rowSelect, ...WRITTEN_COLUMNS };
 
 type StoredRow = PrismaTypes.MeasurementGetPayload<{
   select: typeof storedSelect;
@@ -94,6 +81,8 @@ export type MeasurementReconciliationVerdict =
        * the entry's (`statsComputedAt`), so the newer one stays.
        */
       stale?: boolean;
+      /** On a `duplicate`: the overwrite would have written nothing. */
+      unchanged?: boolean;
       retiredCollisionId?: string;
       dirtyIdentities?: DirtyMeasurementIdentity[];
     }
@@ -389,7 +378,13 @@ export async function reconcileExternalMeasurement(
         : measurementWriteUnchanged(canonical, desired))
     ) {
       await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
-      return { status: "duplicate", row: reconciledRow(canonical) };
+      const unchanged = options.exactExternalMatch !== "duplicate";
+      const kept = reconciledRow(canonical);
+      return {
+        status: "duplicate",
+        row: kept,
+        ...(unchanged && { unchanged }),
+      };
     }
 
     if (redundant) {
@@ -589,22 +584,20 @@ async function settleExactMatches(
       const row = held.get(externalKey(desired));
       if (!row || !sameNaturalIdentity(row, desired)) continue;
       const reconciled = reconciledRow(row);
-      // The reconciler's no-write answers for a row holding both
-      // identities: a weaker aggregate than the stored one, a newer `stats:`
-      // total, a caller that keeps the stored row (except one the phone
-      // reported deleted in Apple Health, written again), or a no-op.
+      // The no-write answers for a row holding both identities: a weaker
+      // aggregate, a newer `stats:` total, a caller that keeps the stored row
+      // (unless deleted in Apple Health), or a no-op.
       const keeps =
         options.exactExternalMatch === "duplicate" &&
         (row.deletedAt === null || deletedInHealthLog(row));
       const stale = isStaleStatsWrite(row, desired);
-      if (
-        (desired.aggregationProvenance != null &&
-          aggregationAuthority(desired.aggregationProvenance) <
-            aggregationAuthority(row.aggregationProvenance)) ||
-        stale ||
-        keeps ||
-        measurementWriteUnchanged(row, desired)
-      ) {
+      const weaker =
+        desired.aggregationProvenance != null &&
+        aggregationAuthority(desired.aggregationProvenance) <
+          aggregationAuthority(row.aggregationProvenance);
+      const unchanged =
+        !weaker && !stale && !keeps && measurementWriteUnchanged(row, desired);
+      if (weaker || stale || keeps || unchanged) {
         settled.push([
           index,
           {
@@ -612,6 +605,7 @@ async function settleExactMatches(
             row: reconciled,
             ...(keeps && row.deletedAt !== null ? { tombstoned: true } : {}),
             ...(stale && !keeps ? { stale: true } : {}),
+            ...(unchanged && { unchanged }),
           },
         ]);
         continue;

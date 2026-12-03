@@ -6,6 +6,7 @@
  */
 import { hasOwnKey, ownValue } from "@/lib/own-key";
 import type {
+  Prisma,
   Measurement,
   MeasurementAggregationProvenance,
 } from "@/generated/prisma/client";
@@ -58,6 +59,25 @@ export function isStaleStatsWrite(
     stored.statsComputedAt.getTime() > incoming.getTime()
   );
 }
+
+/**
+ * The columns an overwrite writes besides the identity, read with the stored
+ * row so `measurementWriteUnchanged` can compare them.
+ */
+export const WRITTEN_COLUMNS = {
+  value: true,
+  valueMin: true,
+  valueMax: true,
+  unit: true,
+  timeZone: true,
+  notes: true,
+  notesEncrypted: true,
+  externalSourceVersion: true,
+  glucoseContext: true,
+  rhythmClassification: true,
+  deviceType: true,
+  ingestTokenId: true,
+} satisfies Prisma.MeasurementSelect;
 
 /**
  * Whether the overwrite of a live row would write nothing new: every column

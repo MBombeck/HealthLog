@@ -509,6 +509,7 @@ describe("reconcileExternalMeasurement — plausibility gate", () => {
           measuredAt: new Date("2026-07-20T06:30:00.000Z"),
           externalId: "sleep:new",
         },
+        unchanged: true,
       });
       expect(verdictChangedRows(verdict)).toBe(false);
       expect(measurement.update).not.toHaveBeenCalled();
