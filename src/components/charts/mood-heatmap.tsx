@@ -12,11 +12,12 @@ import {
   useTranslations,
 } from "@/lib/i18n/context";
 import { heatmapDays } from "@/lib/charts/heatmap-days";
+import { useWeekStart } from "@/hooks/use-week-start";
+
 import {
   type IsoWeekday,
   weekdayName,
   weekdayOrder,
-  weekStartFor,
 } from "@/lib/i18n/weekdays";
 import { moodLabelKeyForScore } from "@/lib/mood/labels";
 
@@ -122,16 +123,14 @@ export function MoodHeatmapBody({
  */
 export function MoodHeatmapSkeleton({ days = 56 }: { days?: number }) {
   const timeZone = useDisplayTimezone();
-  const { locale } = useTranslations();
+  const firstDay = useWeekStart();
   return (
     <div
       data-slot="mood-heatmap-skeleton"
       aria-hidden="true"
       className="w-full"
     >
-      <MoodHeatmapBody
-        weeks={moodHeatmapWeeks(days, timeZone, weekStartFor(locale))}
-      >
+      <MoodHeatmapBody weeks={moodHeatmapWeeks(days, timeZone, firstDay)}>
         <div className="bg-muted/50 h-full w-full animate-pulse rounded-md motion-reduce:animate-none" />
       </MoodHeatmapBody>
       <div className="mt-2 h-4" />
@@ -161,6 +160,7 @@ export function MoodHeatmap({
   stretch = false,
 }: MoodHeatmapProps) {
   const { t, locale } = useTranslations();
+  const firstDay = useWeekStart();
   const fmt = useFormatters();
   const timeZone = useDisplayTimezone();
   // Day keys are calendar dates ("YYYY-MM-DD"), read as such in every zone.
@@ -177,10 +177,10 @@ export function MoodHeatmap({
   // Every other row is named (first, third, fifth, seventh), as before.
   const WEEKDAY_LABELS = useMemo(
     () =>
-      weekdayOrder(weekStartFor(locale)).map((day, i) =>
+      weekdayOrder(firstDay).map((day, i) =>
         i % 2 === 0 ? weekdayName(locale, day, "short") : "",
       ),
-    [locale],
+    [locale, firstDay],
   );
 
   useEffect(() => {
@@ -224,7 +224,7 @@ export function MoodHeatmap({
       cell: MoodHeatmapCell | null;
     }> = [];
 
-    const dates = heatmapDays(new Date(), timeZone, days, weekStartFor(locale));
+    const dates = heatmapDays(new Date(), timeZone, days, firstDay);
     const firstDow = dates[0]?.dow ?? 0;
 
     let col = 0;
@@ -254,7 +254,7 @@ export function MoodHeatmap({
     }
 
     return { cells: cellList, weeks: col + 1, monthMarkers: markers };
-  }, [cellData, days, t, timeZone, locale]);
+  }, [cellData, days, t, timeZone, firstDay]);
 
   const loggedDays = cells.filter((cell) => cell.cell !== null).length;
   const summaryLabel =

@@ -5,6 +5,7 @@ import type { Matcher } from "react-day-picker";
 import { Calendar } from "@/components/ui/calendar";
 import type { Locale } from "@/lib/i18n/config";
 
+import { useWeekStart } from "@/hooks/use-week-start";
 import { dayPickerWeekStart } from "@/lib/i18n/weekdays";
 import { resolveDateFnsLocale } from "./calendar-locale";
 
@@ -27,6 +28,7 @@ export function DateFieldCalendar({
   disabled: Matcher[] | undefined;
   defaultMonth: Date;
 }) {
+  const firstDay = useWeekStart();
   return (
     <Calendar
       mode="single"
@@ -35,7 +37,7 @@ export function DateFieldCalendar({
       disabled={disabled}
       defaultMonth={defaultMonth}
       locale={resolveDateFnsLocale(appLocale)}
-      weekStartsOn={dayPickerWeekStart(appLocale)}
+      weekStartsOn={dayPickerWeekStart(firstDay)}
       autoFocus
     />
   );

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { locales } from "../config";
-import { resolveIntlLocale } from "@/lib/format-locale";
 import {
   ISO_WEEKDAYS,
   dayPickerWeekStart,
@@ -9,6 +8,7 @@ import {
   weekdayName,
   weekdayOrder,
   weekStartFor,
+  weekStartForTags,
 } from "../weekdays";
 import { makeFormatters } from "@/lib/format-locale";
 import {
@@ -47,15 +47,81 @@ describe("weekdayName", () => {
 });
 
 describe("first day of the week", () => {
-  it("matches the runtime's CLDR week data for every locale", () => {
-    for (const locale of locales) {
-      const intl = new Intl.Locale(resolveIntlLocale(locale)) as Intl.Locale & {
+  it("follows a region, never a bare language", () => {
+    expect(weekStartFor("en-US")).toBe(7);
+    expect(weekStartFor("en-GB")).toBe(1);
+    expect(weekStartFor("en")).toBe(1);
+    expect(weekStartFor("de")).toBe(1);
+    expect(weekStartFor("de-DE")).toBe(1);
+    expect(weekStartFor("ar-EG")).toBe(6);
+    expect(weekStartFor(undefined)).toBe(1);
+    expect(weekStartFor("not a tag")).toBe(1);
+  });
+
+  it("takes the first browser language that names a region", () => {
+    expect(weekStartForTags(["en", "en-US"])).toBe(7);
+    expect(weekStartForTags(["en-GB", "en-US"])).toBe(1);
+    expect(weekStartForTags(["en", "de"])).toBe(1);
+    expect(weekStartForTags([])).toBe(1);
+  });
+
+  it("falls back to the same table where the engine has no week data", () => {
+    const proto = Intl.Locale.prototype as unknown as Record<string, unknown>;
+    const saved = Object.getOwnPropertyDescriptors(proto);
+    try {
+      for (const key of ["getWeekInfo", "weekInfo"]) {
+        Object.defineProperty(proto, key, {
+          configurable: true,
+          get: () => undefined,
+        });
+      }
+      expect(weekStartFor("en-US")).toBe(7);
+      expect(weekStartFor("en-GB")).toBe(1);
+      expect(weekStartFor("ar-EG")).toBe(6);
+    } finally {
+      for (const key of ["getWeekInfo", "weekInfo"]) {
+        if (saved[key]) Object.defineProperty(proto, key, saved[key]);
+        else delete proto[key];
+      }
+    }
+  });
+
+  it("keeps the fallback table in line with the runtime's CLDR data", () => {
+    const proto = Intl.Locale.prototype as unknown as Record<string, unknown>;
+    const letters = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
+    const regions = letters.flatMap((a) => letters.map((b) => a + b));
+    const live = new Map<string, number>();
+    for (const region of regions) {
+      const l = new Intl.Locale(`und-${region}`) as Intl.Locale & {
         getWeekInfo?: () => { firstDay: number };
-        weekInfo?: { firstDay: number };
       };
-      const info = intl.getWeekInfo?.() ?? intl.weekInfo;
-      if (!info) continue;
-      expect(weekStartFor(locale), locale).toBe(info.firstDay);
+      const day = l.getWeekInfo?.().firstDay;
+      if (day === 6 || day === 7) live.set(region, day);
+    }
+    if (live.size === 0) return; // engine without week data
+    const saved = Object.getOwnPropertyDescriptors(proto);
+    try {
+      for (const key of ["getWeekInfo", "weekInfo"]) {
+        Object.defineProperty(proto, key, {
+          configurable: true,
+          get: () => undefined,
+        });
+      }
+      // Withdrawn region codes (BU, YD, …) carry CLDR week data too; only
+      // current ones are in the table.
+      const current = [...live].filter(
+        ([region]) =>
+          new Intl.DisplayNames("en", { type: "region" }).of(region) !== region,
+      );
+      expect(current.length).toBeGreaterThan(40);
+      for (const [region, day] of current) {
+        expect(weekStartFor(`en-${region}`), region).toBe(day);
+      }
+    } finally {
+      for (const key of ["getWeekInfo", "weekInfo"]) {
+        if (saved[key]) Object.defineProperty(proto, key, saved[key]);
+        else delete proto[key];
+      }
     }
   });
 
@@ -65,8 +131,8 @@ describe("first day of the week", () => {
   });
 
   it("hands react-day-picker the same day", () => {
-    expect(dayPickerWeekStart("en")).toBe(0);
-    expect(dayPickerWeekStart("de")).toBe(1);
+    expect(dayPickerWeekStart(7)).toBe(0);
+    expect(dayPickerWeekStart(1)).toBe(1);
   });
 });
 

@@ -54,28 +54,56 @@ export function weekdayOptions(
 }
 
 /**
- * The first day of the week for the UI language, as CLDR has it for the
- * language's region (`resolveIntlLocale`): Sunday for en-US, pt-BR and
- * ko-KR, Monday for the others. A fixed table rather than
- * `Intl.Locale.prototype.getWeekInfo()`, which not every engine ships, so
- * the server render and every browser agree; `weekdays.test.ts` checks the
- * table against the runtime's CLDR data wherever it has it.
+ * Regions whose week does not start on Monday, from CLDR (`weekData`).
+ * Used only where the engine has no `Intl.Locale.prototype.getWeekInfo()`
+ * (or the older `weekInfo` getter); `weekdays.test.ts` checks the table
+ * against the runtime's CLDR data.
  */
-const WEEK_START: Record<Locale, IsoWeekday> = {
-  de: 1,
-  en: 7,
-  fr: 1,
-  es: 1,
-  it: 1,
-  pl: 1,
-  ko: 7,
-  nl: 1,
-  "pt-BR": 7,
-  ru: 1,
-};
+const SUNDAY_REGIONS = new Set(
+  (
+    "AG AS BD BR BS BT BW BZ CA CO DM DO ET GT GU HK HN ID IL IN IS JM JP " +
+    "KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH " +
+    "TT TW UM US VE VI WS YE ZA ZW"
+  ).split(" "),
+);
+const SATURDAY_REGIONS = new Set(
+  "AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY".split(" "),
+);
 
-export function weekStartFor(locale: Locale): IsoWeekday {
-  return WEEK_START[locale] ?? 1;
+function regionOf(tag: string): string | undefined {
+  try {
+    return new Intl.Locale(tag).region;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The first day of the week for a BCP-47 tag that names a region
+ * ("en-US" Sunday, "en-GB" Monday). A tag without a region ("en", "de")
+ * says nothing about the week, since a language is spoken where weeks
+ * start on different days, so it keeps Monday, the app's week everywhere
+ * before. Region-bearing tags come from the browser (`useWeekStart`);
+ * HealthLog stores no region for an account.
+ */
+export function weekStartFor(tag: string | null | undefined): IsoWeekday {
+  const region = tag ? regionOf(tag) : undefined;
+  if (!region) return 1;
+  const intl = new Intl.Locale(`und-${region}`) as Intl.Locale & {
+    getWeekInfo?: () => { firstDay: number };
+    weekInfo?: { firstDay: number };
+  };
+  const firstDay = (intl.getWeekInfo?.() ?? intl.weekInfo)?.firstDay;
+  if (firstDay && firstDay >= 1 && firstDay <= 7) return firstDay as IsoWeekday;
+  if (SUNDAY_REGIONS.has(region)) return 7;
+  if (SATURDAY_REGIONS.has(region)) return 6;
+  return 1;
+}
+
+/** The first of `tags` (the browser's `navigator.languages`) that names a region decides; none keeps Monday. */
+export function weekStartForTags(tags: readonly string[]): IsoWeekday {
+  const withRegion = tags.find((tag) => regionOf(tag));
+  return weekStartFor(withRegion);
 }
 
 /** The seven ISO weekdays in display order, starting at `firstDay`. */
@@ -91,6 +119,8 @@ export function isoWeekdayOf(jsDay: number): IsoWeekday {
 }
 
 /** react-day-picker / date-fns `weekStartsOn` (0 = Sunday … 6 = Saturday). */
-export function dayPickerWeekStart(locale: Locale): 0 | 1 | 2 | 3 | 4 | 5 | 6 {
-  return (weekStartFor(locale) % 7) as 0 | 1 | 2 | 3 | 4 | 5 | 6;
+export function dayPickerWeekStart(
+  firstDay: IsoWeekday,
+): 0 | 1 | 2 | 3 | 4 | 5 | 6 {
+  return (firstDay % 7) as 0 | 1 | 2 | 3 | 4 | 5 | 6;
 }

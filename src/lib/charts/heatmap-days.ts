@@ -19,7 +19,7 @@ export interface HeatmapDay {
  * of UTC (or the morning east of it) "today" was a different day from the one
  * the server had keyed the user's readings on, and the newest cell showed the
  * wrong day. Weekday and month come from the key itself. Rows start on
- * `firstDay`, the UI language's first day of the week (`weekStartFor`).
+ * `firstDay`, the reader's first day of the week (`useWeekStart`).
  */
 export function heatmapDays(
   now: Date,

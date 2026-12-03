@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslations } from "@/lib/i18n/context";
+import { useWeekStart } from "@/hooks/use-week-start";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import type { Locale } from "@/lib/i18n/config";
 import {
@@ -14,7 +15,6 @@ import {
   isoWeekdayOf,
   weekdayName,
   weekdayOrder,
-  weekStartFor,
 } from "@/lib/i18n/weekdays";
 import type { CalendarDay } from "./types";
 import {
@@ -51,11 +51,18 @@ function ymd(d: Date): string {
   ).padStart(2, "0")}`;
 }
 
-/** Short weekday names for the header row, from the first day of the week. */
-function shortWeekdays(locale: Locale): string[] {
-  return weekdayOrder(weekStartFor(locale)).map((day) =>
-    weekdayName(locale, day, "short"),
+/** The grid's first day of the week and its header row of short names. */
+function useWeekHeader(locale: Locale): {
+  firstDay: IsoWeekday;
+  weekdays: string[];
+} {
+  const firstDay = useWeekStart();
+  const weekdays = useMemo(
+    () =>
+      weekdayOrder(firstDay).map((day) => weekdayName(locale, day, "short")),
+    [locale, firstDay],
   );
+  return { firstDay, weekdays };
 }
 
 /**
@@ -73,11 +80,12 @@ function columnOf(d: Date, firstDay: IsoWeekday): number {
  * The loading text stays for screen readers.
  */
 export function CycleCalendarSkeleton({ today }: { today: string }) {
-  const { t, locale } = useTranslations();
+  const { t } = useTranslations();
+  const firstDay = useWeekStart();
   const [y, m] = today.split("-").map(Number);
   const daysInMonth = new Date(y, m, 0).getDate();
   const weeks = Math.ceil(
-    (columnOf(new Date(y, m - 1, 1), weekStartFor(locale)) + daysInMonth) / 7,
+    (columnOf(new Date(y, m - 1, 1), firstDay) + daysInMonth) / 7,
   );
   return (
     <div data-slot="cycle-calendar-skeleton">
@@ -237,7 +245,7 @@ export function CycleCalendar({
   className,
 }: CycleCalendarProps) {
   const { t, locale } = useTranslations();
-  const weekdays = useMemo(() => shortWeekdays(locale), [locale]);
+  const { firstDay, weekdays } = useWeekHeader(locale);
   const byDate = useMemo(() => new Map(days.map((d) => [d.date, d])), [days]);
 
   // Anchor the visible month on today's month.
@@ -252,7 +260,7 @@ export function CycleCalendar({
       monthAnchor.getMonth(),
       1,
     );
-    const lead = columnOf(first, weekStartFor(locale));
+    const lead = columnOf(first, firstDay);
     const daysInMonth = new Date(
       monthAnchor.getFullYear(),
       monthAnchor.getMonth() + 1,
@@ -267,7 +275,7 @@ export function CycleCalendar({
     }
     while (cells.length % 7 !== 0) cells.push(null);
     return cells;
-  }, [monthAnchor, locale]);
+  }, [monthAnchor, firstDay]);
 
   const monthLabel = monthAnchor.toLocaleDateString(resolveIntlLocale(locale), {
     month: "long",

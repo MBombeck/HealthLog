@@ -8,7 +8,9 @@ import { ChartDataTable } from "./chart-data-table";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
 import { heatmapDays } from "@/lib/charts/heatmap-days";
-import { weekdayName, weekdayOrder, weekStartFor } from "@/lib/i18n/weekdays";
+import { useWeekStart } from "@/hooks/use-week-start";
+
+import { weekdayName, weekdayOrder } from "@/lib/i18n/weekdays";
 
 interface DailyData {
   expected: number;
@@ -85,6 +87,7 @@ export function ComplianceHeatmap({
   stretch = false,
 }: ComplianceHeatmapProps) {
   const { t, locale } = useTranslations();
+  const firstDay = useWeekStart();
   const timeZone = useDisplayTimezone();
   // Day keys are calendar dates ("YYYY-MM-DD"), read as such in every zone.
   // A noon-UTC instant formatted in the reader's zone was a day late from
@@ -100,10 +103,10 @@ export function ComplianceHeatmap({
   // Every other row is named (first, third, fifth, seventh), as before.
   const WEEKDAY_LABELS = useMemo(
     () =>
-      weekdayOrder(weekStartFor(locale)).map((day, i) =>
+      weekdayOrder(firstDay).map((day, i) =>
         i % 2 === 0 ? weekdayName(locale, day, "short") : "",
       ),
-    [locale],
+    [locale, firstDay],
   );
   useEffect(() => {
     if (!stretch) return;
@@ -147,7 +150,7 @@ export function ComplianceHeatmap({
     }> = [];
 
     // Oldest to newest, one entry per local day in the user's zone.
-    const dates = heatmapDays(new Date(), timeZone, days, weekStartFor(locale));
+    const dates = heatmapDays(new Date(), timeZone, days, firstDay);
     const firstDow = dates[0]?.dow ?? 0;
 
     let col = 0;
@@ -182,7 +185,7 @@ export function ComplianceHeatmap({
     }
 
     return { cells: cellList, weeks: col + 1, monthMarkers: markers };
-  }, [dailyCompliance, days, t, timeZone, locale]);
+  }, [dailyCompliance, days, t, timeZone, firstDay]);
 
   const activeDays = cells.filter((cell) => cell.data.expected > 0).length;
   const summaryLabel =
