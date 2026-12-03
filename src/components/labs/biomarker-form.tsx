@@ -19,7 +19,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { apiPost, apiPut } from "@/lib/api/api-fetch";
+import { ConfirmDialog } from "@/components/ui/confirm-button";
+import { ApiError, apiPost, apiPut } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 import {
   BIOMARKER_CATALOG,
@@ -27,7 +28,7 @@ import {
 } from "@/lib/labs/biomarker-catalog";
 import { useTranslations } from "@/lib/i18n/context";
 
-import { buildBiomarkerBody, formUnit } from "./biomarker-form-body";
+import { buildBiomarkerBody, formUnit, unitLocks } from "./biomarker-form-body";
 import { BiomarkerPanelField } from "./biomarker-panel-field";
 import { LabUnitInput } from "./lab-unit-input";
 import type { BiomarkerDto } from "./types";
@@ -40,6 +41,83 @@ function parseDecimal(raw: string): number | null {
   if (trimmed === "") return null;
   const n = Number(trimmed);
   return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * How many numbers would take the unit, when the server asks before giving a
+ * marker without a unit its first one (`biomarkers.unit.confirmStamp`).
+ */
+function stampCount(err: unknown): number | null {
+  if (!(err instanceof ApiError) || err.status !== 409) return null;
+  if (err.meta?.errorCode !== "biomarkers.unit.confirmStamp") return null;
+  const count = err.meta.readingCount;
+  return typeof count === "number" ? count : null;
+}
+
+/**
+ * The save of the marker form, and the one question it can raise: a marker
+ * without a unit given one while numbers are linked. The server asks first
+ * (409 `biomarkers.unit.confirmStamp` with the count, see the PUT route), the
+ * stamp cannot be taken back, so the form says how many values take the unit
+ * and sends the edit again only on a yes.
+ */
+function useBiomarkerSave(
+  existing: BiomarkerDto | undefined,
+  onSuccess: ((saved: BiomarkerDto) => void) | undefined,
+) {
+  const { t } = useTranslations();
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [stamp, setStamp] = useState<{ body: object; count: number } | null>(
+    null,
+  );
+
+  async function save(body: object) {
+    setSubmitting(true);
+    try {
+      const saved = existing
+        ? await apiPut<BiomarkerDto>(`/api/biomarkers/${existing.id}`, body)
+        : await apiPost<BiomarkerDto>("/api/biomarkers", body);
+      toast.success(
+        existing
+          ? t("labs.biomarker.form.updatedToast")
+          : t("labs.biomarker.form.savedToast"),
+      );
+      onSuccess?.(saved);
+    } catch (err) {
+      const count = stampCount(err);
+      if (count !== null) {
+        setStamp({ body, count });
+        return;
+      }
+      setError(localizedApiError(err, t, "labs.biomarker.form.saveError"));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const stampDialog = (unit: string) => (
+    <ConfirmDialog
+      open={stamp !== null}
+      onOpenChange={(open) => {
+        if (!open) setStamp(null);
+      }}
+      slot="biomarker-unit-stamp"
+      title={t("labs.biomarker.form.unitStampTitle", { unit })}
+      body={t("labs.biomarker.form.unitStampBody", {
+        count: stamp?.count ?? 0,
+        unit,
+      })}
+      confirmLabel={t("labs.biomarker.form.unitStampConfirm")}
+      onConfirm={() => {
+        const pending = stamp;
+        setStamp(null);
+        if (pending) void save({ ...pending.body, confirmUnitStamp: true });
+      }}
+    />
+  );
+
+  return { submitting, error, setError, save, stampDialog };
 }
 
 interface BiomarkerFormProps {
@@ -74,7 +152,7 @@ export function BiomarkerForm({
 }: BiomarkerFormProps) {
   const { t } = useTranslations();
   const formId = useId();
-  const unitHintId = `${formId}-unit-hint`;
+  const unitHintId = unitLocks(existing) ? `${formId}-unit-hint` : undefined;
 
   const [name, setName] = useState(existing?.name ?? "");
   const [unit, setUnit] = useState(existing ? formUnit(existing.unit) : "");
@@ -86,13 +164,15 @@ export function BiomarkerForm({
   );
   const [panel, setPanel] = useState(existing?.panel ?? "");
   const [context, setContext] = useState(existing?.context ?? "");
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { submitting, error, setError, save, stampDialog } = useBiomarkerSave(
+    existing,
+    onSuccess,
+  );
 
   function applySeed(slug: string) {
     const seed = BIOMARKER_CATALOG.find((s) => s.slug === slug);
     if (!seed) return;
-    setName(t(`labs.catalog.${seed.slug}`));
+    setName(t(`labs.catalog.${seed.slug}`).replace(/\u00a0/g, " "));
     setUnit(seed.unit);
     setLower(seed.lowerBound != null ? String(seed.lowerBound) : "");
     setUpper(seed.upperBound != null ? String(seed.upperBound) : "");
@@ -116,27 +196,12 @@ export function BiomarkerForm({
       return;
     }
 
-    const body = buildBiomarkerBody(
-      { name, unit, lower: low, upper: high, panel, context },
-      existing ?? null,
+    await save(
+      buildBiomarkerBody(
+        { name, unit, lower: low, upper: high, panel, context },
+        existing ?? null,
+      ),
     );
-
-    setSubmitting(true);
-    try {
-      const saved = existing
-        ? await apiPut<BiomarkerDto>(`/api/biomarkers/${existing.id}`, body)
-        : await apiPost<BiomarkerDto>("/api/biomarkers", body);
-      toast.success(
-        existing
-          ? t("labs.biomarker.form.updatedToast")
-          : t("labs.biomarker.form.savedToast"),
-      );
-      onSuccess?.(saved);
-    } catch (err) {
-      setError(localizedApiError(err, t, "labs.biomarker.form.saveError"));
-    } finally {
-      setSubmitting(false);
-    }
   }
 
   const footerNode = (
@@ -226,9 +291,9 @@ export function BiomarkerForm({
             placeholder={t("labs.biomarker.form.unitPlaceholder")}
             maxLength={40}
             required
-            aria-describedby={existing ? unitHintId : undefined}
+            aria-describedby={unitHintId}
           />
-          {existing ? (
+          {unitHintId ? (
             // The server refuses a unit change while readings are linked:
             // every reading is shown in the marker's unit, so a new unit
             // would relabel stored numbers without converting them.
@@ -292,6 +357,8 @@ export function BiomarkerForm({
       ) : (
         <div className="flex justify-end gap-2">{footerNode}</div>
       )}
+
+      {stampDialog(unit.trim())}
     </form>
   );
 }

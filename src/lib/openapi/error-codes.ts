@@ -157,7 +157,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "backup.target.username_taken",
       "backup.upload.too_large",
     ],
-    biomarkers: ["biomarkers.unit.locked"],
+    biomarkers: ["biomarkers.unit.confirmStamp", "biomarkers.unit.locked"],
     "body-site": ["body-site.invalid"],
     care: [
       "care.feed.api_disabled",
