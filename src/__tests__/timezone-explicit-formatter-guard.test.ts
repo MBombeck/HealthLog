@@ -92,8 +92,8 @@ const ALLOWLIST: ReadonlyArray<{ file: string; hits: number; why: string }> = [
   },
   {
     file: "src/components/cycle/cycle-calendar.tsx",
-    hits: 2,
-    why: "Weekday headers walked from a fixed local date, and a month label built from a month anchor. Both are calendar arithmetic with no instant behind them.",
+    hits: 1,
+    why: "A month label built from a month anchor. Calendar arithmetic with no instant behind it.",
   },
   {
     file: "src/lib/intl/formatter-cache.ts",

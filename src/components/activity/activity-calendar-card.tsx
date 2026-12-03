@@ -10,7 +10,9 @@ import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useActivityCalendar } from "@/hooks/use-activity-calendar";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import type { Locale } from "@/lib/i18n/config";
 import { translateOrNull } from "@/lib/i18n/translate-code";
+import { ISO_WEEKDAYS, weekdayName } from "@/lib/i18n/weekdays";
 import type { ModuleSummaryMeasure } from "@/lib/settings/module-list-layout";
 import { cn } from "@/lib/utils";
 import { CALENDAR_MEASURES } from "@/lib/activity/calendar-math";
@@ -45,15 +47,13 @@ const LEGEND_LEVELS: DayLevel[] = ["low", "below", "usual", "above", "high"];
  */
 const FIGURES: readonly Figure[] = ["steps", "activeMinutes", "workouts"];
 
-/** 2024-01-01 is a Monday: seven UTC days from it name the week's columns. */
-function weekdayLabels(locale: string): string[] {
-  const fmt = new Intl.DateTimeFormat(locale, {
-    weekday: "narrow",
-    timeZone: "UTC",
-  });
-  return Array.from({ length: 7 }, (_, i) =>
-    fmt.format(new Date(Date.UTC(2024, 0, 1 + i))),
-  );
+/**
+ * The week's column names, Monday first: the server's weeks are ISO weeks
+ * (`periodBounds`), so the columns follow them. Short names, not narrow
+ * letters, which repeat (T/T, S/S) in English.
+ */
+function weekdayLabels(locale: Locale): string[] {
+  return ISO_WEEKDAYS.map((day) => weekdayName(locale, day, "short"));
 }
 
 function dateOfKey(key: string): Date {

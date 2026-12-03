@@ -4,7 +4,7 @@
   "total": 92122,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 275,
-    "app/api/admin/notifications/reminder-check/route.ts :: apiHandler(arg)": 206,
+    "app/api/admin/notifications/reminder-check/route.ts :: apiHandler(arg)": 207,
     "app/api/admin/settings/route.ts :: apiHandler(arg) #2": 211,
     "app/api/auth/login/route.ts :: apiHandler(arg)": 251,
     "app/api/auth/oidc/callback/route.ts :: apiHandler(arg)": 251,

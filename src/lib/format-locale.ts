@@ -111,6 +111,34 @@ function dateOrderLocale(
   }
 }
 
+/**
+ * Format `date` in the field order of `dateLocale` with the weekday name in
+ * the UI language. A DMY / MDY / YMD preference pins a canonical locale
+ * (de-DE, en-US, en-CA) only to get its numeric order; letting that locale
+ * spell the weekday too printed "Mi., 02.12." on an English page and
+ * "Wed, 12/02" on a German one. The pinned formatter's parts are kept and
+ * only the weekday part is swapped for the UI-language name.
+ */
+export function formatWithUiWeekday(
+  date: Date,
+  dateLocale: string,
+  uiLocale: string,
+  { timeZone, ...fields }: Intl.DateTimeFormatOptions & { timeZone: string },
+): string {
+  const pinned = getDateTimeFormat(dateLocale, { ...fields, timeZone });
+  if (!fields.weekday || dateLocale === uiLocale) return pinned.format(date);
+  // The UI language's in-date form ("Mi." beside a date, not the
+  // standalone "Mi").
+  const weekday =
+    getDateTimeFormat(uiLocale, { ...fields, timeZone })
+      .formatToParts(date)
+      .find((part) => part.type === "weekday")?.value ?? "";
+  return pinned
+    .formatToParts(date)
+    .map((part) => (part.type === "weekday" ? weekday : part.value))
+    .join("");
+}
+
 type DateInput = Date | string | number;
 
 function asDate(value: DateInput): Date {
@@ -186,7 +214,11 @@ export interface Formatters {
    * that is not `HH:mm` comes back unchanged.
    */
   wallTime: (hhmm: string) => string;
-  /** Short weekday + date, e.g. "Do., 19.02." / "Thu, Feb 19". */
+  /**
+   * Short weekday + date, e.g. "Do., 19.02." / "Thu, 02/19". The weekday
+   * is in the UI language even when a date-order preference pins the
+   * numeric order to another locale ("Thu, 19.02." for English + DMY).
+   */
   dateWithWeekday: (value: DateInput) => string;
   /**
    * Short weekday + date that adds the year whenever `value` falls
@@ -403,16 +435,16 @@ export function makeFormatters(
     },
 
     dateWithWeekday: (value) =>
-      getDateTimeFormat(dateLocale, {
+      formatWithUiWeekday(asDate(value), dateLocale, intlLocale, {
         timeZone: tz,
         weekday: "short",
         day: "2-digit",
         month: "2-digit",
-      }).format(asDate(value)),
+      }),
 
     dateWithWeekdaySmart: (value) => {
       const d = asDate(value);
-      return getDateTimeFormat(dateLocale, {
+      return formatWithUiWeekday(d, dateLocale, intlLocale, {
         timeZone: tz,
         weekday: "short",
         day: "2-digit",
@@ -420,7 +452,7 @@ export function makeFormatters(
         ...(isCurrentYearInTz(d, tz, dateLocale)
           ? {}
           : { year: "numeric" as const }),
-      }).format(d);
+      });
     },
 
     monthShort: (value) =>

@@ -7,8 +7,15 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslations } from "@/lib/i18n/context";
+import { useWeekStart } from "@/hooks/use-week-start";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  type IsoWeekday,
+  isoWeekdayOf,
+  weekdayName,
+  weekdayOrder,
+} from "@/lib/i18n/weekdays";
 import type { CalendarDay } from "./types";
 import {
   FERTILE_HUE,
@@ -38,32 +45,32 @@ import {
  * grid is never colour-only. WCAG 2.5.5 — each cell is ≥ 40 px.
  */
 
-/**
- * Monday-first short weekday labels, localized via Intl (no i18n key).
- *
- * Takes the APP locale explicitly. It used to pass `undefined`, which resolves
- * to the browser's locale — invisible whenever the two agree, and wrong for
- * every user who reads the app in a language their browser is not set to.
- */
-function shortWeekdays(locale: Locale): string[] {
-  const fmt = new Intl.DateTimeFormat(resolveIntlLocale(locale), {
-    weekday: "short",
-  });
-  // 2024-01-01 is a Monday — walk 7 days for a Monday-first header row.
-  return Array.from({ length: 7 }, (_, i) =>
-    fmt.format(new Date(2024, 0, 1 + i)),
-  );
-}
-
 function ymd(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
     d.getDate(),
   ).padStart(2, "0")}`;
 }
 
-/** 0=Mon … 6=Sun (Monday-first grid). */
-function mondayIndex(d: Date): number {
-  return (d.getDay() + 6) % 7;
+/** The grid's first day of the week and its header row of short names. */
+function useWeekHeader(locale: Locale): {
+  firstDay: IsoWeekday;
+  weekdays: string[];
+} {
+  const firstDay = useWeekStart();
+  const weekdays = useMemo(
+    () =>
+      weekdayOrder(firstDay).map((day) => weekdayName(locale, day, "short")),
+    [locale, firstDay],
+  );
+  return { firstDay, weekdays };
+}
+
+/**
+ * The column of `d` in a grid whose weeks start on `firstDay` (the UI
+ * language's first day of the week, as the date pickers use it).
+ */
+function columnOf(d: Date, firstDay: IsoWeekday): number {
+  return (isoWeekdayOf(d.getDay()) - firstDay + 7) % 7;
 }
 
 /**
@@ -75,10 +82,11 @@ function mondayIndex(d: Date): number {
  */
 export function CycleCalendarSkeleton({ today }: { today: string }) {
   const { t } = useTranslations();
+  const firstDay = useWeekStart();
   const [y, m] = today.split("-").map(Number);
   const daysInMonth = new Date(y, m, 0).getDate();
   const weeks = Math.ceil(
-    (mondayIndex(new Date(y, m - 1, 1)) + daysInMonth) / 7,
+    (columnOf(new Date(y, m - 1, 1), firstDay) + daysInMonth) / 7,
   );
   return (
     <div data-slot="cycle-calendar-skeleton">
@@ -242,7 +250,7 @@ export function CycleCalendar({
   className,
 }: CycleCalendarProps) {
   const { t, locale } = useTranslations();
-  const weekdays = useMemo(() => shortWeekdays(locale), [locale]);
+  const { firstDay, weekdays } = useWeekHeader(locale);
   const byDate = useMemo(() => new Map(days.map((d) => [d.date, d])), [days]);
 
   // Anchor the visible month on today's month.
@@ -257,7 +265,7 @@ export function CycleCalendar({
       monthAnchor.getMonth(),
       1,
     );
-    const lead = mondayIndex(first);
+    const lead = columnOf(first, firstDay);
     const daysInMonth = new Date(
       monthAnchor.getFullYear(),
       monthAnchor.getMonth() + 1,
@@ -272,7 +280,7 @@ export function CycleCalendar({
     }
     while (cells.length % 7 !== 0) cells.push(null);
     return cells;
-  }, [monthAnchor]);
+  }, [monthAnchor, firstDay]);
 
   const monthLabel = monthAnchor.toLocaleDateString(resolveIntlLocale(locale), {
     month: "long",

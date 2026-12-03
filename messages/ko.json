@@ -1638,13 +1638,6 @@
     "categoryAntibiotic": "항생제",
     "categoryMentalHealth": "정신 건강",
     "categoryOther": "기타",
-    "daysSun": "일",
-    "daysMon": "월",
-    "daysTue": "화",
-    "daysWed": "수",
-    "daysThu": "목",
-    "daysFri": "금",
-    "daysSat": "토",
     "back": "뒤로",
     "today": "오늘",
     "yesterday": "어제",
@@ -1804,15 +1797,6 @@
         },
         "weekdays": {
           "label": "요일",
-          "short": {
-            "mo": "월",
-            "tu": "화",
-            "we": "수",
-            "th": "목",
-            "fr": "금",
-            "sa": "토",
-            "su": "일"
-          },
           "long": {
             "mo": "월요일",
             "tu": "화요일",
@@ -2949,12 +2933,6 @@
     "colorRed": "빨강:",
     "mood": "기분",
     "moodScore": "기분 점수",
-    "weekdays": {
-      "mon": "월",
-      "wed": "수",
-      "fri": "금",
-      "sun": "일"
-    },
     "months": {
       "jan": "1월",
       "feb": "2월",
@@ -12652,15 +12630,6 @@
           "medication_routine": "약을 규칙적으로 복용",
           "quit_smoking": "금연",
           "less_alcohol": "음주 줄이기"
-        },
-        "weekdays": {
-          "1": "월",
-          "2": "화",
-          "3": "수",
-          "4": "목",
-          "5": "금",
-          "6": "토",
-          "7": "일"
         }
       },
       "derived": {
