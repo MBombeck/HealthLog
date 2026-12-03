@@ -23,12 +23,17 @@ import {
   type IntakeEvent,
 } from "@/lib/analytics/compliance";
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
-import { annotate } from "@/lib/logging/context";
 import { courseStatusAt } from "@/lib/medications/course-window";
 import { isoWeekKey, tzWeekday } from "../snapshot-series";
 import type { RegisterBlock } from "../series-condense";
 import type { CoachProvenance, CoachProvenanceMetric } from "../types";
 import { userDayKey } from "@/lib/tz/format";
+import { sanitizeForPrompt } from "@/lib/insights/sanitize";
+
+/** Medications listed under `takenWithoutSchedule`, most-taken first. */
+const UNSCHEDULED_MEDICATION_CAP = 12;
+/** The newest take dates each of them carries. */
+const UNSCHEDULED_DATES_CAP = 5;
 
 /**
  * The medication row shape the block consumes — exactly what the
@@ -38,9 +43,65 @@ import { userDayKey } from "@/lib/tz/format";
 type ComplianceBlockMedication = Parameters<
   typeof buildComplianceMedicationContext
 >[0] & {
+  /** Free text the person typed; sanitised before it enters the block. */
+  name?: string;
+  asNeeded?: boolean;
   schedules: ComplianceSchedule[];
   intakeEvents: IntakeEvent[];
 };
+
+/** One medication taken against no schedule: how often, and when. */
+interface UnscheduledTakes {
+  medication: string;
+  takes: number;
+  firstDate: string;
+  lastDate: string;
+  /** The newest take dates, oldest first. */
+  lastDates: string[];
+}
+
+/**
+ * The takes of medications that expect no dose (as needed, or carrying no
+ * schedule). They have no adherence rate, and until they were listed here
+ * they built no block at all: someone who only logs a supplement when they
+ * take it asked how often that was and the Coach had nothing to read.
+ * Counts and dates only; a skipped or never-taken row is not a take.
+ */
+function unscheduledTakes(
+  meds: readonly ComplianceBlockMedication[],
+  cutoff: Date,
+  now: Date,
+  userTz: string,
+): UnscheduledTakes[] {
+  const out: UnscheduledTakes[] = [];
+  for (const med of meds) {
+    if (!med.asNeeded && med.schedules.length > 0) continue;
+    const days = med.intakeEvents
+      .filter(
+        (e) =>
+          !e.skipped &&
+          e.takenAt != null &&
+          e.takenAt >= cutoff &&
+          e.takenAt <= now,
+      )
+      .map((e) => userDayKey(e.takenAt as Date, userTz))
+      .sort();
+    if (days.length === 0) continue;
+    out.push({
+      medication: sanitizeForPrompt(med.name ?? "", 80),
+      takes: days.length,
+      firstDate: days[0],
+      lastDate: days[days.length - 1],
+      lastDates: days.slice(-UNSCHEDULED_DATES_CAP),
+    });
+  }
+  return out
+    .sort(
+      (a, b) =>
+        b.takes - a.takes || a.medication.localeCompare(b.medication, "en"),
+    )
+    .slice(0, UNSCHEDULED_MEDICATION_CAP);
+}
 
 interface ComplianceBlockContext {
   complianceMeds: ComplianceBlockMedication[];
@@ -103,7 +164,7 @@ export function buildComplianceBlock(
     Math.round((now.getTime() - cutoff.getTime()) / (24 * 60 * 60 * 1000)),
   );
   for (const med of complianceMeds) {
-    if (med.schedules.length === 0) continue;
+    if (med.asNeeded || med.schedules.length === 0) continue;
     const medCtx = buildComplianceMedicationContext(
       med,
       lastNonSkippedTakenAt(med.intakeEvents),
@@ -140,6 +201,18 @@ export function buildComplianceBlock(
       r.status === "taken_late" ||
       r.status === "missed",
   );
+  const unscheduled = unscheduledTakes(complianceMeds, cutoff, now, userTz);
+  const withoutSchedule =
+    unscheduled.length > 0 ? { takenWithoutSchedule: unscheduled } : {};
+  if (countable.length === 0 && unscheduled.length > 0) {
+    // Nothing scheduled to measure against: no rate and no timeline, only
+    // what was taken.
+    snapshot.compliance = { rate: null, ...withoutSchedule };
+    metrics.add("compliance");
+    counts.compliance = unscheduled.reduce((sum, m) => sum + m.takes, 0);
+    registerBlock("compliance", "compliance");
+    return;
+  }
   if (countable.length > 0) {
     const recent = countable.filter((r) => r.at >= recentCutoff);
     const olderRows = countable.filter((r) => r.at < recentCutoff);
@@ -204,6 +277,7 @@ export function buildComplianceBlock(
       // between courses expect no dose, so a quiet stretch there is not a
       // lapse; the rate above already leaves those days out.
       ...courseSummary(complianceMeds, now, userTz),
+      ...withoutSchedule,
     };
     metrics.add("compliance");
     counts.compliance = countable.length;
@@ -223,14 +297,6 @@ export function buildComplianceBlock(
           value: Math.round((e.taken / e.total) * 100) / 100,
         })),
       };
-    });
-  } else {
-    // v1.7.0 — toggled-on cluster with no rows. Annotate so the
-    // dashboards can distinguish "user has no medication data" from
-    // "medication cluster was off".
-    annotate({
-      action: { name: "coach.cluster.empty_skipped" },
-      meta: { cluster: "medication" },
     });
   }
 }

@@ -27,7 +27,6 @@ import {
   type SleepRhythmDto,
 } from "@/lib/insights/derived/sleep-rhythm";
 import type { NativeSleepDebt } from "@/lib/insights/derived/native-sleep-debt";
-import { annotate } from "@/lib/logging/context";
 import type { ReferenceMetric } from "@/lib/reference-ranges";
 import { bucketWeekly, tzWeekday } from "../snapshot-series";
 import type { RegisterBlock } from "../series-condense";
@@ -77,12 +76,7 @@ export function buildSleepTimelineBlock(
   } = ctx;
   // The SLEEP_DURATION rows (with the `sleepStage` column) are read in
   // parallel by the builder.
-  if (sleepRows.length === 0) {
-    annotate({
-      action: { name: "coach.cluster.empty_skipped" },
-      meta: { cluster: "sleep", source: "sleep" },
-    });
-  } else {
+  if (sleepRows.length > 0) {
     // v1.11.5 — reconstruct per-night TIME-ASLEEP totals through the shared
     // helper so the Coach narrates the same nightly numbers every other
     // sleep surface shows: stages clustered into sessions, a dual-source

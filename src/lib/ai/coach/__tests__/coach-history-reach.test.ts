@@ -204,6 +204,7 @@ describe("a history beyond the limit", () => {
     findFirst.mockResolvedValue({ id: "old-row" });
     const result = await resolveEmptyRead({
       userId: "u1",
+      admitted: true,
       domain: "weight",
       subject: { kind: "measurement", types: ["WEIGHT"] },
       searchedWindow: "last90days",
@@ -232,6 +233,7 @@ describe("a history beyond the limit", () => {
     findFirst.mockResolvedValue(null);
     const result = await resolveEmptyRead({
       userId: "u1",
+      admitted: true,
       domain: "weight",
       subject: { kind: "measurement", types: ["WEIGHT"] },
       searchedWindow: "last90days",
@@ -245,6 +247,7 @@ describe("a history beyond the limit", () => {
     groupBy.mockResolvedValue([]);
     const result = await resolveEmptyRead({
       userId: "u1",
+      admitted: true,
       domain: "weight",
       subject: { kind: "measurement", types: ["WEIGHT"] },
       searchedWindow: "last90days",

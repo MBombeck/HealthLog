@@ -9,6 +9,7 @@ import {
   pickSection,
   readToolSnapshot,
 } from "./shared";
+import { scopeAdmits } from "./prior-results";
 import type { CoachToolResult } from "./types";
 
 export async function getWorkouts(
@@ -39,6 +40,7 @@ export async function getWorkouts(
       subjectForTool("get_workouts"),
       limitWindow(parsed.data.window ?? fallbackWindow, reach),
       reach,
+      scopeAdmits(snapshot.sections, "workouts"),
     );
   }
   return { present: true, data: workouts };

@@ -51,6 +51,7 @@ export async function getLabs(
       subjectForTool("get_labs"),
       reach.window,
       reach,
+      true,
     );
   }
 
