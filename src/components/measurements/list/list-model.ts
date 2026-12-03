@@ -2,6 +2,7 @@ import { MEASUREMENT_SOURCE_LIST_LABEL_KEYS } from "@/lib/i18n/source-labels";
 import type { useTranslations } from "@/lib/i18n/context";
 import { CUMULATIVE_DAY_SUM_TYPES } from "@/lib/measurements/cumulative-day-sum";
 import { MEASUREMENT_NOTES_MAX_LENGTH } from "@/lib/measurements/notes-limit";
+import { formatReadingOrigin } from "@/lib/measurements/reading-origin";
 import { MEASUREMENT_SOURCES } from "@/lib/measurements/sources";
 
 type Translate = ReturnType<typeof useTranslations>["t"];
@@ -26,6 +27,11 @@ export interface Measurement {
   value: number;
   unit: string;
   source: string;
+  /**
+   * The app and device behind a relayed reading, as the relay named it
+   * (`@/lib/measurements/reading-origin`). Absent on grouped rows.
+   */
+  externalSourceVersion?: string | null;
   measuredAt: string;
   notes: string | null;
   /** The meal context of a blood glucose reading; null when none was given. */
@@ -106,6 +112,15 @@ export function formatMeasurementSource(source: string, t: Translate) {
   // A row written by a server the client does not know yet still renders as
   // its own value rather than as a missing translation key.
   return key ? t(key) : source;
+}
+
+/**
+ * The app and device behind a relayed reading ("Samsung Health · Galaxy
+ * Watch6"), or null when the row names none. One reading of the column for
+ * the table and the card list.
+ */
+export function measurementOrigin(m: Measurement): string | null {
+  return formatReadingOrigin(m.source, m.externalSourceVersion);
 }
 
 /** The sources the filter offers, from the shared Zod enum. */

@@ -24,6 +24,8 @@ describe("mapLiveRecord", () => {
         id: ID.toUpperCase(),
         type: "WeightRecord",
         deviceType: 3,
+        package: "com.withings.wiscale2",
+        device: { manufacturer: "Withings", model: "Body+" },
         time: "2026-11-30T06:12:00Z",
         fields: { weight: 81_250 },
       }),
@@ -43,6 +45,7 @@ describe("mapLiveRecord", () => {
           sleepStage: null,
           glucoseContext: null,
           deviceType: "scale",
+          origin: "com.withings.wiscale2|Withings Body+",
         },
       ],
     });
