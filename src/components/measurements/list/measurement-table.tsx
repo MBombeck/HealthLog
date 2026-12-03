@@ -30,6 +30,7 @@ import {
 } from "./row-actions";
 import {
   formatMeasurementSource,
+  measurementOrigin,
   sourceBadgeClass,
   truncateComment,
   type Measurement,
@@ -140,6 +141,7 @@ function MeasurementTableRow({
   // A sleep night is grouped (its chevron opens the stage segments) but
   // reads as a duration with a nap caption, not as a daily total.
   const isSleep = m.type === "SLEEP_DURATION";
+  const origin = measurementOrigin(m);
   // A stable id, so the chevron's `aria-controls` names the panel it opens.
   const drilldownId = `drilldown-desktop-${m.dayKey ?? m.id}`;
   const label = typeLabel(m.type, t);
@@ -248,6 +250,14 @@ function MeasurementTableRow({
               {formatMeasurementSource(m.source, t)}
             </Badge>
           )}
+          {origin ? (
+            <div
+              data-testid="measurement-origin"
+              className="text-muted-foreground mt-1 text-xs"
+            >
+              {origin}
+            </div>
+          ) : null}
         </TableCell>
         <TableCell className="pr-4 text-right">
           <div className="flex items-center justify-end gap-1">

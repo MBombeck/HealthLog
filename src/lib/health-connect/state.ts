@@ -25,6 +25,12 @@ import {
   type HcSyncRecordType,
 } from "@/lib/validations/health-connect-sync";
 
+/**
+ * Request fields added after the first contract. The batch parses strictly,
+ * so the app sends such a field only to a server that lists it here.
+ */
+export const HC_SYNC_CAPABILITIES = ["record-origin"] as const;
+
 /** Batches per account per minute, the bucket the batch route enforces. */
 export const HC_BATCHES_PER_MINUTE = 60;
 
@@ -51,6 +57,9 @@ const NEWEST_TYPE: Record<
   Vo2MaxRecord: "VO2_MAX",
   HeartRateRecord: "PULSE",
   SleepSessionRecord: "SLEEP_DURATION",
+  BodyWaterMassRecord: "TOTAL_BODY_WATER",
+  BoneMassRecord: "BONE_MASS",
+  MindfulnessSessionRecord: "MINDFUL_MINUTES",
 };
 
 export async function buildHealthConnectState(
@@ -131,6 +140,7 @@ export async function buildHealthConnectState(
       tz,
     ).toISOString(),
     historyFrom: null,
+    capabilities: [...HC_SYNC_CAPABILITIES],
     types: typesOut,
     limits: {
       maxItems: HC_SYNC_MAX_ITEMS,

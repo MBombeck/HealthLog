@@ -200,6 +200,22 @@ CREATE TABLE lean_body_mass_record_table (
   mass REAL,                                    -- GRAMS
   local_date_time INTEGER AS (time + 1000 * zone_offset));
 
+CREATE TABLE body_water_mass_record_table (
+  row_id INTEGER PRIMARY KEY AUTOINCREMENT, uuid BLOB NOT NULL UNIQUE, last_modified_time INTEGER,
+  client_record_id TEXT, client_record_version TEXT, device_info_id INTEGER, app_info_id INTEGER,
+  recording_method INTEGER, dedupe_hash BLOB UNIQUE,
+  time INTEGER, zone_offset INTEGER, local_date INTEGER,
+  body_water_mass REAL,                         -- GRAMS
+  local_date_time INTEGER AS (time + 1000 * zone_offset));
+
+CREATE TABLE bone_mass_record_table (
+  row_id INTEGER PRIMARY KEY AUTOINCREMENT, uuid BLOB NOT NULL UNIQUE, last_modified_time INTEGER,
+  client_record_id TEXT, client_record_version TEXT, device_info_id INTEGER, app_info_id INTEGER,
+  recording_method INTEGER, dedupe_hash BLOB UNIQUE,
+  time INTEGER, zone_offset INTEGER, local_date INTEGER,
+  mass REAL,                                    -- GRAMS
+  local_date_time INTEGER AS (time + 1000 * zone_offset));
+
 -- Subset of the ~40 nutrient columns (grams; energy in small calories).
 CREATE TABLE nutrition_record_table (
   row_id INTEGER PRIMARY KEY AUTOINCREMENT, uuid BLOB NOT NULL UNIQUE, last_modified_time INTEGER,

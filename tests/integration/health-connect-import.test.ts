@@ -134,6 +134,8 @@ describe("Health Connect import, mapping", () => {
     expect(await countBy(user.id)).toEqual({
       WEIGHT: 8,
       BODY_FAT: 4,
+      TOTAL_BODY_WATER: 4,
+      BONE_MASS: 4,
       LEAN_BODY_MASS: 4,
       BLOOD_PRESSURE_SYS: 4,
       BLOOD_PRESSURE_DIA: 4,

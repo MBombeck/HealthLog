@@ -11,7 +11,9 @@
  *   run with no change pushes nothing; a withdrawal pushes unthrottled and
  *   the withdrawn version is served;
  * - a password change, a deletion request, a handover and a guardian whose
- *   grant is gone each withdraw the pass with their reason.
+ *   grant is gone each withdraw the pass with their reason;
+ * - a refresh run and every read of the card's data enqueue nothing; only a
+ *   write does, once.
  */
 import { unzipSync } from "fflate";
 import type { Job } from "pg-boss";
@@ -39,7 +41,34 @@ vi.mock("@/lib/safe-fetch", async (importOriginal) => {
   };
 });
 
+const boss = vi.hoisted(() => ({
+  on: false,
+  sends: [] as Array<{ queue: string; options?: Record<string, unknown> }>,
+}));
+vi.mock("@/lib/jobs/boss-instance", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/jobs/boss-instance")>();
+  return {
+    ...actual,
+    getGlobalBoss: () =>
+      boss.on
+        ? {
+            send: async (
+              queue: string,
+              _payload: unknown,
+              options?: Record<string, unknown>,
+            ) => {
+              boss.sends.push({ queue, options });
+              return `job-${boss.sends.length}`;
+            },
+          }
+        : null,
+  };
+});
+
 import { destroyAllSessions } from "@/lib/auth/session";
+import { loadEmergencyCard } from "@/lib/emergency-card/card-data";
+import { WALLET_PASS_REFRESH_QUEUE } from "@/lib/emergency-card/wallet-pass/queues";
 import { walletAuthToken } from "@/lib/emergency-card/wallet-pass/link-token";
 import { openWalletLinkToken } from "@/lib/emergency-card/wallet-pass/link-token";
 import {
@@ -50,7 +79,10 @@ import {
 import { clearManagedProfileMarker } from "@/lib/managed-profiles/lifecycle";
 import { requestAccountDeletion } from "@/lib/account-deletion/request";
 import { WALLET_RELAY_CONSENT_TEXT_VERSION } from "@/lib/push-relay/config";
-import { writeEmergencyProfile } from "@/lib/profile/emergency-profile";
+import {
+  readEmergencyProfile,
+  writeEmergencyProfile,
+} from "@/lib/profile/emergency-profile";
 
 import { anonymous, callRoute } from "../kit/call-route";
 import { makeSession, makeUser } from "../kit/factories";
@@ -216,6 +248,8 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  boss.on = false;
+  boss.sends.length = 0;
 });
 
 describe("Apple's pass web service", () => {
@@ -336,6 +370,42 @@ describe("Apple's pass web service", () => {
 });
 
 describe("keeping the pass current", () => {
+  it("enqueues no refresh from a refresh run or a read, exactly one from a write", async () => {
+    await relayWithWallet();
+    const { owner, passId } = await ownerWithPass();
+    await handleWalletPassRefresh(asJobs({ walletPassId: passId }));
+    boss.on = true;
+    const refreshes = () =>
+      boss.sends.filter((s) => s.queue === WALLET_PASS_REFRESH_QUEUE);
+
+    // The run reads the profile through the card; the card is unchanged.
+    const before = await prisma.walletPass.findUniqueOrThrow({
+      where: { id: passId },
+    });
+    await handleWalletPassRefresh(asJobs({ walletPassId: passId }));
+    await readEmergencyProfile(owner.id);
+    await loadEmergencyCard(owner.id, "2026-12-03");
+    const after = await prisma.walletPass.findUniqueOrThrow({
+      where: { id: passId },
+    });
+    expect(after.contentHash).toBe(before.contentHash);
+    expect(refreshes()).toHaveLength(0);
+
+    await writeEmergencyProfile(owner.id, { bloodType: "A_POS" });
+    expect(refreshes()).toHaveLength(1);
+    expect(refreshes()[0].options?.singletonKey).toBe(
+      `wallet-pass-refresh|${passId}`,
+    );
+
+    // The rebuild that write asked for moves the pass and asks for no other.
+    await handleWalletPassRefresh(asJobs({ walletPassId: passId }));
+    const rebuilt = await prisma.walletPass.findUniqueOrThrow({
+      where: { id: passId },
+    });
+    expect(rebuilt.contentHash).not.toBe(after.contentHash);
+    expect(refreshes()).toHaveLength(1);
+  });
+
   it("pushes every device once after a card change, and not again without one", async () => {
     const fake = await relayWithWallet();
     const { owner, serial, auth, passId } = await ownerWithPass();

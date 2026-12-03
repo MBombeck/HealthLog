@@ -24,6 +24,8 @@ describe("mapLiveRecord", () => {
         id: ID.toUpperCase(),
         type: "WeightRecord",
         deviceType: 3,
+        package: "com.withings.wiscale2",
+        device: { manufacturer: "Withings", model: "Body+" },
         time: "2026-11-30T06:12:00Z",
         fields: { weight: 81_250 },
       }),
@@ -43,6 +45,7 @@ describe("mapLiveRecord", () => {
           sleepStage: null,
           glucoseContext: null,
           deviceType: "scale",
+          origin: "com.withings.wiscale2|Withings Body+",
         },
       ],
     });
@@ -284,5 +287,51 @@ describe("shared export mapping", () => {
 
   it("turns hydration litres into the water nutrient's millilitres", () => {
     expect(hcHydrationMl(1.25)).toBe(1250);
+  });
+});
+
+describe("types added after the first contract", () => {
+  it("maps body water and bone mass through the export's specs, grams to kilograms", () => {
+    const water = map(
+      record({
+        id: ID,
+        type: "BodyWaterMassRecord",
+        time: "2026-11-30T06:12:00Z",
+        fields: { body_water_mass: 44_300 },
+      }),
+    );
+    const bone = map(
+      record({
+        id: ID,
+        type: "BoneMassRecord",
+        time: "2026-11-30T06:12:00Z",
+        fields: { mass: 3150 },
+      }),
+    );
+    expect(water.kind === "rows" && water.rows).toMatchObject([
+      { type: "TOTAL_BODY_WATER", value: 44.3 },
+    ]);
+    expect(bone.kind === "rows" && bone.rows).toMatchObject([
+      { type: "BONE_MASS", value: 3.15 },
+    ]);
+  });
+
+  it("maps a mindfulness session onto its minutes at its end", () => {
+    const mapped = map(
+      record({
+        id: ID,
+        type: "MindfulnessSessionRecord",
+        start: "2026-11-30T06:00:00Z",
+        end: "2026-11-30T06:12:30Z",
+      }),
+    );
+    expect(mapped.kind === "rows" && mapped.rows).toMatchObject([
+      {
+        type: "MINDFUL_MINUTES",
+        value: 12.5,
+        measuredAt: new Date("2026-11-30T06:12:30Z"),
+        externalId: `hc:${ID}`,
+      },
+    ]);
   });
 });

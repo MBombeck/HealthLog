@@ -121,6 +121,8 @@ export function buildHealthConnectFixture(
   const weight = instant("weight_record_table", ["weight"]);
   const fat = instant("body_fat_record_table", ["percentage"]);
   const lean = instant("lean_body_mass_record_table", ["mass"]);
+  const water = instant("body_water_mass_record_table", ["body_water_mass"]);
+  const bone = instant("bone_mass_record_table", ["mass"]);
   const bp = instant("blood_pressure_record_table", [
     "measurement_location",
     "systolic",
@@ -206,6 +208,8 @@ export function buildHealthConnectFixture(
       79_500 - d * 20,
     );
     fat.run(id("bf", `${d}`), at(5), 1, 1, 2, at(5), off, ld, 21.5);
+    water.run(id("bw", `${d}`), at(5), 1, 1, 2, at(5), off, ld, 44_300);
+    bone.run(id("bm", `${d}`), at(5), 1, 1, 2, at(5), off, ld, 3_150);
     lean.run(
       id("lbm", `${d}`),
       at(5, 30),
