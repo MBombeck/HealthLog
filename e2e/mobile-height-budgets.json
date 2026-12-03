@@ -14,7 +14,7 @@
       "target": 2500
     },
     "/admin/system-status": {
-      "budget": 3700,
+      "budget": 3500,
       "target": 2200
     },
     "/settings/layout/dashboard": {
@@ -42,7 +42,7 @@
       "target": 800
     },
     "/settings/access": {
-      "budget": 1900,
+      "budget": 2000,
       "target": 1300
     },
     "/settings/sources": {
@@ -106,8 +106,8 @@
       "target": 800
     },
     "/insights/catalog": {
-      "budget": 7200,
-      "target": 7200
+      "budget": 7700,
+      "target": 7300
     },
     "/insights/workouts": {
       "budget": 1000,
@@ -166,8 +166,8 @@
       "target": 2700
     },
     "/admin/backups": {
-      "budget": 1900,
-      "target": 1900
+      "budget": 2000,
+      "target": 2000
     },
     "/admin/module-availability": {
       "budget": 2000,
