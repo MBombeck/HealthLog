@@ -24,11 +24,7 @@ import {
   rowState,
   type MeasurementRowContext,
 } from "./row-actions";
-import {
-  formatMeasurementSource,
-  measurementOrigin,
-  type Measurement,
-} from "./list-model";
+import { formatMeasurementSource, type Measurement } from "./list-model";
 
 /**
  * The phone list: one card, one row per reading, day or night (UI standards
@@ -75,7 +71,6 @@ function MeasurementRow({
   const { rowDisplay, rowIdentityAttrs } = display;
   const Icon = TYPE_ICONS[m.type];
   const isSleep = m.type === "SLEEP_DURATION";
-  const origin = measurementOrigin(m);
   const drilldownId = `drilldown-mobile-${m.dayKey ?? m.id}`;
   const name = metricName(m.type, t);
   const editable = !isGrouped && !isServerComputed(m) && canManage;
@@ -173,12 +168,6 @@ function MeasurementRow({
             <span data-testid="measurement-source-badge">
               {", "}
               {formatMeasurementSource(m.source, t)}
-              {origin ? (
-                <span data-testid="measurement-origin">
-                  {", "}
-                  {origin}
-                </span>
-              ) : null}
             </span>
           ) : null}
           {m.notes ? (
