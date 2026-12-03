@@ -108,7 +108,6 @@ export function ProviderHealthSection() {
       <SettingsCardHeader
         icon={Activity}
         title={t("admin.providerHealth.title")}
-        description={t("admin.providerHealth.description")}
       />
       {spendToday ? (
         <p className="text-muted-foreground text-sm" data-slot="ai-spend-today">

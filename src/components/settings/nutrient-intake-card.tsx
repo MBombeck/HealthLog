@@ -74,9 +74,6 @@ export function NutrientIntakeCard() {
         anchor="nutrient-intake"
         icon={Leaf}
         title={t("settings.sections.sources.nutrients.title")}
-        description={t("settings.sections.sources.nutrients.description", {
-          days: WINDOW_DAYS,
-        })}
       />
       <p className="text-sm">
         {t("settings.sections.sources.nutrients.detail")}

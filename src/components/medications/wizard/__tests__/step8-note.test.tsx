@@ -40,7 +40,6 @@ describe("<Step8Summary> note field (#1371)", () => {
       ),
     );
     expect(html).toContain(">30 to 60 minutes before food</textarea>");
-    expect(html).toContain("Shown on the medication and when you log a dose.");
   });
 
   it("keeps the iOS zoom floor: the textarea renders at 16 px on touch", () => {

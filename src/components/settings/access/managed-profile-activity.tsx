@@ -41,9 +41,6 @@ export function ManagedProfileActivityEntry({
           <h3 className="text-sm font-medium">
             {t("recordSharing.managedActivity.title", { name: profileName })}
           </h3>
-          <p className="text-muted-foreground text-xs">
-            {t("recordSharing.managedActivity.hint")}
-          </p>
         </div>
         <Button
           type="button"

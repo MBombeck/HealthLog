@@ -255,7 +255,6 @@ export function SymptomEntryForm({
       <FieldGroup
         htmlFor={`${formId}-occurred-at`}
         label={t("measurements.timestamp")}
-        hint={t("symptoms.entry.whenHint")}
       >
         <DateTimeField
           id={`${formId}-occurred-at`}

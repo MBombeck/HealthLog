@@ -39,7 +39,6 @@ export function TimelineReadinessSheet({
       open={open}
       onOpenChange={onOpenChange}
       title={t("timeline.readiness.title")}
-      description={t("timeline.readiness.subtitle")}
       contentWidth="lg"
       footer={
         <>

@@ -99,18 +99,13 @@ export function LabsSettings() {
         <SettingsCardHeader
           icon={LayoutGrid}
           title={t("moduleList.viewHeading")}
-          description={t("moduleList.viewDescription")}
           status={<ModuleViewToggle view={prefs.view} onChange={setView} />}
         />
       </SettingsCard>
 
       {/* Sort order — recency, alphabetical, or manual. */}
       <SettingsCard id="labs-sort-card" className="scroll-mt-28">
-        <SettingsCardHeader
-          icon={ArrowDownUp}
-          title={t("labs.sort.heading")}
-          description={t("labs.sort.hint")}
-        />
+        <SettingsCardHeader icon={ArrowDownUp} title={t("labs.sort.heading")} />
         <FieldGroup htmlFor="labs-sort" label={t("labs.sort.label")}>
           <NativeSelect
             id="labs-sort"
@@ -185,11 +180,7 @@ function LabsGroupingCard({
   const { t } = useTranslations();
   return (
     <SettingsCard id="labs-groups" className="scroll-mt-28">
-      <SettingsCardHeader
-        icon={FolderTree}
-        title={t("labs.groups.heading")}
-        description={t("labs.groups.description")}
-      />
+      <SettingsCardHeader icon={FolderTree} title={t("labs.groups.heading")} />
       <div className="space-y-2">
         <p className="text-sm font-medium">{t("labs.groups.label")}</p>
         <Segmented
@@ -248,13 +239,7 @@ function LabsCategoryOrderCard({
 
   return (
     <SettingsCard id="labs-category-order" className="scroll-mt-28">
-      <SettingsCardHeader
-        icon={Layers}
-        title={t("labs.groups.orderHeading")}
-        description={t("labs.groups.orderDefault", {
-          other: t("labs.groups.other"),
-        })}
-      />
+      <SettingsCardHeader icon={Layers} title={t("labs.groups.orderHeading")} />
       {isLoading ? (
         <div className="space-y-2">
           {Array.from({ length: 3 }, (_, i) => (
@@ -319,7 +304,6 @@ export function LabsModuleSettings() {
         <SettingsCardHeader
           icon={FlaskConical}
           title={t("labs.biomarker.manageTitle")}
-          description={t("labs.biomarker.managerDescription")}
         />
         <BiomarkerManager />
       </SettingsCard>

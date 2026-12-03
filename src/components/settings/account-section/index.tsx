@@ -459,12 +459,7 @@ export function AccountSection() {
                     : "display-name-hint"
                 }
               />
-              <p
-                id="display-name-hint"
-                className="text-muted-foreground text-xs"
-              >
-                {t("onboarding.baseline.displayNameHint")}
-              </p>
+
               <FieldError
                 id="display-name-error"
                 message={fieldErrors.displayName}
@@ -729,7 +724,6 @@ export function DisplayPreferencesCard({
         anchor="display"
         icon={Languages}
         title={t("settings.displayCard.title")}
-        description={t("settings.displayCard.description")}
       />
       {/* The glucose unit is its own dropdown rather than a branch of the
           unit system because metric countries are split on which unit they
@@ -767,9 +761,6 @@ export function DisplayPreferencesCard({
       <div id="theme" className="scroll-mt-28 space-y-2">
         <p className="text-sm leading-none font-medium">{t("nav.theme")}</p>
         <ThemeSegmented />
-        <p className="text-muted-foreground text-xs">
-          {t("settings.displayCard.themeDescription")}
-        </p>
       </div>
       {/* #1113 — the counts on Medications and Checkups in the navigation. */}
       <NavCountsSwitch isAuthenticated={isAuthenticated} />

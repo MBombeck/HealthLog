@@ -153,14 +153,12 @@ const CONFIDENCE_KEY: Record<MetricCrosstabConfidence, string> = {
 export function MetricCrosstab({
   slot,
   rowSlot,
-  description,
   rows,
 }: {
   /** `data-slot` of the board. */
   slot: string;
   /** `data-slot` of each row. */
   rowSlot: string;
-  description: string;
   rows: readonly MetricCrosstabRow[];
 }) {
   const { t } = useTranslations();
@@ -170,7 +168,6 @@ export function MetricCrosstab({
 
   return (
     <div data-slot={slot}>
-      <p className="text-muted-foreground mb-2 text-sm">{description}</p>
       <ul className="divide-border divide-y">
         {rows.map((row) => {
           const patternId = row.patternId;

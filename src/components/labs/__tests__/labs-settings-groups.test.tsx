@@ -91,10 +91,4 @@ describe("<LabsSettings> categories", () => {
     expect(at("Thyroid")).toBeLessThan(at("Other"));
     expect(at("Other")).toBeLessThan(at("Lipids"));
   });
-
-  it("says how the categories are ordered until the person moves one", () => {
-    expect(render({ groupBy: "category" })).toContain(
-      "Until you move one, built-in categories keep a fixed order, your own follow alphabetically and Other comes last.",
-    );
-  });
 });

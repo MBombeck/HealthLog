@@ -205,7 +205,6 @@ export function CoachNudgeCard({
         icon={MessageCircleHeart}
         title={t("notifications.coachNudge.title")}
         titleId="settings-coach-nudge-title"
-        description={t("notifications.coachNudge.description")}
         status={
           <Switch
             checked={enabled}

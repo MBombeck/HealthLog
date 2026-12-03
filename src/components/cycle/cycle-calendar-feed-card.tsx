@@ -73,11 +73,7 @@ export function CycleCalendarFeedCard() {
 
   return (
     <SettingsCard data-slot="cycle-calendar-feed">
-      <SettingsCardHeader
-        icon={CalendarSync}
-        title={t("cycle.feed.title")}
-        description={t("cycle.feed.description")}
-      />
+      <SettingsCardHeader icon={CalendarSync} title={t("cycle.feed.title")} />
       {status.isError ? (
         <QueryErrorCard
           error={status.error}

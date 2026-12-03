@@ -117,13 +117,6 @@ export function ReportScopePicker({
           sentence shrank to a one-word column and the button ran past the
           card edge: there the action drops under the sentence instead. */}
       <div className="flex items-start justify-between gap-3 max-sm:flex-col">
-        <p
-          id={hintId}
-          className="text-muted-foreground min-w-0 flex-1 text-xs"
-          data-testid={`report-standard-hint-${surface}`}
-        >
-          {t("reportSelection.standardHint")}
-        </p>
         <Button
           type="button"
           variant="outline"

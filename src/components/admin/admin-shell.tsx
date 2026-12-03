@@ -23,7 +23,9 @@ import { cn } from "@/lib/utils";
 import { ADMIN_ICONS } from "@/components/layout/destination-icons/admin";
 import { RAIL_ICONS } from "@/components/layout/destination-icons/rail";
 import { SHARED_ICONS } from "@/components/layout/destination-icons/shared";
+import { DocsLink } from "@/components/ui/docs-link";
 import { PageHeader } from "@/components/ui/page-header";
+import { ADMIN_DOCS } from "@/components/settings/section-docs";
 import { SubNavLink, SubNavRow } from "@/components/ui/sub-nav";
 import { SUB_SHELL_GRID_FLOOR } from "@/components/layout/shell-metrics";
 import { useAuth } from "@/hooks/use-auth";
@@ -239,6 +241,27 @@ function useActivePillInView(activeSlug: string | null) {
   return stripRef;
 }
 
+/** The section title with its one docs link beside it. */
+function AdminHeading({
+  mobile,
+  title,
+  slug,
+}: {
+  mobile: boolean;
+  title: string;
+  slug: AdminSectionSlug | null;
+}) {
+  return (
+    <PageHeader
+      headingAs={mobile ? "div" : "h1"}
+      title={title}
+      titleAccessory={
+        slug === null ? undefined : <DocsLink href={ADMIN_DOCS[slug]} />
+      }
+    />
+  );
+}
+
 export function AdminShell({ active, title, children }: AdminShellProps) {
   const pathname = usePathname();
   const { t } = useTranslations();
@@ -273,7 +296,7 @@ export function AdminShell({ active, title, children }: AdminShellProps) {
   // desktop inside the grid row) and the same primitive, so the two consoles
   // cannot drift a step apart again.
   const headingBlock = (mobile = false) => (
-    <PageHeader headingAs={mobile ? "div" : "h1"} title={headingTitle} />
+    <AdminHeading mobile={mobile} title={headingTitle} slug={activeSlug} />
   );
 
   // v1.4.25 — AuthShell wraps the page in `px-4 py-6 md:px-6`

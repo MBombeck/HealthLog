@@ -165,7 +165,6 @@ export function SecuritySessionsCard({
             />
           </button>
         }
-        description={t("settings.security.sessionsDescription")}
       />
       <div id={regionId} hidden={!open} className="space-y-4">
         {isLoading && (

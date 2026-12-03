@@ -160,7 +160,6 @@ function ShareLinksCard() {
           anchor="share-links-active"
           icon={List}
           title={t("settings.sharing.activeTitle")}
-          description={t("settings.sharing.activeDescription")}
         />
         {isError ? (
           // A read failure must not read as "no active links" on a clinical

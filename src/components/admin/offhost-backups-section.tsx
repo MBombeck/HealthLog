@@ -153,7 +153,6 @@ export function OffhostBackupsSection() {
       <SettingsCardHeader
         icon={CloudUpload}
         title={t("admin.section.backups.offhost.title")}
-        description={t("admin.section.backups.offhost.description")}
         status={
           offhost && offhost.configured ? (
             <Badge variant="secondary" className="text-xs">

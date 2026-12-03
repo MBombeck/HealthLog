@@ -236,7 +236,6 @@ export function LowStockCard({
         icon={PackageOpen}
         title={t("notifications.lowStock.title")}
         titleId="settings-low-stock-title"
-        description={t("notifications.lowStock.description")}
         status={
           <Switch
             checked={enabled}

@@ -105,9 +105,7 @@ describe("<MedicationsSection> — SSR smoke", () => {
     const html = render("de");
     // The order card shares its title with the Labs order card.
     expect(html).toContain(">Reihenfolge<");
-    expect(html).toContain(
-      "Wähle, ob deine Medikamente als Karten oder als Tabelle angezeigt werden.",
-    );
+    expect(html).toContain(">Kategorien<");
   });
 
   it("hosts the view toggle bound to the persisted layout (cards pressed)", () => {

@@ -154,7 +154,6 @@ export function HealthRecordExportPanel() {
   }
 
   const isPdfLike = format === "pdf" || format === "package";
-  const isFhirLike = format === "fhir" || format === "package";
 
   const { getRadioProps: getFormatRadioProps } = useRovingRadioGroup({
     count: EXPORT_FORMATS.length,
@@ -258,7 +257,6 @@ export function HealthRecordExportPanel() {
         icon={FileText}
         titleId="health-record-export-title"
         title={t("settings.healthRecord.title")}
-        description={t("settings.healthRecord.description")}
       />
 
       <div className="space-y-4">
@@ -430,11 +428,6 @@ export function HealthRecordExportPanel() {
               surface="export"
               selected={selected}
             />
-            {isFhirLike ? (
-              <p className="text-muted-foreground max-w-md text-xs">
-                {t("settings.healthRecord.fhirNote")}
-              </p>
-            ) : null}
           </div>
           {/* An empty scope cannot be generated: there is no document to make.
               The scope line beside the button carries the reason and the way

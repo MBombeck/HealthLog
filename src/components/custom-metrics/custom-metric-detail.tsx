@@ -307,7 +307,6 @@ export function CustomMetricDetail({
         open={addOpen}
         onOpenChange={setAddOpen}
         title={t("customMetrics.addValue")}
-        description={t("customMetrics.entry.addDescription")}
         footer={
           <div ref={setAddFooterEl} className="flex w-full justify-end gap-2" />
         }
@@ -328,7 +327,6 @@ export function CustomMetricDetail({
         onOpenChange={setEditOpen}
         dirty={editDirty}
         title={t("customMetrics.editTitle")}
-        description={t("customMetrics.defineDescription")}
         footer={
           <div
             ref={setEditFooterEl}

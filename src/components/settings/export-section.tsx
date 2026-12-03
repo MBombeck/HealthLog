@@ -486,9 +486,6 @@ function FullBackupExport() {
         >
           {t("settings.sections.export.cards.fullBackup.scopeNote")}
         </p>
-        <p className="text-muted-foreground text-xs">
-          {t("settings.sections.export.cards.fullBackup.passphraseHelp")}
-        </p>
       </Disclosure>
       <SwitchRow
         className="min-h-11"

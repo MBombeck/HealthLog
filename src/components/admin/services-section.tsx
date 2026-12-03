@@ -41,7 +41,6 @@ export function ServicesSection() {
         />
         <SettingsToggle
           label={t("admin.integrationWebPush")}
-          description={t("admin.webPushGlobal")}
           icon={Globe}
           checked={settings?.webPushGlobal ?? true}
           onCheckedChange={(checked) =>
@@ -51,7 +50,6 @@ export function ServicesSection() {
         />
         <SettingsToggle
           label="API"
-          description={t("admin.apiGlobal")}
           icon={Key}
           checked={settings?.apiGlobal ?? true}
           onCheckedChange={(checked) =>

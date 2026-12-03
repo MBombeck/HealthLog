@@ -94,7 +94,6 @@ export function NutrientTargetSheet({
       onOpenChange={onOpenChange}
       dirty={dirty && !busy}
       title={t("nutrients.macros.sheetTitle", { name })}
-      description={t("nutrients.macros.sheetDescription")}
       className="sm:max-w-md"
       footer={
         <>

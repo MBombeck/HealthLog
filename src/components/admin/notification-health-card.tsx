@@ -99,7 +99,6 @@ export function NotificationHealthCard() {
       <SettingsCardHeader
         icon={HeartPulse}
         title={t("admin.notificationHealth.title")}
-        description={t("admin.notificationHealth.description")}
       />
 
       <div>

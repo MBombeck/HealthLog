@@ -204,7 +204,6 @@ export function SecurityKeysCard({
         anchor="security-keys"
         icon={Usb}
         title={t("settings.security.keys.title")}
-        description={t("settings.security.keys.description")}
       />
 
       <div className="space-y-4">

@@ -34,10 +34,7 @@ import { CONFIRM_SAVED } from "@/lib/api/mutation-feedback";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
 import { preferenceCellEnabled } from "@/lib/notifications/event-default-rule";
-import {
-  eventDescriptionTranslationKey,
-  eventTranslationKey,
-} from "@/lib/notifications/event-labels";
+import { eventTranslationKey } from "@/lib/notifications/event-labels";
 import { queryKeys } from "@/lib/query-keys";
 
 /** Where delivery channels are set up. */
@@ -128,7 +125,6 @@ export function EventSwitchCard({
         anchor={anchor}
         icon={icon}
         title={name}
-        description={t(eventDescriptionTranslationKey(eventType))}
         status={
           <Switch
             aria-label={name}

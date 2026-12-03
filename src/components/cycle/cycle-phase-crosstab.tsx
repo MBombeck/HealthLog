@@ -162,7 +162,6 @@ export function CyclePhaseCrosstab({
     <MetricCrosstab
       slot="cycle-phase-crosstab"
       rowSlot="cycle-phase-crosstab-row"
-      description={t("cycle.insights.crosstab.description")}
       rows={rows.map((row) => {
         const metricLabel = t(METRIC_LABEL_KEY[row.metricKey] ?? row.metricKey);
         const measure = measureOf(row);

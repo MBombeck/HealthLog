@@ -125,7 +125,6 @@ export function CycleSettings({ profile }: { profile: CycleProfileDTO }) {
         <SwitchRow
           id="cycle-prediction"
           label={t("cycle.settings.prediction")}
-          description={t("cycle.settings.predictionDescription")}
           checked={predictionEnabled}
           onCheckedChange={setPredictionEnabled}
         />

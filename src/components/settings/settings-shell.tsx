@@ -23,7 +23,9 @@ import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { DESTINATION_ICONS as ICON } from "@/components/layout/destination-icons";
+import { DocsLink } from "@/components/ui/docs-link";
 import { PageHeader } from "@/components/ui/page-header";
+import { SETTINGS_DOCS } from "@/components/settings/section-docs";
 import { ApiNewTokenButton } from "@/components/settings/api-new-token-button";
 import { IntegrationsAddButton } from "@/components/settings/integrations/integrations-add-button";
 import { SUB_SHELL_GRID_FLOOR } from "@/components/layout/shell-metrics";
@@ -388,6 +390,40 @@ function deriveActiveSlug(
   return isSettingsSectionSlug(candidate) ? candidate : "account";
 }
 
+/**
+ * One docs link per section, beside its title on both widths. A Layout child
+ * editor shares the Layout hub's page.
+ */
+function docsLinkFor(slug: SettingsSectionSlug | undefined) {
+  return slug ? (
+    <DocsLink href={SETTINGS_DOCS[navHighlightSlug(slug)]} />
+  ) : undefined;
+}
+
+/**
+ * The desktop heading. On a phone the title is the section switcher
+ * (`SettingsMobileNav`, a heading-role copy), so only this one is a real H1. Both go through `PageHeader`, as Admin's do.
+ */
+function DesktopHeading({
+  heading,
+  docsLink,
+}: {
+  heading: SettingsShellProps["heading"] | null;
+  docsLink: React.ReactNode;
+}) {
+  if (!heading) return null;
+  return (
+    <PageHeader
+      headingAs="h1"
+      titleId={heading.headingId}
+      title={heading.title}
+      topSlot={heading.topSlot}
+      actions={heading.headingAccessory}
+      titleAccessory={docsLink}
+    />
+  );
+}
+
 export function SettingsShell({
   active,
   heading,
@@ -474,19 +510,10 @@ export function SettingsShell({
         }
       : null);
 
-  // The desktop heading. On a phone the title is the section switcher
-  // (`SettingsMobileNav`, a `role="heading"` copy), so only this one is a
-  // real `<h1>`. Both go through `PageHeader`, as Admin's do.
-  const headingBlock = () =>
-    resolvedHeading ? (
-      <PageHeader
-        headingAs="h1"
-        titleId={resolvedHeading.headingId}
-        title={resolvedHeading.title}
-        topSlot={resolvedHeading.topSlot}
-        actions={resolvedHeading.headingAccessory}
-      />
-    ) : null;
+  const docsLink = docsLinkFor(activeSection?.slug);
+  const headingBlock = () => (
+    <DesktopHeading heading={resolvedHeading} docsLink={docsLink} />
+  );
 
   // v1.4.25 — AuthShell wraps the page in `px-4 py-6 md:px-6`
   // already, so this inner shell only carries the wider max-width.
@@ -513,6 +540,7 @@ export function SettingsShell({
                 titleId: `${resolvedHeading.headingId}-mobile`,
                 topSlot: resolvedHeading.topSlot,
                 actions: resolvedHeading.headingAccessory,
+                docsLink,
               }
             : undefined
         }

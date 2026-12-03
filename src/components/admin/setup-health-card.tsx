@@ -115,7 +115,6 @@ export function SetupHealthCard({
         icon={ClipboardCheck}
         titleId="setup-health-heading"
         title={t("admin.setupHealth.title")}
-        description={t("admin.setupHealth.description")}
         status={
           data ? (
             <Badge

@@ -147,7 +147,6 @@ export function CustomMetricList() {
         onOpenChange={setAddOpen}
         dirty={addDirty}
         title={t("customMetrics.defineTitle")}
-        description={t("customMetrics.defineDescription")}
         footer={
           <div ref={setAddFooterEl} className="flex w-full justify-end gap-2" />
         }

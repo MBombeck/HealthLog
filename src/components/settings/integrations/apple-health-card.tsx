@@ -405,9 +405,6 @@ export function AppleHealthCard({ enabled }: { enabled: boolean }) {
               <li>{t("settings.appleHealth.backgroundStep")}</li>
             </ol>
           </div>
-          <p className="text-muted-foreground text-xs">
-            {t("settings.appleHealth.importNote")}
-          </p>
         </div>
       }
       connectAction={importLink}

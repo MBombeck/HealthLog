@@ -267,7 +267,6 @@ export function BiomarkerManager() {
             ? t("labs.biomarker.editTitle")
             : t("labs.biomarker.defineTitle")
         }
-        description={t("labs.biomarker.defineDescription")}
         footer={
           <div
             ref={setFormFooterEl}

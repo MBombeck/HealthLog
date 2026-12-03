@@ -40,7 +40,6 @@ export function DocumentPickerSheet({
   open,
   onOpenChange,
   title,
-  description,
   searchPlaceholder,
   emptyLabel,
   isPicked,
@@ -53,7 +52,6 @@ export function DocumentPickerSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
-  description: string;
   searchPlaceholder: string;
   emptyLabel: string;
   isPicked: (doc: InboundDocumentDto) => boolean;
@@ -107,7 +105,6 @@ export function DocumentPickerSheet({
       open={open}
       onOpenChange={onOpenChange}
       title={title}
-      description={description}
       footer={footer}
     >
       <div className="space-y-3">

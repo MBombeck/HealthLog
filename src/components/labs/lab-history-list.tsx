@@ -526,7 +526,6 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
           if (!open) closeEdit();
         }}
         title={t("labs.editTitle")}
-        description={t("labs.editDescription")}
       >
         <form onSubmit={submitEdit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
