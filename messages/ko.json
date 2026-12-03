@@ -13338,7 +13338,7 @@
       "rowMeta": "{window, plural, other {#일}} 중 {days}일, 기준 {value} {unit} ({authority})",
       "rowMetaNoRef": "{window, plural, other {#일}} 중 {days}일",
       "footer": "이 기간에 데이터가 있는 미량영양소는 추적 중인 {total}개 중 {tracked}개예요.",
-      "emptyTitle": "아직 동기화된 미량영양소 데이터가 없어요",
+      "info": "앱이 기록한 양이지 먹은 전부가 아니에요. 수치가 낮은 건 보통 결핍이 아니라 기록 공백이에요. 여러 앱이 같은 날을 보고하면 가장 큰 합계가 반영되고 보충제는 그 위에 더해져요.",
       "loadError": "영양소 데이터를 불러오지 못했어요",
       "sourcePart": "{source} {value} {unit}",
       "aboveUpperLimit": "성인 하루 상한 섭취량 {value} {unit}을(를) 넘었어요 ({source}).",
@@ -13350,7 +13350,6 @@
         "alpha_tocopherol": "이 상한은 알파토코페롤 기준이에요."
       }
     },
-    "sparseNote": "여기 수치가 낮은 건 보통 결핍이 아니라 기록이 드물다는 뜻이에요. 하루 합계는 앱이 기록한 양만 반영하고, 전체 식이 섭취량은 아니에요. 식단 기록 앱과 Apple Health가 같은 날을 보고하면 더 큰 합계가 반영돼요.",
     "units": {
       "IU": "IU"
     },

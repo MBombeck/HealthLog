@@ -13338,7 +13338,7 @@
       "rowMeta": "{window, plural, other {#天}}中有 {days}天，参考 {value} {unit}（{authority}）",
       "rowMetaNoRef": "{window, plural, other {#天}}中有 {days}天",
       "footer": "此时间窗内，{total} 种受追踪的微量营养素中有 {tracked} 种有数据。",
-      "emptyTitle": "还没有同步微量营养素数据",
+      "info": "这是应用记录的量，而不是你吃下的全部：数值低通常是记录有空缺，而不是营养缺乏。多个应用报告同一天时，取最大的总计，补充剂另外加上。",
       "loadError": "无法加载你的营养素数据",
       "sourcePart": "{source} {value} {unit}",
       "aboveUpperLimit": "高于成人每日可耐受最高摄入量 {value} {unit}（{source}）。",
@@ -13350,7 +13350,6 @@
         "alpha_tocopherol": "该水平按 α-生育酚设定。"
       }
     },
-    "sparseNote": "这里的低数值通常表示记录稀疏，而不是营养缺乏。每日总计反映的是你的应用记录了什么，而不是全部膳食摄入。当记录应用与 Apple Health 报告同一天的数据时，取较大的总计。",
     "units": {
       "IU": "IU"
     },

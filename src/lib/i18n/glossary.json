@@ -12642,12 +12642,6 @@
       "reason": "A mood context event of any kind (a meeting, an errand), not a recorded doctor's visit."
     },
     {
-      "locale": "en",
-      "key": "nutrients.sparseNote",
-      "text": "health report",
-      "reason": "\"Apple Health report the same day\": the verb, not the doctor report."
-    },
-    {
       "locale": "de",
       "key": "day.movement.places",
       "text": "Besuch",

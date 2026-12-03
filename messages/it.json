@@ -13338,7 +13338,7 @@
       "rowMeta": "{days} di {window, plural, one {# giorno} other {# giorni}}, rif. {value} {unit} ({authority})",
       "rowMetaNoRef": "{days} di {window, plural, one {# giorno} other {# giorni}}",
       "footer": "{tracked} di {total} micronutrienti monitorati hanno dati in questo periodo.",
-      "emptyTitle": "Nessun dato sui micronutrienti ancora sincronizzato",
+      "info": "Ciò che le tue app hanno registrato, non tutto ciò che hai mangiato: un valore basso di solito indica una registrazione incompleta, non una carenza. Se più app riportano lo stesso giorno, conta il totale più alto e gli integratori si aggiungono.",
       "loadError": "Non è stato possibile caricare i tuoi dati sui nutrienti",
       "sourcePart": "{source} {value} {unit}",
       "aboveUpperLimit": "Sopra il livello massimo tollerabile per gli adulti di {value} {unit} al giorno ({source}).",
@@ -13350,7 +13350,6 @@
         "alpha_tocopherol": "Il livello è fissato per l'alfa-tocoferolo."
       }
     },
-    "sparseNote": "Un valore basso qui di solito indica una registrazione poco frequente, non una carenza: i totali giornalieri riflettono ciò che le tue app hanno registrato, non l'apporto alimentare totale. Quando un'app per l'alimentazione e Apple Health riportano lo stesso giorno, conta il totale più alto.",
     "units": {
       "IU": "UI"
     },
