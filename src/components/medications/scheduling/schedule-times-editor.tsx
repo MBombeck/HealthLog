@@ -223,7 +223,9 @@ export function ScheduleTimesEditor({
               <Label className="text-foreground text-sm font-medium">
                 {t("medications.detail.zeitplan.timesTitle")}
               </Label>
-
+              <p className="text-muted-foreground text-xs">
+                {t("medications.detail.zeitplan.timesNote")}
+              </p>
               <TimesOfDayChips
                 value={edit.timesOfDay}
                 onChange={(timesOfDay) => patchSchedule(i, { timesOfDay })}

@@ -28,7 +28,12 @@ function row(overrides: Partial<MetricCrosstabRow> = {}): MetricCrosstabRow {
 function render(rows: MetricCrosstabRow[]) {
   return renderToStaticMarkup(
     <I18nProvider initialLocale="en">
-      <MetricCrosstab slot="board" rowSlot="board-row" rows={rows} />
+      <MetricCrosstab
+        slot="board"
+        rowSlot="board-row"
+        description="How it differs"
+        rows={rows}
+      />
     </I18nProvider>,
   );
 }

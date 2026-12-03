@@ -48,9 +48,14 @@ export function LayoutSection() {
           href={`/settings/layout/${group.id}`}
           className="hover:bg-accent/50 flex items-center justify-between gap-4 p-4 transition-colors md:p-6"
         >
-          <p className="text-foreground min-w-0 text-sm font-medium">
-            {t(group.titleKey)}
-          </p>
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-foreground text-sm font-medium">
+              {t(group.titleKey)}
+            </p>
+            <p className="text-muted-foreground text-sm">
+              {t(group.descriptionKey)}
+            </p>
+          </div>
           <ChevronRight
             className="text-muted-foreground h-5 w-5 shrink-0"
             aria-hidden="true"

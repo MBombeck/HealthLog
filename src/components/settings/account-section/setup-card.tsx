@@ -76,7 +76,11 @@ export function SetupCard() {
 
   return (
     <SettingsCard data-slot="settings-setup-card">
-      <SettingsCardHeader icon={ListChecks} title={t("settings.setup.title")} />
+      <SettingsCardHeader
+        icon={ListChecks}
+        title={t("settings.setup.title")}
+        description={t("settings.setup.description")}
+      />
       {person && person.tasks.length > 0 ? (
         <ul
           className="border-border divide-border -mx-4 divide-y border-y md:-mx-6"

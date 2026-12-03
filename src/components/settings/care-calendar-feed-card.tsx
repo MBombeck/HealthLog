@@ -114,7 +114,11 @@ export function CareCalendarFeedCard() {
   const feed = status.data?.feed;
   return (
     <SettingsCard data-slot="care-calendar-feed">
-      <SettingsCardHeader icon={CalendarSync} title={t("careFeed.title")} />
+      <SettingsCardHeader
+        icon={CalendarSync}
+        title={t("careFeed.title")}
+        description={t("careFeed.description")}
+      />
       {status.isError ? (
         <QueryErrorCard
           error={status.error}

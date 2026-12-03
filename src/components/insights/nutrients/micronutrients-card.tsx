@@ -170,7 +170,7 @@ function UpperLimitNote({
  * renders nothing, like its sibling cards (the page owns the one empty state
  * for a record without any nutrient data). What a day total is, and how
  * several sources make one, sits behind the (i) in the header. No sparkline
- * in slice 1: sparse series make sparklines lie.
+ * in slice 1 — sparse series make sparklines lie.
  */
 export function MicronutrientsCard() {
   const { t } = useTranslations();

@@ -479,6 +479,9 @@ export function MoodForm({
               what the timeline, the Coach snapshot and the doctor report
               count, in all six languages. */}
               <div className="space-y-1.5 pt-1">
+                <p className="text-muted-foreground text-xs">
+                  {t("medications.sideEffectTagsHelp")}
+                </p>
                 <div className="flex flex-wrap gap-1.5">
                   {GLP1_SIDE_EFFECT_TAGS.map(({ key, labelKey }) => {
                     const label = t(labelKey);

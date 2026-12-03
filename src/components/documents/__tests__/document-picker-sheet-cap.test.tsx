@@ -49,6 +49,7 @@ function render() {
         open
         onOpenChange={() => undefined}
         title="Link documents"
+        description="Pick documents"
         searchPlaceholder="Search"
         emptyLabel="No documents"
         isPicked={() => false}

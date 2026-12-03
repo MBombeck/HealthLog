@@ -338,6 +338,9 @@ export function ShareLinkCreateForm({
                   setRangeDays(Math.max(1, Number(e.target.value) || 1))
                 }
               />
+              <p className="text-muted-foreground text-xs">
+                {t("settings.sharing.rangeHint")}
+              </p>
             </div>
           ) : null}
           <div className="space-y-1.5">
@@ -537,6 +540,9 @@ export function ShareLinkCreateForm({
                 height={512}
                 className="h-auto w-full max-w-[15rem] rounded-md border bg-white p-2 sm:max-w-[13rem]"
               />
+              <p className="text-muted-foreground max-w-xs text-xs">
+                {t("settings.sharing.qrScanHint")}
+              </p>
             </div>
           )}
 

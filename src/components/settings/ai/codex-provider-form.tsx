@@ -165,7 +165,9 @@ export function CodexProviderForm({
           tone={isConnected ? "active" : status === "expired" ? "error" : "off"}
         />
       </div>
-
+      <p className="text-muted-foreground text-xs">
+        {t("settings.ai.codex.modelSlugBody")}
+      </p>
       {settings?.lastInsightAt && (
         <p className="text-muted-foreground text-xs">
           {t("settings.ai.codex.lastInsight", {

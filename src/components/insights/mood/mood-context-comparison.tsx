@@ -31,6 +31,9 @@ export function MoodContextComparison({
 
   return (
     <div className="space-y-3" data-slot="mood-context-comparison">
+      <p className="text-muted-foreground text-sm">
+        {t("insights.mood.contextComparison.description")}
+      </p>
       <ul className="space-y-3">
         {rows.map((row) => {
           const label = t(contextValueLabelKey(row.field, row.value));

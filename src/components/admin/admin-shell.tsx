@@ -23,7 +23,6 @@ import { cn } from "@/lib/utils";
 import { ADMIN_ICONS } from "@/components/layout/destination-icons/admin";
 import { RAIL_ICONS } from "@/components/layout/destination-icons/rail";
 import { SHARED_ICONS } from "@/components/layout/destination-icons/shared";
-import { DocsLink } from "@/components/ui/docs-link";
 import { PageHeader } from "@/components/ui/page-header";
 import { SubNavLink, SubNavRow } from "@/components/ui/sub-nav";
 import { SUB_SHELL_GRID_FLOOR } from "@/components/layout/shell-metrics";
@@ -186,11 +185,6 @@ export interface AdminShellProps {
    * pass an explicit value so they don't need to mock the router.
    */
   active?: AdminSectionSlug;
-  /**
-   * The section's page on the docs site, resolved by the route on the server
-   * (`section-docs.ts`) and shown as the one docs link beside the title.
-   */
-  docsHref?: string | null;
   /** A page outside the sections (Admin › Setup) names itself. */
   title?: string;
   children: React.ReactNode;
@@ -245,27 +239,7 @@ function useActivePillInView(activeSlug: string | null) {
   return stripRef;
 }
 
-/** The section title with its one docs link beside it. */
-function AdminHeading({
-  mobile,
-  title,
-  docsHref,
-}: {
-  mobile: boolean;
-  title: string;
-  docsHref?: string | null;
-}) {
-  return (
-    <PageHeader
-      headingAs={mobile ? "div" : "h1"}
-      title={title}
-      titleAccessory={<DocsLink href={docsHref} />}
-    />
-  );
-}
-
-export function AdminShell(props: AdminShellProps) {
-  const { active, title, docsHref, children } = props;
+export function AdminShell({ active, title, children }: AdminShellProps) {
   const pathname = usePathname();
   const { t } = useTranslations();
   const { user } = useAuth();
@@ -299,7 +273,7 @@ export function AdminShell(props: AdminShellProps) {
   // desktop inside the grid row) and the same primitive, so the two consoles
   // cannot drift a step apart again.
   const headingBlock = (mobile = false) => (
-    <AdminHeading mobile={mobile} title={headingTitle} docsHref={docsHref} />
+    <PageHeader headingAs={mobile ? "div" : "h1"} title={headingTitle} />
   );
 
   // v1.4.25 — AuthShell wraps the page in `px-4 py-6 md:px-6`

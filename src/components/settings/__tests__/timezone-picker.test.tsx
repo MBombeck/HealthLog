@@ -12,7 +12,7 @@ primeLocales("de");
  * affordance retired. Auto-seeding now happens silently inside the
  * account-section bootstrap (`detectBrowserTimezone()` on first mount
  * when the stored value is still the Europe/Berlin default), so the
- * picker chrome is just `<Label>` + `<NativeSelect>`.
+ * picker chrome is just `<Label>` + `<NativeSelect>` + the hint line.
  *
  * These SSR smoke tests pin that contract end-to-end so a regression
  * that re-adds either the button copy or the icon would fail the
@@ -26,15 +26,16 @@ function render(node: React.ReactNode, locale: "en" | "de" = "en") {
 }
 
 describe("<TimezonePicker> v1.4.37 affordance removal", () => {
-  it("renders the label and select without the legacy button (en)", () => {
+  it("renders the label, select, and hint without the legacy button (en)", () => {
     const html = render(
       <TimezonePicker value="Europe/Berlin" onChange={() => {}} />,
     );
     expect(html).toContain("Timezone");
+    expect(html).toContain("Used for chart axis labels");
     expect(html).not.toContain("Use browser timezone");
   });
 
-  it("renders the label and select without the legacy button (de)", () => {
+  it("renders the label, select, and hint without the legacy button (de)", () => {
     const html = render(
       <TimezonePicker value="Europe/Berlin" onChange={() => {}} />,
       "de",

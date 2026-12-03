@@ -139,6 +139,7 @@ export function GlitchtipSection() {
       <SettingsCardHeader
         icon={AlertTriangle}
         title={t("admin.glitchtipTitle")}
+        description={t("admin.glitchtipDescription")}
         status={
           deliveryState === "delivering" ? (
             <StatusChip tone="active" />

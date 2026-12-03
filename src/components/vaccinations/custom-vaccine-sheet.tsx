@@ -163,6 +163,7 @@ export function CustomVaccineSheet({
       title={t(
         isEdit ? "vaccinations.custom.editTitle" : "vaccinations.custom.add",
       )}
+      description={t("vaccinations.custom.description")}
       footer={
         <>
           <Button

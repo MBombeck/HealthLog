@@ -74,6 +74,7 @@ export function BackupUploadCard({
           {t("admin.section.backups.uploadTitle")}
         </div>
         <p className="text-muted-foreground text-xs">
+          {t("admin.section.backups.uploadDescription")}{" "}
           <span
             data-slot="backup-upload-help"
             className="text-muted-foreground"

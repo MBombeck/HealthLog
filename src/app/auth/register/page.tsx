@@ -256,6 +256,9 @@ export default function RegisterPage() {
               aria-describedby={errorDescriptor}
             />
             <PasswordStrength password={password} />
+            <p className="text-muted-foreground text-xs">
+              {t("auth.passkeySetupLater")}
+            </p>
           </FieldGroup>
 
           {error && (

@@ -23,7 +23,6 @@ import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { DESTINATION_ICONS as ICON } from "@/components/layout/destination-icons";
-import { DocsLink } from "@/components/ui/docs-link";
 import { PageHeader } from "@/components/ui/page-header";
 import { ApiNewTokenButton } from "@/components/settings/api-new-token-button";
 import { IntegrationsAddButton } from "@/components/settings/integrations/integrations-add-button";
@@ -309,12 +308,6 @@ export function settingsNavGroups<T extends { group: SettingsSectionGroup }>(
 
 export interface SettingsShellProps {
   /**
-   * The section's page on the docs site, shown as the one docs link beside
-   * its title on both widths. The route resolves it on the server
-   * (`section-docs.ts`), so the list of targets never reaches the browser.
-   */
-  docsHref?: string | null;
-  /**
    * Optional override for the active section. When omitted the shell reads
    * the active slug from `usePathname()` (the production behaviour). Tests
    * pass an explicit value so they don't need to mock the router.
@@ -395,34 +388,9 @@ function deriveActiveSlug(
   return isSettingsSectionSlug(candidate) ? candidate : "account";
 }
 
-/**
- * The desktop heading. On a phone the title is the section switcher
- * (`SettingsMobileNav`, a heading-role copy), so only this one is a real H1. Both go through `PageHeader`, as Admin's do.
- */
-function DesktopHeading({
-  heading,
-  docsLink,
-}: {
-  heading: SettingsShellProps["heading"] | null;
-  docsLink: React.ReactNode;
-}) {
-  if (!heading) return null;
-  return (
-    <PageHeader
-      headingAs="h1"
-      titleId={heading.headingId}
-      title={heading.title}
-      topSlot={heading.topSlot}
-      actions={heading.headingAccessory}
-      titleAccessory={docsLink}
-    />
-  );
-}
-
 export function SettingsShell({
   active,
   heading,
-  docsHref,
   children,
 }: SettingsShellProps) {
   const pathname = usePathname();
@@ -506,10 +474,19 @@ export function SettingsShell({
         }
       : null);
 
-  const docsLink = docsHref ? <DocsLink href={docsHref} /> : undefined;
-  const headingBlock = () => (
-    <DesktopHeading heading={resolvedHeading} docsLink={docsLink} />
-  );
+  // The desktop heading. On a phone the title is the section switcher
+  // (`SettingsMobileNav`, a `role="heading"` copy), so only this one is a
+  // real `<h1>`. Both go through `PageHeader`, as Admin's do.
+  const headingBlock = () =>
+    resolvedHeading ? (
+      <PageHeader
+        headingAs="h1"
+        titleId={resolvedHeading.headingId}
+        title={resolvedHeading.title}
+        topSlot={resolvedHeading.topSlot}
+        actions={resolvedHeading.headingAccessory}
+      />
+    ) : null;
 
   // v1.4.25 — AuthShell wraps the page in `px-4 py-6 md:px-6`
   // already, so this inner shell only carries the wider max-width.
@@ -536,7 +513,6 @@ export function SettingsShell({
                 titleId: `${resolvedHeading.headingId}-mobile`,
                 topSlot: resolvedHeading.topSlot,
                 actions: resolvedHeading.headingAccessory,
-                docsLink,
               }
             : undefined
         }

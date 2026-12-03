@@ -153,7 +153,11 @@ export function ApiTokenOverviewSection() {
 
   return (
     <SettingsCard className="overflow-hidden">
-      <SettingsCardHeader icon={Key} title={t("admin.apiTokens")} />
+      <SettingsCardHeader
+        icon={Key}
+        title={t("admin.apiTokens")}
+        description={t("admin.apiTokensDescription")}
+      />
 
       <div>
         {isLoading ? (

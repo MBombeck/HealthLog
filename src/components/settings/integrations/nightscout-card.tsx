@@ -354,6 +354,9 @@ function NightscoutForm({
           autoCapitalize="none"
           enterKeyHint="done"
         />
+        <p className="text-muted-foreground text-xs">
+          {t("settings.nightscoutTokenHelp")}
+        </p>
       </div>
       {msg && (
         <p

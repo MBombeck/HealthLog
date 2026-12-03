@@ -189,6 +189,7 @@ export function Step8Summary({
       {payload.mode !== "asNeeded" && payload.trackIntake && (
         <SwitchRow
           label={t("medications.wizard.steps.step8.remindersLabel")}
+          description={t("medications.wizard.steps.step8.remindersDescription")}
           id="wizard-reminders"
           checked={payload.notificationsEnabled}
           onCheckedChange={(checked) =>

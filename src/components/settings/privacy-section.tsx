@@ -123,6 +123,7 @@ export function PrivacySection() {
           anchor="retention"
           icon={Clock}
           title={t("settings.privacy.retention.title")}
+          description={t("settings.privacy.retention.description")}
         />
         {summaryLoading ? (
           <div className="space-y-2">
@@ -178,6 +179,7 @@ export function PrivacySection() {
           anchor="sessions-link"
           icon={MonitorSmartphone}
           title={t("settings.privacy.sessions.title")}
+          description={t("settings.privacy.sessions.description")}
         />
         <SettingsCardActions>
           <Button asChild variant="outline" size="sm">
@@ -194,6 +196,7 @@ export function PrivacySection() {
           anchor="delete-data"
           icon={Trash2}
           title={t("settings.privacy.delete.title")}
+          description={t("settings.privacy.delete.description")}
         />
         {summary && (
           <SettingsInfoTile icon={Info} tone="warning">
@@ -221,6 +224,7 @@ export function PrivacySection() {
           anchor="privacy-posture"
           icon={Sparkles}
           title={t("settings.privacy.posture.title")}
+          description={t("settings.privacy.posture.description")}
         />
         <SettingsCardActions>
           <Button asChild variant="outline" size="sm">

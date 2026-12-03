@@ -285,6 +285,7 @@ function ManagedProfileEditFields({
               setTimezone(next);
               setError(null);
             }}
+            hint={t("recordSharing.managed.timezoneHint")}
           />
           <FieldGuidance
             slot="managed-profile-edit-timezone"

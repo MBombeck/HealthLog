@@ -197,6 +197,7 @@ export default function LabsPage() {
         onOpenChange={setDialogOpen}
         dirty={sheetBodyHasUnsavedInput}
         title={t("labs.addResult")}
+        description={t("labs.addDescription")}
         footer={
           <div
             ref={setAddFooterEl}

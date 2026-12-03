@@ -235,6 +235,7 @@ export function MedicationCategoriesSheet({
       open={open}
       onOpenChange={onOpenChange}
       title={t("medications.category.custom.manage")}
+      description={t("medications.category.custom.manageDescription")}
     >
       <div className="space-y-2" data-slot="medication-categories-sheet">
         {categories.isError ? (

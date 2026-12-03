@@ -361,6 +361,9 @@ export function IntakeFormFields({
             placeholder={form.configuredDose}
             autoComplete="off"
           />
+          <p className="text-muted-foreground text-xs">
+            {t("medications.intakeForm.doseHint")}
+          </p>
         </div>
       )}
 

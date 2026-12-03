@@ -79,6 +79,9 @@ describe("layout-groups registry", () => {
     expect(bodies.size).toBe(LAYOUT_GROUPS.length);
     for (const group of LAYOUT_GROUPS) {
       expect(group.titleKey).toBe(`settings.sections.layout.${group.id}.title`);
+      expect(group.descriptionKey).toBe(
+        `settings.sections.layout.${group.id}.description`,
+      );
     }
   });
 });

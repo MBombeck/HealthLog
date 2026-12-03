@@ -53,6 +53,7 @@ export function ShareDocumentPicker({
       open={open}
       onOpenChange={onOpenChange}
       title={t("settings.sharing.pickerTitle")}
+      description={t("settings.sharing.pickerDescription", { max })}
       searchPlaceholder={t("settings.sharing.pickerSearch")}
       emptyLabel={t("settings.sharing.pickerEmpty")}
       listTestId="share-doc-picker-list"

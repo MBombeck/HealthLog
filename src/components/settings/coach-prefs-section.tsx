@@ -373,6 +373,7 @@ export function CoachPrefsSection({ isAuthenticated }: CoachPrefsSectionProps) {
               for that surface. Off ⇒ no suggestion cards ever surface. */}
           <SwitchRow
             label={t("coach.settings.reminderSuggestionsLabel")}
+            description={t("coach.settings.reminderSuggestionsDescription")}
             id="coach-prefs-reminder-suggestions"
             data-slot="coach-prefs-reminder-suggestions"
             checked={draft.reminderSuggestions?.enabled ?? true}

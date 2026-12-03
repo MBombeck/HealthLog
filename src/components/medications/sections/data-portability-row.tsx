@@ -93,6 +93,9 @@ export function DataPortabilityRow({
           <p className="text-foreground text-sm font-medium">
             {t("medications.detail.advanced.dataPortability.import.title")}
           </p>
+          <p className="text-muted-foreground text-xs">
+            {t("medications.detail.advanced.dataPortability.import.helper")}
+          </p>
         </div>
         <Button
           variant="outline"
@@ -114,6 +117,9 @@ export function DataPortabilityRow({
         <div className="space-y-1">
           <p className="text-foreground text-sm font-medium">
             {t("medications.detail.advanced.dataPortability.export.title")}
+          </p>
+          <p className="text-muted-foreground text-xs">
+            {t("medications.detail.advanced.dataPortability.export.helper")}
           </p>
         </div>
         <SwitchRow

@@ -191,6 +191,7 @@ export function Step3Dose({ payload, applyPartial }: StepProps) {
         >
           <SwitchRow
             label={t("medications.trackInjectionSitesToggle")}
+            description={t("medications.trackInjectionSitesHint")}
             checked={payload.trackInjectionSites}
             onCheckedChange={(checked) =>
               applyPartial({

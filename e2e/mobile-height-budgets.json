@@ -46,7 +46,7 @@
       "target": 1300
     },
     "/settings/sources": {
-      "budget": 1700,
+      "budget": 1900,
       "target": 1000
     },
     "/settings/modules": {
@@ -118,8 +118,8 @@
       "target": 900
     },
     "/settings/security": {
-      "budget": 1400,
-      "target": 1400
+      "budget": 1600,
+      "target": 1600
     },
     "/settings/layout": {
       "budget": 800,
@@ -138,12 +138,12 @@
       "target": 1700
     },
     "/settings/mcp": {
-      "budget": 1600,
-      "target": 1600
+      "budget": 1700,
+      "target": 1700
     },
     "/settings/privacy": {
-      "budget": 2700,
-      "target": 2700
+      "budget": 3300,
+      "target": 3300
     },
     "/settings/advanced": {
       "budget": 800,
@@ -174,12 +174,12 @@
       "target": 2000
     },
     "/admin/services": {
-      "budget": 1600,
-      "target": 1600
+      "budget": 1700,
+      "target": 1700
     },
     "/admin/general": {
-      "budget": 1300,
-      "target": 1300
+      "budget": 1400,
+      "target": 1400
     },
     "/admin/login-overview": {
       "budget": 1900,

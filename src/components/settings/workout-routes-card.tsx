@@ -49,6 +49,7 @@ export function WorkoutRoutesCard() {
         anchor="workout-routes"
         icon={MapPinned}
         title={t("settings.privacy.workoutRoutes.title")}
+        description={t("settings.privacy.workoutRoutes.description")}
         status={
           <Switch
             checked={pref.data?.storeWorkoutRoutes ?? false}

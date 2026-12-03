@@ -50,6 +50,7 @@ export function RecordActivityCard() {
         anchor="record-activity"
         icon={History}
         title={t("recordSharing.activity.title")}
+        description={t("recordSharing.activity.description")}
       />
       <div className="space-y-3">
         {/* The window, stated. Rendered only once the server has said what it

@@ -138,6 +138,7 @@ export function MedicineRegistryCard({
         icon={BookOpen}
         title={t("settings.sections.medications.registry.title")}
         titleId="settings-medicine-registry-title"
+        description={t("settings.sections.medications.registry.description")}
       />
       <div className="space-y-2">
         <MedicineRegistrySelect

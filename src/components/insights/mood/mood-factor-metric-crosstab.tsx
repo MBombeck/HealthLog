@@ -93,6 +93,7 @@ export function MoodFactorMetricCrosstab({
     <MetricCrosstab
       slot="mood-factor-metric-crosstab"
       rowSlot="mood-factor-crosstab-row"
+      description={t("insights.mood.factorCrosstab.description")}
       rows={rows.map((row) => {
         const factorLabel = t(row.labelKey);
         const metricLabel = t(METRIC_LABEL_KEY[row.metricKey] ?? row.metricKey);

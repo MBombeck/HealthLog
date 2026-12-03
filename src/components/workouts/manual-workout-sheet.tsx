@@ -48,6 +48,7 @@ export function ManualWorkoutSheet({
           ? "insights.workouts.manual.editTitle"
           : "insights.workouts.manual.sheetTitle",
       )}
+      description={t("insights.workouts.manual.sheetDescription")}
       footer={<div ref={setFooterEl} className="flex w-full" />}
     >
       {open && (

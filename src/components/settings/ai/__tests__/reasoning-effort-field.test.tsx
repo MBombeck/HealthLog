@@ -88,6 +88,7 @@ describe.each([
     expect(html).toContain(`<label`);
     expect(html).toContain(`for="${id}"`);
     expect(html).toContain(r.label);
+    expect(html).toContain(r.hint);
     expect(html.indexOf(`id="${id}"`)).toBeGreaterThan(
       html.indexOf(`id="${after}"`),
     );

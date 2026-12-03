@@ -590,6 +590,7 @@ export function LabForm({
         open={defineOpen}
         onOpenChange={setDefineOpen}
         title={t("labs.biomarker.defineTitle")}
+        description={t("labs.biomarker.defineDescription")}
         footer={
           <div
             ref={setDefineFooterEl}

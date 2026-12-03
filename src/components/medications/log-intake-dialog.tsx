@@ -130,6 +130,7 @@ export function LogIntakeDialog({
       open={open}
       onOpenChange={(o) => !busy && onOpenChange(o)}
       title={t("medications.intakeForm.title")}
+      description={t("medications.intakeForm.description")}
       footer={
         <>
           <Button
