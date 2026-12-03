@@ -42,6 +42,7 @@ import {
   type CoachDomainAvailability,
 } from "./availability";
 import { isCoachToolName } from "./definitions";
+import { scopeAdmits } from "./run/prior-results";
 import {
   UNBOUNDED_REACH,
   clampWindow,
@@ -55,8 +56,8 @@ import {
  */
 export interface InventoryAvailability {
   /**
-   * `outside_window`, `unavailable_in_scope` or `outside_reach` — see
-   * `availability.ts`. An `outside_reach` row carries no figures at all.
+   * `outside_window`, `unavailable_in_scope`, `no_summary` or `outside_reach`
+   * — see `availability.ts`. An `outside_reach` row carries no figures at all.
    */
   state: string;
   count?: number;
@@ -262,7 +263,31 @@ export async function buildCoachDataInventory(
   // advertised as if it had never been recorded, and rule 2 then tells the model
   // not to fetch it at all. That is the reported defect: the tool never even
   // runs, so nothing downstream can recover the distinction.
-  await attachInventoryAvailability(userId, entries, probeScope.window, reach);
+  // An absent labs row is put down to its module only when the module is off.
+  // A gate that cannot be read leaves the row at "no summary", which names no
+  // setting.
+  const labsEnabled = entries.some((e) => e.tool === "get_labs" && !e.present)
+    ? await isModuleEnabled(userId, "labs").catch((err: unknown) => {
+        annotate({
+          action: { name: "coach.inventory.labs_gate_failed" },
+          meta: { reason: err instanceof Error ? err.name : "unknown" },
+        });
+        return true;
+      })
+    : true;
+  await attachInventoryAvailability(
+    userId,
+    entries,
+    probeScope.window,
+    reach,
+    (entry) => {
+      if (entry.tool === "get_labs") return labsEnabled;
+      const source = entry.metric ?? TOOL_SOURCE[entry.tool];
+      return source === undefined
+        ? true
+        : scopeAdmits(sections, source as CoachScopeSource);
+    },
+  );
 
   // restMode rides the illness section.
   const illness = sections.illness as { restMode?: boolean } | undefined;
@@ -279,6 +304,17 @@ export async function buildCoachDataInventory(
     probeScope,
   };
 }
+
+/**
+ * The source a dedicated tool's block is gated on, for the admitted verdict of
+ * an absent row. A tool not listed has no source gate of its own.
+ */
+const TOOL_SOURCE: Readonly<Record<string, CoachScopeSource>> = {
+  get_glucose_panel: "glucose",
+  get_sleep: "sleep",
+  get_medication_compliance: "compliance",
+  get_workouts: "workouts",
+};
 
 /**
  * Whether the account's environment days exist: null when the module is off
@@ -323,6 +359,12 @@ export async function attachInventoryAvailability(
   entries: InventoryEntry[],
   window: CoachScopeWindow | undefined,
   reach: CoachHistoryReach = UNBOUNDED_REACH,
+  /**
+   * Whether the builder admitted the row's domain. False only for a module
+   * that is off or an area the person excluded: the one case the manifest
+   * may put down to a setting.
+   */
+  admitted: (entry: InventoryEntry) => boolean = () => true,
 ): Promise<void> {
   const subjects = new Map<string, CoachAvailabilitySubject>();
   const keyed = new Map<string, InventoryEntry>();
@@ -374,7 +416,7 @@ export async function attachInventoryAvailability(
     const entry = keyed.get(key);
     if (!entry) continue;
     entry.availability = {
-      state: classifyAvailability(available, window),
+      state: classifyAvailability(available, window, admitted(entry)),
       count: available.count,
       firstDate: available.firstDate,
       lastDate: available.lastDate,
@@ -428,7 +470,7 @@ export function renderDataInventory(inventory: CoachDataInventory): string {
   const lines: string[] = [];
   lines.push("DATA INVENTORY");
   lines.push(
-    'This lists which of the user\'s data exists and how to fetch it. Never cite a figure you did not fetch with a tool this turn. Three states per domain: "present" — fetch it with the named tool. "absent" — the record holds nothing for it, ever. "outside window" / "not in scope" — the record DOES hold readings, listed with their count and date range; that is not absence, so never say the user has no data for it, and call its tool anyway (the result reports what the record holds and, when a window would reach it, which one to re-call with).',
+    'This lists which of the user\'s data exists and how to fetch it. Never cite a figure you did not fetch with a tool this turn. The states per domain: "present" — fetch it with the named tool. "absent" — the record holds nothing for it, ever. "outside window" / "excluded" / "no summary" — the record DOES hold readings, listed with their count and date range; that is not absence, so never say the user has no data for it, and call its tool anyway (the result reports what the record holds and, when a window would reach it, which one to re-call with). "excluded" is the only state a setting explains. "no summary" means nothing is switched off: the readings are there and no summary of them was built for this turn.',
   );
   lines.push(`Window: ${inventory.window}.`);
   if (inventory.lookbackLimit) {
@@ -462,12 +504,15 @@ function renderState(entry: InventoryEntry): string {
   const a = entry.availability;
   if (!a) return "absent";
   if (a.state === OUTSIDE_REACH_REASON) return "BEYOND LOOKBACK";
-  // Terse by design: the preamble states once what these two states mean and
-  // that neither is absence. Repeating that per row would double a manifest
+  // Terse by design: the preamble states once what these states mean and
+  // that none of them is absence. Repeating that per row would double a manifest
   // that rides every single turn.
   const range = `${a.count} readings, ${a.firstDate} to ${a.lastDate}`;
   if (a.state === "unavailable_in_scope") {
-    return `NOT IN SCOPE [${range}, inside the window — module may be off]`;
+    return `EXCLUDED [${range}, inside the window]`;
+  }
+  if (a.state === "no_summary") {
+    return `NO SUMMARY [${range}, inside the window]`;
   }
   return a.reachableWithWindow
     ? `OUTSIDE WINDOW [${range}, re-call with window:"${a.reachableWithWindow}"]`
