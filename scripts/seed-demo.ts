@@ -931,6 +931,20 @@ export async function seed(given?: pg.Pool) {
     ];
     const courseWeight = NIGHT_COURSE.reduce((sum, [, w]) => sum + w, 0);
     const sleepRows: unknown[][] = [];
+    // What the watch records through the night, so the timeline has lines to
+    // lay over the stages: pulse every five minutes, HRV and breathing every
+    // ten, each following the stage it falls in. They stop ten minutes before
+    // waking, so the cuff's morning pulse stays the day's newest reading.
+    const nightRows: unknown[][] = [];
+    const STAGE_VITALS: Record<
+      string,
+      { pulse: number; hrv: number; breathing: number }
+    > = {
+      DEEP: { pulse: 50, hrv: 68, breathing: 13 },
+      CORE: { pulse: 54, hrv: 58, breathing: 14 },
+      REM: { pulse: 60, hrv: 46, breathing: 15.5 },
+      AWAKE: { pulse: 66, hrv: 38, breathing: 16 },
+    };
     for (let n = 1; n <= 7; n++) {
       // Wake at ~06:50 with small per-night jitter; total ~7.5 h.
       const wake = daysAgoAt(n - 1, 6, 40 + Math.floor(Math.random() * 25));
@@ -946,6 +960,40 @@ export async function seed(given?: pg.Pool) {
       }));
       const nightMin = segments.reduce((sum, s) => sum + s.minutes, 0);
       let end = wake.getTime() - nightMin * 60_000;
+      let minute = 0;
+      for (const segment of segments) {
+        const vitals = STAGE_VITALS[segment.stage];
+        for (let m = 0; m < segment.minutes; m++, minute++) {
+          if (minute % 5 !== 0 || minute > nightMin - 10) continue;
+          const at = new Date(end + minute * 60_000);
+          const reading = (type: string, value: number, unit: string) =>
+            nightRows.push([
+              cuid(),
+              userId,
+              type,
+              value,
+              unit,
+              "APPLE_HEALTH",
+              "watch",
+              at,
+              at,
+              at,
+            ]);
+          reading("PULSE", Math.round(vitals.pulse + jitter(2)), "bpm");
+          if (minute % 10 === 0) {
+            reading(
+              "HEART_RATE_VARIABILITY",
+              Math.round(vitals.hrv + jitter(5)),
+              "ms",
+            );
+            reading(
+              "RESPIRATORY_RATE",
+              Math.round((vitals.breathing + jitter(0.5)) * 10) / 10,
+              "count/min",
+            );
+          }
+        }
+      }
       for (const segment of segments) {
         end += segment.minutes * 60_000;
         const at = new Date(end);
@@ -981,6 +1029,23 @@ export async function seed(given?: pg.Pool) {
         "updated_at",
       ],
       sleepRows,
+    );
+    await bulkInsert(
+      client,
+      "measurements",
+      [
+        "id",
+        "user_id",
+        "type",
+        "value",
+        "unit",
+        "source",
+        "device_type",
+        "measured_at",
+        "created_at",
+        "updated_at",
+      ],
+      nightRows,
     );
 
     // ── Naps (the band's own records) ──
