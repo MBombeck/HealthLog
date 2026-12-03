@@ -107,7 +107,41 @@ describe("formatMeasurementsForExport", () => {
       source: "MANUAL",
       notes: "",
       glucoseContext: "",
+      sourceDetail: "",
     });
+  });
+
+  it("names a relayed reading's origin in the last column", () => {
+    const rows = formatMeasurementsForExport([
+      {
+        type: "WEIGHT",
+        value: 75.5,
+        unit: "kg",
+        measuredAt: new Date("2025-01-15T08:00:00Z"),
+        source: "HEALTH_CONNECT",
+        notes: null,
+        externalSourceVersion:
+          "com.sec.android.app.shealth|Samsung Galaxy Watch6",
+      },
+      {
+        type: "HEART_RATE",
+        value: 61,
+        unit: "bpm",
+        measuredAt: new Date("2025-01-15T07:00:00Z"),
+        source: "APPLE_HEALTH",
+        notes: null,
+        externalSourceVersion: "Watch7,1",
+      },
+    ]);
+    expect(rows.map((r) => r.sourceDetail)).toEqual([
+      "Samsung Health · Samsung Galaxy Watch6",
+      "Apple Watch",
+    ]);
+    // Appended, so the existing columns keep their positions.
+    const header = toCSV(rows).split("\n")[0];
+    expect(header).toBe(
+      "type,value,unit,measuredAt,source,notes,glucoseContext,sourceDetail",
+    );
   });
 
   it("round-trips glucoseContext on BLOOD_GLUCOSE rows", () => {

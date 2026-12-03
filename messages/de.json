@@ -5451,7 +5451,7 @@
       "steps": {
         "dashboardOverview": {
           "title": "Dein Dashboard",
-          "body": "Dein Tag auf einen Blick. Halte eine Kachel gedrückt, um sie zu verschieben oder auszublenden."
+          "body": "Dein Tag auf einen Blick. Über den Schraubenschlüssel wählst du deine Kacheln aus und ordnest sie."
         },
         "quickAdd": {
           "title": "In Sekunden erfasst",

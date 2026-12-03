@@ -24,6 +24,7 @@
  */
 import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import { prisma } from "@/lib/db";
+import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 import { invalidateUserHealthScore } from "@/lib/cache/invalidate";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { decryptFactData } from "@/lib/documents/store";
@@ -317,6 +318,8 @@ async function commitCondition(
       noteEncrypted: note ? encryptToBytes(note) : null,
     },
   });
+  // The emergency card lists the conditions and the medications.
+  await enqueueWalletRefresh(userId);
   return { recordType: "illnessEpisode", recordId: created.id };
 }
 
@@ -339,6 +342,7 @@ async function commitMedication(
       ...(data.rxNormCode ? { rxNormCode: data.rxNormCode } : {}),
     },
   });
+  await enqueueWalletRefresh(userId);
   return { recordType: "medication", recordId: created.id };
 }
 

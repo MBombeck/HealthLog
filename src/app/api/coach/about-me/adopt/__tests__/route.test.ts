@@ -43,6 +43,12 @@ vi.mock("@/lib/ai/coach/bytes-codec", () => ({
 vi.mock("@/lib/ai/coach/about-me", () => ({
   getSelfContextForUser: vi.fn(),
 }));
+const { enqueueWalletRefresh } = vi.hoisted(() => ({
+  enqueueWalletRefresh: vi.fn(async () => undefined),
+}));
+vi.mock("@/lib/emergency-card/wallet-pass/queues", () => ({
+  enqueueWalletRefresh,
+}));
 vi.mock("@/lib/modules/gate", () => ({
   requireModuleEnabled: vi.fn(async () => ({ enabled: true })),
 }));
@@ -222,5 +228,28 @@ describe("POST /api/coach/about-me/adopt", () => {
 
     expect(res.status).toBe(422);
     expect(tx.userHealthProfile.update).not.toHaveBeenCalled();
+  });
+
+  // The emergency card shows the conditions text, not the other fields.
+  it("asks for one Wallet refresh when an answer lands in conditions", async () => {
+    getCtx.mockResolvedValue(emptyCtx);
+    const res = await post(
+      adoptRequest({ question: "Any chronic conditions?", answer: "asthma" }),
+    );
+    expect(res.data).toEqual({ adopted: true, field: "conditions" });
+    expect(enqueueWalletRefresh).toHaveBeenCalledTimes(1);
+    expect(enqueueWalletRefresh).toHaveBeenCalledWith("u1");
+  });
+
+  it("asks for none when the answer is already there or lands elsewhere", async () => {
+    getCtx.mockResolvedValue({ ...emptyCtx, conditions: "asthma" });
+    await post(
+      adoptRequest({ question: "Any chronic conditions?", answer: "asthma" }),
+    );
+    getCtx.mockResolvedValue(emptyCtx);
+    await post(
+      adoptRequest({ question: "What matters?", answer: "evening walks" }),
+    );
+    expect(enqueueWalletRefresh).not.toHaveBeenCalled();
   });
 });

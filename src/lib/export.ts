@@ -22,6 +22,7 @@ import {
   type SleepStageRow,
 } from "./analytics/sleep-night";
 import { glucoseForFile, type GlucoseUnit } from "./glucose";
+import { formatReadingOrigin } from "./measurements/reading-origin";
 import type { SleepStage } from "@/generated/prisma/client";
 import type { ExportableRecord } from "./csv";
 
@@ -45,6 +46,8 @@ export interface ExportMeasurement {
   deviceType?: string | null;
   /** Read only to cut sleep sessions (`sleep/session-mark.ts`); never exported. */
   externalId?: string | null;
+  /** A relayed reading's origin (`reading-origin.ts`), the `sourceDetail` column. */
+  externalSourceVersion?: string | null;
 }
 
 /**
@@ -101,6 +104,9 @@ export function formatMeasurementsForExport(
       source: m.source,
       notes: m.notes ?? "",
       glucoseContext: m.glucoseContext ?? "",
+      // Last, so a parser that reads the columns by position keeps working.
+      sourceDetail:
+        formatReadingOrigin(m.source, m.externalSourceVersion) ?? "",
     };
   };
 
@@ -169,6 +175,8 @@ export function formatMeasurementsForExport(
         source: lead.source ?? "",
         notes: `${stageParts}${napNote}${awakeningNote}`.trim(),
         glucoseContext: "",
+        // A night is assembled from many rows; no single origin speaks for it.
+        sourceDetail: "",
       },
     });
   }

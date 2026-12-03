@@ -2384,7 +2384,8 @@ paths:
         `w-<id>` that read back through `/api/fhir/Observation/{id}`. The series follows the same saved report selection
         as the snapshot, leaves sleep out (stored as stage segments), pairs a systolic and diastolic recorded at the
         same instant into the blood-pressure panel, and codes a workout as an `activity` Observation (LOINC 73985-4
-        Exercise activity, duration 55411-3 and energy 41981-2 as components). `code` (repeatable, `system|code` or a
+        Exercise activity, duration 55411-3 and energy 41981-2 as components). A reading relayed through Apple Health or
+        Health Connect names the app and device it came from in `device.display`. `code` (repeatable, `system|code` or a
         bare code, comma-separated) narrows either answer; an unknown code matches nothing. A malformed `date` is a 400
         OperationOutcome."
       parameters:
@@ -2833,14 +2834,16 @@ paths:
       summary: Download measurements as CSV
       description: "Streams the account's measurements as a single-table CSV, page by page, so a multi-year history never
         buffers whole. Soft-deleted rows are excluded, so an undone entry or a pending-sync tombstone never reaches the
-        file. Sleep is night-aggregated by default; `granularity=raw` emits the per-stage rows instead. Glucose is
-        written in the account's display unit rather than the canonical storage unit — which is the one way this file
-        differs from the mixed `/api/export` download, whose measurement section pins mg/dL. `since` and `until` are
-        FORGIVING: an unparseable date is dropped from the filter rather than refused, so a typo widens the export
-        silently instead of erroring. Errors from authentication and the first page are returned normally; a failure
-        after the first page arrives mid-stream, with a 200 already sent. `Content-Disposition: attachment` with
-        `healthlog-measurements-<userId>-<YYYY-MM-DD>.csv`. Shares the `export:<userId>` bucket (10 per hour). Audits as
-        `user.export.measurements`. Cookie or Bearer auth; not delegable."
+        file. Sleep is night-aggregated by default; `granularity=raw` emits the per-stage rows instead. The last column,
+        `sourceDetail`, names the app and device a reading relayed through Apple Health or Health Connect came from
+        (empty otherwise, and on an aggregated night). Glucose is written in the account's display unit rather than the
+        canonical storage unit — which is the one way this file differs from the mixed `/api/export` download, whose
+        measurement section pins mg/dL. `since` and `until` are FORGIVING: an unparseable date is dropped from the
+        filter rather than refused, so a typo widens the export silently instead of erroring. Errors from authentication
+        and the first page are returned normally; a failure after the first page arrives mid-stream, with a 200 already
+        sent. `Content-Disposition: attachment` with `healthlog-measurements-<userId>-<YYYY-MM-DD>.csv`. Shares the
+        `export:<userId>` bucket (10 per hour). Audits as `user.export.measurements`. Cookie or Bearer auth; not
+        delegable."
       parameters:
         - in: query
           name: since
