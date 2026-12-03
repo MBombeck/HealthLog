@@ -88,12 +88,15 @@ read-only. The file is treated as untrusted input:
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Weight, lean body mass (grams)                                 | `WEIGHT`, `LEAN_BODY_MASS` in kg                                                                                                          |
 | Body fat                                                       | `BODY_FAT` in %                                                                                                                           |
+| Body water mass, bone mass (grams)                             | `TOTAL_BODY_WATER`, `BONE_MASS` in kg                                                                                                     |
 | Blood pressure                                                 | `BLOOD_PRESSURE_SYS` and `BLOOD_PRESSURE_DIA`, one pair per reading                                                                       |
 | Resting heart rate, heart-rate variability (RMSSD)             | `RESTING_HEART_RATE`, `HRV_RMSSD`                                                                                                         |
 | Oxygen saturation, respiratory rate, body temperature, VO2 max | the matching types                                                                                                                        |
 | Blood glucose (mmol/L)                                         | `BLOOD_GLUCOSE` in mg/dL, fasting and after-meal context kept                                                                             |
 | Heart rate                                                     | per minute for the last 90 days; older history as hourly means with the hour's minimum and maximum                                        |
 | Steps, active calories, distance                               | one total per day                                                                                                                         |
+| Floors climbed (Android sync only)                             | `FLIGHTS_CLIMBED`, one total per day                                                                                                      |
+| Mindfulness sessions (Android sync only)                       | `MINDFUL_MINUTES`, one row per session with its length                                                                                    |
 | Sleep sessions and stages                                      | one row per stage; light sleep becomes core sleep, both awake stages awake time; a session without stages counts as asleep                |
 | Exercise sessions                                              | workouts, with the Health Connect exercise type kept on the workout                                                                       |
 | Menstruation flow and periods                                  | cycle day logs (needs cycle tracking switched on)                                                                                         |
@@ -280,10 +283,11 @@ the same notice, linked to `/settings/integrations#health-connect-app`.
 
 ### What it sends
 
-Spot readings (weight, body fat, lean mass, blood pressure, resting heart
-rate, RMSSD, SpO2, respiratory rate, glucose, body temperature, VO2 max),
-heart-rate series, sleep with its stages, and exercise sessions as records;
-steps, active energy and distance as day totals computed by Health Connect,
+Spot readings (weight, body fat, lean mass, body water mass, bone mass, blood
+pressure, resting heart rate, RMSSD, SpO2, respiratory rate, glucose, body
+temperature, VO2 max), heart-rate series, sleep with its stages, mindfulness
+sessions, and exercise sessions as records; steps, active energy, distance
+and floors climbed (`FLOORS_CLIMBED_TOTAL`) as day totals computed by Health Connect,
 so its own app priority already removed doubles; heart rate older than 90
 days as hourly means; nutrition records as meals (`NutritionRecord` with
 `name`, `mealType` and its nutrients in `fields` under the export's column

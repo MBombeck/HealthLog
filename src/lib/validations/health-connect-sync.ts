@@ -59,6 +59,8 @@ export const HC_INSTANT_RECORD_TABLES = {
   BloodGlucoseRecord: "blood_glucose_record_table",
   BodyTemperatureRecord: "body_temperature_record_table",
   Vo2MaxRecord: "vo2_max_record_table",
+  BodyWaterMassRecord: "body_water_mass_record_table",
+  BoneMassRecord: "bone_mass_record_table",
 } as const;
 
 export type HcInstantRecordType = keyof typeof HC_INSTANT_RECORD_TABLES;
@@ -80,6 +82,7 @@ export const HC_SYNC_RECORD_TYPES = [
   "ExerciseSessionRecord",
   "NutritionRecord",
   ...HC_CYCLE_RECORD_TYPES,
+  "MindfulnessSessionRecord",
 ] as const;
 
 export type HcSyncRecordType = (typeof HC_SYNC_RECORD_TYPES)[number];
@@ -90,6 +93,7 @@ export const HC_DAILY_METRICS = [
   "ACTIVE_CALORIES_TOTAL",
   "DISTANCE_TOTAL",
   "HYDRATION_VOLUME_TOTAL",
+  "FLOORS_CLIMBED_TOTAL",
 ] as const;
 
 const recordBase = {
@@ -138,7 +142,7 @@ export const hcInstantRecordSchema = z
       })
       .meta({
         description:
-          "The record's values under the Health Connect export's column names and units: `weight` and `mass` in grams, `percentage` 0–100, `systolic`/`diastolic` mmHg, `beats_per_minute`, `heart_rate_variability_millis`, `rate`, `level` mmol/L with `relation_to_meal` (int), `temperature` °C, `vo2_milliliters_per_minute_kilogram`. Unknown fields are ignored.",
+          "The record's values under the Health Connect export's column names and units: `weight` and `mass` in grams, `percentage` 0–100, `systolic`/`diastolic` mmHg, `beats_per_minute`, `heart_rate_variability_millis`, `rate`, `level` mmol/L with `relation_to_meal` (int), `temperature` °C, `vo2_milliliters_per_minute_kilogram`, `body_water_mass` in grams (and `mass` in grams for bone mass). Unknown fields are ignored.",
       }),
   })
   .strict()
@@ -270,6 +274,18 @@ export const hcMenstruationPeriodRecordSchema = z
       "Every local day the period covers, at most 15, becomes a light-flow day unless a flow record names that day.",
   });
 
+export const hcMindfulnessRecordSchema = z
+  .object({
+    ...recordBase,
+    type: z.literal("MindfulnessSessionRecord"),
+    ...interval,
+  })
+  .strict()
+  .meta({
+    id: "HealthConnectMindfulnessSessionRecord",
+    description: "The session's length becomes mindful minutes.",
+  });
+
 export const hcRecordSchema = z
   .discriminatedUnion("type", [
     hcInstantRecordSchema,
@@ -279,6 +295,7 @@ export const hcRecordSchema = z
     hcNutritionRecordSchema,
     hcMenstruationFlowRecordSchema,
     hcMenstruationPeriodRecordSchema,
+    hcMindfulnessRecordSchema,
   ])
   .meta({ id: "HealthConnectRecord" });
 
@@ -299,7 +316,7 @@ export const hcDailyAggregateSchema = z
     }),
     value: z.number().min(0).meta({
       description:
-        "Steps as a count, active energy in small calories (`Energy.inCalories`), distance in metres, hydration in litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect water figure.",
+        "Steps and floors climbed as a count, active energy in small calories (`Energy.inCalories`), distance in metres, hydration in litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect water figure.",
     }),
     computedAt: isoDateTime().optional().meta({
       description:
@@ -333,6 +350,9 @@ export const hcAggregateSchema = z
     hcDailyAggregateSchema.extend({ metric: z.literal("DISTANCE_TOTAL") }),
     hcDailyAggregateSchema.extend({
       metric: z.literal("HYDRATION_VOLUME_TOTAL"),
+    }),
+    hcDailyAggregateSchema.extend({
+      metric: z.literal("FLOORS_CLIMBED_TOTAL"),
     }),
     hcHourlyHeartRateSchema,
   ])

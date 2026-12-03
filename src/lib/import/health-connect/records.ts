@@ -214,6 +214,8 @@ export function mapLiveRecord(
         skipped: ["meal_record"],
         rows: [],
       };
+    case "MindfulnessSessionRecord":
+      return mapMindfulnessSession(record, deviceType, origin);
     case "ExerciseSessionRecord":
       return {
         kind: "workout",
@@ -256,12 +258,50 @@ export function mapLiveRecord(
   }
 }
 
+/**
+ * A mindfulness session onto one row: its length in minutes at its end, the
+ * way an Apple Health mindful session is stored.
+ */
+function mapMindfulnessSession(
+  record: Extract<HcRecord, { type: "MindfulnessSessionRecord" }>,
+  deviceType: string | null,
+  origin: string | null,
+): MappedRecord {
+  const start = Date.parse(record.start);
+  const end = Date.parse(record.end);
+  if (end <= start) {
+    return {
+      kind: "rows",
+      sameReadingCheck: false,
+      skipped: ["malformed"],
+      rows: [],
+    };
+  }
+  return {
+    kind: "rows",
+    sameReadingCheck: false,
+    skipped: [],
+    rows: [
+      roundPendingRow({
+        type: "MINDFUL_MINUTES",
+        value: (end - start) / 60_000,
+        measuredAt: new Date(end),
+        externalId: hcExternalId(record.id),
+        sleepStage: null,
+        deviceType,
+        origin,
+      }),
+    ],
+  };
+}
+
 /** The measurement type a day-total metric writes. */
 export const DAILY_METRIC_TYPE = {
   STEPS_COUNT_TOTAL: { type: "ACTIVITY_STEPS", factor: 1 },
   // Small calories to kcal, as the export's `energy` column.
   ACTIVE_CALORIES_TOTAL: { type: "ACTIVE_ENERGY_BURNED", factor: 1 / 1000 },
   DISTANCE_TOTAL: { type: "WALKING_RUNNING_DISTANCE", factor: 1 },
+  FLOORS_CLIMBED_TOTAL: { type: "FLIGHTS_CLIMBED", factor: 1 },
 } as const satisfies Record<string, { type: MeasurementType; factor: number }>;
 
 /**

@@ -325,6 +325,7 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
   ],
   flightsClimbed: [
     "APPLE_HEALTH",
+    "HEALTH_CONNECT",
     "WITHINGS",
     "FITBIT",
     "GOOGLE_HEALTH",
