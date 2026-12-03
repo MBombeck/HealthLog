@@ -13,6 +13,7 @@ import {
 import { useTranslations } from "@/lib/i18n/context";
 import { moodLabelKeyForScore } from "@/lib/mood/labels";
 import { moodScaleColor } from "@/lib/mood/scale-color";
+import { richTooltipContent } from "@/components/charts/chart-tooltip";
 
 /**
  * v1.8.5 — mood distribution (share of days per level).
@@ -90,20 +91,16 @@ export function MoodDistributionChart({
           />
           <Tooltip
             cursor={{ fill: "var(--secondary)", opacity: 0.4 }}
-            contentStyle={{
-              backgroundColor: "var(--card)",
-              border: "1px solid var(--border)",
-              borderRadius: "0.5rem",
-              fontSize: "0.75rem",
-            }}
-            itemStyle={{ color: "var(--foreground)" }}
-            labelStyle={{ color: "var(--foreground)" }}
-            formatter={(value) =>
-              [
-                `${value ?? 0} ${t("insights.mood.distributionDaysUnit")}`,
+            content={richTooltipContent({
+              formatter: (value) => [
+                `${value ?? 0}\u00a0${t("insights.mood.distributionDaysUnit")}`,
                 t("insights.mood.distributionTitle"),
-              ] as [string, string]
-            }
+              ],
+              color: (item) =>
+                BAR_COLOR_BY_SCORE[
+                  (item.payload as { score?: number } | undefined)?.score ?? 0
+                ] ?? "var(--chart-1)",
+            })}
           />
           <Bar
             dataKey="count"

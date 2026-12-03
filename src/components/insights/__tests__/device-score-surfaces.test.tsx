@@ -101,7 +101,6 @@ describe("<DeviceScoreTile> gating", () => {
         summary={summary({ count: 0 })}
         title="Sleep efficiency"
         icon={() => null}
-        color="#50fa7b"
         unit="%"
       />,
     );
@@ -115,7 +114,6 @@ describe("<DeviceScoreTile> gating", () => {
         summary={summary({ count: 12, latest: 91, mean: 88 })}
         title="Sleep efficiency"
         icon={() => null}
-        color="#50fa7b"
         unit="%"
       />,
     );
@@ -134,7 +132,6 @@ describe("<DeviceScoreTile> gating", () => {
         summary={summary({ count: 2, latest: 9, mean: 8 })}
         title="Day strain"
         icon={() => null}
-        color="#ffb86c"
       />,
     );
     expect(html).toContain('data-slot="device-score-learning"');

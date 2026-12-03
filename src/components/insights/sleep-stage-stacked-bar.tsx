@@ -31,6 +31,8 @@ import { axisUnitSuffix } from "@/lib/charts/axis-unit";
 import { formatDurationMinutes } from "@/lib/i18n/duration";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import type { Locale } from "@/lib/i18n/config";
+import { ChartDotLegend } from "@/components/charts/chart-dot-legend";
+import { RichChartTooltip } from "@/components/charts/chart-tooltip";
 
 /**
  * v1.4.25 → W3f — sleep-stage composition chart.
@@ -477,87 +479,87 @@ export function SleepStageStackedBar({ breakdown }: SleepStageStackedBarProps) {
                       // column — main sleep plus naps — the Main sleep / Naps /
                       // Total split issue #611 asked for.
                       const totals = compositionTotals(row);
+                      const rows = payload.flatMap((entry) => {
+                        const stage = String(entry.dataKey ?? "");
+                        const minutes =
+                          typeof entry.value === "number" ? entry.value : 0;
+                        if (minutes === 0) return [];
+                        const isNap = stage === NAP_KEY;
+                        const name = isNap
+                          ? napCount > 1
+                            ? t("insights.sleep.stages.napCount", {
+                                count: String(napCount),
+                              })
+                            : stageLabels[NAP_KEY]
+                          : (stageLabels[stage] ?? stage);
+                        const pct =
+                          totals.nightMinutes > 0
+                            ? Math.round((minutes / totals.nightMinutes) * 100)
+                            : 0;
+                        return [
+                          {
+                            name,
+                            // A nap is no part of the night: no share.
+                            value: isNap
+                              ? formatDurationMinutes(minutes, t)
+                              : `${formatDurationMinutes(minutes, t)}, ${fmt.percent(pct / 100)}`,
+                            color: STAGE_COLORS[stage] ?? "var(--border)",
+                          },
+                        ];
+                      });
                       return (
-                        <div className="bg-popover text-popover-foreground rounded-md border p-2 text-xs shadow-md">
-                          <div className="border-border mb-1 border-b pb-1 font-medium">
-                            {label}
-                          </div>
-                          {payload.map((entry) => {
-                            const stage = String(entry.dataKey ?? "");
-                            const minutes =
-                              typeof entry.value === "number" ? entry.value : 0;
-                            if (minutes === 0) return null;
-                            const isNap = stage === NAP_KEY;
-                            const label = isNap
-                              ? napCount > 1
-                                ? t("insights.sleep.stages.napCount", {
-                                    count: String(napCount),
-                                  })
-                                : stageLabels[NAP_KEY]
-                              : (stageLabels[stage] ?? stage);
-                            const pct =
-                              totals.nightMinutes > 0
-                                ? Math.round(
-                                    (minutes / totals.nightMinutes) * 100,
-                                  )
-                                : 0;
-                            return (
-                              <div
-                                key={stage}
-                                className="flex items-center justify-between gap-3"
-                              >
-                                <span className="flex items-center gap-1.5">
-                                  <span
-                                    aria-hidden="true"
-                                    className="inline-block h-2 w-2 rounded-sm"
-                                    style={{ background: STAGE_COLORS[stage] }}
-                                  />
-                                  {label}
-                                </span>
-                                <span className="text-muted-foreground">
-                                  {/* The nap is not part of the night, so it
-                                    gets no share-of-night percentage. */}
-                                  {isNap
-                                    ? formatDurationMinutes(minutes, t)
-                                    : `${formatDurationMinutes(minutes, t)}, ${fmt.percent(pct / 100)}`}
-                                </span>
-                              </div>
-                            );
-                          })}
-                          {totals.nightMinutes > 0 && (
-                            <div className="border-border mt-1 border-t pt-1 font-medium">
-                              <div className="flex items-center justify-between gap-3">
-                                <span>{t("insights.sleep.mainSleep")}</span>
-                                <span>
-                                  {formatDurationMinutes(
-                                    totals.nightMinutes,
-                                    t,
+                        <RichChartTooltip
+                          active
+                          label={typeof label === "string" ? label : ""}
+                          rows={rows}
+                          action={
+                            <>
+                              {totals.nightMinutes > 0 && (
+                                <div className="border-border mt-1.5 border-t pt-1.5 font-medium">
+                                  <div className="flex items-center justify-between gap-3">
+                                    <span>{t("insights.sleep.mainSleep")}</span>
+                                    <span className="tabular-nums">
+                                      {formatDurationMinutes(
+                                        totals.nightMinutes,
+                                        t,
+                                      )}
+                                    </span>
+                                  </div>
+                                  {totals.napMinutes > 0 && (
+                                    <div className="flex items-center justify-between gap-3">
+                                      <span>
+                                        {t("insights.sleep.totalSleep")}
+                                      </span>
+                                      <span className="tabular-nums">
+                                        {formatDurationMinutes(
+                                          totals.dayMinutes,
+                                          t,
+                                        )}
+                                      </span>
+                                    </div>
                                   )}
-                                </span>
-                              </div>
-                              {totals.napMinutes > 0 && (
-                                <div className="flex items-center justify-between gap-3">
-                                  <span>{t("insights.sleep.totalSleep")}</span>
-                                  <span>
-                                    {formatDurationMinutes(
-                                      totals.dayMinutes,
-                                      t,
-                                    )}
-                                  </span>
                                 </div>
                               )}
-                            </div>
-                          )}
-                          {chartDays.tooltipAction(
-                            rowIndex === -1 ? undefined : rowIndex,
-                          )}
-                        </div>
+                              {chartDays.tooltipAction(
+                                rowIndex === -1 ? undefined : rowIndex,
+                              )}
+                            </>
+                          }
+                        />
                       );
                     }}
                   />
                   <Legend
-                    wrapperStyle={{ fontSize: 11 }}
-                    formatter={(value: string) => stageLabels[value] ?? value}
+                    content={({ payload }) => (
+                      <ChartDotLegend
+                        items={(payload ?? []).map((entry) => ({
+                          label:
+                            stageLabels[String(entry.value)] ??
+                            String(entry.value),
+                          color: entry.color ?? "var(--chart-1)",
+                        }))}
+                      />
+                    )}
                   />
                   {visibleStages.map((stage) => (
                     <Bar

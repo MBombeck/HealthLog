@@ -99,7 +99,7 @@ export function GlucoseTirBar({ distribution }: GlucoseTirBarProps) {
         )}
       </div>
       <ul
-        className="text-muted-foreground grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-3"
+        className="text-foreground grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-3"
         data-slot="glucose-tir-legend"
       >
         {segments.map((s) => (
@@ -107,7 +107,7 @@ export function GlucoseTirBar({ distribution }: GlucoseTirBarProps) {
             <span className="flex items-center gap-1.5">
               <span
                 aria-hidden="true"
-                className="inline-block h-2 w-2 rounded-sm"
+                className="inline-block size-2 rounded-full"
                 style={{ background: BAND_COLORS[s.key] }}
               />
               {s.label}

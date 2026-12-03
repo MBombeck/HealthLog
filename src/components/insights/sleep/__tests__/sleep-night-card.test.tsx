@@ -309,7 +309,7 @@ describe("<SleepNightCard>", () => {
     };
     const html = render();
     expect(html).toContain(
-      'data-lines="respiration:var(--foreground) pulse:var(--chart-5)"',
+      'data-lines="respiration:var(--chart-2) pulse:var(--chart-5)"',
     );
     expect(html).toMatch(/aria-pressed="true"[^>]*data-kind="pulse"/);
     expect(html).toContain("52 to 64 bpm");
@@ -325,7 +325,7 @@ describe("<SleepNightCard>", () => {
         overlays: OVERLAYS,
       },
     };
-    expect(render()).toContain('data-lines="pulse:var(--foreground)"');
+    expect(render()).toContain('data-lines="pulse:var(--chart-2)"');
   });
 
   it("reads every metric of the night to a screen reader", () => {

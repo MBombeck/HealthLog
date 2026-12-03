@@ -14,6 +14,7 @@ import {
 
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { moodScaleColor } from "@/lib/mood/scale-color";
+import { richTooltipContent } from "@/components/charts/chart-tooltip";
 
 /**
  * v1.8.5 — average mood per weekday (Monday-aligned).
@@ -112,25 +113,27 @@ export function MoodWeekdayChart({ weekday }: { weekday: MoodWeekdayRow[] }) {
             />
             <Tooltip
               cursor={{ fill: "var(--secondary)", opacity: 0.4 }}
-              contentStyle={{
-                backgroundColor: "var(--card)",
-                border: "1px solid var(--border)",
-                borderRadius: "0.5rem",
-                fontSize: "0.75rem",
-              }}
-              itemStyle={{ color: "var(--foreground)" }}
-              labelStyle={{ color: "var(--foreground)" }}
-              formatter={(_value, _name, item) => {
-                const payload = item?.payload as
-                  { avgScore: number | null; count: number } | undefined;
-                if (!payload || payload.avgScore == null) {
-                  return [t("insights.mood.weekdayNoData"), ""];
-                }
-                return [
-                  `${nf.number(payload.avgScore, 1)} (${payload.count})`,
-                  t("insights.mood.weekdayTitle"),
-                ];
-              }}
+              content={richTooltipContent({
+                formatter: (_value, _name, item) => {
+                  const payload = item.payload as
+                    { avgScore: number | null; count: number } | undefined;
+                  if (!payload || payload.avgScore == null) {
+                    return [t("insights.mood.weekdayNoData"), ""];
+                  }
+                  return [
+                    `${nf.number(payload.avgScore, 1)} (${payload.count})`,
+                    t("insights.mood.weekdayTitle"),
+                  ];
+                },
+                color: (item) => {
+                  const score = (
+                    item.payload as { avgScore: number | null } | undefined
+                  )?.avgScore;
+                  return score == null
+                    ? "var(--secondary)"
+                    : moodScaleColor(score);
+                },
+              })}
             />
             {/* v1.19.0 — bars paint at full saturation in their level colour;
                 the earlier muted tint read as a rendering glitch. */}

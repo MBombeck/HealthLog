@@ -72,7 +72,6 @@ export function DeviceRecoveryBlock({
       </Card>
       <ScoreHistoryChart
         type="RECOVERY_SCORE"
-        hue="recovery"
         chartKey="scoreRecovery"
         sourceEq={source}
       />

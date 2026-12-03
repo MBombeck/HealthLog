@@ -470,31 +470,7 @@ body,
   /* Dose accent: the accent ink. */
   --dose-accent: #ebebf5;
 
-  /*
-   * v1.18.7 — wellness-ring per-metric arc colours (Dracula dark), CALM pass.
-   * Five DISTINCT but MUTED single-hue arcs: readiness green · recovery cyan ·
-   * sleep ink · stress orange · strain pink. The earlier set ran a
-   * dark→neon two-stop sweep (`to` == the raw Dracula palette colour) plus a
-   * bloom + sheen, which read as glowing/3-D against the flat Recharts charts.
-   * The arc is now a near-flat single tone per hue: `from`/`to` sit a hair
-   * apart for a whisper of depth, both pulled down from the neon palette and
-   * desaturated toward the chart colours, so the ring reads as quiet as a
-   * chart series. The Alucard light set lives on `:root.light`.
-   */
-  --ring-readiness-from: #3fb86b;
-  --ring-readiness-to: #46c476;
-  --tile-readiness: #50fa7b;
-  --ring-recovery-from: #4fb6cc;
-  --ring-recovery-to: #58c0d6;
-  --tile-recovery: #8be9fd;
-  --ring-sleep-from: #e3e3ed;
-  --ring-sleep-to: #ebebf5;
-  --tile-sleep: #ebebf5;
-  --ring-stress-from: #e09a52;
-  --ring-stress-to: #e8a55e;
-  --tile-stress: #ffb86c;
-  --ring-strain-from: #e06aa8;
-  --ring-strain-to: #ea74b1;
+  /* The heart-family edge tone of a cross-link card (`.metric-accent`). */
   --tile-strain: #ff79c6;
   /* Band fallback (anatomy detail view, no per-metric hue). Lands on the
      app-wide --success green (#50fa7b) so a "green" ring matches the green
@@ -631,29 +607,6 @@ body,
   --sidebar-border: rgb(120 120 128 / 0.24);
   --sidebar-ring: #1f1d1a;
 
-  /*
-   * v1.18.7 — wellness-ring per-metric arc colours (Alucard light), CALM pass.
-   * Deep + saturated enough to hold AA presence on the white `--card` (raw
-   * Dracula cyan/green wash out on white), but the dark→light two-stop SWEEP
-   * is collapsed to a near-flat single tone (`from`/`to` a hair apart) so the
-   * arc reads as quiet as a chart series rather than a glowing gradient. Same
-   * five hue families as the dark set: readiness green · recovery cyan · sleep
-   * ink · stress orange · strain pink.
-   */
-  --ring-readiness-from: #138043;
-  --ring-readiness-to: #168a48;
-  --tile-readiness: #14720a;
-  --ring-recovery-from: #07849c;
-  --ring-recovery-to: #098ba3;
-  --tile-recovery: #08869e;
-  --ring-sleep-from: #454138;
-  --ring-sleep-to: #4c483f;
-  --tile-sleep: #454138;
-  --ring-stress-from: #b27018;
-  --ring-stress-to: #b8771c;
-  --tile-stress: #a34d14;
-  --ring-strain-from: #b62478;
-  --ring-strain-to: #bd2a7e;
   --tile-strain: #b0277d;
   /* Light: lands on the light-theme --success (#14720a) so ring green
      matches every positive signal beside it. */

@@ -13,6 +13,8 @@
  *
  * - no `--dracula-*` token in code;
  * - no literal colour (hex, `rgb()`, `hsl()`, `oklch()`) in code;
+ * - no status token in a file that hands out series colours
+ *   ({@link SERIES_PALETTES});
  * - the stage palette and the scale are read at least once each, so a
  *   sweep that matches nothing fails instead of passing.
  *
@@ -53,15 +55,25 @@ const ALLOWED: Record<string, { count: number; reason: string }> = {
 };
 
 /**
- * Primitive reads whose replacement changes the picture. They stay until
- * the series colours themselves move, and leave this list with that change.
+ * The files that hand out series colours. A status token there would paint
+ * a line in the colour of an error or a success without meaning either: a
+ * body-temperature trend once drew in the delete red.
  */
-const PENDING_PRIMITIVES: Record<string, string[]> = {
-  "src/components/insights/mood/mood-dimension-trends.tsx": [
-    "--dracula-orange",
-  ],
-  "src/lib/insights/trend-chart-select.ts": ["--dracula-yellow"],
-};
+const SERIES_PALETTES = [
+  "src/components/measurements/measurement-type-colors.ts",
+  "src/lib/insights/trend-chart-select.ts",
+  "src/components/insights/mood/mood-dimension-trends.tsx",
+  "src/components/insights/sleep/sleep-night-overlays.tsx",
+  "src/components/insights/sleep-stage-stacked-bar.tsx",
+  "src/components/insights/sleep/sleep-hypnogram-chart.tsx",
+  "src/components/insights/sleep/sleep-quality-section.tsx",
+  "src/components/insights/recovery/recovery-section.tsx",
+  "src/components/insights/nutrients/micronutrients-card.tsx",
+  "src/components/charts/nutrient-daily-bar-chart.tsx",
+  "src/components/charts/mood-chart/plot.tsx",
+  "src/components/charts/health-chart.tsx",
+] as const;
+const STATUS = /var\(--(?:destructive|success|warning|info)\)/g;
 
 function codeFiles(): string[] {
   return ROOTS.flatMap(({ root, floor }) =>
@@ -93,7 +105,7 @@ describe("chart colour tokens", () => {
 
   it("no chart file reads a raw palette primitive", () => {
     const hits = sweep(PRIMITIVE);
-    expect(Object.fromEntries(hits)).toEqual(PENDING_PRIMITIVES);
+    expect(Object.fromEntries(hits)).toEqual({});
   });
 
   it("no chart file carries a literal colour outside the allowlist", () => {
@@ -106,6 +118,15 @@ describe("chart colour tokens", () => {
         Object.entries(ALLOWED).map(([file, entry]) => [file, entry.count]),
       ),
     );
+  });
+
+  it("no series palette hands out a status colour", () => {
+    expect('stroke: "var(--destructive)"'.match(STATUS)).toHaveLength(1);
+    const hits = SERIES_PALETTES.flatMap((file) => {
+      const found = stripComments(readSourceText(file), file).match(STATUS);
+      return found ? [`${file}: ${found.join(", ")}`] : [];
+    });
+    expect(hits).toEqual([]);
   });
 
   it("the stage palette and the scale are read", () => {

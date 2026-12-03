@@ -11,6 +11,7 @@ import { heatmapDays } from "@/lib/charts/heatmap-days";
 import { useWeekStart } from "@/hooks/use-week-start";
 
 import { weekdayName, weekdayOrder } from "@/lib/i18n/weekdays";
+import { ChartDotLegend } from "./chart-dot-legend";
 
 interface DailyData {
   expected: number;
@@ -348,26 +349,15 @@ export function ComplianceHeatmap({
 
       {heatmapDay.tooltipNode}
 
-      {/* Legend */}
-      <div
-        className="text-muted-foreground mt-2 flex flex-wrap items-center gap-3 text-xs"
+      <ChartDotLegend
         style={{ marginLeft: stretch ? 0 : labelWidth }}
-      >
-        {[
+        items={[
           { color: "var(--scale-good)", label: t("charts.legendOnTime") },
           { color: "var(--scale-mid)", label: t("charts.legendLate") },
           { color: "var(--scale-mid-low)", label: t("charts.legendVeryLate") },
           { color: "var(--scale-low)", label: t("charts.legendMissed") },
-        ].map(({ color, label }) => (
-          <span key={label} className="flex items-center gap-1">
-            <div
-              className="h-3 w-3 rounded-sm"
-              style={{ backgroundColor: color }}
-            />
-            {label}
-          </span>
-        ))}
-      </div>
+        ]}
+      />
       {activeCells.length > 0 ? (
         <>
           {/* The keyboard and screen-reader way to each active day's doses,

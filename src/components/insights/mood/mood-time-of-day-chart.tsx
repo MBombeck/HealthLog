@@ -13,6 +13,7 @@ import {
 
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { moodScaleColor } from "@/lib/mood/scale-color";
+import { richTooltipContent } from "@/components/charts/chart-tooltip";
 
 /**
  * v1.9.0 — average mood per part of day.
@@ -103,25 +104,27 @@ export function MoodTimeOfDayChart({
             />
             <Tooltip
               cursor={{ fill: "var(--secondary)", opacity: 0.4 }}
-              contentStyle={{
-                backgroundColor: "var(--card)",
-                border: "1px solid var(--border)",
-                borderRadius: "0.5rem",
-                fontSize: "0.75rem",
-              }}
-              itemStyle={{ color: "var(--foreground)" }}
-              labelStyle={{ color: "var(--foreground)" }}
-              formatter={(_value, _name, item) => {
-                const payload = item?.payload as
-                  { avgScore: number | null; count: number } | undefined;
-                if (!payload || payload.avgScore == null) {
-                  return [t("insights.mood.weekdayNoData"), ""];
-                }
-                return [
-                  `${nf.number(payload.avgScore, 1)} (${payload.count})`,
-                  t("insights.mood.timeOfDay.title"),
-                ];
-              }}
+              content={richTooltipContent({
+                formatter: (_value, _name, item) => {
+                  const payload = item.payload as
+                    { avgScore: number | null; count: number } | undefined;
+                  if (!payload || payload.avgScore == null) {
+                    return [t("insights.mood.weekdayNoData"), ""];
+                  }
+                  return [
+                    `${nf.number(payload.avgScore, 1)} (${payload.count})`,
+                    t("insights.mood.timeOfDay.title"),
+                  ];
+                },
+                color: (item) => {
+                  const score = (
+                    item.payload as { avgScore: number | null } | undefined
+                  )?.avgScore;
+                  return score == null
+                    ? "var(--secondary)"
+                    : moodScaleColor(score);
+                },
+              })}
             />
             {/* v1.19.1 — populated buckets render at full saturation so the
                 level hues read clearly; only the no-data buckets keep the quiet

@@ -32,7 +32,6 @@ export interface ChartTargetZone {
 export interface HealthChartProps {
   types: string[];
   title: string;
-  colors?: string[];
   unit?: string;
   yAxisUnit?: string;
   valueMode?: "raw" | "bmi";

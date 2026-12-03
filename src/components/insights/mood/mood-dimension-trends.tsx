@@ -68,11 +68,11 @@ export interface MoodDimensionSummaryData {
   series: MoodDimensionPointData[];
 }
 
-/** One colour per dimension, from the same semantic set the other charts use. */
+/** One series token per dimension; a dimension is not a status, so none is red or green by meaning. */
 const COLOR_BY_KEY: Record<string, string> = {
   a1: "var(--chart-1)",
-  a2: "var(--destructive)",
-  a3: "var(--dracula-orange)",
+  a2: "var(--chart-3)",
+  a3: "var(--chart-5)",
   a4: "var(--chart-4)",
   a5: "var(--chart-2)",
 };

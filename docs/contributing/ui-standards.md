@@ -58,9 +58,26 @@ The base tokens are AA-tuned in both themes (`--muted-foreground`: 4.7–7.5:1 o
 ## 4. Colour token rules
 
 - **The accent is ink (1.50).** `--primary` is the content ink (#42403C light, #EBEBF5 dark), the same as the iOS client; the surfaces are its warm neutrals (page #F2F0EB / #101113, card #FAF8F5 / #1A1B1F, fill #E9E6E0 / #25262B). Colour carries meaning only: the score bands, the status colours, the chart series beyond the first (`--chart-1` is the series ink) and the destructive red. A filled primary is ink with a card-coloured label; the quiet primary of a compact pair is `bg-primary-tonal` (ink at 22 % over the card, one token) with a foreground label. Because the accent and the text are one ink, a link is never told apart by colour: it carries an underline (`Button variant="link"` draws one). The brand mark (`Logo`, the favicon, the home-screen icons) is drawn in the same ink. The value table, both clients side by side, is the design contract's §3.1.
-- **Semantic tokens only** in components: `--foreground/--muted-foreground/--primary/--success/--warning/--info/--destructive/--chart-1..5/--border/--card`. The light theme remaps them wholesale; anything outside the token layer is invisible to a retune.
-- **No raw `dracula-*` utilities in new code.** Only `--dracula-yellow` has a light override; `text-dracula-green` on a light card is 1.4:1. Status meaning > semantic token; brand identity (Coach gradient) > a named `--brand-*` token with per-theme values.
-- **No hex in JS props.** Chart colours are passed as `var(--token)` strings, never `color="#22c55e"`. Data series use the `--chart-1..5` tokens (`color="var(--chart-2)"`); status tokens (`--success`, `--warning`, `--destructive`, `--info`) only where the colour carries meaning, such as a target band, time in range or a mood scale (v1.42). Recharts `stroke`/`fill` likewise. This is the known lint blind spot; review for it explicitly until the rule covers it.
+- **Semantic tokens only** in components: `--foreground/--muted-foreground/--primary/--success/--warning/--info/--destructive/--chart-1..5/--sleep-*/--scale-*/--border/--card`. The light theme remaps them wholesale; anything outside the token layer is invisible to a retune.
+- **No `--dracula-*` in components**, as a utility or as a `var()`. The primitives stay in `globals.css` for the tokens built on them; a component asks for the meaning. Guard for chart code: `chart-colour-token-guard.test.ts`.
+- **No hex in JS props.** Chart colours are passed as `var(--token)` strings, never `color="#22c55e"`; Recharts `stroke`/`fill` likewise.
+- **Colour in a chart has four meanings, and nothing else is coloured:**
+  1. **Status** (`--success`, `--warning`, `--destructive`, `--info`, `--score-*`): only where the colour says good, caution or bad, such as a target band or a goal line. The destructive red is never a series colour.
+  2. **Measurement family** (`--chart-1..5`): every measurement type has one family token, the same on its page, the trend card, the list, the timeline and the tooltip. The one source is `measurements/measurement-type-colors.ts`; `HealthChart` derives its series colours from its types (`seriesColorsFor`) and takes no colour from a caller. Where a chart draws two series of one family (systolic and diastolic), the first keeps the family colour, the second is the ink, a third the meta grey. Guard: `measurement-family-colour.test.ts`.
+
+     | Family                           | Token                 | Measurements                                                                   |
+     | -------------------------------- | --------------------- | ------------------------------------------------------------------------------ |
+     | Mass and scores                  | `--chart-1` (the ink) | weight, BMI, muscle, lean and fat-free mass, VO₂ max, scores                   |
+     | Activity and gait                | `--chart-2`           | steps, distance, flights, gait, daylight, body water, sleep quality            |
+     | Circulation and metabolism       | `--chart-3`           | blood pressure, resting pulse, vascular age, cardio recovery, glucose, ketones |
+     | Fat, temperature, sleep duration | `--chart-4`           | body fat, visceral fat, bone mass, temperature, energy, sleep duration         |
+     | Pulse and breathing              | `--chart-5`           | pulse, HRV, oxygen, respiratory rate, pulse wave, audio                        |
+
+  3. **Sleep stage** (`--sleep-deep/core/rem/asleep/awake/inbed/nap`): one palette for the timeline, the composition, the legend and the tooltip, read through `STAGE_COLORS`. The web's values are the reference for the iOS client. Deep is the ink, so a line drawn over the stages never is.
+  4. **Scale** (`--scale-low/mid-low/mid/good`): a mood score, a glucose range, dose timing. One function per scale and the same thresholds everywhere (`moodScaleColor`: below 2, below 3, below 3.5, otherwise good).
+
+  Colour never carries a meaning alone: a word, a number or a position says it too.
+
 - **No arbitrary-value colours** (`bg-[#…]`, `text-[oklch(…)]`).
 - Exemptions (documented at the definition site): `global-error.tsx` (renders without the stylesheet), the `themeColor` meta, the QR quiet-zone `bg-white`.
 
@@ -281,10 +298,17 @@ Guards: `today-scores.test.tsx`, `score-ring-tile.test.tsx` (1.50.0), `e2e/insig
 
 ## 19. Charts
 
-- **Controls sit top right**, in the header's `chart-header-controls` slot: range first, then overlays or a time-of-day switch. The title and its captions stay on the left (`health-chart/chart-header.tsx`; the mood, compliance and score trend charts use the same slot).
+- **One chart card.** The title sits on the left (`TileHeader`, no subtitle), the controls on the right in the header's `chart-header-controls` slot: range first, then overlays or a time-of-day switch, `Segmented sm` (32 px). No control under the title on a desktop, none under the plot (`health-chart/chart-header.tsx`; the mood, compliance and score trend charts use the same slot). On a phone the controls take the row under the title, right-aligned.
+- **Plot heights.** A page's main chart is 280 px (240 px on a phone) through `--chart-height` / `--chart-height-md`; the mood chart 220 px. The heights are not unified further in 1.50: the proposed 240 / 160 steps did not read better side by side and would have changed every chart at once.
+- **The legend sits under the plot**: a mark in the series colour and the name in the foreground colour, never coloured text, never beside the plot. `HealthChart` draws line swatches and the context marks (`health-chart/chart-legend.tsx`); every other chart uses `ChartDotLegend` (`charts/chart-dot-legend.tsx`). A single series needs no legend.
+- **One tooltip shape**: `RichChartTooltip` (`charts/chart-tooltip.tsx`). The first line is the date or the axis value, then one row per series: dot, name on the left, value with its unit on the right in tabular figures. No sentences. A chart whose tooltip is a label and rows hands its formatter to `richTooltipContent`; Recharts' default tooltip is not used.
+- **Empty is one block at plot height**: `ChartEmptyState`, one line and at most one action, so the card does not jump when data arrives. While only the chosen range is empty the range control stays usable.
+- **Numbers** in rows, tables and tooltips are right-aligned with `tabular-nums`, the label on the left; number and unit through the locale formatter with a non-breaking space before the unit.
+- **Colour** follows section 4: the family token for a measurement, the stage palette for sleep, the scale for a score, a status token only for a status.
 - **Context markers belong to the chart's key.** Medication changes, an illness and cycle phases are drawn by `ChartContextParts` (`health-chart/context-rail.tsx`) under the plot at their days; the cycle phase legend uses the series legend's dot and spacing. Guard: `health-chart-context-golden.test.tsx`.
+- **No explainer under a chart.** How a value comes about is in the criteria sheet, not on the surface (section 17).
 
-Planned (until it lands, this is a review-checklist item): context markers such as an illness move into the legend row itself, at the same height and spacing as the series entries; and a guard that holds every chart's controls to the top-right slot.
+Planned (until it lands, this is a review-checklist item): one tick size and tabular figures on every axis; context markers such as an illness in the legend row itself; and a guard that holds every chart's controls to the top-right slot.
 
 ## 20. Lists, action pairs, labels and page height on a phone
 

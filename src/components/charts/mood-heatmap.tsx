@@ -21,6 +21,7 @@ import {
 } from "@/lib/i18n/weekdays";
 import { moodLabelKeyForScore } from "@/lib/mood/labels";
 import { moodScaleColor } from "@/lib/mood/scale-color";
+import { ChartDotLegend } from "./chart-dot-legend";
 
 /**
  * v1.8.5 — mood calendar heatmap.
@@ -388,34 +389,21 @@ export function MoodHeatmap({
 
       {heatmapDay.tooltipNode}
 
-      <div
-        className="text-muted-foreground mt-2 flex flex-wrap items-center gap-3 text-xs"
+      <ChartDotLegend
         style={{ marginLeft: stretch ? 0 : labelWidth }}
-      >
-        {[
+        items={[
           {
             color: "var(--scale-good)",
             label: t("insights.mood.legendGreat"),
           },
-          {
-            color: "var(--scale-mid)",
-            label: t("insights.mood.legendGood"),
-          },
+          { color: "var(--scale-mid)", label: t("insights.mood.legendGood") },
           {
             color: "var(--scale-mid-low)",
             label: t("insights.mood.legendOkay"),
           },
           { color: "var(--scale-low)", label: t("insights.mood.legendLow") },
-        ].map(({ color, label }) => (
-          <span key={label} className="flex items-center gap-1">
-            <div
-              className="h-3 w-3 rounded-sm"
-              style={{ backgroundColor: color }}
-            />
-            {label}
-          </span>
-        ))}
-      </div>
+        ]}
+      />
       {loggedCells.length > 0 ? (
         <>
           {/* The keyboard and screen-reader way to each logged day's value,
