@@ -146,6 +146,7 @@ export function EventSwitchCard({
       <EventChannelSwitches
         eventType={eventType}
         isAuthenticated={isAuthenticated}
+        cardWritesRows
       />
     </SettingsCard>
   );

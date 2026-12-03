@@ -9,9 +9,11 @@
  *
  * A kind is switched in one place. A kind with its own card on the page
  * (`CARD_OWNED_EVENTS`) carries its channel switches in that card, shown
- * once there is more than one channel; the per-channel group lists only the
+ * once there is more than one channel, or with one channel while that
+ * channel does not deliver the kind; the per-channel group lists only the
  * kinds without a card.
  */
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { QueryErrorRow } from "@/components/ui/query-error-row";
@@ -185,22 +187,47 @@ export function ChannelSwitchRows({
 }
 
 /**
- * A card's channel switches for the kind it owns. Nothing while there is one
- * channel or none: then the card's own switch is the whole answer.
+ * A card's channel switches for the kind it owns. Nothing while there is no
+ * channel. With one channel the card's own switch is the whole answer as long
+ * as that channel delivers the kind; once it does not (a row saved off, or the
+ * channel itself switched off) the card's switch alone would say "on" while
+ * nothing arrives, so the channel's switch shows, and stays for the visit
+ * after it is turned back on rather than vanishing under the finger.
+ *
+ * `cardWritesRows`: the card's own switch writes these same rows (the alert
+ * cards), so with one channel it already is that channel's switch and a
+ * second one would say the same thing twice.
  */
 export function EventChannelSwitches({
   eventType,
   isAuthenticated,
+  cardWritesRows = false,
 }: {
   eventType: string;
   isAuthenticated: boolean;
+  cardWritesRows?: boolean;
 }) {
   const prefs = useNotificationPreferences(isAuthenticated);
   const toggle = useChannelToggle();
   const channels = shownChannels(prefs.data);
+  const [held, setHeld] = useState(false);
+  const single = channels.length === 1 ? channels[0] : undefined;
+  // A stored "off", not a no-row default: the mood reminder's default follows
+  // its card, so an unset cell reads off exactly when the card does.
+  const singleSilent =
+    !cardWritesRows &&
+    prefs.isSuccess &&
+    single !== undefined &&
+    (!single.enabled ||
+      prefs.data.preferences.some(
+        (p) =>
+          p.channelId === single.id && p.eventType === eventType && !p.enabled,
+      ));
+  if (singleSilent && !held) setHeld(true);
   // A failed read is said once for the page (`NotificationPreferencesLoadError`);
   // the card's own switch waits on the same read.
-  if (!prefs.isSuccess || channels.length < 2) return null;
+  if (!prefs.isSuccess || channels.length === 0) return null;
+  if (channels.length === 1 && !singleSilent && !held) return null;
   if (!prefs.data.eventTypes.includes(eventType)) return null;
   return (
     <ChannelSwitchRows
