@@ -474,7 +474,7 @@ export default function MedicationsPageClient() {
                 variant="outline"
                 onClick={() => setTakeAllOpen(true)}
                 // An icon on a phone, so the H1 keeps its one line.
-                className="min-h-11 max-sm:min-w-11 sm:min-h-9"
+                className="max-sm:min-w-11"
                 title={t("medications.takeAllDue.button")}
               >
                 <CheckCheck className="h-4 w-4" aria-hidden="true" />
@@ -490,12 +490,7 @@ export default function MedicationsPageClient() {
               44-px mobile tap floor as the dashboard and insights
               headers. */}
             {!inSharedRecord && (
-              <Button
-                asChild
-                variant="ghost"
-                size="icon"
-                className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
-              >
+              <Button asChild variant="ghost" size="icon">
                 <Link
                   href="/settings/layout/medications"
                   aria-label={t("medications.customize")}
@@ -516,7 +511,7 @@ export default function MedicationsPageClient() {
             {canAddMedication && !listEmpty && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button className="min-h-11 sm:min-h-9">
+                  <Button>
                     <Plus className="h-4 w-4" />
                     {t("medications.addMedication")}
                   </Button>

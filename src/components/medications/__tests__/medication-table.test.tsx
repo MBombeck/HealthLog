@@ -256,8 +256,9 @@ describe("<MedicationTable> — structure + shared payloads", () => {
 
     expect(html).toContain('aria-label="Take Ramipril"');
     expect(html).toContain('aria-label="Skip Ramipril"');
-    // 44-px mobile floor on the action buttons (shrinks at sm).
-    expect(html).toContain("size-11 sm:size-9");
+    // 44-px floor under a finger on the action buttons, from the size.
+    expect(html).toContain("pointer-coarse:min-h-11");
+    expect(html).not.toContain("sm:size-9");
   });
 
   it("hides stock for an untracked medication and tints a low stock", () => {

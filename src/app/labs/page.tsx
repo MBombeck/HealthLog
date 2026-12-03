@@ -145,12 +145,7 @@ export default function LabsPage() {
                 page (view, sort order, biomarker CRUD + reorder). Mirrors the
                 medication page header's wrench glyph + slot + 44px tap floor. */}
             {!inSharedRecord && (
-              <Button
-                asChild
-                variant="ghost"
-                size="icon"
-                className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
-              >
+              <Button asChild variant="ghost" size="icon">
                 <Link
                   href="/settings/modules/labs"
                   aria-label={t("labs.customize")}
@@ -169,7 +164,7 @@ export default function LabsPage() {
             {ocrCapability.data?.available && holdsOwnerRights(caps) ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button className="min-h-11 sm:min-h-9">
+                  <Button>
                     <Plus className="h-4 w-4" />
                     {t("common.add")}
                   </Button>
@@ -188,10 +183,7 @@ export default function LabsPage() {
             ) : canAddLab && !listEmpty ? (
               // Hidden while the list is empty: its empty state carries the
               // manual add then. The scan choice above has no such twin.
-              <Button
-                onClick={() => setDialogOpen(true)}
-                className="min-h-11 sm:min-h-9"
-              >
+              <Button onClick={() => setDialogOpen(true)}>
                 <Plus className="h-4 w-4" />
                 {t("common.add")}
               </Button>

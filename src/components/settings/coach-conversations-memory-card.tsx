@@ -117,7 +117,7 @@ export function CoachConversationsMemoryCard({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon-lg"
+                  size="icon-sm"
                   onClick={() => remove(c.id)}
                   aria-label={t("insights.coach.historyDeleteAria")}
                   data-slot="settings-coach-conversation-delete"

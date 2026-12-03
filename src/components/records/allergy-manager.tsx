@@ -123,7 +123,6 @@ export function AllergyManager({
         <Button
           size="icon"
           variant="ghost"
-          className="size-11 sm:size-9"
           onClick={() => openEdit(row)}
           aria-label={t("common.edit")}
         >
@@ -135,7 +134,6 @@ export function AllergyManager({
           title={t("records.allergies.deleteConfirmTitle")}
           description={t("records.allergies.deleteConfirmDescription")}
           confirmLabel={t("common.delete")}
-          className="size-11 sm:size-9"
           iconClassName="h-4 w-4"
         />
       </li>
@@ -144,12 +142,7 @@ export function AllergyManager({
 
   const addAction =
     !isLoading && !isError && rows.length > 0 ? (
-      <Button
-        size="sm"
-        variant="outline"
-        onClick={openNew}
-        className="min-h-11 sm:min-h-9"
-      >
+      <Button size="sm" variant="outline" onClick={openNew}>
         <Plus className="h-4 w-4" />
         {t("records.allergies.add")}
       </Button>

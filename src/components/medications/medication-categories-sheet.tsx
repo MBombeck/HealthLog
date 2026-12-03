@@ -101,7 +101,6 @@ function CategoryRow({
             type="button"
             variant="outline"
             size="sm"
-            className="min-h-11 sm:min-h-9"
             onClick={() => {
               setLabel(category.label);
               setEditing(false);
@@ -112,7 +111,6 @@ function CategoryRow({
           <Button
             type="button"
             size="sm"
-            className="min-h-11 sm:min-h-9"
             disabled={!label.trim() || update.isPending}
             onClick={() => void rename()}
           >
@@ -160,7 +158,6 @@ function CategoryRow({
         type="button"
         variant="ghost"
         size="icon"
-        className="size-11 sm:size-9"
         onClick={() => setEditing(true)}
         aria-label={`${t("medications.category.custom.rename")}: ${category.label}`}
         title={t("medications.category.custom.rename")}
@@ -171,7 +168,6 @@ function CategoryRow({
         type="button"
         variant="ghost"
         size="icon"
-        className="size-11 sm:size-9"
         disabled={update.isPending}
         onClick={() => void toggleHidden()}
         aria-label={`${
@@ -195,7 +191,7 @@ function CategoryRow({
         type="button"
         variant="ghost"
         size="icon"
-        className="text-muted-foreground hover:text-foreground size-11 sm:size-9"
+        className="text-muted-foreground hover:text-foreground"
         onClick={() => onDelete(category)}
         aria-label={`${t("medications.category.custom.delete")}: ${category.label}`}
         title={t("medications.category.custom.delete")}

@@ -286,7 +286,7 @@ function EndCourseControl({
           variant={compact ? "outline" : "destructive"}
           size="sm"
           onClick={() => setEndDialogOpen(true)}
-          className="min-h-11 font-semibold sm:min-h-9"
+          className="font-semibold"
           data-slot="destructive-zone-end"
         >
           {!compact && <Archive aria-hidden="true" className="h-4 w-4" />}
@@ -416,7 +416,7 @@ export function DangerZoneBody({
           size="sm"
           onClick={() => setPurgeDialogOpen(true)}
           disabled={intakeCount === 0}
-          className="min-h-11 font-semibold sm:min-h-9"
+          className="font-semibold"
           data-slot="destructive-zone-purge"
         >
           {!compact && <Trash2 aria-hidden="true" className="h-4 w-4" />}
@@ -445,7 +445,7 @@ export function DangerZoneBody({
           variant="destructive"
           size="sm"
           onClick={() => setDeleteDialogOpen(true)}
-          className="min-h-11 font-semibold sm:min-h-9"
+          className="font-semibold"
           data-slot="destructive-zone-delete"
         >
           {!compact && <Trash2 aria-hidden="true" className="h-4 w-4" />}

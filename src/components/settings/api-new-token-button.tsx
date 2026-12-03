@@ -26,7 +26,6 @@ export function ApiNewTokenButton() {
     <Button
       type="button"
       size="sm"
-      className="min-h-11 sm:min-h-9"
       onClick={() => openNewToken(true)}
       data-testid="api-new-token"
     >

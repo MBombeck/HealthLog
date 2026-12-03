@@ -116,7 +116,7 @@ export function ConversationRename({
       <Button
         type="button"
         variant="ghost"
-        size="icon-lg"
+        size="icon-sm"
         onClick={() => {
           setDraft(title);
           setEditing(true);
@@ -161,7 +161,7 @@ export function ConversationRename({
         disabled={rename.isPending || invalid}
         aria-label={t("insights.coach.rename.save")}
         data-slot="coach-conversation-rename-save"
-        className="size-10 shrink-0"
+        className="shrink-0"
       >
         {rename.isPending ? (
           <Loader2
@@ -180,7 +180,7 @@ export function ConversationRename({
         disabled={rename.isPending}
         aria-label={t("insights.coach.rename.cancel")}
         data-slot="coach-conversation-rename-cancel"
-        className="size-10 shrink-0"
+        className="shrink-0"
       >
         <X className="size-4" aria-hidden="true" />
       </Button>

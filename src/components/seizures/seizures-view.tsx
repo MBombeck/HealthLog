@@ -377,7 +377,7 @@ function SeizureTypeList({
               <Button
                 variant="outline"
                 size="sm"
-                className="min-h-11 sm:min-h-8"
+                className="desk:h-control-compact"
                 onClick={() => openType(null)}
                 data-slot="seizure-type-add"
               >

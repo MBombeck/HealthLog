@@ -96,8 +96,8 @@ export function deleteConfirmDescription(
 /**
  * A row's controls: the chevron into a day's or night's samples for a
  * grouped row; edit (owner only) and delete for a reading, neither for a
- * computed score. The table's buttons are 40 px, the phone list's the large
- * icon size.
+ * computed score. The table's buttons are the compact tier (32 px on a
+ * desktop), the phone list's the large icon size.
  */
 export function MeasurementRowActions({
   m,
@@ -117,13 +117,11 @@ export function MeasurementRowActions({
   const { canManage, toggleExpand, startEdit, onDelete } = rows;
   const { t } = useTranslations();
   const desktop = layout === "desktop";
-  const size = desktop ? "icon" : "icon-lg";
-  const className = desktop ? "h-10 w-10" : undefined;
+  const size = desktop ? "icon-sm" : "icon-lg";
   return isGrouped ? (
     <Button
       variant="ghost"
       size={size}
-      className={className}
       data-testid="measurement-day-expand"
       onClick={() => toggleExpand(m.dayKey as string)}
       aria-expanded={isExpanded}
@@ -142,7 +140,6 @@ export function MeasurementRowActions({
         <Button
           variant="ghost"
           size={size}
-          className={className}
           onClick={() => startEdit(m)}
           aria-label={t("common.edit")}
         >
@@ -151,6 +148,7 @@ export function MeasurementRowActions({
       )}
       <DeleteButton
         domain="measurements"
+        className={desktop ? "desk:size-control-compact" : undefined}
         iconClassName={desktop ? undefined : "h-4 w-4"}
         onConfirm={() => onDelete(m.id)}
         title={t("measurements.deleteConfirmTitle")}

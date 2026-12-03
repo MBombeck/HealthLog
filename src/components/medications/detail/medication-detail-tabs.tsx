@@ -701,7 +701,6 @@ function MedicationDetailMenu({
         <Button
           variant="outline"
           size="icon"
-          className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
           aria-label={t("medications.detail.menu.label")}
           data-slot="medication-detail-menu"
         >

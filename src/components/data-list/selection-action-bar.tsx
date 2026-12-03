@@ -89,7 +89,6 @@ export function SelectionActionBar({
         <Button
           variant="ghost"
           size="icon"
-          className="size-11"
           onClick={onClear}
           disabled={isDeleting}
           aria-label={t("dataList.clearSelection")}
@@ -103,12 +102,7 @@ export function SelectionActionBar({
 
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <Button
-            variant="destructive"
-            size="sm"
-            className="min-h-11"
-            disabled={isDeleting}
-          >
+          <Button variant="destructive" size="sm" disabled={isDeleting}>
             {isDeleting ? (
               <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
             ) : (

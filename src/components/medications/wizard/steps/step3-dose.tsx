@@ -208,7 +208,7 @@ export function Step3Dose({ payload, applyPartial }: StepProps) {
               <Button
                 type="button"
                 variant="ghost"
-                className="min-h-11 w-full justify-between px-2 sm:min-h-9"
+                className="w-full justify-between px-2"
                 aria-expanded={allowedOpen}
                 onClick={() => setAllowedOpen((prev) => !prev)}
               >
@@ -309,7 +309,7 @@ function PackSizeField({
       <Button
         type="button"
         variant="ghost"
-        className="min-h-11 w-full justify-between px-2 sm:min-h-9"
+        className="w-full justify-between px-2"
         aria-expanded={open}
         aria-controls="wizard-pack-size-body"
         onClick={() => setOpen((prev) => !prev)}

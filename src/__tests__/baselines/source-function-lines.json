@@ -39,7 +39,6 @@
     "app/insights/catalog/page.tsx :: MetricCatalogPage": 201,
     "app/insights/medications/page.tsx :: InsightsMedikamentePage": 245,
     "app/insights/page-client.tsx :: InsightsPageClient": 308,
-    "app/labs/page.tsx :: LabsPage": 205,
     "app/medications/page-client.tsx :: MedicationsPageClient": 553,
     "components/activity/activity-calendar-card.tsx :: ActivityCalendarCard": 291,
     "components/admin/api-token-overview-section.tsx :: ApiTokenOverviewSection": 208,

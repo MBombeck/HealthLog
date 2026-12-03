@@ -115,7 +115,7 @@ export function ChartOverlayControls({
           type="button"
           variant="ghost"
           size="icon-sm"
-          className={`text-muted-foreground hover:text-foreground desk:min-h-control-compact desk:min-w-control-compact min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 ${triggerClassName ?? ""}`.trim()}
+          className={`text-muted-foreground hover:text-foreground ${triggerClassName ?? ""}`.trim()}
           aria-label={t("chart.overlay.controls.tooltip.openSettings")}
           data-slot="chart-overlay-controls-trigger"
         >
@@ -264,7 +264,7 @@ export function ChartOverlayControlsBody({
                   prefs.comparisonBaseline === value ? "default" : "outline"
                 }
                 size="sm"
-                className={`min-h-11 px-2 text-xs sm:min-h-9 ${isGreyed ? "opacity-50" : ""}`.trim()}
+                className={`px-2 text-xs ${isGreyed ? "opacity-50" : ""}`.trim()}
                 onClick={() => setComparisonBaseline(value)}
                 aria-pressed={prefs.comparisonBaseline === value}
                 aria-disabled={isGreyed || undefined}

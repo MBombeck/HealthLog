@@ -79,7 +79,7 @@ export function PractitionerCombobox({
               aria-label={label ?? t("encounters.form.practitioner")}
               disabled={disabled}
               data-slot={slot}
-              className="min-h-11 min-w-0 flex-1 justify-between font-normal"
+              className="min-w-0 flex-1 justify-between font-normal"
             >
               <span
                 className={cn(
@@ -149,7 +149,7 @@ export function PractitionerCombobox({
               type="button"
               variant="outline"
               size="sm"
-              className="mt-2 min-h-11 w-full"
+              className="mt-2 w-full"
               onClick={() => {
                 setOpen(false);
                 setAdding(true);
@@ -167,7 +167,7 @@ export function PractitionerCombobox({
             type="button"
             variant="ghost"
             size="icon"
-            className="size-11 shrink-0"
+            className="shrink-0"
             aria-label={t("encounters.form.practitionerClear")}
             onClick={() => onChange(null)}
           >

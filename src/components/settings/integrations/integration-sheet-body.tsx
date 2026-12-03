@@ -130,7 +130,6 @@ export function IntegrationSheetBody({
             type="button"
             variant="outline"
             size="sm"
-            className="min-h-11 sm:min-h-9"
             onClick={syncItem.onSelect}
             disabled={syncItem.disabled}
             data-slot="integration-sync-action"

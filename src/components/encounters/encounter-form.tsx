@@ -345,7 +345,6 @@ export function EncounterForm({
           type="button"
           variant="outline"
           size="sm"
-          className="min-h-11"
           data-slot="encounter-outcome-reveal"
           onClick={() => setRevealed(true)}
         >

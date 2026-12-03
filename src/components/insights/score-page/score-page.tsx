@@ -311,7 +311,7 @@ function DayPicker({
         type="button"
         variant="ghost"
         size="icon"
-        className="text-muted-foreground size-9"
+        className="text-muted-foreground"
         aria-label={t("insights.scorePage.previousDay")}
         disabled={day <= from}
         onClick={() => onPick(shiftDateKey(day, -1))}
@@ -329,7 +329,7 @@ function DayPicker({
         type="button"
         variant="ghost"
         size="icon"
-        className="text-muted-foreground size-9"
+        className="text-muted-foreground"
         aria-label={t("insights.scorePage.nextDay")}
         disabled={day >= today}
         onClick={() => onPick(shiftDateKey(day, 1))}

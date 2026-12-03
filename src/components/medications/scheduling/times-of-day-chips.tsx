@@ -323,7 +323,6 @@ export function TimesOfDayChips({
           size="sm"
           disabled={disabled || atCap}
           onClick={onAddPress}
-          className="h-11 sm:h-9"
           aria-label={t(`${i18nPrefix}.add`)}
           data-slot="times-of-day-add"
         >

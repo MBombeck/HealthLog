@@ -140,7 +140,6 @@ export function TreatmentSeriesSheet({
           </Button>
           <Button
             type="button"
-            className="min-h-11"
             data-slot="treatment-series-save"
             disabled={!body || pending}
             onClick={() => void submit()}
@@ -175,7 +174,6 @@ export function TreatmentSeriesSheet({
               type="button"
               variant="outline"
               size="sm"
-              className="min-h-11"
               data-slot="treatment-series-end"
               disabled={update.isPending}
               onClick={() => void setEnded(ended ? null : todayKey())}
@@ -191,7 +189,6 @@ export function TreatmentSeriesSheet({
                   type="button"
                   variant="destructive"
                   size="sm"
-                  className="min-h-11"
                   data-slot="treatment-series-delete"
                 >
                   <Trash2 className="size-4" aria-hidden />

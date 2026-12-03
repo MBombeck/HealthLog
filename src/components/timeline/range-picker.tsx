@@ -93,7 +93,6 @@ export function ZoomControl({
         <div className="flex justify-end">
           <Button
             size="sm"
-            className="min-h-11 sm:min-h-9"
             data-slot="timeline-range-apply"
             onClick={() => {
               onApply(draft);
@@ -143,7 +142,6 @@ export function RangeSheet({
           {onClear && (
             <Button
               variant="outline"
-              className="min-h-11"
               data-slot="timeline-range-clear"
               onClick={() => {
                 onClear();
@@ -154,7 +152,6 @@ export function RangeSheet({
             </Button>
           )}
           <Button
-            className="min-h-11"
             data-slot="timeline-range-apply"
             onClick={() => {
               onApply(draft);

@@ -421,7 +421,6 @@ function MetricRow({
                 }
                 disabled={busy || !valid}
                 size="sm"
-                className="min-h-11 sm:min-h-9"
               >
                 {t("common.save")}
               </Button>
@@ -430,7 +429,6 @@ function MetricRow({
                   slot={`settings-thresholds-reset-${metric}`}
                   variant="outline"
                   size="sm"
-                  className="min-h-11 sm:min-h-9"
                   label={t("thresholds.resetAction")}
                   title={t("thresholds.resetTitle")}
                   body={t("thresholds.resetBody")}

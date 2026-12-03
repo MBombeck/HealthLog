@@ -28,8 +28,6 @@ import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
 import { invalidateKeys, labDependentKeys } from "@/lib/query-keys";
 
-const ICON_BUTTON = "min-h-11 min-w-11 sm:min-h-9 sm:min-w-9";
-
 /**
  * The marker's own controls in the detail page header: one overflow menu
  * that holds Edit and Delete. Delete removes the marker and every reading under
@@ -75,7 +73,6 @@ export function BiomarkerHeaderActions({
           <Button
             variant="ghost"
             size="icon"
-            className={ICON_BUTTON}
             aria-label={t("common.moreOptions")}
             title={t("common.moreOptions")}
             data-slot="biomarker-more-actions"

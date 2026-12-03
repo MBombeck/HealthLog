@@ -73,8 +73,7 @@ export function MedicationCardMenu({
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          size="icon"
-          className="desk:size-control-compact desk:min-h-control-compact desk:min-w-control-compact min-h-11 min-w-11"
+          size="icon-sm"
           aria-label={t("common.moreOptions")}
           // Keep the kebab a non-navigating control inside the
           // tappable card — opening the menu must never also fire the

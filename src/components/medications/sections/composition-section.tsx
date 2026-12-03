@@ -283,7 +283,6 @@ function CompositionEditor({
               type="button"
               variant="outline"
               size="sm"
-              className="min-h-11 sm:min-h-9"
               disabled={busy}
               onClick={() => fileInput.current?.click()}
               data-slot="medication-composition-label-photo"
@@ -419,7 +418,6 @@ function CompositionEditor({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
                   onClick={() =>
                     setRows((current) =>
                       current.filter((candidate) => candidate.key !== row.key),
@@ -446,7 +444,6 @@ function CompositionEditor({
           type="button"
           variant="outline"
           size="sm"
-          className="min-h-11 sm:min-h-9"
           onClick={addRow}
           disabled={busy || catalog.isLoading}
           data-slot="medication-composition-add-row"
@@ -500,7 +497,7 @@ export function CompositionSection({
             type="button"
             variant="outline"
             size="sm"
-            className="min-h-11 shrink-0 sm:min-h-9"
+            className="shrink-0"
             onClick={() => setOpen(true)}
             data-slot="medication-composition-edit"
           >
@@ -585,7 +582,7 @@ export function CompositionRow({
         variant="outline"
         size="sm"
         onClick={() => setOpen(true)}
-        className="min-h-11 shrink-0 sm:min-h-9"
+        className="shrink-0"
         data-slot="erweitert-composition-add"
       >
         <Plus aria-hidden="true" className="size-4" />

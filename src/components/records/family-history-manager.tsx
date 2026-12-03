@@ -94,7 +94,6 @@ export function FamilyHistoryManager() {
         <Button
           size="icon"
           variant="ghost"
-          className="size-11 sm:size-9"
           onClick={() => openEdit(row)}
           aria-label={t("common.edit")}
         >
@@ -106,7 +105,6 @@ export function FamilyHistoryManager() {
           title={t("records.family.deleteConfirmTitle")}
           description={t("records.family.deleteConfirmDescription")}
           confirmLabel={t("common.delete")}
-          className="size-11 sm:size-9"
           iconClassName="h-4 w-4"
         />
       </li>

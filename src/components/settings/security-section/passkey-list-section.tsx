@@ -311,8 +311,8 @@ export function PasskeyListSection({
                         <Button
                           type="submit"
                           variant="ghost"
-                          size="icon"
-                          className="min-h-11 min-w-11 shrink-0 sm:h-8 sm:min-h-0 sm:w-8 sm:min-w-0"
+                          size="icon-sm"
+                          className="shrink-0"
                           disabled={
                             rename.isPending || editName.trim().length === 0
                           }
@@ -327,8 +327,8 @@ export function PasskeyListSection({
                         <Button
                           type="button"
                           variant="ghost"
-                          size="icon"
-                          className="min-h-11 min-w-11 shrink-0 sm:h-8 sm:min-h-0 sm:w-8 sm:min-w-0"
+                          size="icon-sm"
+                          className="shrink-0"
                           onClick={() => setEditingId(null)}
                           aria-label={t("common.cancel")}
                         >
@@ -372,8 +372,7 @@ export function PasskeyListSection({
                       <Button
                         type="button"
                         variant="ghost"
-                        size="icon"
-                        className="min-h-11 min-w-11 sm:h-8 sm:min-h-0 sm:w-8 sm:min-w-0"
+                        size="icon-sm"
                         onClick={() => {
                           setEditingId(pk.id);
                           setEditName(pk.name);
@@ -391,9 +390,9 @@ export function PasskeyListSection({
                         onConfirm={() => remove.mutate(pk.id)}
                         pending={remove.isPending && remove.variables === pk.id}
                         disabled={remove.isPending}
-                        size="icon"
+                        size="icon-sm"
                         variant="ghost"
-                        className="text-muted-foreground hover:text-foreground min-h-11 min-w-11 sm:h-8 sm:min-h-0 sm:w-8 sm:min-w-0"
+                        className="text-muted-foreground hover:text-foreground"
                         icon={<Trash2 className="h-4 w-4" />}
                         destructive
                       />

@@ -188,7 +188,6 @@ function ManagedProfileRow({
             type="button"
             variant="outline"
             size="sm"
-            className="min-h-11 sm:min-h-9"
             data-slot="managed-profile-edit"
             aria-expanded={editing}
             onClick={() => setEditing((open) => !open)}
@@ -200,7 +199,6 @@ function ManagedProfileRow({
               slot="managed-profile-delete"
               destructive
               size="sm"
-              className="min-h-11 sm:min-h-9"
               label={t("recordSharing.managed.delete")}
               title={t("recordSharing.managed.deleteTitle", { name })}
               body={deleteProfileBody({
@@ -282,7 +280,7 @@ function ManagedProfileRow({
               type="button"
               variant="outline"
               size="sm"
-              className="min-h-11 shrink-0 sm:min-h-9"
+              className="shrink-0"
               data-slot="managed-profile-handover-toggle"
               aria-expanded={handingOver}
               onClick={() => setHandingOver((open) => !open)}

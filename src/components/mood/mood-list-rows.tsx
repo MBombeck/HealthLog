@@ -125,8 +125,7 @@ export function MoodTableRow({
           {canManageMind && (
             <Button
               variant="ghost"
-              size="icon"
-              className="h-8 w-8"
+              size="icon-sm"
               onClick={onEdit}
               aria-label={t("common.edit")}
             >
@@ -222,8 +221,7 @@ export function MoodCardRow({
         {canManageMind && (
           <Button
             variant="ghost"
-            size="icon"
-            className="min-h-11 min-w-11"
+            size="icon-sm"
             onClick={onEdit}
             aria-label={t("common.edit")}
           >
@@ -232,6 +230,7 @@ export function MoodCardRow({
         )}
         <DeleteButton
           domain="mind"
+          className="desk:size-control-compact"
           onConfirm={onDelete}
           iconClassName="h-4 w-4"
           title={t("mood.deleteConfirmTitle")}

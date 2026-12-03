@@ -125,7 +125,6 @@ export function VaccinationSheet({
           </Button>
           <Button
             type="button"
-            className="min-h-11"
             data-slot="vaccination-save"
             disabled={!savable || pending}
             onClick={() => void submit()}
@@ -179,7 +178,6 @@ export function VaccinationSheet({
                 type="button"
                 variant="destructive"
                 size="sm"
-                className="min-h-11"
                 data-slot="vaccination-delete"
               >
                 <Trash2 className="size-4" aria-hidden />

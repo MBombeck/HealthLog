@@ -101,7 +101,7 @@ export function DataPortabilityRow({
           variant="outline"
           size="sm"
           onClick={() => onOpenImport?.()}
-          className="mt-auto min-h-11 w-full sm:min-h-9"
+          className="mt-auto w-full"
           data-slot="advanced-import-button"
         >
           <Upload aria-hidden="true" className="h-4 w-4" />
@@ -138,7 +138,7 @@ export function DataPortabilityRow({
           onClick={() => void handleExport()}
           disabled={busy}
           aria-busy={busy || undefined}
-          className="mt-auto min-h-11 w-full sm:min-h-9"
+          className="mt-auto w-full"
           data-slot="advanced-export-button"
         >
           {busy ? (
