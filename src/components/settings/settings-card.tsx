@@ -76,6 +76,7 @@ export function SettingsCard<E extends React.ElementType = typeof Card>({
     return (
       <Component
         data-slot="card"
+        data-flush={flush ? "" : undefined}
         // Mirror the ui Card shell so a semantic landmark card paints
         // identically to the default <Card>-backed one.
         className={cn(
@@ -91,6 +92,8 @@ export function SettingsCard<E extends React.ElementType = typeof Card>({
   }
   return (
     <Card
+      // What `SettingRows` reads to keep its rows inside a card without padding.
+      data-flush={flush ? "" : undefined}
       // Reset the primitive's flex/gap layout and apply the shared
       // `p-4 md:p-6` padding; Settings bodies own their internal spacing.
       className={cn(

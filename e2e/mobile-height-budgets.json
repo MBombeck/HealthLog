@@ -50,7 +50,7 @@
       "target": 1000
     },
     "/settings/modules": {
-      "budget": 2300,
+      "budget": 2500,
       "target": 1200
     },
     "/medications": {
@@ -170,7 +170,7 @@
       "target": 2000
     },
     "/admin/module-availability": {
-      "budget": 2000,
+      "budget": 2300,
       "target": 2000
     },
     "/admin/services": {
