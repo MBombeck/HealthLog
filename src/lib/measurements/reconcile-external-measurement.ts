@@ -14,7 +14,10 @@ import {
 import {
   aggregationAuthority,
   isStaleStatsWrite,
+  measurementWriteUnchanged,
+  reconciledRow,
   sameNaturalIdentity,
+  WRITTEN_COLUMNS,
 } from "@/lib/measurements/reconcile-rules";
 import { deletedInHealthLog } from "@/lib/sync/tombstone-repost";
 
@@ -33,6 +36,13 @@ const rowSelect = {
   aggregationProvenance: true,
   statsComputedAt: true,
 } satisfies PrismaTypes.MeasurementSelect;
+
+/** `rowSelect` plus every column an overwrite writes. */
+const storedSelect = { ...rowSelect, ...WRITTEN_COLUMNS };
+
+type StoredRow = PrismaTypes.MeasurementGetPayload<{
+  select: typeof storedSelect;
+}>;
 
 export type ExternalMeasurementWrite = Omit<
   PrismaTypes.MeasurementUncheckedCreateInput,
@@ -71,6 +81,8 @@ export type MeasurementReconciliationVerdict =
        * the entry's (`statsComputedAt`), so the newer one stays.
        */
       stale?: boolean;
+      /** On a `duplicate`: the overwrite would have written nothing. */
+      unchanged?: boolean;
       retiredCollisionId?: string;
       dirtyIdentities?: DirtyMeasurementIdentity[];
     }
@@ -160,9 +172,7 @@ export async function lockMeasurementUser(
 async function lockAndReloadCandidates(
   tx: PrismaTypes.TransactionClient,
   desired: ExternalMeasurementWrite,
-): Promise<
-  Array<PrismaTypes.MeasurementGetPayload<{ select: typeof rowSelect }>>
-> {
+): Promise<StoredRow[]> {
   const where = {
     userId: desired.userId,
     OR: [
@@ -193,7 +203,7 @@ async function lockAndReloadCandidates(
       `,
     );
   }
-  return tx.measurement.findMany({ where, select: rowSelect });
+  return tx.measurement.findMany({ where, select: storedSelect });
 }
 
 async function retireCollision(
@@ -323,7 +333,7 @@ export async function reconcileExternalMeasurement(
       await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
       return {
         status: "duplicate",
-        row: canonical,
+        row: reconciledRow(canonical),
         ...(redundant ? { retiredCollisionId: redundant.id } : {}),
       };
     }
@@ -339,7 +349,8 @@ export async function reconcileExternalMeasurement(
       deletedInHealthLog(externalHit)
     ) {
       await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
-      return { status: "duplicate", row: externalHit, tombstoned: true };
+      const kept = reconciledRow(externalHit);
+      return { status: "duplicate", row: kept, tombstoned: true };
     }
 
     // A newer `stats:` total stays: the entry was computed before the stored
@@ -352,20 +363,28 @@ export async function reconcileExternalMeasurement(
       await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
       return {
         status: "duplicate",
-        row: canonical,
+        row: reconciledRow(canonical),
         stale: true,
         ...(redundant ? { retiredCollisionId: redundant.id } : {}),
       };
     }
 
+    // An exact match the overwrite would leave as it is writes nothing.
     if (
-      options.exactExternalMatch === "duplicate" &&
       exactExternalMatch &&
       !redundant &&
-      canonical.deletedAt === null
+      (options.exactExternalMatch === "duplicate"
+        ? canonical.deletedAt === null
+        : measurementWriteUnchanged(canonical, desired))
     ) {
       await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
-      return { status: "duplicate", row: canonical };
+      const unchanged = options.exactExternalMatch !== "duplicate";
+      const kept = reconciledRow(canonical);
+      return {
+        status: "duplicate",
+        row: kept,
+        ...(unchanged && { unchanged }),
+      };
     }
 
     if (redundant) {
@@ -557,34 +576,28 @@ async function settleExactMatches(
               in: [...new Set(list.map((e) => e.desired.externalId))],
             },
           },
-          select: rowSelect,
+          select: storedSelect,
         })
       ).map((row) => [externalKey(row), row]),
     );
     for (const { desired, index } of list) {
       const row = held.get(externalKey(desired));
       if (!row || !sameNaturalIdentity(row, desired)) continue;
-      const reconciled: ReconciledMeasurementRow = {
-        id: row.id,
-        type: row.type,
-        measuredAt: row.measuredAt,
-        externalId: row.externalId,
-      };
-      // The reconciler's no-write answers for a row holding both
-      // identities: a weaker aggregate than the stored one, a newer `stats:`
-      // total, or a caller that keeps the stored row (except one the phone
-      // reported deleted in Apple Health, which is written again).
+      const reconciled = reconciledRow(row);
+      // The no-write answers for a row holding both identities: a weaker
+      // aggregate, a newer `stats:` total, a caller that keeps the stored row
+      // (unless deleted in Apple Health), or a no-op.
       const keeps =
         options.exactExternalMatch === "duplicate" &&
         (row.deletedAt === null || deletedInHealthLog(row));
       const stale = isStaleStatsWrite(row, desired);
-      if (
-        (desired.aggregationProvenance != null &&
-          aggregationAuthority(desired.aggregationProvenance) <
-            aggregationAuthority(row.aggregationProvenance)) ||
-        stale ||
-        keeps
-      ) {
+      const weaker =
+        desired.aggregationProvenance != null &&
+        aggregationAuthority(desired.aggregationProvenance) <
+          aggregationAuthority(row.aggregationProvenance);
+      const unchanged =
+        !weaker && !stale && !keeps && measurementWriteUnchanged(row, desired);
+      if (weaker || stale || keeps || unchanged) {
         settled.push([
           index,
           {
@@ -592,6 +605,7 @@ async function settleExactMatches(
             row: reconciled,
             ...(keeps && row.deletedAt !== null ? { tombstoned: true } : {}),
             ...(stale && !keeps ? { stale: true } : {}),
+            ...(unchanged && { unchanged }),
           },
         ]);
         continue;

@@ -35,6 +35,7 @@ import {
   reconcileExternalMeasurement,
   type MeasurementReconciliationVerdict,
 } from "@/lib/measurements/reconcile-external-measurement";
+import { verdictChangedRows } from "@/lib/measurements/reconcile-rules";
 import { dropImplausibleMeasurements } from "@/lib/measurements/plausibility-gate";
 import { withoutFoldedSamples } from "@/lib/measurements/folded-window";
 import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit";
@@ -1463,18 +1464,13 @@ export async function upsertGoogleHealthMeasurements(
         noteHardFailure("measurements:update");
         continue;
       }
-      if (verdict.status === "rejected_range") continue;
+      if (!verdictChangedRows(verdict)) continue; // refused or unchanged
       resolved++;
       imported++;
-      touched.push({
-        type: r.type as MeasurementType,
-        measuredAt: r.measuredAt,
-      });
-      if (movedFrom) {
-        touched.push({
-          type: r.type as MeasurementType,
-          measuredAt: movedFrom,
-        });
+      for (const measuredAt of movedFrom
+        ? [r.measuredAt, movedFrom]
+        : [r.measuredAt]) {
+        touched.push({ type: r.type as MeasurementType, measuredAt });
       }
       for (const dirty of verdict.dirtyIdentities ?? []) {
         touched.push({ type: dirty.type, measuredAt: dirty.measuredAt });
