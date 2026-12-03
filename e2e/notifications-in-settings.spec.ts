@@ -67,4 +67,63 @@ test.describe("notifications per channel live in Settings", () => {
       group.getByRole("switch", { name: "Medication reminder - Telegram" }),
     ).toBeVisible();
   });
+
+  test("one channel: a kind saved off on it shows off in its card, and switching it on writes it", async ({
+    page,
+  }) => {
+    // A row saved before the cards owned their kinds: the low-stock warning
+    // off on the only channel. The card's own switch alone would read on while
+    // nothing arrives.
+    const writes: unknown[] = [];
+    await page.route("**/api/notifications/preferences", (route) => {
+      if (route.request().method() === "PUT") {
+        writes.push(route.request().postDataJSON());
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ data: { ok: true }, error: null }),
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: {
+            ...PREFERENCES,
+            preferences: [
+              {
+                channelId: "e2e-channel",
+                eventType: "MEDICATION_LOW_STOCK",
+                enabled: false,
+              },
+            ],
+            eventTypes: [...PREFERENCES.eventTypes, "MEDICATION_LOW_STOCK"],
+            eventDefaults: {
+              ...PREFERENCES.eventDefaults,
+              MEDICATION_LOW_STOCK: true,
+            },
+          },
+          error: null,
+        }),
+      });
+    });
+
+    await page.goto("/settings/notifications");
+    const channel = page.getByRole("switch", {
+      name: "Medication stock low - Telegram",
+    });
+    await expect(channel).toBeVisible();
+    await expect(channel).toHaveAttribute("data-state", "unchecked");
+
+    await channel.click();
+    await expect
+      .poll(() => writes)
+      .toEqual([
+        {
+          channelId: "e2e-channel",
+          eventType: "MEDICATION_LOW_STOCK",
+          enabled: true,
+        },
+      ]);
+  });
 });
