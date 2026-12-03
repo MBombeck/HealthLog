@@ -1638,13 +1638,6 @@
     "categoryAntibiotic": "Antybiotyk",
     "categoryMentalHealth": "Zdrowie psychiczne",
     "categoryOther": "Inne",
-    "daysSun": "Nd",
-    "daysMon": "Pn",
-    "daysTue": "Wt",
-    "daysWed": "Śr",
-    "daysThu": "Czw",
-    "daysFri": "Pt",
-    "daysSat": "Sob",
     "back": "Wstecz",
     "today": "Dzisiaj",
     "yesterday": "Wczoraj",
@@ -1804,15 +1797,6 @@
         },
         "weekdays": {
           "label": "Dni tygodnia",
-          "short": {
-            "mo": "Pon",
-            "tu": "Wto",
-            "we": "Śro",
-            "th": "Czw",
-            "fr": "Pią",
-            "sa": "Sob",
-            "su": "Nie"
-          },
           "long": {
             "mo": "Poniedziałek",
             "tu": "Wtorek",
@@ -2959,12 +2943,6 @@
     "colorRed": "Czerwony:",
     "mood": "Nastrój",
     "moodScore": "Wynik nastroju",
-    "weekdays": {
-      "mon": "Pon",
-      "wed": "Śr",
-      "fri": "Pt",
-      "sun": "Nd"
-    },
     "months": {
       "jan": "Sty",
       "feb": "Lut",
@@ -12652,15 +12630,6 @@
           "medication_routine": "Regularne przyjmowanie leków",
           "quit_smoking": "Rzucenie palenia",
           "less_alcohol": "Mniej alkoholu"
-        },
-        "weekdays": {
-          "1": "pon.",
-          "2": "wt.",
-          "3": "śr.",
-          "4": "czw.",
-          "5": "pt.",
-          "6": "sob.",
-          "7": "niedz."
         }
       },
       "derived": {

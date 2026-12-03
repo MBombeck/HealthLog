@@ -1638,13 +1638,6 @@
     "categoryAntibiotic": "Antibiótico",
     "categoryMentalHealth": "Saúde mental",
     "categoryOther": "Outro",
-    "daysSun": "Dom",
-    "daysMon": "Seg",
-    "daysTue": "Ter",
-    "daysWed": "Qua",
-    "daysThu": "Qui",
-    "daysFri": "Sex",
-    "daysSat": "Sáb",
     "back": "Voltar",
     "today": "Hoje",
     "yesterday": "Ontem",
@@ -1804,15 +1797,6 @@
         },
         "weekdays": {
           "label": "Dias da semana",
-          "short": {
-            "mo": "Seg",
-            "tu": "Ter",
-            "we": "Qua",
-            "th": "Qui",
-            "fr": "Sex",
-            "sa": "Sáb",
-            "su": "Dom"
-          },
           "long": {
             "mo": "Segunda-feira",
             "tu": "Terça-feira",
@@ -2959,12 +2943,6 @@
     "colorRed": "Vermelho:",
     "mood": "Humor",
     "moodScore": "Pontuação de humor",
-    "weekdays": {
-      "mon": "Seg",
-      "wed": "Qua",
-      "fri": "Sex",
-      "sun": "Dom"
-    },
     "months": {
       "jan": "Jan",
       "feb": "Fev",
@@ -12652,15 +12630,6 @@
           "medication_routine": "Tomar medicamentos regularmente",
           "quit_smoking": "Parar de fumar",
           "less_alcohol": "Beber menos álcool"
-        },
-        "weekdays": {
-          "1": "Seg",
-          "2": "Ter",
-          "3": "Qua",
-          "4": "Qui",
-          "5": "Sex",
-          "6": "Sáb",
-          "7": "Dom"
         }
       },
       "derived": {

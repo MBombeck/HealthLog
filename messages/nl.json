@@ -1638,13 +1638,6 @@
     "categoryAntibiotic": "Antibioticum",
     "categoryMentalHealth": "Mentale gezondheid",
     "categoryOther": "Overig",
-    "daysSun": "zo",
-    "daysMon": "ma",
-    "daysTue": "di",
-    "daysWed": "wo",
-    "daysThu": "do",
-    "daysFri": "vr",
-    "daysSat": "za",
     "back": "Terug",
     "today": "Vandaag",
     "yesterday": "Gisteren",
@@ -1804,15 +1797,6 @@
         },
         "weekdays": {
           "label": "Dagen van de week",
-          "short": {
-            "mo": "ma",
-            "tu": "di",
-            "we": "wo",
-            "th": "do",
-            "fr": "vr",
-            "sa": "za",
-            "su": "zo"
-          },
           "long": {
             "mo": "maandag",
             "tu": "dinsdag",
@@ -2959,12 +2943,6 @@
     "colorRed": "Rood:",
     "mood": "Stemming",
     "moodScore": "Stemmingsscore",
-    "weekdays": {
-      "mon": "ma",
-      "wed": "wo",
-      "fri": "vr",
-      "sun": "zo"
-    },
     "months": {
       "jan": "jan",
       "feb": "feb",
@@ -12652,15 +12630,6 @@
           "medication_routine": "Medicatie regelmatig innemen",
           "quit_smoking": "Stoppen met roken",
           "less_alcohol": "Minder alcohol drinken"
-        },
-        "weekdays": {
-          "1": "ma",
-          "2": "di",
-          "3": "wo",
-          "4": "do",
-          "5": "vr",
-          "6": "za",
-          "7": "zo"
         }
       },
       "derived": {

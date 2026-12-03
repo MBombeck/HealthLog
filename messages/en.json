@@ -1638,13 +1638,6 @@
     "categoryAntibiotic": "Antibiotic",
     "categoryMentalHealth": "Mental health",
     "categoryOther": "Other",
-    "daysSun": "Sun",
-    "daysMon": "Mon",
-    "daysTue": "Tue",
-    "daysWed": "Wed",
-    "daysThu": "Thu",
-    "daysFri": "Fri",
-    "daysSat": "Sat",
     "back": "Back",
     "today": "Today",
     "yesterday": "Yesterday",
@@ -1804,15 +1797,6 @@
         },
         "weekdays": {
           "label": "Days of the week",
-          "short": {
-            "mo": "Mo",
-            "tu": "Tu",
-            "we": "We",
-            "th": "Th",
-            "fr": "Fr",
-            "sa": "Sa",
-            "su": "Su"
-          },
           "long": {
             "mo": "Monday",
             "tu": "Tuesday",
@@ -2959,12 +2943,6 @@
     "colorRed": "Red:",
     "mood": "Mood",
     "moodScore": "Mood score",
-    "weekdays": {
-      "mon": "Mon",
-      "wed": "Wed",
-      "fri": "Fri",
-      "sun": "Sun"
-    },
     "months": {
       "jan": "Jan",
       "feb": "Feb",
@@ -12652,15 +12630,6 @@
           "medication_routine": "Taking medication regularly",
           "quit_smoking": "Stop smoking",
           "less_alcohol": "Drink less alcohol"
-        },
-        "weekdays": {
-          "1": "Mon",
-          "2": "Tue",
-          "3": "Wed",
-          "4": "Thu",
-          "5": "Fri",
-          "6": "Sat",
-          "7": "Sun"
         }
       },
       "derived": {

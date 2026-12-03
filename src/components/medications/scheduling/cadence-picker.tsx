@@ -37,8 +37,7 @@
  *   .kind.rollingExplainer       — "Counts from your last logged intake — pauses if you skip"
  *   .kind.oneShot                — "One-time dose"
  *   .weekdays.label              — chip-row aria-label "Days of week"
- *   .weekdays.short.mo|tu|we|th|fr|sa|su  — chip abbreviations
- *   .weekdays.long.mo|tu|we|th|fr|sa|su   — chip aria-labels (full name)
+ *   (chip names come from `weekdayName`, short visible, long as aria-label)
  *   .intervalWeeks.suffix        — "weeks"
  *   .dayOfMonth.label            — "Day"
  *   .intervalMonths.suffix       — "months"
@@ -53,6 +52,7 @@ import { DateField } from "@/components/ui/date-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useTranslations } from "@/lib/i18n/context";
+import { type IsoWeekday, weekdayName } from "@/lib/i18n/weekdays";
 
 import {
   type CadenceKind,
@@ -457,6 +457,7 @@ function WeekdayChips({
   onChange,
   t,
 }: WeekdayChipsProps) {
+  const { locale } = useTranslations();
   const set = useMemo(() => new Set(selected), [selected]);
   const toggle = (tok: WeekdayToken) => {
     const next = new Set(set);
@@ -474,8 +475,9 @@ function WeekdayChips({
     >
       {WEEKDAY_TOKENS.map((tok) => {
         const isOn = set.has(tok);
-        const short = t(`${i18nPrefix}.weekdays.short.${tok.toLowerCase()}`);
-        const long = t(`${i18nPrefix}.weekdays.long.${tok.toLowerCase()}`);
+        const iso = WEEKDAY_TOKENS.indexOf(tok) + 1;
+        const short = weekdayName(locale, iso as IsoWeekday, "short");
+        const long = weekdayName(locale, iso as IsoWeekday, "long");
         return (
           <button
             key={tok}
