@@ -128,7 +128,7 @@ export function buildAuditLogQueryParams(state: {
 }
 
 export function LoginOverviewSection() {
-  const [{ t }, fmt] = [useTranslations(), useFormatters()];
+  const { t } = useTranslations();
   const { user } = useAuth();
   // v1.4.25 — every CSV-emitted timestamp uses the admin's display
   // timezone so the resulting `2026-05-11T11:05:00+02:00` cell stays
@@ -153,9 +153,11 @@ export function LoginOverviewSection() {
   const [target, setTarget] = useState("");
   const [range, setRange] = useState<DateRangePreset>("7d");
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState<PerPageValue>(50);
+  // One page of 25 rows by default, so the page
+  // keeps one height however many sign-ins the window holds, and 50 or 100
+  // stay one pick away.
+  const [perPage, setPerPage] = useState<PerPageValue>(25);
 
-  const AUTH_ACTION_LABELS = useAuthActionLabels();
   const AUTH_PROVIDER_LABELS = useAuthProviderLabels();
 
   // v1.25.11 (#151) — long IPv6 addresses are truncated in the table cell so
@@ -431,137 +433,11 @@ export function LoginOverviewSection() {
           // back to its starting offset. The CSV-export button was
           // already in the toolbar row above the table wrapper.
           <>
-            <div className="relative overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-muted-foreground border-b text-xs">
-                    <th className="px-3 py-2 text-left font-medium">
-                      {t("admin.status")}
-                    </th>
-                    <th className="px-3 py-2 text-left font-medium">
-                      {t("admin.userColumn")}
-                    </th>
-                    <th className="px-3 py-2 text-left font-medium">
-                      {t("admin.action")}
-                    </th>
-                    <th className="px-3 py-2 text-left font-medium">
-                      {t("admin.provider")}
-                    </th>
-                    <th className="px-3 py-2 text-left font-medium">
-                      {t("admin.ip")}
-                    </th>
-                    {/*
-                      v1.4.25 — Standort column. Previously rendered
-                      `text-right`, which on wide audit tables let the
-                      `Berlin, DE` label drift to the table edge and
-                      blend into the timestamp gutter. Left-aligning it
-                      (and dropping the `text-right` from IP for
-                      consistency) makes Standort a first-class column
-                      that admins actually notice.
-                    */}
-                    <th className="px-3 py-2 text-left font-medium">
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3 w-3" aria-hidden="true" />
-                        {t("admin.location")}
-                      </span>
-                    </th>
-                    {/*
-                      v1.25.8 — the network operator (carrier) is now its own
-                      column instead of a chip stacked under the auth-provider.
-                      It resolves from the online geo provider's ISP field, so
-                      it's populated even without the optional offline ASN MMDB.
-                    */}
-                    <th className="px-3 py-2 text-left font-medium">
-                      <span className="inline-flex items-center gap-1">
-                        <Network className="h-3 w-3" aria-hidden="true" />
-                        {t("admin.carrier")}
-                      </span>
-                    </th>
-                    <th className="px-3 py-2 text-right font-medium">
-                      {t("admin.timestamp")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-border divide-y">
-                  {entries.map((entry, i) => {
-                    const isFailed = entry.action === "auth.login.failed";
-                    const provider = providerForAction(entry.action);
-                    const ProviderIcon = iconForAuthProvider(provider);
-                    return (
-                      <tr
-                        key={entry.id}
-                        className={i % 2 === 0 ? "bg-muted/30" : ""}
-                      >
-                        <td className="px-3 py-2">
-                          {isFailed ? (
-                            <XCircle className="text-destructive h-4 w-4" />
-                          ) : (
-                            <CheckCircle2 className="text-success h-4 w-4" />
-                          )}
-                        </td>
-                        <td
-                          className={`px-3 py-2 font-medium ${isFailed ? "text-destructive" : ""}`}
-                        >
-                          {entry.user?.username ?? t("common.unknown")}
-                          <AuditActedBy
-                            actor={entry.actor}
-                            className="block text-xs font-normal"
-                          />
-                        </td>
-                        <td
-                          className={`px-3 py-2 text-xs ${isFailed ? "text-destructive" : "text-muted-foreground"}`}
-                        >
-                          {AUTH_ACTION_LABELS[entry.action] ?? entry.action}
-                        </td>
-                        <td className="text-muted-foreground px-3 py-2 text-xs">
-                          <span className="inline-flex items-center gap-1.5">
-                            <ProviderIcon
-                              className="h-3.5 w-3.5"
-                              aria-hidden="true"
-                            />
-                            {AUTH_PROVIDER_LABELS[provider]}
-                          </span>
-                        </td>
-                        <td className="text-muted-foreground px-3 py-2 font-mono text-xs">
-                          {entry.ipAddress ? (
-                            <IpCopyButton
-                              ip={entry.ipAddress}
-                              copied={copiedIp === entry.id}
-                              label={t("admin.copyIp")}
-                              onCopy={() =>
-                                copyIp(entry.id, entry.ipAddress as string)
-                              }
-                            />
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                        <td className="text-muted-foreground px-3 py-2 text-xs">
-                          {entry.location ?? "—"}
-                        </td>
-                        {/*
-                          v1.25.8 — carrier / network operator in its own
-                          column. Known DACH operators fold to a short label
-                          ("Telekom", "Vodafone", "1&1", "O2"); unknown ones
-                          show the raw operator string the provider returned.
-                        */}
-                        <td
-                          className="text-muted-foreground px-3 py-2 text-xs"
-                          data-slot="login-overview-carrier"
-                        >
-                          {entry.carrier
-                            ? carrierShortLabel(entry.carrier)
-                            : "—"}
-                        </td>
-                        <td className="text-muted-foreground px-3 py-2 text-right text-xs whitespace-nowrap">
-                          {fmt.dateTime(entry.createdAt)}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <LoginOverviewTable
+              entries={entries}
+              copiedIp={copiedIp}
+              onCopyIp={copyIp}
+            />
             <div
               className="text-muted-foreground mt-3 flex flex-wrap items-center justify-between gap-2 text-xs"
               data-testid="login-overview-pagination"
@@ -601,6 +477,150 @@ export function LoginOverviewSection() {
         )}
       </div>
     </SettingsCard>
+  );
+}
+
+/**
+ * The audit rows. The table sits in its own `overflow-x-auto` container so
+ * wide rows pan sideways on a phone while the pagination below stays put.
+ */
+function LoginOverviewTable({
+  entries,
+  copiedIp,
+  onCopyIp,
+}: {
+  entries: AdminAuditEntry[];
+  copiedIp: string | null;
+  onCopyIp: (id: string, ip: string) => void;
+}) {
+  const [{ t }, fmt] = [useTranslations(), useFormatters()];
+  const AUTH_ACTION_LABELS = useAuthActionLabels();
+  const AUTH_PROVIDER_LABELS = useAuthProviderLabels();
+  return (
+    <div className="relative overflow-x-auto">
+      {/* One line per row: a long username or action label scrolls
+          sideways instead of wrapping, so a page of rows has one height
+          whatever it holds. */}
+      <table className="w-full text-sm whitespace-nowrap">
+        <thead>
+          <tr className="text-muted-foreground border-b text-xs">
+            <th className="px-3 py-2 text-left font-medium">
+              {t("admin.status")}
+            </th>
+            <th className="px-3 py-2 text-left font-medium">
+              {t("admin.userColumn")}
+            </th>
+            <th className="px-3 py-2 text-left font-medium">
+              {t("admin.action")}
+            </th>
+            <th className="px-3 py-2 text-left font-medium">
+              {t("admin.provider")}
+            </th>
+            <th className="px-3 py-2 text-left font-medium">{t("admin.ip")}</th>
+            {/*
+                v1.4.25 — Standort column. Previously rendered
+                `text-right`, which on wide audit tables let the
+                `Berlin, DE` label drift to the table edge and
+                blend into the timestamp gutter. Left-aligning it
+                (and dropping the `text-right` from IP for
+                consistency) makes Standort a first-class column
+                that admins actually notice.
+              */}
+            <th className="px-3 py-2 text-left font-medium">
+              <span className="inline-flex items-center gap-1">
+                <MapPin className="h-3 w-3" aria-hidden="true" />
+                {t("admin.location")}
+              </span>
+            </th>
+            {/*
+                v1.25.8 — the network operator (carrier) is now its own
+                column instead of a chip stacked under the auth-provider.
+                It resolves from the online geo provider's ISP field, so
+                it's populated even without the optional offline ASN MMDB.
+              */}
+            <th className="px-3 py-2 text-left font-medium">
+              <span className="inline-flex items-center gap-1">
+                <Network className="h-3 w-3" aria-hidden="true" />
+                {t("admin.carrier")}
+              </span>
+            </th>
+            <th className="px-3 py-2 text-right font-medium">
+              {t("admin.timestamp")}
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-border divide-y">
+          {entries.map((entry, i) => {
+            const isFailed = entry.action === "auth.login.failed";
+            const provider = providerForAction(entry.action);
+            const ProviderIcon = iconForAuthProvider(provider);
+            return (
+              <tr key={entry.id} className={i % 2 === 0 ? "bg-muted/30" : ""}>
+                <td className="px-3 py-2">
+                  {isFailed ? (
+                    <XCircle className="text-destructive h-4 w-4" />
+                  ) : (
+                    <CheckCircle2 className="text-success h-4 w-4" />
+                  )}
+                </td>
+                <td
+                  className={`px-3 py-2 font-medium ${isFailed ? "text-destructive" : ""}`}
+                >
+                  {entry.user?.username ?? t("common.unknown")}
+                  <AuditActedBy
+                    actor={entry.actor}
+                    className="block text-xs font-normal"
+                  />
+                </td>
+                <td
+                  className={`px-3 py-2 text-xs ${isFailed ? "text-destructive" : "text-muted-foreground"}`}
+                >
+                  {AUTH_ACTION_LABELS[entry.action] ?? entry.action}
+                </td>
+                <td className="text-muted-foreground px-3 py-2 text-xs">
+                  <span className="inline-flex items-center gap-1.5">
+                    <ProviderIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                    {AUTH_PROVIDER_LABELS[provider]}
+                  </span>
+                </td>
+                <td className="text-muted-foreground px-3 py-2 font-mono text-xs">
+                  {entry.ipAddress ? (
+                    <IpCopyButton
+                      ip={entry.ipAddress}
+                      copied={copiedIp === entry.id}
+                      label={t("admin.copyIp")}
+                      onCopy={() =>
+                        onCopyIp(entry.id, entry.ipAddress as string)
+                      }
+                    />
+                  ) : (
+                    "—"
+                  )}
+                </td>
+                <td className="text-muted-foreground px-3 py-2 text-xs">
+                  {entry.location ?? "—"}
+                </td>
+                {/*
+                    v1.25.8 — carrier / network operator in its own
+                    column. Known DACH operators fold to a short label
+                    ("Telekom", "Vodafone", "1&1", "O2"); unknown ones
+                    show the raw operator string the provider returned.
+                  */}
+                <td
+                  className="text-muted-foreground px-3 py-2 text-xs"
+                  data-slot="login-overview-carrier"
+                >
+                  {entry.carrier ? carrierShortLabel(entry.carrier) : "—"}
+                </td>
+                <td className="text-muted-foreground px-3 py-2 text-right text-xs whitespace-nowrap">
+                  {fmt.dateTime(entry.createdAt)}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

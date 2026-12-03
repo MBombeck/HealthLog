@@ -75,6 +75,7 @@
 
 ### Changed
 
+- Admin > Login overview shows 25 sign-ins per page instead of 50, and each row stays on one line, so the page keeps one length on a phone however many sign-ins the week holds and however long a username is. A wide row scrolls sideways. 50 and 100 stay in the page-size picker.
 - Notifications per channel are part of Settings > Notifications, as the last group on the page: a table on a wide screen, one row per kind with its switches in a sheet on a phone. The separate page is gone; its old address forwards to the group, so a bookmark or an installed app still lands on the switches
 - The phone timeline gives a run of extremes one line. A value that keeps falling set a new "lowest in a long while" every few days, around forty rows in three months that buried the events between them; now a type's highs or lows that follow each other within three months are one row, on the day the run peaked. A month's name keeps one line next to its averages.
 - The first run reads shorter and holds still. The dashboard tour has five steps instead of up to fifteen (the dashboard, the Add button, Insights, the doctor report and where modules are switched on), each one sentence instead of three or four; what the setup card already asks for is not repeated, and someone who left the old tour halfway resumes at the nearest remaining step. The setup code and owner account screens start at the same top edge and width as the steps after them, with their button at the bottom on a phone, so the column no longer jumps between them.
