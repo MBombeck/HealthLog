@@ -40,11 +40,7 @@ export function VersionMigrationsCard() {
 
   return (
     <SettingsCard data-slot="version-migrations">
-      <SettingsCardHeader
-        icon={DatabaseZap}
-        title={t(`${k}.title`)}
-        description={t(`${k}.description`)}
-      />
+      <SettingsCardHeader icon={DatabaseZap} title={t(`${k}.title`)} />
       <dl className="grid gap-4 text-sm sm:grid-cols-2">
         <div className="space-y-1">
           <dt className="text-muted-foreground text-xs">{t(`${k}.version`)}</dt>

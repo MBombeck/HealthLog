@@ -360,7 +360,7 @@ describe("PUT /api/biomarkers/{id} — a marker without a unit (#1393)", () => {
 });
 
 /**
- * #1785 — older reports printed a count bare, so its marker was set up with
+ * #1785: older reports printed a count bare, so its marker was set up with
  * no unit; newer ones print the unit. The numbers the marker holds state no
  * unit, so naming one converts nothing: they take it with the marker.
  */
@@ -396,7 +396,7 @@ async function seedUnitlessMarkerWithNumbers(name: string, unit: "" | "1") {
   return marker;
 }
 
-describe("PUT /api/biomarkers/{id} — naming the unit of a marker that had none (#1785)", () => {
+describe("PUT /api/biomarkers/{id}: naming the unit of a marker that had none (#1785)", () => {
   it.each(["1", ""] as const)(
     "gives a marker kept in %j and its numbers a real unit, values unchanged",
     async (stored) => {

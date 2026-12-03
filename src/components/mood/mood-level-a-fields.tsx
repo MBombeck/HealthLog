@@ -140,9 +140,6 @@ export function MoodLevelASection({
       summary={<SheetSectionCount count={levelAAnsweredCount(value)} />}
     >
       <div className="space-y-4" data-slot="mood-level-a">
-        <p className="text-muted-foreground text-xs">
-          {t("mood.sectionLevelAHelp")}
-        </p>
         {MOOD_DIMENSIONS.map((dimension) => {
           const current = value[dimension.key];
           const low = t(dimension.lowAnchorKey);

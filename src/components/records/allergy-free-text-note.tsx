@@ -116,9 +116,7 @@ export function AllergyFreeTextNote({
       </Label>
       {/* One sentence naming the difference: the structured rows above are
           the record; this line is free-text context supplementing them. */}
-      <p className="text-muted-foreground text-xs">
-        {t("records.allergies.freeText.hint")}
-      </p>
+
       <Textarea
         id="records-allergy-free-text"
         data-testid="records-allergy-free-text"

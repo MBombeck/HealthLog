@@ -281,7 +281,6 @@ export function PasskeyListSection({
         anchor="passkeys"
         icon={Fingerprint}
         title={t("settings.passkeys")}
-        description={t("settings.passkeysDescription")}
       />
 
       <div className="space-y-4">

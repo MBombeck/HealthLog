@@ -290,7 +290,6 @@ export function UserManagementSection() {
       <SettingsCardHeader
         icon={Users}
         title={t("admin.userManagement")}
-        description={t("admin.userManagementDescription")}
         titleAccessory={
           filteredUsers ? (
             <Badge variant="secondary" className="text-xs">

@@ -254,7 +254,6 @@ export function InsightsEditMode({
           icon={LayoutGrid}
           title={t("insights.settings.overviewTitle")}
           titleId="insights-overview-arrange-title"
-          description={t("insights.settings.overviewDescription")}
         />
       ) : (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
@@ -266,9 +265,6 @@ export function InsightsEditMode({
             >
               {t("insights.editMode.title")}
             </h2>
-            <p className="text-muted-foreground text-sm">
-              {t("insights.editMode.description")}
-            </p>
           </div>
           <div className="flex items-center gap-2 self-end sm:self-auto">
             <ConfirmButton

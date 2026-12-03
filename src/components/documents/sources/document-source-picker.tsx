@@ -400,7 +400,6 @@ export function DocumentSourcePicker({
         onOpenChange(next);
       }}
       title={t("documents.sourcePicker.title", { name })}
-      description={t("documents.sourcePicker.description")}
       contentWidth="lg"
       footer={footer}
     >

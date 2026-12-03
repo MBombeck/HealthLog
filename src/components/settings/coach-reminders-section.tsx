@@ -221,10 +221,6 @@ export function CoachRemindersSection({
           )}
         </div>
       )}
-
-      <p className="text-muted-foreground border-border border-t pt-3 text-xs">
-        {t("settings.ai.coachReminders.note")}
-      </p>
     </SettingsCard>
   );
 }

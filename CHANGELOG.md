@@ -77,6 +77,7 @@
 
 ### Changed
 
+- Settings and the admin console say less. Around 180 grey lines under card titles, switches and fields are gone where they only repeated the title or explained what the control already shows; a line that states a consequence or a required format stays. Each section's title carries one link to its page in the documentation instead.
 - Admin > Login overview shows 25 sign-ins per page instead of 50, and each row stays on one line, so the page keeps one length on a phone however many sign-ins the week holds and however long a username is. A wide row scrolls sideways. 50 and 100 stay in the page-size picker.
 - Notifications per channel are part of Settings > Notifications, as the last group on the page: a table on a wide screen, one row per kind with its switches in a sheet on a phone. The separate page is gone; its old address forwards to the group, so a bookmark or an installed app still lands on the switches
 - The phone timeline gives a run of extremes one line. A value that keeps falling set a new "lowest in a long while" every few days, around forty rows in three months that buried the events between them; now a type's highs or lows that follow each other within three months are one row, on the day the run peaked. A month's name keeps one line next to its averages.

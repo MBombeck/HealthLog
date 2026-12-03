@@ -333,9 +333,6 @@ export function TaskList({
         <h3 className="text-sm font-semibold">
           {t("settings.ai.namedChains.tasksHeading")}
         </h3>
-        <p className="text-muted-foreground text-xs">
-          {t("settings.ai.namedChains.tasksHint")}
-        </p>
       </div>
       {chains.length === 0 ? (
         <p

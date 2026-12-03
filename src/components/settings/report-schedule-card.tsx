@@ -93,7 +93,6 @@ export function ReportScheduleCard() {
         anchor="report-schedule"
         icon={CalendarClock}
         title={t("reportSchedule.title")}
-        description={t("reportSchedule.description")}
       />
       {status.isError ? (
         <QueryErrorCard

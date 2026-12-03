@@ -650,9 +650,6 @@ export function InviteTokensSection() {
                   </Button>
                 </div>
               </div>
-              <p className="text-muted-foreground text-xs">
-                {t("admin.invites.hashExplainer")}
-              </p>
             </>
           )}
         </DialogContent>

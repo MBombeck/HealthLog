@@ -278,10 +278,6 @@ export function CustomMetricForm({
         />
       </div>
 
-      <p className="text-muted-foreground text-xs">
-        {t("customMetrics.form.targetHint")}
-      </p>
-
       {error ? (
         <p className="text-destructive text-sm" role="alert">
           {error}

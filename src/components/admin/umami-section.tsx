@@ -75,7 +75,6 @@ export function UmamiSection() {
       <SettingsCardHeader
         icon={Activity}
         title={t("admin.umamiTitle")}
-        description={t("admin.umamiDescription")}
         status={configured ? <StatusChip tone="active" /> : null}
       />
 

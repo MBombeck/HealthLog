@@ -281,7 +281,6 @@ export function TotpCard({
         anchor="two-factor"
         icon={Smartphone}
         title={t("settings.security.totp.title")}
-        description={t("settings.security.totp.description")}
         status={<StatusChip tone={enabled ? "active" : "off"} />}
       />
 

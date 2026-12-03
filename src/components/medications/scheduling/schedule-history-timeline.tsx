@@ -529,7 +529,7 @@ function EraDialog({
       }
       description={
         target
-          ? t("medications.detail.zeitplan.history.editEraDescription")
+          ? undefined
           : t("medications.detail.zeitplan.history.addEraDescription")
       }
       footer={

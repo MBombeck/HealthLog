@@ -157,9 +157,7 @@ export function CoachBudgetCard({
         icon={Gauge}
         title={t("settings.ai.coachBudgetHeading")}
       />
-      <p className="text-muted-foreground text-xs">
-        {t("settings.ai.coachBudgetBody")}
-      </p>
+
       <Segmented
         label={t("settings.ai.coachBudgetProvider")}
         value={provider}

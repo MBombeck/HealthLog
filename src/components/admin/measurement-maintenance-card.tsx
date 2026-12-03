@@ -92,7 +92,6 @@ export function MeasurementMaintenanceCard() {
     <SettingsCardHeader
       icon={Database}
       title={t("admin.section.maintenance.title")}
-      description={t("admin.section.maintenance.description")}
     />
   );
 

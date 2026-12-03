@@ -468,7 +468,6 @@ export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
         open={addOpen}
         onOpenChange={setAddOpen}
         title={t("labs.addResult")}
-        description={t("labs.addDescription")}
         footer={
           <div ref={setAddFooterEl} className="flex w-full justify-end gap-2" />
         }
@@ -486,7 +485,6 @@ export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
         open={editOpen}
         onOpenChange={setEditOpen}
         title={t("labs.biomarker.editTitle")}
-        description={t("labs.biomarker.defineDescription")}
         footer={
           <div
             ref={setEditFooterEl}

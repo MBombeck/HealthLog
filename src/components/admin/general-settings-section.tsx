@@ -83,15 +83,10 @@ export function GeneralSettingsSection() {
 
   return (
     <SettingsCard>
-      <SettingsCardHeader
-        icon={Settings}
-        title={t("admin.appSettings")}
-        description={t("admin.appSettingsDescription")}
-      />
+      <SettingsCardHeader icon={Settings} title={t("admin.appSettings")} />
       <div className="space-y-4">
         <SettingsToggle
           label={t("admin.registrationEnabled")}
-          description={t("admin.registrationEnabledDescription")}
           checked={settings?.registrationEnabled ?? true}
           onCheckedChange={(checked) =>
             updateSettings.mutate({ registrationEnabled: checked })
@@ -120,9 +115,6 @@ export function GeneralSettingsSection() {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <p className="text-sm font-medium">{t("admin.defaultLanguage")}</p>
-            <p className="text-muted-foreground text-xs">
-              {t("admin.defaultLanguageDescription")}
-            </p>
           </div>
           <NativeSelect
             aria-label={t("admin.defaultLanguage")}

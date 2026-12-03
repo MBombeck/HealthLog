@@ -74,7 +74,6 @@ export function VorsorgeSettings() {
         <SettingsCardHeader
           icon={LayoutGrid}
           title={t("moduleList.viewHeading")}
-          description={t("moduleList.viewDescription")}
           status={<ModuleViewToggle view={prefs.view} onChange={setView} />}
         />
       </SettingsCard>
@@ -83,7 +82,6 @@ export function VorsorgeSettings() {
         <SettingsCardHeader
           icon={ArrowUpDown}
           title={t("moduleList.reorder.heading")}
-          description={t("moduleList.reorder.description")}
         />
         <div>
           {isLoading ? (
@@ -124,7 +122,6 @@ export function VorsorgeReminderSwitchesCard({
       <SettingsCardHeader
         icon={ListChecks}
         title={t("notifications.checkupReminders.title")}
-        description={t("notifications.checkupReminders.description")}
       />
       <div>
         {isLoading ? (

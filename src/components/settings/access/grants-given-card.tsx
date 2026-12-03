@@ -52,7 +52,6 @@ export function GrantsGivenCard() {
         anchor="shared-by-you"
         icon={Users}
         title={t("recordSharing.given.title")}
-        description={t("recordSharing.given.description")}
       />
       <div>
         {isLoading && (

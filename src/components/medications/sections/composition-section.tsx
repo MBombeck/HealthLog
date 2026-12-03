@@ -574,9 +574,6 @@ export function CompositionRow({
         <p className="text-foreground text-sm font-medium">
           {t("medications.composition.title")}
         </p>
-        <p className="text-muted-foreground text-xs">
-          {t("medications.composition.rowHelper")}
-        </p>
       </div>
       <Button
         variant="outline"

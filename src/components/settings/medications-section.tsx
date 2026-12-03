@@ -121,7 +121,6 @@ export function MedicationsSection() {
         <SettingsCardHeader
           icon={LayoutGrid}
           title={t("medications.viewToggleLabel")}
-          description={t("medications.viewToggleHint")}
           status={
             // Painted from the first frame, like the Labs and Documents
             // toggles: a spinner the width of one icon swapped for a
@@ -155,7 +154,7 @@ export function MedicationsSection() {
           description={
             (layout.groupBy ?? "none") === "category"
               ? t("medications.groups.orderWithinGroups")
-              : t("medications.reorderDescription")
+              : undefined
           }
         />
         {isLoading || isLayoutLoading ? (
@@ -195,7 +194,6 @@ function MedicationsGroupingCard({
       <SettingsCardHeader
         icon={FolderTree}
         title={t("medications.groups.heading")}
-        description={t("medications.groups.description")}
       />
       <div className="space-y-2">
         <p className="text-sm font-medium">{t("medications.groups.label")}</p>
@@ -331,9 +329,6 @@ export function MedicationsCategoryOrderCard({
       <SettingsCardHeader
         icon={Layers}
         title={t("medications.groups.orderHeading")}
-        description={t("medications.groups.orderDefault", {
-          other: t("medications.categoryOther"),
-        })}
       />
       {customCategories.isLoading ? (
         <div className="space-y-2">

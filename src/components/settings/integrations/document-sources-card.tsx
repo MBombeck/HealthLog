@@ -85,7 +85,6 @@ export function DocumentSourcesCard() {
       <SettingsCardHeader
         icon={Archive}
         title={t("settings.documentSources.title")}
-        description={t("settings.documentSources.description")}
         status={<StatusChip tone={connections.length > 0 ? "active" : "off"} />}
       />
 

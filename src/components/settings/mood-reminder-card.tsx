@@ -199,7 +199,6 @@ export function MoodReminderCard({
         icon={SmilePlus}
         title={t("notifications.moodReminder.title")}
         titleId="settings-mood-reminder-title"
-        description={t("notifications.moodReminder.description")}
         status={
           <Switch
             checked={enabled}

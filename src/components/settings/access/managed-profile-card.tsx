@@ -91,7 +91,6 @@ export function ManagedProfileCard() {
         anchor="managed-profiles"
         icon={UserRoundCog}
         title={t("recordSharing.managed.title")}
-        description={t("recordSharing.managed.description")}
       />
       <div className="space-y-4">
         {profiles.length > 0 && (
@@ -272,9 +271,6 @@ function ManagedProfileRow({
               <h3 className="text-sm font-medium">
                 {t("recordSharing.managed.handover.title", { name })}
               </h3>
-              <p className="text-muted-foreground text-xs">
-                {t("recordSharing.managed.handover.entryHint", { name })}
-              </p>
             </div>
             <Button
               type="button"

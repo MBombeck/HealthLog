@@ -51,7 +51,6 @@ export function WhoHasAccessCard() {
         anchor="who-has-access"
         icon={DoorOpen}
         title={t(`${k}.title`)}
-        description={t(`${k}.description`)}
       />
       <ul className="divide-border divide-y">
         {doors.map((door) => (
@@ -62,9 +61,6 @@ export function WhoHasAccessCard() {
           >
             <p className="text-sm font-medium">
               {t(`${k}.doors.${door.id}.title`)}
-            </p>
-            <p className="text-muted-foreground text-xs">
-              {t(`${k}.doors.${door.id}.description`)}
             </p>
             <InlineAction asChild tone="muted">
               <Link href={door.href}>

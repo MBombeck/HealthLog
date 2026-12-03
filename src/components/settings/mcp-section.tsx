@@ -117,7 +117,6 @@ function McpConnectionsCard() {
         anchor="mcp-connections"
         icon={Link2}
         title={t("settings.mcp.connectionsTitle")}
-        description={t("settings.mcp.connectionsDescription")}
       />
       <p className="text-sm">{t("settings.mcp.connectionsDetail")}</p>
 

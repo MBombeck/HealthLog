@@ -103,9 +103,6 @@ export function CompatProviderForm({
       onSubmit={submit}
       noValidate
     >
-      <p className="text-muted-foreground text-xs">
-        {t("settings.ai.compat.description")}
-      </p>
       <div>
         <Label htmlFor="ai-compat-base-url">
           {t("settings.ai.baseUrlLabel")}

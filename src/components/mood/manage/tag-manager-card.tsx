@@ -292,9 +292,6 @@ export function TagManagerCard({ catalog }: TagManagerCardProps) {
     // itself scrollable (second scrollbar — ui-standards.md §9 one-scroll-floor).
     <div className="relative space-y-4" data-slot="mood-tag-manager-card">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-muted-foreground min-w-0 text-xs">
-          {t("mood.manage.tagsDescription")}
-        </p>
         <Button
           type="button"
           variant="outline"

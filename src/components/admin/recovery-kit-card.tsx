@@ -411,7 +411,6 @@ export function RecoveryKitCard() {
         <SettingsCardHeader
           icon={KeyRound}
           title={t("admin.recoveryKit.title")}
-          description={t("admin.recoveryKit.description")}
         />
         {status.isError ? (
           <QueryErrorRow
@@ -437,7 +436,6 @@ export function RecoveryKitCard() {
       <SettingsCardHeader
         icon={KeyRound}
         title={t("admin.recoveryKit.title")}
-        description={t("admin.recoveryKit.description")}
         status={
           kit.due ? (
             <Badge variant="outline" className="border-warning/40 text-warning">

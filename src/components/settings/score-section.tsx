@@ -368,7 +368,6 @@ export function ScoreSection() {
               icon={Gauge}
               titleId="score-config-title"
               title={t("settings.sections.score.card.title")}
-              description={t("settings.sections.score.card.description")}
             />
 
             <div className="space-y-6">

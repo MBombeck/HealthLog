@@ -56,7 +56,6 @@ export function DocumentLinkPicker({
       open={open}
       onOpenChange={onOpenChange}
       title={t("documents.linkPicker.title")}
-      description={t("documents.linkPicker.description")}
       searchPlaceholder={t("documents.linkPicker.searchPlaceholder")}
       emptyLabel={t("documents.linkPicker.empty")}
       isPicked={(doc) =>

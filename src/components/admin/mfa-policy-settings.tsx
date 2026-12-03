@@ -51,9 +51,6 @@ export function MfaPolicySettings({
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="text-sm font-medium">{t("admin.mfaGraceDays")}</p>
-          <p className="text-muted-foreground text-xs">
-            {t("admin.mfaGraceDaysDescription")}
-          </p>
         </div>
         <NativeSelect
           aria-label={t("admin.mfaGraceDays")}
