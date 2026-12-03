@@ -481,21 +481,21 @@ export async function syncUserActivity(
           bySlot.get(slotKey(p.type, p.measuredAt)) ??
           bySlot.get(slotKey(p.type, p.legacyMeasuredAt));
         if (existing) {
-          // Only write when something moved — a re-sync of an unchanged LIVE
-          // day is then a pure no-op on the write path. A TOMBSTONED row
-          // always writes: the update is what resurrects it (`deletedAt:
-          // null`) — Withings is the source of truth for its own rows
-          // (mirrors Google / Fitbit).
+          // Only write when something moved: an unchanged LIVE day is a pure
+          // no-op, with nothing to refold. A TOMBSTONED row always writes, to
+          // resurrect it; Withings owns its rows (mirrors Google / Fitbit).
           const moved =
             existing.measuredAt.getTime() !== p.measuredAt.getTime();
           if (
-            existing.value !== p.value ||
-            existing.deletedAt !== null ||
-            moved ||
-            existing.externalId !== p.externalId
+            existing.value === p.value &&
+            existing.deletedAt === null &&
+            !moved &&
+            existing.externalId === p.externalId
           ) {
-            toUpdate.push({ id: existing.id, p });
+            imported++;
+            continue;
           }
+          toUpdate.push({ id: existing.id, p });
           // The day the row leaves needs its rollup refolded too.
           if (moved) {
             touched.push({ type: p.type, measuredAt: existing.measuredAt });

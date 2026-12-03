@@ -343,6 +343,10 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
   // v1.17.0 — Polar + Oura are worn wearables in the same overnight-sampling
   // class as WHOOP/Fitbit; they rank below the established straps but above
   // the iPhone-relayed HealthKit summary and the Withings nightly summary.
+  // Health Connect is named on every ladder whose readings it writes (sleep
+  // and pulse were missing): a source a ladder does not name ranks below
+  // every source it does, and the settings editor cannot list it.
+  // `health-connect-ladder-coverage.test.ts` derives the set from the mapper.
   sleep: [
     "WHOOP",
     "FITBIT",
@@ -351,6 +355,7 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
     "OURA",
     "POLAR",
     "APPLE_HEALTH",
+    "HEALTH_CONNECT",
     "WITHINGS",
   ],
   hrv: [
@@ -403,6 +408,7 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
   pulse: [
     "WITHINGS",
     "APPLE_HEALTH",
+    "HEALTH_CONNECT",
     "FITBIT",
     "GOOGLE_HEALTH",
     "OURA",

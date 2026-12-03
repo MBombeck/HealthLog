@@ -1067,11 +1067,12 @@ describe("streamParseExportXml — end-to-end", () => {
     });
 
     // Second run — every row that landed the first time should
-    // update rather than insert.
+    // update rather than insert. The daily estimate is the same total the
+    // row already holds, so the reconciler leaves it alone.
     expect(secondRun.perType.WEIGHT?.inserted).toBe(0);
     expect(secondRun.perType.WEIGHT?.updated).toBe(1);
     expect(secondRun.perType.ACTIVITY_STEPS?.inserted).toBe(0);
-    expect(secondRun.perType.ACTIVITY_STEPS?.updated).toBe(1);
+    expect(secondRun.perType.ACTIVITY_STEPS?.updated).toBe(0);
     expect(secondRun.workouts.inserted).toBe(0);
     expect(secondRun.workouts.updated).toBe(1);
   });
@@ -1109,11 +1110,11 @@ describe("streamParseExportXml — statement-level insertion identity", () => {
       updated: 0,
     });
     // The daily estimate meets the row that landed first under both of its
-    // identities, so it overwrites that row: never counted as an insert, and
-    // never an arrival.
+    // identities with the same total, so it leaves that row alone: never
+    // counted as an insert, and never an arrival.
     expect(result.perType.ACTIVITY_STEPS).toMatchObject({
       inserted: 0,
-      updated: 1,
+      updated: 0,
     });
 
     const arrivalRows = vi.mocked(emitInsertedMeasurementArrivals).mock

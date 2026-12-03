@@ -59,6 +59,7 @@ import {
   MeasurementReconciliationError,
   reconcileExternalMeasurements,
 } from "@/lib/measurements/reconcile-external-measurement";
+import { verdictChangedRows } from "@/lib/measurements/reconcile-rules";
 import {
   fetchCardiovascularAge,
   fetchDailyActivity,
@@ -867,10 +868,9 @@ export async function upsertOuraMeasurements(
   for (let index = 0; index < readings.length; index++) {
     const reading = readings[index]!;
     const verdict = verdicts[index]!;
-    // Refused by the plausibility gate: nothing was written and nothing was
-    // touched, so the reading counts as neither imported nor a rollup dirt
-    // mark. The drop is already on the wide event.
-    if (verdict.status === "rejected_range") continue;
+    // Refused (already on the wide event) or unchanged: nothing written or
+    // touched, so neither imported nor a rollup dirt mark.
+    if (!verdictChangedRows(verdict)) continue;
     for (const dirty of verdict.dirtyIdentities ?? []) {
       touched.push(dirty);
     }

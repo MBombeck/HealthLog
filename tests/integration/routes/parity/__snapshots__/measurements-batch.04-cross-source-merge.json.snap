@@ -365,7 +365,7 @@
         "lastTrigger": "background",
         "lastNewSampleAt": "<now>",
         "lastBackgroundAt": "<now>",
-        "lastSeenDuplicateAt": null
+        "lastSeenDuplicateAt": "<now>"
       },
       {
         "userId": "<id:1>",

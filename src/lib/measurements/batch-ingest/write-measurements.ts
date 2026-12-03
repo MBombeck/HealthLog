@@ -62,6 +62,7 @@ type Verdict = Pick<MeasurementReconciliationVerdict, "status"> &
     error: { code?: string };
     tombstoned: boolean;
     stale: boolean;
+    unchanged: boolean;
   }>;
 
 /**
@@ -526,6 +527,12 @@ export class MeasurementBatchWriter {
           };
         } else if (verdict.stale) {
           this.results[p.index] = { index: p.index, ...STALE_STATS_ENTRY };
+        } else if (verdict.unchanged) {
+          // A `stats:` overwrite answers `updated` on the wire whether or
+          // not it changed anything, exactly as the prefilter above does.
+          this.results[p.index] = { index: p.index, status: "updated" };
+          this.unchangedStatsCount++;
+          this.unchangedStatsRows.add(p);
         } else {
           this.results[p.index] = { index: p.index, status: "duplicate" };
           this.duplicateCount++;
