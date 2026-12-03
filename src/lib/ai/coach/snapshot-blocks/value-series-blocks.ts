@@ -1,10 +1,8 @@
-import { annotate } from "@/lib/logging/context";
 import {
   getReadingTransform,
   type UnitPreferences,
 } from "@/lib/measurements/display-transform";
 import type { ReferenceMetric } from "@/lib/reference-ranges";
-import { sourceCluster } from "../clusters";
 import {
   bucketWeekly,
   buildDailyValueRows,
@@ -290,16 +288,7 @@ export function buildValueSeriesBlocks(
         row.measuredAt >= blockCutoff,
     );
 
-    if (inWindow.length === 0) {
-      const cluster = sourceCluster(block.source);
-      if (cluster) {
-        annotate({
-          action: { name: "coach.cluster.empty_skipped" },
-          meta: { cluster, source: block.source },
-        });
-      }
-      continue;
-    }
+    if (inWindow.length === 0) continue;
 
     const present = block.measures?.filter((measure) =>
       inWindow.some((row) => row.type === measure.type),

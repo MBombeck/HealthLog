@@ -22,7 +22,6 @@ import {
   GLUCOSE_PANEL_WINDOW_DAYS,
   TIME_IN_RANGE_MGDL,
 } from "@/lib/analytics/glucose-metrics";
-import { annotate } from "@/lib/logging/context";
 import type { ReferenceMetric } from "@/lib/reference-ranges";
 import { bucketWeekly, buildDailyValueRows } from "../snapshot-series";
 import type { RegisterBlock } from "../series-condense";
@@ -76,12 +75,7 @@ export function buildGlucoseBlock(ctx: Readonly<GlucoseBlockContext>): void {
   const glucoseRows = measurementRows.filter(
     (r) => r.type === "BLOOD_GLUCOSE" && r.measuredAt >= glucoseCutoff,
   );
-  if (glucoseRows.length === 0) {
-    annotate({
-      action: { name: "coach.cluster.empty_skipped" },
-      meta: { cluster: "glucose", source: "glucose" },
-    });
-  } else {
+  if (glucoseRows.length > 0) {
     // Group by context (NULL → "unspecified"), then per-day mean. The bucket
     // resolver is the shared one (#943) — this block named the untagged
     // bucket first, and the rest of the tree now resolves through the same

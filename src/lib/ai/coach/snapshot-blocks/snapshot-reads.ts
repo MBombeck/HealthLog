@@ -185,11 +185,14 @@ export interface SnapshotReadsContext {
 /** The compliance ledger read: each medication's schedules, eras and events. */
 function readComplianceMedications(userId: string, cutoff: Date) {
   return prisma.medication.findMany({
-    // As-needed (PRN) medications never reach the Coach
-    // compliance context (no expected doses, no rate).
-    where: { userId, asNeeded: false, ...TRACKED_INTAKE_WHERE },
+    // As-needed (PRN) medications are read too: they expect no dose and
+    // enter no rate, and the block states how often and when they were
+    // taken. Intake notes are not selected.
+    where: { userId, ...TRACKED_INTAKE_WHERE },
     select: {
       id: true,
+      name: true,
+      asNeeded: true,
       ...MEDICATION_WINDOW_SELECT,
       oneShot: true,
       createdAt: true,

@@ -286,11 +286,74 @@ describe("the reported case: a metric whose whole history is outside the window"
       rawArguments: JSON.stringify({ metric: "pulse", window: "last30days" }),
     });
 
-    // Rows exist, recent, and the domain still produced no block — a module is
-    // off or a floor was not met. Widening would not help, and neither would
-    // telling the person they have no pulse readings.
+    // Rows exist, recent, and the builder did not admit the source (the
+    // snapshot's scope does not list it): a module is off or the person
+    // excluded it. Widening would not help, and neither would telling the
+    // person they have no pulse readings.
     expect(result.reason).toBe("unavailable_in_scope");
     expect(result.available?.count).toBe(42);
+  });
+
+  it("says no_summary, not a switched-off module, for an admitted source with rows and no block", async () => {
+    measurementRows = [recentRow("PULSE", 2, NOW)];
+    buildCoachSnapshot.mockResolvedValue(
+      snapshot({ scope: { sources: ["pulse"], window: "last30days" } }),
+    );
+
+    const result = await executeCoachTool({
+      userId: "u1",
+      name: "get_metric_series",
+      rawArguments: JSON.stringify({ metric: "pulse", window: "last30days" }),
+    });
+
+    expect(result.reason).toBe("no_summary");
+    expect(result.available?.count).toBe(42);
+  });
+
+  // #1817: doses logged against no schedule build no adherence block. The
+  // medication area was on, the read came back empty, and the one reason code
+  // for it told the model a module "may be switched off".
+  it("reports logged doses without an adherence block as no_summary", async () => {
+    intakeAggregate.mockResolvedValue({
+      _count: { _all: 288 },
+      _min: { scheduledFor: new Date("2025-04-10T07:00:00Z") },
+      _max: { scheduledFor: new Date(NOW.getTime() - 86_400_000) },
+    });
+    buildCoachSnapshot.mockResolvedValue(
+      snapshot({ scope: { sources: ["compliance"], window: "last30days" } }),
+    );
+
+    const result = await executeCoachTool({
+      userId: "u1",
+      name: "get_medication_compliance",
+      rawArguments: "{}",
+    });
+
+    expect(result.present).toBe(false);
+    expect(result.reason).toBe("no_summary");
+    expect(result.available).toMatchObject({
+      count: 288,
+      firstDate: "2025-04-10",
+    });
+  });
+
+  it("keeps unavailable_in_scope for medication the person excluded", async () => {
+    intakeAggregate.mockResolvedValue({
+      _count: { _all: 288 },
+      _min: { scheduledFor: new Date("2025-04-10T07:00:00Z") },
+      _max: { scheduledFor: new Date(NOW.getTime() - 86_400_000) },
+    });
+    buildCoachSnapshot.mockResolvedValue(
+      snapshot({ scope: { sources: ["bp"], window: "last30days" } }),
+    );
+
+    const result = await executeCoachTool({
+      userId: "u1",
+      name: "get_medication_compliance",
+      rawArguments: "{}",
+    });
+
+    expect(result.reason).toBe("unavailable_in_scope");
   });
 
   it("withholds a mean it cannot compute honestly across mixed units", async () => {
@@ -398,21 +461,30 @@ describe("no empty window read can bypass the probe again", () => {
 });
 
 describe("classifyAvailability", () => {
+  const base = { count: 10, firstDate: "2024-01-01", lastDate: "2024-01-31" };
+
   it("splits on whether the searched window already covered the rows", () => {
-    const base = { count: 10, firstDate: "2024-01-01", lastDate: "2024-01-31" };
-    expect(
-      classifyAvailability({ ...base, reachableWithWindow: null }, "allTime"),
-    ).toBe("outside_window");
-    expect(
-      classifyAvailability(
-        { ...base, reachableWithWindow: "lastYear" },
-        "last30days",
-      ),
-    ).toBe("outside_window");
+    for (const admitted of [true, false]) {
+      expect(
+        classifyAvailability(
+          { ...base, reachableWithWindow: null },
+          "allTime",
+          admitted,
+        ),
+      ).toBe("outside_window");
+      expect(
+        classifyAvailability(
+          { ...base, reachableWithWindow: "lastYear" },
+          "last30days",
+          admitted,
+        ),
+      ).toBe("outside_window");
+    }
     expect(
       classifyAvailability(
         { ...base, reachableWithWindow: "last7days" },
         "last30days",
+        false,
       ),
     ).toBe("unavailable_in_scope");
     // `allTime` is capped at a year, so `lastYear` rows are already inside it.
@@ -420,8 +492,19 @@ describe("classifyAvailability", () => {
       classifyAvailability(
         { ...base, reachableWithWindow: "lastYear" },
         "allTime",
+        false,
       ),
     ).toBe("unavailable_in_scope");
+  });
+
+  it("blames a setting only when the builder did not admit the domain", () => {
+    expect(
+      classifyAvailability(
+        { ...base, reachableWithWindow: "last7days" },
+        "last30days",
+        true,
+      ),
+    ).toBe("no_summary");
   });
 });
 
@@ -545,6 +628,54 @@ describe("DATA INVENTORY — the manifest the model reads before it fetches", ()
     );
     expect(renderDataInventory(inventory)).not.toContain("OUTSIDE WINDOW");
   });
+
+  // #1817: 288 logged doses, the medication area on, no adherence block. The
+  // manifest said "NOT IN SCOPE [... module may be off]" and the Coach told
+  // the person the area was disabled for the conversation.
+  it("lists logged doses with no adherence block as NO SUMMARY and names no module", async () => {
+    intakeAggregate.mockResolvedValue({
+      _count: { _all: 288 },
+      _min: { scheduledFor: new Date("2025-04-10T07:00:00Z") },
+      _max: { scheduledFor: new Date(NOW.getTime() - 86_400_000) },
+    });
+    buildCoachSnapshot.mockResolvedValue(
+      snapshot({ scope: { sources: ["compliance"], window: "last30days" } }),
+    );
+
+    const inventory = await buildCoachDataInventory("u1", {
+      sources: [],
+      window: "last30days",
+    });
+    const medication = inventory.entries.find(
+      (e) => e.tool === "get_medication_compliance",
+    );
+    expect(medication?.availability?.state).toBe("no_summary");
+
+    const line = renderDataInventory(inventory)
+      .split("\n")
+      .find((l) => l.startsWith("- medication compliance:"));
+    expect(line).toContain("NO SUMMARY [288 readings, 2025-04-10 to");
+    expect(line).not.toMatch(/module|switched|off\b/i);
+  });
+
+  it("lists an area the person excluded as EXCLUDED", async () => {
+    intakeAggregate.mockResolvedValue({
+      _count: { _all: 288 },
+      _min: { scheduledFor: new Date("2025-04-10T07:00:00Z") },
+      _max: { scheduledFor: new Date(NOW.getTime() - 86_400_000) },
+    });
+    buildCoachSnapshot.mockResolvedValue(
+      snapshot({ scope: { sources: ["bp"], window: "last30days" } }),
+    );
+
+    const inventory = await buildCoachDataInventory("u1", {
+      sources: [],
+      window: "last30days",
+    });
+    expect(renderDataInventory(inventory)).toContain(
+      "- medication compliance: EXCLUDED [288 readings",
+    );
+  });
 });
 
 describe("the two instructions that told the model to move on", () => {
@@ -561,6 +692,12 @@ describe("the two instructions that told the model to move on", () => {
     );
     expect(rendered).toContain("outside window");
     expect(rendered).toContain("that is not absence");
+    // Only an excluded area is put down to a setting.
+    expect(rendered).toContain(
+      '"excluded" is the only state a setting explains',
+    );
+    expect(rendered).toContain('"no summary" means nothing is switched off');
+    expect(rendered).not.toMatch(/module may be off/);
   });
 
   for (const locale of ["en", "de"] as const) {
@@ -576,7 +713,36 @@ describe("the two instructions that told the model to move on", () => {
       expect(addendum).toContain("outside_window");
       expect(addendum).toContain("no_data_unconfirmed");
       expect(addendum).toContain("unavailable_in_scope");
+      expect(addendum).toContain("no_summary");
       expect(addendum).toContain("reachableWithWindow");
+    });
+
+    // #1817: the instruction that produced the invented menus. A read that
+    // came back empty for an area that was on was explained with "its module
+    // may be switched off ... check it in settings".
+    it(`the tool-mode addendum (${locale}) does not invite blaming a setting`, () => {
+      const addendum = buildToolModeAddendum(locale);
+      expect(addendum).not.toMatch(
+        /may be switched off|can check it in settings|möglicherweise abgeschaltet|in den Einstellungen prüfen/i,
+      );
+      const noSummary = addendum
+        .split("\n")
+        .find((line) => line.includes("no_summary") && line.includes("- "));
+      expect(noSummary).toMatch(
+        locale === "en"
+          ? /Nothing is switched off and no setting is involved/
+          : /Nichts ist abgeschaltet, und keine Einstellung ist beteiligt/,
+      );
+      expect(addendum).toMatch(
+        locale === "en"
+          ? /it was not read in this turn/
+          : /es wurde in diesem Zug nicht gelesen/,
+      );
+      expect(addendum).toMatch(
+        locale === "en"
+          ? /Never name any other setting, menu, tab, mode or switch/
+          : /Nenne nie eine andere Einstellung, ein anderes Menü/,
+      );
     });
 
     it(`the tool-mode addendum (${locale}) forbids swapping the metric`, () => {

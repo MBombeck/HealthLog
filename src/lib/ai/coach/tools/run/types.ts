@@ -22,9 +22,10 @@ export interface CoachToolResult {
   /** The window an empty read searched, so a miss describes its own scope. */
   searchedWindow?: string;
   /**
-   * On a `present: false` result whose reason is `outside_window` /
-   * `unavailable_in_scope`: what the record holds for this domain over its whole
-   * history — count, date range, and a bounded per-series aggregate. These are
+   * On a `present: false` result whose reason is `outside_window`,
+   * `unavailable_in_scope` or `no_summary`: what the record holds for this
+   * domain over its whole history — count, date range, and a bounded
+   * per-series aggregate. These are
    * server-computed figures the model MAY cite; they ride the authoritative set
    * for the prose number-verifier exactly like a present result's payload.
    */

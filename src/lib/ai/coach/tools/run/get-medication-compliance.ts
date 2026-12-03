@@ -9,6 +9,7 @@ import {
   pickSection,
   readToolSnapshot,
 } from "./shared";
+import { scopeAdmits } from "./prior-results";
 import type { CoachToolResult } from "./types";
 
 export async function getMedicationCompliance(
@@ -43,6 +44,7 @@ export async function getMedicationCompliance(
       subjectForTool("get_medication_compliance"),
       limitWindow(parsed.data.window ?? fallbackWindow, reach),
       reach,
+      scopeAdmits(snapshot.sections, "compliance"),
     );
   }
   return {
