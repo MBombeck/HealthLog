@@ -103,6 +103,17 @@ const recordBase = {
   deviceType: z.number().int().min(0).max(64).optional().meta({
     description: "`metadata.device.type` (Health Connect `Device.TYPE_*`).",
   }),
+  device: z
+    .object({
+      manufacturer: z.string().max(64).optional(),
+      model: z.string().max(64).optional(),
+    })
+    .strict()
+    .optional()
+    .meta({
+      description:
+        "`metadata.device`: who made the device that took the reading, and its model. Sent only when `state` lists the `record-origin` capability. Stored with the package as the row's origin.",
+    }),
   lastModified: isoDateTime().optional(),
 };
 
@@ -457,6 +468,10 @@ export const hcStateResultSchema = z
     }),
     historyFrom: isoDateTime().nullable().meta({
       description: "How far back to read; null is the whole history.",
+    }),
+    capabilities: z.array(z.string()).meta({
+      description:
+        "What this server understands beyond the first contract, so an app can send a newer field without an older server refusing the batch. `record-origin`: a record may carry `device`.",
     }),
     types: z
       .record(

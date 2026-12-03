@@ -25,6 +25,7 @@ import type { FlowLevel, MeasurementType } from "@/generated/prisma/client";
 import { tzOffsetMinutes, userDayKey } from "@/lib/tz/format";
 import { ownRecord } from "@/lib/own-key";
 import { importValue } from "@/lib/integrations/import-value";
+import { buildHealthConnectOrigin } from "@/lib/measurements/reading-origin";
 
 import {
   INSTANT_SPECS,
@@ -79,6 +80,11 @@ export function mapLiveRecord(
   timezone: string,
 ): MappedRecord {
   const deviceType = deviceClassFromHc(record.deviceType ?? null);
+  const origin = buildHealthConnectOrigin({
+    package: record.package,
+    manufacturer: record.device?.manufacturer,
+    model: record.device?.model,
+  });
   switch (record.type) {
     case "MenstruationFlowRecord": {
       const t = Date.parse(record.time);
@@ -141,6 +147,7 @@ export function mapLiveRecord(
             externalId: hcExternalId(record.id, t),
             sleepStage: null,
             deviceType,
+            origin,
           });
         }),
       };
@@ -163,6 +170,7 @@ export function mapLiveRecord(
                     externalId: hcExternalId(record.id),
                     sleepStage: "ASLEEP",
                     deviceType,
+                    origin,
                   }),
                 ]
               : [],
@@ -191,6 +199,7 @@ export function mapLiveRecord(
             externalId: hcExternalId(record.id, s),
             sleepStage: mapped.stage,
             deviceType,
+            origin,
           }),
         );
       }
@@ -214,6 +223,7 @@ export function mapLiveRecord(
           end: Date.parse(record.end),
           exerciseType: record.exerciseType,
           externalId: hcExternalId(record.id),
+          origin,
         },
       };
     default: {
@@ -238,6 +248,7 @@ export function mapLiveRecord(
             sleepStage: null,
             glucoseContext: m.glucoseContext ?? null,
             deviceType,
+            origin,
           }),
         ),
       };
