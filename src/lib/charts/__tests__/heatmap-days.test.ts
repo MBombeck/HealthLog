@@ -12,7 +12,7 @@ describe("heatmapDays", () => {
     ["America/Santiago", "2026-09-06T03:30:00.000Z", "2026-09-05"],
     ["Europe/Berlin", "2026-10-25T22:30:00.000Z", "2026-10-25"],
   ])("ends on today's key in %s", (tz, iso, today) => {
-    const days = heatmapDays(new Date(iso), tz, 14);
+    const days = heatmapDays(new Date(iso), tz, 14, 1);
     expect(days).toHaveLength(14);
     expect(days.at(-1)?.dateKey).toBe(today);
     // Consecutive keys, one per day, no gap or repeat across DST.
@@ -28,8 +28,17 @@ describe("heatmapDays", () => {
       new Date("2026-03-01T03:00:00.000Z"),
       "America/New_York",
       1,
+      1,
     );
     // 22:00 on Saturday 28 February in New York.
     expect(last).toEqual({ dateKey: "2026-02-28", dow: 5, month: 1 });
+  });
+
+  it("counts rows from the first day of the week", () => {
+    const now = new Date("2026-03-01T15:00:00.000Z"); // Sunday 1 March
+    const [mondayFirst] = heatmapDays(now, "UTC", 1, 1);
+    const [sundayFirst] = heatmapDays(now, "UTC", 1, 7);
+    expect(mondayFirst.dow).toBe(6);
+    expect(sundayFirst.dow).toBe(0);
   });
 });

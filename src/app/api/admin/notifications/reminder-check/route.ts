@@ -16,6 +16,9 @@ import { getUserTodayBounds, getDayOfWeekInTz } from "@/lib/tz/local-day";
 import { sendsMedicationReminders } from "@/lib/medications/auto-mark-taken";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import type { Locale } from "@/lib/i18n/config";
+import { resolveServerLocale } from "@/lib/i18n/server-locale";
+import { isoWeekdayOf, weekdayName } from "@/lib/i18n/weekdays";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +31,10 @@ function parseTimeToMinutes(value: string): number {
   return hours * 60 + m;
 }
 
-const dayLabels = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+/** A `getDay()` value (0 = Sunday) as a short day name in the reader's language. */
+function dayLabel(locale: Locale, jsDay: number): string {
+  return weekdayName(locale, isoWeekdayOf(jsDay), "short");
+}
 
 interface ScheduleStatus {
   window: string;
@@ -76,6 +82,7 @@ interface MedicationResult {
  */
 export const POST = apiHandler(async (request: NextRequest) => {
   await requireAdmin();
+  const locale = await resolveServerLocale({ request });
 
   // A bodyless POST is the admin console's own call (`apiPost(path)` sends no
   // body and no content-type), so the parse only runs when a JSON body is
@@ -162,7 +169,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
 
       const daysInfo =
         recurrence.daysOfWeek.length > 0
-          ? recurrence.daysOfWeek.map((d) => dayLabels[d]).join(", ")
+          ? recurrence.daysOfWeek.map((d) => dayLabel(locale, d)).join(", ")
           : "Täglich";
 
       let status: ScheduleStatus["status"];
@@ -261,7 +268,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
       user: med.user.username,
       timezone: userTz,
       localTime: currentTime,
-      dayOfWeek: dayLabels[todayDow],
+      dayOfWeek: dayLabel(locale, todayDow),
       notificationsEnabled: med.notificationsEnabled,
       schedules: scheduleStatuses,
       eventsToday: eventCount,
