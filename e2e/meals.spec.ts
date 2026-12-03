@@ -50,11 +50,19 @@ function minutesAgo(minutes: number): Date {
   return d;
 }
 
-function localDayKey(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+/**
+ * The calendar day the app files `d` under: the account's zone, which is
+ * Europe/Berlin like the browser (`playwright.config.ts`). The runner's own
+ * zone is UTC in CI, so its `getDate()` names the previous day for a meal
+ * between midnight and 01:00 (02:00 in summer) Berlin time.
+ */
+function userDayKey(d: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Berlin",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(d);
 }
 
 async function postMeals(
@@ -126,10 +134,10 @@ test.describe("meals", () => {
     page,
   }, testInfo) => {
     test.skip(
-      localDayKey(lunchAt) !== localDayKey(snackAt),
+      userDayKey(lunchAt) !== userDayKey(snackAt),
       "both meals on one local day",
     );
-    await page.goto(`/insights/nutrients?day=${localDayKey(lunchAt)}`);
+    await page.goto(`/insights/nutrients?day=${userDayKey(lunchAt)}`);
     const meals = page.locator('[data-slot="day-event"][data-kind="meal"]');
     const lunch = meals.filter({ hasText: lunchName });
     await expect(lunch).toHaveCount(1);
@@ -160,8 +168,12 @@ test.describe("meals", () => {
         data: {
           type: "PULSE",
           value,
+          // Both projects share the account and may post in the same
+          // minute; a second apart, neither reading is a duplicate.
           measuredAt: new Date(
-            lunchAt.getTime() + minutes * 60_000,
+            lunchAt.getTime() +
+              minutes * 60_000 +
+              testInfo.parallelIndex * 1000,
           ).toISOString(),
         },
         headers: { origin: baseURL },
