@@ -71,6 +71,21 @@ describe("demo seed, records in their source's shape", () => {
       expect(minutes).toBeGreaterThan(360);
       expect(minutes).toBeLessThan(540);
     }
+    // The lines over the night need readings through it.
+    const lastNight = nights.at(-1)!;
+    const from = Math.min(
+      ...lastNight.rows.map((r) => r.measuredAt.getTime() - r.value * 60_000),
+    );
+    const to = Math.max(...lastNight.rows.map((r) => r.measuredAt.getTime()));
+    const pulse = await getPrismaClient().measurement.count({
+      where: {
+        userId,
+        type: "PULSE",
+        source: "APPLE_HEALTH",
+        measuredAt: { gte: new Date(from), lte: new Date(to) },
+      },
+    });
+    expect(pulse).toBeGreaterThan(60);
     for (const nap of naps) {
       expect(nap.rows.every((r) => r.source === "WHOOP")).toBe(true);
     }
