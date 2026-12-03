@@ -204,7 +204,7 @@ export async function fetchWithingsActivity(
 /**
  * Sync activity data for a single user. Writes one Measurement row
  * per (date, metric) where the corresponding Withings field is
- * present and finite. Returns the number of upserted rows.
+ * present and finite. Returns the number of rows inserted or changed.
  *
  * Parks at `error_reauth` short-circuit identical to
  * `syncUserMeasurements` — the user has to redo OAuth before the next
@@ -482,8 +482,8 @@ export async function syncUserActivity(
           bySlot.get(slotKey(p.type, p.legacyMeasuredAt));
         if (existing) {
           // Only write when something moved: an unchanged LIVE day is a pure
-          // no-op, with nothing to refold. A TOMBSTONED row always writes, to
-          // resurrect it; Withings owns its rows (mirrors Google / Fitbit).
+          // no-op, nothing to refold or count. A TOMBSTONED row always writes,
+          // to resurrect it; Withings owns its rows (mirrors Google / Fitbit).
           const moved =
             existing.measuredAt.getTime() !== p.measuredAt.getTime();
           if (
@@ -492,7 +492,6 @@ export async function syncUserActivity(
             !moved &&
             existing.externalId === p.externalId
           ) {
-            imported++;
             continue;
           }
           toUpdate.push({ id: existing.id, p });

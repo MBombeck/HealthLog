@@ -122,6 +122,35 @@ describe("syncUserActivity — integration", () => {
     expect(distance?.value).toBe(7200);
   });
 
+  it("counts an identical re-read as 0 and a changed day once", async () => {
+    const entries = [
+      { date: "2026-05-10", steps: 8420, distance: 6720, calories: 412 },
+      { date: "2026-05-11", steps: 10234, distance: 8150, calories: 503 },
+    ];
+    stubWithingsActivity(entries);
+    const { syncUserActivity } = await import("@/lib/withings/sync-activity");
+    expect(await syncUserActivity(TEST_USER_ID)).toBe(6);
+
+    // The hourly tick re-reads the same days: nothing new, nothing counted.
+    stubWithingsActivity(entries);
+    expect(await syncUserActivity(TEST_USER_ID)).toBe(0);
+
+    // One metric of one day moves: exactly that row counts.
+    stubWithingsActivity([entries[0]!, { ...entries[1]!, steps: 10500 }]);
+    expect(await syncUserActivity(TEST_USER_ID)).toBe(1);
+
+    const prisma = getPrismaClient();
+    const steps = await prisma.measurement.findMany({
+      where: {
+        userId: TEST_USER_ID,
+        source: "WITHINGS",
+        type: "ACTIVITY_STEPS",
+      },
+      orderBy: { measuredAt: "asc" },
+    });
+    expect(steps.map((r) => r.value)).toEqual([8420, 10500]);
+  });
+
   it("skips a brand-18 day only when another connected source has steps that day", async () => {
     const prisma = getPrismaClient();
     // Apple Health delivered the 11th; the 10th holds only a hand-entered

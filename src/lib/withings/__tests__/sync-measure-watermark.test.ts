@@ -178,7 +178,7 @@ describe("syncUserMeasurements — watermark hold on hard row failure (F4)", () 
         value: 60,
         measuredAt: new Date("2026-05-16T08:05:00Z"),
       },
-    ] as never);
+    ]);
     // The weight is stored with an older value; its update hard-fails (a
     // transient DB error). The pulse is new and inserts.
     vi.mocked(prisma.measurement.findMany).mockResolvedValue([
@@ -215,7 +215,7 @@ describe("syncUserMeasurements — watermark hold on hard row failure (F4)", () 
         value: 80,
         measuredAt: new Date("2026-05-16T08:00:00Z"),
       },
-    ] as never);
+    ]);
     // A concurrent run inserted the same reading first: the batched insert
     // skips it as a duplicate.
     vi.mocked(prisma.measurement.createManyAndReturn).mockResolvedValueOnce(
@@ -234,6 +234,30 @@ describe("syncUserMeasurements — watermark hold on hard row failure (F4)", () 
     expect(recordSyncFailure).not.toHaveBeenCalled();
   });
 
+  it("counts a re-read of an unchanged stored reading as 0 imported", async () => {
+    const measuredAt = new Date("2026-05-16T08:00:00Z");
+    vi.mocked(fetchMeasurements).mockResolvedValue([
+      { type: "WEIGHT", value: 80, measuredAt },
+    ]);
+    vi.mocked(prisma.measurement.findMany).mockResolvedValue([
+      {
+        id: "m-weight",
+        type: "WEIGHT",
+        measuredAt,
+        value: 80,
+        deletedAt: null,
+      },
+    ] as never);
+
+    const result = await syncUserMeasurements("user-1");
+
+    expect(result).toEqual({ imported: 0, failed: false });
+    expect(prisma.measurement.update).not.toHaveBeenCalled();
+    expect(recordSyncSuccess).toHaveBeenCalledWith("user-1", "withings", {
+      leg: "measures",
+    });
+  });
+
   it("stamps the watermark + success on a clean run", async () => {
     vi.mocked(fetchMeasurements).mockResolvedValue([
       {
@@ -241,7 +265,7 @@ describe("syncUserMeasurements — watermark hold on hard row failure (F4)", () 
         value: 80,
         measuredAt: new Date("2026-05-16T08:00:00Z"),
       },
-    ] as never);
+    ]);
 
     const { imported } = await syncUserMeasurements("user-1");
 
@@ -292,7 +316,7 @@ describe("syncUserMeasurements — watermark hold on hard row failure (F4)", () 
         value: 80,
         measuredAt: new Date("2026-05-16T08:00:00Z"),
       },
-    ] as never);
+    ]);
 
     await syncUserMeasurements("user-1");
 

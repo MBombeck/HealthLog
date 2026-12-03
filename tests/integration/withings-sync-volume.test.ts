@@ -149,7 +149,9 @@ describe("Withings full sync at account volume", () => {
       `withings full sync: ${all.length} measures first run ${firstMs.toFixed(0)} ms, re-read ${secondMs.toFixed(0)} ms`,
     );
 
-    expect(second).toEqual({ imported: reread.length, failed: false });
+    // Only the corrected, the resurrected and the new reading count; the
+    // unchanged rest of the history is not imported again.
+    expect(second).toEqual({ imported: 3, failed: false });
     const stored = await prisma.measurement.findMany({
       where: {
         userId: USER,

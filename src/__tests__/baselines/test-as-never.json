@@ -514,7 +514,7 @@
     "lib/withings/__tests__/subscription-state.test.ts": 8,
     "lib/withings/__tests__/sync-activity.test.ts": 37,
     "lib/withings/__tests__/sync-ecg.test.ts": 12,
-    "lib/withings/__tests__/sync-measure-watermark.test.ts": 14,
+    "lib/withings/__tests__/sync-measure-watermark.test.ts": 11,
     "lib/withings/__tests__/sync-plan.test.ts": 13,
     "lib/withings/__tests__/sync-plausibility.test.ts": 10,
     "lib/withings/__tests__/sync-sleep.test.ts": 23,
