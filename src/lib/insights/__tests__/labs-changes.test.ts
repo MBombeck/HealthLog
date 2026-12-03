@@ -197,7 +197,9 @@ describe("summariseLabChanges", () => {
   });
 
   it("reads a converted value at the precision its report printed", () => {
-    // 104.83 nmol/L converted to ng/mL is 41.999198717948715.
+    // 104.83 nmol/L converted to ng/mL is 41.999198717948715. The report's
+    // step of 0.01 nmol/L is 0.004 ng/mL, so the reading is 42.00 ng/mL,
+    // not a 41.999 whose tail reads as float noise.
     const out = summariseLabChanges(
       [
         row("Vitamin D", 41.999198717948715, "2026-06-01", {
@@ -210,9 +212,9 @@ describe("summariseLabChanges", () => {
     );
     expect(out.changes).toEqual([
       expect.objectContaining({
-        latest: 41.999,
+        latest: 42,
         previous: 30,
-        delta: 11.999,
+        delta: 12,
         direction: "up",
       }),
     ]);

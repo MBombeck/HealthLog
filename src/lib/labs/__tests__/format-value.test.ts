@@ -42,6 +42,26 @@ describe("lab value formatting", () => {
     expect(formatLabValue(12.5 * 88.4, en, 12.5)).toBe("1,105");
   });
 
+  it("never shows a conversion tail that reads as float noise", () => {
+    // 104.83 nmol/L of vitamin D is 41.9992 ng/mL. The report's step of
+    // 0.01 nmol/L is 0.004 ng/mL, so two decimals carry it: 42.00, printed
+    // without its trailing zeros. It used to read "41.999".
+    expect(formatLabValue(104.83 / 2.496, en, 104.83)).toBe("42");
+    expect(formatLabValue(104.8 / 2.496, en, 104.8)).toBe("42");
+    expect(formatLabValue(104.87 / 2.496, en, 104.87)).toBe("42.02");
+    // The other direction gains a decade, and loses no printed digit.
+    expect(formatLabValue(42.55 * 2.496, en, 42.55)).toBe("106.2");
+    // A power-of-ten scale keeps exactly the printed digits.
+    expect(formatLabValue(104.83 / 10, en, 104.83)).toBe("10.483");
+    expect(formatLabValue(0.5 / 10, en, 0.5)).toBe("0.05");
+  });
+
+  it("keeps a genuinely precise reading's digits", () => {
+    expect(formatLabValue(0.05, en)).toBe("0.05");
+    expect(formatLabValue(41.999, en)).toBe("41.999");
+    expect(formatLabValue(0.5 / 10, en)).toBe("0.05");
+  });
+
   it("formats a numeric reading with its unit and leaves a qualitative one verbatim", () => {
     expect(
       formatLabReading({ value: 61.3, valueText: null, unit: "kg" }, labNumber),
