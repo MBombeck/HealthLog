@@ -231,7 +231,8 @@ describe("WHOOP recovery cursor durability (real Postgres)", () => {
     expect(succeeded.resourceCursors).not.toEqual({ recovery: oldCursor });
     expect(await prisma.measurement.count({ where: { userId } })).toBe(5);
 
-    expect(await syncUserRecovery(userId)).toBe(5);
+    // The same recovery again writes nothing.
+    expect(await syncUserRecovery(userId)).toBe(0);
     expect(await prisma.measurement.count({ where: { userId } })).toBe(5);
   });
 });

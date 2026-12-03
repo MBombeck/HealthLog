@@ -8,6 +8,7 @@ import {
   reconcileExternalMeasurement,
   type ExternalMeasurementWrite,
 } from "../reconcile-external-measurement";
+import { verdictChangedRows } from "../reconcile-rules";
 
 function desired(
   overrides: Partial<ExternalMeasurementWrite> = {},
@@ -294,10 +295,7 @@ describe("reconcileExternalMeasurement", () => {
 
     expect(verdict).toMatchObject({
       status: "duplicate",
-      row: {
-        id: "native-natural",
-        aggregationProvenance: "HEALTHKIT_STATISTICS",
-      },
+      row: { id: "native-natural" },
       retiredCollisionId: "xml-external",
     });
     expect(measurement.update).toHaveBeenCalledTimes(1);
@@ -485,5 +483,88 @@ describe("reconcileExternalMeasurement — plausibility gate", () => {
       ],
     });
     expect(event.getLevel()).toBe("warn");
+  });
+
+  describe("a re-read of the reading the row already holds", () => {
+    const held = () =>
+      row({
+        id: "held",
+        value: 42,
+        measuredAt: new Date("2026-07-20T06:30:00.000Z"),
+        externalSourceVersion: "v2",
+      });
+
+    it("writes nothing and answers duplicate", async () => {
+      const { tx, measurement } = transaction([held()]);
+
+      const verdict = await reconcileExternalMeasurement(tx, desired(), {
+        exactExternalMatch: "update",
+      });
+
+      expect(verdict).toEqual({
+        status: "duplicate",
+        row: {
+          id: "held",
+          type: "SLEEP_DURATION",
+          measuredAt: new Date("2026-07-20T06:30:00.000Z"),
+          externalId: "sleep:new",
+        },
+      });
+      expect(verdictChangedRows(verdict)).toBe(false);
+      expect(measurement.update).not.toHaveBeenCalled();
+      expect(measurement.create).not.toHaveBeenCalled();
+    });
+
+    it("overwrites once when one written column moved", async () => {
+      for (const change of [
+        { value: 43 },
+        { unit: "min" },
+        { externalSourceVersion: "v3" },
+        { deviceType: null },
+      ]) {
+        const { tx, measurement } = transaction([held()]);
+        measurement.update.mockResolvedValue(held());
+
+        const verdict = await reconcileExternalMeasurement(
+          tx,
+          desired(change),
+          { exactExternalMatch: "update" },
+        );
+
+        expect(verdict, JSON.stringify(change)).toMatchObject({
+          status: "updated",
+          dirtyIdentities: [
+            {
+              type: "SLEEP_DURATION",
+              measuredAt: new Date("2026-07-20T06:30:00.000Z"),
+            },
+          ],
+        });
+        expect(verdictChangedRows(verdict)).toBe(true);
+        expect(measurement.update).toHaveBeenCalledTimes(1);
+      }
+    });
+
+    it("still resurrects a tombstoned row holding the same values", async () => {
+      for (const tombstone of [
+        { deletedAt: new Date("2026-07-21T00:00:00.000Z") },
+        {
+          deletedAt: new Date("2026-07-21T00:00:00.000Z"),
+          appleHealthDeletedAt: new Date("2026-07-21T00:00:00.000Z"),
+        },
+      ]) {
+        const { tx, measurement } = transaction([
+          row({ ...held(), ...tombstone }),
+        ]);
+        measurement.update.mockResolvedValue(held());
+
+        const verdict = await reconcileExternalMeasurement(tx, desired(), {
+          exactExternalMatch: "update",
+        });
+
+        expect(verdict.status).toBe("resurrected");
+        expect(measurement.update).toHaveBeenCalledTimes(1);
+      }
+    });
   });
 });

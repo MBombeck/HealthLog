@@ -62,6 +62,7 @@ import {
   MeasurementReconciliationError,
   reconcileExternalMeasurements,
 } from "@/lib/measurements/reconcile-external-measurement";
+import { verdictChangedRows } from "@/lib/measurements/reconcile-rules";
 import {
   fetchActivities,
   fetchCardioLoads,
@@ -418,10 +419,11 @@ export async function upsertPolarMeasurements(
   for (let index = 0; index < readings.length; index++) {
     const reading = readings[index]!;
     const verdict = verdicts[index]!;
-    // Refused by the plausibility gate: nothing was written and nothing was
-    // touched, so the reading counts as neither imported nor a rollup dirt
-    // mark. The drop is already on the wide event.
-    if (verdict.status === "rejected_range") continue;
+    // Refused by the plausibility gate, or the same reading the row already
+    // holds: nothing was written and nothing was touched, so the reading
+    // counts as neither imported nor a rollup dirt mark. A refusal is
+    // already on the wide event.
+    if (!verdictChangedRows(verdict)) continue;
     for (const dirty of verdict.dirtyIdentities ?? []) {
       touched.push(dirty);
     }
