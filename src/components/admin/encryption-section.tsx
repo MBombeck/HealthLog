@@ -185,6 +185,7 @@ export function EncryptionSection() {
           <SettingsCardHeader
             icon={ShieldCheck}
             title={t("admin.section.encryption.coverageTitle")}
+            description={t("admin.section.encryption.coverageDescription")}
           />
           <p className="text-sm">
             {t("admin.section.encryption.coverageDetail")}
@@ -220,6 +221,7 @@ export function EncryptionSection() {
         <SettingsCardHeader
           icon={ShieldCheck}
           title={t("admin.section.encryption.coverageTitle")}
+          description={t("admin.section.encryption.coverageDescription")}
         />
         <p className="text-sm">
           {t("admin.section.encryption.coverageDetail")}
@@ -287,6 +289,7 @@ export function EncryptionSection() {
         <SettingsCardHeader
           icon={KeyRound}
           title={t("admin.section.encryption.rotationTitle")}
+          description={t("admin.section.encryption.rotationDescription")}
         />
         <div className="text-muted-foreground space-y-1 text-sm">
           <p>
@@ -354,6 +357,7 @@ export function EncryptionSection() {
         <SettingsCardHeader
           icon={ShieldCheck}
           title={t("admin.section.encryption.columnsTitle")}
+          description={t("admin.section.encryption.columnsDescription")}
         />
         <ColumnCoverage columns={columns} activeKeyId={s.activeKeyId} />
       </SettingsCard>
@@ -473,6 +477,7 @@ export function ColumnCoverage({
                 type="button"
                 variant="outline"
                 size="sm"
+                className="min-h-11 sm:min-h-9"
                 onClick={() => setShowAll((prev) => !prev)}
                 aria-pressed={showAll}
                 data-testid="encryption-columns-show-all"

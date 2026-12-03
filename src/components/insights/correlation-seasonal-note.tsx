@@ -63,7 +63,7 @@ export function CorrelationSeasonalNote({
         data-slot="correlation-seasonal-note-dismiss"
         // 44 px on a phone like every other mobile action; the negative
         // margin keeps the row as tall as the text needs.
-        className="-my-2 shrink-0"
+        className="-my-2 size-11 shrink-0 sm:size-9"
       >
         <X className="size-4" aria-hidden="true" />
       </Button>

@@ -362,7 +362,7 @@ export function DocumentSourcePicker({
         <Button
           type="button"
           size="sm"
-          className="shrink-0"
+          className="min-h-11 shrink-0 sm:min-h-9"
           onClick={startOver}
           data-slot="document-source-pick-more"
         >
@@ -372,7 +372,7 @@ export function DocumentSourcePicker({
         <Button
           type="button"
           size="sm"
-          className="shrink-0"
+          className="min-h-11 shrink-0 sm:min-h-9"
           disabled={running || selected.size === 0}
           onClick={() => void runImport()}
           data-slot="document-source-import"
@@ -400,6 +400,7 @@ export function DocumentSourcePicker({
         onOpenChange(next);
       }}
       title={t("documents.sourcePicker.title", { name })}
+      description={t("documents.sourcePicker.description")}
       contentWidth="lg"
       footer={footer}
     >
@@ -647,7 +648,7 @@ export function DocumentSourcePicker({
             type="button"
             variant="outline"
             size="sm"
-            className="w-full"
+            className="min-h-11 w-full sm:min-h-9"
             disabled={search.isFetchingNextPage}
             onClick={() => void search.fetchNextPage()}
           >

@@ -160,6 +160,7 @@ function ShareLinksCard() {
           anchor="share-links-active"
           icon={List}
           title={t("settings.sharing.activeTitle")}
+          description={t("settings.sharing.activeDescription")}
         />
         {isError ? (
           // A read failure must not read as "no active links" on a clinical
@@ -254,7 +255,7 @@ function ShareLinksCard() {
                           revokeMutation.variables === link.id
                         }
                         size="sm"
-                        className="ml-auto flex w-fit"
+                        className="ml-auto flex min-h-11 w-fit sm:min-h-9"
                         icon={<Trash2 className="h-3.5 w-3.5" />}
                         destructive
                       />
@@ -310,6 +311,7 @@ function ShareLinksCard() {
                               type="button"
                               variant="outline"
                               size="sm"
+                              className="min-h-11 sm:min-h-9"
                               data-testid={`share-reselect-${link.id}`}
                               onClick={() => {
                                 setPrefill(prefillFrom(link));

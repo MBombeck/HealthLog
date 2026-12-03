@@ -150,6 +150,10 @@ export function RhythmEventsCard({
         title={t("insights.rhythmEvents.sectionTitle")}
       />
       <InsightSectionCard slot="rhythm-events-card">
+        <p className="text-muted-foreground text-sm">
+          {t("insights.rhythmEvents.sectionIntro")}
+        </p>
+
         <ol data-slot="rhythm-events-timeline" className="space-y-3">
           {data.events.map((event) => {
             const Icon = EVENT_ICONS[event.type] ?? Activity;

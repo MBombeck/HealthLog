@@ -342,7 +342,7 @@ function MeasurementListPagination({
       <div className="flex gap-1">
         <Button
           variant="ghost"
-          size="icon"
+          size="icon-lg"
           disabled={page <= 1}
           onClick={() => goToPage((p) => p - 1)}
           aria-label={t("measurements.previousPage")}
@@ -351,7 +351,7 @@ function MeasurementListPagination({
         </Button>
         <Button
           variant="ghost"
-          size="icon"
+          size="icon-lg"
           disabled={page >= totalPages}
           onClick={() => goToPage((p) => p + 1)}
           aria-label={t("measurements.nextPage")}

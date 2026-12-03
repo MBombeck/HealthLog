@@ -368,7 +368,12 @@ export function AppleHealthCard({ enabled }: { enabled: boolean }) {
   const connected = isError || health !== null;
 
   const importLink = (
-    <Button asChild variant="outline" size="sm" className="w-full sm:w-auto">
+    <Button
+      asChild
+      variant="outline"
+      size="sm"
+      className="min-h-11 w-full sm:min-h-9 sm:w-auto"
+    >
       <Link
         href="/settings/export#settings-section-import-title"
         data-testid="apple-health-import-link"
@@ -400,6 +405,9 @@ export function AppleHealthCard({ enabled }: { enabled: boolean }) {
               <li>{t("settings.appleHealth.backgroundStep")}</li>
             </ol>
           </div>
+          <p className="text-muted-foreground text-xs">
+            {t("settings.appleHealth.importNote")}
+          </p>
         </div>
       }
       connectAction={importLink}

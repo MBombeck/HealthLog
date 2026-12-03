@@ -52,7 +52,7 @@ export function ReadinessCard({
             <Button
               variant="ghost"
               size="icon-sm"
-              className="-my-1.5 -mr-1.5"
+              className="-my-1.5 -mr-1.5 size-11 sm:size-8"
               aria-label={t("timeline.readiness.card.dismiss")}
               onClick={onDismiss}
               data-slot="timeline-readiness-card-dismiss"

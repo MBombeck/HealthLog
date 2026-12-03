@@ -38,7 +38,7 @@ export function ScrollToBottomButton({
       tabIndex={visible ? undefined : -1}
       onClick={onClick}
       className={cn(
-        "absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full shadow-md",
+        "absolute bottom-3 left-1/2 z-10 size-11 -translate-x-1/2 rounded-full shadow-md sm:size-9",
         // Opaque in both themes: it floats over prose, which must not show
         // through (the outline variant's dark fill is translucent).
         "bg-background dark:bg-background dark:hover:bg-accent",

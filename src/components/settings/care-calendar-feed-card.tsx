@@ -114,7 +114,11 @@ export function CareCalendarFeedCard() {
   const feed = status.data?.feed;
   return (
     <SettingsCard data-slot="care-calendar-feed">
-      <SettingsCardHeader icon={CalendarSync} title={t("careFeed.title")} />
+      <SettingsCardHeader
+        icon={CalendarSync}
+        title={t("careFeed.title")}
+        description={t("careFeed.description")}
+      />
       {status.isError ? (
         <QueryErrorCard
           error={status.error}
@@ -247,7 +251,7 @@ function LinkPanel({ minted }: { minted: CareFeedMinted }) {
         <Button
           variant="outline"
           size="sm"
-          className="w-full sm:w-auto"
+          className="min-h-11 w-full sm:w-auto"
           onClick={() => void handleCopy()}
         >
           {t("cycle.feed.copy")}
@@ -256,7 +260,7 @@ function LinkPanel({ minted }: { minted: CareFeedMinted }) {
           variant="outline"
           size="sm"
           asChild
-          className="w-full sm:w-auto"
+          className="min-h-11 w-full sm:w-auto"
         >
           <a href={minted.webcalUrl}>{t("cycle.feed.openInCalendar")}</a>
         </Button>

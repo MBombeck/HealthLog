@@ -51,6 +51,7 @@ export function NavCountsSwitch({
       id="nav-counts-switch"
       data-testid="settings-nav-counts-switch"
       label={t("settings.displayCard.navCountsLabel")}
+      description={t("settings.displayCard.navCountsDescription")}
       checked={checked}
       disabled={!isAuthenticated || mutation.isPending}
       onCheckedChange={(next) => {

@@ -91,6 +91,7 @@ export function DocumentFactsReadActions({
             variant="outline"
             size="sm"
             data-slot="document-facts-extract"
+            className="min-h-11 sm:min-h-9"
             onClick={() =>
               storedExtract.mutate(
                 { documentId },
@@ -139,6 +140,7 @@ export function DocumentFactsReadActions({
             variant="outline"
             size="sm"
             data-slot="document-facts-read-locally"
+            className="min-h-11 sm:min-h-9"
             onClick={() =>
               localValues.mutate(
                 { documentId },

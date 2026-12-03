@@ -43,7 +43,11 @@ export function ConfirmAccessClient({ returnTo }: { returnTo: string | null }) {
         <>
           <p className="text-sm">{t("auth.confirmAccess.body")}</p>
           <div>
-            <Button onClick={() => void confirm()} disabled={busy}>
+            <Button
+              onClick={() => void confirm()}
+              disabled={busy}
+              className="min-h-11 sm:min-h-9"
+            >
               {busy && (
                 <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
               )}

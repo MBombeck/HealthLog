@@ -133,7 +133,7 @@ export function CoachDrawerBody({
                 aria-label={t("insights.coach.hideConversations")}
                 aria-expanded={historyOpen}
                 title={t("insights.coach.hideConversations")}
-                className="text-muted-foreground hover:text-foreground -mr-1 shrink-0"
+                className="text-muted-foreground hover:text-foreground -mr-1 size-9 shrink-0"
               >
                 <PanelLeftClose className="size-4" aria-hidden="true" />
               </Button>
@@ -181,7 +181,7 @@ export function CoachDrawerBody({
                 onClick={onHistoryClick}
                 data-slot="coach-drawer-history-tray-trigger"
                 aria-label={t("insights.coach.historyTitle")}
-                className="text-muted-foreground hover:text-foreground gap-1.5 text-xs lg:hidden"
+                className="text-muted-foreground hover:text-foreground min-h-11 gap-1.5 text-xs lg:hidden"
               >
                 <MessagesSquare className="size-4" aria-hidden="true" />
                 {t("insights.coach.historyTitle")}
@@ -195,7 +195,7 @@ export function CoachDrawerBody({
                 aria-label={t("insights.coach.showConversations")}
                 aria-expanded={historyOpen}
                 className={cn(
-                  "text-muted-foreground hover:text-foreground hidden gap-1.5 text-xs lg:flex",
+                  "text-muted-foreground hover:text-foreground hidden min-h-11 gap-1.5 text-xs lg:flex",
                   railExpanded && "lg:hidden",
                 )}
               >
@@ -210,7 +210,7 @@ export function CoachDrawerBody({
               onClick={onHistoryClick}
               data-slot="coach-drawer-history-tray-trigger"
               aria-label={t("insights.coach.historyTitle")}
-              className="text-muted-foreground hover:text-foreground gap-1.5 text-xs"
+              className="text-muted-foreground hover:text-foreground min-h-11 gap-1.5 text-xs"
             >
               <MessagesSquare className="size-4" aria-hidden="true" />
               {t("insights.coach.historyTitle")}
@@ -224,7 +224,7 @@ export function CoachDrawerBody({
             onClick={onOpenSourcesTray}
             data-slot="coach-drawer-sources-tray-trigger"
             aria-label={t("insights.coach.sourcesTitle")}
-            className="text-muted-foreground hover:text-foreground ml-auto gap-1.5 text-xs"
+            className="text-muted-foreground hover:text-foreground ml-auto min-h-11 gap-1.5 text-xs"
           >
             {t("insights.coach.sourcesTitle")}
             <ChevronLeft className="size-4" aria-hidden="true" />

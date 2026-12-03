@@ -86,6 +86,7 @@ export function DoseSnoozeCard({
         icon={BellRing}
         title={t("settings.sections.notifications.snooze.title")}
         titleId="settings-dose-snooze-title"
+        description={t("settings.sections.notifications.snooze.description")}
       />
       <CardQueryBody query={prefs} slot="dose-snooze">
         <div className="flex min-h-11 items-center justify-between gap-3">

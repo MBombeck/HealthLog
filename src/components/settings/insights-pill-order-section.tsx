@@ -264,6 +264,7 @@ export function InsightsPillOrderSection({ id }: { id?: string }) {
         icon={ListOrdered}
         titleId="insights-pill-order-title"
         title={t("insights.pillOrder.title")}
+        description={t("insights.pillOrder.description")}
       />
       <p className="text-sm">{t("insights.pillOrder.detail")}</p>
 

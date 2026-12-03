@@ -368,6 +368,7 @@ export function ScoreSection() {
               icon={Gauge}
               titleId="score-config-title"
               title={t("settings.sections.score.card.title")}
+              description={t("settings.sections.score.card.description")}
             />
 
             <div className="space-y-6">
@@ -408,6 +409,7 @@ export function ScoreSection() {
                   variant="outline"
                   disabled={busy}
                   data-slot="score-config-preset-all"
+                  className="min-h-11 sm:min-h-9"
                   onClick={() => {
                     setRefusal(null);
                     setDraft([...SCORE_PILLAR_IDS]);
@@ -421,6 +423,7 @@ export function ScoreSection() {
                   variant="outline"
                   disabled={busy || !dirty}
                   data-slot="score-config-preset-current"
+                  className="min-h-11 sm:min-h-9"
                   onClick={() => {
                     setRefusal(null);
                     setDraft([...serverSelection]);

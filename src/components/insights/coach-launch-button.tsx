@@ -127,7 +127,7 @@ export function CoachLaunchButton({
       onClick={() =>
         launch.askCoach(prefill ?? null, scope, autoSend, null, workoutId)
       }
-      className={cn("inline-flex gap-2 self-end", className)}
+      className={cn("inline-flex h-10 gap-2 self-end", className)}
     >
       <CoachIcon className="size-4" aria-hidden="true" />
       <span>{accessibleLabel}</span>

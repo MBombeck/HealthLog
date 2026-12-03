@@ -165,6 +165,7 @@ export function EncounterSheet({
           </Button>
           <Button
             type="button"
+            className="min-h-11"
             data-slot="encounter-save"
             disabled={!dateUsable || pending}
             onClick={() => void submit()}
@@ -198,6 +199,7 @@ export function EncounterSheet({
                 type="button"
                 variant="destructive"
                 size="sm"
+                className="min-h-11"
                 data-slot="encounter-delete"
               >
                 <Trash2 className="size-4" aria-hidden />

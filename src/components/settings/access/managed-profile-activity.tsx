@@ -41,12 +41,15 @@ export function ManagedProfileActivityEntry({
           <h3 className="text-sm font-medium">
             {t("recordSharing.managedActivity.title", { name: profileName })}
           </h3>
+          <p className="text-muted-foreground text-xs">
+            {t("recordSharing.managedActivity.hint")}
+          </p>
         </div>
         <Button
           type="button"
           variant="outline"
           size="sm"
-          className="shrink-0"
+          className="min-h-11 shrink-0 sm:min-h-9"
           data-slot="managed-profile-activity-toggle"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}

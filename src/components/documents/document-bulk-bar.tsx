@@ -54,6 +54,9 @@ export interface BulkEncounterOption {
   label: string;
 }
 
+/** Shared shape of the leading verbs: icon-only below `lg`, labelled from it. */
+const VERB_CLASS = "min-h-11 min-w-11 sm:min-h-9 sm:min-w-9";
+
 function VerbLabel({ children }: { children: string }) {
   // Icon-only again while a day is docked: the bar then shares the width
   // with the day panel and the labelled row would no longer fit one line.
@@ -79,6 +82,7 @@ function BulkShareButton({
       size="sm"
       disabled={busy}
       onClick={onShare}
+      className={VERB_CLASS}
       data-slot="document-bulk-share"
       aria-label={t("documents.bulk.share")}
       title={t("documents.bulk.share")}
@@ -159,7 +163,7 @@ export function DocumentBulkBar({
           <Button
             variant="ghost"
             size="icon"
-            className="text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground size-11 sm:size-9"
             onClick={onClear}
             data-slot="document-bulk-clear"
             aria-label={t("documents.selection.clear")}
@@ -179,6 +183,7 @@ export function DocumentBulkBar({
                 variant="outline"
                 size="sm"
                 disabled={busy}
+                className={VERB_CLASS}
                 data-slot="document-bulk-set-kind"
                 aria-label={t("documents.bulk.setKind")}
                 title={t("documents.bulk.setKind")}
@@ -207,6 +212,7 @@ export function DocumentBulkBar({
                   variant="outline"
                   size="sm"
                   disabled={busy}
+                  className={VERB_CLASS}
                   data-slot="document-bulk-link-condition"
                   aria-label={t("documents.bulk.linkCondition")}
                   title={t("documents.bulk.linkCondition")}
@@ -235,6 +241,7 @@ export function DocumentBulkBar({
                   variant="outline"
                   size="sm"
                   disabled={busy}
+                  className={VERB_CLASS}
                   data-slot="document-bulk-link-visit"
                   aria-label={t("documents.bulk.linkVisit")}
                   title={t("documents.bulk.linkVisit")}
@@ -267,7 +274,7 @@ export function DocumentBulkBar({
             size="sm"
             disabled={busy}
             onClick={onRequestDelete}
-            className="ml-auto"
+            className={cn("ml-auto", VERB_CLASS)}
             data-slot="document-bulk-delete"
             aria-label={t("documents.bulk.delete")}
             title={t("documents.bulk.delete")}

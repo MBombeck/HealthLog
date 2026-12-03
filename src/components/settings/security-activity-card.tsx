@@ -108,6 +108,7 @@ export function SecurityActivityCard({
             />
           </button>
         }
+        description={t("settings.security.activityDescription")}
       />
       <div id={regionId} hidden={!open} className="space-y-4">
         {isLoading && (

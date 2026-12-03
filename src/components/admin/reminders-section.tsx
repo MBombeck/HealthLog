@@ -73,6 +73,7 @@ export function RemindersSection() {
         <SettingsCardHeader
           icon={Bell}
           title={t("admin.medicationReminders")}
+          description={t("admin.medicationRemindersDescription")}
         />
 
         <div className="space-y-3">

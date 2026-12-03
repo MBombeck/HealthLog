@@ -146,6 +146,9 @@ export function WebhookCard({ isAuthenticated }: { isAuthenticated: boolean }) {
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
                 />
+                <p className="text-muted-foreground text-xs">
+                  {t("settings.webhookUrlHint")}
+                </p>
               </div>
               <div className="space-y-2 sm:col-span-2">
                 <Label htmlFor="webhook-format">

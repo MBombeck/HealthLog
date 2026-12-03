@@ -107,7 +107,7 @@ function DeleteUserButton({ user }: { user: AdminUser }) {
         slot="admin-user-delete"
         variant="ghost"
         size="sm"
-        className="text-muted-foreground hover:text-foreground px-2 text-xs"
+        className="text-muted-foreground hover:text-foreground min-h-11 min-w-11 px-2 text-xs"
         icon={<Trash2 className="h-3 w-3" aria-hidden="true" />}
         label=""
         ariaLabel={t("admin.section.users.deleteUser")}

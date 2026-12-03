@@ -85,7 +85,7 @@ export function SuggestedReplies({
           // past the column at 390 px. Keyboard focus is the Coach's
           // neutral ring, not the primitive's purple one.
           className={cn(
-            "border-border text-foreground/80 hover:text-foreground hover:bg-muted desk:min-h-control h-auto min-h-11 max-w-full rounded-full px-3 py-1.5 text-left text-sm leading-snug font-normal whitespace-normal shadow-none",
+            "border-border text-foreground/80 hover:text-foreground hover:bg-muted h-auto min-h-11 max-w-full rounded-full px-3 py-1.5 text-left text-sm leading-snug font-normal whitespace-normal shadow-none sm:min-h-9",
             COACH_FOCUS_RING,
           )}
           data-reply-id={reply.id}

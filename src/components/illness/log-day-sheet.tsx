@@ -286,6 +286,7 @@ export function LogDaySheet({
       open={open}
       onOpenChange={onOpenChange}
       title={t("illness.sheet.title", { date: selectedDate })}
+      description={t("illness.sheet.description")}
       footer={
         <>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

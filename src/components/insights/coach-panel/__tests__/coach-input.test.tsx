@@ -190,7 +190,7 @@ describe("<CoachInput>", () => {
   it("sizes the send control to the 44px tap-target floor on phones", () => {
     // v1.18.7 — the composer controls (send / stop / mic) must clear the
     // 44px WCAG 2.5.5 floor on phones and condense at `sm:` upward. Guard
-    // the `icon` size (44 px under a finger, 36 px on a desktop) so a future restyle can't quietly
+    // the `size-11 sm:size-9` pattern so a future restyle can't quietly
     // drop the send button back to 36px.
     const html = render(
       <CoachInput value="Hi" onChange={() => {}} onSubmit={() => {}} />,
@@ -198,8 +198,8 @@ describe("<CoachInput>", () => {
     const sendTag = html.match(
       /<button[^>]*data-slot="coach-input-send"[^>]*>/,
     );
-    expect(sendTag?.[0]).toMatch(/\bpointer-coarse:min-h-11\b/);
-    expect(sendTag?.[0]).toMatch(/data-size="icon"/);
+    expect(sendTag?.[0]).toMatch(/\bsize-11\b/);
+    expect(sendTag?.[0]).toMatch(/\bsm:size-9\b/);
   });
 
   it("sizes the stop control to the 44px tap-target floor on phones", () => {
@@ -216,8 +216,8 @@ describe("<CoachInput>", () => {
     const stopTag = html.match(
       /<button[^>]*data-slot="coach-input-stop"[^>]*>/,
     );
-    expect(stopTag?.[0]).toMatch(/\bpointer-coarse:min-h-11\b/);
-    expect(stopTag?.[0]).toMatch(/data-size="icon"/);
+    expect(stopTag?.[0]).toMatch(/\bsize-11\b/);
+    expect(stopTag?.[0]).toMatch(/\bsm:size-9\b/);
   });
 
   it("invokes onChange when the parent passes a controlled handler", () => {
@@ -313,8 +313,8 @@ describe("<CoachInput>", () => {
     const attach = html.match(
       /<button[^>]*data-slot="coach-input-attach"[^>]*>/,
     );
-    expect(attach?.[0]).toMatch(/\bpointer-coarse:min-h-11\b/);
-    expect(attach?.[0]).toMatch(/data-size="icon"/);
+    expect(attach?.[0]).toMatch(/\bsize-11\b/);
+    expect(attach?.[0]).toMatch(/\bsm:size-9\b/);
   });
 
   it("renders the textarea at rows=1 initial state (W5 auto-grow baseline)", () => {

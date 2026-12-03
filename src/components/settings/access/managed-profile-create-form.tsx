@@ -216,12 +216,20 @@ export function ManagedProfileCreateForm({
             data-testid="managed-profile-dob-input"
             value={dateOfBirth}
             onChange={setDateOfBirth}
+            aria-describedby="managed-profile-dob-hint"
           />
+          <p
+            id="managed-profile-dob-hint"
+            className="text-muted-foreground text-xs"
+          >
+            {t("recordSharing.managed.dobHint")}
+          </p>
         </FieldGroup>
 
         <FieldGroup
           htmlFor="managed-profile-locale"
           label={t("recordSharing.managed.localeLabel")}
+          hint={t("recordSharing.managed.localeHint")}
         >
           <NativeSelect
             id="managed-profile-locale"
@@ -266,6 +274,7 @@ export function ManagedProfileCreateForm({
               setTimezone(next);
               setError(null);
             }}
+            hint={t("recordSharing.managed.timezoneHint")}
           />
           {/* The picker's own list comes from the engine, so the select branch
             cannot produce an unknown zone. Its free-text fallback (older

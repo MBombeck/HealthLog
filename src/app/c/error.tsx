@@ -28,7 +28,11 @@ export default function ClinicianShareError({
         <p className="text-muted-foreground text-sm">
           {t("clinicianView.loadError.description")}
         </p>
-        <Button onClick={() => reset()} className="w-full" variant="outline">
+        <Button
+          onClick={() => reset()}
+          className="min-h-11 w-full sm:min-h-9"
+          variant="outline"
+        >
           {t("clinicianView.loadError.retry")}
         </Button>
       </div>

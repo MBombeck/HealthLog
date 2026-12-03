@@ -254,6 +254,7 @@ export function CustomMetricHistoryList({
                   <Button
                     size="icon"
                     variant="ghost"
+                    className="size-11 sm:size-9"
                     onClick={() => openEdit(r)}
                     aria-label={t("customMetrics.entry.edit")}
                   >
@@ -267,6 +268,7 @@ export function CustomMetricHistoryList({
                       "customMetrics.entry.deleteConfirmDescription",
                     )}
                     confirmLabel={t("customMetrics.entry.delete")}
+                    className="size-11 sm:size-9"
                     iconClassName="h-4 w-4"
                   />
                 </div>
@@ -282,6 +284,7 @@ export function CustomMetricHistoryList({
           if (!open) closeEdit();
         }}
         title={t("customMetrics.entry.editTitle")}
+        description={t("customMetrics.entry.editDescription")}
       >
         <form onSubmit={submitEdit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">

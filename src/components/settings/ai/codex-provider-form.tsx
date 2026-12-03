@@ -165,7 +165,9 @@ export function CodexProviderForm({
           tone={isConnected ? "active" : status === "expired" ? "error" : "off"}
         />
       </div>
-
+      <p className="text-muted-foreground text-xs">
+        {t("settings.ai.codex.modelSlugBody")}
+      </p>
       {settings?.lastInsightAt && (
         <p className="text-muted-foreground text-xs">
           {t("settings.ai.codex.lastInsight", {
@@ -200,7 +202,7 @@ export function CodexProviderForm({
           destructive
           variant="outline"
           size="sm"
-          className="text-destructive shrink-0"
+          className="text-destructive min-h-11 shrink-0 sm:min-h-9"
           icon={<Trash2 className="h-4 w-4" />}
           label={t("settings.ai.codex.disconnectButton")}
           title={t("settings.ai.codex.disconnectTitle")}

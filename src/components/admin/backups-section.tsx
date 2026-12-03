@@ -10,7 +10,7 @@
  */
 
 import { useQuery } from "@tanstack/react-query";
-import { Database, Loader2, PlayCircle } from "lucide-react";
+import { BookOpen, Database, Loader2, PlayCircle } from "lucide-react";
 
 import { BackupPassActivityNotice } from "@/components/admin/backup-pass-activity";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
@@ -92,6 +92,22 @@ export function BackupsSection() {
             </Badge>
           ) : null
         }
+        description={
+          <p>
+            {t("admin.section.backups.description")}{" "}
+            {/* External docs link — `noopener noreferrer` because this
+                leaves the admin shell. */}
+            <a
+              href="https://docs.healthlog.dev/guides/backups/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary inline-flex items-center gap-1 underline-offset-2 hover:underline"
+            >
+              <BookOpen className="h-3 w-3" aria-hidden="true" />
+              {t("admin.section.backups.docsLink")}
+            </a>
+          </p>
+        }
       />
 
       {data?.database ? (
@@ -165,6 +181,7 @@ export function BackupsSection() {
                 data-testid="backup-run-now-empty"
                 disabled={runBackup.isPending}
                 onClick={() => runBackup.mutate()}
+                className="min-h-11"
               >
                 {runBackup.isPending ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />

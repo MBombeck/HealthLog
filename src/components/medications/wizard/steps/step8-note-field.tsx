@@ -30,6 +30,9 @@ export function Step8NoteField({ payload, applyPartial }: StepProps) {
         aria-describedby="wizard-note-helper"
         data-slot="wizard-note-input"
       />
+      <p id="wizard-note-helper" className="text-muted-foreground text-xs">
+        {t("medications.note.helper")}
+      </p>
     </div>
   );
 }

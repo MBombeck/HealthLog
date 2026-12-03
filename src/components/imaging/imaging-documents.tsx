@@ -145,6 +145,7 @@ export function ImagingDocuments({
             <Button
               type="button"
               variant="outline"
+              className="min-h-9"
               data-slot="imaging-upload"
               disabled={uploading}
               onClick={() => fileInput.current?.click()}

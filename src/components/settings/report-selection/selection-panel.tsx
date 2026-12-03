@@ -154,6 +154,7 @@ export function HealthRecordExportPanel() {
   }
 
   const isPdfLike = format === "pdf" || format === "package";
+  const isFhirLike = format === "fhir" || format === "package";
 
   const { getRadioProps: getFormatRadioProps } = useRovingRadioGroup({
     count: EXPORT_FORMATS.length,
@@ -257,6 +258,7 @@ export function HealthRecordExportPanel() {
         icon={FileText}
         titleId="health-record-export-title"
         title={t("settings.healthRecord.title")}
+        description={t("settings.healthRecord.description")}
       />
 
       <div className="space-y-4">
@@ -275,6 +277,7 @@ export function HealthRecordExportPanel() {
                   aria-checked={format === f}
                   variant={format === f ? "default" : "outline"}
                   size="sm"
+                  className="min-h-11 sm:min-h-9"
                   onClick={() => setFormat(f)}
                   {...getFormatRadioProps(index)}
                 >
@@ -427,6 +430,11 @@ export function HealthRecordExportPanel() {
               surface="export"
               selected={selected}
             />
+            {isFhirLike ? (
+              <p className="text-muted-foreground max-w-md text-xs">
+                {t("settings.healthRecord.fhirNote")}
+              </p>
+            ) : null}
           </div>
           {/* An empty scope cannot be generated: there is no document to make.
               The scope line beside the button carries the reason and the way
@@ -438,7 +446,7 @@ export function HealthRecordExportPanel() {
             disabled={busy || selected.size === 0}
             aria-describedby={scopeSummaryId}
             data-testid="health-record-generate"
-            className="ml-auto shrink-0"
+            className="ml-auto min-h-11 shrink-0 sm:min-h-9"
           >
             {busy ? (
               <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />

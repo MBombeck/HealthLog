@@ -73,6 +73,7 @@ export function FailingJobsCard({
         <SettingsCardHeader
           icon={AlertTriangle}
           title={t("admin.failingJobs.title")}
+          description={t("admin.failingJobs.description")}
         />
         <p className="text-muted-foreground text-sm">
           {t("admin.failingJobs.unavailable")}
@@ -86,6 +87,7 @@ export function FailingJobsCard({
       <SettingsCardHeader
         icon={AlertTriangle}
         title={t("admin.failingJobs.title")}
+        description={t("admin.failingJobs.description")}
       />
       {failingJobs.queues.length === 0 ? (
         <EmptyState

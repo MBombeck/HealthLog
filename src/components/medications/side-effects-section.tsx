@@ -411,8 +411,8 @@ export function SideEffectsSection({ medicationId }: SideEffectsSectionProps) {
                 {canManageMedications && (
                   <Button
                     variant="ghost"
-                    size="icon-sm"
-                    className="text-muted-foreground hover:text-foreground shrink-0"
+                    size="icon"
+                    className="text-muted-foreground hover:text-foreground size-11 shrink-0"
                     aria-label={t("medications.sideEffects.deleteCta")}
                     onClick={() => setPendingDeleteId(row.id)}
                     disabled={deleteMutation.isPending}

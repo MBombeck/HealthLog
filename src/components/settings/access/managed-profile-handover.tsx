@@ -459,7 +459,7 @@ function HandoverLink({
               type="button"
               variant="outline"
               size="sm"
-              className="shrink-0"
+              className="min-h-11 shrink-0 sm:min-h-9"
               data-slot="managed-profile-handover-copy"
               onClick={() => void copy()}
             >

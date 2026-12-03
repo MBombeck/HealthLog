@@ -352,7 +352,7 @@ export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
                 // text "Add" button crowd the row and truncate the title hard.
                 // Drop the Add button to icon-only under `sm` (label kept for
                 // screen readers via `aria-label`); the full text returns at `sm+`.
-                className="shrink-0"
+                className="min-h-11 min-w-11 shrink-0 sm:min-h-9 sm:min-w-0"
                 aria-label={t("labs.addResult")}
               >
                 <Plus className="h-4 w-4" />
@@ -468,6 +468,7 @@ export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
         open={addOpen}
         onOpenChange={setAddOpen}
         title={t("labs.addResult")}
+        description={t("labs.addDescription")}
         footer={
           <div ref={setAddFooterEl} className="flex w-full justify-end gap-2" />
         }
@@ -485,6 +486,7 @@ export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
         open={editOpen}
         onOpenChange={setEditOpen}
         title={t("labs.biomarker.editTitle")}
+        description={t("labs.biomarker.defineDescription")}
         footer={
           <div
             ref={setEditFooterEl}

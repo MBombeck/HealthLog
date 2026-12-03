@@ -334,6 +334,7 @@ function ChannelRow({
             onClick={onReEnable}
             disabled={reEnablePending}
             data-testid={`re-enable-${channel.type}`}
+            className="min-h-11"
           >
             {reEnablePending ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
@@ -350,6 +351,7 @@ function ChannelRow({
           onClick={onTest}
           disabled={testPending || channel.state === "auto_disabled"}
           data-testid={`send-test-${channel.type}`}
+          className="min-h-11"
         >
           {testPending ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />

@@ -203,6 +203,7 @@ export function QuickLogCard({
             </p>
             <Button
               variant="outline"
+              className="min-h-11 sm:min-h-9"
               onClick={() => onRecorded(recorded)}
               data-slot="seizure-add-details"
             >

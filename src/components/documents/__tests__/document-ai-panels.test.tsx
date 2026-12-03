@@ -159,8 +159,8 @@ describe("<AssistSuggestionReview>", () => {
       />,
     );
     const dismiss = buttonMarkupByName(html, "Dismiss");
-    expect(dismiss).toContain("pointer-coarse:min-h-11");
-    expect(dismiss).toContain('data-size="icon-sm"');
+    expect(dismiss).toContain("size-11");
+    expect(dismiss).toContain("sm:size-7");
     expect(dismiss).toContain('aria-label="Dismiss"');
     expect(dismiss).toContain("<svg");
     expect(dismiss).toContain("size-4");
@@ -235,8 +235,8 @@ describe("<DocumentSummaryPanel>", () => {
       />,
     );
     const close = buttonMarkupByName(html, "Hide");
-    expect(close).toContain("pointer-coarse:min-h-11");
-    expect(close).toContain('data-size="icon-sm"');
+    expect(close).toContain("size-11");
+    expect(close).toContain("sm:size-7");
     expect(close).toContain('aria-label="Hide"');
     expect(close).toContain("<svg");
     expect(close).toContain("size-4");

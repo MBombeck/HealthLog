@@ -313,6 +313,7 @@ function PhaseConfigForm({
           variant="outline"
           onClick={() => setCfg(DEFAULT_CONFIG)}
           disabled={saving}
+          className="min-h-11 sm:min-h-9"
           data-slot="phase-config-reset"
         >
           {t("medications.phaseResetDefaults")}
@@ -321,6 +322,7 @@ function PhaseConfigForm({
           onClick={() => void save()}
           disabled={saving}
           aria-busy={saving || undefined}
+          className="min-h-11 sm:min-h-9"
           data-slot="phase-config-save"
         >
           {saving && (

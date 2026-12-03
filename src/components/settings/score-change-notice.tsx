@@ -92,6 +92,7 @@ export function ScoreChangeNotice({
         onClick={onDismiss}
         disabled={dismissing}
         data-slot="score-change-notice-dismiss"
+        className="min-h-11 sm:min-h-9"
       >
         {dismissing ? (
           <Loader2

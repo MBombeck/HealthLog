@@ -129,7 +129,7 @@ export function BiomarkerAliases({
             type="submit"
             variant="outline"
             size="sm"
-            className="shrink-0"
+            className="min-h-11 shrink-0 sm:min-h-9"
             disabled={save.isPending || draft.trim() === ""}
           >
             {save.isPending ? (

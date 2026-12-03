@@ -280,6 +280,7 @@ export function LoginOverviewSection() {
       <SettingsCardHeader
         icon={ScrollText}
         title={t("admin.loginOverviewCardTitle")}
+        description={t("admin.loginOverviewDescription")}
       />
 
       <div className="space-y-3">
@@ -517,7 +518,7 @@ function LoginOverviewTable({
             </th>
             <th className="px-3 py-2 text-left font-medium">{t("admin.ip")}</th>
             {/*
-                v1.4.25: Standort column. Previously rendered
+                v1.4.25 — Standort column. Previously rendered
                 `text-right`, which on wide audit tables let the
                 `Berlin, DE` label drift to the table edge and
                 blend into the timestamp gutter. Left-aligning it
@@ -532,7 +533,7 @@ function LoginOverviewTable({
               </span>
             </th>
             {/*
-                v1.25.8: the network operator (carrier) is now its own
+                v1.25.8 — the network operator (carrier) is now its own
                 column instead of a chip stacked under the auth-provider.
                 It resolves from the online geo provider's ISP field, so
                 it's populated even without the optional offline ASN MMDB.
@@ -593,14 +594,14 @@ function LoginOverviewTable({
                       }
                     />
                   ) : (
-                    "–"
+                    "—"
                   )}
                 </td>
                 <td className="text-muted-foreground px-3 py-2 text-xs">
-                  {entry.location ?? "–"}
+                  {entry.location ?? "—"}
                 </td>
                 {/*
-                    v1.25.8: carrier / network operator in its own
+                    v1.25.8 — carrier / network operator in its own
                     column. Known DACH operators fold to a short label
                     ("Telekom", "Vodafone", "1&1", "O2"); unknown ones
                     show the raw operator string the provider returned.
@@ -609,7 +610,7 @@ function LoginOverviewTable({
                   className="text-muted-foreground px-3 py-2 text-xs"
                   data-slot="login-overview-carrier"
                 >
-                  {entry.carrier ? carrierShortLabel(entry.carrier) : "–"}
+                  {entry.carrier ? carrierShortLabel(entry.carrier) : "—"}
                 </td>
                 <td className="text-muted-foreground px-3 py-2 text-right text-xs whitespace-nowrap">
                   {fmt.dateTime(entry.createdAt)}

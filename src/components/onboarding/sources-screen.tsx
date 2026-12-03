@@ -181,6 +181,7 @@ export function SourcesScreen({
                     type="button"
                     variant="outline"
                     size="sm"
+                    className="min-h-11 sm:min-h-9"
                     onClick={() => connect(source.integration)}
                     data-slot="onboarding-source-connect"
                   >
@@ -330,6 +331,7 @@ function AppleHealthRow({
             type="button"
             variant="outline"
             size="sm"
+            className="min-h-11 sm:min-h-9"
             aria-expanded={open}
             onClick={() => setOpen((value) => !value)}
             data-slot="onboarding-source-apple-toggle"

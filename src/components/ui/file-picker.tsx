@@ -88,6 +88,7 @@ export function FilePicker({
         type="button"
         variant="outline"
         size="sm"
+        className="min-h-11 sm:min-h-9"
         disabled={disabled}
         aria-describedby={nameId}
         onClick={() => inputRef.current?.click()}

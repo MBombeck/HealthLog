@@ -57,6 +57,9 @@ export function BiomarkerPanelField({
           <option key={panel} value={panel} />
         ))}
       </datalist>
+      <p id={hintId} className="text-muted-foreground text-xs">
+        {t("labs.biomarker.form.panelHint")}
+      </p>
     </div>
   );
 }

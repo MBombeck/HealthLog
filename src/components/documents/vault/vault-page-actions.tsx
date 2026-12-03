@@ -113,7 +113,12 @@ export function VaultPageActions({
         profile's guardian restores too; an adult's delegate is offered no
         way in (and the server counts nothing for them). */}
       {canManageDocuments && deletedCount > 0 ? (
-        <Button asChild variant="ghost" size="sm" className="gap-1.5">
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="min-h-11 min-w-11 gap-1.5 sm:min-h-9 sm:min-w-9"
+        >
           <Link
             href="/documents/deleted"
             aria-label={t("documents.trash.entryLabel", {
@@ -135,7 +140,10 @@ export function VaultPageActions({
           <ImportFromSourceButton className="min-h-11 sm:min-h-9" />
           {/* An empty vault's empty state carries the upload. */}
           {hideUpload ? null : (
-            <Button onClick={() => uploadInputRef.current?.click()}>
+            <Button
+              className="min-h-11 sm:min-h-9"
+              onClick={() => uploadInputRef.current?.click()}
+            >
               <Upload className="size-4" aria-hidden />
               {t("documents.pageUpload")}
             </Button>

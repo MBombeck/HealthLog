@@ -731,6 +731,7 @@ function MedicationTableRowItem({
           <div className="flex gap-1.5">
             <Button
               size="icon"
+              className="size-11 sm:size-9"
               onClick={() => recordIntake(false, takeSlot)}
               disabled={!!intakeLoading}
               aria-label={t(
@@ -749,6 +750,7 @@ function MedicationTableRowItem({
             <Button
               size="icon"
               variant="outline"
+              className="size-11 sm:size-9"
               onClick={() => recordIntake(true, takeSlot)}
               disabled={!!intakeLoading}
               aria-label={t("medications.dose.action.skipFor", {

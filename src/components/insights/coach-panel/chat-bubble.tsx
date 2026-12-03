@@ -480,6 +480,7 @@ function ChatBubbleImpl({
               variant="outline"
               size="sm"
               data-slot="coach-interrupted-retry"
+              className="min-h-11 sm:min-h-9"
               onClick={onRegenerate}
             >
               <RotateCcw className="size-3.5" aria-hidden="true" />

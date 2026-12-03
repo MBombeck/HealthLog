@@ -74,6 +74,7 @@ export function PrimaryButton({
     <Button
       type="button"
       size="sm"
+      className="min-h-11 sm:min-h-9"
       onClick={onClick}
       disabled={disabled || pending}
       aria-busy={pending || undefined}
@@ -121,6 +122,7 @@ export function IntegrationMenu({
             type="button"
             variant={quiet ? "ghost" : "outline"}
             size="icon"
+            className="min-h-11 min-w-11 sm:size-9 sm:min-h-9 sm:min-w-9"
             aria-label={t("settings.integrationCard.menuLabel", {
               provider: providerName,
             })}
@@ -266,6 +268,7 @@ export function DetailsPanel({
           type="button"
           variant="outline"
           size="sm"
+          className="min-h-11 sm:min-h-9"
           onClick={handleCopy}
           data-slot="integration-diagnostics-copy"
         >

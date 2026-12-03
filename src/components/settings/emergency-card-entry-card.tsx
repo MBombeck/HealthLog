@@ -24,6 +24,7 @@ export function EmergencyCardEntryCard() {
         anchor="emergency-card"
         icon={HeartPulse}
         title={t("nav.emergencyCard")}
+        description={t("emergencyCard.entry.description")}
       />
       <SettingsCardActions>
         <Button asChild variant="outline" size="sm">

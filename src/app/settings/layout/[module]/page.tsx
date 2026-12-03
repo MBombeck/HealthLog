@@ -8,7 +8,6 @@ import {
   LAYOUT_GROUP_IDS,
   isLayoutGroupId,
 } from "@/components/settings/layout-groups";
-import { SETTINGS_DOCS } from "@/components/settings/section-docs";
 import { SettingsShell } from "@/components/settings/settings-shell";
 import { ModuleSettingsLinkCard } from "@/components/settings/module-settings-link-card";
 import { isModuleSettingsPageId } from "@/components/settings/module-settings-page-ids";
@@ -68,7 +67,6 @@ export default async function SettingsLayoutModulePage({ params }: PageProps) {
   return (
     <SettingsShell
       active="layout"
-      docsHref={SETTINGS_DOCS.layout}
       heading={{
         title: t(group.titleKey),
         headingId,

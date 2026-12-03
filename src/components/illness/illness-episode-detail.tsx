@@ -133,7 +133,10 @@ export function IllnessEpisodeDetail({ episodeId }: { episodeId: string }) {
         actions={
           canManageIllness ? (
             <>
-              <Button onClick={() => setLogOpen(true)}>
+              <Button
+                onClick={() => setLogOpen(true)}
+                className="min-h-11 sm:min-h-9"
+              >
                 {t("illness.logDay")}
               </Button>
               {episode ? (

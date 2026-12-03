@@ -317,6 +317,7 @@ export function DrugCodingRow({
           onClick={() => void save()}
           disabled={busy}
           aria-busy={busy || undefined}
+          className="min-h-11 sm:min-h-9"
         >
           {t("common.save")}
         </Button>
@@ -364,7 +365,7 @@ export function PhasesRow({
               ? onRequestPhaseSheet()
               : setPhaseSheetOpen(true)
           }
-          className="shrink-0"
+          className="min-h-11 shrink-0 sm:min-h-9"
           data-slot="medication-detail-phase-management-button"
         >
           {t("medications.detail.settings.phases.openButton")}

@@ -248,7 +248,7 @@ export function AppLogPreviewSection() {
         <Button
           variant="outline"
           size="sm"
-          className="justify-self-end"
+          className="min-h-11 min-w-11 justify-self-end sm:min-h-9 sm:min-w-9"
           onClick={() => refetch()}
           disabled={isFetching}
           aria-label={t("admin.section.app-logs.refresh")}
@@ -362,6 +362,7 @@ export function AppLogPreviewSection() {
                 <Button
                   variant="outline"
                   size="sm"
+                  className="min-h-11 sm:min-h-9"
                   disabled={currentPage <= 1}
                   onClick={() => setPage(Math.max(1, currentPage - 1))}
                 >
@@ -376,6 +377,7 @@ export function AppLogPreviewSection() {
                 <Button
                   variant="outline"
                   size="sm"
+                  className="min-h-11 sm:min-h-9"
                   disabled={currentPage >= lastPage}
                   onClick={() => setPage(Math.min(lastPage, currentPage + 1))}
                 >

@@ -45,7 +45,8 @@ export function ActionMenu({
           variant={inHeader ? "ghost" : "outline"}
           size="icon"
           className={cn(
-            inHeader && "text-muted-foreground hover:text-foreground",
+            "max-sm:size-11",
+            inHeader && "text-muted-foreground hover:text-foreground sm:size-9",
           )}
           data-slot={slot}
           disabled={disabled}

@@ -58,6 +58,7 @@ function BackupRowActions({
         aria-label={t("admin.section.backups.downloadAria", {
           username: row.username,
         })}
+        className="min-h-11"
       >
         {downloadingId === row.id ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />

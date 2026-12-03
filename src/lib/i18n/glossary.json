@@ -12727,6 +12727,12 @@
     },
     {
       "locale": "nl",
+      "key": "cycle.feed.description",
+      "text": "afspraken",
+      "reason": "Calendar entries in the person's own calendar app, not doctor's visits."
+    },
+    {
+      "locale": "nl",
       "key": "cycle.feed.titles",
       "text": "afspraken",
       "reason": "Titles of calendar entries in the person's own calendar app, not doctor's visits."

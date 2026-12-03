@@ -87,6 +87,7 @@ export function VisitsSection({ enabled = true }: { enabled?: boolean }) {
   const addButton = canAddVisit ? (
     <Button
       type="button"
+      className="min-h-11"
       data-slot="visits-add"
       onClick={() => openSheet("new")}
     >
@@ -103,7 +104,7 @@ export function VisitsSection({ enabled = true }: { enabled?: boolean }) {
           title={t("encounters.sectionTitle")}
           actions={
             <>
-              <Button asChild variant="outline">
+              <Button asChild variant="outline" className="min-h-11">
                 <Link href="/care/practitioners">
                   <ContactRound className="size-4" aria-hidden />
                   {t("practitioners.linkLabel")}

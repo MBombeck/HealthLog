@@ -93,12 +93,15 @@ export function DataPortabilityRow({
           <p className="text-foreground text-sm font-medium">
             {t("medications.detail.advanced.dataPortability.import.title")}
           </p>
+          <p className="text-muted-foreground text-xs">
+            {t("medications.detail.advanced.dataPortability.import.helper")}
+          </p>
         </div>
         <Button
           variant="outline"
           size="sm"
           onClick={() => onOpenImport?.()}
-          className="mt-auto w-full"
+          className="mt-auto min-h-11 w-full sm:min-h-9"
           data-slot="advanced-import-button"
         >
           <Upload aria-hidden="true" className="h-4 w-4" />
@@ -114,6 +117,9 @@ export function DataPortabilityRow({
         <div className="space-y-1">
           <p className="text-foreground text-sm font-medium">
             {t("medications.detail.advanced.dataPortability.export.title")}
+          </p>
+          <p className="text-muted-foreground text-xs">
+            {t("medications.detail.advanced.dataPortability.export.helper")}
           </p>
         </div>
         <SwitchRow
@@ -132,7 +138,7 @@ export function DataPortabilityRow({
           onClick={() => void handleExport()}
           disabled={busy}
           aria-busy={busy || undefined}
-          className="mt-auto w-full"
+          className="mt-auto min-h-11 w-full sm:min-h-9"
           data-slot="advanced-export-button"
         >
           {busy ? (

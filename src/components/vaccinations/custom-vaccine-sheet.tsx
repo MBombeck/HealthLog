@@ -163,6 +163,7 @@ export function CustomVaccineSheet({
       title={t(
         isEdit ? "vaccinations.custom.editTitle" : "vaccinations.custom.add",
       )}
+      description={t("vaccinations.custom.description")}
       footer={
         <>
           <Button
@@ -174,6 +175,7 @@ export function CustomVaccineSheet({
           </Button>
           <Button
             type="button"
+            className="min-h-11"
             data-slot="custom-vaccine-save"
             disabled={!body || pending}
             onClick={() => void submit()}
@@ -284,6 +286,7 @@ export function CustomVaccineSheet({
                 type="button"
                 variant="destructive"
                 size="sm"
+                className="min-h-11"
                 data-slot="custom-vaccine-delete"
               >
                 <Trash2 className="size-4" aria-hidden />

@@ -91,6 +91,7 @@ export function ManagedProfileCard() {
         anchor="managed-profiles"
         icon={UserRoundCog}
         title={t("recordSharing.managed.title")}
+        description={t("recordSharing.managed.description")}
       />
       <div className="space-y-4">
         {profiles.length > 0 && (
@@ -187,6 +188,7 @@ function ManagedProfileRow({
             type="button"
             variant="outline"
             size="sm"
+            className="min-h-11 sm:min-h-9"
             data-slot="managed-profile-edit"
             aria-expanded={editing}
             onClick={() => setEditing((open) => !open)}
@@ -198,6 +200,7 @@ function ManagedProfileRow({
               slot="managed-profile-delete"
               destructive
               size="sm"
+              className="min-h-11 sm:min-h-9"
               label={t("recordSharing.managed.delete")}
               title={t("recordSharing.managed.deleteTitle", { name })}
               body={deleteProfileBody({
@@ -271,12 +274,15 @@ function ManagedProfileRow({
               <h3 className="text-sm font-medium">
                 {t("recordSharing.managed.handover.title", { name })}
               </h3>
+              <p className="text-muted-foreground text-xs">
+                {t("recordSharing.managed.handover.entryHint", { name })}
+              </p>
             </div>
             <Button
               type="button"
               variant="outline"
               size="sm"
-              className="shrink-0"
+              className="min-h-11 shrink-0 sm:min-h-9"
               data-slot="managed-profile-handover-toggle"
               aria-expanded={handingOver}
               onClick={() => setHandingOver((open) => !open)}

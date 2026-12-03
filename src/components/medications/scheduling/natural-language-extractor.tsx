@@ -249,6 +249,7 @@ export function NaturalLanguageExtractor({
             variant="outline"
             onClick={handleClose}
             disabled={busy}
+            className="min-h-11 sm:min-h-9"
           >
             {t("medications.scheduling.naturalLanguage.cancel")}
           </Button>
@@ -257,6 +258,7 @@ export function NaturalLanguageExtractor({
             onClick={handleSubmit}
             disabled={busy || overLimit || consentRequired}
             aria-busy={busy || undefined}
+            className="min-h-11 sm:min-h-9"
           >
             {busy ? (
               <Loader2

@@ -365,6 +365,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
           variant="ghost"
           // v1.18.10 — 44px touch target on mobile (WCAG
           // 2.5.5), compact 36px on desktop.
+          className="size-11 sm:size-9"
           onClick={() => void openEdit(r)}
           aria-label={t("labs.editReading")}
         >
@@ -377,6 +378,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
         title={t("labs.deleteConfirmTitle")}
         description={deleteDescription(r, t)}
         confirmLabel={t("labs.deleteReading")}
+        className="size-11 sm:size-9"
         iconClassName="h-4 w-4"
       />
     </div>
@@ -524,6 +526,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
           if (!open) closeEdit();
         }}
         title={t("labs.editTitle")}
+        description={t("labs.editDescription")}
       >
         <form onSubmit={submitEdit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">

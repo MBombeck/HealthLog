@@ -80,7 +80,7 @@ export function CustomMetricList() {
             <Button
               variant="outline"
               size="sm"
-              className="shrink-0"
+              className="min-h-11 shrink-0 sm:min-h-9"
               onClick={() => setAddOpen(true)}
               aria-label={t("customMetrics.add")}
             >
@@ -147,6 +147,7 @@ export function CustomMetricList() {
         onOpenChange={setAddOpen}
         dirty={addDirty}
         title={t("customMetrics.defineTitle")}
+        description={t("customMetrics.defineDescription")}
         footer={
           <div ref={setAddFooterEl} className="flex w-full justify-end gap-2" />
         }

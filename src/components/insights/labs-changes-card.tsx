@@ -95,7 +95,7 @@ export function LabsChangesCard({
             aria-label={t("insights.labsChanges.dismiss")}
             title={t("insights.labsChanges.dismiss")}
             data-slot="labs-changes-dismiss"
-            className="shrink-0"
+            className="size-11 shrink-0 sm:size-9"
           >
             <X className="size-4" aria-hidden="true" />
           </Button>

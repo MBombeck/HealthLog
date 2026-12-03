@@ -163,6 +163,7 @@ export function AddInventoryDialog({
       open
       onOpenChange={(open) => !open && onClose()}
       title={t("medications.detail.bestand.addTitle")}
+      description={t("medications.detail.bestand.addDescription")}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose}>
@@ -461,6 +462,12 @@ export function AdjustInventoryDialog({
             aria-describedby="inventory-edit-expiry-helper"
             data-testid="inventory-edit-expiry"
           />
+          <p
+            id="inventory-edit-expiry-helper"
+            className="text-muted-foreground text-xs"
+          >
+            {t("medications.detail.bestand.editExpiryHelper")}
+          </p>
         </FieldGroup>
         <FieldGroup
           htmlFor="inventory-edit-opened"
@@ -573,6 +580,7 @@ export function PackagingDialog({
       open
       onOpenChange={(open) => !open && onClose()}
       title={t("medications.detail.bestand.packagingTitle")}
+      description={t("medications.detail.bestand.packagingDescription")}
       footer={
         <>
           <Button

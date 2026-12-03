@@ -53,7 +53,6 @@
     "showPassword": "Mostrar contraseña",
     "hidePassword": "Ocultar contraseña",
     "learnMore": "Más información",
-    "docs": "Documentación",
     "dismiss": "Descartar",
     "moreInfo": "Más información",
     "durationHoursMinutes": "{hours} h {minutes} min",
@@ -700,6 +699,7 @@
     },
     "createAccount": "Crear cuenta",
     "backToPasskey": "Volver a passkey",
+    "passkeySetupLater": "Puedes configurar passkeys más tarde en los ajustes.",
     "passwordMinLength": "Mín. 12 caracteres",
     "passwordTooShort": "La contraseña debe tener al menos {minLength, plural, one {# carácter} other {# caracteres}}.",
     "privacyPolicy": "Política de privacidad",
@@ -843,6 +843,7 @@
     "quickAddLifeEvent": "Registrar acontecimiento vital",
     "customizeDashboard": "Personalizar panel",
     "medicationIntakeQuickAdd": {
+      "sheetDescription": "Registra una dosis tomada u omitida, también después.",
       "emptyTitle": "Aún no hay medicamentos",
       "emptyDescription": "Crea primero un medicamento con horario, después vuelve aquí para registrar la toma.",
       "emptyCta": "Añadir medicamento",
@@ -1374,6 +1375,7 @@
     "addTagInline": "Añadir etiqueta",
     "manage": {
       "groupsTitle": "Grupos",
+      "groupsDescription": "Crea tus propios grupos y define su orden en el selector.",
       "newGroup": "Nuevo grupo",
       "groupLabel": "Nombre del grupo",
       "groupIcon": "Icono",
@@ -1385,6 +1387,7 @@
       "groupEmpty": "Aún no hay grupos propios.",
       "groupLimitReached": "Límite de grupos alcanzado",
       "tagsTitle": "Etiquetas",
+      "tagsDescription": "Oculta, reordena, mueve o edita las etiquetas del selector.",
       "newTag": "Nueva etiqueta",
       "tagLabel": "Nombre de la etiqueta",
       "tagIcon": "Icono",
@@ -1425,6 +1428,7 @@
     "quickTagsExpand": "Más",
     "loadError": "No se pudieron cargar tus registros de estado de ánimo.",
     "sectionLevelA": "Estado emocional",
+    "sectionLevelAHelp": "Opcional. Lo que no toques queda vacío.",
     "dimensionNotAnswered": "sin indicar",
     "dimensionClear": "borrar",
     "dimensionValueText": "{value} de {max}: {low} a {high}",
@@ -1653,7 +1657,8 @@
     },
     "note": {
       "label": "Nota",
-      "placeholder": "p. ej. de 30 a 60 minutos antes de comer"
+      "placeholder": "p. ej. de 30 a 60 minutos antes de comer",
+      "helper": "Se muestra en el medicamento y al registrar una toma."
     },
     "autoMarkTaken": {
       "label": "Registrar las tomas automáticamente",
@@ -1959,6 +1964,7 @@
         "step8": {
           "title": "Revisar y guardar",
           "remindersLabel": "Recordatorios activados",
+          "remindersDescription": "Los recordatorios llegan como los configuraste en Notificaciones: push web, Telegram o ntfy. La app de iPhone programa sus propios recordatorios.",
           "noChannelHint": "Los recordatorios necesitan un canal de notificaciones, pero ahora mismo no hay ninguno activo.",
           "noChannelHintLink": "Configurar notificaciones"
         }
@@ -2089,6 +2095,7 @@
     "siteThighRight": "Muslo derecho",
     "siteUpperArmLeft": "Brazo superior izquierdo",
     "siteUpperArmRight": "Brazo superior derecho",
+    "sideEffectTagsHelp": "Toca un chip para añadirlo a las etiquetas de estado de ánimo.",
     "sideEffectTagNausea": "Náuseas",
     "sideEffectTagConstipation": "Estreñimiento",
     "sideEffectTagDiarrhea": "Diarrea",
@@ -2313,10 +2320,12 @@
         "dataPortability": {
           "import": {
             "title": "Importar tomas",
+            "helper": "Carga tomas anteriores desde un archivo JSON o JSON pegado.",
             "button": "Importar JSON"
           },
           "export": {
             "title": "Exportar medicamento",
+            "helper": "Descarga este medicamento como archivo CSV.",
             "includeIntake": "Incluir historial de tomas",
             "button": "Exportar CSV"
           }
@@ -2367,6 +2376,7 @@
         "lowStockLinkOn": "Aviso de reserva baja: por debajo de {days, plural, one {# día} other {# días}}",
         "lowStockLinkOff": "Aviso de reserva baja: desactivado",
         "addTitle": "Registrar un envase o recipiente",
+        "addDescription": "Registra una nueva existencia con su número de unidades; la fecha de caducidad es opcional.",
         "addQuantityLabel": "Cantidad (unidades)",
         "addQuantityHelper": "1–1000 unidades por envase o recipiente.",
         "addExpiryLabel": "Fecha de caducidad (opcional)",
@@ -2406,6 +2416,7 @@
         "packagingDefaultPack": "Tamaño de envase predeterminado: {units, plural, one {# unidad} other {# unidades}}",
         "packagingNoDefaultPack": "Sin tamaño de envase predeterminado",
         "packagingEdit": "Editar",
+        "packagingDescription": "Define cuántas unidades consume una dosis y el tamaño habitual de un envase nuevo, p. ej. tras un cambio de fabricante con otro tamaño de blíster.",
         "packagingUnitsPerDoseLabel": "Comprimidos o unidades por dosis",
         "packagingUnitsPerDoseHelper": "P. ej. dos comprimidos de 2 mg para una dosis de 4 mg, o 1,5 para uno y medio (más de 0, hasta 100). Las tomas ya registradas no cambian.",
         "packagingDefaultPackLabel": "Tamaño de envase predeterminado (unidades)",
@@ -2419,6 +2430,7 @@
         "expiresOn": "Caduca el {date}",
         "summaryAllExpired": "Sin existencias utilizables: {units, plural, one {# unidad marcada como caducada} other {# unidades marcadas como caducadas}}",
         "editExpiryLabel": "Fecha de caducidad impresa",
+        "editExpiryHelper": "La fecha impresa en el envase. Déjalo vacío si no hay ninguna registrada.",
         "editOpenedLabel": "Abierto el",
         "editOpenedHelper": "Déjalo vacío si el envase sigue cerrado.",
         "editOpenedHelperClock": "Una pluma o una ampolla caduca 30 días después de abrirse. Déjalo vacío si sigue cerrada."
@@ -2431,6 +2443,7 @@
       "zeitplan": {
         "title": "Horario",
         "timesTitle": "Horas de toma",
+        "timesNote": "Ajusta la hora y la ventana puntual de cada dosis. La frecuencia (diaria, semanal…) se cambia en el editor, en Avanzado.",
         "scheduleLabel": "Horario {index}",
         "fullEditNote": "La frecuencia, la clase de tratamiento y el periodo de tratamiento se editan en el editor, en Avanzado > Ciclo de vida.",
         "graceEcho": "Duración de los recordatorios: {minutes, plural, one {# minuto} other {# minutos}}",
@@ -2447,6 +2460,7 @@
           "addEraDescription": "Registra a qué horas se tomaba antes este medicamento, por ejemplo antes de ajustarlo aquí.",
           "editAria": "Editar etapa",
           "editEraTitle": "Editar etapa",
+          "editEraDescription": "Ajusta las horas de toma y el periodo de esta etapa.",
           "archivedEditHint": "Esta etapa se registró automáticamente: tu cambio corrige el historial registrado; el original se conserva internamente como constancia.",
           "updatedToast": "Etapa actualizada",
           "updateError": "No se pudo actualizar la etapa. No debe solaparse con otras etapas y debe terminar antes del plan actual.",
@@ -2545,9 +2559,11 @@
     "logInjectionSiteSaveFailed": "No se pudo guardar el sitio de inyección. Inténtalo de nuevo.",
     "perSlotUnits": "{units} por dosis",
     "trackInjectionSitesToggle": "Registrar sitios de inyección",
+    "trackInjectionSitesHint": "Tras administrar una dosis, pregunta qué sitio se usó y sugiere la siguiente rotación.",
     "allowedSitesLabel": "Sitios permitidos",
     "allowedSitesHint": "Deja todos seleccionados para no aplicar restricciones. Los sitios que excluiste globalmente nunca se ofrecen.",
     "viewToggleLabel": "Vista",
+    "viewToggleHint": "Elige si tus medicamentos se muestran como tarjetas o como tabla.",
     "viewCards": "Vista de tarjetas",
     "viewTable": "Vista de tabla",
     "viewSaveFailed": "No se pudo guardar la vista",
@@ -2564,6 +2580,7 @@
     "tableStockDoses": "{count, plural, one {# dosis} other {# dosis}}",
     "tableStockRunway": "≈ {days, plural, one {# día restante} other {# días restantes}}",
     "cardLowStockRunway": "Reserva: ≈ {days, plural, one {# día} other {# días}}",
+    "reorderDescription": "Define el orden de tus medicamentos: se aplica a la vista de tarjetas y a la de tabla.",
     "reorderSaved": "Orden guardado",
     "reorderSaveFailed": "No se pudo guardar el orden",
     "customize": "Personalizar medicamentos",
@@ -2594,6 +2611,7 @@
       },
       "insights": {
         "title": "Efecto de la medicación",
+        "subtitle": "Lo que coincide con las mediciones que persiguen tus medicamentos.",
         "link": "Abrir la vista de efecto",
         "empty": "Aún no hay suficientes datos para relacionar tus medicamentos con sus mediciones objetivo."
       },
@@ -2674,6 +2692,7 @@
         "bpGateNote": "El análisis de la presión arterial solo cuenta los medicamentos de la categoría integrada Presión arterial.",
         "manage": "Gestionar categorías",
         "manageAction": "Gestionar categorías…",
+        "manageDescription": "Tus propias categorías, junto a las integradas.",
         "hidden": "Oculta",
         "count": "{count, plural, one {# medicamento} other {# medicamentos}}",
         "rename": "Renombrar",
@@ -2728,6 +2747,7 @@
       "perUnitNote": "Por comprimido o cápsula; cada dosis tomada se suma a los micronutrientes del día.",
       "add": "Añadir",
       "edit": "Editar",
+      "rowHelper": "Lo que contiene un comprimido o una cápsula, para los micronutrientes.",
       "sheetTitle": "Lo que contiene una unidad",
       "sheetDescription": "Introduce las cantidades por comprimido o cápsula tal como figuran en la etiqueta.",
       "nutrientLabel": "Nutriente",
@@ -2789,10 +2809,12 @@
     },
     "intakeForm": {
       "title": "Registrar toma",
+      "description": "Registra una dosis tomada u omitida, también después.",
       "medicationLabel": "Medicamento",
       "outcomeLabel": "Qué pasó",
       "timeLabel": "Hora",
       "doseLabel": "Dosis",
+      "doseHint": "Precargada con la dosis prevista. Cámbiala solo si tomaste otra cantidad.",
       "injectionSiteLabel": "Lugar de inyección",
       "countsFor": "Cuenta para la dosis de las {time}.",
       "countsForLate": "Cuenta para la dosis de las {time}, como tardía.",
@@ -2821,6 +2843,7 @@
     },
     "groups": {
       "heading": "Categorías",
+      "description": "Agrupa los medicamentos por categoría.",
       "label": "Agrupación",
       "none": "Ninguna",
       "category": "Por categoría",
@@ -2829,7 +2852,8 @@
       "openFlagged": "Solo pendientes",
       "openCollapsed": "Ninguna",
       "orderWithinGroups": "El orden se aplica dentro de cada categoría.",
-      "orderHeading": "Orden de las categorías"
+      "orderHeading": "Orden de las categorías",
+      "orderDefault": "Hasta que muevas una, las categorías integradas siguen un orden fijo, las tuyas van por orden alfabético y {other} al final."
     },
     "leaflet": {
       "title": "Prospecto",
@@ -3132,6 +3156,7 @@
       "resetBody": "El orden de las secciones y las que ocultaste vuelven a los valores predeterminados. Tu disposición no se guarda en ningún otro sitio.",
       "resetConfirm": "Restablecer vista",
       "title": "Personalizar resumen",
+      "description": "Arrastra para reordenar, toca el ojo para mostrar u ocultar.",
       "dragHandle": "Arrastra para reordenar",
       "show": "Mostrar",
       "hide": "Ocultar",
@@ -4165,6 +4190,7 @@
       "manual": {
         "logWorkout": "Registrar entrenamiento",
         "sheetTitle": "Registrar entrenamiento",
+        "sheetDescription": "Introduce una sesión a mano: qué hiciste, cuándo y durante cuánto tiempo.",
         "sportLabel": "Actividad",
         "sportPlaceholder": "Elige una actividad",
         "startLabel": "Inicio",
@@ -4267,6 +4293,7 @@
         },
         "advanced": {
           "toggle": "Índices avanzados",
+          "intro": "Compuestos de nivel investigador para mirar más de cerca. Cada uno reduce tus mediciones a un único número ponderado por riesgo.",
           "jIndex": {
             "label": "Índice J",
             "help": "Una puntuación única que combina tu promedio y su dispersión: cuanto más bajo, más ajustado el control."
@@ -4567,6 +4594,7 @@
       "tagsTitle": "Etiquetas y desencadenantes",
       "tagAvgMood": "Ánimo promedio con esta etiqueta",
       "correlationsTitle": "Ánimo y otras métricas",
+      "correlationsDescription": "Cómo se mueve tu ánimo con el sueño, la actividad y el pulso el mismo día.",
       "correlation": {
         "sleepTitle": "Ánimo vs. sueño",
         "stepsTitle": "Ánimo vs. actividad",
@@ -4635,6 +4663,7 @@
       },
       "crosstab": {
         "title": "Etiquetas y tus métricas de salud",
+        "description": "Cómo difiere una métrica de salud en los días que etiquetaste cada actividad, frente a los días que no.",
         "pairLabel": "{metric} en días con {tag}",
         "metricActiveEnergy": "Energía activa",
         "metricSleepDuration": "Sueño",
@@ -4646,6 +4675,7 @@
       },
       "factorCrosstab": {
         "title": "Tus factores valorados y tus constantes",
+        "description": "Cómo difiere una constante en los días en que valoraste bajo cada factor frente a los días en que lo valoraste alto.",
         "pairLabel": "{metric} en días con {factor}",
         "metricSleepDuration": "Sueño",
         "metricSteps": "Pasos",
@@ -4684,6 +4714,7 @@
       },
       "contextComparison": {
         "title": "Contexto del día y tu estado de ánimo",
+        "description": "Cómo se situó el valor de ánimo en los días registrados hasta ahora con esta entrada, frente al resto.",
         "lower": "más bajo",
         "higher": "más alto",
         "statement": "En los días con «{label}» el ánimo promedió {direction}: {withAvg} frente a {withoutAvg}.",
@@ -5003,6 +5034,7 @@
     "navBreathingDisturbances": "Respiración",
     "rhythmEvents": {
       "sectionTitle": "Notificaciones de salud del dispositivo",
+      "sectionIntro": "Notificaciones que tu reloj envió por su cuenta. HealthLog solo las muestra; no las detecta, confirma ni interpreta.",
       "loadError": "No se pudieron cargar las notificaciones de tu dispositivo.",
       "disclaimer": "Son alertas de tu propio dispositivo, no una evaluación de HealthLog; si alguna te preocupa, habla con tu médico.",
       "event": {
@@ -5036,10 +5068,12 @@
       "heading": "Objetivo"
     },
     "settings": {
-      "overviewTitle": "Organizar la vista general"
+      "overviewTitle": "Organizar la vista general",
+      "overviewDescription": "Muestra u oculta secciones y define su orden en la vista general de Insights."
     },
     "pillOrder": {
       "title": "Ordenar las pestañas de navegación",
+      "description": "Arrastra las pestañas al orden que quieras y muéstralas u ocúltalas con el icono del ojo.",
       "dragHandle": "Reordenar",
       "saveSuccess": "Orden de las pestañas guardado",
       "saveError": "No se pudo guardar el orden de las pestañas.",
@@ -5422,7 +5456,8 @@
     },
     "baseline": {
       "displayNameLabel": "Nombre para mostrar",
-      "displayNamePlaceholder": "¿Cómo debería llamarte HealthLog?"
+      "displayNamePlaceholder": "¿Cómo debería llamarte HealthLog?",
+      "displayNameHint": "Aparece en el saludo del panel y en los informes."
     },
     "disclaimer": {
       "acknowledge": "Lo entiendo: HealthLog es una herramienta privada de seguimiento, no una valoración clínica ni un diagnóstico. Si me preocupa algo, hablaré con mi médico, no con esta app."
@@ -5664,6 +5699,7 @@
         },
         "snooze": {
           "title": "Recordar más tarde",
+          "description": "Cuánto se pospone un recordatorio de dosis.",
           "label": "Posponer",
           "option": "{minutes} min",
           "saveError": "No se pudo guardar. Inténtalo de nuevo"
@@ -5679,26 +5715,32 @@
         "title": "Disposición",
         "backToHub": "Volver a Disposición",
         "dashboard": {
-          "title": "Panel"
+          "title": "Panel",
+          "description": "Diseño y orden de los mosaicos."
         },
         "insights": {
-          "title": "Insights"
+          "title": "Insights",
+          "description": "Orden de la vista general y de las pestañas de navegación."
         },
         "medications": {
-          "title": "Medicamentos"
+          "title": "Medicamentos",
+          "description": "Vista de lista y orden manual."
         },
         "labs": {
-          "title": "Resultados de laboratorio"
+          "title": "Resultados de laboratorio",
+          "description": "Vista, orden y orden manual."
         },
         "illness": {
-          "title": "Enfermedad"
+          "title": "Enfermedad",
+          "description": "Vista de lista y orden de episodios."
         },
         "checkups": {
           "title": "Revisiones",
           "description": "Vista de lista y orden de recordatorios."
         },
         "documents": {
-          "title": "Documentos"
+          "title": "Documentos",
+          "description": "Vista y disposición de los meses."
         }
       },
       "thresholds": {
@@ -5706,6 +5748,8 @@
       },
       "sources": {
         "title": "Prioridad de fuentes",
+        "integrationsHint": "Conecta o desconecta fuentes de datos en la página de integraciones.",
+        "integrationsHintLink": "Abrir integraciones",
         "cardTitle": "Orden por métrica",
         "help": "Si varias fuentes entregan el mismo valor el mismo día, la fuente superior cuenta como canónica.",
         "resetDefaults": "Restablecer valores predeterminados",
@@ -5718,9 +5762,11 @@
         "saveError": "No se pudo guardar la prioridad de fuentes.",
         "resetSuccess": "Prioridad de fuentes restablecida a los valores predeterminados",
         "perMetricToggle": "Ajustes por métrica ({count})",
+        "perMetricHelp": "Métricas que has personalizado respecto al orden predeterminado. Usa esta lista para devolver cualquier métrica concreta a su valor predeterminado sin tocar las demás.",
         "perMetricEmpty": "No hay ajustes por métrica. Todas las métricas usan el orden global de arriba.",
         "resetMetric": "Restablecer",
         "deviceTypeToggle": "Prioridad por tipo de dispositivo ({count})",
+        "deviceTypeHelp": "Dentro de una fuente, qué dispositivo prevalece. Cuando un Apple Watch y un iPhone registran ambos los pasos, el tipo de dispositivo mejor clasificado cuenta como la lectura canónica.",
         "deviceTypeDefault": "Orden predeterminado por tipo de dispositivo",
         "resetDeviceTypes": "Restablecer tipos de dispositivo",
         "metrics": {
@@ -5779,6 +5825,7 @@
         },
         "nutrients": {
           "title": "Ingesta de nutrientes sincronizada",
+          "description": "Totales diarios {days, plural, =1 {del último día} other {de los últimos # días}}: lo que sincronizó Apple Health o una app de nutrición más los suplementos que tomaste.",
           "empty": "Todavía no se han sincronizado datos de nutrientes.",
           "latest": "{amount} {unit} el {date}",
           "daysWithData": "{count} de {days, plural, one {# día} other {# días}}",
@@ -5827,6 +5874,7 @@
             "scopeNote": "Los metadatos de los documentos y el resumen de IA, si existe, se incluyen en texto plano; los archivos originales de los documentos y los datos de rutas GPS/muestras de los entrenamientos no están incluidos.",
             "encryptToggle": "Cifrar con una contraseña",
             "passphrasePlaceholder": "Contraseña (mín. 12 caracteres)",
+            "passphraseHelp": "Deriva la clave del archivo con Argon2id y lo sella con AES-256-GCM. Guarda el archivo con la extensión .hlx.",
             "noRecoveryWarning": "No hay recuperación: si pierdes esta contraseña, el archivo no se podrá abrir. Guárdala en un lugar seguro.",
             "detail": "Una copia portátil de tu historial para guardarla y leerla: valores en JSON simple, documentos solo con sus metadatos.",
             "description": "Todo, cifrado si quieres"
@@ -6242,6 +6290,7 @@
       "medications": {
         "registry": {
           "title": "Registro de medicamentos",
+          "description": "Dónde busca «Buscar prospecto» los prospectos oficiales, sea cual sea el idioma de la app.",
           "label": "Registro",
           "none": "Ninguno",
           "privacy": "HealthLog solo abre la página del registro en tu navegador. El servidor no le envía nada.",
@@ -6360,7 +6409,8 @@
       "score": {
         "title": "Puntuación de salud",
         "card": {
-          "title": "Qué cuenta para tu puntuación"
+          "title": "Qué cuenta para tu puntuación",
+          "description": "Cada pilar que registras cuenta, salvo que digas lo contrario aquí."
         },
         "threeAxes": "Registrar, mostrar y contar son tres cosas distintas. Esta página cambia solo la última. Un pilar que desactives aquí se sigue registrando y se sigue viendo en el resto de HealthLog, simplemente deja de mover el número.",
         "recommendation": "Tres ámbitos de salud son la recomendación, no un requisito: cualquier selección con al menos un pilar se guarda. Una puntuación más estrecha se calcula igual y dice en la tarjeta en cuántos ámbitos se basa.",
@@ -6440,6 +6490,7 @@
     "genderFemale": "Mujer",
     "genderHint": "Se usa para valores objetivo específicos por sexo.",
     "timezone": "Zona horaria",
+    "timezoneHint": "Se usa para las etiquetas de los ejes de los gráficos, las horas de recordatorio, las marcas de tiempo de exportación y el contexto del Coach.",
     "timezoneInvalid": "No es una zona horaria IANA válida.",
     "profileSaved": "Perfil guardado",
     "profilePartiallySaved": "Perfil guardado, pero no se pudo actualizar {field}.",
@@ -6478,12 +6529,14 @@
       "error": "No se pudo actualizar la foto de perfil. Inténtalo de nuevo."
     },
     "changePassword": "Cambiar contraseña",
+    "changePasswordDescription": "Sustituye tu contraseña actual por una nueva.",
     "currentPassword": "Contraseña actual",
     "newPassword": "Nueva contraseña",
     "confirmNewPassword": "Confirmar nueva contraseña",
     "passwordMismatch": "Las nuevas contraseñas no coinciden",
     "passwordUpdated": "Contraseña actualizada correctamente",
     "passkeys": "Passkeys",
+    "passkeysDescription": "Las claves de acceso permiten iniciar sesión de forma segura sin contraseña.",
     "passkeyReauth": {
       "title": "Confirma tu identidad",
       "description": "Verifica un método de inicio de sesión existente antes de añadir una nueva clave de acceso.",
@@ -6535,6 +6588,7 @@
     "webhook": "Webhook",
     "webhookEnable": "Activar webhook",
     "webhookUrl": "URL del webhook",
+    "webhookUrlHint": "La URL completa para el POST.",
     "webhookHeaderName": "Nombre de cabecera (opcional)",
     "webhookHeaderValue": "Valor de cabecera (opcional)",
     "webhookFormat": "Formato del mensaje",
@@ -6586,6 +6640,7 @@
       "anthropicKeyLabel": "Clave de API de Anthropic",
       "baseUrlLabel": "Base URL",
       "localKeyLabel": "Clave de API (opcional)",
+      "localDescription": "Aquí funciona cualquier endpoint compatible con OpenAI: un modelo local (Ollama, LM Studio) o una pasarela como LiteLLM, OpenRouter o vLLM. La URL base termina en /v1; la clave de API es opcional.",
       "savedPreview": "(guardada {preview})",
       "savedShort": "(guardada)",
       "saveCta": "Guardar",
@@ -6639,6 +6694,7 @@
         "defaultChainLabel": "Cadena predeterminada",
         "defaultChainHint": "Las tareas en Predeterminada siguen esta cadena. Sus reglas habituales se mantienen: los documentos prueban primero un modelo local.",
         "tasksHeading": "Tareas",
+        "tasksHint": "Elige la cadena de cada tarea.",
         "taskDefault": "Predeterminada",
         "save": "Guardar cadenas",
         "saved": "Cadenas guardadas",
@@ -6669,6 +6725,7 @@
         "admin-openai": "OpenAI proporcionado por el administrador"
       },
       "compat": {
+        "description": "Un proveedor de pleno derecho para cualquier endpoint que hable la API /v1/chat/completions de OpenAI: LiteLLM, OpenRouter, vLLM u otra pasarela. La URL base termina en /v1, la clave de API es opcional y el modelo es el que enrute tu pasarela. Tu clave de OpenAI nunca llega a este endpoint: este proveedor tiene la suya.",
         "keyLabel": "Clave de API (opcional)",
         "modelHint": "El nombre de modelo que espera tu pasarela. Si lo dejas vacío, se usa el modelo guardado para tus otros proveedores; si tampoco hay uno, este proveedor se omite."
       },
@@ -6692,6 +6749,7 @@
         "disconnectBody": "Se descarta el inicio de sesión guardado junto con el texto de tus análisis en caché. Volver a conectar exige repetir el flujo de código de dispositivo.",
         "disconnectConfirm": "Desconectar",
         "modelSlugLabel": "Slug del modelo",
+        "modelSlugBody": "Codex usa el modelo al que enruta tu suscripción de ChatGPT. La variable de entorno CODEX_MODEL permite al operador sobrescribirlo en la instancia.",
         "lastInsight": "Último análisis: {when}"
       },
       "adminOpenai": {
@@ -6748,6 +6806,7 @@
         "markDone": "Hecho",
         "dismiss": "Descartar",
         "deleteAria": "Eliminar este recordatorio",
+        "note": "Los recordatorios se guardan cifrados. Elimina uno cuando quieras y desaparece de lo que el Coach puede ver.",
         "status": {
           "proposed": "Sugerido",
           "active": "Guardado",
@@ -6764,6 +6823,7 @@
       },
       "aboutMe": {
         "title": "Sobre mí",
+        "description": "Contexto personal que el Coach y el informe diario leen junto con tus datos.",
         "placeholder": "P. ej. trabajo por turnos, dieta vegetariana, lesión de rodilla, entrenamiento para una media maratón…",
         "charCount": "{used} / {max, plural, one {# carácter} other {# caracteres}}",
         "clear": "Vaciar",
@@ -6847,6 +6907,7 @@
       },
       "reasoning": {
         "label": "Razonamiento",
+        "hint": "Los modelos de razonamiento como Gemma o Qwen piensan antes de responder. Si lo desactivas, todo el presupuesto de respuesta se queda para la respuesta.",
         "options": {
           "default": "Predeterminado",
           "none": "Desactivado",
@@ -6893,6 +6954,7 @@
         "failed": "No se pudo quitar la clave de API."
       },
       "coachBudgetHeading": "Presupuesto del Coach para modelos autoalojados",
+      "coachBudgetBody": "Cuántos de tus datos pone el Coach en el prompt y cuánto tiempo puede trabajar una respuesta, para el modelo local y la pasarela.",
       "coachBudgetProvider": "Proveedor",
       "coachBudgetLocal": "Modelo local",
       "coachBudgetCompat": "Pasarela",
@@ -7201,6 +7263,7 @@
       "license": "Licencia",
       "repository": "Código fuente",
       "changelog": "Notas de la versión",
+      "docs": "Documentación",
       "credits": "Créditos y atribuciones de datos",
       "linksHeading": "Fuentes y documentación",
       "newerAvailable": "Nueva versión: {tag}",
@@ -7268,6 +7331,7 @@
     },
     "healthRecord": {
       "title": "Exportar historial de salud",
+      "description": "Un historial completo para tu médico: en PDF, en FHIR o ambos.",
       "format": "Formato",
       "format_pdf": "PDF",
       "format_fhir": "Estructurado (FHIR)",
@@ -7280,6 +7344,7 @@
       "practiceNamePlaceholder": "p. ej. Dr. García",
       "includedData": "Datos incluidos",
       "includeCharts": "Incrustar gráficos de tendencia (solo PDF)",
+      "fhirNote": "La salida estructurada sigue el estándar FHIR R4 (compatible con ePA).",
       "generate": "Generar",
       "documentsLink": "Documentos del período",
       "range30": "Últimos 30 días",
@@ -7300,6 +7365,7 @@
       "label": "Etiqueta",
       "labelPlaceholder": "p. ej. Dra. García, revisión anual",
       "range": "Días de historial",
+      "rangeHint": "Hasta cuándo se remonta la ventana compartida.",
       "expiry": "Caduca en (días)",
       "expiryHint": "Como máximo {max, plural, one {# día} other {# días}}.",
       "expiryInvalid": "La caducidad debe estar entre 1 y {max, plural, one {# día} other {# días}}.",
@@ -7333,7 +7399,9 @@
       "exifNote": "Los metadatos de la cámara (EXIF/GPS) se eliminan de las imágenes JPEG, PNG y WebP al compartir. Los archivos PDF, TIFF, HEIC y Office se comparten sin cambios.",
       "documentCount": "Documentos adjuntos: {count}",
       "qrScanTitle": "Escanéalo para abrirlo en otro dispositivo",
+      "qrScanHint": "Apunta la cámara del teléfono al código para abrir el registro compartido: la frase de acceso ya está incluida.",
       "pickerTitle": "Adjuntar documentos",
+      "pickerDescription": "Busca en tu archivo y selecciona documentos para compartir. Hasta {max}.",
       "pickerSearch": "Buscar documentos",
       "pickerEmpty": "No se encontraron documentos.",
       "pickerSelectedCount": "{count} de {max} seleccionados",
@@ -7344,6 +7412,7 @@
       "reselectReason": "Este enlace mostraba un alcance que nadie eligió, por eso se cerró. Crea uno nuevo y elige su contenido.",
       "reselectAction": "Crear un reemplazo",
       "createDetail": "El token se muestra una sola vez al crearlo. Guárdalo entonces; no se puede recuperar.",
+      "activeDescription": "Los enlaces que has compartido, cuándo caducan y cuántas veces se abrieron.",
       "revokedToast": "Enlace revocado.",
       "revokeFailed": "No se pudo revocar el enlace."
     },
@@ -7357,6 +7426,7 @@
     "nightscoutToken": "Token de API",
     "nightscoutTokenOptional": "Opcional para un sitio público",
     "nightscoutTokenSavedPlaceholder": "Guardado: introduce un token nuevo para reemplazarlo",
+    "nightscoutTokenHelp": "Pega un token de acceso de las herramientas de administración de Nightscout.",
     "nightscoutPrivateOperatorTitle": "El acceso privado a Nightscout requiere la aprobación del administrador del servidor.",
     "nightscoutPrivateOperatorDescription": "Pide al administrador del servidor que apruebe exactamente este origen de Nightscout.",
     "nightscoutConnect": "Conectar",
@@ -7450,6 +7520,7 @@
     },
     "security": {
       "sessionsTitle": "Sesiones activas",
+      "sessionsDescription": "Dispositivos y navegadores con sesión iniciada en tu cuenta.",
       "sessionsLoadError": "No se pudieron cargar las sesiones activas.",
       "sessionsEmpty": "No hay sesiones activas.",
       "currentSession": "Este dispositivo",
@@ -7460,6 +7531,7 @@
       "signOutEverywhere": "Cerrar sesión en los demás dispositivos",
       "signOutEverywhereDone": "{count, plural, one {Se cerró # sesión} other {Se cerraron # sesiones}}",
       "activityTitle": "Actividad de seguridad",
+      "activityDescription": "Inicios de sesión, cambios de seguridad y exportaciones recientes de tu cuenta.",
       "activityEmpty": "Aún no hay actividad de seguridad.",
       "activityLoadError": "No se pudo cargar la actividad de seguridad.",
       "action": {
@@ -7480,6 +7552,7 @@
       "useAuthenticator": "Usar tu aplicación de autenticación en su lugar",
       "totp": {
         "title": "Aplicación de autenticación",
+        "description": "Usa un código temporal de una aplicación de autenticación como segundo factor.",
         "setUp": "Configurar",
         "step1": "Escanea el código QR con tu aplicación de autenticación o introduce el secreto manualmente.",
         "step2": "Introduce el código de 6 dígitos que muestra la aplicación para confirmar.",
@@ -7510,6 +7583,7 @@
       },
       "keys": {
         "title": "Llaves de seguridad",
+        "description": "Registra una llave de seguridad de hardware o de plataforma como segundo factor.",
         "empty": "Aún no hay llaves de seguridad registradas.",
         "add": "Añadir llave de seguridad",
         "addFailed": "No se pudo registrar la llave de seguridad.",
@@ -7571,11 +7645,13 @@
       },
       "workoutRoutes": {
         "title": "Rutas de entrenamiento",
+        "description": "Guardar el recorrido GPS de los entrenamientos nuevos de la app de iPhone, de la exportación de Apple Salud, de los archivos de actividad y de Garmin.",
         "detail": "Desactivado en las cuentas nuevas. Una ruta muestra dónde vives, trabajas y entrenas, así que solo se guarda cuando lo activas. Los entrenamientos se guardan siempre y ninguna función de IA lee nunca una ruta. Al desactivarlo dejan de guardarse rutas nuevas; las ya guardadas se quedan hasta que borres el entrenamiento.",
         "loadError": "No se pudo cargar el ajuste de rutas."
       },
       "retention": {
         "title": "Retención",
+        "description": "Cuánto tiempo se conservan los registros con límite temporal antes de su limpieza automática.",
         "coach": "Conversaciones con el asistente: {days, plural, one {# día} other {# días}}",
         "audit": "Registro de seguridad: {days, plural, one {# día} other {# días}}",
         "delivery": "Registro de envío de notificaciones: {days, plural, one {# día} other {# días}}",
@@ -7585,51 +7661,63 @@
       },
       "delete": {
         "title": "Eliminar o restablecer",
+        "description": "Elimina tu cuenta por completo o borra tus registros de salud conservando la cuenta.",
         "openAdvanced": "Eliminar o restablecer",
         "immediateNotice": "La eliminación borra tus datos de inmediato. Si este servidor guarda copias de seguridad cifradas externas, las copias de tus datos se borran de ese almacenamiento justo después, o en la siguiente ejecución nocturna si no está disponible. Las copias en las copias de seguridad de este servidor caducan al terminar su periodo de conservación.",
         "graceNotice": "Cuando eliminas tu cuenta, se bloquea de inmediato y se borra al cabo de {days, plural, one {# día} other {# días}}, junto con todas las copias que este servidor guarda de ella, incluidas las copias cifradas fuera del servidor. Hasta entonces, un administrador de este servidor puede deshacer la eliminación. Eliminar todos los datos funciona igual: se guarda una copia del historial durante {days, plural, one {# día} other {# días}}, para que un administrador pueda restaurarla. Las copias en las copias de seguridad de este servidor caducan al terminar su periodo de conservación."
       },
       "posture": {
         "title": "Configuración de privacidad",
+        "description": "Controla cuántos de tus datos se comparten con las funciones de IA.",
         "openAi": "Modo de privacidad de IA"
       },
       "sessions": {
         "title": "Sesiones y dispositivos",
+        "description": "Dónde tienes la sesión iniciada, qué dispositivos omiten el segundo factor y la actividad de seguridad de tu cuenta.",
         "open": "Abrir seguridad"
       },
       "whoHasAccess": {
         "title": "Quién puede acceder a tu historial",
+        "description": "Cada vía de acceso a tu historial, y dónde verla y cerrarla.",
         "doors": {
           "accounts": {
             "title": "Otras cuentas",
+            "description": "Personas de este servidor con las que compartes tu historial, y las personas responsables de los perfiles que gestionas.",
             "link": "Abrir acceso compartido"
           },
           "shareLinks": {
             "title": "Enlaces para compartir",
+            "description": "Enlaces de solo lectura a tu informe médico que caducan en la fecha que elijas.",
             "link": "Abrir los enlaces"
           },
           "emergencyCard": {
             "title": "Enlace de la tarjeta de emergencia",
+            "description": "El enlace QR de tu tarjeta de emergencia.",
             "link": "Abrir la tarjeta de emergencia"
           },
           "careCalendar": {
             "title": "Calendario de salud",
+            "description": "Una suscripción de calendario con tus citas reservadas y las fechas de cuidados que vencen.",
             "link": "Abrir el calendario de salud"
           },
           "cycleCalendar": {
             "title": "Calendario del ciclo",
+            "description": "Una suscripción de calendario con las fechas de tu ciclo.",
             "link": "Abrir los ajustes del ciclo"
           },
           "apiTokens": {
             "title": "Tokens de API",
+            "description": "Tokens con los que aplicaciones y scripts leen o escriben tus datos.",
             "link": "Abrir los tokens de API"
           },
           "mcp": {
             "title": "Conector MCP",
+            "description": "Los asistentes de IA que conectaste a tu historial.",
             "link": "Abrir el conector MCP"
           },
           "sessions": {
             "title": "Dispositivos con sesión iniciada",
+            "description": "Navegadores y teléfonos con sesión iniciada en tu cuenta ahora mismo.",
             "link": "Abrir las sesiones activas"
           }
         }
@@ -7646,6 +7734,7 @@
       "writeScopeToggleLabel": "Permitir registro (health:write)",
       "writeScopeNote": "Añade el ámbito health:write para que el asistente pueda registrar nuevas mediciones y entradas de estado de ánimo en tu cuenta. Cada escritura se confirma antes. El token sigue sin poder eliminar ni editar entradas existentes, cambiar medicamentos ni acceder a funciones REST o de administración. Déjalo desactivado para acceso de solo lectura.",
       "connectionsTitle": "Asistentes conectados",
+      "connectionsDescription": "Asistentes que autorizaste mediante el inicio de sesión.",
       "noConnections": "No hay asistentes conectados.",
       "connectionLastUsed": "Último uso",
       "connectionNeverUsed": "Nunca usado",
@@ -7695,6 +7784,7 @@
       "setupTitle": "Activar la sincronización en vivo",
       "permissionStep": "En la app HealthLog para iOS, abre Ajustes > Apple Health y permite las categorías de salud que quieras compartir.",
       "backgroundStep": "Mantén activada la actualización en segundo plano. La app sincroniza datos nuevos automáticamente en primer plano y cuando iOS le concede tiempo en segundo plano.",
+      "importNote": "¿Necesitas un historial anterior o no puedes usar la app de iOS? La carga XML/ZIP de Apple Health es una alternativa puntual y no activa la sincronización en vivo.",
       "importAction": "Abrir importación puntual",
       "progress": {
         "title": "Progreso de sincronización",
@@ -7732,6 +7822,7 @@
     },
     "glucoseReference": {
       "title": "Banda de referencia de glucosa",
+      "description": "Con qué banda se evalúan tus valores de glucemia.",
       "enable": "Usar la banda objetivo para diabetes",
       "explainer": "Desactivado, los valores se evalúan con la banda de referencia general no diabética. Activado, se evalúan con la banda objetivo glucémica más estrecha de los ADA Standards of Care, y el Coach fundamenta sus comentarios sobre glucosa en esa banda. Tus propios valores objetivo personalizados de abajo siguen teniendo prioridad.",
       "disclaimer": "Esto solo elige una banda de referencia: no es un diagnóstico ni se deduce nunca de una medición; qué objetivos te corresponden es una pregunta para tu médico.",
@@ -7742,6 +7833,7 @@
     "passkeyStepUpRequired": "Por seguridad, vuelve a iniciar sesión antes de quitar una clave de acceso.",
     "setup": {
       "title": "Configuración inicial",
+      "description": "Las preguntas que deciden qué muestra HealthLog primero, y la lista de primeros pasos del panel.",
       "setUpAgain": "Configurar de nuevo",
       "showChecklist": "Mostrar la lista de nuevo",
       "checklistShown": "La lista vuelve a estar en el panel.",
@@ -7749,6 +7841,7 @@
     },
     "documentSources": {
       "title": "Archivos de documentos",
+      "description": "Busca en Paperless-ngx o Papra desde HealthLog e importa los documentos que elijas.",
       "explainer": "Aparece un botón de importar allí donde vinculas documentos: en citas, vacunas y afecciones, y en Documentos.",
       "systemLabel": "Archivo",
       "statusConnected": "Conectado",
@@ -7788,7 +7881,10 @@
     "tokenNameLabel": "Nombre del token",
     "displayCard": {
       "title": "Visualización",
-      "navCountsLabel": "Contadores en la navegación"
+      "description": "Idioma, unidades y formatos; se guardan en cuanto los cambias.",
+      "themeDescription": "Sistema sigue a tu dispositivo entre claro y oscuro.",
+      "navCountsLabel": "Contadores en la navegación",
+      "navCountsDescription": "Muestra junto a sus entradas, en la barra lateral y en el menú Más, cuántas tomas y revisiones están pendientes."
     },
     "integrationCard": {
       "reason": {
@@ -7861,6 +7957,7 @@
     "dawarichDescription": "Distancia diaria, tiempo fuera y días de viaje.",
     "dawarichUrl": "Dirección de Dawarich",
     "dawarichApiKey": "Clave de API",
+    "dawarichApiKeyHelp": "Lo encuentras en Dawarich en Cuenta.",
     "dawarichConnect": "Conectar",
     "dawarichUpdate": "Guardar cambios",
     "dawarichConnected": "Dawarich conectado. Se están cargando los últimos 30 días.",
@@ -8121,6 +8218,7 @@
     },
     "providerHealth": {
       "title": "Estado de los proveedores de IA",
+      "description": "Estado de entrega de cada proveedor de IA, agregado del registro de reintentos por usuario.",
       "loading": "Cargando el estado de los proveedores…",
       "loadError": "No se pudo cargar el estado de los proveedores.",
       "empty": "Aún no se han registrado llamadas de IA.",
@@ -8178,9 +8276,12 @@
     "workerStopped": "Detenido",
     "lastReminderCheck": "Última comprobación de recordatorios",
     "appSettings": "Ajustes de la aplicación",
+    "appSettingsDescription": "Valores globales por defecto para registro, idioma y zona horaria de cuentas nuevas.",
     "registrationEnabled": "Permitir el registro",
+    "registrationEnabledDescription": "Cuando está desactivado, los nuevos usuarios no pueden registrarse.",
     "registrationOpenHint": "El registro está abierto: cualquiera que pueda acceder a esta instancia puede crear una cuenta. Ciérralo aquí cuando todos tengan una cuenta.",
     "defaultLanguage": "Idioma predeterminado",
+    "defaultLanguageDescription": "Se usa para los nuevos usuarios y como reserva.",
     "defaultUserTimezone": "Zona horaria predeterminada para cuentas nuevas",
     "defaultUserTimezoneDescription": "Se usa en cuentas nuevas sin zona detectada por el navegador; las cuentas existentes conservan la suya.",
     "defaultUserTimezoneFallback": "Europe/Berlin (predeterminada)",
@@ -8188,6 +8289,7 @@
     "servicesGlobalDescription": "Los servicios desactivados no están disponibles para ningún usuario.",
     "telegramGlobal": "Permitir notificaciones de Telegram.",
     "ntfyGlobal": "Permitir notificaciones de ntfy.",
+    "webPushGlobal": "Permitir notificaciones push del navegador.",
     "integrationWebPush": "Web Push",
     "offlineGeoLabel": "Datos geográficos",
     "offlineGeoEnabled": "Sin conexión (GeoLite2)",
@@ -8198,8 +8300,11 @@
     "memoryBelowFloor": "Contenedor {mb} MB, por debajo del mínimo admitido de {floor} MB: define APP_MEMORY_LIMIT={floor}m en .env",
     "offlineGeoOff": "Desactivado",
     "offlineGeoChosen": "En línea ({host})",
+    "apiGlobal": "Permitir endpoints de API y tokens de API.",
     "umamiTitle": "Umami",
+    "umamiDescription": "Analítica web con Umami.",
     "glitchtipTitle": "GlitchTip",
+    "glitchtipDescription": "Seguimiento de errores con GlitchTip.",
     "webPushVapidTitle": "Web Push VAPID",
     "umamiEnabled": "Activar el seguimiento de Umami",
     "umamiScriptUrl": "URL del script de Umami",
@@ -8218,6 +8323,7 @@
     "glitchtipDeliveryUnproven": "Hay un destino definido, pero ningún informe ha salido aún de este host. Pulsa Probar para ver si lo acepta.",
     "glitchtipDeliveryStale": "Ningún informe ha salido de este host en las últimas {hours} h. Pulsa Probar para comprobar que el destino sigue aceptándolos.",
     "glitchtipDeliveryFailed": "El último informe no llegó ({reason}).",
+    "webPushVapidDescription": "Configura aquí las claves VAPID y el subject para que el push del navegador funcione sin variables de entorno.",
     "webPushVapidPublicKey": "Clave pública VAPID",
     "webPushVapidPublicKeyPlaceholder": "BElx... (Base64URL)",
     "webPushVapidPrivateKey": "Clave privada VAPID",
@@ -8285,6 +8391,7 @@
       "createError": "No se pudo crear la invitación.",
       "tokenTitle": "Enlace de invitación",
       "tokenOnceHint": "Solo se puede copiar ahora: copia el enlace o deja que escaneen el código QR.",
+      "hashExplainer": "Solo se guarda un hash del enlace, por lo que no se puede volver a mostrar. Si se pierde, revoca la invitación y crea una nueva.",
       "copyLink": "Copiar enlace",
       "copiedToast": "Enlace copiado",
       "copyError": "No se pudo copiar.",
@@ -8317,6 +8424,7 @@
       "revokeError": "No se pudo revocar la invitación."
     },
     "userManagement": "Cuentas",
+    "userManagementDescription": "Roles, restablecimientos de contraseña y cierres de sesión forzados de cada cuenta.",
     "userName": "Nombre",
     "userEmail": "Correo electrónico",
     "userRole": "Rol",
@@ -8338,6 +8446,7 @@
     "reset": "Restablecer",
     "loadingUsers": "Cargando usuarios…",
     "apiTokens": "Tokens de API",
+    "apiTokensDescription": "Todos los tokens de API activos y revocados de todas las cuentas.",
     "tokenUser": "Usuario",
     "tokenName": "Nombre",
     "tokenPermissions": "Permisos",
@@ -8348,6 +8457,7 @@
     "tokenCreated": "Creado",
     "tokenNeverUsed": "Nunca",
     "tokensEmptyTitle": "Aún no hay tokens de API",
+    "loginOverviewDescription": "Eventos de inicio de sesión y autenticación de todas las cuentas, filtrables y exportables como CSV.",
     "loginOverviewFilterLabel": "Filtrar eventos",
     "allAuthEvents": "Todos los eventos de autenticación",
     "failedOnly": "Solo fallidos",
@@ -8390,8 +8500,10 @@
     "authTokenRefresh": "Token renovado",
     "authTokenRevoke": "Token revocado",
     "medicationReminders": "Recordatorios de medicación",
+    "medicationRemindersDescription": "Umbrales para los cambios de color de las insignias de recordatorio en las tarjetas de medicación.",
     "notificationHealth": {
       "title": "Estado de entrega",
+      "description": "Resultados de entrega de todos los usuarios en las últimas 24 horas.",
       "empty": "No se enviaron notificaciones en este periodo.",
       "ok": "OK",
       "error": "Fallidas",
@@ -8562,6 +8674,7 @@
       "backups": {
         "title": "Copias de seguridad",
         "subtitle": "Copias de cuentas en la base de datos de este servidor, para restaurar una cuenta aquí.",
+        "description": "Cada cuenta tiene una copia semanal, que se reemplaza cada domingo, además de las copias subidas aquí y la copia que se toma antes de «Eliminar todos los datos».",
         "runNow": "Hacer copia ahora",
         "runEnqueued": "Tarea de copia de seguridad en cola",
         "runFailed": "No se pudo poner en cola la copia de seguridad",
@@ -8593,6 +8706,7 @@
         "downloadFailed": "La descarga falló",
         "downloadStarted": "Descarga iniciada",
         "uploadTitle": "Subir copia de seguridad",
+        "uploadDescription": "Comprueba una copia de cuenta y la guarda junto a las copias de este servidor.",
         "uploadButton": "Subir archivo",
         "uploadHelp": "Una copia de seguridad de HealthLog en .json o .json.gz. El archivo se comprime antes de subirlo; comprimido puede ocupar hasta 512 MB.",
         "uploadSuccess": "Copia de seguridad subida ({count, plural, one {# registro} other {# registros}})",
@@ -8644,6 +8758,7 @@
         "restoreSkippedRelationLink": "Vínculo entre registros",
         "restoreSkippedExtractedFact": "Dato del documento",
         "restoreSkippedFactCommitment": "Registro del dato",
+        "docsLink": "Documentación",
         "restoreSkippedPersonalRecordReference": "Procedencia de un récord personal",
         "restoreSkippedEcgReference": "Procedencia de un trazado de ECG",
         "restoreSkippedMedicationTarget": "Analito objetivo de un medicamento",
@@ -8658,6 +8773,7 @@
         "restoreMissingConsent": "Comprobantes de consentimiento",
         "offhost": {
           "title": "Copias fuera del host",
+          "description": "Cuándo puso este host por última vez la copia cifrada de cada cuenta en tu bucket.",
           "loadError": "No se pudo cargar el estado fuera del host.",
           "notConfiguredTitle": "La copia fuera del host no está configurada",
           "notConfiguredDescription": "No hay bucket ni clave definidos, así que ninguna copia de seguridad sale de este host. Define BACKUP_S3_ENDPOINT, BACKUP_S3_BUCKET, BACKUP_S3_ACCESS_KEY, BACKUP_S3_SECRET_KEY y BACKUP_ENCRYPTION_KEY para activar la subida nocturna.",
@@ -8797,6 +8913,7 @@
         "title": "Cifrado",
         "loadError": "No se pudo cargar el estado de cifrado.",
         "coverageTitle": "Cobertura",
+        "coverageDescription": "Cuántas filas cifradas hay bajo cada id de clave.",
         "activeKeyId": "Id de clave activa",
         "configuredKeys": "Claves configuradas",
         "totalRows": "Filas cifradas",
@@ -8804,6 +8921,7 @@
         "safeToDropLegacy": "Es seguro eliminar la clave antigua",
         "rotationIncomplete": "{count, plural, one {Aún queda # fila por rotar} other {Aún quedan # filas por rotar}}",
         "rotationTitle": "Rotación de claves",
+        "rotationDescription": "Vuelve a cifrar cada columna cifrada con la clave activa.",
         "rotationState": "Estado",
         "lastRun": "Última ejecución: {scanned} revisadas, {rotated} rotadas, {errors} errores.",
         "rotateNow": "Rotar ahora",
@@ -8816,6 +8934,7 @@
         "stepUpNeeded": "Se requiere un segundo factor reciente. Confirma tu segundo factor o usa la herramienta de línea de comandos si no tienes ninguno configurado.",
         "cliNote": "Se necesita un segundo factor para usar este botón. Sin él, ejecuta scripts/rotate-encryption-key.ts desde una copia del código fuente de esta versión; los pasos están en docs/ops/encryption-key-rotation.md.",
         "columnsTitle": "Cobertura por columna",
+        "columnsDescription": "Cada columna cifrada con sus recuentos de filas en la clave activa frente a claves anteriores.",
         "colColumn": "Columna",
         "colTotal": "Total",
         "colActive": "En clave activa",
@@ -8848,6 +8967,7 @@
       },
       "maintenance": {
         "title": "Mantenimiento de la tabla de mediciones",
+        "description": "Libera el espacio que ocupaban los restos antiguos de sincronización, cuando la limpieza ya ha terminado.",
         "body": "Ejecuta un vacuum de la tabla de mediciones y después reconstruye sus índices, uno a uno. Leer y guardar siguen funcionando mientras se ejecuta. Elige una hora tranquila y deja espacio libre en disco para una copia más del índice más grande.",
         "tableSize": "Tabla con índices",
         "indexSize": "Índices",
@@ -8875,6 +8995,7 @@
       },
       "pulseDayMean": {
         "title": "Media diaria del pulso",
+        "description": "Cómo cuentan las horas con pocas lecturas en el pulso de un día.",
         "body": "Hasta ahora, cada hora con una lectura cuenta lo mismo, así que una sola lectura suelta puede mover un día entero. El método ponderado hace que una hora cuente por completo a partir de tres lecturas, y una lectura aislada un tercio. Ejecuta primero la prueba para ver cuántos días cambiarían. Al aplicarlo, los días de pulso guardados se recalculan en segundo plano.",
         "method": {
           "hourly": "Todas las horas igual",
@@ -8959,6 +9080,7 @@
     },
     "failingJobs": {
       "title": "Trabajos en segundo plano",
+      "description": "Colas cuyos trabajos se rindieron tras sus reintentos o cuya ejecución falló en cada cuenta intentada.",
       "none": "Ningún trabajo ha fallado {hours, plural, =1 {en la última hora} other {en las últimas # horas}}.",
       "unavailable": "No hay ninguna cola que consultar: este despliegue funciona sin el worker en segundo plano.",
       "countOne": "{count} fallo",
@@ -8995,6 +9117,7 @@
     },
     "aiUsage": {
       "title": "Niveles de uso de la IA",
+      "description": "El nivel más alto que pueden elegir las cuentas y el nivel con el que empiezan.",
       "maxLabel": "Nivel más alto",
       "defaultLabel": "Nivel predeterminado",
       "defaultAboveCeiling": "El nivel predeterminado no puede estar por encima del nivel más alto.",
@@ -9003,6 +9126,7 @@
     },
     "recoveryKit": {
       "title": "Kit de recuperación",
+      "description": "Cada clave que necesita una restauración de este servidor, con su ID y su huella.",
       "intro": "Guarda una copia de cada clave de abajo fuera de este servidor, por ejemplo en un gestor de contraseñas. Sin ellas no se puede volver a leer ni un volcado de la base de datos ni una copia de seguridad, y HealthLog se niega a arrancar si falta una clave que necesita.",
       "loading": "Cargando el kit de recuperación…",
       "loadError": "No se pudo cargar el kit de recuperación.",
@@ -9075,6 +9199,7 @@
     },
     "recoveryReadiness": {
       "title": "Preparación para la recuperación",
+      "description": "Si este servidor se podría recuperar tras una pérdida, a juzgar por cada copia de seguridad que hace.",
       "loading": "Comprobando las copias de seguridad…",
       "loadError": "No se pudo cargar la preparación para la recuperación.",
       "state": {
@@ -9330,6 +9455,7 @@
     },
     "setupHealth": {
       "title": "Comprobación de la configuración",
+      "description": "Claves, cookies, copias de seguridad y la dirección a la que se accede a este servidor.",
       "loadError": "No se pudo cargar la comprobación de la configuración.",
       "fix": "Abrir",
       "docs": "Cómo solucionarlo",
@@ -9381,6 +9507,7 @@
     },
     "versionMigrations": {
       "title": "Versión y base de datos",
+      "description": "Qué compilación se ejecuta, de qué línea de imágenes, y si la base de datos tiene todas las migraciones que trae.",
       "version": "Versión",
       "channel": {
         "release": "Publicación",
@@ -9401,6 +9528,7 @@
     "mfaRequiredForAdmins": "Exigir un segundo factor a los administradores",
     "mfaRequiredForAdminsDescription": "A una cuenta de administrador sin app de autenticación, llave de seguridad ni passkey se le pide añadir una, y tras el periodo de gracia solo sirve para configurarla.",
     "mfaGraceDays": "Periodo de gracia",
+    "mfaGraceDaysDescription": "Cuánto tiempo tiene una cuenta recién cubierta por una regla para añadir un segundo factor.",
     "mfaGraceDaysNone": "Ninguno",
     "mfaGraceDaysOption": "{count, plural, one {# día} other {# días}}",
     "roleAdmin": "Admin"
@@ -9719,6 +9847,7 @@
     },
     "moodReminder": {
       "title": "Recordatorio diario de ánimo",
+      "description": "Aviso suave a la hora que elijas si aún no has registrado el ánimo del día.",
       "toggleAria": "Alternar recordatorio diario de ánimo",
       "enabledToast": "Recordatorio de ánimo activado.",
       "disabledToast": "Recordatorio de ánimo desactivado.",
@@ -9729,6 +9858,7 @@
     },
     "coachNudge": {
       "title": "Coach proactivo",
+      "description": "Se pone en contacto cuando tus datos sugieren consultar al Coach.",
       "toggleAria": "Activar o desactivar los avisos proactivos del Coach",
       "groupsLabel": "Temas",
       "groupMedication": "Medicación",
@@ -9746,6 +9876,7 @@
     },
     "lowStock": {
       "title": "Aviso de existencias bajas",
+      "description": "Avisa a diario cuando unas existencias cubren menos días que este umbral.",
       "toggleAria": "Activar o desactivar los avisos de existencias bajas",
       "daysLabel": "Avisar por debajo de (días)",
       "daysAria": "Seleccionar el umbral de existencias en días",
@@ -9853,7 +9984,8 @@
       "saveError": "No se pudo guardar. Inténtalo de nuevo más tarde."
     },
     "checkupReminders": {
-      "title": "Recordatorios de revisión"
+      "title": "Recordatorios de revisión",
+      "description": "Activa o desactiva recordatorios de revisión concretos."
     },
     "eventBackupHealth": "Estado de las copias de seguridad",
     "eventBackupHealthDesc": "Cuando una copia de seguridad se detiene, se retrasa o se recupera. Solo se envía a los administradores.",
@@ -10229,6 +10361,7 @@
         "empty": "Aún no hay suficientes ciclos ni registros para mostrar un patrón de fase. Sigue registrando: se completará a medida que crezca tu historial."
       },
       "crosstab": {
+        "description": "Cómo se compara cada medición entre tus fases lútea y folicular, con tus propios datos.",
         "pairLabel": "{metric}: fase lútea vs. folicular",
         "detail": "Lútea {lutealAvg} ({lutealDays, plural, one {# día} other {# días}}) vs. folicular {follicularAvg} ({follicularDays, plural, one {# día} other {# días}}).",
         "metricRestingHeartRate": "Frecuencia cardíaca en reposo",
@@ -10457,6 +10590,7 @@
         "CERVIX": "Cuello uterino"
       },
       "prediction": "Predicciones",
+      "predictionDescription": "Pronostica tu próximo periodo y, cuando corresponda, tu ventana fértil.",
       "encryption": "Cifrar entradas sensibles",
       "encryptionDescription": "Cifra en reposo los campos que revelan intención (test de embarazo, anticoncepción, relaciones), además de las notas siempre cifradas.",
       "discreet": "Notificaciones discretas",
@@ -10526,6 +10660,7 @@
     "startRestored": "Guardado. El inicio del {dates} vuelve a estar.",
     "feed": {
       "title": "Suscripción de calendario",
+      "description": "Tus próximos periodos como eventos de todo el día en la app de calendario que ya usas.",
       "disclosure": "Tu proveedor de calendario (Google, iCloud, Outlook) guarda estas fechas en sus servidores. Desactivarlo más tarde no borra las copias que ya tiene.",
       "turnOn": "Activar suscripción",
       "error": "No se pudo cambiar la suscripción de calendario. Inténtalo de nuevo.",
@@ -10791,14 +10926,17 @@
     "viewCards": "Vista de tarjetas",
     "viewList": "Vista de lista",
     "viewHeading": "Vista",
+    "viewDescription": "Elige si las entradas se muestran como tarjetas o como lista compacta.",
     "reorder": {
       "heading": "Orden",
+      "description": "Arrastra las entradas para definir el orden en que aparecen.",
       "empty": "Aún no hay entradas para ordenar."
     }
   },
   "labs": {
     "title": "Resultados de laboratorio",
     "addResult": "Añadir valor",
+    "addDescription": "Registra un biomarcador a partir de un informe de laboratorio.",
     "addFirst": "Añade tu primer resultado",
     "importAction": "Importar desde Apple Health o CSV",
     "emptyTitle": "Aún no hay resultados",
@@ -10823,7 +10961,8 @@
       "recentAsc": "Medición más antigua primero",
       "alphaAsc": "Nombre (A–Z)",
       "alphaDesc": "Nombre (Z–A)",
-      "manual": "Ordenar manualmente"
+      "manual": "Ordenar manualmente",
+      "hint": "Con el orden manual puedes arrastrar los biomarcadores de abajo en tu propio orden."
     },
     "range": {
       "inRange": "En rango",
@@ -10862,6 +11001,7 @@
     "backToLabs": "Volver a los resultados",
     "hasNote": "Nota",
     "editTitle": "Editar medición",
+    "editDescription": "Corrige el valor, la fecha o la nota de esta medición.",
     "editedToast": "Medición actualizada",
     "editError": "No se pudo actualizar la medición",
     "editTimestampError": "Introduce una fecha válida.",
@@ -10895,9 +11035,11 @@
     },
     "biomarker": {
       "manageTitle": "Biomarcadores",
+      "managerDescription": "Define un marcador una vez: su unidad y rango se reutilizan en cada medición.",
       "define": "Definir",
       "defineFirst": "Define tu primer biomarcador",
       "defineTitle": "Definir biomarcador",
+      "defineDescription": "Configura el nombre, la unidad y el rango una vez. Eliges el marcador al añadir un valor.",
       "editTitle": "Editar biomarcador",
       "edit": "Editar",
       "delete": "Eliminar",
@@ -10922,6 +11064,7 @@
         "unitStampConfirm": "Fijar unidad",
         "panel": "Panel",
         "panelPlaceholder": "p. ej. Lípidos",
+        "panelHint": "Elige una sugerencia o escribe la tuya. Los paneles del catálogo se reconocen en todos los idiomas.",
         "lowerBound": "Referencia mínima",
         "upperBound": "Referencia máxima",
         "lowerPlaceholder": "Límite inferior",
@@ -11131,6 +11274,7 @@
       "outsideCountFew": "{count} de {total} fuera de rango",
       "outsideCountOther": "{count} de {total} fuera de rango",
       "heading": "Categorías",
+      "description": "Agrupa los valores por panel, como Lípidos o Hígado, con un estado por grupo.",
       "label": "Agrupación",
       "none": "Ninguna",
       "category": "Por categoría",
@@ -11140,6 +11284,7 @@
       "openCollapsed": "Ninguna",
       "orderWithinGroups": "El orden se aplica dentro de cada categoría.",
       "orderHeading": "Orden de las categorías",
+      "orderDefault": "Hasta que muevas una, las categorías integradas siguen un orden fijo, las tuyas van por orden alfabético y {other} al final.",
       "singleCategory": "Todos tus valores pertenecen a una sola categoría, así que la lista no se agrupa."
     },
     "sourceRange": {
@@ -11492,6 +11637,7 @@
       "saveFailed": "No se pudo guardar la vacuna.",
       "nameTaken": "Ya tienes una vacuna con este nombre.",
       "editTitle": "Editar vacuna propia",
+      "description": "Una vacuna que el catálogo no recoge, contada como cualquier entrada del catálogo.",
       "componentsHint": "Elige todas las enfermedades de las que protege.",
       "boosterHint": "Déjalo vacío si no hay refuerzo.",
       "protectsAgainst": "Protege contra {list}.",
@@ -11503,6 +11649,10 @@
   },
   "illness": {
     "title": "Enfermedad",
+    "settings": {
+      "viewDescription": "Elige si los episodios se muestran como tarjetas o como lista compacta.",
+      "orderDescription": "Arrastra tus episodios al orden en que quieres verlos."
+    },
     "customize": "Personalizar Enfermedad",
     "newEpisode": "Nuevo episodio",
     "logDay": "Registrar un día",
@@ -11554,6 +11704,7 @@
     },
     "sheet": {
       "title": "Registrar {date}",
+      "description": "Anota los síntomas de hoy, cómo funcionas y la fiebre, si la hay.",
       "symptoms": "Síntomas",
       "functionalImpact": "Cómo funcionas",
       "fever": "Temperatura",
@@ -11698,7 +11849,8 @@
       }
     },
     "settings": {
-      "reminderSuggestionsLabel": "Sugerencias de frecuencia"
+      "reminderSuggestionsLabel": "Sugerencias de frecuencia",
+      "reminderSuggestionsDescription": "Permite que el Coach ofrezca de vez en cuando un recordatorio basado en evidencia para medir una métrica con más regularidad."
     },
     "plans": {
       "title": "Planes",
@@ -12149,6 +12301,7 @@
   "records": {
     "aiInclusion": {
       "cardTitle": "Acceso de la IA al perfil",
+      "cardDescription": "Elige qué partes de tu perfil de salud pueden usar el Coach y los informes completos.",
       "sectionAboutMe": "Sobre mí",
       "sectionConditions": "Enfermedades crónicas",
       "sectionAllergies": "Alergias e intolerancias",
@@ -12190,6 +12343,7 @@
     },
     "allergies": {
       "cardTitle": "Alergias e intolerancias",
+      "cardDescription": "Sustancias a las que reaccionas, con la reacción y su gravedad.",
       "description": "Registrar una alergia o intolerancia.",
       "add": "Añadir alergia",
       "addFirst": "Añade tu primera alergia",
@@ -12243,12 +12397,14 @@
       },
       "freeText": {
         "label": "Nota de texto libre (alergias e intolerancias)",
+        "hint": "Un complemento de texto libre a la lista estructurada de arriba, para contexto que una entrada individual no puede reflejar.",
         "savedToast": "Nota de alergias guardada",
         "saveError": "No se pudo guardar. Inténtalo de nuevo."
       }
     },
     "family": {
       "cardTitle": "Antecedentes familiares",
+      "cardDescription": "Enfermedades de tus familiares, una entrada por enfermedad.",
       "description": "Registrar una enfermedad de un familiar.",
       "add": "Añadir entrada",
       "addFirst": "Añade tu primera entrada",
@@ -12296,6 +12452,7 @@
     },
     "conditions": {
       "cardTitle": "Enfermedades preexistentes",
+      "cardDescription": "Enfermedades crónicas y aquello que el Coach debe vigilar.",
       "conditionsLabel": "Enfermedades crónicas",
       "focusLabel": "Qué vigila el Coach",
       "loadError": "No se pudieron cargar tus enfermedades.",
@@ -12304,6 +12461,7 @@
     },
     "emergency": {
       "cardTitle": "Información de emergencia",
+      "cardDescription": "Lo que un servicio de emergencia necesita primero: grupo sanguíneo, contactos, voluntades.",
       "bloodType": "Grupo sanguíneo",
       "organDonor": "Donante de órganos",
       "advanceDirective": "Voluntades anticipadas",
@@ -12344,6 +12502,7 @@
     },
     "life": {
       "cardTitle": "Circunstancias de vida",
+      "cardDescription": "Tabaco, alcohol, actividad, trabajo, hábitos y objetivos, con fecha y siempre opcionales.",
       "loadError": "No se pudieron cargar tus circunstancias de vida.",
       "noAnswer": "Sin respuesta",
       "yes": "Sí",
@@ -12747,6 +12906,7 @@
     },
     "linkPicker": {
       "title": "Vincular documentos",
+      "description": "Elige documentos de tu archivo que pertenezcan a esta afección.",
       "searchPlaceholder": "Buscar por título o nombre de archivo",
       "empty": "No se encontraron documentos."
     },
@@ -12872,6 +13032,7 @@
       "open": "Importar desde archivo",
       "openNamed": "Importar desde {name}",
       "title": "Importar desde {name}",
+      "description": "Busca por nombre y marca los documentos que HealthLog debe copiar.",
       "sourceLabel": "Archivo",
       "searchLabel": "Nombre del documento",
       "searchPlaceholder": "Buscar por nombre",
@@ -12934,7 +13095,9 @@
     },
     "customize": "Personalizar vista",
     "layout": {
+      "viewDescription": "Tarjetas con miniatura o una lista compacta.",
       "arrangementHeading": "Disposición",
+      "arrangementDescription": "Cada mes en su propio bloque o todo seguido a lo ancho.",
       "stacked": "Meses apilados",
       "flow": "Continuo",
       "saveFailed": "No se pudo guardar la vista."
@@ -12987,6 +13150,7 @@
     "add": "Añadir métrica personalizada",
     "addValue": "Añadir valor",
     "defineTitle": "Definir una métrica personalizada",
+    "defineDescription": "Da nombre a la medición, define su unidad y, opcionalmente, un rango objetivo.",
     "editTitle": "Editar métrica personalizada",
     "edit": "Editar",
     "delete": "Eliminar",
@@ -13013,6 +13177,7 @@
       "targetHighPlaceholder": "Límite superior",
       "description": "Descripción",
       "descriptionPlaceholder": "Qué mide esto (opcional)",
+      "targetHint": "El rango objetivo es opcional y se dibuja como una banda en el gráfico.",
       "correlationEnabled": "Usar en el análisis de correlaciones",
       "correlationEnabledHint": "Añade esta métrica como canal diario de conducta con un límite. Está desactivado por defecto.",
       "requiredError": "El nombre y la unidad son obligatorios",
@@ -13027,8 +13192,10 @@
       "value": "Valor",
       "measuredAt": "Fecha",
       "note": "Nota",
+      "addDescription": "Registra un valor para esta métrica.",
       "edit": "Editar valor",
       "editTitle": "Editar valor",
+      "editDescription": "Actualiza el valor, la fecha o la nota.",
       "delete": "Eliminar valor",
       "deleteConfirmTitle": "¿Eliminar este valor?",
       "deleteConfirmDescription": "Este valor se elimina de forma permanente.",
@@ -13165,6 +13332,7 @@
       "targetMeta": "Tu objetivo {value} {unit}/día",
       "limitMeta": "Tu límite {value} {unit}/día",
       "sheetTitle": "Objetivo diario: {name}",
+      "sheetDescription": "Una cantidad diaria que alcanzar o no superar, dibujada como la línea discontinua del gráfico.",
       "clearTarget": "Quitar objetivo",
       "removeTitle": "¿Quitar este objetivo?",
       "removeBody": "El gráfico vuelve al valor de referencia, si lo hay. La cantidad que fijaste no se guarda en ningún otro sitio.",
@@ -13586,6 +13754,7 @@
     "leafCycle": "Ciclo menstrual",
     "templateStandard": "Informe médico estándar",
     "applyStandard": "Aplicar {template}",
+    "standardHint": "Un clic rellena lo que suele necesitar una cita de medicina general.",
     "groupCount": "{on}/{total}",
     "groupDisclosure": "Mostrar las entradas de {group}",
     "sensitiveHint": "Aquí nunca hay nada preseleccionado.",
@@ -13691,6 +13860,7 @@
     },
     "given": {
       "title": "Quién puede abrir mi historial",
+      "description": "El acceso finalizado sigue en la lista, para que siempre veas quién lo tuvo y cuándo.",
       "emptyTitle": "Nadie más puede abrir tu historial",
       "loadError": "No se pudo cargar la lista.",
       "revoke": "Finalizar acceso",
@@ -13703,6 +13873,7 @@
     },
     "received": {
       "title": "Historiales que puedo abrir",
+      "description": "Una invitación no te da nada hasta que la aceptas.",
       "emptyTitle": "Nadie ha compartido un historial contigo",
       "loadError": "No se pudo cargar la lista.",
       "accept": "Aceptar",
@@ -13718,6 +13889,7 @@
     },
     "activity": {
       "title": "Cuándo se abrió mi historial",
+      "description": "Cada vez que otra persona abrió tu historial.",
       "retention": "Esto abarca {days, plural, =1 {el último día} other {los últimos # días}}. Las entradas más antiguas se eliminan.",
       "emptyTitle": "Nadie ha abierto tu historial",
       "loadError": "No se pudo cargar la actividad.",
@@ -13727,6 +13899,7 @@
     },
     "managedActivity": {
       "title": "Actividad en el perfil de {name}",
+      "hint": "Quién hizo qué en este perfil: los cambios de cada persona responsable, incluidos los tuyos.",
       "action": "Mostrar actividad",
       "emptyTitle": "Aún no hay nada registrado",
       "you": "Tú",
@@ -13743,6 +13916,7 @@
     },
     "managed": {
       "title": "Perfiles de los que te ocupas",
+      "description": "Historiales de salud sin inicio de sesión propio.",
       "explainer": "Un perfil gestionado es un historial de salud para alguien que no inicia sesión, como una criatura o una persona a la que cuidas. No tiene inicio de sesión ni dirección de correo, y tú pasas a ser su primera persona responsable. Más adelante puedes añadir otras, y cualquiera de vosotras puede entrar en el historial para mantenerlo al día.",
       "nameLabel": "Nombre",
       "namePlaceholder": "El nombre con el que reconocerás este historial",
@@ -13750,13 +13924,16 @@
       "nameRequired": "Dale un nombre al historial.",
       "nameTooLong": "Ese nombre tiene más de 80 caracteres.",
       "dobLabel": "Fecha de nacimiento (opcional)",
+      "dobHint": "Déjala vacía si prefieres no registrarla.",
       "localeLabel": "Idioma de este historial",
+      "localeHint": "El idioma de los textos que se escriben en este historial.",
       "genderLabel": "Sexo (opcional)",
       "genderHint": "Determina si el seguimiento del ciclo empieza activado en este registro.",
       "genderNone": "Sin especificar",
       "genderMale": "Hombre",
       "genderFemale": "Mujer",
       "genderOther": "Otro",
+      "timezoneHint": "La zona en la que se miden los días de este historial.",
       "timezoneInvalid": "Este navegador no conoce esa zona horaria.",
       "create": "Crear perfil",
       "creating": "Creando…",
@@ -13841,6 +14018,7 @@
         "errorRosterChanged": "Mientras tanto ha cambiado quién se ocupa del historial. Cierra esto y vuelve a abrirlo.",
         "oidcOnly": "En este servidor no se puede entregar un perfil.",
         "loadError": "No se pudo cargar el estado de la entrega.",
+        "entryHint": "Cuando {name} quiera llevar este historial por su cuenta.",
         "methodSso": "{name} inicia sesión con el inicio de sesión único cuando usa el enlace.",
         "methodBoth": "{name} puede elegir una contraseña o iniciar sesión con el inicio de sesión único."
       },
@@ -14380,6 +14558,7 @@
     "unreadableLabel": "Síntoma ilegible",
     "intensityPill": "{value}/10",
     "entry": {
+      "sheetDescription": "Uno de tus propios síntomas, su intensidad y cuándo.",
       "symptom": "Síntoma",
       "symptomRequired": "Elige un síntoma.",
       "intensity": "Intensidad",
@@ -14400,6 +14579,7 @@
       "severalHint": "Elige varios si aparecieron juntos.",
       "filterPlaceholder": "Buscar un síntoma",
       "filterEmpty": "Ningún síntoma coincide.",
+      "whenHint": "Ajusta la fecha y la hora para registrar una entrada pasada.",
       "intensityShort": "{value}/{max}",
       "intensityPreset": "Ajustado a tu última valoración. Cámbiala si hoy es distinto."
     },
@@ -14618,6 +14798,7 @@
     },
     "readiness": {
       "title": "Lo que tu cronología ya muestra",
+      "subtitle": "Un inventario honesto antes de abrirla.",
       "menuEntry": "Cobertura de datos",
       "hint": "Las pistas vacías permanecen ocultas hasta que haya algo. Los módulos desactivados nunca aparecen. Encontrarás este resumen más adelante en Cobertura de datos, dentro de la cronología.",
       "later": "Más tarde",
@@ -15617,6 +15798,7 @@
   "careFeed": {
     "sectionTitle": "Calendario",
     "title": "Calendario de salud",
+    "description": "Las citas reservadas a su hora, y las revisiones y los refuerzos de vacunas el día que vencen.",
     "loadError": "No se pudo cargar la suscripción de calendario.",
     "linkHidden": "Hay un enlace activo que empieza por {prefix}. Solo se muestra una vez, al crearlo; desactiva y vuelve a activar la suscripción para obtener uno nuevo.",
     "linkOnce": "Solo se muestra ahora. Pégalo en tu app de calendario.",
@@ -15638,6 +15820,7 @@
   },
   "reportSchedule": {
     "title": "Informe médico programado",
+    "description": "Guarda solo el informe médico en tus documentos cuando termina un mes, un trimestre o un año.",
     "loadError": "No se pudo cargar el informe programado.",
     "saveError": "No se pudo guardar el informe programado. Inténtalo de nuevo.",
     "cadenceLabel": "Con qué frecuencia",
@@ -15768,6 +15951,9 @@
       "ORGAN_DONOR": "Donación de órganos",
       "NOTE": "Notas adicionales",
       "DATE_OF_BIRTH": "Fecha de nacimiento"
+    },
+    "entry": {
+      "description": "Grupo sanguíneo, alergias, medicamentos y contactos para una emergencia, con copia sin conexión, tarjeta y enlace QR."
     },
     "appleWallet": {
       "title": "Apple Wallet",

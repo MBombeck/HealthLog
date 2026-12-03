@@ -93,12 +93,19 @@ export function AddMedicationCategoryRow({
         </p>
       ) : null}
       <ActionPair>
-        <Button type="button" variant="outline" size="sm" onClick={close}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="min-h-11 sm:min-h-9"
+          onClick={close}
+        >
           {t("common.cancel")}
         </Button>
         <Button
           type="button"
           size="sm"
+          className="min-h-11 sm:min-h-9"
           onClick={() => void submit()}
           disabled={!label.trim() || create.isPending}
         >

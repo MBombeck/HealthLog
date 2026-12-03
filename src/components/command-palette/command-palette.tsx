@@ -338,7 +338,7 @@ export function PaletteBody({ isMobile }: { isMobile: boolean }) {
             type="button"
             variant="ghost"
             size="sm"
-            className="shrink-0"
+            className="min-h-11 shrink-0"
             onClick={() => setCommandPaletteOpen(false)}
           >
             {t("common.cancel")}

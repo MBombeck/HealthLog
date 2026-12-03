@@ -70,6 +70,7 @@ export function GlucoseReferenceCard() {
         anchor="glucose-reference"
         icon={Droplet}
         title={t("settings.glucoseReference.title")}
+        description={t("settings.glucoseReference.description")}
       />
       <div className="space-y-4">
         <SwitchRow

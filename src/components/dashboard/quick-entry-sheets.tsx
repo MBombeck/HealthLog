@@ -156,6 +156,7 @@ export function QuickEntrySheets({
         onOpenChange={handleQuickEntryOpenChange}
         dirty={sheetBodyHasUnsavedInput}
         title={t("dashboard.quickAddMedicationIntake")}
+        description={t("dashboard.medicationIntakeQuickAdd.sheetDescription")}
         footer={
           <div ref={setMedicationIntakeFooterEl} className="flex w-full" />
         }
@@ -174,6 +175,7 @@ export function QuickEntrySheets({
         onOpenChange={handleQuickEntryOpenChange}
         dirty={sheetBodyHasUnsavedInput}
         title={t("dashboard.quickAddSymptom")}
+        description={t("symptoms.entry.sheetDescription")}
         footer={<div ref={setSymptomFooterEl} className="flex w-full" />}
       >
         {openSheet === "symptom" && (
@@ -192,6 +194,7 @@ export function QuickEntrySheets({
         onOpenChange={handleQuickEntryOpenChange}
         dirty={sheetBodyHasUnsavedInput}
         title={t("dashboard.quickAddWorkout")}
+        description={t("insights.workouts.manual.sheetDescription")}
         footer={<div ref={setWorkoutFooterEl} className="flex w-full" />}
       >
         {openSheet === "workout" && (

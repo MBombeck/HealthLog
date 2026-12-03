@@ -50,7 +50,8 @@ export function ErrorIdLine({
       <Button
         type="button"
         variant="ghost"
-        size="icon-sm"
+        size="icon"
+        className="size-11 sm:size-8"
         onClick={(event) => {
           // Inside a toast, a click must not count as a dismiss swipe.
           event.stopPropagation();

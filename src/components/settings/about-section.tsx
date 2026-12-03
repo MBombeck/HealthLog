@@ -299,7 +299,7 @@ export function AboutSection() {
             <Button asChild variant="outline" size="sm">
               <a href={version.docs} target="_blank" rel="noopener noreferrer">
                 <BookOpen className="h-4 w-4" />
-                {t("common.docs")}
+                {t("settings.about.docs")}
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </Button>

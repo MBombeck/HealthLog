@@ -28,6 +28,7 @@ export function DocumentsSection() {
         <SettingsCardHeader
           icon={LayoutGrid}
           title={t("moduleList.viewHeading")}
+          description={t("documents.layout.viewDescription")}
           status={<ModuleViewToggle view={layout.view} onChange={setView} />}
         />
       </SettingsCard>
@@ -36,6 +37,7 @@ export function DocumentsSection() {
         <SettingsCardHeader
           icon={Rows3}
           title={t("documents.layout.arrangementHeading")}
+          description={t("documents.layout.arrangementDescription")}
           status={
             <Segmented
               mode="toggle"

@@ -377,6 +377,7 @@ function SortableMedicationRow({
         type="button"
         variant="ghost"
         size="icon"
+        className="size-11 sm:size-9"
         onClick={() => onMove(medication.id, -1)}
         disabled={index === 0 || disabled}
         aria-label={`${labels.moveUp}: ${medication.name}`}
@@ -387,6 +388,7 @@ function SortableMedicationRow({
         type="button"
         variant="ghost"
         size="icon"
+        className="size-11 sm:size-9"
         onClick={() => onMove(medication.id, 1)}
         disabled={index === total - 1 || disabled}
         aria-label={`${labels.moveDown}: ${medication.name}`}

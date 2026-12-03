@@ -451,7 +451,7 @@ export default function LoginPage() {
               <Button
                 onClick={() => void handleOidcLogin()}
                 variant={oidcStatus.only ? "default" : "outline"}
-                className="w-full"
+                className="min-h-11 w-full"
                 size="lg"
                 disabled={signInBlocked}
               >
@@ -480,7 +480,7 @@ export default function LoginPage() {
                   <>
                     <Button
                       onClick={handlePasskeyLogin}
-                      className="w-full"
+                      className="min-h-11 w-full"
                       size="lg"
                       disabled={loading || signInBlocked}
                     >
@@ -506,7 +506,7 @@ export default function LoginPage() {
                   <Button
                     variant="outline"
                     data-testid="login-use-password"
-                    className="w-full"
+                    className="min-h-11 w-full"
                     size="lg"
                     onClick={() => setMode("password")}
                   >
@@ -557,7 +557,7 @@ export default function LoginPage() {
                     <Button
                       type="submit"
                       data-testid="login-password-submit"
-                      className="w-full"
+                      className="min-h-11 w-full"
                       size="lg"
                       disabled={loading || signInBlocked}
                     >

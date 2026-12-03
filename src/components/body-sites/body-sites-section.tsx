@@ -130,7 +130,7 @@ export function BodySitesSection({
                     variant={on ? "secondary" : "outline"}
                     aria-pressed={on}
                     data-slot="body-site-chip"
-                    className="rounded-full"
+                    className="min-h-11 rounded-full sm:min-h-9"
                     onClick={() => pickSite(on ? null : entry)}
                   >
                     {entry.bodySite}
@@ -154,7 +154,7 @@ export function BodySitesSection({
                   variant={side === null ? "secondary" : "outline"}
                   aria-pressed={side === null}
                   data-slot="body-site-side"
-                  className="rounded-full"
+                  className="min-h-11 rounded-full sm:min-h-9"
                   onClick={() => setSide(null)}
                 >
                   {t("bodySites.allSides")}
@@ -175,7 +175,7 @@ export function BodySitesSection({
                         variant={on ? "secondary" : "outline"}
                         aria-pressed={on}
                         data-slot="body-site-side"
-                        className="rounded-full"
+                        className="min-h-11 rounded-full sm:min-h-9"
                         onClick={() => setSide(on ? null : value)}
                       >
                         {lateralityText(t, value)}

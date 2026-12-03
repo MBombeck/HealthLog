@@ -154,6 +154,7 @@ export function PulseDayMeanCard() {
       <SettingsCardHeader
         icon={HeartPulse}
         title={t("admin.section.pulseDayMean.title")}
+        description={t("admin.section.pulseDayMean.description")}
         status={
           s ? (
             <Badge variant="secondary" data-slot="pulse-day-mean-method">

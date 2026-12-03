@@ -50,12 +50,6 @@ export function SettingsMobileNav({
     titleId: string;
     topSlot?: React.ReactNode;
     actions?: React.ReactNode;
-    /**
-     * The section's docs link. It leads the action slot here, not the title:
-     * the title is the switcher button, and an accessory beside it took the
-     * width the section name needs on a phone.
-     */
-    docsLink?: React.ReactNode;
   };
 }) {
   const { t } = useTranslations();
@@ -80,18 +74,7 @@ export function SettingsMobileNav({
         headingAs="div"
         titleId={heading?.titleId}
         topSlot={heading?.topSlot}
-        actions={
-          heading?.docsLink || heading?.actions ? (
-            <>
-              {heading.docsLink ? (
-                <span className={cn("flex", !heading.actions && "-mr-1.5")}>
-                  {heading.docsLink}
-                </span>
-              ) : null}
-              {heading.actions}
-            </>
-          ) : undefined
-        }
+        actions={heading?.actions}
         title={
           <button
             type="button"

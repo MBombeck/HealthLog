@@ -59,7 +59,7 @@ export function RemoveSavedKeyButton({ field }: { field: SavedKeyField }) {
       destructive
       variant="outline"
       size="sm"
-      className="shrink-0"
+      className="min-h-11 shrink-0 sm:min-h-9"
       icon={<Trash2 className="size-4" aria-hidden />}
       label={t("settings.ai.removeKey.label")}
       title={t("settings.ai.removeKey.title")}

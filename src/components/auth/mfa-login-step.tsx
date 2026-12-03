@@ -158,7 +158,7 @@ export function MfaLoginStep({
           <Button
             type="submit"
             data-testid="mfa-code-submit"
-            className="w-full"
+            className="min-h-11 w-full"
             size="lg"
             disabled={loading || code.trim().length < 6}
           >
@@ -176,7 +176,7 @@ export function MfaLoginStep({
         <Button
           type="button"
           variant={hasTotp ? "outline" : "default"}
-          className="w-full"
+          className="min-h-11 w-full"
           size="lg"
           onClick={submitSecurityKey}
           disabled={loading}

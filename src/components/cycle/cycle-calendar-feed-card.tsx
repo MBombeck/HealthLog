@@ -73,7 +73,11 @@ export function CycleCalendarFeedCard() {
 
   return (
     <SettingsCard data-slot="cycle-calendar-feed">
-      <SettingsCardHeader icon={CalendarSync} title={t("cycle.feed.title")} />
+      <SettingsCardHeader
+        icon={CalendarSync}
+        title={t("cycle.feed.title")}
+        description={t("cycle.feed.description")}
+      />
       {status.isError ? (
         <QueryErrorCard
           error={status.error}
@@ -240,7 +244,7 @@ function LinkPanel({ minted }: { minted: CycleFeedMinted }) {
         <Button
           variant="outline"
           size="sm"
-          className="w-full sm:w-auto"
+          className="min-h-11 w-full sm:w-auto"
           onClick={() => void handleCopy()}
         >
           {t("cycle.feed.copy")}
@@ -249,7 +253,7 @@ function LinkPanel({ minted }: { minted: CycleFeedMinted }) {
           variant="outline"
           size="sm"
           asChild
-          className="w-full sm:w-auto"
+          className="min-h-11 w-full sm:w-auto"
         >
           <a href={minted.webcalUrl}>{t("cycle.feed.openInCalendar")}</a>
         </Button>

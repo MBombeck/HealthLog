@@ -117,6 +117,7 @@ export function PasswordCard() {
           anchor="password"
           icon={Shield}
           title={t("settings.passwordTitle")}
+          description={t("settings.changePasswordDescription")}
         />
         <SettingsCardActions>
           <Button size="sm" type="button" onClick={() => setDialogOpen(true)}>
@@ -138,6 +139,7 @@ export function PasswordCard() {
           }
         }}
         title={t("settings.passwordTitle")}
+        description={t("settings.changePasswordDescription")}
         className="sm:max-w-xl"
       >
         <form onSubmit={handleChangePassword} className="space-y-4">
@@ -188,7 +190,12 @@ export function PasswordCard() {
             </p>
           )}
 
-          <Button type="submit" variant="outline" disabled={saving}>
+          <Button
+            type="submit"
+            variant="outline"
+            className="min-h-11 sm:min-h-9"
+            disabled={saving}
+          >
             {saving ? (
               <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
             ) : (

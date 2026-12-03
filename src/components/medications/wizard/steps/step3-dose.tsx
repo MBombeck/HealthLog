@@ -191,6 +191,7 @@ export function Step3Dose({ payload, applyPartial }: StepProps) {
         >
           <SwitchRow
             label={t("medications.trackInjectionSitesToggle")}
+            description={t("medications.trackInjectionSitesHint")}
             checked={payload.trackInjectionSites}
             onCheckedChange={(checked) =>
               applyPartial({
@@ -207,7 +208,7 @@ export function Step3Dose({ payload, applyPartial }: StepProps) {
               <Button
                 type="button"
                 variant="ghost"
-                className="w-full justify-between px-2"
+                className="min-h-11 w-full justify-between px-2 sm:min-h-9"
                 aria-expanded={allowedOpen}
                 onClick={() => setAllowedOpen((prev) => !prev)}
               >
@@ -308,7 +309,7 @@ function PackSizeField({
       <Button
         type="button"
         variant="ghost"
-        className="w-full justify-between px-2"
+        className="min-h-11 w-full justify-between px-2 sm:min-h-9"
         aria-expanded={open}
         aria-controls="wizard-pack-size-body"
         onClick={() => setOpen((prev) => !prev)}

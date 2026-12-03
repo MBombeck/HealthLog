@@ -143,6 +143,7 @@ export function CopyValueButton({
         type="button"
         variant="outline"
         size="sm"
+        className="min-h-11 sm:min-h-9"
         aria-label={label}
         onClick={() => void copy()}
         data-state={state}
@@ -245,13 +246,20 @@ export function NewTokenSheet({
           // Once the token is shown, the X closes; nothing else is left to do.
           created ? undefined : (
             <>
-              <Button type="button" variant="outline" size="sm" onClick={close}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-11 sm:min-h-9"
+                onClick={close}
+              >
                 {t("common.cancel")}
               </Button>
               <Button
                 type="submit"
                 form={formId}
                 size="sm"
+                className="min-h-11 sm:min-h-9"
                 disabled={creating || !name.trim()}
                 data-testid="api-new-token-create"
               >

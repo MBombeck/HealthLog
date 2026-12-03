@@ -151,7 +151,12 @@ export default function MoodPageClient() {
                 shared-record destination and the shell answers before the
                 page does. */}
             {!inSharedRecord && (
-              <Button asChild variant="ghost" size="icon">
+              <Button
+                asChild
+                variant="ghost"
+                size="icon"
+                className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
+              >
                 <Link
                   href="/settings/modules/mood"
                   aria-label={t("mood.customize")}
@@ -166,6 +171,7 @@ export default function MoodPageClient() {
             {canAddMood && !listEmpty && (
               <Button
                 onClick={() => setDialogOpen(true)}
+                className="min-h-11 sm:min-h-9"
                 data-slot="mood-add-entry"
               >
                 <Plus className="h-4 w-4" />

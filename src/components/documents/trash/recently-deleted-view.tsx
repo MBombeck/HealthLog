@@ -122,7 +122,7 @@ export function RecentlyDeletedView() {
           icon={<Trash2 className="size-6" aria-hidden />}
           title={t("documents.trash.emptyTitle")}
           action={
-            <Button asChild variant="outline">
+            <Button asChild variant="outline" className="min-h-11 sm:min-h-9">
               <Link href="/documents">{t("documents.trash.back")}</Link>
             </Button>
           }
@@ -247,6 +247,7 @@ export function DeletedRow({
           type="button"
           variant="outline"
           size="sm"
+          className="min-h-11 sm:min-h-9"
           data-slot="documents-trash-restore"
           disabled={busy}
           onClick={onRestore}
@@ -259,6 +260,7 @@ export function DeletedRow({
             type="button"
             variant="ghost"
             size="sm"
+            className="min-h-11 sm:min-h-9"
             data-slot="documents-trash-purge"
             disabled={busy}
             onClick={onPurge}

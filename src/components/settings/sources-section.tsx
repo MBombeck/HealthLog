@@ -462,7 +462,8 @@ export function SourcesSection() {
                               <Button
                                 type="button"
                                 variant="ghost"
-                                size="icon-sm"
+                                size="icon"
+                                className="h-11 w-11"
                                 onClick={() => moveSource(metric, source, -1)}
                                 disabled={index === 0 || saveMutation.isPending}
                                 aria-label={t(
@@ -474,7 +475,8 @@ export function SourcesSection() {
                               <Button
                                 type="button"
                                 variant="ghost"
-                                size="icon-sm"
+                                size="icon"
+                                className="h-11 w-11"
                                 onClick={() => moveSource(metric, source, 1)}
                                 disabled={
                                   index === list.length - 1 ||
@@ -527,6 +529,9 @@ export function SourcesSection() {
             >
               {showPerMetric ? (
                 <>
+                  <p className="text-muted-foreground text-xs">
+                    {t("settings.sections.sources.perMetricHelp")}
+                  </p>
                   {overriddenMetrics.length === 0 ? (
                     <EmptyState
                       variant="plain"
@@ -592,6 +597,9 @@ export function SourcesSection() {
             >
               {showDeviceType ? (
                 <>
+                  <p className="text-muted-foreground text-xs">
+                    {t("settings.sections.sources.deviceTypeHelp")}
+                  </p>
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-medium">
                       {t("settings.sections.sources.deviceTypeDefault")}
@@ -628,7 +636,8 @@ export function SourcesSection() {
                           <Button
                             type="button"
                             variant="ghost"
-                            size="icon-sm"
+                            size="icon"
+                            className="h-11 w-11"
                             onClick={() => moveDeviceType(null, index, -1)}
                             disabled={index === 0 || saveMutation.isPending}
                             aria-label={t("settings.sections.sources.moveUp")}
@@ -638,7 +647,8 @@ export function SourcesSection() {
                           <Button
                             type="button"
                             variant="ghost"
-                            size="icon-sm"
+                            size="icon"
+                            className="h-11 w-11"
                             onClick={() => moveDeviceType(null, index, 1)}
                             disabled={
                               index === list.length - 1 ||
@@ -661,6 +671,16 @@ export function SourcesSection() {
         {/* v1.18.6 — quiet pointer back to Integrationen, where the
             sources this ladder ranks are connected / removed. Above the
             action row: nothing follows a card's actions. */}
+        <p className="text-muted-foreground border-border border-t pt-3 text-xs">
+          {t("settings.sections.sources.integrationsHint")}{" "}
+          <Link
+            href="/settings/integrations"
+            className="text-primary underline underline-offset-2"
+            data-slot="sources-integrations-cross-link"
+          >
+            {t("settings.sections.sources.integrationsHintLink")}
+          </Link>
+        </p>
         {/* v1.44 (#1204) — the read-only view of what this ladder decides:
             which source delivered what on a day, and two sources side by
             side. Above the action row, like the hint before it. */}
