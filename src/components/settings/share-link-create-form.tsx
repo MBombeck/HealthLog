@@ -403,7 +403,7 @@ export function ShareLinkCreateForm({
               type="button"
               variant="outline"
               size="sm"
-              className="min-h-11 shrink-0 sm:min-h-9"
+              className="shrink-0"
               onClick={() => setPickerOpen(true)}
               data-testid="share-attach-open"
             >
@@ -553,7 +553,7 @@ export function ShareLinkCreateForm({
                 type="button"
                 variant="outline"
                 size="icon"
-                className="min-h-11 min-w-11 shrink-0 sm:h-9 sm:w-9"
+                className="shrink-0"
                 onClick={() => copyValue(created.shareUrl, "link")}
                 aria-label={t("settings.sharing.copyLink")}
               >
@@ -584,7 +584,7 @@ export function ShareLinkCreateForm({
                 type="button"
                 variant="outline"
                 size="icon"
-                className="min-h-11 min-w-11 shrink-0 sm:h-9 sm:w-9"
+                className="shrink-0"
                 onClick={() => copyValue(created.passphrase, "passphrase")}
                 aria-label={t("settings.sharing.copyPassphrase")}
               >

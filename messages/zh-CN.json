@@ -5417,7 +5417,7 @@
       "steps": {
         "dashboardOverview": {
           "title": "你的面板",
-          "body": "一眼看清今天。长按卡片可移动或隐藏。"
+          "body": "一眼看清今天。点扳手图标即可选择卡片并调整顺序。"
         },
         "quickAdd": {
           "title": "几秒完成记录",

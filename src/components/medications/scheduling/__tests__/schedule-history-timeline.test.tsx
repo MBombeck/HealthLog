@@ -168,8 +168,8 @@ describe("ScheduleHistoryTimeline", () => {
     expect(editButtons).toHaveLength(2);
     expect(deleteButtons).toHaveLength(1);
     for (const button of [...editButtons, ...deleteButtons]) {
-      expect(button).toContain("size-11");
-      expect(button).toContain("sm:size-8");
+      expect(button).toContain("pointer-coarse:min-h-11");
+      expect(button).toContain('data-size="icon-sm"');
       expect(button).toContain("size-4");
     }
     expect(editButtons[0]).toContain('aria-label="Ära bearbeiten"');

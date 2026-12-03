@@ -193,7 +193,7 @@ export function UserManagementSection() {
       <Button
         variant="ghost"
         size="sm"
-        className="min-h-11 min-w-11 px-3 text-xs"
+        className="px-3 text-xs"
         onClick={() =>
           updateUser.mutate({
             id: u.id,
@@ -218,7 +218,7 @@ export function UserManagementSection() {
       <Button
         variant="ghost"
         size="sm"
-        className={`min-h-11 min-w-11 px-3 text-xs ${u.mfaEnforced ? "text-success" : ""}`}
+        className={`px-3 text-xs ${u.mfaEnforced ? "text-success" : ""}`}
         onClick={() =>
           updateUser.mutate({
             id: u.id,
@@ -243,7 +243,7 @@ export function UserManagementSection() {
         <Button
           variant="ghost"
           size="sm"
-          className="min-h-11 min-w-11 px-2 text-xs"
+          className="px-2 text-xs"
           onClick={() => startEdit(u)}
           title={t("admin.editUser")}
           aria-label={t("admin.editUser")}
@@ -253,7 +253,7 @@ export function UserManagementSection() {
         <Button
           variant="ghost"
           size="sm"
-          className="min-h-11 min-w-11 px-2 text-xs"
+          className="px-2 text-xs"
           onClick={() => startReset(u)}
           title={t("admin.resetPassword")}
           aria-label={t("admin.resetPassword")}
@@ -263,7 +263,7 @@ export function UserManagementSection() {
         <Button
           variant="ghost"
           size="sm"
-          className="text-muted-foreground hover:text-foreground min-h-11 min-w-11 px-2 text-xs"
+          className="text-muted-foreground hover:text-foreground px-2 text-xs"
           onClick={() => setLogoutTarget(u)}
           disabled={u.id === currentUserId}
           title={

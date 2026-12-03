@@ -129,7 +129,6 @@ export function ValueSeriesMenu({
         <Button
           variant="outline"
           size={iconOnly ? "icon" : "sm"}
-          className={iconOnly ? "size-11" : "min-h-11 sm:min-h-9"}
           aria-label={iconOnly ? trigger : undefined}
           data-slot="timeline-values-trigger"
           data-count={selected.length}
@@ -226,7 +225,6 @@ export function LayersMenu({
         <Button
           variant="outline"
           size={iconOnly ? "icon" : "sm"}
-          className={iconOnly ? "size-11" : "min-h-11 sm:min-h-9"}
           aria-label={iconOnly ? t("timeline.layers") : undefined}
           data-slot="timeline-layers-trigger"
         >

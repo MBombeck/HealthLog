@@ -298,10 +298,7 @@ export function DocumentsView() {
           )}
           action={
             canManageDocuments ? (
-              <Button
-                className="min-h-11 sm:min-h-9"
-                onClick={() => uploadInputRef.current?.click()}
-              >
+              <Button onClick={() => uploadInputRef.current?.click()}>
                 <Upload className="size-4" aria-hidden />
                 {t("documents.empty.action")}
               </Button>

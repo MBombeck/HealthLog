@@ -240,7 +240,7 @@ function LinkPanel({ minted }: { minted: CycleFeedMinted }) {
         <Button
           variant="outline"
           size="sm"
-          className="min-h-11 w-full sm:w-auto"
+          className="w-full sm:w-auto"
           onClick={() => void handleCopy()}
         >
           {t("cycle.feed.copy")}
@@ -249,7 +249,7 @@ function LinkPanel({ minted }: { minted: CycleFeedMinted }) {
           variant="outline"
           size="sm"
           asChild
-          className="min-h-11 w-full sm:w-auto"
+          className="w-full sm:w-auto"
         >
           <a href={minted.webcalUrl}>{t("cycle.feed.openInCalendar")}</a>
         </Button>

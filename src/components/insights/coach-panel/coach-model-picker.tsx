@@ -382,7 +382,6 @@ function GatewayModelField({
           size="sm"
           variant="outline"
           disabled={disabled || !changed}
-          className="min-h-11 sm:min-h-9"
         >
           {t("settings.ai.saveCta")}
         </Button>

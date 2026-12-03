@@ -121,7 +121,7 @@ export function ReportScopePicker({
           type="button"
           variant="outline"
           size="sm"
-          className="min-h-11 shrink-0 sm:min-h-9"
+          className="shrink-0"
           aria-describedby={hintId}
           data-testid={`report-apply-standard-${surface}`}
           onClick={() => onChange(new Set(standardTemplateFor(hiddenLeaves)))}

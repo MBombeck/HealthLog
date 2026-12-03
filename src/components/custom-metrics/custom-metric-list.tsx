@@ -80,7 +80,7 @@ export function CustomMetricList() {
             <Button
               variant="outline"
               size="sm"
-              className="min-h-11 shrink-0 sm:min-h-9"
+              className="shrink-0"
               onClick={() => setAddOpen(true)}
               aria-label={t("customMetrics.add")}
             >

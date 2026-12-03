@@ -173,7 +173,7 @@ export function AuditCPanel({
                   disabled={remove.isPending}
                   variant="ghost"
                   size="icon"
-                  className="text-destructive size-11 shrink-0 sm:size-9"
+                  className="text-destructive shrink-0"
                   icon={<Trash2 className="size-4" aria-hidden />}
                   slot={`audit-c-remove-${entry.id}`}
                   destructive
@@ -212,7 +212,7 @@ export function AuditCPanel({
             disabled={removeLegacy.isPending}
             variant="ghost"
             size="icon"
-            className="text-destructive size-11 shrink-0 sm:size-9"
+            className="text-destructive shrink-0"
             icon={<Trash2 className="size-4" aria-hidden />}
             slot="audit-c-legacy-remove"
             destructive
@@ -248,7 +248,6 @@ export function AuditCPanel({
           <Button
             type="button"
             size="sm"
-            className="min-h-11 sm:min-h-9"
             disabled={!complete || submit.isPending}
             onClick={() => submit.mutate(answers as number[])}
             data-slot="audit-c-submit"

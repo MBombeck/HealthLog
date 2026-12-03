@@ -118,7 +118,7 @@ export function FilterBar({
             type="button"
             variant="ghost"
             size="sm"
-            className="text-muted-foreground hover:text-foreground min-h-11 shrink-0 rounded-full sm:min-h-9"
+            className="text-muted-foreground hover:text-foreground shrink-0 rounded-full"
             onClick={onReset}
           >
             {t("dataList.resetFilters")}

@@ -392,7 +392,7 @@ export function DocumentFilterBar({
             size="sm"
             onClick={onClearAll}
             aria-label={t("documents.filter.clear")}
-            className="text-muted-foreground h-11 min-w-11 shrink-0 sm:h-10 sm:min-w-0"
+            className="text-muted-foreground shrink-0"
           >
             <X className="size-3.5" aria-hidden />
             <span className="hidden sm:inline">

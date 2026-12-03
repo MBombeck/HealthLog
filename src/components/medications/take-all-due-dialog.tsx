@@ -84,7 +84,6 @@ export function TakeAllDueDialog({
             variant="outline"
             onClick={() => onOpenChange(false)}
             disabled={submitting}
-            className="min-h-11 sm:min-h-9"
           >
             {t("common.cancel")}
           </Button>
@@ -92,7 +91,6 @@ export function TakeAllDueDialog({
             type="button"
             onClick={() => void handleConfirm()}
             disabled={submitting || dueMedications.length === 0}
-            className="min-h-11 sm:min-h-9"
             data-testid="take-all-due-confirm"
           >
             {submitting ? (

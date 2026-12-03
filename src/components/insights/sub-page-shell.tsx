@@ -204,7 +204,7 @@ export function SubPageAddButton({
   slot?: string;
 }) {
   const className = cn(
-    "text-muted-foreground hover:text-foreground relative size-10",
+    "text-muted-foreground hover:text-foreground relative",
     "before:absolute before:-inset-1.5 before:content-['']",
   );
   const icon = <Plus className="size-4" aria-hidden="true" />;
@@ -421,7 +421,7 @@ export function SubPageShell({
                         // Match the cluster's 40 px icon box + extended hit
                         // area (see `<TargetAdjustButton>` for the WCAG
                         // 2.5.5 note).
-                        "text-muted-foreground hover:text-foreground relative size-10",
+                        "text-muted-foreground hover:text-foreground relative",
                         "before:absolute before:-inset-1.5 before:content-['']",
                       )}
                     >

@@ -314,7 +314,6 @@ function ServerKeyFields({
           type="button"
           variant="outline"
           size="sm"
-          className="min-h-11 sm:min-h-9"
           disabled={testDisabled}
           onClick={onTest}
           data-slot="server-setup-ai-test"

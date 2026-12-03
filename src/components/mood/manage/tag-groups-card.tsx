@@ -230,7 +230,7 @@ export function TagGroupsCard({ catalog }: TagGroupsCardProps) {
           type="button"
           variant="outline"
           size="sm"
-          className="min-h-11 shrink-0 sm:min-h-9"
+          className="shrink-0"
           onClick={() => {
             setEditingKey(null);
             setEditorOpen(true);
@@ -458,7 +458,6 @@ function SortableGroupRow({
         type="button"
         variant="ghost"
         size="icon"
-        className="size-11 sm:size-9"
         onClick={() => onMove(groupKey, -1)}
         disabled={index === 0 || disabled}
         aria-label={`${t("mood.manage.moveUp")}: ${name}`}
@@ -469,7 +468,6 @@ function SortableGroupRow({
         type="button"
         variant="ghost"
         size="icon"
-        className="size-11 sm:size-9"
         onClick={() => onMove(groupKey, 1)}
         disabled={index === total - 1 || disabled}
         aria-label={`${t("mood.manage.moveDown")}: ${name}`}
@@ -483,7 +481,6 @@ function SortableGroupRow({
               type="button"
               variant="ghost"
               size="icon"
-              className="size-11 sm:size-9"
               aria-label={`${t("common.moreOptions")}: ${name}`}
             >
               <MoreHorizontal className="h-4 w-4" />

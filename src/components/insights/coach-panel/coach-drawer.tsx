@@ -242,7 +242,7 @@ export function CoachDrawer({
             <Button
               type="button"
               variant="ghost"
-              size="icon-lg"
+              size="icon"
               onClick={handleMaximize}
               data-slot="coach-drawer-maximize"
               aria-label={t("insights.coach.maximizeAriaLabel")}
@@ -260,7 +260,7 @@ export function CoachDrawer({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon-lg"
+                size="icon"
                 data-slot="coach-drawer-close"
                 aria-label={t("common.close")}
                 title={t("common.close")}

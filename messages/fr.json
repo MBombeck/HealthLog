@@ -5417,7 +5417,7 @@
       "steps": {
         "dashboardOverview": {
           "title": "Votre tableau de bord",
-          "body": "Votre journée en un coup d'œil. Appuyez longuement sur une tuile pour la déplacer ou la masquer."
+          "body": "Votre journée en un coup d'œil. La clé à molette vous permet de choisir et d'ordonner vos tuiles."
         },
         "quickAdd": {
           "title": "Saisi en quelques secondes",

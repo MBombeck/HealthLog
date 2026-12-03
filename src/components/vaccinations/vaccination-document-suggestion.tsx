@@ -106,7 +106,6 @@ export function VaccinationDocumentSuggestion({
               type="button"
               variant={chosen ? "default" : "outline"}
               size="sm"
-              className="min-h-11"
               aria-pressed={chosen}
               disabled={link.isPending || linkedId !== null}
               data-slot="vaccination-document-suggestion-option"

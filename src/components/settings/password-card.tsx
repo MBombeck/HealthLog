@@ -188,12 +188,7 @@ export function PasswordCard() {
             </p>
           )}
 
-          <Button
-            type="submit"
-            variant="outline"
-            className="min-h-11 sm:min-h-9"
-            disabled={saving}
-          >
+          <Button type="submit" variant="outline" disabled={saving}>
             {saving ? (
               <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
             ) : (

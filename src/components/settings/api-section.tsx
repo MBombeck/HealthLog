@@ -178,7 +178,6 @@ function TokensCard() {
                 type="button"
                 variant="outline"
                 size="sm"
-                className="min-h-11 sm:min-h-9"
                 onClick={() => openNewToken(true)}
               >
                 {t("settings.tokenList.newToken")}
@@ -334,7 +333,6 @@ function TokenMenu({ token }: { token: ApiTokenInfo }) {
             type="button"
             variant="ghost"
             size="icon"
-            className="min-h-11 min-w-11 sm:size-9 sm:min-h-9 sm:min-w-9"
             aria-label={t("settings.tokenList.menuLabel", { name: token.name })}
             data-testid="settings-api-token-menu"
           >
@@ -420,12 +418,7 @@ function ApiAddressCard() {
         <span className="min-w-0 flex-1 text-sm font-medium">
           {t("settings.tokenList.api.endpoints")}
         </span>
-        <Button
-          asChild
-          variant="outline"
-          size="sm"
-          className="min-h-11 sm:min-h-9"
-        >
+        <Button asChild variant="outline" size="sm">
           <a href={API_REFERENCE_URL} target="_blank" rel="noopener noreferrer">
             {t("settings.tokenList.api.openReference")}
             <ExternalLink className="size-3.5" aria-hidden="true" />

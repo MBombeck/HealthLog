@@ -323,7 +323,7 @@ export function FactRow({
             data-slot="document-fact-verify-open"
             variant="outline"
             size="sm"
-            className="min-h-11 shrink-0 sm:min-h-8"
+            className="desk:h-control-compact shrink-0"
             onClick={() => setVerifying(true)}
           >
             {t("documents.review.verify")}
@@ -436,7 +436,7 @@ export function FactRow({
               type="button"
               variant="outline"
               size="sm"
-              className="min-h-11 sm:min-h-8"
+              className="desk:h-control-compact"
               onClick={() => {
                 setVerifying(false);
                 setDraftInvalid(false);
@@ -448,7 +448,7 @@ export function FactRow({
             <Button
               type="button"
               size="sm"
-              className="min-h-11 sm:min-h-8"
+              className="desk:h-control-compact"
               onClick={saveVerification}
               disabled={editFact.isPending}
             >
@@ -636,7 +636,6 @@ export function DocumentFactsSection({
               variant="outline"
               size="sm"
               data-slot="document-facts-review-open"
-              className="min-h-11 sm:min-h-9"
               onClick={() => setOpen(true)}
             >
               <FlaskConical className="size-4" aria-hidden />
@@ -680,7 +679,7 @@ export function DocumentFactsSection({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="min-h-11 sm:min-h-8"
+                  className="desk:h-control-compact"
                   onClick={() => setOpen(false)}
                 >
                   {t("common.close")}
@@ -689,7 +688,7 @@ export function DocumentFactsSection({
                   type="button"
                   size="sm"
                   data-slot="document-facts-confirm"
-                  className="min-h-11 sm:min-h-8"
+                  className="desk:h-control-compact"
                   onClick={finishReview}
                   disabled={
                     confirmFacts.isPending ||

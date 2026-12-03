@@ -146,7 +146,7 @@ function ReviewRow({
           type="button"
           variant="outline"
           size="sm"
-          className="h-7 shrink-0 px-2.5 text-xs"
+          className="desk:h-control-compact shrink-0 px-2.5 text-xs"
           onClick={onApply}
         >
           {applyLabel}
@@ -198,8 +198,8 @@ export function AssistSuggestionReview({
         <Button
           type="button"
           variant="ghost"
-          size="icon"
-          className="size-11 shrink-0 sm:size-7"
+          size="icon-sm"
+          className="shrink-0"
           onClick={onDismiss}
           aria-label={t("documents.assist.dismiss")}
         >
@@ -283,8 +283,8 @@ export function DocumentSummaryPanel({
         <Button
           type="button"
           variant="ghost"
-          size="icon"
-          className="size-11 shrink-0 sm:size-7"
+          size="icon-sm"
+          className="shrink-0"
           onClick={onClose}
           aria-label={t("documents.summary.close")}
         >

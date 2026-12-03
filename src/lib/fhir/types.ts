@@ -146,6 +146,12 @@ export interface FhirObservation {
   /** v1.10.0 — descriptive note (e.g. the wellness-score disclaimer). */
   note?: FhirAnnotation[];
   /**
+   * R4 `Observation.device`, by name only: the app and device a relayed
+   * reading came from (`reading-origin.ts`). HealthLog keeps no Device
+   * resource for them, and a display-only Reference is valid R4.
+   */
+  device?: { display: string };
+  /**
    * v1.17.1 — R4 `Observation.referenceRange`. Carries the lab's reported
    * normal bounds for a structured lab result; either bound may be absent
    * (a lab may report only an upper or lower limit).

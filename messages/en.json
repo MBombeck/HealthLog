@@ -5417,7 +5417,7 @@
       "steps": {
         "dashboardOverview": {
           "title": "Your dashboard",
-          "body": "Today at a glance. Long-press a tile to move or hide it."
+          "body": "Today at a glance. Use the wrench to choose and order your tiles."
         },
         "quickAdd": {
           "title": "Logged in seconds",

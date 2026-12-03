@@ -315,7 +315,7 @@ export function InventorySection({
             variant="outline"
             size="sm"
             onClick={() => setAddOpen(true)}
-            className="min-h-11 shrink-0 sm:min-h-9"
+            className="shrink-0"
             data-slot="inventory-add-button"
           >
             <Plus aria-hidden="true" className="h-4 w-4" />
@@ -371,7 +371,7 @@ export function InventorySection({
             variant="outline"
             size="sm"
             onClick={() => setPackagingOpen(true)}
-            className="min-h-11 shrink-0 sm:min-h-9"
+            className="shrink-0"
             data-slot="inventory-packaging-edit"
           >
             {t("medications.detail.bestand.packagingEdit")}
@@ -463,7 +463,6 @@ export function InventorySection({
                 variant="outline"
                 size="sm"
                 onClick={() => setAdjustItem(item)}
-                className="min-h-11 sm:min-h-9"
                 data-slot="inventory-adjust-button"
               >
                 {t("medications.detail.bestand.adjustButton")}

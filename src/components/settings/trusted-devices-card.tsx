@@ -147,7 +147,7 @@ export function TrustedDevicesCard({
                   slot="revoke-trusted-device"
                   destructive
                   size="sm"
-                  className="min-h-9 shrink-0"
+                  className="shrink-0"
                   label={t("settings.security.trustedDevices.revoke")}
                   title={t(
                     "settings.security.trustedDevices.revokeConfirmTitle",

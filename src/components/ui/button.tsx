@@ -58,15 +58,16 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        // The two control tiers (UI standards §12): `default` and `icon`
-        // read `--control-h`, 40 px and 36 px on a desktop (`desk:`), the
-        // standard tier; `sm`, `compact` and `icon-sm` are the 32 px compact
-        // tier. A finger keeps 44 px. A variable rather than a `desk:` class,
-        // so a call site's own height class still wins as it did.
+        // The two control tiers (UI standards §12): `default`, `sm` and `icon`
+        // are the standard tier, 36 px on a desktop (`desk:`); `compact` and
+        // `icon-sm` are the 32 px compact tier. A finger and a window under
+        // 640 px get 44 px. Variables (`--control-h`, `--control-h-sm`) rather
+        // than `desk:` classes, so the few call sites that set a height on
+        // purpose still win.
         default:
-          "h-(--control-h) px-4 py-2 has-[>svg]:px-3 pointer-coarse:min-h-11",
+          "h-(--control-h) px-4 py-2 has-[>svg]:px-3 max-sm:min-h-11 pointer-coarse:min-h-11",
         xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-8 rounded-md gap-1.5 px-3 has-[>svg]:px-2.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+        sm: "h-(--control-h-sm) rounded-md gap-1.5 px-3 has-[>svg]:px-2.5 max-sm:min-h-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
         lg: "h-11 rounded-md px-6 has-[>svg]:px-4",
         // A 32 px face with a 44 px target: the target grows 6 px above and
         // below through `::before`, so a row of these stays compact and still
@@ -74,9 +75,10 @@ const buttonVariants = cva(
         // grow the face itself back to 44 px on a touch screen.
         compact:
           "relative h-8 gap-1 rounded-md px-1.5 text-xs before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']",
-        icon: "size-(--control-h) pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+        icon: "size-(--control-h) max-sm:min-h-11 max-sm:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
         "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm": "size-8 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+        "icon-sm":
+          "size-8 max-sm:min-h-11 max-sm:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
         "icon-lg": "size-11",
       },
     },

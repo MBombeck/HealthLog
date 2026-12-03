@@ -123,15 +123,17 @@ body,
 /*
  * `--control-h` — the standard control height the primitives read (`Button`
  * `default` and `icon`, the fields from `sm` up): 40 px, and 36 px on a
- * desktop (`desk:` below). A call site's own height class still wins over
- * it, so the older hand-set heights stay what they were until they are swept.
+ * desktop (`desk:` below). `--control-h-sm` is `Button` `sm`: 32 px, and the
+ * same 36 px on a desktop, where `sm` differs from `default` in padding only.
  */
 :root {
   --control-h: 2.5rem;
+  --control-h-sm: 2rem;
 }
 @media (min-width: 40rem) and (hover: hover) and (pointer: fine) {
   :root {
     --control-h: 2.25rem;
+    --control-h-sm: 2.25rem;
   }
 }
 

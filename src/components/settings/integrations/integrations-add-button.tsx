@@ -24,7 +24,6 @@ export function IntegrationsAddButton() {
     <Button
       type="button"
       size="sm"
-      className="min-h-11 sm:min-h-9"
       onClick={() => openIntegrationsAdd(true)}
       data-testid="integrations-add"
     >

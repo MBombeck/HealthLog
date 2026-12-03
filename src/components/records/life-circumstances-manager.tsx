@@ -766,7 +766,7 @@ export function LifeCircumstancesManager() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="min-h-11 shrink-0 sm:min-h-9"
+                    className="shrink-0"
                     disabled={confirm.isPending}
                     onClick={() => confirm.mutate(raw.key)}
                   >

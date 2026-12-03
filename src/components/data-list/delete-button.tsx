@@ -77,7 +77,7 @@ export function DeleteButton({
       <AlertDialogTrigger asChild>
         <Button
           variant="ghost"
-          size="icon-lg"
+          size="icon"
           className={`text-muted-foreground hover:text-foreground ${className}`}
           aria-label={confirmLabel ?? t("common.delete")}
           title={triggerTitle ?? confirmLabel ?? t("common.delete")}

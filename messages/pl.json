@@ -5417,7 +5417,7 @@
       "steps": {
         "dashboardOverview": {
           "title": "Twój pulpit",
-          "body": "Twój dzień w skrócie. Przytrzymaj kafelek, aby go przesunąć lub ukryć."
+          "body": "Twój dzień w skrócie. Ikoną klucza wybierzesz kafelki i ustalisz ich kolejność."
         },
         "quickAdd": {
           "title": "Zapisane w kilka sekund",

@@ -242,7 +242,7 @@ export function RecordLinkAddButton({
       type="button"
       variant="outline"
       size="sm"
-      className="h-8 rounded-full text-xs"
+      className="desk:h-control-compact rounded-full text-xs"
       data-slot={`${slot}-add`}
       disabled={disabled}
       onClick={options.length === 1 ? options[0].onSelect : undefined}

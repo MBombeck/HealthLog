@@ -80,6 +80,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
     sleepStage: true,
     deviceType: true,
     externalId: true,
+    externalSourceVersion: true,
   })[Symbol.asyncIterator]();
 
   // Prime one bounded page before sending headers. Authentication, metadata,

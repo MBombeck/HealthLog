@@ -108,7 +108,6 @@ export function CoachRemindersSection({
               type="button"
               variant="outline"
               size="sm"
-              className="min-h-9"
               disabled={!isAuthenticated || busy}
               data-testid="settings-coach-reminder-confirm"
               onClick={() => setStatus.mutate({ id: r.id, status: "active" })}
@@ -122,7 +121,6 @@ export function CoachRemindersSection({
               type="button"
               variant="ghost"
               size="sm"
-              className="min-h-9"
               disabled={!isAuthenticated || busy}
               data-testid="settings-coach-reminder-done"
               onClick={() => setStatus.mutate({ id: r.id, status: "done" })}
@@ -136,7 +134,6 @@ export function CoachRemindersSection({
               type="button"
               variant="ghost"
               size="sm"
-              className="min-h-9"
               disabled={!isAuthenticated || busy}
               data-testid="settings-coach-reminder-dismiss"
               onClick={() =>
@@ -152,7 +149,7 @@ export function CoachRemindersSection({
             destructive
             variant="ghost"
             size="sm"
-            className="text-muted-foreground hover:text-foreground min-h-9"
+            className="text-muted-foreground hover:text-foreground"
             disabled={!isAuthenticated}
             pending={busy}
             ariaLabel={t("settings.ai.coachReminders.deleteAria")}

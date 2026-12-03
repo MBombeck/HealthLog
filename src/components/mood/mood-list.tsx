@@ -867,7 +867,6 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-11"
                 disabled={page <= 1}
                 onClick={() => goToPage((p) => p - 1)}
                 aria-label={t("mood.previousPage")}
@@ -877,7 +876,6 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-11"
                 disabled={page >= totalPages}
                 onClick={() => goToPage((p) => p + 1)}
                 aria-label={t("mood.nextPage")}

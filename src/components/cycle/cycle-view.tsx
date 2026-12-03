@@ -270,10 +270,7 @@ export function CycleView() {
           // second door to the tab directly below, and no other page in the
           // app carries a gear in that corner.
           canManageCycle ? (
-            <Button
-              onClick={() => openSheet(today)}
-              className="min-h-11 sm:min-h-9"
-            >
+            <Button onClick={() => openSheet(today)}>
               <Plus className="h-4 w-4" />
               {t("cycle.logToday")}
             </Button>

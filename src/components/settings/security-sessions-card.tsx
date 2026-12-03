@@ -225,7 +225,7 @@ export function SecuritySessionsCard({
                     slot="revoke-session"
                     destructive
                     size="sm"
-                    className="min-h-9 shrink-0"
+                    className="shrink-0"
                     label={t("settings.security.revokeSession")}
                     title={t("settings.security.revokeSessionConfirmTitle")}
                     body={t("settings.security.revokeSessionConfirmBody", {
@@ -368,7 +368,7 @@ export function KeptGrantsList({
               slot="kept-grant-revoke"
               destructive
               size="sm"
-              className="min-h-11 shrink-0 sm:min-h-9"
+              className="shrink-0"
               label={t("recordSharing.given.revoke")}
               title={t("recordSharing.given.revokeTitle", {
                 name: accountLabel(grant.account),

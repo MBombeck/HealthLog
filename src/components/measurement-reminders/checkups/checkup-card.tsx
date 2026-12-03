@@ -112,8 +112,7 @@ function CheckupMenu({
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          size="icon-lg"
-          className="desk:size-control-compact sm:size-10"
+          size="icon-sm"
           aria-label={t("common.moreOptions")}
         >
           <MoreVertical className="h-4 w-4" />
@@ -350,7 +349,6 @@ function CheckupListRow({
             <Button
               type="button"
               size="sm"
-              className="min-h-11 sm:min-h-9"
               onClick={onPrimaryAction}
               disabled={busy}
             >
@@ -371,7 +369,6 @@ function CheckupListRow({
               type="button"
               variant="outline"
               size="icon"
-              className="size-11 sm:size-9"
               data-slot="vorsorge-postpone"
               aria-label={t("measurementReminders.postpone.menuItem")}
               title={t("measurementReminders.postpone.menuItem")}

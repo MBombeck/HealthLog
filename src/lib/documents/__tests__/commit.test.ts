@@ -13,7 +13,12 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     labResult: { create: vi.fn() },
     illnessEpisode: { create: vi.fn() },
+    medication: { create: vi.fn() },
   },
+}));
+
+vi.mock("@/lib/emergency-card/wallet-pass/queues", () => ({
+  enqueueWalletRefresh: vi.fn(),
 }));
 
 vi.mock("@/lib/labs/biomarker-store", () => ({
@@ -28,10 +33,12 @@ import { commitApprovedFact, FactCommitError } from "@/lib/documents/commit";
 import { prisma } from "@/lib/db";
 import { resolveOrMintBiomarker } from "@/lib/labs/biomarker-store";
 import { decryptFactData } from "@/lib/documents/store";
+import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 import type {
   ExtractedFact,
   IllnessEpisode,
   LabResult,
+  Medication,
 } from "@/generated/prisma/client";
 import { userDayKey } from "@/lib/tz/format";
 import type {
@@ -107,6 +114,8 @@ describe("commitApprovedFact — OBSERVATION unit integrity", () => {
 
     const ref = await commitApprovedFact("user-1", observationFact());
     expect(ref).toEqual({ recordType: "labResult", recordId: "lr-conv" });
+    // A lab value is not on the emergency card.
+    expect(enqueueWalletRefresh).not.toHaveBeenCalled();
     const data = vi.mocked(prisma.labResult.create).mock.calls[0]![0].data;
     expect(data.value).toBeCloseTo(6.1 * 18.0182, 9);
     expect(data.unit).toBe("mg/dL");
@@ -398,5 +407,49 @@ describe("commitApprovedFact — CONDITION onset", () => {
     const onset = storedOnset().getTime();
     expect(onset).toBeGreaterThanOrEqual(before);
     expect(onset).toBeLessThanOrEqual(after);
+  });
+});
+
+describe("commitApprovedFact — the Wallet pass", () => {
+  // The emergency card lists conditions and medications.
+  it("asks for one refresh for a committed condition", async () => {
+    vi.mocked(decryptFactData).mockReturnValue({
+      label: "Asthma",
+      code: null,
+      codeSystem: null,
+      clinicalStatus: null,
+      verificationStatus: null,
+      onsetDate: "2021-03-04",
+    });
+    vi.mocked(prisma.illnessEpisode.create).mockResolvedValue({
+      id: "ep-1",
+    } as IllnessEpisode);
+    await commitApprovedFact("user-1", {
+      id: "fact-3",
+      factType: "CONDITION",
+      dataEncrypted: new Uint8Array(),
+    } as unknown as ExtractedFact);
+    expect(enqueueWalletRefresh).toHaveBeenCalledTimes(1);
+    expect(enqueueWalletRefresh).toHaveBeenCalledWith("user-1");
+  });
+
+  it("asks for one refresh for a committed medication", async () => {
+    vi.mocked(decryptFactData).mockReturnValue({
+      name: "Salbutamol",
+      dose: "100 µg",
+      rxNormCode: null,
+      atcCode: null,
+      statusStated: null,
+      effectiveDate: null,
+    });
+    vi.mocked(prisma.medication.create).mockResolvedValue({
+      id: "med-1",
+    } as Medication);
+    await commitApprovedFact("user-1", {
+      id: "fact-4",
+      factType: "MEDICATION_STATEMENT",
+      dataEncrypted: new Uint8Array(),
+    } as unknown as ExtractedFact);
+    expect(enqueueWalletRefresh).toHaveBeenCalledTimes(1);
   });
 });

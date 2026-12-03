@@ -51,7 +51,7 @@ export function MenuSelect<T extends string>({
           data-value={value}
           aria-label={`${label}: ${current?.label ?? ""}`}
           className={cn(
-            "relative h-9 min-w-0 gap-1.5 px-3 font-normal",
+            "relative min-w-0 gap-1.5 px-3 font-normal",
             "before:absolute before:-inset-x-0 before:-inset-y-1 before:content-['']",
             className,
           )}

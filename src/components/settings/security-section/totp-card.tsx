@@ -353,8 +353,8 @@ export function TotpCard({
                   <Button
                     type="button"
                     variant="outline"
-                    size="icon"
-                    className="min-h-11 min-w-11 shrink-0 sm:h-8 sm:min-h-0 sm:w-8 sm:min-w-0"
+                    size="icon-sm"
+                    className="shrink-0"
                     onClick={copySecret}
                     aria-label={t("common.copy")}
                   >
@@ -395,7 +395,6 @@ export function TotpCard({
                 <Button
                   type="submit"
                   data-testid="totp-confirm-submit"
-                  className="min-h-11 sm:min-h-9"
                   disabled={confirm.isPending || code.length !== 6}
                 >
                   {confirm.isPending && (
