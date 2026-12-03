@@ -285,9 +285,8 @@ describe("syncUserActivity — field mapping + idempotency", () => {
 
     const imported = await syncUserActivity("user-1");
 
-    // The slot is still "touched" (rollup re-fold + imported count), but
-    // no value moved so neither the insert nor the update path runs.
-    expect(imported).toBe(1);
+    // No value moved: nothing is written, refolded or counted.
+    expect(imported).toBe(0);
     expect(prisma.measurement.createMany).not.toHaveBeenCalled();
     expect(prisma.measurement.update).not.toHaveBeenCalled();
     expect(prisma.$transaction).not.toHaveBeenCalled();

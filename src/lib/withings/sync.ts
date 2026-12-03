@@ -353,10 +353,8 @@ export async function syncUserMeasurements(
       toCreate.push(m);
       continue;
     }
-    if (existing.value === m.value && existing.deletedAt === null) {
-      imported++;
-      continue;
-    }
+    // Unchanged and live: nothing written, nothing counted.
+    if (existing.value === m.value && existing.deletedAt === null) continue;
     try {
       await prisma.measurement.update({
         where: { id: existing.id },

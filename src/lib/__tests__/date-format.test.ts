@@ -92,10 +92,12 @@ describe("formatDateWithWeekday (#490)", () => {
   });
 
   it("honours the date-order preference like the formatter hook", () => {
+    // The preference sets the field order; the weekday stays in the UI
+    // language (#1809: "Di." used to appear on an English page).
     expect(formatDateWithWeekday("2026-07-14", "DMY", "en")).toBe(
-      "Di., 14.07.",
+      "Tue, 14.07.",
     );
-    expect(formatDateWithWeekday("2026-07-14", "MDY", "de")).toBe("Tue, 07/14");
+    expect(formatDateWithWeekday("2026-07-14", "MDY", "de")).toBe("Di., 07/14");
   });
 
   it("renders a UTC-midnight Date on its encoded day (never the day before)", () => {

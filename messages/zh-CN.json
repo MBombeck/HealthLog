@@ -1634,13 +1634,6 @@
     "categoryAntibiotic": "抗生素",
     "categoryMentalHealth": "精神健康",
     "categoryOther": "其他",
-    "daysSun": "周日",
-    "daysMon": "周一",
-    "daysTue": "周二",
-    "daysWed": "周三",
-    "daysThu": "周四",
-    "daysFri": "周五",
-    "daysSat": "周六",
     "back": "返回",
     "today": "今天",
     "yesterday": "昨天",
@@ -1799,15 +1792,6 @@
         },
         "weekdays": {
           "label": "星期几",
-          "short": {
-            "mo": "一",
-            "tu": "二",
-            "we": "三",
-            "th": "四",
-            "fr": "五",
-            "sa": "六",
-            "su": "日"
-          },
           "long": {
             "mo": "周一",
             "tu": "周二",
@@ -2935,12 +2919,6 @@
     "colorRed": "红色：",
     "mood": "心情",
     "moodScore": "心情分数",
-    "weekdays": {
-      "mon": "周一",
-      "wed": "周三",
-      "fri": "周五",
-      "sun": "周日"
-    },
     "months": {
       "jan": "1月",
       "feb": "2月",
@@ -12493,15 +12471,6 @@
           "medication_routine": "规律服药",
           "quit_smoking": "戒烟",
           "less_alcohol": "少喝酒"
-        },
-        "weekdays": {
-          "1": "周一",
-          "2": "周二",
-          "3": "周三",
-          "4": "周四",
-          "5": "周五",
-          "6": "周六",
-          "7": "周日"
         }
       },
       "derived": {

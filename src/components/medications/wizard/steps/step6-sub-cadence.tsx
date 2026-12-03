@@ -11,6 +11,7 @@ import {
   WEEKDAY_TOKENS,
 } from "@/lib/medications/scheduling/weekday-tokens";
 import { useTranslations } from "@/lib/i18n/context";
+import { type IsoWeekday, weekdayName } from "@/lib/i18n/weekdays";
 
 import type { StepProps } from "./step1-name";
 
@@ -139,7 +140,7 @@ interface WeekdayChipsProps {
 }
 
 function WeekdayChips({ selected, onChange }: WeekdayChipsProps) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const set = useMemo(() => new Set(selected), [selected]);
   function toggle(tok: WeekdayToken) {
     const next = new Set(set);
@@ -156,12 +157,9 @@ function WeekdayChips({ selected, onChange }: WeekdayChipsProps) {
     >
       {WEEKDAY_TOKENS.map((tok) => {
         const isOn = set.has(tok);
-        const short = t(
-          `medications.scheduling.cadence.weekdays.short.${tok.toLowerCase()}`,
-        );
-        const long = t(
-          `medications.scheduling.cadence.weekdays.long.${tok.toLowerCase()}`,
-        );
+        const iso = WEEKDAY_TOKENS.indexOf(tok) + 1;
+        const short = weekdayName(locale, iso as IsoWeekday, "short");
+        const long = weekdayName(locale, iso as IsoWeekday, "long");
         return (
           <button
             key={tok}

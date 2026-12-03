@@ -5,6 +5,8 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Calendar, CalendarDayButton } from "@/components/ui/calendar";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { useWeekStart } from "@/hooks/use-week-start";
+import { dayPickerWeekStart } from "@/lib/i18n/weekdays";
 import { resolveDateFnsLocale } from "@/components/ui/calendar-locale";
 import {
   Popover,
@@ -217,6 +219,7 @@ export function DayCalendar({
   onPick: (date: DateKey) => void;
 }) {
   const { t, locale } = useTranslations();
+  const firstDay = useWeekStart();
   const todayDate = keyToLocalDate(today);
   const dateLabel = new Intl.DateTimeFormat(resolveIntlLocale(locale), {
     weekday: "long",
@@ -244,6 +247,7 @@ export function DayCalendar({
         disabled={{ after: todayDate }}
         showOutsideDays={false}
         locale={resolveDateFnsLocale(locale)}
+        weekStartsOn={dayPickerWeekStart(firstDay)}
         modifiers={{ entries: withEntries.map(keyToLocalDate) }}
         modifiersClassNames={{
           // A dot under the number; the selected day's dot takes the

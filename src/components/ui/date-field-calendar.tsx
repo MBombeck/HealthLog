@@ -6,6 +6,8 @@ import { Calendar } from "@/components/ui/calendar";
 import type { Locale } from "@/lib/i18n/config";
 import { useTranslations } from "@/lib/i18n/context";
 
+import { useWeekStart } from "@/hooks/use-week-start";
+import { dayPickerWeekStart } from "@/lib/i18n/weekdays";
 import { resolveDateFnsLocale } from "./calendar-locale";
 
 /**
@@ -31,6 +33,7 @@ export function DateFieldCalendar({
   span?: { startMonth: Date; endMonth: Date };
 }) {
   const { t } = useTranslations();
+  const firstDay = useWeekStart();
   return (
     <Calendar
       mode="single"
@@ -46,6 +49,7 @@ export function DateFieldCalendar({
         labelMonthDropdown: () => t("common.chooseMonth"),
         labelYearDropdown: () => t("common.chooseYear"),
       }}
+      weekStartsOn={dayPickerWeekStart(firstDay)}
       autoFocus
     />
   );
