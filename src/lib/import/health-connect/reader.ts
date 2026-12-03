@@ -81,6 +81,8 @@ export const HC_TABLES = [
   "blood_glucose_record_table",
   "body_temperature_record_table",
   "vo2_max_record_table",
+  "body_water_mass_record_table",
+  "bone_mass_record_table",
   "steps_record_table",
   "active_calories_burned_record_table",
   "distance_record_table",

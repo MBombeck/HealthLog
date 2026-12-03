@@ -1726,3 +1726,154 @@ describe("heart rate through the day", () => {
     expect(await live()).toBe(0);
   });
 });
+
+describe("batch: body water, bone mass, mindfulness and floors", () => {
+  const uuid = (n: number) =>
+    `${n.toString(16).padStart(8, "0")}-ffff-4bbb-8ccc-${n.toString(16).padStart(12, "0")}`;
+  const t0 = Date.now() - 2 * DAY;
+  const scale = {
+    package: "com.withings.wiscale2",
+    deviceType: 3,
+    device: { manufacturer: "Withings", model: "Body+" },
+  };
+
+  it("lists them in state", async () => {
+    const p = await pairDevice();
+    const state = await callRoute<{
+      wantedTypes: string[];
+      wantedAggregates: string[];
+      types: Record<string, { newestAt: string | null }>;
+    }>(readState, {
+      method: "GET",
+      route: "/api/health-connect/state",
+      auth: p.auth,
+    });
+    for (const type of [
+      "BodyWaterMassRecord",
+      "BoneMassRecord",
+      "MindfulnessSessionRecord",
+    ]) {
+      expect(state.data.wantedTypes).toContain(type);
+      expect(state.data.types[type]).toEqual({ newestAt: null });
+    }
+    expect(state.data.wantedAggregates).toContain("FLOORS_CLIMBED_TOTAL");
+  });
+
+  it("writes each onto the type that already exists for it", async () => {
+    const p = await pairDevice();
+    const sessionEnd = t0 + 3_600_000;
+    const res = await send(p, {
+      phase: "live",
+      records: [
+        {
+          id: uuid(1),
+          type: "BodyWaterMassRecord",
+          time: new Date(t0).toISOString(),
+          fields: { body_water_mass: 44_300 },
+          ...scale,
+        },
+        {
+          id: uuid(2),
+          type: "BoneMassRecord",
+          time: new Date(t0).toISOString(),
+          fields: { mass: 3150 },
+          ...scale,
+        },
+        {
+          id: uuid(3),
+          type: "MindfulnessSessionRecord",
+          package: "com.calm.android",
+          start: new Date(sessionEnd - 12 * 60_000).toISOString(),
+          end: new Date(sessionEnd).toISOString(),
+        },
+        // A session that ends before it starts is no session.
+        {
+          id: uuid(4),
+          type: "MindfulnessSessionRecord",
+          start: new Date(sessionEnd).toISOString(),
+          end: new Date(sessionEnd - 60_000).toISOString(),
+        },
+      ],
+      aggregates: [
+        {
+          metric: "FLOORS_CLIMBED_TOTAL",
+          day: "2026-11-27",
+          value: 14,
+          computedAt: new Date().toISOString(),
+        },
+      ],
+    });
+    expect(res.status).toBe(200);
+    expect(res.data.results).toEqual([
+      { kind: "record", index: 0, status: "inserted" },
+      { kind: "record", index: 1, status: "inserted" },
+      { kind: "record", index: 2, status: "inserted" },
+      { kind: "record", index: 3, status: "skipped", reason: "malformed" },
+      { kind: "aggregate", index: 0, status: "inserted" },
+    ]);
+    const rows = await getPrismaClient().measurement.findMany({
+      where: { userId: p.userId, source: "HEALTH_CONNECT" },
+      select: {
+        type: true,
+        value: true,
+        unit: true,
+        externalId: true,
+        measuredAt: true,
+        externalSourceVersion: true,
+      },
+    });
+    const of = (type: string) => rows.find((r) => r.type === type)!;
+    expect(of("TOTAL_BODY_WATER")).toMatchObject({
+      value: 44.3,
+      unit: "kg",
+      externalId: `hc:${uuid(1)}`,
+      externalSourceVersion: "com.withings.wiscale2|Withings Body+",
+    });
+    expect(of("BONE_MASS")).toMatchObject({ value: 3.15, unit: "kg" });
+    expect(of("MINDFUL_MINUTES")).toMatchObject({
+      value: 12,
+      unit: "minutes",
+      externalId: `hc:${uuid(3)}`,
+      measuredAt: new Date(sessionEnd),
+      externalSourceVersion: "com.calm.android|",
+    });
+    expect(of("FLIGHTS_CLIMBED")).toMatchObject({
+      value: 14,
+      externalId: "stats:HKQuantityTypeIdentifierFlightsClimbed:2026-11-27",
+      externalSourceVersion: null,
+    });
+
+    // Sent again nothing changes; a recount overwrites the day total.
+    const again = await send(p, {
+      phase: "live",
+      records: [
+        {
+          id: uuid(3),
+          type: "MindfulnessSessionRecord",
+          start: new Date(sessionEnd - 12 * 60_000).toISOString(),
+          end: new Date(sessionEnd).toISOString(),
+        },
+      ],
+      aggregates: [
+        {
+          metric: "FLOORS_CLIMBED_TOTAL",
+          day: "2026-11-27",
+          value: 17,
+          computedAt: new Date().toISOString(),
+        },
+      ],
+    });
+    expect(again.data.results.map((r) => r.status)).toEqual([
+      "unchanged",
+      "updated",
+    ]);
+
+    const gone = await send(p, { phase: "live", deletes: [uuid(3)] });
+    expect(gone.data.results[0]!.status).toBe("deleted");
+    expect(
+      await getPrismaClient().measurement.count({
+        where: { userId: p.userId, type: "MINDFUL_MINUTES", deletedAt: null },
+      }),
+    ).toBe(0);
+  });
+});

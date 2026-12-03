@@ -57,6 +57,9 @@ const NEWEST_TYPE: Record<
   Vo2MaxRecord: "VO2_MAX",
   HeartRateRecord: "PULSE",
   SleepSessionRecord: "SLEEP_DURATION",
+  BodyWaterMassRecord: "TOTAL_BODY_WATER",
+  BoneMassRecord: "BONE_MASS",
+  MindfulnessSessionRecord: "MINDFUL_MINUTES",
 };
 
 export async function buildHealthConnectState(
