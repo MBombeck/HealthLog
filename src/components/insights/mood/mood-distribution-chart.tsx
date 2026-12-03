@@ -12,6 +12,7 @@ import {
 
 import { useTranslations } from "@/lib/i18n/context";
 import { moodLabelKeyForScore } from "@/lib/mood/labels";
+import { moodScaleColor } from "@/lib/mood/scale-color";
 
 /**
  * v1.8.5 — mood distribution (share of days per level).
@@ -28,17 +29,13 @@ export interface MoodDistributionRow {
   count: number;
 }
 
-// v1.28.17 — semantic tokens, not raw `--dracula-*` primitives: every one of
-// these already carries an AA-tuned Alucard (light-theme) override, but
-// routing through the meaning-bearing alias (destructive/warning/yellow/
-// success) keeps this map legible as a severity ladder rather than an
-// arbitrary palette pick, matching the `no-raw-palette-color` discipline.
+// A whole score takes its step of the mood scale.
 const BAR_COLOR_BY_SCORE: Record<number, string> = {
-  1: "var(--destructive)",
-  2: "var(--warning)",
-  3: "var(--dracula-yellow)",
-  4: "var(--success)",
-  5: "var(--success)",
+  1: moodScaleColor(1),
+  2: moodScaleColor(2),
+  3: moodScaleColor(3),
+  4: moodScaleColor(4),
+  5: moodScaleColor(5),
 };
 
 export function MoodDistributionChart({

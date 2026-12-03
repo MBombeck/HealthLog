@@ -12,6 +12,7 @@ import {
 } from "recharts";
 
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { moodScaleColor } from "@/lib/mood/scale-color";
 
 /**
  * v1.9.0 — average mood per part of day.
@@ -46,15 +47,6 @@ const LABEL_KEYS: Record<MoodTimeOfDayBucket, string> = {
   evening: "insights.mood.timeOfDay.evening",
   night: "insights.mood.timeOfDay.night",
 };
-
-// v1.28.17 — semantic tokens, not raw `--dracula-*` primitives (see
-// mood-distribution-chart's `BAR_COLOR_BY_SCORE` for the same swap).
-function colorForScore(score: number): string {
-  if (score < 2) return "var(--destructive)";
-  if (score < 3) return "var(--warning)";
-  if (score < 3.5) return "var(--dracula-yellow)";
-  return "var(--success)";
-}
 
 export function MoodTimeOfDayChart({
   pattern,
@@ -141,7 +133,7 @@ export function MoodTimeOfDayChart({
                   fill={
                     row.avgScore == null
                       ? "var(--secondary)"
-                      : colorForScore(row.avgScore)
+                      : moodScaleColor(row.avgScore)
                   }
                   fillOpacity={row.avgScore == null ? 0.55 : 1}
                 />

@@ -55,7 +55,7 @@ export interface ScatterCorrelationChartProps<
   /** Data array. May be undefined while a parent query is loading; the
    * insights cards already gate rendering behind a `length >= 5` check. */
   data: T[] | undefined;
-  /** Marker fill colour, e.g. "var(--dracula-cyan)". */
+  /** Marker fill colour, e.g. "var(--chart-4)". */
   fill: string;
   xAxis: ScatterAxisConfig;
   yAxis: ScatterAxisConfig;

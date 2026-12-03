@@ -16,11 +16,11 @@ import type { TimeInRangeDistribution } from "@/lib/analytics/glucose-metrics";
  */
 
 const BAND_COLORS = {
-  veryLow: "var(--destructive)", // dracula-red — urgent low
-  low: "var(--warning)", // dracula-orange — low
-  inRange: "var(--success)", // dracula-green — target
-  high: "var(--dracula-yellow)", // dracula-yellow — high
-  veryHigh: "var(--chart-3)", // dracula-pink — urgent high
+  veryLow: "var(--scale-low)", // urgent low
+  low: "var(--scale-mid-low)", // low
+  inRange: "var(--scale-good)", // target
+  high: "var(--scale-mid)", // high
+  veryHigh: "var(--chart-3)", // urgent high
 } as const;
 
 type BandKey = keyof typeof BAND_COLORS;

@@ -46,7 +46,7 @@ function getColor(data: DailyData): string {
   if (data.expected === 0) return "var(--secondary)";
 
   const taken = data.taken;
-  if (taken === 0) return "var(--dracula-red)";
+  if (taken === 0) return "var(--scale-low)";
 
   // When timing data is available, use it for color selection
   const hasTimingData =
@@ -64,21 +64,21 @@ function getColor(data: DailyData): string {
     // routes proactive logs into the `early` bucket (counted as
     // compliant by the API) instead of flushing them to `very_late`.
     // Any missed doses → red
-    if (missed > 0) return "var(--dracula-red)";
+    if (missed > 0) return "var(--scale-low)";
     // Any very late → deep orange
-    if (veryLate > 0) return "var(--dracula-orange)";
+    if (veryLate > 0) return "var(--scale-mid-low)";
     // Any late → yellow
-    if (late > 0) return "var(--dracula-yellow)";
+    if (late > 0) return "var(--scale-mid)";
     // All on time (incl. early) → green
-    return "var(--dracula-green)";
+    return "var(--scale-good)";
   }
 
   // Fallback: rate-based coloring when no timing data is supplied.
   const rate = (taken / data.expected) * 100;
-  if (rate >= 100) return "var(--dracula-green)";
-  if (rate >= 50) return "var(--dracula-yellow)";
-  if (rate > 0) return "var(--dracula-orange)";
-  return "var(--dracula-red)";
+  if (rate >= 100) return "var(--scale-good)";
+  if (rate >= 50) return "var(--scale-mid)";
+  if (rate > 0) return "var(--scale-mid-low)";
+  return "var(--scale-low)";
 }
 
 export function ComplianceHeatmap({
@@ -354,10 +354,10 @@ export function ComplianceHeatmap({
         style={{ marginLeft: stretch ? 0 : labelWidth }}
       >
         {[
-          { color: "var(--dracula-green)", label: t("charts.legendOnTime") },
-          { color: "var(--dracula-yellow)", label: t("charts.legendLate") },
-          { color: "var(--dracula-orange)", label: t("charts.legendVeryLate") },
-          { color: "var(--dracula-red)", label: t("charts.legendMissed") },
+          { color: "var(--scale-good)", label: t("charts.legendOnTime") },
+          { color: "var(--scale-mid)", label: t("charts.legendLate") },
+          { color: "var(--scale-mid-low)", label: t("charts.legendVeryLate") },
+          { color: "var(--scale-low)", label: t("charts.legendMissed") },
         ].map(({ color, label }) => (
           <span key={label} className="flex items-center gap-1">
             <div

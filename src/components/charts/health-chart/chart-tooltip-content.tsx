@@ -136,7 +136,7 @@ export function makeTooltipContent({
             })
           : (item.name ?? dataKey),
         value: `${formatValue(item.value)}${unitSuffix}`,
-        color: item.color ?? "var(--dracula-purple)",
+        color: item.color ?? "var(--chart-1)",
         delta,
       });
       if (
@@ -147,7 +147,7 @@ export function makeTooltipContent({
         rows.push({
           name: `${item.name ?? dataKey} · ${t("comparison.tooltipPrior")}`,
           value: `${formatValue(compareValue)}${unitSuffix}`,
-          color: item.color ?? "var(--dracula-purple)",
+          color: item.color ?? "var(--chart-1)",
         });
       }
     }

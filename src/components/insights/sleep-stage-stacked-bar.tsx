@@ -124,23 +124,20 @@ const NAP_KEY = "NAP";
  * No flat fill can carry this on its own. To clear the 3:1 that WCAG 1.4.11
  * asks between adjacent graphical objects, a nap colour would have to beat
  * all five stage colours AND the card it sits on. In the dark theme the five
- * stages span luminance 0.385–0.890, which forces the nap below 0.095, while
- * clearing the card (0.014) forces it above 0.143 — no value satisfies both.
- * The light theme is the same bind mirrored: the stages sit at 0.088–0.161,
- * forcing the nap above 0.583, while the card (0.966) forces it below 0.289.
- * Both are empty ranges, so this is arithmetic, not a shortage of tokens.
+ * stages span luminance 0.39–0.89 and the card sits at 0.011; in the light
+ * theme the stages sit at 0.05–0.16 and the card at 0.94. A nap fill that
+ * clears the brightest dark stage would have to be darker than the card
+ * allows, and the light theme is the same bind mirrored. Both ranges are
+ * empty, so this is arithmetic, not a shortage of tokens.
  *
  * A separator is the sanctioned way out, and it measures comfortably:
  *
- *            stroke vs  DEEP   REM   CORE  ASLEEP  AWAKE   nap fill
- *   dark             6.78  6.86  11.82  11.92  14.65      9.60
- *   light            6.04  7.37   5.80   5.90   4.81      5.60
+ *            stroke vs  DEEP   REM   CORE  ASLEEP  AWAKE
+ *   dark            14.53  6.86  11.82  11.92  14.65
+ *   light            9.59  7.37   5.80   5.90   4.69
  *
- * Lowest pair 4.81:1, against a light-theme wake bout — the neighbour the
+ * Lowest pair 4.69:1, against a light-theme wake bout — the neighbour the
  * nap most often lands on, since AWAKE is the top of the stage stack.
- *
- * The stage tokens themselves are untouched; they are shared with the
- * hypnogram and the charts-visual-identity rule keeps them put.
  */
 const NAP_SEPARATOR = {
   stroke: "var(--card)",
@@ -148,18 +145,18 @@ const NAP_SEPARATOR = {
 } as const;
 
 /**
- * Dracula stage palette. Exported so the last-night hypnogram
- * (`sleep-hypnogram.tsx`) reuses the exact same tokens — per the
- * charts-visual-identity rule, no token reshuffle.
+ * The stage palette: the `--sleep-*` tokens in `globals.css`. Exported so
+ * the night timeline (`sleep/sleep-hypnogram-chart.tsx`) reads the same
+ * table; a stage is one colour on every surface.
  */
 export const STAGE_COLORS: Record<string, string> = {
-  DEEP: "var(--chart-1)", // dracula-purple — deepest, most restorative
-  REM: "var(--chart-3)", // dracula-pink — dream phase
-  CORE: "var(--info)", // dracula-cyan — bulk of sleep
-  ASLEEP: "var(--success)", // dracula-green — legacy iOS 15- unspecified
-  AWAKE: "var(--dracula-yellow)", // dracula-yellow — wake bouts
-  IN_BED: "var(--chart-inbed)", // muted blue-grey — pre-asleep
-  [NAP_KEY]: "var(--dracula-orange)", // daytime sleep, not a night stage
+  DEEP: "var(--sleep-deep)", // the series ink; deepest, most restorative
+  REM: "var(--sleep-rem)", // dream phase
+  CORE: "var(--sleep-core)", // bulk of sleep
+  ASLEEP: "var(--sleep-asleep)", // a source that reports no stages
+  AWAKE: "var(--sleep-awake)", // wake bouts
+  IN_BED: "var(--sleep-inbed)", // before falling asleep
+  [NAP_KEY]: "var(--sleep-nap)", // daytime sleep, not a night stage
 };
 
 /**

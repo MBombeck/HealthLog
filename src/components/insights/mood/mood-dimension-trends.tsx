@@ -73,8 +73,8 @@ const COLOR_BY_KEY: Record<string, string> = {
   a1: "var(--chart-1)",
   a2: "var(--destructive)",
   a3: "var(--dracula-orange)",
-  a4: "var(--info)",
-  a5: "var(--success)",
+  a4: "var(--chart-4)",
+  a5: "var(--chart-2)",
 };
 
 function meanForWindow(

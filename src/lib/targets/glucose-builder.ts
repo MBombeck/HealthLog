@@ -91,7 +91,7 @@ export function buildGlucoseTargets({
       ) {
         classification = {
           category: "Elevated",
-          color: "var(--dracula-yellow)",
+          color: "var(--scale-mid)",
         };
       } else {
         classification = { category: "High", color: "var(--destructive)" };
