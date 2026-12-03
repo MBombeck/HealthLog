@@ -16,8 +16,6 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-PolyForm--Noncommercial--1.0.0-blue.svg" alt="License: PolyForm Noncommercial 1.0.0" /></a>
   <a href="https://github.com/MBombeck/HealthLog/releases"><img src="https://img.shields.io/github/v/release/MBombeck/HealthLog?sort=semver&color=success&cacheSeconds=60" alt="Latest release" /></a>
   <a href="https://github.com/MBombeck/HealthLog/actions/workflows/integration.yml"><img src="https://img.shields.io/github/actions/workflow/status/MBombeck/HealthLog/integration.yml?branch=main&label=CI" alt="CI status" /></a>
-  <a href="https://apps.apple.com/app/id6769501341"><img src="https://img.shields.io/badge/iOS-App%20Store-0D96F6?logo=apple&logoColor=white" alt="HealthLog Companion App on the App Store" /></a>
-  <a href="https://testflight.apple.com/join/bucuTBpa"><img src="https://img.shields.io/badge/iOS-TestFlight-007AFF?logo=apple&logoColor=white" alt="iOS app on TestFlight" /></a>
 </p>
 
 <p align="center">
@@ -34,7 +32,9 @@ It is for people who track their health over years, often with a condition and s
 
 The [live demo](https://demo.healthlog.dev) is a working install with sample data. Sign in with `demo` / `demo123demo123`.
 
-<img width="1600" height="1140" alt="A short tour of the HealthLog web app: the dashboard with today's medications, the health score ring and metric tiles with 7-day trends, switching from the light to the dark theme, then the timeline with lanes for life events, conditions, medications, vaccinations, visits, labs and cycles above blood pressure, weight and resting heart rate, then a medication's intake history with every evening dose taken" src="docs/assets/tour.webp" />
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/home-dark.jpg" /><img src="docs/assets/home-light.jpg" alt="The HealthLog dashboard: what needs a look today, three score rings for health, sleep and readiness, tiles with 7-day and 30-day averages, and the weight chart" width="100%"></picture>
+</p>
 
 | At a glance |                                                                                                                 |
 | ----------- | --------------------------------------------------------------------------------------------------------------- |
@@ -43,34 +43,34 @@ The [live demo](https://demo.healthlog.dev) is a working install with sample dat
 | Network     | No telemetry and no HealthLog cloud; each of the three requests the server makes on its own can be switched off |
 | Sources     | 9 live connections (8 services plus Apple Health through the iOS app) and 6 file imports                        |
 | AI          | Off until configured; your own key, a ChatGPT subscription or a local model                                     |
-| Languages   | 10                                                                                                              |
+| Languages   | 11                                                                                                              |
 | License     | PolyForm Noncommercial 1.0.0                                                                                    |
 
 <p align="center">
-  <img src="docs/assets/timeline.jpeg" alt="Timeline: life events, conditions, medications, vaccinations, labs and cycles on one time axis, above blood pressure, weight and resting heart rate" width="32%">
-  <img src="docs/assets/day-panel.jpeg" alt="Blood pressure insights with the day panel open: what was running that day, its values and scores" width="32%">
-  <img src="docs/assets/resting-heart-rate.jpeg" alt="Resting heart rate insights: summary, usual range and the full history chart" width="32%">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/timeline-dark.jpg" /><img src="docs/assets/timeline-light.jpg" alt="Timeline: life events, conditions, medications, vaccinations, labs and cycles on one time axis, above blood pressure, weight and resting heart rate" width="32%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/day-panel-dark.jpg" /><img src="docs/assets/day-panel-light.jpg" alt="Blood pressure insights with the day panel open: what was running that day, its values and scores" width="32%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/sleep-night-dark.jpg" /><img src="docs/assets/sleep-night-light.jpg" alt="A night's sleep stages in order, with pulse and HRV drawn over them" width="32%"></picture>
 </p>
 <p align="center">
-  <img src="docs/assets/medications.jpeg" alt="Medications with next and last intake, adherence and streaks" width="32%">
-  <img src="docs/assets/labs.jpeg" alt="Lab results with reference ranges and trend sparklines" width="32%">
-  <img src="docs/assets/coach.jpeg" alt="Coach: a conversation about the week's recovery, grounded in the recorded data" width="32%">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/medications-dark.jpg" /><img src="docs/assets/medications-light.jpg" alt="Medications with next and last intake, adherence and streaks" width="32%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/labs-dark.jpg" /><img src="docs/assets/labs-light.jpg" alt="Lab results with reference ranges and trend sparklines" width="32%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/meals-dark.jpg" /><img src="docs/assets/meals-light.jpg" alt="Meals imported from a food tracker, listed per day with their energy and protein" width="32%"></picture>
 </p>
 
 ## What it does
 
-| Area            | What is there                                                                                                                                                                                                                                                                                               |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Vitals          | Weight, blood pressure, pulse, glucose, body composition, SpO₂, respiratory rate, HRV, sleep with a night timeline, workouts, nutrients and energy balance, and metrics you define yourself. Charts use published reference ranges (ESH 2023, ADA 2024) that you can replace with your clinician's targets. |
-| Diaries         | Mood, symptoms, illness episodes, a seizure diary, cycle tracking with pregnancy and the weeks after a birth, and validated questionnaires (WHO-5, PHQ-9, GAD-7, Sleep Condition Indicator) in their official wording.                                                                                      |
-| Health record   | Labs typed in or read from a scanned report (you confirm every value before it is saved), vaccinations, allergies, family history, conditions, visits and an encrypted document vault.                                                                                                                      |
-| Medications     | Weekly, weekday, interval, as-needed and cyclic schedules, a dose window per dose, and one answer per dose on every device. The list groups by category. Reminders go out over APNs, Telegram, ntfy, Web Push, email or a webhook, with one snooze setting for all of them.                                 |
-| Sync and import | Withings, WHOOP, Oura, Polar and Strava over OAuth, Garmin, Google Health (Fitbit, Pixel Watch), Nightscout, Apple Health live from the iOS app or as `export.zip`, Health Connect as a file or fetched from a WebDAV or Nextcloud folder, Gadgetbridge, FHIR R4 bundles from patient portals, FIT and CSV. |
-| Sharing         | A doctor-report PDF rendered on your server, on demand or filed every month, quarter or year. An emergency card with an offline copy and a QR link. Time-limited clinician share links, a calendar feed for visits and check-ups, a read-only FHIR R4 API and an MCP server.                                |
-| Households      | Invites, and managed profiles for someone without a login of their own (a child, a parent) that a guardian keeps, including where that profile's AI comes from.                                                                                                                                             |
-| Insights        | Health scores, trends and correlations computed on your server without a model. Optionally a daily briefing and a coach that read your data against guideline ranges, with your own OpenAI or Anthropic key, a ChatGPT subscription, or a local model (Ollama, LM Studio, vLLM).                            |
+| Area            | What is there                                                                                                                                                                                                                                                                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Vitals          | Weight, blood pressure, pulse, glucose, body composition, SpO₂, respiratory rate, HRV, sleep with a night timeline and naps, workouts, meals, nutrients and energy balance, and metrics you define yourself. Charts use published reference ranges (ESH 2023, ADA 2024) that you can replace with your clinician's targets.                                              |
+| Diaries         | Mood, symptoms, illness episodes, a seizure diary, cycle tracking with pregnancy and the weeks after a birth, and validated questionnaires (WHO-5, PHQ-9, GAD-7, Sleep Condition Indicator) in their official wording.                                                                                                                                                   |
+| Health record   | Labs typed in or read from a scanned report (you confirm every value before it is saved), vaccinations, allergies, family history, conditions, visits and an encrypted document vault.                                                                                                                                                                                   |
+| Medications     | Weekly, weekday, interval, as-needed and cyclic schedules, a dose window per dose, and one answer per dose on every device. The list groups by category. Reminders go out over APNs, Telegram, ntfy, Web Push, email or a webhook, with one snooze setting for all of them.                                                                                              |
+| Sync and import | Withings, WHOOP, Oura, Polar and Strava over OAuth, Garmin, Google Health (Fitbit, Pixel Watch), Nightscout, Apple Health live from the iOS app or as `export.zip`, Health Connect through the HealthLog Sync app for Android (early preview), as a file, or fetched from a WebDAV or Nextcloud folder, Gadgetbridge, FHIR R4 bundles from patient portals, FIT and CSV. |
+| Sharing         | A doctor-report PDF rendered on your server, on demand or filed every month, quarter or year. An emergency card with an offline copy and a QR link. Time-limited clinician share links, a calendar feed for visits and check-ups, a read-only FHIR R4 API and an MCP server.                                                                                             |
+| Households      | Invites, and managed profiles for someone without a login of their own (a child, a parent) that a guardian keeps, including where that profile's AI comes from.                                                                                                                                                                                                          |
+| Insights        | Health scores, trends and correlations computed on your server without a model. Optionally a daily briefing and a coach that read your data against guideline ranges, with your own OpenAI or Anthropic key, a ChatGPT subscription, or a local model (Ollama, LM Studio, vLLM).                                                                                         |
 
-The app speaks English, German, Spanish, French, Italian, Polish, Korean, Dutch, Brazilian Portuguese and Russian. The [feature tour](https://docs.healthlog.dev/features/) and the [integration guides](https://docs.healthlog.dev/guides/integrations/) have the detail.
+The app speaks English, German, Spanish, French, Italian, Polish, Korean, Dutch, Brazilian Portuguese, Russian and Simplified Chinese. The [feature tour](https://docs.healthlog.dev/features/) and the [integration guides](https://docs.healthlog.dev/guides/integrations/) have the detail.
 
 ### What it is not
 
@@ -159,15 +159,3 @@ Every merged pull request keeps its author's name on the commit, so the [contrib
 ## License
 
 HealthLog is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE): free to use, self-host and modify for noncommercial purposes. Commercial use needs a separate agreement; open an issue or get in touch through [healthlog.dev](https://healthlog.dev). Releases up to and including v1.15.18 were published under AGPL-3.0 and remain available under that license. The push relay is a separate project under Apache-2.0.
-
----
-
-<p align="center">
-  <a href="https://healthlog.dev">healthlog.dev</a> |
-  <a href="https://demo.healthlog.dev">Live Demo</a> |
-  <a href="https://docs.healthlog.dev">Docs</a> |
-  <a href="https://apps.apple.com/app/id6769501341">iOS App Store</a> |
-  <a href="https://testflight.apple.com/join/bucuTBpa">iOS TestFlight</a> |
-  <a href="https://github.com/sponsors/MBombeck">GitHub Sponsors</a> |
-  <a href="https://buymeacoffee.com/mbombeck">Buy Me a Coffee</a>
-</p>
