@@ -21,10 +21,18 @@
  *                      what range, and (for measurement-backed domains) a
  *                      bounded aggregate of them.
  *   `unavailable_in_scope` — rows exist INSIDE the searched window and the
- *                      domain still produced no block: the owning module is off
- *                      for this account, or the block's own floor was not met.
- *                      Widening the window cannot help, and telling the person
- *                      the data does not exist would be false twice over.
+ *                      builder did not admit the domain: its module is off for
+ *                      this account, or the person excluded the area from the
+ *                      Coach. Widening the window cannot help, and telling the
+ *                      person the data does not exist would be false.
+ *   `no_summary`     — rows exist INSIDE the searched window, the domain was
+ *                      admitted, and the block still was not built: its own
+ *                      floor was not met (doses logged against no schedule, too
+ *                      few readings for the summary). Nothing is switched off.
+ *                      Until this had its own code it was reported as
+ *                      `unavailable_in_scope`, the model was told a module "may
+ *                      be switched off", and it sent people to look for a
+ *                      switch that was never the cause.
  *   `no_data_unconfirmed` — the probe itself failed. The window read found
  *                      nothing and we could not establish whether older rows
  *                      exist, so the model is told exactly that rather than
@@ -556,8 +564,10 @@ const EMPTY_READ_REASONS = {
   none: "no_data",
   /** Rows exist, all of them outside the window that was searched. */
   outsideWindow: "outside_window",
-  /** Rows exist inside the searched window; the domain still produced none. */
+  /** Rows exist inside the searched window; the domain is excluded or off. */
   unavailableInScope: "unavailable_in_scope",
+  /** Rows exist inside the searched window, admitted, and no block was built. */
+  noSummary: "no_summary",
   /** The probe failed; absence could not be established either way. */
   unconfirmed: "no_data_unconfirmed",
   /** Rows exist, all of them older than the person's lookback limit. */
@@ -568,26 +578,36 @@ const EMPTY_READ_REASONS = {
 export const OUTSIDE_REACH_REASON = EMPTY_READ_REASONS.outsideReach;
 
 /**
- * Split a "rows exist" verdict into the two cases that differ in what the model
+ * Split a "rows exist" verdict into the cases that differ in what the model
  * should do next.
  *
  * `reachableWithWindow` is the NARROWEST window that reaches the latest row, so
  * when it is no wider than the window already searched the rows were inside that
  * window and the miss is not a window artefact at all — re-calling wider would
  * change nothing.
+ *
+ * `admitted` is the builder's own verdict on the domain (`scopeAdmits`): false
+ * only when a module switch or the person's exclusion kept it out. That is the
+ * one case a setting explains, so it is the one case reported as such; every
+ * caller has to say which it is.
  */
 export function classifyAvailability(
   available: CoachDomainAvailability,
   searchedWindow: CoachScopeWindow | undefined,
+  admitted: boolean,
 ):
   | typeof EMPTY_READ_REASONS.outsideWindow
-  | typeof EMPTY_READ_REASONS.unavailableInScope {
+  | typeof EMPTY_READ_REASONS.unavailableInScope
+  | typeof EMPTY_READ_REASONS.noSummary {
   const reachable = available.reachableWithWindow;
   if (reachable === null) return EMPTY_READ_REASONS.outsideWindow;
   const searchedDays = windowToDays(searchedWindow ?? DEFAULT_WINDOW);
-  return windowToDays(reachable) <= searchedDays
-    ? EMPTY_READ_REASONS.unavailableInScope
-    : EMPTY_READ_REASONS.outsideWindow;
+  if (windowToDays(reachable) > searchedDays) {
+    return EMPTY_READ_REASONS.outsideWindow;
+  }
+  return admitted
+    ? EMPTY_READ_REASONS.noSummary
+    : EMPTY_READ_REASONS.unavailableInScope;
 }
 
 /** A `present: false` result with the window/history discriminant resolved. */
@@ -610,11 +630,13 @@ export async function resolveEmptyRead(args: {
   domain: string;
   subject: CoachAvailabilitySubject | null;
   searchedWindow: CoachScopeWindow | undefined;
+  /** Whether the builder admitted the domain (see `classifyAvailability`). */
+  admitted: boolean;
   now?: Date;
   /** The person's lookback limit; absent (MCP) is none. */
   reach?: CoachHistoryReach;
 }): Promise<EmptyReadResult> {
-  const { userId, domain, subject, searchedWindow } = args;
+  const { userId, domain, subject, searchedWindow, admitted } = args;
   const reach = args.reach ?? UNBOUNDED_REACH;
   const searched = searchedWindow ? { searchedWindow } : {};
   // A domain with no row-backed subject (illness, cycle, correlations) is not
@@ -667,7 +689,7 @@ export async function resolveEmptyRead(args: {
   if (!available) {
     return { present: false, reason: EMPTY_READ_REASONS.none, ...searched };
   }
-  const reason = classifyAvailability(available, searchedWindow);
+  const reason = classifyAvailability(available, searchedWindow, admitted);
   annotate({
     action: { name: "coach.availability.resolved" },
     meta: {

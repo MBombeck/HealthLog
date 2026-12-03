@@ -96,6 +96,7 @@ export async function getMetricTable(
       subjectForTool("get_metric_table", metric),
       window,
       reach,
+      true,
     );
   }
   // An earlier window is read to be compared: read the current one too and

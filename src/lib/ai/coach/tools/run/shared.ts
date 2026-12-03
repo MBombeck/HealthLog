@@ -106,7 +106,7 @@ export async function readToolSnapshot(
   if (cut.length === 0) return snapshot;
   annotate({
     action: { name: "coach.tool.shared_block_cut" },
-    meta: { blocks: cut, window: scope.window ?? DEFAULT_WINDOW },
+    meta: { cutBlocks: cut, window: scope.window ?? DEFAULT_WINDOW },
   });
   return buildCoachSnapshot(
     userId,
@@ -126,7 +126,11 @@ export function badArgs(name: string, error: z.ZodError): CoachToolResult {
 /**
  * The one exit for "the window read produced no section". Never returns a bare
  * `no_data` without the probe having confirmed the record is empty — see
- * `availability.ts` for the four states it can resolve to.
+ * `availability.ts` for the states it can resolve to.
+ *
+ * `admitted` is whether the builder let the domain in (`scopeAdmits` on the
+ * snapshot that was just read). It decides between "excluded or switched off"
+ * and "admitted, and nothing to summarise", which are different sentences.
  */
 export function emptyRead(
   userId: string,
@@ -134,6 +138,14 @@ export function emptyRead(
   subject: CoachAvailabilitySubject | null,
   searchedWindow: CoachScopeWindow | undefined,
   reach: CoachHistoryReach,
+  admitted: boolean,
 ): Promise<CoachToolResult> {
-  return resolveEmptyRead({ userId, domain, subject, searchedWindow, reach });
+  return resolveEmptyRead({
+    userId,
+    domain,
+    subject,
+    searchedWindow,
+    reach,
+    admitted,
+  });
 }

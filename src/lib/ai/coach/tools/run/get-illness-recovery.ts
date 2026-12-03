@@ -75,6 +75,7 @@ export async function getIllnessRecovery(
       subjectForTool("get_illness_recovery"),
       limitWindow(fallbackWindow, reach),
       reach,
+      true,
     );
   }
   return {
