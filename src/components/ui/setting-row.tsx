@@ -1,9 +1,7 @@
 import * as React from "react";
-import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 
 import { Label } from "@/components/ui/label";
-import { RowValue } from "@/components/ui/row-value";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,7 +19,8 @@ import { cn } from "@/lib/utils";
  *   name; the meta line is for a consequence the row does not show.
  * - **The right side**: exactly one thing in `trailing`, centred on the row.
  *   A `Switch` (through `SwitchRow`), a `RowValue` or `RowValueSelect`, or
- *   the chevron of `SettingLinkRow`. Never a framed field, never two.
+ *   the chevron of `SettingLinkRow` (`ui/setting-link-row.tsx`). Never a
+ *   framed field, never two.
  * - **Who gives way**: the name and its meta line wrap rather than being cut
  *   short, so a row grows past 56 px before a sentence loses its end; a
  *   value that is too long for the rest of the row is the one cut short.
@@ -112,49 +111,6 @@ function SettingRow({
 }
 
 /**
- * A row that leads somewhere: the name, the current value when there is one,
- * and a chevron. The whole row is the link, so it carries no button.
- */
-function SettingLinkRow({
-  href,
-  label,
-  value,
-  className,
-  onClick,
-  ...props
-}: Omit<
-  React.ComponentProps<typeof SettingRow>,
-  "trailing" | "labelFor" | "onClick"
-> & {
-  href: string;
-  /** What the destination is set to, before the chevron. */
-  value?: React.ReactNode;
-  onClick?: React.MouseEventHandler<HTMLAnchorElement>;
-}) {
-  return (
-    <SettingRow
-      data-slot="setting-link-row"
-      {...props}
-      label={
-        <Link
-          href={href}
-          onClick={onClick}
-          data-slot="setting-row-action"
-          className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
-        >
-          {label}
-        </Link>
-      }
-      trailing={<RowValue chevron>{value}</RowValue>}
-      className={cn(
-        "hover:bg-muted/40 has-[[data-slot=setting-row-action]:focus-visible]:ring-ring/50 relative transition-colors has-[[data-slot=setting-row-action]:focus-visible]:ring-[3px] has-[[data-slot=setting-row-action]:focus-visible]:ring-inset",
-        className,
-      )}
-    />
-  );
-}
-
-/**
  * The rows of one card: a hairline between them, from card edge to card
  * edge, and nothing else. The row height is the rhythm, so the container
  * adds no gap.
@@ -182,4 +138,4 @@ function SettingRows({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-export { SettingLinkRow, SettingRow, SettingRows };
+export { SettingRow, SettingRows };

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Bell } from "lucide-react";
 
-import { SettingLinkRow, SettingRow, SettingRows } from "../setting-row";
+import { SettingLinkRow } from "../setting-link-row";
+import { SettingRow, SettingRows } from "../setting-row";
 
 function render(node: React.ReactNode) {
   return renderToStaticMarkup(node);
