@@ -70,7 +70,6 @@ import {
   INSTANT_OPTIONAL_COLUMNS,
   INSTANT_SPECS,
   dayKeyFromEpochDay,
-  deviceClassFromHc,
   hcFlowLevel,
   hcPeriodEpochDays,
   isHeavierFlow,
@@ -89,6 +88,7 @@ import {
   mapHealthConnectSleepStage,
 } from "./sleep-stage-map";
 import { packagesToSkip, type DirectIntegration } from "./skip-packages";
+import { HcDeviceLookup } from "./devices";
 import { HcCycleWriter } from "./cycle-days";
 import { ownRecord } from "@/lib/own-key";
 import { importHealthConnectMeals } from "./meals";
@@ -200,7 +200,7 @@ class ImportRun {
   private readonly sink: HealthConnectSink;
   private readonly apps = new Map<number, string>();
   private readonly leftOutApps = new Set<number>();
-  private readonly devices = new Map<number, string | null>();
+  private readonly devices = new HcDeviceLookup();
   private ranking = new AppRanking([]);
   private readonly perType = ownRecord<HealthConnectTypeStat>();
   private readonly perApp = ownRecord<{ records: number; leftOut: boolean }>();
@@ -246,7 +246,7 @@ class ImportRun {
 
   async execute(): Promise<void> {
     await this.loadApps();
-    await this.loadDevices();
+    await this.devices.load(this.hc);
     await this.loadRanking();
     for (const spec of INSTANT_SPECS) await this.importInstant(spec);
     await this.importPulse();
@@ -326,18 +326,6 @@ class ImportRun {
     }
   }
 
-  private async loadDevices(): Promise<void> {
-    if (!this.hc.usable("device_info_table", ["row_id", "device_type"])) return;
-    for (const row of await this.hc.all(
-      "SELECT row_id, device_type FROM device_info_table",
-    )) {
-      const id = hcInt(row.row_id);
-      if (id !== null) {
-        this.devices.set(id, deviceClassFromHc(hcInt(row.device_type)));
-      }
-    }
-  }
-
   private async loadRanking(): Promise<void> {
     if (
       !this.hc.usable("health_data_category_priority_table", [
@@ -376,8 +364,11 @@ class ImportRun {
   }
 
   private device(id: unknown): string | null {
-    const n = hcInt(id);
-    return n === null ? null : (this.devices.get(n) ?? null);
+    return this.devices.classOf(id);
+  }
+
+  private origin(appId: number | null, deviceId: unknown): string | null {
+    return this.devices.origin(this.apps.get(appId ?? -1), deviceId);
   }
 
   private stat(type: string): HealthConnectTypeStat {
@@ -455,6 +446,7 @@ class ImportRun {
               sleepStage: null,
               glucoseContext: mapped.glucoseContext ?? null,
               deviceType: this.device(row.device_info_id),
+              origin: this.origin(appId, row.device_info_id),
             },
             appId,
           );
@@ -630,6 +622,7 @@ class ImportRun {
             externalId: hcExternalId(uuid, t),
             sleepStage: null,
             deviceType: this.device(row.dev),
+            origin: this.origin(appId, row.dev),
           },
           appId,
         );
@@ -663,6 +656,7 @@ class ImportRun {
       start: number;
       end: number;
       device: string | null;
+      origin: string | null;
     }> = [];
     for await (const batch of this.hc.batches(
       `SELECT row_id, uuid, app_info_id, start_time, end_time${hasDevice ? ", device_info_id" : ""}
@@ -692,6 +686,7 @@ class ImportRun {
           start,
           end,
           device: this.device(row.device_info_id),
+          origin: this.origin(app, row.device_info_id),
         });
       }
     }
@@ -747,6 +742,7 @@ class ImportRun {
           externalId: hcExternalId(s.uuid),
           sleepStage: "ASLEEP",
           deviceType: s.device,
+          origin: s.origin,
         },
         s.app,
       );
@@ -785,6 +781,7 @@ class ImportRun {
               externalId: hcExternalId(session.uuid, start),
               sleepStage: mapped.stage,
               deviceType: session.device,
+              origin: session.origin,
             },
             session.app,
           );
@@ -815,9 +812,10 @@ class ImportRun {
       start: number;
       end: number;
       exerciseType: number | null;
+      origin: string | null;
     }> = [];
     for await (const batch of this.hc.batches(
-      "SELECT uuid, app_info_id, start_time, end_time, exercise_type FROM exercise_session_record_table ORDER BY start_time",
+      `SELECT uuid, app_info_id, start_time, end_time, exercise_type${HcDeviceLookup.column(this.hc, "exercise_session_record_table")} FROM exercise_session_record_table ORDER BY start_time`,
     )) {
       for (const row of batch) {
         const app = hcInt(row.app_info_id);
@@ -836,6 +834,7 @@ class ImportRun {
           start,
           end,
           exerciseType: hcInt(row.exercise_type),
+          origin: this.origin(app, row.device_info_id),
         });
       }
     }

@@ -55,6 +55,7 @@ import {
   reconcileExternalMeasurements,
   type ExternalMeasurementWrite,
 } from "@/lib/measurements/reconcile-external-measurement";
+import { verdictChangedRows } from "@/lib/measurements/reconcile-rules";
 
 import { hasActivityScope } from "./oauth";
 import {
@@ -359,9 +360,8 @@ async function writeSleepRows(
         if (verdict.status === "failed") {
           throw new MeasurementReconciliationError(verdict);
         }
-        // Refused by the plausibility gate: nothing was written and nothing
-        // was touched. The drop is already on the wide event.
-        if (verdict.status === "rejected_range") return;
+        // Refused (already on the wide event) or unchanged: nothing written.
+        if (!verdictChangedRows(verdict)) return;
         const { type, measuredAt } = writes[index]!;
         touched.push(...(verdict.dirtyIdentities ?? []), { type, measuredAt });
         if (verdict.status === "inserted") onInserted?.(writes[index]!);

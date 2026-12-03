@@ -55,6 +55,12 @@ export interface PendingRow {
   sleepStage: SleepStage | null;
   glucoseContext?: GlucoseContext | null;
   deviceType: string | null;
+  /**
+   * The app and device behind the record (`buildHealthConnectOrigin`),
+   * stored as `externalSourceVersion`. Absent on aggregates, which Health
+   * Connect folds from several apps.
+   */
+  origin?: string | null;
 }
 
 /** What became of one row. */
@@ -83,6 +89,8 @@ export interface PendingWorkout {
   end: number;
   exerciseType: number | null;
   externalId: string;
+  /** The app and device behind the session, as on {@link PendingRow}. */
+  origin?: string | null;
 }
 
 /** One account's writer. Holds the fold zone once it was needed. */
@@ -142,7 +150,7 @@ export class HealthConnectSink {
           source: HC_SOURCE,
           measuredAt: row.measuredAt,
           externalId: row.externalId,
-          externalSourceVersion: null,
+          externalSourceVersion: row.origin ?? null,
           glucoseContext: row.glucoseContext ?? null,
           sleepStage: row.sleepStage,
           deviceType: row.deviceType,
@@ -189,9 +197,14 @@ export class HealthConnectSink {
         valueMin: true,
         valueMax: true,
         deletedAt: true,
+        externalSourceVersion: true,
       },
     });
     const byKey = new Map(found.map((r) => [`${r.type}|${r.externalId}`, r]));
+    // Rows written before the origin was kept learn it when their record
+    // arrives again. It says nothing about the reading, so the row's
+    // verdict and its sync version stay as they are.
+    const originless = new Map<string, string[]>();
     for (const i of indexes) {
       const row = rows[i]!;
       const prior = byKey.get(`${row.type}|${row.externalId}`);
@@ -202,6 +215,11 @@ export class HealthConnectSink {
       if (prior.deletedAt !== null) {
         outcomes[i] = { status: "skipped", reason: "deleted_in_healthlog" };
         continue;
+      }
+      if (row.origin && prior.externalSourceVersion === null) {
+        const ids = originless.get(row.origin);
+        if (ids) ids.push(prior.id);
+        else originless.set(row.origin, [prior.id]);
       }
       const same =
         valuesMatch(prior.value, row.value) &&
@@ -221,6 +239,12 @@ export class HealthConnectSink {
         },
       });
       outcomes[i] = { status: "updated" };
+    }
+    for (const [origin, ids] of originless) {
+      await this.prisma.measurement.updateMany({
+        where: { id: { in: ids }, externalSourceVersion: null },
+        data: { externalSourceVersion: origin },
+      });
     }
   }
 
@@ -471,6 +495,7 @@ export class HealthConnectSink {
       durationSec: Math.round((s.end - s.start) / 1000),
       source: HC_SOURCE,
       externalId: s.externalId,
+      externalSourceVersion: s.origin ?? null,
       metadata: { healthConnectExerciseType: s.exerciseType },
     }));
     const created = await this.prisma.workout.createManyAndReturn({
@@ -479,6 +504,25 @@ export class HealthConnectSink {
       select: { externalId: true },
     });
     const landed = new Set(created.map((w) => w.externalId));
+    // A session stored before the origin was kept learns it now.
+    const originless = new Map<string, string[]>();
+    for (const s of sessions) {
+      if (!s.origin || landed.has(s.externalId)) continue;
+      const ids = originless.get(s.origin);
+      if (ids) ids.push(s.externalId);
+      else originless.set(s.origin, [s.externalId]);
+    }
+    for (const [origin, externalIds] of originless) {
+      await this.prisma.workout.updateMany({
+        where: {
+          userId: this.userId,
+          source: HC_SOURCE,
+          externalId: { in: externalIds },
+          externalSourceVersion: null,
+        },
+        data: { externalSourceVersion: origin },
+      });
+    }
     return sessions.map((s) =>
       landed.has(s.externalId)
         ? { status: "inserted" as const }

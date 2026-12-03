@@ -50,6 +50,7 @@ import {
   MeasurementReconciliationError,
   reconcileExternalMeasurements,
 } from "@/lib/measurements/reconcile-external-measurement";
+import { verdictChangedRows } from "@/lib/measurements/reconcile-rules";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 
@@ -453,7 +454,8 @@ export async function upsertGarminMeasurements(
     );
     chunk.forEach((reading, index) => {
       const verdict = verdicts[index]!;
-      if (verdict.status === "rejected_range") return;
+      // A refused value or an unchanged re-read touched nothing.
+      if (!verdictChangedRows(verdict)) return;
       for (const dirty of verdict.dirtyIdentities ?? []) touched.push(dirty);
       imported += 1;
       touched.push({

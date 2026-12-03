@@ -40632,6 +40632,7 @@ components:
         - $ref: "#/components/schemas/HealthConnectNutritionRecord"
         - $ref: "#/components/schemas/HealthConnectMenstruationFlowRecord"
         - $ref: "#/components/schemas/HealthConnectMenstruationPeriodRecord"
+        - $ref: "#/components/schemas/HealthConnectMindfulnessSessionRecord"
       type: object
       discriminator:
         propertyName: type
@@ -40647,12 +40648,15 @@ components:
           BloodGlucoseRecord: "#/components/schemas/HealthConnectInstantRecord"
           BodyTemperatureRecord: "#/components/schemas/HealthConnectInstantRecord"
           Vo2MaxRecord: "#/components/schemas/HealthConnectInstantRecord"
+          BodyWaterMassRecord: "#/components/schemas/HealthConnectInstantRecord"
+          BoneMassRecord: "#/components/schemas/HealthConnectInstantRecord"
           HeartRateRecord: "#/components/schemas/HealthConnectHeartRateRecord"
           SleepSessionRecord: "#/components/schemas/HealthConnectSleepSessionRecord"
           ExerciseSessionRecord: "#/components/schemas/HealthConnectExerciseSessionRecord"
           NutritionRecord: "#/components/schemas/HealthConnectNutritionRecord"
           MenstruationFlowRecord: "#/components/schemas/HealthConnectMenstruationFlowRecord"
           MenstruationPeriodRecord: "#/components/schemas/HealthConnectMenstruationPeriodRecord"
+          MindfulnessSessionRecord: "#/components/schemas/HealthConnectMindfulnessSessionRecord"
     HealthConnectInstantRecord:
       type: object
       properties:
@@ -40670,6 +40674,18 @@ components:
           type: integer
           minimum: 0
           maximum: 64
+        device:
+          description: "`metadata.device`: who made the device that took the reading, and its model. Sent only when `state` lists
+            the `record-origin` capability. Stored with the package as the row's origin."
+          type: object
+          properties:
+            manufacturer:
+              type: string
+              maxLength: 64
+            model:
+              type: string
+              maxLength: 64
+          additionalProperties: false
         lastModified:
           type: string
           format: date-time
@@ -40688,6 +40704,8 @@ components:
             - BloodGlucoseRecord
             - BodyTemperatureRecord
             - Vo2MaxRecord
+            - BodyWaterMassRecord
+            - BoneMassRecord
         time:
           type: string
           format: date-time
@@ -40711,7 +40729,8 @@ components:
           description: "The record's values under the Health Connect export's column names and units: `weight` and `mass` in
             grams, `percentage` 0–100, `systolic`/`diastolic` mmHg, `beats_per_minute`, `heart_rate_variability_millis`,
             `rate`, `level` mmol/L with `relation_to_meal` (int), `temperature` °C,
-            `vo2_milliliters_per_minute_kilogram`. Unknown fields are ignored."
+            `vo2_milliliters_per_minute_kilogram`, `body_water_mass` in grams (and `mass` in grams for bone mass).
+            Unknown fields are ignored."
       required:
         - id
         - type
@@ -40735,6 +40754,18 @@ components:
           type: integer
           minimum: 0
           maximum: 64
+        device:
+          description: "`metadata.device`: who made the device that took the reading, and its model. Sent only when `state` lists
+            the `record-origin` capability. Stored with the package as the row's origin."
+          type: object
+          properties:
+            manufacturer:
+              type: string
+              maxLength: 64
+            model:
+              type: string
+              maxLength: 64
+          additionalProperties: false
         lastModified:
           type: string
           format: date-time
@@ -40800,6 +40831,18 @@ components:
           type: integer
           minimum: 0
           maximum: 64
+        device:
+          description: "`metadata.device`: who made the device that took the reading, and its model. Sent only when `state` lists
+            the `record-origin` capability. Stored with the package as the row's origin."
+          type: object
+          properties:
+            manufacturer:
+              type: string
+              maxLength: 64
+            model:
+              type: string
+              maxLength: 64
+          additionalProperties: false
         lastModified:
           type: string
           format: date-time
@@ -40871,6 +40914,18 @@ components:
           type: integer
           minimum: 0
           maximum: 64
+        device:
+          description: "`metadata.device`: who made the device that took the reading, and its model. Sent only when `state` lists
+            the `record-origin` capability. Stored with the package as the row's origin."
+          type: object
+          properties:
+            manufacturer:
+              type: string
+              maxLength: 64
+            model:
+              type: string
+              maxLength: 64
+          additionalProperties: false
         lastModified:
           type: string
           format: date-time
@@ -40923,6 +40978,18 @@ components:
           type: integer
           minimum: 0
           maximum: 64
+        device:
+          description: "`metadata.device`: who made the device that took the reading, and its model. Sent only when `state` lists
+            the `record-origin` capability. Stored with the package as the row's origin."
+          type: object
+          properties:
+            manufacturer:
+              type: string
+              maxLength: 64
+            model:
+              type: string
+              maxLength: 64
+          additionalProperties: false
         lastModified:
           type: string
           format: date-time
@@ -40998,6 +41065,18 @@ components:
           type: integer
           minimum: 0
           maximum: 64
+        device:
+          description: "`metadata.device`: who made the device that took the reading, and its model. Sent only when `state` lists
+            the `record-origin` capability. Stored with the package as the row's origin."
+          type: object
+          properties:
+            manufacturer:
+              type: string
+              maxLength: 64
+            model:
+              type: string
+              maxLength: 64
+          additionalProperties: false
         lastModified:
           type: string
           format: date-time
@@ -41042,6 +41121,18 @@ components:
           type: integer
           minimum: 0
           maximum: 64
+        device:
+          description: "`metadata.device`: who made the device that took the reading, and its model. Sent only when `state` lists
+            the `record-origin` capability. Stored with the package as the row's origin."
+          type: object
+          properties:
+            manufacturer:
+              type: string
+              maxLength: 64
+            model:
+              type: string
+              maxLength: 64
+          additionalProperties: false
         lastModified:
           type: string
           format: date-time
@@ -41072,6 +41163,65 @@ components:
         - end
       additionalProperties: false
       description: Every local day the period covers, at most 15, becomes a light-flow day unless a flow record names that day.
+    HealthConnectMindfulnessSessionRecord:
+      type: object
+      properties:
+        id:
+          description: The record's Health Connect `metadata.id`, a UUID. Matched case-insensitively.
+          type: string
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        package:
+          description: "`metadata.dataOrigin.packageName`."
+          type: string
+          minLength: 1
+          maxLength: 255
+        deviceType:
+          description: "`metadata.device.type` (Health Connect `Device.TYPE_*`)."
+          type: integer
+          minimum: 0
+          maximum: 64
+        device:
+          description: "`metadata.device`: who made the device that took the reading, and its model. Sent only when `state` lists
+            the `record-origin` capability. Stored with the package as the row's origin."
+          type: object
+          properties:
+            manufacturer:
+              type: string
+              maxLength: 64
+            model:
+              type: string
+              maxLength: 64
+          additionalProperties: false
+        lastModified:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        type:
+          type: string
+          const: MindfulnessSessionRecord
+        start:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        end:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        startZoneOffsetSeconds:
+          type: integer
+          minimum: -64800
+          maximum: 64800
+        endZoneOffsetSeconds:
+          type: integer
+          minimum: -64800
+          maximum: 64800
+      required:
+        - id
+        - type
+        - start
+        - end
+      additionalProperties: false
+      description: The session's length becomes mindful minutes.
     HealthConnectAggregate:
       oneOf:
         - type: object
@@ -41086,8 +41236,9 @@ components:
             value:
               type: number
               minimum: 0
-              description: Steps as a count, active energy in small calories (`Energy.inCalories`), distance in metres, hydration in
-                litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect water figure.
+              description: Steps and floors climbed as a count, active energy in small calories (`Energy.inCalories`), distance in
+                metres, hydration in litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect
+                water figure.
             computedAt:
               description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
                 reason `stale`.
@@ -41111,8 +41262,9 @@ components:
             value:
               type: number
               minimum: 0
-              description: Steps as a count, active energy in small calories (`Energy.inCalories`), distance in metres, hydration in
-                litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect water figure.
+              description: Steps and floors climbed as a count, active energy in small calories (`Energy.inCalories`), distance in
+                metres, hydration in litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect
+                water figure.
             computedAt:
               description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
                 reason `stale`.
@@ -41136,8 +41288,9 @@ components:
             value:
               type: number
               minimum: 0
-              description: Steps as a count, active energy in small calories (`Energy.inCalories`), distance in metres, hydration in
-                litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect water figure.
+              description: Steps and floors climbed as a count, active energy in small calories (`Energy.inCalories`), distance in
+                metres, hydration in litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect
+                water figure.
             computedAt:
               description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
                 reason `stale`.
@@ -41161,8 +41314,35 @@ components:
             value:
               type: number
               minimum: 0
-              description: Steps as a count, active energy in small calories (`Energy.inCalories`), distance in metres, hydration in
-                litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect water figure.
+              description: Steps and floors climbed as a count, active energy in small calories (`Energy.inCalories`), distance in
+                metres, hydration in litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect
+                water figure.
+            computedAt:
+              description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
+                reason `stale`.
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          required:
+            - metric
+            - day
+            - value
+          additionalProperties: false
+        - type: object
+          properties:
+            metric:
+              type: string
+              const: FLOORS_CLIMBED_TOTAL
+            day:
+              type: string
+              pattern: ^\d{4}-\d{2}-\d{2}$
+              description: The local calendar day the total covers, `YYYY-MM-DD`.
+            value:
+              type: number
+              minimum: 0
+              description: Steps and floors climbed as a count, active energy in small calories (`Energy.inCalories`), distance in
+                metres, hydration in litres (`Volume.inLiters`). A hydration total of 0 removes the day's Health Connect
+                water figure.
             computedAt:
               description: When the phone computed the total. A total computed earlier than the stored one is answered `skipped`,
                 reason `stale`.
@@ -93329,6 +93509,12 @@ components:
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             - type: "null"
           description: How far back to read; null is the whole history.
+        capabilities:
+          type: array
+          items:
+            type: string
+          description: "What this server understands beyond the first contract, so an app can send a newer field without an older
+            server refusing the batch. `record-origin`: a record may carry `device`."
         types:
           type: object
           propertyNames:
@@ -93390,6 +93576,7 @@ components:
         - rawHeartRateDays
         - rawHeartRateFrom
         - historyFrom
+        - capabilities
         - types
         - limits
       additionalProperties: false

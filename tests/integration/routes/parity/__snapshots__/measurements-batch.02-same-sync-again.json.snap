@@ -148,9 +148,7 @@
         "duplicate": 0,
         "skipped": 5,
         "failed": 0,
-        "pr_detection_enqueued": true,
-        "pr_detection_silent": false,
-        "stats_unchanged": 4,
+        "stats_unchanged": 5,
         "duplicates": 9,
         "skipped_by_reason": {
           "unmappable_identifier": 1,
@@ -167,34 +165,11 @@
       "error": null
     }
   ],
-  "effects": [
-    {
-      "effect": "enqueueReminderSatisfy",
-      "args": [
-        "<id:1>"
-      ]
-    },
-    {
-      "effect": "enqueuePrDetection",
-      "args": [
-        "<id:1>",
-        {
-          "silent": false
-        }
-      ]
-    },
-    {
-      "effect": "maybeEnqueueMorningRefresh",
-      "args": [
-        "<id:1>",
-        []
-      ]
-    }
-  ],
+  "effects": [],
   "stored": {
     "measurements": [
       {
-        "id": "<id:2>",
+        "id": "<id:1>",
         "type": "WEIGHT",
         "value": 80.4,
         "valueMin": null,
@@ -211,7 +186,7 @@
         "deletedAt": null
       },
       {
-        "id": "<id:3>",
+        "id": "<id:2>",
         "type": "PULSE",
         "value": 62,
         "valueMin": null,
@@ -228,7 +203,7 @@
         "deletedAt": null
       },
       {
-        "id": "<id:4>",
+        "id": "<id:3>",
         "type": "PULSE",
         "value": 64,
         "valueMin": null,
@@ -245,7 +220,7 @@
         "deletedAt": null
       },
       {
-        "id": "<id:5>",
+        "id": "<id:4>",
         "type": "PULSE",
         "value": 65,
         "valueMin": null,
@@ -262,7 +237,7 @@
         "deletedAt": null
       },
       {
-        "id": "<id:6>",
+        "id": "<id:5>",
         "type": "PULSE",
         "value": 71,
         "valueMin": 66,
@@ -279,7 +254,7 @@
         "deletedAt": null
       },
       {
-        "id": "<id:7>",
+        "id": "<id:6>",
         "type": "PULSE",
         "value": 70,
         "valueMin": null,
@@ -296,7 +271,7 @@
         "deletedAt": null
       },
       {
-        "id": "<id:8>",
+        "id": "<id:7>",
         "type": "SLEEP_DURATION",
         "value": 0,
         "valueMin": null,
@@ -313,7 +288,7 @@
         "deletedAt": null
       },
       {
-        "id": "<id:9>",
+        "id": "<id:8>",
         "type": "SLEEP_DURATION",
         "value": 0,
         "valueMin": null,
@@ -330,7 +305,7 @@
         "deletedAt": null
       },
       {
-        "id": "<id:10>",
+        "id": "<id:9>",
         "type": "ACTIVITY_STEPS",
         "value": 7250,
         "valueMin": null,
@@ -347,7 +322,7 @@
         "deletedAt": null
       },
       {
-        "id": "<id:11>",
+        "id": "<id:10>",
         "type": "ACTIVITY_STEPS",
         "value": 8400,
         "valueMin": null,
@@ -364,7 +339,7 @@
         "deletedAt": null
       },
       {
-        "id": "<id:12>",
+        "id": "<id:11>",
         "type": "ACTIVITY_STEPS",
         "value": 5100,
         "valueMin": null,
@@ -381,7 +356,7 @@
         "deletedAt": null
       },
       {
-        "id": "<id:13>",
+        "id": "<id:12>",
         "type": "OXYGEN_SATURATION",
         "value": 97,
         "valueMin": null,
@@ -400,8 +375,8 @@
     ],
     "hours": [
       {
-        "id": "<id:14>",
-        "userId": "<id:1>",
+        "id": "<id:13>",
+        "userId": "<id:14>",
         "type": "ACTIVITY_STEPS",
         "dateKey": "2026-10-14",
         "hourlyCumulative": [],
@@ -448,16 +423,16 @@
     },
     "typeSync": [
       {
-        "userId": "<id:1>",
+        "userId": "<id:14>",
         "type": "ACTIVITY_STEPS",
         "lastReceivedAt": "<now>",
         "lastTrigger": "foreground",
         "lastNewSampleAt": "<now>",
         "lastBackgroundAt": null,
-        "lastSeenDuplicateAt": null
+        "lastSeenDuplicateAt": "<now>"
       },
       {
-        "userId": "<id:1>",
+        "userId": "<id:14>",
         "type": "OXYGEN_SATURATION",
         "lastReceivedAt": "<now>",
         "lastTrigger": "foreground",
@@ -466,7 +441,7 @@
         "lastSeenDuplicateAt": "<now>"
       },
       {
-        "userId": "<id:1>",
+        "userId": "<id:14>",
         "type": "PULSE",
         "lastReceivedAt": "<now>",
         "lastTrigger": "foreground",
@@ -475,7 +450,7 @@
         "lastSeenDuplicateAt": "<now>"
       },
       {
-        "userId": "<id:1>",
+        "userId": "<id:14>",
         "type": "SLEEP_DURATION",
         "lastReceivedAt": "<now>",
         "lastTrigger": "foreground",
@@ -484,7 +459,7 @@
         "lastSeenDuplicateAt": "<now>"
       },
       {
-        "userId": "<id:1>",
+        "userId": "<id:14>",
         "type": "WEIGHT",
         "lastReceivedAt": "<now>",
         "lastTrigger": "foreground",

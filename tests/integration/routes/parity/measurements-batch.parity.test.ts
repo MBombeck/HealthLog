@@ -335,6 +335,12 @@ describe("POST /api/measurements/batch parity", { shuffle: false }, () => {
     });
   });
 
+  // Every entry of the first sync again. The wire answer is the first one's,
+  // `stats:` overwrites included (`updated`), but nothing is written and no
+  // work is started: no PR detection, no reminder or morning refresh, and the
+  // types move only `lastSeenDuplicateAt`, as documented for an unchanged
+  // `stats:` re-post. One `stats:` entry the route's own unchanged check
+  // does not decide used to reach the reconciler and be rewritten.
   it("02 the same sync again", async () => {
     await step("02-same-sync-again", {
       entries: FIRST_SYNC,

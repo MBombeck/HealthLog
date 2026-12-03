@@ -193,7 +193,7 @@ describe("syncUserSleep — integration", () => {
     const { syncUserSleep } = await import("@/lib/withings/sync-sleep");
 
     // One segment at a time this was about eight statements a segment, and
-    // ten on the re-read.
+    // ten on the re-read. An unchanged re-read now writes nothing.
     const first = await countStatements(() =>
       syncUserSleep(TEST_USER_ID, { fullSync: true }),
     );
@@ -206,7 +206,7 @@ describe("syncUserSleep — integration", () => {
     const again = await countStatements(() =>
       syncUserSleep(TEST_USER_ID, { fullSync: true }),
     );
-    expect(again.result).toBe(segments.length);
+    expect(again.result).toBe(0);
     expect(
       await getPrismaClient().measurement.count({
         where: { userId: TEST_USER_ID, type: "SLEEP_DURATION" },
@@ -215,6 +215,6 @@ describe("syncUserSleep — integration", () => {
     expect(
       again.count,
       summariseStatements(again.statements).slice(0, 2_000),
-    ).toBeLessThanOrEqual(segments.length * 1.5);
+    ).toBeLessThanOrEqual(segments.length / 2);
   });
 });

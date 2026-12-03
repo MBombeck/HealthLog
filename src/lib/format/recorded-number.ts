@@ -19,10 +19,16 @@
  *   could have entered.
  * - A value converted from another unit carries no precision of its own, its
  *   digits are the product of a conversion factor. When the figure the report
- *   printed is known (`printed`), the converted value keeps as many
- *   significant digits as that figure had, never fewer than
- *   {@link CONVERTED_MIN_SIGNIFICANT_DIGITS} and never fewer than its own
- *   integer digits, so 5.2 mmol/L reads as 201 mg/dL rather than 201.0844.
+ *   printed is known (`printed`), the converted value keeps the relative
+ *   precision of that figure: its last printed place, carried through the
+ *   conversion, sets the finest decimal the converted value shows. Never
+ *   fewer than {@link CONVERTED_MIN_SIGNIFICANT_DIGITS} significant digits
+ *   and never fewer than its own integer digits, so 5.2 mmol/L reads as
+ *   201 mg/dL rather than 201.0844. Counting the printed figure's significant
+ *   digits instead overstates the precision whenever the conversion moves the
+ *   value down a decade: 104.83 nmol/L of vitamin D (a step of 0.01, about
+ *   0.004 ng/mL) read as 41.999 ng/mL, a tail that looks like float noise,
+ *   where its precision says 42.00.
  *
  * The caller formats the result in its own locale with exactly
  * `fractionDigits` decimals, so the separator follows the reader.
@@ -72,11 +78,27 @@ export function recordedPrecision(
     Number.isFinite(printed) &&
     printed !== 0
   ) {
-    const integerDigits = Math.max(1, shape(value).exponent + 1);
-    significant = Math.max(
-      shape(printed).digits,
-      CONVERTED_MIN_SIGNIFICANT_DIGITS,
-      integerDigits,
+    const own = shape(value);
+    const source = shape(printed);
+    // The decimal exponent of the printed figure's last place, moved by the
+    // ratio the conversion applied, is the finest step the converted value
+    // can claim; it shows the coarsest decimal not larger than that step.
+    // The epsilon keeps an exact power-of-ten scale (mg/L to mg/dL) from
+    // losing a digit to a log10 that lands a hair under the integer.
+    const stepExponent =
+      source.exponent -
+      source.digits +
+      1 +
+      Math.log10(Math.abs(value) / Math.abs(printed));
+    const decimals = Math.floor(-stepExponent + 1e-9);
+    const integerDigits = Math.max(1, own.exponent + 1);
+    significant = Math.min(
+      STORED_SIGNIFICANT_DIGITS,
+      Math.max(
+        own.exponent + 1 + decimals,
+        CONVERTED_MIN_SIGNIFICANT_DIGITS,
+        integerDigits,
+      ),
     );
   }
   const rounded = Number(value.toPrecision(Math.min(significant, 100)));

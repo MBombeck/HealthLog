@@ -492,10 +492,10 @@ describe("batch reconciliation gives the per-reading verdicts", () => {
     const readings = Array.from({ length: 200 }, (_, i) =>
       desired(user.id, `x:day-${i}`, { measuredAt: at(i * 1_440) }),
     );
-    const write = () =>
+    const write = (batch = readings) =>
       countStatements(() =>
         prisma.$transaction((tx) =>
-          reconcileExternalMeasurements(tx, readings, {
+          reconcileExternalMeasurements(tx, batch, {
             exactExternalMatch: "update",
           }),
         ),
@@ -508,9 +508,14 @@ describe("batch reconciliation gives the per-reading verdicts", () => {
     expect(first.result.every((v) => v.status === "inserted")).toBe(true);
     expect(first.count).toBeLessThanOrEqual(10);
 
-    // A re-read is one read for the batch and the reconciler's overwrite
-    // per reading.
-    const again = await write();
+    // An unchanged re-read is one read for the batch and no write at all.
+    const same = await write();
+    expect(same.result.every((v) => v.status === "duplicate")).toBe(true);
+    expect(same.count).toBeLessThanOrEqual(10);
+
+    // A changed re-read is that read and the reconciler's overwrite per
+    // reading.
+    const again = await write(readings.map((r) => ({ ...r, value: 43 })));
     expect(again.result.every((v) => v.status === "updated")).toBe(true);
     expect(again.count).toBeLessThanOrEqual(readings.length + 10);
     expect(await prisma.measurement.count({ where: { userId: user.id } })).toBe(

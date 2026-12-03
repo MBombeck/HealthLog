@@ -88,17 +88,26 @@ read-only. The file is treated as untrusted input:
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Weight, lean body mass (grams)                                 | `WEIGHT`, `LEAN_BODY_MASS` in kg                                                                                                          |
 | Body fat                                                       | `BODY_FAT` in %                                                                                                                           |
+| Body water mass, bone mass (grams)                             | `TOTAL_BODY_WATER`, `BONE_MASS` in kg                                                                                                     |
 | Blood pressure                                                 | `BLOOD_PRESSURE_SYS` and `BLOOD_PRESSURE_DIA`, one pair per reading                                                                       |
 | Resting heart rate, heart-rate variability (RMSSD)             | `RESTING_HEART_RATE`, `HRV_RMSSD`                                                                                                         |
 | Oxygen saturation, respiratory rate, body temperature, VO2 max | the matching types                                                                                                                        |
 | Blood glucose (mmol/L)                                         | `BLOOD_GLUCOSE` in mg/dL, fasting and after-meal context kept                                                                             |
 | Heart rate                                                     | per minute for the last 90 days; older history as hourly means with the hour's minimum and maximum                                        |
 | Steps, active calories, distance                               | one total per day                                                                                                                         |
+| Floors climbed (Android sync only)                             | `FLIGHTS_CLIMBED`, one total per day                                                                                                      |
+| Mindfulness sessions (Android sync only)                       | `MINDFUL_MINUTES`, one row per session with its length                                                                                    |
 | Sleep sessions and stages                                      | one row per stage; light sleep becomes core sleep, both awake stages awake time; a session without stages counts as asleep                |
 | Exercise sessions                                              | workouts, with the Health Connect exercise type kept on the workout                                                                       |
 | Menstruation flow and periods                                  | cycle day logs (needs cycle tracking switched on)                                                                                         |
 | Hydration                                                      | daily water totals (needs the Nutrients module)                                                                                           |
 | Nutrition records (meals)                                      | one meal each, with its name, meal type, time and nutrients; the day's nutrient totals are derived from them (needs the Nutrients module) |
+
+Each reading keeps where it came from: the app that wrote it into Health
+Connect and the device that took it. The measurement list shows it beside the
+source, for example "Health Connect" with "Samsung Health · Galaxy Watch6"
+under it. Day totals and the hourly heart-rate means carry no origin, because
+Health Connect folds them from several apps.
 
 Left out on purpose: exercise routes,
 planned workouts, Health Connect's access logs, the "out of bed" sleep
@@ -274,10 +283,11 @@ the same notice, linked to `/settings/integrations#health-connect-app`.
 
 ### What it sends
 
-Spot readings (weight, body fat, lean mass, blood pressure, resting heart
-rate, RMSSD, SpO2, respiratory rate, glucose, body temperature, VO2 max),
-heart-rate series, sleep with its stages, and exercise sessions as records;
-steps, active energy and distance as day totals computed by Health Connect,
+Spot readings (weight, body fat, lean mass, body water mass, bone mass, blood
+pressure, resting heart rate, RMSSD, SpO2, respiratory rate, glucose, body
+temperature, VO2 max), heart-rate series, sleep with its stages, mindfulness
+sessions, and exercise sessions as records; steps, active energy, distance
+and floors climbed (`FLOORS_CLIMBED_TOTAL`) as day totals computed by Health Connect,
 so its own app priority already removed doubles; heart rate older than 90
 days as hourly means; nutrition records as meals (`NutritionRecord` with
 `name`, `mealType` and its nutrients in `fields` under the export's column
@@ -315,12 +325,27 @@ are not taken, as the export import does not read them either.
 
 The QR code holds `healthlog-sync://pair?server=<origin>&code=hcp_<32 hex>`.
 
-| Route                              | Auth                                     | What it does                                                                                        |
-| ---------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `POST /api/health-connect/pairing` | session, recent sign-in                  | mints the code, answers `{ code, expiresAt, link }`                                                 |
-| `POST /api/health-connect/pair`    | the code in the body                     | answers `{ token, tokenExpiresAt, deviceId, server: { version } }`                                  |
-| `GET /api/health-connect/state`    | device token                             | wanted types and aggregates, apps to leave out, `rawHeartRateFrom`, newest reading per type, limits |
-| `POST /api/health-connect/batch`   | device token, `Idempotency-Key` required | records, aggregates, deletes; one result per item                                                   |
+| Route                              | Auth                                     | What it does                                                                                                        |
+| ---------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/health-connect/pairing` | session, recent sign-in                  | mints the code, answers `{ code, expiresAt, link }`                                                                 |
+| `POST /api/health-connect/pair`    | the code in the body                     | answers `{ token, tokenExpiresAt, deviceId, server: { version } }`                                                  |
+| `GET /api/health-connect/state`    | device token                             | wanted types and aggregates, apps to leave out, `rawHeartRateFrom`, newest reading per type, limits, `capabilities` |
+| `POST /api/health-connect/batch`   | device token, `Idempotency-Key` required | records, aggregates, deletes; one result per item                                                                   |
+
+Every record may name its origin: `package` (`metadata.dataOrigin.packageName`),
+`deviceType` (`metadata.device.type`) and `device` with `manufacturer` and
+`model` (`metadata.device`). Package and device are stored on each row the
+record becomes, in `externalSourceVersion` as `<package>|<manufacturer model>`,
+the column that holds the product type for Apple Health; the device class
+goes to `deviceType` as before. `device` is a later field, and the batch
+refuses fields it does not know, so the app sends it only when `state` lists
+`record-origin` under `capabilities`. A row stored without an origin gets it
+when its record is sent again; a known origin is never replaced.
+
+A heart-rate series longer than the sample limit is sent in parts: several
+records with the same `id`, each inside the limit. The samples are stored
+under the record id and their own time, so the parts add up to one series and
+one delete removes all of them.
 
 A spot reading's `fields` use the export's column names and units (`weight`
 and `mass` in grams, `systolic`/`diastolic` mmHg, `level` mmol/L with
@@ -337,6 +362,7 @@ seconds; instants carry `zoneOffsetSeconds`, sessions and series
       "type": "WeightRecord",
       "package": "com.sec.android.app.shealth",
       "deviceType": 3,
+      "device": { "manufacturer": "samsung", "model": "SM-R960" },
       "time": "2026-11-30T06:12:00Z",
       "zoneOffsetSeconds": 3600,
       "fields": { "weight": 81250 }
