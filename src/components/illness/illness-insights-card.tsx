@@ -83,7 +83,6 @@ export function IllnessInsightsCard({
               <Button
                 variant="outline"
                 size="sm"
-                className="min-h-9"
                 onClick={() => setAnalyzeOpen(true)}
               >
                 {t("illness.insights.analyze")}

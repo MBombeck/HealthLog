@@ -208,13 +208,11 @@ export function CustomMetricDetail({
               description={t("customMetrics.deleteConfirmDescription")}
               confirmLabel={t("customMetrics.delete")}
               triggerTitle={t("customMetrics.delete")}
-              className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
               iconClassName="h-4 w-4"
             />
             <Button
               variant="ghost"
               size="icon"
-              className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
               onClick={() => setEditOpen(true)}
               disabled={!metric}
               aria-label={t("customMetrics.edit")}
@@ -228,7 +226,6 @@ export function CustomMetricDetail({
                 variant="ghost"
                 size="icon"
                 data-slot="custom-metric-show-all-values"
-                className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
               >
                 <Link
                   href={`/custom-metrics/${customMetricId}/values`}
@@ -241,7 +238,7 @@ export function CustomMetricDetail({
             ) : null}
             <Button
               onClick={() => setAddOpen(true)}
-              className="min-h-11 min-w-11 shrink-0 sm:min-h-9 sm:min-w-0"
+              className="shrink-0"
               aria-label={t("customMetrics.addValue")}
             >
               <Plus className="h-4 w-4" />

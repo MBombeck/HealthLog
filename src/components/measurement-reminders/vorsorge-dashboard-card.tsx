@@ -210,7 +210,7 @@ export function VorsorgeDashboardCard() {
                       <Button
                         type="button"
                         size="default"
-                        className="min-h-11 shrink-0 sm:min-h-9"
+                        className="shrink-0"
                         onClick={() => onPrimaryAction(reminder)}
                         disabled={satisfy.isPending}
                       >

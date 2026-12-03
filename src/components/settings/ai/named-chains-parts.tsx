@@ -40,8 +40,6 @@ export type ProviderInfo = ReadonlyMap<
 
 type Egress = "local" | "external";
 
-const ICON_BUTTON = "min-h-11 min-w-11 sm:min-h-9 sm:min-w-9";
-
 function swap<T>(list: readonly T[], a: number, b: number): T[] {
   if (b < 0 || b >= list.length) return [...list];
   const next = [...list];
@@ -127,7 +125,6 @@ function EntryRow({
             aria-label={t("settings.ai.providerChain.moveUp")}
             disabled={index === 0}
             onClick={() => onMove(-1)}
-            className={ICON_BUTTON}
           >
             <ArrowUp className="h-4 w-4" />
           </Button>
@@ -138,7 +135,6 @@ function EntryRow({
             aria-label={t("settings.ai.providerChain.moveDown")}
             disabled={index === count - 1}
             onClick={() => onMove(1)}
-            className={ICON_BUTTON}
           >
             <ArrowDown className="h-4 w-4" />
           </Button>
@@ -148,7 +144,7 @@ function EntryRow({
             variant="outline"
             aria-label={t("settings.ai.providerChain.removeFromChain")}
             onClick={onRemove}
-            className={`text-destructive ${ICON_BUTTON}`}
+            className="text-destructive"
           >
             <X className="h-4 w-4" />
           </Button>
@@ -187,7 +183,6 @@ function AddEntry({
         type="button"
         size="sm"
         variant="outline"
-        className="min-h-11 sm:min-h-9"
         onClick={() => onAdd(value)}
       >
         <PlusCircle className="h-4 w-4" />
@@ -251,7 +246,6 @@ export function ChainTile({
               type="button"
               size="sm"
               variant="outline"
-              className="min-h-11 sm:min-h-9"
               onClick={onMakeDefault}
             >
               <Star className="h-4 w-4" />
@@ -274,7 +268,7 @@ export function ChainTile({
             confirmLabel={t("settings.ai.namedChains.deleteChain")}
             onConfirm={onDelete}
             size="icon"
-            className={`text-destructive ${ICON_BUTTON}`}
+            className="text-destructive"
             icon={<Trash2 className="h-4 w-4" />}
             destructive
           />

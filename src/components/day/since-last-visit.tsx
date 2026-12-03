@@ -314,12 +314,7 @@ export function SinceLastVisit({
           <p className="text-muted-foreground text-xs">
             {t("day.sinceLastVisit.note")}
           </p>
-          <Button
-            asChild
-            variant="outline"
-            size="sm"
-            className="min-h-11 sm:min-h-9"
-          >
+          <Button asChild variant="outline" size="sm">
             <Link
               href={`/settings/health-record?reportFrom=${fromDay}&reportTo=${nextDay < today ? nextDay : today}`}
               data-slot="since-last-visit-report"

@@ -221,12 +221,7 @@ export function RestoreRefusalNotice({
             </p>
           </div>
         </div>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={onDismiss}
-          className="min-h-11"
-        >
+        <Button size="sm" variant="ghost" onClick={onDismiss}>
           {t("common.dismiss")}
         </Button>
       </div>
@@ -292,12 +287,7 @@ export function RestoreSkipReport({
             </ul>
           </div>
         </div>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={onDismiss}
-          className="min-h-11"
-        >
+        <Button size="sm" variant="ghost" onClick={onDismiss}>
           {t("common.dismiss")}
         </Button>
       </div>

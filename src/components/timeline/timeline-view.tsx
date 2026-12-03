@@ -465,7 +465,6 @@ export function TimelineView() {
     // The page header's primary "+ Add", the same button the dashboard and
     // medications headers carry; the sheet it opens names the life event.
     <Button
-      className="min-h-11 sm:min-h-9"
       onClick={() => {
         setEditing(null);
         setSheetOpen(true);
@@ -542,7 +541,6 @@ export function TimelineView() {
               <Button
                 variant="outline"
                 size="sm"
-                className="min-h-11 sm:min-h-9"
                 onClick={() => setZoom("all")}
               >
                 {t("timeline.range.clear")}
@@ -560,7 +558,6 @@ export function TimelineView() {
             <Button
               variant="outline"
               size="sm"
-              className="min-h-11 sm:min-h-9"
               onClick={() => setZoom("all")}
               data-slot="timeline-show-everything"
             >
@@ -654,7 +651,6 @@ export function TimelineView() {
                 <Button
                   variant={zoom === "range" ? "secondary" : "outline"}
                   size="icon"
-                  className="size-11"
                   aria-label={t("timeline.range.open")}
                   aria-pressed={zoom === "range"}
                   onClick={() => setRangeSheetOpen(true)}

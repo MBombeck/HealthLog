@@ -74,8 +74,7 @@ export interface DayViewProps {
   headerClassName?: string;
 }
 
-const ICON_BUTTON =
-  "text-muted-foreground hover:text-foreground size-11 shrink-0 pointer-fine:size-9";
+const ICON_BUTTON = "text-muted-foreground hover:text-foreground shrink-0";
 
 /**
  * The sheets' close control, at the trailing end of the header like the

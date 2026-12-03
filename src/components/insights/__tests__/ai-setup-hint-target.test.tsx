@@ -60,7 +60,8 @@ describe("the setup hint's dismiss button", () => {
   it("is at least 44 px on a phone", () => {
     const button = dismissButton();
     const cls = button.match(/class="([^"]*)"/)![1]!.split(/\s+/);
-    expect(cls).toContain("size-11");
+    expect(cls).toContain("pointer-coarse:min-h-11");
+    expect(cls).toContain("max-sm:min-h-11");
   });
 });
 

@@ -157,7 +157,7 @@ function McpConnectionsCard() {
                 </p>
                 <ConfirmButton
                   label={t("settings.mcp.connectionRevoke")}
-                  className="min-h-11 w-full"
+                  className="w-full"
                   title={t("settings.mcp.connectionRevoke")}
                   body={t("settings.mcp.connectionRevokeDescription")}
                   confirmLabel={t("settings.mcp.connectionRevoke")}
@@ -350,7 +350,6 @@ function McpTokensCard() {
           <Button
             type="submit"
             variant="outline"
-            className="h-11 sm:h-10"
             disabled={creating || !newName.trim()}
           >
             {creating && (
@@ -376,7 +375,7 @@ function McpTokensCard() {
                 type="button"
                 variant="outline"
                 size="icon"
-                className="min-h-11 min-w-11 shrink-0 sm:h-9 sm:w-9"
+                className="shrink-0"
                 onClick={() => void handleCopyToken()}
                 aria-label={t("settings.tokenCopy")}
               >
@@ -452,7 +451,7 @@ function McpTokensCard() {
                     </p>
                     <ConfirmButton
                       label={t("settings.tokenRevokeAction")}
-                      className="min-h-11 w-full"
+                      className="w-full"
                       title={t("settings.tokenRevoke")}
                       body={t("settings.tokenRevokeDescription")}
                       confirmLabel={t("settings.tokenRevokeAction")}

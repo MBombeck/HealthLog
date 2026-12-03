@@ -93,7 +93,7 @@ export function FitbitRemovalNoticeView({
           type="button"
           size="sm"
           variant="ghost"
-          className="ml-auto min-h-11 sm:min-h-9"
+          className="ml-auto"
           disabled={dismissing}
           onClick={onDismiss}
           data-testid="fitbit-removal-dismiss"

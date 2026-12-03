@@ -88,7 +88,6 @@ export function DashboardHeader({
               asChild
               variant="ghost"
               size="icon"
-              className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
               data-testid="dashboard-customize-shortcut"
             >
               <Link
@@ -120,7 +119,7 @@ export function DashboardHeader({
                   + label keep the same visual contract. */}
                 <Button
                   size="default"
-                  className="shell-mobile:hidden min-h-11 sm:min-h-9"
+                  className="shell-mobile:hidden"
                   data-tour-id="dashboard-quick-add"
                 >
                   <Plus className="h-4 w-4" />

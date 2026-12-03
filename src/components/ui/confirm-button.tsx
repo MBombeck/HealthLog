@@ -149,7 +149,7 @@ export function ConfirmButton({
   /** The control's own label, before the dialog opens. */
   label: string;
   disabled?: boolean;
-  size?: "sm" | "icon";
+  size?: "sm" | "icon" | "icon-sm";
   variant?: "outline" | "ghost" | "destructive";
   className?: string;
   /** For an icon-only control, where `label` renders as an icon. */

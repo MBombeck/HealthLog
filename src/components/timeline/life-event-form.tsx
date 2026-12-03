@@ -399,7 +399,7 @@ export function LifeEventForm({
           type="button"
           variant="ghost"
           size="sm"
-          className="-ml-2 min-h-11 sm:min-h-9"
+          className="-ml-2"
           onClick={() => set("end", draft.start)}
           data-slot="life-event-add-end"
         >
@@ -414,7 +414,7 @@ export function LifeEventForm({
               type="button"
               variant="ghost"
               size="sm"
-              className="-mr-2 min-h-11 sm:min-h-8"
+              className="desk:h-control-compact -mr-2"
               onClick={() => set("end", null)}
               data-slot="life-event-remove-end"
             >

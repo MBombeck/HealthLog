@@ -140,7 +140,7 @@ export function ReportVisitOffer({
         type="button"
         variant="outline"
         size="sm"
-        className="ml-auto min-h-11 sm:ml-0 sm:min-h-9"
+        className="ml-auto sm:ml-0"
         data-slot="report-visit-offer-apply"
         onClick={() => onUseVisitWindow(visitReportWindow(next, timeZone))}
       >
@@ -150,7 +150,7 @@ export function ReportVisitOffer({
         type="button"
         variant="ghost"
         size="icon"
-        className="size-11 shrink-0 sm:size-9"
+        className="shrink-0"
         aria-label={t("common.dismiss")}
         onClick={() => setDismissed(true)}
       >

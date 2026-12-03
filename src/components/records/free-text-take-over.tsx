@@ -139,7 +139,6 @@ export function FreeTextTakeOver({
         type="button"
         variant="outline"
         size="sm"
-        className="min-h-11 sm:min-h-9"
         onClick={() => setOpen(true)}
         data-slot={`take-over-${field}`}
       >
@@ -155,19 +154,12 @@ export function FreeTextTakeOver({
         footer={
           saved ? (
             <>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="min-h-11 sm:min-h-9"
-                onClick={close}
-              >
+              <Button type="button" variant="outline" size="sm" onClick={close}>
                 {t("records.life.takeOver.keep")}
               </Button>
               <Button
                 type="button"
                 size="sm"
-                className="min-h-11 sm:min-h-9"
                 disabled={clear.isPending}
                 onClick={() => clear.mutate()}
               >
@@ -178,7 +170,6 @@ export function FreeTextTakeOver({
             <Button
               type="button"
               size="sm"
-              className="min-h-11 sm:min-h-9"
               disabled={label.trim().length === 0 || createCondition.isPending}
               onClick={() => createCondition.mutate()}
             >

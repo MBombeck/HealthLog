@@ -236,7 +236,6 @@ export function ApiTokensRow({
           onClick={() => void mintToken()}
           disabled={busy}
           aria-busy={busy || undefined}
-          className="min-h-11 sm:min-h-9"
           data-slot="api-tokens-mint"
         >
           <KeyRound aria-hidden="true" className="h-4 w-4" />
@@ -285,7 +284,7 @@ export function ApiTokensRow({
           type="button"
           variant="ghost"
           size="sm"
-          className="h-9 w-full justify-between px-2"
+          className="w-full justify-between px-2"
           aria-expanded={examplesOpen}
           onClick={() => setExamplesOpen((prev) => !prev)}
           data-slot="api-tokens-examples-toggle"

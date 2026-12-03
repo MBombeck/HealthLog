@@ -557,7 +557,6 @@ export function IntakeHistoryListV2({
                   <Button
                     type="button"
                     variant="outline"
-                    className="min-h-11 sm:min-h-9"
                     onClick={() => setPage((p) => Math.max(0, p - 1))}
                     disabled={page === 0}
                   >
@@ -566,7 +565,6 @@ export function IntakeHistoryListV2({
                   <Button
                     type="button"
                     variant="outline"
-                    className="min-h-11 sm:min-h-9"
                     onClick={() =>
                       setPage((p) => Math.min(totalPages - 1, p + 1))
                     }
@@ -613,7 +611,6 @@ function IntakeRowActions({
           type="button"
           variant="ghost"
           size="icon"
-          className="size-11 sm:size-9"
           aria-label={t("medications.detail.intake.rowActions.openMenu")}
           data-slot="intake-history-row-kebab"
         >

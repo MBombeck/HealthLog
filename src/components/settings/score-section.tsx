@@ -409,7 +409,6 @@ export function ScoreSection() {
                   variant="outline"
                   disabled={busy}
                   data-slot="score-config-preset-all"
-                  className="min-h-11 sm:min-h-9"
                   onClick={() => {
                     setRefusal(null);
                     setDraft([...SCORE_PILLAR_IDS]);
@@ -423,7 +422,6 @@ export function ScoreSection() {
                   variant="outline"
                   disabled={busy || !dirty}
                   data-slot="score-config-preset-current"
-                  className="min-h-11 sm:min-h-9"
                   onClick={() => {
                     setRefusal(null);
                     setDraft([...serverSelection]);

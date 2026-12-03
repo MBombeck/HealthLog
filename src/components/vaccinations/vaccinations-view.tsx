@@ -97,11 +97,7 @@ export function VaccinationsView() {
   });
 
   const addButton = canAddDose ? (
-    <Button
-      className="min-h-11 sm:min-h-9"
-      data-slot="vaccination-add"
-      onClick={openCreate}
-    >
+    <Button data-slot="vaccination-add" onClick={openCreate}>
       <Plus className="size-4" />
       {t("common.add")}
     </Button>
@@ -186,11 +182,7 @@ export function VaccinationsView() {
           title={t("vaccinations.empty.title")}
           action={
             canAddDose ? (
-              <Button
-                className="min-h-11 sm:min-h-9"
-                data-slot="vaccination-add-empty"
-                onClick={openCreate}
-              >
+              <Button data-slot="vaccination-add-empty" onClick={openCreate}>
                 <Plus className="size-4" />
                 {t("common.add")}
               </Button>

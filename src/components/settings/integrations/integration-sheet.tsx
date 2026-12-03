@@ -313,7 +313,6 @@ function ChannelSheetActions({
           type="button"
           variant="outline"
           size="sm"
-          className="min-h-11 sm:min-h-9"
           onClick={() => test.mutate(testEndpoint)}
           disabled={test.isPending || autoDisabled}
           data-testid={`send-test-${row.type}`}
@@ -330,7 +329,6 @@ function ChannelSheetActions({
         <Button
           type="button"
           size="sm"
-          className="min-h-11 sm:min-h-9"
           onClick={() => reEnable.mutate(row.id)}
           disabled={reEnable.isPending}
           data-testid={`re-enable-${row.type}`}

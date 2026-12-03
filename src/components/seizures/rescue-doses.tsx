@@ -184,7 +184,6 @@ export function RescueDoses({
           </p>
           <Button
             variant="outline"
-            className="min-h-11 sm:min-h-9"
             disabled={!medicationId || create.isPending}
             onClick={add}
             data-slot="seizure-rescue-add"

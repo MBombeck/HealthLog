@@ -99,7 +99,7 @@ export function AiSetupHint({
               data-slot="ai-setup-hint-dismiss"
               // 44 px on a phone like every other mobile action; the negative
               // margin keeps the header row as tall as the title needs.
-              className="-my-2.5 size-11 shrink-0 sm:-my-2 sm:size-10"
+              className="-my-2.5 shrink-0 sm:-my-2"
             >
               <X className="size-4" aria-hidden="true" />
             </Button>
@@ -110,12 +110,7 @@ export function AiSetupHint({
         <p className="text-foreground text-sm">
           {t("insights.aiSetupHint.body")}
         </p>
-        <Button
-          asChild
-          size="sm"
-          variant="outline"
-          className="min-h-11 sm:min-h-9"
-        >
+        <Button asChild size="sm" variant="outline">
           <Link href="/settings/ai" data-slot="ai-setup-hint-link">
             {t("insights.aiSetupHint.action")}
           </Link>

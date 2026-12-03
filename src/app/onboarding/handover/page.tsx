@@ -84,7 +84,6 @@ export default function HandoverDecisionPage() {
                 type="button"
                 variant="outline"
                 size="sm"
-                className="min-h-11 sm:min-h-9"
                 data-slot="handover-decision-later"
                 onClick={() => continueSetup(true)}
               >

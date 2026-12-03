@@ -255,7 +255,7 @@ function ShareLinksCard() {
                           revokeMutation.variables === link.id
                         }
                         size="sm"
-                        className="ml-auto flex min-h-11 w-fit sm:min-h-9"
+                        className="ml-auto flex w-fit"
                         icon={<Trash2 className="h-3.5 w-3.5" />}
                         destructive
                       />
@@ -311,7 +311,6 @@ function ShareLinksCard() {
                               type="button"
                               variant="outline"
                               size="sm"
-                              className="min-h-11 sm:min-h-9"
                               data-testid={`share-reselect-${link.id}`}
                               onClick={() => {
                                 setPrefill(prefillFrom(link));

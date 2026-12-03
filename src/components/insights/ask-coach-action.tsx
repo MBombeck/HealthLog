@@ -90,7 +90,7 @@ export function AskCoachAction({
       className={cn(
         // Discreet: muted text, hover lifts to foreground, no fill. Tight
         // height so it sits as a quiet footer link, not a primary CTA.
-        "text-muted-foreground hover:text-foreground h-8 gap-1.5 px-2 text-xs",
+        "desk:h-control-compact text-muted-foreground hover:text-foreground gap-1.5 px-2 text-xs",
         className,
       )}
     >
@@ -136,7 +136,7 @@ export function AskCoachIconButton({
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             data-slot="ask-coach-icon"
             aria-label={accessibleLabel}
             onClick={() => launch.askCoach(question, scope, autoSend)}
@@ -145,7 +145,7 @@ export function AskCoachIconButton({
               // tap target to the WCAG 2.5.5 44px floor on touch (the ghost has
               // no fill, so the larger hit box is invisible). Matches the
               // header-action convention on the biomarker detail page.
-              "text-muted-foreground hover:text-foreground min-h-11 min-w-11 sm:size-8",
+              "text-muted-foreground hover:text-foreground",
               className,
             )}
           >

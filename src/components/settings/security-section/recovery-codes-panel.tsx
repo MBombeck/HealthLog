@@ -66,13 +66,7 @@ export function RecoveryCodesPanel({ codes }: { codes: string[] }) {
         ))}
       </ul>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="min-h-9"
-          onClick={handleCopy}
-        >
+        <Button type="button" variant="outline" size="sm" onClick={handleCopy}>
           {copied ? (
             <Check className="h-3.5 w-3.5" />
           ) : (
@@ -84,7 +78,6 @@ export function RecoveryCodesPanel({ codes }: { codes: string[] }) {
           type="button"
           variant="outline"
           size="sm"
-          className="min-h-9"
           onClick={handleDownload}
         >
           <Download className="h-3.5 w-3.5" />

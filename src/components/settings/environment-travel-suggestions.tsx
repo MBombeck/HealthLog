@@ -102,7 +102,6 @@ export function TravelSuggestions({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="min-h-11 sm:min-h-9"
                   onClick={() =>
                     onUse({ startDate: s.startDate, endDate: s.endDate, place })
                   }
@@ -114,7 +113,6 @@ export function TravelSuggestions({
                   type="button"
                   size="icon"
                   variant="ghost"
-                  className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
                   aria-label={t(
                     "settings.sections.environment.travel.suggestionDismiss",
                   )}

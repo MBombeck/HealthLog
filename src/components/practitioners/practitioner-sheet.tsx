@@ -156,7 +156,6 @@ export function PractitionerSheet({
             disabled={!body || pending}
             onClick={() => void submit()}
             data-slot="practitioner-save"
-            className="min-h-11"
           >
             {t("common.save")}
           </Button>

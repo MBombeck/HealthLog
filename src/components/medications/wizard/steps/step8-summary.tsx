@@ -103,7 +103,7 @@ export function Step8Summary({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="h-8 px-2 text-xs"
+                  className="desk:h-control-compact px-2 text-xs"
                   onClick={() => onEditSchedule(index)}
                   data-slot="wizard-schedule-edit"
                   data-index={index}
@@ -117,7 +117,7 @@ export function Step8Summary({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="text-muted-foreground hover:text-foreground h-8 gap-1 px-2 text-xs"
+                    className="desk:h-control-compact text-muted-foreground hover:text-foreground gap-1 px-2 text-xs"
                     onClick={() => onRemoveSchedule(index)}
                     data-slot="wizard-schedule-remove"
                     data-index={index}

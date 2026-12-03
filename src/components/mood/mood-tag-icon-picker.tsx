@@ -156,10 +156,10 @@ export function MoodTagIconPicker({ value, onChange }: MoodTagIconPickerProps) {
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             onClick={() => setQuery("")}
             aria-label={t("mood.manage.iconSearchClear")}
-            className="absolute top-1/2 right-1 h-8 w-8 -translate-y-1/2"
+            className="absolute top-1/2 right-1 -translate-y-1/2"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </Button>
