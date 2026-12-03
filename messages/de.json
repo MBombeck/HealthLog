@@ -13338,7 +13338,7 @@
       "rowMeta": "{days} von {window, plural, one {# Tag} other {# Tagen}}, Richtwert {value} {unit} ({authority})",
       "rowMetaNoRef": "{days} von {window, plural, one {# Tag} other {# Tagen}}",
       "footer": "{tracked} von {total} erfassten Mikronährstoffen haben Daten in diesem Zeitraum.",
-      "emptyTitle": "Noch keine Mikronährstoffdaten synchronisiert",
+      "info": "Was deine Apps erfasst haben, nicht alles, was du gegessen hast: Ein niedriger Wert heißt meist eine Lücke in der Erfassung, keinen Mangel. Melden mehrere Apps denselben Tag, zählt die größte Summe, Nahrungsergänzungen kommen hinzu.",
       "loadError": "Deine Nährstoffdaten konnten nicht geladen werden",
       "sourcePart": "{source} {value} {unit}",
       "aboveUpperLimit": "Über der tolerierbaren Höchstmenge für Erwachsene von {value} {unit} pro Tag ({source}).",
@@ -13350,7 +13350,6 @@
         "alpha_tocopherol": "Die Höchstmenge ist für Alpha-Tocopherol festgelegt."
       }
     },
-    "sparseNote": "Ein niedriger Wert bedeutet hier meist lückenhafte Erfassung, keinen Mangel. Die Tagessummen spiegeln wider, was deine Apps erfasst haben, nicht die gesamte Nahrungsaufnahme. Melden ein Tracker und Apple Health denselben Tag, zählt die größere Summe.",
     "units": {
       "IU": "IE"
     },

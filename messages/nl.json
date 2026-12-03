@@ -13338,7 +13338,7 @@
       "rowMeta": "{days} van {window, plural, one {# dag} other {# dagen}}, ref. {value} {unit} ({authority})",
       "rowMetaNoRef": "{days} van {window, plural, one {# dag} other {# dagen}}",
       "footer": "{tracked} van {total} gevolgde micronutriënten hebben gegevens in deze periode.",
-      "emptyTitle": "Nog geen gegevens over micronutriënten gesynchroniseerd",
+      "info": "Wat je apps hebben vastgelegd, niet alles wat je hebt gegeten: een lage waarde wijst meestal op een gat in de registratie, niet op een tekort. Melden meerdere apps dezelfde dag, dan telt het grootste totaal en komen supplementen erbij.",
       "loadError": "Je gegevens over voedingsstoffen konden niet worden geladen",
       "sourcePart": "{source} {value} {unit}",
       "aboveUpperLimit": "Boven de aanvaardbare bovengrens van inname voor volwassenen van {value} {unit} per dag ({source}).",
@@ -13350,7 +13350,6 @@
         "alpha_tocopherol": "De grens is vastgesteld voor alfa-tocoferol."
       }
     },
-    "sparseNote": "Een laag getal betekent hier meestal dat er weinig is vastgelegd, niet dat er een tekort is. Dagtotalen weerspiegelen wat je apps hebben vastgelegd, niet je totale inname via voeding. Melden een voedingsapp en Apple Health dezelfde dag, dan telt het grootste totaal.",
     "units": {
       "IU": "IE"
     },

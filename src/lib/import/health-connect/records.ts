@@ -25,6 +25,7 @@ import type { FlowLevel, MeasurementType } from "@/generated/prisma/client";
 import { tzOffsetMinutes, userDayKey } from "@/lib/tz/format";
 import { ownRecord } from "@/lib/own-key";
 import { importValue } from "@/lib/integrations/import-value";
+import { buildHealthConnectOrigin } from "@/lib/measurements/reading-origin";
 
 import {
   INSTANT_SPECS,
@@ -79,6 +80,11 @@ export function mapLiveRecord(
   timezone: string,
 ): MappedRecord {
   const deviceType = deviceClassFromHc(record.deviceType ?? null);
+  const origin = buildHealthConnectOrigin({
+    package: record.package,
+    manufacturer: record.device?.manufacturer,
+    model: record.device?.model,
+  });
   switch (record.type) {
     case "MenstruationFlowRecord": {
       const t = Date.parse(record.time);
@@ -141,6 +147,7 @@ export function mapLiveRecord(
             externalId: hcExternalId(record.id, t),
             sleepStage: null,
             deviceType,
+            origin,
           });
         }),
       };
@@ -163,6 +170,7 @@ export function mapLiveRecord(
                     externalId: hcExternalId(record.id),
                     sleepStage: "ASLEEP",
                     deviceType,
+                    origin,
                   }),
                 ]
               : [],
@@ -191,6 +199,7 @@ export function mapLiveRecord(
             externalId: hcExternalId(record.id, s),
             sleepStage: mapped.stage,
             deviceType,
+            origin,
           }),
         );
       }
@@ -205,6 +214,8 @@ export function mapLiveRecord(
         skipped: ["meal_record"],
         rows: [],
       };
+    case "MindfulnessSessionRecord":
+      return mapMindfulnessSession(record, deviceType, origin);
     case "ExerciseSessionRecord":
       return {
         kind: "workout",
@@ -214,6 +225,7 @@ export function mapLiveRecord(
           end: Date.parse(record.end),
           exerciseType: record.exerciseType,
           externalId: hcExternalId(record.id),
+          origin,
         },
       };
     default: {
@@ -238,11 +250,49 @@ export function mapLiveRecord(
             sleepStage: null,
             glucoseContext: m.glucoseContext ?? null,
             deviceType,
+            origin,
           }),
         ),
       };
     }
   }
+}
+
+/**
+ * A mindfulness session onto one row: its length in minutes at its end, the
+ * way an Apple Health mindful session is stored.
+ */
+function mapMindfulnessSession(
+  record: Extract<HcRecord, { type: "MindfulnessSessionRecord" }>,
+  deviceType: string | null,
+  origin: string | null,
+): MappedRecord {
+  const start = Date.parse(record.start);
+  const end = Date.parse(record.end);
+  if (end <= start) {
+    return {
+      kind: "rows",
+      sameReadingCheck: false,
+      skipped: ["malformed"],
+      rows: [],
+    };
+  }
+  return {
+    kind: "rows",
+    sameReadingCheck: false,
+    skipped: [],
+    rows: [
+      roundPendingRow({
+        type: "MINDFUL_MINUTES",
+        value: (end - start) / 60_000,
+        measuredAt: new Date(end),
+        externalId: hcExternalId(record.id),
+        sleepStage: null,
+        deviceType,
+        origin,
+      }),
+    ],
+  };
 }
 
 /** The measurement type a day-total metric writes. */
@@ -251,6 +301,7 @@ export const DAILY_METRIC_TYPE = {
   // Small calories to kcal, as the export's `energy` column.
   ACTIVE_CALORIES_TOTAL: { type: "ACTIVE_ENERGY_BURNED", factor: 1 / 1000 },
   DISTANCE_TOTAL: { type: "WALKING_RUNNING_DISTANCE", factor: 1 },
+  FLOORS_CLIMBED_TOTAL: { type: "FLIGHTS_CLIMBED", factor: 1 },
 } as const satisfies Record<string, { type: MeasurementType; factor: number }>;
 
 /**

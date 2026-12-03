@@ -67,6 +67,7 @@ const STATS_IDENTIFIER: Partial<Record<MeasurementType, string>> = {
   ACTIVITY_STEPS: "HKQuantityTypeIdentifierStepCount",
   ACTIVE_ENERGY_BURNED: "HKQuantityTypeIdentifierActiveEnergyBurned",
   WALKING_RUNNING_DISTANCE: "HKQuantityTypeIdentifierDistanceWalkingRunning",
+  FLIGHTS_CLIMBED: "HKQuantityTypeIdentifierFlightsClimbed",
   PULSE: "HKQuantityTypeIdentifierHeartRate",
 };
 
@@ -110,7 +111,9 @@ export interface InstantSpec {
     | "respiratory_rate_record_table"
     | "blood_glucose_record_table"
     | "body_temperature_record_table"
-    | "vo2_max_record_table";
+    | "vo2_max_record_table"
+    | "body_water_mass_record_table"
+    | "bone_mass_record_table";
   category: HcCategory;
   /** Columns read besides the common ones. */
   columns: readonly string[];
@@ -238,6 +241,17 @@ export const INSTANT_SPECS: readonly InstantSpec[] = [
     table: "vo2_max_record_table",
     category: HC_CATEGORY.ACTIVITY,
     ...single("VO2_MAX", "vo2_milliliters_per_minute_kilogram"),
+  },
+  {
+    // Grams of water to the kilograms Withings' hydration measure uses.
+    table: "body_water_mass_record_table",
+    category: HC_CATEGORY.BODY_MEASUREMENTS,
+    ...single("TOTAL_BODY_WATER", "body_water_mass", 1 / 1000),
+  },
+  {
+    table: "bone_mass_record_table",
+    category: HC_CATEGORY.BODY_MEASUREMENTS,
+    ...single("BONE_MASS", "mass", 1 / 1000),
   },
 ];
 

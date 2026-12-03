@@ -33,6 +33,8 @@ import { DELETE as revokeToken } from "@/app/api/tokens/[id]/route";
 import { loadConnectionFacts } from "@/lib/integrations/connection-health-load";
 import { runDeviceStallPass } from "@/lib/sync-stall/devices";
 import { writeNutrientDayTotals } from "@/lib/nutrients/day-total-write";
+import { loadIntradayPulse } from "@/lib/analytics/intraday-pulse-io";
+import { userDayKey } from "@/lib/tz/format";
 
 vi.mock("@/lib/insights/status-invalidation", () => ({
   invalidateStatusInsightsForTypes: vi.fn().mockResolvedValue(undefined),
@@ -159,15 +161,19 @@ const COMMON_COLUMNS = new Set([
 function recordsFromExport(path: string): Array<Record<string, unknown>> {
   const db = new DatabaseSync(path, { readOnly: true });
   try {
-    const deviceType = new Map(
+    const device = new Map(
       (
         db
-          .prepare("SELECT row_id, device_type FROM device_info_table")
+          .prepare(
+            "SELECT row_id, device_type, manufacturer, model FROM device_info_table",
+          )
           .all() as Array<{
           row_id: number;
           device_type: number;
+          manufacturer: string;
+          model: string;
         }>
-      ).map((r) => [r.row_id, r.device_type]),
+      ).map((r) => [r.row_id, r]),
     );
     const pkg = new Map(
       (
@@ -184,7 +190,13 @@ function recordsFromExport(path: string): Array<Record<string, unknown>> {
       id: hcUuid(row.uuid)!,
       package: pkg.get(row.app_info_id as number),
       ...(typeof row.device_info_id === "number"
-        ? { deviceType: deviceType.get(row.device_info_id) }
+        ? {
+            deviceType: device.get(row.device_info_id)!.device_type,
+            device: {
+              manufacturer: device.get(row.device_info_id)!.manufacturer,
+              model: device.get(row.device_info_id)!.model,
+            },
+          }
         : {}),
     });
     const out: Array<Record<string, unknown>> = [];
@@ -304,6 +316,7 @@ const ROW_SELECT = {
   sleepStage: true,
   glucoseContext: true,
   deviceType: true,
+  externalSourceVersion: true,
 } as const;
 
 async function hcRows(userId: string) {
@@ -568,6 +581,14 @@ describe("one record, one row: export and live sync", () => {
     }
     expect(missing).toEqual([]);
     expect(differ).toEqual([]);
+    // The origin is part of that comparison, and it is really there.
+    const origins = new Set(
+      [...live.values()].map((r) => r.externalSourceVersion),
+    );
+    expect(origins.has(null)).toBe(false);
+    expect([...origins].some((o) => o!.endsWith("|Google Pixel Watch"))).toBe(
+      true,
+    );
 
     const workouts = (userId: string) =>
       getPrismaClient().workout.findMany({
@@ -579,6 +600,7 @@ describe("one record, one row: export and live sync", () => {
           endedAt: true,
           durationSec: true,
           metadata: true,
+          externalSourceVersion: true,
         },
         orderBy: { externalId: "asc" },
       });
@@ -1419,5 +1441,439 @@ describe("batch: hydration and menstruation", () => {
       },
     ]);
     expect(await days(p.userId)).toEqual([]);
+  });
+});
+
+describe("origin: the app and device behind a record", () => {
+  const uuid = (n: number) =>
+    `${n.toString(16).padStart(8, "0")}-dddd-4bbb-8ccc-${n.toString(16).padStart(12, "0")}`;
+  const t0 = Date.now() - 2 * DAY;
+  const pulse = (n: number, extra: Record<string, unknown>) => ({
+    id: uuid(n),
+    type: "RestingHeartRateRecord",
+    time: new Date(t0 + n * 60_000).toISOString(),
+    fields: { beats_per_minute: 58 },
+    ...extra,
+  });
+  const samsungWatch = {
+    package: "com.sec.android.app.shealth",
+    deviceType: 1,
+    device: { manufacturer: "samsung", model: "SM-R960" },
+  };
+
+  it("announces that it takes a device, so an app may send one", async () => {
+    const p = await pairDevice();
+    const state = await callRoute<{ capabilities: string[] }>(readState, {
+      method: "GET",
+      route: "/api/health-connect/state",
+      auth: p.auth,
+    });
+    expect(state.data.capabilities).toContain("record-origin");
+  });
+
+  it("stores package and device where Apple Health keeps its product type", async () => {
+    const p = await pairDevice();
+    const start = t0 - 3_600_000;
+    const res = await send(p, {
+      phase: "live",
+      records: [
+        pulse(1, samsungWatch),
+        pulse(2, { package: "com.strava" }),
+        pulse(3, {}),
+        {
+          id: uuid(4),
+          type: "HeartRateRecord",
+          start: new Date(start).toISOString(),
+          end: new Date(start + 60_000).toISOString(),
+          samples: [
+            { time: new Date(start).toISOString(), bpm: 61 },
+            { time: new Date(start + 30_000).toISOString(), bpm: 63 },
+          ],
+          ...samsungWatch,
+        },
+        {
+          id: uuid(5),
+          type: "ExerciseSessionRecord",
+          start: new Date(start).toISOString(),
+          end: new Date(start + 1_800_000).toISOString(),
+          exerciseType: 56,
+          ...samsungWatch,
+        },
+      ],
+    });
+    expect(res.status).toBe(200);
+    expect(res.data.results.map((r) => r.status)).toEqual([
+      "inserted",
+      "inserted",
+      "inserted",
+      "inserted",
+      "inserted",
+    ]);
+    const rows = await getPrismaClient().measurement.findMany({
+      where: { userId: p.userId, source: "HEALTH_CONNECT" },
+      select: {
+        externalId: true,
+        externalSourceVersion: true,
+        deviceType: true,
+      },
+    });
+    const origin = (id: string) =>
+      rows.find((r) => r.externalId === id)!.externalSourceVersion;
+    expect(origin(`hc:${uuid(1)}`)).toBe(
+      "com.sec.android.app.shealth|samsung SM-R960",
+    );
+    expect(origin(`hc:${uuid(2)}`)).toBe("com.strava|");
+    expect(origin(`hc:${uuid(3)}`)).toBeNull();
+    const series = rows.filter((r) =>
+      r.externalId!.startsWith(`hc:${uuid(4)}:`),
+    );
+    expect(series).toHaveLength(2);
+    for (const r of series) {
+      expect(r.externalSourceVersion).toBe(
+        "com.sec.android.app.shealth|samsung SM-R960",
+      );
+      expect(r.deviceType).toBe("watch");
+    }
+    const workout = await getPrismaClient().workout.findFirstOrThrow({
+      where: { userId: p.userId, externalId: `hc:${uuid(5)}` },
+    });
+    expect(workout.externalSourceVersion).toBe(
+      "com.sec.android.app.shealth|samsung SM-R960",
+    );
+  });
+
+  it("gives a row stored without an origin its origin when the record comes again", async () => {
+    const p = await pairDevice();
+    const start = t0 - 7_200_000;
+    const bare = [
+      pulse(10, {}),
+      {
+        id: uuid(11),
+        type: "ExerciseSessionRecord",
+        start: new Date(start).toISOString(),
+        end: new Date(start + 1_800_000).toISOString(),
+        exerciseType: 56,
+      },
+    ];
+    expect((await send(p, { phase: "backfill", records: bare })).status).toBe(
+      200,
+    );
+    const before = await getPrismaClient().measurement.findFirstOrThrow({
+      where: { userId: p.userId, externalId: `hc:${uuid(10)}` },
+    });
+    expect(before.externalSourceVersion).toBeNull();
+
+    const again = await send(p, {
+      phase: "backfill",
+      records: bare.map((r) => ({ ...r, ...samsungWatch })),
+    });
+    // The reading did not change, so neither does its verdict or version.
+    expect(again.data.results.map((r) => r.status)).toEqual([
+      "unchanged",
+      "unchanged",
+    ]);
+    const after = await getPrismaClient().measurement.findFirstOrThrow({
+      where: { userId: p.userId, externalId: `hc:${uuid(10)}` },
+    });
+    expect(after.externalSourceVersion).toBe(
+      "com.sec.android.app.shealth|samsung SM-R960",
+    );
+    expect(after.syncVersion).toBe(before.syncVersion);
+    const workout = await getPrismaClient().workout.findFirstOrThrow({
+      where: { userId: p.userId, externalId: `hc:${uuid(11)}` },
+    });
+    expect(workout.externalSourceVersion).toBe(
+      "com.sec.android.app.shealth|samsung SM-R960",
+    );
+
+    // A later record from another app never rewrites a known origin.
+    await send(p, {
+      phase: "live",
+      records: [pulse(10, { package: "com.strava" })],
+    });
+    const kept = await getPrismaClient().measurement.findFirstOrThrow({
+      where: { userId: p.userId, externalId: `hc:${uuid(10)}` },
+    });
+    expect(kept.externalSourceVersion).toBe(
+      "com.sec.android.app.shealth|samsung SM-R960",
+    );
+  });
+
+  it("refuses a device with a field it does not know", async () => {
+    const p = await pairDevice();
+    const res = await send(p, {
+      phase: "live",
+      records: [pulse(20, { device: { model: "x", serial: "123" } })],
+    });
+    expect(res.data.results).toEqual([
+      { kind: "record", index: 0, status: "rejected", reason: "malformed" },
+    ]);
+  });
+});
+
+describe("heart rate through the day", () => {
+  const uuid = (n: number) =>
+    `${n.toString(16).padStart(8, "0")}-eeee-4bbb-8ccc-${n.toString(16).padStart(12, "0")}`;
+  // UTC-4 the year round, the offset the report came from.
+  const ZONE = "America/Puerto_Rico";
+
+  async function pairIn(zone: string) {
+    const p = await pairDevice();
+    await getPrismaClient().user.update({
+      where: { id: p.userId },
+      data: { timezone: zone },
+    });
+    return p;
+  }
+
+  it("draws a whole local day a watch filled every five seconds", async () => {
+    const p = await pairIn(ZONE);
+    const dateKey = userDayKey(new Date(Date.now() - 3 * DAY), ZONE);
+    const dayStart = Date.parse(`${dateKey}T04:00:00.000Z`);
+    // 288 five-minute records of 60 samples, as a watch app writes them.
+    const records = Array.from({ length: 288 }, (_, r) => {
+      const start = dayStart + r * 300_000;
+      return {
+        id: uuid(r + 1),
+        type: "HeartRateRecord",
+        package: "com.sec.android.app.shealth",
+        deviceType: 1,
+        device: { manufacturer: "samsung", model: "SM-R960" },
+        start: new Date(start).toISOString(),
+        end: new Date(start + 300_000).toISOString(),
+        startZoneOffsetSeconds: -14_400,
+        endZoneOffsetSeconds: -14_400,
+        samples: Array.from({ length: 60 }, (_, s) => ({
+          time: new Date(start + s * 5000).toISOString(),
+          bpm: 60 + ((r + s) % 40),
+        })),
+      };
+    });
+    // Newest first, the order the first import reads in.
+    const results = await sendAll(p, [...records].reverse());
+    expect(results.filter((r) => r.status !== "inserted")).toEqual([]);
+    expect(
+      await getPrismaClient().measurement.count({
+        where: { userId: p.userId, type: "PULSE", deletedAt: null },
+      }),
+    ).toBe(288 * 60);
+
+    const day = await loadIntradayPulse(p.userId, ZONE, dateKey);
+    expect(day.resolution).toBe("tenMin");
+    expect(day.series).toHaveLength(144);
+    expect(day.series[0]!.startMinute).toBe(0);
+    expect(day.series.at(-1)!.startMinute).toBe(1430);
+    expect(day.series.every((b) => b.count === 120)).toBe(true);
+    // Nothing leaks into the days either side.
+    const next = await loadIntradayPulse(
+      p.userId,
+      ZONE,
+      userDayKey(new Date(dayStart + 30 * 3_600_000), ZONE),
+    );
+    expect(next.series).toHaveLength(0);
+  });
+
+  it("takes a series longer than a batch in parts under one record id", async () => {
+    const p = await pairIn(ZONE);
+    const start = Date.now() - 5 * DAY;
+    const total = 12_000;
+    const all = Array.from({ length: total }, (_, i) => ({
+      time: new Date(start + i * 1000).toISOString(),
+      bpm: 110 + (i % 50),
+    }));
+    const part = (from: number, to: number) => ({
+      id: uuid(9000),
+      type: "HeartRateRecord",
+      package: "com.strava",
+      start: new Date(start).toISOString(),
+      end: new Date(start + total * 1000).toISOString(),
+      samples: all.slice(from, to),
+    });
+    // Whole, the record is refused: no batch can carry it.
+    const whole = await send(p, {
+      phase: "backfill",
+      records: [part(0, total)],
+    });
+    expect(whole.status).toBe(422);
+    expect(whole.meta?.errorCode).toBe("health-connect.batch.too_large");
+
+    for (const records of [
+      [part(0, 5000)],
+      [part(5000, 10_000)],
+      // Two parts of the same record in one batch are fine too.
+      [part(10_000, 11_000), part(11_000, total)],
+    ]) {
+      const res = await send(p, { phase: "backfill", records });
+      expect(res.status).toBe(200);
+      expect(res.data.results.every((r) => r.status === "inserted")).toBe(true);
+    }
+    const live = () =>
+      getPrismaClient().measurement.count({
+        where: {
+          userId: p.userId,
+          type: "PULSE",
+          deletedAt: null,
+          externalId: { startsWith: `hc:${uuid(9000)}:` },
+        },
+      });
+    expect(await live()).toBe(total);
+
+    // One delete by the record id removes every part.
+    const gone = await send(p, { phase: "live", deletes: [uuid(9000)] });
+    expect(gone.data.results).toEqual([
+      { kind: "delete", index: 0, status: "deleted" },
+    ]);
+    expect(await live()).toBe(0);
+  });
+});
+
+describe("batch: body water, bone mass, mindfulness and floors", () => {
+  const uuid = (n: number) =>
+    `${n.toString(16).padStart(8, "0")}-ffff-4bbb-8ccc-${n.toString(16).padStart(12, "0")}`;
+  const t0 = Date.now() - 2 * DAY;
+  const scale = {
+    package: "com.withings.wiscale2",
+    deviceType: 3,
+    device: { manufacturer: "Withings", model: "Body+" },
+  };
+
+  it("lists them in state", async () => {
+    const p = await pairDevice();
+    const state = await callRoute<{
+      wantedTypes: string[];
+      wantedAggregates: string[];
+      types: Record<string, { newestAt: string | null }>;
+    }>(readState, {
+      method: "GET",
+      route: "/api/health-connect/state",
+      auth: p.auth,
+    });
+    for (const type of [
+      "BodyWaterMassRecord",
+      "BoneMassRecord",
+      "MindfulnessSessionRecord",
+    ]) {
+      expect(state.data.wantedTypes).toContain(type);
+      expect(state.data.types[type]).toEqual({ newestAt: null });
+    }
+    expect(state.data.wantedAggregates).toContain("FLOORS_CLIMBED_TOTAL");
+  });
+
+  it("writes each onto the type that already exists for it", async () => {
+    const p = await pairDevice();
+    const sessionEnd = t0 + 3_600_000;
+    const res = await send(p, {
+      phase: "live",
+      records: [
+        {
+          id: uuid(1),
+          type: "BodyWaterMassRecord",
+          time: new Date(t0).toISOString(),
+          fields: { body_water_mass: 44_300 },
+          ...scale,
+        },
+        {
+          id: uuid(2),
+          type: "BoneMassRecord",
+          time: new Date(t0).toISOString(),
+          fields: { mass: 3150 },
+          ...scale,
+        },
+        {
+          id: uuid(3),
+          type: "MindfulnessSessionRecord",
+          package: "com.calm.android",
+          start: new Date(sessionEnd - 12 * 60_000).toISOString(),
+          end: new Date(sessionEnd).toISOString(),
+        },
+        // A session that ends before it starts is no session.
+        {
+          id: uuid(4),
+          type: "MindfulnessSessionRecord",
+          start: new Date(sessionEnd).toISOString(),
+          end: new Date(sessionEnd - 60_000).toISOString(),
+        },
+      ],
+      aggregates: [
+        {
+          metric: "FLOORS_CLIMBED_TOTAL",
+          day: "2026-11-27",
+          value: 14,
+          computedAt: new Date().toISOString(),
+        },
+      ],
+    });
+    expect(res.status).toBe(200);
+    expect(res.data.results).toEqual([
+      { kind: "record", index: 0, status: "inserted" },
+      { kind: "record", index: 1, status: "inserted" },
+      { kind: "record", index: 2, status: "inserted" },
+      { kind: "record", index: 3, status: "skipped", reason: "malformed" },
+      { kind: "aggregate", index: 0, status: "inserted" },
+    ]);
+    const rows = await getPrismaClient().measurement.findMany({
+      where: { userId: p.userId, source: "HEALTH_CONNECT" },
+      select: {
+        type: true,
+        value: true,
+        unit: true,
+        externalId: true,
+        measuredAt: true,
+        externalSourceVersion: true,
+      },
+    });
+    const of = (type: string) => rows.find((r) => r.type === type)!;
+    expect(of("TOTAL_BODY_WATER")).toMatchObject({
+      value: 44.3,
+      unit: "kg",
+      externalId: `hc:${uuid(1)}`,
+      externalSourceVersion: "com.withings.wiscale2|Withings Body+",
+    });
+    expect(of("BONE_MASS")).toMatchObject({ value: 3.15, unit: "kg" });
+    expect(of("MINDFUL_MINUTES")).toMatchObject({
+      value: 12,
+      unit: "minutes",
+      externalId: `hc:${uuid(3)}`,
+      measuredAt: new Date(sessionEnd),
+      externalSourceVersion: "com.calm.android|",
+    });
+    expect(of("FLIGHTS_CLIMBED")).toMatchObject({
+      value: 14,
+      externalId: "stats:HKQuantityTypeIdentifierFlightsClimbed:2026-11-27",
+      externalSourceVersion: null,
+    });
+
+    // Sent again nothing changes; a recount overwrites the day total.
+    const again = await send(p, {
+      phase: "live",
+      records: [
+        {
+          id: uuid(3),
+          type: "MindfulnessSessionRecord",
+          start: new Date(sessionEnd - 12 * 60_000).toISOString(),
+          end: new Date(sessionEnd).toISOString(),
+        },
+      ],
+      aggregates: [
+        {
+          metric: "FLOORS_CLIMBED_TOTAL",
+          day: "2026-11-27",
+          value: 17,
+          computedAt: new Date().toISOString(),
+        },
+      ],
+    });
+    expect(again.data.results.map((r) => r.status)).toEqual([
+      "unchanged",
+      "updated",
+    ]);
+
+    const gone = await send(p, { phase: "live", deletes: [uuid(3)] });
+    expect(gone.data.results[0]!.status).toBe("deleted");
+    expect(
+      await getPrismaClient().measurement.count({
+        where: { userId: p.userId, type: "MINDFUL_MINUTES", deletedAt: null },
+      }),
+    ).toBe(0);
   });
 });

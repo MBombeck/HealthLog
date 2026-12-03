@@ -13338,7 +13338,7 @@
       "rowMeta": "{days} of {window, plural, one {# day} other {# days}}, ref {value} {unit} ({authority})",
       "rowMetaNoRef": "{days} of {window, plural, one {# day} other {# days}}",
       "footer": "{tracked} of {total} tracked micronutrients have data in this window.",
-      "emptyTitle": "No micronutrient data synced yet",
+      "info": "What your apps logged, not everything you ate: a low value usually means a gap in logging, not a deficiency. When several apps report the same day, the largest total counts and supplements add to it.",
       "loadError": "Your nutrient data could not be loaded",
       "sourcePart": "{source} {value} {unit}",
       "aboveUpperLimit": "Above the tolerable upper intake level for adults of {value} {unit} a day ({source}).",
@@ -13350,7 +13350,6 @@
         "alpha_tocopherol": "The level is set for alpha-tocopherol."
       }
     },
-    "sparseNote": "A low number here usually means sparse logging, not a deficiency. Day totals reflect what your apps logged, not total dietary intake. When a tracker and Apple Health report the same day, the larger total counts.",
     "units": {
       "IU": "IU"
     },
