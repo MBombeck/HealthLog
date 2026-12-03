@@ -28,6 +28,7 @@
  * it was.
  */
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
+import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 import { auditLog } from "@/lib/auth/audit";
 import { invalidateUserData } from "@/lib/cache/invalidate";
 import { prisma } from "@/lib/db";
@@ -604,6 +605,8 @@ async function afterCommit(
   invalidateUserData(ownerId);
   // The restored medications and doses replace what every device shows.
   afterDoseChange({ userId: ownerId, scope: "medication" });
+  // So is what the emergency card shows; a live Wallet pass is rebuilt.
+  await enqueueWalletRefresh(ownerId);
 
   // A restored unit preference leaves the stored status notes and period
   // narratives quoting the old unit, the same gap the settings routes close

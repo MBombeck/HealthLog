@@ -59,6 +59,7 @@ import {
   patientRef,
 } from "@/lib/fhir/resources/common";
 import type { ReportGate } from "@/lib/doctor-report/selection-gate";
+import { formatReadingOrigin } from "@/lib/measurements/reading-origin";
 import { ownValue } from "@/lib/own-key";
 
 // ── date parameter ──────────────────────────────────────────────────────
@@ -374,6 +375,8 @@ const MEASUREMENT_SELECT = {
   valueMax: true,
   measuredAt: true,
   glucoseContext: true,
+  source: true,
+  externalSourceVersion: true,
 } as const;
 
 type SeriesMeasurementRow = {
@@ -384,6 +387,8 @@ type SeriesMeasurementRow = {
   valueMax: number | null;
   measuredAt: Date;
   glucoseContext: GlucoseContext | null;
+  source?: string;
+  externalSourceVersion?: string | null;
 };
 
 type SeriesWorkoutRow = {
@@ -421,8 +426,24 @@ function bpComponent(
 
 const HOUR_MS = 60 * 60 * 1000;
 
-/** One measurement row as an Observation; null for a type the series does not code. */
+/**
+ * One measurement row as an Observation; null for a type the series does not
+ * code. A relayed reading names the app and device it came from as
+ * `Observation.device`.
+ */
 export function measurementSeriesObservation(
+  row: SeriesMeasurementRow,
+  glucoseUnit: GlucoseUnit,
+  diastolic: number | null,
+): FhirObservation | null {
+  const obs = seriesObservationBody(row, glucoseUnit, diastolic);
+  const origin = row.source
+    ? formatReadingOrigin(row.source, row.externalSourceVersion)
+    : null;
+  return obs && origin ? { ...obs, device: { display: origin } } : obs;
+}
+
+function seriesObservationBody(
   row: SeriesMeasurementRow,
   glucoseUnit: GlucoseUnit,
   diastolic: number | null,

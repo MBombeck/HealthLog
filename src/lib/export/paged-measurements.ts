@@ -181,6 +181,7 @@ export async function* formatMeasurementPageChunks<
     glucoseContext?: string | null;
     sleepStage?: SleepStage | null;
     deviceType?: string | null;
+    externalSourceVersion?: string | null;
   },
 >(
   pages: AsyncIterable<readonly T[]>,

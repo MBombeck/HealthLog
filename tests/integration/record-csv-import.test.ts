@@ -26,6 +26,10 @@ import {
 vi.mock("@/lib/jobs/boss-instance", () => ({
   getGlobalBoss: vi.fn(() => null),
 }));
+const enqueueWalletRefresh = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("@/lib/emergency-card/wallet-pass/queues", () => ({
+  enqueueWalletRefresh,
+}));
 const categoryFault = vi.hoisted(() => ({ on: false }));
 vi.mock("@/lib/medication-category", async (importOriginal) => {
   const actual =
@@ -356,6 +360,7 @@ describe("medication CSV import", () => {
       { line: 6, reason: "duplicate" },
     ]);
     expect(await prisma.medication.count({ where: { userId: USER } })).toBe(0);
+    expect(enqueueWalletRefresh).not.toHaveBeenCalled();
 
     const real = await importMedicationsCsv({
       userId: USER,
@@ -379,6 +384,10 @@ describe("medication CSV import", () => {
     expect(byName.get("Ibuprofen")).toMatchObject({ asNeeded: true });
     expect(byName.get("Ibuprofen")?.schedules).toHaveLength(0);
     expect(byName.get("Ramipril")?.courses).toHaveLength(1);
+    // The emergency card lists the medications: one refresh for the import.
+    expect(enqueueWalletRefresh).toHaveBeenCalledTimes(1);
+    expect(enqueueWalletRefresh).toHaveBeenCalledWith(USER);
+    enqueueWalletRefresh.mockClear();
 
     const again = await importMedicationsCsv({
       userId: USER,
@@ -388,6 +397,7 @@ describe("medication CSV import", () => {
       query: query(false),
     });
     expect(again).toMatchObject({ inserted: 0, duplicates: 4 });
+    expect(enqueueWalletRefresh).not.toHaveBeenCalled();
   });
 });
 

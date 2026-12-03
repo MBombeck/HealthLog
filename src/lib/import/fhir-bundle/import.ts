@@ -31,6 +31,7 @@ import type { MappedFhirLab } from "@/lib/labs/fhir-import/types";
 import { writeFhirLabReadings } from "@/lib/labs/fhir-import/write";
 import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { prisma } from "@/lib/db";
+import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 import { importValue } from "@/lib/integrations/import-value";
 
 import {
@@ -196,6 +197,7 @@ async function importEntries(
   const labs: Array<{ mapping: FhirLabMapping; urn: boolean }> = [];
   const vitals: ImportedMeasurement[] = [];
   let medications = 0;
+  let conditions = 0;
   for (const raw of entries) {
     if (tally.outOfTime()) break;
     const entry = obj(raw);
@@ -241,6 +243,7 @@ async function importEntries(
       if (outcome.status === "imported") {
         tally.imported(line);
         if (recordType === "MedicationStatement") medications += 1;
+        if (recordType === "Condition") conditions += 1;
       } else if (outcome.status === "duplicate") tally.duplicate(line);
       else tally.skip(type, outcome.reason);
       continue;
@@ -248,6 +251,8 @@ async function importEntries(
     tally.skip(type, "unsupported_type");
   }
   if (medications > 0) invalidateUserMedications(userId, { evict: true });
+  // The emergency card lists the conditions and the medications.
+  if (medications + conditions > 0) await enqueueWalletRefresh(userId);
   await writeImportedMeasurements(userId, vitals, tally, {
     skipKey: "Observation",
   });
