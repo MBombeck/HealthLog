@@ -196,6 +196,35 @@ describe("measurementSeriesObservation", () => {
     expect(o.code.coding?.[0]?.code).toBe(MEASUREMENT_LOINC.WEIGHT.loinc);
   });
 
+  it("names a relayed reading's origin as Observation.device", () => {
+    const base = {
+      id: "abc",
+      type: "WEIGHT" as const,
+      value: 79.45,
+      valueMin: null,
+      valueMax: null,
+      measuredAt: AT,
+      glucoseContext: null,
+    };
+    const relayed = measurementSeriesObservation(
+      {
+        ...base,
+        source: "HEALTH_CONNECT",
+        externalSourceVersion: "com.withings.wiscale2|Withings Body+",
+      },
+      "mg/dL",
+      null,
+    )!;
+    assertR4Observation(relayed);
+    expect(relayed.device).toEqual({ display: "Withings · Withings Body+" });
+    const own = measurementSeriesObservation(
+      { ...base, source: "WITHINGS", externalSourceVersion: "2" },
+      "mg/dL",
+      null,
+    )!;
+    expect(own.device).toBeUndefined();
+  });
+
   it("codes blood ketones as beta-hydroxybutyrate in blood (#1367)", () => {
     const o = measurementSeriesObservation(
       {

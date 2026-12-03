@@ -107,6 +107,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
         sleepStage: true,
         deviceType: true,
         externalId: true,
+        externalSourceVersion: true,
       },
     )[Symbol.asyncIterator]();
     const firstPage = await pageIterator.next();
