@@ -12,6 +12,12 @@ import {
   useTranslations,
 } from "@/lib/i18n/context";
 import { heatmapDays } from "@/lib/charts/heatmap-days";
+import {
+  type IsoWeekday,
+  weekdayName,
+  weekdayOrder,
+  weekStartFor,
+} from "@/lib/i18n/weekdays";
 import { moodLabelKeyForScore } from "@/lib/mood/labels";
 
 /**
@@ -72,9 +78,13 @@ export function moodHeatmapStretchHeight(weeks: number): string {
   return `calc(${HEADER_PX + 6 * GAP}px + 7 * ${cell})`;
 }
 
-/** Monday-aligned columns a window of `days` spans, as the grid lays it out. */
-export function moodHeatmapWeeks(days: number, timeZone: string): number {
-  const dates = heatmapDays(new Date(), timeZone, days);
+/** Week columns a window of `days` spans, as the grid lays it out. */
+export function moodHeatmapWeeks(
+  days: number,
+  timeZone: string,
+  firstDay: IsoWeekday,
+): number {
+  const dates = heatmapDays(new Date(), timeZone, days, firstDay);
   const firstDow = dates[0]?.dow ?? 0;
   return Math.floor((dates.length - 1 + firstDow) / 7) + 1;
 }
@@ -112,13 +122,16 @@ export function MoodHeatmapBody({
  */
 export function MoodHeatmapSkeleton({ days = 56 }: { days?: number }) {
   const timeZone = useDisplayTimezone();
+  const { locale } = useTranslations();
   return (
     <div
       data-slot="mood-heatmap-skeleton"
       aria-hidden="true"
       className="w-full"
     >
-      <MoodHeatmapBody weeks={moodHeatmapWeeks(days, timeZone)}>
+      <MoodHeatmapBody
+        weeks={moodHeatmapWeeks(days, timeZone, weekStartFor(locale))}
+      >
         <div className="bg-muted/50 h-full w-full animate-pulse rounded-md motion-reduce:animate-none" />
       </MoodHeatmapBody>
       <div className="mt-2 h-4" />
@@ -147,7 +160,7 @@ export function MoodHeatmap({
   days = 90,
   stretch = false,
 }: MoodHeatmapProps) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const fmt = useFormatters();
   const timeZone = useDisplayTimezone();
   // Day keys are calendar dates ("YYYY-MM-DD"), read as such in every zone.
@@ -161,15 +174,14 @@ export function MoodHeatmap({
   // dashed outline on the open day, and the data table for the keyboard.
   const heatmapDay = useHeatmapDay(containerRef);
 
-  const WEEKDAY_LABELS = [
-    t("charts.weekdays.mon"),
-    "",
-    t("charts.weekdays.wed"),
-    "",
-    t("charts.weekdays.fri"),
-    "",
-    t("charts.weekdays.sun"),
-  ];
+  // Every other row is named (first, third, fifth, seventh), as before.
+  const WEEKDAY_LABELS = useMemo(
+    () =>
+      weekdayOrder(weekStartFor(locale)).map((day, i) =>
+        i % 2 === 0 ? weekdayName(locale, day, "short") : "",
+      ),
+    [locale],
+  );
 
   useEffect(() => {
     if (!stretch) return;
@@ -212,7 +224,7 @@ export function MoodHeatmap({
       cell: MoodHeatmapCell | null;
     }> = [];
 
-    const dates = heatmapDays(new Date(), timeZone, days);
+    const dates = heatmapDays(new Date(), timeZone, days, weekStartFor(locale));
     const firstDow = dates[0]?.dow ?? 0;
 
     let col = 0;
@@ -242,7 +254,7 @@ export function MoodHeatmap({
     }
 
     return { cells: cellList, weeks: col + 1, monthMarkers: markers };
-  }, [cellData, days, t, timeZone]);
+  }, [cellData, days, t, timeZone, locale]);
 
   const loggedDays = cells.filter((cell) => cell.cell !== null).length;
   const summaryLabel =

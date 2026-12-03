@@ -1,4 +1,5 @@
 import { useTranslations } from "@/lib/i18n/context";
+import { isoWeekdayOf, weekdayName } from "@/lib/i18n/weekdays";
 
 /**
  * Shared "next / last intake" middle slot for the medication cards.
@@ -74,16 +75,6 @@ export function MedicationNextLastSlot({
   );
 }
 
-const WEEKDAY_KEYS = [
-  "medications.daysSun",
-  "medications.daysMon",
-  "medications.daysTue",
-  "medications.daysWed",
-  "medications.daysThu",
-  "medications.daysFri",
-  "medications.daysSat",
-] as const;
-
 /**
  * Single weekday-label helper shared by both medication cards. Before this
  * the generic card used the `medications.weekday{Monday…}` (full-name) key
@@ -96,6 +87,7 @@ const WEEKDAY_KEYS = [
  * 6 = Saturday) to its localised abbreviated weekday name.
  */
 export function useWeekdayLabel(): (dayIndex: number) => string {
-  const { t } = useTranslations();
-  return (dayIndex: number) => t(WEEKDAY_KEYS[dayIndex]);
+  const { locale } = useTranslations();
+  return (dayIndex: number) =>
+    weekdayName(locale, isoWeekdayOf(dayIndex), "short");
 }

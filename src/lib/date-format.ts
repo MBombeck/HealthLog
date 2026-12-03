@@ -18,7 +18,11 @@
  */
 
 import type { Locale } from "./i18n/config";
-import { type DateFormatPreference, resolveIntlLocale } from "./format-locale";
+import {
+  type DateFormatPreference,
+  formatWithUiWeekday,
+  resolveIntlLocale,
+} from "./format-locale";
 
 export type { DateFormatPreference } from "./format-locale";
 
@@ -159,12 +163,12 @@ export function formatDateWithWeekday(
   if (value === null || value === undefined || value === "") return "";
   const date = value instanceof Date ? value : parseIsoDate(value);
   if (date === null || Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString(resolveDateLocale(pref, locale), {
-    timeZone: "UTC",
-    weekday: "short",
-    day: "2-digit",
-    month: "2-digit",
-  });
+  return formatWithUiWeekday(
+    date,
+    resolveDateLocale(pref, locale),
+    resolveIntlLocale(locale),
+    { timeZone: "UTC", weekday: "short", day: "2-digit", month: "2-digit" },
+  );
 }
 
 /**
@@ -183,13 +187,18 @@ export function formatDateWithWeekdaySmart(
   const date = value instanceof Date ? value : parseIsoDate(value);
   if (date === null || Number.isNaN(date.getTime())) return "";
   const showYear = date.getUTCFullYear() !== new Date().getUTCFullYear();
-  return date.toLocaleDateString(resolveDateLocale(pref, locale), {
-    timeZone: "UTC",
-    weekday: "short",
-    day: "2-digit",
-    month: "2-digit",
-    ...(showYear ? { year: "numeric" as const } : {}),
-  });
+  return formatWithUiWeekday(
+    date,
+    resolveDateLocale(pref, locale),
+    resolveIntlLocale(locale),
+    {
+      timeZone: "UTC",
+      weekday: "short",
+      day: "2-digit",
+      month: "2-digit",
+      ...(showYear ? { year: "numeric" as const } : {}),
+    },
+  );
 }
 
 /**
