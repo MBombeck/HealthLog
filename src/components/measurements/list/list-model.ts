@@ -123,6 +123,20 @@ export function measurementOrigin(m: Measurement): string | null {
   return formatReadingOrigin(m.source, m.externalSourceVersion);
 }
 
+/**
+ * The source with the origin behind it ("Apple Health, iPhone"), or null
+ * when the row names no origin. The table puts it in the source chip's
+ * tooltip and the edit sheet shows it as a meta line, so a row stays one
+ * line high whether or not it carries an origin.
+ */
+export function measurementSourceWithOrigin(
+  m: Measurement,
+  t: Translate,
+): string | null {
+  const origin = measurementOrigin(m);
+  return origin ? `${formatMeasurementSource(m.source, t)}, ${origin}` : null;
+}
+
 /** The sources the filter offers, from the shared Zod enum. */
 export const MEASUREMENT_SOURCE_OPTIONS = MEASUREMENT_SOURCES;
 

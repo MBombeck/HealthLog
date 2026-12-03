@@ -1,7 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { DayLink, DayLinkAt } from "@/components/day/day-link";
 import { formatDurationMinutes } from "@/lib/i18n/duration";
 import { formatDateOrRelative } from "@/lib/i18n/relative-time";
@@ -31,6 +38,7 @@ import {
 import {
   formatMeasurementSource,
   measurementOrigin,
+  measurementSourceWithOrigin,
   sourceBadgeClass,
   truncateComment,
   type Measurement,
@@ -141,7 +149,6 @@ function MeasurementTableRow({
   // A sleep night is grouped (its chevron opens the stage segments) but
   // reads as a duration with a nap caption, not as a daily total.
   const isSleep = m.type === "SLEEP_DURATION";
-  const origin = measurementOrigin(m);
   // A stable id, so the chevron's `aria-controls` names the panel it opens.
   const drilldownId = `drilldown-desktop-${m.dayKey ?? m.id}`;
   const label = typeLabel(m.type, t);
@@ -240,25 +247,7 @@ function MeasurementTableRow({
             <span className="text-muted-foreground">-</span>
           )}
         </TableCell>
-        <TableCell>
-          {m.source !== "MANUAL" && (
-            <Badge
-              variant="outline"
-              data-testid="measurement-source-badge"
-              className={`text-xs ${sourceBadgeClass(m.source)}`.trim()}
-            >
-              {formatMeasurementSource(m.source, t)}
-            </Badge>
-          )}
-          {origin ? (
-            <div
-              data-testid="measurement-origin"
-              className="text-muted-foreground mt-1 text-xs"
-            >
-              {origin}
-            </div>
-          ) : null}
-        </TableCell>
+        <TableCell>{m.source !== "MANUAL" && <SourceChip m={m} />}</TableCell>
         <TableCell className="pr-4 text-right">
           <div className="flex items-center justify-end gap-1">
             <MeasurementRowActions
@@ -285,5 +274,52 @@ function MeasurementTableRow({
         </TableRow>
       )}
     </>
+  );
+}
+
+/**
+ * The source chip. A relayed reading names its origin ("Apple Health,
+ * iPhone") in the chip's tooltip and accessible name rather than on a second
+ * line, so every row keeps the same height.
+ */
+function SourceChip({ m }: { m: Measurement }) {
+  const { t } = useTranslations();
+  const [open, setOpen] = useState(false);
+  const label = formatMeasurementSource(m.source, t);
+  const full = measurementSourceWithOrigin(m, t);
+  if (!full) {
+    return (
+      <Badge
+        variant="outline"
+        data-testid="measurement-source-badge"
+        className={`text-xs ${sourceBadgeClass(m.source)}`.trim()}
+      >
+        {label}
+      </Badge>
+    );
+  }
+  return (
+    <TooltipProvider>
+      <Tooltip open={open} onOpenChange={setOpen}>
+        <TooltipTrigger asChild>
+          <Badge
+            variant="outline"
+            data-testid="measurement-source-badge"
+            // Focusable so the keyboard reaches the tooltip; a tap toggles
+            // it, since a touch screen has no hover.
+            tabIndex={0}
+            onClick={(event) => {
+              event.preventDefault();
+              setOpen((was) => !was);
+            }}
+            className={`focus-visible:ring-ring/50 cursor-default text-xs focus-visible:ring-2 focus-visible:outline-none ${sourceBadgeClass(m.source)}`.trim()}
+          >
+            {label}
+            <span className="sr-only">, {measurementOrigin(m)}</span>
+          </Badge>
+        </TooltipTrigger>
+        <TooltipContent>{full}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }

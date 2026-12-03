@@ -23,7 +23,10 @@ import { useTranslations } from "@/lib/i18n/context";
 
 import { MEASUREMENT_TYPE_LABEL_KEYS as TYPE_LABEL_KEYS } from "../measurement-list-meta";
 
-import { toDateTimeLocalValue } from "./list-model";
+import {
+  measurementSourceWithOrigin,
+  toDateTimeLocalValue,
+} from "./list-model";
 import { MeasurementEntryFields } from "../entry/measurement-entry-fields";
 import { deleteConfirmDescription } from "./row-actions";
 import type { MeasurementEdit } from "./use-measurement-edit";
@@ -68,6 +71,9 @@ export function MeasurementEditSheet({
     deleteEditingMeasurement,
     editDismissal,
   } = edit;
+  // Where a relayed reading came from ("Apple Health, iPhone"); the list
+  // keeps it in the source chip's tooltip.
+  const origin = editing ? measurementSourceWithOrigin(editing, t) : null;
   return (
     <>
       <ResponsiveSheet
@@ -86,6 +92,14 @@ export function MeasurementEditSheet({
       >
         {editing && (
           <form id={editFormId} onSubmit={submitEdit} className="space-y-4">
+            {origin ? (
+              <p
+                data-testid="measurement-origin"
+                className="text-muted-foreground text-xs"
+              >
+                {origin}
+              </p>
+            ) : null}
             <MeasurementEntryFields
               idPrefix="edit-"
               unit={rowDisplay(editing).unit}
