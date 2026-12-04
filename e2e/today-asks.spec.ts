@@ -207,14 +207,18 @@ test.describe("the top of the dashboard", () => {
       await expect(rows).toHaveCount(2);
       await expect(rows.nth(0)).toHaveAttribute("data-kind", "dose_window");
       await expect(rows.nth(1)).toHaveAttribute("data-kind", "coach_checkin");
-      // The card sits above the score row.
-      const cardBox = (await card.boundingBox())!;
-      const scoresBox = (await page
-        .locator('[data-slot="today-scores"]')
-        .boundingBox())!;
-      expect(cardBox.y + cardBox.height).toBeLessThanOrEqual(scoresBox.y);
-      // 16 px between two cards, here as everywhere.
-      expect(Math.round(scoresBox.y - (cardBox.y + cardBox.height))).toBe(16);
+      // The card sits above the score row, 16 px apart like any two cards.
+      // Both boxes come from one frame: a banner that mounts above them
+      // between two reads would move the second one.
+      await expect(page.locator('[data-slot="today-scores"]')).toBeVisible();
+      const gap = await page.evaluate(() => {
+        const box = (slot: string) =>
+          document
+            .querySelector(`[data-slot="${slot}"]`)!
+            .getBoundingClientRect();
+        return Math.round(box("today-scores").top - box("today-asks").bottom);
+      });
+      expect(gap).toBe(16);
       expect(await axe(page)).toEqual([]);
     });
   }
