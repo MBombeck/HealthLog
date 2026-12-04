@@ -36,41 +36,31 @@ The [live demo](https://demo.healthlog.dev) is a working install with sample dat
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/home-dark.jpg" /><img src="docs/assets/home-light.jpg" alt="The HealthLog dashboard: what needs a look today, three score rings for health, sleep and readiness, tiles with 7-day and 30-day averages, and the weight chart" width="100%"></picture>
 </p>
 
-| At a glance |                                                                                                                 |
-| ----------- | --------------------------------------------------------------------------------------------------------------- |
-| Hosting     | Your server: two containers, the app and Postgres 18, images for `amd64` and `arm64`                            |
-| At rest     | Notes, documents, questionnaire answers, AI texts and every stored credential in AES-256-GCM                    |
-| Network     | No telemetry and no HealthLog cloud; each of the three requests the server makes on its own can be switched off |
-| Sources     | 9 live connections (8 services plus Apple Health through the iOS app) and 6 file imports                        |
-| AI          | Off until configured; your own key, a ChatGPT subscription or a local model                                     |
-| Languages   | 11                                                                                                              |
-| License     | PolyForm Noncommercial 1.0.0                                                                                    |
-
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/timeline-dark.jpg" /><img src="docs/assets/timeline-light.jpg" alt="Timeline: life events, conditions, medications, vaccinations, labs and cycles on one time axis, above blood pressure, weight and resting heart rate" width="32%"></picture>
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/day-panel-dark.jpg" /><img src="docs/assets/day-panel-light.jpg" alt="Blood pressure insights with the day panel open: what was running that day, its values and scores" width="32%"></picture>
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/sleep-night-dark.jpg" /><img src="docs/assets/sleep-night-light.jpg" alt="A night's sleep stages in order, with pulse and HRV drawn over them" width="32%"></picture>
 </p>
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/medications-dark.jpg" /><img src="docs/assets/medications-light.jpg" alt="Medications with next and last intake, adherence and streaks" width="32%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/medications-dark.jpg" /><img src="docs/assets/medications-light.jpg" alt="Medication cards with the next and last intake, adherence over 7 and 30 days, and the buttons Skip and Take" width="32%"></picture>
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/labs-dark.jpg" /><img src="docs/assets/labs-light.jpg" alt="Lab results with reference ranges and trend sparklines" width="32%"></picture>
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/meals-dark.jpg" /><img src="docs/assets/meals-light.jpg" alt="Meals imported from a food tracker, listed per day with their energy and protein" width="32%"></picture>
 </p>
 
 ## What it does
 
-| Area            | What is there                                                                                                                                                                                                                                                                                                                                                            |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Vitals          | Weight, blood pressure, pulse, glucose, body composition, SpO₂, respiratory rate, HRV, sleep with a night timeline and naps, workouts, meals, nutrients and energy balance, and metrics you define yourself. Charts use published reference ranges (ESH 2023, ADA 2024) that you can replace with your clinician's targets.                                              |
-| Diaries         | Mood, symptoms, illness episodes, a seizure diary, cycle tracking with pregnancy and the weeks after a birth, and validated questionnaires (WHO-5, PHQ-9, GAD-7, Sleep Condition Indicator) in their official wording.                                                                                                                                                   |
-| Health record   | Labs typed in or read from a scanned report (you confirm every value before it is saved), vaccinations, allergies, family history, conditions, visits and an encrypted document vault.                                                                                                                                                                                   |
-| Medications     | Weekly, weekday, interval, as-needed and cyclic schedules, a dose window per dose, and one answer per dose on every device. The list groups by category. Reminders go out over APNs, Telegram, ntfy, Web Push, email or a webhook, with one snooze setting for all of them.                                                                                              |
-| Sync and import | Withings, WHOOP, Oura, Polar and Strava over OAuth, Garmin, Google Health (Fitbit, Pixel Watch), Nightscout, Apple Health live from the iOS app or as `export.zip`, Health Connect through the HealthLog Sync app for Android (early preview), as a file, or fetched from a WebDAV or Nextcloud folder, Gadgetbridge, FHIR R4 bundles from patient portals, FIT and CSV. |
-| Sharing         | A doctor-report PDF rendered on your server, on demand or filed every month, quarter or year. An emergency card with an offline copy and a QR link. Time-limited clinician share links, a calendar feed for visits and check-ups, a read-only FHIR R4 API and an MCP server.                                                                                             |
-| Households      | Invites, and managed profiles for someone without a login of their own (a child, a parent) that a guardian keeps, including where that profile's AI comes from.                                                                                                                                                                                                          |
-| Insights        | Health scores, trends and correlations computed on your server without a model. Optionally a daily briefing and a coach that read your data against guideline ranges, with your own OpenAI or Anthropic key, a ChatGPT subscription, or a local model (Ollama, LM Studio, vLLM).                                                                                         |
+| Area     | What is there                                                                                                                                                                                |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Track    | Weight, blood pressure, pulse, glucose, sleep with a night timeline, workouts, meals, mood, symptoms, cycle, and medications with reminders on every device.                                 |
+| Record   | Labs, vaccinations, allergies, conditions, visits, imaging and an encrypted document vault.                                                                                                  |
+| Sync     | Withings, WHOOP, Oura, Polar, Strava, Garmin, Google Health and Nightscout; Apple Health through the iOS app, Health Connect through the Android sync app (early preview); and file imports. |
+| Share    | A doctor-report PDF, an emergency card, time-limited links for a clinician, a calendar feed, a read-only FHIR R4 API and an MCP server.                                                      |
+| Insights | Scores, trends and correlations computed on your server. A daily briefing and a coach are optional, with your own key, a ChatGPT subscription or a local model.                              |
+| Host     | Two containers, the app and Postgres 18, for `amd64` and `arm64`. No telemetry, no HealthLog cloud, no subscription.                                                                         |
 
-The app speaks English, German, Spanish, French, Italian, Polish, Korean, Dutch, Brazilian Portuguese, Russian and Simplified Chinese. The [feature tour](https://docs.healthlog.dev/features/) and the [integration guides](https://docs.healthlog.dev/guides/integrations/) have the detail.
+A household shares one install: invites for people with their own login, and managed profiles for someone without one, such as a child or a parent.
+
+The app comes in 11 languages. The [feature tour](https://docs.healthlog.dev/features/) and the [integration guides](https://docs.healthlog.dev/guides/integrations/) have the detail.
 
 ### What it is not
 
@@ -109,13 +99,15 @@ Your data lives in the `postgres-data` volume. The app takes a database dump eve
 
 ## Updating
 
-From 1.49.0 on, releases follow a calendar: a feature release on the first Saturday of every month, fixes on the other Saturdays when there are any. Only a security problem, data loss or a broken install gets a release in between. `:latest` is the newest release; `:edge` is built from every push to `main` (amd64 only) for anyone who wants a fix before its Saturday; `:nightly` is the next month's release branch, built every night from a head whose full test run is green, for trying new features early; it has no way back to an older image without restoring a dump. [Image channels](docs/self-hosting/channels.md) has the compose line for each.
+A feature release comes on the first Saturday of every month, fixes on the other Saturdays when there are any. Only a security problem, data loss or a broken install gets a release in between. `:latest` is the newest release; [Image channels](docs/self-hosting/channels.md) describes `:edge` and `:nightly` for anyone who wants a change earlier.
 
-To update, take a backup, run `docker compose pull && docker compose up -d`, and check `/api/version`. Migrations run on start and only go forward. Read the [release notes](https://github.com/MBombeck/HealthLog/releases) first, and see [Updates and deploy](https://docs.healthlog.dev/guides/updates-and-deploy/) for pinning a version and going back. The full rule is in [docs/contributing/release-policy.md](docs/contributing/release-policy.md).
+To update, take a backup, run `docker compose pull && docker compose up -d`, and check `/api/version`. Migrations run on start and only go forward. Read the [release notes](https://github.com/MBombeck/HealthLog/releases) first; [Updates and deploy](https://docs.healthlog.dev/guides/updates-and-deploy/) covers pinning a version and going back, and [the release policy](docs/contributing/release-policy.md) has the full rule.
 
 ## Privacy and security
 
-HealthLog sends no telemetry. The server makes three requests on its own (an update check, a password breach check and a geolocation lookup for sign-ins), and each can be switched off. Anything else leaving the host is something you set up: a sync, an AI provider, a weather location, the push relay. Measurement values, lab values, medication names and mood scores are stored unencrypted so the server can chart and search them, so the database volume and its backups need the same care as the host. Sign-in works with passkeys and a second factor or through your own OIDC provider, sessions stay on the server, and you get a notification when a passkey, token or device changes. The [security overview](https://docs.healthlog.dev/security/overview/) has the rest, and [SECURITY.md](SECURITY.md) says how to report a vulnerability.
+HealthLog sends no telemetry. The server makes three requests on its own (an update check, a password breach check and a geolocation lookup for sign-ins), and each can be switched off. Anything else that leaves the host is something you set up: a sync, an AI provider, a weather location, the push relay.
+
+Measurement values, lab values, medication names and mood scores are stored unencrypted so the server can chart and search them, so the database volume and its backups need the same care as the host. Sign-in works with passkeys and a second factor or through your own OIDC provider. The [security overview](https://docs.healthlog.dev/security/overview/) has the rest, and [SECURITY.md](SECURITY.md) says how to report a vulnerability.
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/MBombeck/HealthLog/badge)](https://scorecard.dev/viewer/?uri=github.com/MBombeck/HealthLog) [![REUSE status](https://api.reuse.software/badge/github.com/MBombeck/HealthLog)](https://api.reuse.software/info/github.com/MBombeck/HealthLog) [![Release images signed with Sigstore](https://img.shields.io/badge/release_images-signed_with_Sigstore-2a6db2)](SECURITY.md#verifying-a-release)
 
