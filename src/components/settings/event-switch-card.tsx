@@ -1,43 +1,34 @@
 "use client";
 
 /**
- * One notification kind as a card in Settings > Notifications: its name, what
- * it is for, one switch for every delivery channel at once and, when there
- * are several channels, a switch for each.
+ * One alert kind as a row of the alerts card in Settings > Notifications:
+ * its name and one switch for every delivery channel at once.
  *
- * The card is the one place its kind is switched: the per-channel group at
- * the foot of the page leaves these kinds out (`CARD_OWNED_EVENTS` in
- * `notification-channel-prefs.tsx`). It writes the same rows (`PUT
- * /api/notifications/preferences`, one per channel) and reads the same
- * payload. It exists so a kind that matters on its own (a new sign-in,
- * a lasting change in a vital) can be found and switched where people look for
- * notifications, and so it is visible before any channel is set up: then the
- * switch waits, and the one note above the group (`AlertsNoChannelNote`) says
- * where channels are added, once for every card rather than on each.
+ * The row writes the channel rows (`PUT /api/notifications/preferences`, one
+ * per channel) and reads the same payload as the per-channel group, where a
+ * single channel of several is chosen. It exists so a kind that matters on
+ * its own (a new sign-in, a lasting change in a vital) can be found and
+ * switched where people look for notifications, and so it is visible before
+ * any channel is set up: then the switch waits, and the one note under the
+ * card (`AlertsNoChannelNote`) says where channels are added.
  */
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { LucideIcon } from "lucide-react";
 
 import {
-  EventChannelSwitches,
   PREFERENCE_SAVE_ERROR_TOAST_ID,
   useNotificationPreferences,
   type PreferencesData,
 } from "@/components/settings/notification-channel-prefs";
-import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { SettingsCardNote } from "@/components/settings/_card-note";
 import { InlineAction } from "@/components/ui/inline-action";
-import { Switch } from "@/components/ui/switch";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { apiPut } from "@/lib/api/api-fetch";
 import { CONFIRM_SAVED } from "@/lib/api/mutation-feedback";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
 import { preferenceCellEnabled } from "@/lib/notifications/event-default-rule";
-import {
-  eventDescriptionTranslationKey,
-  eventTranslationKey,
-} from "@/lib/notifications/event-labels";
+import { eventTranslationKey } from "@/lib/notifications/event-labels";
 import { queryKeys } from "@/lib/query-keys";
 
 /** Where delivery channels are set up. */
@@ -52,7 +43,7 @@ function activeChannels(data: PreferencesData | undefined) {
 }
 
 /**
- * The one line an alerts group shows while no delivery channel exists: why
+ * The one line under the alerts card while no delivery channel exists: why
  * its switches wait, and where a channel is added.
  */
 export function AlertsNoChannelNote({
@@ -64,26 +55,24 @@ export function AlertsNoChannelNote({
   const prefs = useNotificationPreferences(isAuthenticated);
   if (!prefs.isSuccess || activeChannels(prefs.data).length > 0) return null;
   return (
-    <p className="text-sm" data-slot="event-switch-no-channel">
+    <SettingsCardNote data-slot="event-switch-no-channel">
       {t("settings.sections.notifications.alerts.noChannel")}{" "}
-      <InlineAction size="sm" asChild>
+      <InlineAction tone="foreground" className="underline" asChild>
         <Link href={CHANNELS_HREF}>
           {t("settings.sections.notifications.alerts.setUpChannel")}
         </Link>
       </InlineAction>
-    </p>
+    </SettingsCardNote>
   );
 }
 
-export function EventSwitchCard({
+export function EventSwitchRow({
   eventType,
   anchor,
-  icon,
   isAuthenticated,
 }: {
   eventType: string;
   anchor: string;
-  icon: LucideIcon;
   isAuthenticated: boolean;
 }) {
   const { t } = useTranslations();
@@ -123,31 +112,19 @@ export function EventSwitchCard({
   const noChannel = prefs.isSuccess && channels.length === 0;
 
   return (
-    <SettingsCard data-slot={`event-switch-${anchor}`}>
-      <SettingsCardHeader
-        anchor={anchor}
-        icon={icon}
-        title={name}
-        description={t(eventDescriptionTranslationKey(eventType))}
-        status={
-          <Switch
-            aria-label={name}
-            checked={on && !noChannel}
-            disabled={
-              !prefs.isSuccess ||
-              noChannel ||
-              write.isPending ||
-              !isAuthenticated
-            }
-            onCheckedChange={(checked: boolean) => write.mutate(checked)}
-          />
+    <div
+      id={anchor}
+      data-slot={`event-switch-${anchor}`}
+      className="scroll-mt-28"
+    >
+      <SwitchRow
+        label={name}
+        checked={on && !noChannel}
+        disabled={
+          !prefs.isSuccess || noChannel || write.isPending || !isAuthenticated
         }
+        onCheckedChange={(checked: boolean) => write.mutate(checked)}
       />
-      <EventChannelSwitches
-        eventType={eventType}
-        isAuthenticated={isAuthenticated}
-        cardWritesRows
-      />
-    </SettingsCard>
+    </div>
   );
 }

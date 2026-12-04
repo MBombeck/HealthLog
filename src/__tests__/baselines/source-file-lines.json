@@ -1,7 +1,7 @@
 {
   "$comment": "Production files over 800 lines and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 70,
-  "total": 75816,
+  "total": 75804,
   "entries": {
     "components/cycle/log-day-sheet.tsx": 1641,
     "components/insights/coach-panel/chat-bubble.tsx": 821,
@@ -11,7 +11,7 @@
     "components/insights/insights-tab-strip.tsx": 1048,
     "components/medications/wizard/wizard-payload.ts": 1347,
     "components/mood/mood-list.tsx": 1104,
-    "components/records/life-circumstances-manager.tsx": 821,
+    "components/records/life-circumstances-manager.tsx": 816,
     "components/timeline/timeline-chart.tsx": 1074,
     "components/timeline/timeline-geometry.ts": 1236,
     "lib/ai/anthropic-client.ts": 808,
@@ -39,10 +39,10 @@
     "lib/gamification/achievements-result.ts": 1093,
     "lib/gamification/achievements.ts": 913,
     "lib/google-health/mappers.ts": 1285,
-    "lib/google-health/sync-core.ts": 1620,
+    "lib/google-health/sync-core.ts": 1616,
     "lib/idempotency.ts": 886,
     "lib/illness/correlation.ts": 1059,
-    "lib/import/health-connect/import.ts": 1301,
+    "lib/import/health-connect/import.ts": 1300,
     "lib/import/unzip-export-xml.ts": 823,
     "lib/insights/comprehensive-aggregator.ts": 818,
     "lib/insights/comprehensive-generate.ts": 940,
@@ -71,7 +71,7 @@
     "lib/telegram-webhook-handlers.ts": 942,
     "lib/validations/inbound-documents.ts": 987,
     "lib/withings/sync-sleep.ts": 879,
-    "lib/withings/sync.ts": 926,
+    "lib/withings/sync.ts": 924,
     "proxy.ts": 835
   }
 }

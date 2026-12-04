@@ -50,10 +50,8 @@ vi.mock("@/hooks/use-auth", () => ({
   }),
 }));
 
-import { Activity, CloudOff, ShieldAlert } from "lucide-react";
-
 import { I18nProvider } from "@/lib/i18n/context";
-import { EventSwitchCard } from "../event-switch-card";
+import { EventSwitchRow } from "../event-switch-card";
 import { NotificationMatrix } from "../notification-matrix";
 import { NotificationsSection } from "../notifications-section";
 
@@ -102,29 +100,18 @@ describe("Settings > Notifications errors", () => {
     };
     renderToStaticMarkup(
       <I18nProvider initialLocale="en">
-        <EventSwitchCard
-          eventType="SECURITY_ALERT"
-          anchor="a"
-          icon={ShieldAlert}
-          isAuthenticated
-        />
-        <EventSwitchCard
+        <EventSwitchRow eventType="SECURITY_ALERT" anchor="a" isAuthenticated />
+        <EventSwitchRow
           eventType="MEASUREMENT_ANOMALY"
           anchor="b"
-          icon={Activity}
           isAuthenticated
         />
-        <EventSwitchCard
-          eventType="SYNC_STALLED"
-          anchor="c"
-          icon={CloudOff}
-          isAuthenticated
-        />
+        <EventSwitchRow eventType="SYNC_STALLED" anchor="c" isAuthenticated />
         <NotificationMatrix isAuthenticated />
       </I18nProvider>,
     );
-    // Card switches, their channel switches and the per-channel group.
-    expect(mutations.length).toBeGreaterThanOrEqual(7);
+    // The three alert rows and the per-channel group.
+    expect(mutations.length).toBeGreaterThanOrEqual(4);
     for (const m of mutations) {
       m.onError?.(new Error("save failed"), {}, { prev });
     }

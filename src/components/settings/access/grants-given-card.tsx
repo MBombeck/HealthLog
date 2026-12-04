@@ -6,7 +6,10 @@ import {
   GrantActionAlert,
   grantActionErrorKey,
 } from "@/components/settings/access/grant-action-error";
-import { GrantRowItem } from "@/components/settings/access/grant-row";
+import {
+  GRANT_CARD_BODY,
+  GrantRowItem,
+} from "@/components/settings/access/grant-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { ConfirmButton } from "@/components/ui/confirm-button";
@@ -47,35 +50,43 @@ export function GrantsGivenCard() {
   const given = data?.given ?? [];
 
   return (
-    <SettingsCard data-slot="grants-given-card">
+    <SettingsCard flush data-slot="grants-given-card">
       <SettingsCardHeader
+        rows
         anchor="shared-by-you"
         icon={Users}
         title={t("recordSharing.given.title")}
-        description={t("recordSharing.given.description")}
       />
-      <div>
+      <div className={GRANT_CARD_BODY}>
         {isLoading && (
-          <Loader2
-            className="text-muted-foreground size-5 animate-spin motion-reduce:animate-none"
-            aria-label={t("common.loading")}
-          />
+          <div className="flex min-h-14 items-center px-4 py-2 md:px-6">
+            <Loader2
+              className="text-muted-foreground size-5 animate-spin motion-reduce:animate-none"
+              aria-label={t("common.loading")}
+            />
+          </div>
         )}
         {isError && (
-          <QueryErrorCard
-            error={error}
-            title={t("recordSharing.given.loadError")}
-            onRetry={() => void refetch()}
-          />
+          <div className="p-4 md:px-6">
+            <QueryErrorCard
+              error={error}
+              title={t("recordSharing.given.loadError")}
+              onRetry={() => void refetch()}
+            />
+          </div>
         )}
         {!isLoading && !isError && given.length === 0 && (
           <EmptyState
             variant="plain"
+            className="px-4 md:px-6"
             title={t("recordSharing.given.emptyTitle")}
           />
         )}
         {given.length > 0 && (
-          <ul data-slot="grants-given-list" className="divide-y">
+          <ul
+            data-slot="grants-given-list"
+            className="divide-border/70 divide-y"
+          >
             {given.map((grant) => (
               <GrantRowItem
                 key={grant.id}

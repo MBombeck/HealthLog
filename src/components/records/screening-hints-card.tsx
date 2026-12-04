@@ -5,8 +5,11 @@
  * Health profile → Medical history (under Checkups until v1.44). Low-dose CT
  * for lung cancer and the abdominal-aorta ultrasound, each with its status,
  * the reasons in the account's language and the rule's source and country.
- * A hint, never a reminder: nothing is scheduled here, and the card says so.
- * Resolved on the server; rendered as delivered.
+ * A hint, never a reminder: nothing is scheduled here, and the one line under
+ * the card says so. Resolved on the server; rendered as delivered.
+ *
+ * One row per hint: its name, whether it applies and why as the meta line,
+ * and the rule's source as the link on the right.
  *
  * The card stays away until it has something to say: the person has said
  * something about smoking, or a hint already applies without it (the German
@@ -17,6 +20,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Stethoscope } from "lucide-react";
 
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import {
+  SettingsCardNote,
+  SettingsCardWithNote,
+} from "@/components/settings/_card-note";
+import { InlineAction } from "@/components/ui/inline-action";
+import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { apiGet } from "@/lib/api/api-fetch";
 import { useTranslations } from "@/lib/i18n/context";
@@ -40,49 +49,47 @@ export function ScreeningHintsCard() {
   if (!answeredTobacco && !anySuggested) return null;
 
   return (
-    <SettingsCard data-slot="screening-hints-card">
-      <SettingsCardHeader
-        anchor="screening-hints"
-        icon={Stethoscope}
-        title={t("records.life.screening.cardTitle")}
-        description={t("records.life.screening.cardDescription")}
-      />
-      <ul className="divide-border divide-y">
-        {data.derived.screeningHints.map((hint) => (
-          <li
-            key={hint.id}
-            className="space-y-1 py-3"
-            data-slot={`screening-hint-${hint.id}`}
-          >
-            <p className="text-sm font-medium">
-              {t(`records.life.screening.titles.${hint.id}`)}
-            </p>
-            <p className="text-sm">
-              {t(`records.life.screening.status.${hint.status}`)}
-              {hint.reasonKeys.length > 0
-                ? ` ${hint.reasonKeys
-                    .map((key) => t(`records.life.screening.reasons.${key}`))
-                    .join(" ")}`
-                : ""}
-            </p>
-            <p className="text-muted-foreground text-xs">
-              <a
-                href={hint.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline underline-offset-2"
-              >
-                {t("records.life.screening.source", {
-                  source: hint.sourceLabel,
-                })}
-              </a>
-            </p>
-          </li>
-        ))}
-      </ul>
-      <p className="text-muted-foreground text-xs">
+    <SettingsCardWithNote>
+      <SettingsCard flush data-slot="screening-hints-card">
+        <SettingsCardHeader
+          rows
+          anchor="screening-hints"
+          icon={Stethoscope}
+          title={t("records.life.screening.cardTitle")}
+        />
+        <SettingRows>
+          {data.derived.screeningHints.map((hint) => (
+            <SettingRow
+              key={hint.id}
+              data-slot={`screening-hint-${hint.id}`}
+              label={t(`records.life.screening.titles.${hint.id}`)}
+              meta={[
+                t(`records.life.screening.status.${hint.status}`),
+                ...hint.reasonKeys.map((key) =>
+                  t(`records.life.screening.reasons.${key}`),
+                ),
+              ].join(" ")}
+              trailing={
+                <InlineAction tone="muted" asChild>
+                  <a
+                    href={hint.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline"
+                  >
+                    {t("records.life.screening.source", {
+                      source: hint.sourceLabel,
+                    })}
+                  </a>
+                </InlineAction>
+              }
+            />
+          ))}
+        </SettingRows>
+      </SettingsCard>
+      <SettingsCardNote data-slot="screening-hints-note">
         {t("records.life.screening.noReminder")}
-      </p>
-    </SettingsCard>
+      </SettingsCardNote>
+    </SettingsCardWithNote>
   );
 }

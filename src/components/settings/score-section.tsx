@@ -11,19 +11,15 @@
  *
  * What the page holds to:
  *
- *   - **One concept, one card.** The rows, the starting points and the
+ *   - **One concept, one card.** The rows, the starting point and the
  *     save all sit in the same card. A top half and a bottom half of the
  *     same decision is the split the settings IA rules forbid.
- *   - **The settings card anatomy, unmodified.** Header through
- *     `SettingsCardHeader`, the header→body step owned by the card's own
- *     gap, body on the card edge, save bottom-right in its own row via
- *     `SettingsCardActions`. The v1.35.0 cut hung the save in the header's
- *     status slot, which read as a different kind of card from the ones
- *     above and below it.
- *   - **Grouped by domain, and the grouping is spacing.** Blood pressure,
- *     glycaemia and lipids sit under one heading; the gap between groups
- *     does the separating. Rules between every row made a short list look
- *     like a table of unrelated things.
+ *   - **The settings card anatomy, unmodified.** A header row through
+ *     `SettingsCardHeader`, one row per pillar in `SettingRows`, the
+ *     actions bottom-right in their own row via `SettingsCardActions`.
+ *   - **No prose in the card.** The one consequence the rows do not show
+ *     (an area switched off here is still recorded and shown) is a line
+ *     under the card, ending in the link to how the score is calculated.
  *   - **Only the score toggle is writable.** Recording and showing belong
  *     to the modules screen and are not restated per row.
  *   - **A pillar whose module is off is not shown.** Turning a module off
@@ -61,6 +57,13 @@ import { RevealWhenSettled } from "@/components/ui/reveal-when-settled";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import {
+  CARD_FOOT,
+  SettingsCardNote,
+  SettingsCardWithNote,
+} from "@/components/settings/_card-note";
+import { InlineAction } from "@/components/ui/inline-action";
+import { SettingRows } from "@/components/ui/setting-row";
 import { ScoreChangeNotice } from "@/components/settings/score-change-notice";
 import { ScoreCompositionNotice } from "@/components/settings/score-composition-notice";
 import { ScorePillarRow } from "@/components/settings/score-pillar-row";
@@ -90,6 +93,10 @@ import {
 import type { HealthScoreReport } from "@/lib/analytics/score/types";
 import type { ScoreModuleKey } from "@/lib/analytics/score/modules";
 import type { ScoreBreadthFailure } from "@/lib/analytics/score/breadth";
+
+/** How the score is calculated, for the one link under the card. */
+const SCORE_GUIDE_URL =
+  "https://docs.healthlog.dev/explanation/composite-health-score/";
 
 /** The resolved configuration `GET /api/auth/me/health-score-config` returns. */
 interface HealthScoreConfigPayload {
@@ -331,7 +338,7 @@ export function ScoreSection() {
     <RevealWhenSettled
       fallback={<Skeleton className="h-[35rem] w-full rounded-xl" />}
     >
-      <div className="space-y-6" data-slot="score-section">
+      <div className="space-y-4" data-slot="score-section">
         {showNotice && notice ? (
           <ScoreChangeNotice
             configVersion={configQuery.data?.version ?? 0}
@@ -359,114 +366,56 @@ export function ScoreSection() {
             onRetry={() => void configQuery.refetch()}
           />
         ) : (
-          <SettingsCard
-            as="section"
-            data-slot="score-config-card"
-            aria-labelledby="score-config-title"
-          >
-            <SettingsCardHeader
-              icon={Gauge}
-              titleId="score-config-title"
-              title={t("settings.sections.score.card.title")}
-              description={t("settings.sections.score.card.description")}
-            />
-
-            <div className="space-y-6">
-              {/* The sentence the whole feature exists for. Foreground, in
-                  the body, because it is content and not a meta
-                  description. */}
-              <p data-slot="score-config-three-axes" className="text-sm">
-                {t("settings.sections.score.threeAxes")}
-              </p>
-
-              {/* v1.38 — the breadth sentence. Three areas of health used to
-                  be the price of a score, and the write refused anything
-                  narrower; it is a recommendation now and one pillar saves.
-                  The recommendation stays on the surface anyway, because a
-                  one-area score is honest but thin and a person choosing
-                  what counts should know that before they save, not after
-                  the card tells them what it rests on. Content, so
-                  foreground and in the body beside the sentence it
-                  qualifies — not a muted footnote under the rows. */}
-              <p data-slot="score-config-recommendation" className="text-sm">
-                {t("settings.sections.score.recommendation")}
-              </p>
-
-              {/* The starting points. Both name data; neither names a
-                  person. A template that supplies a rationale for dropping a
-                  pillar is the one shape the evidence rules out, so there is
-                  none. */}
-              <div
-                data-slot="score-config-presets"
-                className="flex flex-wrap items-center gap-2"
-              >
-                <span className="text-muted-foreground text-xs">
-                  {t("settings.sections.score.presets.label")}
-                </span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={busy}
-                  data-slot="score-config-preset-all"
-                  className="min-h-11 sm:min-h-9"
-                  onClick={() => {
-                    setRefusal(null);
-                    setDraft([...SCORE_PILLAR_IDS]);
-                  }}
-                >
-                  {t("settings.sections.score.presets.all")}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={busy || !dirty}
-                  data-slot="score-config-preset-current"
-                  className="min-h-11 sm:min-h-9"
-                  onClick={() => {
-                    setRefusal(null);
-                    setDraft([...serverSelection]);
-                  }}
-                >
-                  {t("settings.sections.score.presets.current")}
-                </Button>
-              </div>
+          <SettingsCardWithNote>
+            <SettingsCard
+              as="section"
+              flush
+              data-slot="score-config-card"
+              aria-labelledby="score-config-title"
+            >
+              <SettingsCardHeader
+                rows
+                icon={Gauge}
+                titleId="score-config-title"
+                title={t("settings.sections.score.card.title")}
+              />
 
               {refusal ? (
                 <p
                   data-slot="score-config-refusal"
                   role="alert"
-                  className="text-destructive text-sm"
+                  className="text-destructive border-border/70 border-t px-4 py-3 text-sm md:px-6"
                 >
                   {t(refusal)}
                 </p>
               ) : null}
 
               {analyticsQuery.isError ? (
-                <QueryErrorRow
-                  inset
-                  error={analyticsQuery.error}
-                  slot="score-config-eligibility-error"
-                  message={t("settings.sections.score.eligibilityFailed")}
-                  onRetry={() => void analyticsQuery.refetch()}
-                />
+                <div className="border-border/70 border-t px-4 py-2 md:px-6">
+                  <QueryErrorRow
+                    inset
+                    error={analyticsQuery.error}
+                    slot="score-config-eligibility-error"
+                    message={t("settings.sections.score.eligibilityFailed")}
+                    onRetry={() => void analyticsQuery.refetch()}
+                  />
+                </div>
               ) : null}
 
               {configQuery.isLoading ? (
-                <div data-slot="score-config-loading" className="space-y-3">
-                  <Skeleton className="h-4 w-32" />
-                  <Skeleton className="h-11 w-full" />
-                  <Skeleton className="h-11 w-full" />
-                  <Skeleton className="h-11 w-full" />
+                <div
+                  data-slot="score-config-loading"
+                  className="border-border/70 space-y-3 border-t px-4 py-4 md:px-6"
+                >
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
                 </div>
               ) : (
-                // One flat list of topics separated by hairline dividers, the
-                // way Anamnese lists its facts. The group headings are gone; the
-                // registry order (domain, then pillar) is preserved by flattening
-                // the groups in order, and each row keeps its `data-domain` for
-                // tests and e2e.
-                <div className="divide-border divide-y">
+                // One flat list of rows. The registry order (domain, then
+                // pillar) is preserved by flattening the groups in order,
+                // and each row keeps its `data-domain` for tests and e2e.
+                <SettingRows>
                   {groups.flatMap((group) =>
                     group.rows.map((row) => (
                       <ScorePillarRow
@@ -477,49 +426,82 @@ export function ScoreSection() {
                       />
                     )),
                   )}
-                </div>
+                </SettingRows>
               )}
 
-              {omitted.length > 0 ? (
-                <p
-                  data-slot="score-config-omitted"
-                  data-count={omitted.length}
-                  className="text-muted-foreground text-xs"
+              {/* Bottom-right, in its own row, like every other settings
+                  card that saves a form. "All areas" is the one starting
+                  point: it names data, never a person. */}
+              <div className={CARD_FOOT}>
+                <SettingsCardActions>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={busy || configQuery.isLoading}
+                    data-slot="score-config-preset-all"
+                    onClick={() => {
+                      setRefusal(null);
+                      setDraft([...SCORE_PILLAR_IDS]);
+                    }}
+                  >
+                    {t("settings.sections.score.presets.all")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    type="button"
+                    onClick={() => saveMutation.mutate(draft)}
+                    disabled={busy || !dirty || configQuery.isLoading}
+                    data-slot="score-config-save"
+                  >
+                    {busy ? (
+                      <Loader2
+                        aria-hidden="true"
+                        className="size-3.5 animate-spin motion-reduce:animate-none"
+                      />
+                    ) : null}
+                    {t("settings.sections.score.save")}
+                  </Button>
+                </SettingsCardActions>
+              </div>
+            </SettingsCard>
+
+            {/* The one consequence the rows do not show: switching an area
+                off here changes the number and nothing else. How the number
+                is made is the documentation's to explain. */}
+            <SettingsCardNote data-slot="score-config-note">
+              {t("settings.sections.score.note")}{" "}
+              <InlineAction tone="foreground" className="underline" asChild>
+                <a
+                  href={SCORE_GUIDE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-slot="score-config-guide-link"
                 >
-                  {t("settings.sections.score.omitted", {
-                    count: omitted.length,
-                  })}{" "}
+                  {t("settings.sections.score.guideLink")}
+                </a>
+              </InlineAction>
+            </SettingsCardNote>
+
+            {omitted.length > 0 ? (
+              <SettingsCardNote
+                data-slot="score-config-omitted"
+                data-count={omitted.length}
+              >
+                {t("settings.sections.score.omitted", {
+                  count: omitted.length,
+                })}{" "}
+                <InlineAction tone="foreground" className="underline" asChild>
                   <Link
                     href="/settings/modules"
                     data-slot="score-config-omitted-link"
-                    className="text-foreground underline underline-offset-2"
                   >
                     {t("settings.sections.score.omittedLink")}
                   </Link>
-                </p>
-              ) : null}
-            </div>
-
-            {/* Bottom-right, in its own row, like every other settings card
-                that saves a form. */}
-            <SettingsCardActions>
-              <Button
-                size="sm"
-                type="button"
-                onClick={() => saveMutation.mutate(draft)}
-                disabled={busy || !dirty || configQuery.isLoading}
-                data-slot="score-config-save"
-              >
-                {busy ? (
-                  <Loader2
-                    aria-hidden="true"
-                    className="size-3.5 animate-spin motion-reduce:animate-none"
-                  />
-                ) : null}
-                {t("settings.sections.score.save")}
-              </Button>
-            </SettingsCardActions>
-          </SettingsCard>
+                </InlineAction>
+              </SettingsCardNote>
+            ) : null}
+          </SettingsCardWithNote>
         )}
       </div>
     </RevealWhenSettled>
