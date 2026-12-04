@@ -2779,6 +2779,7 @@
       "removedMany": "{count, plural, one {# dose removida} other {# doses removidas}}",
       "action": {
         "take": "Tomar",
+        "takeEarly": "Tomar antes",
         "skip": "Pular",
         "later": "Mais tarde",
         "snooze": "Lembrar mais tarde ({minutes} min)",

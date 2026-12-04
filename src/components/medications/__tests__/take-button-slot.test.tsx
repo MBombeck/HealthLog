@@ -50,15 +50,15 @@ afterEach(() => {
 
 describe("the take button's slot", () => {
   // The button keeps its one word on every slot, as on the detail page; the
-  // slot's time stands on the card's next-dose line, and the early line
-  // under the pair says when a pinned dose opens.
+  // slot's time stands on the card's next-dose line, and before the window
+  // of a pinned dose opens the word itself says the take is early.
   it("keeps the one word and says nothing more while the dose is due", () => {
     const now = new Date("2026-11-21T08:10:00.000Z");
     vi.setSystemTime(now);
     const html = render(cardTakeSlot(dose("due"), SLOT, now));
     expect(html).toMatch(/>Take<\/button>/);
     expect(html).not.toMatch(/Take \(/);
-    expect(html).not.toContain('data-slot="medication-intake-early"');
+    expect(html).not.toContain("data-early");
   });
 
   it("says the take would be early before the dose window opens", () => {
@@ -67,8 +67,9 @@ describe("the take button's slot", () => {
     const slot = cardTakeSlot(dose("upcoming"), SLOT, now);
     expect(slot?.earlyFrom?.toISOString()).toBe("2026-11-21T07:00:00.000Z");
     const html = render(slot);
-    expect(html).toContain('data-slot="medication-intake-early"');
-    expect(html).toContain("Early: this dose is due from");
+    // The button says it; no line stands above the pair.
+    expect(html).toMatch(/data-early="true"[^>]*>Take early<\/button>/);
+    expect(html).not.toContain('data-slot="medication-intake-early"');
   });
 
   it("is not early once the window opened, even on a fetched pending dose", () => {
@@ -164,7 +165,8 @@ describe("the take button counts for the slot it names", () => {
     const now = at("16:00");
     vi.setSystemTime(now);
     const html = render(cardTakeSlot(evening("upcoming"), EVENING, now));
-    expect(html).toMatch(/>Take<\/button>/);
-    expect(html).toContain("Early: this dose is due from");
+    expect(html).toMatch(/>Take early<\/button>/);
+    // When the window opens stays on the button, as its title.
+    expect(html).toContain('title="Early: this dose is due from');
   });
 });

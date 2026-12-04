@@ -2779,6 +2779,7 @@
       "removedMany": "{count, plural, one {# dosis verwijderd} other {# doses verwijderd}}",
       "action": {
         "take": "Innemen",
+        "takeEarly": "Vroeg innemen",
         "skip": "Overslaan",
         "later": "Later",
         "snooze": "Later herinneren ({minutes} min)",

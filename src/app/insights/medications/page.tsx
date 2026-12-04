@@ -254,9 +254,7 @@ export default function InsightsMedikamentePage() {
               <CardHeader>
                 <TileHeader icon={Pill} title={med.name} />
                 <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                  <span className="font-medium tabular-nums">
-                    {formatDose(med.dose, t, locale)}
-                  </span>
+                  <DoseText dose={med.dose} />
                   <span aria-hidden="true">·</span>
                   <span>{categoryLabel}</span>
                   {med.streak > 0 ? (
@@ -349,6 +347,16 @@ export default function InsightsMedikamentePage() {
         preparing={status?.preparing ?? false}
       />
     </SubPageShell>
+  );
+}
+
+/** The dose as the medication card prints it ("10 mg", "2000 I.E."). */
+function DoseText({ dose }: { dose: string }) {
+  const { t, locale } = useTranslations();
+  return (
+    <span className="font-medium tabular-nums">
+      {formatDose(dose, t, locale)}
+    </span>
   );
 }
 

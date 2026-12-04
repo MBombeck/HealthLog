@@ -88,6 +88,7 @@ export function MedicationIntakeActions({
       ? fmt.time(at)
       : `${fmt.dateShortSmart(at)}, ${fmt.time(at)}`;
   const extra = slot?.binding === "extra";
+  const early = !!slot && !extra && !!slot.earlyFrom;
   const busy = !!intakeLoading;
 
   const skip = (
@@ -104,16 +105,6 @@ export function MedicationIntakeActions({
 
   return (
     <div className="space-y-2" data-slot="medication-intake-actions">
-      {slot && !extra && slot.earlyFrom ? (
-        <p
-          className="text-muted-foreground text-xs"
-          data-slot="medication-intake-early"
-        >
-          {t("medications.dose.earlyHint", {
-            time: instantLabel(slot.earlyFrom),
-          })}
-        </p>
-      ) : null}
       {snooze?.snoozedUntil ? (
         <p
           className="text-muted-foreground flex items-center gap-1.5 text-xs"
@@ -128,7 +119,9 @@ export function MedicationIntakeActions({
       {/* The same pair as the detail page's today card: grey on the left,
           the filled take on the right, both one width, no icons. The slot's
           time is already on the card's next-dose line, so the take keeps
-          its one word. */}
+          its one word; before the dose window opens the word says so
+          ("Take early"), with no line above the pair, so every card in a
+          row ends on its buttons. */}
       <ActionPair pairClassName="w-full">
         {snooze?.canSnooze ? (
           <DropdownMenu>
@@ -167,13 +160,23 @@ export function MedicationIntakeActions({
         )}
         <Button
           data-slot="medication-intake-take"
+          data-early={early || undefined}
+          title={
+            early && slot?.earlyFrom
+              ? t("medications.dose.earlyHint", {
+                  time: instantLabel(slot.earlyFrom),
+                })
+              : undefined
+          }
           onClick={() => onRecordIntake(false)}
           disabled={busy}
           aria-busy={intakeLoading === "take" || undefined}
         >
           {extra
             ? t("medications.dose.action.takeExtra")
-            : t(DOSE_ACTION_TERM.take)}
+            : early
+              ? t("medications.dose.action.takeEarly")
+              : t(DOSE_ACTION_TERM.take)}
         </Button>
       </ActionPair>
     </div>

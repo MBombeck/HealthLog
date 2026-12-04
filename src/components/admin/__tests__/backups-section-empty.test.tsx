@@ -106,14 +106,13 @@ describe("BackupsSection — empty state", () => {
     );
   });
 
-  it("exposes the Backup-now CTA inside the empty card", () => {
+  it("offers Backup now once, as the card action", () => {
     const html = render();
-    // The header's CTA is also "Backup now"; the empty-state CTA must
-    // appear AT LEAST TWICE — once in the header, once inside the
-    // empty card. If the empty card forgets the action we'd see only
-    // one occurrence.
+    // The empty line carries no second copy of the card's own action:
+    // two buttons that do the same thing, 70 px apart, read as a mistake.
     const matches = (html.match(/Backup now/g) ?? []).length;
-    expect(matches).toBeGreaterThanOrEqual(2);
+    expect(matches).toBe(1);
+    expect(html).toContain('data-testid="backup-run-now"');
   });
 
   it("uses the full muted semantic color for localized upload help", () => {
