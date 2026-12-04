@@ -33,8 +33,10 @@ It is for people who track their health over years, often with a condition and s
 The [live demo](https://demo.healthlog.dev) is a working install with sample data. Sign in with `demo` / `demo123demo123`.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/home-dark.jpg" /><img src="docs/assets/home-light.jpg" alt="The HealthLog dashboard: what needs a look today, three score rings for health, sleep and readiness, tiles with 7-day and 30-day averages, and the weight chart" width="100%"></picture>
+  <a href="https://healthlog.dev/#intro"><img src="docs/assets/intro-loop.webp" alt="A silent loop from the intro film: the dashboard in dark and light with its score rings and tiles, the day panel of a weight reading, a dose taken on the medication cards, the daily briefing and the vitals with their typical ranges, and the timeline over a year" width="100%"></a>
 </p>
+
+<p align="center"><a href="https://healthlog.dev/#intro"><strong>Watch the 1-minute intro</strong></a> (with sound, on healthlog.dev)</p>
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/timeline-dark.jpg" /><img src="docs/assets/timeline-light.jpg" alt="Timeline: life events, conditions, medications, vaccinations, labs and cycles on one time axis, above blood pressure, weight and resting heart rate" width="32%"></picture>
