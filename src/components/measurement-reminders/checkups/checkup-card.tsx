@@ -230,7 +230,7 @@ function NextLastSlot({
   const dueIsToday = due.key === "measurementReminders.nextDue.today";
   const dueIsOverdue = isOverdueDue(due);
   return (
-    <div className="min-h-[2.75rem] space-y-1.5 text-sm">
+    <div className="min-h-[2.875rem] space-y-1.5 text-sm">
       <div className="text-muted-foreground flex items-baseline justify-between gap-3">
         <span className="min-w-0 flex-shrink truncate font-medium">
           {t("measurementReminders.nextDueLabel")}

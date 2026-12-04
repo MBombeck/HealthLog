@@ -2779,6 +2779,7 @@
       "removedMany": "{count, plural, other {#회분 삭제됨}}",
       "action": {
         "take": "복용",
+        "takeEarly": "미리 복용",
         "skip": "건너뛰기",
         "later": "나중에",
         "snooze": "나중에 알림 ({minutes}분)",
@@ -5062,8 +5063,7 @@
       "heading": "목표"
     },
     "settings": {
-      "overviewTitle": "개요 구성",
-      "overviewDescription": "인사이트 개요에서 섹션을 표시하거나 숨기고 순서를 정하세요."
+      "overviewTitle": "개요 구성"
     },
     "pillOrder": {
       "title": "탐색 칩 정렬",
@@ -10784,10 +10784,8 @@
     "viewCards": "카드 보기",
     "viewList": "목록 보기",
     "viewHeading": "보기",
-    "viewDescription": "기록을 카드로 볼지 간결한 목록으로 볼지 선택하세요.",
     "reorder": {
       "heading": "순서",
-      "description": "기록을 끌어서 표시 순서를 정하세요.",
       "empty": "아직 순서를 바꿀 기록이 없어요."
     }
   },
@@ -11132,7 +11130,6 @@
       "outsideCountFew": "{total}개 중 {count}개 범위 밖",
       "outsideCountOther": "{total}개 중 {count}개 범위 밖",
       "heading": "카테고리",
-      "description": "지질, 간처럼 패널별로 값을 묶고 그룹마다 상태를 보여줘요.",
       "label": "묶기",
       "none": "없음",
       "category": "카테고리별",
@@ -11507,10 +11504,6 @@
   },
   "illness": {
     "title": "아픈 날",
-    "settings": {
-      "viewDescription": "아픈 기간을 카드로 볼지 간단한 목록으로 볼지 선택하세요.",
-      "orderDescription": "아픈 기간을 원하는 순서대로 끌어서 옮기세요."
-    },
     "customize": "아픈 날 맞춤 설정",
     "newEpisode": "아픈 기간 추가",
     "logDay": "하루 기록",
