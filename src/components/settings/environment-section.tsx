@@ -124,10 +124,15 @@ interface EnvironmentOverview {
 }
 
 /** One value of the newest day, or a dash when the feed did not cover it. */
-function envValue(value: number | null, unit: string, digits = 0): string {
+function envValue(
+  value: number | null,
+  unit: string,
+  digits = 0,
+  format: (value: number) => string = String,
+): string {
   if (value == null) return "–";
-  const rounded = Number(value.toFixed(digits));
-  return unit ? `${rounded} ${unit}` : String(rounded);
+  const rounded = format(Number(value.toFixed(digits)));
+  return unit ? `${rounded} ${unit}` : rounded;
 }
 
 export function EnvironmentSection() {
@@ -721,7 +726,12 @@ export function EnvironmentSection() {
                         ],
                         [
                           "environment.fields.uvIndexMax",
-                          envValue(data.latestDay.airQuality.uvIndexMax, "", 1),
+                          envValue(
+                            data.latestDay.airQuality.uvIndexMax,
+                            "",
+                            1,
+                            (value) => fmt.number(value),
+                          ),
                         ],
                         [
                           "environment.fields.dustMax",

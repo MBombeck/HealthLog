@@ -30,6 +30,7 @@ import { SubPageShell } from "@/components/insights/sub-page-shell";
 import { TileHeader } from "@/components/insights/tile-header";
 import { apiGet } from "@/lib/api/api-fetch";
 import { getMedicationCategoryLabel } from "@/lib/medications/category-label";
+import { formatDose } from "@/lib/medications/format-dose";
 import { scoredRate } from "@/lib/medications/shown-adherence";
 
 /**
@@ -253,7 +254,9 @@ export default function InsightsMedikamentePage() {
               <CardHeader>
                 <TileHeader icon={Pill} title={med.name} />
                 <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                  <span className="font-medium tabular-nums">{med.dose}</span>
+                  <span className="font-medium tabular-nums">
+                    {formatDose(med.dose, t, locale)}
+                  </span>
                   <span aria-hidden="true">·</span>
                   <span>{categoryLabel}</span>
                   {med.streak > 0 ? (

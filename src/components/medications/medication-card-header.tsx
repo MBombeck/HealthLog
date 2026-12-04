@@ -134,8 +134,10 @@ export function MedicationCardHeader({
             data-slot="medication-card-header-link"
             className="focus-visible:ring-ring -m-1 min-w-0 space-y-1 rounded-md p-1 focus-visible:ring-2 focus-visible:outline-none"
           >
-            {body}
+            {/* First, so the stack's gap does not land under the last
+                visible line: a linked header is as tall as a plain one. */}
             {linkLabel ? <span className="sr-only">{linkLabel}</span> : null}
+            {body}
           </Link>
         ) : (
           <div className="min-w-0 space-y-1">{body}</div>
