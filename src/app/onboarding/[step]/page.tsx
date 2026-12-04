@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { OnboardingShell } from "@/components/onboarding/onboarding-shell";
 import { ConfirmScreen } from "@/components/onboarding/confirm-screen";
@@ -44,8 +44,11 @@ import {
  *
  * Server component: the state is loaded once per request (`cache`), the
  * screens that hold a selection are the client parts.
+ *
+ * A slug that is not a step (a retired one such as `imports` or
+ * `measurement`, from a tab left open across an update) redirects to
+ * `/onboarding`, which resumes the flow where it stands, instead of a 404.
  */
-export const dynamicParams = false;
 
 export function generateStaticParams() {
   return ONBOARDING_STEP_IDS.map((step) => ({ step }));
@@ -80,7 +83,7 @@ export async function generateMetadata({
 export default async function OnboardingStepPage({ params }: PageProps) {
   const { step } = await params;
   const screen = asStepId(step);
-  if (!screen) notFound();
+  if (!screen) redirect("/onboarding");
 
   const flow = await loadOnboardingFlowState();
   if (!flow) redirect("/auth/login");

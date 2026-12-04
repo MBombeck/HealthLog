@@ -335,7 +335,7 @@ defer_to_clinician_phrases:
 out_of_scope_refusal:
   summary: "Posso solo riassumere le metriche di salute del suo diario. I dati inviati non contenevano misurazioni analizzabili."
 
-# v1.4.25 W19c — contratto di rifiuto della concentrazione farmacologica (IT).
+# contratto di rifiuto della concentrazione farmacologica (IT).
 drug_level_refusal:
   trigger_phrases:
     - "a che livello sono"
