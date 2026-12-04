@@ -336,7 +336,7 @@ defer_to_clinician_phrases:
 out_of_scope_refusal:
   summary: "Je ne peux résumer que les métriques de santé de votre journal. Les données soumises ne contenaient pas de mesures analysables."
 
-# v1.4.25 W19c — contrat de refus de concentration médicamenteuse (FR).
+# contrat de refus de concentration médicamenteuse (FR).
 drug_level_refusal:
   trigger_phrases:
     - "à quel niveau suis-je"
