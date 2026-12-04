@@ -450,6 +450,60 @@ describe("getSession — absolute lifetime", () => {
     expect(prisma.session.update).not.toHaveBeenCalled();
   });
 
+  describe("reads the clock once per operation", () => {
+    // A clock that moves 1 ms on every read: any second read inside one
+    // operation shows as an expiry or a cookie lifetime that is off by it.
+    beforeEach(() => {
+      const RealDate = Date;
+      let t = RealDate.now();
+      class SteppingDate extends RealDate {
+        constructor(...args: unknown[]) {
+          if (args.length === 0) super(t++);
+          else super(...(args as [number]));
+        }
+        static now() {
+          return t++;
+        }
+      }
+      vi.stubGlobal("Date", SteppingDate);
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("dates a new session's expiry and cookie from its sign-in", async () => {
+      await createSession("user-1", false);
+
+      const data = vi.mocked(prisma.session.create).mock.calls[0][0].data as {
+        createdAt: Date;
+        expiresAt: Date;
+      };
+      expect(data.expiresAt.getTime() - data.createdAt.getTime()).toBe(
+        THIRTY_DAYS_MS,
+      );
+      const maxAge = cookieState.set.mock.calls.find(
+        (c) => c[0] === "healthlog_session",
+      )![2].maxAge as number;
+      expect(maxAge).toBe(THIRTY_DAYS_MS / 1000);
+    });
+
+    it("issues a slid cookie that lives exactly as long as the stored expiry", async () => {
+      seed({
+        id: "sess_slide",
+        tokenHash: `hash:${SECRET}`,
+        expiresAt: new Date(Date.now() + 2 * DAY_MS),
+      });
+      useSecretCookie();
+
+      await getSession();
+
+      const maxAge = cookieState.set.mock.calls.find(
+        (c) => c[0] === "healthlog_session",
+      )![2].maxAge as number;
+      expect(maxAge).toBe(THIRTY_DAYS_MS / 1000);
+    });
+  });
+
   it("follows the operator's settings", async () => {
     process.env.SESSION_MAX_LIFETIME_DAYS = "7";
     seed({
