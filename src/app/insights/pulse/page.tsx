@@ -17,7 +17,6 @@ import { MetricStatStrip } from "@/components/insights/metric-stat-strip";
 import { CoachReadStrip } from "@/components/insights/derived/coach-read-strip";
 import { MetricCorrelationCard } from "@/components/insights/metric-correlation-card";
 import { MeasurementDiversityNudge } from "@/components/insights/measurement-diversity-nudge";
-import { MetricTargetSummary } from "@/components/insights/metric-target-summary";
 import { EcgCrossLink } from "@/components/insights/ecg-cross-link";
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 import dynamic from "next/dynamic";
@@ -52,7 +51,8 @@ const IntradayPulseChart = dynamic(
  * to steady-state resting readings and would misreport an expected
  * workout spike in the raw PULSE series as "out of target". The
  * personal target + its band belong on the dedicated
- * `/insights/resting-pulse` page, against the clean resting series.
+ * `/insights/resting-pulse` page, against the clean resting series. The
+ * resting-pulse target card lives there too.
  *
  * Analytics fetch + empty-state branch consume `useInsightsAnalytics()`
  * + `<MetricEmptyState>`. VO₂ max is a cardio-fitness metric, so the page
@@ -173,8 +173,6 @@ export default function InsightsPulsPage() {
           rate with the resting baseline and any cautious elevated-at-rest
           window. Computed on demand from raw for today; non-diagnostic. */}
       <IntradayPulseChart userTimezone={user?.timezone} />
-
-      <MetricTargetSummary slug="pulse" />
 
       {/* v1.12.0 — Pulse owns the mood × pulse correlation (relocated off
           the overview onto its metric page). */}

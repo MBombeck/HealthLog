@@ -28,6 +28,9 @@ export default function InsightsRestingHrPage() {
       color="var(--chart-3)"
       unit="bpm"
       yAxisUnit="bpm"
+      // The resting-pulse target card: its band is a resting percentile, so
+      // it is graded against this series, not the raw pulse.
+      targetSummarySlug="resting-pulse"
       emptyStateIcon={<Heart className="size-6" />}
       emptyStateCtaType={null}
       coachPrefill={t("insights.restingHr.coachPrefill")}
