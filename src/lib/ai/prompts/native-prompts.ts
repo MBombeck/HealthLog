@@ -28,6 +28,7 @@ import {
   loadSafetyContracts,
   type GroundRuleKey,
 } from "./safety-contracts";
+import { composeSharedContracts } from "./shared-contracts";
 
 /** Locales served by the native-prompts builder. DE + EN keep their own bodies. */
 export type NativeCoachLocale = "fr" | "es" | "it" | "pl";
@@ -474,6 +475,11 @@ export function buildNativeInsightsPrompt(
     INSIGHTS_GROUND_RULES_HEADER[locale],
     "",
     groundRules,
+    "",
+    // The matrices carry no acute red-flag clause, so the shared safety
+    // contracts ride along in English (no reviewed translation exists); the
+    // reply-language directive below still sets the output language.
+    composeSharedContracts("en", ["safetyGlp1", "safetyAcute"]),
     "",
     INSIGHTS_OUTPUT_HEADER[locale],
     "",

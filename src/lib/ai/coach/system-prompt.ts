@@ -1347,9 +1347,13 @@ export function getCoachSystemPrompt(
   // v1.41 — the voice and answer shape, on every locale's body.
   base = `${base}\n\n${buildCoachVoiceBlock(locale)}`;
   // v1.18.7 — append the shared cross-surface contracts (canonical
-  // wording, single source of truth in `shared-contracts.ts`) for the
-  // hand-composed de/en bodies. The native FR/ES/IT/PL bodies carry their own
-  // per-locale safety wording from the contract matrix, so they are left as-is.
+  // wording, single source of truth in `shared-contracts.ts`). The
+  // hand-composed de/en bodies take the full set. Every other locale takes
+  // the two safety contracts (dose rule, acute red flags incl. self-harm) in
+  // English: no reviewed translation exists, the contract matrices carry no
+  // acute clause, and the reply-language footer already makes the model
+  // answer in the reader's language. The style contracts stay with the
+  // hand-composed bodies.
   const withContracts =
     locale === "de" || locale === "en"
       ? `${base}\n\nSHARED CONTRACTS\n\n${composeSharedContracts(locale, [
@@ -1362,7 +1366,10 @@ export function getCoachSystemPrompt(
           "outlookContract",
           "formattingContract",
         ])}`
-      : base;
+      : `${base}\n\nSHARED CONTRACTS\n\n${composeSharedContracts("en", [
+          "safetyGlp1",
+          "safetyAcute",
+        ])}`;
   const prefix = buildPrefsPrefix(locale, prefs);
   const withPrefix = prefix ? `${prefix}\n\n${withContracts}` : withContracts;
   // v1.18.7 — article-awareness: a compact catalog of the public /learn
