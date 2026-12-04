@@ -43,7 +43,7 @@ vi.mock("@tanstack/react-query", () => ({
   }),
 }));
 
-import { CARD_OWNED_EVENTS } from "../notification-channel-prefs";
+import { ALERT_ROW_EVENTS } from "../notification-channel-prefs";
 import { groupMatrixKinds, NotificationMatrix } from "../notification-matrix";
 
 function render() {
@@ -177,25 +177,79 @@ describe("<NotificationMatrix>", () => {
     );
   });
 
-  it("leaves out the kinds a card owns and sorts the rest under two headings", () => {
-    const groups = groupMatrixKinds([
-      "MEDICATION_REMINDER",
-      "MOOD_REMINDER",
-      "COACH_NUDGE",
-      "MEDICATION_LOW_STOCK",
-      "MEASUREMENT_REMINDER",
-      "SECURITY_ALERT",
-      "SYNC_STALLED",
-      "MEASUREMENT_ANOMALY",
-      "BACKUP_HEALTH",
-      "CYCLE_PERIOD_SOON",
-    ]);
+  const EVERY_KIND = [
+    "MEDICATION_REMINDER",
+    "MOOD_REMINDER",
+    "COACH_NUDGE",
+    "MEDICATION_LOW_STOCK",
+    "MEASUREMENT_REMINDER",
+    "SECURITY_ALERT",
+    "SYNC_STALLED",
+    "MEASUREMENT_ANOMALY",
+    "BACKUP_HEALTH",
+    "CYCLE_PERIOD_SOON",
+  ];
+
+  it("lists every kind, also the ones with a card above, under two headings", () => {
+    const groups = groupMatrixKinds(EVERY_KIND);
     expect(groups.map((g) => [g.key, g.eventTypes])).toEqual([
-      ["reminders", ["MEDICATION_REMINDER", "CYCLE_PERIOD_SOON"]],
-      ["alerts", ["BACKUP_HEALTH"]],
+      [
+        "reminders",
+        [
+          "MEDICATION_REMINDER",
+          "MOOD_REMINDER",
+          "COACH_NUDGE",
+          "MEDICATION_LOW_STOCK",
+          "MEASUREMENT_REMINDER",
+          "CYCLE_PERIOD_SOON",
+        ],
+      ],
+      [
+        "alerts",
+        [
+          "SECURITY_ALERT",
+          "SYNC_STALLED",
+          "MEASUREMENT_ANOMALY",
+          "BACKUP_HEALTH",
+        ],
+      ],
     ]);
-    const shown = groups.flatMap((g) => g.eventTypes);
-    for (const owned of CARD_OWNED_EVENTS) expect(shown).not.toContain(owned);
+    // Channel choice has one home: nothing the account is offered is missing.
+    expect(groups.flatMap((g) => g.eventTypes).sort()).toEqual(
+      [...EVERY_KIND].sort(),
+    );
+  });
+
+  it("one channel: leaves out only the alert kinds, whose own row is that channel's switch", () => {
+    const shown = groupMatrixKinds(EVERY_KIND, true).flatMap(
+      (g) => g.eventTypes,
+    );
+    for (const kind of ALERT_ROW_EVENTS) expect(shown).not.toContain(kind);
+    expect(shown.sort()).toEqual(
+      EVERY_KIND.filter((k) => !ALERT_ROW_EVENTS.includes(k)).sort(),
+    );
+  });
+
+  it("one channel: a kind saved off on it shows off, so its card cannot claim delivery", () => {
+    queryState.data = {
+      channels: [
+        {
+          id: "c1",
+          type: "TELEGRAM",
+          label: "Telegram",
+          enabled: true,
+          globallyEnabled: true,
+        },
+      ],
+      preferences: [
+        { channelId: "c1", eventType: "MEDICATION_LOW_STOCK", enabled: false },
+      ],
+      eventTypes: ["MEDICATION_LOW_STOCK"],
+      eventDefaults: { MEDICATION_LOW_STOCK: true },
+    };
+    expect(render()).toMatch(
+      /aria-label="Medication stock low - Telegram"[^>]*data-state="unchecked"|data-state="unchecked"[^>]*aria-label="Medication stock low - Telegram"/,
+    );
   });
 
   it("one channel: a plain list without a channel column", () => {

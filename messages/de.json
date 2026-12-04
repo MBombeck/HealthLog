@@ -5691,16 +5691,12 @@
         "channelsLink": "Zustellkanäle",
         "displayHeading": "Auf dem Handy",
         "elsewhere": {
-          "title": "Dort eingestellt, wo sie hingehören",
           "doses": {
-            "title": "Medikamenten-Einnahmen",
-            "link": "Medikamente öffnen"
+            "title": "Medikamenten-Einnahmen"
           }
         },
         "snooze": {
           "title": "Später erinnern",
-          "description": "Wie lange eine Dosis-Erinnerung verschoben wird.",
-          "label": "Verschieben um",
           "option": "{minutes} Min.",
           "saveError": "Konnte nicht gespeichert werden. Bitte erneut versuchen"
         },
@@ -6409,11 +6405,8 @@
       "score": {
         "title": "Gesundheitsscore",
         "card": {
-          "title": "Was in deinen Score einfließt",
-          "description": "Jeder Bereich, den du aufzeichnest, zählt mit, solange du hier nichts anderes sagst."
+          "title": "Was in deinen Score einfließt"
         },
-        "threeAxes": "Aufzeichnen, Anzeigen und Mitzählen sind drei verschiedene Dinge. Diese Seite ändert nur das Letzte. Ein Bereich, den du hier abschaltest, wird weiter aufgezeichnet und weiter überall in HealthLog angezeigt, er bewegt nur die Zahl nicht mehr.",
-        "recommendation": "Drei Felder der Gesundheit sind die Empfehlung, keine Bedingung: Jede Auswahl mit mindestens einem Bereich lässt sich speichern. Ein schmalerer Score wird genauso berechnet und nennt auf der Karte, auf wie vielen Feldern er beruht.",
         "axis": {
           "countsFor": "{pillar} in den Score einrechnen"
         },
@@ -6423,9 +6416,7 @@
           "readFailed": "Dieser Bereich konnte beim letzten Durchlauf nicht gelesen werden."
         },
         "presets": {
-          "label": "Ausgangspunkt",
-          "all": "Alle Bereiche",
-          "current": "Deine gespeicherte Auswahl"
+          "all": "Alle Bereiche"
         },
         "save": "Speichern",
         "saved": "Gespeichert",
@@ -6439,13 +6430,11 @@
         },
         "notice": {
           "upgrade": {
-            "title": "Was zählt, entscheidest jetzt du",
-            "body": "Welche Bereiche in deinen Gesundheitsscore einflossen, richtete sich früher danach, welche Module du eingeschaltet hattest. Das ist jetzt eine eigene Entscheidung, und hier triffst du sie. Deine Zahl hat sich dadurch nicht bewegt: Sie zählt weiterhin genau das, was sie vorher gezählt hat."
+            "title": "Was zählt, entscheidest jetzt du"
           },
           "changed": {
             "title": "Du hast geändert, was zählt",
-            "body": "Seit {date} wird dein Score aus einer anderen Zusammenstellung berechnet. Die Tage davor stammen aus der alten Zusammenstellung, beide werden deshalb nicht verglichen und die Wochenveränderung bleibt ausgesetzt, bis der Vergleichszeitraum die Änderung hinter sich hat. Der Verlauf jedes einzelnen Bereichs läuft ungebrochen durch.",
-            "bodyUndated": "Dein Score wird aus einer anderen Zusammenstellung berechnet als früher. Die Tage davor stammen aus der alten Zusammenstellung, beide werden deshalb nicht verglichen und die Wochenveränderung bleibt ausgesetzt, bis der Vergleichszeitraum die Änderung hinter sich hat. Der Verlauf jedes einzelnen Bereichs läuft ungebrochen durch."
+            "paused": "Die Wochenveränderung bleibt ausgesetzt, bis der Vergleichszeitraum die Änderung hinter sich hat."
           },
           "composition": {
             "title": "Was zählt, hat sich von selbst geändert",
@@ -6454,7 +6443,9 @@
           },
           "dismiss": "Verstanden",
           "dismissError": "Konnte nicht gespeichert werden. Bitte versuche es erneut."
-        }
+        },
+        "note": "Abgeschaltete Bereiche werden weiter aufgezeichnet und angezeigt.",
+        "guideLink": "Berechnung"
       },
       "access": {
         "title": "Geteilter Zugriff"
@@ -6823,7 +6814,6 @@
       },
       "aboutMe": {
         "title": "Über mich",
-        "description": "Persönlicher Kontext, den Coach und Tagesbriefing zusätzlich zu deinen Daten lesen.",
         "placeholder": "Z. B. Schichtarbeit, vegetarische Ernährung, Knieverletzung, Training für einen Halbmarathon…",
         "charCount": "{used} / {max, plural, one {# Zeichen} other {# Zeichen}}",
         "clear": "Leeren",
@@ -7361,7 +7351,6 @@
     "globalExcludedInjectionSitesHint": "Nie angeboten und beim Erfassen abgelehnt, auch wenn eine Medikation sie bevorzugt.",
     "sharing": {
       "createTitle": "Neuer Freigabelink",
-      "createDescription": "Der Link ist schreibgeschützt und zeitlich begrenzt.",
       "label": "Bezeichnung",
       "labelPlaceholder": "z. B. Dr. Schmidt, Jahresvorsorge",
       "range": "Tage Verlauf",
@@ -7412,7 +7401,6 @@
       "reselectReason": "Dieser Link lieferte einen Umfang, den niemand gewählt hatte, und wurde deshalb geschlossen. Lege einen neuen an und wähle den Inhalt.",
       "reselectAction": "Ersatz anlegen",
       "createDetail": "Der Token wird nur einmal bei der Erstellung angezeigt. Sichere ihn dann; er lässt sich nicht wiederherstellen.",
-      "activeDescription": "Deine geteilten Links, wann sie ablaufen und wie oft sie geöffnet wurden.",
       "revokedToast": "Link widerrufen.",
       "revokeFailed": "Der Link konnte nicht widerrufen werden."
     },
@@ -7678,47 +7666,30 @@
       },
       "whoHasAccess": {
         "title": "Wer an deine Akte kommt",
-        "description": "Jeder Weg in deine Akte, und wo du ihn siehst und schließt.",
         "doors": {
           "accounts": {
-            "title": "Andere Konten",
-            "description": "Personen auf diesem Server, mit denen du deine Akte teilst, und die Vormünder der Profile, die du verwaltest.",
-            "link": "Geteilten Zugriff öffnen"
+            "title": "Andere Konten"
           },
           "shareLinks": {
-            "title": "Links für Ärztinnen und Ärzte",
-            "description": "Nur-Lese-Links zu deinem Arztbericht, die an einem Tag deiner Wahl enden.",
-            "link": "Links öffnen"
+            "title": "Links für Ärztinnen und Ärzte"
           },
           "emergencyCard": {
-            "title": "Link der Notfallkarte",
-            "description": "Der QR-Link auf deiner Notfallkarte.",
-            "link": "Notfallkarte öffnen"
+            "title": "Link der Notfallkarte"
           },
           "careCalendar": {
-            "title": "Gesundheitskalender",
-            "description": "Ein Kalender-Abo mit deinen gebuchten Terminen und fälligen Vorsorge- und Impfterminen.",
-            "link": "Gesundheitskalender öffnen"
+            "title": "Gesundheitskalender"
           },
           "cycleCalendar": {
-            "title": "Zykluskalender",
-            "description": "Ein Kalender-Abo mit deinen Zyklusdaten.",
-            "link": "Zyklus-Einstellungen öffnen"
+            "title": "Zykluskalender"
           },
           "apiTokens": {
-            "title": "API-Tokens",
-            "description": "Tokens, mit denen Apps und Skripte deine Daten lesen oder schreiben.",
-            "link": "API-Tokens öffnen"
+            "title": "API-Tokens"
           },
           "mcp": {
-            "title": "MCP-Connector",
-            "description": "KI-Assistenten, die du mit deiner Akte verbunden hast.",
-            "link": "MCP-Connector öffnen"
+            "title": "MCP-Connector"
           },
           "sessions": {
-            "title": "Angemeldete Geräte",
-            "description": "Browser und Telefone, die gerade bei deinem Konto angemeldet sind.",
-            "link": "Aktive Sitzungen öffnen"
+            "title": "Angemeldete Geräte"
           }
         }
       }
@@ -7822,11 +7793,10 @@
     },
     "glucoseReference": {
       "title": "Glukose-Referenzband",
-      "description": "Gegen welches Band deine Blutzuckerwerte bewertet werden.",
       "enable": "Diabetes-Zielband verwenden",
-      "explainer": "Aus werden Werte gegen das allgemeine nicht-diabetische Referenzband bewertet. An werden sie gegen das engere glykämische Zielband der ADA Standards of Care bewertet, und der Coach begründet seine Glukose-Aussagen auf diesem Band. Deine eigenen Zielwert-Überschreibungen unten haben weiterhin Vorrang.",
-      "disclaimer": "Das wählt nur einen Referenzbereich aus: keine Diagnose, nie aus einem Messwert abgeleitet; welche Zielwerte für dich gelten, klärst du mit deiner Ärztin oder deinem Arzt.",
-      "error": "Die Einstellung konnte nicht gespeichert werden."
+      "disclaimer": "Das wählt nur einen Referenzbereich aus: keine Diagnose, nie aus einem Messwert abgeleitet.",
+      "error": "Die Einstellung konnte nicht gespeichert werden.",
+      "guideLink": "Die beiden Bänder"
     },
     "dangerZoneDetail": "Dein Konto und deine Anmeldedaten bleiben erhalten.",
     "deleteAccountCardDetail": "Dieser Vorgang kann nicht rückgängig gemacht werden.",
@@ -9820,7 +9790,6 @@
   },
   "notifications": {
     "title": "Benachrichtigungen je Kanal",
-    "eventColumn": "Ereignis",
     "loadError": "Benachrichtigungseinstellungen konnten nicht geladen werden.",
     "channelDisabled": "Deaktiviert",
     "admin": {
@@ -9847,7 +9816,6 @@
     },
     "moodReminder": {
       "title": "Tägliche Stimmungs-Erinnerung",
-      "description": "Sanfter Anstoß zur eingestellten Zeit, falls du heute noch keine Stimmung erfasst hast.",
       "toggleAria": "Tägliche Stimmungs-Erinnerung umschalten",
       "enabledToast": "Stimmungs-Erinnerung aktiviert.",
       "disabledToast": "Stimmungs-Erinnerung deaktiviert.",
@@ -9858,9 +9826,7 @@
     },
     "coachNudge": {
       "title": "Proaktiver Coach",
-      "description": "Meldet sich, wenn deine Daten einen Blick in den Coach nahelegen.",
       "toggleAria": "Proaktive Coach-Hinweise umschalten",
-      "groupsLabel": "Themen",
       "groupMedication": "Medikation",
       "groupVitals": "Vitalwerte",
       "groupRoutine": "Routine",
@@ -9876,7 +9842,6 @@
     },
     "lowStock": {
       "title": "Vorratswarnung",
-      "description": "Meldet täglich, wenn ein Vorrat weniger Tage abdeckt als diese Schwelle.",
       "toggleAria": "Vorratswarnungen umschalten",
       "daysLabel": "Warnen unter (Tage)",
       "daysAria": "Vorratsschwelle in Tagen wählen",
@@ -9886,8 +9851,7 @@
       "savedToast": "Vorratsschwelle gespeichert",
       "enabledToast": "Vorratswarnungen aktiviert.",
       "disabledToast": "Vorratswarnungen deaktiviert.",
-      "saveError": "Speichern fehlgeschlagen. Bitte später erneut versuchen.",
-      "medicationsLink": "Zu deinen Medikamenten"
+      "saveError": "Speichern fehlgeschlagen. Bitte später erneut versuchen."
     },
     "eventMedicationReminder": "Medikamenten-Erinnerung",
     "eventMedicationReminderDesc": "Wird zu jeder geplanten Einnahmezeit gesendet.",
@@ -9977,15 +9941,13 @@
     },
     "content": {
       "title": "Gesundheitswerte in Benachrichtigungen",
-      "description": "Ob eine Benachrichtigung Werte wie deinen Morgenscore zeigen darf.",
-      "toggleAria": "Gesundheitswerte in Benachrichtigungen zeigen",
+      "description": "Werte stehen dann auch auf dem Sperrbildschirm.",
       "detailedToast": "Benachrichtigungen zeigen jetzt Gesundheitswerte.",
       "genericToast": "Benachrichtigungen zeigen keine Gesundheitswerte mehr.",
       "saveError": "Speichern fehlgeschlagen. Bitte später erneut versuchen."
     },
     "checkupReminders": {
-      "title": "Vorsorge-Erinnerungen",
-      "description": "Schalte einzelne Vorsorge-Erinnerungen ein oder aus."
+      "title": "Vorsorge-Erinnerungen"
     },
     "eventBackupHealth": "Zustand der Sicherungen",
     "eventBackupHealthDesc": "Wenn eine Sicherung ausbleibt, zurückfällt oder wieder läuft. Nur für Admins.",
@@ -12301,7 +12263,6 @@
   "records": {
     "aiInclusion": {
       "cardTitle": "KI-Zugriff auf das Profil",
-      "cardDescription": "Lege fest, welche Teile deines Gesundheitsprofils Coach und umfassende Briefings verwenden dürfen.",
       "sectionAboutMe": "Über mich",
       "sectionConditions": "Chronische Erkrankungen",
       "sectionAllergies": "Allergien und Unverträglichkeiten",
@@ -12452,7 +12413,6 @@
     },
     "conditions": {
       "cardTitle": "Vorerkrankungen",
-      "cardDescription": "Chronische Erkrankungen und worauf der Coach achten soll.",
       "conditionsLabel": "Chronische Erkrankungen",
       "focusLabel": "Worauf der Coach achtet",
       "loadError": "Vorerkrankungen konnten nicht geladen werden.",
@@ -12461,7 +12421,6 @@
     },
     "emergency": {
       "cardTitle": "Notfalldaten",
-      "cardDescription": "Was Rettungskräfte zuerst brauchen: Blutgruppe, Kontakte, Verfügungen.",
       "bloodType": "Blutgruppe",
       "organDonor": "Organspender",
       "advanceDirective": "Patientenverfügung",
@@ -12502,7 +12461,6 @@
     },
     "life": {
       "cardTitle": "Lebensumstände",
-      "cardDescription": "Rauchen, Alkohol, Bewegung, Arbeit, Gewohnheiten und Ziele, datiert und jeweils freiwillig.",
       "loadError": "Deine Lebensumstände konnten nicht geladen werden.",
       "noAnswer": "Keine Angabe",
       "yes": "Ja",
@@ -12690,7 +12648,6 @@
       },
       "screening": {
         "cardTitle": "Hinweise zur Früherkennung",
-        "cardDescription": "Aus deinen Lebensumständen, mit Regel und Land, aus dem sie stammt.",
         "noReminder": "Nur ein Hinweis; eine Erinnerung legst du bei Bedarf selbst an.",
         "source": "Quelle {source}",
         "titles": {
@@ -13816,7 +13773,6 @@
     },
     "invite": {
       "title": "Jemanden einladen",
-      "description": "Vor der Zustimmung wird nichts geteilt.",
       "needsAccount": "Die Person braucht ein eigenes HealthLog-Konto auf dieser Instanz und findet die Einladung dort unter Einstellungen > Geteilter Zugriff.",
       "identifierLabel": "Benutzername oder E-Mail",
       "identifierPlaceholder": "Der Name, mit dem sie sich anmeldet",
@@ -13860,7 +13816,6 @@
     },
     "given": {
       "title": "Wer meine Akte öffnen kann",
-      "description": "Beendeter Zugriff bleibt in der Liste, damit du immer siehst, wer ihn hatte und wann.",
       "emptyTitle": "Niemand sonst kann deine Akte öffnen",
       "loadError": "Die Liste konnte nicht geladen werden.",
       "revoke": "Zugriff beenden",
@@ -13873,7 +13828,6 @@
     },
     "received": {
       "title": "Akten, die ich öffnen kann",
-      "description": "Eine Einladung gibt dir nichts, bevor du sie annimmst.",
       "emptyTitle": "Niemand hat eine Akte mit dir geteilt",
       "loadError": "Die Liste konnte nicht geladen werden.",
       "accept": "Annehmen",
@@ -13884,12 +13838,10 @@
       "renounce": "Zurückgeben",
       "renounceTitle": "Akte von {name} zurückgeben?",
       "renounceBody": "Dein Zugriff endet sofort. Die Person kann dich jederzeit erneut einladen.",
-      "renounceConfirm": "Zurückgeben",
-      "detail": "Du kannst den Zugriff jederzeit zurückgeben."
+      "renounceConfirm": "Zurückgeben"
     },
     "activity": {
       "title": "Wann meine Akte geöffnet wurde",
-      "description": "Jedes Mal, wenn jemand anderes deine Akte geöffnet hat.",
       "retention": "Das umfasst {days, plural, =1 {den letzten Tag} other {die letzten # Tage}}. Ältere Einträge werden gelöscht.",
       "emptyTitle": "Niemand hat deine Akte geöffnet",
       "loadError": "Die Aktivität konnte nicht geladen werden.",
@@ -13916,7 +13868,6 @@
     },
     "managed": {
       "title": "Profile, die du betreust",
-      "description": "Gesundheitsakten ohne eigenen Login.",
       "explainer": "Ein verwaltetes Profil ist eine Gesundheitsakte für jemanden, der sich nicht selbst anmeldet, etwa ein Kind oder eine Person, um die du dich kümmerst. Es hat keinen Login und keine E-Mail-Adresse, und du wirst die erste betreuende Person. Später kannst du weitere hinzufügen, und ihr alle könnt in die Akte wechseln, um sie zu pflegen.",
       "nameLabel": "Name",
       "namePlaceholder": "Der Name, an dem du diese Akte erkennst",
@@ -14270,7 +14221,8 @@
       "notificationsTitle": "Richte deine eigenen Erinnerungen ein",
       "notificationsBody": "Erinnerungen für diese Akte gingen bisher an die Personen, die sie geführt haben. Ab jetzt erreichen sie dich, sobald du einen Benachrichtigungskanal einrichtest.",
       "notificationsAction": "Benachrichtigungen öffnen"
-    }
+    },
+    "guideLink": "So funktioniert das Teilen"
   },
   "encounters": {
     "kind": {

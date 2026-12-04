@@ -777,7 +777,6 @@ export function LifeCircumstancesManager() {
                 </p>
               ) : null}
               <SwitchRow
-                className="min-h-11"
                 label={t("records.life.ai.label")}
                 id={switchId}
                 checked={raw.aiIncluded}
@@ -788,7 +787,6 @@ export function LifeCircumstancesManager() {
               />
               {raw.key === "work" ? (
                 <SwitchRow
-                  className="min-h-11"
                   label={t("records.life.ai.shiftLabel")}
                   id="life-ai-shift"
                   checked={data.extraAiSections.SHIFT_SCHEDULE}

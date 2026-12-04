@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { LockKeyhole } from "lucide-react";
 
-import { Switch } from "@/components/ui/switch";
+import { CARD_STATUS_LINE } from "@/components/settings/_card-note";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { SettingRows } from "@/components/ui/setting-row";
+import { SwitchRow } from "@/components/ui/switch-row";
+import { cn } from "@/lib/utils";
 import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { apiFetchRaw, apiGet } from "@/lib/api/api-fetch";
@@ -111,31 +112,27 @@ export function NotificationContentCard({
   return (
     <SettingsCard
       as="section"
-      aria-labelledby="settings-notification-content-title"
+      flush
+      aria-label={t("notifications.content.title")}
     >
-      <SettingsCardHeader
-        icon={LockKeyhole}
-        title={t("notifications.content.title")}
-        titleId="settings-notification-content-title"
-        description={t("notifications.content.description")}
-        status={
-          <Switch
-            checked={detailed}
-            onCheckedChange={handleToggle}
-            disabled={!isAuthenticated || saving}
-            aria-label={t("notifications.content.toggleAria")}
-          />
-        }
-      />
+      <SettingRows>
+        <SwitchRow
+          label={t("notifications.content.title")}
+          description={t("notifications.content.description")}
+          checked={detailed}
+          onCheckedChange={handleToggle}
+          disabled={!isAuthenticated || saving}
+        />
+      </SettingRows>
       {msg && (
         <p
           role="status"
           aria-live="polite"
-          className={
-            msgType === "error"
-              ? "text-destructive text-sm"
-              : "text-muted-foreground text-sm"
-          }
+          className={cn(
+            CARD_STATUS_LINE,
+            "border-border/70 border-t",
+            msgType === "error" ? "text-destructive" : "text-muted-foreground",
+          )}
         >
           {msg}
         </p>

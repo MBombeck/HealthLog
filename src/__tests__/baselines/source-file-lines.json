@@ -1,7 +1,7 @@
 {
   "$comment": "Production files over 800 lines and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 70,
-  "total": 75806,
+  "total": 75804,
   "entries": {
     "components/cycle/log-day-sheet.tsx": 1641,
     "components/insights/coach-panel/chat-bubble.tsx": 821,
@@ -11,7 +11,7 @@
     "components/insights/insights-tab-strip.tsx": 1048,
     "components/medications/wizard/wizard-payload.ts": 1347,
     "components/mood/mood-list.tsx": 1104,
-    "components/records/life-circumstances-manager.tsx": 818,
+    "components/records/life-circumstances-manager.tsx": 816,
     "components/timeline/timeline-chart.tsx": 1074,
     "components/timeline/timeline-geometry.ts": 1236,
     "lib/ai/anthropic-client.ts": 808,

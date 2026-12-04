@@ -77,7 +77,7 @@ describe("<NotificationsSection> reminder kinds", () => {
     expect(render({ coach: false })).not.toContain('id="coach-nudge"');
   });
 
-  it("drops the elsewhere card when neither of its reminders applies", () => {
+  it("drops the elsewhere row when its reminder does not apply", () => {
     const html = render({ medications: false, cycle: false });
     expect(html).not.toContain('data-slot="notifications-elsewhere"');
     // The checkup reminders are not a module and stay.

@@ -7,16 +7,16 @@
  * clinician links and the care calendar under Health record, the QR link on
  * the emergency card, tokens and the connector under Connections, signed-in
  * devices under Security). Somebody asking "who can open my record right now"
- * should not have to know eight pages, so this card names each door and links
- * to the place that shows and revokes it. It writes nothing and reads nothing:
+ * should not have to know eight pages, so this card names each door as a row
+ * that leads to the place that shows and revokes it. It writes nothing and reads nothing:
  * the counts and states stay on the pages that own them.
  */
-import Link from "next/link";
-import { ChevronRight, DoorOpen } from "lucide-react";
+import { DoorOpen } from "lucide-react";
 
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
-import { InlineAction } from "@/components/ui/inline-action";
+import { SettingLinkRow } from "@/components/ui/setting-link-row";
+import { SettingRows } from "@/components/ui/setting-row";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslations } from "@/lib/i18n/context";
 import type { ModuleKey } from "@/lib/modules/registry";
@@ -46,35 +46,23 @@ export function WhoHasAccessCard() {
     (door) => !door.module || user?.modules?.[door.module] !== false,
   );
   return (
-    <SettingsCard data-slot="who-has-access">
+    <SettingsCard flush data-slot="who-has-access">
       <SettingsCardHeader
+        rows
         anchor="who-has-access"
         icon={DoorOpen}
         title={t(`${k}.title`)}
-        description={t(`${k}.description`)}
       />
-      <ul className="divide-border divide-y">
+      <SettingRows>
         {doors.map((door) => (
-          <li
+          <SettingLinkRow
             key={door.id}
-            className="space-y-1 py-3 first:pt-0 last:pb-0"
             data-slot={`who-has-access-${door.id}`}
-          >
-            <p className="text-sm font-medium">
-              {t(`${k}.doors.${door.id}.title`)}
-            </p>
-            <p className="text-muted-foreground text-xs">
-              {t(`${k}.doors.${door.id}.description`)}
-            </p>
-            <InlineAction asChild tone="muted">
-              <Link href={door.href}>
-                {t(`${k}.doors.${door.id}.link`)}
-                <ChevronRight className="size-3.5" aria-hidden="true" />
-              </Link>
-            </InlineAction>
-          </li>
+            href={door.href}
+            label={t(`${k}.doors.${door.id}.title`)}
+          />
         ))}
-      </ul>
+      </SettingRows>
     </SettingsCard>
   );
 }

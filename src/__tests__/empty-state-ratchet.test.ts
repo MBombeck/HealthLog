@@ -41,7 +41,6 @@ const REMAINING = [
   "components/labs/biomarker-aliases.tsx: labs.aliases.empty",
   "components/medications/scheduling/dose-window-editor.tsx: medications.detail.zeitplan.window.noTimes",
   "components/medications/sections/composition-section.tsx: medications.composition.editorEmpty",
-  "components/records/screening-hints-card.tsx: records.life.screening.noReminder",
   "components/settings/ai/fallback-chain-card.tsx: settings.ai.providerChain.addNoneAvailable",
   "components/settings/integrations/apple-health-card.tsx: settings.appleHealth.delivery.noSyncYet",
   "components/settings/report-selection/scope-summary.tsx: reportSelection.scopeNone",

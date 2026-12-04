@@ -35,13 +35,14 @@ function render(
 }
 
 describe("an account that has never chosen", () => {
-  it("explains what the upgrade did and that the number did not move", () => {
+  it("says in one sentence that what counts is now a choice", () => {
     const html = render({ configVersion: 0, changedAt: null });
 
     expect(html).toContain('data-kind="upgrade"');
     expect(html).toContain("What counts is now yours to choose");
-    expect(html).toContain("used to follow the modules you had switched on");
-    expect(html).toContain("still counts exactly what it counted before");
+    // One row and no paragraph under it.
+    expect(html).not.toContain('data-slot="score-change-notice-body"');
+    expect(html.split('data-setting-row=""')).toHaveLength(2);
   });
 
   it("never claims a change the account has not made", () => {
@@ -61,8 +62,8 @@ describe("an account that changed its recipe", () => {
     expect(html).toContain('data-kind="changed"');
     expect(html).toContain("You changed what counts");
     expect(html).toContain("2026");
-    expect(html).toContain("the weekly change stays paused");
-    expect(html).toContain("Each pillar&#x27;s own history runs straight");
+    expect(html).toContain("The weekly change stays paused");
+    expect(html.split('data-setting-row=""')).toHaveLength(2);
   });
 
   it("keeps the note truthful when the date cannot be read", () => {
