@@ -47,9 +47,20 @@ describe("<SwitchRow>", () => {
       />,
     );
     expect(html).toContain(
-      '<p id="discreet-description" class="text-muted-foreground text-xs">Hide cycle details on your lock screen.</p>',
+      '<p id="discreet-description" data-slot="setting-row-meta" class="text-muted-foreground text-xs">Hide cycle details on your lock screen.</p>',
     );
     expect(html).toMatch(/<button[^>]*aria-describedby="discreet-description"/);
+  });
+
+  it("is a setting row: 56 px at least, with or without a description", () => {
+    for (const description of [undefined, "Each person decides."]) {
+      const html = render(
+        <SwitchRow label="Visits" description={description} checked />,
+      );
+      const row = /<div[^>]*data-slot="switch-row"[^>]*>/.exec(html)![0];
+      expect(row).toContain('data-setting-row=""');
+      expect(row).toMatch(/class="[^"]*\bmin-h-14\b[^"]*\bpy-2\b/);
+    }
   });
 
   it("centres the switch on a row that is only a name too", () => {
