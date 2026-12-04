@@ -297,17 +297,19 @@ function MatrixTable({
                     {channels.map((ch) => {
                       const disabled = !ch.enabled;
                       return (
-                        <td key={ch.id} className="pl-2 last:pr-6">
-                          <div className="flex justify-end">
-                            <Switch
-                              aria-label={`${name} - ${ch.label}`}
-                              checked={isEnabled(ch.id, eventType) && !disabled}
-                              disabled={disabled || pending}
-                              onCheckedChange={(checked: boolean) =>
-                                onToggle(ch.id, eventType, checked)
-                              }
-                            />
-                          </div>
+                        <td
+                          key={ch.id}
+                          className="pl-2 text-right align-middle leading-none last:pr-6"
+                        >
+                          <Switch
+                            className="align-middle"
+                            aria-label={`${name} - ${ch.label}`}
+                            checked={isEnabled(ch.id, eventType) && !disabled}
+                            disabled={disabled || pending}
+                            onCheckedChange={(checked: boolean) =>
+                              onToggle(ch.id, eventType, checked)
+                            }
+                          />
                         </td>
                       );
                     })}

@@ -34,7 +34,7 @@
       "target": 1700
     },
     "/settings/notifications": {
-      "budget": 2400,
+      "budget": 1800,
       "target": 1700
     },
     "/mood": {
@@ -42,7 +42,7 @@
       "target": 800
     },
     "/settings/access": {
-      "budget": 2000,
+      "budget": 1800,
       "target": 1300
     },
     "/settings/sources": {
@@ -126,12 +126,12 @@
       "target": 800
     },
     "/settings/score": {
-      "budget": 1700,
-      "target": 1700
+      "budget": 1000,
+      "target": 1000
     },
     "/settings/thresholds": {
-      "budget": 1950,
-      "target": 1950
+      "budget": 1400,
+      "target": 1400
     },
     "/settings/environment": {
       "budget": 1700,
@@ -142,8 +142,8 @@
       "target": 1700
     },
     "/settings/privacy": {
-      "budget": 3300,
-      "target": 3300
+      "budget": 2800,
+      "target": 2800
     },
     "/settings/advanced": {
       "budget": 800,

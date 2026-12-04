@@ -102,7 +102,7 @@ export function GlucoseReferenceCard() {
           </p>
         ) : null}
       </SettingsCard>
-      <SettingsCardNote data-slot="glucose-reference-disclaimer">
+      <SettingsCardNote reason="safety" slot="glucose-reference-disclaimer">
         {t("settings.glucoseReference.disclaimer")}{" "}
         <InlineAction tone="foreground" className="underline" asChild>
           <a

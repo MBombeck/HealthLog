@@ -104,7 +104,7 @@ export function RecordActivityCard() {
           placeholder number here would be exactly the invented value the
           sentence exists to avoid. */}
       {data && (
-        <SettingsCardNote data-slot="record-activity-retention">
+        <SettingsCardNote reason="safety" slot="record-activity-retention">
           {t("recordSharing.activity.retention", {
             days: data.retentionDays,
           })}

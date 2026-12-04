@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { Hint } from "@/components/ui/hint";
 import { cn } from "@/lib/utils";
 
 /**
@@ -8,24 +9,34 @@ import { cn } from "@/lib/utils";
  * the lock screen). It stands once under the card, on the card's text
  * column, muted and small, and may end in the page's one documentation link.
  *
+ * It is a `Hint`, so the call site names why the line has to stand
+ * (`reason`), and the per-route explainer budget counts it. `slot` names the
+ * line for tests; further props go to the same element.
+ *
  * `SettingsCardWithNote` keeps the line close to its card (8 px) inside a
  * stack that separates cards by 16 px.
  */
 export function SettingsCardNote({
+  reason,
+  slot,
   className,
+  children,
   ...props
-}: React.ComponentProps<"p">) {
+}: Omit<React.ComponentProps<"span">, "slot"> & {
+  reason: React.ComponentProps<typeof Hint>["reason"];
+  slot: string;
+}) {
   return (
-    <p
-      data-slot="settings-card-note"
+    <Hint
+      reason={reason}
       // One pixel in from the card's border, so the line starts on the
       // card's text column.
-      className={cn(
-        "text-muted-foreground mx-px px-4 text-xs md:px-6",
-        className,
-      )}
-      {...props}
-    />
+      className={cn("mx-px px-4 text-xs md:px-6", className)}
+    >
+      <span data-slot={slot} {...props}>
+        {children}
+      </span>
+    </Hint>
   );
 }
 

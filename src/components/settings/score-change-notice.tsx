@@ -124,6 +124,9 @@ export function ScoreNoticeRow({
     >
       <SettingRows>
         <SettingRow
+          // A button under a finger is 44 px; with the row's usual padding
+          // it would push this one row past the 56 px of every other.
+          className="py-1.5"
           label={title}
           meta={
             meta ? <span data-slot={`${slot}-body`}>{meta}</span> : undefined

@@ -87,7 +87,7 @@ export function ScreeningHintsCard() {
           ))}
         </SettingRows>
       </SettingsCard>
-      <SettingsCardNote data-slot="screening-hints-note">
+      <SettingsCardNote reason="operation" slot="screening-hints-note">
         {t("records.life.screening.noReminder")}
       </SettingsCardNote>
     </SettingsCardWithNote>

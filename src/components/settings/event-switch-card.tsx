@@ -55,7 +55,7 @@ export function AlertsNoChannelNote({
   const prefs = useNotificationPreferences(isAuthenticated);
   if (!prefs.isSuccess || activeChannels(prefs.data).length > 0) return null;
   return (
-    <SettingsCardNote data-slot="event-switch-no-channel">
+    <SettingsCardNote reason="operation" slot="event-switch-no-channel">
       {t("settings.sections.notifications.alerts.noChannel")}{" "}
       <InlineAction tone="foreground" className="underline" asChild>
         <Link href={CHANNELS_HREF}>

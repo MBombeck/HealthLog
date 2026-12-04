@@ -466,10 +466,9 @@ export function ScoreSection() {
               </div>
             </SettingsCard>
 
-            {/* The one consequence the rows do not show: switching an area
-                off here changes the number and nothing else. How the number
-                is made is the documentation's to explain. */}
-            <SettingsCardNote data-slot="score-config-note">
+            {/* The one consequence the rows do not show; how the number is
+                made is the documentation's to explain. */}
+            <SettingsCardNote reason="operation" slot="score-config-note">
               {t("settings.sections.score.note")}{" "}
               <InlineAction tone="foreground" className="underline" asChild>
                 <a
@@ -485,7 +484,8 @@ export function ScoreSection() {
 
             {omitted.length > 0 ? (
               <SettingsCardNote
-                data-slot="score-config-omitted"
+                reason="operation"
+                slot="score-config-omitted"
                 data-count={omitted.length}
               >
                 {t("settings.sections.score.omitted", {
