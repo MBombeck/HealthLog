@@ -469,7 +469,7 @@ describe("medication card symmetry — Ramipril vs Mounjaro", () => {
 
     for (const html of [ramiprilHtml, mounjaroHtml]) {
       // Identical reserved-height wrapper with identical spacing.
-      expect(html).toContain('class="min-h-[2.75rem] space-y-3.5 text-sm"');
+      expect(html).toContain('class="min-h-[3.375rem] space-y-3.5 text-sm"');
       // The slot's lines paint with the muted token on both cards — the
       // brighter `text-foreground/85` GLP-1 next-line is gone.
       expect(html).not.toContain("text-foreground/85");
@@ -479,7 +479,7 @@ describe("medication card symmetry — Ramipril vs Mounjaro", () => {
       // label-left / value-right row (`flex … justify-between`) so the
       // label and the time read as distinct columns rather than crammed
       // onto one run of text. Two such rows in the slot.
-      const slotStart = html.indexOf("min-h-[2.75rem]");
+      const slotStart = html.indexOf("min-h-[3.375rem]");
       const slot = html.slice(slotStart, slotStart + 1200);
       const rows =
         slot.match(
@@ -582,7 +582,7 @@ describe("medication card symmetry — Ramipril vs Mounjaro", () => {
       // Action row carries the bottom-pin.
       expect(html).toContain("mt-auto");
       // Reserved next/last slot is present on every type (constant height).
-      expect(html).toContain("min-h-[2.75rem] space-y-3.5 text-sm");
+      expect(html).toContain("min-h-[3.375rem] space-y-3.5 text-sm");
     }
 
     // The two cards left without compliance render the skeleton so their

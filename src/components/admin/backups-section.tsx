@@ -146,34 +146,12 @@ export function BackupsSection() {
           onRetry={() => void refetch()}
         />
       ) : rows.length === 0 ? (
-        // Replace bare text with the EmptyState
-        // primitive. The header already exposes "Backup now" but a
-        // brand-new admin lands inside the card and benefits from a
-        // duplicate CTA right next to the explanation.
-        //
-        // Its own test id, because both buttons are in the tree while the list
-        // is empty and they do the same thing: one id on two elements forces
-        // every caller to pick one blind, and a third button would join the
-        // pick without anything failing.
+        // The one "Backup now" is the card action below; the empty line
+        // carries no second copy of it.
         <div>
           <EmptyState
             variant="plain"
             title={t("admin.section.backups.emptyTitle")}
-            action={
-              <Button
-                size="sm"
-                data-testid="backup-run-now-empty"
-                disabled={runBackup.isPending}
-                onClick={() => runBackup.mutate()}
-              >
-                {runBackup.isPending ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-                ) : (
-                  <PlayCircle className="h-3.5 w-3.5" />
-                )}
-                {t("admin.section.backups.runNow")}
-              </Button>
-            }
           />
         </div>
       ) : (

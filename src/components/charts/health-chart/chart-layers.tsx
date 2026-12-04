@@ -256,16 +256,19 @@ export function openDayLayers(
   ];
 }
 
-/** The gap between the plot's right edge and the baseline label. */
+/** The gap between the plot's right edge and a label beside it. */
 const BASELINE_LABEL_GAP = 6;
 /** The label's type size, and a width per character that over-reads it. */
 const BASELINE_LABEL_FONT_SIZE = 10;
 const BASELINE_LABEL_CHAR_WIDTH = 6;
 
+/** The baseline's dash, on the line and on its legend swatch. */
+export const BASELINE_DASH = "2 4";
+
 /**
- * The baseline label's text when the chart draws one: the trend overlay is
- * on and the first type has a baseline inside the visible domain. Null
- * otherwise, and then the chart keeps no room for it.
+ * The baseline's name for the legend when the chart draws the line: the
+ * trend overlay is on and the first type has a baseline inside the visible
+ * domain. Null otherwise.
  */
 export function baselineLabelText(
   showTrend: boolean,
@@ -282,11 +285,10 @@ export function baselineLabelText(
 }
 
 /**
- * The right margin the labels drawn beside the plot need: the average's label
- * and the target zones' labels sit outside the plot, past the lines' right
- * ends, so they never cover a point or a line. With the margin at 8 px a
- * zone's label was cut to its first letter, and the average's label, inside
- * the plot at the top left, sat on the first readings.
+ * The right margin the labels drawn beside the plot need: the target zones'
+ * labels sit outside the plot, past the lines' right ends, so they never
+ * cover a point or a line. With the margin at 8 px a zone's label was cut to
+ * its first letter.
  */
 export function rightLabelRoom(
   labels: ReadonlyArray<string | null | undefined>,
@@ -298,18 +300,15 @@ export function rightLabelRoom(
 
 /**
  * The personal baseline per type, only while the trend overlay is shown (an
- * always-on mean line was rejected). Only the first type carries the label,
- * so a multi-type chart does not paint it twice; it is drawn to the right of
- * the plot, in the room `rightLabelRoom` keeps there, or inside the plot on a
- * chart too narrow to keep that room.
+ * always-on mean line was rejected). The line carries no label of its own:
+ * the legend under the plot names it, so the plot keeps its full width and
+ * no text sits on a reading at any width.
  */
 export function baselineLayers(
   showTrend: boolean,
   types: string[],
   colors: string[],
   personalBaselines: Map<string, number>,
-  t: Translate,
-  besidePlot = true,
 ) {
   return (
     showTrend &&
@@ -321,24 +320,10 @@ export function baselineLayers(
           key={`baseline-${type}`}
           y={baseline}
           stroke={colors[i % colors.length]}
-          strokeDasharray="2 4"
+          strokeDasharray={BASELINE_DASH}
           strokeOpacity={0.4}
           strokeWidth={1}
           ifOverflow="discard"
-          label={
-            i === 0
-              ? {
-                  value: t("charts.personalBaseline"),
-                  // Inside the plot at the top left on a narrow chart, as
-                  // before the room beside it existed.
-                  position: besidePlot ? "right" : "insideTopLeft",
-                  offset: BASELINE_LABEL_GAP,
-                  fill: "var(--muted-foreground)",
-                  fontSize: BASELINE_LABEL_FONT_SIZE,
-                  opacity: 0.7,
-                }
-              : undefined
-          }
         />
       );
     })

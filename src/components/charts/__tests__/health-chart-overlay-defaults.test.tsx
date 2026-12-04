@@ -1,4 +1,5 @@
 import { baselineLayers } from "../health-chart/chart-layers";
+import { legendSeriesFor } from "../health-chart/chart-legend";
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -59,18 +60,33 @@ describe("HealthChart default overlay state", () => {
     // An always-on dashed mean line was rejected: the baseline layer paints
     // nothing with the trend overlay off, and one line per type with it on.
     const baselines = new Map([["WEIGHT", 80]]);
-    const t = (key: string) => key;
     expect(
-      baselineLayers(false, ["WEIGHT"], ["var(--chart-1)"], baselines, t),
+      baselineLayers(false, ["WEIGHT"], ["var(--chart-1)"], baselines),
     ).toBe(false);
-    const on = baselineLayers(
-      true,
-      ["WEIGHT"],
-      ["var(--chart-1)"],
-      baselines,
-      t,
-    );
+    const on = baselineLayers(true, ["WEIGHT"], ["var(--chart-1)"], baselines);
     expect(Array.isArray(on) && on.filter(Boolean)).toHaveLength(1);
+  });
+
+  it("names the personal average in the legend, not on its line", () => {
+    const base = {
+      types: ["WEIGHT"],
+      colors: ["var(--chart-1)"],
+      label: (type: string) => type,
+      showMA: false,
+      showTrend: true,
+      t: (key: string) => key,
+    };
+    expect(
+      legendSeriesFor({ ...base, baselineLabel: "Your average" }).at(-1),
+    ).toEqual({
+      key: "baseline",
+      label: "Your average",
+      color: "var(--chart-1)",
+      dash: "2 4",
+    });
+    expect(
+      legendSeriesFor({ ...base, baselineLabel: null }).map((s) => s.key),
+    ).toEqual(["WEIGHT", "WEIGHT_trend"]);
   });
 
   it("does NOT paint the personal-baseline label by default in MoodChart source", () => {

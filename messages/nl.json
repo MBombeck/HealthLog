@@ -2779,6 +2779,7 @@
       "removedMany": "{count, plural, one {# dosis verwijderd} other {# doses verwijderd}}",
       "action": {
         "take": "Innemen",
+        "takeEarly": "Vroeg innemen",
         "skip": "Overslaan",
         "later": "Later",
         "snooze": "Later herinneren ({minutes} min)",
@@ -5062,8 +5063,7 @@
       "heading": "Doel"
     },
     "settings": {
-      "overviewTitle": "Overzicht indelen",
-      "overviewDescription": "Toon of verberg secties en bepaal hun volgorde in het overzicht van Inzichten."
+      "overviewTitle": "Overzicht indelen"
     },
     "pillOrder": {
       "title": "Navigatiechips sorteren",
@@ -10784,10 +10784,8 @@
     "viewCards": "Kaartweergave",
     "viewList": "Lijstweergave",
     "viewHeading": "Weergave",
-    "viewDescription": "Kies of registraties als kaarten of als compacte lijst worden getoond.",
     "reorder": {
       "heading": "Volgorde",
-      "description": "Sleep de items om de volgorde te bepalen waarin ze verschijnen.",
       "empty": "Nog geen items om te ordenen."
     }
   },
@@ -11132,7 +11130,6 @@
       "outsideCountFew": "{count} van {total} buiten bereik",
       "outsideCountOther": "{count} van {total} buiten bereik",
       "heading": "Categorieën",
-      "description": "Groepeert de waarden per groep, zoals Lipiden of Lever, met een status per groep.",
       "label": "Groeperen",
       "none": "Niet",
       "category": "Per categorie",
@@ -11507,10 +11504,6 @@
   },
   "illness": {
     "title": "Ziekte",
-    "settings": {
-      "viewDescription": "Kies of episodes als kaarten of als compacte lijst worden getoond.",
-      "orderDescription": "Sleep je episodes in de volgorde waarin je ze wilt zien."
-    },
     "customize": "Ziekte aanpassen",
     "newEpisode": "Nieuwe episode",
     "logDay": "Dag vastleggen",

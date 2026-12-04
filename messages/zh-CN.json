@@ -2779,6 +2779,7 @@
       "removedMany": "已移除 {count, plural, other {#次剂量}}",
       "action": {
         "take": "服用",
+        "takeEarly": "提前服用",
         "skip": "跳过",
         "later": "稍后",
         "snooze": "稍后提醒我（{minutes}分钟）",
@@ -5062,8 +5063,7 @@
       "heading": "目标"
     },
     "settings": {
-      "overviewTitle": "排列概览",
-      "overviewDescription": "在洞察概览中显示或隐藏小节，并设定它们的顺序。"
+      "overviewTitle": "排列概览"
     },
     "pillOrder": {
       "title": "排列导航胶囊",
@@ -10784,10 +10784,8 @@
     "viewCards": "卡片视图",
     "viewList": "列表视图",
     "viewHeading": "视图",
-    "viewDescription": "选择条目以卡片还是紧凑列表显示。",
     "reorder": {
       "heading": "顺序",
-      "description": "拖动条目以设定它们的显示顺序。",
       "empty": "还没有可排序的条目。"
     }
   },
@@ -11132,7 +11130,6 @@
       "outsideCountFew": "{total}项中有 {count}项超出范围",
       "outsideCountOther": "{total}项中有 {count}项超出范围",
       "heading": "分类",
-      "description": "按分组（例如血脂、肝脏）归类数值，并显示每组的范围状态。",
       "label": "分组方式",
       "none": "不分组",
       "category": "按类别",
@@ -11507,10 +11504,6 @@
   },
   "illness": {
     "title": "疾病",
-    "settings": {
-      "viewDescription": "选择发作记录以卡片还是紧凑列表显示。",
-      "orderDescription": "拖动发作记录，设定你想要的显示顺序。"
-    },
     "customize": "自定义疾病模块",
     "newEpisode": "新发作记录",
     "logDay": "记录一天",

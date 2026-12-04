@@ -81,7 +81,7 @@ function fileStamp(): string {
 export function ExportSection() {
   const { t } = useTranslations();
   return (
-    <div className="max-w-180 space-y-8">
+    <div className="space-y-8">
       <section
         aria-labelledby="settings-section-import-title"
         className="space-y-3"

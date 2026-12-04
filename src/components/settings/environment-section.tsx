@@ -33,6 +33,7 @@ import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/use-auth";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import type { Formatters } from "@/lib/format-locale";
 import {
   apiDelete,
   apiGet,
@@ -128,6 +129,11 @@ function envValue(value: number | null, unit: string, digits = 0): string {
   if (value == null) return "–";
   const rounded = Number(value.toFixed(digits));
   return unit ? `${rounded} ${unit}` : String(rounded);
+}
+
+/** The UV index keeps its one decimal, in the reader's notation. */
+function envUv(value: number | null, fmt: Pick<Formatters, "number">): string {
+  return value == null ? "–" : fmt.number(Number(value.toFixed(1)));
 }
 
 export function EnvironmentSection() {
@@ -721,7 +727,7 @@ export function EnvironmentSection() {
                         ],
                         [
                           "environment.fields.uvIndexMax",
-                          envValue(data.latestDay.airQuality.uvIndexMax, "", 1),
+                          envUv(data.latestDay.airQuality.uvIndexMax, fmt),
                         ],
                         [
                           "environment.fields.dustMax",
