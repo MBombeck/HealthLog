@@ -24,8 +24,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Hint } from "@/components/ui/hint";
 import { FieldGroup } from "@/components/ui/field-group";
 import { Input } from "@/components/ui/input";
-import { InHeaderSlot } from "@/components/layout/header-slot";
-import { PageHeader } from "@/components/ui/page-header";
+import { usePageAdd } from "@/components/layout/page-add";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -70,10 +69,13 @@ export function ProceduresSection({ enabled = true }: { enabled?: boolean }) {
   const isPicked = (facet: BodySiteFacetDTO) =>
     query.trim() === facet.bodySite && side === facet.laterality;
 
+  // The page's "Add" opens a new procedure (`page-add.tsx`).
+  usePageAdd("procedure", () => openSheet("new"));
+
+  // The empty state's one action.
   const addButton = canAdd ? (
     <Button
       type="button"
-      className="min-h-11"
       data-slot="procedures-add"
       onClick={() => openSheet("new")}
     >
@@ -83,20 +85,10 @@ export function ProceduresSection({ enabled = true }: { enabled?: boolean }) {
   ) : null;
 
   return (
-    <section aria-labelledby="procedures-section-title" className="space-y-4">
-      <InHeaderSlot>
-        <PageHeader
-          titleId="procedures-section-title"
-          title={t("encounters.procedures.title")}
-          // The empty state carries the add action while there is none.
-          actions={
-            !list.isPending && !list.isError && total === 0 && !filtered
-              ? null
-              : addButton
-          }
-        />
-      </InHeaderSlot>
-
+    <section
+      aria-label={t("encounters.procedures.title")}
+      className="space-y-4"
+    >
       {list.isError ? (
         <QueryErrorCard
           error={list.error}

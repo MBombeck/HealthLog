@@ -5,14 +5,15 @@
  *
  * A series can exist before its first session is booked, so this block stands
  * outside the visit list's own loading and empty states. It owns the series
- * read, its sheet and the `?series=<id>` link; the visit form stays with the
+ * read, its sheet and the `?series=<id>` link. Without a series it shows
+ * nothing, not even its heading; a new one starts from the page's "Add"; the visit form stays with the
  * visits section, which this block asks to open for a new or an existing
  * session.
  */
-import { Plus, Repeat } from "lucide-react";
+import { Repeat } from "lucide-react";
 import { useState } from "react";
 
-import { InlineAction } from "@/components/ui/inline-action";
+import { usePageAdd } from "@/components/layout/page-add";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { useDeepLinkedRecord } from "@/hooks/use-deep-linked-record";
 import type { Encounter } from "@/hooks/use-encounters";
@@ -66,35 +67,22 @@ export function TreatmentSeriesSection({
     resolve: fetchSeries,
   });
 
-  if (!canAdd && series.length === 0) return null;
+  usePageAdd("series", () => openSheet("new"));
 
   return (
-    <div className="space-y-2" data-slot="treatment-series-list">
-      <SectionHeading
-        icon={Repeat}
-        title={t("treatmentSeries.heading")}
-        action={
-          canAdd ? (
-            <InlineAction
-              type="button"
-              tone="primary"
-              size="sm"
-              data-slot="treatment-series-add"
-              onClick={() => openSheet("new")}
-            >
-              <Plus aria-hidden />
-              {t("treatmentSeries.add")}
-            </InlineAction>
-          ) : null
-        }
-      />
-      {series.map((row) => (
-        <TreatmentSeriesCard
-          key={row.id}
-          series={row}
-          onOpen={canManage ? openSheet : undefined}
-        />
-      ))}
+    <>
+      {series.length > 0 ? (
+        <div className="space-y-2" data-slot="treatment-series-list">
+          <SectionHeading icon={Repeat} title={t("treatmentSeries.heading")} />
+          {series.map((row) => (
+            <TreatmentSeriesCard
+              key={row.id}
+              series={row}
+              onOpen={canManage ? openSheet : undefined}
+            />
+          ))}
+        </div>
+      ) : null}
 
       {/* Remounted on every open (`key`), so the draft starts fresh. */}
       <TreatmentSeriesSheet
@@ -121,6 +109,6 @@ export function TreatmentSeriesSection({
             : undefined
         }
       />
-    </div>
+    </>
   );
 }

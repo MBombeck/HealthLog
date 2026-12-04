@@ -12,15 +12,13 @@
  * sentence — when do I have to do what, where — and is deliberately not module
  * gated, which is also why a visit carries no module key of its own.
  */
-import { CalendarClock, ContactRound, History, Plus } from "lucide-react";
-import Link from "next/link";
+import { CalendarClock, History, Plus } from "lucide-react";
 import { Fragment, useState } from "react";
 
 import { SinceLastVisit } from "@/components/day/since-last-visit";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { InHeaderSlot } from "@/components/layout/header-slot";
-import { PageHeader } from "@/components/ui/page-header";
+import { usePageAdd } from "@/components/layout/page-add";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -63,6 +61,9 @@ export function VisitsSection({ enabled = true }: { enabled?: boolean }) {
     setSession((n) => n + 1);
   };
 
+  // The page's "Add" opens a new visit (`page-add.tsx`).
+  usePageAdd("visit", () => openSheet("new"));
+
   const upcoming = list.data?.upcoming ?? [];
   const past = list.data?.past ?? [];
 
@@ -84,10 +85,11 @@ export function VisitsSection({ enabled = true }: { enabled?: boolean }) {
   // of any kind — the rule the server replaced.
   const prepared = upcoming.find((encounter) => encounter.preparation);
 
+  // The empty state's one action; with visits on the page, the page header's
+  // "Add" is the way in.
   const addButton = canAddVisit ? (
     <Button
       type="button"
-      className="min-h-11"
       data-slot="visits-add"
       onClick={() => openSheet("new")}
     >
@@ -97,27 +99,7 @@ export function VisitsSection({ enabled = true }: { enabled?: boolean }) {
   ) : null;
 
   return (
-    <section aria-labelledby="visits-section-title" className="space-y-4">
-      <InHeaderSlot>
-        <PageHeader
-          titleId="visits-section-title"
-          title={t("encounters.sectionTitle")}
-          actions={
-            <>
-              <Button asChild variant="outline" className="min-h-11">
-                <Link href="/care/practitioners">
-                  <ContactRound className="size-4" aria-hidden />
-                  {t("practitioners.linkLabel")}
-                </Link>
-              </Button>
-              {/* The empty state carries the add action while there is no
-                  visit. */}
-              {!list.isPending && !list.isError && empty ? null : addButton}
-            </>
-          }
-        />
-      </InHeaderSlot>
-
+    <section aria-label={t("encounters.sectionTitle")} className="space-y-4">
       <TreatmentSeriesSection
         enabled={enabled}
         canAdd={canAddVisit}

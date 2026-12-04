@@ -146,7 +146,8 @@ describe("<VorsorgeSection> loading + empty", () => {
     expect(page).not.toContain(
       'href="/settings/notifications#vorsorge-reminders"',
     );
-    expect(page).toContain('href="/settings/layout/checkups"');
+    // The wrench is the page header's, which the page draws on every tab.
+    expect(page).not.toContain('href="/settings/layout/checkups"');
   });
 
   it("renders reminder cards once data lands", () => {

@@ -955,11 +955,19 @@ describe("a visit row's edit sheet", () => {
 
   it("keeps the add button for a WRITE delegate", () => {
     // The two answers are different questions and must not collapse into one.
+    // With visits on the page the add is the page header's (its rule is
+    // `careAddKinds`); the section's own stands in its empty state.
+    const seedEmpty = (client: QueryClient) => {
+      client.setQueryData(
+        queryKeys.encounterList(null, null, undefined, undefined),
+        { upcoming: [], past: [] },
+      );
+    };
     expect(
-      render(grant("write", ["profile"]), <VisitsSection />, seedList),
+      render(grant("write", ["profile"]), <VisitsSection />, seedEmpty),
     ).toContain('data-slot="visits-add"');
     expect(
-      render(grant("read", ["profile"]), <VisitsSection />, seedList),
+      render(grant("read", ["profile"]), <VisitsSection />, seedEmpty),
     ).not.toContain('data-slot="visits-add"');
   });
 
