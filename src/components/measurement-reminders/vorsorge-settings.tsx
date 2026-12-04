@@ -11,11 +11,10 @@
  * Settings > Notifications with the other reminders, persisted through the
  * reminder PATCH route.
  */
-import { EventChannelSwitches } from "@/components/settings/notification-channel-prefs";
 import { ArrowUpDown, LayoutGrid, ListChecks } from "lucide-react";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 
-import { Card, CardContent } from "@/components/ui/card";
+import { SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslations } from "@/lib/i18n/context";
@@ -104,15 +103,10 @@ export function VorsorgeSettings() {
 /**
  * The on/off switch of each preventive-care reminder. A reminder, so since
  * v1.44 it lives with the other reminders under Settings > Notifications
- * (`#vorsorge-reminders`, the wrapper there); the checkups page links
- * there.
+ * (`#vorsorge-reminders`); the checkups page links there. Which channel the
+ * reminders reach is chosen in the per-channel group.
  */
-export function VorsorgeReminderSwitchesCard({
-  isAuthenticated = false,
-}: {
-  /** Shows the checkup reminder's channel switches when there are several. */
-  isAuthenticated?: boolean;
-} = {}) {
+export function VorsorgeReminderSwitchesCard() {
   const { t } = useTranslations();
   const { data: reminders, isLoading } = useMeasurementReminders(true);
   const { update } = useMeasurementReminderMutations();
@@ -120,53 +114,47 @@ export function VorsorgeReminderSwitchesCard({
   const ordered = applyOrder(reminders ?? [], prefs.order, (r) => r.id);
 
   return (
-    <SettingsCard>
+    <SettingsCard flush id="vorsorge-reminders" className="scroll-mt-28">
       <SettingsCardHeader
+        rows
         icon={ListChecks}
         title={t("notifications.checkupReminders.title")}
-        description={t("notifications.checkupReminders.description")}
       />
-      <div>
-        {isLoading ? (
+      {isLoading ? (
+        <div className="border-border/70 border-t px-4 py-4 md:px-6">
           <Skeleton className="h-24 w-full" />
-        ) : (reminders?.length ?? 0) === 0 ? (
-          <EmptyState
-            variant="plain"
-            title={t("measurementReminders.manage.empty")}
-          />
-        ) : (
-          <Card>
-            <CardContent className="divide-border divide-y p-0">
-              {ordered.map((reminder) => (
-                <SwitchRow
-                  key={reminder.id}
-                  className="px-4 py-3"
-                  label={resolveLabel(reminder, t)}
-                  checked={reminder.enabled}
-                  onCheckedChange={(next) =>
-                    update.mutate(
-                      { id: reminder.id, body: { enabled: next } },
-                      {
-                        onSuccess: () =>
-                          toastWrittenOutcome("success", t("settings.saved")),
-                        onError: (failure) =>
-                          showErrorToast(t("settings.savingError"), {
-                            cause: failure,
-                          }),
-                      },
-                    )
-                  }
-                  disabled={update.isPending}
-                />
-              ))}
-            </CardContent>
-          </Card>
-        )}
-      </div>
-      <EventChannelSwitches
-        eventType="MEASUREMENT_REMINDER"
-        isAuthenticated={isAuthenticated}
-      />
+        </div>
+      ) : (reminders?.length ?? 0) === 0 ? (
+        <EmptyState
+          variant="plain"
+          className="border-border/70 border-t px-4 md:px-6"
+          title={t("measurementReminders.manage.empty")}
+        />
+      ) : (
+        <SettingRows>
+          {ordered.map((reminder) => (
+            <SwitchRow
+              key={reminder.id}
+              label={resolveLabel(reminder, t)}
+              checked={reminder.enabled}
+              onCheckedChange={(next) =>
+                update.mutate(
+                  { id: reminder.id, body: { enabled: next } },
+                  {
+                    onSuccess: () =>
+                      toastWrittenOutcome("success", t("settings.saved")),
+                    onError: (failure) =>
+                      showErrorToast(t("settings.savingError"), {
+                        cause: failure,
+                      }),
+                  },
+                )
+              }
+              disabled={update.isPending}
+            />
+          ))}
+        </SettingRows>
+      )}
     </SettingsCard>
   );
 }

@@ -5691,16 +5691,12 @@
         "channelsLink": "전송 채널",
         "displayHeading": "휴대폰에서",
         "elsewhere": {
-          "title": "해당 위치에서 설정",
           "doses": {
-            "title": "약 복용",
-            "link": "약 열기"
+            "title": "약 복용"
           }
         },
         "snooze": {
           "title": "나중에 알림",
-          "description": "복용 알림을 얼마나 미룰지 정해요.",
-          "label": "미루는 시간",
           "option": "{minutes}분",
           "saveError": "저장하지 못했어요. 다시 시도해 주세요"
         },
@@ -6409,11 +6405,8 @@
       "score": {
         "title": "건강 점수",
         "card": {
-          "title": "점수에 반영되는 항목",
-          "description": "여기서 따로 끄지 않으면, 기록하는 모든 항목이 점수에 반영돼요."
+          "title": "점수에 반영되는 항목"
         },
-        "threeAxes": "기록하는 것, 보여주는 것, 점수에 반영하는 것은 서로 다른 세 가지예요. 이 페이지는 마지막 하나만 바꿔요. 여기서 끈 항목도 계속 기록되고 HealthLog의 다른 곳에도 그대로 나오며, 점수만 움직이지 않아요.",
-        "recommendation": "건강 영역 세 개는 권장 사항이지 필수는 아니에요. 항목을 하나만 골라도 저장돼요. 더 좁은 점수도 같은 방식으로 계산되고, 카드에 몇 개 영역을 바탕으로 했는지 나와요.",
         "axis": {
           "countsFor": "{pillar} 점수에 반영"
         },
@@ -6423,9 +6416,7 @@
           "readFailed": "지난번 계산에서 이 항목을 읽지 못했어요."
         },
         "presets": {
-          "label": "시작 기준",
-          "all": "모든 항목",
-          "current": "저장된 선택"
+          "all": "모든 항목"
         },
         "save": "저장",
         "saved": "저장됨",
@@ -6439,13 +6430,11 @@
         },
         "notice": {
           "upgrade": {
-            "title": "무엇을 반영할지 직접 고를 수 있어요",
-            "body": "예전에는 켜 둔 모듈에 따라 건강 점수 반영 항목이 정해졌어요. 이제는 별도로 고르는 선택이고, 이 페이지에서 정해요. 이 기능이 생겼다고 점수가 바뀌지는 않았어요. 전과 똑같은 항목을 반영하고 있어요."
+            "title": "무엇을 반영할지 직접 고를 수 있어요"
           },
           "changed": {
             "title": "반영 항목을 바꿨어요",
-            "body": "{date}부터는 다른 항목 조합으로 점수를 계산해요. 그 전 날짜는 예전 조합으로 계산해서 서로 비교하지 않고, 비교 구간에서 변경 시점이 빠질 때까지 주간 변화는 멈춰 있어요. 각 항목의 자체 기록은 끊기지 않고 이어져요.",
-            "bodyUndated": "예전과 다른 항목 조합으로 점수를 계산해요. 변경 전 날짜는 예전 조합으로 계산해서 서로 비교하지 않고, 비교 구간에서 변경 시점이 빠질 때까지 주간 변화는 멈춰 있어요. 각 항목의 자체 기록은 끊기지 않고 이어져요."
+            "paused": "비교 구간에서 변경 시점이 빠질 때까지 주간 변화는 멈춰 있어요."
           },
           "composition": {
             "title": "반영 항목이 저절로 바뀌었어요",
@@ -6454,7 +6443,9 @@
           },
           "dismiss": "확인",
           "dismissError": "저장하지 못했어요. 다시 시도해 주세요."
-        }
+        },
+        "note": "꺼 둔 항목도 계속 기록되고 표시돼요.",
+        "guideLink": "계산 방식"
       },
       "access": {
         "title": "공유 접근"
@@ -6823,7 +6814,6 @@
       },
       "aboutMe": {
         "title": "나에 대해",
-        "description": "코치와 매일 브리핑이 내 데이터와 함께 참고하는 개인 맥락이에요.",
         "placeholder": "예: 교대 근무, 채식 식단, 무릎 부상, 하프 마라톤 준비 중…",
         "charCount": "{used} / {max, plural, other {#자}}",
         "clear": "지우기",
@@ -7361,7 +7351,6 @@
     "globalExcludedInjectionSitesHint": "약이 선호하더라도 용량을 기록할 때 추천하지 않고 선택도 막아요.",
     "sharing": {
       "createTitle": "새 공유 링크",
-      "createDescription": "링크는 읽기 전용이고 유효 기간이 있어요.",
       "label": "라벨",
       "labelPlaceholder": "예: 김 선생님, 건강검진",
       "range": "공유할 기록 기간(일)",
@@ -7412,7 +7401,6 @@
       "reselectReason": "이 링크는 선택한 적 없는 범위를 제공하고 있어서 닫았어요. 새로 만들고 담을 내용을 골라 주세요.",
       "reselectAction": "새 링크 만들기",
       "createDetail": "토큰은 만들 때 한 번만 보여줘요. 그때 저장해 두세요. 복구할 수 없어요.",
-      "activeDescription": "공유한 링크와 만료 시점, 열람 횟수를 보여줘요.",
       "revokedToast": "링크를 해지했어요.",
       "revokeFailed": "링크를 해지하지 못했어요."
     },
@@ -7678,47 +7666,30 @@
       },
       "whoHasAccess": {
         "title": "내 기록에 접근할 수 있는 사람",
-        "description": "내 기록으로 들어오는 모든 경로와, 각 경로를 확인하고 닫는 곳.",
         "doors": {
           "accounts": {
-            "title": "다른 계정",
-            "description": "이 서버에서 기록을 공유하는 사람과, 내가 관리하는 프로필의 보호자.",
-            "link": "공유 접근 열기"
+            "title": "다른 계정"
           },
           "shareLinks": {
-            "title": "공유 링크",
-            "description": "정한 날짜에 만료되는 진료용 리포트 읽기 전용 링크.",
-            "link": "링크 열기"
+            "title": "공유 링크"
           },
           "emergencyCard": {
-            "title": "응급 카드 링크",
-            "description": "응급 카드의 QR 링크.",
-            "link": "응급 카드 열기"
+            "title": "응급 카드 링크"
           },
           "careCalendar": {
-            "title": "건강 캘린더",
-            "description": "예약한 진료와 다가오는 검진·접종 일정이 담긴 캘린더 구독.",
-            "link": "건강 캘린더 열기"
+            "title": "건강 캘린더"
           },
           "cycleCalendar": {
-            "title": "주기 캘린더",
-            "description": "주기 날짜가 담긴 캘린더 구독.",
-            "link": "주기 설정 열기"
+            "title": "주기 캘린더"
           },
           "apiTokens": {
-            "title": "API 토큰",
-            "description": "앱과 스크립트가 내 데이터를 읽거나 쓰게 하는 토큰.",
-            "link": "API 토큰 열기"
+            "title": "API 토큰"
           },
           "mcp": {
-            "title": "MCP 커넥터",
-            "description": "내 기록에 연결한 AI 어시스턴트.",
-            "link": "MCP 커넥터 열기"
+            "title": "MCP 커넥터"
           },
           "sessions": {
-            "title": "로그인된 기기",
-            "description": "지금 내 계정에 로그인되어 있는 브라우저와 휴대폰.",
-            "link": "활성 세션 열기"
+            "title": "로그인된 기기"
           }
         }
       }
@@ -7822,11 +7793,10 @@
     },
     "glucoseReference": {
       "title": "혈당 참고 구간",
-      "description": "혈당 측정값을 어떤 구간에 견줘 판단할지 정해요.",
       "enable": "당뇨 목표 구간 사용",
-      "explainer": "꺼두면 측정값을 일반 비당뇨 참고 구간에 견줘 판단해요. 켜면 ADA Standards of Care의 더 좁은 혈당 목표 구간에 견줘 판단하고, 코치도 그 구간을 근거로 혈당 이야기를 해요. 아래에서 직접 정한 목표가 있으면 그게 우선해요.",
-      "disclaimer": "기준 범위만 고르는 설정이며 진단이 아니고 측정값에서 추론되지도 않아요. 나에게 맞는 목표는 의료진과 상의하세요.",
-      "error": "설정을 저장하지 못했어요."
+      "disclaimer": "기준 범위만 고르는 설정이며 진단이 아니고 측정값에서 추론되지도 않아요.",
+      "error": "설정을 저장하지 못했어요.",
+      "guideLink": "두 가지 구간"
     },
     "dangerZoneDetail": "계정과 로그인에 쓰는 인증 정보는 그대로 남아요.",
     "deleteAccountCardDetail": "되돌릴 수 없어요.",
@@ -9820,7 +9790,6 @@
   },
   "notifications": {
     "title": "채널별 알림",
-    "eventColumn": "이벤트",
     "loadError": "알림 설정을 불러오지 못했어요.",
     "channelDisabled": "사용 안 함",
     "admin": {
@@ -9847,7 +9816,6 @@
     },
     "moodReminder": {
       "title": "매일 기분 알림",
-      "description": "그날 기분을 기록하지 않았을 때 정해둔 시각에 가볍게 알려줘요.",
       "toggleAria": "매일 기분 알림 켜고 끄기",
       "enabledToast": "기분 알림을 켰어요.",
       "disabledToast": "기분 알림을 껐어요.",
@@ -9858,9 +9826,7 @@
     },
     "coachNudge": {
       "title": "능동 코치",
-      "description": "데이터에 코치를 볼 만한 신호가 보이면 먼저 알려줘요.",
       "toggleAria": "능동 코치 알림 켜고 끄기",
-      "groupsLabel": "주제",
       "groupMedication": "복약",
       "groupVitals": "바이탈",
       "groupRoutine": "루틴",
@@ -9876,7 +9842,6 @@
     },
     "lowStock": {
       "title": "재고 부족 알림",
-      "description": "남은 양이 이 기준보다 적으면 매일 알려줘요.",
       "toggleAria": "재고 부족 알림 켜고 끄기",
       "daysLabel": "알림 기준 (일)",
       "daysAria": "재고 부족 기준일 선택",
@@ -9886,8 +9851,7 @@
       "savedToast": "재고 부족 기준을 저장했어요",
       "enabledToast": "재고 부족 알림을 켰어요.",
       "disabledToast": "재고 부족 알림을 껐어요.",
-      "saveError": "저장하지 못했어요. 다시 시도해 주세요.",
-      "medicationsLink": "복약으로 이동"
+      "saveError": "저장하지 못했어요. 다시 시도해 주세요."
     },
     "eventMedicationReminder": "복약 알림",
     "eventMedicationReminderDesc": "예정된 복용 시각마다 보내요.",
@@ -9977,15 +9941,13 @@
     },
     "content": {
       "title": "알림의 건강 수치",
-      "description": "알림에 아침 점수 같은 수치를 표시할지 정합니다.",
-      "toggleAria": "알림에 건강 수치 표시",
+      "description": "그러면 수치가 잠금 화면에도 표시돼요.",
       "detailedToast": "이제 알림에 건강 수치가 포함됩니다.",
       "genericToast": "이제 알림에 건강 수치가 포함되지 않습니다.",
       "saveError": "저장하지 못했어요. 나중에 다시 시도해 주세요."
     },
     "checkupReminders": {
-      "title": "검진 리마인더",
-      "description": "검진 리마인더를 개별로 켜거나 끕니다."
+      "title": "검진 리마인더"
     },
     "eventBackupHealth": "백업 상태",
     "eventBackupHealthDesc": "백업이 멈추거나 뒤처지거나 다시 정상으로 돌아오면 보내요. 관리자에게만 보내요.",
@@ -12301,7 +12263,6 @@
   "records": {
     "aiInclusion": {
       "cardTitle": "AI 프로필 접근",
-      "cardDescription": "코치와 종합 브리핑이 사용할 수 있는 건강 프로필 항목을 골라 주세요.",
       "sectionAboutMe": "나에 대해",
       "sectionConditions": "만성 질환",
       "sectionAllergies": "알레르기와 불내성",
@@ -12452,7 +12413,6 @@
     },
     "conditions": {
       "cardTitle": "기저 질환",
-      "cardDescription": "만성 질환과 코치가 지켜보는 항목이에요.",
       "conditionsLabel": "만성 질환",
       "focusLabel": "코치가 지켜보는 항목",
       "loadError": "질환 정보를 불러오지 못했어요.",
@@ -12461,7 +12421,6 @@
     },
     "emergency": {
       "cardTitle": "응급 정보",
-      "cardDescription": "응급 구조자가 가장 먼저 봐야 할 정보예요: 혈액형, 연락처, 사전의향서.",
       "bloodType": "혈액형",
       "organDonor": "장기 기증",
       "advanceDirective": "사전의향서",
@@ -12502,7 +12461,6 @@
     },
     "life": {
       "cardTitle": "생활 환경",
-      "cardDescription": "흡연, 음주, 활동, 일, 습관과 목표를 날짜와 함께, 모두 선택적으로 기록해요.",
       "loadError": "생활 환경을 불러오지 못했어요.",
       "noAnswer": "응답 안 함",
       "yes": "예",
@@ -12690,7 +12648,6 @@
       },
       "screening": {
         "cardTitle": "검진 안내",
-        "cardDescription": "생활 환경에서 나온 안내로, 기준과 그 기준을 만든 나라를 함께 보여 줘요.",
         "noReminder": "안내일 뿐이에요. 알림이 필요하면 직접 만들어 주세요.",
         "source": "출처 {source}",
         "titles": {
@@ -13816,7 +13773,6 @@
     },
     "invite": {
       "title": "다른 사람 초대",
-      "description": "상대가 수락하기 전에는 아무것도 공유되지 않아요.",
       "needsAccount": "상대방에게는 이 인스턴스의 HealthLog 계정이 필요하며, 초대는 설정 > 공유 접근에서 확인할 수 있습니다.",
       "identifierLabel": "사용자 이름 또는 이메일",
       "identifierPlaceholder": "로그인에 쓰는 이름",
@@ -13860,7 +13816,6 @@
     },
     "given": {
       "title": "내 기록을 열 수 있는 사람",
-      "description": "끝난 권한도 목록에 남아서, 누가 언제 가지고 있었는지 언제든 볼 수 있어요.",
       "emptyTitle": "내 기록을 열 수 있는 사람이 없어요",
       "loadError": "목록을 불러오지 못했어요.",
       "revoke": "권한 종료",
@@ -13873,7 +13828,6 @@
     },
     "received": {
       "title": "내가 열 수 있는 기록",
-      "description": "초대는 수락하기 전까지 아무 권한도 주지 않아요.",
       "emptyTitle": "나에게 기록을 공유한 사람이 없어요",
       "loadError": "목록을 불러오지 못했어요.",
       "accept": "수락",
@@ -13884,12 +13838,10 @@
       "renounce": "권한 반납",
       "renounceTitle": "{name} 님의 기록 권한을 반납할까요?",
       "renounceBody": "곧바로 권한이 사라져요. 상대는 언제든 다시 초대할 수 있어요.",
-      "renounceConfirm": "반납",
-      "detail": "언제든 권한을 반납할 수 있어요."
+      "renounceConfirm": "반납"
     },
     "activity": {
       "title": "내 기록을 연 내역",
-      "description": "다른 사람이 내 기록을 연 모든 순간이에요.",
       "retention": "최근 {days, plural, other {#일치예요}}. 더 오래된 항목은 삭제돼요.",
       "emptyTitle": "내 기록을 연 사람이 없어요",
       "loadError": "활동 내역을 불러오지 못했어요.",
@@ -13916,7 +13868,6 @@
     },
     "managed": {
       "title": "내가 돌보는 기록",
-      "description": "자기 로그인이 없는 건강 기록이에요.",
       "explainer": "관리 프로필은 직접 로그인하지 않는 사람의 건강 기록이에요. 아이나 내가 돌보는 사람이요. 로그인도 이메일 주소도 없고, 내가 첫 보호자가 돼요. 보호자는 나중에 더 추가할 수 있고, 보호자 누구나 그 기록으로 전환해 최신 상태로 유지할 수 있어요.",
       "nameLabel": "이름",
       "namePlaceholder": "이 기록을 알아볼 이름",
@@ -14270,7 +14221,8 @@
       "notificationsTitle": "내 알림 설정하기",
       "notificationsBody": "지금까지 이 기록의 알림은 기록을 관리하던 사람들에게 갔습니다. 이제 알림 채널을 추가하면 바로 나에게 옵니다.",
       "notificationsAction": "알림 설정 열기"
-    }
+    },
+    "guideLink": "공유 방식 알아보기"
   },
   "encounters": {
     "kind": {

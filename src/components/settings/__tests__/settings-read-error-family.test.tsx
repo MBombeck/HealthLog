@@ -55,7 +55,7 @@ import { HealthConnectRemoteCard } from "../import-panel/health-connect-remote-c
 import { RecordFileImportSource } from "../import-panel/record-file-import-card";
 import { FitImportSource } from "../import-panel/fit-import-card";
 import { HealthConnectImportSource } from "../import-panel/health-connect-import-card";
-import { DoseSnoozeCard } from "../dose-snooze-card";
+import { DoseSnoozeRow } from "../dose-snooze-card";
 
 function renderCard(node: React.ReactNode) {
   return renderToStaticMarkup(
@@ -74,7 +74,7 @@ const cases: Array<[string, () => React.ReactNode]> = [
   // 1.49.0: the folder import showed an empty card, the file imports a
   // silent status, and the snooze setting its default as if it were stored.
   ["HealthConnectRemoteCard", () => <HealthConnectRemoteCard />],
-  ["DoseSnoozeCard", () => <DoseSnoozeCard isAuthenticated />],
+  ["DoseSnoozeRow", () => <DoseSnoozeRow isAuthenticated />],
 ];
 
 describe("settings read-error family — a read failure is foreground and recoverable", () => {

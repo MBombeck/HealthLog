@@ -91,7 +91,6 @@ export function ManagedProfileCard() {
         anchor="managed-profiles"
         icon={UserRoundCog}
         title={t("recordSharing.managed.title")}
-        description={t("recordSharing.managed.description")}
       />
       <div className="space-y-4">
         {profiles.length > 0 && (

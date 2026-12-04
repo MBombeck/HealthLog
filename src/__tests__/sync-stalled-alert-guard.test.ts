@@ -29,7 +29,7 @@ import { readSource } from "./helpers/source-files";
 const ALERTS_HEADING = 't("settings.sections.notifications.alerts.heading")';
 const SECTION = readSource(
   "src/components/settings/notifications-section.tsx",
-  [ALERTS_HEADING, "<EventSwitchCard"],
+  [ALERTS_HEADING, "<EventSwitchRow"],
 );
 
 /** The JSX of the `<section>` whose heading is the Alerts heading. */
@@ -47,12 +47,9 @@ describe("SYNC_STALLED", () => {
   it("sits in the Alerts group as a switch card", () => {
     const group = alertsGroup();
     const card = group.match(
-      /<EventSwitchCard[^>]*eventType="SYNC_STALLED"[^>]*\/>/,
+      /<EventSwitchRow[^>]*eventType="SYNC_STALLED"[^>]*\/>/,
     );
-    expect(
-      card,
-      "no EventSwitchCard for SYNC_STALLED in Alerts",
-    ).not.toBeNull();
+    expect(card, "no EventSwitchRow for SYNC_STALLED in Alerts").not.toBeNull();
     expect(card![0]).toMatch(/anchor="sync-stalled"/);
     // Once, nowhere else on the page.
     expect(SECTION.split('eventType="SYNC_STALLED"')).toHaveLength(2);

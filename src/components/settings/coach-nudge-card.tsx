@@ -12,18 +12,19 @@
  * of it rides the same `coach` sub-object of the prefs blob; the cron
  * resolves it via `resolveCoachNudgePrefs`.
  *
- * Mirrors `<MoodReminderCard>` (optimistic switch, auto-clearing inline
- * status line, NativeSelect for the enum pref).
+ * Optimistic switches, an auto-clearing status line, and the frequency as a
+ * row value.
  */
-import { EventChannelSwitches } from "@/components/settings/notification-channel-prefs";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageCircleHeart } from "lucide-react";
 
 import { Switch } from "@/components/ui/switch";
 import { SwitchRow } from "@/components/ui/switch-row";
-import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { CARD_STATUS_LINE } from "@/components/settings/_card-note";
+import { RowValueSelect } from "@/components/ui/row-value";
+import { SettingRow, SettingRows } from "@/components/ui/setting-row";
+import { cn } from "@/lib/utils";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { useTranslations } from "@/lib/i18n/context";
@@ -198,14 +199,17 @@ export function CoachNudgeCard({
   return (
     <SettingsCard
       as="section"
+      flush
+      id="coach-nudge"
+      className="scroll-mt-28"
       aria-labelledby="settings-coach-nudge-title"
       data-testid="settings-coach-nudge-card"
     >
       <SettingsCardHeader
+        rows
         icon={MessageCircleHeart}
         title={t("notifications.coachNudge.title")}
         titleId="settings-coach-nudge-title"
-        description={t("notifications.coachNudge.description")}
         status={
           <Switch
             checked={enabled}
@@ -216,14 +220,10 @@ export function CoachNudgeCard({
         }
       />
       {enabled && (
-        <div className="space-y-3">
-          <p className="text-sm font-medium">
-            {t("notifications.coachNudge.groupsLabel")}
-          </p>
+        <SettingRows>
           {GROUP_FIELDS.map((field) => (
             <SwitchRow
               key={field}
-              className="min-h-11"
               label={t(GROUP_I18N[field].label)}
               data-testid={`coach-nudge-group-${field}`}
               checked={resolved[field]}
@@ -231,38 +231,35 @@ export function CoachNudgeCard({
               disabled={!isAuthenticated || saving}
             />
           ))}
-          {/* Stacked on a phone: at 16 px touch type the longest option
-              ("At most every two weeks") plus the label no longer fits one
-              row inside a 390 px card. */}
-          <div className="flex min-h-11 flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-            <Label htmlFor="coach-nudge-frequency">
-              {t("notifications.coachNudge.frequencyLabel")}
-            </Label>
-            <NativeSelect
-              id="coach-nudge-frequency"
-              className="sm:w-auto"
-              value={resolved.nudgeFrequency}
-              disabled={!isAuthenticated || saving}
-              onChange={(e) =>
-                patchCoach(
-                  {
-                    nudgeFrequency: e.target.value as "weekly" | "biweekly",
-                  },
-                  null,
-                )
-              }
-              aria-label={t("notifications.coachNudge.frequencyAria")}
-            >
-              <option value="weekly">
-                {t("notifications.coachNudge.frequencyWeekly")}
-              </option>
-              <option value="biweekly">
-                {t("notifications.coachNudge.frequencyBiweekly")}
-              </option>
-            </NativeSelect>
-          </div>
-          {/* v1.25.0 — opt-in for AI-composed nudge copy. Off by default: the
-              deterministic warm template is the baseline and the fail-closed
+          <SettingRow
+            label={t("notifications.coachNudge.frequencyLabel")}
+            labelFor="coach-nudge-frequency"
+            trailing={
+              <RowValueSelect
+                id="coach-nudge-frequency"
+                value={resolved.nudgeFrequency}
+                disabled={!isAuthenticated || saving}
+                onChange={(e) =>
+                  patchCoach(
+                    {
+                      nudgeFrequency: e.target.value as "weekly" | "biweekly",
+                    },
+                    null,
+                  )
+                }
+                aria-label={t("notifications.coachNudge.frequencyAria")}
+              >
+                <option value="weekly">
+                  {t("notifications.coachNudge.frequencyWeekly")}
+                </option>
+                <option value="biweekly">
+                  {t("notifications.coachNudge.frequencyBiweekly")}
+                </option>
+              </RowValueSelect>
+            }
+          />
+          {/* Opt-in for AI-composed nudge copy. Off by default: the
+              deterministic template is the baseline and the fail-closed
               fallback; this only lets the model phrase the nudge when a
               provider is healthy. */}
           <SwitchRow
@@ -274,25 +271,21 @@ export function CoachNudgeCard({
             disabled={!isAuthenticated || saving}
             aria-label={t("notifications.coachNudge.aiComposedAria")}
           />
-        </div>
+        </SettingRows>
       )}
       {msg && (
         <p
           role="status"
           aria-live="polite"
-          className={
-            msgType === "error"
-              ? "text-destructive mt-3 text-sm"
-              : "text-muted-foreground mt-3 text-sm"
-          }
+          className={cn(
+            CARD_STATUS_LINE,
+            "border-border/70 border-t",
+            msgType === "error" ? "text-destructive" : "text-muted-foreground",
+          )}
         >
           {msg}
         </p>
       )}
-      <EventChannelSwitches
-        eventType="COACH_NUDGE"
-        isAuthenticated={isAuthenticated}
-      />
     </SettingsCard>
   );
 }

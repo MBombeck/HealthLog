@@ -5691,16 +5691,12 @@
         "channelsLink": "Canali di recapito",
         "displayHeading": "Sul telefono",
         "elsewhere": {
-          "title": "Impostati dove appartengono",
           "doses": {
-            "title": "Assunzioni di farmaci",
-            "link": "Apri i farmaci"
+            "title": "Assunzioni di farmaci"
           }
         },
         "snooze": {
           "title": "Ricordamelo più tardi",
-          "description": "Di quanto viene rinviato un promemoria della dose.",
-          "label": "Rinvia di",
           "option": "{minutes} min",
           "saveError": "Impossibile salvare. Riprova"
         },
@@ -6409,11 +6405,8 @@
       "score": {
         "title": "Punteggio di salute",
         "card": {
-          "title": "Cosa conta per il tuo punteggio",
-          "description": "Ogni pilastro che registri conta, a meno che tu non dica diversamente qui."
+          "title": "Cosa conta per il tuo punteggio"
         },
-        "threeAxes": "Registrare, mostrare e contare sono tre cose diverse. Questa pagina cambia solo l'ultima. Un pilastro che disattivi qui continua a essere registrato e resta visibile ovunque in HealthLog, smette solo di muovere il numero.",
-        "recommendation": "Tre ambiti di salute sono il consiglio, non un requisito: qualsiasi selezione con almeno un pilastro viene salvata. Un punteggio più ristretto viene calcolato allo stesso modo e indica sulla scheda su quanti ambiti si basa.",
         "axis": {
           "countsFor": "Conta {pillar} nel punteggio"
         },
@@ -6423,9 +6416,7 @@
           "readFailed": "Questo pilastro non è stato letto nell'ultimo calcolo."
         },
         "presets": {
-          "label": "Punto di partenza",
-          "all": "Tutti i pilastri",
-          "current": "La tua selezione salvata"
+          "all": "Tutti i pilastri"
         },
         "save": "Salva",
         "saved": "Salvato",
@@ -6439,13 +6430,11 @@
         },
         "notice": {
           "upgrade": {
-            "title": "Ora sei tu a decidere cosa conta",
-            "body": "Quali pilastri contassero nel tuo punteggio di salute dipendeva prima dai moduli che avevi attivi. Ora è una scelta a parte, e la fai qui. Il tuo numero non si è mosso con questo cambiamento: conta ancora esattamente quello che contava prima."
+            "title": "Ora sei tu a decidere cosa conta"
           },
           "changed": {
             "title": "Hai cambiato cosa conta",
-            "body": "Dal {date} il tuo punteggio è calcolato su un insieme di pilastri diverso. I giorni precedenti vengono dall'insieme vecchio, quindi i due non vengono confrontati e la variazione settimanale resta sospesa finché la finestra di confronto non ha superato il cambiamento. Lo storico di ogni singolo pilastro prosegue senza interruzioni.",
-            "bodyUndated": "Il tuo punteggio è calcolato su un insieme di pilastri diverso da prima. I giorni precedenti vengono dall'insieme vecchio, quindi i due non vengono confrontati e la variazione settimanale resta sospesa finché la finestra di confronto non ha superato il cambiamento. Lo storico di ogni singolo pilastro prosegue senza interruzioni."
+            "paused": "La variazione settimanale resta sospesa finché la finestra di confronto non ha superato il cambiamento."
           },
           "composition": {
             "title": "Cosa conta è cambiato da sé",
@@ -6454,7 +6443,9 @@
           },
           "dismiss": "Ho capito",
           "dismissError": "Non è stato possibile salvare. Riprova."
-        }
+        },
+        "note": "I pilastri disattivati continuano a essere registrati e mostrati.",
+        "guideLink": "Come viene calcolato"
       },
       "access": {
         "title": "Accesso condiviso"
@@ -6823,7 +6814,6 @@
       },
       "aboutMe": {
         "title": "Su di me",
-        "description": "Contesto personale che il Coach e il briefing giornaliero leggono insieme ai tuoi dati.",
         "placeholder": "Es. lavoro a turni, dieta vegetariana, infortunio al ginocchio, allenamento per una mezza maratona…",
         "charCount": "{used} / {max, plural, one {# carattere} other {# caratteri}}",
         "clear": "Svuota",
@@ -7361,7 +7351,6 @@
     "globalExcludedInjectionSitesHint": "Mai proposti e rifiutati alla registrazione, anche se un farmaco li preferisce.",
     "sharing": {
       "createTitle": "Nuovo link di condivisione",
-      "createDescription": "Il link è di sola lettura e a tempo.",
       "label": "Etichetta",
       "labelPlaceholder": "es. Dott. Rossi, controllo annuale",
       "range": "Giorni di cronologia",
@@ -7412,7 +7401,6 @@
       "reselectReason": "Questo link mostrava un ambito che nessuno aveva scelto, perciò è stato chiuso. Creane uno nuovo e scegli cosa deve contenere.",
       "reselectAction": "Crea un sostituto",
       "createDetail": "Il token viene mostrato una sola volta alla creazione: salvalo subito, non può essere recuperato.",
-      "activeDescription": "I link che hai condiviso, quando scadono e quante volte sono stati aperti.",
       "revokedToast": "Link revocato.",
       "revokeFailed": "Impossibile revocare il link."
     },
@@ -7678,47 +7666,30 @@
       },
       "whoHasAccess": {
         "title": "Chi può accedere alla tua cartella",
-        "description": "Ogni accesso alla tua cartella, e dove vederlo e chiuderlo.",
         "doors": {
           "accounts": {
-            "title": "Altri account",
-            "description": "Le persone di questo server con cui condividi la cartella, e le persone responsabili dei profili che gestisci.",
-            "link": "Apri l’accesso condiviso"
+            "title": "Altri account"
           },
           "shareLinks": {
-            "title": "Link per i medici",
-            "description": "Link in sola lettura al tuo referto medico che scadono nel giorno che scegli.",
-            "link": "Apri i link"
+            "title": "Link per i medici"
           },
           "emergencyCard": {
-            "title": "Link della tessera di emergenza",
-            "description": "Il link QR della tua tessera di emergenza.",
-            "link": "Apri la tessera di emergenza"
+            "title": "Link della tessera di emergenza"
           },
           "careCalendar": {
-            "title": "Calendario della salute",
-            "description": "Un abbonamento al calendario con le visite prenotate e le scadenze di cura in arrivo.",
-            "link": "Apri il calendario della salute"
+            "title": "Calendario della salute"
           },
           "cycleCalendar": {
-            "title": "Calendario del ciclo",
-            "description": "Un abbonamento al calendario con le date del tuo ciclo.",
-            "link": "Apri le impostazioni del ciclo"
+            "title": "Calendario del ciclo"
           },
           "apiTokens": {
-            "title": "Token API",
-            "description": "Token con cui app e script leggono o scrivono i tuoi dati.",
-            "link": "Apri i token API"
+            "title": "Token API"
           },
           "mcp": {
-            "title": "Connettore MCP",
-            "description": "Gli assistenti IA che hai collegato alla tua cartella.",
-            "link": "Apri il connettore MCP"
+            "title": "Connettore MCP"
           },
           "sessions": {
-            "title": "Dispositivi connessi",
-            "description": "Browser e telefoni connessi al tuo account in questo momento.",
-            "link": "Apri le sessioni attive"
+            "title": "Dispositivi connessi"
           }
         }
       }
@@ -7822,11 +7793,10 @@
     },
     "glucoseReference": {
       "title": "Banda di riferimento della glicemia",
-      "description": "La banda con cui vengono valutati i tuoi valori glicemici.",
       "enable": "Usa la banda obiettivo per il diabete",
-      "explainer": "Disattivato, i valori vengono valutati con la banda di riferimento generale non diabetica. Attivato, vengono valutati con la banda obiettivo glicemica più stretta degli ADA Standards of Care, e il Coach fonda su quella banda le sue osservazioni sulla glicemia. I tuoi valori obiettivo personalizzati qui sotto hanno comunque la precedenza.",
-      "disclaimer": "Questo sceglie solo una fascia di riferimento: non è una diagnosi e non viene mai dedotta da una misurazione; quali obiettivi valgono per te è una domanda per il tuo medico.",
-      "error": "Non è stato possibile salvare l'impostazione."
+      "disclaimer": "Questo sceglie solo una fascia di riferimento: non è una diagnosi e non viene mai dedotta da una misurazione.",
+      "error": "Non è stato possibile salvare l'impostazione.",
+      "guideLink": "Le due bande"
     },
     "dangerZoneDetail": "Il tuo account e le credenziali con cui accedi restano.",
     "deleteAccountCardDetail": "Questa azione non può essere annullata.",
@@ -9820,7 +9790,6 @@
   },
   "notifications": {
     "title": "Notifiche per canale",
-    "eventColumn": "Evento",
     "loadError": "Impossibile caricare le impostazioni di notifica.",
     "channelDisabled": "Disabilitato",
     "admin": {
@@ -9847,7 +9816,6 @@
     },
     "moodReminder": {
       "title": "Promemoria quotidiano dell’umore",
-      "description": "Promemoria leggero all’orario che scegli se non hai ancora registrato l’umore di oggi.",
       "toggleAria": "Attiva o disattiva il promemoria quotidiano dell’umore",
       "enabledToast": "Promemoria dell’umore attivato.",
       "disabledToast": "Promemoria dell’umore disattivato.",
@@ -9858,9 +9826,7 @@
     },
     "coachNudge": {
       "title": "Coach proattivo",
-      "description": "Si fa sentire quando i tuoi dati suggeriscono di consultare il Coach.",
       "toggleAria": "Attiva o disattiva gli avvisi proattivi del Coach",
-      "groupsLabel": "Temi",
       "groupMedication": "Terapia",
       "groupVitals": "Parametri vitali",
       "groupRoutine": "Routine",
@@ -9876,7 +9842,6 @@
     },
     "lowStock": {
       "title": "Avviso scorte basse",
-      "description": "Segnala ogni giorno una scorta che copre meno giorni di questa soglia.",
       "toggleAria": "Attiva o disattiva gli avvisi di scorte basse",
       "daysLabel": "Avvisa sotto (giorni)",
       "daysAria": "Seleziona la soglia delle scorte in giorni",
@@ -9886,8 +9851,7 @@
       "savedToast": "Soglia delle scorte salvata",
       "enabledToast": "Avvisi di scorte basse attivati.",
       "disabledToast": "Avvisi di scorte basse disattivati.",
-      "saveError": "Salvataggio non riuscito. Riprova.",
-      "medicationsLink": "Vai ai tuoi farmaci"
+      "saveError": "Salvataggio non riuscito. Riprova."
     },
     "eventMedicationReminder": "Promemoria farmaco",
     "eventMedicationReminderDesc": "Inviato a ogni orario di dose programmato.",
@@ -9977,15 +9941,13 @@
     },
     "content": {
       "title": "Valori di salute nelle notifiche",
-      "description": "Se una notifica può mostrare valori come il tuo punteggio del mattino.",
-      "toggleAria": "Mostra i valori di salute nelle notifiche",
+      "description": "I valori compaiono allora anche nella schermata di blocco.",
       "detailedToast": "Le notifiche ora includono valori di salute.",
       "genericToast": "Le notifiche non includono più valori di salute.",
       "saveError": "Impossibile salvare. Riprova più tardi."
     },
     "checkupReminders": {
-      "title": "Promemoria dei controlli",
-      "description": "Attiva o disattiva i singoli promemoria dei controlli."
+      "title": "Promemoria dei controlli"
     },
     "eventBackupHealth": "Stato dei backup",
     "eventBackupHealthDesc": "Quando un backup si ferma, resta indietro o torna a funzionare. Inviato solo agli amministratori.",
@@ -12301,7 +12263,6 @@
   "records": {
     "aiInclusion": {
       "cardTitle": "Accesso dell'IA al profilo",
-      "cardDescription": "Scegli quali parti del tuo profilo sanitario possono usare il Coach e i riepiloghi completi.",
       "sectionAboutMe": "Informazioni personali",
       "sectionConditions": "Patologie croniche",
       "sectionAllergies": "Allergie e intolleranze",
@@ -12452,7 +12413,6 @@
     },
     "conditions": {
       "cardTitle": "Patologie preesistenti",
-      "cardDescription": "Patologie croniche e ciò che il Coach deve tenere d'occhio.",
       "conditionsLabel": "Patologie croniche",
       "focusLabel": "Cosa tiene d'occhio il Coach",
       "loadError": "Impossibile caricare le tue patologie.",
@@ -12461,7 +12421,6 @@
     },
     "emergency": {
       "cardTitle": "Informazioni di emergenza",
-      "cardDescription": "Ciò che serve subito ai soccorritori: gruppo sanguigno, contatti, disposizioni.",
       "bloodType": "Gruppo sanguigno",
       "organDonor": "Donatore di organi",
       "advanceDirective": "Disposizioni anticipate di trattamento",
@@ -12502,7 +12461,6 @@
     },
     "life": {
       "cardTitle": "Circostanze di vita",
-      "cardDescription": "Fumo, alcol, attività, lavoro, abitudini e obiettivi, datati e tutti facoltativi.",
       "loadError": "Impossibile caricare le tue circostanze di vita.",
       "noAnswer": "Nessuna risposta",
       "yes": "Sì",
@@ -12690,7 +12648,6 @@
       },
       "screening": {
         "cardTitle": "Indicazioni di screening",
-        "cardDescription": "Dalle tue circostanze di vita, con la regola e il paese da cui proviene.",
         "noReminder": "È solo un'indicazione; se vuoi un promemoria, crealo tu.",
         "source": "Fonte {source}",
         "titles": {
@@ -13816,7 +13773,6 @@
     },
     "invite": {
       "title": "Invita qualcuno",
-      "description": "Nulla viene condiviso finché non accetta.",
       "needsAccount": "La persona ha bisogno di un proprio account HealthLog su questa istanza e troverà l'invito in Impostazioni > Accesso condiviso.",
       "identifierLabel": "Nome utente o e-mail",
       "identifierPlaceholder": "Il nome con cui accede",
@@ -13860,7 +13816,6 @@
     },
     "given": {
       "title": "Chi può aprire la mia cartella",
-      "description": "Gli accessi terminati restano in elenco, così vedi sempre chi li ha avuti e quando.",
       "emptyTitle": "Nessun altro può aprire la tua cartella",
       "loadError": "Non è stato possibile caricare l'elenco.",
       "revoke": "Termina accesso",
@@ -13873,7 +13828,6 @@
     },
     "received": {
       "title": "Cartelle che posso aprire",
-      "description": "Un invito non ti dà nulla finché non lo accetti.",
       "emptyTitle": "Nessuno ha condiviso una cartella con te",
       "loadError": "Non è stato possibile caricare l'elenco.",
       "accept": "Accetta",
@@ -13884,12 +13838,10 @@
       "renounce": "Restituisci",
       "renounceTitle": "Restituire la cartella di {name}?",
       "renounceBody": "Perdi l'accesso subito. Quella persona può invitarti di nuovo quando vuole.",
-      "renounceConfirm": "Restituisci",
-      "detail": "Puoi restituire l'accesso quando vuoi."
+      "renounceConfirm": "Restituisci"
     },
     "activity": {
       "title": "Quando è stata aperta la mia cartella",
-      "description": "Ogni volta che qualcun altro ha aperto la tua cartella.",
       "retention": "Copre {days, plural, =1 {l'ultimo giorno} other {gli ultimi # giorni}}. Le voci più vecchie vengono eliminate.",
       "emptyTitle": "Nessuno ha aperto la tua cartella",
       "loadError": "Non è stato possibile caricare l'attività.",
@@ -13916,7 +13868,6 @@
     },
     "managed": {
       "title": "Profili di cui ti occupi",
-      "description": "Cartelle sanitarie senza credenziali proprie.",
       "explainer": "Un profilo gestito è una cartella sanitaria per qualcuno che non accede da sé, come un bambino o una persona di cui ti prendi cura. Non ha credenziali né indirizzo e-mail, e tu ne diventi la prima persona responsabile. Più avanti puoi aggiungerne altre, e ognuna può entrare nella cartella per tenerla aggiornata.",
       "nameLabel": "Nome",
       "namePlaceholder": "Il nome con cui riconoscerai questa cartella",
@@ -14270,7 +14221,8 @@
       "notificationsTitle": "Imposta i tuoi promemoria",
       "notificationsBody": "Finora i promemoria di questa cartella arrivavano alle persone che la tenevano. D'ora in poi arrivano a te, appena aggiungi un canale di notifica.",
       "notificationsAction": "Apri le notifiche"
-    }
+    },
+    "guideLink": "Come funziona la condivisione"
   },
   "encounters": {
     "kind": {
