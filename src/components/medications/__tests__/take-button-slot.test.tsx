@@ -1,7 +1,7 @@
 /**
- * The take button names the slot it records, and says when the take would
- * be early: a tap at 06:30 on an 08:00 dose used to read a plain "Take",
- * with nothing to tell that the dose was not open yet.
+ * The take button records the slot the card shows and reads "Take" whether
+ * the dose is due or still ahead: an early take is not called out on the
+ * card, its toast names the dose it counted for.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -50,8 +50,7 @@ afterEach(() => {
 
 describe("the take button's slot", () => {
   // The button keeps its one word on every slot, as on the detail page; the
-  // slot's time stands on the card's next-dose line, and before the window
-  // of a pinned dose opens the word itself says the take is early.
+  // slot's time stands on the card's next-dose line.
   it("keeps the one word and says nothing more while the dose is due", () => {
     const now = new Date("2026-11-21T08:10:00.000Z");
     vi.setSystemTime(now);
@@ -61,20 +60,14 @@ describe("the take button's slot", () => {
     expect(html).not.toContain("data-early");
   });
 
-  it("says the take would be early before the dose window opens", () => {
+  it("reads the same before the dose window opens, bound to the slot", () => {
     const now = new Date("2026-11-21T06:30:00.000Z");
     vi.setSystemTime(now);
     const slot = cardTakeSlot(dose("upcoming"), SLOT, now);
-    expect(slot?.earlyFrom?.toISOString()).toBe("2026-11-21T07:00:00.000Z");
+    expect(slot).toEqual({ at: new Date(SLOT), binding: "pinned" });
     const html = render(slot);
-    // The button says it; no line stands above the pair.
-    expect(html).toMatch(/data-early="true"[^>]*>Take early<\/button>/);
-    expect(html).not.toContain('data-slot="medication-intake-early"');
-  });
-
-  it("is not early once the window opened, even on a fetched pending dose", () => {
-    const now = new Date("2026-11-21T07:30:00.000Z");
-    expect(cardTakeSlot(dose("upcoming"), SLOT, now)?.earlyFrom).toBeNull();
+    expect(html).toMatch(/>Take<\/button>/);
+    expect(html).not.toMatch(/early/i);
   });
 
   it("keeps the one word for a slot that is not today", () => {
@@ -82,7 +75,6 @@ describe("the take button's slot", () => {
     vi.setSystemTime(now);
     const html = render({
       at: new Date(SLOT),
-      earlyFrom: null,
       binding: "pinned",
     });
     expect(html).toMatch(/>Take<\/button>/);
@@ -98,8 +90,8 @@ describe("the take button's slot", () => {
  * At noon "Take (07:00 PM)" posted the evening slot as `scheduledFor`; the
  * server does not bind a named slot ahead of the take, filed an extra dose,
  * and the card said "taken" while the 19:00 dose stayed open. Every take
- * now carries a binding the server honours, the one that would not count
- * says so on the button, and a pinned early take says so under the pair.
+ * now carries a binding the server honours, and the one that would not
+ * count says so on the button.
  */
 describe("the take button counts for the slot it names", () => {
   const EVENING = "2026-11-21T19:00:00.000Z";
@@ -135,19 +127,23 @@ describe("the take button counts for the slot it names", () => {
     const { cardIntakeBody } =
       await import("@/components/medications/use-medication-intake");
     const slotAt = new Date(EVENING);
-    expect(
-      cardIntakeBody(false, { at: slotAt, earlyFrom: null, binding: "slot" }),
-    ).toEqual({ skipped: false, scheduledFor: EVENING });
-    expect(
-      cardIntakeBody(false, { at: slotAt, earlyFrom: null, binding: "pinned" }),
-    ).toEqual({ skipped: false, forceSlotInstant: EVENING });
-    expect(
-      cardIntakeBody(false, { at: slotAt, earlyFrom: null, binding: "extra" }),
-    ).toEqual({ skipped: false, extraDose: true });
+    expect(cardIntakeBody(false, { at: slotAt, binding: "slot" })).toEqual({
+      skipped: false,
+      scheduledFor: EVENING,
+    });
+    expect(cardIntakeBody(false, { at: slotAt, binding: "pinned" })).toEqual({
+      skipped: false,
+      forceSlotInstant: EVENING,
+    });
+    expect(cardIntakeBody(false, { at: slotAt, binding: "extra" })).toEqual({
+      skipped: false,
+      extraDose: true,
+    });
     // A skip names the slot it skips, whatever a take would do.
-    expect(
-      cardIntakeBody(true, { at: slotAt, earlyFrom: null, binding: "extra" }),
-    ).toEqual({ skipped: true, scheduledFor: EVENING });
+    expect(cardIntakeBody(true, { at: slotAt, binding: "extra" })).toEqual({
+      skipped: true,
+      scheduledFor: EVENING,
+    });
   });
 
   it("says a take far ahead logs an extra dose, before the tap", () => {
@@ -161,12 +157,11 @@ describe("the take button counts for the slot it names", () => {
     expect(html).not.toMatch(/Take \(/);
   });
 
-  it("says the early opening when the take is pinned to the slot", () => {
+  it("keeps the one word when the take is pinned to the slot", () => {
     const now = at("16:00");
     vi.setSystemTime(now);
     const html = render(cardTakeSlot(evening("upcoming"), EVENING, now));
-    expect(html).toMatch(/>Take early<\/button>/);
-    // When the window opens stays on the button, as its title.
-    expect(html).toContain('title="Early: this dose is due from');
+    expect(html).toMatch(/>Take<\/button>/);
+    expect(html).not.toMatch(/early|title=/i);
   });
 });

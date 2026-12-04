@@ -2779,7 +2779,6 @@
       "removedMany": "Удалено {count, plural, one {# доза} few {# дозы} many {# доз} other {# дозы}}",
       "action": {
         "take": "Принять",
-        "takeEarly": "Принять раньше",
         "skip": "Пропустить",
         "later": "Позже",
         "snooze": "Напомнить позже ({minutes} мин)",
@@ -2801,8 +2800,7 @@
         "snoozedUntil": "Напоминание отложено до {time}"
       },
       "snoozedToast": "{name}: напомним в {time}",
-      "snoozeFailed": "Не удалось отложить {name}. Попробуйте ещё раз",
-      "earlyHint": "Рано: эту дозу нужно принять с {time}."
+      "snoozeFailed": "Не удалось отложить {name}. Попробуйте ещё раз"
     },
     "intakeForm": {
       "title": "Записать приём",
