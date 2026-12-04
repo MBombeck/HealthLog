@@ -23,7 +23,6 @@ export default function InsightsBodyTemperaturePage() {
       chartKey="bodyTemperature"
       i18nPrefix="insights.bodyTemperature"
       explainerMetric="bodyTemperature"
-      color="var(--chart-3)"
       emptyStateIcon={<Thermometer className="size-6" />}
       emptyStateCtaType="BODY_TEMPERATURE"
       coachPrefill={t("insights.bodyTemperature.coachPrefill")}

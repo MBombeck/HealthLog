@@ -16,6 +16,7 @@ import {
   applyDisplayTransform,
   getQuantityTransform,
 } from "@/lib/measurements/display-transform";
+import { richTooltipContent } from "./chart-tooltip";
 
 /**
  * Workout elevation profile — a small cumulative-distance / altitude
@@ -88,19 +89,14 @@ export function WorkoutElevationChart({
             allowDecimals={false}
           />
           <Tooltip
-            contentStyle={{
-              backgroundColor: "var(--card)",
-              border: "1px solid var(--border)",
-              borderRadius: "0.5rem",
-              fontSize: "0.875rem",
-            }}
-            labelFormatter={(d) =>
-              `${fmt.number(Number(d), 2)} ${distance.displayUnit}`
-            }
-            formatter={(value) => [
-              `${Math.round(Number(value))} ${elevation.displayUnit}`,
-              t("insights.workouts.detail.elevationTitle"),
-            ]}
+            content={richTooltipContent({
+              label: (d) =>
+                `${fmt.number(Number(d), 2)}\u00a0${distance.displayUnit}`,
+              formatter: (value) => [
+                `${Math.round(Number(value))}\u00a0${elevation.displayUnit}`,
+                t("insights.workouts.detail.elevationTitle"),
+              ],
+            })}
           />
           <Area
             type="monotone"

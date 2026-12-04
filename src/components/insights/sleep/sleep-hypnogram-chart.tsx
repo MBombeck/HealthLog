@@ -251,7 +251,7 @@ export function SleepHypnogramChart({
               y1={span.lane - 0.4}
               y2={span.lane + 0.4}
               fill={STAGE_COLORS[span.stage]}
-              fillOpacity={hasLines ? 0.55 : 0.9}
+              fillOpacity={hasLines ? 0.7 : 0.9}
               stroke="none"
               ifOverflow="extendDomain"
             />

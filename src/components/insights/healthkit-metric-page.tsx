@@ -83,8 +83,6 @@ export interface HealthKitMetricPageProps {
    * measure, instead of hiding the second behind the first.
    */
   primaryMeasureLabel?: string;
-  /** Line colour of the fallback measure's own chart; defaults to `color`. */
-  fallbackColor?: `var(--${string})`;
   /** The InsightMetric key used by `useInsightsAnalytics()`. */
   insightMetric: InsightMetric;
   /** The chart-overlay slot id. */
@@ -96,13 +94,6 @@ export interface HealthKitMetricPageProps {
    * sub-key off the prefix.
    */
   i18nPrefix: string;
-  /**
-   * Single canonical colour for the chart line. Typed as a `var(--…)`
-   * template so pages can only pass a theme token (`"var(--success)"`),
-   * never a raw hex — raw stock hex ignores both themes and every future
-   * token retune (see UI standards, colour token rules).
-   */
-  color: `var(--${string})`;
   /**
    * Unit suffix the chart renders next to the value. Optional: for a type
    * with a registered metric/imperial transform (weight-class, temperature,
@@ -244,11 +235,9 @@ export function HealthKitMetricPage({
   fallbackMeasurementType,
   fallbackMeasureLabel,
   primaryMeasureLabel,
-  fallbackColor,
   insightMetric,
   chartKey,
   i18nPrefix,
-  color,
   unit,
   unitKey,
   yAxisUnit,
@@ -498,7 +487,6 @@ export function HealthKitMetricPage({
               : t(`${i18nPrefix}.chartTitle`)
         }
         titleIcon={statIcon}
-        colors={[color]}
         unit={resolvedUnit}
         yAxisUnit={resolvedYAxisUnit}
         valueBands={resolvedBands}
@@ -520,7 +508,6 @@ export function HealthKitMetricPage({
               : t(`${i18nPrefix}.chartTitle`)
           }
           titleIcon={statIcon}
-          colors={[fallbackColor ?? color]}
           unit={resolvedUnit}
           yAxisUnit={resolvedYAxisUnit}
           compareBaseline={compareBaseline}
