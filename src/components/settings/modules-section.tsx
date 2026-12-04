@@ -161,7 +161,7 @@ export function ModulesSection() {
           onOpenChange={setReadinessOpen}
         />
       </SettingsCard>
-      <SettingsCardNote>
+      <SettingsCardNote reason="operation" slot="modules-toggle-note">
         {t("settings.sections.modules.toggleable.description")}
       </SettingsCardNote>
     </SettingsCardWithNote>

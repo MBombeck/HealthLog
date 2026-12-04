@@ -214,7 +214,9 @@ export function AssistantSection() {
           />
         </SettingRows>
       </SettingsCard>
-      <SettingsCardNote>{t("admin.assistant.description")}</SettingsCardNote>
+      <SettingsCardNote reason="operation" slot="admin-assistant-note">
+        {t("admin.assistant.description")}
+      </SettingsCardNote>
     </SettingsCardWithNote>
   );
 }

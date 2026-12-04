@@ -84,7 +84,7 @@ export function WorkoutRoutesCard() {
           />
         ) : null}
       </SettingsCard>
-      <SettingsCardNote>
+      <SettingsCardNote reason="safety" slot="workout-routes-note">
         {t("settings.privacy.workoutRoutes.detail")}
       </SettingsCardNote>
     </SettingsCardWithNote>

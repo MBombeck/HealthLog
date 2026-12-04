@@ -211,18 +211,37 @@ async function measureCards(page: import("@playwright/test").Page) {
       const cardBox = card.getBoundingClientRect();
       const cardStyle = getComputedStyle(card);
       const cardInnerLeft = cardBox.left + parseFloat(cardStyle.paddingLeft);
+      // `SettingRows` in a padded card runs to the card's edges and hands the
+      // inset to its rows, so its reading edge is the first row's text
+      // column, not the container's own box.
+      const textColumnLeft = (
+        body: HTMLElement,
+        style: CSSStyleDeclaration,
+      ) => {
+        const row =
+          parseFloat(style.paddingLeft) > 0 &&
+          body.matches('[data-slot="setting-rows"]')
+            ? body.querySelector<HTMLElement>("[data-setting-row]")
+            : null;
+        return row
+          ? row.getBoundingClientRect().left +
+              parseFloat(getComputedStyle(row).paddingLeft)
+          : body.getBoundingClientRect().left;
+      };
       // The rows form: a padded header over rows that run edge to edge, the
-      // line between them the rows' own (the import cards). Its step is that
-      // line, so the gap is zero rather than the padded card's gap.
+      // line between them the rows' own (the import cards, and every card
+      // whose header is a row itself, `data-rows`). Its step is that line,
+      // so the gap is zero rather than the padded card's gap.
       const rows =
         parseFloat(cardStyle.paddingTop) === 0 &&
-        next.matches('[data-slot="list-group"], details[data-fold]') &&
+        (header.hasAttribute("data-rows") ||
+          next.matches('[data-slot="list-group"], details[data-fold]')) &&
         parseFloat(getComputedStyle(next).borderTopWidth) > 0;
       out.push({
         gap:
           next.getBoundingClientRect().top -
           header.getBoundingClientRect().bottom,
-        bodyInset: next.getBoundingClientRect().left - cardInnerLeft,
+        bodyInset: textColumnLeft(next, cardStyle) - cardInnerLeft,
         rows,
       });
     }
@@ -234,8 +253,9 @@ async function measureCards(page: import("@playwright/test").Page) {
  * Row rhythm inside a `divide-y` list card, per card on the page.
  *
  * A list card is recognised by its own shape rather than by a class name:
- * three or more direct children, no card header among them, and a divider on
- * every seam between them. That is the ledger pattern wherever it is written,
+ * three or more direct children (or three or more rows of a `SettingRows`
+ * that is the card's whole content), no card header among them, and a
+ * divider on every seam between them. That is the ledger pattern wherever it is written,
  * and the three-row floor keeps a header-plus-one-bordered-block card — which
  * claim 2 already owns — out of this one.
  *
@@ -250,7 +270,14 @@ async function measureListCards(page: import("@playwright/test").Page) {
     const out: { slot: string; topInset: number; rowGaps: number[] }[] = [];
     for (const card of document.querySelectorAll('[data-slot="card"]')) {
       if (card.querySelector(":scope > header")) continue;
-      const rows = Array.from(card.children) as HTMLElement[];
+      // A card that is nothing but `SettingRows` is the same ledger one
+      // level down: its rows are the container's children.
+      const only =
+        card.children.length === 1 &&
+        card.firstElementChild?.matches('[data-slot="setting-rows"]')
+          ? card.firstElementChild
+          : card;
+      const rows = Array.from(only.children) as HTMLElement[];
       if (rows.length < 3) continue;
       // Tailwind writes the divider on the top edge of every row but the
       // first, or on the bottom edge of every row but the last, depending on

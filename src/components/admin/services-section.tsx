@@ -63,7 +63,7 @@ export function ServicesSection() {
           />
         </SettingRows>
       </SettingsCard>
-      <SettingsCardNote>
+      <SettingsCardNote reason="operation" slot="admin-services-note">
         {t("admin.servicesGlobalDescription")}
       </SettingsCardNote>
     </SettingsCardWithNote>
