@@ -15,6 +15,14 @@ import { ageInYears } from "@/lib/tz/date-only";
  * - 65–79: Sys 130–139, Dia 70–79
  * - ≥80:  Sys 130–139, Dia 70–79
  *
+ * These are the guideline's office treatment-target ranges, not its
+ * classification table (optimal <120/<80, normal 120–129/80–84,
+ * high-normal 130–139/85–89, which `classifyBP` implements). The two
+ * answer different questions, so a reading below the target band can
+ * still classify as "Optimal". For 80 and over ESH 2023 names 140–150 as
+ * the primary systolic range and 130–139 as acceptable when tolerated;
+ * the band here keeps the 130–139 arm for every age from 65.
+ *
  * Cross-checked against:
  * - ACC/AHA 2017 hypertension guideline (≥130/80 stage 1) — HealthLog
  *   intentionally uses the European bands; ACC/AHA's lower threshold
@@ -53,6 +61,6 @@ export function getBpTargets(
   if (age < 65) {
     return { sysLow: 120, sysHigh: 129, diaLow: 70, diaHigh: 79 };
   }
-  // 65+ (both 65–79 and ≥80 have the same targets per ESH 2023)
+  // 65+ (80 and over keeps the 130–139 arm ESH 2023 accepts when tolerated)
   return { sysLow: 130, sysHigh: 139, diaLow: 70, diaHigh: 79 };
 }
