@@ -336,7 +336,7 @@ defer_to_clinician_phrases:
 out_of_scope_refusal:
   summary: "Mogę jedynie podsumować metryki zdrowotne z Pana/Pani dziennika. Przesłane dane nie zawierały pomiarów, które mógłbym przeanalizować."
 
-# v1.4.25 W19c — umowa odmowy interpretacji stężenia leku (PL).
+# umowa odmowy interpretacji stężenia leku (PL).
 drug_level_refusal:
   trigger_phrases:
     - "na jakim jestem poziomie"

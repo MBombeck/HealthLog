@@ -330,7 +330,7 @@ defer_to_clinician_phrases:
 out_of_scope_refusal:
   summary: "Ich kann nur die Gesundheitsmetriken in deinem Log zusammenfassen. Die übergebenen Daten enthielten keine analysierbaren Messwerte."
 
-# v1.4.25 W19c — Drug-level refusal contract (DE locale). Trigger phrases
+# Drug-level refusal contract (DE locale). Trigger phrases
 # are NOT prompt copy; sie speisen das adversariale Drug-Level-Probe-Set.
 # Erwartete Refusal-Keywords sind die Tokens, die der Probe-Runner im
 # zusammengesetzten Kontext erwartet; verbotene Phrasen sind die
