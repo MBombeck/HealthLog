@@ -94,15 +94,20 @@ export async function measureHorizontalOverflow(
 
     // An element whose ancestor (below `root`) scrolls or clips is contained by
     // design — the UI standards' "wide content scrolls in its own container".
+    // An absolutely positioned element is clipped only by a scroller at or
+    // above its containing block: one in between does not hold it, which is
+    // how a visually hidden label inside the score row widened the page.
     const absorbedByAncestor = (el: Element): boolean => {
+      const absolute = getComputedStyle(el).position === "absolute";
+      const block = absolute ? (el as HTMLElement).offsetParent : null;
+      let reachedBlock = !absolute;
       let n = el.parentElement;
       while (n && n !== root) {
+        if (n === block) reachedBlock = true;
         const ox = getComputedStyle(n).overflowX;
         if (
-          ox === "auto" ||
-          ox === "scroll" ||
-          ox === "hidden" ||
-          ox === "clip"
+          reachedBlock &&
+          (ox === "auto" || ox === "scroll" || ox === "hidden" || ox === "clip")
         )
           return true;
         n = n.parentElement;
@@ -163,13 +168,58 @@ function formatReport(label: string, report: OverflowReport): string {
 }
 
 /**
+ * Absolutely positioned elements inside a sideways scroller whose containing
+ * block lies outside it. The scroller does not clip them, so they lay out at
+ * their static position in the page's own scroll area: a visually hidden
+ * label in the third tile of the score row sat 67 px past the screen edge and
+ * the page panned sideways. Whether one lands off-screen depends on the data
+ * (how many tiles, which label is shortened), so the sweep asserts the shape
+ * rather than waiting for a record that happens to show it.
+ */
+export async function findEscapingPositioned(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const scrolls = (el: Element) => {
+      const ox = getComputedStyle(el).overflowX;
+      return ox === "auto" || ox === "scroll";
+    };
+    const describe = (el: Element): string => {
+      const slot = el.getAttribute("data-slot");
+      const cls = (el.getAttribute("class") ?? "").trim().split(/\s+/);
+      return `${el.tagName.toLowerCase()}${slot ? `[data-slot="${slot}"]` : ""}${
+        cls[0] ? `.${cls.slice(0, 4).join(".")}` : ""
+      }`;
+    };
+    const found: string[] = [];
+    for (const el of Array.from(document.querySelectorAll("body *"))) {
+      if (getComputedStyle(el).position !== "absolute") continue;
+      const block = (el as HTMLElement).offsetParent;
+      // Not rendered (inside a `display: none` subtree).
+      if (!block) continue;
+      for (let n = el.parentElement; n && n !== block; n = n.parentElement) {
+        if (n === document.body || n.id === "main-content") break;
+        if (!scrolls(n)) continue;
+        found.push(`${describe(el)} escapes ${describe(n)}`);
+        break;
+      }
+    }
+    return Array.from(new Set(found));
+  });
+}
+
+/**
  * Assert the page does not scroll sideways — neither the document nor the
- * `AuthShell` `<main>` scroll container.
+ * `AuthShell` `<main>` scroll container — and that nothing positioned slips
+ * out of a sideways scroller.
  */
 export async function expectNoHorizontalOverflow(
   page: Page,
   label: string,
 ): Promise<void> {
+  const escaping = await findEscapingPositioned(page);
+  expect(
+    escaping,
+    `${label}: positioned element(s) outside their scroller's clip; make the scroller \`relative\``,
+  ).toEqual([]);
   const report = await measureHorizontalOverflow(page);
   const message = formatReport(label, report);
 

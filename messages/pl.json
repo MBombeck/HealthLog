@@ -2779,7 +2779,6 @@
       "removedMany": "Usunięto {count, plural, one {# dawkę} few {# dawki} many {# dawek} other {# dawki}}",
       "action": {
         "take": "Przyjmij",
-        "takeEarly": "Przyjmij wcześniej",
         "skip": "Pomiń",
         "later": "Później",
         "snooze": "Przypomnij później ({minutes} min)",
@@ -2801,8 +2800,7 @@
         "snoozedUntil": "Przypomnienie odłożone do {time}"
       },
       "snoozedToast": "{name}: przypomnienie o {time}",
-      "snoozeFailed": "Nie udało się odłożyć {name}. Spróbuj ponownie",
-      "earlyHint": "Wcześnie: ta dawka przypada od {time}."
+      "snoozeFailed": "Nie udało się odłożyć {name}. Spróbuj ponownie"
     },
     "intakeForm": {
       "title": "Zarejestruj przyjęcie",

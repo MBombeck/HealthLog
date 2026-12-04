@@ -143,13 +143,12 @@ export function cardDisplayedSlot(
 }
 
 /**
- * The slot a take records, when the dose opens if that take is early, and
- * how the take binds to it by the one take rule (`./take-rule`).
+ * The slot a take records and how the take binds to it by the one take rule
+ * (`./take-rule`). An early take is not marked: the control reads "Take" as
+ * for a due dose, and the toast after the tap names the dose it counted for.
  */
 export interface TakeSlot {
   at: Date;
-  /** When the dose's window opens, while a take now would be early. */
-  earlyFrom: Date | null;
   /**
    * `slot` and `pinned` count the take for `at`; `extra` files it as an
    * extra dose, which the control says before the tap.
@@ -158,11 +157,9 @@ export interface TakeSlot {
 }
 
 /**
- * The take button's slot: {@link cardDisplayedSlot}, the opening of the dose
- * window while the resolved dose on that slot is still pending (so the button
- * can say the take would be early), and what a take now does for it. A dose
- * already due, overdue or missed counts by its named slot; a pending one is
- * measured by the take rule, so a tap at noon on an evening dose never says
+ * The take button's slot: {@link cardDisplayedSlot} and what a take now
+ * does for it. A dose already due, overdue or missed counts by its named
+ * slot; a pending one is measured by the take rule, so a tap at noon on an evening dose never says
  * "Take (07:00 PM)" and files an extra dose. Null without a slot.
  */
 export function cardTakeSlot(
@@ -174,14 +171,11 @@ export function cardTakeSlot(
   if (!at) return null;
   const state = liveDoseState(dose, now);
   const onThisSlot = ms(dose?.targetAt) === at.getTime();
-  const dueAt = ms(dose?.dueAt);
-  const early = state === "pending" && onThisSlot && dueAt !== null;
   const open =
     onThisSlot &&
     (state === "due" || state === "overdue" || state === "missed");
   return {
     at,
-    earlyFrom: early ? new Date(dueAt) : null,
     binding: open ? "slot" : pendingBinding(at, now),
   };
 }
