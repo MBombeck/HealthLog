@@ -154,7 +154,9 @@ describe("the take button counts for the slot it names", () => {
     vi.setSystemTime(now);
     const html = render(cardTakeSlot(evening("upcoming"), EVENING, now));
     expect(html).toContain("Take an extra dose");
-    expect(html).toContain('data-slot="medication-intake-extra"');
+    // The label says it; no line under the buttons repeats it.
+    expect(html).not.toContain('data-slot="medication-intake-extra"');
+    expect(html.trimEnd().endsWith("</button></div></div></div>")).toBe(true);
     expect(html).not.toMatch(/Take \(/);
   });
 

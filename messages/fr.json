@@ -1663,7 +1663,7 @@
     "autoMarkTaken": {
       "label": "Enregistrer les prises automatiquement",
       "helper": "HealthLog enregistre chaque dose prévue comme prise à son heure. Vous pouvez toujours modifier ou sauter une dose à la main. Aucun rappel n'est envoyé.",
-      "cardHint": "Enregistré automatiquement",
+      "badge": "Automatique",
       "enabledToast": "Les prises sont désormais enregistrées automatiquement",
       "disabledToast": "Les prises ne sont plus enregistrées automatiquement",
       "toggleFailed": "Impossible de modifier l'enregistrement automatique."
@@ -2784,6 +2784,7 @@
       "action": {
         "take": "Prendre",
         "skip": "Sauter",
+        "later": "Plus tard",
         "snooze": "Me le rappeler plus tard ({minutes} min)",
         "undo": "Annuler",
         "takeFor": "Prendre {name}",
@@ -2804,8 +2805,7 @@
       },
       "snoozedToast": "{name} : rappel à {time}",
       "snoozeFailed": "Impossible de reporter {name}. Réessayez",
-      "earlyHint": "En avance : cette dose est prévue à partir de {time}.",
-      "extraHint": "Compte comme dose supplémentaire, pas pour la dose de {time}."
+      "earlyHint": "En avance : cette dose est prévue à partir de {time}."
     },
     "intakeForm": {
       "title": "Saisir une prise",
@@ -2832,7 +2832,7 @@
     "phaseOrangeHint": "Un rappel que la dose est en retard, ce délai après la fin de la plage.",
     "phaseRedHint": "Passé ce délai après la plage, la dose compte comme manquée.",
     "filter": {
-      "searchPlaceholder": "Rechercher un médicament…",
+      "searchPlaceholder": "Rechercher un médicament",
       "searchLabel": "Rechercher des médicaments",
       "clearSearch": "Effacer la recherche",
       "treatmentPeriod": "Période de traitement",

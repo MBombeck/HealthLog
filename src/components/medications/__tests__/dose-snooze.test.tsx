@@ -69,7 +69,7 @@ describe("pickSnoozeRows", () => {
 });
 
 describe("the card's snooze", () => {
-  it("names the length in the label", () => {
+  it("folds the snooze into the left button of the pair", () => {
     const html = render({
       minutes: 30,
       snoozedUntil: null,
@@ -77,8 +77,12 @@ describe("the card's snooze", () => {
       busy: false,
       snooze: () => {},
     });
-    expect(html).toContain('data-slot="medication-intake-snooze"');
-    expect(html).toContain("Remind me later (30\u00a0min)");
+    // "Later" opens the two ways to put the dose off (snooze, skip); the
+    // menu itself only exists once opened.
+    expect(html).toContain('data-slot="medication-intake-later"');
+    expect(html).toMatch(/>Later<\/button>/);
+    expect(html).toContain('data-slot="medication-intake-take"');
+    expect(html).not.toContain('data-slot="medication-intake-skip"');
   });
 
   it("shows the snoozed state instead of the action", () => {

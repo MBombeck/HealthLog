@@ -1663,7 +1663,7 @@
     "autoMarkTaken": {
       "label": "Zapisuj przyjęcia automatycznie",
       "helper": "HealthLog zapisuje każdą zaplanowaną dawkę jako przyjętą o jej porze. Nadal możesz ręcznie zmienić lub pominąć dawkę. Przypomnienia nie są wysyłane.",
-      "cardHint": "Zapisywane automatycznie",
+      "badge": "Automatycznie",
       "enabledToast": "Przyjęcia są teraz zapisywane automatycznie",
       "disabledToast": "Przyjęcia nie są już zapisywane automatycznie",
       "toggleFailed": "Nie udało się zmienić automatycznego zapisu."
@@ -2784,6 +2784,7 @@
       "action": {
         "take": "Przyjmij",
         "skip": "Pomiń",
+        "later": "Później",
         "snooze": "Przypomnij później ({minutes} min)",
         "undo": "Cofnij",
         "takeFor": "Przyjmij {name}",
@@ -2804,8 +2805,7 @@
       },
       "snoozedToast": "{name}: przypomnienie o {time}",
       "snoozeFailed": "Nie udało się odłożyć {name}. Spróbuj ponownie",
-      "earlyHint": "Wcześnie: ta dawka przypada od {time}.",
-      "extraHint": "Liczy się jako dodatkowa dawka, nie jako dawka z {time}."
+      "earlyHint": "Wcześnie: ta dawka przypada od {time}."
     },
     "intakeForm": {
       "title": "Zarejestruj przyjęcie",
@@ -2832,7 +2832,7 @@
     "phaseOrangeHint": "Przypomnienie, że dawka jest po terminie, tyle po końcu okna.",
     "phaseRedHint": "Po tylu od końca okna dawka liczy się jako nieprzyjęta.",
     "filter": {
-      "searchPlaceholder": "Szukaj leku…",
+      "searchPlaceholder": "Szukaj leku",
       "searchLabel": "Szukaj leków",
       "clearSearch": "Wyczyść wyszukiwanie",
       "treatmentPeriod": "Okres leczenia",

@@ -1663,7 +1663,7 @@
     "autoMarkTaken": {
       "label": "Doses automatisch registreren",
       "helper": "HealthLog registreert elke geplande dosis op het geplande tijdstip als ingenomen. Je kunt een dosis nog steeds handmatig wijzigen of overslaan. Er worden geen herinneringen verstuurd.",
-      "cardHint": "Automatisch geregistreerd",
+      "badge": "Automatisch",
       "enabledToast": "Doses worden nu automatisch geregistreerd",
       "disabledToast": "Doses worden niet meer automatisch geregistreerd",
       "toggleFailed": "Automatisch registreren kon niet worden gewijzigd."
@@ -2784,6 +2784,7 @@
       "action": {
         "take": "Innemen",
         "skip": "Overslaan",
+        "later": "Later",
         "snooze": "Later herinneren ({minutes} min)",
         "undo": "Ongedaan maken",
         "takeFor": "{name} innemen",
@@ -2804,8 +2805,7 @@
       },
       "snoozedToast": "{name}: herinnering om {time}",
       "snoozeFailed": "{name} kon niet worden uitgesteld. Probeer het opnieuw",
-      "earlyHint": "Vroeg: deze dosis is vanaf {time} aan de beurt.",
-      "extraHint": "Telt als extra dosis, niet voor de dosis van {time}."
+      "earlyHint": "Vroeg: deze dosis is vanaf {time} aan de beurt."
     },
     "intakeForm": {
       "title": "Inname vastleggen",
@@ -2832,7 +2832,7 @@
     "phaseOrangeHint": "Een herinnering dat de dosis te laat is, zo lang na het einde van het venster.",
     "phaseRedHint": "Zo lang na het venster telt de dosis als gemist.",
     "filter": {
-      "searchPlaceholder": "Medicijn zoeken…",
+      "searchPlaceholder": "Medicijn zoeken",
       "searchLabel": "Medicijnen zoeken",
       "clearSearch": "Zoekopdracht wissen",
       "treatmentPeriod": "Behandelperiode",

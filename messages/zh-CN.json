@@ -1663,7 +1663,7 @@
     "autoMarkTaken": {
       "label": "自动记录服药",
       "helper": "HealthLog 会在计划时间把每次服药记为已服。你仍可手动修改或跳过某次服药。不会发送提醒。",
-      "cardHint": "自动记录",
+      "badge": "自动",
       "enabledToast": "现在会自动记录服药",
       "disabledToast": "不再自动记录服药",
       "toggleFailed": "无法更改自动记录设置。"
@@ -2784,6 +2784,7 @@
       "action": {
         "take": "服用",
         "skip": "跳过",
+        "later": "稍后",
         "snooze": "稍后提醒我（{minutes}分钟）",
         "undo": "撤销",
         "takeFor": "服用{name}",
@@ -2804,8 +2805,7 @@
       },
       "snoozedToast": "{name}：将于 {time} 再次提醒",
       "snoozeFailed": "无法延后{name}的提醒。请重试",
-      "earlyHint": "提前：这次剂量从 {time} 起才到期。",
-      "extraHint": "计为额外一次，不计入 {time} 那次。"
+      "earlyHint": "提前：这次剂量从 {time} 起才到期。"
     },
     "intakeForm": {
       "title": "记录服药",
@@ -2832,7 +2832,7 @@
     "phaseOrangeHint": "提醒这次服药已逾期，即窗口结束后这么久。",
     "phaseRedHint": "超过窗口这么久之后，这次服药算作漏服。",
     "filter": {
-      "searchPlaceholder": "搜索药物……",
+      "searchPlaceholder": "搜索药物",
       "searchLabel": "搜索药物",
       "clearSearch": "清除搜索",
       "treatmentPeriod": "疗程期间",

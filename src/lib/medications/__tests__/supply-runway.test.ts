@@ -488,7 +488,9 @@ describe("cardLowStockRunwayDays", () => {
     expect(cardLowStockRunwayDays({ schedules: daily, thresholds })).toBeNull();
   });
 
-  it("shows 0 when recorded containers are used up", () => {
+  it("shows no line when recorded containers are used up", () => {
+    // Nobody entered the next container: no supply is being tracked, and
+    // "≈ 0 days" on a medication taken every day would be false.
     expect(
       cardLowStockRunwayDays({
         stockDosesRemaining: 0,
@@ -496,7 +498,7 @@ describe("cardLowStockRunwayDays", () => {
         schedules: daily,
         thresholds,
       }),
-    ).toBe(0);
+    ).toBeNull();
     // A payload without the server's runway falls back to the estimate.
     expect(
       cardLowStockRunwayDays({
@@ -504,7 +506,7 @@ describe("cardLowStockRunwayDays", () => {
         schedules: daily,
         thresholds,
       }),
-    ).toBe(0);
+    ).toBeNull();
   });
 
   it("stays quiet above the trigger, for as-needed and with the alert off", () => {
