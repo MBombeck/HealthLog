@@ -6,8 +6,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
-import { FieldGroup } from "@/components/ui/field-group";
-import { NativeSelect } from "@/components/ui/native-select";
+import { RowValueSelect } from "@/components/ui/row-value";
+import { SettingRow } from "@/components/ui/setting-row";
 import { useAuth } from "@/hooks/use-auth";
 import type { TimeFormatPreference } from "@/lib/format-locale";
 import { storeTimeFormat } from "@/lib/time-format";
@@ -80,18 +80,22 @@ export function TimeFormatSelect({
   }
 
   return (
-    <FieldGroup htmlFor={id} label={t("settings.timeFormat.title")}>
-      <NativeSelect
-        id={id}
-        data-testid="settings-time-format-select"
-        value={value}
-        disabled={!isAuthenticated || mutation.isPending}
-        onChange={(e) => handleSelect(e.target.value as TimeFormatPreference)}
-      >
-        <option value="AUTO">{t("settings.timeFormat.auto")}</option>
-        <option value="H24">{t("settings.timeFormat.h24")}</option>
-        <option value="H12">{t("settings.timeFormat.h12")}</option>
-      </NativeSelect>
-    </FieldGroup>
+    <SettingRow
+      label={t("settings.timeFormat.title")}
+      labelFor={id}
+      trailing={
+        <RowValueSelect
+          id={id}
+          data-testid="settings-time-format-select"
+          value={value}
+          disabled={!isAuthenticated || mutation.isPending}
+          onChange={(e) => handleSelect(e.target.value as TimeFormatPreference)}
+        >
+          <option value="AUTO">{t("settings.timeFormat.auto")}</option>
+          <option value="H24">{t("settings.timeFormat.h24")}</option>
+          <option value="H12">{t("settings.timeFormat.h12")}</option>
+        </RowValueSelect>
+      }
+    />
   );
 }

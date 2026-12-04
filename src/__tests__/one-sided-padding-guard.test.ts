@@ -31,8 +31,6 @@ const RESERVES: Record<string, string> = {
     "the sheet header, under the close button",
   "components/medications/sections/api-tokens-row.tsx: p-3 pr-10":
     "a token's code block, under its copy button",
-  "components/settings/coach-conversations-memory-card.tsx: p-1.5 pl-3":
-    "a list row whose text starts at the row inset and whose icon buttons bring their own",
 };
 
 const LITERAL_RE = /"([^"\n]*)"|`([^`]*)`/g;

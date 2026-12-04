@@ -315,7 +315,7 @@ export function EnvironmentSection() {
     backfillStart || home?.since?.slice(0, 10) || "";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Home location */}
       <SettingsCard>
         <SettingsCardHeader
@@ -323,9 +323,6 @@ export function EnvironmentSection() {
           icon={MapPin}
           title={t("settings.sections.environment.home.title")}
         />
-        <p className="text-sm leading-relaxed">
-          {t("settings.sections.environment.home.description")}
-        </p>
         <div className="space-y-3">
           {home ? (
             <div className="space-y-1">
@@ -370,7 +367,6 @@ export function EnvironmentSection() {
               type="submit"
               variant="outline"
               size="sm"
-              className="min-h-11 sm:min-h-9"
               disabled={homeQuery.trim().length === 0 || searchHome.isPending}
             >
               {t("settings.sections.environment.search")}
@@ -385,17 +381,16 @@ export function EnvironmentSection() {
               />
             )}
           {homeResults.length > 0 && (
-            <ul className="divide-border divide-y rounded-md border">
+            <ul className="divide-border/70 divide-y">
               {homeResults.map((r) => (
                 <li
                   key={`${r.lat},${r.lon},${r.label}`}
-                  className="flex items-center justify-between gap-2 p-2"
+                  className="flex items-center justify-between gap-2 py-2"
                 >
                   <span className="text-sm">{r.label}</span>
                   <Button
                     type="button"
                     size="sm"
-                    className="min-h-11 sm:min-h-9"
                     disabled={setHome.isPending}
                     onClick={() => setHome.mutate(r)}
                   >
@@ -415,9 +410,6 @@ export function EnvironmentSection() {
           icon={Plane}
           title={t("settings.sections.environment.travel.title")}
         />
-        <p className="text-sm leading-relaxed">
-          {t("settings.sections.environment.travel.description")}
-        </p>
         <TravelSuggestions
           enabled={enabled}
           onUse={({ startDate, endDate, place }) => {
@@ -430,11 +422,11 @@ export function EnvironmentSection() {
         />
         <div className="space-y-3">
           {data && data.travel.length > 0 ? (
-            <ul className="divide-border divide-y rounded-md border">
+            <ul className="divide-border/70 divide-y">
               {data.travel.map((tr) => (
                 <li
                   key={tr.id}
-                  className="flex items-center justify-between gap-2 p-2"
+                  className="flex items-center justify-between gap-2 py-2"
                 >
                   <span className="min-w-0">
                     <span className="block truncate text-sm">{tr.label}</span>
@@ -450,7 +442,6 @@ export function EnvironmentSection() {
                     destructive
                     size="icon"
                     variant="ghost"
-                    className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
                     ariaLabel={t("settings.sections.environment.travel.remove")}
                     label=""
                     icon={<Trash2 className="size-4" aria-hidden />}
@@ -498,7 +489,6 @@ export function EnvironmentSection() {
               type="submit"
               variant="outline"
               size="sm"
-              className="min-h-11 sm:min-h-9"
               disabled={
                 travelQuery.trim().length === 0 || searchTravel.isPending
               }
@@ -515,17 +505,16 @@ export function EnvironmentSection() {
               />
             )}
           {travelResults.length > 0 && (
-            <ul className="divide-border divide-y rounded-md border">
+            <ul className="divide-border/70 divide-y">
               {travelResults.map((r) => (
                 <li
                   key={`${r.lat},${r.lon},${r.label}`}
-                  className="flex items-center justify-between gap-2 p-2"
+                  className="flex items-center justify-between gap-2 py-2"
                 >
                   <span className="text-sm">{r.label}</span>
                   <Button
                     type="button"
                     size="sm"
-                    className="min-h-11 sm:min-h-9"
                     variant={
                       travelLoc?.label === r.label ? "default" : "secondary"
                     }
@@ -562,7 +551,6 @@ export function EnvironmentSection() {
               <Button
                 type="button"
                 size="sm"
-                className="min-h-11 sm:min-h-9"
                 disabled={travelStart > travelEnd || addTravel.isPending}
                 onClick={() => addTravel.mutate()}
               >
@@ -582,9 +570,6 @@ export function EnvironmentSection() {
           icon={CloudSun}
           title={t("settings.sections.environment.backfill.title")}
         />
-        <p className="text-sm leading-relaxed">
-          {t("settings.sections.environment.backfill.description")}
-        </p>
         <div className="flex flex-wrap items-end gap-4">
           <div className="space-y-1">
             <Label htmlFor="env-backfill-start">
@@ -670,9 +655,6 @@ export function EnvironmentSection() {
               />
             }
           />
-          <p className="text-sm leading-relaxed">
-            {t("settings.sections.environment.airQuality.description")}
-          </p>
           {data.airQuality.operatorDisabled ? (
             <p className="text-muted-foreground text-sm">
               {t("settings.sections.environment.airQuality.operatorDisabled")}
@@ -762,9 +744,6 @@ export function EnvironmentSection() {
                       </div>
                     ))}
                   </dl>
-                  <p className="text-muted-foreground text-xs">
-                    {t("settings.sections.environment.airQuality.modelNote")}
-                  </p>
                 </div>
               )}
             </div>

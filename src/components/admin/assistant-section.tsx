@@ -16,8 +16,12 @@ import {
 import { SettingsToggle } from "./_shared";
 import { apiGet, apiPut } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
-import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import {
+  SettingsCardNote,
+  SettingsCardWithNote,
+} from "@/components/settings/_card-note";
+import { RowValueSelect } from "@/components/ui/row-value";
+import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import {
   DEFAULT_REASONING_MAX_EFFORT,
   REASONING_ADMIN_KEYS,
@@ -40,10 +44,9 @@ import {
  * charts and scores keep loading either way.
  *
  * UX:
- *   - Master toggle at the top. When off, the sub-toggles are
- *     visually greyed out (kept rendered so the operator can see
- *     which sub-flags are individually flipped before they unmute
- *     the master) but cannot be flipped via the disabled `<Switch>`.
+ *   - One card of rows, the master switch first. When it is off, the other
+ *     rows stay rendered and disabled, so the operator sees which of them
+ *     are individually flipped before turning the master back on.
  *   - Optimistic flip + server confirm via `useMutation`; failure
  *     surfaces a toast and reverts the in-flight toggle by
  *     re-invalidating the read query.
@@ -127,27 +130,24 @@ export function AssistantSection() {
   const reasoningOn = data?.reasoning?.enabled ?? true;
 
   return (
-    <SettingsCard>
-      <SettingsCardHeader
-        icon={Sparkles}
-        title={t("admin.assistant.title")}
-        description={t("admin.assistant.description")}
-      />
-      <div className="space-y-4">
-        <SettingsToggle
-          label={t("admin.assistant.master.title")}
-          description={t("admin.assistant.master.description")}
-          checked={raw?.assistantEnabled ?? true}
-          onCheckedChange={(checked) =>
-            mutation.mutate({ assistantEnabled: checked })
-          }
-          disabled={mutation.isPending}
+    <SettingsCardWithNote>
+      <SettingsCard flush>
+        <SettingsCardHeader
+          rows
+          icon={Sparkles}
+          title={t("admin.assistant.title")}
         />
-
-        <div className="border-border space-y-4 border-t pt-4">
+        <SettingRows>
+          <SettingsToggle
+            label={t("admin.assistant.master.title")}
+            checked={raw?.assistantEnabled ?? true}
+            onCheckedChange={(checked) =>
+              mutation.mutate({ assistantEnabled: checked })
+            }
+            disabled={mutation.isPending}
+          />
           <SettingsToggle
             label={t("admin.assistant.coach.title")}
-            description={t("admin.assistant.coach.description")}
             checked={raw?.assistantCoachEnabled ?? true}
             onCheckedChange={(checked) =>
               mutation.mutate({ assistantCoachEnabled: checked })
@@ -156,7 +156,6 @@ export function AssistantSection() {
           />
           <SettingsToggle
             label={t("admin.assistant.briefing.title")}
-            description={t("admin.assistant.briefing.description")}
             checked={raw?.assistantBriefingEnabled ?? true}
             onCheckedChange={(checked) =>
               mutation.mutate({ assistantBriefingEnabled: checked })
@@ -165,7 +164,6 @@ export function AssistantSection() {
           />
           <SettingsToggle
             label={t("admin.assistant.insightStatus.title")}
-            description={t("admin.assistant.insightStatus.description")}
             checked={raw?.assistantInsightStatusEnabled ?? true}
             onCheckedChange={(checked) =>
               mutation.mutate({ assistantInsightStatusEnabled: checked })
@@ -174,58 +172,49 @@ export function AssistantSection() {
           />
           <SettingsToggle
             label={t("admin.assistant.documentAi.title")}
-            description={t("admin.assistant.documentAi.description")}
             checked={raw?.assistantDocumentAiEnabled ?? true}
             onCheckedChange={(checked) =>
               mutation.mutate({ assistantDocumentAiEnabled: checked })
             }
             disabled={disabledSubs}
           />
-        </div>
-
-        {/* v1.41 — reasoning: allowed at all, and how deep at most. */}
-        <div
-          data-slot="admin-assistant-reasoning"
-          className="border-border space-y-4 border-t pt-4"
-        >
+          {/* Reasoning: allowed at all, and how deep at most. */}
           <SettingsToggle
             label={t(REASONING_ADMIN_KEYS.enabled)}
-            description={t(REASONING_ADMIN_KEYS.description)}
             checked={reasoningOn}
             onCheckedChange={(checked) =>
               mutation.mutate({ aiReasoningEnabled: checked })
             }
             disabled={disabledSubs}
           />
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <Label
-              htmlFor="admin-reasoning-max"
-
-              className="text-sm font-medium"
-            >
-              {t(REASONING_ADMIN_KEYS.max)}
-            </Label>
-            <NativeSelect
-              id="admin-reasoning-max"
-              data-slot="admin-reasoning-max"
-              className="sm:w-48"
-              value={data?.reasoning?.maxEffort ?? DEFAULT_REASONING_MAX_EFFORT}
-              disabled={disabledSubs || !reasoningOn}
-              onChange={(e) =>
-                mutation.mutate({
-                  aiReasoningMaxEffort: e.target.value as ReasoningMaxEffort,
-                })
-              }
-            >
-              {REASONING_MAX_EFFORTS.map((effort) => (
-                <option key={effort} value={effort}>
-                  {t(REASONING_LEVEL_LABEL_KEYS[effort])}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-        </div>
-      </div>
-    </SettingsCard>
+          <SettingRow
+            label={t(REASONING_ADMIN_KEYS.max)}
+            labelFor="admin-reasoning-max"
+            trailing={
+              <RowValueSelect
+                id="admin-reasoning-max"
+                data-slot="admin-reasoning-max"
+                value={
+                  data?.reasoning?.maxEffort ?? DEFAULT_REASONING_MAX_EFFORT
+                }
+                disabled={disabledSubs || !reasoningOn}
+                onChange={(e) =>
+                  mutation.mutate({
+                    aiReasoningMaxEffort: e.target.value as ReasoningMaxEffort,
+                  })
+                }
+              >
+                {REASONING_MAX_EFFORTS.map((effort) => (
+                  <option key={effort} value={effort}>
+                    {t(REASONING_LEVEL_LABEL_KEYS[effort])}
+                  </option>
+                ))}
+              </RowValueSelect>
+            }
+          />
+        </SettingRows>
+      </SettingsCard>
+      <SettingsCardNote>{t("admin.assistant.description")}</SettingsCardNote>
+    </SettingsCardWithNote>
   );
 }

@@ -108,7 +108,6 @@ export function IntegrationsSection({
             type="button"
             variant="outline"
             size="sm"
-            className="min-h-11 sm:min-h-9"
             onClick={() => openIntegrationsAdd(true)}
           >
             {t("common.add")}
@@ -119,7 +118,7 @@ export function IntegrationsSection({
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {overview.data?.fitbitRemovalNotice === true ? (
         <FitbitRemovalNotice />
       ) : null}

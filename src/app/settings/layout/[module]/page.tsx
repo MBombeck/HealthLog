@@ -84,7 +84,7 @@ export default async function SettingsLayoutModulePage({ params }: PageProps) {
       }}
     >
       <RecordSettingsSectionGate section="layout">
-        <section aria-labelledby={headingId} className="space-y-6">
+        <section aria-labelledby={headingId} className="space-y-4">
           <LayoutModuleGate moduleKey={layoutGroupModule(group.id)}>
             <Body />
             {/* v1.44 — what the module needs beyond order and view lives

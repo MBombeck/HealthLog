@@ -189,13 +189,13 @@ export function RecoveryKitKeyList({ kit }: { kit: RecoveryKit }) {
   const { t } = useTranslations();
   return (
     <ul
-      className="divide-border divide-y rounded-lg border"
+      className="divide-border/70 border-border/70 -mx-4 divide-y border-y md:-mx-6"
       data-testid="recovery-kit-keys"
     >
       {kit.keys.map((k) => (
         <li
           key={`${k.kind}:${k.id}`}
-          className="space-y-1.5 p-3"
+          className="space-y-1.5 px-4 py-3 md:px-6"
           data-testid={`recovery-kit-key-${k.kind}-${k.id}`}
           data-confirmed={k.confirmed ? "true" : "false"}
         >
@@ -330,7 +330,6 @@ function CheckMyCopy({ kit }: { kit: RecoveryKit }) {
           type="submit"
           variant="outline"
           disabled={!candidate.trim() || verify.isPending}
-          className="desk:min-h-control min-h-11 sm:min-h-10"
         >
           {verify.isPending && (
             <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
@@ -412,7 +411,6 @@ export function RecoveryKitCard() {
         <SettingsCardHeader
           icon={KeyRound}
           title={t("admin.recoveryKit.title")}
-          description={t("admin.recoveryKit.description")}
         />
         {status.isError ? (
           <QueryErrorRow
@@ -438,7 +436,6 @@ export function RecoveryKitCard() {
       <SettingsCardHeader
         icon={KeyRound}
         title={t("admin.recoveryKit.title")}
-        description={t("admin.recoveryKit.description")}
         status={
           kit.due ? (
             <Badge variant="outline" className="border-warning/40 text-warning">
@@ -453,10 +450,6 @@ export function RecoveryKitCard() {
       <p className="text-sm">{t("admin.recoveryKit.intro")}</p>
 
       <RecoveryKitKeyList kit={kit} />
-
-      <p className="text-muted-foreground text-xs">
-        {t("admin.recoveryKit.fingerprintHint")}
-      </p>
 
       <div className="space-y-2">
         <p className="text-sm font-medium">
@@ -478,11 +471,8 @@ export function RecoveryKitCard() {
         </Tabs>
       </div>
 
-      <div className="space-y-1">
-        <p className="text-sm font-medium">
-          {t("admin.recoveryKit.restoreTitle")}
-        </p>
-        <p className="text-sm">{t("admin.recoveryKit.restoreBody")}</p>
+      {/* How a restore goes is the guide's to say; the card only links it. */}
+      <div>
         <InlineAction asChild size="sm">
           <a
             href={DISASTER_RECOVERY_GUIDE_URL}

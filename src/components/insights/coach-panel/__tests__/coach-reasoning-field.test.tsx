@@ -138,23 +138,22 @@ describe("the two homes of the field", () => {
     expect(selectClass(html)).toMatch(/\bmt-1\b/);
   });
 
-  it("is one row like Tone and Reply length in Settings → Coach", () => {
+  it("is a settings row like Tone and Reply length in Settings → Coach", () => {
     const html = renderToStaticMarkup(
       <CoachReasoningSelect
         id="r"
         variant="row"
-        rowControlClassName="w-44"
         value="medium"
         state={OPEN}
         onChange={() => {}}
       />,
     );
-    // Name on the left, the select on the right at its neighbours' width,
-    // centred on one row.
-    expect(html).toMatch(
-      /class="flex min-h-11 items-center justify-between gap-4"><label/,
-    );
-    expect(selectClass(html)).toMatch(/\bw-44\b/);
+    // The one row shape: the name is the select's label on the left, the
+    // value stands unframed on the right.
+    expect(html).toMatch(/data-setting-row=""/);
+    expect(html).toMatch(/data-slot="coach-reasoning-field"/);
+    expect(html).toMatch(/<label[^>]*for="r"/);
+    expect(html).toMatch(/data-slot="row-value" data-kind="select"/);
     expect(selectClass(html)).not.toMatch(/\bmt-1\b/);
   });
 

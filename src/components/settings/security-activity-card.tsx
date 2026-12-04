@@ -10,16 +10,19 @@
  */
 import { useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, Loader2, ShieldCheck } from "lucide-react";
+import { Loader2, ShieldCheck } from "lucide-react";
 
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import {
+  DISCLOSURE_HEADER,
+  DisclosureTitle,
+} from "@/components/settings/security-sessions-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { useTranslations, useFormatters } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { apiGetList } from "@/lib/api/api-fetch";
-import { cn } from "@/lib/utils";
 import { ListCapNotice } from "@/components/ui/list-cap-notice";
 
 interface ActivityRow {
@@ -85,32 +88,29 @@ export function SecurityActivityCard({
   const events = page?.data.events ?? [];
 
   return (
-    <SettingsCard data-slot="settings-security-activity-card">
+    <SettingsCard flush data-slot="settings-security-activity-card">
+      {/* The header is the card's one row: the whole line opens the list. */}
       <SettingsCardHeader
+        rows
         anchor="security-activity"
         icon={ShieldCheck}
         title={
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            aria-controls={regionId}
-            data-slot="settings-security-activity-toggle"
-            className="hover:text-foreground focus-visible:ring-ring/50 -m-1 flex min-h-11 items-center gap-2 rounded-md p-1 text-left focus-visible:ring-2 focus-visible:outline-none"
+          <DisclosureTitle
+            open={open}
+            onToggle={() => setOpen((v) => !v)}
+            controls={regionId}
+            slot="settings-security-activity-toggle"
           >
             {t("settings.security.activityTitle")}
-            <ChevronDown
-              aria-hidden="true"
-              className={cn(
-                "text-muted-foreground size-4 shrink-0 transition-transform",
-                open && "rotate-180",
-              )}
-            />
-          </button>
+          </DisclosureTitle>
         }
-        description={t("settings.security.activityDescription")}
+        className={DISCLOSURE_HEADER}
       />
-      <div id={regionId} hidden={!open} className="space-y-4">
+      <div
+        id={regionId}
+        hidden={!open}
+        className="border-border/70 space-y-4 border-t px-4 py-4 md:px-6"
+      >
         {isLoading && (
           <Loader2 className="text-muted-foreground h-5 w-5 animate-spin motion-reduce:animate-none" />
         )}

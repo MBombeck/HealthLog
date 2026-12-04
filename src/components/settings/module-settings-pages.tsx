@@ -15,49 +15,38 @@
  * (`settings-module:<id>`), fail-open like the rest of Settings.
  */
 
-import Link from "next/link";
-import { ArrowUpDown, ChevronRight } from "lucide-react";
+import { ArrowUpDown } from "lucide-react";
 
 import { LabsModuleSettings } from "@/components/labs/labs-settings";
 import { InjectionSitesCard } from "@/components/settings/injection-sites-card";
 import { MedicineRegistryCard } from "@/components/settings/medicine-registry-card";
 import { MoodSection } from "@/components/settings/mood-section";
-import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsCardHeader } from "@/components/settings/_card-header";
-import { SettingsCardActions } from "@/components/settings/_card-actions";
-import { Button } from "@/components/ui/button";
+import { SettingsLinkRowsCard } from "@/components/settings/_link-rows-card";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslations } from "@/lib/i18n/context";
 import type { ModuleSettingsPageId } from "./module-settings-page-ids";
 
-/** A card pointing at the module's order-and-view page under Arrangement. */
+/** The row pointing at the module's order-and-view page under Arrangement. */
 function ArrangementLinkCard({ id }: { id: ModuleSettingsPageId }) {
   const { t } = useTranslations();
   return (
-    <SettingsCard data-slot="module-settings-arrangement-link">
-      <SettingsCardHeader
-        icon={ArrowUpDown}
-        title={t("settings.sections.modules.pages.arrangementTitle")}
-        description={t(
-          "settings.sections.modules.pages.arrangementDescription",
-        )}
-      />
-      <SettingsCardActions>
-        <Button asChild variant="outline" size="sm">
-          <Link href={`/settings/layout/${id}`}>
-            {t("settings.sections.modules.pages.openArrangement")}
-            <ChevronRight className="size-4" aria-hidden="true" />
-          </Link>
-        </Button>
-      </SettingsCardActions>
-    </SettingsCard>
+    <SettingsLinkRowsCard
+      data-slot="module-settings-arrangement-link"
+      links={[
+        {
+          href: `/settings/layout/${id}`,
+          icon: ArrowUpDown,
+          label: t("settings.sections.modules.pages.arrangementTitle"),
+        },
+      ]}
+    />
   );
 }
 
 function MedicationsModulePage() {
   const { isAuthenticated } = useAuth();
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* #1430 — where "Find leaflet" searches; independent of language. */}
       <MedicineRegistryCard isAuthenticated={isAuthenticated} />
       <InjectionSitesCard isAuthenticated={isAuthenticated} />
@@ -68,7 +57,7 @@ function MedicationsModulePage() {
 
 function LabsModulePage() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <LabsModuleSettings />
       <ArrangementLinkCard id="labs" />
     </div>

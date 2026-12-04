@@ -15,7 +15,7 @@ import { LabsSettings } from "@/components/labs/labs-settings";
 
 export function LabsSection() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <LabsSettings />
     </div>
   );

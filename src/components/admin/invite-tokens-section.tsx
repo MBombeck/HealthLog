@@ -436,14 +436,14 @@ export function InviteTokensSection() {
           </div>
 
           {/* Mobile cards (<md) */}
-          <ul className="space-y-2 md:hidden">
+          <ul className="divide-border/70 border-border/70 -mx-4 divide-y border-t md:hidden">
             {invites.map((invite) => {
               const status = deriveInviteStatus(invite, now);
               const relative = expiryRelative(invite, status);
               return (
                 <li
                   key={invite.id}
-                  className="border-border rounded-lg border p-3"
+                  className="px-4 py-3"
                   data-testid="admin-invite-row"
                 >
                   <div className="flex items-center justify-between gap-2">

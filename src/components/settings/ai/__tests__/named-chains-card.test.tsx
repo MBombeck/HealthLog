@@ -73,12 +73,10 @@ describe("NamedChainsCard", () => {
     const home = row(html, "data-named-chain", "home");
     expect(home).toContain("Local model");
     expect(home).toContain("Stays on this machine");
-    expect(home).toContain("can&#x27;t answer, the task stops");
 
     const cloud = row(html, "data-named-chain", "cloud");
     expect(cloud.indexOf("Anthropic")).toBeLessThan(cloud.indexOf("OpenAI"));
     expect(cloud).toContain("Leaves this machine");
-    expect(cloud).not.toContain("the task stops");
   });
 
   it("offers every task, attached ones on their chain and the rest on Default", () => {

@@ -5,8 +5,8 @@
  *
  * The user-facing ledger for the durable "remind me about X" memory the Coach
  * captures inline (the `---REMEMBER---` sentinel) and the sweep resurfaces. The
- * due / surfaced reminders are highlighted at the top (the in-app surface of the
- * sweep output); the rest are listed with view + lifecycle controls so the user
+ * due / surfaced reminders stand first under their own heading (the in-app
+ * surface of the sweep output); the rest are listed with view + lifecycle controls so the user
  * stays in control of their stored memory:
  *
  *   GET    /api/coach/reminders                 → { data: { reminders: [...] } }
@@ -76,7 +76,7 @@ export function CoachRemindersSection({
     (remove.isPending && remove.variables) ||
     null;
 
-  const row = (r: CoachReminderDTO, highlighted: boolean) => {
+  const row = (r: CoachReminderDTO) => {
     const busy = pendingId === r.id;
     const isProposed = r.status === "proposed";
     return (
@@ -84,11 +84,7 @@ export function CoachRemindersSection({
         key={r.id}
         data-testid="settings-coach-reminder"
         data-status={r.status}
-        className={
-          highlighted
-            ? "border-primary/40 bg-primary/5 flex flex-col gap-2 rounded-lg border p-3"
-            : "border-border bg-background flex flex-col gap-2 rounded-lg border p-3"
-        }
+        className="flex flex-col gap-2 py-3"
       >
         <p className="text-sm break-words">{r.note}</p>
         <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
@@ -108,7 +104,6 @@ export function CoachRemindersSection({
               type="button"
               variant="outline"
               size="sm"
-              className="min-h-9"
               disabled={!isAuthenticated || busy}
               data-testid="settings-coach-reminder-confirm"
               onClick={() => setStatus.mutate({ id: r.id, status: "active" })}
@@ -122,7 +117,6 @@ export function CoachRemindersSection({
               type="button"
               variant="ghost"
               size="sm"
-              className="min-h-9"
               disabled={!isAuthenticated || busy}
               data-testid="settings-coach-reminder-done"
               onClick={() => setStatus.mutate({ id: r.id, status: "done" })}
@@ -136,7 +130,6 @@ export function CoachRemindersSection({
               type="button"
               variant="ghost"
               size="sm"
-              className="min-h-9"
               disabled={!isAuthenticated || busy}
               data-testid="settings-coach-reminder-dismiss"
               onClick={() =>
@@ -152,7 +145,7 @@ export function CoachRemindersSection({
             destructive
             variant="ghost"
             size="sm"
-            className="text-muted-foreground hover:text-foreground min-h-9"
+            className="text-muted-foreground hover:text-foreground"
             disabled={!isAuthenticated}
             pending={busy}
             ariaLabel={t("settings.ai.coachReminders.deleteAria")}
@@ -181,13 +174,12 @@ export function CoachRemindersSection({
         icon={BellRing}
         titleId="settings-ai-coach-reminders-title"
         title={t("settings.ai.coachReminders.title")}
-        info={t("settings.ai.coachReminders.description")}
       />
-      <p className="text-sm" data-slot="coach-reminders-detail">
-        {readOnly
-          ? t("settings.ai.coachReminders.readOnlyNote")
-          : t("settings.ai.coachReminders.detail")}
-      </p>
+      {readOnly ? (
+        <p className="text-sm" data-slot="coach-reminders-detail">
+          {t("settings.ai.coachReminders.readOnlyNote")}
+        </p>
+      ) : null}
 
       {query.isError && (
         <QueryErrorRow
@@ -211,7 +203,7 @@ export function CoachRemindersSection({
               <h3 className="text-muted-foreground text-xs font-medium">
                 {t("settings.ai.coachReminders.dueHeading")}
               </h3>
-              <ul className="space-y-2">{due.map((r) => row(r, true))}</ul>
+              <ul className="divide-border/70 divide-y">{due.map(row)}</ul>
             </div>
           )}
           {rest.length > 0 && (
@@ -219,15 +211,11 @@ export function CoachRemindersSection({
               <h3 className="text-muted-foreground text-xs font-medium">
                 {t("settings.ai.coachReminders.allHeading")}
               </h3>
-              <ul className="space-y-2">{rest.map((r) => row(r, false))}</ul>
+              <ul className="divide-border/70 divide-y">{rest.map(row)}</ul>
             </div>
           )}
         </div>
       )}
-
-      <p className="text-muted-foreground border-border border-t pt-3 text-xs">
-        {t("settings.ai.coachReminders.note")}
-      </p>
     </SettingsCard>
   );
 }

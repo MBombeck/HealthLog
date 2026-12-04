@@ -69,11 +69,7 @@ export function AiUsageSection() {
   if (!bounds) {
     return (
       <SettingsCard>
-        <SettingsCardHeader
-          icon={Gauge}
-          title={t("admin.aiUsage.title")}
-          description={t("admin.aiUsage.description")}
-        />
+        <SettingsCardHeader icon={Gauge} title={t("admin.aiUsage.title")} />
       </SettingsCard>
     );
   }
@@ -137,11 +133,7 @@ function AiUsageForm({ bounds }: { bounds: AiUsageBounds }) {
 
   return (
     <SettingsCard data-slot="admin-ai-usage">
-      <SettingsCardHeader
-        icon={Gauge}
-        title={t("admin.aiUsage.title")}
-        description={t("admin.aiUsage.description")}
-      />
+      <SettingsCardHeader icon={Gauge} title={t("admin.aiUsage.title")} />
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">

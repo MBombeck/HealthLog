@@ -64,14 +64,19 @@ export function GesundheitsakteSection() {
   // surface, with the share-links group sequenced below it.
   return (
     <div className="space-y-10">
-      {doctorReport ? <HealthRecordExportPanel /> : null}
+      {doctorReport || reportSchedule ? (
+        <div className="space-y-4">
+          {doctorReport ? <HealthRecordExportPanel /> : null}
 
-      {/* The same report, filed into the documents on its own once a month,
-          quarter or year has closed. Uses the selection chosen above. */}
-      {reportSchedule ? <ReportScheduleCard /> : null}
+          {/* The same report, filed into the documents on its own once a
+              month, quarter or year has closed. Uses the selection chosen
+              above. */}
+          {reportSchedule ? <ReportScheduleCard /> : null}
+        </div>
+      ) : null}
 
       {shareLinks ? (
-        <section id="sharing" className="scroll-mt-28 space-y-4">
+        <section id="sharing" className="scroll-mt-28 space-y-3">
           <SectionHeading
             icon={Share2}
             title={t("settings.sections.sharing.title")}
@@ -86,7 +91,7 @@ export function GesundheitsakteSection() {
       {/* Booked visits and care dates coming due, as a calendar the person
           subscribes to: another way the record leaves the app. */}
       {careCalendar ? (
-        <section id="calendar" className="scroll-mt-28 space-y-4">
+        <section id="calendar" className="scroll-mt-28 space-y-3">
           <SectionHeading
             icon={CalendarSync}
             title={t("careFeed.sectionTitle")}

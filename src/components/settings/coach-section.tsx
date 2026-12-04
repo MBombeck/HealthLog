@@ -7,15 +7,14 @@
  * their own dedicated entry so the AI section owns only provider / model /
  * BYOK configuration. This section gathers the Coach-specific surface:
  *
- *   1. Coach state       — on or off, with a link to the one switch in
- *                          Settings > Modules (v1.44: the second switch that
- *                          used to sit here is gone; kept first so a person
- *                          who wants the surface gone finds the way at once).
+ *   1. Coach state       — on or off, a row that leads to the one switch in
+ *                          Settings > Modules (first, so a person who wants
+ *                          the surface gone finds the way at once), and under
+ *                          it the row to the proactive nudges, which are set
+ *                          in Settings > Notifications with the other
+ *                          reminders (`#coach-nudge` forwards there).
  *   2. Coach preferences — tone, verbosity, data scope (`useCoachPrefs`).
- *   3. Proactive nudges  — a pointer to Settings > Notifications, where the
- *                          nudge card lives with the other reminders since
- *                          v1.44 (`#coach-nudge` forwards there).
- *   4. Coach memory      — durable-fact review + forget controls.
+ *   3. Coach memory      — durable-fact review + forget controls.
  *
  * The nav entry is module-gated on `coach`. The preference + nudge cards
  * keep their own content gate on the same published module state
@@ -35,18 +34,14 @@
  * `<SettingsSectionFrame>` in the route; this body is the Coach cards only.
  */
 
-import Link from "next/link";
-import { BellRing, ChevronRight, MessageCircleHeart } from "lucide-react";
+import { BellRing, MessageCircleHeart } from "lucide-react";
 
 import { CoachMemorySection } from "@/components/settings/coach-memory-section";
 import { CoachConversationsMemoryCard } from "@/components/settings/coach-conversations-memory-card";
 import { CoachRemindersSection } from "@/components/settings/coach-reminders-section";
 import { CoachPlansMemoryCard } from "@/components/settings/coach-plans-memory-card";
 import { ModuleStateCard } from "@/components/settings/module-state-card";
-import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsCardHeader } from "@/components/settings/_card-header";
-import { SettingsCardActions } from "@/components/settings/_card-actions";
-import { Button } from "@/components/ui/button";
+import { SettingLinkRow } from "@/components/ui/setting-link-row";
 import { CoachPrefsSection } from "@/components/settings/coach-prefs-section";
 import { useAuth } from "@/hooks/use-auth";
 import { useMounted } from "@/hooks/use-mounted";
@@ -73,9 +68,11 @@ export function CoachSection() {
     !mounted || isSurfaceVisible("settings:coach", user?.modules);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Before hydration the state reads on, the default, so the server
-          render and the first client paint agree. */}
+          render and the first client paint agree. The proactive nudges are a
+          reminder, set under Notifications with the others: the second row
+          is the way there. */}
       <ModuleStateCard
         moduleKey="coach"
         enabled={!mounted || moduleSwitchState("coach")}
@@ -83,28 +80,19 @@ export function CoachSection() {
         title={t("settings.coach.state.title")}
         anchor="coach-activate"
         slot="settings-coach-state-card"
+        rows={
+          coachEnabled ? (
+            <SettingLinkRow
+              data-slot="settings-coach-nudge-link"
+              href="/settings/notifications#coach-nudge"
+              icon={BellRing}
+              label={t("notifications.coachNudge.title")}
+            />
+          ) : null
+        }
       />
 
       {coachEnabled && <CoachPrefsSection isAuthenticated={authed} />}
-
-      {/* The proactive nudges are a reminder: set under Notifications with
-          the others since v1.44. */}
-      {coachEnabled && (
-        <SettingsCard data-slot="settings-coach-nudge-link">
-          <SettingsCardHeader
-            icon={BellRing}
-            title={t("notifications.coachNudge.title")}
-          />
-          <SettingsCardActions>
-            <Button asChild variant="outline" size="sm">
-              <Link href="/settings/notifications#coach-nudge">
-                {t("settings.coach.openNudges")}
-                <ChevronRight className="size-4" aria-hidden="true" />
-              </Link>
-            </Button>
-          </SettingsCardActions>
-        </SettingsCard>
-      )}
 
       <CoachMemorySection isAuthenticated={authed} />
 

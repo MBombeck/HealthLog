@@ -280,7 +280,6 @@ export function LoginOverviewSection() {
       <SettingsCardHeader
         icon={ScrollText}
         title={t("admin.loginOverviewCardTitle")}
-        description={t("admin.loginOverviewDescription")}
       />
 
       <div className="space-y-3">

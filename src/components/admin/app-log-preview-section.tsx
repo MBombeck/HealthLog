@@ -151,7 +151,6 @@ export function AppLogPreviewSection() {
       <SettingsCardHeader
         icon={FileText}
         title={t("admin.section.app-logs.cardTitle")}
-        description={t("admin.section.app-logs.processNote")}
       />
 
       <p className="text-sm">{t("admin.section.app-logs.processDetail")}</p>
@@ -362,7 +361,6 @@ export function AppLogPreviewSection() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="min-h-11 sm:min-h-9"
                   disabled={currentPage <= 1}
                   onClick={() => setPage(Math.max(1, currentPage - 1))}
                 >
@@ -377,7 +375,6 @@ export function AppLogPreviewSection() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="min-h-11 sm:min-h-9"
                   disabled={currentPage >= lastPage}
                   onClick={() => setPage(Math.min(lastPage, currentPage + 1))}
                 >

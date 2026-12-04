@@ -105,9 +105,8 @@ describe("<MedicationsSection> — SSR smoke", () => {
     const html = render("de");
     // The order card shares its title with the Labs order card.
     expect(html).toContain(">Reihenfolge<");
-    expect(html).toContain(
-      "Wähle, ob deine Medikamente als Karten oder als Tabelle angezeigt werden.",
-    );
+    // The cards carry no subtitle.
+    expect(html).not.toContain('data-slot="settings-card-description"');
   });
 
   it("hosts the view toggle bound to the persisted layout (cards pressed)", () => {
@@ -161,10 +160,9 @@ describe("<MedicationsSection> — SSR smoke", () => {
     };
     const grouped = render("de");
     expect(grouped).toContain('data-slot="medications-groups-open"');
-    expect(grouped).toContain("innerhalb jeder Kategorie");
   });
 
-  it("renders the category order card when grouping is on, with the order description", () => {
+  it("renders the category order card when grouping is on", () => {
     queryState.layout = {
       version: 1,
       view: "cards",
@@ -176,7 +174,6 @@ describe("<MedicationsSection> — SSR smoke", () => {
     const html = render("de");
     expect(html).toContain('id="medications-category-order"');
     expect(html).toContain('data-slot="medications-category-order-editor"');
-    expect(html).toContain("innerhalb jeder Kategorie");
     // A clean draft shows no Save or Cancel button.
     expect(html).not.toContain(">Speichern<");
     expect(html).not.toContain(">Abbrechen<");

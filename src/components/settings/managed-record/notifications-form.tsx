@@ -52,7 +52,7 @@ export function NotificationsSettingsForm({
         )}
         defaultChecked={settings.moodReminderEnabled === true}
         disabled={disabled}
-        className="flex items-center justify-between gap-3 text-sm sm:col-span-2"
+        className="sm:col-span-2"
       />
       <FieldGroup
         htmlFor="managed-reminder-hour"

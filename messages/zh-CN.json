@@ -861,7 +861,6 @@
     "mood": "心情",
     "customizeTitle": "总览布局",
     "heroItemsDescription": "选择哪些类型的条目可以出现在“今日重点”里。",
-    "heroItemsNotificationNote": "通知设置单独管理。",
     "heroItems": {
       "coach_checkin": "教练问候",
       "dose_window": "用药剂量",
@@ -951,8 +950,7 @@
     },
     "quickAddSeizure": "记录发作",
     "morning": {
-      "heroItemsTitle": "今日待办",
-      "heroItemsDescription": "选择哪些类型的条目可以出现在“今日待办”里。"
+      "heroItemsTitle": "今日待办"
     },
     "tileComparison": {
       "above": "高于目标范围",
@@ -2563,7 +2561,6 @@
     "allowedSitesLabel": "允许的部位",
     "allowedSitesHint": "全部保留即为不限制。你在全局设置中排除的部位永远不会被推荐。",
     "viewToggleLabel": "视图",
-    "viewToggleHint": "选择药物以卡片还是表格显示。",
     "viewCards": "卡片视图",
     "viewTable": "表格视图",
     "viewSaveFailed": "无法保存视图。",
@@ -2580,7 +2577,6 @@
     "tableStockDoses": "{count, plural, other {# 剂}}",
     "tableStockRunway": "约剩 {days, plural, other {#天}}",
     "cardLowStockRunway": "库存：约 {days, plural, other {#天}}",
-    "reorderDescription": "设置药物在卡片与表格中的顺序。",
     "reorderSaved": "顺序已保存",
     "reorderSaveFailed": "无法保存顺序",
     "customize": "自定义用药",
@@ -2851,9 +2847,7 @@
       "openExpanded": "全部",
       "openFlagged": "仅到期",
       "openCollapsed": "不展开",
-      "orderWithinGroups": "顺序在每个类别内生效。",
-      "orderHeading": "类别顺序",
-      "orderDefault": "在你调整之前，内置类别保持固定顺序，自建类别按字母排在后面，{other} 排最后。"
+      "orderHeading": "类别顺序"
     },
     "leaflet": {
       "title": "说明书",
@@ -5456,8 +5450,7 @@
     },
     "baseline": {
       "displayNameLabel": "显示名称",
-      "displayNamePlaceholder": "HealthLog 该如何称呼你？",
-      "displayNameHint": "显示在面板问候语与报告中。"
+      "displayNamePlaceholder": "HealthLog 该如何称呼你？"
     },
     "disclaimer": {
       "acknowledge": "我明白：HealthLog 是一个私人追踪工具，不是临床评估或诊断。如果我感到担心，我会去咨询医生，而不是这个应用。"
@@ -5748,10 +5741,8 @@
       },
       "sources": {
         "title": "来源优先级",
-        "integrationsHint": "在“集成”页面连接或断开数据来源。",
         "integrationsHintLink": "打开集成",
         "cardTitle": "各指标的排序",
-        "help": "当多个来源在同一天提供同一个值时，排在最前的来源视为准值。",
         "resetDefaults": "恢复默认",
         "resetDefaultsTitle": "恢复来源顺序？",
         "resetDefaultsBody": "你排列过的所有阶梯都会同时恢复为默认顺序，覆盖全部指标与设备类型。此项立即保存，且无法撤回。",
@@ -5762,11 +5753,9 @@
         "saveError": "无法保存来源优先级。",
         "resetSuccess": "来源优先级已恢复默认",
         "perMetricToggle": "按指标覆盖（{count}）",
-        "perMetricHelp": "你已从默认阶梯改动过的指标。用这个列表可以把单个指标恢复为固定默认值，而不影响其他指标。",
         "perMetricEmpty": "没有按指标的覆盖。所有指标都使用上面的全局阶梯。",
         "resetMetric": "恢复",
         "deviceTypeToggle": "设备类型优先级（{count}）",
-        "deviceTypeHelp": "在同一来源内，哪个设备优先。当 Apple Watch 与 iPhone 都记录了步数时，排序更高的设备类型视为准值读数。",
         "deviceTypeDefault": "默认设备类型阶梯",
         "resetDeviceTypes": "恢复设备类型",
         "metrics": {
@@ -5829,11 +5818,8 @@
           "empty": "还没有同步任何营养素数据。",
           "latest": "{date} 为 {amount} {unit}",
           "daysWithData": "{days, plural, other {#天}}中有 {count}天",
-          "moduleHint": "同步由“营养素摄入”模块控制。",
-          "moduleHintLink": "管理模块",
-          "detail": "只读：数字由来源应用掌握。"
+          "moduleHintLink": "管理模块"
         },
-        "helpDetail": "其余的仍会保存，以满足审计追溯。此处只列出你已连接或已有数据的来源。",
         "noneInUse": "还没有可排序的来源。请在“集成”中连接一个，或记录一个数值。"
       },
       "ai": {
@@ -6023,7 +6009,6 @@
             "reasonUnstableExternalId": "外部 ID 在多次导出之间不稳定",
             "reasonDuplicate": "已导入过",
             "reasonUnknown": "已跳过",
-            "detail": "每行一条读数。",
             "rowMeta": "来自电子表格的测量",
             "fileMeta": ".csv，最大 16 MB",
             "guideMeta": "type、value、unit、带时区偏移的 measuredAt"
@@ -6080,7 +6065,6 @@
               "jsonNoIntakeTime": "JSON 导出记录的是应服时间而非实际服用时间，而计划时间不会被当作服用时间写入。请改为导出 CSV，它同时包含两者。",
               "tooManyRows": "该文件的行数超过一次导入的上限。请拆分后分批导入。"
             },
-            "detail": "一个文件涵盖其中所有的药物。",
             "rowMeta": "来自其他应用",
             "fileMeta": ".csv 或 .json，最大 16 MB"
           },
@@ -6100,13 +6084,7 @@
               "done": "已完成",
               "failed": "失败"
             },
-            "steps": {
-              "export": "在你的 Android 手机上打开 Health Connect，进入“管理数据”，然后选择“导出和导入”并开始导出。",
-              "cloud": "Health Connect 只会把导出文件保存到云存储应用（例如 Google Drive、Dropbox 或 Nextcloud），从不会存到手机本身。",
-              "upload": "从该云端把 ZIP 文件下载到本设备，然后在此上传。"
-            },
             "fileInputLabel": "Health Connect 导出 ZIP 文件",
-            "privacyNote": "来自你已直接连接的来源（例如 Withings）的记录会被略过，以免数据重复。",
             "rateLimited": "短时间内上传次数过多，请等一分钟再试。",
             "busy": "你的账户已有一个导入在进行中，请等它结束。",
             "rowsSoFar": "{count, plural, other {目前已保存 #个值}}",
@@ -6136,11 +6114,6 @@
             "doneSummary": "活动文件已导入。",
             "doneNothing": "导入已完成，但没有可新增的内容。",
             "fileInputLabel": "活动文件",
-            "privacyNote": "仅在“运动路线”开启时才保留 GPS 轨迹。",
-            "steps": {
-              "garmin": "Garmin Connect：在网站上打开该活动，选择齿轮菜单，然后选择“导出原始文件”。",
-              "other": "其他应用与设备：把活动导出为 FIT 文件（.fit 或 .fit.gz），然后在此上传。"
-            },
             "phase": {
               "queued": "等待开始",
               "parsing": "正在读取文件",
@@ -6321,10 +6294,7 @@
             "title": "化验结果"
           },
           "arrangementTitle": "顺序与视图",
-          "arrangementDescription": "该列表如何排序与显示位于“排列”中。",
-          "openArrangement": "在“排列”中打开",
-          "moduleSettingsTitle": "模块设置",
-          "moduleSettingsDescription": "顺序与视图之外的一切，都在“模块”下该模块自身的页面里。"
+          "moduleSettingsTitle": "模块设置"
         }
       },
       "health-record": {
@@ -6402,8 +6372,7 @@
           "historyComplete": "来源覆盖到的所有较早日子都已填入空气质量（{total, plural, other {#天}}）。更早的日子保持为空。",
           "attribution": "数据来源与许可",
           "saveError": "无法保存该设置。",
-          "latest": "最新一天（{date}）",
-          "modelNote": "该地区户外空气的模型值，而非你的个人暴露量。"
+          "latest": "最新一天（{date}）"
         }
       },
       "score": {
@@ -6483,14 +6452,11 @@
     "height": "身高（cm）",
     "heightFtIn": "身高（英尺、英寸）",
     "dateOfBirth": "出生日期",
-    "dateOfBirthHint": "用于自动计算血压目标值。",
     "gender": "性别",
     "genderNone": "未指定",
     "genderMale": "男",
     "genderFemale": "女",
-    "genderHint": "用于按性别区分的参考值。",
     "timezone": "时区",
-    "timezoneHint": "用于图表坐标轴标签、提醒时间、导出时间戳与教练上下文。",
     "timezoneInvalid": "不是有效的 IANA 时区。",
     "profileSaved": "个人资料已保存",
     "profilePartiallySaved": "个人资料已保存，但 {field} 未能更新。",
@@ -6584,11 +6550,9 @@
     "ntfyServer": "服务器地址",
     "ntfyTopic": "主题",
     "ntfyAuthToken": "认证令牌（可选）",
-    "ntfyAuthTokenHint": "仅对启用了访问控制的私有主题需要。",
     "webhook": "Webhook",
     "webhookEnable": "开启 webhook",
     "webhookUrl": "Webhook 地址",
-    "webhookUrlHint": "用于 POST 的完整地址。",
     "webhookHeaderName": "请求头名称（可选）",
     "webhookHeaderValue": "请求头值（可选）",
     "webhookFormat": "载荷格式",
@@ -6616,9 +6580,8 @@
     "codexDisconnected": "已移除 ChatGPT 连接。",
     "codexConnectionFailed": "连接 ChatGPT 失败，请重试。",
     "rawData": "发送详细历史",
-    "rawDataOnDescription": "除摘要外，提供商还会收到你读数的平均值：最近 90天按日、此前一年按周、向前至 5年按月，每项都带日期与读数数量。单条读数、你的姓名与邮箱不会被发送。",
-    "rawDataOffDescription": "只发送摘要：最新值、平均值、趋势，以及固定窗口内的最小与最大值。不发送读数序列。",
-    "rawDataWarning": "详细历史已开启：每次分析还会发送最近 90天的按日均值、此前一年的按周均值，以及向前至 5年的按月均值。",
+    "rawDataOnDescription": "还会发送按日、按周、按月的平均值。不发送单条读数、姓名与邮箱。",
+    "rawDataOffDescription": "只发送摘要：最新值、平均值、趋势。不发送读数序列。",
     "regenerateInsights": "重新生成报告",
     "regenerateSuccess": "报告已成功重新生成",
     "regenerateRateLimit": "请稍候：已达到每小时的分析次数上限。",
@@ -6640,7 +6603,6 @@
       "anthropicKeyLabel": "Anthropic API 密钥",
       "baseUrlLabel": "基础 URL",
       "localKeyLabel": "API 密钥（可选）",
-      "localDescription": "任何兼容 OpenAI 的端点都可以：本地模型（Ollama、LM Studio），以及 LiteLLM、OpenRouter、vLLM 这类网关。基础 URL 以 /v1 结尾；API 密钥可选。",
       "savedPreview": "（已保存 {preview}）",
       "savedShort": "（已保存）",
       "saveCta": "保存",
@@ -6685,7 +6647,6 @@
         "deleteConfirmTitle": "删除“{name}”？",
         "deleteConfirmBody": "保存后该链会被移除。你的提供商与密钥保持原样。",
         "deleteConfirmBodyUsed": "保存后，使用该链的任务（{count}）会回到“默认”。若它是默认链，则由回退链重新接管。你的提供商与密钥保持原样。",
-        "bindingHint": "只有一个提供商时会形成绑定：若它无法应答，任务会直接停止，而不再尝试其他提供商。",
         "bindingShort": "已绑定此提供商，无回退。",
         "taskNoProvider": "此链中没有已配置的提供商，因此该任务不会运行：在你配置一个或改选其他链之前，不会提供该操作。",
         "egressLocal": "留在本机",
@@ -6694,7 +6655,6 @@
         "defaultChainLabel": "默认链",
         "defaultChainHint": "留在“默认”的任务遵循此链。它们的通常规则仍然有效：读取文档会先尝试本地模型。",
         "tasksHeading": "任务",
-        "tasksHint": "为每个任务选择链。",
         "taskDefault": "默认",
         "save": "保存链",
         "saved": "链已保存",
@@ -6726,8 +6686,7 @@
       },
       "compat": {
         "description": "为任何支持 OpenAI /v1/chat/completions API 的端点提供的原生提供商：LiteLLM、OpenRouter、vLLM 或其他网关。基础 URL 以 /v1 结尾，API 密钥可选，模型由你的网关路由决定。你的 OpenAI 密钥永远不会发送到这个端点；这个提供商有独立的密钥。",
-        "keyLabel": "API 密钥（可选）",
-        "modelHint": "你的网关所期望的模型名称。留空则使用为你其他提供商保存的模型；两者都没有时，此提供商会跳过。"
+        "keyLabel": "API 密钥（可选）"
       },
       "openai": {
         "modelSelect": "模型",
@@ -6736,7 +6695,6 @@
         "modelCustomPlaceholder": "gpt-5",
         "baseUrlLabel": "基础 URL（高级）",
         "baseUrlPlaceholder": "https://api.openai.com/v1",
-        "baseUrlHelp": "仅在使用兼容 OpenAI 的网关时才需覆盖。使用 OpenAI 本身请留空。",
         "showAdvanced": "显示高级选项",
         "hideAdvanced": "隐藏高级选项",
         "apiKey": "API 密钥",
@@ -6749,7 +6707,6 @@
         "disconnectBody": "已存储的登录信息会连同缓存的洞察文本一起被删除。重新连接需要再次通过设备码流程登录。",
         "disconnectConfirm": "断开连接",
         "modelSlugLabel": "模型标识",
-        "modelSlugBody": "Codex 使用你的 ChatGPT 订阅所路由到的模型。运维方可通过 CODEX_MODEL 环境变量在实例上覆盖此设置。",
         "lastInsight": "上次洞察：{when}"
       },
       "adminOpenai": {
@@ -6791,7 +6748,6 @@
         "forgotError": "无法忘记该事实，请重试。",
         "clearedToast": "已忘记 {count, plural, other {#条已保存的事实}}。",
         "clearError": "无法清除已保存的事实，请重试。",
-        "detail": "它用这些让回答更贴合你。不想让它记住的内容可以移除。",
         "categoryMedication": "用药"
       },
       "coachReminders": {
@@ -6806,7 +6762,6 @@
         "markDone": "完成",
         "dismiss": "忽略",
         "deleteAria": "删除此提醒",
-        "note": "提醒以加密方式存储。随时删除，它就会从教练可见的内容中移除。",
         "status": {
           "proposed": "建议",
           "active": "已保存",
@@ -6818,7 +6773,6 @@
         "deleteConfirmTitle": "删除此提醒？",
         "deleteConfirmBody": "它不再被提起。你已记录的内容不受影响。",
         "deleteConfirmAction": "删除",
-        "detail": "到期的会显示在这里和教练中。",
         "readOnlyNote": "教练当前不可用，但你仍可阅读和删除提醒。"
       },
       "aboutMe": {
@@ -6845,7 +6799,6 @@
         "questionsOpenCoach": "在教练中回答"
       },
       "responseTimeoutHeading": "响应超时",
-      "responseTimeoutBody": "等待 AI 响应的时长，超时即放弃。对于首次请求需要加载时间的本地或自托管模型，请调大此值。留空时的参考：可能等待 {seconds}秒；每日简报最多允许 {briefingSeconds}秒。",
       "responseTimeoutLabel": "响应超时（秒）",
       "responseTimeoutPlaceholder": "默认（{seconds}秒）",
       "responseTimeoutInvalid": "请输入 10 到 600秒之间的数字。",
@@ -6902,12 +6855,10 @@
         "openAll": "打开全部对话"
       },
       "coachPlans": {
-        "title": "教练计划",
-        "open": "打开计划"
+        "title": "教练计划"
       },
       "reasoning": {
         "label": "推理",
-        "hint": "推理型模型（例如 Gemma、Qwen）会先思考再回答。关闭则把全部预算留给回答本身。",
         "options": {
           "default": "默认",
           "none": "关闭",
@@ -6915,8 +6866,7 @@
           "medium": "中",
           "high": "高"
         },
-        "coachNote": "在教练中，适用教练设置里的思考深度。",
-        "backgroundNote": "每日简报之类的后台工作不使用此设置：最多以“中”思考，运营方设了更低上限时更低，“节约”用量级别下完全不思考。"
+        "backgroundNote": "每日简报之类的后台工作不使用此设置：最多以“中”思考。"
       },
       "runtimeTitle": "检查与刷新",
       "usage": {
@@ -6954,7 +6904,6 @@
         "failed": "无法移除 API 密钥。"
       },
       "coachBudgetHeading": "自托管模型的教练额度",
-      "coachBudgetBody": "教练会把你的多少数据放进提示词，以及一次回答可处理多长时间，分别针对本地模型与网关。",
       "coachBudgetProvider": "提供商",
       "coachBudgetLocal": "本地模型",
       "coachBudgetCompat": "网关",
@@ -7228,7 +7177,6 @@
     "tokenRevoked": "已撤销",
     "tokenExpired": "已过期",
     "tokenActive": "有效",
-    "activeTokensTitle": "有效令牌",
     "revokedTokensTitle": "已撤销的令牌（{count}）",
     "tokenTableName": "名称",
     "tokenTablePermissions": "权限",
@@ -7344,7 +7292,6 @@
       "practiceNamePlaceholder": "例如：王医生",
       "includedData": "包含的数据",
       "includeCharts": "嵌入趋势图（仅 PDF）",
-      "fhirNote": "结构化输出遵循 FHIR R4 标准（兼容 ePA）。",
       "generate": "生成",
       "documentsLink": "此时间段的文档",
       "range30": "最近 30天",
@@ -7365,7 +7312,6 @@
       "label": "名称",
       "labelPlaceholder": "例如：王医生、年度体检",
       "range": "历史天数",
-      "rangeHint": "共享的时间窗能追溯到多久之前。",
       "expiry": "有效期（天）",
       "expiryHint": "最多 {max, plural, other {#天}}。",
       "expiryInvalid": "有效期必须在 1 到 {max, plural, other {#天}}之间。",
@@ -7387,7 +7333,6 @@
       "qrAlt": "含分享链接与口令的二维码",
       "linkLabel": "链接",
       "passphraseLabel": "口令",
-      "passphraseHint": "接收方需要链接与这个口令。二维码中两者都包含。",
       "copyLink": "复制链接",
       "copyPassphrase": "复制口令",
       "protected": "口令",
@@ -7399,7 +7344,6 @@
       "exifNote": "分享时会从 JPEG、PNG 与 WebP 图片中移除相机元数据（EXIF/GPS）。PDF、TIFF、HEIC 与 Office 文件原样传递。",
       "documentCount": "附加的文档：{count}",
       "qrScanTitle": "扫码在另一台设备上打开",
-      "qrScanHint": "用手机相机对准二维码即可打开共享记录。口令已包含在内。",
       "pickerTitle": "附加文档",
       "pickerDescription": "在你的文档库中搜索并选择要分享的文档。最多 {max}份。",
       "pickerSearch": "搜索文档",
@@ -7426,7 +7370,6 @@
     "nightscoutToken": "API 令牌",
     "nightscoutTokenOptional": "公开站点可不填",
     "nightscoutTokenSavedPlaceholder": "已保存。输入新令牌以替换",
-    "nightscoutTokenHelp": "粘贴 Nightscout 管理工具里的访问令牌。",
     "nightscoutPrivateOperatorTitle": "访问私有 Nightscout 需要服务器运营方批准。",
     "nightscoutPrivateOperatorDescription": "请让你的服务器运营方批准这个 Nightscout 来源。",
     "nightscoutConnect": "连接",
@@ -7509,8 +7452,7 @@
       },
       "state": {
         "title": "教练"
-      },
-      "openNudges": "在通知中打开"
+      }
     },
     "integrationRedirectGuide": {
       "intro": "设置你自己的 {provider} 开发者应用（约 5分钟）",
@@ -7520,7 +7462,6 @@
     },
     "security": {
       "sessionsTitle": "活跃会话",
-      "sessionsDescription": "当前已登录你账户的设备与浏览器。",
       "sessionsLoadError": "无法加载活跃会话。",
       "sessionsEmpty": "没有活跃会话。",
       "currentSession": "本设备",
@@ -7531,7 +7472,6 @@
       "signOutEverywhere": "退出其他所有设备",
       "signOutEverywhereDone": "已退出 {count, plural, other {#个其他会话}}",
       "activityTitle": "安全活动",
-      "activityDescription": "你账户上最近的登录、安全变更与数据导出。",
       "activityEmpty": "还没有安全活动。",
       "activityLoadError": "无法加载安全活动。",
       "action": {
@@ -7646,7 +7586,7 @@
       "workoutRoutes": {
         "title": "运动路线",
         "description": "保留来自 iPhone 应用、Apple Health 导出、活动文件与 Garmin 的新运动 GPS 轨迹。",
-        "detail": "新账户默认关闭。路线会暴露你在哪里居住、工作与训练，因此只在你开启后才保留。运动本身无论如何都会保留，且没有任何 AI 功能会读取路线。关闭后停止保留新路线；已保留的路线会留到你删除该运动为止。",
+        "detail": "路线会暴露你在哪里居住、工作与训练。没有任何 AI 功能会读取路线。",
         "loadError": "无法加载路线设置。"
       },
       "retention": {
@@ -7673,8 +7613,7 @@
       },
       "sessions": {
         "title": "会话与设备",
-        "description": "你登录在哪里、哪些设备跳过第二因素，以及账户的安全活动。",
-        "open": "打开安全"
+        "description": "你登录在哪里、哪些设备跳过第二因素，以及账户的安全活动。"
       },
       "whoHasAccess": {
         "title": "谁可以访问你的记录",
@@ -7727,24 +7666,16 @@
       "enableTitle": "远程 MCP 端点",
       "enableDescription": "让支持 MCP 的助手（Claude.ai、ChatGPT）通过限定范围的令牌读取你的健康数据。",
       "endpointLabel": "连接器 URL",
-      "connectDescription": "把此 URL 粘贴到助手的自定义连接器设置中，然后用下面的令牌授权，或在提示时登录。",
       "tokensTitle": "连接器令牌",
-      "tokensDescription": "铸造一个令牌来连接助手；默认只读，除非你在下方允许写入。",
-      "scopeNote": "新令牌只能读取你自己的记录。写入权限（health:write）需在下方按令牌勾选。令牌永远无法触及管理员功能。",
       "writeScopeToggleLabel": "允许记录（health:write）",
-      "writeScopeNote": "增加 health:write 范围，使助手可以向你的账户记录新的测量与心情条目。每次写入都会先确认。该令牌仍无法删除或编辑已有条目、更改用药，也无法访问 REST 或管理员功能。保持关闭即为只读。",
       "connectionsTitle": "已连接的助手",
-      "connectionsDescription": "你通过登录流程授权的助手。",
       "noConnections": "没有已连接的助手。",
       "connectionLastUsed": "上次使用",
       "connectionNeverUsed": "从未使用",
       "connectionRevoke": "断开连接",
       "connectionRevokeDescription": "这会立即终止该助手的访问并阻止其续期。重新连接需要重新授权。",
       "connectionRevokeFailed": "无法断开该助手。",
-      "connectionsDetail": "撤销连接会立即终止其访问，包括其刷新能力。",
-      "tokensDetail": "令牌只显示一次。",
-      "tokenNamePlaceholder": "名称，例如 Claude Desktop",
-      "offKeepsTokens": "关闭只会暂停该端点。你的令牌与连接会保留，重新开启后即可继续工作。"
+      "tokenNamePlaceholder": "名称，例如 Claude Desktop"
     },
     "strava": "Strava",
     "stravaDescription": "把你的活动记录为运动。",
@@ -7784,7 +7715,6 @@
       "setupTitle": "开启实时同步",
       "permissionStep": "在 HealthLog iOS 应用中打开“设置 > Apple Health”，允许你想要共享的健康类别。",
       "backgroundStep": "请保持“后台应用刷新”开启。应用会在前台，以及 iOS 授予后台时间时，自动同步新数据。",
-      "importNote": "需要更早的历史，或无法使用 iOS 应用？Apple Health 的 XML/ZIP 上传是一次性的备用方式，不会开启实时同步。",
       "importAction": "打开一次性导入",
       "progress": {
         "title": "同步进度",
@@ -7842,7 +7772,6 @@
     "documentSources": {
       "title": "文档存档",
       "description": "在 HealthLog 中搜索 Paperless-ngx 或 Papra，并导入你选中的文档。",
-      "explainer": "凡是可以关联文档的地方都会出现导入按钮：就诊、疫苗接种与疾病记录中，以及“文档”里。",
       "systemLabel": "存档",
       "statusConnected": "已连接",
       "statusNotConnected": "未连接",
@@ -7854,8 +7783,6 @@
       "organizationHelp": "Papra 地址栏中 /organizations/ 之后的部分。Papra 的组织 ID 形如 org_ 后接 24位字母与数字。",
       "token": "API 令牌",
       "tokenSaved": "已为此地址保存。留空则保留原值。",
-      "tokenHelpPaperless": "在 Paperless-ngx 中：我的资料，API 令牌。",
-      "tokenHelpPapra": "在 Papra 中：一个具有 documents:read 与 tags:read 的 API 密钥。",
       "save": "保存并测试",
       "saving": "正在测试……",
       "saved": "已连接。存档有应答。",
@@ -7882,9 +7809,7 @@
     "displayCard": {
       "title": "显示",
       "description": "语言、单位与格式，一改即存。",
-      "themeDescription": "跟随系统在浅色与深色之间切换。",
-      "navCountsLabel": "导航中的计数",
-      "navCountsDescription": "在侧边栏与“更多”菜单的条目旁显示有多少次服药和检查到期。"
+      "navCountsLabel": "导航中的计数"
     },
     "integrationCard": {
       "reason": {
@@ -7957,7 +7882,6 @@
     "dawarichDescription": "每日距离、离家时间与出行天数。",
     "dawarichUrl": "Dawarich 地址",
     "dawarichApiKey": "API 密钥",
-    "dawarichApiKeyHelp": "你可以在 Dawarich 的“账户”中找到它。",
     "dawarichConnect": "连接",
     "dawarichUpdate": "保存更改",
     "dawarichConnected": "已连接 Dawarich。正在加载最近 30天。",
@@ -8024,7 +7948,6 @@
     "garminKeyExpiring": "你的 Garmin 密钥将于 {date} 过期。请在此前于 Garmin Connect 中创建新密钥并粘贴到此处。",
     "garminKeyExpiryUnknown": "Garmin 不会告知此密钥何时过期。请更换密钥，并选择你在 Garmin Connect 中设定的有效期，这张卡片就会提前一周提醒你。",
     "garminConnected": "已连接 Garmin。首次同步正在进行。",
-    "garminKeyHowTo": "在 Garmin Connect 中打开设置，进入“个人 API”，然后创建密钥。",
     "garminKeySettingsLink": "打开 Garmin Connect",
     "garminApiKey": "个人 API 密钥",
     "garminApiKeyPlaceholder": "粘贴密钥",
@@ -8032,7 +7955,6 @@
     "garminKeyValidity": "你选择的有效期",
     "garminKeyValidityUnknown": "我不知道",
     "garminKeyValidityDays": "{count, plural, other {#天}}",
-    "garminKeyValidityHelp": "Garmin 不会告知密钥何时过期。",
     "garminConnect": "连接",
     "garminUpdate": "保存更改",
     "garminRegion": "Garmin 服务",
@@ -8048,7 +7970,6 @@
     "garminKeyValidityMenu": "密钥有效期",
     "garminValiditySaved": "有效期已保存。",
     "garminKeyCreatedOn": "创建于",
-    "garminKeyCreatedOnHelp": "你在 Garmin Connect 中创建密钥的那一天。留空则从此处连接之日算起。",
     "garminUnavailable": "Garmin 不为你的账户提供这些数据：{list}。",
     "garminResource": {
       "daily": "每日汇总",
@@ -8196,8 +8117,6 @@
     "aiServerKey": {
       "title": "AI 服务器密钥",
       "description": "为尚未配置自己密钥的账户提供的运营方密钥。",
-      "byokHint": "用户自己的密钥（BYOK、ChatGPT 登录或本地提供商）始终优先；服务器密钥是提供商链中的最后一步。",
-      "consentHint": "使用服务器密钥的请求需要该用户有效的 AI 同意；没有同意回执则不发送任何内容。",
       "baseUrlHint": "基础 URL 决定所用 API：形如 https://api.anthropic.com/v1 的 Anthropic 地址会被识别，其他主机则按兼容 OpenAI 的 API 调用。",
       "keyLabel": "API 密钥",
       "keyPlaceholder": "sk-……",
@@ -8287,9 +8206,6 @@
     "defaultUserTimezoneFallback": "Europe/Berlin（默认）",
     "servicesGlobal": "渠道与 API",
     "servicesGlobalDescription": "已停用的服务对所有用户都不可用。",
-    "telegramGlobal": "允许 Telegram 通知。",
-    "ntfyGlobal": "允许 ntfy 通知。",
-    "webPushGlobal": "允许浏览器推送通知。",
     "integrationWebPush": "Web 推送",
     "offlineGeoLabel": "地理数据",
     "offlineGeoEnabled": "离线（GeoLite2）",
@@ -8300,11 +8216,8 @@
     "memoryBelowFloor": "容器 {mb} MB，低于支持的 {floor} MB 下限。请在 .env 中设置 APP_MEMORY_LIMIT={floor}m",
     "offlineGeoOff": "关闭",
     "offlineGeoChosen": "在线（{host}）",
-    "apiGlobal": "允许 API 端点与 API 令牌。",
     "umamiTitle": "Umami",
-    "umamiDescription": "使用 Umami 的网站分析。",
     "glitchtipTitle": "GlitchTip",
-    "glitchtipDescription": "使用 GlitchTip 的错误追踪。",
     "webPushVapidTitle": "Web 推送 VAPID",
     "umamiEnabled": "启用 Umami 追踪",
     "umamiScriptUrl": "Umami 脚本 URL",
@@ -8323,7 +8236,6 @@
     "glitchtipDeliveryUnproven": "已设置目标，但尚未有报告离开本机。按“测试”可确认它是否接受。",
     "glitchtipDeliveryStale": "最近 {hours}小时内没有报告离开本机。按“测试”检查目标是否仍接受。",
     "glitchtipDeliveryFailed": "上一份报告未能送达（{reason}）。",
-    "webPushVapidDescription": "在此配置 VAPID 密钥与主题，浏览器推送即可无需环境变量工作。",
     "webPushVapidPublicKey": "VAPID 公钥",
     "webPushVapidPublicKeyPlaceholder": "BElx……（Base64URL）",
     "webPushVapidPrivateKey": "VAPID 私钥",
@@ -8373,7 +8285,6 @@
       "title": "模块可用性",
       "description": "为整个服务器关闭某个模块。",
       "saveError": "无法更新模块可用性。",
-      "detail": "体重、血压与脉搏是核心读数，始终开启。",
       "coachFollowsSwitch": "跟随“教练”分区中的教练开关。"
     },
     "invites": {
@@ -8457,7 +8368,6 @@
     "tokenCreated": "创建时间",
     "tokenNeverUsed": "从未",
     "tokensEmptyTitle": "还没有 API 令牌",
-    "loginOverviewDescription": "所有账户的登录与认证事件，可筛选并导出为 CSV。",
     "loginOverviewFilterLabel": "筛选事件",
     "allAuthEvents": "全部认证事件",
     "failedOnly": "仅失败",
@@ -8646,7 +8556,6 @@
       },
       "app-logs": {
         "title": "应用日志",
-        "processNote": "仅显示应用进程日志；配置该集成后，任务进程日志会发送到 Loki。",
         "filterTraceId": "追踪 ID",
         "filterAction": "操作包含……",
         "filterLevel": "级别",
@@ -8913,7 +8822,6 @@
         "title": "加密",
         "loadError": "无法加载加密状态。",
         "coverageTitle": "覆盖率",
-        "coverageDescription": "每个密钥 ID 之下有多少加密行。",
         "activeKeyId": "当前密钥 ID",
         "configuredKeys": "已配置的密钥",
         "totalRows": "加密行数",
@@ -8921,7 +8829,6 @@
         "safeToDropLegacy": "可以安全丢弃旧密钥",
         "rotationIncomplete": "{count, plural, other {#行仍需轮换}}",
         "rotationTitle": "密钥轮换",
-        "rotationDescription": "把所有加密列重新加密到当前密钥。",
         "rotationState": "状态",
         "lastRun": "上次运行：扫描 {scanned}，轮换 {rotated}，错误 {errors}。",
         "rotateNow": "立即轮换",
@@ -8934,7 +8841,6 @@
         "stepUpNeeded": "需要一次新的第二因素确认。请确认你的第二因素；若没有登记第二因素，请使用命令行工具。",
         "cliNote": "使用此按钮需要第二因素。若没有，请在此发行版的源码检出中运行 scripts/rotate-encryption-key.ts；步骤见 docs/ops/encryption-key-rotation.md。",
         "columnsTitle": "按列覆盖情况",
-        "columnsDescription": "每个加密列在当前密钥与旧密钥上的行数。",
         "colColumn": "列",
         "colTotal": "总计",
         "colActive": "在当前密钥上",
@@ -8945,7 +8851,6 @@
           "completed": "已完成",
           "failed": "失败"
         },
-        "coverageDetail": "只显示密钥 ID 与计数，绝不显示密钥内容。",
         "backupsTitle": "备份仍然需要的密钥",
         "backupsDescription": "只要下方任何备份仍列出某个密钥，那个已退役的密钥就仍然需要。",
         "backupsStoredLine": "密钥 {key}：{count, plural, other {#份存储副本，最早来自 {when}}}",
@@ -8955,7 +8860,6 @@
         "backupsNone": "还没有备份记录过它需要的密钥。",
         "backupsStillNeed": "所有行都已轮换，但备份仍然需要 {keys}",
         "backupsUnrecordedBadge": "所有行都已轮换，但较早的备份可能仍需要某个已退役的密钥",
-        "backupsDetail": "轮换会重新加密每一行，但备份保留其内容写入时的密钥，恢复它就需要那个密钥。请在 ENCRYPTION_KEYS 中保留已退役的密钥，直到下方不再列出它。",
         "columnsShow": "显示表格（{count}个有数据）",
         "columnsHide": "隐藏表格",
         "columnsShowAll": "{count, plural, other {显示全部 # 列}}",
@@ -9060,7 +8964,6 @@
     "documentQuotaDescription": "默认的每账户文档存储额度（0.1–1024 GB）。",
     "userDocumentQuota": "文档配额覆盖",
     "userDocumentQuotaDefault": "默认",
-    "userDocumentQuotaHint": "留空则使用实例默认值。",
     "centralCodex": {
       "title": "共享 AI 连接",
       "description": "连接一个已登录的 ChatGPT 账户，本服务器上任何用户都可以选择加入以使用 AI 功能。",
@@ -9088,7 +8991,6 @@
       "countOther": "{count}次失败",
       "lastFailed": "上次失败 {when}"
     },
-    "deleteAllDetail": "用户账户会被保留。",
     "cardError": {
       "title": "此部分内容无法显示",
       "description": "页面其余部分仍然可用；请重试，若持续失败可刷新页面。"
@@ -9163,7 +9065,6 @@
       },
       "notConfiguredHint": "仍有备份需要这把密钥，而此服务器并不持有它。只有你保存在别处的副本才能读取那些备份。拿到该副本后再确认工具包。",
       "unreadableHint": "该变量已设置，但内容不是有效的密钥。在你依赖异地副本之前请先修正它。",
-      "fingerprintHint": "指纹是密钥 SHA-256 哈希的前 12个字符。它能在不暴露密钥的前提下标识该密钥，方便你与自己的副本比对。",
       "whereTitle": "密钥设置在哪里",
       "platform": {
         "composeLabel": "Compose",
@@ -9177,8 +9078,6 @@
         "portainerLabel": "Portainer",
         "portainerWhere": "在 Portainer 中打开 HealthLog 栈，从其环境变量中复制 ENCRYPTION_KEY、API_TOKEN_HMAC_KEY 与 BACKUP_ENCRYPTION_KEY。"
       },
-      "restoreTitle": "还原这台服务器",
-      "restoreBody": "用相同的密钥安装 HealthLog，把最新的数据库转储还原到一个空数据库中，然后启动应用。指南会逐步说明。",
       "restoreLink": "灾难恢复指南",
       "checkLabel": "校验我的副本",
       "checkKeyLabel": "要校验的密钥",
@@ -11849,8 +11748,7 @@
       }
     },
     "settings": {
-      "reminderSuggestionsLabel": "频率建议",
-      "reminderSuggestionsDescription": "允许教练偶尔基于证据建议某指标的测量频率。"
+      "reminderSuggestionsLabel": "频率建议"
     },
     "plans": {
       "title": "计划",
@@ -13095,9 +12993,7 @@
     },
     "customize": "自定义视图",
     "layout": {
-      "viewDescription": "用缩略图预览卡片，或使用紧凑列表。",
       "arrangementHeading": "排列方式",
-      "arrangementDescription": "每个月各自成块，或全部横向连续铺开。",
       "stacked": "按月分块",
       "flow": "连续排列",
       "saveFailed": "无法保存视图。"
@@ -13754,7 +13650,6 @@
     "leafCycle": "月经周期",
     "templateStandard": "标准医生报告",
     "applyStandard": "应用{template}",
-    "standardHint": "一键填入一般就诊通常需要的内容。",
     "groupCount": "{on}/{total}",
     "groupDisclosure": "显示{group}中的条目",
     "sensitiveHint": "此处的内容永不预先选中。",
@@ -13933,7 +13828,6 @@
       "genderMale": "男",
       "genderFemale": "女",
       "genderOther": "其他",
-      "timezoneHint": "此记录按哪个时区计算日期。",
       "timezoneInvalid": "此浏览器不认识该时区。",
       "create": "创建档案",
       "creating": "正在创建……",
@@ -15259,7 +15153,6 @@
     "pickedDays": "采用的天数（第一个 / 第二个）",
     "pickedSplit": "{a} / {b}",
     "compareNote": "平均值只覆盖两个来源都有数据的天数，因此是同类比较。加粗的值是图表采用的那一个。",
-    "settingsHint": "想查看这个顺序如何逐日决定：",
     "settingsHintLink": "数值来自哪里",
     "metricLink": "这些数值来自哪里"
   },
@@ -15267,10 +15160,6 @@
     "sheetTitle": {
       "labs": "导入化验结果",
       "medications": "导入用药"
-    },
-    "sheetDescription": {
-      "labs": "标志物会与你的匹配，已知换算关系的单位会被转换。",
-      "medications": "名称、剂量、每日时间、按需、起止日期。其他节奏请在应用内之后设置。"
     },
     "file": "CSV 文件",
     "template": "下载模板",
@@ -15835,7 +15724,6 @@
       "LAST_90_DAYS": "最近 90天",
       "LAST_365_DAYS": "最近 12个月"
     },
-    "usesSelection": "每份报告包含你在上方导出中选择的内容。",
     "turnOn": "开启",
     "turnOff": "关闭",
     "turnOffTitle": "关闭定时报告？",
@@ -15951,9 +15839,6 @@
       "ORGAN_DONOR": "器官捐献者",
       "NOTE": "补充说明",
       "DATE_OF_BIRTH": "出生日期"
-    },
-    "entry": {
-      "description": "用于紧急情况的血型、过敏、用药与联系人，含离线副本、钱包卡片与二维码链接。"
     },
     "appleWallet": {
       "title": "Apple 钱包",

@@ -17,11 +17,11 @@ export function AdminOpenAIProviderForm({
       <p className="text-sm font-medium">
         {t("settings.ai.adminOpenai.title")}
       </p>
-      <p className="text-muted-foreground text-xs">
-        {hasAdminKey
-          ? t("settings.ai.adminOpenai.body")
-          : t("settings.ai.adminOpenai.notConfigured")}
-      </p>
+      {hasAdminKey ? null : (
+        <p className="text-muted-foreground text-xs">
+          {t("settings.ai.adminOpenai.notConfigured")}
+        </p>
+      )}
     </div>
   );
 }

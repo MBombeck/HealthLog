@@ -85,17 +85,16 @@ export function DocumentSourcesCard() {
       <SettingsCardHeader
         icon={Archive}
         title={t("settings.documentSources.title")}
-        description={t("settings.documentSources.description")}
         status={<StatusChip tone={connections.length > 0 ? "active" : "off"} />}
       />
 
-      <p className="text-sm">
-        {editable
-          ? t("settings.documentSources.explainer")
-          : eligible
+      {editable ? null : (
+        <p className="text-sm">
+          {eligible
             ? t("settings.documentSources.unavailableExplainer")
             : t("settings.documentSources.moduleOffExplainer")}
-      </p>
+        </p>
+      )}
 
       {options.length > 1 ? (
         <Segmented
@@ -269,10 +268,7 @@ function SourceForm({
       </p>
 
       {editable && connection && !connection.originAllowed ? (
-        <p
-          role="alert"
-          className="border-warning/30 bg-warning/10 text-foreground rounded-md border px-3 py-2 text-sm"
-        >
+        <p role="alert" className="text-warning text-sm">
           {t("settings.documentSources.originRemoved")}
         </p>
       ) : null}
@@ -340,11 +336,6 @@ function SourceForm({
               spellCheck={false}
               autoCapitalize="none"
             />
-            <p className="text-muted-foreground text-xs">
-              {isPapra
-                ? t("settings.documentSources.tokenHelpPapra")
-                : t("settings.documentSources.tokenHelpPaperless")}
-            </p>
             {connection && !keepsToken && baseUrl.trim() !== "" ? (
               <p
                 className="text-muted-foreground text-xs"

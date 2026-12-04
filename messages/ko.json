@@ -861,7 +861,6 @@
     "mood": "기분",
     "customizeTitle": "대시보드 레이아웃",
     "heroItemsDescription": "오늘의 하이라이트에 표시할 항목 유형을 고르세요.",
-    "heroItemsNotificationNote": "알림 설정은 따로 관리해요.",
     "heroItems": {
       "coach_checkin": "코치 체크인",
       "dose_window": "복용 일정",
@@ -951,8 +950,7 @@
     },
     "quickAddSeizure": "발작 기록",
     "morning": {
-      "heroItemsTitle": "오늘 할 일",
-      "heroItemsDescription": "오늘 할 일에 표시할 항목 유형을 선택하세요."
+      "heroItemsTitle": "오늘 할 일"
     },
     "tileComparison": {
       "above": "목표 범위 초과",
@@ -2563,7 +2561,6 @@
     "allowedSitesLabel": "허용 부위",
     "allowedSitesHint": "전부 선택해 두면 제한이 없어요. 전체 설정에서 제외한 부위는 제안하지 않아요.",
     "viewToggleLabel": "보기",
-    "viewToggleHint": "약을 카드로 볼지 표로 볼지 선택하세요.",
     "viewCards": "카드 보기",
     "viewTable": "표 보기",
     "viewSaveFailed": "보기를 저장하지 못했어요",
@@ -2580,7 +2577,6 @@
     "tableStockDoses": "{count, plural, other {#회분}}",
     "tableStockRunway": "약 {days, plural, other {#일}} 남음",
     "cardLowStockRunway": "재고: 약 {days, plural, other {#일}}",
-    "reorderDescription": "카드 보기와 표 보기 모두에 적용되는 약의 순서를 정하세요.",
     "reorderSaved": "순서를 저장했어요",
     "reorderSaveFailed": "순서를 저장하지 못했어요",
     "customize": "복약 맞춤 설정",
@@ -2851,9 +2847,7 @@
       "openExpanded": "모두",
       "openFlagged": "복용 예정만",
       "openCollapsed": "없음",
-      "orderWithinGroups": "순서는 각 카테고리 안에서 적용돼요.",
-      "orderHeading": "카테고리 순서",
-      "orderDefault": "직접 옮기기 전에는 기본 카테고리가 정해진 순서로, 직접 만든 카테고리가 가나다순으로 이어지고 {other}가 마지막에 와요."
+      "orderHeading": "카테고리 순서"
     },
     "leaflet": {
       "title": "첨부문서",
@@ -5456,8 +5450,7 @@
     },
     "baseline": {
       "displayNameLabel": "표시 이름",
-      "displayNamePlaceholder": "HealthLog가 어떻게 부르면 좋을까요?",
-      "displayNameHint": "대시보드 인사말과 리포트에 표시돼요."
+      "displayNamePlaceholder": "HealthLog가 어떻게 부르면 좋을까요?"
     },
     "disclaimer": {
       "acknowledge": "이해했어요. HealthLog는 개인 기록 도구일 뿐, 임상 평가나 진단이 아니에요. 걱정되는 일이 있으면 이 앱이 아니라 의사와 상의할게요."
@@ -5748,10 +5741,8 @@
       },
       "sources": {
         "title": "소스 우선순위",
-        "integrationsHint": "데이터 소스 연결과 해제는 연동 페이지에서 해요.",
         "integrationsHintLink": "연동 열기",
         "cardTitle": "지표별 순위",
-        "help": "같은 날 여러 소스가 같은 값을 보내면 맨 위 소스를 대표값으로 써요.",
         "resetDefaults": "기본값으로 되돌리기",
         "resetDefaultsTitle": "소스 순서를 되돌릴까요?",
         "resetDefaultsBody": "직접 정한 순서가 모든 지표와 기기 유형에서 한 번에 기본 순서로 돌아가요. 바로 저장되고 다시 되돌릴 수 없어요.",
@@ -5762,11 +5753,9 @@
         "saveError": "소스 우선순위를 저장하지 못했어요.",
         "resetSuccess": "소스 우선순위를 기본값으로 되돌렸어요",
         "perMetricToggle": "지표별 재정의 ({count})",
-        "perMetricHelp": "기본 순서에서 직접 바꾼 지표예요. 다른 지표는 그대로 두고 하나만 기본값으로 되돌릴 때 이 목록을 쓰세요.",
         "perMetricEmpty": "지표별 재정의가 없어요. 모든 지표가 위의 전체 순서를 써요.",
         "resetMetric": "되돌리기",
         "deviceTypeToggle": "기기 유형 우선순위 ({count})",
-        "deviceTypeHelp": "한 소스 안에서 어느 기기를 쓸지예요. Apple Watch와 iPhone이 모두 걸음 수를 기록하면 순위가 높은 기기 유형의 측정값을 대표값으로 써요.",
         "deviceTypeDefault": "기본 기기 유형 순서",
         "resetDeviceTypes": "기기 유형 되돌리기",
         "metrics": {
@@ -5829,11 +5818,8 @@
           "empty": "아직 동기화된 영양 데이터가 없어요.",
           "latest": "{date}에 {amount} {unit}",
           "daysWithData": "{days, plural, other {#일}} 중 {count}일",
-          "moduleHint": "동기화는 영양 섭취 모듈에서 조절해요.",
-          "moduleHintLink": "모듈 관리",
-          "detail": "읽기 전용이에요. 숫자는 원본 앱이 관리해요."
+          "moduleHintLink": "모듈 관리"
         },
-        "helpDetail": "나머지는 감사 기록용으로 그대로 보관해요. 연결했거나 데이터가 있는 소스만 보여요.",
         "noneInUse": "아직 순위를 정할 소스가 없어요. 연동에서 연결하거나 값을 기록해 보세요."
       },
       "ai": {
@@ -6023,7 +6009,6 @@
             "reasonUnstableExternalId": "외부 ID가 내보내기마다 달라짐",
             "reasonDuplicate": "이미 불러온 항목",
             "reasonUnknown": "건너뜀",
-            "detail": "측정값 하나당 한 행.",
             "rowMeta": "스프레드시트의 측정값",
             "fileMeta": ".csv, 최대 16MB",
             "guideMeta": "type, value, unit, 오프셋 포함 measuredAt"
@@ -6080,7 +6065,6 @@
               "jsonNoIntakeTime": "JSON 내보내기에는 복용 예정 시각만 있고 실제로 복용한 시각이 없어요. 예정 시각을 실제 복용처럼 저장하지는 않으니, 둘 다 담긴 CSV로 내보내 주세요.",
               "tooManyRows": "한 번에 불러올 수 있는 행 수를 넘었어요. 파일을 나눠서 불러와 주세요."
             },
-            "detail": "파일 하나에 담긴 모든 약을 함께 처리해요.",
             "rowMeta": "다른 앱에서",
             "fileMeta": ".csv 또는 .json, 최대 16MB"
           },
@@ -6100,13 +6084,7 @@
               "done": "완료",
               "failed": "실패"
             },
-            "steps": {
-              "export": "Android 휴대폰에서 Health Connect를 열고 데이터 관리, 내보내기 및 가져오기로 이동해 내보내기를 시작하세요.",
-              "cloud": "Health Connect는 내보내기를 Google Drive, Dropbox, Nextcloud 같은 클라우드 저장소 앱에만 저장하고 휴대폰 자체에는 저장하지 않습니다.",
-              "upload": "그 클라우드에서 ZIP 파일을 이 기기로 내려받아 여기에 업로드하세요."
-            },
             "fileInputLabel": "Health Connect 내보내기 ZIP 파일",
-            "privacyNote": "Withings처럼 이미 직접 연결한 앱의 기록은 중복되지 않도록 제외됩니다.",
             "rateLimited": "짧은 시간에 업로드가 너무 많습니다. 1분 후 다시 시도하세요.",
             "busy": "계정에서 이미 가져오기가 진행 중입니다. 끝날 때까지 기다려 주세요.",
             "rowsSoFar": "지금까지 {count, plural, other {#개}} 값 저장됨",
@@ -6136,11 +6114,6 @@
             "doneSummary": "활동 파일을 가져왔습니다.",
             "doneNothing": "가져오기가 끝났지만 새로 추가할 항목이 없었습니다.",
             "fileInputLabel": "활동 파일",
-            "privacyNote": "GPS 경로는 운동 경로가 켜져 있을 때만 저장됩니다.",
-            "steps": {
-              "garmin": "Garmin Connect: 웹사이트에서 활동을 열고 톱니바퀴 메뉴에서 원본 내보내기를 선택하세요.",
-              "other": "다른 앱과 기기: 활동을 FIT 파일(.fit 또는 .fit.gz)로 내보내 여기에 업로드하세요."
-            },
             "phase": {
               "queued": "시작 대기 중",
               "parsing": "파일 읽는 중",
@@ -6321,10 +6294,7 @@
             "title": "검사 결과"
           },
           "arrangementTitle": "순서와 보기",
-          "arrangementDescription": "이 목록의 정렬과 보기는 배치에서 설정합니다.",
-          "openArrangement": "배치에서 열기",
-          "moduleSettingsTitle": "모듈 설정",
-          "moduleSettingsDescription": "순서와 보기 외의 설정은 모듈의 페이지에 있습니다."
+          "moduleSettingsTitle": "모듈 설정"
         }
       },
       "health-record": {
@@ -6402,8 +6372,7 @@
           "historyComplete": "출처가 제공하는 기록이 있는 이전 날짜 모두에 대기질이 채워졌습니다({total, plural, other {#일}}). 그보다 오래된 날짜는 비어 있습니다.",
           "attribution": "데이터 출처와 라이선스",
           "saveError": "설정을 저장하지 못했습니다.",
-          "latest": "가장 최근 날짜 ({date})",
-          "modelNote": "내 지역의 실외 모델값이며, 개인 노출량이 아닙니다."
+          "latest": "가장 최근 날짜 ({date})"
         }
       },
       "score": {
@@ -6483,14 +6452,11 @@
     "height": "키 (cm)",
     "heightFtIn": "키 (ft, in)",
     "dateOfBirth": "생년월일",
-    "dateOfBirthHint": "혈압 목표를 자동으로 계산할 때 쓰여요.",
     "gender": "성별",
     "genderNone": "지정 안 함",
     "genderMale": "남성",
     "genderFemale": "여성",
-    "genderHint": "성별에 따른 목표값에 쓰여요.",
     "timezone": "시간대",
-    "timezoneHint": "차트 축 라벨, 알림 시각, 내보내기 시각, 코치 맥락에 쓰여요.",
     "timezoneInvalid": "올바른 IANA 시간대가 아니에요.",
     "profileSaved": "프로필을 저장했어요",
     "profilePartiallySaved": "프로필을 저장했지만 {field} 항목은 업데이트하지 못했어요.",
@@ -6584,11 +6550,9 @@
     "ntfyServer": "서버 URL",
     "ntfyTopic": "토픽",
     "ntfyAuthToken": "인증 토큰 (선택)",
-    "ntfyAuthTokenHint": "접근 제어가 걸린 비공개 토픽에만 필요해요.",
     "webhook": "웹훅",
     "webhookEnable": "웹훅 켜기",
     "webhookUrl": "웹훅 URL",
-    "webhookUrlHint": "POST를 보낼 전체 URL이에요.",
     "webhookHeaderName": "헤더 이름 (선택)",
     "webhookHeaderValue": "헤더 값 (선택)",
     "webhookFormat": "메시지 형식",
@@ -6616,9 +6580,8 @@
     "codexDisconnected": "ChatGPT 연결을 해제했어요.",
     "codexConnectionFailed": "ChatGPT 연결에 실패했어요. 다시 시도해 주세요.",
     "rawData": "자세한 기록 보내기",
-    "rawDataOnDescription": "요약과 함께 측정값의 평균이 제공자에게 전송돼요. 최근 90일은 하루 단위, 그 이전 1년은 주 단위, 최대 5년 전까지는 월 단위이며 각각 날짜와 측정 횟수가 포함돼요. 개별 측정값, 이름, 이메일은 보내지 않아요.",
-    "rawDataOffDescription": "요약만 전송돼요. 최근 값, 평균, 추이, 정해진 기간의 최소/최대가 포함되며 측정값 시계열은 보내지 않아요.",
-    "rawDataWarning": "자세한 기록이 켜져 있어요. 분석할 때마다 최근 90일의 일별 평균, 그 이전 1년의 주별 평균, 최대 5년 전까지의 월별 평균이 추가로 전송돼요.",
+    "rawDataOnDescription": "일·주·월 단위 평균도 함께 전송돼요. 개별 측정값, 이름, 이메일은 보내지 않아요.",
+    "rawDataOffDescription": "요약만 전송돼요. 최근 값, 평균, 추이가 포함되며 측정값 시계열은 보내지 않아요.",
     "regenerateInsights": "리포트 다시 생성",
     "regenerateSuccess": "리포트를 다시 생성했어요",
     "regenerateRateLimit": "잠시만 기다려 주세요. 시간당 분석 한도에 도달했어요.",
@@ -6640,7 +6603,6 @@
       "anthropicKeyLabel": "Anthropic API 키",
       "baseUrlLabel": "기본 URL",
       "localKeyLabel": "API 키 (선택)",
-      "localDescription": "OpenAI 호환 엔드포인트라면 무엇이든 쓸 수 있어요. 로컬 모델(Ollama, LM Studio)은 물론 LiteLLM, OpenRouter, vLLM 같은 게이트웨이도요. 기본 URL은 /v1로 끝나고, API 키는 선택이에요.",
       "savedPreview": "(저장됨: {preview})",
       "savedShort": "(저장됨)",
       "saveCta": "저장",
@@ -6685,7 +6647,6 @@
         "deleteConfirmTitle": "“{name}”을(를) 삭제할까요?",
         "deleteConfirmBody": "저장하면 순서가 삭제됩니다. 제공자와 키는 그대로 유지됩니다.",
         "deleteConfirmBodyUsed": "이 순서를 쓰는 작업({count}개)은 저장 시 기본값으로 돌아갑니다. 기본 순서였다면 대체 순서가 다시 기본이 됩니다. 제공자와 키는 그대로 유지됩니다.",
-        "bindingHint": "제공자가 하나뿐이면 고정 연결입니다. 응답할 수 없으면 다른 제공자를 시도하지 않고 작업이 멈춥니다.",
         "bindingShort": "이 제공자에 고정, 대체 없음.",
         "taskNoProvider": "이 체인에 설정된 제공자가 없어 이 작업은 실행되지 않습니다. 제공자를 설정하거나 다른 체인을 고를 때까지 해당 동작은 표시되지 않습니다.",
         "egressLocal": "이 기기에 머무름",
@@ -6694,7 +6655,6 @@
         "defaultChainLabel": "기본 순서",
         "defaultChainHint": "기본값인 작업은 이 순서를 따릅니다. 평소 규칙은 그대로이며, 문서는 로컬 모델을 먼저 시도합니다.",
         "tasksHeading": "작업",
-        "tasksHint": "작업마다 체인을 고르세요.",
         "taskDefault": "기본값",
         "save": "순서 저장",
         "saved": "순서가 저장되었습니다",
@@ -6726,8 +6686,7 @@
       },
       "compat": {
         "description": "OpenAI /v1/chat/completions API를 쓰는 엔드포인트라면 무엇이든 정식 제공자로 쓸 수 있어요: LiteLLM, OpenRouter, vLLM 같은 게이트웨이요. 기본 URL은 /v1로 끝나고, API 키는 선택이며, 모델은 게이트웨이가 연결해 주는 것을 쓰면 돼요. OpenAI 키는 이 엔드포인트에 절대 전달되지 않아요. 이 제공자는 자체 키를 써요.",
-        "keyLabel": "API 키 (선택)",
-        "modelHint": "게이트웨이가 기대하는 모델 이름이에요. 비워 두면 다른 제공자에 저장한 모델을 쓰고, 둘 다 없으면 이 제공자는 건너뛰어요."
+        "keyLabel": "API 키 (선택)"
       },
       "openai": {
         "modelSelect": "모델",
@@ -6736,7 +6695,6 @@
         "modelCustomPlaceholder": "gpt-5",
         "baseUrlLabel": "기본 URL (고급)",
         "baseUrlPlaceholder": "https://api.openai.com/v1",
-        "baseUrlHelp": "OpenAI 호환 게이트웨이를 쓸 때만 바꾸세요. OpenAI를 그대로 쓴다면 비워 두세요.",
         "showAdvanced": "고급 설정 보기",
         "hideAdvanced": "고급 설정 숨기기",
         "apiKey": "API 키",
@@ -6749,7 +6707,6 @@
         "disconnectBody": "저장된 로그인 정보가 캐시된 인사이트 텍스트와 함께 삭제돼요. 다시 연결하려면 기기 코드 절차로 로그인해야 해요.",
         "disconnectConfirm": "연결 해제",
         "modelSlugLabel": "모델 슬러그",
-        "modelSlugBody": "Codex는 ChatGPT 구독이 연결해 주는 모델을 써요. 운영자는 CODEX_MODEL 환경 변수로 인스턴스에서 이 값을 덮어쓸 수 있어요.",
         "lastInsight": "마지막 인사이트: {when}"
       },
       "adminOpenai": {
@@ -6791,7 +6748,6 @@
         "forgotError": "그 정보를 잊지 못했어요. 다시 시도해 주세요.",
         "clearedToast": "저장된 정보 {count, plural, other {#개를}} 잊었어요.",
         "clearError": "저장된 정보를 지우지 못했어요. 다시 시도해 주세요.",
-        "detail": "코치는 이 정보로 답변을 상황에 맞게 유지해요. 잊었으면 하는 건 지우세요.",
         "categoryMedication": "약"
       },
       "coachReminders": {
@@ -6806,7 +6762,6 @@
         "markDone": "완료",
         "dismiss": "닫기",
         "deleteAria": "이 알림 삭제",
-        "note": "알림은 암호화해서 저장해요. 언제든 삭제할 수 있고, 삭제하면 코치도 볼 수 없어요.",
         "status": {
           "proposed": "제안됨",
           "active": "저장됨",
@@ -6818,7 +6773,6 @@
         "deleteConfirmTitle": "이 알림을 삭제할까요?",
         "deleteConfirmBody": "더 이상 알려 주지 않아요. 이미 기록한 내용은 그대로예요.",
         "deleteConfirmAction": "삭제",
-        "detail": "예정된 알림은 여기와 코치에 나타나요.",
         "readOnlyNote": "지금은 코치를 사용할 수 없지만 알림은 계속 읽고 삭제할 수 있어요."
       },
       "aboutMe": {
@@ -6845,7 +6799,6 @@
         "questionsOpenCoach": "코치에서 답하기"
       },
       "responseTimeoutHeading": "응답 제한 시간",
-      "responseTimeoutBody": "AI 응답을 얼마나 기다린 뒤 포기할지 정해요. 첫 요청에서 모델을 불러오는 데 시간이 걸리는 로컬·셀프 호스팅 모델이라면 늘리세요. 비워 두면 응답은 {seconds}초까지 기다리고, 일일 브리핑은 최대 {briefingSeconds}초까지 기다려요.",
       "responseTimeoutLabel": "응답 제한 시간 (초)",
       "responseTimeoutPlaceholder": "기본값 ({seconds}초)",
       "responseTimeoutInvalid": "10에서 600초 사이의 숫자를 입력해 주세요.",
@@ -6902,12 +6855,10 @@
         "openAll": "모든 대화 열기"
       },
       "coachPlans": {
-        "title": "코치 계획",
-        "open": "계획 열기"
+        "title": "코치 계획"
       },
       "reasoning": {
         "label": "추론",
-        "hint": "Gemma나 Qwen 같은 추론 모델은 답하기 전에 먼저 생각합니다. 끄면 답변 예산을 모두 답변 자체에 씁니다.",
         "options": {
           "default": "기본값",
           "none": "끄기",
@@ -6915,8 +6866,7 @@
           "medium": "보통",
           "high": "높음"
         },
-        "coachNote": "코치에서는 코치 설정의 사고 깊이가 적용됩니다.",
-        "backgroundNote": "일일 브리핑 같은 백그라운드 작업은 이 설정을 쓰지 않습니다. 최대 보통 수준으로 생각하며, 운영자가 더 낮은 한도를 정하면 그보다 낮게, 절약 단계에서는 전혀 생각하지 않습니다."
+        "backgroundNote": "일일 브리핑 같은 백그라운드 작업은 이 설정을 쓰지 않습니다. 최대 보통 수준입니다."
       },
       "runtimeTitle": "확인 및 새로고침",
       "usage": {
@@ -6954,7 +6904,6 @@
         "failed": "API 키를 삭제하지 못했어요."
       },
       "coachBudgetHeading": "자체 호스팅 모델용 코치 예산",
-      "coachBudgetBody": "코치가 프롬프트에 넣는 데이터의 양과 한 번의 답변이 작업할 수 있는 시간을 로컬 모델과 게이트웨이별로 정합니다.",
       "coachBudgetProvider": "제공자",
       "coachBudgetLocal": "로컬 모델",
       "coachBudgetCompat": "게이트웨이",
@@ -7228,7 +7177,6 @@
     "tokenRevoked": "폐기됨",
     "tokenExpired": "만료됨",
     "tokenActive": "사용 중",
-    "activeTokensTitle": "사용 중인 토큰",
     "revokedTokensTitle": "폐기된 토큰 ({count})",
     "tokenTableName": "이름",
     "tokenTablePermissions": "권한",
@@ -7344,7 +7292,6 @@
       "practiceNamePlaceholder": "예: 서울내과의원",
       "includedData": "포함할 데이터",
       "includeCharts": "추이 차트 넣기 (PDF만)",
-      "fhirNote": "구조화 출력은 FHIR R4 표준을 따라요 (ePA 호환).",
       "generate": "만들기",
       "documentsLink": "이 기간의 문서",
       "range30": "최근 30일",
@@ -7365,7 +7312,6 @@
       "label": "라벨",
       "labelPlaceholder": "예: 김 선생님, 건강검진",
       "range": "공유할 기록 기간(일)",
-      "rangeHint": "공유 범위가 과거 며칠까지 포함될지 정해요.",
       "expiry": "만료까지(일)",
       "expiryHint": "최대 {max, plural, other {#일이에요}}.",
       "expiryInvalid": "만료 기간은 1일에서 {max, plural, other {#일}} 사이여야 해요.",
@@ -7387,7 +7333,6 @@
       "qrAlt": "공유 링크와 암호가 담긴 QR 코드",
       "linkLabel": "링크",
       "passphraseLabel": "암호",
-      "passphraseHint": "받는 사람에게 링크와 이 암호가 모두 필요해요. QR 코드에는 둘 다 담겨 있어요.",
       "copyLink": "링크 복사",
       "copyPassphrase": "암호 복사",
       "protected": "암호",
@@ -7399,7 +7344,6 @@
       "exifNote": "공유할 때 JPEG, PNG, WebP 이미지에서는 카메라 메타데이터(EXIF/GPS)를 제거해요. PDF, TIFF, HEIC, Office 파일은 그대로 전달돼요.",
       "documentCount": "첨부한 문서: {count}개",
       "qrScanTitle": "다른 기기에서 열려면 스캔하세요",
-      "qrScanHint": "휴대폰 카메라로 코드를 비추면 공유된 기록이 열려요. 암호는 이미 포함돼 있어요.",
       "pickerTitle": "문서 첨부",
       "pickerDescription": "보관함에서 검색해 공유할 문서를 고르세요. 최대 {max}개예요.",
       "pickerSearch": "문서 검색",
@@ -7426,7 +7370,6 @@
     "nightscoutToken": "API 토큰",
     "nightscoutTokenOptional": "공개 사이트라면 선택 사항이에요",
     "nightscoutTokenSavedPlaceholder": "저장됨: 바꾸려면 새 토큰을 입력하세요",
-    "nightscoutTokenHelp": "Nightscout 관리자 도구에서 발급한 액세스 토큰을 붙여 넣으세요.",
     "nightscoutPrivateOperatorTitle": "비공개 Nightscout에 접근하려면 서버 운영자의 승인이 필요해요.",
     "nightscoutPrivateOperatorDescription": "서버 운영자에게 이 Nightscout 출처를 그대로 승인해 달라고 요청하세요.",
     "nightscoutConnect": "연결",
@@ -7509,8 +7452,7 @@
       },
       "state": {
         "title": "코치"
-      },
-      "openNudges": "알림에서 열기"
+      }
     },
     "integrationRedirectGuide": {
       "intro": "직접 {provider} 개발자 앱 설정하기(약 5분)",
@@ -7520,7 +7462,6 @@
     },
     "security": {
       "sessionsTitle": "활성 세션",
-      "sessionsDescription": "지금 계정에 로그인돼 있는 기기와 브라우저예요.",
       "sessionsLoadError": "활성 세션을 불러오지 못했어요.",
       "sessionsEmpty": "활성 세션이 없어요.",
       "currentSession": "이 기기",
@@ -7531,7 +7472,6 @@
       "signOutEverywhere": "다른 기기 모두 로그아웃",
       "signOutEverywhereDone": "다른 세션 {count, plural, other {#개를}} 로그아웃했어요",
       "activityTitle": "보안 활동",
-      "activityDescription": "계정의 최근 로그인, 보안 변경, 데이터 내보내기예요.",
       "activityEmpty": "아직 보안 활동이 없어요.",
       "activityLoadError": "보안 활동을 불러오지 못했어요.",
       "action": {
@@ -7646,7 +7586,7 @@
       "workoutRoutes": {
         "title": "운동 경로",
         "description": "iPhone 앱, Apple 건강 내보내기, 활동 파일, Garmin에서 가져온 새 운동의 GPS 경로를 저장합니다.",
-        "detail": "새 계정에서는 꺼져 있어요. 경로는 사는 곳, 일하는 곳, 운동하는 곳을 보여 주므로 이 설정을 켠 뒤에만 저장됩니다. 운동 기록은 항상 저장되며, 어떤 AI 기능도 경로를 읽지 않습니다. 끄면 새 경로 저장이 멈추고, 이미 저장된 경로는 운동을 삭제할 때까지 남습니다.",
+        "detail": "경로는 사는 곳, 일하는 곳, 운동하는 곳을 보여 줍니다. 어떤 AI 기능도 경로를 읽지 않습니다.",
         "loadError": "경로 설정을 불러오지 못했습니다."
       },
       "retention": {
@@ -7673,8 +7613,7 @@
       },
       "sessions": {
         "title": "세션 및 기기",
-        "description": "로그인된 위치, 2단계 인증을 건너뛰는 기기, 계정의 보안 활동을 확인해요.",
-        "open": "보안 열기"
+        "description": "로그인된 위치, 2단계 인증을 건너뛰는 기기, 계정의 보안 활동을 확인해요."
       },
       "whoHasAccess": {
         "title": "내 기록에 접근할 수 있는 사람",
@@ -7727,24 +7666,16 @@
       "enableTitle": "원격 MCP 엔드포인트",
       "enableDescription": "MCP를 지원하는 어시스턴트(Claude.ai, ChatGPT)가 범위가 제한된 토큰으로 건강 데이터를 읽게 해요.",
       "endpointLabel": "커넥터 URL",
-      "connectDescription": "어시스턴트의 커스텀 커넥터 설정에 이 URL을 붙여 넣고, 아래 토큰으로 인증하거나 안내가 나오면 로그인하세요.",
       "tokensTitle": "커넥터 토큰",
-      "tokensDescription": "어시스턴트를 연결할 토큰을 발급하세요, 아래에서 기록을 허용하지 않으면 읽기 전용이에요.",
-      "scopeNote": "새 토큰은 본인 기록만 읽을 수 있어요. 쓰기 권한(health:write)은 아래 토글로 토큰마다 따로 부여해요. 토큰은 관리자 기능에 절대 접근할 수 없어요.",
       "writeScopeToggleLabel": "기록 허용 (health:write)",
-      "writeScopeNote": "health:write 범위를 추가해 어시스턴트가 새 측정값과 기분 기록을 계정에 남길 수 있게 해요. 모든 쓰기는 먼저 확인을 거쳐요. 그래도 토큰은 기존 기록을 삭제하거나 수정할 수 없고, 약을 바꾸거나 REST·관리자 기능에 접근할 수도 없어요. 읽기 전용으로 쓰려면 꺼 두세요.",
       "connectionsTitle": "연결된 어시스턴트",
-      "connectionsDescription": "로그인 절차로 승인한 어시스턴트예요.",
       "noConnections": "연결된 어시스턴트가 없어요.",
       "connectionLastUsed": "마지막 사용",
       "connectionNeverUsed": "사용한 적 없음",
       "connectionRevoke": "연결 해제",
       "connectionRevokeDescription": "어시스턴트의 접근을 즉시 끊고 갱신도 막아요. 다시 연결하려면 승인을 새로 받아야 해요.",
       "connectionRevokeFailed": "어시스턴트 연결을 해제하지 못했어요.",
-      "connectionsDetail": "연결을 해지하면 갱신 권한까지 포함해 접근이 즉시 끊겨요.",
-      "tokensDetail": "토큰은 한 번만 보여줘요.",
-      "tokenNamePlaceholder": "이름 (예: Claude Desktop)",
-      "offKeepsTokens": "끄면 엔드포인트가 일시 중지됩니다. 토큰과 연결은 그대로 남고 다시 켜면 다시 작동합니다."
+      "tokenNamePlaceholder": "이름 (예: Claude Desktop)"
     },
     "strava": "Strava",
     "stravaDescription": "활동을 운동 기록으로.",
@@ -7784,7 +7715,6 @@
       "setupTitle": "실시간 동기화 켜기",
       "permissionStep": "HealthLog iOS 앱에서 설정 > Apple Health를 열고 공유할 건강 카테고리를 허용해 주세요.",
       "backgroundStep": "백그라운드 앱 새로고침을 켠 채로 두세요. 앱은 화면에 떠 있을 때와 iOS가 백그라운드 시간을 줄 때 새 데이터를 자동으로 동기화해요.",
-      "importNote": "예전 기록이 필요하거나 iOS 앱을 쓸 수 없나요? Apple Health XML/ZIP 업로드는 한 번만 쓰는 대안이라 실시간 동기화는 켜지지 않아요.",
       "importAction": "일회성 불러오기 열기",
       "progress": {
         "title": "동기화 진행 상황",
@@ -7842,7 +7772,6 @@
     "documentSources": {
       "title": "문서 보관함",
       "description": "HealthLog에서 Paperless-ngx나 Papra를 검색하고 선택한 문서를 가져옵니다.",
-      "explainer": "문서를 연결하는 곳마다 가져오기 버튼이 나타납니다: 진료, 예방접종, 질환, 그리고 문서 페이지.",
       "systemLabel": "보관함",
       "statusConnected": "연결됨",
       "statusNotConnected": "연결 안 됨",
@@ -7854,8 +7783,6 @@
       "organizationHelp": "Papra 주소 표시줄에서 /organizations/ 다음 부분입니다. Papra 조직 ID는 org_ 뒤에 영문자와 숫자 24자가 오는 형식입니다.",
       "token": "API 토큰",
       "tokenSaved": "이 주소에 저장됨. 유지하려면 비워 두세요.",
-      "tokenHelpPaperless": "Paperless-ngx: 내 프로필의 API 토큰.",
-      "tokenHelpPapra": "Papra: documents:read와 tags:read 권한이 있는 API 키.",
       "save": "저장하고 테스트",
       "saving": "테스트 중…",
       "saved": "연결되었습니다. 보관함이 응답했습니다.",
@@ -7882,9 +7809,7 @@
     "displayCard": {
       "title": "표시",
       "description": "언어, 단위, 형식은 바꾸는 즉시 저장돼요.",
-      "themeDescription": "시스템은 기기 설정에 따라 밝은 테마와 어두운 테마를 오갑니다.",
-      "navCountsLabel": "내비게이션 숫자",
-      "navCountsDescription": "사이드바와 더 보기 메뉴의 항목 옆에 복용할 약과 받아야 할 검진이 몇 개인지 보여줘요."
+      "navCountsLabel": "내비게이션 숫자"
     },
     "integrationCard": {
       "reason": {
@@ -7957,7 +7882,6 @@
     "dawarichDescription": "일일 이동 거리, 외출 시간, 여행일.",
     "dawarichUrl": "Dawarich 주소",
     "dawarichApiKey": "API 키",
-    "dawarichApiKeyHelp": "Dawarich의 계정 메뉴에서 찾을 수 있습니다.",
     "dawarichConnect": "연결",
     "dawarichUpdate": "변경 사항 저장",
     "dawarichConnected": "Dawarich가 연결되었습니다. 최근 30일을 불러오는 중입니다.",
@@ -8024,7 +7948,6 @@
     "garminKeyExpiring": "Garmin 키가 {date}에 만료됩니다. 그 전에 Garmin Connect에서 새 키를 만들어 여기에 붙여 넣으세요.",
     "garminKeyExpiryUnknown": "Garmin은 이 키의 만료일을 알려 주지 않습니다. 키를 교체하면서 Garmin Connect에서 고른 유효 기간을 선택하면 이 카드가 일주일 전에 알려 드립니다.",
     "garminConnected": "Garmin이 연결되었습니다. 첫 동기화가 시작됩니다.",
-    "garminKeyHowTo": "Garmin Connect에서 설정, Personal API 순으로 열고 키를 만드세요.",
     "garminKeySettingsLink": "Garmin Connect 열기",
     "garminApiKey": "Personal API 키",
     "garminApiKeyPlaceholder": "키 붙여 넣기",
@@ -8032,7 +7955,6 @@
     "garminKeyValidity": "선택한 유효 기간",
     "garminKeyValidityUnknown": "모르겠음",
     "garminKeyValidityDays": "{count, plural, other {#일}}",
-    "garminKeyValidityHelp": "Garmin은 키 만료일을 알려 주지 않습니다.",
     "garminConnect": "연결",
     "garminUpdate": "변경 사항 저장",
     "garminRegion": "Garmin 서비스",
@@ -8048,7 +7970,6 @@
     "garminKeyValidityMenu": "키 유효 기간",
     "garminValiditySaved": "유효 기간을 저장했습니다.",
     "garminKeyCreatedOn": "생성일",
-    "garminKeyCreatedOnHelp": "Garmin Connect에서 키를 만든 날입니다. 비워 두면 여기에 연결한 날부터 계산합니다.",
     "garminUnavailable": "Garmin이 내 계정에 이 데이터를 제공하지 않습니다: {list}.",
     "garminResource": {
       "daily": "일일 요약",
@@ -8196,8 +8117,6 @@
     "aiServerKey": {
       "title": "AI 서버 키",
       "description": "자기 키를 설정하지 않은 계정을 위한 운영자 키예요.",
-      "byokHint": "사용자 본인 키(BYOK, ChatGPT 로그인, 로컬 제공자)가 항상 우선해요. 서버 키는 제공자 체인의 마지막 단계예요.",
-      "consentHint": "서버 키로 나가는 요청에는 사용자의 유효한 AI 동의가 필요해요. 동의 기록이 없으면 아무것도 전송하지 않아요.",
       "baseUrlHint": "기본 URL이 API를 결정합니다. https://api.anthropic.com/v1 같은 Anthropic 주소는 인식되며, 그 밖의 호스트는 OpenAI 호환 API로 호출됩니다.",
       "keyLabel": "API 키",
       "keyPlaceholder": "sk-...",
@@ -8262,9 +8181,6 @@
     "defaultUserTimezoneFallback": "Europe/Berlin (기본값)",
     "servicesGlobal": "채널과 API",
     "servicesGlobalDescription": "끈 서비스는 어떤 사용자도 쓸 수 없어요.",
-    "telegramGlobal": "Telegram 알림을 허용해요.",
-    "ntfyGlobal": "ntfy 알림을 허용해요.",
-    "webPushGlobal": "브라우저 푸시 알림을 허용해요.",
     "integrationWebPush": "웹 푸시",
     "offlineGeoLabel": "위치 데이터",
     "offlineGeoEnabled": "오프라인 (GeoLite2)",
@@ -8275,11 +8191,8 @@
     "memoryBelowFloor": "컨테이너 {mb} MB, 지원 최소치 {floor} MB 미만입니다. .env에 APP_MEMORY_LIMIT={floor}m을 설정하세요",
     "offlineGeoOff": "꺼짐",
     "offlineGeoChosen": "온라인 ({host})",
-    "apiGlobal": "API 엔드포인트와 API 토큰을 허용해요.",
     "umamiTitle": "Umami",
-    "umamiDescription": "Umami 웹 분석이에요.",
     "glitchtipTitle": "GlitchTip",
-    "glitchtipDescription": "GlitchTip 오류 추적이에요.",
     "webPushVapidTitle": "웹 푸시 VAPID",
     "umamiEnabled": "Umami 추적 켜기",
     "umamiScriptUrl": "Umami 스크립트 URL",
@@ -8298,7 +8211,6 @@
     "glitchtipDeliveryUnproven": "대상이 설정되어 있지만 아직 이 호스트를 떠난 보고서가 없습니다. 테스트를 눌러 수락하는지 확인하세요.",
     "glitchtipDeliveryStale": "지난 {hours}시간 동안 이 호스트를 떠난 보고서가 없습니다. 테스트를 눌러 대상이 여전히 수락하는지 확인하세요.",
     "glitchtipDeliveryFailed": "마지막 보고서가 전달되지 않았습니다 ({reason}).",
-    "webPushVapidDescription": "환경 변수 없이 브라우저 푸시가 동작하도록 VAPID 키와 subject를 여기서 설정하세요.",
     "webPushVapidPublicKey": "VAPID 공개 키",
     "webPushVapidPublicKeyPlaceholder": "BElx... (Base64URL)",
     "webPushVapidPrivateKey": "VAPID 비밀 키",
@@ -8348,7 +8260,6 @@
       "title": "모듈 사용 여부",
       "description": "서버 전체에서 모듈을 끌 수 있어요.",
       "saveError": "모듈 사용 여부를 바꾸지 못했어요.",
-      "detail": "체중, 혈압, 맥박은 핵심 측정값이라 항상 켜져 있어요.",
       "coachFollowsSwitch": "코치 섹션의 코치 스위치를 따라요."
     },
     "invites": {
@@ -8432,7 +8343,6 @@
     "tokenCreated": "생성",
     "tokenNeverUsed": "없음",
     "tokensEmptyTitle": "아직 API 토큰이 없어요",
-    "loginOverviewDescription": "모든 계정의 로그인·인증 이벤트예요. 필터링하고 CSV로 내보낼 수 있어요.",
     "loginOverviewFilterLabel": "이벤트 필터",
     "allAuthEvents": "전체 인증 이벤트",
     "failedOnly": "실패만",
@@ -8621,7 +8531,6 @@
       },
       "app-logs": {
         "title": "앱 로그",
-        "processNote": "앱 프로세스 로그만 보여주며, 워커 프로세스 로그는 Loki 연동을 설정하면 그쪽으로 가요.",
         "filterTraceId": "추적 ID",
         "filterAction": "동작 포함…",
         "filterLevel": "레벨",
@@ -8888,7 +8797,6 @@
         "title": "암호화",
         "loadError": "암호화 상태를 불러오지 못했어요.",
         "coverageTitle": "적용 범위",
-        "coverageDescription": "키 id별로 암호화된 행이 얼마나 있는지 보여줘요.",
         "activeKeyId": "활성 키 id",
         "configuredKeys": "설정된 키",
         "totalRows": "암호화된 행",
@@ -8896,7 +8804,6 @@
         "safeToDropLegacy": "이전 키를 삭제해도 안전해요",
         "rotationIncomplete": "{count, plural, other {#개}} 행이 아직 교체되지 않았어요",
         "rotationTitle": "키 교체",
-        "rotationDescription": "암호화된 모든 열을 활성 키로 다시 암호화해요.",
         "rotationState": "상태",
         "lastRun": "마지막 실행: 검사 {scanned}개, 교체 {rotated}개, 오류 {errors}개.",
         "rotateNow": "지금 교체",
@@ -8909,7 +8816,6 @@
         "stepUpNeeded": "2단계 인증을 다시 확인해야 해요. 2단계 인증을 확인하거나, 등록한 수단이 없으면 명령줄 도구를 써 주세요.",
         "cliNote": "이 버튼을 쓰려면 2단계 인증이 필요해요. 등록하지 않았다면 이 버전의 소스 코드 체크아웃에서 scripts/rotate-encryption-key.ts를 실행해 주세요. 절차는 docs/ops/encryption-key-rotation.md에 있어요.",
         "columnsTitle": "열별 적용 범위",
-        "columnsDescription": "암호화된 열마다 활성 키와 이전 키의 행 수를 보여줘요.",
         "colColumn": "열",
         "colTotal": "전체",
         "colActive": "활성 키",
@@ -8920,7 +8826,6 @@
           "completed": "완료",
           "failed": "실패"
         },
-        "coverageDetail": "키 id와 개수만 보여줘요. 키 자체는 절대 표시하지 않아요.",
         "backupsTitle": "백업에 아직 필요한 키",
         "backupsDescription": "아래 백업 중 하나라도 표시하는 동안 폐기한 키는 계속 필요합니다.",
         "backupsStoredLine": "키 {key}: 저장된 복사본 {count, plural, other {#개}}, 가장 오래된 것은 {when}",
@@ -8930,7 +8835,6 @@
         "backupsNone": "아직 필요한 키를 기록한 백업이 없습니다.",
         "backupsStillNeed": "모든 행이 회전되었지만 백업에 아직 {keys}가 필요합니다",
         "backupsUnrecordedBadge": "모든 행이 회전되었지만 이전 백업에는 아직 폐기한 키가 필요할 수 있습니다",
-        "backupsDetail": "회전은 모든 행을 다시 암호화하지만, 백업은 내용이 기록된 키를 그대로 유지하며 복원에는 그 키가 필요합니다. 아래에 더 이상 표시되지 않을 때까지 폐기한 키를 ENCRYPTION_KEYS에 유지하세요.",
         "columnsShow": "표 보기 (행 있음 {count}개)",
         "columnsHide": "표 숨기기",
         "columnsShowAll": "열 {count, plural, other {#개}} 모두 보기",
@@ -9035,7 +8939,6 @@
     "documentQuotaDescription": "계정당 기본 문서 저장 용량이에요 (0.1–1024 GB).",
     "userDocumentQuota": "문서 용량 개별 설정",
     "userDocumentQuotaDefault": "기본값",
-    "userDocumentQuotaHint": "비워 두면 인스턴스 기본값을 써요.",
     "centralCodex": {
       "title": "공용 AI 연결",
       "description": "로그인한 ChatGPT 계정 하나를 연결하면, 이 서버의 사용자가 원할 때 AI 기능에 쓸 수 있어요.",
@@ -9063,7 +8966,6 @@
       "countOther": "실패 {count}건",
       "lastFailed": "마지막 실패 {when}"
     },
-    "deleteAllDetail": "사용자 계정은 그대로 남아요.",
     "providerHealth": {
       "title": "AI 제공자 상태",
       "description": "사용자별 재시도 기록에서 집계한 각 AI 제공자의 전달 상태입니다.",
@@ -9163,7 +9065,6 @@
       },
       "notConfiguredHint": "아직 이 키가 필요한 백업이 있지만 이 서버에는 키가 없습니다. 다른 곳에 보관한 사본만 그 백업을 읽을 수 있습니다. 그 사본을 확보한 뒤 키트를 확인하세요.",
       "unreadableHint": "변수는 설정되어 있지만 유효한 키가 들어 있지 않습니다. 외부 보관 사본에 의존하기 전에 고치세요.",
-      "fingerprintHint": "지문은 키의 SHA-256 해시 앞 12자입니다. 키를 드러내지 않고 식별하므로 사본과 비교할 수 있습니다.",
       "whereTitle": "키가 설정된 위치",
       "platform": {
         "composeLabel": "Compose",
@@ -9177,8 +9078,6 @@
         "portainerLabel": "Portainer",
         "portainerWhere": "Portainer에서 HealthLog 스택을 열고 환경 변수에서 ENCRYPTION_KEY, API_TOKEN_HMAC_KEY, BACKUP_ENCRYPTION_KEY를 복사하세요."
       },
-      "restoreTitle": "이 서버 복원하기",
-      "restoreBody": "같은 키로 HealthLog를 설치하고, 가장 최근의 데이터베이스 덤프를 빈 데이터베이스에 복원한 다음 앱을 시작하세요. 가이드에서 단계별로 안내합니다.",
       "restoreLink": "재해 복구 가이드",
       "checkLabel": "내 사본 확인",
       "checkKeyLabel": "확인할 키",
@@ -11849,8 +11748,7 @@
       }
     },
     "settings": {
-      "reminderSuggestionsLabel": "측정 주기 제안",
-      "reminderSuggestionsDescription": "코치가 특정 지표를 더 규칙적으로 측정하도록 근거 기반 알림을 가끔 제안하게 해요."
+      "reminderSuggestionsLabel": "측정 주기 제안"
     },
     "plans": {
       "title": "계획",
@@ -13095,9 +12993,7 @@
     },
     "customize": "보기 사용자 지정",
     "layout": {
-      "viewDescription": "미리보기가 있는 카드 또는 간단한 목록.",
       "arrangementHeading": "배치",
-      "arrangementDescription": "월별로 따로 묶거나 전체 너비에 이어서 표시합니다.",
       "stacked": "월별로 나누기",
       "flow": "이어서 보기",
       "saveFailed": "보기 설정을 저장하지 못했습니다."
@@ -13754,7 +13650,6 @@
     "leafCycle": "생리 주기",
     "templateStandard": "기본 진료용 리포트",
     "applyStandard": "{template} 적용",
-    "standardHint": "한 번 누르면 일반 진료에 보통 필요한 항목이 채워져요.",
     "groupCount": "{on}/{total}",
     "groupDisclosure": "{group} 항목 보기",
     "sensitiveHint": "여기 있는 항목은 미리 선택되지 않아요.",
@@ -13933,7 +13828,6 @@
       "genderMale": "남성",
       "genderFemale": "여성",
       "genderOther": "기타",
-      "timezoneHint": "이 기록의 하루를 재는 기준 시간대예요.",
       "timezoneInvalid": "이 브라우저가 모르는 시간대예요.",
       "create": "프로필 만들기",
       "creating": "만드는 중…",
@@ -15259,7 +15153,6 @@
     "pickedDays": "사용된 날 (첫 번째 / 두 번째)",
     "pickedSplit": "{a} / {b}",
     "compareNote": "평균은 두 소스 모두 값이 있는 날만 계산하여 같은 조건으로 비교합니다. 굵은 값이 차트에 쓰이는 값입니다.",
-    "settingsHint": "이 순서가 날마다 무엇을 정하는지 보려면:",
     "settingsHintLink": "값의 출처",
     "metricLink": "이 값의 출처"
   },
@@ -15267,10 +15160,6 @@
     "sheetTitle": {
       "labs": "검사 결과 가져오기",
       "medications": "약 가져오기"
-    },
-    "sheetDescription": {
-      "labs": "마커는 내 마커에 연결되고, 변환 방법을 아는 경우 단위가 변환됩니다.",
-      "medications": "이름, 용량, 매일 복용 시간, 필요시, 시작일과 종료일. 다른 주기는 나중에 앱에서 설정합니다."
     },
     "file": "CSV 파일",
     "template": "템플릿 다운로드",
@@ -15835,7 +15724,6 @@
       "LAST_90_DAYS": "최근 90일",
       "LAST_365_DAYS": "최근 12개월"
     },
-    "usesSelection": "각 리포트에는 위의 내보내기에서 선택한 항목이 담겨요.",
     "turnOn": "켜기",
     "turnOff": "끄기",
     "turnOffTitle": "예약된 리포트를 끌까요?",
@@ -15951,9 +15839,6 @@
       "ORGAN_DONOR": "장기 기증",
       "NOTE": "추가 메모",
       "DATE_OF_BIRTH": "생년월일"
-    },
-    "entry": {
-      "description": "응급 상황용 혈액형, 알레르기, 약, 연락처. 오프라인 사본, 지갑용 카드, QR 링크를 함께 제공합니다."
     },
     "appleWallet": {
       "title": "Apple 지갑",

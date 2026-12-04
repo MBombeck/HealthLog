@@ -196,7 +196,6 @@ export function RecoveryReadinessCard() {
         icon={LifeBuoy}
         titleId="recovery-readiness-heading"
         title={t("admin.recoveryReadiness.title")}
-        description={t("admin.recoveryReadiness.description")}
         status={data ? <OverallBadge state={data.state} /> : null}
       />
       {data ? (

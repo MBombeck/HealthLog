@@ -262,7 +262,6 @@ function RecordCsvImportSheet({
       open
       onOpenChange={onOpenChange}
       title={t(`recordImport.sheetTitle.${kind}`)}
-      description={t(`recordImport.sheetDescription.${kind}`)}
       footer={
         done ? null : (
           <>

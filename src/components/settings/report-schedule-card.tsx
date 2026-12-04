@@ -17,9 +17,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
-import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
+import { RowValueSelect } from "@/components/ui/row-value";
+import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
@@ -93,7 +93,6 @@ export function ReportScheduleCard() {
         anchor="report-schedule"
         icon={CalendarClock}
         title={t("reportSchedule.title")}
-        description={t("reportSchedule.description")}
       />
       {status.isError ? (
         <QueryErrorCard
@@ -107,56 +106,60 @@ export function ReportScheduleCard() {
         </div>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="report-schedule-cadence">
-                {t("reportSchedule.cadenceLabel")}
-              </Label>
-              <NativeSelect
-                id="report-schedule-cadence"
-                value={shown.cadence}
-                disabled={busy}
-                onChange={(e) =>
-                  change({
-                    ...shown,
-                    cadence: e.target.value as ReportScheduleCadence,
-                  })
-                }
-              >
-                {REPORT_SCHEDULE_CADENCES.map((c) => (
-                  <option key={c} value={c}>
-                    {t(`reportSchedule.cadence.${c}`)}
-                  </option>
-                ))}
-              </NativeSelect>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="report-schedule-window">
-                {t("reportSchedule.windowLabel")}
-              </Label>
-              <NativeSelect
-                id="report-schedule-window"
-                value={shown.window}
-                disabled={busy}
-                onChange={(e) =>
-                  change({
-                    ...shown,
-                    window: e.target.value as ReportScheduleWindow,
-                  })
-                }
-              >
-                {REPORT_SCHEDULE_WINDOWS.map((w) => (
-                  <option key={w} value={w}>
-                    {t(`reportSchedule.window.${w}`)}
-                  </option>
-                ))}
-              </NativeSelect>
-            </div>
-          </div>
-          <p className="text-muted-foreground text-sm">
-            {t("reportSchedule.usesSelection")}
-          </p>
+          <SettingRows>
+            <SettingRow
+              label={t("reportSchedule.cadenceLabel")}
+              labelFor="report-schedule-cadence"
+              trailing={
+                <RowValueSelect
+                  id="report-schedule-cadence"
+                  value={shown.cadence}
+                  disabled={busy}
+                  onChange={(e) =>
+                    change({
+                      ...shown,
+                      cadence: e.target.value as ReportScheduleCadence,
+                    })
+                  }
+                >
+                  {REPORT_SCHEDULE_CADENCES.map((c) => (
+                    <option key={c} value={c}>
+                      {t(`reportSchedule.cadence.${c}`)}
+                    </option>
+                  ))}
+                </RowValueSelect>
+              }
+            />
+            <SettingRow
+              label={t("reportSchedule.windowLabel")}
+              labelFor="report-schedule-window"
+              trailing={
+                <RowValueSelect
+                  id="report-schedule-window"
+                  value={shown.window}
+                  disabled={busy}
+                  onChange={(e) =>
+                    change({
+                      ...shown,
+                      window: e.target.value as ReportScheduleWindow,
+                    })
+                  }
+                >
+                  {REPORT_SCHEDULE_WINDOWS.map((w) => (
+                    <option key={w} value={w}>
+                      {t(`reportSchedule.window.${w}`)}
+                    </option>
+                  ))}
+                </RowValueSelect>
+              }
+            />
+          </SettingRows>
           {schedule ? <StatusLines schedule={schedule} /> : null}
+          {save.isError || off.isError ? (
+            <p className="text-destructive text-sm" role="alert">
+              {t("reportSchedule.saveError")}
+            </p>
+          ) : null}
           <SettingsCardActions>
             {schedule ? (
               <ConfirmButton
@@ -183,11 +186,6 @@ export function ReportScheduleCard() {
           </SettingsCardActions>
         </>
       )}
-      {save.isError || off.isError ? (
-        <p className="text-destructive text-sm" role="alert">
-          {t("reportSchedule.saveError")}
-        </p>
-      ) : null}
     </SettingsCard>
   );
 }

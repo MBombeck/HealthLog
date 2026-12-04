@@ -63,21 +63,11 @@ function useCopy(kind: CardKind) {
     kind === "gadgetbridge"
       ? {
           title: t(`${k}.gadgetbridge.title`),
-          description: t(`${k}.gadgetbridge.description`),
-          steps: [
-            t(`${k}.gadgetbridge.steps.export`),
-            t(`${k}.gadgetbridge.steps.upload`),
-          ],
           fileHint: t(`${k}.gadgetbridge.fileHint`),
           accept: "application/octet-stream,application/x-sqlite3,.db,.sqlite",
         }
       : {
           title: t(`${k}.fhirBundle.title`),
-          description: t(`${k}.fhirBundle.description`),
-          steps: [
-            t(`${k}.fhirBundle.steps.export`),
-            t(`${k}.fhirBundle.steps.upload`),
-          ],
           fileHint: t(`${k}.fhirBundle.fileHint`),
           accept: "application/json,application/fhir+json,.json",
         };
@@ -215,7 +205,6 @@ export function RecordFileImportSource({ kind }: { kind: CardKind }) {
       anchor={RECORD_FILE_IMPORT_ANCHORS[kind].anchor}
       icon={kind === "gadgetbridge" ? Watch : FileHeart}
       title={copy.title}
-      info={[copy.description, ...copy.steps]}
       meta={rowMeta}
       status={busy ? "running" : failure || uploadError ? "failed" : null}
       open={open}

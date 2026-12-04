@@ -861,7 +861,6 @@
     "mood": "Stemming",
     "customizeTitle": "Dashboardindeling",
     "heroItemsDescription": "Kies welke soorten items in Hoogtepunten van vandaag kunnen verschijnen.",
-    "heroItemsNotificationNote": "Meldingsinstellingen worden apart beheerd.",
     "heroItems": {
       "coach_checkin": "Check-ins van de Coach",
       "dose_window": "Medicatiedoses",
@@ -951,8 +950,7 @@
     },
     "quickAddSeizure": "Aanval vastleggen",
     "morning": {
-      "heroItemsTitle": "Vandaag te doen",
-      "heroItemsDescription": "Kies welke soorten items in “Vandaag te doen” kunnen verschijnen."
+      "heroItemsTitle": "Vandaag te doen"
     },
     "tileComparison": {
       "above": "Boven het doelbereik",
@@ -2563,7 +2561,6 @@
     "allowedSitesLabel": "Toegestane plaatsen",
     "allowedSitesHint": "Laat alles geselecteerd voor geen beperking. Plaatsen die je algemeen hebt uitgesloten, worden nooit aangeboden.",
     "viewToggleLabel": "Weergave",
-    "viewToggleHint": "Kies of je medicatie als kaarten of als tabel wordt weergegeven.",
     "viewCards": "Kaartweergave",
     "viewTable": "Tabelweergave",
     "viewSaveFailed": "De weergave kan niet worden opgeslagen",
@@ -2580,7 +2577,6 @@
     "tableStockDoses": "{count, plural, one {# dosis} other {# doses}}",
     "tableStockRunway": "≈ {days, plural, one {# dag} other {# dagen}} over",
     "cardLowStockRunway": "Voorraad: ≈ {days, plural, one {# dag} other {# dagen}}",
-    "reorderDescription": "Bepaal de volgorde van je medicatie voor zowel de kaart- als de tabelweergave.",
     "reorderSaved": "Volgorde opgeslagen",
     "reorderSaveFailed": "De volgorde kan niet worden opgeslagen",
     "customize": "Medicatie aanpassen",
@@ -2851,9 +2847,7 @@
       "openExpanded": "Alle",
       "openFlagged": "Alleen te nemen",
       "openCollapsed": "Geen",
-      "orderWithinGroups": "De volgorde geldt binnen elke categorie.",
-      "orderHeading": "Volgorde van de categorieën",
-      "orderDefault": "Tot je er een verplaatst, staan de ingebouwde categorieën in een vaste volgorde, je eigen alfabetisch daarna en {other} als laatste."
+      "orderHeading": "Volgorde van de categorieën"
     },
     "leaflet": {
       "title": "Bijsluiter",
@@ -5456,8 +5450,7 @@
     },
     "baseline": {
       "displayNameLabel": "Weergavenaam",
-      "displayNamePlaceholder": "Hoe moet HealthLog je aanspreken?",
-      "displayNameHint": "Wordt getoond in de begroeting op het dashboard en in rapporten."
+      "displayNamePlaceholder": "Hoe moet HealthLog je aanspreken?"
     },
     "disclaimer": {
       "acknowledge": "Ik begrijp het: HealthLog is een persoonlijk hulpmiddel om gegevens bij te houden, geen klinische beoordeling of diagnose. Als ik me zorgen maak, praat ik met mijn arts, niet met deze app."
@@ -5748,10 +5741,8 @@
       },
       "sources": {
         "title": "Bronprioriteit",
-        "integrationsHint": "Koppel of ontkoppel gegevensbronnen op de pagina Koppelingen.",
         "integrationsHintLink": "Koppelingen openen",
         "cardTitle": "Rangorde per meetwaarde",
-        "help": "Als meerdere bronnen op dezelfde dag dezelfde waarde leveren, telt de bovenste bron als leidend.",
         "resetDefaults": "Standaardwaarden herstellen",
         "resetDefaultsTitle": "Bronvolgorde herstellen?",
         "resetDefaultsBody": "Elke rangorde die je hebt ingesteld gaat terug naar de standaardvolgorde, voor alle meetwaarden en apparaattypen tegelijk. Dit wordt direct opgeslagen en kan niet worden teruggezet.",
@@ -5762,11 +5753,9 @@
         "saveError": "Opslaan van de bronprioriteit is mislukt.",
         "resetSuccess": "Bronprioriteit teruggezet naar standaard",
         "perMetricToggle": "Afwijkingen per meetwaarde ({count})",
-        "perMetricHelp": "Meetwaarden waarvoor je de standaardrangorde hebt aangepast. Gebruik deze lijst om één meetwaarde terug te zetten naar de vaste standaard zonder de rest aan te raken.",
         "perMetricEmpty": "Geen afwijkingen per meetwaarde ingesteld. Elke meetwaarde gebruikt de algemene rangorde hierboven.",
         "resetMetric": "Herstellen",
         "deviceTypeToggle": "Prioriteit per apparaattype ({count})",
-        "deviceTypeHelp": "Welk apparaat binnen een bron voorrang krijgt. Als een Apple Watch en een iPhone allebei stappen registreren, telt het hoger gerangschikte apparaattype als de leidende meting.",
         "deviceTypeDefault": "Standaardrangorde apparaattypen",
         "resetDeviceTypes": "Apparaattypen herstellen",
         "metrics": {
@@ -5829,11 +5818,8 @@
           "empty": "Er zijn nog geen gegevens over voedingsstoffen gesynchroniseerd.",
           "latest": "{amount} {unit} op {date}",
           "daysWithData": "{count} van {days, plural, one {# dag} other {# dagen}}",
-          "moduleHint": "Synchronisatie wordt geregeld door de module Inname van voedingsstoffen.",
-          "moduleHintLink": "Modules beheren",
-          "detail": "Alleen-lezen: de bron-app beheert de cijfers."
+          "moduleHintLink": "Modules beheren"
         },
-        "helpDetail": "De andere blijven bewaard voor de audittrail. Alleen bronnen die je hebt gekoppeld of waarvan je gegevens hebt, worden getoond.",
         "noneInUse": "Nog geen bron om te rangschikken. Koppel er een onder Koppelingen of leg een waarde vast."
       },
       "ai": {
@@ -6023,7 +6009,6 @@
             "reasonUnstableExternalId": "externe ID is niet stabiel tussen exports",
             "reasonDuplicate": "al geïmporteerd",
             "reasonUnknown": "overgeslagen",
-            "detail": "Eén rij per meting.",
             "rowMeta": "Metingen uit een spreadsheet",
             "fileMeta": ".csv, tot 16 MB",
             "guideMeta": "type, value, unit, measuredAt met offset"
@@ -6080,7 +6065,6 @@
               "jsonNoIntakeTime": "De JSON-export legt vast wanneer een dosis gepland was, maar niet wanneer die is ingenomen, en een gepland tijdstip wordt niet opgeslagen alsof het de inname was. Exporteer in plaats daarvan de CSV, die beide bevat.",
               "tooManyRows": "Dat bestand bevat meer rijen dan één import aankan. Splits het en importeer de delen."
             },
-            "detail": "Eén bestand omvat alle medicatie die erin staat.",
             "rowMeta": "Uit een andere app",
             "fileMeta": ".csv of .json, tot 16 MB"
           },
@@ -6100,13 +6084,7 @@
               "done": "Voltooid",
               "failed": "Mislukt"
             },
-            "steps": {
-              "export": "Open op je Android-telefoon Health Connect, ga naar Gegevens beheren en daarna naar Exporteren en importeren, en start een export.",
-              "cloud": "Health Connect slaat de export alleen op in een cloudopslag-app zoals Google Drive, Dropbox of Nextcloud, nooit op de telefoon zelf.",
-              "upload": "Download het ZIP-bestand uit die cloud naar dit apparaat en upload het hier."
-            },
             "fileInputLabel": "ZIP-bestand van Health Connect-export",
-            "privacyNote": "Gegevens van apps die je al rechtstreeks koppelt, zoals Withings, worden overgeslagen, zodat niets dubbel binnenkomt.",
             "rateLimited": "Te veel uploads in korte tijd. Wacht een minuut en probeer het opnieuw.",
             "busy": "Er loopt al een import voor je account. Wacht tot die klaar is.",
             "rowsSoFar": "Tot nu toe {count, plural, one {# waarde} other {# waarden}} opgeslagen",
@@ -6136,11 +6114,6 @@
             "doneSummary": "Het activiteitsbestand is geïmporteerd.",
             "doneNothing": "De import is klaar, maar er was niets nieuws toe te voegen.",
             "fileInputLabel": "Activiteitsbestanden",
-            "privacyNote": "Het GPS-spoor wordt alleen bewaard als Trainingsroutes aan staat.",
-            "steps": {
-              "garmin": "Garmin Connect: open de activiteit op de website, kies het tandwielmenu en daarna Origineel exporteren.",
-              "other": "Andere apps en apparaten: exporteer de activiteit als FIT-bestand (.fit of .fit.gz) en upload het hier."
-            },
             "phase": {
               "queued": "Wacht op start",
               "parsing": "Bestand wordt gelezen",
@@ -6321,10 +6294,7 @@
             "title": "Labuitslagen"
           },
           "arrangementTitle": "Volgorde en weergave",
-          "arrangementDescription": "Hoe deze lijst wordt gesorteerd en getoond, stel je in bij Indeling.",
-          "openArrangement": "Openen in Indeling",
-          "moduleSettingsTitle": "Module-instellingen",
-          "moduleSettingsDescription": "Al het andere staat op de pagina van de module onder Modules."
+          "moduleSettingsTitle": "Module-instellingen"
         }
       },
       "health-record": {
@@ -6402,8 +6372,7 @@
           "historyComplete": "Luchtkwaliteit is ingevuld voor elke eerdere dag met registraties die de bron dekt ({total, plural, one {# dag} other {# dagen}}). Oudere dagen blijven leeg.",
           "attribution": "Gegevensbronnen en licenties",
           "saveError": "De instelling kon niet worden opgeslagen.",
-          "latest": "Nieuwste dag ({date})",
-          "modelNote": "Gemodelleerde buitenwaarden voor je omgeving, niet je persoonlijke blootstelling."
+          "latest": "Nieuwste dag ({date})"
         }
       },
       "score": {
@@ -6483,14 +6452,11 @@
     "height": "Lengte (cm)",
     "heightFtIn": "Lengte (ft, in)",
     "dateOfBirth": "Geboortedatum",
-    "dateOfBirthHint": "Wordt gebruikt om automatisch streefwaarden voor je bloeddruk te berekenen.",
     "gender": "Geslacht",
     "genderNone": "Niet opgegeven",
     "genderMale": "Man",
     "genderFemale": "Vrouw",
-    "genderHint": "Wordt gebruikt voor geslachtsspecifieke streefwaarden.",
     "timezone": "Tijdzone",
-    "timezoneHint": "Wordt gebruikt voor aslabels in grafieken, herinneringstijden, tijdstempels in exports en de context van de Coach.",
     "timezoneInvalid": "Geen geldige IANA-tijdzone.",
     "profileSaved": "Profiel opgeslagen",
     "profilePartiallySaved": "Profiel opgeslagen, maar {field} kon niet worden bijgewerkt.",
@@ -6584,11 +6550,9 @@
     "ntfyServer": "Server-URL",
     "ntfyTopic": "Topic",
     "ntfyAuthToken": "Authenticatietoken (optioneel)",
-    "ntfyAuthTokenHint": "Alleen nodig voor privé-topics met toegangsbeheer.",
     "webhook": "Webhook",
     "webhookEnable": "Webhook inschakelen",
     "webhookUrl": "Webhook-URL",
-    "webhookUrlHint": "De volledige URL waarnaar de POST gaat.",
     "webhookHeaderName": "Headernaam (optioneel)",
     "webhookHeaderValue": "Headerwaarde (optioneel)",
     "webhookFormat": "Payloadformaat",
@@ -6616,9 +6580,8 @@
     "codexDisconnected": "Koppeling met ChatGPT verwijderd.",
     "codexConnectionFailed": "Koppelen met ChatGPT is mislukt. Probeer het opnieuw.",
     "rawData": "Gedetailleerde geschiedenis versturen",
-    "rawDataOnDescription": "Naast de samenvattingen ontvangt de provider gemiddelden van je metingen: per dag voor de afgelopen 90 dagen, per week voor het jaar daarvoor en per maand tot 5 jaar terug, elk met de datum en het aantal metingen. Afzonderlijke metingen, je naam en je e-mailadres worden niet verstuurd.",
-    "rawDataOffDescription": "Alleen samenvattingen worden verstuurd: de laatste waarde, gemiddelden, trends, minimum en maximum over vaste periodes. Geen reeksen metingen.",
-    "rawDataWarning": "Gedetailleerde geschiedenis staat aan: elke analyse verstuurt ook daggemiddelden voor de afgelopen 90 dagen, weekgemiddelden voor het jaar daarvoor en maandgemiddelden tot 5 jaar terug.",
+    "rawDataOnDescription": "Stuurt ook gemiddelden per dag, week en maand. Geen losse metingen, geen naam, geen e-mail.",
+    "rawDataOffDescription": "Alleen samenvattingen worden verstuurd: laatste waarde, gemiddelden, trends. Geen reeksen metingen.",
     "regenerateInsights": "Rapporten opnieuw genereren",
     "regenerateSuccess": "Rapporten opnieuw gegenereerd",
     "regenerateRateLimit": "Even geduld: je hebt de limiet voor analyses per uur bereikt.",
@@ -6640,7 +6603,6 @@
       "anthropicKeyLabel": "Anthropic-API-sleutel",
       "baseUrlLabel": "Basis-URL",
       "localKeyLabel": "API-sleutel (optioneel)",
-      "localDescription": "Elk OpenAI-compatibel endpoint werkt hier: een lokaal model (Ollama, LM Studio) en ook een gateway zoals LiteLLM, OpenRouter of vLLM. De basis-URL eindigt op /v1; de API-sleutel is optioneel.",
       "savedPreview": "(opgeslagen {preview})",
       "savedShort": "(opgeslagen)",
       "saveCta": "Opslaan",
@@ -6685,7 +6647,6 @@
         "deleteConfirmTitle": "‘{name}’ verwijderen?",
         "deleteConfirmBody": "De keten wordt verwijderd bij het opslaan. Je providers en sleutels blijven zoals ze zijn.",
         "deleteConfirmBodyUsed": "Taken die deze keten gebruiken ({count}) gaan bij het opslaan terug naar Standaard. Is het de standaardketen, dan neemt de terugvalketen het weer over. Je providers en sleutels blijven zoals ze zijn.",
-        "bindingHint": "Met één provider is de keten een vaste binding: kan die niet antwoorden, dan stopt de taak in plaats van een andere provider te proberen.",
         "bindingShort": "Vast aan deze provider, geen terugval.",
         "taskNoProvider": "Geen enkele provider in deze keten is ingesteld, dus deze taak draait niet: de actie wordt pas aangeboden als je er een instelt of een andere keten kiest.",
         "egressLocal": "Blijft op deze machine",
@@ -6694,7 +6655,6 @@
         "defaultChainLabel": "Standaardketen",
         "defaultChainHint": "Taken op Standaard volgen deze keten. Hun gebruikelijke regels blijven gelden: documenten proberen eerst een lokaal model.",
         "tasksHeading": "Taken",
-        "tasksHint": "Kies de keten voor elke taak.",
         "taskDefault": "Standaard",
         "save": "Ketens opslaan",
         "saved": "Ketens opgeslagen",
@@ -6726,8 +6686,7 @@
       },
       "compat": {
         "description": "Een volwaardige provider voor elk endpoint dat de OpenAI-API /v1/chat/completions spreekt: LiteLLM, OpenRouter, vLLM of een andere gateway. De basis-URL eindigt op /v1, de API-sleutel is optioneel en het model is wat je gateway doorstuurt. Je OpenAI-sleutel bereikt dit endpoint nooit; deze provider heeft een eigen sleutel.",
-        "keyLabel": "API-sleutel (optioneel)",
-        "modelHint": "De modelnaam die je gateway verwacht. Laat je dit leeg, dan wordt het model gebruikt dat voor je andere providers is opgeslagen; is geen van beide ingesteld, dan wordt deze provider overgeslagen."
+        "keyLabel": "API-sleutel (optioneel)"
       },
       "openai": {
         "modelSelect": "Model",
@@ -6736,7 +6695,6 @@
         "modelCustomPlaceholder": "gpt-5",
         "baseUrlLabel": "Basis-URL (geavanceerd)",
         "baseUrlPlaceholder": "https://api.openai.com/v1",
-        "baseUrlHelp": "Alleen wijzigen als je een OpenAI-compatibele gateway gebruikt. Laat leeg voor OpenAI zelf.",
         "showAdvanced": "Geavanceerd tonen",
         "hideAdvanced": "Geavanceerd verbergen",
         "apiKey": "API-sleutel",
@@ -6749,7 +6707,6 @@
         "disconnectBody": "De opgeslagen aanmelding wordt verwijderd, samen met je gecachete inzichtteksten. Om opnieuw te koppelen moet je weer inloggen via de apparaatcodeprocedure.",
         "disconnectConfirm": "Ontkoppelen",
         "modelSlugLabel": "Modelslug",
-        "modelSlugBody": "Codex gebruikt het model waarnaar je ChatGPT-abonnement doorverwijst. Met de omgevingsvariabele CODEX_MODEL kan de beheerder dit op de instantie overschrijven.",
         "lastInsight": "Laatste inzicht: {when}"
       },
       "adminOpenai": {
@@ -6791,7 +6748,6 @@
         "forgotError": "Dat feit kon niet worden vergeten. Probeer het opnieuw.",
         "clearedToast": "{count, plural, one {# opgeslagen feit vergeten.} other {# opgeslagen feiten vergeten.}}",
         "clearError": "De opgeslagen feiten konden niet worden gewist. Probeer het opnieuw.",
-        "detail": "Hij gebruikt ze om zijn antwoorden relevant te houden. Verwijder alles waarvan je liever hebt dat hij het vergeet.",
         "categoryMedication": "Medicatie"
       },
       "coachReminders": {
@@ -6806,7 +6762,6 @@
         "markDone": "Klaar",
         "dismiss": "Sluiten",
         "deleteAria": "Deze herinnering verwijderen",
-        "note": "Herinneringen worden versleuteld opgeslagen. Verwijder er op elk moment een en die is niet meer zichtbaar voor de Coach.",
         "status": {
           "proposed": "Voorgesteld",
           "active": "Opgeslagen",
@@ -6818,7 +6773,6 @@
         "deleteConfirmTitle": "Deze herinnering verwijderen?",
         "deleteConfirmBody": "Hij wordt niet meer aangekaart. Alles wat je al hebt vastgelegd, blijft onaangeroerd.",
         "deleteConfirmAction": "Verwijderen",
-        "detail": "Herinneringen die aan de beurt zijn, verschijnen hier en bij de Coach.",
         "readOnlyNote": "De Coach is op dit moment niet beschikbaar, maar je kunt je herinneringen nog wel lezen en verwijderen."
       },
       "aboutMe": {
@@ -6845,7 +6799,6 @@
         "questionsOpenCoach": "Beantwoord ze in de Coach"
       },
       "responseTimeoutHeading": "Time-out voor antwoord",
-      "responseTimeoutBody": "Hoe lang er op een antwoord van de AI wordt gewacht voordat het wordt opgegeven. Verhoog dit voor een lokaal of zelf gehost model dat bij het eerste verzoek tijd nodig heeft om te laden. Als je het leeg laat, mag een antwoord {seconds} s duren; de dagelijkse briefing mag tot {briefingSeconds} s duren.",
       "responseTimeoutLabel": "Time-out voor antwoord (seconden)",
       "responseTimeoutPlaceholder": "Standaard ({seconds} s)",
       "responseTimeoutInvalid": "Voer een getal tussen 10 en 600 seconden in.",
@@ -6902,12 +6855,10 @@
         "openAll": "Alle gesprekken openen"
       },
       "coachPlans": {
-        "title": "Coach-plannen",
-        "open": "Plannen openen"
+        "title": "Coach-plannen"
       },
       "reasoning": {
         "label": "Redeneren",
-        "hint": "Redeneermodellen zoals Gemma of Qwen denken na voordat ze antwoorden. Met Uit blijft het volledige antwoordbudget over voor het antwoord zelf.",
         "options": {
           "default": "Standaard",
           "none": "Uit",
@@ -6915,8 +6866,7 @@
           "medium": "Gemiddeld",
           "high": "Hoog"
         },
-        "coachNote": "In de Coach geldt de denkdiepte uit de Coach-instellingen.",
-        "backgroundNote": "Achtergrondwerk zoals de dagelijkse briefing gebruikt deze instelling niet: het denkt hoogstens op Gemiddeld na, minder als de beheerder een lagere grens instelt, en helemaal niet op het niveau Zuinig."
+        "backgroundNote": "Achtergrondwerk zoals de dagelijkse briefing negeert deze instelling: hoogstens Gemiddeld."
       },
       "runtimeTitle": "Controleren en vernieuwen",
       "usage": {
@@ -6954,7 +6904,6 @@
         "failed": "De API-sleutel kon niet worden verwijderd."
       },
       "coachBudgetHeading": "Coachbudget voor zelf gehoste modellen",
-      "coachBudgetBody": "Hoeveel van je gegevens de Coach in de prompt zet en hoe lang één antwoord mag werken, voor het lokale model en de gateway.",
       "coachBudgetProvider": "Provider",
       "coachBudgetLocal": "Lokaal model",
       "coachBudgetCompat": "Gateway",
@@ -7228,7 +7177,6 @@
     "tokenRevoked": "Ingetrokken",
     "tokenExpired": "Verlopen",
     "tokenActive": "Actief",
-    "activeTokensTitle": "Actieve tokens",
     "revokedTokensTitle": "Ingetrokken tokens ({count})",
     "tokenTableName": "Naam",
     "tokenTablePermissions": "Rechten",
@@ -7344,7 +7292,6 @@
       "practiceNamePlaceholder": "bijv. dr. Jansen",
       "includedData": "Opgenomen gegevens",
       "includeCharts": "Trendgrafieken insluiten (alleen PDF)",
-      "fhirNote": "De gestructureerde uitvoer volgt de FHIR R4-standaard (compatibel met ePA).",
       "generate": "Genereren",
       "documentsLink": "Documenten voor deze periode",
       "range30": "Afgelopen 30 dagen",
@@ -7365,7 +7312,6 @@
       "label": "Label",
       "labelPlaceholder": "bijv. dr. Jansen, jaarlijkse controle",
       "range": "Dagen geschiedenis",
-      "rangeHint": "Hoe ver terug de gedeelde periode reikt.",
       "expiry": "Verloopt over (dagen)",
       "expiryHint": "Maximaal {max, plural, one {# dag} other {# dagen}}.",
       "expiryInvalid": "De geldigheidsduur moet tussen 1 en {max, plural, one {# dag} other {# dagen}} liggen.",
@@ -7387,7 +7333,6 @@
       "qrAlt": "QR-code met de deellink en de wachtwoordzin",
       "linkLabel": "Link",
       "passphraseLabel": "Wachtwoordzin",
-      "passphraseHint": "De ontvanger heeft zowel de link als deze wachtwoordzin nodig. De QR-code bevat beide.",
       "copyLink": "Link kopiëren",
       "copyPassphrase": "Wachtwoordzin kopiëren",
       "protected": "Wachtwoordzin",
@@ -7399,7 +7344,6 @@
       "exifNote": "Cameragegevens (EXIF/GPS) worden bij het delen verwijderd uit JPEG-, PNG- en WebP-afbeeldingen. PDF-, TIFF-, HEIC- en Office-bestanden worden ongewijzigd doorgegeven.",
       "documentCount": "Bijgevoegde documenten: {count}",
       "qrScanTitle": "Scan om op een ander apparaat te openen",
-      "qrScanHint": "Richt een telefooncamera op de code om het gedeelde dossier te openen. De wachtwoordzin zit er al in.",
       "pickerTitle": "Documenten bijvoegen",
       "pickerDescription": "Doorzoek je kluis en selecteer documenten om te delen. Maximaal {max}.",
       "pickerSearch": "Documenten zoeken",
@@ -7426,7 +7370,6 @@
     "nightscoutToken": "API-token",
     "nightscoutTokenOptional": "Optioneel voor een openbare site",
     "nightscoutTokenSavedPlaceholder": "Opgeslagen. Voer een nieuw token in om dit te vervangen",
-    "nightscoutTokenHelp": "Plak een toegangstoken uit de beheertools van je Nightscout.",
     "nightscoutPrivateOperatorTitle": "Toegang tot een privé-Nightscout vereist goedkeuring van de serverbeheerder.",
     "nightscoutPrivateOperatorDescription": "Vraag je serverbeheerder om precies deze Nightscout-origin goed te keuren.",
     "nightscoutConnect": "Koppelen",
@@ -7509,8 +7452,7 @@
       },
       "state": {
         "title": "Coach"
-      },
-      "openNudges": "Openen in Meldingen"
+      }
     },
     "integrationRedirectGuide": {
       "intro": "Je eigen {provider}-ontwikkelaarsapp instellen (ongeveer 5 minuten)",
@@ -7520,7 +7462,6 @@
     },
     "security": {
       "sessionsTitle": "Actieve sessies",
-      "sessionsDescription": "Apparaten en browsers die momenteel op je account zijn ingelogd.",
       "sessionsLoadError": "Actieve sessies konden niet worden geladen.",
       "sessionsEmpty": "Geen actieve sessies.",
       "currentSession": "Dit apparaat",
@@ -7531,7 +7472,6 @@
       "signOutEverywhere": "Overal elders uitloggen",
       "signOutEverywhereDone": "{count, plural, one {# andere sessie} other {# andere sessies}} uitgelogd",
       "activityTitle": "Beveiligingsactiviteit",
-      "activityDescription": "Recente inlogmomenten, beveiligingswijzigingen en gegevensexports van je account.",
       "activityEmpty": "Nog geen beveiligingsactiviteit.",
       "activityLoadError": "De beveiligingsactiviteit kon niet worden geladen.",
       "action": {
@@ -7646,7 +7586,7 @@
       "workoutRoutes": {
         "title": "Trainingsroutes",
         "description": "Het GPS-spoor van nieuwe trainingen uit de iPhone-app, de Apple Gezondheid-export, activiteitsbestanden en Garmin bewaren.",
-        "detail": "Uit voor nieuwe accounts. Een route laat zien waar je woont, werkt en traint, dus hij wordt pas bewaard als je dit aanzet. Trainingen worden altijd bewaard en geen enkele AI-functie leest ooit een route. Uitzetten stopt nieuwe routes; al bewaarde routes blijven tot je de training verwijdert.",
+        "detail": "Een route laat zien waar je woont, werkt en traint. Geen enkele AI-functie leest ooit een route.",
         "loadError": "De route-instelling kon niet worden geladen."
       },
       "retention": {
@@ -7673,8 +7613,7 @@
       },
       "sessions": {
         "title": "Sessies en apparaten",
-        "description": "Waar je bent ingelogd, welke apparaten de tweede factor overslaan en de beveiligingsactiviteit van je account.",
-        "open": "Beveiliging openen"
+        "description": "Waar je bent ingelogd, welke apparaten de tweede factor overslaan en de beveiligingsactiviteit van je account."
       },
       "whoHasAccess": {
         "title": "Wie bij je dossier kan",
@@ -7727,24 +7666,16 @@
       "enableTitle": "Extern MCP-endpoint",
       "enableDescription": "Laat een assistent met MCP-ondersteuning (Claude.ai, ChatGPT) je gezondheidsgegevens lezen via een token met beperkte rechten.",
       "endpointLabel": "Connector-URL",
-      "connectDescription": "Plak deze URL in de instellingen voor aangepaste connectors van je assistent en autoriseer daarna met het token hieronder, of log in wanneer daarom wordt gevraagd.",
       "tokensTitle": "Connectortokens",
-      "tokensDescription": "Maak een token aan om een assistent te koppelen; alleen-lezen, tenzij je hieronder vastleggen toestaat.",
-      "scopeNote": "Nieuwe tokens kunnen alleen je eigen gegevens lezen. Schrijftoegang (health:write) geef je per token met de schakelaar hieronder. Een token kan nooit bij beheerfuncties.",
       "writeScopeToggleLabel": "Vastleggen toestaan (health:write)",
-      "writeScopeNote": "Voegt de scope health:write toe, zodat de assistent nieuwe metingen en stemmingsregistraties in je account kan vastleggen. Elke schrijfactie wordt eerst bevestigd. Het token kan nog steeds geen bestaande registraties verwijderen of bewerken, geen medicatie wijzigen en niet bij REST- of beheerfuncties. Laat dit uit voor alleen-lezentoegang.",
       "connectionsTitle": "Gekoppelde assistenten",
-      "connectionsDescription": "Assistenten die je via de inlogprocedure hebt geautoriseerd.",
       "noConnections": "Geen gekoppelde assistenten.",
       "connectionLastUsed": "Laatst gebruikt",
       "connectionNeverUsed": "Nooit gebruikt",
       "connectionRevoke": "Ontkoppelen",
       "connectionRevokeDescription": "Hiermee beëindig je de toegang van de assistent direct en kan die de toegang niet meer vernieuwen. Om opnieuw te koppelen moet de assistent opnieuw worden geautoriseerd.",
       "connectionRevokeFailed": "De assistent kon niet worden ontkoppeld.",
-      "connectionsDetail": "Als je een koppeling intrekt, eindigt de toegang direct, inclusief de mogelijkheid om die te vernieuwen.",
-      "tokensDetail": "Het token wordt één keer getoond.",
-      "tokenNamePlaceholder": "Naam, bijv. Claude Desktop",
-      "offKeepsTokens": "Uitzetten pauzeert het eindpunt. Je tokens en verbindingen blijven en werken weer zodra het aan staat."
+      "tokenNamePlaceholder": "Naam, bijv. Claude Desktop"
     },
     "strava": "Strava",
     "stravaDescription": "Je activiteiten als trainingen.",
@@ -7784,7 +7715,6 @@
       "setupTitle": "Live synchronisatie inschakelen",
       "permissionStep": "Open in de HealthLog-app voor iOS Instellingen > Apple Health en sta de gezondheidscategorieën toe die je wilt delen.",
       "backgroundStep": "Laat Ververs op achtergrond ingeschakeld. De app synchroniseert nieuwe gegevens automatisch op de voorgrond en wanneer iOS achtergrondtijd toekent.",
-      "importNote": "Heb je oudere geschiedenis nodig of kun je de iOS-app niet gebruiken? Het uploaden van een Apple Health-XML/ZIP-bestand is een eenmalig alternatief en schakelt geen live synchronisatie in.",
       "importAction": "Eenmalige import openen",
       "progress": {
         "title": "Voortgang van de synchronisatie",
@@ -7842,7 +7772,6 @@
     "documentSources": {
       "title": "Documentarchieven",
       "description": "Doorzoek Paperless-ngx of Papra vanuit HealthLog en importeer de documenten die je kiest.",
-      "explainer": "Overal waar je documenten koppelt, verschijnt een importknop: bij een bezoek, een vaccinatie en een aandoening, en in Documenten.",
       "systemLabel": "Archief",
       "statusConnected": "Gekoppeld",
       "statusNotConnected": "Niet gekoppeld",
@@ -7854,8 +7783,6 @@
       "organizationHelp": "Het deel na /organizations/ in de adresbalk van Papra. Organisatie-ID's van Papra zien eruit als org_ gevolgd door 24 letters en cijfers.",
       "token": "API-token",
       "tokenSaved": "Opgeslagen voor dit adres. Laat leeg om het te behouden.",
-      "tokenHelpPaperless": "In Paperless-ngx: Mijn profiel, API-token.",
-      "tokenHelpPapra": "In Papra: een API-sleutel met documents:read en tags:read.",
       "save": "Opslaan en testen",
       "saving": "Testen…",
       "saved": "Gekoppeld. Het archief reageerde.",
@@ -7882,9 +7809,7 @@
     "displayCard": {
       "title": "Weergave",
       "description": "Taal, eenheden en notaties, opgeslagen zodra je ze wijzigt.",
-      "themeDescription": "Systeem volgt je apparaat tussen licht en donker.",
-      "navCountsLabel": "Aantallen in de navigatie",
-      "navCountsDescription": "Toont naast de items in de zijbalk en het menu Meer hoeveel innames en controles er openstaan."
+      "navCountsLabel": "Aantallen in de navigatie"
     },
     "integrationCard": {
       "reason": {
@@ -7957,7 +7882,6 @@
     "dawarichDescription": "Dagelijkse afstand, tijd van huis en reisdagen.",
     "dawarichUrl": "Dawarich-adres",
     "dawarichApiKey": "API-sleutel",
-    "dawarichApiKeyHelp": "Je vindt hem in Dawarich onder Account.",
     "dawarichConnect": "Koppelen",
     "dawarichUpdate": "Wijzigingen opslaan",
     "dawarichConnected": "Dawarich gekoppeld. De afgelopen 30 dagen worden nu geladen.",
@@ -8024,7 +7948,6 @@
     "garminKeyExpiring": "Je Garmin-sleutel verloopt op {date}. Maak vóór die datum in Garmin Connect een nieuwe sleutel en plak die hier.",
     "garminKeyExpiryUnknown": "Garmin vertelt niet wanneer deze sleutel verloopt. Vervang de sleutel en kies de geldigheid die je in Garmin Connect hebt gekozen, dan waarschuwt deze kaart je een week van tevoren.",
     "garminConnected": "Garmin gekoppeld. De eerste synchronisatie is onderweg.",
-    "garminKeyHowTo": "Open in Garmin Connect de instellingen, dan Personal API, en maak een sleutel.",
     "garminKeySettingsLink": "Garmin Connect openen",
     "garminApiKey": "Personal API-sleutel",
     "garminApiKeyPlaceholder": "Plak de sleutel",
@@ -8032,7 +7955,6 @@
     "garminKeyValidity": "Gekozen geldigheid",
     "garminKeyValidityUnknown": "Weet ik niet",
     "garminKeyValidityDays": "{count, plural, one {# dag} other {# dagen}}",
-    "garminKeyValidityHelp": "Garmin meldt niet wanneer een sleutel verloopt.",
     "garminConnect": "Koppelen",
     "garminUpdate": "Wijzigingen opslaan",
     "garminRegion": "Garmin-dienst",
@@ -8048,7 +7970,6 @@
     "garminKeyValidityMenu": "Geldigheid van de sleutel",
     "garminValiditySaved": "Geldigheid opgeslagen.",
     "garminKeyCreatedOn": "Aangemaakt op",
-    "garminKeyCreatedOnHelp": "De dag waarop je de sleutel in Garmin Connect hebt gemaakt. Leeg gelaten telt de geldigheid vanaf de dag dat je hem hier hebt gekoppeld.",
     "garminUnavailable": "Garmin levert deze gegevens niet voor je account: {list}.",
     "garminResource": {
       "daily": "dagoverzichten",
@@ -8196,8 +8117,6 @@
     "aiServerKey": {
       "title": "AI-serversleutel",
       "description": "Een sleutel van de beheerder voor accounts die zelf geen sleutel hebben ingesteld.",
-      "byokHint": "De eigen sleutel van een gebruiker (BYOK, ChatGPT-login of lokale provider) gaat altijd voor; de serversleutel is de laatste stap in de providerketen.",
-      "consentHint": "Verzoeken via de serversleutel vereisen de actieve AI-toestemming van de gebruiker; zonder toestemmingsbewijs wordt niets verzonden.",
       "baseUrlHint": "De basis-URL bepaalt de API: een Anthropic-URL zoals https://api.anthropic.com/v1 wordt herkend, elke andere host wordt aangesproken via de OpenAI-compatibele API.",
       "keyLabel": "API-sleutel",
       "keyPlaceholder": "sk-...",
@@ -8287,9 +8206,6 @@
     "defaultUserTimezoneFallback": "Europe/Berlin (standaard)",
     "servicesGlobal": "Kanalen en API",
     "servicesGlobalDescription": "Uitgeschakelde diensten zijn voor geen enkele gebruiker beschikbaar.",
-    "telegramGlobal": "Telegram-meldingen toestaan.",
-    "ntfyGlobal": "ntfy-meldingen toestaan.",
-    "webPushGlobal": "Pushmeldingen in de browser toestaan.",
     "integrationWebPush": "Web Push",
     "offlineGeoLabel": "Geogegevens",
     "offlineGeoEnabled": "Offline (GeoLite2)",
@@ -8300,11 +8216,8 @@
     "memoryBelowFloor": "Container {mb} MB, onder het ondersteunde minimum van {floor} MB. Stel APP_MEMORY_LIMIT={floor}m in via .env",
     "offlineGeoOff": "Uit",
     "offlineGeoChosen": "Online ({host})",
-    "apiGlobal": "API-endpoints en API-tokens toestaan.",
     "umamiTitle": "Umami",
-    "umamiDescription": "Webanalyse met Umami.",
     "glitchtipTitle": "GlitchTip",
-    "glitchtipDescription": "Foutregistratie met GlitchTip.",
     "webPushVapidTitle": "Web Push VAPID",
     "umamiEnabled": "Umami-tracking inschakelen",
     "umamiScriptUrl": "Umami-script-URL",
@@ -8323,7 +8236,6 @@
     "glitchtipDeliveryUnproven": "Er is een doel ingesteld, maar er heeft nog geen melding deze host verlaten. Druk op Testen om na te gaan of het doel een melding accepteert.",
     "glitchtipDeliveryStale": "In de afgelopen {hours} u heeft geen melding deze host verlaten. Druk op Testen om te controleren of het doel nog meldingen accepteert.",
     "glitchtipDeliveryFailed": "De laatste melding is niet aangekomen ({reason}).",
-    "webPushVapidDescription": "Stel hier de VAPID-sleutels en het subject in, zodat browserpush werkt zonder omgevingsvariabelen.",
     "webPushVapidPublicKey": "Openbare VAPID-sleutel",
     "webPushVapidPublicKeyPlaceholder": "BElx... (Base64URL)",
     "webPushVapidPrivateKey": "Privé-VAPID-sleutel",
@@ -8373,7 +8285,6 @@
       "title": "Beschikbaarheid van modules",
       "description": "Schakel een module uit voor de hele server.",
       "saveError": "De beschikbaarheid van modules kon niet worden bijgewerkt.",
-      "detail": "Gewicht, bloeddruk en hartslag zijn kernmetingen en blijven altijd aan.",
       "coachFollowsSwitch": "Volgt de Coach-schakelaar in het Coach-gedeelte."
     },
     "invites": {
@@ -8457,7 +8368,6 @@
     "tokenCreated": "Aangemaakt",
     "tokenNeverUsed": "Nooit",
     "tokensEmptyTitle": "Nog geen API-tokens",
-    "loginOverviewDescription": "Inlog- en authenticatiegebeurtenissen van alle accounts, te filteren en te exporteren als CSV.",
     "loginOverviewFilterLabel": "Gebeurtenissen filteren",
     "allAuthEvents": "Alle authenticatiegebeurtenissen",
     "failedOnly": "Alleen mislukte",
@@ -8646,7 +8556,6 @@
       },
       "app-logs": {
         "title": "Applogs",
-        "processNote": "Alleen logs van het app-proces worden getoond; logs van het worker-proces gaan naar Loki als die koppeling is geconfigureerd.",
         "filterTraceId": "Trace-ID",
         "filterAction": "Actie bevat…",
         "filterLevel": "Niveau",
@@ -8913,7 +8822,6 @@
         "title": "Versleuteling",
         "loadError": "Versleutelingsstatus laden mislukt.",
         "coverageTitle": "Dekking",
-        "coverageDescription": "Hoeveel versleutelde rijen er onder elke sleutel-ID vallen.",
         "activeKeyId": "Actieve sleutel-ID",
         "configuredKeys": "Geconfigureerde sleutels",
         "totalRows": "Versleutelde rijen",
@@ -8921,7 +8829,6 @@
         "safeToDropLegacy": "De oude sleutel kan veilig worden verwijderd",
         "rotationIncomplete": "{count, plural, one {# rij moet nog worden geroteerd} other {# rijen moeten nog worden geroteerd}}",
         "rotationTitle": "Sleutelrotatie",
-        "rotationDescription": "Elke versleutelde kolom opnieuw versleutelen met de actieve sleutel.",
         "rotationState": "Status",
         "lastRun": "Laatste run: {scanned} gescand, {rotated} geroteerd, {errors} fouten.",
         "rotateNow": "Nu roteren",
@@ -8934,7 +8841,6 @@
         "stepUpNeeded": "Een nieuwe bevestiging met je tweede factor is vereist. Bevestig je tweede factor, of gebruik de opdrachtregeltool als je geen tweede factor hebt ingesteld.",
         "cliNote": "Voor deze knop is een tweede factor vereist. Zonder tweede factor voer je scripts/rotate-encryption-key.ts uit vanuit een broncode-checkout van deze release; de stappen staan in docs/ops/encryption-key-rotation.md.",
         "columnsTitle": "Dekking per kolom",
-        "columnsDescription": "Elke versleutelde kolom met het aantal rijen op de actieve sleutel tegenover oudere sleutels.",
         "colColumn": "Kolom",
         "colTotal": "Totaal",
         "colActive": "Op actieve sleutel",
@@ -8945,7 +8851,6 @@
           "completed": "Voltooid",
           "failed": "Mislukt"
         },
-        "coverageDetail": "Alleen sleutel-ID's en aantallen worden getoond, nooit sleutelmateriaal.",
         "backupsTitle": "Sleutels die de back-ups nog nodig hebben",
         "backupsDescription": "Een buiten gebruik gestelde sleutel blijft nodig zolang een back-up hieronder deze nog vermeldt.",
         "backupsStoredLine": "Sleutel {key}: {count, plural, one {# opgeslagen kopie, van {when}} other {# opgeslagen kopieën, de oudste van {when}}}",
@@ -8955,7 +8860,6 @@
         "backupsNone": "Nog geen enkele back-up heeft vastgelegd welke sleutels hij nodig heeft.",
         "backupsStillNeed": "Elke rij is geroteerd, maar back-ups hebben {keys} nog nodig",
         "backupsUnrecordedBadge": "Elke rij is geroteerd, maar oudere back-ups hebben mogelijk nog een buiten gebruik gestelde sleutel nodig",
-        "backupsDetail": "Rotatie versleutelt elke rij opnieuw, maar een back-up behoudt de sleutel waarmee de inhoud is geschreven, en voor terugzetten is die sleutel nodig. Houd een buiten gebruik gestelde sleutel in ENCRYPTION_KEYS tot niets hieronder deze nog vermeldt.",
         "columnsShow": "Tabel tonen ({count} met rijen)",
         "columnsHide": "Tabel verbergen",
         "columnsShowAll": "{count, plural, one {# kolom tonen} other {Alle # kolommen tonen}}",
@@ -9060,7 +8964,6 @@
     "documentQuotaDescription": "Standaard documentopslag per account (0,1–1024 GB).",
     "userDocumentQuota": "Afwijkend documentquotum",
     "userDocumentQuotaDefault": "Standaard",
-    "userDocumentQuotaHint": "Laat leeg om de standaardwaarde van de instantie te gebruiken.",
     "centralCodex": {
       "title": "Gedeelde AI-verbinding",
       "description": "Koppel één ingelogd ChatGPT-account waarvoor elke gebruiker op deze server kan kiezen voor AI-functies.",
@@ -9088,7 +8991,6 @@
       "countOther": "{count} fouten",
       "lastFailed": "Laatste fout {when}"
     },
-    "deleteAllDetail": "Gebruikersaccounts blijven behouden.",
     "cardError": {
       "title": "Dit deel van de pagina kon niet worden weergegeven",
       "description": "De rest van de pagina werkt nog; probeer het opnieuw of herlaad de pagina als het blijft mislukken."
@@ -9163,7 +9065,6 @@
       },
       "notConfiguredHint": "Een back-up heeft deze sleutel nog nodig, maar deze server heeft hem niet. Alleen een kopie die je elders bewaart, kan die back-ups lezen. Bevestig de kit zodra je die kopie hebt.",
       "unreadableHint": "De variabele is ingesteld, maar bevat geen geldige sleutel. Los dat op voordat je op de externe kopieën vertrouwt.",
-      "fingerprintHint": "De vingerafdruk bestaat uit de eerste 12 tekens van de SHA-256-hash van een sleutel. Hij identificeert de sleutel zonder deze prijs te geven, zodat je hem met je kopie kunt vergelijken.",
       "whereTitle": "Waar de sleutels zijn ingesteld",
       "platform": {
         "composeLabel": "Compose",
@@ -9177,8 +9078,6 @@
         "portainerLabel": "Portainer",
         "portainerWhere": "Open de HealthLog-stack in Portainer en kopieer ENCRYPTION_KEY, API_TOKEN_HMAC_KEY en BACKUP_ENCRYPTION_KEY uit de omgevingsvariabelen."
       },
-      "restoreTitle": "Deze server terugzetten",
-      "restoreBody": "Installeer HealthLog met dezelfde sleutels, zet de nieuwste databasedump terug in een lege database en start dan de app. De handleiding loopt elke stap door.",
       "restoreLink": "Handleiding voor noodherstel",
       "checkLabel": "Mijn kopie controleren",
       "checkKeyLabel": "Te controleren sleutel",
@@ -11849,8 +11748,7 @@
       }
     },
     "settings": {
-      "reminderSuggestionsLabel": "Suggesties voor meetfrequentie",
-      "reminderSuggestionsDescription": "Laat de Coach af en toe een onderbouwde herinnering voorstellen om een waarde regelmatiger te meten."
+      "reminderSuggestionsLabel": "Suggesties voor meetfrequentie"
     },
     "plans": {
       "title": "Plannen",
@@ -13095,9 +12993,7 @@
     },
     "customize": "Weergave aanpassen",
     "layout": {
-      "viewDescription": "Voorbeeldkaarten met miniaturen, of een compacte lijst.",
       "arrangementHeading": "Indeling",
-      "arrangementDescription": "Elke maand als eigen blok, of alles doorlopend over de volle breedte.",
       "stacked": "Maanden onder elkaar",
       "flow": "Doorlopend",
       "saveFailed": "De weergave kon niet worden opgeslagen."
@@ -13754,7 +13650,6 @@
     "leafCycle": "Menstruatiecyclus",
     "templateStandard": "Standaard artsenrapport",
     "applyStandard": "{template} toepassen",
-    "standardHint": "Met één klik vul je in wat een algemeen consult meestal nodig heeft.",
     "groupCount": "{on}/{total}",
     "groupDisclosure": "Onderdelen in {group} tonen",
     "sensitiveHint": "Hier wordt nooit iets vooraf geselecteerd.",
@@ -13933,7 +13828,6 @@
       "genderMale": "Man",
       "genderFemale": "Vrouw",
       "genderOther": "Anders",
-      "timezoneHint": "De tijdzone waarin de dagen van dit dossier worden gemeten.",
       "timezoneInvalid": "Deze browser kent die tijdzone niet.",
       "create": "Profiel aanmaken",
       "creating": "Aanmaken…",
@@ -15259,7 +15153,6 @@
     "pickedDays": "Gebruikte dagen (eerste / tweede)",
     "pickedSplit": "{a} / {b}",
     "compareNote": "De gemiddelden tellen alleen dagen waarop beide bronnen waarden hebben, zodat je gelijke dagen vergelijkt. Vetgedrukt is de waarde die de grafieken gebruiken.",
-    "settingsHint": "Om te zien wat deze volgorde per dag beslist:",
     "settingsHintLink": "Waar de waarden vandaan komen",
     "metricLink": "Waar deze waarden vandaan komen"
   },
@@ -15267,10 +15160,6 @@
     "sheetTitle": {
       "labs": "Labuitslagen importeren",
       "medications": "Medicijnen importeren"
-    },
-    "sheetDescription": {
-      "labs": "Markers worden aan de jouwe gekoppeld, eenheden omgerekend als de omrekening bekend is.",
-      "medications": "Naam, dosis, dagelijkse tijden, zo nodig, begin en einde. Andere ritmes stel je daarna in de app in."
     },
     "file": "CSV-bestand",
     "template": "Sjabloon downloaden",
@@ -15835,7 +15724,6 @@
       "LAST_90_DAYS": "De laatste 90 dagen",
       "LAST_365_DAYS": "De laatste 12 maanden"
     },
-    "usesSelection": "Elk rapport bevat wat je hierboven voor de export hebt geselecteerd.",
     "turnOn": "Inschakelen",
     "turnOff": "Uitschakelen",
     "turnOffTitle": "Gepland rapport uitschakelen?",
@@ -15951,9 +15839,6 @@
       "ORGAN_DONOR": "Orgaandonatie",
       "NOTE": "Aanvullende notities",
       "DATE_OF_BIRTH": "Geboortedatum"
-    },
-    "entry": {
-      "description": "Bloedgroep, allergieën, medicijnen en contactpersonen voor een noodgeval, met offline kopie, pasje en QR-link."
     },
     "appleWallet": {
       "title": "Apple Wallet",

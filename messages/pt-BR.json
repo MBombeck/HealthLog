@@ -861,7 +861,6 @@
     "mood": "Humor",
     "customizeTitle": "Layout do painel",
     "heroItemsDescription": "Escolha quais tipos de item podem aparecer nos Destaques de hoje.",
-    "heroItemsNotificationNote": "As configurações de notificação são gerenciadas separadamente.",
     "heroItems": {
       "coach_checkin": "Check-ins do Coach",
       "dose_window": "Doses de medicamentos",
@@ -951,8 +950,7 @@
     },
     "quickAddSeizure": "Registrar crise",
     "morning": {
-      "heroItemsTitle": "Para hoje",
-      "heroItemsDescription": "Escolha quais tipos de itens podem aparecer em “Para hoje”."
+      "heroItemsTitle": "Para hoje"
     },
     "tileComparison": {
       "above": "Acima da faixa alvo",
@@ -2563,7 +2561,6 @@
     "allowedSitesLabel": "Locais permitidos",
     "allowedSitesHint": "Deixe todos selecionados para nenhuma restrição. Locais que você excluiu globalmente nunca são oferecidos.",
     "viewToggleLabel": "Visualização",
-    "viewToggleHint": "Escolha se seus medicamentos aparecem como cartões ou como uma tabela.",
     "viewCards": "Visualização em cartões",
     "viewTable": "Visualização em tabela",
     "viewSaveFailed": "A visualização não pôde ser salva",
@@ -2580,7 +2577,6 @@
     "tableStockDoses": "{count, plural, one {# dose} other {# doses}}",
     "tableStockRunway": "≈ {days, plural, one {# dia restante} other {# dias restantes}}",
     "cardLowStockRunway": "Estoque: ≈ {days, plural, one {# dia} other {# dias}}",
-    "reorderDescription": "Defina a ordem dos seus medicamentos tanto na visualização em cartões quanto na tabela.",
     "reorderSaved": "Ordem salva",
     "reorderSaveFailed": "A ordem não pôde ser salva",
     "customize": "Personalizar medicamentos",
@@ -2851,9 +2847,7 @@
       "openExpanded": "Todas",
       "openFlagged": "Apenas devidos",
       "openCollapsed": "Nenhuma",
-      "orderWithinGroups": "A ordem vale dentro de cada categoria.",
-      "orderHeading": "Ordem das categorias",
-      "orderDefault": "Até você mover uma, as categorias integradas seguem uma ordem fixa, as suas vêm em ordem alfabética e {other} fica por último."
+      "orderHeading": "Ordem das categorias"
     },
     "leaflet": {
       "title": "Bula",
@@ -5456,8 +5450,7 @@
     },
     "baseline": {
       "displayNameLabel": "Nome de exibição",
-      "displayNamePlaceholder": "Como o HealthLog deve se dirigir a você?",
-      "displayNameHint": "Exibido na saudação do painel e em relatórios."
+      "displayNamePlaceholder": "Como o HealthLog deve se dirigir a você?"
     },
     "disclaimer": {
       "acknowledge": "Entendo: o HealthLog é uma ferramenta privada de acompanhamento, não uma avaliação clínica ou diagnóstico. Se eu estiver preocupado, falarei com meu médico, não com este aplicativo."
@@ -5748,10 +5741,8 @@
       },
       "sources": {
         "title": "Prioridade de fontes",
-        "integrationsHint": "Conecte ou desconecte fontes de dados na página de Integrações.",
         "integrationsHintLink": "Abrir integrações",
         "cardTitle": "Classificação por métrica",
-        "help": "Quando várias fontes entregam o mesmo valor no mesmo dia, a fonte mais bem classificada conta como canônica.",
         "resetDefaults": "Redefinir para padrões",
         "resetDefaultsTitle": "Redefinir a ordem das fontes?",
         "resetDefaultsBody": "Toda hierarquia que você organizou volta à ordem padrão, para todas as métricas e tipos de dispositivo de uma vez. Isso é salvo imediatamente e não pode ser desfeito.",
@@ -5762,11 +5753,9 @@
         "saveError": "Falha ao salvar a prioridade de fontes.",
         "resetSuccess": "Prioridade de fontes redefinida para padrões",
         "perMetricToggle": "Substituições por métrica ({count})",
-        "perMetricHelp": "Métricas que você personalizou fora da hierarquia padrão. Use esta lista para reverter qualquer métrica individual ao padrão fixo sem afetar as demais.",
         "perMetricEmpty": "Nenhuma substituição por métrica definida. Todas as métricas usam a hierarquia global acima.",
         "resetMetric": "Redefinir",
         "deviceTypeToggle": "Prioridade por tipo de dispositivo ({count})",
-        "deviceTypeHelp": "Dentro de uma fonte, qual dispositivo prevalece. Quando um Apple Watch e um iPhone registram passos, o tipo de dispositivo mais bem classificado conta como a leitura canônica.",
         "deviceTypeDefault": "Hierarquia padrão por tipo de dispositivo",
         "resetDeviceTypes": "Redefinir tipos de dispositivo",
         "metrics": {
@@ -5829,11 +5818,8 @@
           "empty": "Nenhum dado de nutrientes foi sincronizado ainda.",
           "latest": "{amount} {unit} em {date}",
           "daysWithData": "{count} de {days, plural, one {# dia} other {# dias}}",
-          "moduleHint": "A sincronização é controlada pelo módulo Ingestão de nutrientes.",
-          "moduleHintLink": "Gerenciar módulos",
-          "detail": "Somente leitura: o aplicativo de origem é o dono dos números."
+          "moduleHintLink": "Gerenciar módulos"
         },
-        "helpDetail": "As demais permanecem armazenadas para fins de auditoria. Apenas as fontes que você conectou ou das quais há dados são listadas.",
         "noneInUse": "Nenhuma fonte para classificar ainda. Conecte uma em Integrações ou registre um valor."
       },
       "ai": {
@@ -6023,7 +6009,6 @@
             "reasonUnstableExternalId": "o ID externo não é estável entre exportações",
             "reasonDuplicate": "já importado",
             "reasonUnknown": "pulada",
-            "detail": "Uma linha por leitura.",
             "rowMeta": "Medições de uma planilha",
             "fileMeta": ".csv, até 16 MB",
             "guideMeta": "type, value, unit, measuredAt com fuso"
@@ -6080,7 +6065,6 @@
               "jsonNoIntakeTime": "A exportação JSON registra quando a dose estava prevista, mas não quando foi tomada, e um horário programado não será gravado como se fosse a dose. Exporte o CSV em vez disso, que traz ambos.",
               "tooManyRows": "Esse arquivo tem mais linhas do que uma importação consegue processar. Divida-o e importe as partes."
             },
-            "detail": "Um arquivo cobre todos os medicamentos nele contidos.",
             "rowMeta": "De outro app",
             "fileMeta": ".csv ou .json, até 16 MB"
           },
@@ -6100,13 +6084,7 @@
               "done": "Concluído",
               "failed": "Falhou"
             },
-            "steps": {
-              "export": "No seu celular Android, abra o Health Connect, vá em Gerenciar dados, depois em Exportar e importar, e inicie uma exportação.",
-              "cloud": "O Health Connect só salva a exportação em um aplicativo de armazenamento em nuvem, como Google Drive, Dropbox ou Nextcloud, nunca no próprio celular.",
-              "upload": "Baixe o arquivo ZIP dessa nuvem para este dispositivo e envie-o aqui."
-            },
             "fileInputLabel": "Arquivo ZIP de exportação do Health Connect",
-            "privacyNote": "Registros de aplicativos que você já conecta diretamente, como Withings, são deixados de fora para que nada chegue duplicado.",
             "rateLimited": "Envios demais em pouco tempo. Espere um minuto e tente novamente.",
             "busy": "Uma importação já está em andamento para sua conta. Espere ela terminar.",
             "rowsSoFar": "{count, plural, one {# valor salvo} other {# valores salvos}} até agora",
@@ -6136,11 +6114,6 @@
             "doneSummary": "O arquivo de atividade foi importado.",
             "doneNothing": "A importação terminou, mas não havia nada novo para adicionar.",
             "fileInputLabel": "Arquivos de atividade",
-            "privacyNote": "O trajeto de GPS só é guardado quando Rotas de treino está ativado.",
-            "steps": {
-              "garmin": "Garmin Connect: abra a atividade no site, escolha o menu da engrenagem e depois Exportar original.",
-              "other": "Outros apps e aparelhos: exporte a atividade como arquivo FIT (.fit ou .fit.gz) e envie aqui."
-            },
             "phase": {
               "queued": "Aguardando o início",
               "parsing": "Lendo o arquivo",
@@ -6321,10 +6294,7 @@
             "title": "Resultados laboratoriais"
           },
           "arrangementTitle": "Ordem e visualização",
-          "arrangementDescription": "A forma como esta lista é ordenada e exibida fica em Organização.",
-          "openArrangement": "Abrir em Organização",
-          "moduleSettingsTitle": "Configurações do módulo",
-          "moduleSettingsDescription": "Tudo além da ordem e da visualização fica na página do módulo, em Módulos."
+          "moduleSettingsTitle": "Configurações do módulo"
         }
       },
       "health-record": {
@@ -6402,8 +6372,7 @@
           "historyComplete": "A qualidade do ar está preenchida para todos os dias anteriores com registros que a fonte cobre ({total, plural, one {# dia} other {# dias}}). Dias mais antigos permanecem vazios.",
           "attribution": "Fontes de dados e licenças",
           "saveError": "A configuração não pôde ser salva.",
-          "latest": "Dia mais recente ({date})",
-          "modelNote": "Valores externos modelados para sua área, não sua exposição pessoal."
+          "latest": "Dia mais recente ({date})"
         }
       },
       "score": {
@@ -6483,14 +6452,11 @@
     "height": "Altura (cm)",
     "heightFtIn": "Altura (pés, polegadas)",
     "dateOfBirth": "Data de nascimento",
-    "dateOfBirthHint": "Usada para cálculos automáticos de metas de pressão arterial.",
     "gender": "Gênero",
     "genderNone": "Não especificado",
     "genderMale": "Masculino",
     "genderFemale": "Feminino",
-    "genderHint": "Usado para valores-alvo específicos por gênero.",
     "timezone": "Fuso horário",
-    "timezoneHint": "Usado nos rótulos dos eixos dos gráficos, horários de lembrete, horários de exportação e contexto do Coach.",
     "timezoneInvalid": "Não é um fuso horário IANA válido.",
     "profileSaved": "Perfil salvo",
     "profilePartiallySaved": "Perfil salvo, mas {field} não pôde ser atualizado.",
@@ -6584,11 +6550,9 @@
     "ntfyServer": "URL do servidor",
     "ntfyTopic": "Tópico",
     "ntfyAuthToken": "Token de autenticação (opcional)",
-    "ntfyAuthTokenHint": "Necessário apenas para tópicos privados com controle de acesso.",
     "webhook": "Webhook",
     "webhookEnable": "Ativar webhook",
     "webhookUrl": "URL do webhook",
-    "webhookUrlHint": "A URL completa para onde enviar o POST.",
     "webhookHeaderName": "Nome do cabeçalho (opcional)",
     "webhookHeaderValue": "Valor do cabeçalho (opcional)",
     "webhookFormat": "Formato do payload",
@@ -6616,9 +6580,8 @@
     "codexDisconnected": "Conexão com o ChatGPT removida.",
     "codexConnectionFailed": "Falha na conexão com o ChatGPT. Tente novamente.",
     "rawData": "Enviar histórico detalhado",
-    "rawDataOnDescription": "Além dos resumos, o provedor recebe médias das suas leituras: por dia nos últimos 90 dias, por semana no ano anterior e por mês até 5 anos atrás, cada uma com sua data e número de leituras. Leituras individuais, seu nome e seu e-mail não são enviados.",
-    "rawDataOffDescription": "Apenas resumos são enviados: o valor mais recente, médias, tendências, mínimo e máximo em janelas fixas. Nenhuma série de leituras.",
-    "rawDataWarning": "O histórico detalhado está ligado: cada análise também envia médias diárias dos últimos 90 dias, semanais do ano anterior e mensais até 5 anos atrás.",
+    "rawDataOnDescription": "Também envia médias por dia, semana e mês. Nenhuma leitura individual, nem nome, nem e-mail.",
+    "rawDataOffDescription": "Apenas resumos são enviados: valor mais recente, médias, tendências. Nenhuma série de leituras.",
     "regenerateInsights": "Gerar relatórios novamente",
     "regenerateSuccess": "Relatórios gerados novamente com sucesso",
     "regenerateRateLimit": "Espere: você atingiu o limite horário de análises.",
@@ -6640,7 +6603,6 @@
       "anthropicKeyLabel": "Chave de API da Anthropic",
       "baseUrlLabel": "URL base",
       "localKeyLabel": "Chave de API (opcional)",
-      "localDescription": "Qualquer endpoint compatível com OpenAI funciona aqui: um modelo local (Ollama, LM Studio) ou um gateway como LiteLLM, OpenRouter ou vLLM. A URL base termina com /v1; a chave de API é opcional.",
       "savedPreview": "(salvo {preview})",
       "savedShort": "(salvo)",
       "saveCta": "Salvar",
@@ -6685,7 +6647,6 @@
         "deleteConfirmTitle": "Excluir “{name}”?",
         "deleteConfirmBody": "A cadeia é removida quando você salvar. Seus provedores e chaves continuam como estão.",
         "deleteConfirmBodyUsed": "As tarefas que usam esta cadeia ({count}) voltam para Padrão quando você salvar. Se ela for a cadeia padrão, a cadeia de fallback volta a valer. Seus provedores e chaves continuam como estão.",
-        "bindingHint": "Com um único provedor, a cadeia é um vínculo fixo: se ele não puder responder, a tarefa para em vez de tentar outro provedor.",
         "bindingShort": "Vinculada a este provedor, sem fallback.",
         "taskNoProvider": "Nenhum provedor desta cadeia está configurado, então esta tarefa não é executada: a ação dela só aparece quando você configurar um ou escolher outra cadeia.",
         "egressLocal": "Fica nesta máquina",
@@ -6694,7 +6655,6 @@
         "defaultChainLabel": "Cadeia padrão",
         "defaultChainHint": "Tarefas em Padrão seguem esta cadeia. Suas regras de sempre continuam valendo: documentos tentam primeiro um modelo local.",
         "tasksHeading": "Tarefas",
-        "tasksHint": "Escolha a cadeia de cada tarefa.",
         "taskDefault": "Padrão",
         "save": "Salvar cadeias",
         "saved": "Cadeias salvas",
@@ -6726,8 +6686,7 @@
       },
       "compat": {
         "description": "Um provedor de primeira classe para qualquer endpoint que fale a API /v1/chat/completions da OpenAI: LiteLLM, OpenRouter, vLLM ou outro gateway. A URL base termina com /v1, a chave de API é opcional e o modelo é o que seu gateway roteia. Sua chave da OpenAI nunca chega a este endpoint; este provedor tem a própria.",
-        "keyLabel": "Chave de API (opcional)",
-        "modelHint": "O nome do modelo que seu gateway espera. Em branco, o modelo salvo para seus outros provedores é usado; sem nenhum definido, este provedor é ignorado."
+        "keyLabel": "Chave de API (opcional)"
       },
       "openai": {
         "modelSelect": "Modelo",
@@ -6736,7 +6695,6 @@
         "modelCustomPlaceholder": "gpt-5",
         "baseUrlLabel": "URL base (avançado)",
         "baseUrlPlaceholder": "https://api.openai.com/v1",
-        "baseUrlHelp": "Substitua apenas se estiver usando um gateway compatível com OpenAI. Deixe em branco para a própria OpenAI.",
         "showAdvanced": "Mostrar avançado",
         "hideAdvanced": "Ocultar avançado",
         "apiKey": "Chave de API",
@@ -6749,7 +6707,6 @@
         "disconnectBody": "O login armazenado é descartado junto com o texto de insights em cache. Reconectar significa entrar novamente pelo fluxo de código do dispositivo.",
         "disconnectConfirm": "Desconectar",
         "modelSlugLabel": "Slug do modelo",
-        "modelSlugBody": "O Codex usa o modelo para o qual sua assinatura do ChatGPT roteia. A variável de ambiente CODEX_MODEL permite à operação substituir isso na instância.",
         "lastInsight": "Último insight: {when}"
       },
       "adminOpenai": {
@@ -6791,7 +6748,6 @@
         "forgotError": "Não foi possível esquecer esse fato. Tente novamente.",
         "clearedToast": "{count, plural, one {# fato armazenado esquecido.} other {# fatos armazenados esquecidos.}}",
         "clearError": "Não foi possível limpar os fatos armazenados. Tente novamente.",
-        "detail": "Ele os usa para manter as respostas relevantes. Remova qualquer coisa que prefira que ele esqueça.",
         "categoryMedication": "Medicamentos"
       },
       "coachReminders": {
@@ -6806,7 +6762,6 @@
         "markDone": "Concluído",
         "dismiss": "Descartar",
         "deleteAria": "Excluir este lembrete",
-        "note": "Os lembretes são armazenados criptografados. Exclua um a qualquer momento e ele sai do que o Coach consegue ver.",
         "status": {
           "proposed": "Sugerido",
           "active": "Salvo",
@@ -6818,7 +6773,6 @@
         "deleteConfirmTitle": "Excluir este lembrete?",
         "deleteConfirmBody": "Ele deixa de ser exibido. Qualquer coisa que você já tenha registrado não é afetada.",
         "deleteConfirmAction": "Excluir",
-        "detail": "Os previstos aparecem aqui e no Coach.",
         "readOnlyNote": "O Coach não está disponível agora, mas você ainda pode ler e excluir seus lembretes."
       },
       "aboutMe": {
@@ -6845,7 +6799,6 @@
         "questionsOpenCoach": "Responda-as no Coach"
       },
       "responseTimeoutHeading": "Tempo limite de resposta",
-      "responseTimeoutBody": "Quanto tempo esperar pela resposta da IA antes de desistir. Aumente para um modelo local ou auto-hospedado que precisa de tempo para carregar na primeira solicitação. Em branco, uma resposta pode levar {seconds} s; o resumo diário permite até {briefingSeconds} s.",
       "responseTimeoutLabel": "Tempo limite de resposta (segundos)",
       "responseTimeoutPlaceholder": "Padrão ({seconds} s)",
       "responseTimeoutInvalid": "Digite um número entre 10 e 600 segundos.",
@@ -6902,12 +6855,10 @@
         "openAll": "Abrir todas as conversas"
       },
       "coachPlans": {
-        "title": "Planos do Coach",
-        "open": "Abrir planos"
+        "title": "Planos do Coach"
       },
       "reasoning": {
         "label": "Raciocínio",
-        "hint": "Modelos de raciocínio, como Gemma ou Qwen, pensam antes de responder. Desligado deixa todo o orçamento de resposta para a resposta em si.",
         "options": {
           "default": "Padrão",
           "none": "Desligado",
@@ -6915,8 +6866,7 @@
           "medium": "Médio",
           "high": "Alto"
         },
-        "coachNote": "No Coach, aplica-se a profundidade de pensamento definida nas configurações do Coach.",
-        "backgroundNote": "O trabalho em segundo plano, como o resumo diário, não usa esta configuração: pensa no máximo em Médio, menos quando o operador define um limite menor, e nada no nível de uso Frugal."
+        "backgroundNote": "O trabalho em segundo plano, como o resumo diário, ignora esta configuração: no máximo Médio."
       },
       "runtimeTitle": "Verificar e atualizar",
       "usage": {
@@ -6954,7 +6904,6 @@
         "failed": "Não foi possível remover a chave de API."
       },
       "coachBudgetHeading": "Orçamento do Coach para modelos auto-hospedados",
-      "coachBudgetBody": "Quanto dos seus dados o Coach coloca no prompt e por quanto tempo uma resposta pode trabalhar, para o modelo local e o gateway.",
       "coachBudgetProvider": "Provedor",
       "coachBudgetLocal": "Modelo local",
       "coachBudgetCompat": "Gateway",
@@ -7228,7 +7177,6 @@
     "tokenRevoked": "Revogado",
     "tokenExpired": "Expirado",
     "tokenActive": "Ativo",
-    "activeTokensTitle": "Tokens ativos",
     "revokedTokensTitle": "Tokens revogados ({count})",
     "tokenTableName": "Nome",
     "tokenTablePermissions": "Permissões",
@@ -7344,7 +7292,6 @@
       "practiceNamePlaceholder": "ex.: Dr. Silva",
       "includedData": "Dados incluídos",
       "includeCharts": "Incluir gráficos de tendência (somente PDF)",
-      "fhirNote": "A saída estruturada segue o padrão FHIR R4 (compatível com ePA).",
       "generate": "Gerar",
       "documentsLink": "Documentos deste período",
       "range30": "Últimos 30 dias",
@@ -7365,7 +7312,6 @@
       "label": "Rótulo",
       "labelPlaceholder": "ex.: Dr. Silva, check-up anual",
       "range": "Dias de histórico",
-      "rangeHint": "Até onde a janela compartilhada alcança.",
       "expiry": "Expira em (dias)",
       "expiryHint": "No máximo {max, plural, one {# dia} other {# dias}}.",
       "expiryInvalid": "A validade deve estar entre 1 e {max, plural, one {# dia} other {# dias}}.",
@@ -7387,7 +7333,6 @@
       "qrAlt": "Código QR contendo o link de compartilhamento e a frase-senha",
       "linkLabel": "Link",
       "passphraseLabel": "Frase-senha",
-      "passphraseHint": "O destinatário precisa do link e desta frase-senha. O código QR contém ambos.",
       "copyLink": "Copiar link",
       "copyPassphrase": "Copiar frase-senha",
       "protected": "Frase-senha",
@@ -7399,7 +7344,6 @@
       "exifNote": "Os metadados da câmera (EXIF/GPS) são removidos de imagens JPEG, PNG e WebP ao compartilhar. Arquivos PDF, TIFF, HEIC e Office passam inalterados.",
       "documentCount": "Documentos anexados: {count}",
       "qrScanTitle": "Escaneie para abrir em outro dispositivo",
-      "qrScanHint": "Aponte a câmera de um celular para o código para abrir o registro compartilhado. A frase-senha já está incluída.",
       "pickerTitle": "Anexar documentos",
       "pickerDescription": "Pesquise no seu cofre e selecione documentos para compartilhar. Até {max}.",
       "pickerSearch": "Pesquisar documentos",
@@ -7426,7 +7370,6 @@
     "nightscoutToken": "Token de API",
     "nightscoutTokenOptional": "Opcional para um site público",
     "nightscoutTokenSavedPlaceholder": "Salvo. Digite um novo token para substituí-lo",
-    "nightscoutTokenHelp": "Cole um token de acesso das ferramentas administrativas do seu Nightscout.",
     "nightscoutPrivateOperatorTitle": "O acesso privado ao Nightscout exige aprovação da administração do servidor.",
     "nightscoutPrivateOperatorDescription": "Peça ao administrador do servidor para aprovar esta origem exata do Nightscout.",
     "nightscoutConnect": "Conectar",
@@ -7509,8 +7452,7 @@
       },
       "state": {
         "title": "Coach"
-      },
-      "openNudges": "Abrir em Notificações"
+      }
     },
     "integrationRedirectGuide": {
       "intro": "Configure seu próprio aplicativo de desenvolvedor {provider} (cerca de 5 minutos)",
@@ -7520,7 +7462,6 @@
     },
     "security": {
       "sessionsTitle": "Sessões ativas",
-      "sessionsDescription": "Dispositivos e navegadores atualmente conectados à sua conta.",
       "sessionsLoadError": "As sessões ativas não puderam ser carregadas.",
       "sessionsEmpty": "Nenhuma sessão ativa.",
       "currentSession": "Este dispositivo",
@@ -7531,7 +7472,6 @@
       "signOutEverywhere": "Sair em todos os outros lugares",
       "signOutEverywhereDone": "{count, plural, one {# outra sessão desconectada} other {# outras sessões desconectadas}}",
       "activityTitle": "Atividade de segurança",
-      "activityDescription": "Entradas recentes, alterações de segurança e exportações de dados na sua conta.",
       "activityEmpty": "Nenhuma atividade de segurança ainda.",
       "activityLoadError": "A atividade de segurança não pôde ser carregada.",
       "action": {
@@ -7646,7 +7586,7 @@
       "workoutRoutes": {
         "title": "Rotas de treino",
         "description": "Guardar o trajeto de GPS de novos treinos vindos do app para iPhone, da exportação do Apple Health, de arquivos de atividade e do Garmin.",
-        "detail": "Desligado para contas novas. Uma rota mostra onde você mora, trabalha e treina, então ela só é guardada depois que você liga esta opção. Os treinos são guardados de qualquer forma, e nenhum recurso de IA lê uma rota. Desligar impede novas rotas; as rotas já guardadas permanecem até você excluir o treino.",
+        "detail": "Uma rota mostra onde você mora, trabalha e treina. Nenhum recurso de IA lê uma rota.",
         "loadError": "Não foi possível carregar a configuração de rotas."
       },
       "retention": {
@@ -7673,8 +7613,7 @@
       },
       "sessions": {
         "title": "Sessões e dispositivos",
-        "description": "Onde você está conectado, os dispositivos que dispensam o segundo fator e a atividade de segurança da sua conta.",
-        "open": "Abrir segurança"
+        "description": "Onde você está conectado, os dispositivos que dispensam o segundo fator e a atividade de segurança da sua conta."
       },
       "whoHasAccess": {
         "title": "Quem pode acessar o seu registro",
@@ -7727,24 +7666,16 @@
       "enableTitle": "Endpoint MCP remoto",
       "enableDescription": "Permita que um assistente compatível com MCP (Claude.ai, ChatGPT) leia seus dados de saúde por um token com escopo.",
       "endpointLabel": "URL do conector",
-      "connectDescription": "Cole esta URL na configuração de conector personalizado do seu assistente, depois autorize com o token abaixo ou entre quando solicitado.",
       "tokensTitle": "Tokens do conector",
-      "tokensDescription": "Gere um token para conectar um assistente, somente leitura, a menos que você permita registro abaixo.",
-      "scopeNote": "Novos tokens só podem ler seus próprios registros. O acesso de escrita (health:write) é concedido por token com a chave abaixo. Um token nunca alcança funções administrativas.",
       "writeScopeToggleLabel": "Permitir registro (health:write)",
-      "writeScopeNote": "Adiciona o escopo health:write para que o assistente possa registrar novas medições e registros de humor na sua conta. Cada escrita é confirmada primeiro. O token ainda não pode excluir ou editar entradas existentes, alterar medicamentos ou alcançar funções REST ou administrativas. Deixe desligado para acesso somente leitura.",
       "connectionsTitle": "Assistentes conectados",
-      "connectionsDescription": "Assistentes que você autorizou pelo fluxo de entrada.",
       "noConnections": "Nenhum assistente conectado.",
       "connectionLastUsed": "Último uso",
       "connectionNeverUsed": "Nunca usado",
       "connectionRevoke": "Desconectar",
       "connectionRevokeDescription": "Isso encerra o acesso do assistente imediatamente e impede que ele seja renovado. Para reconectar, ele precisará ser autorizado de novo.",
       "connectionRevokeFailed": "Não foi possível desconectar o assistente.",
-      "connectionsDetail": "Revogar uma conexão encerra o acesso dela imediatamente, inclusive a capacidade de se renovar.",
-      "tokensDetail": "O token é exibido uma única vez.",
-      "tokenNamePlaceholder": "Nome, ex.: Claude Desktop",
-      "offKeepsTokens": "Desligar pausa o endpoint. Seus tokens e conexões permanecem e voltam a funcionar quando ele for ligado de novo."
+      "tokenNamePlaceholder": "Nome, ex.: Claude Desktop"
     },
     "strava": "Strava",
     "stravaDescription": "Suas atividades como treinos.",
@@ -7784,7 +7715,6 @@
       "setupTitle": "Ativar a sincronização ao vivo",
       "permissionStep": "No app HealthLog para iOS, abra Configurações > Apple Health e permita as categorias de saúde que você quer compartilhar.",
       "backgroundStep": "Mantenha a Atualização em 2º Plano ativada. O app sincroniza os dados novos automaticamente em primeiro plano e quando o iOS concede tempo em segundo plano.",
-      "importNote": "Precisa de um histórico mais antigo ou não pode usar o app para iOS? O envio do XML/ZIP do Apple Health é uma alternativa avulsa e não ativa a sincronização ao vivo.",
       "importAction": "Abrir a importação avulsa",
       "progress": {
         "title": "Progresso da sincronização",
@@ -7842,7 +7772,6 @@
     "documentSources": {
       "title": "Arquivos de documentos",
       "description": "Pesquise no Paperless-ngx ou no Papra a partir do HealthLog e importe os documentos que você escolher.",
-      "explainer": "Um botão de importação aparece onde quer que você vincule documentos: em uma consulta, uma vacina e uma condição, e em Documentos.",
       "systemLabel": "Arquivo",
       "statusConnected": "Conectado",
       "statusNotConnected": "Não conectado",
@@ -7854,8 +7783,6 @@
       "organizationHelp": "A parte depois de /organizations/ na barra de endereço do Papra. IDs de organização do Papra têm o formato org_ seguido de 24 letras e dígitos.",
       "token": "Token de API",
       "tokenSaved": "Salvo para este endereço. Deixe em branco para mantê-lo.",
-      "tokenHelpPaperless": "No Paperless-ngx: My Profile, API token.",
-      "tokenHelpPapra": "No Papra: uma chave de API com documents:read e tags:read.",
       "save": "Salvar e testar",
       "saving": "Testando…",
       "saved": "Conectado. O arquivo respondeu.",
@@ -7882,9 +7809,7 @@
     "displayCard": {
       "title": "Exibição",
       "description": "Escolha como os dados são exibidos no HealthLog.",
-      "themeDescription": "Sistema acompanha o seu dispositivo entre claro e escuro.",
-      "navCountsLabel": "Contadores na navegação",
-      "navCountsDescription": "Mostra ao lado das entradas, na barra lateral e no menu Mais, quantas doses e consultas preventivas estão pendentes."
+      "navCountsLabel": "Contadores na navegação"
     },
     "integrationCard": {
       "reason": {
@@ -7957,7 +7882,6 @@
     "dawarichDescription": "Distância diária, tempo fora e dias de viagem.",
     "dawarichUrl": "Endereço do Dawarich",
     "dawarichApiKey": "Chave de API",
-    "dawarichApiKeyHelp": "Você a encontra no Dawarich em Account.",
     "dawarichConnect": "Conectar",
     "dawarichUpdate": "Salvar alterações",
     "dawarichConnected": "Dawarich conectado. Os últimos 30 dias estão sendo carregados agora.",
@@ -8024,7 +7948,6 @@
     "garminKeyExpiring": "Sua chave Garmin expira em {date}. Antes disso, crie uma nova chave no Garmin Connect e cole-a aqui.",
     "garminKeyExpiryUnknown": "A Garmin não informa quando esta chave expira. Substitua a chave e escolha a validade definida no Garmin Connect, e este cartão avisará você com uma semana de antecedência.",
     "garminConnected": "Garmin conectada. A primeira sincronização está a caminho.",
-    "garminKeyHowTo": "No Garmin Connect, abra Configurações, depois Personal API, e crie uma chave.",
     "garminKeySettingsLink": "Abrir o Garmin Connect",
     "garminApiKey": "Chave da Personal API",
     "garminApiKeyPlaceholder": "Cole a chave",
@@ -8032,7 +7955,6 @@
     "garminKeyValidity": "Validade escolhida",
     "garminKeyValidityUnknown": "Não sei",
     "garminKeyValidityDays": "{count, plural, one {# dia} other {# dias}}",
-    "garminKeyValidityHelp": "A Garmin não informa quando uma chave expira.",
     "garminConnect": "Conectar",
     "garminUpdate": "Salvar alterações",
     "garminRegion": "Serviço Garmin",
@@ -8048,7 +7970,6 @@
     "garminKeyValidityMenu": "Validade da chave",
     "garminValiditySaved": "Validade salva.",
     "garminKeyCreatedOn": "Criada em",
-    "garminKeyCreatedOnHelp": "O dia em que você criou a chave no Garmin Connect. Deixe vazio para contar a partir do dia em que a conectou aqui.",
     "garminUnavailable": "A Garmin não fornece estes dados para sua conta: {list}.",
     "garminResource": {
       "daily": "resumos diários",
@@ -8196,8 +8117,6 @@
     "aiServerKey": {
       "title": "Chave de IA do servidor",
       "description": "Uma chave de operador para contas que não configuraram uma própria.",
-      "byokHint": "A chave própria do usuário (BYOK, login do ChatGPT ou provedor local) sempre tem precedência; a chave do servidor é o último passo da cadeia de provedores.",
-      "consentHint": "Solicitações pela chave do servidor exigem o consentimento de IA ativo do usuário; sem um comprovante de consentimento, nada é enviado.",
       "baseUrlHint": "A URL base seleciona a API: uma URL da Anthropic, como https://api.anthropic.com/v1, é reconhecida; qualquer outro host é chamado pela API compatível com OpenAI.",
       "keyLabel": "Chave de API",
       "keyPlaceholder": "sk-...",
@@ -8287,9 +8206,6 @@
     "defaultUserTimezoneFallback": "Europa/Berlim (padrão)",
     "servicesGlobal": "Canais e API",
     "servicesGlobalDescription": "Serviços desativados não ficam disponíveis para nenhum usuário.",
-    "telegramGlobal": "Permitir notificações do Telegram.",
-    "ntfyGlobal": "Permitir notificações do ntfy.",
-    "webPushGlobal": "Permitir notificações push do navegador.",
     "integrationWebPush": "Web Push",
     "offlineGeoLabel": "Dados geográficos",
     "offlineGeoEnabled": "Offline (GeoLite2)",
@@ -8300,11 +8216,8 @@
     "memoryBelowFloor": "Container com {mb} MB, abaixo do mínimo suportado de {floor} MB. Defina APP_MEMORY_LIMIT={floor}m no .env",
     "offlineGeoOff": "Desativado",
     "offlineGeoChosen": "Online ({host})",
-    "apiGlobal": "Permitir endpoints de API e tokens de API.",
     "umamiTitle": "Umami",
-    "umamiDescription": "Análise web com o Umami.",
     "glitchtipTitle": "GlitchTip",
-    "glitchtipDescription": "Rastreamento de erros com o GlitchTip.",
     "webPushVapidTitle": "VAPID do Web Push",
     "umamiEnabled": "Ativar rastreamento do Umami",
     "umamiScriptUrl": "URL do script do Umami",
@@ -8323,7 +8236,6 @@
     "glitchtipDeliveryUnproven": "Um destino foi definido, mas nenhum relatório saiu deste host ainda. Pressione Testar para descobrir se ele aceita um.",
     "glitchtipDeliveryStale": "Nenhum relatório saiu deste host nas últimas {hours} h. Pressione Testar para verificar se o destino ainda aceita um.",
     "glitchtipDeliveryFailed": "O último relatório não passou ({reason}).",
-    "webPushVapidDescription": "Configure aqui as chaves VAPID e o assunto para que o push do navegador funcione sem variáveis de ambiente.",
     "webPushVapidPublicKey": "Chave pública VAPID",
     "webPushVapidPublicKeyPlaceholder": "BElx... (Base64URL)",
     "webPushVapidPrivateKey": "Chave privada VAPID",
@@ -8373,7 +8285,6 @@
       "title": "Disponibilidade de módulos",
       "description": "Desative um módulo para todo o servidor.",
       "saveError": "Não foi possível atualizar a disponibilidade do módulo.",
-      "detail": "Peso, pressão arterial e pulso são leituras essenciais e permanecem sempre ativados.",
       "coachFollowsSwitch": "Segue o interruptor do Coach na seção Coach."
     },
     "invites": {
@@ -8457,7 +8368,6 @@
     "tokenCreated": "Criado",
     "tokenNeverUsed": "Nunca",
     "tokensEmptyTitle": "Nenhum token de API ainda",
-    "loginOverviewDescription": "Eventos de login e autenticação em todas as contas, filtráveis e exportáveis como CSV.",
     "loginOverviewFilterLabel": "Filtrar eventos",
     "allAuthEvents": "Todos os eventos de autenticação",
     "failedOnly": "Somente falhas",
@@ -8646,7 +8556,6 @@
       },
       "app-logs": {
         "title": "Logs do aplicativo",
-        "processNote": "Mostrando apenas logs do processo do aplicativo; os logs do processo do worker vão para o Loki quando essa integração estiver configurada.",
         "filterTraceId": "ID de rastreamento",
         "filterAction": "Ação contém…",
         "filterLevel": "Nível",
@@ -8913,7 +8822,6 @@
         "title": "Criptografia",
         "loadError": "Falha ao carregar o status de criptografia.",
         "coverageTitle": "Cobertura",
-        "coverageDescription": "Quantas linhas criptografadas estão sob cada ID de chave.",
         "activeKeyId": "ID da chave ativa",
         "configuredKeys": "Chaves configuradas",
         "totalRows": "Linhas criptografadas",
@@ -8921,7 +8829,6 @@
         "safeToDropLegacy": "Seguro descartar a chave antiga",
         "rotationIncomplete": "{count, plural, one {# linha ainda precisa de rotação} other {# linhas ainda precisam de rotação}}",
         "rotationTitle": "Rotação de chaves",
-        "rotationDescription": "Recriptografe cada coluna criptografada para a chave ativa.",
         "rotationState": "Estado",
         "lastRun": "Última execução: verificadas {scanned}, rotacionadas {rotated}, erros {errors}.",
         "rotateNow": "Rotacionar agora",
@@ -8934,7 +8841,6 @@
         "stepUpNeeded": "É necessário um segundo fator recente. Confirme seu segundo fator ou use a ferramenta de linha de comando se não tiver um segundo fator cadastrado.",
         "cliNote": "É necessário um segundo fator para usar este botão. Sem um, execute scripts/rotate-encryption-key.ts a partir de um checkout do código-fonte desta versão; os passos estão em docs/ops/encryption-key-rotation.md.",
         "columnsTitle": "Cobertura por coluna",
-        "columnsDescription": "Cada coluna criptografada com suas contagens de linhas na chave ativa versus chaves antigas.",
         "colColumn": "Coluna",
         "colTotal": "Total",
         "colActive": "Na chave ativa",
@@ -8945,7 +8851,6 @@
           "completed": "Concluída",
           "failed": "Falhou"
         },
-        "coverageDetail": "Apenas IDs de chave e contagens são exibidos, nunca o material da chave.",
         "backupsTitle": "Chaves que os backups ainda precisam",
         "backupsDescription": "Uma chave aposentada continua sendo necessária enquanto qualquer backup abaixo ainda a listar.",
         "backupsStoredLine": "Chave {key}: {count, plural, one {# cópia armazenada, de {when}} other {# cópias armazenadas, a mais antiga de {when}}}",
@@ -8955,7 +8860,6 @@
         "backupsNone": "Nenhum backup registrou ainda as chaves de que precisa.",
         "backupsStillNeed": "Todas as linhas foram rotacionadas, mas os backups ainda precisam de {keys}",
         "backupsUnrecordedBadge": "Todas as linhas foram rotacionadas, mas backups antigos ainda podem precisar de uma chave aposentada",
-        "backupsDetail": "A rotação recriptografa cada linha, mas um backup mantém a chave sob a qual seu conteúdo foi gravado, e restaurá-lo precisa dessa chave. Mantenha uma chave aposentada em ENCRYPTION_KEYS até que nada abaixo a liste.",
         "columnsShow": "Mostrar a tabela ({count} com linhas)",
         "columnsHide": "Ocultar a tabela",
         "columnsShowAll": "{count, plural, one {Mostrar # coluna} other {Mostrar todas as # colunas}}",
@@ -9060,7 +8964,6 @@
     "documentQuotaDescription": "Armazenamento padrão de documentos por conta (0,1–1024 GB).",
     "userDocumentQuota": "Substituição da cota de documentos",
     "userDocumentQuotaDefault": "Padrão",
-    "userDocumentQuotaHint": "Deixe em branco para usar o padrão da instância.",
     "centralCodex": {
       "title": "Conexão de IA compartilhada",
       "description": "Conecte uma conta do ChatGPT logada que qualquer usuário deste servidor possa optar por usar para recursos de IA.",
@@ -9088,7 +8991,6 @@
       "countOther": "{count} falhas",
       "lastFailed": "Última falha {when}"
     },
-    "deleteAllDetail": "As contas de usuário serão preservadas.",
     "cardError": {
       "title": "Esta parte da página não pôde ser exibida",
       "description": "O resto da página ainda funciona; tente novamente ou recarregue se continuar falhando."
@@ -9163,7 +9065,6 @@
       },
       "notConfiguredHint": "Um backup ainda precisa desta chave, e este servidor não a tem. Só uma cópia que você guarda em outro lugar consegue ler esses backups. Confirme o kit quando tiver essa cópia.",
       "unreadableHint": "A variável está definida, mas não contém uma chave válida. Corrija isso antes de contar com as cópias fora do host.",
-      "fingerprintHint": "A impressão digital são os primeiros 12 caracteres do hash SHA-256 de uma chave. Ela identifica a chave sem revelá-la, então você pode compará-la com sua cópia.",
       "whereTitle": "Onde as chaves são definidas",
       "platform": {
         "composeLabel": "Compose",
@@ -9177,8 +9078,6 @@
         "portainerLabel": "Portainer",
         "portainerWhere": "Abra a stack do HealthLog no Portainer e copie ENCRYPTION_KEY, API_TOKEN_HMAC_KEY e BACKUP_ENCRYPTION_KEY de suas variáveis de ambiente."
       },
-      "restoreTitle": "Restaurar este servidor",
-      "restoreBody": "Instale o HealthLog com as mesmas chaves, restaure o dump do banco de dados mais recente em um banco de dados vazio e depois inicie o app. O guia mostra cada etapa.",
       "restoreLink": "Guia de recuperação de desastres",
       "checkLabel": "Verificar minha cópia",
       "checkKeyLabel": "Chave a verificar",
@@ -11849,8 +11748,7 @@
       }
     },
     "settings": {
-      "reminderSuggestionsLabel": "Sugestões de cadência",
-      "reminderSuggestionsDescription": "Deixe o Coach oferecer ocasionalmente um lembrete baseado em evidências para medir uma métrica com mais regularidade."
+      "reminderSuggestionsLabel": "Sugestões de cadência"
     },
     "plans": {
       "title": "Planos",
@@ -13095,9 +12993,7 @@
     },
     "customize": "Personalizar visualização",
     "layout": {
-      "viewDescription": "Pré-visualize cartões com miniaturas ou uma lista compacta.",
       "arrangementHeading": "Organização",
-      "arrangementDescription": "Cada mês como seu próprio bloco, ou tudo fluindo pela largura total.",
       "stacked": "Meses empilhados",
       "flow": "Contínuo",
       "saveFailed": "Não foi possível salvar a visualização."
@@ -13754,7 +13650,6 @@
     "leafCycle": "Ciclo menstrual",
     "templateStandard": "Relatório médico padrão",
     "applyStandard": "Aplicar {template}",
-    "standardHint": "Um clique preenche o que uma consulta geral costuma precisar.",
     "groupCount": "{on}/{total}",
     "groupDisclosure": "Mostrar as entradas em {group}",
     "sensitiveHint": "Nada aqui é pré-selecionado.",
@@ -13933,7 +13828,6 @@
       "genderMale": "Masculino",
       "genderFemale": "Feminino",
       "genderOther": "Outro",
-      "timezoneHint": "O fuso em que os dias deste registro são medidos.",
       "timezoneInvalid": "Este navegador não conhece esse fuso horário.",
       "create": "Criar perfil",
       "creating": "Criando…",
@@ -15259,7 +15153,6 @@
     "pickedDays": "Dias usados (primeira / segunda)",
     "pickedSplit": "{a} / {b}",
     "compareNote": "As médias cobrem só os dias em que as duas fontes têm dados, para comparar igual com igual. O valor em negrito é o que os gráficos usam.",
-    "settingsHint": "Para ver o que esta ordem decide dia a dia:",
     "settingsHintLink": "De onde vêm os valores",
     "metricLink": "De onde vêm estes valores"
   },
@@ -15267,10 +15160,6 @@
     "sheetTitle": {
       "labs": "Importar resultados laboratoriais",
       "medications": "Importar medicamentos"
-    },
-    "sheetDescription": {
-      "labs": "Os marcadores são associados aos seus, e as unidades são convertidas quando a conversão é conhecida.",
-      "medications": "Nome, dose, horários diários, conforme necessário, início e fim. Outros ritmos você configura no app depois."
     },
     "file": "Arquivo CSV",
     "template": "Baixar modelo",
@@ -15835,7 +15724,6 @@
       "LAST_90_DAYS": "Os últimos 90 dias",
       "LAST_365_DAYS": "Os últimos 12 meses"
     },
-    "usesSelection": "Cada relatório contém o que você selecionou acima para a exportação.",
     "turnOn": "Ativar",
     "turnOff": "Desativar",
     "turnOffTitle": "Desativar o relatório agendado?",
@@ -15951,9 +15839,6 @@
       "ORGAN_DONOR": "Doação de órgãos",
       "NOTE": "Notas adicionais",
       "DATE_OF_BIRTH": "Data de nascimento"
-    },
-    "entry": {
-      "description": "Tipo sanguíneo, alergias, medicamentos e contatos para uma emergência, com cópia offline, cartão e link QR."
     },
     "appleWallet": {
       "title": "Apple Wallet",

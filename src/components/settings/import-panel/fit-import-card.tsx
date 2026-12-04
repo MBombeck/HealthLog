@@ -322,12 +322,6 @@ export function FitImportSource() {
       anchor="import-fit"
       icon={Activity}
       title={t("settings.sections.export.import.fit.title")}
-      info={[
-        t("settings.sections.export.import.fit.description"),
-        t("settings.sections.export.import.fit.steps.garmin"),
-        t("settings.sections.export.import.fit.steps.other"),
-        t("settings.sections.export.import.fit.privacyNote"),
-      ]}
       meta={rowMeta}
       status={
         busy
