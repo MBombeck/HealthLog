@@ -20,7 +20,7 @@ overrides:
   # GHSA-cg2g-xh64-v4q7 (a SAFE_FOR_TEMPLATES bypass) with GHSA-mrv2-3pqr-j5jr
   # (an IN_PLACE hook that removes a parent) to 3.4.17. jspdf 4.2.1, the
   # newest release, still allows the flagged range.
-  "dompurify@<3.4.17": "^3.4.17"
+  "dompurify@<3.4.18": "^3.4.18"
   # CVE-2026-69153. Next declares an exact `postcss@8.4.31`, so nothing except
   # this bound moves it. The build has run on the 8.5 line since the first
   # bump; the fix landed in 8.5.23.
