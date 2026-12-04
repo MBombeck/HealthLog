@@ -15,7 +15,6 @@
     "/settings/advanced": ["Delete all data"],
     "/settings/anamnesis": ["Not answered yet"],
     "/settings/health-record": [
-      "One click fills in what a general visit usually needs.",
       "Apply Standard doctor report",
       "Nothing here is ever preselected.",
       "State of mind",
