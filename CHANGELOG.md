@@ -48,6 +48,8 @@
 
 - The cross-spawn package moves to 7.1.2, which closes a command injection when a batch file is started on Windows (GHSA-ghv9-86vm-4v8m). HealthLog runs on Linux and never starts one, so no install was exposed; the update keeps the dependency audit clean.
 - The DOMPurify package moves past 3.4.17, which closes a sanitiser bypass under `SAFE_FOR_TEMPLATES` (GHSA-qm7q-q8h9-jg8q). It arrives only through the PDF library's HTML rendering, which the doctor report does not use, so no install was exposed; the update keeps the dependency audit clean.
+- The node-forge package moves to 1.4.4, which closes a flaw where a multi-prime RSA private key is read as a two-prime key and its signatures leak a factor of the modulus (GHSA-w73w-hhm4-q25p). It arrives only through the APNs library, which signs requests with a token key and never reaches the certificate code, so no install was exposed.
+- The ws package in the 7.x line moves to 7.5.14 (CVE-2026-140009). That copy belongs to the bundle-size report used during development and is not part of the published image, so no install was exposed; the update keeps the dependency scan clean.
 
 ### Updating
 
