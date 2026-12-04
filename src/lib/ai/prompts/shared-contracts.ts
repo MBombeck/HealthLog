@@ -17,9 +17,10 @@
  * that can ever name a medication).
  *
  * Only `de` / `en` are modelled here — they are the two hand-composed
- * surfaces. The FR/ES/IT/PL bodies are assembled from the safety-contract
- * matrix in `native-prompts.ts`, which already carries its own per-locale
- * safety wording.
+ * surfaces. Every other locale composes the English text of the two safety
+ * contracts (`safetyGlp1`, `safetyAcute`), since the safety-contract matrices
+ * behind the FR/ES/IT/PL bodies carry no acute red-flag clause and the
+ * remaining locales ride the English body.
  *
  * The cross-surface coverage test (`shared-contracts-coverage.test.ts`)
  * asserts each fragment appears verbatim in every surface that enforces it.
