@@ -1661,7 +1661,7 @@
     "autoMarkTaken": {
       "label": "복용 자동 기록",
       "helper": "HealthLog가 예정된 각 복용을 해당 시간에 복용한 것으로 기록합니다. 복용은 언제든 직접 변경하거나 건너뛸 수 있습니다. 알림은 보내지 않습니다.",
-      "cardHint": "자동으로 기록됨",
+      "badge": "자동",
       "enabledToast": "이제 복용이 자동으로 기록됩니다",
       "disabledToast": "더 이상 복용이 자동으로 기록되지 않습니다",
       "toggleFailed": "자동 기록을 변경하지 못했습니다."
@@ -2780,6 +2780,7 @@
       "action": {
         "take": "복용",
         "skip": "건너뛰기",
+        "later": "나중에",
         "snooze": "나중에 알림 ({minutes}분)",
         "undo": "실행 취소",
         "takeFor": "{name} 복용",
@@ -2800,8 +2801,7 @@
       },
       "snoozedToast": "{name}: {time}에 다시 알려 드려요",
       "snoozeFailed": "{name} 알림을 미루지 못했어요. 다시 시도해 주세요",
-      "earlyHint": "이른 복용: 이 용량은 {time}부터 복용 시간입니다.",
-      "extraHint": "추가 복용으로 기록돼요. {time} 복용분에는 포함되지 않아요."
+      "earlyHint": "이른 복용: 이 용량은 {time}부터 복용 시간입니다."
     },
     "intakeForm": {
       "title": "복용 기록",
@@ -2828,7 +2828,7 @@
     "phaseOrangeHint": "복용 범위가 끝난 뒤 이만큼 지나면 복용이 늦었다고 알려요.",
     "phaseRedHint": "복용 범위가 끝나고 이만큼 지나면 놓친 것으로 기록해요.",
     "filter": {
-      "searchPlaceholder": "약물 검색…",
+      "searchPlaceholder": "약물 검색",
       "searchLabel": "약물 검색",
       "clearSearch": "검색어 지우기",
       "treatmentPeriod": "치료 기간",

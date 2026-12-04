@@ -1661,7 +1661,7 @@
     "autoMarkTaken": {
       "label": "Einnahmen automatisch erfassen",
       "helper": "HealthLog erfasst jede geplante Dosis zu ihrer Uhrzeit als eingenommen. Du kannst eine Dosis weiterhin selbst ändern oder überspringen. Erinnerungen entfallen.",
-      "cardHint": "Wird automatisch erfasst",
+      "badge": "Automatisch",
       "enabledToast": "Einnahmen werden jetzt automatisch erfasst",
       "disabledToast": "Einnahmen werden nicht mehr automatisch erfasst",
       "toggleFailed": "Automatische Erfassung konnte nicht geändert werden."
@@ -2780,6 +2780,7 @@
       "action": {
         "take": "Einnehmen",
         "skip": "Überspringen",
+        "later": "Später",
         "snooze": "Später erinnern ({minutes} Min.)",
         "undo": "Rückgängig",
         "takeFor": "Einnehmen: {name}",
@@ -2800,8 +2801,7 @@
       },
       "snoozedToast": "{name}: Erinnerung wieder um {time}",
       "snoozeFailed": "{name} konnte nicht verschoben werden. Bitte erneut versuchen",
-      "earlyHint": "Früh dran: Diese Dosis ist ab {time} fällig.",
-      "extraHint": "Zählt als zusätzliche Dosis, nicht für die Dosis um {time}."
+      "earlyHint": "Früh dran: Diese Dosis ist ab {time} fällig."
     },
     "intakeForm": {
       "title": "Einnahme erfassen",
@@ -2828,7 +2828,7 @@
     "phaseOrangeHint": "Erinnerung, dass die Dosis überfällig ist, so lange nach dem Ende des Fensters.",
     "phaseRedHint": "So lange nach dem Fenster zählt die Dosis als verpasst.",
     "filter": {
-      "searchPlaceholder": "Medikament suchen…",
+      "searchPlaceholder": "Medikament suchen",
       "searchLabel": "Medikamente suchen",
       "clearSearch": "Suche leeren",
       "treatmentPeriod": "Behandlungszeitraum",

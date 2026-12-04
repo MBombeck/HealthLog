@@ -133,7 +133,13 @@ test.describe("visits", () => {
   }) => {
     await page.goto("/care?view=visits");
 
-    await page.locator('[data-slot="treatment-series-add"]').click();
+    // No series yet: the section shows nothing, not even its heading, and a
+    // new one starts from the page's "Add", a menu on this tab.
+    await expect(
+      page.locator('[data-slot="treatment-series-list"]'),
+    ).toHaveCount(0);
+    await page.locator('[data-slot="care-add"]').click();
+    await page.locator('[data-slot="care-add-series"]').click();
     const save = page.locator('[data-slot="treatment-series-save"]');
     // Nothing typed yet: a series nobody can name is not saved.
     await expect(save).toBeDisabled();

@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarClock, Plus, Wrench } from "lucide-react";
+import { CalendarClock, Plus } from "lucide-react";
 
 import { EncounterSheet } from "@/components/encounters/encounter-sheet";
 import { MeasurementForm } from "@/components/measurements/measurement-form";
@@ -11,8 +10,7 @@ import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { InHeaderSlot } from "@/components/layout/header-slot";
-import { PageHeader } from "@/components/ui/page-header";
+import { usePageAdd } from "@/components/layout/page-add";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -56,7 +54,7 @@ export function VorsorgeSection({
   variant?: "settings" | "page";
 }) {
   const { t } = useTranslations();
-  const { canManageDomain, inSharedRecord } = useRecordCapabilities();
+  const { canManageDomain } = useRecordCapabilities();
   const canManageMeasurements = canManageDomain("measurements");
   const router = useRouter();
   const {
@@ -172,12 +170,11 @@ export function VorsorgeSection({
 
   const saving = create.isPending || update.isPending;
 
-  // The primary add affordance reads "hinzufügen" like
-  // every other module's add button.
-  // .x — a checkup reminder belongs to the person whose schedule it is,
-  // and no grant level admits creating, editing or satisfying one. Inside
-  // somebody else's record the schedule stays readable and every control that
-  // would change it is absent.
+  // On the page, the page header's "Add" opens the create sheet
+  // (`page-add.tsx`); in Settings the card header carries the button. A
+  // checkup reminder belongs to the person whose schedule it is, and no
+  // grant level admits creating, editing or satisfying one.
+  usePageAdd("reminder", openCreate);
   const addButton = canManageMeasurements ? (
     <Button
       type="button"
@@ -189,48 +186,16 @@ export function VorsorgeSection({
     </Button>
   ) : null;
 
-  // The wrench links to the Vorsorge settings page (view, reorder, and
-  // the links to the reminder switches, the screening hints and the care
-  // calendar), left of the Add button — the
-  // canonical medication-page pattern. The old kebab "Anpassen" sheet is
-  // gone (MOD-07); its toggles moved to the settings page. `/settings` is the
-  // caller's, not the record's, so no grant reaches it.
-  const wrenchButton = !inSharedRecord ? (
-    <Button
-      asChild
-      variant="ghost"
-      size="icon"
-      className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
-    >
-      <Link
-        href="/settings/layout/checkups"
-        aria-label={t("measurementReminders.customize")}
-        title={t("measurementReminders.customize")}
-      >
-        <Wrench className="h-4 w-4" aria-hidden="true" />
-      </Link>
-    </Button>
-  ) : null;
-
   return (
-    <section aria-labelledby="vorsorge-section-title" className="space-y-4">
-      {variant === "page" ? (
-        <InHeaderSlot>
-          <PageHeader
-            titleId="vorsorge-section-title"
-            title={t("measurementReminders.sectionTitle")}
-            actions={
-              <>
-                {wrenchButton}
-                {/* The empty state carries the add action when empty. */}
-                {!isLoading && !isError && (reminders?.length ?? 0) === 0
-                  ? null
-                  : addButton}
-              </>
-            }
-          />
-        </InHeaderSlot>
-      ) : null}
+    <section
+      aria-labelledby={
+        variant === "page" ? undefined : "vorsorge-section-title"
+      }
+      aria-label={
+        variant === "page" ? t("measurementReminders.sectionTitle") : undefined
+      }
+      className="space-y-4"
+    >
       {variant === "page" ? null : (
         <SettingsCardHeader
           icon={CalendarClock}

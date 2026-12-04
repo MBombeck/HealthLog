@@ -2,6 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { DayLink, DayLinkAt } from "@/components/day/day-link";
 import { formatDurationMinutes } from "@/lib/i18n/duration";
 import { formatDateOrRelative } from "@/lib/i18n/relative-time";
@@ -28,13 +29,8 @@ import {
   typeLabel,
   type MeasurementRowContext,
 } from "./row-actions";
-import {
-  formatMeasurementSource,
-  measurementOrigin,
-  sourceBadgeClass,
-  truncateComment,
-  type Measurement,
-} from "./list-model";
+import { truncateComment, type Measurement } from "./list-model";
+import { SourceOrigin } from "./source-origin";
 import type { MeasurementListData } from "./use-measurement-list-data";
 import type { MeasurementListFilters } from "./use-measurement-list-filters";
 
@@ -65,62 +61,67 @@ export function MeasurementTable({
       data-slot="measurement-rows"
       className="bg-card border-border hidden overflow-hidden rounded-lg border md:block"
     >
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-10 pl-4">
-              {/* Select all on the page. Bulk delete is the owner's alone,
+      {/* One provider for every source chip's tooltip. */}
+      <TooltipProvider>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-10 pl-4">
+                {/* Select all on the page. Bulk delete is the owner's alone,
                   so a delegate gets no selection column. */}
-              {canManage && (
-                <Checkbox
-                  checked={
-                    selectAll === "all"
-                      ? true
-                      : selectAll === "some"
-                        ? "indeterminate"
-                        : false
-                  }
-                  disabled={pageIds.length === 0}
-                  onCheckedChange={onToggleSelectAll}
-                  aria-label={t("dataList.selectAll")}
-                />
-              )}
-            </TableHead>
-            <TableHead className="w-28">{t("measurements.type")}</TableHead>
-            <SortableHead
-              column="value"
-              label={t("measurements.value")}
-              currentSort={sortBy}
-              currentDir={sortDir}
-              onSort={toggleSort}
-            />
-            <SortableHead
-              column="measuredAt"
-              label={t("measurements.date")}
-              currentSort={sortBy}
-              currentDir={sortDir}
-              onSort={toggleSort}
-            />
-            <TableHead className="w-56">{t("measurements.comment")}</TableHead>
-            <SortableHead
-              column="source"
-              label={t("measurements.source")}
-              currentSort={sortBy}
-              currentDir={sortDir}
-              onSort={toggleSort}
-              className="w-20"
-            />
-            <TableHead className="w-20 pr-4 text-right">
-              {t("measurements.actions")}
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {measurements.map((m) => (
-            <MeasurementTableRow key={m.id} m={m} rows={rows} />
-          ))}
-        </TableBody>
-      </Table>
+                {canManage && (
+                  <Checkbox
+                    checked={
+                      selectAll === "all"
+                        ? true
+                        : selectAll === "some"
+                          ? "indeterminate"
+                          : false
+                    }
+                    disabled={pageIds.length === 0}
+                    onCheckedChange={onToggleSelectAll}
+                    aria-label={t("dataList.selectAll")}
+                  />
+                )}
+              </TableHead>
+              <TableHead className="w-28">{t("measurements.type")}</TableHead>
+              <SortableHead
+                column="value"
+                label={t("measurements.value")}
+                currentSort={sortBy}
+                currentDir={sortDir}
+                onSort={toggleSort}
+              />
+              <SortableHead
+                column="measuredAt"
+                label={t("measurements.date")}
+                currentSort={sortBy}
+                currentDir={sortDir}
+                onSort={toggleSort}
+              />
+              <TableHead className="w-56">
+                {t("measurements.comment")}
+              </TableHead>
+              <SortableHead
+                column="source"
+                label={t("measurements.source")}
+                currentSort={sortBy}
+                currentDir={sortDir}
+                onSort={toggleSort}
+                className="w-20"
+              />
+              <TableHead className="w-20 pr-4 text-right">
+                {t("measurements.actions")}
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {measurements.map((m) => (
+              <MeasurementTableRow key={m.id} m={m} rows={rows} />
+            ))}
+          </TableBody>
+        </Table>
+      </TooltipProvider>
     </div>
   );
 }
@@ -141,7 +142,6 @@ function MeasurementTableRow({
   // A sleep night is grouped (its chevron opens the stage segments) but
   // reads as a duration with a nap caption, not as a daily total.
   const isSleep = m.type === "SLEEP_DURATION";
-  const origin = measurementOrigin(m);
   // A stable id, so the chevron's `aria-controls` names the panel it opens.
   const drilldownId = `drilldown-desktop-${m.dayKey ?? m.id}`;
   const label = typeLabel(m.type, t);
@@ -241,23 +241,7 @@ function MeasurementTableRow({
           )}
         </TableCell>
         <TableCell>
-          {m.source !== "MANUAL" && (
-            <Badge
-              variant="outline"
-              data-testid="measurement-source-badge"
-              className={`text-xs ${sourceBadgeClass(m.source)}`.trim()}
-            >
-              {formatMeasurementSource(m.source, t)}
-            </Badge>
-          )}
-          {origin ? (
-            <div
-              data-testid="measurement-origin"
-              className="text-muted-foreground mt-1 text-xs"
-            >
-              {origin}
-            </div>
-          ) : null}
+          {m.source !== "MANUAL" && <SourceOrigin m={m} variant="chip" />}
         </TableCell>
         <TableCell className="pr-4 text-right">
           <div className="flex items-center justify-end gap-1">

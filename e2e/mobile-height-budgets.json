@@ -54,7 +54,7 @@
       "target": 1200
     },
     "/medications": {
-      "budget": 900,
+      "budget": 800,
       "target": 800
     },
     "/vaccinations": {

@@ -1661,7 +1661,7 @@
     "autoMarkTaken": {
       "label": "Registra le assunzioni automaticamente",
       "helper": "HealthLog registra ogni dose programmata come assunta al suo orario. Puoi comunque modificare o saltare una dose a mano. Non vengono inviati promemoria.",
-      "cardHint": "Registrato automaticamente",
+      "badge": "Automatico",
       "enabledToast": "Le assunzioni ora vengono registrate automaticamente",
       "disabledToast": "Le assunzioni non vengono più registrate automaticamente",
       "toggleFailed": "Impossibile modificare la registrazione automatica."
@@ -2780,6 +2780,7 @@
       "action": {
         "take": "Assumi",
         "skip": "Salta",
+        "later": "Più tardi",
         "snooze": "Ricordamelo più tardi ({minutes} min)",
         "undo": "Annulla",
         "takeFor": "Assumi {name}",
@@ -2800,8 +2801,7 @@
       },
       "snoozedToast": "{name}: promemoria di nuovo alle {time}",
       "snoozeFailed": "Impossibile rinviare {name}. Riprova",
-      "earlyHint": "In anticipo: questa dose è prevista dalle {time}.",
-      "extraHint": "Conta come dose extra, non per la dose delle {time}."
+      "earlyHint": "In anticipo: questa dose è prevista dalle {time}."
     },
     "intakeForm": {
       "title": "Registra assunzione",
@@ -2828,7 +2828,7 @@
     "phaseOrangeHint": "Un promemoria che la dose è in ritardo, questo tempo dopo la fine della finestra.",
     "phaseRedHint": "Passato questo tempo dalla finestra, la dose conta come mancata.",
     "filter": {
-      "searchPlaceholder": "Cerca farmaco…",
+      "searchPlaceholder": "Cerca farmaco",
       "searchLabel": "Cerca farmaci",
       "clearSearch": "Cancella ricerca",
       "treatmentPeriod": "Periodo di trattamento",

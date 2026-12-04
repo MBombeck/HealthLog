@@ -121,7 +121,7 @@
     "components/layout/sidebar-nav.tsx :: SidebarNav": 305,
     "components/links/entity-link-picker.tsx :: EntityLinkPicker": 384,
     "components/measurement-reminders/vorsorge-dashboard-card.tsx :: VorsorgeDashboardCard": 214,
-    "components/measurement-reminders/vorsorge-section.tsx :: VorsorgeSection": 319,
+    "components/measurement-reminders/vorsorge-section.tsx :: VorsorgeSection": 286,
     "components/measurements/measurement-form.tsx :: MeasurementForm": 380,
     "components/medications/detail/efficacy/efficacy-chart.tsx :: EfficacyChart": 364,
     "components/medications/detail/medication-detail-tabs.tsx :: MedicationDetailTabs": 436,

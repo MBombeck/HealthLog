@@ -24,17 +24,17 @@ import {
   rowState,
   type MeasurementRowContext,
 } from "./row-actions";
-import {
-  formatMeasurementSource,
-  measurementOrigin,
-  type Measurement,
-} from "./list-model";
+import { TooltipProvider } from "@/components/ui/tooltip";
+
+import type { Measurement } from "./list-model";
+import { SourceOrigin } from "./source-origin";
 
 /**
  * The phone list: one card, one row per reading, day or night (UI standards
  * §20). A reading's row opens its edit sheet, whose "⋯" holds delete; a
  * day's or night's row opens its samples underneath. The row carries no
- * edit or delete buttons of its own.
+ * edit or delete buttons of its own. A relayed reading's source opens its
+ * origin on a tap, whether or not the row can be edited.
  */
 export function MeasurementCardList({
   measurements,
@@ -44,11 +44,14 @@ export function MeasurementCardList({
   rows: MeasurementRowContext;
 }) {
   return (
-    <ListGroup data-slot="measurement-rows" className="md:hidden">
-      {measurements.map((m) => (
-        <MeasurementRow key={m.id} m={m} rows={rows} />
-      ))}
-    </ListGroup>
+    // One provider for every row's source tooltip.
+    <TooltipProvider>
+      <ListGroup data-slot="measurement-rows" className="md:hidden">
+        {measurements.map((m) => (
+          <MeasurementRow key={m.id} m={m} rows={rows} />
+        ))}
+      </ListGroup>
+    </TooltipProvider>
   );
 }
 
@@ -75,7 +78,6 @@ function MeasurementRow({
   const { rowDisplay, rowIdentityAttrs } = display;
   const Icon = TYPE_ICONS[m.type];
   const isSleep = m.type === "SLEEP_DURATION";
-  const origin = measurementOrigin(m);
   const drilldownId = `drilldown-mobile-${m.dayKey ?? m.id}`;
   const name = metricName(m.type, t);
   const editable = !isGrouped && !isServerComputed(m) && canManage;
@@ -172,13 +174,7 @@ function MeasurementRow({
           {m.source !== "MANUAL" ? (
             <span data-testid="measurement-source-badge">
               {", "}
-              {formatMeasurementSource(m.source, t)}
-              {origin ? (
-                <span data-testid="measurement-origin">
-                  {", "}
-                  {origin}
-                </span>
-              ) : null}
+              <SourceOrigin m={m} variant="text" />
             </span>
           ) : null}
           {m.notes ? (

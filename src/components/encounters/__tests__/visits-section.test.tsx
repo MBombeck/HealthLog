@@ -162,9 +162,9 @@ describe("<VisitsSection>", () => {
     expect(html).not.toContain("0 linked conditions");
   });
 
-  it("offers the address book beside the add action", () => {
+  it("leaves the address book to the page foot", () => {
     const html = render({ upcoming: [], past: [] });
-    expect(html).toContain('href="/care/practitioners"');
+    expect(html).not.toContain('href="/care/practitioners"');
   });
 });
 

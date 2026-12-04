@@ -3,10 +3,11 @@
  * the view switch, and that distance is the page's section gap, the one
  * `/medications` keeps between its header and its first content.
  *
- * The strip itself stays put from view to view too: each view brings its own
- * header, and a header with a 44 px button, a 36 px one or none used to move
- * the strip by up to 12 px. The header row is one action tall at the least
- * now, so views whose titles take the same lines put the strip in one place.
+ * The header is the page's, not the view's: one title, the wrench and "Add"
+ * stand in the same boxes on all four tabs, and nothing above the view switch
+ * moves on a switch, in any frame. Each view used to bring its own header (a
+ * 44 px button, a 36 px one or none, three titles), drawn by code that loads
+ * on first show, so the strip moved by up to 12 px and the header blinked.
  *
  * The measure is geometric and taken on stable `data-slot`s, so it holds in
  * both projects. The last test walks the two taps from the page to each
@@ -124,6 +125,123 @@ test.describe("care tab gap", () => {
         `${tab}: ${gaps[tab]} px, /medications: ${medications} px`,
       ).toBeLessThanOrEqual(1);
     }
+  });
+
+  test("nothing above the view switch moves on a tab switch", async ({
+    page,
+  }) => {
+    await page.goto("/care");
+    await expect(page.getByTestId("checkups-tab-vorsorge")).toHaveAttribute(
+      "data-state",
+      "active",
+    );
+    await settle(page);
+
+    // Every box above the strip, and the strip's own, read on each DOM
+    // change and each frame from the tap until the view has settled, so a
+    // header that jumps for one frame while a tab's code loads is caught.
+    await page.evaluate(() => {
+      const main = document.querySelector("main");
+      if (!main) throw new Error("no main");
+      const box = (el: Element | null | undefined) => {
+        if (!el) return "absent";
+        const r = el.getBoundingClientRect();
+        return [r.left, r.top, r.width, r.height]
+          .map((n) => Math.round(n * 2) / 2)
+          .join(",");
+      };
+      const read = () => {
+        const row = main.querySelector('[data-slot="page-header-row"]');
+        return {
+          title: row?.querySelector("h1")?.textContent ?? "absent",
+          h1: box(row?.querySelector("h1")),
+          row: box(row),
+          wrench: box(
+            row?.querySelector('a[href="/settings/layout/checkups"]'),
+          ),
+          add: box(row?.querySelector('[data-slot="care-add"]')),
+          strip: box(main.querySelector('[data-slot="tabs-list"]')),
+          scrollY: String(window.scrollY),
+        };
+      };
+      const seen: Record<string, Set<string>> = {};
+      const sample = () => {
+        for (const [key, value] of Object.entries(read())) {
+          (seen[key] ??= new Set()).add(value);
+        }
+      };
+      sample();
+      new MutationObserver(sample).observe(main, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        characterData: true,
+      });
+      const frame = () => {
+        sample();
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+      (window as unknown as { __careHeader: () => unknown }).__careHeader =
+        () =>
+          Object.fromEntries(
+            Object.entries(seen).map(([key, values]) => [key, [...values]]),
+          );
+    });
+
+    for (const tab of [...TABS.slice(1), TABS[0]]) {
+      await page.getByTestId(`checkups-tab-${tab}`).click();
+      await expect(page.getByTestId(`checkups-tab-${tab}`)).toHaveAttribute(
+        "data-state",
+        "active",
+      );
+      // A panel is never empty: the placeholder holds it until the code is
+      // there.
+      await expect(
+        page.locator('[data-slot="tabs-content"][data-state="active"] > *'),
+      ).not.toHaveCount(0);
+      await settle(page);
+    }
+
+    const seen = (await page.evaluate(() =>
+      (window as unknown as { __careHeader: () => unknown }).__careHeader(),
+    )) as Record<string, string[]>;
+    expect(Object.keys(seen).sort()).toEqual(
+      ["add", "h1", "row", "scrollY", "strip", "title", "wrench"].sort(),
+    );
+    for (const [key, values] of Object.entries(seen)) {
+      expect(values, `${key} took ${values.length} values`).toHaveLength(1);
+      expect(values[0], `${key} is on the page`).not.toBe("absent");
+    }
+  });
+
+  test("the address book stands in the page foot, and an empty series list shows nothing", async ({
+    page,
+  }) => {
+    await page.goto("/care?view=visits");
+    await expect(page.getByTestId("checkups-tab-visits")).toHaveAttribute(
+      "data-state",
+      "active",
+    );
+    await settle(page);
+    const foot = page.locator('[data-slot="page-foot"]');
+    await expect(foot.locator('a[href="/care/practitioners"]')).toHaveCount(1);
+    await expect(
+      page.locator(
+        '[data-slot="page-header-row"] a[href="/care/practitioners"]',
+      ),
+    ).toHaveCount(0);
+    // A heading stands over rows or not at all.
+    const series = page.locator('[data-slot="treatment-series-list"]');
+    if ((await series.count()) > 0) {
+      await expect(
+        series.locator('[data-slot="treatment-series-card"]'),
+      ).not.toHaveCount(0);
+    }
+    // "Add" is a menu here, because this tab adds two things.
+    await page.locator('[data-slot="care-add"]').click();
+    await expect(page.locator('[data-slot="care-add-visit"]')).toBeVisible();
+    await expect(page.locator('[data-slot="care-add-series"]')).toBeVisible();
   });
 
   test("the wrench page leads to the reminders, the screening hints and the care calendar", async ({

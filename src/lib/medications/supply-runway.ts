@@ -273,11 +273,14 @@ export function lowStockTriggerDays(input: {
 
 /**
  * The runway a medication card shows as "Vorrat: ≈ N Tage", or null for no
- * line. Unknown stock is not empty stock: `stockDosesRemaining` is null when
- * no container was ever recorded, and then there is no line at all, whatever
- * the schedule. Zero is only ever the server's answer for recorded
- * containers that are used up or expired. The server's slot-aware
- * `runwayDays` wins; the client estimate is the stale-payload fallback. The
+ * line. The line is for a supply that is being tracked: `stockDosesRemaining`
+ * is null when no container was ever recorded, and zero when the recorded
+ * ones are used up or expired and nobody entered the next. Neither is a
+ * countdown anyone is following, so neither shows a line; "≈ 0 days" on a
+ * medication taken every day said the opposite of what was true. The
+ * low-stock reminder is the server's and is not decided here. The server's
+ * slot-aware `runwayDays` wins; the client estimate is the stale-payload
+ * fallback. The
  * line shows only at a runway at or under the reorder-lead-aware trigger
  * (`lowStockTriggerDays`); a `lowStockRunwayDays` of null is the alert
  * switched off. As-needed has no runway.
@@ -294,18 +297,20 @@ export function cardLowStockRunwayDays(input: {
     | null
     | undefined;
 }): number | null {
-  if (input.asNeeded || input.stockDosesRemaining == null) return null;
+  if (
+    input.asNeeded ||
+    input.stockDosesRemaining == null ||
+    input.stockDosesRemaining <= 0
+  ) {
+    return null;
+  }
   const floor =
     input.thresholds == null ? 7 : input.thresholds.lowStockRunwayDays;
   if (floor === null) return null;
   const runway =
     input.runwayDays !== undefined
       ? input.runwayDays
-      : input.stockDosesRemaining > 0
-        ? estimateRunwayDays(input.stockDosesRemaining, input.schedules)
-        : estimateDailyDoseCount(input.schedules) > 0
-          ? 0
-          : null;
+      : estimateRunwayDays(input.stockDosesRemaining, input.schedules);
   if (runway === null) return null;
   const leadDays =
     input.reorderLeadDays != null

@@ -1661,7 +1661,7 @@
     "autoMarkTaken": {
       "label": "Record doses automatically",
       "helper": "HealthLog records each scheduled dose as taken at its time. You can still change or skip a dose by hand. No reminders are sent.",
-      "cardHint": "Recorded automatically",
+      "badge": "Automatic",
       "enabledToast": "Doses are now recorded automatically",
       "disabledToast": "Doses are no longer recorded automatically",
       "toggleFailed": "Could not change automatic recording."
@@ -2780,6 +2780,7 @@
       "action": {
         "take": "Take",
         "skip": "Skip",
+        "later": "Later",
         "snooze": "Remind me later ({minutes} min)",
         "undo": "Undo",
         "takeFor": "Take {name}",
@@ -2800,8 +2801,7 @@
       },
       "snoozedToast": "{name}: reminder again at {time}",
       "snoozeFailed": "Could not snooze {name}. Try again",
-      "earlyHint": "Early: this dose is due from {time}.",
-      "extraHint": "Counts as an extra dose, not for the {time} dose."
+      "earlyHint": "Early: this dose is due from {time}."
     },
     "intakeForm": {
       "title": "Log intake",
@@ -2828,7 +2828,7 @@
     "phaseOrangeHint": "A reminder that the dose is overdue, this long after the window ended.",
     "phaseRedHint": "After this long past the window, the dose counts as missed.",
     "filter": {
-      "searchPlaceholder": "Search medication…",
+      "searchPlaceholder": "Search medication",
       "searchLabel": "Search medications",
       "clearSearch": "Clear search",
       "treatmentPeriod": "Treatment period",

@@ -24,7 +24,6 @@ import {
   useFormatters,
   useTranslations,
 } from "@/lib/i18n/context";
-import { resolveIntlLocale } from "@/lib/format-locale";
 import {
   calendarDaysUntil,
   isOverdueDue,
@@ -43,14 +42,12 @@ const CODE: Record<InstrumentId, string> = {
   SCI: "SCI",
 };
 
-/** Days back that still read as "2 days ago"; older is the date. */
-const RELATIVE_DAYS = 30;
-
 export function InstrumentCard({
   instrument,
   last,
   reminder,
   now,
+  reserveDue = false,
   canStart,
   onStart,
   onOpenHistory,
@@ -61,6 +58,11 @@ export function InstrumentCard({
   /** The check-up reminder for this questionnaire, when one is set up. */
   reminder: MeasurementReminder | undefined;
   now: number;
+  /**
+   * Keep the due line's place on a card without a reminder, set when another
+   * questionnaire on the page has one, so every card is one height.
+   */
+  reserveDue?: boolean;
   /** Whether the reader may fill it in (their own record). */
   canStart: boolean;
   onStart: () => void;
@@ -111,6 +113,9 @@ export function InstrumentCard({
               {t("mentalHealth.card.neverTaken")}
             </div>
           )}
+          {!due && reserveDue ? (
+            <div className="min-h-5" data-slot="instrument-card-due-place" />
+          ) : null}
           {due && (
             <div
               className="text-muted-foreground flex items-baseline justify-between gap-3"
@@ -171,24 +176,22 @@ export function InstrumentCard({
 }
 
 /**
- * When it was last filled in: today, yesterday, "3 days ago" within a month,
- * otherwise the date. Days are counted on the profile clock, like the due
- * line beside it.
+ * When it was last filled in, the one form a past moment takes: "Today,
+ * 08:30", "Yesterday, 20:00", otherwise the date in the person's format. The
+ * due line beside it is the relative one. Days are counted on the profile
+ * clock.
  */
 function useLastDone(takenAt: string | undefined, now: number): string | null {
-  const { t, locale } = useTranslations();
+  const { t } = useTranslations();
   const fmt = useFormatters();
   const displayTz = useDisplayTimezone();
   if (!takenAt) return null;
   const taken = new Date(takenAt);
   if (Number.isNaN(taken.getTime())) return null;
   const daysAgo = -calendarDaysUntil(taken, new Date(now), displayTz);
-  if (daysAgo <= 0) return t("medications.today");
-  if (daysAgo === 1) return t("medications.yesterday");
-  if (daysAgo <= RELATIVE_DAYS) {
-    return new Intl.RelativeTimeFormat(resolveIntlLocale(locale), {
-      numeric: "always",
-    }).format(-daysAgo, "day");
+  if (daysAgo <= 0) return `${t("medications.today")}, ${fmt.time(taken)}`;
+  if (daysAgo === 1) {
+    return `${t("medications.yesterday")}, ${fmt.time(taken)}`;
   }
   return fmt.date(taken);
 }
