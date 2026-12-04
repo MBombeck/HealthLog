@@ -5062,8 +5062,7 @@
       "heading": "Cel"
     },
     "settings": {
-      "overviewTitle": "Uporządkuj przegląd",
-      "overviewDescription": "Pokaż lub ukryj sekcje i ustaw ich kolejność w przeglądzie Analiz."
+      "overviewTitle": "Uporządkuj przegląd"
     },
     "pillOrder": {
       "title": "Sortuj chipy nawigacyjne",
@@ -10784,10 +10783,8 @@
     "viewCards": "Widok kart",
     "viewList": "Widok listy",
     "viewHeading": "Widok",
-    "viewDescription": "Wybierz, czy pozycje mają być pokazywane jako karty czy jako zwarta lista.",
     "reorder": {
       "heading": "Kolejność",
-      "description": "Przeciągnij pozycje, aby ustawić kolejność ich wyświetlania.",
       "empty": "Brak pozycji do uporządkowania."
     }
   },
@@ -11132,7 +11129,6 @@
       "outsideCountFew": "{count} z {total} poza normą",
       "outsideCountOther": "{count} z {total} poza normą",
       "heading": "Kategorie",
-      "description": "Grupuje wartości według panelu, np. Lipidy lub Wątroba, ze statusem dla każdej grupy.",
       "label": "Grupowanie",
       "none": "Brak",
       "category": "Według kategorii",
@@ -11507,10 +11503,6 @@
   },
   "illness": {
     "title": "Choroby",
-    "settings": {
-      "viewDescription": "Wybierz, czy epizody mają być wyświetlane jako karty czy zwarta lista.",
-      "orderDescription": "Przeciągnij epizody w kolejność, w jakiej chcesz je widzieć."
-    },
     "customize": "Dostosuj Choroby",
     "newEpisode": "Nowy epizod",
     "logDay": "Zapisz dzień",

@@ -99,7 +99,6 @@ export function LabsSettings() {
         <SettingsCardHeader
           icon={LayoutGrid}
           title={t("moduleList.viewHeading")}
-          description={t("moduleList.viewDescription")}
           status={<ModuleViewToggle view={prefs.view} onChange={setView} />}
         />
       </SettingsCard>
@@ -185,11 +184,7 @@ function LabsGroupingCard({
   const { t } = useTranslations();
   return (
     <SettingsCard id="labs-groups" className="scroll-mt-28">
-      <SettingsCardHeader
-        icon={FolderTree}
-        title={t("labs.groups.heading")}
-        description={t("labs.groups.description")}
-      />
+      <SettingsCardHeader icon={FolderTree} title={t("labs.groups.heading")} />
       <div className="space-y-2">
         <p className="text-sm font-medium">{t("labs.groups.label")}</p>
         <Segmented
