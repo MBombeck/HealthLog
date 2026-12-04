@@ -78,6 +78,40 @@ export function buildHealthConnectOrigin(input: {
   return `${head}${SEPARATOR}${device.slice(0, Math.max(0, room)).trim()}`;
 }
 
+/** The two parts of a stored Health Connect origin, or null for another shape. */
+function splitHealthConnectOrigin(
+  value: string,
+): { pkg: string; device: string } | null {
+  const at = value.indexOf(SEPARATOR);
+  if (at < 0) return null;
+  return { pkg: value.slice(0, at).trim(), device: value.slice(at + 1).trim() };
+}
+
+/**
+ * What a stored Health Connect origin becomes when its record arrives again
+ * carrying `incoming`, or null to leave the row as it is. An origin is only
+ * ever completed: a row without one takes it whole, and a row that names the
+ * app but not the device (written by an app build that sent no device) takes
+ * the device. A part already known is never replaced, so a record naming
+ * another app, or a shorter origin from an older build, changes nothing.
+ */
+export function completedHealthConnectOrigin(
+  stored: string | null | undefined,
+  incoming: string | null | undefined,
+): string | null {
+  if (!incoming) return null;
+  if (stored === null || stored === undefined) return incoming;
+  if (stored === incoming) return null;
+  const was = splitHealthConnectOrigin(stored);
+  const now = splitHealthConnectOrigin(incoming);
+  if (!was || !now) return null;
+  const kept = (before: string, after: string) =>
+    before === "" || before === after;
+  return kept(was.pkg, now.pkg) && kept(was.device, now.device)
+    ? incoming
+    : null;
+}
+
 /** What a row can say about its origin; either part may be missing. */
 export interface ReadingOrigin {
   app: string | null;
