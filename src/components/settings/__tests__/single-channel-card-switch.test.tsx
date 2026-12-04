@@ -108,8 +108,6 @@ describe("card switch with a single channel", () => {
       MOOD_REMINDER: "src/components/settings/mood-reminder-card.tsx",
       MEDICATION_LOW_STOCK: "src/components/settings/low-stock-card.tsx",
       COACH_NUDGE: "src/components/settings/coach-nudge-card.tsx",
-      MEASUREMENT_REMINDER:
-        "src/components/measurement-reminders/vorsorge-settings.tsx",
     };
     expect([...CARD_SWITCH_EVENTS].sort()).toEqual(Object.keys(owners).sort());
     for (const [kind, file] of Object.entries(owners)) {

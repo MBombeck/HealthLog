@@ -18,7 +18,6 @@ import { SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslations } from "@/lib/i18n/context";
-import { useSingleChannelDelivery } from "@/components/settings/notification-channel-prefs";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { ModuleViewToggle } from "@/components/module-list/module-view-toggle";
@@ -103,9 +102,7 @@ export function VorsorgeSettings() {
  * The on/off switch of each preventive-care reminder. A reminder, so since
  * v1.44 it lives with the other reminders under Settings > Notifications
  * (`#vorsorge-reminders`); the checkups page links there. Which channel the
- * reminders reach is chosen in the per-channel group; with a single channel
- * these switches are the kind's only ones and read off while that channel's
- * row for it is saved off.
+ * reminders reach is chosen in the per-channel group.
  */
 export function VorsorgeReminderSwitchesCard() {
   const { t } = useTranslations();
@@ -113,7 +110,6 @@ export function VorsorgeReminderSwitchesCard() {
   const { update } = useMeasurementReminderMutations();
   const { prefs } = useModuleListPrefs("vorsorge");
   const ordered = applyOrder(reminders ?? [], prefs.order, (r) => r.id);
-  const delivery = useSingleChannelDelivery("MEASUREMENT_REMINDER", true);
 
   return (
     <SettingsCard flush id="vorsorge-reminders" className="scroll-mt-28">
@@ -138,20 +134,18 @@ export function VorsorgeReminderSwitchesCard() {
             <SwitchRow
               key={reminder.id}
               label={resolveLabel(reminder, t)}
-              checked={reminder.enabled && !delivery.silent}
-              onCheckedChange={(next: boolean) =>
-                delivery.change(next, reminder.enabled, (value) =>
-                  update.mutate(
-                    { id: reminder.id, body: { enabled: value } },
-                    {
-                      onSuccess: () =>
-                        toastWrittenOutcome("success", t("settings.saved")),
-                      onError: (failure) =>
-                        showErrorToast(t("settings.savingError"), {
-                          cause: failure,
-                        }),
-                    },
-                  ),
+              checked={reminder.enabled}
+              onCheckedChange={(next) =>
+                update.mutate(
+                  { id: reminder.id, body: { enabled: next } },
+                  {
+                    onSuccess: () =>
+                      toastWrittenOutcome("success", t("settings.saved")),
+                    onError: (failure) =>
+                      showErrorToast(t("settings.savingError"), {
+                        cause: failure,
+                      }),
+                  },
                 )
               }
               disabled={update.isPending}

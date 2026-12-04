@@ -71,7 +71,6 @@ export const CARD_SWITCH_EVENTS: readonly string[] = [
   "MOOD_REMINDER",
   "MEDICATION_LOW_STOCK",
   "COACH_NUDGE",
-  "MEASUREMENT_REMINDER",
 ];
 
 /**

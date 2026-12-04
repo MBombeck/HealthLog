@@ -260,6 +260,36 @@ describe("<NotificationMatrix>", () => {
     expect(html).not.toContain("Medication stock low - Telegram");
   });
 
+  it("one channel: checkup, appointment and series-expiry reminders keep their switch in the group", () => {
+    // MEASUREMENT_REMINDER carries checkup reminders, appointment reminders
+    // and treatment-series expiry; only the checkups have switches of their
+    // own, and those are per reminder, not per channel. The group's row is
+    // the only way to switch the kind on the one channel, so it stays.
+    expect(CARD_SWITCH_EVENTS).not.toContain("MEASUREMENT_REMINDER");
+    expect(
+      groupMatrixKinds(EVERY_KIND, true).flatMap((g) => g.eventTypes),
+    ).toContain("MEASUREMENT_REMINDER");
+    queryState.data = {
+      channels: [
+        {
+          id: "c1",
+          type: "TELEGRAM",
+          label: "Telegram",
+          enabled: true,
+          globallyEnabled: true,
+        },
+      ],
+      preferences: [
+        { channelId: "c1", eventType: "MEASUREMENT_REMINDER", enabled: false },
+      ],
+      eventTypes: ["MEASUREMENT_REMINDER"],
+      eventDefaults: { MEASUREMENT_REMINDER: true },
+    };
+    expect(render()).toMatch(
+      /aria-label="Check-up reminder - Telegram"[^>]*data-state="unchecked"|data-state="unchecked"[^>]*aria-label="Check-up reminder - Telegram"/,
+    );
+  });
+
   it("one channel: a plain list without a channel column", () => {
     queryState.data = {
       channels: [
