@@ -190,32 +190,23 @@ export function AiUsageCard() {
         })}
       </SettingRows>
 
-      <p
-        data-slot="ai-usage-measured"
-        className="text-muted-foreground text-xs"
-      >
-        {usage.measuredTokensPerDay === null || !estimatesReady
-          ? t("settings.ai.usage.noEstimate")
-          : t("settings.ai.usage.measured", {
-              tokens: tokens(usage.measuredTokensPerDay),
-              days: usage.measuredDays,
-            })}
-      </p>
+      {usage.measuredTokensPerDay !== null && estimatesReady ? (
+        <p
+          data-slot="ai-usage-measured"
+          className="text-muted-foreground text-xs"
+        >
+          {t("settings.ai.usage.measured", {
+            tokens: tokens(usage.measuredTokensPerDay),
+            days: usage.measuredDays,
+          })}
+        </p>
+      ) : null}
 
       {usage.source === "admin_cap" && usage.preference ? (
         <p data-slot="ai-usage-capped" className="text-sm">
           {t("settings.ai.usage.capped", {
             choice: levelName(usage.preference),
             level: levelName(usage.level),
-          })}
-        </p>
-      ) : usage.source === "default" ? (
-        <p
-          data-slot="ai-usage-default"
-          className="text-muted-foreground text-xs"
-        >
-          {t("settings.ai.usage.followsDefault", {
-            level: levelName(usage.defaultLevel),
           })}
         </p>
       ) : null}

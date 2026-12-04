@@ -6662,8 +6662,7 @@
           "statusText": "Note di stato",
           "workoutInsights": "Note sugli allenamenti",
           "reactionLines": "Reazioni alle nuove misurazioni"
-        },
-        "tasksNeedChain": "Crea una catena qui sopra per dare a un'attività i suoi fornitori."
+        }
       },
       "activeProviderHeading": "Provider attivo",
       "activeProviderLabel": "Configura un fornitore",
@@ -6879,9 +6878,7 @@
         "limited": "Limitato dall'amministratore del server.",
         "estimate": "circa {tokens, plural, other {# token}} al giorno, stima",
         "measured": "Misurato: {tokens, plural, other {# token}} al giorno {days, plural, =1 {nell'ultimo giorno} other {negli ultimi # giorni}}, Coach compreso. I valori per livello sono stime.",
-        "noEstimate": "La stima per livello compare dopo tre giorni di uso dell'IA.",
         "capped": "Hai scelto {choice}, che il server al momento non consente, quindi vale {level}. La tua scelta resta salvata.",
-        "followsDefault": "Segui l'impostazione predefinita del server ({level}).",
         "useDefault": "Usa l'impostazione predefinita del server ({level})",
         "saveError": "Non è stato possibile salvare il livello. Riprova."
       },
@@ -13668,7 +13665,7 @@
     },
     "invite": {
       "title": "Invita qualcuno",
-      "needsAccount": "La persona ha bisogno di un proprio account HealthLog su questa istanza e troverà l'invito in Impostazioni > Accesso condiviso.",
+      "needsAccount": "Non viene inviato nulla. La persona lo accetta in Impostazioni > Accesso condiviso.",
       "identifierLabel": "Nome utente o e-mail",
       "identifierPlaceholder": "Il nome con cui accede",
       "identifierHint": "Serve un account su questa istanza. Non è possibile inviare inviti a un indirizzo non registrato.",
@@ -13692,7 +13689,6 @@
       "scopeAggregateNote": "La panoramica della dashboard, il punteggio di salute e il riepilogo giornaliero compaiono solo se viene condivisa l'intera cartella.",
       "scopeDocumentsNote": "Un documento può contenere qualsiasi cosa. Condividi questa sezione solo se quella persona può leggere tutto.",
       "scopeEmptyHint": "Scegli almeno una sezione oppure torna a condividere l'intera cartella.",
-      "scopeChooseHint": "Scegli se condividere l'intera cartella o solo alcune sezioni.",
       "expiresLabel": "L'accesso termina il (facoltativo)",
       "expiresHint": "Lascia vuoto per un accesso che dura finché qualcuno non lo termina.",
       "submit": "Invia invito",
@@ -14578,7 +14574,6 @@
       "allFew": "Mostra tutte le {count}",
       "allOther": "Mostra tutte le {count}",
       "fewer": "Mostra meno",
-      "note": "Raccolto dalle tue voci, senza valutazioni. Ogni data apre l’intera giornata.",
       "report": "Referto medico dal {date} a oggi",
       "loadError": "Impossibile caricare ciò che è successo dall’ultima visita."
     },

@@ -6662,8 +6662,7 @@
           "statusText": "Notes d'état",
           "workoutInsights": "Notes d'entraînement",
           "reactionLines": "Réactions aux nouvelles mesures"
-        },
-        "tasksNeedChain": "Créez une chaîne ci-dessus pour donner à une tâche ses propres fournisseurs."
+        }
       },
       "activeProviderHeading": "Fournisseur actif",
       "activeProviderLabel": "Configurer un fournisseur",
@@ -6879,9 +6878,7 @@
         "limited": "Limité par l'administrateur du serveur.",
         "estimate": "environ {tokens, plural, one {# jeton} other {# jetons}} par jour, estimation",
         "measured": "Mesuré : {tokens, plural, one {# jeton} other {# jetons}} par jour {days, plural, =1 {sur le dernier jour} other {sur les # derniers jours}}, Coach compris. Les chiffres par niveau sont des estimations.",
-        "noEstimate": "Une estimation par niveau apparaît après trois jours d'utilisation de l'IA.",
         "capped": "Vous avez choisi {choice}, que le serveur n'autorise pas pour le moment, donc {level} s'applique. Votre choix est conservé.",
-        "followsDefault": "Vous suivez le réglage par défaut du serveur ({level}).",
         "useDefault": "Utiliser le réglage par défaut du serveur ({level})",
         "saveError": "Le niveau n'a pas pu être enregistré. Réessayez."
       },
@@ -13668,7 +13665,7 @@
     },
     "invite": {
       "title": "Inviter quelqu'un",
-      "needsAccount": "La personne a besoin de son propre compte HealthLog sur cette instance et trouvera l'invitation dans Paramètres > Accès partagé.",
+      "needsAccount": "Rien n'est envoyé. La personne l'accepte dans Paramètres > Accès partagé.",
       "identifierLabel": "Nom d'utilisateur ou e-mail",
       "identifierPlaceholder": "Le nom avec lequel elle se connecte",
       "identifierHint": "Cette personne a besoin d'un compte sur cette instance. Une invitation ne peut pas être envoyée à une adresse non inscrite.",
@@ -13692,7 +13689,6 @@
       "scopeAggregateNote": "La vue d'ensemble du tableau de bord, le score de santé et le résumé quotidien n'apparaissent que si le dossier entier est partagé.",
       "scopeDocumentsNote": "Un document peut contenir n'importe quoi. Ne partagez cette rubrique que si la personne peut tout lire.",
       "scopeEmptyHint": "Choisissez au moins une rubrique, ou revenez au partage du dossier complet.",
-      "scopeChooseHint": "Choisissez de partager le dossier complet ou seulement certaines rubriques.",
       "expiresLabel": "L'accès prend fin le (facultatif)",
       "expiresHint": "Laissez ce champ vide pour un accès qui dure jusqu'à ce que quelqu'un y mette fin.",
       "submit": "Envoyer l'invitation",
@@ -14578,7 +14574,6 @@
       "allFew": "Afficher les {count}",
       "allOther": "Afficher les {count}",
       "fewer": "Afficher moins",
-      "note": "Établi à partir de vos entrées, sans évaluation. Chaque date ouvre la journée entière.",
       "report": "Rapport médical du {date} à aujourd’hui",
       "loadError": "Impossible de charger ce qui s’est passé depuis le dernier rendez-vous."
     },

@@ -6662,8 +6662,7 @@
           "statusText": "Notas de estado",
           "workoutInsights": "Notas de entrenamiento",
           "reactionLines": "Reacciones a nuevas mediciones"
-        },
-        "tasksNeedChain": "Crea una cadena arriba para dar a una tarea sus propios proveedores."
+        }
       },
       "activeProviderHeading": "Proveedor activo",
       "activeProviderLabel": "Configurar un proveedor",
@@ -6879,9 +6878,7 @@
         "limited": "Limitado por quien administra el servidor.",
         "estimate": "unos {tokens, plural, one {# token} other {# tokens}} al día, estimado",
         "measured": "Medido: {tokens, plural, one {# token} other {# tokens}} al día {days, plural, =1 {en el último día} other {en los últimos # días}}, Coach incluido. Las cifras por nivel son estimaciones.",
-        "noEstimate": "La estimación por nivel aparece tras tres días de uso de la IA.",
         "capped": "Elegiste {choice}, que el servidor no permite ahora mismo, así que se aplica {level}. Tu elección se conserva.",
-        "followsDefault": "Sigues el valor predeterminado del servidor ({level}).",
         "useDefault": "Usar el valor predeterminado del servidor ({level})",
         "saveError": "No se pudo guardar el nivel. Inténtalo de nuevo."
       },
@@ -13668,7 +13665,7 @@
     },
     "invite": {
       "title": "Invitar a alguien",
-      "needsAccount": "La persona necesita su propia cuenta de HealthLog en esta instancia y encontrará la invitación en Ajustes > Acceso compartido.",
+      "needsAccount": "No se envía nada. La persona la acepta en Ajustes > Acceso compartido.",
       "identifierLabel": "Usuario o correo electrónico",
       "identifierPlaceholder": "El nombre con el que inicia sesión",
       "identifierHint": "Necesita una cuenta en esta instancia. No se pueden enviar invitaciones a una dirección que no se haya registrado.",
@@ -13692,7 +13689,6 @@
       "scopeAggregateNote": "El resumen del panel, la puntuación de salud y el resumen diario solo aparecen cuando se comparte todo el historial.",
       "scopeDocumentsNote": "Un documento puede contener cualquier cosa. Comparte esta sección solo si esa persona puede leerlo todo.",
       "scopeEmptyHint": "Elige al menos una sección o vuelve a compartir todo el historial.",
-      "scopeChooseHint": "Elige si compartir todo el historial o solo algunas secciones.",
       "expiresLabel": "El acceso termina el (opcional)",
       "expiresHint": "Déjalo vacío para un acceso que dure hasta que alguien lo termine.",
       "submit": "Enviar invitación",
@@ -14578,7 +14574,6 @@
       "allFew": "Mostrar las {count}",
       "allOther": "Mostrar las {count}",
       "fewer": "Mostrar menos",
-      "note": "Reunido a partir de tus entradas, sin valoración. Cada fecha abre el día completo.",
       "report": "Informe médico del {date} hasta hoy",
       "loadError": "No se pudo cargar lo ocurrido desde la última cita."
     },

@@ -6662,8 +6662,7 @@
           "statusText": "Statusnotities",
           "workoutInsights": "Trainingsnotities",
           "reactionLines": "Reacties op nieuwe metingen"
-        },
-        "tasksNeedChain": "Maak hierboven een keten om een taak eigen aanbieders te geven."
+        }
       },
       "activeProviderHeading": "Actieve provider",
       "activeProviderLabel": "Provider instellen",
@@ -6879,9 +6878,7 @@
         "limited": "Beperkt door de serverbeheerder.",
         "estimate": "ongeveer {tokens, plural, one {# token} other {# tokens}} per dag, geschat",
         "measured": "Gemeten: {tokens, plural, one {# token} other {# tokens}} per dag over de afgelopen {days, plural, one {# dag} other {# dagen}}, inclusief de Coach. De cijfers per niveau zijn schattingen.",
-        "noEstimate": "Na drie dagen AI-gebruik verschijnt er een schatting per niveau.",
         "capped": "Je hebt {choice} gekozen, maar dat staat de server op dit moment niet toe, dus geldt {level}. Je keuze blijft bewaard.",
-        "followsDefault": "Je volgt de standaardinstelling van de server ({level}).",
         "useDefault": "Standaardinstelling van de server gebruiken ({level})",
         "saveError": "Het niveau kon niet worden opgeslagen. Probeer het opnieuw."
       },
@@ -13668,7 +13665,7 @@
     },
     "invite": {
       "title": "Iemand uitnodigen",
-      "needsAccount": "De persoon heeft een eigen HealthLog-account op deze instantie nodig en vindt de uitnodiging onder Instellingen > Gedeelde toegang.",
+      "needsAccount": "Er wordt niets verstuurd. De persoon accepteert onder Instellingen > Gedeelde toegang.",
       "identifierLabel": "Gebruikersnaam of e-mailadres",
       "identifierPlaceholder": "De naam waarmee de ander inlogt",
       "identifierHint": "De ander heeft een account op deze instantie nodig. Uitnodigingen kunnen niet worden verstuurd naar een e-mailadres dat niet geregistreerd is.",
@@ -13692,7 +13689,6 @@
       "scopeAggregateNote": "Het dashboardoverzicht, de gezondheidsscore en het dagoverzicht verschijnen alleen als het hele dossier wordt gedeeld.",
       "scopeDocumentsNote": "Een document kan van alles bevatten. Deel dit alleen als de ander alles mag lezen.",
       "scopeEmptyHint": "Kies minstens één onderdeel of ga terug naar het delen van het hele dossier.",
-      "scopeChooseHint": "Kies of je het hele dossier deelt of alleen geselecteerde onderdelen.",
       "expiresLabel": "Toegang eindigt op (optioneel)",
       "expiresHint": "Laat dit leeg voor toegang die blijft bestaan totdat iemand die beëindigt.",
       "submit": "Uitnodiging versturen",
@@ -14578,7 +14574,6 @@
       "allFew": "Alle {count} tonen",
       "allOther": "Alle {count} tonen",
       "fewer": "Minder tonen",
-      "note": "Samengesteld uit je registraties, zonder oordeel. Elke datum opent de hele dag.",
       "report": "Artsenrapport van {date} tot vandaag",
       "loadError": "Kon niet laden wat er sinds het laatste bezoek is gebeurd."
     },

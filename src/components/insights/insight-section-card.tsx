@@ -49,7 +49,10 @@ export function InsightSectionCard({
       data-slot={slot ?? "insight-section-card"}
       className={cn(
         "w-full min-w-0",
-        flush ? "gap-0 py-0" : "gap-3 py-4 md:py-6",
+        // Both steps of the card's own rhythm: `<Card>` sets `md:gap-6
+        // md:py-6`, and a bare `gap-0 py-0` left those standing from `md`
+        // up, so a flush ledger got 24 px above each row and its divider.
+        flush ? "gap-0 py-0 md:gap-0 md:py-0" : "gap-3 py-4 md:py-6",
         className,
       )}
       {...props}

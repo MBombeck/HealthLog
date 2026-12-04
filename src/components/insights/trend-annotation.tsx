@@ -83,7 +83,9 @@ export function TrendCaptionCard({
     <div
       data-slot={slot}
       data-metric={metric}
-      className="border-border/60 bg-card/40 flex items-start gap-2 rounded-md border p-3"
+      // `flex-1`: in the Trends row every caption fills the height the
+      // longest one sets, so the three boxes end on one line.
+      className="border-border/60 bg-card/40 flex flex-1 items-start gap-2 rounded-md border p-3"
     >
       <Sparkles
         className="text-primary mt-0.5 h-3.5 w-3.5 shrink-0"
@@ -157,7 +159,7 @@ export function TrendAnnotation({
         role="status"
         aria-busy="true"
         aria-live="polite"
-        className="border-border/60 bg-card/40 space-y-1.5 rounded-md border p-3 motion-reduce:animate-none"
+        className="border-border/60 bg-card/40 flex-1 space-y-1.5 rounded-md border p-3 motion-reduce:animate-none"
         aria-label={t("insights.trendAnnotation.pendingLabel")}
       >
         <Skeleton className="h-2.5 w-11/12 rounded" />

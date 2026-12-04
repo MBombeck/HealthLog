@@ -67,6 +67,18 @@ import { useHealthChartView } from "./health-chart/use-health-chart-view";
 import { resolveMiniRangePoints } from "./mini-window";
 
 /**
+ * The chart's own box. Mini mode fits the rationale card: tighter padding, no
+ * tabs or toggles. An `embedded` mini chart has no box at all; the card it
+ * sits in is the frame.
+ */
+function chartContainerClass(mini: boolean, embedded: boolean): string {
+  if (mini && embedded) return "";
+  return mini
+    ? "bg-card border-border rounded-md border p-2"
+    : "bg-card border-border rounded-xl border p-4 md:p-6";
+}
+
+/**
  * A metric over time: the line, the overlays a person can switch on (the
  * 7-day average, the trend, the target range, the prior period), reference
  * bands and zones, annotations and event markers, the range tabs, the
@@ -88,6 +100,7 @@ export function HealthChart({
   valueBands,
   targetZones,
   mini = false,
+  embedded = false,
   windowOverride,
   compareBaseline = "none",
   chartKey,
@@ -312,10 +325,7 @@ export function HealthChart({
   );
   const animationsEnabled = !prefersReducedMotion();
 
-  // Mini mode fits the rationale card: tighter padding, no tabs or toggles.
-  const containerClass = mini
-    ? "bg-card border-border rounded-md border p-2"
-    : "bg-card border-border rounded-xl border p-4 md:p-6";
+  const containerClass = chartContainerClass(mini, embedded);
   // The height reads from `--chart-height` so a mount can override it: 140 px
   // in mini mode, else 240 px, and 280 px from `md` up.
   const chartHeightClass = mini
@@ -349,7 +359,7 @@ export function HealthChart({
         />
       )}
 
-      {mini && (
+      {mini && !embedded && (
         <div className="text-muted-foreground text-2xs mb-1 font-medium">
           {title}
         </div>

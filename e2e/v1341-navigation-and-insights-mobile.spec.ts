@@ -41,7 +41,10 @@ test.describe("v1.34.1 navigation geometry", () => {
         const before = await page.evaluate((wrapperEl) => {
           const main = document.getElementById("main-content");
           const heading = main?.querySelector("h1");
-          const aside = main?.querySelector("aside");
+          // The section list itself: the panel around it is padded for its
+          // faded ends (`SUB_SHELL_NAV_CLASS`), so the box starts above the
+          // first entry while the list keeps the heading's line.
+          const aside = main?.querySelector("aside > ul");
           if (!main || !heading || !aside || !wrapperEl) return null;
           return {
             headingTop: heading.getBoundingClientRect().top,
@@ -82,7 +85,7 @@ test.describe("v1.34.1 navigation geometry", () => {
 
         const after = await page.evaluate((wrapperEl) => {
           const main = document.getElementById("main-content");
-          const aside = main?.querySelector("aside");
+          const aside = main?.querySelector("aside > ul");
           if (!main || !aside || !wrapperEl) return null;
           return {
             asideTop: aside.getBoundingClientRect().top,

@@ -27,6 +27,10 @@ import { PageHeader } from "@/components/ui/page-header";
 import { ApiNewTokenButton } from "@/components/settings/api-new-token-button";
 import { IntegrationsAddButton } from "@/components/settings/integrations/integrations-add-button";
 import { SUB_SHELL_GRID_FLOOR } from "@/components/layout/shell-metrics";
+import {
+  SUB_SHELL_NAV_CLASS,
+  useSubShellNavReveal,
+} from "@/components/layout/sub-shell-nav";
 import { useAuth } from "@/hooks/use-auth";
 import { useMounted } from "@/hooks/use-mounted";
 import { useTranslations } from "@/lib/i18n/context";
@@ -397,6 +401,7 @@ export function SettingsShell({
   const { t } = useTranslations();
   const { user } = useAuth();
   const activeSlug = deriveActiveSlug(pathname, active);
+  const navRef = useSubShellNavReveal(activeSlug);
 
   // v1.18.0 — per-submodule entries are listed only when their module
   // is enabled. Read from the resolved `useAuth().user.modules` map (the
@@ -555,16 +560,14 @@ export function SettingsShell({
             to the full row height. A sticky CHILD inside a stretched grid
             item resolves its containing block to the stretched item, which
             in some engines lets the nav scroll away with the content rather
-            than pin. Sticking the grid item directly — sized to content and
-            offset `top-6` to clear the scroll viewport's padding — keeps the
-            nav fixed while only the content column scrolls. `max-h` +
-            `overflow-y-auto` let a long section list scroll within the
-            pinned panel on short viewports; the scrollbar stays visible
-            (thin), because with it hidden a list cut at the panel's edge
-            read as a group heading with nothing under it. */}
+            than pin. Sticking the grid item directly, sized to content,
+            keeps the nav fixed while only the content column scrolls. The
+            panel's height, its own scroll and its faded ends are
+            `SUB_SHELL_NAV_CLASS`. */}
         <aside
           aria-label={t("settings.shell.sectionsNav")}
-          className="hidden max-h-[calc(100dvh-5.5rem-var(--floating-action-clearance))] [scrollbar-width:thin] overflow-y-auto md:sticky md:top-6 md:col-start-1 md:row-span-2 md:row-start-1 md:block md:self-start"
+          ref={navRef}
+          className={SUB_SHELL_NAV_CLASS}
         >
           <ul className="space-y-1">
             {settingsNavGroups(visibleSections).map(

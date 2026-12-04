@@ -6,7 +6,6 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  Legend,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -549,18 +548,6 @@ export function SleepStageStackedBar({ breakdown }: SleepStageStackedBarProps) {
                       );
                     }}
                   />
-                  <Legend
-                    content={({ payload }) => (
-                      <ChartDotLegend
-                        items={(payload ?? []).map((entry) => ({
-                          label:
-                            stageLabels[String(entry.value)] ??
-                            String(entry.value),
-                          color: entry.color ?? "var(--chart-1)",
-                        }))}
-                      />
-                    )}
-                  />
                   {visibleStages.map((stage) => (
                     <Bar
                       key={stage}
@@ -608,6 +595,16 @@ export function SleepStageStackedBar({ breakdown }: SleepStageStackedBarProps) {
               // margin (16) on the right.
               insetLeft={8 + 60}
               insetRight={16}
+            />
+            {/* Under the day marks, so those stay against the axis they
+                belong to. In stack order, bottom to top. */}
+            <ChartDotLegend
+              items={[...visibleStages, ...(hasNap ? [NAP_KEY] : [])].map(
+                (key) => ({
+                  label: stageLabels[key] ?? key,
+                  color: STAGE_COLORS[key],
+                }),
+              )}
             />
             {chartDays.active ? (
               <ChartDataTable
