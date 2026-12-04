@@ -116,24 +116,44 @@ describe("the origin in the list", () => {
     reading("m2", "WHOOP"),
   ];
 
-  it("puts no second line under the source, on either layout", () => {
-    expect(table(measurements)).not.toContain("measurement-origin");
-    const cards = wrap(
-      <MeasurementCardList measurements={measurements} rows={rows} />,
+  const cards = (canManage = true) =>
+    wrap(
+      <MeasurementCardList
+        measurements={measurements}
+        rows={{ ...rows, canManage }}
+      />,
     );
-    expect(cards).not.toContain("measurement-origin");
-    expect(cards).not.toContain("Apple Watch");
+
+  it("puts no second line under the source, on either layout", () => {
+    expect(table(measurements)).not.toContain('data-slot="measurement-origin"');
+    expect(cards()).not.toContain('data-slot="measurement-origin"');
   });
 
-  it("gives the source chip the origin as its accessible name", () => {
+  it("makes the source chip a button named with the origin", () => {
     const html = table(measurements);
     expect(html).toMatch(
-      /data-testid="measurement-source-badge"[^>]*>Apple Health<span class="sr-only">, Apple Watch<\/span>/,
+      /<button type="button"[^>]*data-testid="measurement-source-badge"[^>]*>Apple Health<span class="sr-only">, Apple Watch<\/span><\/button>/,
     );
     // A row without an origin keeps a plain chip, not a focus stop.
     expect(html).toMatch(
-      /data-testid="measurement-source-badge"[^>]*>WHOOP<\/span>/,
+      /<span[^>]*data-testid="measurement-source-badge"[^>]*>WHOOP<\/span>/,
     );
-    expect(html.split('tabindex="0"').length - 1).toBe(1);
+    expect(html).not.toContain('tabindex="0"');
+    expect(html.split('data-slot="measurement-source-origin"').length - 1).toBe(
+      1,
+    );
+  });
+
+  it("opens the origin from the phone row too, editable or not", () => {
+    for (const canManage of [true, false]) {
+      const html = cards(canManage);
+      expect(html, `canManage ${canManage}`).toMatch(
+        /<button type="button" data-slot="measurement-source-origin"[^>]*>Apple Health<span class="sr-only">, Apple Watch<\/span><\/button>/,
+      );
+      // The row without an origin names its source as plain text.
+      expect(
+        html.split('data-slot="measurement-source-origin"').length - 1,
+      ).toBe(1);
+    }
   });
 });
