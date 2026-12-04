@@ -85,6 +85,12 @@ export interface SettingsCardHeaderProps {
   tourId?: string;
   /** Optional right-aligned status surface — typically a badge. */
   status?: React.ReactNode;
+  /**
+   * The header of a `flush` card whose body is `SettingRows`: one 56 px row
+   * with the card's inset, the same height as the rows under it, title and
+   * status centred on it. Such a header carries no description.
+   */
+  rows?: boolean;
   /** Optional extra classes applied to the outer wrapper. */
   className?: string;
 }
@@ -99,6 +105,7 @@ export function SettingsCardHeader({
   status,
   anchor,
   tourId,
+  rows = false,
   className,
 }: SettingsCardHeaderProps) {
   // In an integration sheet the sheet's own title names the card it is about;
@@ -116,14 +123,21 @@ export function SettingsCardHeader({
     <header
       id={anchor}
       data-tour-id={tourId}
+      data-rows={rows ? "" : undefined}
       className={cn(
-        "flex items-start gap-2",
+        rows
+          ? "flex min-h-14 items-center gap-2 px-4 py-2 md:px-6"
+          : "flex items-start gap-2",
         anchor && "scroll-mt-28",
         className,
       )}
     >
       <Icon
-        className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0"
+        className={
+          rows
+            ? "text-muted-foreground h-5 w-5 shrink-0"
+            : "text-muted-foreground mt-0.5 h-5 w-5 shrink-0"
+        }
         aria-hidden="true"
       />
       {/* Title + description share one column to the RIGHT of the icon, so the
@@ -133,7 +147,13 @@ export function SettingsCardHeader({
         {/* One row, never wrapping (UI standards §11): a long title wraps
             inside its own column, the status stays at the top right beside
             it instead of slipping under the title on a phone. */}
-        <div className="flex items-start justify-between gap-3">
+        <div
+          className={
+            rows
+              ? "flex items-center justify-between gap-3"
+              : "flex items-start justify-between gap-3"
+          }
+        >
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <h2 id={titleId} className="text-lg font-semibold">
               {title}

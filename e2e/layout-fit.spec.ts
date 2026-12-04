@@ -9,6 +9,7 @@ import {
   expectNoHorizontalOverflow,
   settleForOverflowMeasurement,
 } from "./utils/horizontal-overflow";
+import { settleBeforeMeasure } from "./utils/settle";
 import {
   clickNext,
   fillStep1Name,
@@ -356,6 +357,21 @@ const CARD_GRID_PATHS = [
   "/labs",
 ];
 
+/** Pages whose records or tools stand as cards: none may stack them. */
+const ONE_COLUMN_GRID_PATHS = [
+  ...CARD_GRID_PATHS,
+  "/",
+  "/mental-wellbeing",
+  "/care",
+  "/vaccinations",
+  "/documents",
+  "/insights/catalog",
+  "/coach/plans",
+  "/achievements",
+  "/settings/integrations",
+  "/settings/modules",
+];
+
 test.describe("card grids at 390 px", () => {
   test.use({
     storageState: MOBILE_ROUTES_STORAGE_STATE_PATH,
@@ -421,5 +437,67 @@ test.describe("layout at 1440 px", () => {
       }
     }
     expect([...seen].sort()).toEqual(["card-grid", "card-grid-2"]);
+  });
+
+  test("a grid of cards is never one column wide", async ({ page }) => {
+    // The check above only measures grids that carry `card-grid`. A grid
+    // whose column class is misspelt, or names a utility that no longer
+    // exists, carries neither and has no columns at all: its cards stand in
+    // one full-width stack. That is how the questionnaire cards looked for
+    // months. So this one starts from the layout instead of the class: any
+    // grid on these pages holding two or more cards has two or more columns.
+    const stacked: string[] = [];
+    const columns = new Map<string, number>();
+    for (const path of ONE_COLUMN_GRID_PATHS) {
+      await page.goto(path);
+      await settle(page);
+      // The cards arrive with the page's data: wait for the title and for
+      // every loading placeholder to go before reading the grids once.
+      await settleBeforeMeasure(page, page.locator("main h1").first());
+      const grids = await page.evaluate(() => {
+        const shown = (el: Element) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 1 && r.height > 1;
+        };
+        const isCard = (el: Element) => {
+          const slot = el.getAttribute("data-slot") ?? "";
+          return (
+            slot === "card" ||
+            slot.endsWith("-card") ||
+            (el.classList.contains("bg-card") &&
+              el.classList.contains("border"))
+          );
+        };
+        const main = document.querySelector("main") ?? document.body;
+        return [...main.querySelectorAll<HTMLElement>("*")]
+          .filter((el) => getComputedStyle(el).display.endsWith("grid"))
+          .map((grid) => ({
+            grid,
+            cards: [...grid.children].filter((k) => shown(k) && isCard(k)),
+          }))
+          .filter(({ cards }) => cards.length >= 2)
+          .map(({ grid, cards }) => ({
+            className: grid.className,
+            cards: cards.length,
+            columns: new Set(
+              cards.map((c) => Math.round(c.getBoundingClientRect().left)),
+            ).size,
+          }));
+      });
+      columns.set(path, Math.max(0, ...grids.map((g) => g.columns)));
+      for (const g of grids) {
+        if (g.columns < 2) {
+          stacked.push(
+            `${path}: ${g.cards} cards in one column ("${g.className}")`,
+          );
+        }
+      }
+    }
+    expect(stacked).toEqual([]);
+    // Not vacuous: the questionnaires are four cards on every account.
+    expect(
+      columns.get("/mental-wellbeing"),
+      "/mental-wellbeing: no grid of cards was measured",
+    ).toBeGreaterThanOrEqual(2);
   });
 });
