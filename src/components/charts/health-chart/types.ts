@@ -46,6 +46,12 @@ export interface HealthChartProps {
    */
   mini?: boolean;
   /**
+   * In `mini` mode, drop the chart's own frame and title: for a mini chart
+   * that sits in a card whose header already names it. A second frame there
+   * is a card in a card, and the second title says the first one again.
+   */
+  embedded?: boolean;
+  /**
    * Pin the chart to a rationale data window regardless of any parent UI
    * state (the recommendation card's mini chart).
    */

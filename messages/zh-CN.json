@@ -6662,8 +6662,7 @@
           "statusText": "状态笔记",
           "workoutInsights": "运动备注",
           "reactionLines": "对新读数的反应"
-        },
-        "tasksNeedChain": "先在上方创建一条链，才能为任务单独指定提供商。"
+        }
       },
       "activeProviderHeading": "当前提供商",
       "activeProviderLabel": "配置提供商",
@@ -6879,9 +6878,7 @@
         "limited": "已由服务器运营方限制。",
         "estimate": "每天约 {tokens, plural, other {#个令牌}}，为估算值",
         "measured": "实测：最近 {days, plural, other {#天}}平均每天 {tokens, plural, other {#个令牌}}，含教练。各级别的数字为估算。",
-        "noEstimate": "使用 AI 三天后会显示各级别的估算。",
         "capped": "你选择了 {choice}，服务器目前不允许，因此适用 {level}。你的选择会被保留。",
-        "followsDefault": "你遵循服务器默认值（{level}）。",
         "useDefault": "使用服务器默认值（{level}）",
         "saveError": "无法保存该级别，请重试。"
       },
@@ -13668,7 +13665,7 @@
     },
     "invite": {
       "title": "邀请他人",
-      "needsAccount": "对方需要在本实例上有自己的 HealthLog 账户，并会在“设置 > 共享访问”中看到邀请。",
+      "needsAccount": "不会发送任何内容。对方在“设置 > 共享访问”中接受邀请。",
       "identifierLabel": "用户名或邮箱",
       "identifierPlaceholder": "对方用于登录的名称",
       "identifierHint": "对方需要在本实例上有账户。无法向尚未注册的邮箱发送邀请。",
@@ -13692,7 +13689,6 @@
       "scopeAggregateNote": "总览面板、健康评分与每日摘要仅在整份记录共享时才会显示。",
       "scopeDocumentsNote": "一份文档可能包含任何内容。只有对方可以阅读全部内容时，才共享它。",
       "scopeEmptyHint": "请至少选择一个小节，或改为共享整份记录。",
-      "scopeChooseHint": "选择共享整份记录，还是仅共享选中的小节。",
       "expiresLabel": "访问终止于（可选）",
       "expiresHint": "留空表示访问持续到有人终止它为止。",
       "submit": "发送邀请",
@@ -14578,7 +14574,6 @@
       "allFew": "显示全部 {count}条",
       "allOther": "显示全部 {count}条",
       "fewer": "收起",
-      "note": "由你的记录汇编而成，不加评判。每个日期都可以打开整天。",
       "report": "自 {date} 至今天的医生报告",
       "loadError": "无法加载上次就诊以来的情况。"
     },

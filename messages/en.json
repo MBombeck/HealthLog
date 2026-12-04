@@ -6662,8 +6662,7 @@
           "statusText": "Status notes",
           "workoutInsights": "Workout notes",
           "reactionLines": "Reactions to new readings"
-        },
-        "tasksNeedChain": "Create a chain above to give a task its own providers."
+        }
       },
       "activeProviderHeading": "Active provider",
       "activeProviderLabel": "Set up a provider",
@@ -6879,9 +6878,7 @@
         "limited": "Limited by the server operator.",
         "estimate": "about {tokens, plural, one {# token} other {# tokens}} a day, estimated",
         "measured": "Measured: {tokens, plural, one {# token} other {# tokens}} a day over the last {days, plural, one {# day} other {# days}}, the Coach included. The figures per level are estimates.",
-        "noEstimate": "An estimate per level appears after three days of AI use.",
         "capped": "You chose {choice}, which the server does not allow at the moment, so {level} applies. Your choice is kept.",
-        "followsDefault": "You follow the server default ({level}).",
         "useDefault": "Use the server default ({level})",
         "saveError": "The level could not be saved. Please try again."
       },
@@ -13668,7 +13665,7 @@
     },
     "invite": {
       "title": "Invite someone",
-      "needsAccount": "The person needs their own HealthLog account on this instance and will find the invitation under Settings > Shared access.",
+      "needsAccount": "Nothing is sent. The person accepts it under Settings > Shared access.",
       "identifierLabel": "Username or e-mail",
       "identifierPlaceholder": "The name they sign in with",
       "identifierHint": "They need an account on this instance. Invitations cannot be sent to an e-mail address that has not registered.",
@@ -13692,7 +13689,6 @@
       "scopeAggregateNote": "The dashboard overview, health score and daily digest only appear when the entire record is shared.",
       "scopeDocumentsNote": "A document can contain anything. Share this only if they may read all of it.",
       "scopeEmptyHint": "Pick at least one section, or go back to sharing the entire record.",
-      "scopeChooseHint": "Choose whether to share the entire record or only selected sections.",
       "expiresLabel": "Access ends on (optional)",
       "expiresHint": "Leave this empty for access that lasts until somebody ends it.",
       "submit": "Send invitation",
@@ -14578,7 +14574,6 @@
       "allFew": "Show all {count}",
       "allOther": "Show all {count}",
       "fewer": "Show fewer",
-      "note": "Compiled from your entries, without judgement. Every date opens the whole day.",
       "report": "Doctor report from {date} to today",
       "loadError": "Could not load what happened since the last visit."
     },

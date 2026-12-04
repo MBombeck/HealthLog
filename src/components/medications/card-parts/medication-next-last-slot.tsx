@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { useTranslations } from "@/lib/i18n/context";
 import { isoWeekdayOf, weekdayName } from "@/lib/i18n/weekdays";
 
@@ -45,16 +46,23 @@ interface MedicationNextLastSlotProps {
   next: React.ReactNode | null;
   /** The last-intake line content, or null when the med has never been taken. */
   last: React.ReactNode | null;
+  /**
+   * Hold the height of both rows whether or not both are shown, so the cards
+   * of a grid row keep their bars on one line. Off for an inactive
+   * medication, which shows the one row it has and nothing under it.
+   */
+  reserve?: boolean;
 }
 
 export function MedicationNextLastSlot({
   next,
   last,
+  reserve = true,
 }: MedicationNextLastSlotProps) {
   const { t } = useTranslations();
 
   return (
-    <div className="min-h-[2.75rem] space-y-3.5 text-sm">
+    <div className={cn(reserve && "min-h-[2.75rem]", "space-y-3.5 text-sm")}>
       {next && (
         <div className="text-muted-foreground flex items-baseline justify-between gap-3">
           <span className="min-w-0 flex-shrink truncate font-medium">

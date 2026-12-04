@@ -6662,8 +6662,7 @@
           "statusText": "Notatki o stanie",
           "workoutInsights": "Notatki o treningach",
           "reactionLines": "Reakcje na nowe pomiary"
-        },
-        "tasksNeedChain": "Utwórz łańcuch powyżej, aby nadać zadaniu własnych dostawców."
+        }
       },
       "activeProviderHeading": "Aktywny dostawca",
       "activeProviderLabel": "Skonfiguruj dostawcę",
@@ -6879,9 +6878,7 @@
         "limited": "Ograniczone przez administratora serwera.",
         "estimate": "około {tokens, plural, one {# tokenu} few {# tokenów} many {# tokenów} other {# tokenu}} dziennie, szacunkowo",
         "measured": "Zmierzono: {tokens, plural, one {# token} few {# tokeny} many {# tokenów} other {# tokenu}} dziennie w {days, plural, one {ostatnim # dniu} few {ostatnich # dniach} many {ostatnich # dniach} other {ostatnich # dnia}}, łącznie z Coachem. Wartości dla poziomów są szacunkami.",
-        "noEstimate": "Szacunek dla każdego poziomu pojawi się po trzech dniach korzystania z AI.",
         "capped": "Wybrano poziom {choice}, na który serwer obecnie nie pozwala, więc obowiązuje {level}. Twój wybór zostaje zapisany.",
-        "followsDefault": "Korzystasz z ustawienia domyślnego serwera ({level}).",
         "useDefault": "Użyj ustawienia domyślnego serwera ({level})",
         "saveError": "Nie udało się zapisać poziomu. Spróbuj ponownie."
       },
@@ -13668,7 +13665,7 @@
     },
     "invite": {
       "title": "Zaproś kogoś",
-      "needsAccount": "Ta osoba potrzebuje własnego konta HealthLog na tej instancji i znajdzie zaproszenie w Ustawienia > Udostępniony dostęp.",
+      "needsAccount": "Nic nie jest wysyłane. Osoba akceptuje w Ustawienia > Udostępniony dostęp.",
       "identifierLabel": "Nazwa użytkownika lub e-mail",
       "identifierPlaceholder": "Nazwa, którą się loguje",
       "identifierHint": "Ta osoba potrzebuje konta na tej instancji. Nie można wysłać zaproszenia na niezarejestrowany adres.",
@@ -13692,7 +13689,6 @@
       "scopeAggregateNote": "Przegląd na pulpicie, wynik zdrowia i dzienne podsumowanie pojawiają się tylko wtedy, gdy udostępniona jest cała kartoteka.",
       "scopeDocumentsNote": "Dokument może zawierać wszystko. Udostępnij tę sekcję tylko wtedy, gdy ta osoba może przeczytać całość.",
       "scopeEmptyHint": "Wybierz co najmniej jedną sekcję albo wróć do udostępniania całej kartoteki.",
-      "scopeChooseHint": "Wybierz, czy udostępnić całą kartotekę, czy tylko wybrane sekcje.",
       "expiresLabel": "Dostęp kończy się (opcjonalnie)",
       "expiresHint": "Zostaw puste, aby dostęp trwał, dopóki ktoś go nie zakończy.",
       "submit": "Wyślij zaproszenie",
@@ -14578,7 +14574,6 @@
       "allFew": "Pokaż wszystkie {count}",
       "allOther": "Pokaż wszystkie {count}",
       "fewer": "Pokaż mniej",
-      "note": "Zestawione z Twoich wpisów, bez oceny. Każda data otwiera cały dzień.",
       "report": "Raport dla lekarza od {date} do dziś",
       "loadError": "Nie udało się załadować tego, co wydarzyło się od ostatniej wizyty."
     },

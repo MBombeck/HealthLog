@@ -6662,8 +6662,7 @@
           "statusText": "Statushinweise",
           "workoutInsights": "Trainingshinweise",
           "reactionLines": "Reaktionen auf neue Messwerte"
-        },
-        "tasksNeedChain": "Lege oben eine Kette an, um einer Aufgabe eigene Anbieter zu geben."
+        }
       },
       "activeProviderHeading": "Aktiver Anbieter",
       "activeProviderLabel": "Anbieter einrichten",
@@ -6879,9 +6878,7 @@
         "limited": "Vom Betreiber begrenzt.",
         "estimate": "etwa {tokens, plural, one {# Token} other {# Tokens}} am Tag, geschätzt",
         "measured": "Gemessen: {tokens, plural, one {# Token} other {# Tokens}} am Tag {days, plural, =1 {über den letzten Tag} other {in den letzten # Tagen}}, Coach eingeschlossen. Die Werte je Stufe sind Schätzungen.",
-        "noEstimate": "Eine Schätzung je Stufe erscheint nach drei Tagen KI-Nutzung.",
         "capped": "Du hast {choice} gewählt, das der Server gerade nicht erlaubt, deshalb gilt {level}. Deine Wahl bleibt gespeichert.",
-        "followsDefault": "Du folgst dem Standard des Servers ({level}).",
         "useDefault": "Standard des Servers verwenden ({level})",
         "saveError": "Die Stufe konnte nicht gespeichert werden. Bitte versuche es erneut."
       },
@@ -13668,7 +13665,7 @@
     },
     "invite": {
       "title": "Jemanden einladen",
-      "needsAccount": "Die Person braucht ein eigenes HealthLog-Konto auf dieser Instanz und findet die Einladung dort unter Einstellungen > Geteilter Zugriff.",
+      "needsAccount": "Nichts wird verschickt. Die Person nimmt unter Einstellungen > Geteilter Zugriff an.",
       "identifierLabel": "Benutzername oder E-Mail",
       "identifierPlaceholder": "Der Name, mit dem sie sich anmeldet",
       "identifierHint": "Die Person braucht ein Konto auf dieser Instanz. An eine E-Mail-Adresse ohne Registrierung lässt sich keine Einladung schicken.",
@@ -13692,7 +13689,6 @@
       "scopeAggregateNote": "Die Übersicht auf dem Dashboard, der Gesundheitsscore und die Tageszusammenfassung erscheinen nur, wenn die gesamte Akte geteilt ist.",
       "scopeDocumentsNote": "Ein Dokument kann alles enthalten. Teile diesen Bereich nur, wenn die Person alles davon lesen darf.",
       "scopeEmptyHint": "Wähle mindestens einen Bereich aus oder teile wieder die gesamte Akte.",
-      "scopeChooseHint": "Wähle, ob die gesamte Akte oder nur einzelne Bereiche geteilt werden.",
       "expiresLabel": "Zugriff endet am (optional)",
       "expiresHint": "Leer lassen für Zugriff, der gilt, bis ihn jemand beendet.",
       "submit": "Einladung senden",
@@ -14578,7 +14574,6 @@
       "allFew": "Alle {count} anzeigen",
       "allOther": "Alle {count} anzeigen",
       "fewer": "Weniger anzeigen",
-      "note": "Zusammengestellt aus deinen Einträgen, ohne Bewertung. Jedes Datum öffnet den ganzen Tag.",
       "report": "Arztbericht {date} bis heute",
       "loadError": "Was seit dem letzten Termin war, konnte nicht geladen werden."
     },

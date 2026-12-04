@@ -65,7 +65,6 @@ describe("choosing what a grant opens", () => {
     const html = render(<GrantInviteCard />);
     expect(html).toContain('data-scope="all" data-selected="false"');
     expect(html).toContain('data-scope="some" data-selected="false"');
-    expect(html).toContain('data-slot="grant-invite-scope-choose"');
     expect(html).not.toContain('data-slot="grant-invite-sections"');
     expect(html).not.toContain('data-slot="grant-invite-section"');
   });

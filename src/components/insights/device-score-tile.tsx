@@ -142,8 +142,11 @@ export function DeviceScoreTile({
           />
         ) : (
           <>
-            <div className="h-[120px] [--chart-height:96px]">
+            {/* The card's header names the metric; the chart draws no
+                second title and no frame of its own. */}
+            <div className="h-24 [--chart-height:96px]">
               <HealthChartDynamicMini
+                embedded
                 types={[type]}
                 title={title}
                 unit={resolvedUnit ?? ""}
