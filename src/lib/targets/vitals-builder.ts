@@ -14,12 +14,16 @@ import { pairByTimestamp } from "@/lib/analytics/correlations";
 import {
   classifyPulseByTarget,
   getPersonalizedPulseTarget,
+  type PersonalizedPulseTarget,
 } from "@/lib/analytics/pulse-targets";
 import {
   mergeRestingWithProxy,
   type PulseSample,
 } from "@/lib/analytics/resting-pulse";
-import { getBodyFatTargetRange } from "@/lib/analytics/value-bands";
+import {
+  getBodyFatTargetRange,
+  type TrafficRange,
+} from "@/lib/analytics/value-bands";
 import { binaryReferenceSex, type ProfileSex } from "@/lib/profile/sex";
 import { userDayKey } from "@/lib/tz/resolver";
 import {
@@ -76,6 +80,13 @@ interface VitalTargetsInput {
    * names a category, not a goal. Absent or `null` keeps the age band.
    */
   bpTargetOverride?: BloodPressureTargetRange | null;
+  /**
+   * The user's own resting-pulse band from `User.thresholdsJson`, resolved
+   * through `getEffectiveRange` (wings included). When present it replaces the
+   * CDC/NCHS percentile band on the card, its classification and its seven-day
+   * strip, and the source reads "Custom". Absent or `null` keeps the default.
+   */
+  pulseTargetOverride?: TrafficRange | null;
   /**
    * Whether the adult WHO weight and BMI cut-offs apply. No band here knows a
    * child's age yet, so for a record under 18, or a managed one with no date
@@ -172,6 +183,22 @@ function buildBpPairsByDay(
   return bands;
 }
 
+/** The category and colour a card shows, without the severity. */
+function categoryOf({ category, color }: { category: string; color: string }) {
+  return { category, color };
+}
+
+/** The user's own resting-pulse band, labelled Custom, else the default. */
+function pulseTargetFor(
+  override: TrafficRange | null,
+  age: number | null,
+  sex: ReturnType<typeof binaryReferenceSex>,
+): PersonalizedPulseTarget {
+  return override
+    ? { ...override, source: "Custom" }
+    : getPersonalizedPulseTarget(age, sex);
+}
+
 export function buildVitalTargets({
   recentMeasurements,
   restingPulseProxy,
@@ -184,6 +211,7 @@ export function buildVitalTargets({
   now,
   weightTargetOverride,
   bpTargetOverride = null,
+  pulseTargetOverride = null,
   adultBands = true,
   pregnancy = false,
 }: VitalTargetsInput): VitalTargetsResult {
@@ -309,7 +337,7 @@ export function buildVitalTargets({
     });
   }
 
-  const pulseTarget = getPersonalizedPulseTarget(age, referenceSex);
+  const pulseTarget = pulseTargetFor(pulseTargetOverride, age, referenceSex);
   const restingResolved = mergeRestingWithProxy({
     restingSamples: recentMeasurements
       .filter((measurement) => measurement.type === "RESTING_HEART_RATE")
@@ -333,14 +361,10 @@ export function buildVitalTargets({
             10,
         ) / 10
       : null;
-  let pulseClassification: TargetItem["classification"] = null;
-  if (restingCurrent != null) {
-    const classification = classifyPulseByTarget(restingCurrent, pulseTarget);
-    pulseClassification = {
-      category: classification.category,
-      color: classification.color,
-    };
-  }
+  const pulseClassification: TargetItem["classification"] =
+    restingCurrent != null
+      ? categoryOf(classifyPulseByTarget(restingCurrent, pulseTarget))
+      : null;
   const pulseRange = {
     min: pulseTarget.greenMin,
     max: pulseTarget.greenMax,

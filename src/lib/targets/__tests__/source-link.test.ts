@@ -18,8 +18,9 @@ describe("getTargetSourceLink", () => {
     expect(getTargetSourceLink({ type: "BMI", source: "WHO BMI" })).toBe(url);
   });
 
-  it("maps blood pressure (and the in-target derivative) to the ESH paper", () => {
-    const url = "https://academic.oup.com/eurheartj/article/39/33/3021/5079119";
+  it("maps blood pressure (and the in-target derivative) to the ESH 2023 paper the card names", () => {
+    const url =
+      "https://journals.lww.com/jhypertension/fulltext/2023/12000/2023_esh_guidelines_for_the_management_of_arterial.2.aspx";
     expect(
       getTargetSourceLink({ type: "BLOOD_PRESSURE", source: "ESH 2023" }),
     ).toBe(url);

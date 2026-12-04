@@ -262,6 +262,36 @@ describe("<MetricTargetSummary>", () => {
     expect(html).toBe("");
   });
 
+  describe("resting-pulse card", () => {
+    const PULSE_DATA: TargetsFixture = {
+      targets: [
+        {
+          ...WEIGHT_ITEM,
+          type: "PULSE",
+          label: "Resting pulse",
+          current: 56,
+          average30: 58,
+          unit: "bpm",
+          range: { min: 61, max: 76 },
+          classification: { category: "Slightly low", color: "#ffb86c" },
+          source: "CDC/NCHS",
+        },
+      ],
+      bpDiastolic: { current: null, average30: null, range: null },
+    };
+
+    it("renders on the resting-pulse page", () => {
+      const html = renderWith("resting-pulse", PULSE_DATA);
+      expect(html).toContain('data-slot="target-range-bar"');
+      expect(html).toContain("61 bpm");
+      expect(html).toContain("76 bpm");
+    });
+
+    it("stays off the raw pulse page, whose readings it does not grade", () => {
+      expect(renderWith("pulse", PULSE_DATA)).toBe("");
+    });
+  });
+
   it("renders nothing before the payload resolves", () => {
     const html = renderWith("weight", undefined);
     expect(html).toBe("");
