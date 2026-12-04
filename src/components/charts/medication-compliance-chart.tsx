@@ -94,9 +94,9 @@ interface ChartPoint {
   timestamp: number;
 }
 
-const COLOR_LINE = "var(--dracula-purple)";
-const COLOR_GOAL = "var(--dracula-green)";
-const COLOR_THRESHOLD = "var(--dracula-yellow)";
+const COLOR_LINE = "var(--chart-1)";
+const COLOR_GOAL = "var(--success)";
+const COLOR_THRESHOLD = "var(--scale-mid)";
 
 /** Days for the range buttons. v1.4.15 keeps this in sync with the
  *  health-chart range presets so the dashboard reads consistently. */

@@ -5684,16 +5684,12 @@
         "channelsLink": "Kanały dostarczania",
         "displayHeading": "Na telefonie",
         "elsewhere": {
-          "title": "Ustawiane tam, gdzie należą",
           "doses": {
-            "title": "Dawki leków",
-            "link": "Otwórz leki"
+            "title": "Dawki leków"
           }
         },
         "snooze": {
           "title": "Przypomnij później",
-          "description": "O ile odkładane jest przypomnienie o dawce.",
-          "label": "Odłóż o",
           "option": "{minutes} min",
           "saveError": "Nie udało się zapisać. Spróbuj ponownie"
         },
@@ -6378,11 +6374,8 @@
       "score": {
         "title": "Wynik zdrowia",
         "card": {
-          "title": "Co liczy się do Twojego wyniku",
-          "description": "Każdy filar, który zapisujesz, liczy się, dopóki nie powiesz tutaj inaczej."
+          "title": "Co liczy się do Twojego wyniku"
         },
-        "threeAxes": "Zapisywanie, pokazywanie i liczenie to trzy różne rzeczy. Ta strona zmienia tylko ostatnią. Filar wyłączony tutaj nadal jest zapisywany i nadal widoczny w całym HealthLogu, przestaje jedynie ruszać liczbą.",
-        "recommendation": "Trzy obszary zdrowia to zalecenie, nie wymóg: zapisze się każdy wybór z co najmniej jednym filarem. Węższy wynik liczony jest tak samo i podaje na karcie, na ilu obszarach się opiera.",
         "axis": {
           "countsFor": "Licz {pillar} do wyniku"
         },
@@ -6392,9 +6385,7 @@
           "readFailed": "Tego filaru nie udało się odczytać przy ostatnim liczeniu."
         },
         "presets": {
-          "label": "Punkt wyjścia",
-          "all": "Wszystkie filary",
-          "current": "Twój zapisany wybór"
+          "all": "Wszystkie filary"
         },
         "save": "Zapisz",
         "saved": "Zapisano",
@@ -6408,13 +6399,11 @@
         },
         "notice": {
           "upgrade": {
-            "title": "Teraz to Ty decydujesz, co się liczy",
-            "body": "To, które filary liczyły się do Twojego wyniku zdrowia, szło wcześniej za modułami, które miałeś włączone. Teraz jest to osobna decyzja i podejmujesz ją tutaj. Twoja liczba się przy tym nie ruszyła: nadal liczy dokładnie to, co liczyła wcześniej."
+            "title": "Teraz to Ty decydujesz, co się liczy"
           },
           "changed": {
             "title": "Zmieniłeś to, co się liczy",
-            "body": "Od {date} Twój wynik liczony jest z innego zestawu filarów. Dni wcześniejsze pochodzą ze starego zestawu, więc obu nie porównujemy, a zmiana tygodniowa pozostaje wstrzymana, dopóki okno porównania nie minie tej zmiany. Historia każdego filaru z osobna biegnie przez nią bez przerwy.",
-            "bodyUndated": "Twój wynik liczony jest z innego zestawu filarów niż wcześniej. Dni sprzed zmiany pochodzą ze starego zestawu, więc obu nie porównujemy, a zmiana tygodniowa pozostaje wstrzymana, dopóki okno porównania nie minie tej zmiany. Historia każdego filaru z osobna biegnie przez nią bez przerwy."
+            "paused": "Zmiana tygodniowa pozostaje wstrzymana, dopóki okno porównania nie minie tej zmiany."
           },
           "composition": {
             "title": "To, co się liczy, zmieniło się samo",
@@ -6423,7 +6412,9 @@
           },
           "dismiss": "Rozumiem",
           "dismissError": "Nie udało się zapisać. Spróbuj ponownie."
-        }
+        },
+        "note": "Wyłączone filary są nadal zapisywane i pokazywane.",
+        "guideLink": "Sposób obliczania"
       },
       "access": {
         "title": "Udostępniony dostęp"
@@ -6777,7 +6768,6 @@
       },
       "aboutMe": {
         "title": "O mnie",
-        "description": "Osobisty kontekst, który Coach i codzienny briefing czytają obok Twoich danych.",
         "placeholder": "Np. praca zmianowa, dieta wegetariańska, kontuzja kolana, trening do półmaratonu…",
         "charCount": "{used} / {max, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}",
         "clear": "Wyczyść",
@@ -7308,7 +7298,6 @@
     "globalExcludedInjectionSitesHint": "Nigdy nieproponowane i odrzucane przy rejestracji, nawet jeśli lek je preferuje.",
     "sharing": {
       "createTitle": "Nowy link udostępniania",
-      "createDescription": "Link jest tylko do odczytu i ograniczony czasowo.",
       "label": "Etykieta",
       "labelPlaceholder": "np. dr Kowalski, kontrola roczna",
       "range": "Dni historii",
@@ -7356,7 +7345,6 @@
       "reselectReason": "Ten link udostępniał zakres, którego nikt nie wybrał, więc został zamknięty. Utwórz nowy i wybierz jego zawartość.",
       "reselectAction": "Utwórz zamiennik",
       "createDetail": "Token jest pokazywany tylko raz przy tworzeniu. Zapisz go wtedy; nie można go odzyskać.",
-      "activeDescription": "Udostępnione linki, termin ich wygaśnięcia i liczba otwarć.",
       "revokedToast": "Unieważniono link.",
       "revokeFailed": "Nie udało się unieważnić linku."
     },
@@ -7617,47 +7605,30 @@
       },
       "whoHasAccess": {
         "title": "Kto ma dostęp do twojej dokumentacji",
-        "description": "Każda droga do twojej dokumentacji i miejsce, gdzie ją zobaczysz i zamkniesz.",
         "doors": {
           "accounts": {
-            "title": "Inne konta",
-            "description": "Osoby na tym serwerze, którym udostępniasz dokumentację, oraz opiekunowie profili, którymi zarządzasz.",
-            "link": "Otwórz udostępniony dostęp"
+            "title": "Inne konta"
           },
           "shareLinks": {
-            "title": "Linki udostępniania",
-            "description": "Linki tylko do odczytu do raportu dla lekarza, które wygasają w wybranym przez ciebie dniu.",
-            "link": "Otwórz linki"
+            "title": "Linki udostępniania"
           },
           "emergencyCard": {
-            "title": "Link karty ratunkowej",
-            "description": "Link QR na twojej karcie ratunkowej.",
-            "link": "Otwórz kartę ratunkową"
+            "title": "Link karty ratunkowej"
           },
           "careCalendar": {
-            "title": "Kalendarz zdrowia",
-            "description": "Subskrypcja kalendarza z zarezerwowanymi wizytami i nadchodzącymi terminami opieki.",
-            "link": "Otwórz kalendarz zdrowia"
+            "title": "Kalendarz zdrowia"
           },
           "cycleCalendar": {
-            "title": "Kalendarz cyklu",
-            "description": "Subskrypcja kalendarza z datami twojego cyklu.",
-            "link": "Otwórz ustawienia cyklu"
+            "title": "Kalendarz cyklu"
           },
           "apiTokens": {
-            "title": "Tokeny API",
-            "description": "Tokeny, dzięki którym aplikacje i skrypty czytają lub zapisują twoje dane.",
-            "link": "Otwórz tokeny API"
+            "title": "Tokeny API"
           },
           "mcp": {
-            "title": "Łącznik MCP",
-            "description": "Asystenci AI, których połączyłeś ze swoją dokumentacją.",
-            "link": "Otwórz łącznik MCP"
+            "title": "Łącznik MCP"
           },
           "sessions": {
-            "title": "Zalogowane urządzenia",
-            "description": "Przeglądarki i telefony zalogowane teraz na twoje konto.",
-            "link": "Otwórz aktywne sesje"
+            "title": "Zalogowane urządzenia"
           }
         }
       }
@@ -7752,11 +7723,10 @@
     },
     "glucoseReference": {
       "title": "Zakres referencyjny glukozy",
-      "description": "Do jakiego zakresu porównywane są twoje wyniki glikemii.",
       "enable": "Użyj zakresu docelowego dla cukrzycy",
-      "explainer": "Wyłączone: wyniki są oceniane względem ogólnego zakresu referencyjnego dla osób bez cukrzycy. Włączone: są oceniane względem węższego zakresu docelowego glikemii z ADA Standards of Care, a Coach opiera na nim swoje uwagi o glukozie. Twoje własne wartości docelowe poniżej nadal mają pierwszeństwo.",
-      "disclaimer": "To tylko wybiera zakres referencyjny: nie jest diagnozą i nigdy nie wynika z pomiaru; jakie cele dotyczą Ciebie, ustal z lekarzem.",
-      "error": "Nie udało się zapisać ustawienia."
+      "disclaimer": "To tylko wybiera zakres referencyjny: nie jest diagnozą i nigdy nie wynika z pomiaru.",
+      "error": "Nie udało się zapisać ustawienia.",
+      "guideLink": "Oba zakresy"
     },
     "dangerZoneDetail": "Konto i dane logowania zostają zachowane.",
     "deleteAccountCardDetail": "Tej operacji nie można cofnąć.",
@@ -9719,7 +9689,6 @@
   },
   "notifications": {
     "title": "Powiadomienia wg kanału",
-    "eventColumn": "Zdarzenie",
     "loadError": "Nie udało się załadować ustawień powiadomień.",
     "channelDisabled": "Wyłączone",
     "admin": {
@@ -9746,7 +9715,6 @@
     },
     "moodReminder": {
       "title": "Codzienne przypomnienie o nastroju",
-      "description": "Delikatne przypomnienie o wybranej przez Ciebie godzinie, jeśli dziś jeszcze nie zapisano nastroju.",
       "toggleAria": "Włącz lub wyłącz codzienne przypomnienie o nastroju",
       "enabledToast": "Przypomnienie o nastroju włączone.",
       "disabledToast": "Przypomnienie o nastroju wyłączone.",
@@ -9757,9 +9725,7 @@
     },
     "coachNudge": {
       "title": "Proaktywny Coach",
-      "description": "Odzywa się, gdy Twoje dane sugerują zajrzenie do Coacha.",
       "toggleAria": "Przełącz proaktywne podpowiedzi Coacha",
-      "groupsLabel": "Tematy",
       "groupMedication": "Leki",
       "groupVitals": "Parametry życiowe",
       "groupRoutine": "Rutyna",
@@ -9775,7 +9741,6 @@
     },
     "lowStock": {
       "title": "Alert niskiego zapasu",
-      "description": "Codziennie zgłasza zapas wystarczający na mniej dni niż ten próg.",
       "toggleAria": "Przełącz alerty niskiego zapasu",
       "daysLabel": "Powiadom poniżej (dni)",
       "daysAria": "Wybierz próg zapasu w dniach",
@@ -9785,8 +9750,7 @@
       "savedToast": "Próg zapasu zapisany",
       "enabledToast": "Alerty niskiego zapasu włączone.",
       "disabledToast": "Alerty niskiego zapasu wyłączone.",
-      "saveError": "Zapis nieudany. Spróbuj ponownie.",
-      "medicationsLink": "Przejdź do swoich leków"
+      "saveError": "Zapis nieudany. Spróbuj ponownie."
     },
     "eventMedicationReminder": "Przypomnienie o leku",
     "eventMedicationReminderDesc": "Wysyłane o każdej zaplanowanej godzinie dawki.",
@@ -9876,15 +9840,13 @@
     },
     "content": {
       "title": "Wartości zdrowotne w powiadomieniach",
-      "description": "Czy powiadomienie może pokazywać wartości, takie jak poranny wynik.",
-      "toggleAria": "Pokazuj wartości zdrowotne w powiadomieniach",
+      "description": "Wartości widać wtedy także na ekranie blokady.",
       "detailedToast": "Powiadomienia zawierają teraz wartości zdrowotne.",
       "genericToast": "Powiadomienia nie zawierają już wartości zdrowotnych.",
       "saveError": "Nie udało się zapisać. Spróbuj ponownie później."
     },
     "checkupReminders": {
-      "title": "Przypomnienia o badaniach kontrolnych",
-      "description": "Włączaj lub wyłączaj pojedyncze przypomnienia o badaniach."
+      "title": "Przypomnienia o badaniach kontrolnych"
     },
     "eventBackupHealth": "Stan kopii zapasowych",
     "eventBackupHealthDesc": "Gdy kopia zapasowa przestaje powstawać, zostaje w tyle lub wraca do normy. Wysyłane tylko do administratorów.",
@@ -12199,7 +12161,6 @@
   "records": {
     "aiInclusion": {
       "cardTitle": "Dostęp AI do profilu",
-      "cardDescription": "Wybierz części profilu zdrowotnego, z których mogą korzystać Coach i pełne podsumowania.",
       "sectionAboutMe": "O mnie",
       "sectionConditions": "Choroby przewlekłe",
       "sectionAllergies": "Alergie i nietolerancje",
@@ -12350,7 +12311,6 @@
     },
     "conditions": {
       "cardTitle": "Choroby przewlekłe",
-      "cardDescription": "Choroby przewlekłe i to, na co Coach ma zwracać uwagę.",
       "conditionsLabel": "Choroby przewlekłe",
       "focusLabel": "Na co zwraca uwagę Coach",
       "loadError": "Nie udało się wczytać Twoich chorób.",
@@ -12359,7 +12319,6 @@
     },
     "emergency": {
       "cardTitle": "Informacje na wypadek nagły",
-      "cardDescription": "To, czego ratownik potrzebuje najpierw: grupa krwi, kontakty, oświadczenia.",
       "bloodType": "Grupa krwi",
       "organDonor": "Dawca narządów",
       "advanceDirective": "Oświadczenie woli pacjenta",
@@ -12400,7 +12359,6 @@
     },
     "life": {
       "cardTitle": "Warunki życia",
-      "cardDescription": "Palenie, alkohol, aktywność, praca, nawyki i cele, z datą i zawsze dobrowolnie.",
       "loadError": "Nie udało się wczytać warunków życia.",
       "noAnswer": "Brak odpowiedzi",
       "yes": "Tak",
@@ -12588,7 +12546,6 @@
       },
       "screening": {
         "cardTitle": "Wskazówki dotyczące badań przesiewowych",
-        "cardDescription": "Na podstawie warunków życia, z regułą i krajem, z którego pochodzi.",
         "noReminder": "To tylko wskazówka; przypomnienie ustaw sam, jeśli chcesz.",
         "source": "Źródło {source}",
         "titles": {
@@ -13711,7 +13668,6 @@
     },
     "invite": {
       "title": "Zaproś kogoś",
-      "description": "Nic nie jest udostępniane, dopóki ta osoba nie zaakceptuje.",
       "needsAccount": "Ta osoba potrzebuje własnego konta HealthLog na tej instancji i znajdzie zaproszenie w Ustawienia > Udostępniony dostęp.",
       "identifierLabel": "Nazwa użytkownika lub e-mail",
       "identifierPlaceholder": "Nazwa, którą się loguje",
@@ -13755,7 +13711,6 @@
     },
     "given": {
       "title": "Kto może otworzyć moją kartę",
-      "description": "Zakończony dostęp zostaje na liście, żebyś zawsze widział, kto go miał i kiedy.",
       "emptyTitle": "Nikt inny nie może otworzyć twojej karty",
       "loadError": "Nie udało się wczytać listy.",
       "revoke": "Zakończ dostęp",
@@ -13768,7 +13723,6 @@
     },
     "received": {
       "title": "Karty, które mogę otworzyć",
-      "description": "Zaproszenie nic ci nie daje, dopóki go nie zaakceptujesz.",
       "emptyTitle": "Nikt nie udostępnił ci karty",
       "loadError": "Nie udało się wczytać listy.",
       "accept": "Akceptuj",
@@ -13779,12 +13733,10 @@
       "renounce": "Zwróć",
       "renounceTitle": "Zwrócić kartę użytkownika {name}?",
       "renounceBody": "Tracisz dostęp natychmiast. Ta osoba może zaprosić cię ponownie w dowolnej chwili.",
-      "renounceConfirm": "Zwróć",
-      "detail": "Dostęp możesz zwrócić w dowolnej chwili."
+      "renounceConfirm": "Zwróć"
     },
     "activity": {
       "title": "Kiedy otwierano moją kartę",
-      "description": "Za każdym razem, gdy ktoś inny otworzył twoją kartę.",
       "retention": "Obejmuje {days, plural, one {ostatni # dzień} few {ostatnie # dni} many {ostatnie # dni} other {ostatnie # dnia}}. Starsze wpisy są usuwane.",
       "emptyTitle": "Nikt nie otworzył twojej karty",
       "loadError": "Nie udało się wczytać aktywności.",
@@ -13811,7 +13763,6 @@
     },
     "managed": {
       "title": "Profile, którymi się opiekujesz",
-      "description": "Karty zdrowia bez własnego logowania.",
       "explainer": "Profil zarządzany to karta zdrowia osoby, która sama się nie loguje, na przykład dziecka albo kogoś, kim się opiekujesz. Nie ma logowania ani adresu e-mail, a Ty stajesz się pierwszym opiekunem profilu. Później możesz dodać kolejnych, a każdy z was może wejść do karty i ją uzupełniać.",
       "nameLabel": "Nazwa",
       "namePlaceholder": "Nazwa, po której rozpoznasz tę kartę",
@@ -14164,7 +14115,8 @@
       "notificationsTitle": "Ustaw własne przypomnienia",
       "notificationsBody": "Do tej pory przypomnienia dla tej karty trafiały do osób, które ją prowadziły. Od teraz trafiają do Ciebie, gdy tylko dodasz kanał powiadomień.",
       "notificationsAction": "Otwórz powiadomienia"
-    }
+    },
+    "guideLink": "Jak działa udostępnianie"
   },
   "encounters": {
     "kind": {

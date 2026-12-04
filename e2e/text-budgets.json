@@ -3,11 +3,11 @@
   "pages": {
     "/settings/integrations": 120,
     "/settings/export": 140,
-    "/settings/notifications": 220,
-    "/settings/access": 250,
+    "/settings/notifications": 100,
+    "/settings/access": 205,
     "/settings/ai": 380,
-    "/settings/health-record": 493,
-    "/settings/privacy": 480,
+    "/settings/health-record": 465,
+    "/settings/privacy": 370,
     "/settings/api": 200,
     "/admin/backups": 299,
     "/achievements": 270
@@ -37,9 +37,11 @@
     "/settings/health-record": 8,
     "/settings/layout/dashboard": 1,
     "/settings/modules": 23,
-    "/settings/privacy": 9,
-    "/settings/score": 7,
-    "/vaccinations": 1
+    "/settings/score": 8,
+    "/vaccinations": 1,
+    "/settings/notifications": 2,
+    "/settings/thresholds": 1,
+    "/settings/privacy": 1
   },
   "aboutExplainers": "Explainers per route on a phone, counted by text-budget.spec.ts on the e2e-mobile-routes record: visible [data-slot=\"hint\"] (the (i) trigger, the inline Hint) plus free paragraphs, a muted sentence of four words or more written outside a hint or a data row. A route of the height budgets not named here has a budget of 0. The number is exact: lower it when a page gets quieter, raise it only in a reviewed change that names the reason (safety, consent, or an operation that cannot be understood otherwise). Measured 2026-11-28."
 }

@@ -1,18 +1,17 @@
 /**
- * Settings > Notifications > Alerts: one notification kind as a card, visible
- * and explained before any delivery channel exists (so "Lasting change in a
- * vital", off by default, can be found at all), and one switch across every
- * active channel once one does.
+ * Settings > Notifications > Alerts: one notification kind as a row, visible
+ * before any delivery channel exists (so "Lasting change in a vital", off by
+ * default, can be found at all), and one switch across every active channel
+ * once one does. Which single channel it reaches is the per-channel group's.
  */
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Activity } from "lucide-react";
 
 import { I18nProvider } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 
-import { AlertsNoChannelNote, EventSwitchCard } from "../event-switch-card";
+import { AlertsNoChannelNote, EventSwitchRow } from "../event-switch-card";
 
 function render(payload: unknown): string {
   const client = new QueryClient();
@@ -20,10 +19,9 @@ function render(payload: unknown): string {
   return renderToStaticMarkup(
     <QueryClientProvider client={client}>
       <I18nProvider initialLocale="en">
-        <EventSwitchCard
+        <EventSwitchRow
           eventType="MEASUREMENT_ANOMALY"
           anchor="lasting-change"
-          icon={Activity}
           isAuthenticated
         />
         <AlertsNoChannelNote isAuthenticated />
@@ -34,14 +32,14 @@ function render(payload: unknown): string {
 
 const KINDS = ["MEASUREMENT_ANOMALY", "SECURITY_ALERT"];
 
-describe("EventSwitchCard", () => {
+describe("EventSwitchRow", () => {
   it("names the kind and says once where channels are set up when there is none", () => {
     const html = render({ channels: [], preferences: [], eventTypes: KINDS });
     expect(html).toContain("Lasting change in a vital");
     expect(html).toContain('id="lasting-change"');
     expect(html).toContain('data-slot="event-switch-no-channel"');
     expect(html).toContain('href="/settings/integrations#channels"');
-    // Once for the group, never once per card.
+    // Once for the group, never once per row.
     expect(html.split('data-slot="event-switch-no-channel"')).toHaveLength(2);
     // The switch waits: nothing could deliver it.
     expect(html).toMatch(/role="switch"[^>]*disabled/);
@@ -63,7 +61,7 @@ describe("EventSwitchCard", () => {
     expect(html).toMatch(/role="switch"[^>]*aria-checked="true"/);
   });
 
-  it("holds a switch per channel once there are several, and none for one", () => {
+  it("carries no channel switches of its own, however many channels there are", () => {
     const two = render({
       channels: [
         { id: "c1", label: "Telegram", enabled: true, globallyEnabled: true },
@@ -75,18 +73,8 @@ describe("EventSwitchCard", () => {
       eventTypes: KINDS,
       eventDefaults: { MEASUREMENT_ANOMALY: false },
     });
-    expect(two).toContain('data-slot="channel-switches"');
-    expect(two).toMatch(
-      /aria-label="Lasting change in a vital - ntfy"[^>]*aria-checked="true"|aria-checked="true"[^>]*aria-label="Lasting change in a vital - ntfy"/,
-    );
-    const one = render({
-      channels: [
-        { id: "c1", label: "Telegram", enabled: true, globallyEnabled: true },
-      ],
-      preferences: [],
-      eventTypes: KINDS,
-    });
-    expect(one).not.toContain('data-slot="channel-switches"');
+    expect(two).not.toContain('data-slot="channel-switches"');
+    expect(two.split('role="switch"')).toHaveLength(2);
   });
 
   it("renders nothing for a kind this account is not offered", () => {

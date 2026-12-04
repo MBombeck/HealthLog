@@ -229,9 +229,8 @@ describe("sleep debt is labelled as a balance, not a summed deficit", () => {
 describe("the glucose reference band control is translated everywhere", () => {
   const KEYS = [
     "settings.glucoseReference.title",
-    "settings.glucoseReference.description",
     "settings.glucoseReference.enable",
-    "settings.glucoseReference.explainer",
+    "settings.glucoseReference.guideLink",
     "settings.glucoseReference.disclaimer",
     "settings.glucoseReference.error",
   ] as const;

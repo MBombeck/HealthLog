@@ -33,6 +33,7 @@ import {
 } from "@/lib/targets/weight-trend";
 
 import type { DashboardData } from "./use-dashboard-data";
+import { seriesColorsFor } from "@/components/measurements/measurement-type-colors";
 
 /**
  * The resolved bands in the shape the tiles and charts draw them: weight in
@@ -68,24 +69,29 @@ function bandsForDisplay(
         }))
       : weightBands;
   const bpTargets = bands.bpTargets;
+  // The zones take their series' colours, so a zone and its line agree.
+  const [sysColor, diaColor] = seriesColorsFor([
+    "BLOOD_PRESSURE_SYS",
+    "BLOOD_PRESSURE_DIA",
+  ]);
   const bpTargetZones = bpTargets
     ? [
         {
           min: bpTargets.sysLow,
           max: bpTargets.sysHigh,
-          color: "var(--chart-3)",
+          color: sysColor,
           opacity: 0.21,
           label: t("charts.systolic"),
-          textColor: "var(--chart-3)",
+          textColor: sysColor,
           lineOpacity: 0.24,
         },
         {
           min: bpTargets.diaLow,
           max: bpTargets.diaHigh,
-          color: "var(--chart-4)",
+          color: diaColor,
           opacity: 0.21,
           label: t("charts.diastolic"),
-          textColor: "var(--chart-4)",
+          textColor: diaColor,
           lineOpacity: 0.24,
         },
       ]

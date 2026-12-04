@@ -9,14 +9,12 @@
  * and repeating them on every row was noise on a page about a third
  * question.
  *
- * Presentation only. The parent owns the draft, the mutation and the
+ * A `SwitchRow`, so it has the height and the meta line of every other row
+ * of a settings card. Presentation only. The parent owns the draft, the mutation and the
  * cache, so this stays a leaf a test can drive directly.
  */
 
-import { Loader2 } from "lucide-react";
-
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { useTranslations } from "@/lib/i18n/context";
 import { SCORE_PILLAR_LABEL_KEYS } from "@/lib/score-config/labels";
 import {
@@ -63,41 +61,30 @@ export function ScorePillarRow({
       data-domain={row.domain}
       data-counts={row.counts ? "true" : "false"}
       data-eligibility={row.eligibility}
-      className="flex min-h-11 items-center justify-between gap-4 py-3"
     >
-      <div className="min-w-0 space-y-0.5">
-        <Label htmlFor={inputId} className="text-sm font-medium">
-          {t(SCORE_PILLAR_LABEL_KEYS[row.id])}
-        </Label>
-        {stateKey ? (
-          <p
-            data-slot="score-pillar-state"
-            data-state={showsWaitingForData(row) ? "waiting" : row.eligibility}
-            className="text-muted-foreground text-xs"
-          >
-            {t(stateKey)}
-          </p>
-        ) : null}
-      </div>
-
-      <div className="flex shrink-0 items-center gap-2">
-        {pending ? (
-          <Loader2
-            aria-hidden="true"
-            className="text-muted-foreground size-3.5 animate-spin motion-reduce:animate-none"
-          />
-        ) : null}
-        <Switch
-          id={inputId}
-          data-slot="score-pillar-switch"
-          checked={row.counts}
-          disabled={pending}
-          onCheckedChange={(next) => onToggle(next)}
-          aria-label={t("settings.sections.score.axis.countsFor", {
-            pillar: t(SCORE_PILLAR_LABEL_KEYS[row.id]),
-          })}
-        />
-      </div>
+      <SwitchRow
+        id={inputId}
+        data-slot="score-pillar-switch"
+        label={t(SCORE_PILLAR_LABEL_KEYS[row.id])}
+        description={
+          stateKey ? (
+            <span
+              data-slot="score-pillar-state"
+              data-state={
+                showsWaitingForData(row) ? "waiting" : row.eligibility
+              }
+            >
+              {t(stateKey)}
+            </span>
+          ) : undefined
+        }
+        checked={row.counts}
+        disabled={pending}
+        onCheckedChange={(next) => onToggle(next)}
+        aria-label={t("settings.sections.score.axis.countsFor", {
+          pillar: t(SCORE_PILLAR_LABEL_KEYS[row.id]),
+        })}
+      />
     </div>
   );
 }

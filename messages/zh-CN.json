@@ -5684,16 +5684,12 @@
         "channelsLink": "投递渠道",
         "displayHeading": "在你手机上",
         "elsewhere": {
-          "title": "设置到合适的位置",
           "doses": {
-            "title": "服药剂量",
-            "link": "打开用药"
+            "title": "服药剂量"
           }
         },
         "snooze": {
           "title": "稍后提醒",
-          "description": "剂量提醒会推迟多久。",
-          "label": "推迟",
           "option": "{minutes}分钟",
           "saveError": "无法保存，请重试"
         },
@@ -6378,11 +6374,8 @@
       "score": {
         "title": "健康评分",
         "card": {
-          "title": "你的评分包含哪些方面",
-          "description": "你记录的每个方面都会计入，除非你在此另行指定。"
+          "title": "你的评分包含哪些方面"
         },
-        "threeAxes": "记录、显示与计入是三件不同的事。本页面只改变最后一件。在此关闭的方面仍会被记录，也仍会出现在 HealthLog 的其他地方，只是不再影响这个数字。",
-        "recommendation": "建议三个健康方面，但不是必需：只要选中至少一个方面就能保存。范围更窄的评分用同样的方式算出，并在卡片上说明它基于几个方面。",
         "axis": {
           "countsFor": "将{pillar}计入评分"
         },
@@ -6392,9 +6385,7 @@
           "readFailed": "上次运行时无法读取这个方面。"
         },
         "presets": {
-          "label": "从以下开始",
-          "all": "全部方面",
-          "current": "你已保存的选择"
+          "all": "全部方面"
         },
         "save": "保存",
         "saved": "已保存",
@@ -6408,13 +6399,11 @@
         },
         "notice": {
           "upgrade": {
-            "title": "计入什么现在由你选择",
-            "body": "过去，健康评分计入哪些方面取决于你开启了哪些模块。现在这是一项独立选择，本页面就是做这个选择的地方。此功能上线时你的数字没有变化：它计入的与之前完全相同。"
+            "title": "计入什么现在由你选择"
           },
           "changed": {
             "title": "你改变了计入的内容",
-            "body": "自 {date} 起，你的评分由另一组方面算出。此前的日子按旧组计算，因此两者不作比较，周变化会暂停，直到比较窗口完全避开这次变更。各方面自身的历史仍然连续。",
-            "bodyUndated": "你的评分由另一组方面算出，与过去不同。变更之前的日子按旧组计算，因此两者不作比较，周变化会暂停，直到比较窗口完全避开这次变更。各方面自身的历史仍然连续。"
+            "paused": "周变化会暂停，直到比较窗口完全避开这次变更。"
           },
           "composition": {
             "title": "计入的内容自行发生了变化",
@@ -6423,7 +6412,9 @@
           },
           "dismiss": "我知道了",
           "dismissError": "无法保存，请重试。"
-        }
+        },
+        "note": "关闭的方面仍会继续记录和显示。",
+        "guideLink": "计算方式"
       },
       "access": {
         "title": "共享访问"
@@ -6777,7 +6768,6 @@
       },
       "aboutMe": {
         "title": "关于我",
-        "description": "教练与每日简报会连同你的数据一起阅读的个人背景。",
         "placeholder": "例如：轮班工作、素食、膝盖旧伤、准备跑半程马拉松……",
         "charCount": "{used} / {max, plural, other {#个字符}}",
         "clear": "清除",
@@ -7308,7 +7298,6 @@
     "globalExcludedInjectionSitesHint": "记录剂量时永不提供，且会被拒绝，即使某个药物偏好它们。",
     "sharing": {
       "createTitle": "新建分享链接",
-      "createDescription": "该链接是只读的，并且有有效期限。",
       "label": "名称",
       "labelPlaceholder": "例如：王医生、年度体检",
       "range": "历史天数",
@@ -7356,7 +7345,6 @@
       "reselectReason": "该链接曾提供从未被选择过的范围，因此已被关闭。请新建一个，并选择它应当包含的内容。",
       "reselectAction": "创建替代链接",
       "createDetail": "令牌在创建时仅显示一次。请当时保存；之后无法找回。",
-      "activeDescription": "你分享过的链接、它们的到期时间，以及被打开过多少次。",
       "revokedToast": "链接已撤销。",
       "revokeFailed": "无法撤销该链接。"
     },
@@ -7617,47 +7605,30 @@
       },
       "whoHasAccess": {
         "title": "谁可以访问你的记录",
-        "description": "进入你记录的每一种方式，以及在哪里查看和关闭它们。",
         "doors": {
           "accounts": {
-            "title": "其他账户",
-            "description": "本服务器上与你的记录共享的人，以及你所管理档案的监护人。",
-            "link": "打开共享访问"
+            "title": "其他账户"
           },
           "shareLinks": {
-            "title": "分享链接",
-            "description": "指向医生报告的只读链接，在你设定的日期失效。",
-            "link": "打开分享链接"
+            "title": "分享链接"
           },
           "emergencyCard": {
-            "title": "急救卡链接",
-            "description": "你急救卡上的二维码链接。",
-            "link": "打开急救卡"
+            "title": "急救卡链接"
           },
           "careCalendar": {
-            "title": "保健日历",
-            "description": "包含已预约就诊与即将到期的保健日期的日历订阅。",
-            "link": "打开保健日历"
+            "title": "保健日历"
           },
           "cycleCalendar": {
-            "title": "周期日历",
-            "description": "包含你周期日期的日历订阅。",
-            "link": "打开周期设置"
+            "title": "周期日历"
           },
           "apiTokens": {
-            "title": "API 令牌",
-            "description": "允许应用与脚本读写你数据的令牌。",
-            "link": "打开 API 令牌"
+            "title": "API 令牌"
           },
           "mcp": {
-            "title": "MCP 连接器",
-            "description": "你连接到记录的 AI 助手。",
-            "link": "打开 MCP 连接器"
+            "title": "MCP 连接器"
           },
           "sessions": {
-            "title": "已登录的设备",
-            "description": "当前已登录你账户的浏览器与手机。",
-            "link": "打开活跃会话"
+            "title": "已登录的设备"
           }
         }
       }
@@ -7752,11 +7723,10 @@
     },
     "glucoseReference": {
       "title": "血糖参考区间",
-      "description": "你的血糖读数按哪个区间来判定。",
       "enable": "使用糖尿病目标区间",
-      "explainer": "关闭时，读数按一般非糖尿病的参考区间判定。开启时，按 ADA 诊疗标准中更严格的血糖目标区间判定，教练对血糖的评述也以该区间为依据。你在下方设定的个人目标仍然优先。",
-      "disclaimer": "这只是选择一个参考区间：不是诊断，也从不根据某次读数推断；你的目标应当取哪个区间，是留给临床医生的问题。",
-      "error": "无法保存该设置。"
+      "disclaimer": "这只是选择一个参考区间：不是诊断，也从不根据某次读数推断。",
+      "error": "无法保存该设置。",
+      "guideLink": "两个参考区间"
     },
     "dangerZoneDetail": "你的账户与登录凭据会保留。",
     "deleteAccountCardDetail": "此操作无法撤销。",
@@ -9719,7 +9689,6 @@
   },
   "notifications": {
     "title": "各渠道的通知",
-    "eventColumn": "事件",
     "loadError": "无法加载通知偏好。",
     "channelDisabled": "已禁用",
     "admin": {
@@ -9746,7 +9715,6 @@
     },
     "moodReminder": {
       "title": "每日心情提醒",
-      "description": "在你选定的时间，如果你当天还没有记录心情，发送一次温和的提醒。",
       "toggleAria": "切换每日心情提醒",
       "enabledToast": "心情提醒已启用。",
       "disabledToast": "心情提醒已关闭。",
@@ -9757,9 +9725,7 @@
     },
     "coachNudge": {
       "title": "主动教练",
-      "description": "当你的数据提示值得看看教练时，主动联系你。",
       "toggleAria": "切换主动教练提醒",
-      "groupsLabel": "主题",
       "groupMedication": "用药",
       "groupVitals": "生命体征",
       "groupRoutine": "日常",
@@ -9775,7 +9741,6 @@
     },
     "lowStock": {
       "title": "低库存提醒",
-      "description": "当某份余量可供的天数少于该阈值时，每天报告一次。",
       "toggleAria": "切换低库存提醒",
       "daysLabel": "低于以下天数时通知",
       "daysAria": "选择低库存阈值（天）",
@@ -9785,8 +9750,7 @@
       "savedToast": "低库存阈值已保存",
       "enabledToast": "低库存提醒已启用。",
       "disabledToast": "低库存提醒已关闭。",
-      "saveError": "无法保存，请重试。",
-      "medicationsLink": "前往你的用药"
+      "saveError": "无法保存，请重试。"
     },
     "eventMedicationReminder": "用药提醒",
     "eventMedicationReminderDesc": "在每个计划的服药时间发送。",
@@ -9876,15 +9840,13 @@
     },
     "content": {
       "title": "通知中的健康数值",
-      "description": "通知是否可以显示诸如你晨间评分的数值。",
-      "toggleAria": "在通知中显示健康数值",
+      "description": "数值随后也会显示在锁屏上。",
       "detailedToast": "通知现在会包含健康数值。",
       "genericToast": "通知不再包含健康数值。",
       "saveError": "无法保存，请稍后再试。"
     },
     "checkupReminders": {
-      "title": "体检提醒",
-      "description": "单独开启或关闭各条体检提醒。"
+      "title": "体检提醒"
     },
     "eventBackupHealth": "备份健康",
     "eventBackupHealthDesc": "当备份停止、落后或恢复时发送。仅发送给管理员。",
@@ -12199,7 +12161,6 @@
   "records": {
     "aiInclusion": {
       "cardTitle": "AI 档案访问",
-      "cardDescription": "选择你的健康档案中哪些部分可以被教练和综合简报使用。",
       "sectionAboutMe": "关于我",
       "sectionConditions": "慢性疾病",
       "sectionAllergies": "过敏与不耐受",
@@ -12350,7 +12311,6 @@
     },
     "conditions": {
       "cardTitle": "既往疾病",
-      "cardDescription": "慢性疾病，以及教练会关注的内容。",
       "conditionsLabel": "慢性疾病",
       "focusLabel": "教练关注的内容",
       "loadError": "无法加载你的疾病记录。",
@@ -12359,7 +12319,6 @@
     },
     "emergency": {
       "cardTitle": "急救信息",
-      "cardDescription": "急救人员最先需要的内容：血型、联系人、预先指示。",
       "bloodType": "血型",
       "organDonor": "器官捐献",
       "advanceDirective": "预先指示",
@@ -12400,7 +12359,6 @@
     },
     "life": {
       "cardTitle": "生活状况",
-      "cardDescription": "吸烟、饮酒、活动、工作、习惯与目标，都带日期，且每项都可选。",
       "loadError": "无法加载你的生活状况。",
       "noAnswer": "无回答",
       "yes": "是",
@@ -12588,7 +12546,6 @@
       },
       "screening": {
         "cardTitle": "筛查提示",
-        "cardDescription": "依据你的生活状况推算，并附上所用规则及其来源国家。",
         "noReminder": "这只是提示；需要提醒的话请自行设置。",
         "source": "来源 {source}",
         "titles": {
@@ -13711,7 +13668,6 @@
     },
     "invite": {
       "title": "邀请他人",
-      "description": "在对方接受之前，不会共享任何内容。",
       "needsAccount": "对方需要在本实例上有自己的 HealthLog 账户，并会在“设置 > 共享访问”中看到邀请。",
       "identifierLabel": "用户名或邮箱",
       "identifierPlaceholder": "对方用于登录的名称",
@@ -13755,7 +13711,6 @@
     },
     "given": {
       "title": "谁可以打开我的记录",
-      "description": "已终止的访问仍会列出，因此你随时可以看到谁曾拥有访问权以及何时拥有。",
       "emptyTitle": "没有其他人能打开你的记录",
       "loadError": "无法加载该列表。",
       "revoke": "终止访问",
@@ -13768,7 +13723,6 @@
     },
     "received": {
       "title": "我可以打开的记录",
-      "description": "在接受之前，邀请不会给你任何东西。",
       "emptyTitle": "没有人与你共享记录",
       "loadError": "无法加载该列表。",
       "accept": "接受",
@@ -13779,12 +13733,10 @@
       "renounce": "交回",
       "renounceTitle": "交回 {name} 的记录？",
       "renounceBody": "你会立即失去访问权。对方随时可以再次邀请你。",
-      "renounceConfirm": "交回",
-      "detail": "你随时可以交回访问权。"
+      "renounceConfirm": "交回"
     },
     "activity": {
       "title": "我的记录何时被打开",
-      "description": "每一次他人打开你记录的记录。",
       "retention": "覆盖最近 {days, plural, other {#天}}。更早的条目会被删除。",
       "emptyTitle": "没有人打开过你的记录",
       "loadError": "无法加载活动。",
@@ -13811,7 +13763,6 @@
     },
     "managed": {
       "title": "你照护的记录",
-      "description": "没有自己登录方式的健康记录。",
       "explainer": "受管档案是属于某个自己不会登录的人的健康记录，例如孩子或你照护的人。它没有登录方式也没有邮箱，你会成为它的第一位监护人。之后你可以添加更多监护人，你们中任何人都可以切换到该记录进行更新。",
       "nameLabel": "名称",
       "namePlaceholder": "你用来识别这份记录的名称",
@@ -14164,7 +14115,8 @@
       "notificationsTitle": "设置你自己的提醒",
       "notificationsBody": "此记录的提醒此前会送达照护它的人。从今往后会送达你，只要你添加了通知渠道。",
       "notificationsAction": "打开通知设置"
-    }
+    },
+    "guideLink": "共享如何运作"
   },
   "encounters": {
     "kind": {

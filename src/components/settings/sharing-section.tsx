@@ -83,6 +83,10 @@ function prefillFrom(link: ShareLinkSummary) {
   return { key: Date.now(), label: link.label, rangeDays, expiryDays };
 }
 
+/** One share link as a row of the card: at least 56 px, on the card's inset. */
+const ROW =
+  "flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 md:px-6";
+
 function ShareLinksCard() {
   const [{ t }, fmt] = [useTranslations(), useFormatters()];
   const { isAuthenticated } = useAuth();
@@ -143,7 +147,6 @@ function ShareLinksCard() {
         <SettingsCardHeader
           icon={Link2}
           title={t("settings.sharing.createTitle")}
-          description={t("settings.sharing.createDescription")}
         />
         <p className="text-sm">{t("settings.sharing.createDetail")}</p>
 
@@ -155,43 +158,49 @@ function ShareLinksCard() {
         />
       </SettingsCard>
 
-      <SettingsCard data-testid="share-links-card">
+      <SettingsCard flush data-testid="share-links-card">
         <SettingsCardHeader
+          rows
           anchor="share-links-active"
           icon={List}
           title={t("settings.sharing.activeTitle")}
-          description={t("settings.sharing.activeDescription")}
         />
-        {isError ? (
-          // A read failure must not read as "no active links" on a clinical
-          // sharing surface — that is the §6 fall-through this card must avoid.
-          <QueryErrorCard error={error} onRetry={() => refetch()} />
-        ) : isLoading ? (
-          <div className="space-y-2" data-testid="share-links-loading">
-            <Skeleton className="h-24 w-full rounded-lg" />
-            <Skeleton className="h-24 w-full rounded-lg" />
-          </div>
-        ) : (
-          <>
-            <div className="space-y-2">
+        <div className="border-border/70 divide-border/70 divide-y border-t">
+          {isError ? (
+            // A read failure must not read as "no active links" on a clinical
+            // sharing surface — that is the §6 fall-through this card must avoid.
+            <div className="p-4 md:px-6">
+              <QueryErrorCard error={error} onRetry={() => refetch()} />
+            </div>
+          ) : isLoading ? (
+            <div
+              className="space-y-2 p-4 md:px-6"
+              data-testid="share-links-loading"
+            >
+              <Skeleton className="h-10 w-full rounded-lg" />
+              <Skeleton className="h-10 w-full rounded-lg" />
+            </div>
+          ) : (
+            <>
               {activeLinks.length === 0 ? (
                 <EmptyState
                   variant="plain"
+                  className="px-4 md:px-6"
                   data-testid="share-active-empty"
                   title={t("settings.sharing.noActive")}
                 />
               ) : (
-                <ul className="space-y-2" data-testid="share-active-list">
+                <ul
+                  className="divide-border/70 divide-y"
+                  data-testid="share-active-list"
+                >
                   {activeLinks.map((link) => (
-                    <li
-                      key={link.id}
-                      className="bg-muted/30 border-border space-y-2 rounded-lg border p-3"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <p className="min-w-0 flex-1 text-sm font-medium break-words">
-                          {link.label}
-                        </p>
-                        <div className="flex flex-wrap items-center gap-1.5">
+                    <li key={link.id} className={ROW}>
+                      <div className="min-w-0 flex-1 basis-56">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="min-w-0 text-sm font-medium break-words">
+                            {link.label}
+                          </p>
                           <Badge className="bg-success/15 text-success text-xs">
                             {t("settings.sharing.statusActive")}
                           </Badge>
@@ -219,31 +228,26 @@ function ShareLinksCard() {
                             </Badge>
                           )}
                         </div>
+                        {/* One meta line: when it ends, how often it was
+                            opened and when last. When it was made is the
+                            line's tooltip. */}
+                        <p
+                          className="text-muted-foreground flex flex-wrap gap-x-3 text-xs"
+                          title={`${t("settings.sharing.created")}: ${fmt.date(link.createdAt)}`}
+                        >
+                          <span>
+                            {t("settings.sharing.expires")}:{" "}
+                            {fmt.dateTime(link.expiresAt)}
+                          </span>
+                          <span>
+                            {t("settings.sharing.accessCount")}:{" "}
+                            {link.accessCount}
+                            {link.lastAccessAt
+                              ? `, ${fmt.dateTime(link.lastAccessAt)}`
+                              : ""}
+                          </span>
+                        </p>
                       </div>
-                      <p className="text-muted-foreground text-xs">
-                        <span className="font-medium">
-                          {t("settings.sharing.created")}:
-                        </span>{" "}
-                        {fmt.date(link.createdAt)}
-                      </p>
-                      <p className="text-muted-foreground text-xs">
-                        <span className="font-medium">
-                          {t("settings.sharing.expires")}:
-                        </span>{" "}
-                        {fmt.dateTime(link.expiresAt)}
-                      </p>
-                      <p className="text-muted-foreground text-xs">
-                        <span className="font-medium">
-                          {t("settings.sharing.accessCount")}:
-                        </span>{" "}
-                        {link.accessCount}
-                        {link.lastAccessAt
-                          ? `, ${fmt.dateTime(link.lastAccessAt)}`
-                          : ""}
-                      </p>
-                      {/* §12 — a right-aligned row action, not a full-width
-                        destructive strip stacked once per link (which reads as
-                        an alarm wall on a list of shares). */}
                       <ConfirmButton
                         label={t("settings.sharing.revoke")}
                         title={t("settings.sharing.revoke")}
@@ -255,7 +259,7 @@ function ShareLinksCard() {
                           revokeMutation.variables === link.id
                         }
                         size="sm"
-                        className="ml-auto flex min-h-11 w-fit sm:min-h-9"
+                        className="shrink-0"
                         icon={<Trash2 className="h-3.5 w-3.5" />}
                         destructive
                       />
@@ -263,82 +267,81 @@ function ShareLinksCard() {
                   ))}
                 </ul>
               )}
-            </div>
 
-            {inactiveLinks.length > 0 && (
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  onClick={() => setShowRevoked((prev) => !prev)}
-                  className="text-foreground hover:text-primary text-sm font-medium transition-colors"
-                >
-                  {t("settings.sharing.inactiveTitle", {
-                    count: inactiveLinks.length,
-                  })}
-                </button>
-                {showRevoked && (
-                  <ul className="space-y-2" data-testid="share-inactive-list">
-                    {inactiveLinks.map((link) => (
-                      <li
-                        key={link.id}
-                        className="bg-muted/20 border-border space-y-1.5 rounded-lg border p-3"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <p className="min-w-0 flex-1 text-sm font-medium break-words">
-                            {link.label}
-                          </p>
-                          <Badge variant="secondary" className="text-xs">
-                            {link.needsReselection
-                              ? t("settings.sharing.statusNeedsReselect")
-                              : link.revokedAt
-                                ? t("settings.sharing.statusRevoked")
-                                : t("settings.sharing.statusExpired")}
-                          </Badge>
-                        </div>
-                        {/* A link whose frozen scope predates the selection model.
-                      It served a scope nobody chose, so it was closed; the
-                      owner re-mints above with the label, window and expiry
-                      still in front of them. */}
-                        {link.needsReselection ? (
-                          <div
-                            className="space-y-1.5"
-                            data-testid={`share-needs-reselect-${link.id}`}
-                          >
+              {inactiveLinks.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    aria-expanded={showRevoked}
+                    onClick={() => setShowRevoked((prev) => !prev)}
+                    className="hover:bg-muted/40 focus-visible:ring-ring/50 flex min-h-14 w-full items-center px-4 py-2 text-left text-sm font-medium transition-colors focus-visible:ring-[3px] focus-visible:outline-none focus-visible:ring-inset md:px-6"
+                  >
+                    {t("settings.sharing.inactiveTitle", {
+                      count: inactiveLinks.length,
+                    })}
+                  </button>
+                  {showRevoked && (
+                    <ul
+                      className="divide-border/70 divide-y"
+                      data-testid="share-inactive-list"
+                    >
+                      {inactiveLinks.map((link) => (
+                        <li key={link.id} className={ROW}>
+                          <div className="min-w-0 flex-1 basis-56">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="min-w-0 text-sm font-medium break-words">
+                                {link.label}
+                              </p>
+                              <Badge variant="secondary" className="text-xs">
+                                {link.needsReselection
+                                  ? t("settings.sharing.statusNeedsReselect")
+                                  : link.revokedAt
+                                    ? t("settings.sharing.statusRevoked")
+                                    : t("settings.sharing.statusExpired")}
+                              </Badge>
+                            </div>
+                            {/* A link whose frozen scope predates the
+                                selection model. It served a scope nobody
+                                chose, so it was closed; the owner re-mints
+                                above with the label, window and expiry still
+                                in front of them. */}
                             <p className="text-muted-foreground text-xs">
-                              {t("settings.sharing.reselectReason")}
+                              {link.needsReselection
+                                ? t("settings.sharing.reselectReason")
+                                : `${t("settings.sharing.accessCount")}: ${link.accessCount}`}
                             </p>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="min-h-11 sm:min-h-9"
-                              data-testid={`share-reselect-${link.id}`}
-                              onClick={() => {
-                                setPrefill(prefillFrom(link));
-                                // The form it fills sits in the card above.
-                                document
-                                  .getElementById("share-link-create")
-                                  ?.scrollIntoView({ block: "start" });
-                              }}
-                            >
-                              {t("settings.sharing.reselectAction")}
-                            </Button>
                           </div>
-                        ) : null}
-                        <p className="text-muted-foreground text-xs">
-                          <span className="font-medium">
-                            {t("settings.sharing.accessCount")}:
-                          </span>{" "}
-                          {link.accessCount}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
-          </>
-        )}
+                          {link.needsReselection ? (
+                            <div
+                              className="shrink-0"
+                              data-testid={`share-needs-reselect-${link.id}`}
+                            >
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                data-testid={`share-reselect-${link.id}`}
+                                onClick={() => {
+                                  setPrefill(prefillFrom(link));
+                                  // The form it fills sits in the card above.
+                                  document
+                                    .getElementById("share-link-create")
+                                    ?.scrollIntoView({ block: "start" });
+                                }}
+                              >
+                                {t("settings.sharing.reselectAction")}
+                              </Button>
+                            </div>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+            </>
+          )}
+        </div>
       </SettingsCard>
     </>
   );

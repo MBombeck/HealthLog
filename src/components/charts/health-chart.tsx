@@ -60,6 +60,7 @@ import {
   useHealthChartLabels,
   useHealthChartOverlays,
 } from "./health-chart/use-health-chart-overlays";
+import { seriesColorsFor } from "@/components/measurements/measurement-type-colors";
 import { useBmiDivisor } from "./health-chart/use-bmi-divisor";
 import { useHealthChartSeries } from "./health-chart/use-health-chart-series";
 import { useHealthChartView } from "./health-chart/use-health-chart-view";
@@ -72,11 +73,13 @@ import { resolveMiniRangePoints } from "./mini-window";
  * tooltip, and the days as doors. The parts live in `./health-chart/`: the
  * series read, the derived view, the overlays and labels, the header, the
  * plot layers and the tooltip; this component wires them together.
+ *
+ * A series takes its measurement family's colour (`seriesColorsFor`), the
+ * same on every surface; no caller picks one.
  */
 export function HealthChart({
   types,
   title,
-  colors = ["var(--chart-1)", "var(--chart-3)", "var(--chart-4)"],
   unit,
   yAxisUnit,
   valueMode = "raw",
@@ -104,6 +107,7 @@ export function HealthChart({
   partOfDay,
   sourceEq,
 }: HealthChartProps) {
+  const colors = seriesColorsFor(types);
   const { isAuthenticated, user } = useAuth();
   // Never a fixed Berlin: a mount without the prop cuts the profile's days.
   const userTimezone = userTimezoneProp || user?.timezone || DEFAULT_TIMEZONE;

@@ -1,15 +1,13 @@
 "use client";
 
-import { EventChannelSwitches } from "@/components/settings/notification-channel-prefs";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { SmilePlus } from "lucide-react";
 
-import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
-import { Switch } from "@/components/ui/switch";
-import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { CARD_STATUS_LINE } from "@/components/settings/_card-note";
+import { RowValueSelect } from "@/components/ui/row-value";
+import { SettingRow } from "@/components/ui/setting-row";
+import { SwitchRow } from "@/components/ui/switch-row";
+import { cn } from "@/lib/utils";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { apiFetchRaw, apiGet } from "@/lib/api/api-fetch";
@@ -26,7 +24,12 @@ interface NotificationPrefsShape {
   updatedAt?: string;
 }
 
-export function MoodReminderCard({
+/**
+ * The daily mood reminder as rows of the reminders card in Settings >
+ * Notifications: its switch and, while it is on, the hour it is sent.
+ * Which channel it reaches is chosen in the per-channel group.
+ */
+export function MoodReminderRows({
   isAuthenticated,
 }: {
   isAuthenticated: boolean;
@@ -194,59 +197,49 @@ export function MoodReminderCard({
   }
 
   return (
-    <SettingsCard as="section" aria-labelledby="settings-mood-reminder-title">
-      <SettingsCardHeader
-        icon={SmilePlus}
-        title={t("notifications.moodReminder.title")}
-        titleId="settings-mood-reminder-title"
-        description={t("notifications.moodReminder.description")}
-        status={
-          <Switch
-            checked={enabled}
-            onCheckedChange={handleToggle}
-            disabled={!isAuthenticated || saving}
-            aria-label={t("notifications.moodReminder.toggleAria")}
-          />
-        }
-      />
+    <>
+      <div id="mood-reminder" className="scroll-mt-28">
+        <SwitchRow
+          label={t("notifications.moodReminder.title")}
+          checked={enabled}
+          onCheckedChange={handleToggle}
+          disabled={!isAuthenticated || saving}
+          aria-label={t("notifications.moodReminder.toggleAria")}
+        />
+      </div>
       {enabled && (
-        <div className="flex min-h-11 items-center justify-between gap-3">
-          <Label htmlFor="mood-reminder-hour">
-            {t("notifications.moodReminder.hourLabel")}
-          </Label>
-          <NativeSelect
-            id="mood-reminder-hour"
-            className="w-auto"
-            value={reminderHour}
-            disabled={!isAuthenticated || saving}
-            onChange={(e) => handleHourChange(Number(e.target.value))}
-            aria-label={t("notifications.moodReminder.hourAria")}
-          >
-            {Array.from({ length: 24 }, (_, h) => (
-              <option key={h} value={h}>
-                {fmt.wallTime(`${h.toString().padStart(2, "0")}:00`)}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
+        <SettingRow
+          label={t("notifications.moodReminder.hourLabel")}
+          labelFor="mood-reminder-hour"
+          trailing={
+            <RowValueSelect
+              id="mood-reminder-hour"
+              value={reminderHour}
+              disabled={!isAuthenticated || saving}
+              onChange={(e) => handleHourChange(Number(e.target.value))}
+              aria-label={t("notifications.moodReminder.hourAria")}
+            >
+              {Array.from({ length: 24 }, (_, h) => (
+                <option key={h} value={h}>
+                  {fmt.wallTime(`${h.toString().padStart(2, "0")}:00`)}
+                </option>
+              ))}
+            </RowValueSelect>
+          }
+        />
       )}
       {msg && (
         <p
           role="status"
           aria-live="polite"
-          className={
-            msgType === "error"
-              ? "text-destructive text-sm"
-              : "text-muted-foreground text-sm"
-          }
+          className={cn(
+            CARD_STATUS_LINE,
+            msgType === "error" ? "text-destructive" : "text-muted-foreground",
+          )}
         >
           {msg}
         </p>
       )}
-      <EventChannelSwitches
-        eventType="MOOD_REMINDER"
-        isAuthenticated={isAuthenticated}
-      />
-    </SettingsCard>
+    </>
   );
 }

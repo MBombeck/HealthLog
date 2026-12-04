@@ -5684,16 +5684,12 @@
         "channelsLink": "Bezorgkanalen",
         "displayHeading": "Op je telefoon",
         "elsewhere": {
-          "title": "Ingesteld waar ze thuishoren",
           "doses": {
-            "title": "Medicatie-innames",
-            "link": "Medicatie openen"
+            "title": "Medicatie-innames"
           }
         },
         "snooze": {
           "title": "Later herinneren",
-          "description": "Hoe lang een dosisherinnering wordt uitgesteld.",
-          "label": "Uitstellen met",
           "option": "{minutes} min",
           "saveError": "Opslaan mislukt. Probeer het opnieuw"
         },
@@ -6378,11 +6374,8 @@
       "score": {
         "title": "Gezondheidsscore",
         "card": {
-          "title": "Wat meetelt voor je score",
-          "description": "Elke pijler die je vastlegt, telt mee, tenzij je hier iets anders aangeeft."
+          "title": "Wat meetelt voor je score"
         },
-        "threeAxes": "Vastleggen, tonen en meetellen zijn drie verschillende dingen. Deze pagina wijzigt alleen het laatste. Een pijler die je hier uitschakelt, wordt gewoon verder vastgelegd en blijft overal elders in HealthLog zichtbaar; hij beïnvloedt alleen het getal niet meer.",
-        "recommendation": "Drie gezondheidsgebieden is een aanbeveling, geen vereiste: een selectie met minstens één pijler kan worden opgeslagen. Een smallere score wordt op dezelfde manier berekend en vermeldt op de kaart op hoeveel gebieden hij is gebaseerd.",
         "axis": {
           "countsFor": "{pillar} laten meetellen voor de score"
         },
@@ -6392,9 +6385,7 @@
           "readFailed": "Deze pijler kon bij de laatste berekening niet worden gelezen."
         },
         "presets": {
-          "label": "Beginnen met",
-          "all": "Alle pijlers",
-          "current": "Je opgeslagen selectie"
+          "all": "Alle pijlers"
         },
         "save": "Opslaan",
         "saved": "Opgeslagen",
@@ -6408,13 +6399,11 @@
         },
         "notice": {
           "upgrade": {
-            "title": "Je kiest nu zelf wat meetelt",
-            "body": "Welke pijlers meetelden voor je gezondheidsscore, volgde vroeger uit de modules die je had ingeschakeld. Dat is nu een aparte keuze, en op deze pagina maak je die. Je getal is niet veranderd door deze update: het telt nog precies mee wat het eerder meetelde."
+            "title": "Je kiest nu zelf wat meetelt"
           },
           "changed": {
             "title": "Je hebt gewijzigd wat meetelt",
-            "body": "Sinds {date} wordt je score berekend op basis van een andere set pijlers. Dagen daarvoor zijn berekend met de oude set, dus de twee worden niet met elkaar vergeleken en de wekelijkse verandering blijft gepauzeerd tot de wijziging buiten het vergelijkingsvenster valt. De eigen geschiedenis van elke pijler loopt gewoon door.",
-            "bodyUndated": "Je score wordt berekend op basis van een andere set pijlers dan voorheen. Dagen vóór de wijziging zijn berekend met de oude set, dus de twee worden niet met elkaar vergeleken en de wekelijkse verandering blijft gepauzeerd tot de wijziging buiten het vergelijkingsvenster valt. De eigen geschiedenis van elke pijler loopt gewoon door."
+            "paused": "De wekelijkse verandering blijft gepauzeerd tot de wijziging buiten het vergelijkingsvenster valt."
           },
           "composition": {
             "title": "Wat meetelt is vanzelf veranderd",
@@ -6423,7 +6412,9 @@
           },
           "dismiss": "Begrepen",
           "dismissError": "Dat kon niet worden opgeslagen. Probeer het opnieuw."
-        }
+        },
+        "note": "Uitgeschakelde pijlers worden nog steeds vastgelegd en getoond.",
+        "guideLink": "Berekening"
       },
       "access": {
         "title": "Gedeelde toegang"
@@ -6777,7 +6768,6 @@
       },
       "aboutMe": {
         "title": "Over mij",
-        "description": "Persoonlijke context die de Coach en de dagelijkse briefing naast je gegevens lezen.",
         "placeholder": "Bijv. ploegendienst, vegetarisch dieet, knieblessure, training voor een halve marathon…",
         "charCount": "{used} / {max, plural, one {# teken} other {# tekens}}",
         "clear": "Wissen",
@@ -7308,7 +7298,6 @@
     "globalExcludedInjectionSitesHint": "Worden nooit aangeboden en geweigerd bij het vastleggen van een dosis, ook als een medicijn er de voorkeur aan geeft.",
     "sharing": {
       "createTitle": "Nieuwe deellink",
-      "createDescription": "De link is alleen-lezen en beperkt geldig.",
       "label": "Label",
       "labelPlaceholder": "bijv. dr. Jansen, jaarlijkse controle",
       "range": "Dagen geschiedenis",
@@ -7356,7 +7345,6 @@
       "reselectReason": "Deze link gaf toegang tot een selectie die nooit was gekozen, daarom is hij gesloten. Maak een nieuwe link aan en kies wat erin moet staan.",
       "reselectAction": "Vervanging aanmaken",
       "createDetail": "Het token wordt één keer getoond bij het aanmaken. Bewaar het dan; het kan niet worden hersteld.",
-      "activeDescription": "Links die je hebt gedeeld, wanneer ze verlopen en hoe vaak ze zijn geopend.",
       "revokedToast": "Link ingetrokken.",
       "revokeFailed": "De link kon niet worden ingetrokken."
     },
@@ -7617,47 +7605,30 @@
       },
       "whoHasAccess": {
         "title": "Wie bij je dossier kan",
-        "description": "Elke weg naar je dossier, en waar je die ziet en sluit.",
         "doors": {
           "accounts": {
-            "title": "Andere accounts",
-            "description": "Mensen op deze server met wie je je dossier deelt, en de verzorgers van profielen die je beheert.",
-            "link": "Gedeelde toegang openen"
+            "title": "Andere accounts"
           },
           "shareLinks": {
-            "title": "Deellinks",
-            "description": "Alleen-lezen-links naar je artsenrapport die vervallen op een dag die jij kiest.",
-            "link": "Links openen"
+            "title": "Deellinks"
           },
           "emergencyCard": {
-            "title": "Link van de noodkaart",
-            "description": "De QR-link op je noodkaart.",
-            "link": "Noodkaart openen"
+            "title": "Link van de noodkaart"
           },
           "careCalendar": {
-            "title": "Zorgagenda",
-            "description": "Een agenda-abonnement met je geboekte bezoeken en de zorgdata die eraan komen.",
-            "link": "Zorgagenda openen"
+            "title": "Zorgagenda"
           },
           "cycleCalendar": {
-            "title": "Cyclusagenda",
-            "description": "Een agenda-abonnement met je cyclusdata.",
-            "link": "Cyclusinstellingen openen"
+            "title": "Cyclusagenda"
           },
           "apiTokens": {
-            "title": "API-tokens",
-            "description": "Tokens waarmee apps en scripts je gegevens lezen of schrijven.",
-            "link": "API-tokens openen"
+            "title": "API-tokens"
           },
           "mcp": {
-            "title": "MCP-connector",
-            "description": "AI-assistenten die je met je dossier hebt verbonden.",
-            "link": "MCP-connector openen"
+            "title": "MCP-connector"
           },
           "sessions": {
-            "title": "Aangemelde apparaten",
-            "description": "Browsers en telefoons die nu bij je account zijn aangemeld.",
-            "link": "Actieve sessies openen"
+            "title": "Aangemelde apparaten"
           }
         }
       }
@@ -7752,11 +7723,10 @@
     },
     "glucoseReference": {
       "title": "Referentiebereik voor glucose",
-      "description": "Aan welk bereik je bloedglucosemetingen worden getoetst.",
       "enable": "Het streefbereik voor diabetes gebruiken",
-      "explainer": "Uit: metingen worden getoetst aan het algemene referentiebereik voor mensen zonder diabetes. Aan: ze worden getoetst aan het strengere glykemische streefbereik uit de ADA Standards of Care, en de Coach baseert zijn opmerkingen over glucose dan op dat bereik. Je eigen streefwaarden hieronder gaan nog steeds voor.",
-      "disclaimer": "Dit kiest alleen een referentiebereik: geen diagnose, nooit afgeleid uit een meting; welke streefwaarden voor jou gelden, bespreek je met je arts.",
-      "error": "De instelling kon niet worden opgeslagen."
+      "disclaimer": "Dit kiest alleen een referentiebereik: geen diagnose, nooit afgeleid uit een meting.",
+      "error": "De instelling kon niet worden opgeslagen.",
+      "guideLink": "De twee bereiken"
     },
     "dangerZoneDetail": "Je account en de inloggegevens waarmee je inlogt, blijven behouden.",
     "deleteAccountCardDetail": "Dit kan niet ongedaan worden gemaakt.",
@@ -9719,7 +9689,6 @@
   },
   "notifications": {
     "title": "Meldingen per kanaal",
-    "eventColumn": "Gebeurtenis",
     "loadError": "Je meldingsvoorkeuren konden niet worden geladen.",
     "channelDisabled": "Uitgeschakeld",
     "admin": {
@@ -9746,7 +9715,6 @@
     },
     "moodReminder": {
       "title": "Dagelijkse stemmingsherinnering",
-      "description": "Een vriendelijk seintje op het door jou gekozen tijdstip als je die dag nog geen stemming hebt vastgelegd.",
       "toggleAria": "Dagelijkse stemmingsherinnering in- of uitschakelen",
       "enabledToast": "Stemmingsherinnering ingeschakeld.",
       "disabledToast": "Stemmingsherinnering uitgeschakeld.",
@@ -9757,9 +9725,7 @@
     },
     "coachNudge": {
       "title": "Proactieve Coach",
-      "description": "Neemt contact op als je gegevens aanleiding geven om eens bij de Coach te kijken.",
       "toggleAria": "Proactieve seintjes van de Coach in- of uitschakelen",
-      "groupsLabel": "Onderwerpen",
       "groupMedication": "Medicatie",
       "groupVitals": "Vitale waarden",
       "groupRoutine": "Routine",
@@ -9775,7 +9741,6 @@
     },
     "lowStock": {
       "title": "Melding bij lage voorraad",
-      "description": "Meldt dagelijks wanneer een voorraad voor minder dagen voldoende is dan deze drempelwaarde.",
       "toggleAria": "Meldingen bij lage voorraad in- of uitschakelen",
       "daysLabel": "Melden onder (dagen)",
       "daysAria": "Kies de drempelwaarde voor lage voorraad in dagen",
@@ -9785,8 +9750,7 @@
       "savedToast": "Drempelwaarde voor lage voorraad opgeslagen",
       "enabledToast": "Meldingen bij lage voorraad ingeschakeld.",
       "disabledToast": "Meldingen bij lage voorraad uitgeschakeld.",
-      "saveError": "Opslaan mislukt. Probeer het opnieuw.",
-      "medicationsLink": "Naar je medicatie"
+      "saveError": "Opslaan mislukt. Probeer het opnieuw."
     },
     "eventMedicationReminder": "Medicatieherinnering",
     "eventMedicationReminderDesc": "Wordt verstuurd op elk gepland innamemoment.",
@@ -9876,15 +9840,13 @@
     },
     "content": {
       "title": "Gezondheidscijfers in meldingen",
-      "description": "Of een melding waarden mag tonen, zoals je ochtendscore.",
-      "toggleAria": "Gezondheidscijfers tonen in meldingen",
+      "description": "Cijfers staan dan ook op het vergrendelscherm.",
       "detailedToast": "Meldingen bevatten nu gezondheidscijfers.",
       "genericToast": "Meldingen bevatten geen gezondheidscijfers meer.",
       "saveError": "Opslaan mislukt. Probeer het later opnieuw."
     },
     "checkupReminders": {
-      "title": "Herinneringen voor controles",
-      "description": "Zet afzonderlijke herinneringen voor controles aan of uit."
+      "title": "Herinneringen voor controles"
     },
     "eventBackupHealth": "Status van back-ups",
     "eventBackupHealthDesc": "Wordt verstuurd als een back-up stopt, achterloopt of weer bijgewerkt is. Alleen voor beheerders.",
@@ -12199,7 +12161,6 @@
   "records": {
     "aiInclusion": {
       "cardTitle": "AI-toegang tot profiel",
-      "cardDescription": "Kies welke delen van je gezondheidsprofiel de Coach en uitgebreide briefings mogen gebruiken.",
       "sectionAboutMe": "Over mij",
       "sectionConditions": "Chronische aandoeningen",
       "sectionAllergies": "Allergieën en intoleranties",
@@ -12350,7 +12311,6 @@
     },
     "conditions": {
       "cardTitle": "Bestaande aandoeningen",
-      "cardDescription": "Chronische aandoeningen en waar de Coach op let.",
       "conditionsLabel": "Chronische aandoeningen",
       "focusLabel": "Waar de Coach op let",
       "loadError": "Je aandoeningen konden niet worden geladen.",
@@ -12359,7 +12319,6 @@
     },
     "emergency": {
       "cardTitle": "Noodinformatie",
-      "cardDescription": "Wat een hulpverlener als eerste nodig heeft: bloedgroep, contactpersonen, wilsverklaringen.",
       "bloodType": "Bloedgroep",
       "organDonor": "Orgaandonor",
       "advanceDirective": "Wilsverklaring",
@@ -12400,7 +12359,6 @@
     },
     "life": {
       "cardTitle": "Leefomstandigheden",
-      "cardDescription": "Roken, alcohol, beweging, werk, gewoonten en doelen, met datum en allemaal optioneel.",
       "loadError": "Je leefomstandigheden konden niet worden geladen.",
       "noAnswer": "Geen antwoord",
       "yes": "Ja",
@@ -12588,7 +12546,6 @@
       },
       "screening": {
         "cardTitle": "Screeningstips",
-        "cardDescription": "Op basis van je leefomstandigheden, met de regel en het land waar die vandaan komt.",
         "noReminder": "Dit is alleen een tip; stel zelf een herinnering in als je die wilt.",
         "source": "Bron {source}",
         "titles": {
@@ -13711,7 +13668,6 @@
     },
     "invite": {
       "title": "Iemand uitnodigen",
-      "description": "Er wordt niets gedeeld totdat de ander accepteert.",
       "needsAccount": "De persoon heeft een eigen HealthLog-account op deze instantie nodig en vindt de uitnodiging onder Instellingen > Gedeelde toegang.",
       "identifierLabel": "Gebruikersnaam of e-mailadres",
       "identifierPlaceholder": "De naam waarmee de ander inlogt",
@@ -13755,7 +13711,6 @@
     },
     "given": {
       "title": "Wie mijn dossier kan openen",
-      "description": "Beëindigde toegang blijft in de lijst staan, zodat je altijd kunt zien wie toegang had en wanneer.",
       "emptyTitle": "Niemand anders kan je dossier openen",
       "loadError": "De lijst kon niet worden geladen.",
       "revoke": "Toegang beëindigen",
@@ -13768,7 +13723,6 @@
     },
     "received": {
       "title": "Dossiers die ik kan openen",
-      "description": "Een uitnodiging geeft je niets totdat je die accepteert.",
       "emptyTitle": "Niemand heeft een dossier met je gedeeld",
       "loadError": "De lijst kon niet worden geladen.",
       "accept": "Accepteren",
@@ -13779,12 +13733,10 @@
       "renounce": "Teruggeven",
       "renounceTitle": "Dossier van {name} teruggeven?",
       "renounceBody": "Je verliest direct de toegang. Je kunt op elk moment opnieuw worden uitgenodigd.",
-      "renounceConfirm": "Teruggeven",
-      "detail": "Je kunt de toegang teruggeven wanneer je wilt."
+      "renounceConfirm": "Teruggeven"
     },
     "activity": {
       "title": "Wanneer mijn dossier is geopend",
-      "description": "Elke keer dat iemand anders je dossier heeft geopend.",
       "retention": "Dit beslaat de afgelopen {days, plural, one {# dag} other {# dagen}}. Oudere vermeldingen worden verwijderd.",
       "emptyTitle": "Niemand heeft je dossier geopend",
       "loadError": "De activiteit kon niet worden geladen.",
@@ -13811,7 +13763,6 @@
     },
     "managed": {
       "title": "Dossiers waar je voor zorgt",
-      "description": "Gezondheidsdossiers zonder eigen login.",
       "explainer": "Een beheerd profiel is een gezondheidsdossier voor iemand die zelf niet inlogt, zoals een kind of iemand voor wie je zorgt. Het heeft geen login en geen e-mailadres, en jij wordt de eerste verzorger. Je kunt later meer verzorgers toevoegen, en ieder van jullie kan naar het dossier overschakelen om het bij te houden.",
       "nameLabel": "Naam",
       "namePlaceholder": "De naam waaraan je dit dossier herkent",
@@ -14164,7 +14115,8 @@
       "notificationsTitle": "Stel je eigen herinneringen in",
       "notificationsBody": "Herinneringen voor dit dossier gingen tot nu toe naar de mensen die ervoor zorgden. Vanaf nu gaan ze naar jou, zodra je een meldingskanaal toevoegt.",
       "notificationsAction": "Meldingsinstellingen openen"
-    }
+    },
+    "guideLink": "Zo werkt delen"
   },
   "encounters": {
     "kind": {

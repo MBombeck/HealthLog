@@ -21,7 +21,6 @@ export default function InsightsGehgeschwindigkeitPage() {
       chartKey="walkingSpeed"
       i18nPrefix="insights.walkingSpeed"
       explainerMetric="walkingSpeed"
-      color="var(--chart-2)"
       emptyStateIcon={<Gauge className="size-6" />}
       emptyStateCtaType={null}
     />

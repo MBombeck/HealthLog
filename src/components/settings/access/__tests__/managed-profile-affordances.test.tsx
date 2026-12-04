@@ -258,14 +258,14 @@ describe("the managed-profile card, in the shared-access section", () => {
   it("renders inside the section, after the invitation card", () => {
     const html = renderGatedSection();
     expect(html).toContain('data-slot="managed-profile-card"');
-    // Reading order: the invitation is the first act, this is the second, and
-    // the standing state of both follows. A card that drifted below the
-    // activity feed would still contain every string this file asserts.
+    // Reading order: the standing state first (who can open what), then the
+    // two acts, the invitation before the profile. A card that drifted out
+    // of that order would still contain every string this file asserts.
+    expect(html.indexOf('data-slot="grants-given-card"')).toBeLessThan(
+      html.indexOf('data-slot="grant-invite-card"'),
+    );
     expect(html.indexOf('data-slot="grant-invite-card"')).toBeLessThan(
       html.indexOf('data-slot="managed-profile-card"'),
-    );
-    expect(html.indexOf('data-slot="managed-profile-card"')).toBeLessThan(
-      html.indexOf('data-slot="grants-given-card"'),
     );
   });
 

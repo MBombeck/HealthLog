@@ -101,7 +101,7 @@ export function NutrientDailyBarChart({
   }, [points, referenceValue]);
 
   const animate = !prefersReducedMotion();
-  const barColor = "var(--info)";
+  const barColor = "var(--chart-4)";
 
   const chartDays = useChartDayLinks({
     enabled: dayLinks,

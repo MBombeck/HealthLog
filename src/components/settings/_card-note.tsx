@@ -47,5 +47,11 @@ export function SettingsCardWithNote({
   return <div className={cn("space-y-2", className)} {...props} />;
 }
 
+/**
+ * The transient line a card of rows shows after a write (saved, failed): the
+ * card's inset, one line, under the rows.
+ */
+export const CARD_STATUS_LINE = "px-4 py-2 text-sm md:px-6";
+
 /** The frame of a flush card's footer: a hairline above, the card's inset. */
 export const CARD_FOOT = "border-border/70 border-t px-4 py-3 md:px-6";

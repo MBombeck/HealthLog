@@ -32,6 +32,7 @@ import {
 import type { ChartBucketType } from "@/lib/charts/bucket-time-series";
 
 import { RichChartTooltip, type RichTooltipRow } from "../chart-tooltip";
+import { MOOD_SCALE_STEPS } from "@/lib/mood/scale-color";
 
 export interface ChartDataPoint {
   date: string;
@@ -48,22 +49,19 @@ export interface ChartDataPoint {
   [READINGS_KEY]?: number;
 }
 
-// Mood-level bands ride the same Dracula good→bad ramp the mood
-// heatmap and distribution chart already use (red → orange → yellow →
-// green), so the chart reads the same colour story as its neighbours.
-const VALUE_BANDS = [
-  { min: 1, max: 2, color: "var(--dracula-red)", opacity: 0.16 },
-  { min: 2, max: 3, color: "var(--dracula-orange)", opacity: 0.18 },
-  { min: 3, max: 3.5, color: "var(--dracula-yellow)", opacity: 0.18 },
-  { min: 3.5, max: 5, color: "var(--dracula-green)", opacity: 0.2 },
-] as const;
+// The value bands are the mood scale's four steps, the same thresholds
+// and colours as the heatmap and the distribution chart.
+const BAND_OPACITY = [0.16, 0.18, 0.18, 0.2] as const;
+const VALUE_BANDS = MOOD_SCALE_STEPS.map((step, i) => ({
+  ...step,
+  opacity: BAND_OPACITY[i],
+}));
 
-// The mood line + overlays use the same hues the rest of the Insights
-// charts do — purple primary (matching HealthChart), pink moving average,
-// cyan trend — as tokens rather than the former hand-picked hex.
-const COLOR_MAIN = "var(--dracula-purple)";
-const COLOR_MA = "var(--dracula-pink)";
-const COLOR_TREND = "var(--dracula-cyan)";
+// The mood line is the series ink, as on HealthChart; the moving average
+// and the trend take the third and fourth series tokens.
+const COLOR_MAIN = "var(--chart-1)";
+const COLOR_MA = "var(--chart-3)";
+const COLOR_TREND = "var(--chart-4)";
 
 /**
  * Six evenly-spaced grid lines inside the plot area (top + 4 intermediate +

@@ -28,14 +28,12 @@ export default function InsightsHrvPage() {
       fallbackMeasurementType="HRV_RMSSD"
       fallbackMeasureLabel="RMSSD"
       primaryMeasureLabel="SDNN"
-      fallbackColor="var(--chart-2)"
       statusMetric="HEART_RATE_VARIABILITY"
       insightMetric="HEART_RATE_VARIABILITY"
       chartKey="hrv"
       chartContext
       i18nPrefix="insights.hrv"
       explainerMetric="hrv"
-      color="var(--chart-1)"
       unit="ms"
       yAxisUnit="ms"
       emptyStateIcon={<Activity className="size-6" />}
