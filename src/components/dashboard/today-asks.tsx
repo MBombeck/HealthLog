@@ -12,7 +12,8 @@
  * One list, a line between rows, the same anatomy at every width: the
  * kind's icon, the title (the thing: a medication, a check-up, a visit) over
  * one meta line (its state: "Overdue 8:00 AM", "Visit tomorrow"), and the
- * two buttons at the right end of the row (`AskActions`). Title and meta are
+ * two buttons at the right end of the row (`AskActions`). A row is 56 px
+ * high, the height of every list row, and its buttons 32 px. Title and meta are
  * one line each. The server words them to fit a phone (`asks-text-budget`
  * test); a name the person typed can still be longer, and only the title
  * then ends in an ellipsis, its full text still the heading's accessible
@@ -188,7 +189,7 @@ function AskRow({ ask, onLogDose }: { ask: DailyAsk; onLogDose?: () => void }) {
       data-slot="today-ask"
       data-kind={ask.kind}
       data-tier={ask.tier}
-      className="col-span-3 grid grid-cols-subgrid items-center gap-x-1.5 px-3 py-3 md:gap-x-3 md:px-6"
+      className="col-span-3 grid min-h-14 grid-cols-subgrid items-center gap-x-1.5 px-3 py-2 md:gap-x-3 md:px-6"
     >
       <Icon
         aria-hidden="true"

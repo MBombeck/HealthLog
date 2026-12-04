@@ -215,6 +215,78 @@ test.describe("score page", () => {
     await expect(page).toHaveURL(/\/insights\/(scores\/readiness|recovery)$/);
   });
 
+  test("every score page is one build: same blocks, same heights, same gaps", async ({
+    page,
+  }) => {
+    await mockScoreDetail(page);
+    const shapes: Array<Record<string, unknown>> = [];
+    const withParts: Array<{ slug: string; headingToCard: number }> = [];
+    for (const slug of ["readiness", "health", "sleep", "stress", "strain"]) {
+      await page.goto(`/insights/scores/${slug}`);
+      await expect(page.locator(BARS)).toBeVisible();
+      const m = await page.evaluate(() => {
+        const box = (sel: string) =>
+          document.querySelector(sel)?.getBoundingClientRect() ?? null;
+        const heights = (sel: string) =>
+          [...document.querySelectorAll(sel)].map((el) =>
+            Math.round(el.getBoundingClientRect().height),
+          );
+        const head = box('[data-slot="score-page-head"]')!;
+        const closing = box('[data-slot="score-page-closing"]')!;
+        const parts = document.querySelector('[data-slot="score-page-parts"]');
+        const partsCard = parts?.querySelector('[data-slot="list-group"]');
+        const partsTitle = parts?.querySelector("h2");
+        // The first block under the head card: the parts section when the
+        // score has parts, the closing rows when it has none.
+        const next = (parts ??
+          document.querySelector(
+            '[data-slot="score-page-closing"]',
+          ))!.getBoundingClientRect();
+        return {
+          order: [
+            ...document.querySelectorAll(
+              '[data-slot="score-day-picker"], [data-slot="score-page-head"], [data-slot="score-page-parts"], [data-slot="score-page-closing"]',
+            ),
+          ]
+            .filter((el) => el.getBoundingClientRect().height > 0)
+            .map((el) => el.getAttribute("data-slot"))
+            .filter((slot) => slot !== "score-page-parts"),
+          headHeight: Math.round(head.height),
+          pickerButtons: [
+            ...new Set(heights('[data-slot="score-day-picker"] button')),
+          ],
+          rangeHeight: heights('[data-slot="score-page-range"]'),
+          rowHeights: [
+            ...new Set(
+              heights('[data-slot="score-page"] [data-slot="list-item"]'),
+            ),
+          ].sort(),
+          closingHeight: Math.round(closing.height),
+          headToNext: Math.round(next.top - head.bottom),
+          headingToCard:
+            partsCard && partsTitle
+              ? Math.round(
+                  partsCard.getBoundingClientRect().top -
+                    partsTitle.getBoundingClientRect().bottom,
+                )
+              : null,
+        };
+      });
+      const { headingToCard, ...shape } = m;
+      shapes.push(shape);
+      if (headingToCard !== null) withParts.push({ slug, headingToCard });
+      // A row is one height (a hairline may round it up by one).
+      for (const h of m.rowHeights) expect([56, 57]).toContain(h);
+      // 16 px between two cards.
+      expect(m.headToNext, slug).toBe(16);
+    }
+    for (const shape of shapes.slice(1)) expect(shape).toEqual(shapes[0]);
+    // The mock gives readiness and the health score their parts.
+    expect(withParts.map((p) => p.slug)).toEqual(["readiness", "health"]);
+    // 12 px between a heading and its card.
+    for (const p of withParts) expect(p.headingToCard, p.slug).toBe(12);
+  });
+
   test("nothing scrolls sideways at 360 px", async ({ page }) => {
     await mockScoreDetail(page);
     await page.setViewportSize({ width: 360, height: 800 });

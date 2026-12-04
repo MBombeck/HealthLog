@@ -164,12 +164,12 @@ export function ScorePage({ metric, title }: ScorePageProps) {
             {detail.withheld.length > 0 ? (
               <HealthScoreWithheldLine pillars={detail.withheld} />
             ) : null}
-            <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-6">
+            <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
               {detail.components.length > 0 ? (
                 <section
                   data-slot="score-page-parts"
                   aria-labelledby="score-page-parts-title"
-                  className="space-y-2"
+                  className="space-y-3"
                 >
                   <GroupTitle id="score-page-parts-title">
                     {t("insights.scorePage.parts")}
@@ -199,7 +199,7 @@ export function ScorePage({ metric, title }: ScorePageProps) {
                   </ListGroup>
                 </section>
               ) : null}
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {detail.components.length > 0 ? (
                   <GroupTitle hidden>
                     {t("insights.scorePage.parts")}
@@ -690,7 +690,7 @@ function MethodGroup({
   children: React.ReactNode;
 }) {
   return (
-    <section className="space-y-2">
+    <section className="space-y-3">
       <h3 className="text-foreground px-1 text-sm font-semibold">{title}</h3>
       <ListGroup>{children}</ListGroup>
     </section>
