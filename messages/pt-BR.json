@@ -485,7 +485,7 @@
       "cv": "Variabilidade (CV%)",
       "spotCaveat": "Estas são estimativas pontuais a partir de medições individuais, não um perfil de monitoramento contínuo. Leia-as como uma direção de tendência, não como um veredito clínico."
     },
-    "illnessTitle": "Condições e doenças",
+    "illnessTitle": "Episódios de doença",
     "illnessOngoing": "Em andamento",
     "illnessColCondition": "Condição",
     "illnessColBodySite": "Local do corpo",

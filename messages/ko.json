@@ -485,7 +485,7 @@
       "cv": "변동성 (CV%)",
       "spotCaveat": "개별 측정값에서 얻은 추정치이고 연속혈당측정 프로필이 아니에요. 임상적 판정이 아니라 대략적인 방향으로 봐 주세요."
     },
-    "illnessTitle": "질환 및 아픈 날",
+    "illnessTitle": "아픈 기간",
     "illnessOngoing": "진행 중",
     "illnessColCondition": "질환",
     "illnessColBodySite": "신체 부위",

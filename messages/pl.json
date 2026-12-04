@@ -449,7 +449,7 @@
       "cv": "Zmienność (CV%)",
       "spotCaveat": "To szacunki z pojedynczych pomiarów, nie profil z monitora ciągłego. Czytaj je jako kierunek zmian, a nie kliniczny werdykt."
     },
-    "illnessTitle": "Schorzenia i choroby",
+    "illnessTitle": "Epizody choroby",
     "illnessOngoing": "Trwająca",
     "illnessColCondition": "Schorzenie",
     "illnessColBodySite": "Miejsce na ciele",
