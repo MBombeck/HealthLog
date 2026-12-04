@@ -42,6 +42,7 @@
 ### Security
 
 - The cross-spawn package moves to 7.1.2, which closes a command injection when a batch file is started on Windows (GHSA-ghv9-86vm-4v8m). HealthLog runs on Linux and never starts one, so no install was exposed; the update keeps the dependency audit clean.
+- The DOMPurify package moves past 3.4.17, which closes a sanitiser bypass under `SAFE_FOR_TEMPLATES` (GHSA-qm7q-q8h9-jg8q). It arrives only through the PDF library's HTML rendering, which the doctor report does not use, so no install was exposed; the update keeps the dependency audit clean.
 
 ### Updating
 
