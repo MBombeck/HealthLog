@@ -9,7 +9,8 @@
  *
  * Which channel a kind reaches is chosen in one place, the per-channel group.
  * The cards above it say whether a kind is wanted at all and how; none of
- * them carries channel switches of its own.
+ * them carries channel switches of its own. With a single channel the card's
+ * own switch is the kind's only switch (`useSingleChannelDelivery`).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -57,6 +58,20 @@ export const ALERT_ROW_EVENTS: readonly string[] = [
   "SECURITY_ALERT",
   "MEASUREMENT_ANOMALY",
   "SYNC_STALLED",
+];
+
+/**
+ * The reminder kinds with a switch of their own on a card above the
+ * per-channel group. With a single channel that switch is the kind's only
+ * switch on the page: the per-channel group leaves these kinds out, and the
+ * card's switch reads off while the channel's row for the kind is saved off
+ * (`useSingleChannelDelivery`).
+ */
+export const CARD_SWITCH_EVENTS: readonly string[] = [
+  "MOOD_REMINDER",
+  "MEDICATION_LOW_STOCK",
+  "COACH_NUDGE",
+  "MEASUREMENT_REMINDER",
 ];
 
 /**
@@ -133,6 +148,49 @@ export function useChannelToggle() {
       });
     },
   });
+}
+
+/**
+ * Whether a card's kind reaches the account's only channel. With exactly one
+ * channel the card's switch is the kind's one switch on the page, so it has
+ * to read off while that channel's row for the kind is saved off, or it says
+ * "on" while nothing arrives. `silent` is that case. A stored
+ * "off" only: the mood reminder's no-row default follows its card, and the
+ * others default on. With several channels the per-channel group shows every
+ * kind, and nothing here applies.
+ */
+export function useSingleChannelDelivery(
+  eventType: string,
+  isAuthenticated: boolean,
+) {
+  const prefs = useNotificationPreferences(isAuthenticated);
+  const toggle = useChannelToggle();
+  const data = prefs.isSuccess ? prefs.data : undefined;
+  const channels = shownChannels(data);
+  const single = channels.length === 1 ? channels[0] : undefined;
+  const silent =
+    data !== undefined &&
+    single !== undefined &&
+    single.enabled &&
+    data.eventTypes.includes(eventType) &&
+    data.preferences.some(
+      (p) =>
+        p.channelId === single.id && p.eventType === eventType && !p.enabled,
+    );
+  return {
+    silent,
+    /**
+     * The card switch's handler: turning it on while silent writes the
+     * channel's row back on and, if the card itself was off (`on`), the
+     * card's own setting through `write`. Its state is `on && !silent`.
+     */
+    change: (next: boolean, on: boolean, write: (next: boolean) => unknown) => {
+      if (next && silent && single) {
+        toggle.mutate({ channelId: single.id, eventType, enabled: true });
+      }
+      if (next !== on) void write(next);
+    },
+  };
 }
 
 /** One kind's switch per channel, in the per-channel group's sheet on a phone. */

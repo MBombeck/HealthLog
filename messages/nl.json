@@ -7641,7 +7641,8 @@
       "connectionRevoke": "Ontkoppelen",
       "connectionRevokeDescription": "Hiermee beëindig je de toegang van de assistent direct en kan die de toegang niet meer vernieuwen. Om opnieuw te koppelen moet de assistent opnieuw worden geautoriseerd.",
       "connectionRevokeFailed": "De assistent kon niet worden ontkoppeld.",
-      "tokenNamePlaceholder": "Naam, bijv. Claude Desktop"
+      "tokenNamePlaceholder": "Naam, bijv. Claude Desktop",
+      "writeScopeNote": "Kan nieuwe metingen en stemmingen toevoegen, nooit wijzigen of wissen"
     },
     "strava": "Strava",
     "stravaDescription": "Je activiteiten als trainingen.",

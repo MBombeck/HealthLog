@@ -7641,7 +7641,8 @@
       "connectionRevoke": "Desconectar",
       "connectionRevokeDescription": "Isso encerra o acesso do assistente imediatamente e impede que ele seja renovado. Para reconectar, ele precisará ser autorizado de novo.",
       "connectionRevokeFailed": "Não foi possível desconectar o assistente.",
-      "tokenNamePlaceholder": "Nome, ex.: Claude Desktop"
+      "tokenNamePlaceholder": "Nome, ex.: Claude Desktop",
+      "writeScopeNote": "Pode adicionar medições e humores, nunca editar nem excluir"
     },
     "strava": "Strava",
     "stravaDescription": "Suas atividades como treinos.",

@@ -43,7 +43,10 @@ vi.mock("@tanstack/react-query", () => ({
   }),
 }));
 
-import { ALERT_ROW_EVENTS } from "../notification-channel-prefs";
+import {
+  ALERT_ROW_EVENTS,
+  CARD_SWITCH_EVENTS,
+} from "../notification-channel-prefs";
 import { groupMatrixKinds, NotificationMatrix } from "../notification-matrix";
 
 function render() {
@@ -220,17 +223,20 @@ describe("<NotificationMatrix>", () => {
     );
   });
 
-  it("one channel: leaves out only the alert kinds, whose own row is that channel's switch", () => {
+  it("one channel: leaves out the alert kinds and the card-switch kinds, whose own switch is that channel's switch", () => {
     const shown = groupMatrixKinds(EVERY_KIND, true).flatMap(
       (g) => g.eventTypes,
     );
     for (const kind of ALERT_ROW_EVENTS) expect(shown).not.toContain(kind);
+    for (const kind of CARD_SWITCH_EVENTS) expect(shown).not.toContain(kind);
     expect(shown.sort()).toEqual(
-      EVERY_KIND.filter((k) => !ALERT_ROW_EVENTS.includes(k)).sort(),
+      EVERY_KIND.filter(
+        (k) => !ALERT_ROW_EVENTS.includes(k) && !CARD_SWITCH_EVENTS.includes(k),
+      ).sort(),
     );
   });
 
-  it("one channel: a kind saved off on it shows off, so its card cannot claim delivery", () => {
+  it("one channel: a kind without a card saved off on it shows off", () => {
     queryState.data = {
       channels: [
         {
@@ -242,14 +248,16 @@ describe("<NotificationMatrix>", () => {
         },
       ],
       preferences: [
-        { channelId: "c1", eventType: "MEDICATION_LOW_STOCK", enabled: false },
+        { channelId: "c1", eventType: "MEDICATION_REMINDER", enabled: false },
       ],
-      eventTypes: ["MEDICATION_LOW_STOCK"],
-      eventDefaults: { MEDICATION_LOW_STOCK: true },
+      eventTypes: ["MEDICATION_REMINDER", "MEDICATION_LOW_STOCK"],
+      eventDefaults: { MEDICATION_REMINDER: true, MEDICATION_LOW_STOCK: true },
     };
-    expect(render()).toMatch(
-      /aria-label="Medication stock low - Telegram"[^>]*data-state="unchecked"|data-state="unchecked"[^>]*aria-label="Medication stock low - Telegram"/,
+    const html = render();
+    expect(html).toMatch(
+      /aria-label="Medication reminder - Telegram"[^>]*data-state="unchecked"|data-state="unchecked"[^>]*aria-label="Medication reminder - Telegram"/,
     );
+    expect(html).not.toContain("Medication stock low - Telegram");
   });
 
   it("one channel: a plain list without a channel column", () => {

@@ -10,7 +10,7 @@ import {
 } from "@/components/settings/layout-groups";
 import { LayoutGroupBody } from "@/components/settings/layout-group-body";
 import { SettingsShell } from "@/components/settings/settings-shell";
-import { ModuleSettingsLinkCard } from "@/components/settings/module-settings-link-card";
+import { PageFoot } from "@/components/layout/page-foot";
 import { isModuleSettingsPageId } from "@/components/settings/module-settings-page-ids";
 import { SettingsHubBackLink } from "@/components/settings/settings-hub-back-link";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
@@ -88,9 +88,19 @@ export default async function SettingsLayoutModulePage({ params }: PageProps) {
           <LayoutModuleGate moduleKey={layoutGroupModule(group.id)}>
             <LayoutGroupBody id={group.id} />
             {/* v1.44 — what the module needs beyond order and view lives
-                on its page under Modules; say where. */}
+                on its page under Modules; say where, at the foot. */}
             {isModuleSettingsPageId(group.id) ? (
-              <ModuleSettingsLinkCard id={group.id} />
+              <PageFoot
+                links={[
+                  {
+                    href: `/settings/modules/${group.id}`,
+                    label: t(
+                      "settings.sections.modules.pages.moduleSettingsTitle",
+                    ),
+                    slot: "arrangement-module-settings-link",
+                  },
+                ]}
+              />
             ) : null}
           </LayoutModuleGate>
         </section>
