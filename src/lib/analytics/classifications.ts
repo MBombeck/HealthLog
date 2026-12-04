@@ -410,6 +410,6 @@ export function getBpTargetsByAge(
   if (age < 65) {
     return { sysLow: 120, sysHigh: 129, diaLow: 70, diaHigh: 79 };
   }
-  // 65+ (both 65–79 and ≥80 have the same targets per ESH 2023)
+  // 65+ (80 and over keeps the 130–139 arm ESH 2023 accepts when tolerated)
   return { sysLow: 130, sysHigh: 139, diaLow: 70, diaHigh: 79 };
 }

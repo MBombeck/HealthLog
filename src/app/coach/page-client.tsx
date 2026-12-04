@@ -211,8 +211,7 @@ function CoachPageBody() {
       // turn is created + sent through the hardened fenced document endpoint.
       initialDocumentId={seedDocumentId}
       initialWorkoutId={seedWorkoutId}
-      // 2026-07-17 UX-flows audit/F4-1/F6-1 — seed the scope/prefill a
-      // cross-surface hand-off carried in the URL.
+      // Seed the scope/prefill a cross-surface hand-off carried in the URL.
       launchScope={launchScope}
       prefill={seedPrefill}
       // Default is the new-chat hero; resume most-recent only for the

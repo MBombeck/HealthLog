@@ -4048,7 +4048,7 @@
     "emptyState": {
       "bloodPressure": {
         "title": "Nessuna misurazione della pressione",
-        "description": "Registra una misurazione e qui appariranno l'andamento, la percentuale in target e la classificazione OMS.",
+        "description": "Registra una misurazione e qui appariranno l'andamento, la percentuale in target e la classificazione ESH.",
         "cta": "Registra pressione",
         "coachPrefill": "Non ho ancora registrato la pressione arteriosa. Perché è importante e cosa dovrei sapere prima di iniziare?"
       },

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { AiScreen } from "@/components/onboarding/ai-screen";
 import { AreasScreen } from "@/components/onboarding/areas-screen";
@@ -36,8 +36,11 @@ import {
  * jumping ahead bounces to the screen the flow owes, and a screen this flow
  * does not contain bounces the same way. Everything lives under
  * `/onboarding/`, which is what the proxy's first-run redirect lets through.
+ *
+ * A slug that is not a step (a retired one such as `imports` or
+ * `measurement`, from a tab left open across an update) redirects to
+ * `/onboarding`, which resumes the flow where it stands, instead of a 404.
  */
-export const dynamicParams = false;
 
 export function generateStaticParams() {
   return PERSON_SCREEN_IDS.map((step) => ({ step }));
@@ -61,7 +64,7 @@ export async function generateMetadata({
 
 export default async function OnboardingStepPage({ params }: PageProps) {
   const { step } = await params;
-  if (!isPersonScreenId(step)) notFound();
+  if (!isPersonScreenId(step)) redirect("/onboarding");
 
   const flow = await loadOnboardingFlowState();
   if (!flow) redirect("/auth/login");

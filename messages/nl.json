@@ -4048,7 +4048,7 @@
     "emptyState": {
       "bloodPressure": {
         "title": "Nog geen bloeddrukmetingen",
-        "description": "Leg een bloeddrukmeting vast, dan verschijnen hier de trendgrafiek, het aandeel binnen het bereik en de WHO-classificatie.",
+        "description": "Leg een bloeddrukmeting vast, dan verschijnen hier de trendgrafiek, het aandeel binnen het bereik en de ESH-classificatie.",
         "cta": "Bloeddruk vastleggen",
         "coachPrefill": "Ik heb nog geen bloeddruk vastgelegd. Waarom is die belangrijk, en wat moet ik weten voordat ik begin?"
       },

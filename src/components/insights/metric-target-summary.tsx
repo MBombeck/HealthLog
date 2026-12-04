@@ -97,8 +97,13 @@ interface TargetsResponse {
 /**
  * Map each insights category slug to the target `type` the route emits.
  * Slugs without a numeric target (HRV, oxygen saturation, body
- * temperature, active energy, workouts, resting HR) are absent — the
+ * temperature, active energy, workouts, raw pulse) are absent — the
  * component renders nothing for them, so the sub-page collapses cleanly.
+ *
+ * The `PULSE` card carries the resting pulse (its label says so and its
+ * band is the CDC/NCHS resting percentile), so it belongs to the resting
+ * pulse page. On the raw pulse page, which charts every reading including
+ * workouts, its current value is a different number from the page's own.
  *
  * Blood glucose is the one slug that fans out to several target types:
  * the route emits one card per logged context, so the summary renders a
@@ -108,7 +113,7 @@ const SLUG_TO_TARGET_TYPE: Record<string, string> = {
   "blood-pressure": "BLOOD_PRESSURE",
   weight: "WEIGHT",
   bmi: "BMI",
-  pulse: "PULSE",
+  "resting-pulse": "PULSE",
   sleep: "SLEEP_DURATION",
   mood: "MOOD_SCORE",
   medications: "MEDICATION_COMPLIANCE",
