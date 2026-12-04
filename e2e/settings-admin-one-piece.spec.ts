@@ -198,7 +198,12 @@ async function measureHeader(
  */
 async function measureCards(page: import("@playwright/test").Page) {
   return page.evaluate(() => {
-    const out: { gap: number; bodyInset: number; rows: boolean }[] = [];
+    const out: {
+      title: string;
+      gap: number;
+      bodyInset: number;
+      rows: boolean;
+    }[] = [];
     for (const card of document.querySelectorAll('[data-slot="card"]')) {
       const header = card.querySelector(":scope > header");
       if (!header) continue;
@@ -238,6 +243,7 @@ async function measureCards(page: import("@playwright/test").Page) {
           next.matches('[data-slot="list-group"], details[data-fold]')) &&
         parseFloat(getComputedStyle(next).borderTopWidth) > 0;
       out.push({
+        title: (header.textContent ?? "").trim().slice(0, 40),
         gap:
           next.getBoundingClientRect().top -
           header.getBoundingClientRect().bottom,
@@ -504,6 +510,11 @@ for (const locale of ["en", "de"] as const) {
         for (const card of await measureCards(page)) {
           (card.rows ? rowGaps : gaps).push(card.gap);
           insets.push(card.bodyInset);
+          if (Math.abs(card.bodyInset) > TOLERANCE) {
+            console.log(
+              `[${locale}] off the card edge: ${route} "${card.title}" ${card.bodyInset.toFixed(1)}px`,
+            );
+          }
         }
       }
 
