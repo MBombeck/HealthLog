@@ -15,16 +15,45 @@
  * (`settings-module:<id>`), fail-open like the rest of Settings.
  */
 
+import dynamic from "next/dynamic";
 import { ArrowUpDown } from "lucide-react";
 
-import { LabsModuleSettings } from "@/components/labs/labs-settings";
-import { InjectionSitesCard } from "@/components/settings/injection-sites-card";
-import { MedicineRegistryCard } from "@/components/settings/medicine-registry-card";
-import { MoodSection } from "@/components/settings/mood-section";
 import { SettingsLinkRowsCard } from "@/components/settings/_link-rows-card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslations } from "@/lib/i18n/context";
 import type { ModuleSettingsPageId } from "./module-settings-page-ids";
+
+/** A card's place while its chunk loads. */
+function CardLoading() {
+  return <Skeleton className="h-64 w-full rounded-xl" />;
+}
+
+// One module's page shows one module's cards, so each set is a chunk of its
+// own instead of all three on every module page's first load.
+const LabsModuleSettings = dynamic(
+  () =>
+    import("@/components/labs/labs-settings").then((m) => m.LabsModuleSettings),
+  { loading: CardLoading },
+);
+const InjectionSitesCard = dynamic(
+  () =>
+    import("@/components/settings/injection-sites-card").then(
+      (m) => m.InjectionSitesCard,
+    ),
+  { loading: CardLoading },
+);
+const MedicineRegistryCard = dynamic(
+  () =>
+    import("@/components/settings/medicine-registry-card").then(
+      (m) => m.MedicineRegistryCard,
+    ),
+  { loading: CardLoading },
+);
+const MoodSection = dynamic(
+  () => import("@/components/settings/mood-section").then((m) => m.MoodSection),
+  { loading: CardLoading },
+);
 
 /** The row pointing at the module's order-and-view page under Arrangement. */
 function ArrangementLinkCard({ id }: { id: ModuleSettingsPageId }) {
