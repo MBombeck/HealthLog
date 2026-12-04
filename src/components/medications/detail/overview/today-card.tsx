@@ -339,18 +339,9 @@ function TodayActions({
   const extra = takeSlot?.binding === "extra";
   return (
     <div className="space-y-2">
-      {/* An extra take is named by its button ("Take extra") and confirmed
-          by its toast; the early hint stays, it prevents a double dose. */}
-      {!extra && takeSlot?.earlyFrom ? (
-        <p
-          className="text-muted-foreground text-xs"
-          data-slot="medication-intake-early"
-        >
-          {t("medications.dose.earlyHint", {
-            time: fmt.time(takeSlot.earlyFrom),
-          })}
-        </p>
-      ) : null}
+      {/* An extra take is named by its button ("Take extra"); an early take
+          reads "Take" like a due one, and its toast names the dose it
+          counted for, as on the cards. */}
       {snooze?.snoozedUntil ? (
         <p
           className="text-muted-foreground flex items-center gap-1.5 text-xs"
