@@ -26,6 +26,10 @@ import { SHARED_ICONS } from "@/components/layout/destination-icons/shared";
 import { PageHeader } from "@/components/ui/page-header";
 import { SubNavLink, SubNavRow } from "@/components/ui/sub-nav";
 import { SUB_SHELL_GRID_FLOOR } from "@/components/layout/shell-metrics";
+import {
+  SUB_SHELL_NAV_CLASS,
+  useSubShellNavReveal,
+} from "@/components/layout/sub-shell-nav";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslations } from "@/lib/i18n/context";
 import { isAdminSectionSlug, type AdminSectionSlug } from "./section-slugs";
@@ -244,6 +248,7 @@ export function AdminShell({ active, title, children }: AdminShellProps) {
   const { t } = useTranslations();
   const { user } = useAuth();
   const activeSlug = deriveActiveSlug(pathname, active);
+  const navRef = useSubShellNavReveal(activeSlug);
   const isConfirmedAdmin = user?.role === "ADMIN";
   // Apply the existing fail-closed authorization predicate before grouping.
   // The filtered list is the only render source, so an unavailable item can
@@ -357,14 +362,14 @@ export function AdminShell({ active, title, children }: AdminShellProps) {
             to the full row height. A sticky CHILD inside a stretched grid
             item resolves its containing block to the stretched item, which
             in some engines lets the nav scroll away with the content rather
-            than pin. Sticking the grid item directly — sized to content and
-            offset `top-6` to clear the scroll viewport's padding — keeps the
-            nav fixed while only the content column scrolls. `max-h` +
-            `overflow-y-auto` let a long section list scroll within the
-            pinned panel on short viewports. */}
+            than pin. Sticking the grid item directly, sized to content,
+            keeps the nav fixed while only the content column scrolls. The
+            panel's height, its own scroll and its faded ends are
+            `SUB_SHELL_NAV_CLASS`. */}
         <aside
           aria-label={t("admin.shell.sectionsNav")}
-          className="no-scrollbar hidden max-h-[calc(100dvh-5.5rem-var(--floating-action-clearance))] overflow-y-auto md:sticky md:top-6 md:col-start-1 md:row-span-2 md:row-start-1 md:block md:self-start"
+          ref={navRef}
+          className={SUB_SHELL_NAV_CLASS}
         >
           <ul className="space-y-1">
             <li>

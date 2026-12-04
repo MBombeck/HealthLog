@@ -1,3 +1,4 @@
+import { SUB_SHELL_NAV_CLASS } from "@/components/layout/sub-shell-nav";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -76,8 +77,10 @@ describe("<AdminShell>", () => {
       "utf8",
     );
 
-    expect(source).toMatch(
-      /<aside[\s\S]*?md:sticky[\s\S]*?md:col-start-1[\s\S]*?md:row-start-1/,
+    // The panel's placement is one class shared with the Settings shell.
+    expect(source).toMatch(/<aside[\s\S]*?className=\{SUB_SHELL_NAV_CLASS\}/);
+    expect(SUB_SHELL_NAV_CLASS).toMatch(
+      /md:sticky[\s\S]*?md:col-start-1[\s\S]*?md:row-start-1/,
     );
     expect(source).not.toMatch(/<aside[\s\S]*?md:row-start-2/);
   });

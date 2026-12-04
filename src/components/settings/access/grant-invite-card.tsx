@@ -272,16 +272,6 @@ export function GrantInviteCard() {
                 capability={t("recordSharing.invite.scopeSomeCapability")}
               />
             </div>
-            {choice.mode === "unset" && (
-              // Nothing chosen: say what the two options decide, rather than
-              // sending a request or silently defaulting to the whole record.
-              <p
-                data-slot="grant-invite-scope-choose"
-                className="text-muted-foreground pl-1 text-xs"
-              >
-                {t("recordSharing.invite.scopeChooseHint")}
-              </p>
-            )}
             {choice.mode === "pick" && (
               <div data-slot="grant-invite-sections" className="space-y-3 pt-2">
                 {/* Both limits are stated ABOVE the checkboxes. A caveat under

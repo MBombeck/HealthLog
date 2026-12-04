@@ -322,7 +322,7 @@ function FitnessAgeTile({ read, isLoading }: TileProps) {
   return (
     <div data-slot="vitals-tile" data-metric="FITNESS_AGE" data-state="ok">
       <SparklineDeltaTile
-        label={t("measurements.typeVo2Max")}
+        label={metricName("VO2_MAX", t)}
         value={v.vo2Max}
         unit={unitLabel("VO2_MAX", t)}
         icon={Gauge}
@@ -363,7 +363,7 @@ function VascularAgeTile({ read, isLoading }: TileProps) {
       data-state="ok"
     >
       <SparklineDeltaTile
-        label={t("measurements.typeVascularAge")}
+        label={metricName("VASCULAR_AGE", t)}
         value={v.vascularAge}
         unit={unitLabel("VASCULAR_AGE", t)}
         icon={HeartPulse}
@@ -404,7 +404,7 @@ function HrvBalanceTile({ read, isLoading, headline }: TileProps) {
         metric="HRV_BALANCE"
         state="provisional"
         icon={HeartPulse}
-        title={t("measurements.typeHeartRateVariability")}
+        title={metricName("HEART_RATE_VARIABILITY", t)}
         messageSlot="vitals-tile-building"
         message={t("insights.derived.vitals.building", {
           count: data.coverage.historyDays,
@@ -419,7 +419,7 @@ function HrvBalanceTile({ read, isLoading, headline }: TileProps) {
   return (
     <div data-slot="vitals-tile" data-metric="HRV_BALANCE" data-state="ok">
       <SparklineDeltaTile
-        label={t("measurements.typeHeartRateVariability")}
+        label={metricName("HEART_RATE_VARIABILITY", t)}
         value={headline("HEART_RATE_VARIABILITY")}
         unit={unitLabel("HEART_RATE_VARIABILITY", t)}
         icon={HeartPulse}
@@ -445,7 +445,7 @@ function BmiTile({ read, isLoading }: TileProps) {
   return (
     <div data-slot="vitals-tile" data-metric="BMI" data-state="ok">
       <SparklineDeltaTile
-        label={t("measurements.typeBodyMassIndex")}
+        label={metricName("BODY_MASS_INDEX", t)}
         value={v.bmi}
         unit={unitLabel("BODY_MASS_INDEX", t)}
         icon={Scale}

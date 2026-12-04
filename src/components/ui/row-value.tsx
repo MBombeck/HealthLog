@@ -31,7 +31,7 @@ const GLYPH_SLOT = "flex size-8 shrink-0 items-center justify-center";
 
 /** Frameless field overrides for the date and time fields. */
 const FIELD = cn(
-  "h-9 min-h-9 sm:h-9 sm:min-h-9 border-transparent bg-transparent shadow-none ps-0 pe-0",
+  "h-9 min-h-9 sm:h-9 sm:min-h-9 border-transparent bg-transparent dark:bg-transparent shadow-none ps-0 pe-0",
   "[&_input]:text-right [&_input]:text-base pointer-fine:[&_input]:text-sm [&_input]:font-normal",
 );
 

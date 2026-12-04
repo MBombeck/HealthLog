@@ -6662,8 +6662,7 @@
           "statusText": "Notas de status",
           "workoutInsights": "Notas de treino",
           "reactionLines": "Reações a novas medições"
-        },
-        "tasksNeedChain": "Crie uma cadeia acima para dar a uma tarefa os próprios provedores."
+        }
       },
       "activeProviderHeading": "Provedor ativo",
       "activeProviderLabel": "Configurar um provedor",
@@ -6879,9 +6878,7 @@
         "limited": "Limitado pela administração do servidor.",
         "estimate": "cerca de {tokens, plural, one {# token} other {# tokens}} por dia, estimado",
         "measured": "Medido: {tokens, plural, one {# token} other {# tokens}} por dia {days, plural, one {no último # dia} other {nos últimos # dias}}, incluindo o Coach. Os valores por nível são estimativas.",
-        "noEstimate": "Uma estimativa por nível aparece após três dias de uso da IA.",
         "capped": "Você escolheu {choice}, que o servidor não permite no momento, então {level} se aplica. Sua escolha é mantida.",
-        "followsDefault": "Você segue o padrão do servidor ({level}).",
         "useDefault": "Usar o padrão do servidor ({level})",
         "saveError": "O nível não pôde ser salvo. Tente novamente."
       },
@@ -13668,7 +13665,7 @@
     },
     "invite": {
       "title": "Convidar alguém",
-      "needsAccount": "A pessoa precisa da própria conta HealthLog nesta instância e encontrará o convite em Configurações > Acesso compartilhado.",
+      "needsAccount": "Nada é enviado. A pessoa aceita em Configurações > Acesso compartilhado.",
       "identifierLabel": "Nome de usuário ou e-mail",
       "identifierPlaceholder": "O nome com que ela entra",
       "identifierHint": "Ela precisa de uma conta nesta instância. Convites não podem ser enviados a um e-mail que não se registrou.",
@@ -13692,7 +13689,6 @@
       "scopeAggregateNote": "A visão geral do painel, pontuação de saúde e resumo diário só aparecem quando o registro inteiro é compartilhado.",
       "scopeDocumentsNote": "Um documento pode conter qualquer coisa. Compartilhe apenas se ela puder ler tudo.",
       "scopeEmptyHint": "Escolha pelo menos uma seção, ou volte a compartilhar o registro inteiro.",
-      "scopeChooseHint": "Escolha se quer compartilhar o registro inteiro ou apenas seções selecionadas.",
       "expiresLabel": "O acesso termina em (opcional)",
       "expiresHint": "Deixe em branco para um acesso que dura até alguém encerrá-lo.",
       "submit": "Enviar convite",
@@ -14578,7 +14574,6 @@
       "allFew": "Mostrar tudo ({count})",
       "allOther": "Mostrar tudo ({count})",
       "fewer": "Mostrar menos",
-      "note": "Compilado das suas entradas, sem julgamento. Cada data abre o dia inteiro.",
       "report": "Relatório médico de {date} até hoje",
       "loadError": "Não foi possível carregar o que aconteceu desde a última consulta."
     },
