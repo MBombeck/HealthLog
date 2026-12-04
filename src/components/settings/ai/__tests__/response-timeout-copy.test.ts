@@ -51,19 +51,12 @@ describe("response-timeout copy", () => {
     (locale) => {
       const copy = aiCopy(locale);
       const placeholder = copy.responseTimeoutPlaceholder;
-      const body = copy.responseTimeoutBody;
       expect(placeholder).toContain("{seconds}");
-      expect(body).toContain("{seconds}");
-      expect(body).toContain("{briefingSeconds}");
       // No literal number outside the placeholders: a hardcoded one would drift.
       expect(placeholder.replace(/\{\w+\}/g, "")).not.toMatch(/\d/);
-      expect(body.replace(/\{\w+\}/g, "")).not.toMatch(/\d/);
 
       expect(render(placeholder)).toContain(
         String(PROVIDER_DEFAULT_TIMEOUT_MS / 1000),
-      );
-      expect(render(body)).toContain(
-        String(AI_BUDGETS.comprehensive.timeoutMs! / 1000),
       );
     },
   );

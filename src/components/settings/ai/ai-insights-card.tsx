@@ -158,7 +158,7 @@ export function AiInsightsCard({
   // its own Settings card now, each with one action row at its foot
   // (design standards §12/§13).
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SettingsCard data-slot="ai-provider-card">
         <SettingsCardHeader
           anchor="ai-provider"

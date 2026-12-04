@@ -107,7 +107,7 @@ export function ReportVisitOffer({
   return (
     <div
       data-slot="report-visit-offer"
-      className="border-border flex flex-wrap items-center gap-2 rounded-lg border p-3"
+      className="flex flex-wrap items-center gap-2"
     >
       {/* Content, not meta: it is the offer, and it names its own source. On
           a phone the sentence takes the full row and the two buttons wrap
@@ -140,7 +140,7 @@ export function ReportVisitOffer({
         type="button"
         variant="outline"
         size="sm"
-        className="ml-auto min-h-11 sm:ml-0 sm:min-h-9"
+        className="ml-auto sm:ml-0"
         data-slot="report-visit-offer-apply"
         onClick={() => onUseVisitWindow(visitReportWindow(next, timeZone))}
       >
@@ -150,7 +150,7 @@ export function ReportVisitOffer({
         type="button"
         variant="ghost"
         size="icon"
-        className="size-11 shrink-0 sm:size-9"
+        className="shrink-0"
         aria-label={t("common.dismiss")}
         onClick={() => setDismissed(true)}
       >

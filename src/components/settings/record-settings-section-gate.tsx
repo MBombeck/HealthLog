@@ -158,7 +158,7 @@ export function RecordSettingsSectionGate({
       typeof mapped === "string" ? [mapped] : mapped
     ) as readonly ManagedSettingsFamily[];
     return (
-      <div className="space-y-6">
+      <div className="space-y-4">
         {families.map((family) => (
           <ManagedRecordSettingsSection key={family} family={family} />
         ))}

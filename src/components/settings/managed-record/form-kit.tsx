@@ -107,16 +107,17 @@ export function ManagedSwitchRow({
   const id = `managed-switch-${name}`;
   const [on, setOn] = useState(defaultChecked);
   return (
-    <>
-      <SwitchRow
-        id={id}
-        label={label}
-        checked={on}
-        onCheckedChange={setOn}
-        disabled={disabled}
-        className={className}
-      />
+    <SwitchRow
+      id={id}
+      label={label}
+      checked={on}
+      onCheckedChange={setOn}
+      disabled={disabled}
+      className={className}
+    >
+      {/* Inside the row, so a list of these has no stray sibling between
+          its rows. */}
       <input name={name} type="hidden" value={on ? "on" : "off"} />
-    </>
+    </SwitchRow>
   );
 }

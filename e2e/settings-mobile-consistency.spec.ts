@@ -56,9 +56,17 @@ test.describe("Settings mobile consistency (Pixel 5)", () => {
             // overlay sits inside the wrapper's border (≈42px). Measure the
             // wrapper for any input inside one so the target-size reflects the
             // real affordance, not the inner content box.
-            const wrapper = el.closest(
-              '[data-slot="date-field"],[data-slot="date-time-field"]',
-            );
+            // A select that is a row's value (`RowValueSelect`) is frameless
+            // and 36 px inside a 56 px row; the row is what the finger meets,
+            // so the row is measured and has to reach the 44 px floor.
+            const row = el.closest('[data-slot="row-value"]')
+              ? el.closest("[data-setting-row]")
+              : null;
+            const wrapper =
+              row ??
+              el.closest(
+                '[data-slot="date-field"],[data-slot="date-time-field"]',
+              );
             const measured = wrapper ?? el;
             const rect = measured.getBoundingClientRect();
             const style = getComputedStyle(el);
@@ -67,6 +75,7 @@ test.describe("Settings mobile consistency (Pixel 5)", () => {
               tag: el.tagName,
               type: el.getAttribute("type") || "",
               height: Math.round(rect.height),
+              inRow: row !== null,
               width: Math.round(rect.width),
               hidden:
                 el.classList.contains("sr-only") ||
@@ -89,7 +98,9 @@ test.describe("Settings mobile consistency (Pixel 5)", () => {
 
     expect(formInputs.length).toBeGreaterThan(0);
     for (const inp of formInputs) {
-      expect.soft(inp.height, `${inp.tag}#${inp.id} (${inp.type})`).toBe(44);
+      const label = `${inp.tag}#${inp.id} (${inp.type})`;
+      if (inp.inRow) expect.soft(inp.height, label).toBeGreaterThanOrEqual(44);
+      else expect.soft(inp.height, label).toBe(44);
     }
   });
 

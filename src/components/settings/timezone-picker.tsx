@@ -41,22 +41,17 @@ export interface TimezonePickerProps {
   onChange: (next: string) => void;
   /** Render-only id for the label association. */
   id?: string;
-  /** Optional override of the hint copy under the picker. */
-  hint?: string;
 }
 
 export function TimezonePicker({
   value,
   onChange,
   id = "timezone",
-  hint,
 }: TimezonePickerProps) {
   const { t } = useTranslations();
   // `listSupportedTimezones()` is engine-side; memoise so the list
   // isn't reconstructed on every render.
   const zones = useMemo(() => listSupportedTimezones(), []);
-
-  const labelHint = hint ?? t("settings.timezoneHint");
 
   if (zones.length === 0) {
     // Older engine — free-text fallback.
@@ -69,7 +64,6 @@ export function TimezonePicker({
           placeholder={DEFAULT_TIMEZONE}
           autoComplete="off"
         />
-        <p className="text-muted-foreground text-xs">{labelHint}</p>
       </FieldGroup>
     );
   }
@@ -93,7 +87,6 @@ export function TimezonePicker({
           </option>
         ))}
       </NativeSelect>
-      <p className="text-muted-foreground text-xs">{labelHint}</p>
     </FieldGroup>
   );
 }

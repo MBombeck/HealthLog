@@ -97,7 +97,7 @@ export function CentralCodexSwitch({
         <div
           data-slot="central-codex-confirm"
           role="note"
-          className="border-border space-y-3 rounded-lg border border-dashed px-3 py-2.5"
+          className="space-y-3"
         >
           <div className="flex items-start gap-2 text-sm">
             <ShieldAlert

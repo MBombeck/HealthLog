@@ -368,12 +368,7 @@ export function AppleHealthCard({ enabled }: { enabled: boolean }) {
   const connected = isError || health !== null;
 
   const importLink = (
-    <Button
-      asChild
-      variant="outline"
-      size="sm"
-      className="min-h-11 w-full sm:min-h-9 sm:w-auto"
-    >
+    <Button asChild variant="outline" size="sm">
       <Link
         href="/settings/export#settings-section-import-title"
         data-testid="apple-health-import-link"
@@ -395,19 +390,14 @@ export function AppleHealthCard({ enabled }: { enabled: boolean }) {
       health={health}
       appleHealth
       setup={
-        <div className="space-y-3">
-          <div className="space-y-2">
-            <h3 className="text-muted-foreground text-xs font-medium">
-              {t("settings.appleHealth.setupTitle")}
-            </h3>
-            <ol className="list-decimal space-y-2 pl-5 text-sm">
-              <li>{t("settings.appleHealth.permissionStep")}</li>
-              <li>{t("settings.appleHealth.backgroundStep")}</li>
-            </ol>
-          </div>
-          <p className="text-muted-foreground text-xs">
-            {t("settings.appleHealth.importNote")}
-          </p>
+        <div className="space-y-2">
+          <h3 className="text-muted-foreground text-xs font-medium">
+            {t("settings.appleHealth.setupTitle")}
+          </h3>
+          <ol className="list-decimal space-y-2 pl-5 text-sm">
+            <li>{t("settings.appleHealth.permissionStep")}</li>
+            <li>{t("settings.appleHealth.backgroundStep")}</li>
+          </ol>
         </div>
       }
       connectAction={importLink}

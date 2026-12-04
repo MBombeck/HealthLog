@@ -48,11 +48,9 @@ describe("<FitImportSource>", () => {
     expect(html).toMatch(/<input[^>]*type="file"[^>]*multiple/);
   });
 
-  it("keeps the step, the steps and the GPS note off the page", () => {
+  it("keeps the step and the description off the page", () => {
     expect(html).not.toContain("data-import-picker");
     expect(html).not.toContain(fit.description);
-    expect(html).not.toContain(fit.steps.garmin);
-    expect(html).not.toContain(fit.privacyNote);
     expect(html).not.toContain("data-fold");
   });
 });

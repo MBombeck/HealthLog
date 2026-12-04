@@ -203,9 +203,6 @@ export function OpenAIProviderForm({
               onChange={(e) => setBaseUrl(e.target.value)}
               placeholder={t("settings.ai.openai.baseUrlPlaceholder")}
             />
-            <p className="text-muted-foreground text-xs">
-              {t("settings.ai.openai.baseUrlHelp")}
-            </p>
           </div>
         )}
       </div>

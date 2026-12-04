@@ -92,7 +92,6 @@ export function MeasurementMaintenanceCard() {
     <SettingsCardHeader
       icon={Database}
       title={t("admin.section.maintenance.title")}
-      description={t("admin.section.maintenance.description")}
     />
   );
 
@@ -114,8 +113,6 @@ export function MeasurementMaintenanceCard() {
   return (
     <SettingsCard data-testid="admin-measurement-maintenance">
       {header}
-      <p className="text-sm">{t("admin.section.maintenance.body")}</p>
-
       {s?.sizes ? (
         <div className="grid gap-3 sm:grid-cols-2">
           <StatTile

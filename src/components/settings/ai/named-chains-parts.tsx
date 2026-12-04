@@ -183,13 +183,7 @@ function AddEntry({
           </option>
         ))}
       </NativeSelect>
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        className="min-h-11 sm:min-h-9"
-        onClick={() => onAdd(value)}
-      >
+      <Button type="button" variant="outline" onClick={() => onAdd(value)}>
         <PlusCircle className="h-4 w-4" />
         {t("settings.ai.providerChain.addProvider")}
       </Button>
@@ -299,12 +293,6 @@ export function ChainTile({
         ))}
       </ol>
 
-      {chain.entries.length === 1 && (
-        <p className="text-muted-foreground text-xs">
-          {t("settings.ai.namedChains.bindingHint")}
-        </p>
-      )}
-
       <AddEntry
         options={addable}
         onAdd={(type) => setEntries([...chain.entries, type])}
@@ -335,14 +323,9 @@ export function TaskList({
   const { t } = useTranslations();
   return (
     <>
-      <div className="space-y-1">
-        <h3 className="text-sm font-semibold">
-          {t("settings.ai.namedChains.tasksHeading")}
-        </h3>
-        <p className="text-muted-foreground text-xs">
-          {t("settings.ai.namedChains.tasksHint")}
-        </p>
-      </div>
+      <h3 className="text-sm font-semibold">
+        {t("settings.ai.namedChains.tasksHeading")}
+      </h3>
       {chains.length === 0 ? (
         <p
           className="text-muted-foreground text-xs"

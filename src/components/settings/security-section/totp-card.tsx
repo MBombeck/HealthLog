@@ -281,7 +281,6 @@ export function TotpCard({
         anchor="two-factor"
         icon={Smartphone}
         title={t("settings.security.totp.title")}
-        description={t("settings.security.totp.description")}
         status={<StatusChip tone={enabled ? "active" : "off"} />}
       />
 
@@ -396,7 +395,6 @@ export function TotpCard({
                 <Button
                   type="submit"
                   data-testid="totp-confirm-submit"
-                  className="min-h-11 sm:min-h-9"
                   disabled={confirm.isPending || code.length !== 6}
                 >
                   {confirm.isPending && (

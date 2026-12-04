@@ -59,7 +59,7 @@ export function AdvancedSection() {
   // only as the first-time auto-start after onboarding. This page is the
   // data/account destructive controls.
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <DataResetCard />
       <AccountDeleteCard />
     </div>

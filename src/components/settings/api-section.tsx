@@ -104,7 +104,7 @@ function scopeLabel(
 export function ApiSection() {
   const search = useUrlSearch();
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <TokensCard />
       <ApiAddressCard />
       <NewTokenSheet
@@ -154,7 +154,7 @@ function TokensCard() {
         anchor="api-tokens"
         icon={KeyRound}
         title={t("settings.tokenList.title")}
-        className="px-4 py-4 md:px-6"
+        rows
       />
       {isError ? (
         <div className="border-t px-4 py-4 md:px-6">
@@ -178,7 +178,6 @@ function TokensCard() {
                 type="button"
                 variant="outline"
                 size="sm"
-                className="min-h-11 sm:min-h-9"
                 onClick={() => openNewToken(true)}
               >
                 {t("settings.tokenList.newToken")}
@@ -398,7 +397,7 @@ function ApiAddressCard() {
         anchor="api-address"
         icon={Braces}
         title={t("settings.tokenList.api.title")}
-        className="px-4 py-4 md:px-6"
+        rows
       />
       <div className="flex min-h-14 items-center gap-3 border-t px-4 py-2 md:px-6">
         <span className="shrink-0 text-sm font-medium">
@@ -420,12 +419,7 @@ function ApiAddressCard() {
         <span className="min-w-0 flex-1 text-sm font-medium">
           {t("settings.tokenList.api.endpoints")}
         </span>
-        <Button
-          asChild
-          variant="outline"
-          size="sm"
-          className="min-h-11 sm:min-h-9"
-        >
+        <Button asChild variant="outline" size="sm">
           <a href={API_REFERENCE_URL} target="_blank" rel="noopener noreferrer">
             {t("settings.tokenList.api.openReference")}
             <ExternalLink className="size-3.5" aria-hidden="true" />

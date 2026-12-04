@@ -238,7 +238,11 @@ function anchorIsRendered(entries: string[], anchor: string): boolean {
     seen.add(file);
     const text = readFileSync(file, "utf8");
     if (pattern.test(text)) return true;
-    for (const m of text.matchAll(/from\s+"((?:@\/components\/|\.)[^"]+)"/g)) {
+    // Static imports and the on-demand ones (`import("...")` in a
+    // `dynamic()` loader): a card loaded on demand still renders its anchor.
+    for (const m of text.matchAll(
+      /(?:from\s+|import\(\s*)"((?:@\/components\/|\.)[^"]+)"/g,
+    )) {
       const next = resolveModule(m[1]!, file);
       if (next && !seen.has(next)) queue.push(next);
     }

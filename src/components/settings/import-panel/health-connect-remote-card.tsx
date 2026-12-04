@@ -164,7 +164,6 @@ export function HealthConnectRemoteCard() {
       anchor="import-health-connect-remote"
       icon={CloudDownload}
       title={t(`${k}.title`)}
-      description={t(`${k}.description`)}
       foldLabel={t("settings.integrationCard.setUp")}
       status={
         state.data ? (
@@ -224,9 +223,6 @@ export function HealthConnectRemoteCard() {
             checked={enabled ?? source?.enabled ?? true}
             onCheckedChange={setEnabled}
           />
-          <p className="text-muted-foreground text-xs">
-            {t(`${k}.privacyNote`)}
-          </p>
           {source?.lastAttemptAt && (
             <p className="text-foreground text-xs" data-testid="hc-remote-last">
               {t(`${k}.lastAttempt`, {

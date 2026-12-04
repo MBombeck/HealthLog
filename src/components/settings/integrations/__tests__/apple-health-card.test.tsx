@@ -237,7 +237,6 @@ describe("<AppleHealthCard>", () => {
       "setupTitle",
       "permissionStep",
       "backgroundStep",
-      "importNote",
       "importAction",
     ] as const;
 

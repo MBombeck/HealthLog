@@ -127,11 +127,9 @@ export function AiServerKeySection() {
             originsInUse={settings.legacyPrivateHostGrant.originsInUse}
           />
         ) : null}
-        <div className="space-y-2 text-sm">
-          <p>{t("admin.aiServerKey.byokHint")}</p>
-          <p>{t("admin.aiServerKey.consentHint")}</p>
-          <p>{t("admin.aiServerKey.baseUrlHint")}</p>
-        </div>
+
+        {/* The format the base URL field takes: which URL selects which API. */}
+        <p className="text-sm">{t("admin.aiServerKey.baseUrlHint")}</p>
 
         <div className="space-y-1.5">
           <Label htmlFor="admin-ai-server-key-input">
@@ -221,7 +219,7 @@ function LegacyPrivateHostNotice({ originsInUse }: { originsInUse: string[] }) {
     <div
       role="status"
       data-slot="admin-ai-legacy-private-hosts"
-      className="border-warning/40 bg-warning/10 rounded-md border px-3 py-2 text-sm"
+      className="border-warning/40 bg-warning/10 rounded-md border-l-4 p-3 text-sm"
     >
       <div className="flex items-start gap-2">
         <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />

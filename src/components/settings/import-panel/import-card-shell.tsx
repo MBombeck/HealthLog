@@ -8,7 +8,6 @@ import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/disclosure";
 import { FileInput } from "@/components/ui/file-picker";
-import { InfoPopover } from "@/components/ui/info-popover";
 import { ListItem } from "@/components/ui/list-row";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
@@ -102,7 +101,6 @@ export function ImportSource({
   anchor,
   icon,
   title,
-  info,
   meta,
   status = null,
   open,
@@ -119,8 +117,6 @@ export function ImportSource({
   anchor: string;
   icon: LucideIcon;
   title: string;
-  /** The (i) after the sheet's title: what the source is, how to get the file. */
-  info?: readonly string[];
   /** The row's one meta line: format and limit, or the last result. */
   meta: React.ReactNode;
   status?: SourceRowStatus;
@@ -210,18 +206,7 @@ export function ImportSource({
         open={open}
         onOpenChange={onOpenChange}
         contentWidth="lg"
-        title={
-          info && info.length > 0 ? (
-            <>
-              {title}{" "}
-              <span className="align-middle">
-                <ImportInfo lines={info} />
-              </span>
-            </>
-          ) : (
-            title
-          )
-        }
+        title={title}
         footer={footer}
       >
         <div data-testid={`${testId}-sheet`} className="space-y-4">
@@ -242,7 +227,6 @@ export function ImportCardShell({
   anchor,
   icon: Icon,
   title,
-  description,
   foldLabel,
   status,
   children,
@@ -251,7 +235,6 @@ export function ImportCardShell({
   anchor: string;
   icon: LucideIcon;
   title: string;
-  description?: string;
   foldLabel?: string;
   /** A `StatusChip` for a card that is a connection (the remote folder). */
   status?: React.ReactNode;
@@ -267,18 +250,7 @@ export function ImportCardShell({
       <SettingsCardHeader
         anchor={anchor}
         icon={Icon}
-        title={
-          description ? (
-            <>
-              {title}{" "}
-              <span className="align-middle">
-                <ImportInfo lines={[description]} />
-              </span>
-            </>
-          ) : (
-            title
-          )
-        }
+        title={title}
         status={status}
         className="p-4 md:p-6"
       />
@@ -290,23 +262,6 @@ export function ImportCardShell({
         <div className="flex flex-col gap-3 pb-4">{children}</div>
       </Disclosure>
     </SettingsCard>
-  );
-}
-
-/**
- * The (i) beside a sheet's title: what the source is for and how to get the
- * file, one line each.
- */
-export function ImportInfo({ lines }: { lines: readonly string[] }) {
-  return (
-    <InfoPopover
-      align="start"
-      content={lines.map((line) => (
-        <span key={line} className="block">
-          {line}
-        </span>
-      ))}
-    />
   );
 }
 

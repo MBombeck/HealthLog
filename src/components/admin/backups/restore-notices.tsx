@@ -194,7 +194,7 @@ export function RestoreRefusalNotice({
     <div
       role="alert"
       data-slot="restore-refusal-notice"
-      className="border-destructive/40 bg-destructive/10 rounded-md border px-3 py-2 text-sm"
+      className="border-destructive/40 bg-destructive/10 rounded-md border-l-4 p-3 text-sm"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-start gap-2">
@@ -221,12 +221,7 @@ export function RestoreRefusalNotice({
             </p>
           </div>
         </div>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={onDismiss}
-          className="min-h-11"
-        >
+        <Button size="sm" variant="ghost" onClick={onDismiss}>
           {t("common.dismiss")}
         </Button>
       </div>
@@ -259,7 +254,7 @@ export function RestoreSkipReport({
     <div
       role="status"
       data-slot="restore-skip-report"
-      className="border-warning/40 bg-warning/10 rounded-md border px-3 py-2 text-sm"
+      className="border-warning/40 bg-warning/10 rounded-md border-l-4 p-3 text-sm"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-start gap-2">
@@ -292,12 +287,7 @@ export function RestoreSkipReport({
             </ul>
           </div>
         </div>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={onDismiss}
-          className="min-h-11"
-        >
+        <Button size="sm" variant="ghost" onClick={onDismiss}>
           {t("common.dismiss")}
         </Button>
       </div>
@@ -333,7 +323,7 @@ export function ScheduleHealthNotice({
     <div
       role="alert"
       data-slot="backup-schedule-notice"
-      className="border-destructive/40 bg-destructive/10 rounded-md border px-3 py-2 text-sm"
+      className="border-destructive/40 bg-destructive/10 rounded-md border-l-4 p-3 text-sm"
     >
       <div className="flex items-start gap-2">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

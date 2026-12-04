@@ -14,7 +14,7 @@ import { IllnessSettings } from "@/components/illness/illness-settings";
 
 export function IllnessSection() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <IllnessSettings />
     </div>
   );

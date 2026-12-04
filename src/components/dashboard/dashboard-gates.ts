@@ -11,7 +11,10 @@ import {
   GLUCOSE_CONTEXT_BUCKETS,
   type GlucoseContextBucket,
 } from "@/lib/glucose";
-import type { DashboardLayout } from "@/lib/dashboard-layout";
+import type {
+  DashboardLayout,
+  DashboardWidgetId,
+} from "@/lib/dashboard-layout";
 import {
   isTileChoiceDeliberate,
   MAX_DEFAULT_TILES,
@@ -70,12 +73,14 @@ export function resolveConfiguredTileCount(layout: DashboardLayout): number {
 }
 
 /**
- * v1.16.8 — widget ids with a chart-row surface on the web dashboard,
- * mirrored from the `charts[]` entries below. The achievements +
- * recent-workouts cards stay out: they self-skeleton, carry no
- * chart-shaped footprint, and gate on `layoutResolved`.
+ * Widget ids with a chart-row card on the web dashboard: exactly the
+ * `widget` of every `CHART_TILES` entry in `tiles/chart-tiles.tsx`
+ * (`chart-capable-widget-ids-guard.test.ts` pins the equality). The chart
+ * flag (`visible`) of any other widget is read by nothing, so Settings
+ * offers the chart switch only for these ids and the dashboard reads the
+ * same list; the native client never draws a chart from the flag.
  */
-const CHART_CAPABLE_WIDGET_IDS = new Set<string>([
+export const CHART_CAPABLE_WIDGET_IDS = [
   "weight",
   "bp",
   "pulse",
@@ -84,8 +89,30 @@ const CHART_CAPABLE_WIDGET_IDS = new Set<string>([
   "sleep",
   "steps",
   "medications",
-  // v1.18.2 — Vorsorge preventive-care summary card (chart-row only).
   "vorsorge",
+  "achievements",
+  "recentWorkouts",
+] as const satisfies readonly DashboardWidgetId[];
+
+export type ChartCapableWidgetId = (typeof CHART_CAPABLE_WIDGET_IDS)[number];
+
+const CHART_CAPABLE_WIDGET_ID_SET: ReadonlySet<string> = new Set(
+  CHART_CAPABLE_WIDGET_IDS,
+);
+
+/** Whether the widget has a chart-row card, so its chart switch does something. */
+export function isChartCapableWidget(id: string): boolean {
+  return CHART_CAPABLE_WIDGET_ID_SET.has(id);
+}
+
+/**
+ * Chart-row cards left out of the loading reservation: they skeleton
+ * themselves, carry no chart-shaped footprint, and gate on
+ * `layoutResolved`.
+ */
+const SELF_RESERVING_CHART_WIDGET_IDS: ReadonlySet<string> = new Set([
+  "achievements",
+  "recentWorkouts",
 ]);
 
 /**
@@ -104,7 +131,8 @@ export function resolveChartRowPlaceholderCount(
 ): number {
   let count = 0;
   for (const widget of layout.widgets) {
-    if (!CHART_CAPABLE_WIDGET_IDS.has(widget.id)) continue;
+    if (!isChartCapableWidget(widget.id)) continue;
+    if (SELF_RESERVING_CHART_WIDGET_IDS.has(widget.id)) continue;
     if (!widget.visible) continue;
     count += 1;
     if (widget.id === "weight" && opts?.hasHeightCm) count += 1;

@@ -151,7 +151,6 @@ describe("a row label has no colon", () => {
     "coachNudges.reminderSurfacedLeadOne",
     "coachNudges.reminderSurfacedLeadMany",
     "labs.merge.aliasesAdded",
-    "sourceProvenance.settingsHint",
     "recordImport.markersMatched",
     "recordImport.markersCreated",
     "seizures.report.markersTitle",

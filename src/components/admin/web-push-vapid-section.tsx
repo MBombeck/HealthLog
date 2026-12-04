@@ -122,7 +122,6 @@ export function WebPushVapidSection() {
       <SettingsCardHeader
         icon={BellRing}
         title={t("admin.webPushVapidTitle")}
-        description={t("admin.webPushVapidDescription")}
         status={configured ? <StatusChip tone="active" /> : null}
       />
 

@@ -30,7 +30,7 @@ function SectionLoading() {
   // The settings card shell itself, so the section does not move when the
   // real cards arrive (UI standards §13: a loading state paints the card).
   return (
-    <div className="space-y-6" data-slot="settings-section-loading">
+    <div className="space-y-4" data-slot="settings-section-loading">
       <SettingsCard data-slot="settings-section-loading-card">
         <Skeleton className="h-6 w-40" />
         <Skeleton className="h-4 w-full max-w-md" />
