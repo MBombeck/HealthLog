@@ -439,16 +439,19 @@ test.describe("layout at 1440 px", () => {
     expect([...seen].sort()).toEqual(["card-grid", "card-grid-2"]);
   });
 
-  test("a grid of cards is never one column wide", async ({ page }) => {
-    // The check above only measures grids that carry `card-grid`. A grid
-    // whose column class is misspelt, or names a utility that no longer
-    // exists, carries neither and has no columns at all: its cards stand in
-    // one full-width stack. That is how the questionnaire cards looked for
-    // months. So this one starts from the layout instead of the class: any
-    // grid on these pages holding two or more cards has two or more columns.
-    const stacked: string[] = [];
-    const columns = new Map<string, number>();
-    for (const path of ONE_COLUMN_GRID_PATHS) {
+  // The check above only measures grids that carry `card-grid`. A grid
+  // whose column class is misspelt, or names a utility that no longer
+  // exists, carries neither and has no columns at all: its cards stand in
+  // one full-width stack. That is how the questionnaire cards looked for
+  // months. So this one starts from the layout instead of the class: any
+  // grid on these pages holding two or more cards has two or more columns.
+  // One test per page, so each page has its own time budget and a failure
+  // names the page.
+  for (const path of ONE_COLUMN_GRID_PATHS) {
+    test(`a grid of cards is never one column wide: ${path}`, async ({
+      page,
+    }) => {
+      const stacked: string[] = [];
       await page.goto(path);
       await settle(page);
       // The cards arrive with the page's data: wait for the title and for
@@ -484,7 +487,6 @@ test.describe("layout at 1440 px", () => {
             ).size,
           }));
       });
-      columns.set(path, Math.max(0, ...grids.map((g) => g.columns)));
       for (const g of grids) {
         if (g.columns < 2) {
           stacked.push(
@@ -492,12 +494,14 @@ test.describe("layout at 1440 px", () => {
           );
         }
       }
-    }
-    expect(stacked).toEqual([]);
-    // Not vacuous: the questionnaires are four cards on every account.
-    expect(
-      columns.get("/mental-wellbeing"),
-      "/mental-wellbeing: no grid of cards was measured",
-    ).toBeGreaterThanOrEqual(2);
-  });
+      expect(stacked).toEqual([]);
+      if (path === "/mental-wellbeing") {
+        // Not vacuous: the questionnaires are four cards on every account.
+        expect(
+          Math.max(0, ...grids.map((g) => g.columns)),
+          "/mental-wellbeing: no grid of cards was measured",
+        ).toBeGreaterThanOrEqual(2);
+      }
+    });
+  }
 });
