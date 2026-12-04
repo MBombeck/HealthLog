@@ -213,6 +213,8 @@ test.describe("the top of the dashboard", () => {
         .locator('[data-slot="today-scores"]')
         .boundingBox())!;
       expect(cardBox.y + cardBox.height).toBeLessThanOrEqual(scoresBox.y);
+      // 16 px between two cards, here as everywhere.
+      expect(Math.round(scoresBox.y - (cardBox.y + cardBox.height))).toBe(16);
       expect(await axe(page)).toEqual([]);
     });
   }
@@ -510,6 +512,15 @@ test.describe("the top of the dashboard", () => {
             });
           }),
         );
+      // A row is the list row's 56 px (a hairline may round it up by one).
+      const heights = await card
+        .locator('[data-slot="today-ask"]')
+        .evaluateAll((els) =>
+          els.map((el) => Math.round(el.getBoundingClientRect().height)),
+        );
+      for (const h of heights) {
+        expect([56, 57], `row height at ${width}`).toContain(h);
+      }
       const buttons = rows.flat();
       expect(buttons.length).toBeGreaterThan(0);
       for (const b of buttons) {

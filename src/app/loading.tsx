@@ -31,7 +31,7 @@ const DEFAULT_TILE_COUNT = MAX_DEFAULT_TILES;
 
 export default function RootLoading() {
   return (
-    <div data-slot="dashboard-loading" className="space-y-6">
+    <div data-slot="dashboard-loading" className="space-y-4">
       {/* Header row — title + welcome line, mirroring the dashboard hero
           (`text-2xl` heading + `text-sm` subtitle). */}
       <div>

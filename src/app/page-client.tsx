@@ -125,7 +125,7 @@ export default function DashboardPageClient({
 
   return (
     <div
-      className="space-y-6"
+      className="space-y-4"
       // The switch in the layout settings, for the e2e check: the score row
       // itself renders nothing on a day without a digest.
       data-today-card={layout.todayCardVisible === false ? "off" : "on"}
