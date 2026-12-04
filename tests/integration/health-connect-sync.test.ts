@@ -1599,6 +1599,64 @@ describe("origin: the app and device behind a record", () => {
     );
   });
 
+  it("adds the device to a row an earlier app build stored with the app alone", async () => {
+    const p = await pairDevice();
+    const start = t0 - 10_800_000;
+    const appOnly = { package: "com.sec.android.app.shealth" };
+    const records = (origin: Record<string, unknown>) => [
+      pulse(30, origin),
+      {
+        id: uuid(31),
+        type: "ExerciseSessionRecord",
+        start: new Date(start).toISOString(),
+        end: new Date(start + 1_800_000).toISOString(),
+        exerciseType: 56,
+        ...origin,
+      },
+    ];
+    await send(p, { phase: "backfill", records: records(appOnly) });
+    const prisma = getPrismaClient();
+    const row = () =>
+      prisma.measurement.findFirstOrThrow({
+        where: { userId: p.userId, externalId: `hc:${uuid(30)}` },
+      });
+    const workout = () =>
+      prisma.workout.findFirstOrThrow({
+        where: { userId: p.userId, externalId: `hc:${uuid(31)}` },
+      });
+    const before = await row();
+    expect(before.externalSourceVersion).toBe("com.sec.android.app.shealth|");
+    expect((await workout()).externalSourceVersion).toBe(
+      "com.sec.android.app.shealth|",
+    );
+
+    const again = await send(p, {
+      phase: "backfill",
+      records: records(samsungWatch),
+    });
+    expect(again.data.results.map((r) => r.status)).toEqual([
+      "unchanged",
+      "unchanged",
+    ]);
+    const after = await row();
+    expect(after.externalSourceVersion).toBe(
+      "com.sec.android.app.shealth|samsung SM-R960",
+    );
+    expect(after.syncVersion).toBe(before.syncVersion);
+    expect((await workout()).externalSourceVersion).toBe(
+      "com.sec.android.app.shealth|samsung SM-R960",
+    );
+
+    // The older build sending the record once more takes nothing away.
+    await send(p, { phase: "live", records: records(appOnly) });
+    expect((await row()).externalSourceVersion).toBe(
+      "com.sec.android.app.shealth|samsung SM-R960",
+    );
+    expect((await workout()).externalSourceVersion).toBe(
+      "com.sec.android.app.shealth|samsung SM-R960",
+    );
+  });
+
   it("refuses a device with a field it does not know", async () => {
     const p = await pairDevice();
     const res = await send(p, {
