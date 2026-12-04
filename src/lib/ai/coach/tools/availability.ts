@@ -27,8 +27,8 @@
  *                      person the data does not exist would be false.
  *   `no_summary`     — rows exist INSIDE the searched window, the domain was
  *                      admitted, and the block still was not built: its own
- *                      floor was not met (doses logged against no schedule, too
- *                      few readings for the summary). Nothing is switched off.
+ *                      floor was not met (too few readings for the summary).
+ *                      Nothing is switched off.
  *                      Until this had its own code it was reported as
  *                      `unavailable_in_scope`, the model was told a module "may
  *                      be switched off", and it sent people to look for a

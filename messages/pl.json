@@ -449,7 +449,7 @@
       "cv": "Zmienność (CV%)",
       "spotCaveat": "To szacunki z pojedynczych pomiarów, nie profil z monitora ciągłego. Czytaj je jako kierunek zmian, a nie kliniczny werdykt."
     },
-    "illnessTitle": "Schorzenia i choroby",
+    "illnessTitle": "Epizody choroby",
     "illnessOngoing": "Trwająca",
     "illnessColCondition": "Schorzenie",
     "illnessColBodySite": "Miejsce na ciele",
@@ -4046,7 +4046,7 @@
     "emptyState": {
       "bloodPressure": {
         "title": "Brak pomiarów ciśnienia krwi",
-        "description": "Zarejestruj pomiar ciśnienia, a pojawi się tu trend, udział w zakresie docelowym i klasyfikacja WHO.",
+        "description": "Zarejestruj pomiar ciśnienia, a pojawi się tu trend, udział w zakresie docelowym i klasyfikacja ESH.",
         "cta": "Zarejestruj ciśnienie",
         "coachPrefill": "Nie zapisałem jeszcze ciśnienia krwi. Dlaczego ma ono znaczenie i co powinienem wiedzieć, zanim zacznę?"
       },

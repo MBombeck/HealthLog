@@ -449,7 +449,7 @@
       "cv": "Variabilité (CV%)",
       "spotCaveat": "Ce sont des estimations issues de mesures ponctuelles, et non un profil de capteur continu. À lire comme une tendance, pas comme un verdict clinique."
     },
-    "illnessTitle": "Affections et maladies",
+    "illnessTitle": "Épisodes de maladie",
     "illnessOngoing": "En cours",
     "illnessColCondition": "Affection",
     "illnessColBodySite": "Partie du corps",
@@ -4046,7 +4046,7 @@
     "emptyState": {
       "bloodPressure": {
         "title": "Aucune mesure de tension artérielle",
-        "description": "Enregistrez une mesure de tension : la tendance, la part dans la cible et la classification OMS s'afficheront ici.",
+        "description": "Enregistrez une mesure de tension : la tendance, la part dans la cible et la classification ESH s'afficheront ici.",
         "cta": "Enregistrer une tension",
         "coachPrefill": "Je n’ai pas encore enregistré de tension artérielle. Pourquoi est-ce important, et que dois-je savoir avant de commencer ?"
       },

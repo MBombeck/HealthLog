@@ -4046,7 +4046,7 @@
     "emptyState": {
       "bloodPressure": {
         "title": "Aún no hay registros de presión arterial",
-        "description": "Registra una medición de presión y aquí aparecerán la tendencia, el porcentaje en rango y la clasificación de la OMS.",
+        "description": "Registra una medición de presión y aquí aparecerán la tendencia, el porcentaje en rango y la clasificación de la ESH.",
         "cta": "Registrar presión",
         "coachPrefill": "Aún no he registrado la presión arterial: ¿por qué importa y qué debería saber antes de empezar?"
       },

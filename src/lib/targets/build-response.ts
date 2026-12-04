@@ -24,6 +24,7 @@ import pLimit from "p-limit";
 import type { MeasurementType } from "@/generated/prisma/client";
 import {
   resolveBpTargetOverride,
+  resolvePulseTargetOverride,
   type ThresholdOverridesJson,
 } from "@/lib/analytics/effective-range";
 import { resolveGlucoseUnit } from "@/lib/glucose";
@@ -274,16 +275,9 @@ export async function buildTargetsResponse(user: AuthedUser) {
     now,
     // The weight card grades against the user's own target, none in a pregnancy.
     weightTargetOverride: framed.target,
-    // The blood-pressure card likewise names the user's own band; the chart
-    // zones come from this same range, so chart and card cannot disagree.
-    bpTargetOverride: resolveBpTargetOverride(
-      {
-        heightCm,
-        dateOfBirth: dbUser?.dateOfBirth ?? null,
-        gender: dbUser?.gender ?? null,
-      },
-      dbUser?.thresholdsJson,
-    ),
+    // The blood-pressure and resting-pulse cards likewise name the user's own
+    // band; the BP chart zones come from the same range, so they agree.
+    ...ownVitalTargets(dbUser, heightCm, timezone),
   });
   const sleepTarget = buildSleepTarget({
     sleepStageRows,
@@ -389,6 +383,31 @@ export async function buildTargetsResponse(user: AuthedUser) {
       gender,
       glucoseUnit,
     },
+  };
+}
+
+/** The user's own blood-pressure and resting-pulse bands, `null` when unset. */
+function ownVitalTargets(
+  dbUser: {
+    dateOfBirth: Date | null;
+    gender: string | null;
+    thresholdsJson: unknown;
+  } | null,
+  heightCm: number | null,
+  timezone: string,
+) {
+  const profile = {
+    heightCm,
+    dateOfBirth: dbUser?.dateOfBirth ?? null,
+    gender: dbUser?.gender ?? null,
+    timezone,
+  };
+  return {
+    bpTargetOverride: resolveBpTargetOverride(profile, dbUser?.thresholdsJson),
+    pulseTargetOverride: resolvePulseTargetOverride(
+      profile,
+      dbUser?.thresholdsJson,
+    ),
   };
 }
 

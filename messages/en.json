@@ -4046,7 +4046,7 @@
     "emptyState": {
       "bloodPressure": {
         "title": "No blood pressure entries yet",
-        "description": "Log a blood pressure reading and the trend chart, in-range share, and WHO classification will appear here.",
+        "description": "Log a blood pressure reading and the trend chart, in-range share, and ESH classification will appear here.",
         "cta": "Log blood pressure",
         "coachPrefill": "I haven't recorded any blood pressure yet. Why does it matter, and what should I know before I start?"
       },

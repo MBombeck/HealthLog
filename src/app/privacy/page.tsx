@@ -1796,12 +1796,14 @@ export default function PrivacyPage() {
               </p>
               <p>
                 Die KI-Coach-Oberfläche ist durch zwei ausdrückliche Grundregeln
-                im System-Prompt eingegrenzt: sie empfiehlt keine GLP-1-Dosen
-                (GROUND RULE 9) und erzeugt keine wirkstoff-bezogenen
-                Schätzungen (GROUND RULE 15). Der GLP-1-Research-Mode ist eine
-                reine Visualisierung, die erst nach einer versionierten
-                Bestätigung freigeschaltet wird, die dem Nutzer die MDR-Grenze
-                ausdrücklich nennt. Keine dieser Oberflächen gibt klinische
+                im System-Prompt eingegrenzt: sie empfiehlt keine
+                Medikamentendosen (GROUND RULE 9) und erzeugt keine Schätzungen
+                von Wirkstoffspiegeln (GROUND RULE 10). Die Kurve des
+                geschätzten Wirkstoffspiegels auf der Seite eines
+                GLP-1-Medikaments ist eine reine Visualisierung eines
+                modellierten, relativen Werts, keine gemessene Konzentration,
+                und trägt dauerhaft einen Hinweis, dass es sich um eine
+                Schätzung handelt. Keine dieser Oberflächen gibt klinische
                 Empfehlungen aus.
               </p>
               <p>
@@ -1823,11 +1825,12 @@ export default function PrivacyPage() {
               </p>
               <p>
                 The AI Coach surface is constrained by two explicit ground rules
-                in its system prompt: it does not recommend GLP-1 doses (GROUND
-                RULE 9), and it does not produce drug-level estimates (GROUND
-                RULE 15). The GLP-1 Research Mode chart is a display-only
-                visualisation gated behind a versioned acknowledgment that cites
-                the MDR boundary to the user before unlocking. None of these
+                in its system prompt: it does not recommend medication doses
+                (GROUND RULE 9), and it does not produce drug-level estimates
+                (GROUND RULE 10). The estimated drug-level chart on the page of
+                a GLP-1 medication is a display-only visualisation of a
+                modelled, relative level, not a measured concentration, and
+                carries a persistent note that it is an estimate. None of these
                 surfaces issue clinical recommendations.
               </p>
               <p>

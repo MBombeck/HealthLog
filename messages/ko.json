@@ -485,7 +485,7 @@
       "cv": "변동성 (CV%)",
       "spotCaveat": "개별 측정값에서 얻은 추정치이고 연속혈당측정 프로필이 아니에요. 임상적 판정이 아니라 대략적인 방향으로 봐 주세요."
     },
-    "illnessTitle": "질환 및 아픈 날",
+    "illnessTitle": "아픈 기간",
     "illnessOngoing": "진행 중",
     "illnessColCondition": "질환",
     "illnessColBodySite": "신체 부위",
@@ -4046,7 +4046,7 @@
     "emptyState": {
       "bloodPressure": {
         "title": "아직 혈압 기록이 없어요",
-        "description": "혈압을 기록하면 추이 차트, 정상 범위 비율, WHO 분류가 여기에 나타나요.",
+        "description": "혈압을 기록하면 추이 차트, 목표 범위 비율, ESH 분류가 여기에 나타나요.",
         "cta": "혈압 기록",
         "coachPrefill": "아직 혈압을 기록한 적이 없어요. 혈압이 왜 중요하고, 시작하기 전에 무엇을 알아야 하나요?"
       },

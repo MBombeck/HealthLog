@@ -485,7 +485,7 @@
       "cv": "Variabiliteit (CV%)",
       "spotCaveat": "Dit zijn schattingen op basis van losse metingen, geen profiel van continue glucosemonitoring. Lees ze als een richting, niet als een klinisch oordeel."
     },
-    "illnessTitle": "Aandoeningen en ziekten",
+    "illnessTitle": "Ziekte-episodes",
     "illnessOngoing": "Lopend",
     "illnessColCondition": "Aandoening",
     "illnessColBodySite": "Lichaamsdeel",
@@ -4046,7 +4046,7 @@
     "emptyState": {
       "bloodPressure": {
         "title": "Nog geen bloeddrukmetingen",
-        "description": "Leg een bloeddrukmeting vast, dan verschijnen hier de trendgrafiek, het aandeel binnen het bereik en de WHO-classificatie.",
+        "description": "Leg een bloeddrukmeting vast, dan verschijnen hier de trendgrafiek, het aandeel binnen het bereik en de ESH-classificatie.",
         "cta": "Bloeddruk vastleggen",
         "coachPrefill": "Ik heb nog geen bloeddruk vastgelegd. Waarom is die belangrijk, en wat moet ik weten voordat ik begin?"
       },

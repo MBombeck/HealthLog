@@ -409,6 +409,19 @@ export function resolveBpTargetOverride(
 }
 
 /**
+ * The user's own resting-pulse band with its wings, or `null` when they have
+ * not set one. The targets card reads it; the dashboard bands and the pulse
+ * assessment resolve the same override through `getEffectiveRange`.
+ */
+export function resolvePulseTargetOverride(
+  profile: UserProfileForRange,
+  thresholdsJson: unknown,
+): TrafficRange | null {
+  const own = resolveThresholdOverride(thresholdsJson, "PULSE");
+  return own ? getEffectiveRange("PULSE", profile, { PULSE: own }).range : null;
+}
+
+/**
  * Convenience: resolve every supported metric at once. Useful for /targets
  * and the insight generator.
  */
