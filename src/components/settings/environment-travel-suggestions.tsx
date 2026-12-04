@@ -79,14 +79,14 @@ export function TravelSuggestions({
       <p className="text-sm">
         {t("settings.sections.environment.travel.suggestionsIntro")}
       </p>
-      <ul className="divide-border divide-y rounded-md border">
+      <ul className="divide-border/70 divide-y">
         {list.map((s) => {
           const place = countryName(s.countryCode, locale);
           return (
             <li
               key={s.id}
               data-slot="travel-suggestion"
-              className="flex items-center justify-between gap-2 p-2"
+              className="flex items-center justify-between gap-2 py-2"
             >
               <span className="min-w-0">
                 <span className="block truncate text-sm">{place}</span>
@@ -102,7 +102,6 @@ export function TravelSuggestions({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="min-h-11 sm:min-h-9"
                   onClick={() =>
                     onUse({ startDate: s.startDate, endDate: s.endDate, place })
                   }
@@ -114,7 +113,6 @@ export function TravelSuggestions({
                   type="button"
                   size="icon"
                   variant="ghost"
-                  className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
                   aria-label={t(
                     "settings.sections.environment.travel.suggestionDismiss",
                   )}

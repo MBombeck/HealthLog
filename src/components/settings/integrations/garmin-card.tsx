@@ -470,7 +470,6 @@ function GarminForm({
       data-testid="garmin-form"
     >
       <p className="text-muted-foreground text-xs">
-        {t("settings.garminKeyHowTo")}{" "}
         <a
           href={GARMIN_KEY_SETTINGS_URL}
           target="_blank"
@@ -522,9 +521,6 @@ function GarminForm({
           value={validity}
           onChange={setValidity}
         />
-        <p className="text-muted-foreground text-xs">
-          {t("settings.garminKeyValidityHelp")}
-        </p>
       </div>
       <FormMessage msg={msg} />
       <SettingsCardActions>
@@ -617,9 +613,6 @@ function GarminValidityForm() {
           value={createdOn}
           onChange={(e) => setCreatedOn(e.target.value)}
         />
-        <p className="text-muted-foreground text-xs">
-          {t("settings.garminKeyCreatedOnHelp")}
-        </p>
       </div>
       <FormMessage msg={msg} />
       <SettingsCardActions>

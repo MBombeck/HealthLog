@@ -64,7 +64,7 @@ export function PendingDeletionControls({ user }: { user: AdminUser }) {
       <ConfirmButton
         slot="admin-user-undo-deletion"
         size="sm"
-        className="min-h-11 text-xs"
+        className="text-xs"
         icon={<Undo2 className="h-3 w-3" aria-hidden="true" />}
         label={t("admin.section.users.undoDeletion")}
         title={t("admin.section.users.undoDeletionTitle", {

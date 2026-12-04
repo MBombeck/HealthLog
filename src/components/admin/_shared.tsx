@@ -315,9 +315,8 @@ export function SettingsToggle({
   onCheckedChange: (checked: boolean) => void;
   disabled: boolean;
 }) {
-  // The admin toggles are `SwitchRow`, like every other switch with a name.
-  // They used to drop the switch into a row of its own under the text on a
-  // phone, which no other surface did.
+  // The admin toggles are `SwitchRow`, like every other switch with a name:
+  // a 56 px row that takes the card's inset inside `SettingRows`.
   return (
     <SwitchRow
       label={label}

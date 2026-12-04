@@ -274,7 +274,6 @@ export function ManagedProfileCreateForm({
               setTimezone(next);
               setError(null);
             }}
-            hint={t("recordSharing.managed.timezoneHint")}
           />
           {/* The picker's own list comes from the engine, so the select branch
             cannot produce an unknown zone. Its free-text fallback (older

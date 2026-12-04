@@ -1,12 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { ChevronRight } from "lucide-react";
-
 import { useAuth } from "@/hooks/use-auth";
 import { useMounted } from "@/hooks/use-mounted";
 import { useTranslations } from "@/lib/i18n/context";
-import { SettingsCard } from "./settings-card";
+import { SettingsLinkRowsCard } from "./_link-rows-card";
 import { isSurfaceVisible } from "@/lib/modules/surface";
 import { LAYOUT_GROUPS } from "./layout-groups";
 
@@ -14,7 +11,7 @@ import { LAYOUT_GROUPS } from "./layout-groups";
  * v1.25.11 (#148) — the "Layout" hub (slug stays `layout`).
  *
  * The hub is a navigable index, NOT a stacked composition: it lists each
- * module as a clickable row (title + description + chevron) that opens the
+ * module as a link row (title + chevron) that opens the
  * module's own subpage at `/settings/layout/<id>`. Nothing is stacked inline;
  * the per-module view/sort surfaces live on their subpages so the hub reads as
  * a short, scannable directory. The visible page heading + subtitle
@@ -41,27 +38,11 @@ export function LayoutSection() {
   );
 
   return (
-    <SettingsCard flush className="divide-border divide-y">
-      {visibleGroups.map((group) => (
-        <Link
-          key={group.id}
-          href={`/settings/layout/${group.id}`}
-          className="hover:bg-accent/50 flex items-center justify-between gap-4 p-4 transition-colors md:p-6"
-        >
-          <div className="min-w-0 space-y-0.5">
-            <p className="text-foreground text-sm font-medium">
-              {t(group.titleKey)}
-            </p>
-            <p className="text-muted-foreground text-sm">
-              {t(group.descriptionKey)}
-            </p>
-          </div>
-          <ChevronRight
-            className="text-muted-foreground h-5 w-5 shrink-0"
-            aria-hidden="true"
-          />
-        </Link>
-      ))}
-    </SettingsCard>
+    <SettingsLinkRowsCard
+      links={visibleGroups.map((group) => ({
+        href: `/settings/layout/${group.id}`,
+        label: t(group.titleKey),
+      }))}
+    />
   );
 }

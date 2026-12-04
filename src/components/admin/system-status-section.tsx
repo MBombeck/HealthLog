@@ -73,7 +73,6 @@ export function FailingJobsCard({
         <SettingsCardHeader
           icon={AlertTriangle}
           title={t("admin.failingJobs.title")}
-          description={t("admin.failingJobs.description")}
         />
         <p className="text-muted-foreground text-sm">
           {t("admin.failingJobs.unavailable")}
@@ -87,7 +86,6 @@ export function FailingJobsCard({
       <SettingsCardHeader
         icon={AlertTriangle}
         title={t("admin.failingJobs.title")}
-        description={t("admin.failingJobs.description")}
       />
       {failingJobs.queues.length === 0 ? (
         <EmptyState
@@ -133,7 +131,7 @@ export function SystemStatusSection() {
   const { data: status, isError, error, refetch } = useSystemStatus();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <HostMetricsChart />
       {/* The page title names this card; a header of its own said
           "System status" a second time under it. */}

@@ -44,7 +44,7 @@ export function VorsorgeSection() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <VorsorgeSettings />
       {reminders.length > 0 ? (
         <PageCustomizeGroup group="reminders">

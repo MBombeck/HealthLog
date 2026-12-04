@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { PasswordInput } from "@/components/ui/password-input";
 import { SettingsCard } from "@/components/settings/settings-card";
@@ -108,13 +109,15 @@ export function NtfyCard({ isAuthenticated }: { isAuthenticated: boolean }) {
       />
 
       <div className="space-y-4">
-        <SwitchRow
-          label={t("settings.ntfyEnable")}
-          id="ntfy-toggle"
-          checked={settings?.enabled ?? false}
-          onCheckedChange={(checked) => toggle.mutate(checked)}
-          disabled={!settings || save.isPending || toggle.isPending}
-        />
+        <SettingRows>
+          <SwitchRow
+            label={t("settings.ntfyEnable")}
+            id="ntfy-toggle"
+            checked={settings?.enabled ?? false}
+            onCheckedChange={(checked) => toggle.mutate(checked)}
+            disabled={!settings || save.isPending || toggle.isPending}
+          />
+        </SettingRows>
 
         <Disclosure
           data-fold
@@ -160,9 +163,6 @@ export function NtfyCard({ isAuthenticated }: { isAuthenticated: boolean }) {
                   value={authToken}
                   onChange={(e) => setAuthToken(e.target.value)}
                 />
-                <p className="text-muted-foreground text-xs">
-                  {t("settings.ntfyAuthTokenHint")}
-                </p>
               </div>
             </div>
 

@@ -17,9 +17,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
-import { Separator } from "@/components/ui/separator";
+import { RowValueSelect } from "@/components/ui/row-value";
+import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
@@ -30,8 +30,7 @@ import {
 } from "@/components/settings/security-section/use-recent-proof";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api-fetch";
 import { CONFIRM_SAVED, CONFIRMS_INLINE } from "@/lib/api/mutation-feedback";
-import { useTranslations } from "@/lib/i18n/context";
-import { formatRelativeTime } from "@/lib/i18n/relative-time";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 
 type TitleMode = "DISCREET" | "DESCRIPTIVE";
@@ -114,11 +113,7 @@ export function CareCalendarFeedCard() {
   const feed = status.data?.feed;
   return (
     <SettingsCard data-slot="care-calendar-feed">
-      <SettingsCardHeader
-        icon={CalendarSync}
-        title={t("careFeed.title")}
-        description={t("careFeed.description")}
-      />
+      <SettingsCardHeader icon={CalendarSync} title={t("careFeed.title")} />
       {status.isError ? (
         <QueryErrorCard
           error={status.error}
@@ -155,43 +150,39 @@ export function CareCalendarFeedCard() {
             </p>
           )}
           <FetchLine feed={feed} />
-          <Separator />
-          {TOGGLES.map(({ field, label }) => (
-            <SwitchRow
-              key={field}
-              label={t(label)}
-              id={`care-feed-${field}`}
-              checked={feed[field]}
-              disabled={update.isPending}
-              onCheckedChange={(v) => update.mutate({ [field]: v })}
-            />
-          ))}
-          <div className="space-y-1.5">
-            <Label htmlFor="care-feed-title">{t("cycle.feed.titles")}</Label>
-            <NativeSelect
-              id="care-feed-title"
-              value={feed.titleMode}
-              disabled={update.isPending}
-              onChange={(e) =>
-                update.mutate({ titleMode: e.target.value as TitleMode })
+          <SettingRows>
+            {TOGGLES.map(({ field, label }) => (
+              <SwitchRow
+                key={field}
+                label={t(label)}
+                id={`care-feed-${field}`}
+                checked={feed[field]}
+                disabled={update.isPending}
+                onCheckedChange={(v) => update.mutate({ [field]: v })}
+              />
+            ))}
+            <SettingRow
+              label={t("cycle.feed.titles")}
+              labelFor="care-feed-title"
+              trailing={
+                <RowValueSelect
+                  id="care-feed-title"
+                  value={feed.titleMode}
+                  disabled={update.isPending}
+                  onChange={(e) =>
+                    update.mutate({ titleMode: e.target.value as TitleMode })
+                  }
+                >
+                  <option value="DISCREET">
+                    {t("cycle.feed.titleMode.DISCREET")}
+                  </option>
+                  <option value="DESCRIPTIVE">
+                    {t("cycle.feed.titleMode.DESCRIPTIVE")}
+                  </option>
+                </RowValueSelect>
               }
-            >
-              <option value="DISCREET">
-                {t("cycle.feed.titleMode.DISCREET")}
-              </option>
-              <option value="DESCRIPTIVE">
-                {t("cycle.feed.titleMode.DESCRIPTIVE")}
-              </option>
-            </NativeSelect>
-          </div>
-          <div className="space-y-1.5">
-            <p className="text-sm font-medium">{t("cycle.feed.help.title")}</p>
-            <ul className="text-muted-foreground list-disc space-y-1 pl-5 text-sm">
-              <li>{t("cycle.feed.help.google")}</li>
-              <li>{t("cycle.feed.help.apple")}</li>
-              <li>{t("cycle.feed.help.outlook")}</li>
-            </ul>
-          </div>
+            />
+          </SettingRows>
           <SettingsCardActions>
             <ConfirmButton
               label={t("cycle.feed.turnOff")}
@@ -251,7 +242,7 @@ function LinkPanel({ minted }: { minted: CareFeedMinted }) {
         <Button
           variant="outline"
           size="sm"
-          className="min-h-11 w-full sm:w-auto"
+          className="w-full sm:w-auto"
           onClick={() => void handleCopy()}
         >
           {t("cycle.feed.copy")}
@@ -260,7 +251,7 @@ function LinkPanel({ minted }: { minted: CareFeedMinted }) {
           variant="outline"
           size="sm"
           asChild
-          className="min-h-11 w-full sm:w-auto"
+          className="w-full sm:w-auto"
         >
           <a href={minted.webcalUrl}>{t("cycle.feed.openInCalendar")}</a>
         </Button>
@@ -277,7 +268,8 @@ function LinkPanel({ minted }: { minted: CareFeedMinted }) {
 }
 
 function FetchLine({ feed }: { feed: CareFeedSummary }) {
-  const { t, locale } = useTranslations();
+  const { t } = useTranslations();
+  const fmt = useFormatters();
   if (feed.lastFetchedAt === null) {
     return (
       <p className="text-muted-foreground text-sm">
@@ -288,7 +280,7 @@ function FetchLine({ feed }: { feed: CareFeedSummary }) {
   return (
     <p className="text-muted-foreground text-sm">
       {t("cycle.feed.lastFetched", {
-        when: formatRelativeTime(feed.lastFetchedAt, t, locale),
+        when: fmt.dateTime(feed.lastFetchedAt),
         fetcher: t(`cycle.feed.fetcher.${feed.lastFetcher ?? "OTHER"}`),
       })}
     </p>

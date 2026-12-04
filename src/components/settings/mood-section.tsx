@@ -44,7 +44,7 @@ export function MoodSection() {
   // v1.18.6 — the visible heading + subtitle now come from the shared
   // `<SettingsSectionFrame>` in the route; this body is the mood-tag cards.
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Groups — picker group order + own groups. */}
       <SettingsCard id="mood-groups" className="scroll-mt-28">
         <SettingsCardHeader

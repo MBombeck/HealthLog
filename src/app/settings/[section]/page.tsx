@@ -62,7 +62,7 @@ export default async function SettingsSectionPage({ params }: PageProps) {
       <RecordSettingsSectionGate section={section}>
         <section
           aria-labelledby={`settings-section-${section}-title`}
-          className="space-y-6"
+          className="space-y-4"
         >
           <SettingsSectionLoader
             section={section}

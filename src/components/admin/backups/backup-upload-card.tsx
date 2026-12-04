@@ -3,6 +3,7 @@ import type { ChangeEvent, RefObject } from "react";
 
 import { ReproofCancelledError } from "@/components/settings/security-section/use-recent-proof";
 import { Button } from "@/components/ui/button";
+import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { useTranslations } from "@/lib/i18n/context";
 
 import { BackupTargetDialog } from "./backup-target-dialog";
@@ -52,7 +53,7 @@ export function BackupUpload({
 }
 
 /**
- * The upload card: separate from the table so admins can ingest a backup file
+ * The upload row: separate from the table so admins can ingest a backup file
  * independently of any existing rows. The visible button proxies a hidden
  * file input so the layout stays clean while keyboard and screen-reader users
  * keep a labelled control.
@@ -68,44 +69,43 @@ export function BackupUploadCard({
 }) {
   const { t } = useTranslations();
   return (
-    <div className="bg-muted/30 border-border flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <div className="text-sm font-medium">
-          {t("admin.section.backups.uploadTitle")}
-        </div>
-        <p className="text-muted-foreground text-xs">
-          {t("admin.section.backups.uploadDescription")}{" "}
+    <SettingRows>
+      <SettingRow
+        label={t("admin.section.backups.uploadTitle")}
+        meta={
+          // The file format and size the upload takes.
           <span
             data-slot="backup-upload-help"
             className="text-muted-foreground"
           >
             {t("admin.section.backups.uploadHelp")}
           </span>
-        </p>
-      </div>
-      <div>
-        <FileInput
-          ref={fileInputRef}
-          accept="application/json,.json,application/gzip,.gz"
-          className="sr-only"
-          onChange={onFileChange}
-          aria-label={t("admin.section.backups.uploadButton")}
-        />
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={pending}
-          onClick={() => fileInputRef.current?.click()}
-          className="min-h-11"
-        >
-          {pending ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-          ) : (
-            <Upload className="h-3.5 w-3.5" />
-          )}
-          {t("admin.section.backups.uploadButton")}
-        </Button>
-      </div>
-    </div>
+        }
+        trailing={
+          <>
+            <FileInput
+              ref={fileInputRef}
+              accept="application/json,.json,application/gzip,.gz"
+              className="sr-only"
+              onChange={onFileChange}
+              aria-label={t("admin.section.backups.uploadButton")}
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={pending}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {pending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+              ) : (
+                <Upload className="h-3.5 w-3.5" />
+              )}
+              {t("admin.section.backups.uploadButton")}
+            </Button>
+          </>
+        }
+      />
+    </SettingRows>
   );
 }

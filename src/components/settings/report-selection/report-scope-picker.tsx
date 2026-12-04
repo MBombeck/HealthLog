@@ -105,65 +105,50 @@ export function ReportScopePicker({
     onChange(toggleGroup(selected, group, leaves, remembered));
   };
 
-  const hintId = `${idPrefix}-standard`;
-
   return (
     <div className="space-y-3" data-testid={`report-scope-picker-${surface}`}>
-      {/* The one-click way to a complete report. An inline action row
-          (ui-standards.md §11): the sentence wraps, the action stays beside it.
-          It is offered, never applied — and it stays offered so a person can
-          come back to the standard set after experimenting. On a phone the
-          action's own label is wider than half the row, so beside it the
-          sentence shrank to a one-word column and the button ran past the
-          card edge: there the action drops under the sentence instead. */}
-      <div className="flex items-start justify-between gap-3 max-sm:flex-col">
-        <p
-          id={hintId}
-          className="text-muted-foreground min-w-0 flex-1 text-xs"
-          data-testid={`report-standard-hint-${surface}`}
-        >
-          {t("reportSelection.standardHint")}
-        </p>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="min-h-11 shrink-0 sm:min-h-9"
-          aria-describedby={hintId}
-          data-testid={`report-apply-standard-${surface}`}
-          onClick={() => onChange(new Set(standardTemplateFor(hiddenLeaves)))}
-        >
-          {t("reportSelection.applyStandard", {
-            template: t(STANDARD_TEMPLATE_LABEL_KEY),
-          })}
-        </Button>
-      </div>
+      {/* The one-click way to a complete report. It is offered, never
+          applied, and it stays offered so a person can come back to the
+          standard set after experimenting. */}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        data-testid={`report-apply-standard-${surface}`}
+        onClick={() => onChange(new Set(standardTemplateFor(hiddenLeaves)))}
+      >
+        {t("reportSelection.applyStandard", {
+          template: t(STANDARD_TEMPLATE_LABEL_KEY),
+        })}
+      </Button>
 
-      {plainGroups.map((group) => (
-        <GroupRow
-          key={group.id}
-          t={t}
-          surface={surface}
-          id={group.id}
-          labelKey={group.labelKey}
-          leaves={group.leaves}
-          selected={selected}
-          checkState={groupCheckState(group.leaves, selected)}
-          count={groupCount(group.leaves, selected)}
-          open={openGroups.has(group.id)}
-          panelId={`${idPrefix}-${group.id}`}
-          onToggleGroup={() => handleGroup(group.id, group.leaves)}
-          onToggleLeaf={handleLeaf}
-          onToggleOpen={() =>
-            setOpenGroups((prev) => {
-              const next = new Set(prev);
-              if (next.has(group.id)) next.delete(group.id);
-              else next.add(group.id);
-              return next;
-            })
-          }
-        />
-      ))}
+      <div className="divide-border/70 divide-y">
+        {plainGroups.map((group) => (
+          <GroupRow
+            key={group.id}
+            t={t}
+            surface={surface}
+            id={group.id}
+            labelKey={group.labelKey}
+            leaves={group.leaves}
+            selected={selected}
+            checkState={groupCheckState(group.leaves, selected)}
+            count={groupCount(group.leaves, selected)}
+            open={openGroups.has(group.id)}
+            panelId={`${idPrefix}-${group.id}`}
+            onToggleGroup={() => handleGroup(group.id, group.leaves)}
+            onToggleLeaf={handleLeaf}
+            onToggleOpen={() =>
+              setOpenGroups((prev) => {
+                const next = new Set(prev);
+                if (next.has(group.id)) next.delete(group.id);
+                else next.add(group.id);
+                return next;
+              })
+            }
+          />
+        ))}
+      </div>
 
       {sensitiveGroup ? (
         <div data-testid={`report-sensitive-tier-${surface}`}>

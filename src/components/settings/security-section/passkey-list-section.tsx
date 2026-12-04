@@ -281,16 +281,15 @@ export function PasskeyListSection({
         anchor="passkeys"
         icon={Fingerprint}
         title={t("settings.passkeys")}
-        description={t("settings.passkeysDescription")}
       />
 
       <div className="space-y-4">
         {!passkeys || passkeys.length === 0 ? (
           <EmptyState variant="plain" title={t("settings.noPasskeys")} />
         ) : (
-          <ul className="space-y-2" data-testid="passkeys-list">
+          <ul className="divide-y" data-testid="passkeys-list">
             {passkeys.map((pk) => (
-              <SettingsCard as="li" key={pk.id}>
+              <li key={pk.id} className="py-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     {editingId === pk.id ? (
@@ -400,7 +399,7 @@ export function PasskeyListSection({
                     </div>
                   )}
                 </div>
-              </SettingsCard>
+              </li>
             ))}
           </ul>
         )}

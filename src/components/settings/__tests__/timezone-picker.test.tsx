@@ -26,16 +26,15 @@ function render(node: React.ReactNode, locale: "en" | "de" = "en") {
 }
 
 describe("<TimezonePicker> v1.4.37 affordance removal", () => {
-  it("renders the label, select, and hint without the legacy button (en)", () => {
+  it("renders the label and select without the legacy button (en)", () => {
     const html = render(
       <TimezonePicker value="Europe/Berlin" onChange={() => {}} />,
     );
     expect(html).toContain("Timezone");
-    expect(html).toContain("Used for chart axis labels");
     expect(html).not.toContain("Use browser timezone");
   });
 
-  it("renders the label, select, and hint without the legacy button (de)", () => {
+  it("renders the label and select without the legacy button (de)", () => {
     const html = render(
       <TimezonePicker value="Europe/Berlin" onChange={() => {}} />,
       "de",

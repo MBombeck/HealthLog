@@ -158,7 +158,6 @@ export function NamedChainsCard({
         anchor="provider-chains"
         icon={Route}
         title={t("settings.ai.namedChains.title")}
-        info={t("settings.ai.namedChains.description")}
       />
       {query.error ? (
         <QueryErrorRow

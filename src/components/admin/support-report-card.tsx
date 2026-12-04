@@ -83,7 +83,6 @@ export function SupportReportCard() {
         title={t("admin.supportReport.title")}
         description={t("admin.supportReport.description")}
       />
-      <p className="text-sm">{t("admin.supportReport.body")}</p>
       {report.data && (
         <pre
           data-slot="support-report-text"

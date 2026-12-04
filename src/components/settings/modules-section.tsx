@@ -38,6 +38,11 @@ import { Blocks } from "lucide-react";
 
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import {
+  SettingsCardNote,
+  SettingsCardWithNote,
+} from "@/components/settings/_card-note";
+import { SettingRows } from "@/components/ui/setting-row";
 import { MODULE_ICONS } from "@/components/settings/module-icons";
 import { ModuleToggleRow } from "@/components/settings/module-toggle-row";
 import { isModuleSettingsPageId } from "@/components/settings/module-settings-page-ids";
@@ -74,89 +79,91 @@ export function ModulesSection() {
   });
   const isEnabled = useModuleEnabledState();
 
-  // v1.18.6 — the visible heading + subtitle now come from the shared
-  // `<SettingsSectionFrame>` (the former muted-`<p>` intro folded into the
-  // frame's standard subtitle). The "Module immer aktiv" core-domains card
-  // was removed: a domain that can't be turned off doesn't need to be listed.
+  // What switching a module off does stands once under the card: the rows
+  // do not show that the data stays.
   return (
-    <SettingsCard>
-      {/* The "what this section does" hint rides the header's standard
-          description slot; the body follows on the card's gap-based
-          header→content rhythm instead of the former mb-2/mb-3 one-offs. */}
-      <SettingsCardHeader
-        icon={Blocks}
-        title={t("settings.sections.modules.toggleable.title")}
-        description={t("settings.sections.modules.toggleable.description")}
-      />
-      <div className="divide-border divide-y">
-        {(Object.keys(MODULE_REGISTRY) as ModuleKey[])
-          // Modules switched off in code (pending a rebuild) carry no live
-          // toggle — drop the row entirely so a user can't turn one on.
-          .filter((key) => !isCodeDisabledModule(key))
-          .map((key) => {
-            const def = MODULE_REGISTRY[key];
-            const delegate = moduleDelegatesTo(key);
+    <SettingsCardWithNote>
+      <SettingsCard flush>
+        <SettingsCardHeader
+          rows
+          icon={Blocks}
+          title={t("settings.sections.modules.toggleable.title")}
+        />
+        <SettingRows>
+          {(Object.keys(MODULE_REGISTRY) as ModuleKey[])
+            // Modules switched off in code (pending a rebuild) carry no live
+            // toggle — drop the row entirely so a user can't turn one on.
+            .filter((key) => !isCodeDisabledModule(key))
+            .map((key) => {
+              const def = MODULE_REGISTRY[key];
+              const delegate = moduleDelegatesTo(key);
 
-            // Enabled-state per key: delegated modules read their canonical
-            // per-user state (see `useModuleEnabledState`).
-            const enabled = isEnabled(key);
+              // Enabled-state per key: delegated modules read their canonical
+              // per-user state (see `useModuleEnabledState`).
+              const enabled = isEnabled(key);
 
-            // Operator precedence. A per-user toggle can never re-enable a
-            // module the operator turned off server-wide, so the switch goes
-            // disabled + hint. For coach the operator layer is the
-            // operator's Coach switch, read from the resolved `coach`
-            // capability (`operator_disabled`, master applied); for cycle
-            // and the owned modules it is the module-availability blob.
-            const operatorAvailable =
-              delegate === "coach"
-                ? coach.reason !== "operator_disabled"
-                : moduleAvailability[key] !== false;
-            const disabledReason = operatorAvailable
-              ? undefined
-              : t("settings.sections.modules.operatorDisabled");
+              // Operator precedence. A per-user toggle can never re-enable a
+              // module the operator turned off server-wide, so the switch goes
+              // disabled + hint. For coach the operator layer is the
+              // operator's Coach switch, read from the resolved `coach`
+              // capability (`operator_disabled`, master applied); for cycle
+              // and the owned modules it is the module-availability blob.
+              const operatorAvailable =
+                delegate === "coach"
+                  ? coach.reason !== "operator_disabled"
+                  : moduleAvailability[key] !== false;
+              const disabledReason = operatorAvailable
+                ? undefined
+                : t("settings.sections.modules.operatorDisabled");
 
-            // Delegated modules carry more than on/off at their canonical
-            // surface (Coach cadence/memory; cycle goal/predictions/lengths),
-            // so keep a small deep-link to it beside the live switch.
-            //
-            // v1.44 — a module with its own page under Modules (labs, mood,
-            // medications) links to it the same way: what the module needs
-            // beyond order and view lives there, not under Arrangement.
-            const manageLink =
-              delegate !== undefined && def.managedAt
-                ? {
-                    href: def.managedAt.href,
-                    label: t("settings.sections.modules.manageIn", {
-                      section: t(def.managedAt.labelKey),
-                    }),
-                  }
-                : isModuleSettingsPageId(key)
+              // Delegated modules carry more than on/off at their canonical
+              // surface (Coach cadence/memory; cycle goal/predictions/lengths),
+              // so keep a small deep-link to it beside the live switch.
+              //
+              // v1.44 — a module with its own page under Modules (labs, mood,
+              // medications) links to it the same way: what the module needs
+              // beyond order and view lives there, not under Arrangement.
+              const manageLink =
+                delegate !== undefined && def.managedAt
                   ? {
-                      href: `/settings/modules/${key}`,
-                      label: t("settings.sections.modules.openModuleSettings"),
+                      href: def.managedAt.href,
+                      label: t("settings.sections.modules.manageIn", {
+                        section: t(def.managedAt.labelKey),
+                      }),
                     }
-                  : undefined;
+                  : isModuleSettingsPageId(key)
+                    ? {
+                        href: `/settings/modules/${key}`,
+                        label: t(
+                          "settings.sections.modules.openModuleSettings",
+                        ),
+                      }
+                    : undefined;
 
-            return (
-              <ModuleToggleRow
-                key={key}
-                moduleKey={key}
-                icon={MODULE_ICONS[key]}
-                label={t(def.labelKey)}
-                description={t(def.descriptionKey)}
-                enabled={enabled}
-                pending={toggle.isPending}
-                manageLink={manageLink}
-                disabledReason={disabledReason}
-                onToggle={(next) => toggle.mutate({ key, enabled: next })}
-              />
-            );
-          })}
-      </div>
-      <TimelineReadinessSheet
-        open={readinessOpen}
-        onOpenChange={setReadinessOpen}
-      />
-    </SettingsCard>
+              return (
+                <ModuleToggleRow
+                  key={key}
+                  moduleKey={key}
+                  icon={MODULE_ICONS[key]}
+                  label={t(def.labelKey)}
+                  description={t(def.descriptionKey)}
+                  enabled={enabled}
+                  pending={toggle.isPending}
+                  manageLink={manageLink}
+                  disabledReason={disabledReason}
+                  onToggle={(next) => toggle.mutate({ key, enabled: next })}
+                />
+              );
+            })}
+        </SettingRows>
+        <TimelineReadinessSheet
+          open={readinessOpen}
+          onOpenChange={setReadinessOpen}
+        />
+      </SettingsCard>
+      <SettingsCardNote reason="operation" slot="modules-toggle-note">
+        {t("settings.sections.modules.toggleable.description")}
+      </SettingsCardNote>
+    </SettingsCardWithNote>
   );
 }

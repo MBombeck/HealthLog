@@ -78,7 +78,7 @@ export function CallbackMismatchNotice({
   }
   // If the callback origin differs from the app, show a warning
   return (
-    <span className="text-warning border-warning/30 bg-warning/5 block rounded-md border px-2 py-1 text-xs">
+    <span className="text-warning block text-xs">
       {t("settings.oauthCallbackPreflightItem", {
         provider,
         configuredOrigin: callbackOrigin,

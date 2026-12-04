@@ -114,10 +114,6 @@ export function ResponseTimeoutCard({
         anchor="response-timeout"
         icon={Timer}
         title={t("settings.ai.responseTimeoutHeading")}
-        info={t(
-          "settings.ai.responseTimeoutBody",
-          RESPONSE_TIMEOUT_COPY_PARAMS,
-        )}
       />
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="ai-response-timeout">

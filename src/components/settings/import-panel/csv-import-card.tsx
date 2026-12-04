@@ -90,10 +90,6 @@ export function CsvImportSource() {
       anchor="import-csv"
       icon={FileSpreadsheet}
       title={t("settings.sections.export.import.csv.title")}
-      info={[
-        t("settings.sections.export.import.csv.description"),
-        t("settings.sections.export.import.csv.detail"),
-      ]}
       meta={t("settings.sections.export.import.csv.rowMeta")}
       status={busy ? "running" : error ? "failed" : null}
       open={open}

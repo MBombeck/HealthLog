@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
@@ -102,13 +103,15 @@ export function EmailCard({ isAuthenticated }: { isAuthenticated: boolean }) {
       />
 
       <div className="space-y-4">
-        <SwitchRow
-          label={t("settings.emailEnable")}
-          id="email-toggle"
-          checked={settings?.enabled ?? false}
-          onCheckedChange={(checked) => toggle.mutate(checked)}
-          disabled={!settings || save.isPending || toggle.isPending}
-        />
+        <SettingRows>
+          <SwitchRow
+            label={t("settings.emailEnable")}
+            id="email-toggle"
+            checked={settings?.enabled ?? false}
+            onCheckedChange={(checked) => toggle.mutate(checked)}
+            disabled={!settings || save.isPending || toggle.isPending}
+          />
+        </SettingRows>
 
         <Disclosure
           data-fold

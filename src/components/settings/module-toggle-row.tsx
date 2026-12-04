@@ -15,7 +15,7 @@
  *   - toggleable: the Switch is live; flipping it calls `onToggle(next)`.
  *   - delegated (coach, cycle): the Switch is live and drives the canonical
  *     state (coach → `User.disableCoach`; cycle → `cycleTrackingEnabled`),
- *     plus a small `manageLink` deep-link beneath the description points at
+ *     plus a small `manageLink` deep-link at the end of the description points at
  *     the fuller settings surface (Coach cadence, cycle goal/predictions).
  *   - locked (core domains): the Switch is checked + disabled with a short
  *     "always on" note, so the always-on measurement engine reads as
@@ -93,12 +93,30 @@ export function ModuleToggleRow({
   return (
     // `id="module-<key>"` is the anchor other pages link to when they show a
     // module's state and send the person here to change it.
-    <div id={`module-${moduleKey}`} className="scroll-mt-28 py-3">
+    <div id={`module-${moduleKey}`} className="scroll-mt-28">
       <SwitchRow
         id={inputId}
         icon={icon}
         label={label}
-        description={description}
+        // One meta line: what the module is and, at its end, the way to its
+        // fuller settings. A line of its own for the link made these rows
+        // taller than their neighbours.
+        description={
+          <>
+            {description}
+            {manageLink ? (
+              <>
+                {" "}
+                <InlineAction asChild tone="muted">
+                  <Link href={manageLink.href}>
+                    {manageLink.label}
+                    <ChevronRight className="size-3.5" aria-hidden="true" />
+                  </Link>
+                </InlineAction>
+              </>
+            ) : null}
+          </>
+        }
         checked={locked ? true : enabled}
         disabled={!interactive || pending}
         onCheckedChange={interactive ? (v) => onToggle?.(v) : undefined}
@@ -109,14 +127,6 @@ export function ModuleToggleRow({
         ) : null}
         {disabledReason ? (
           <p className="text-muted-foreground text-xs">{disabledReason}</p>
-        ) : null}
-        {manageLink ? (
-          <InlineAction asChild tone="muted">
-            <Link href={manageLink.href}>
-              {manageLink.label}
-              <ChevronRight className="size-3.5" aria-hidden="true" />
-            </Link>
-          </InlineAction>
         ) : null}
       </SwitchRow>
     </div>

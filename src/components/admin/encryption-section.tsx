@@ -171,7 +171,7 @@ export function EncryptionSection() {
   // moved that card down the page when the kit arrived.
   if (statusQuery.isLoading || recoveryKit.isLoading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4">
         <RecoveryKitCard />
       </div>
     );
@@ -179,18 +179,13 @@ export function EncryptionSection() {
 
   if (statusQuery.isError || !statusQuery.data) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4">
         <RecoveryKitCard />
         <SettingsCard>
           <SettingsCardHeader
             icon={ShieldCheck}
             title={t("admin.section.encryption.coverageTitle")}
-            description={t("admin.section.encryption.coverageDescription")}
           />
-          <p className="text-sm">
-            {t("admin.section.encryption.coverageDetail")}
-          </p>
-
           {statusQuery.isError ? (
             <QueryErrorRow
               inset
@@ -213,7 +208,7 @@ export function EncryptionSection() {
   const columns = [...s.columns].sort((a, b) => b.legacy - a.legacy);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {recentProof.dialog}
       <RecoveryKitCard />
       {/* ── Coverage summary ───────────────────────────────────────── */}
@@ -221,11 +216,7 @@ export function EncryptionSection() {
         <SettingsCardHeader
           icon={ShieldCheck}
           title={t("admin.section.encryption.coverageTitle")}
-          description={t("admin.section.encryption.coverageDescription")}
         />
-        <p className="text-sm">
-          {t("admin.section.encryption.coverageDetail")}
-        </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Stat
             label={t("admin.section.encryption.activeKeyId")}
@@ -280,7 +271,6 @@ export function EncryptionSection() {
           title={t("admin.section.encryption.backupsTitle")}
           description={t("admin.section.encryption.backupsDescription")}
         />
-        <p className="text-sm">{t("admin.section.encryption.backupsDetail")}</p>
         <BackupKeyNeedsList backups={s.backups} />
       </SettingsCard>
 
@@ -289,7 +279,6 @@ export function EncryptionSection() {
         <SettingsCardHeader
           icon={KeyRound}
           title={t("admin.section.encryption.rotationTitle")}
-          description={t("admin.section.encryption.rotationDescription")}
         />
         <div className="text-muted-foreground space-y-1 text-sm">
           <p>
@@ -357,7 +346,6 @@ export function EncryptionSection() {
         <SettingsCardHeader
           icon={ShieldCheck}
           title={t("admin.section.encryption.columnsTitle")}
-          description={t("admin.section.encryption.columnsDescription")}
         />
         <ColumnCoverage columns={columns} activeKeyId={s.activeKeyId} />
       </SettingsCard>
@@ -477,7 +465,6 @@ export function ColumnCoverage({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="min-h-11 sm:min-h-9"
                 onClick={() => setShowAll((prev) => !prev)}
                 aria-pressed={showAll}
                 data-testid="encryption-columns-show-all"

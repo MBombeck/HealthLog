@@ -93,13 +93,15 @@ function RowValueSelect({
     <span
       data-slot="row-value"
       data-kind="select"
-      className="flex items-center"
+      // May shrink: a long option gives way to the row's name on a phone
+      // instead of pushing the row past the card.
+      className="flex min-w-0 items-center"
     >
       <select
         data-slot="row-value-text"
         className={cn(
           VALUE_TEXT,
-          "text-foreground h-9 max-w-[50vw] cursor-pointer appearance-none truncate bg-transparent text-right outline-none [text-align-last:right] focus-visible:underline disabled:cursor-not-allowed disabled:opacity-50 sm:max-w-sm",
+          "text-foreground h-9 max-w-[50vw] min-w-0 cursor-pointer appearance-none truncate bg-transparent text-right outline-none [text-align-last:right] focus-visible:underline disabled:cursor-not-allowed disabled:opacity-50 sm:max-w-sm",
           className,
         )}
         {...props}

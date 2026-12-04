@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { PasswordInput } from "@/components/ui/password-input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -117,13 +118,15 @@ export function WebhookCard({ isAuthenticated }: { isAuthenticated: boolean }) {
       />
 
       <div className="space-y-4">
-        <SwitchRow
-          label={t("settings.webhookEnable")}
-          id="webhook-toggle"
-          checked={settings?.enabled ?? false}
-          onCheckedChange={(checked) => toggle.mutate(checked)}
-          disabled={!settings || save.isPending || toggle.isPending}
-        />
+        <SettingRows>
+          <SwitchRow
+            label={t("settings.webhookEnable")}
+            id="webhook-toggle"
+            checked={settings?.enabled ?? false}
+            onCheckedChange={(checked) => toggle.mutate(checked)}
+            disabled={!settings || save.isPending || toggle.isPending}
+          />
+        </SettingRows>
 
         <Disclosure
           data-fold
@@ -146,9 +149,6 @@ export function WebhookCard({ isAuthenticated }: { isAuthenticated: boolean }) {
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
                 />
-                <p className="text-muted-foreground text-xs">
-                  {t("settings.webhookUrlHint")}
-                </p>
               </div>
               <div className="space-y-2 sm:col-span-2">
                 <Label htmlFor="webhook-format">

@@ -31,6 +31,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { SettingsInfoTile } from "@/components/settings/_info-tile";
+import { SettingsLinkRowsCard } from "@/components/settings/_link-rows-card";
 import { WhoHasAccessCard } from "@/components/settings/who-has-access-card";
 import { WorkoutRoutesCard } from "@/components/settings/workout-routes-card";
 import { useTranslations } from "@/lib/i18n/context";
@@ -64,7 +65,7 @@ export function PrivacySection() {
   } = usePrivacySummary();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Every way into the record, each linked to where it is revoked. */}
       <WhoHasAccessCard />
 
@@ -123,7 +124,6 @@ export function PrivacySection() {
           anchor="retention"
           icon={Clock}
           title={t("settings.privacy.retention.title")}
-          description={t("settings.privacy.retention.description")}
         />
         {summaryLoading ? (
           <div className="space-y-2">
@@ -171,32 +171,12 @@ export function PrivacySection() {
         )}
       </SettingsCard>
 
-      {/* Sessions, trusted devices and the security activity live under
-          Security since v1.44; the row keeps them reachable from here, where
-          people looked for them before. */}
-      <SettingsCard>
-        <SettingsCardHeader
-          anchor="sessions-link"
-          icon={MonitorSmartphone}
-          title={t("settings.privacy.sessions.title")}
-          description={t("settings.privacy.sessions.description")}
-        />
-        <SettingsCardActions>
-          <Button asChild variant="outline" size="sm">
-            <Link href="/settings/security#sessions">
-              {t("settings.privacy.sessions.open")}
-            </Link>
-          </Button>
-        </SettingsCardActions>
-      </SettingsCard>
-
       {/* Delete / reset — with the honest backup lag disclosure */}
       <SettingsCard>
         <SettingsCardHeader
           anchor="delete-data"
           icon={Trash2}
           title={t("settings.privacy.delete.title")}
-          description={t("settings.privacy.delete.description")}
         />
         {summary && (
           <SettingsInfoTile icon={Info} tone="warning">
@@ -216,24 +196,25 @@ export function PrivacySection() {
         </SettingsCardActions>
       </SettingsCard>
 
-      {/* Privacy posture. The AI privacy mode is what is left to decide here:
-          research mode is gone, so the second button pointed at a page that
-          no longer carries the control it named. */}
-      <SettingsCard>
-        <SettingsCardHeader
-          anchor="privacy-posture"
-          icon={Sparkles}
-          title={t("settings.privacy.posture.title")}
-          description={t("settings.privacy.posture.description")}
-        />
-        <SettingsCardActions>
-          <Button asChild variant="outline" size="sm">
-            <Link href="/settings/ai">
-              {t("settings.privacy.posture.openAi")}
-            </Link>
-          </Button>
-        </SettingsCardActions>
-      </SettingsCard>
+      {/* What is set elsewhere, one row each: sessions, trusted devices and
+          the security activity under Security, and how much of the record
+          the AI features read under AI. People look for both here. */}
+      <SettingsLinkRowsCard
+        links={[
+          {
+            anchor: "sessions-link",
+            href: "/settings/security#sessions",
+            icon: MonitorSmartphone,
+            label: t("settings.privacy.sessions.title"),
+          },
+          {
+            anchor: "privacy-posture",
+            href: "/settings/ai",
+            icon: Sparkles,
+            label: t("settings.privacy.posture.openAi"),
+          },
+        ]}
+      />
     </div>
   );
 }

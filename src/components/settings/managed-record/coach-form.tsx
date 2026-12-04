@@ -4,7 +4,6 @@ import { FieldGroup } from "@/components/ui/field-group";
 import { NativeSelect } from "@/components/ui/native-select";
 import {
   COACH_HISTORY_WINDOWS,
-  HISTORY_REACH_DAYS,
   lookbackText,
 } from "@/lib/ai/coach/history-reach";
 import { useTranslations } from "@/lib/i18n/context";
@@ -138,8 +137,8 @@ export function CoachSettingsForm({
             </option>
           </NativeSelect>
         </FieldGroup>
-        {/* The same lookback options and wording as the Coach's own picker:
-            the choice is a limit on every Coach read. */}
+        {/* The same lookback options as the Coach's own picker: the choice
+            is a limit on every Coach read. */}
         <FieldGroup
           htmlFor="managed-coach-window"
           label={t("insights.coach.lookback.label")}
@@ -152,7 +151,6 @@ export function CoachSettingsForm({
             disabled={disabled}
             id="managed-coach-window"
             name="defaultWindow"
-            aria-describedby="managed-coach-window-detail"
           >
             {COACH_HISTORY_WINDOWS.map((window) => (
               <option key={window} value={window}>
@@ -163,18 +161,6 @@ export function CoachSettingsForm({
               </option>
             ))}
           </NativeSelect>
-          <p
-            id="managed-coach-window-detail"
-            className="text-muted-foreground text-xs"
-          >
-            {t(
-              `insights.coach.lookback.${lookbackText(lookback).detailKey}`,
-              lookbackText(lookback).detailParams,
-            )}
-            {HISTORY_REACH_DAYS[lookback] !== null
-              ? ` ${t("insights.coach.lookback.note")}`
-              : null}
-          </p>
         </FieldGroup>
       </div>
       <fieldset className="space-y-2">

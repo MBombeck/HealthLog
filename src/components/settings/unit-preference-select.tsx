@@ -6,8 +6,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
-import { FieldGroup } from "@/components/ui/field-group";
-import { NativeSelect } from "@/components/ui/native-select";
+import { RowValueSelect } from "@/components/ui/row-value";
+import { SettingRow } from "@/components/ui/setting-row";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
@@ -73,19 +73,23 @@ export function UnitPreferenceSelect({
   }
 
   return (
-    <FieldGroup htmlFor={id} label={t("settings.dashboard.units.title")}>
-      <NativeSelect
-        id={id}
-        data-testid="settings-unit-preference-select"
-        value={value}
-        disabled={!isAuthenticated || mutation.isPending}
-        onChange={(e) => handleSelect(e.target.value as UnitPreference)}
-      >
-        <option value="metric">{t("settings.dashboard.units.metric")}</option>
-        <option value="imperial">
-          {t("settings.dashboard.units.imperial")}
-        </option>
-      </NativeSelect>
-    </FieldGroup>
+    <SettingRow
+      label={t("settings.dashboard.units.title")}
+      labelFor={id}
+      trailing={
+        <RowValueSelect
+          id={id}
+          data-testid="settings-unit-preference-select"
+          value={value}
+          disabled={!isAuthenticated || mutation.isPending}
+          onChange={(e) => handleSelect(e.target.value as UnitPreference)}
+        >
+          <option value="metric">{t("settings.dashboard.units.metric")}</option>
+          <option value="imperial">
+            {t("settings.dashboard.units.imperial")}
+          </option>
+        </RowValueSelect>
+      }
+    />
   );
 }

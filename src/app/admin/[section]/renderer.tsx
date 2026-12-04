@@ -237,7 +237,7 @@ function SectionFrame({ children }: { children: ReactNode }) {
   // Each card fails alone: one that throws while rendering paints an error
   // card in its place instead of taking its neighbours down with it.
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {Children.map(children, (card) => (
         <AdminCardBoundary>{card}</AdminCardBoundary>
       ))}

@@ -20,11 +20,13 @@
  * Two homes, one field: the Coach's quick settings (saves on change) and
  * Settings → Coach (part of that card's draft and save).
  */
+import type { ChangeEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { RowValueSelect } from "@/components/ui/row-value";
+import { SettingRow } from "@/components/ui/setting-row";
 import { useTranslations } from "@/lib/i18n/context";
 import { useCoachReasoning } from "@/hooks/use-ai-capability";
 import { useCoachPrefs, useSaveCoachPrefs } from "@/hooks/use-coach-prefs";
@@ -121,12 +123,10 @@ export interface CoachReasoningSelectProps {
   busy?: boolean;
   /**
    * `sheet` (default): the quick settings' stacked field, as wide as the
-   * sheet. `row`: Settings → Coach, one row like Tone and Reply length, the
-   * name on the left and the select on the right at their width.
+   * sheet. `row`: Settings → Coach, a settings row like Tone and Reply
+   * length, the name on the left and the value on the right.
    */
   variant?: "sheet" | "row";
-  /** The select's classes in the `row` variant, shared with its neighbours. */
-  rowControlClassName?: string;
   onChange: (next: ReasoningLevel) => void;
 }
 
@@ -137,65 +137,54 @@ export function CoachReasoningSelect({
   state,
   busy = false,
   variant = "sheet",
-  rowControlClassName,
   onChange,
 }: CoachReasoningSelectProps) {
   const { t } = useTranslations();
   const options = reasoningOptions(state, t);
   const locked = reasoningLocked(state);
-  const row = variant === "row";
+  const selectProps = {
+    id,
+    "data-slot": "coach-reasoning-select",
+    "data-locked": locked ? "true" : undefined,
+    value: shownReasoningLevel(value, state),
+    disabled: locked || busy,
+    "aria-describedby": locked ? `${id}-hint` : undefined,
+    onChange: (e: ChangeEvent<HTMLSelectElement>) => {
+      const next = e.target.value;
+      if (isReasoningLevel(next) && next !== value) onChange(next);
+    },
+    children: options.map((option) => (
+      <option
+        key={option.value}
+        value={option.value}
+        disabled={option.disabled}
+      >
+        {option.label}
+      </option>
+    )),
+  };
   // What the setting does needs no sentence; why it cannot be changed does.
-  const lockedNote = locked ? (
-    <p
-      id={`${id}-hint`}
-      className={cn("text-muted-foreground text-xs", !row && "mt-1")}
-    >
-      {t(REASONING_SETTING_KEYS.disabled)}
-    </p>
-  ) : null;
-  const select = (
-    <NativeSelect
-      id={id}
-      data-slot="coach-reasoning-select"
-      data-locked={locked ? "true" : undefined}
-      className={row ? rowControlClassName : "mt-1"}
-      value={shownReasoningLevel(value, state)}
-      disabled={locked || busy}
-      aria-describedby={locked ? `${id}-hint` : undefined}
-      onChange={(e) => {
-        const next = e.target.value;
-        if (isReasoningLevel(next) && next !== value) onChange(next);
-      }}
-    >
-      {options.map((option) => (
-        <option
-          key={option.value}
-          value={option.value}
-          disabled={option.disabled}
-        >
-          {option.label}
-        </option>
-      ))}
-    </NativeSelect>
-  );
-  if (row) {
+  if (variant === "row") {
     return (
-      <div data-slot="coach-reasoning-field" className="flex flex-col gap-1">
-        <div className="flex min-h-11 items-center justify-between gap-4">
-          <Label htmlFor={id} className="min-w-0 truncate">
-            {t(REASONING_SETTING_KEYS.label)}
-          </Label>
-          {select}
-        </div>
-        {lockedNote}
-      </div>
+      <SettingRow
+        data-slot="coach-reasoning-field"
+        label={t(REASONING_SETTING_KEYS.label)}
+        labelFor={id}
+        metaId={`${id}-hint`}
+        meta={locked ? t(REASONING_SETTING_KEYS.disabled) : undefined}
+        trailing={<RowValueSelect {...selectProps} />}
+      />
     );
   }
   return (
     <div data-slot="coach-reasoning-field">
       <Label htmlFor={id}>{t(REASONING_SETTING_KEYS.label)}</Label>
-      {select}
-      {lockedNote}
+      <NativeSelect {...selectProps} className="mt-1" />
+      {locked ? (
+        <p id={`${id}-hint`} className="text-muted-foreground mt-1 text-xs">
+          {t(REASONING_SETTING_KEYS.disabled)}
+        </p>
+      ) : null}
     </div>
   );
 }
