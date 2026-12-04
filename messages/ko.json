@@ -485,7 +485,7 @@
       "cv": "변동성 (CV%)",
       "spotCaveat": "개별 측정값에서 얻은 추정치이고 연속혈당측정 프로필이 아니에요. 임상적 판정이 아니라 대략적인 방향으로 봐 주세요."
     },
-    "illnessTitle": "질환 및 아픈 날",
+    "illnessTitle": "아픈 기간",
     "illnessOngoing": "진행 중",
     "illnessColCondition": "질환",
     "illnessColBodySite": "신체 부위",
@@ -2779,7 +2779,6 @@
       "removedMany": "{count, plural, other {#회분 삭제됨}}",
       "action": {
         "take": "복용",
-        "takeEarly": "미리 복용",
         "skip": "건너뛰기",
         "later": "나중에",
         "snooze": "나중에 알림 ({minutes}분)",
@@ -2801,8 +2800,7 @@
         "snoozedUntil": "{time}까지 알림 미룸"
       },
       "snoozedToast": "{name}: {time}에 다시 알려 드려요",
-      "snoozeFailed": "{name} 알림을 미루지 못했어요. 다시 시도해 주세요",
-      "earlyHint": "이른 복용: 이 용량은 {time}부터 복용 시간입니다."
+      "snoozeFailed": "{name} 알림을 미루지 못했어요. 다시 시도해 주세요"
     },
     "intakeForm": {
       "title": "복용 기록",

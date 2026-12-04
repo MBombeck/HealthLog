@@ -2779,7 +2779,6 @@
       "removedMany": "{count, plural, one {# Dosis} other {# Dosen}} entfernt",
       "action": {
         "take": "Einnehmen",
-        "takeEarly": "Früh einnehmen",
         "skip": "Überspringen",
         "later": "Später",
         "snooze": "Später erinnern ({minutes} Min.)",
@@ -2801,8 +2800,7 @@
         "snoozedUntil": "Erinnerung verschoben auf {time}"
       },
       "snoozedToast": "{name}: Erinnerung wieder um {time}",
-      "snoozeFailed": "{name} konnte nicht verschoben werden. Bitte erneut versuchen",
-      "earlyHint": "Früh dran: Diese Dosis ist ab {time} fällig."
+      "snoozeFailed": "{name} konnte nicht verschoben werden. Bitte erneut versuchen"
     },
     "intakeForm": {
       "title": "Einnahme erfassen",

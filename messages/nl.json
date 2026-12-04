@@ -485,7 +485,7 @@
       "cv": "Variabiliteit (CV%)",
       "spotCaveat": "Dit zijn schattingen op basis van losse metingen, geen profiel van continue glucosemonitoring. Lees ze als een richting, niet als een klinisch oordeel."
     },
-    "illnessTitle": "Aandoeningen en ziekten",
+    "illnessTitle": "Ziekte-episodes",
     "illnessOngoing": "Lopend",
     "illnessColCondition": "Aandoening",
     "illnessColBodySite": "Lichaamsdeel",
@@ -2779,7 +2779,6 @@
       "removedMany": "{count, plural, one {# dosis verwijderd} other {# doses verwijderd}}",
       "action": {
         "take": "Innemen",
-        "takeEarly": "Vroeg innemen",
         "skip": "Overslaan",
         "later": "Later",
         "snooze": "Later herinneren ({minutes} min)",
@@ -2801,8 +2800,7 @@
         "snoozedUntil": "Herinnering uitgesteld tot {time}"
       },
       "snoozedToast": "{name}: herinnering om {time}",
-      "snoozeFailed": "{name} kon niet worden uitgesteld. Probeer het opnieuw",
-      "earlyHint": "Vroeg: deze dosis is vanaf {time} aan de beurt."
+      "snoozeFailed": "{name} kon niet worden uitgesteld. Probeer het opnieuw"
     },
     "intakeForm": {
       "title": "Inname vastleggen",

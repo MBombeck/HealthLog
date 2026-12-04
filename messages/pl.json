@@ -449,7 +449,7 @@
       "cv": "Zmienność (CV%)",
       "spotCaveat": "To szacunki z pojedynczych pomiarów, nie profil z monitora ciągłego. Czytaj je jako kierunek zmian, a nie kliniczny werdykt."
     },
-    "illnessTitle": "Schorzenia i choroby",
+    "illnessTitle": "Epizody choroby",
     "illnessOngoing": "Trwająca",
     "illnessColCondition": "Schorzenie",
     "illnessColBodySite": "Miejsce na ciele",
@@ -2779,7 +2779,6 @@
       "removedMany": "Usunięto {count, plural, one {# dawkę} few {# dawki} many {# dawek} other {# dawki}}",
       "action": {
         "take": "Przyjmij",
-        "takeEarly": "Przyjmij wcześniej",
         "skip": "Pomiń",
         "later": "Później",
         "snooze": "Przypomnij później ({minutes} min)",
@@ -2801,8 +2800,7 @@
         "snoozedUntil": "Przypomnienie odłożone do {time}"
       },
       "snoozedToast": "{name}: przypomnienie o {time}",
-      "snoozeFailed": "Nie udało się odłożyć {name}. Spróbuj ponownie",
-      "earlyHint": "Wcześnie: ta dawka przypada od {time}."
+      "snoozeFailed": "Nie udało się odłożyć {name}. Spróbuj ponownie"
     },
     "intakeForm": {
       "title": "Zarejestruj przyjęcie",

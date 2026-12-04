@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   READING_ORIGIN_MAX_LENGTH,
   buildHealthConnectOrigin,
+  completedHealthConnectOrigin,
   describeReadingOrigin,
   formatReadingOrigin,
 } from "../reading-origin";
@@ -108,5 +109,37 @@ describe("formatReadingOrigin", () => {
     ).toBe("Samsung Health · Galaxy Watch6");
     expect(formatReadingOrigin("HEALTH_CONNECT", "com.strava|")).toBe("Strava");
     expect(formatReadingOrigin("MANUAL", null)).toBeNull();
+  });
+});
+
+describe("completedHealthConnectOrigin", () => {
+  const full = "com.sec.android.app.shealth|samsung SM-R960";
+  const appOnly = "com.sec.android.app.shealth|";
+
+  it("gives a row without an origin the whole origin", () => {
+    expect(completedHealthConnectOrigin(null, full)).toBe(full);
+    expect(completedHealthConnectOrigin(null, appOnly)).toBe(appOnly);
+  });
+
+  it("adds the device to a row that names only the app", () => {
+    expect(completedHealthConnectOrigin(appOnly, full)).toBe(full);
+    expect(completedHealthConnectOrigin("|samsung SM-R960", full)).toBe(full);
+  });
+
+  it("never replaces a part it already knows", () => {
+    expect(completedHealthConnectOrigin(full, appOnly)).toBeNull();
+    expect(completedHealthConnectOrigin(full, full)).toBeNull();
+    expect(
+      completedHealthConnectOrigin(appOnly, "com.strava|Pixel"),
+    ).toBeNull();
+    expect(
+      completedHealthConnectOrigin(full, "com.sec.android.app.shealth|Pixel"),
+    ).toBeNull();
+  });
+
+  it("leaves a row alone when the record brings no origin or the stored one has another shape", () => {
+    expect(completedHealthConnectOrigin(null, null)).toBeNull();
+    expect(completedHealthConnectOrigin(appOnly, undefined)).toBeNull();
+    expect(completedHealthConnectOrigin("Watch7,1", full)).toBeNull();
   });
 });
