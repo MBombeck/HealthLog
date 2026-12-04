@@ -108,7 +108,7 @@ export function LabsSettings() {
         <SettingsCardHeader
           icon={ArrowDownUp}
           title={t("labs.sort.heading")}
-          description={t("labs.sort.hint")}
+          description={manual ? t("labs.sort.hint") : undefined}
         />
         <FieldGroup htmlFor="labs-sort" label={t("labs.sort.label")}>
           <NativeSelect

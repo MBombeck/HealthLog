@@ -569,7 +569,7 @@ describe("medication card body — shared shell + dose-state presentation", () =
     // Bottom-pinned action wrapper.
     expect(html).toContain("mt-auto");
     // The shared reserved-height next/last slot.
-    expect(html).toContain("min-h-[2.75rem] space-y-3.5 text-sm");
+    expect(html).toContain("min-h-[3.375rem] space-y-3.5 text-sm");
   });
 
   it("ends an inactive card at its header when there is nothing under it", () => {
@@ -596,14 +596,14 @@ describe("medication card body — shared shell + dose-state presentation", () =
     );
     // No empty block reserved for rows the card does not have.
     expect(html).not.toContain('data-slot="card-content"');
-    expect(html).not.toContain("min-h-[2.75rem]");
+    expect(html).not.toContain("min-h-[3.375rem]");
   });
 
   it("shows an inactive card's last intake without reserving a second row", () => {
     const html = renderBody(null, false);
     expect(html).toContain('data-slot="card-content"');
     expect(html).toContain("Last intake");
-    expect(html).not.toContain("min-h-[2.75rem]");
+    expect(html).not.toContain("min-h-[3.375rem]");
   });
 });
 

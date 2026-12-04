@@ -223,8 +223,7 @@ export function useHealthChartOverlays({
     return map;
   }, [chartData, types]);
 
-  // The labels drawn beside the plot (the average's, the target zones'), and
-  // so the room the plot keeps for them on its right.
+  // The average's name, for the legend, while its line is drawn.
   const baselineLabel = baselineLabelText(
     showTrend,
     types,
@@ -238,13 +237,12 @@ export function useHealthChartOverlays({
     visibleTargetZones,
     trendInfo,
     personalBaselines,
-    besidePlot,
-    // No room beside the plot on a narrow chart: its labels sit inside it.
+    baselineLabel,
+    // The target zones' labels sit beside the plot, and so the plot keeps
+    // room for them on its right. No such room on a narrow chart: there the
+    // labels sit inside it.
     rightRoom: besidePlot
-      ? rightLabelRoom([
-          baselineLabel,
-          ...visibleTargetZones.map((zone) => zone.label),
-        ])
+      ? rightLabelRoom(visibleTargetZones.map((zone) => zone.label))
       : 0,
   };
 }

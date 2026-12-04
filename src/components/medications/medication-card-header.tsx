@@ -16,8 +16,8 @@ import { CardHeader, CardTitle } from "@/components/ui/card";
  *
  *   Line 1: `{name}` — bold, `text-lg`
  *   Line 2: `{dose}` outline badge (only when non-empty) + `{categoryLabel}`
- *           outline badge, side by side — `[7,5 mg] [Sonstiges]`
- *   Line 3: optional state badges (own row, below)
+ *           outline badge, then the optional state badges, side by side —
+ *           `[7,5 mg] [Sonstiges] [Automatic]`
  *
  * The trailing `actions` slot carries the overflow kebab on the right of
  * the row. State badges (without-notification, paused-since, inactive)
@@ -42,7 +42,7 @@ export interface MedicationCardHeaderProps {
    * v1.18.6.1 — an inline chip rendered DIRECTLY to the right of the name on
    * line 1 (e.g. the Vorsorge cadence chip "alle 7 Tage"), mirroring how the
    * medication card surfaces its cadence next to the drug name. Kept distinct
-   * from `stateBadges` (which ride their own row below the category).
+   * from `stateBadges` (which follow the category on line 2).
    */
   nameChip?: ReactNode;
   /**
@@ -90,10 +90,7 @@ export function MedicationCardHeader({
           same way. Rendered only when a non-empty dose string is supplied —
           Vorsorge / lab-list rows pass `dose=""` and get only the category
           badge. The unit is already localised by `formatDose` at the call site
-          (the raw `Medication.dose` carries the English unit key).
-          State badges (without-notification, paused-since, inactive)
-          ride their OWN row below (see `stateBadges`) so the canonical row
-          stays two lines at 320 px even for a drug carrying a state badge. */}
+          (the raw `Medication.dose` carries the English unit key). */}
       <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         {dose ? (
           <Badge
@@ -113,15 +110,18 @@ export function MedicationCardHeader({
         {metricMeta ? (
           <span className="text-muted-foreground text-xs">{metricMeta}</span>
         ) : null}
+        {/* State chips share the chip row, so a card with a state is as
+            tall as its neighbour in the grid row. They wrap only when the
+            row runs out of width. */}
+        {stateBadges ? (
+          <span
+            data-slot="medication-card-header-state-badges"
+            className="contents"
+          >
+            {stateBadges}
+          </span>
+        ) : null}
       </div>
-      {stateBadges ? (
-        <div
-          data-slot="medication-card-header-state-badges"
-          className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm"
-        >
-          {stateBadges}
-        </div>
-      ) : null}
     </>
   );
 

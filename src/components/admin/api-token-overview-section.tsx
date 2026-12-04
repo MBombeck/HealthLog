@@ -179,12 +179,12 @@ export function ApiTokenOverviewSection() {
             <div className="relative hidden overflow-x-auto md:block">
               <table className="w-full table-fixed text-sm">
                 <colgroup>
-                  <col className="w-[18%]" />
-                  <col className="w-[28%]" />
-                  <col className="w-[24%]" />
+                  <col className="w-[17%]" />
+                  <col className="w-[26%]" />
+                  <col className="w-[22%]" />
                   <col className="w-[10%]" />
+                  <col className="w-[13%]" />
                   <col className="w-[12%]" />
-                  <col className="w-[8%]" />
                 </colgroup>
                 <thead>
                   <tr className="text-muted-foreground border-b text-xs">

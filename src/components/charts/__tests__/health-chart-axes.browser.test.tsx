@@ -13,12 +13,13 @@ import {
 import { labelsBesidePlot, xTickLayout } from "../health-chart/series-math";
 
 /**
- * The value chart's axes and its baseline label, drawn by Recharts with the
+ * The value chart's axes and its side labels, drawn by Recharts with the
  * props HealthChart hands it: the y ticks are round and evenly spaced and all
- * of them drawn, the x ticks fall on the calendar grid, and the "your
- * average" and target zone labels sit whole beside the plot, covering no
- * reading. On a phone the plot keeps no room beside it: the labels are drawn
- * whole inside it, and a 90-day chart still gets its month grid.
+ * of them drawn, the x ticks fall on the calendar grid, and a target zone's
+ * label sits whole beside the plot. The average's line carries no label (the
+ * legend names it), so no text covers a reading. On a phone the plot keeps
+ * no room beside it: the zone's label is drawn whole inside it, and a 90-day
+ * chart still gets its month grid.
  */
 
 const DAY = 86_400_000;
@@ -32,9 +33,6 @@ const POINTS = Array.from({ length: 90 }, (_, day) => day)
     BLOOD_PRESSURE_SYS: 118 + 14 * Math.sin(day / 5) + (day % 7),
   }));
 
-const t = (key: string) =>
-  key === "charts.personalBaseline" ? "Your average" : key;
-const label = "Your average";
 const zoneLabel = "Systolic target";
 
 const PHONE_WIDTH = 324;
@@ -43,7 +41,7 @@ const Y_AXIS_WIDTH = 76;
 
 function Chart({ width = 720 }: { width?: number }) {
   const besidePlot = labelsBesidePlot(width);
-  const rightRoom = besidePlot ? rightLabelRoom([label, zoneLabel]) : 0;
+  const rightRoom = besidePlot ? rightLabelRoom([zoneLabel]) : 0;
   const ticks = besidePlot
     ? computeTickPositions(POINTS, 1440)
     : computeTickPositions(
@@ -112,8 +110,6 @@ function Chart({ width = 720 }: { width?: number }) {
         ["BLOOD_PRESSURE_SYS"],
         ["#888"],
         new Map([["BLOOD_PRESSURE_SYS", 121]]),
-        t,
-        besidePlot,
       )}
     </ComposedChart>
   );
@@ -172,35 +168,26 @@ describe("value chart axes", () => {
     expect(box.right).toBeLessThanOrEqual(svg.right);
   });
 
-  it("draws the average's label outside the plot, clear of every reading", async () => {
-    const screen = await render(<Chart />);
-    await settle();
-    const root = screen.container;
-    const plot = root
-      .querySelector(".recharts-cartesian-grid")!
-      .getBoundingClientRect();
-    const text = [...root.querySelectorAll(".recharts-label")].find(
-      (node) => node.textContent === label,
-    )!;
-    expect(text).toBeDefined();
-    const box = text.getBoundingClientRect();
-    const svg = root
-      .querySelector("svg.recharts-surface")!
-      .getBoundingClientRect();
-    expect(box.left).toBeGreaterThanOrEqual(plot.right);
-    expect(box.right).toBeLessThanOrEqual(svg.right);
-    for (const dot of root.querySelectorAll(".recharts-line-dot")) {
-      const d = dot.getBoundingClientRect();
-      const overlaps =
-        d.left < box.right &&
-        d.right > box.left &&
-        d.top < box.bottom &&
-        d.bottom > box.top;
-      expect(overlaps).toBe(false);
+  it("draws the average's line without a label, at any width", async () => {
+    for (const width of [720, PHONE_WIDTH]) {
+      const screen = await render(<Chart width={width} />);
+      await settle();
+      const root = screen.container;
+      expect(
+        root.querySelector(
+          '.recharts-reference-line-line[stroke-dasharray="2 4"]',
+        ),
+      ).not.toBeNull();
+      expect(
+        [...root.querySelectorAll(".recharts-label")].map(
+          (node) => node.textContent,
+        ),
+      ).toEqual([zoneLabel]);
+      await screen.unmount();
     }
   });
 
-  it("on a phone keeps no room beside the plot and draws both labels whole inside it", async () => {
+  it("on a phone keeps no room beside the plot and draws the zone's label whole inside it", async () => {
     const screen = await render(<Chart width={PHONE_WIDTH} />);
     await settle();
     const root = screen.container;
@@ -212,7 +199,7 @@ describe("value chart axes", () => {
       .getBoundingClientRect();
     // The plot reaches the chart's right margin (8 px) and nothing more.
     expect(svg.right - plot.right).toBeLessThanOrEqual(8 + 10 + 1);
-    for (const text of [label, zoneLabel]) {
+    for (const text of [zoneLabel]) {
       const node = [...root.querySelectorAll(".recharts-label")].find(
         (n) => n.textContent === text,
       )!;

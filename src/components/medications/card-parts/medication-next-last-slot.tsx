@@ -19,7 +19,8 @@ import { isoWeekdayOf, weekdayName } from "@/lib/i18n/weekdays";
  * This part fixes the order (next then last), the colour
  * (`text-muted-foreground` on both lines), the spacing (`space-y-3.5`), and
  * the gating (the caller only passes `next` when it should render, and the
- * placeholder branch is gone). The reserved `min-h-[2.75rem]` keeps a card
+ * placeholder branch is gone). The reserved `min-h-[3.375rem]` (two 20 px
+ * lines plus the 14 px between them) keeps a card
  * whose last-dose line is absent the same vertical footprint as a sibling
  * that renders both lines, so the dose rows line up across the grid.
  *
@@ -62,7 +63,7 @@ export function MedicationNextLastSlot({
   const { t } = useTranslations();
 
   return (
-    <div className={cn(reserve && "min-h-[2.75rem]", "space-y-3.5 text-sm")}>
+    <div className={cn(reserve && "min-h-[3.375rem]", "space-y-3.5 text-sm")}>
       {next && (
         <div className="text-muted-foreground flex items-baseline justify-between gap-3">
           <span className="min-w-0 flex-shrink truncate font-medium">
