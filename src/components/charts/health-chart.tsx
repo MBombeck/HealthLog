@@ -32,7 +32,7 @@ import { ChartDataTable } from "./chart-data-table";
 import { DEFAULT_CHART_RANGE } from "./chart-range-tabs";
 import { ChartBandOverlay } from "./health-chart/band-overlay";
 import { HealthChartFallback } from "./health-chart/chart-fallback";
-import { ChartTrendInfo, HealthChartHeader } from "./health-chart/chart-header";
+import { HealthChartHeader } from "./health-chart/chart-header";
 import {
   annotationLayers,
   baselineLayers,
@@ -312,6 +312,7 @@ export function HealthChart({
     label,
     showMA: drawMA,
     showTrend,
+    baselineLabel: overlays.baselineLabel,
     t,
   });
   const legend = (
@@ -339,6 +340,7 @@ export function HealthChart({
           title={title}
           titleIcon={titleIcon}
           bucketCaption={bucketCaption}
+          trendInfo={showTrend ? trendInfo : []}
           compareBaseline={effectiveCompareBaseline}
           hasComparisonData={hasComparisonData}
           rangePoints={rangePoints}
@@ -364,8 +366,6 @@ export function HealthChart({
           {title}
         </div>
       )}
-
-      {!mini && showTrend ? <ChartTrendInfo info={trendInfo} /> : null}
 
       {isLoading || isError || !chartData?.length ? (
         <HealthChartFallback
@@ -456,14 +456,7 @@ export function HealthChart({
                   {annotationLayers(annotationPositions, viewportWidth)}
                   {verticalMarkerLayers(verticalMarkerPositions, yDomain)}
                   {openDayLayers(openDayIndex, openDayPoint, types, colors)}
-                  {baselineLayers(
-                    showTrend,
-                    types,
-                    colors,
-                    personalBaselines,
-                    t,
-                    overlays.besidePlot,
-                  )}
+                  {baselineLayers(showTrend, types, colors, personalBaselines)}
                   <Tooltip
                     filterNull={false}
                     // On a touch screen the tooltip is the way to the day: it

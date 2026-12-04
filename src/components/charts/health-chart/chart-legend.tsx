@@ -18,6 +18,7 @@ import {
 import { useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
+import { BASELINE_DASH } from "./chart-layers";
 import type { ContextMarkEntry, ResolvedContextMarks } from "./context-marks";
 
 /**
@@ -245,6 +246,7 @@ export function legendSeriesFor({
   label,
   showMA,
   showTrend,
+  baselineLabel = null,
   t,
 }: {
   types: readonly string[];
@@ -252,6 +254,8 @@ export function legendSeriesFor({
   label: (type: string) => string;
   showMA: boolean;
   showTrend: boolean;
+  /** The personal average's name while its line is drawn, else null. */
+  baselineLabel?: string | null;
   t: (key: string) => string;
 }): ChartLegendSeries[] {
   const color = (i: number) => colors[i % colors.length];
@@ -276,6 +280,18 @@ export function legendSeriesFor({
           color: "var(--muted-foreground)",
           dash: "8 4",
         }))
+      : []),
+    // The average is named here, not on its line: a label in or beside the
+    // plot either sat on the readings or took width from the plot.
+    ...(baselineLabel
+      ? [
+          {
+            key: "baseline",
+            label: baselineLabel,
+            color: color(0),
+            dash: BASELINE_DASH,
+          },
+        ]
       : []),
   ];
 }

@@ -97,7 +97,7 @@ export function webSessionHardEnd(createdAt: Date): Date {
 /** Whether a web session is inside both its idle expiry and its absolute end. */
 export function isWebSessionLive(
   session: { createdAt: Date; expiresAt: Date },
-  now = new Date(),
+  now: Date,
 ): boolean {
   return session.expiresAt >= now && webSessionHardEnd(session.createdAt) > now;
 }
@@ -106,7 +106,7 @@ export function isWebSessionLive(
  * The expiry a web session carries after a use at `now`: the idle window from
  * now, never past its absolute end.
  */
-export function webSessionExpiry(createdAt: Date, now = new Date()): Date {
+export function webSessionExpiry(createdAt: Date, now: Date): Date {
   const idleEnd = now.getTime() + sessionIdleTimeoutMs();
   return new Date(Math.min(idleEnd, webSessionHardEnd(createdAt).getTime()));
 }
@@ -121,7 +121,7 @@ export function webSessionExpiry(createdAt: Date, now = new Date()): Date {
 export function slidWebSessionExpiry(
   createdAt: Date,
   expiresAt: Date,
-  now = new Date(),
+  now: Date,
 ): Date | null {
   const next = webSessionExpiry(createdAt, now);
   const drift = next.getTime() - expiresAt.getTime();
@@ -140,6 +140,6 @@ export function capAtRefreshFamilyEnd(at: Date, familyStartedAt: Date): Date {
 }
 
 /** Seconds until `at`, never negative: a cookie `Max-Age`. */
-export function secondsUntil(at: Date, now = Date.now()): number {
+export function secondsUntil(at: Date, now: number): number {
   return Math.max(0, Math.floor((at.getTime() - now) / 1000));
 }

@@ -485,7 +485,7 @@
       "cv": "Variabilidade (CV%)",
       "spotCaveat": "Estas são estimativas pontuais a partir de medições individuais, não um perfil de monitoramento contínuo. Leia-as como uma direção de tendência, não como um veredito clínico."
     },
-    "illnessTitle": "Condições e doenças",
+    "illnessTitle": "Episódios de doença",
     "illnessOngoing": "Em andamento",
     "illnessColCondition": "Condição",
     "illnessColBodySite": "Local do corpo",
@@ -2800,8 +2800,7 @@
         "snoozedUntil": "Lembrete adiado até {time}"
       },
       "snoozedToast": "{name}: lembrete de novo às {time}",
-      "snoozeFailed": "Não foi possível adiar {name}. Tente de novo",
-      "earlyHint": "Cedo: esta dose está prevista a partir das {time}."
+      "snoozeFailed": "Não foi possível adiar {name}. Tente de novo"
     },
     "intakeForm": {
       "title": "Registrar tomada",
@@ -5062,8 +5061,7 @@
       "heading": "Meta"
     },
     "settings": {
-      "overviewTitle": "Organizar a visão geral",
-      "overviewDescription": "Mostre ou oculte seções e defina sua ordem na visão geral de Insights."
+      "overviewTitle": "Organizar a visão geral"
     },
     "pillOrder": {
       "title": "Ordenar os chips de navegação",
@@ -10784,10 +10782,8 @@
     "viewCards": "Visualização em cartões",
     "viewList": "Visualização em lista",
     "viewHeading": "Visualização",
-    "viewDescription": "Escolha se as entradas aparecem como cartões ou como uma lista compacta.",
     "reorder": {
       "heading": "Ordem",
-      "description": "Arraste as entradas para definir a ordem em que aparecem.",
       "empty": "Nenhuma entrada para reordenar ainda."
     }
   },
@@ -11132,7 +11128,6 @@
       "outsideCountFew": "{count} de {total} fora da faixa",
       "outsideCountOther": "{count} de {total} fora da faixa",
       "heading": "Categorias",
-      "description": "Agrupa os valores por painel, como Lipídios ou Fígado, com um status por grupo.",
       "label": "Agrupamento",
       "none": "Nenhum",
       "category": "Por categoria",
@@ -11507,10 +11502,6 @@
   },
   "illness": {
     "title": "Doenças",
-    "settings": {
-      "viewDescription": "Escolha se os episódios aparecem como cartões ou como uma lista compacta.",
-      "orderDescription": "Arraste seus episódios para a ordem em que quer vê-los."
-    },
     "customize": "Personalizar Doenças",
     "newEpisode": "Novo episódio",
     "logDay": "Registrar um dia",

@@ -148,13 +148,16 @@ async function findSessionByCookie(cookieValue: string) {
  * account deletion revokes every session in its transaction; this refuses one
  * minted between a sign-in's own check and that commit.
  */
-function isUsableSession(session: {
-  createdAt: Date;
-  expiresAt: Date;
-  user: { deletionRequestedAt: Date | null };
-}): boolean {
+function isUsableSession(
+  session: {
+    createdAt: Date;
+    expiresAt: Date;
+    user: { deletionRequestedAt: Date | null };
+  },
+  now = new Date(),
+): boolean {
   return (
-    lifetime.isWebSessionLive(session) &&
+    lifetime.isWebSessionLive(session, now) &&
     session.user.deletionRequestedAt == null
   );
 }
@@ -258,7 +261,7 @@ export async function createSession(
   // never handed to the client.
   const secret = mintSessionSecret();
   const signedInAt = new Date();
-  const expiresAt = lifetime.webSessionExpiry(signedInAt);
+  const expiresAt = lifetime.webSessionExpiry(signedInAt, signedInAt);
   const session = await prisma.session.create({
     data: {
       userId,
@@ -273,7 +276,11 @@ export async function createSession(
   });
 
   const cookieStore = await cookies();
-  issueSessionCookie(cookieStore, secret, lifetime.secondsUntil(expiresAt));
+  issueSessionCookie(
+    cookieStore,
+    secret,
+    lifetime.secondsUntil(expiresAt, signedInAt.getTime()),
+  );
 
   // Anchor the onboarding cookie alongside the session cookie so a
   // future auth surface added without remembering the helper can never
@@ -302,8 +309,11 @@ export async function getSession(): Promise<{
   const cookieValue = carried.value;
 
   const session = await findSessionByCookie(cookieValue);
+  // One clock read for the whole use: the liveness check, the slid expiry and
+  // the cookie lifetime all measure from the same instant.
+  const now = new Date();
 
-  if (!session || !isUsableSession(session)) {
+  if (!session || !isUsableSession(session, now)) {
     if (session) {
       await prisma.session
         .deleteMany({ where: { id: session.id } })
@@ -323,20 +333,24 @@ export async function getSession(): Promise<{
   const nextExpiry =
     session.tokenHash === null
       ? null
-      : lifetime.slidWebSessionExpiry(session.createdAt, session.expiresAt);
+      : lifetime.slidWebSessionExpiry(
+          session.createdAt,
+          session.expiresAt,
+          now,
+        );
   if (nextExpiry) {
     await prisma.session.update({
       where: { id: session.id },
       data: { expiresAt: nextExpiry },
     });
-    const maxAge = lifetime.secondsUntil(nextExpiry);
+    const maxAge = lifetime.secondsUntil(nextExpiry, now.getTime());
     issueSessionCookie(cookieStore, cookieValue, maxAge);
   } else if (carried.name !== sessionCookieName()) {
     // Issued before the `__Host-` name: re-issued under it, so the upgrade
     // signs nobody out. A server-component render cannot write cookies; the
     // next route request does.
     try {
-      const maxAge = lifetime.secondsUntil(session.expiresAt);
+      const maxAge = lifetime.secondsUntil(session.expiresAt, now.getTime());
       issueSessionCookie(cookieStore, cookieValue, maxAge);
     } catch {
       // Read-only cookie context.

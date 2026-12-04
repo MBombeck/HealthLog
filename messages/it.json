@@ -2800,8 +2800,7 @@
         "snoozedUntil": "Promemoria rinviato alle {time}"
       },
       "snoozedToast": "{name}: promemoria di nuovo alle {time}",
-      "snoozeFailed": "Impossibile rinviare {name}. Riprova",
-      "earlyHint": "In anticipo: questa dose è prevista dalle {time}."
+      "snoozeFailed": "Impossibile rinviare {name}. Riprova"
     },
     "intakeForm": {
       "title": "Registra assunzione",
@@ -5062,8 +5061,7 @@
       "heading": "Obiettivo"
     },
     "settings": {
-      "overviewTitle": "Organizza la panoramica",
-      "overviewDescription": "Mostra o nascondi le sezioni e definisci il loro ordine nella panoramica degli Approfondimenti."
+      "overviewTitle": "Organizza la panoramica"
     },
     "pillOrder": {
       "title": "Ordina le schede di navigazione",
@@ -10784,10 +10782,8 @@
     "viewCards": "Vista a schede",
     "viewList": "Vista a elenco",
     "viewHeading": "Vista",
-    "viewDescription": "Scegli se le voci appaiono come schede o come elenco compatto.",
     "reorder": {
       "heading": "Ordine",
-      "description": "Trascina le voci per definire l'ordine in cui appaiono.",
       "empty": "Nessuna voce da riordinare."
     }
   },
@@ -11132,7 +11128,6 @@
       "outsideCountFew": "{count} su {total} fuori norma",
       "outsideCountOther": "{count} su {total} fuori norma",
       "heading": "Categorie",
-      "description": "Raggruppa i valori per panel, ad esempio Lipidi o Fegato, con uno stato per gruppo.",
       "label": "Raggruppamento",
       "none": "Nessuno",
       "category": "Per categoria",
@@ -11507,10 +11502,6 @@
   },
   "illness": {
     "title": "Malattia",
-    "settings": {
-      "viewDescription": "Scegli se gli episodi appaiono come schede o come elenco compatto.",
-      "orderDescription": "Trascina i tuoi episodi nell'ordine in cui vuoi vederli."
-    },
     "customize": "Personalizza Malattia",
     "newEpisode": "Nuovo episodio",
     "logDay": "Registra un giorno",

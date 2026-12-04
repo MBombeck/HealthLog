@@ -34,6 +34,7 @@ import {
 } from "@/lib/measurements/folded-window";
 import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
 import { validateMeasurementRange } from "@/lib/validations/measurement";
+import { completedHealthConnectOrigin } from "@/lib/measurements/reading-origin";
 
 import {
   hcDailyStatsExternalId,
@@ -201,10 +202,11 @@ export class HealthConnectSink {
       },
     });
     const byKey = new Map(found.map((r) => [`${r.type}|${r.externalId}`, r]));
-    // Rows written before the origin was kept learn it when their record
-    // arrives again. It says nothing about the reading, so the row's
-    // verdict and its sync version stay as they are.
-    const originless = new Map<string, string[]>();
+    // Rows written before the origin was kept, or before the app sent the
+    // device, learn it when their record arrives again. It says nothing
+    // about the reading, so the row's verdict and its sync version stay as
+    // they are.
+    const completions = new OriginCompletions();
     for (const i of indexes) {
       const row = rows[i]!;
       const prior = byKey.get(`${row.type}|${row.externalId}`);
@@ -216,11 +218,7 @@ export class HealthConnectSink {
         outcomes[i] = { status: "skipped", reason: "deleted_in_healthlog" };
         continue;
       }
-      if (row.origin && prior.externalSourceVersion === null) {
-        const ids = originless.get(row.origin);
-        if (ids) ids.push(prior.id);
-        else originless.set(row.origin, [prior.id]);
-      }
+      completions.add(prior.id, prior.externalSourceVersion, row.origin);
       const same =
         valuesMatch(prior.value, row.value) &&
         (prior.valueMin ?? null) === (row.valueMin ?? null) &&
@@ -240,9 +238,15 @@ export class HealthConnectSink {
       });
       outcomes[i] = { status: "updated" };
     }
-    for (const [origin, ids] of originless) {
+    for (const [origin, { ids, from }] of completions) {
       await this.prisma.measurement.updateMany({
-        where: { id: { in: ids }, externalSourceVersion: null },
+        where: {
+          id: { in: ids },
+          OR: [
+            { externalSourceVersion: null },
+            { externalSourceVersion: { in: from } },
+          ],
+        },
         data: { externalSourceVersion: origin },
       });
     }
@@ -504,29 +508,79 @@ export class HealthConnectSink {
       select: { externalId: true },
     });
     const landed = new Set(created.map((w) => w.externalId));
-    // A session stored before the origin was kept learns it now.
-    const originless = new Map<string, string[]>();
-    for (const s of sessions) {
-      if (!s.origin || landed.has(s.externalId)) continue;
-      const ids = originless.get(s.origin);
-      if (ids) ids.push(s.externalId);
-      else originless.set(s.origin, [s.externalId]);
-    }
-    for (const [origin, externalIds] of originless) {
-      await this.prisma.workout.updateMany({
-        where: {
-          userId: this.userId,
-          source: HC_SOURCE,
-          externalId: { in: externalIds },
-          externalSourceVersion: null,
-        },
-        data: { externalSourceVersion: origin },
-      });
+    // A session stored before the origin was kept, or before the app sent
+    // the device, learns it now.
+    const again = sessions.filter((s) => s.origin && !landed.has(s.externalId));
+    if (again.length > 0) {
+      const stored = new Map(
+        (
+          await this.prisma.workout.findMany({
+            where: {
+              userId: this.userId,
+              source: HC_SOURCE,
+              externalId: { in: again.map((s) => s.externalId) },
+            },
+            select: { id: true, externalId: true, externalSourceVersion: true },
+          })
+        ).map((w) => [w.externalId, w]),
+      );
+      const completions = new OriginCompletions();
+      for (const s of again) {
+        const prior = stored.get(s.externalId);
+        if (prior) {
+          completions.add(prior.id, prior.externalSourceVersion, s.origin);
+        }
+      }
+      for (const [origin, { ids, from }] of completions) {
+        await this.prisma.workout.updateMany({
+          where: {
+            id: { in: ids },
+            OR: [
+              { externalSourceVersion: null },
+              { externalSourceVersion: { in: from } },
+            ],
+          },
+          data: { externalSourceVersion: origin },
+        });
+      }
     }
     return sessions.map((s) =>
       landed.has(s.externalId)
         ? { status: "inserted" as const }
         : { status: "unchanged" as const },
     );
+  }
+}
+
+/**
+ * Stored rows whose origin a record arriving again completes
+ * (`completedHealthConnectOrigin`), grouped by the origin they take. `from`
+ * holds the stored values being completed, so the write only touches a row
+ * still holding one of them (or none).
+ */
+class OriginCompletions implements Iterable<
+  [string, { ids: string[]; from: string[] }]
+> {
+  private readonly byOrigin = new Map<
+    string,
+    { ids: string[]; from: string[] }
+  >();
+
+  add(
+    id: string,
+    stored: string | null,
+    incoming: string | null | undefined,
+  ): void {
+    const origin = completedHealthConnectOrigin(stored, incoming);
+    if (origin === null) return;
+    const group = this.byOrigin.get(origin) ?? { ids: [], from: [] };
+    group.ids.push(id);
+    if (stored !== null && !group.from.includes(stored))
+      group.from.push(stored);
+    this.byOrigin.set(origin, group);
+  }
+
+  [Symbol.iterator]() {
+    return this.byOrigin[Symbol.iterator]();
   }
 }

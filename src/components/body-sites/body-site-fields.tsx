@@ -59,7 +59,7 @@ export function BodySiteFields({
   );
 
   return (
-    <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
+    <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
       <FieldGroup
         htmlFor={`${idPrefix}-body-site`}
         label={t("encounters.form.bodySite")}

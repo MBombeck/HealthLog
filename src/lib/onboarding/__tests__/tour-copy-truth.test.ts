@@ -7,6 +7,11 @@ import { readSource, readSourceFolder } from "@/__tests__/helpers/source-files";
  * The first tour stop tells a new user how to change their tiles. The copy
  * once promised a long-press that no tile implemented. These checks tie the
  * sentence to the code that has to back it.
+ *
+ * The sentence has to name at least one of the ways listed here. A copy
+ * change that names none of them fails, so the check cannot go quiet by
+ * matching nothing: either the copy names a way this file knows, or the new
+ * way gets an entry here with the code that backs it.
  */
 const body = en.onboarding.tour.steps.dashboardOverview.body;
 
@@ -19,21 +24,43 @@ function tileSources(): string {
     .join("\n");
 }
 
-describe("dashboardOverview tour copy", () => {
-  it("mentions a long-press only if a dashboard tile handles one", () => {
-    const mentionsLongPress = /long[\s-]?press/i.test(body);
-    const tilesHandleLongPress =
-      /long[\s-]?press|onContextMenu|useLongPress/i.test(tileSources());
-    if (mentionsLongPress) expect(tilesHandleLongPress).toBe(true);
-  });
-
-  it("mentions the wrench only if the header renders it", () => {
-    if (/wrench/i.test(body)) {
+const WAYS: ReadonlyArray<{
+  name: string;
+  named: RegExp;
+  /** Throws or returns false when the code does not back the claim. */
+  backed: () => boolean;
+}> = [
+  {
+    name: "long-press",
+    named: /long[\s-]?press/i,
+    backed: () =>
+      /long[\s-]?press|onContextMenu|useLongPress/i.test(tileSources()),
+  },
+  {
+    name: "wrench",
+    named: /wrench/i,
+    backed: () => {
       // Throws if either anchor is gone from the header.
       readSource("src/components/dashboard/dashboard-header.tsx", [
         "<Wrench",
         "/settings/layout/dashboard",
       ]);
-    }
+      return true;
+    },
+  },
+];
+
+describe("dashboardOverview tour copy", () => {
+  const named = WAYS.filter((way) => way.named.test(body));
+
+  it("names at least one way to change the tiles", () => {
+    expect(named.map((way) => way.name)).not.toEqual([]);
   });
+
+  it.each(WAYS.map((way) => [way.name, way] as const))(
+    "names %s only if the code backs it",
+    (_name, way) => {
+      if (way.named.test(body)) expect(way.backed()).toBe(true);
+    },
+  );
 });

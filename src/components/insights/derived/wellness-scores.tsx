@@ -62,8 +62,12 @@ import type { HealthScoreReport } from "@/lib/analytics/score/types";
 // The 4 px inset (`-m-1 p-1`) keeps the tiles' hover and focus rings inside
 // the scroller, which would otherwise clip them; the layout is unchanged.
 // The edge the row continues past fades rather than cutting a tile.
+// `relative` makes the row the containing block of what it scrolls: a tile's
+// visually hidden full name (`sr-only`, absolutely positioned) otherwise sat
+// at its static place in the page's own scroll area, past the screen edge,
+// and the whole page panned sideways.
 const ROW_CLASS =
-  "scroll-fade-x -m-1 grid scroll-px-1 snap-x snap-mandatory auto-cols-[minmax(9rem,1fr)] grid-flow-col gap-4 overflow-x-auto overscroll-x-contain p-1 [scrollbar-width:none]";
+  "scroll-fade-x relative -m-1 grid scroll-px-1 snap-x snap-mandatory auto-cols-[minmax(9rem,1fr)] grid-flow-col gap-4 overflow-x-auto overscroll-x-contain p-1 [scrollbar-width:none]";
 
 interface ScoreHeadProps {
   /** The batched-read selector from the page's one derived query. */

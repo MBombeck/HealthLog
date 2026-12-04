@@ -2800,8 +2800,7 @@
         "snoozedUntil": "Erinnerung verschoben auf {time}"
       },
       "snoozedToast": "{name}: Erinnerung wieder um {time}",
-      "snoozeFailed": "{name} konnte nicht verschoben werden. Bitte erneut versuchen",
-      "earlyHint": "Früh dran: Diese Dosis ist ab {time} fällig."
+      "snoozeFailed": "{name} konnte nicht verschoben werden. Bitte erneut versuchen"
     },
     "intakeForm": {
       "title": "Einnahme erfassen",
@@ -5062,8 +5061,7 @@
       "heading": "Ziel"
     },
     "settings": {
-      "overviewTitle": "Übersicht anordnen",
-      "overviewDescription": "Abschnitte ein- oder ausblenden und ihre Reihenfolge auf der Insights-Übersicht festlegen."
+      "overviewTitle": "Übersicht anordnen"
     },
     "pillOrder": {
       "title": "Navigations-Chips sortieren",
@@ -10784,10 +10782,8 @@
     "viewCards": "Kartenansicht",
     "viewList": "Listenansicht",
     "viewHeading": "Ansicht",
-    "viewDescription": "Lege fest, ob die Einträge als Karten oder als kompakte Liste angezeigt werden.",
     "reorder": {
       "heading": "Reihenfolge",
-      "description": "Ziehe die Einträge, um ihre Reihenfolge festzulegen.",
       "empty": "Noch keine Einträge zum Sortieren."
     }
   },
@@ -11132,7 +11128,6 @@
       "outsideCountFew": "{count} von {total} außerhalb des Bereichs",
       "outsideCountOther": "{count} von {total} außerhalb des Bereichs",
       "heading": "Kategorien",
-      "description": "Gruppiert die Werte nach Panel, etwa Lipide oder Leber, mit einem Status je Gruppe.",
       "label": "Gruppierung",
       "none": "Keine",
       "category": "Nach Kategorie",
@@ -11507,10 +11502,6 @@
   },
   "illness": {
     "title": "Krankheit",
-    "settings": {
-      "viewDescription": "Wähle, ob Episoden als Karten oder als kompakte Liste erscheinen.",
-      "orderDescription": "Ziehe deine Episoden in die gewünschte Reihenfolge."
-    },
     "customize": "Krankheit anpassen",
     "newEpisode": "Neue Episode",
     "logDay": "Tag erfassen",

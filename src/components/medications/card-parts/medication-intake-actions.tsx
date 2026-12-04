@@ -8,15 +8,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  useDisplayTimezone,
-  useFormatters,
-  useTranslations,
-} from "@/lib/i18n/context";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { DOSE_ACTION_TERM } from "@/lib/medications/dose-state/terms";
 import type { TakeSlot } from "@/lib/medications/dose-state/pill";
-import { userDayKey } from "@/lib/tz/format";
 
 interface MedicationIntakeActionsProps {
   /** "take" | "skip" while the matching request is in flight, else null. */
@@ -28,10 +23,11 @@ interface MedicationIntakeActionsProps {
    */
   onRecordIntake: (skipped: boolean) => void;
   /**
-   * The slot the take records (`cardTakeSlot`), with an "early" line above
-   * the buttons while that dose's window has not opened. When a take now
-   * would not count for that dose (`binding: "extra"`), the button says it
-   * logs an extra dose. Null keeps the plain label.
+   * The slot the take records (`cardTakeSlot`). When a take now would not
+   * count for that dose (`binding: "extra"`), the button says it logs an
+   * extra dose. Otherwise the button reads "Take", early or not: the toast
+   * after the tap names the dose the take counted for. Null keeps the plain
+   * label.
    */
   slot?: TakeSlot | null;
   /**
@@ -54,8 +50,8 @@ interface MedicationIntakeActionsProps {
  * halves of the card's width, the last thing on the card. Left, grey, the
  * way to put the dose off ("Later" with snooze and skip while a reminder can
  * be pushed back, else "Skip"); right, filled, the take ("Take extra" while
- * no dose is due). Lines that belong to the row (the early line, the held
- * reminder) stand above it, so the rows of a grid line up and nothing sits
+ * no dose is due). A line that belongs to the row (the held reminder)
+ * stands above it, so the rows of a grid line up and nothing sits
  * under the buttons.
  *
  * Shared by the generic and the GLP-1 card so the row is one structure
@@ -74,7 +70,6 @@ export function MedicationIntakeActions({
 }: MedicationIntakeActionsProps) {
   const { t } = useTranslations();
   const fmt = useFormatters();
-  const tz = useDisplayTimezone();
   // v1.36.x — marking a dose taken or skipped is the verb the delegation was
   // written for. A read-only delegate sees the card and its schedule and no
   // action row; the card is otherwise unchanged.
@@ -82,11 +77,6 @@ export function MedicationIntakeActions({
   const canRecordIntake = canWriteDomain("medications");
   if (!canRecordIntake) return null;
 
-  // A clock time, with its day when it is not today.
-  const instantLabel = (at: Date) =>
-    userDayKey(at, tz) === userDayKey(new Date(), tz)
-      ? fmt.time(at)
-      : `${fmt.dateShortSmart(at)}, ${fmt.time(at)}`;
   const extra = slot?.binding === "extra";
   const busy = !!intakeLoading;
 
@@ -104,16 +94,6 @@ export function MedicationIntakeActions({
 
   return (
     <div className="space-y-2" data-slot="medication-intake-actions">
-      {slot && !extra && slot.earlyFrom ? (
-        <p
-          className="text-muted-foreground text-xs"
-          data-slot="medication-intake-early"
-        >
-          {t("medications.dose.earlyHint", {
-            time: instantLabel(slot.earlyFrom),
-          })}
-        </p>
-      ) : null}
       {snooze?.snoozedUntil ? (
         <p
           className="text-muted-foreground flex items-center gap-1.5 text-xs"
@@ -128,7 +108,8 @@ export function MedicationIntakeActions({
       {/* The same pair as the detail page's today card: grey on the left,
           the filled take on the right, both one width, no icons. The slot's
           time is already on the card's next-dose line, so the take keeps
-          its one word. */}
+          its one word, early or not, and every card in a row looks alike.
+          The toast after the tap names the dose the take counted for. */}
       <ActionPair pairClassName="w-full">
         {snooze?.canSnooze ? (
           <DropdownMenu>

@@ -2800,8 +2800,7 @@
         "snoozedUntil": "Reminder snoozed until {time}"
       },
       "snoozedToast": "{name}: reminder again at {time}",
-      "snoozeFailed": "Could not snooze {name}. Try again",
-      "earlyHint": "Early: this dose is due from {time}."
+      "snoozeFailed": "Could not snooze {name}. Try again"
     },
     "intakeForm": {
       "title": "Log intake",
@@ -5062,8 +5061,7 @@
       "heading": "Target"
     },
     "settings": {
-      "overviewTitle": "Arrange the overview",
-      "overviewDescription": "Show or hide sections and set their order on the Insights overview."
+      "overviewTitle": "Arrange the overview"
     },
     "pillOrder": {
       "title": "Sort the navigation chips",
@@ -10784,10 +10782,8 @@
     "viewCards": "Card view",
     "viewList": "List view",
     "viewHeading": "View",
-    "viewDescription": "Choose whether entries show as cards or as a compact list.",
     "reorder": {
       "heading": "Order",
-      "description": "Drag the entries to set the order they appear in.",
       "empty": "No entries to reorder yet."
     }
   },
@@ -11132,7 +11128,6 @@
       "outsideCountFew": "{count} of {total} outside range",
       "outsideCountOther": "{count} of {total} outside range",
       "heading": "Categories",
-      "description": "Group the values by panel, such as Lipids or Liver, with a range status per group.",
       "label": "Grouping",
       "none": "None",
       "category": "By category",
@@ -11507,10 +11502,6 @@
   },
   "illness": {
     "title": "Illness",
-    "settings": {
-      "viewDescription": "Choose whether episodes show as cards or as a compact list.",
-      "orderDescription": "Drag your episodes into the order you want to see them in."
-    },
     "customize": "Customize Illness",
     "newEpisode": "New episode",
     "logDay": "Log a day",

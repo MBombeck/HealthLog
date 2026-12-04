@@ -2800,8 +2800,7 @@
         "snoozedUntil": "Recordatorio pospuesto hasta las {time}"
       },
       "snoozedToast": "{name}: te lo recordaremos a las {time}",
-      "snoozeFailed": "No se pudo posponer {name}. Inténtalo de nuevo",
-      "earlyHint": "Pronto: esta dosis toca a partir de las {time}."
+      "snoozeFailed": "No se pudo posponer {name}. Inténtalo de nuevo"
     },
     "intakeForm": {
       "title": "Registrar toma",
@@ -5062,8 +5061,7 @@
       "heading": "Objetivo"
     },
     "settings": {
-      "overviewTitle": "Organizar la vista general",
-      "overviewDescription": "Muestra u oculta secciones y define su orden en la vista general de Insights."
+      "overviewTitle": "Organizar la vista general"
     },
     "pillOrder": {
       "title": "Ordenar las pestañas de navegación",
@@ -10784,10 +10782,8 @@
     "viewCards": "Vista de tarjetas",
     "viewList": "Vista de lista",
     "viewHeading": "Vista",
-    "viewDescription": "Elige si las entradas se muestran como tarjetas o como lista compacta.",
     "reorder": {
       "heading": "Orden",
-      "description": "Arrastra las entradas para definir el orden en que aparecen.",
       "empty": "Aún no hay entradas para ordenar."
     }
   },
@@ -11132,7 +11128,6 @@
       "outsideCountFew": "{count} de {total} fuera de rango",
       "outsideCountOther": "{count} de {total} fuera de rango",
       "heading": "Categorías",
-      "description": "Agrupa los valores por panel, como Lípidos o Hígado, con un estado por grupo.",
       "label": "Agrupación",
       "none": "Ninguna",
       "category": "Por categoría",
@@ -11507,10 +11502,6 @@
   },
   "illness": {
     "title": "Enfermedad",
-    "settings": {
-      "viewDescription": "Elige si los episodios se muestran como tarjetas o como lista compacta.",
-      "orderDescription": "Arrastra tus episodios al orden en que quieres verlos."
-    },
     "customize": "Personalizar Enfermedad",
     "newEpisode": "Nuevo episodio",
     "logDay": "Registrar un día",

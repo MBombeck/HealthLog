@@ -124,7 +124,6 @@ export function PractitionerList({ enabled = true }: { enabled?: boolean }) {
   const addButton = canAddPractitioner ? (
     <Button
       type="button"
-      className="min-h-11"
       data-slot="practitioner-add"
       onClick={() => openSheet("new")}
     >
