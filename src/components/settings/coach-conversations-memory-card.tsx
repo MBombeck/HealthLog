@@ -15,8 +15,7 @@ import {
   useCoachConversationHistory,
   useDeleteCoachConversationWithUndo,
 } from "@/components/insights/coach-panel/use-coach";
-import { useTranslations } from "@/lib/i18n/context";
-import { formatRelativeTime } from "@/lib/i18n/relative-time";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 
 /**
  * The Coach's stored conversations, readable and deletable from Settings.
@@ -43,7 +42,8 @@ export function CoachConversationsMemoryCard({
   isAuthenticated: boolean;
   hideWhenEmpty?: boolean;
 }) {
-  const { t, locale } = useTranslations();
+  const { t } = useTranslations();
+  const fmt = useFormatters();
   const [openId, setOpenId] = useState<string | null>(null);
   const history = useCoachConversationHistory({ enabled: isAuthenticated });
   const { pendingDeleteIds, requestDelete, undoDelete } =
@@ -90,14 +90,10 @@ export function CoachConversationsMemoryCard({
             : t("insights.coach.historyEmpty")}
         </p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="divide-border/70 divide-y">
           {visible.map((c) => (
-            <li
-              key={c.id}
-              data-testid="settings-coach-conversation"
-              className="border-border bg-background rounded-lg border"
-            >
-              <div className="flex items-center gap-2 p-1.5 pl-3">
+            <li key={c.id} data-testid="settings-coach-conversation">
+              <div className="flex items-center gap-2 py-1.5">
                 <button
                   type="button"
                   onClick={() =>
@@ -111,7 +107,7 @@ export function CoachConversationsMemoryCard({
                     {c.title}
                   </span>
                   <span className="text-muted-foreground text-xs">
-                    {formatRelativeTime(c.updatedAt, t, locale)}
+                    {fmt.dateTime(c.updatedAt)}
                   </span>
                 </button>
                 <Button

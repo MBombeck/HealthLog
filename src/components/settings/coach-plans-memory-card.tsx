@@ -1,12 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { Target } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
-import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsCardHeader } from "@/components/settings/_card-header";
-import { SettingsCardActions } from "@/components/settings/_card-actions";
+import { SettingsLinkRowsCard } from "@/components/settings/_link-rows-card";
 import { useCoachPlans } from "@/hooks/use-coach-plans";
 import { useTranslations } from "@/lib/i18n/context";
 
@@ -15,7 +9,8 @@ import { useTranslations } from "@/lib/i18n/context";
  *
  * Plans are the person's own record: `/coach/plans` stays reachable and turns
  * read-only while the Coach is unavailable, but with the Coach off nothing in
- * the navigation leads there any more. This card is that way in. It renders
+ * the navigation leads there any more. This card is that way in: one link
+ * row named after the plans. It renders
  * only when plans exist, so a person who never agreed a plan sees nothing.
  * Reads the same `?scope=all` slot the plans page reads, so the count and the
  * page cannot disagree.
@@ -34,23 +29,15 @@ export function CoachPlansMemoryCard({
   if (count === 0) return null;
 
   return (
-    <SettingsCard
-      as="section"
-      aria-labelledby="settings-coach-plans-title"
+    <SettingsLinkRowsCard
       data-testid="settings-coach-plans-card"
-    >
-      <SettingsCardHeader
-        icon={Target}
-        titleId="settings-coach-plans-title"
-        title={t("settings.ai.coachPlans.title")}
-      />
-      <SettingsCardActions>
-        <Button asChild variant="outline" size="sm">
-          <Link href="/coach/plans" data-slot="settings-coach-plans-open">
-            {t("settings.ai.coachPlans.open")}
-          </Link>
-        </Button>
-      </SettingsCardActions>
-    </SettingsCard>
+      links={[
+        {
+          href: "/coach/plans",
+          label: t("settings.ai.coachPlans.title"),
+          slot: "settings-coach-plans-open",
+        },
+      ]}
+    />
   );
 }

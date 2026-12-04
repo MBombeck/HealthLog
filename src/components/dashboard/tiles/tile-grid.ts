@@ -8,6 +8,11 @@
  * otherwise; three take a row or two columns. At 1440 px six fit, also beside
  * the docked day. The grid sits inside a size container (`@container`); the
  * class strings are literal so Tailwind sees them.
+ *
+ * The gap stays 0.75 rem, not the 1 rem between two cards: at 1 rem a row of
+ * five tiles at 1440 px is 3 px narrower per tile, and the blood pressure
+ * tile no longer fits its unit beside the value. The score row above shares
+ * these columns and this gap.
  */
 const BASE = "grid auto-rows-fr gap-3 grid-cols-2";
 

@@ -531,10 +531,6 @@ export function AppleHealthImportSource() {
       anchor="import-apple-health"
       icon={Upload}
       title={t("settings.sections.export.import.appleHealth.title")}
-      info={[
-        t("settings.sections.export.import.appleHealth.description"),
-        t("settings.sections.export.import.appleHealth.idempotencyNote"),
-      ]}
       meta={rowMeta}
       status={busy ? "running" : uploadError || isFailed ? "failed" : null}
       open={open}

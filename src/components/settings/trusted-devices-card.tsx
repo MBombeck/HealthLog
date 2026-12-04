@@ -103,10 +103,6 @@ export function TrustedDevicesCard({
         title={t("settings.security.trustedDevices.title")}
       />
       <div className="space-y-4">
-        <p className="text-muted-foreground text-xs">
-          {t("settings.security.trustedDevices.description")}
-        </p>
-
         {isLoading && (
           <Loader2 className="text-muted-foreground h-5 w-5 animate-spin motion-reduce:animate-none" />
         )}
@@ -147,7 +143,7 @@ export function TrustedDevicesCard({
                   slot="revoke-trusted-device"
                   destructive
                   size="sm"
-                  className="min-h-9 shrink-0"
+                  className="shrink-0"
                   label={t("settings.security.trustedDevices.revoke")}
                   title={t(
                     "settings.security.trustedDevices.revokeConfirmTitle",

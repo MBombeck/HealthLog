@@ -3,7 +3,7 @@
 /**
  * One group row in the scope picker.
  *
- * The row is a `ListRow` carrying a group checkbox, the group name, a count
+ * The row carries a group checkbox, the group name, a count
  * chip, and a disclosure that opens the leaf grid. The group checkbox is one
  * control for up to sixteen leaves, which is what makes the repeat visit two
  * interactions; the chevron is the escape hatch and never sits on the fast
@@ -15,7 +15,6 @@
 import { ChevronDown } from "lucide-react";
 
 import { Checkbox } from "@/components/ui/checkbox";
-import { ListRow } from "@/components/ui/list-row";
 import { TagChip } from "@/components/ui/tag-chip";
 import { cn } from "@/lib/utils";
 import type {
@@ -58,8 +57,8 @@ export function GroupRow({
 }) {
   const label = t(labelKey);
   return (
-    <ListRow
-      className="space-y-2"
+    <div
+      className="space-y-2 py-2"
       data-testid={`report-group-row-${id}-${surface}`}
     >
       <div className="flex min-h-11 items-center gap-3 sm:min-h-9">
@@ -107,6 +106,6 @@ export function GroupRow({
           />
         </div>
       ) : null}
-    </ListRow>
+    </div>
   );
 }

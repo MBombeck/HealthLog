@@ -8,6 +8,7 @@ import {
   LAYOUT_GROUP_IDS,
   isLayoutGroupId,
 } from "@/components/settings/layout-groups";
+import { LayoutGroupBody } from "@/components/settings/layout-group-body";
 import { SettingsShell } from "@/components/settings/settings-shell";
 import { ModuleSettingsLinkCard } from "@/components/settings/module-settings-link-card";
 import { isModuleSettingsPageId } from "@/components/settings/module-settings-page-ids";
@@ -61,7 +62,6 @@ export default async function SettingsLayoutModulePage({ params }: PageProps) {
   // render carry the identical heading text.
   const locale = await resolveServerLocale();
   const { t } = getServerTranslator(locale);
-  const Body = group.Body;
   const headingId = `settings-section-${module}-title`;
 
   return (
@@ -84,9 +84,9 @@ export default async function SettingsLayoutModulePage({ params }: PageProps) {
       }}
     >
       <RecordSettingsSectionGate section="layout">
-        <section aria-labelledby={headingId} className="space-y-6">
+        <section aria-labelledby={headingId} className="space-y-4">
           <LayoutModuleGate moduleKey={layoutGroupModule(group.id)}>
-            <Body />
+            <LayoutGroupBody id={group.id} />
             {/* v1.44 — what the module needs beyond order and view lives
                 on its page under Modules; say where. */}
             {isModuleSettingsPageId(group.id) ? (

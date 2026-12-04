@@ -406,7 +406,6 @@ function MedicationsCsvExport() {
         setUntil={setUntil}
       />
       <SwitchRow
-        className="min-h-11"
         label={t("settings.sections.export.cards.medicationsCsv.includeIntake")}
         id="export-medications-include-intake"
         data-testid="export-medications-include-intake"
@@ -491,7 +490,6 @@ function FullBackupExport() {
         </p>
       </Disclosure>
       <SwitchRow
-        className="min-h-11"
         label={t("settings.sections.export.cards.fullBackup.encryptToggle")}
         id="export-full-backup-encrypt"
         data-testid="export-full-backup-encrypt"

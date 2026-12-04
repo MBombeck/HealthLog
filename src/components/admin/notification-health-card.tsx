@@ -99,10 +99,9 @@ export function NotificationHealthCard() {
       <SettingsCardHeader
         icon={HeartPulse}
         title={t("admin.notificationHealth.title")}
-        description={t("admin.notificationHealth.description")}
       />
 
-      <div>
+      <div className="space-y-4">
         {isError ? (
           <QueryErrorRow
             inset
@@ -147,7 +146,7 @@ export function NotificationHealthCard() {
         )}
 
         {data && data.autoDisabledChannels.length > 0 && (
-          <div className="mt-4 space-y-1">
+          <div className="space-y-1">
             <h2 className="text-sm font-medium">
               {t("admin.notificationHealth.autoDisabled")}
             </h2>

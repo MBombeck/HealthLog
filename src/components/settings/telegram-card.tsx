@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { SettingsInfoTile } from "@/components/settings/_info-tile";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { Input } from "@/components/ui/input";
+import { SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { PasswordInput } from "@/components/ui/password-input";
 import { SettingsCard } from "@/components/settings/settings-card";
@@ -121,13 +122,15 @@ export function TelegramCard({
       />
 
       <div className="space-y-4">
-        <SwitchRow
-          label={t("settings.enableNotifications")}
-          id="tg-enabled"
-          checked={settings?.enabled ?? false}
-          onCheckedChange={(checked) => toggle.mutate(checked)}
-          disabled={!settings || saving || toggle.isPending}
-        />
+        <SettingRows>
+          <SwitchRow
+            label={t("settings.enableNotifications")}
+            id="tg-enabled"
+            checked={settings?.enabled ?? false}
+            onCheckedChange={(checked) => toggle.mutate(checked)}
+            disabled={!settings || saving || toggle.isPending}
+          />
+        </SettingRows>
 
         <Disclosure
           data-fold

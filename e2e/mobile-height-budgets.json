@@ -6,7 +6,7 @@
       "target": 2400
     },
     "/settings/health-record": {
-      "budget": 6900,
+      "budget": 5900,
       "target": 2600
     },
     "/settings/anamnesis": {
@@ -14,7 +14,7 @@
       "target": 2500
     },
     "/admin/system-status": {
-      "budget": 3900,
+      "budget": 3300,
       "target": 2200
     },
     "/settings/layout/dashboard": {
@@ -46,11 +46,11 @@
       "target": 1300
     },
     "/settings/sources": {
-      "budget": 1900,
+      "budget": 1700,
       "target": 1000
     },
     "/settings/modules": {
-      "budget": 2500,
+      "budget": 2000,
       "target": 1200
     },
     "/medications": {
@@ -118,8 +118,8 @@
       "target": 900
     },
     "/settings/security": {
-      "budget": 1600,
-      "target": 1600
+      "budget": 1200,
+      "target": 1200
     },
     "/settings/layout": {
       "budget": 800,
@@ -134,16 +134,16 @@
       "target": 1400
     },
     "/settings/environment": {
-      "budget": 1700,
-      "target": 1700
+      "budget": 1300,
+      "target": 1300
     },
     "/settings/mcp": {
-      "budget": 1700,
-      "target": 1700
+      "budget": 1000,
+      "target": 1000
     },
     "/settings/privacy": {
-      "budget": 2800,
-      "target": 2800
+      "budget": 2300,
+      "target": 2300
     },
     "/settings/advanced": {
       "budget": 800,
@@ -154,12 +154,12 @@
       "target": 900
     },
     "/admin/coach": {
-      "budget": 3700,
-      "target": 3700
-    },
-    "/admin/encryption": {
       "budget": 3100,
       "target": 3100
+    },
+    "/admin/encryption": {
+      "budget": 2500,
+      "target": 2500
     },
     "/admin/app-logs": {
       "budget": 2700,
@@ -170,16 +170,16 @@
       "target": 2000
     },
     "/admin/module-availability": {
-      "budget": 2300,
-      "target": 2000
+      "budget": 1900,
+      "target": 1900
     },
     "/admin/services": {
       "budget": 1700,
       "target": 1700
     },
     "/admin/general": {
-      "budget": 1400,
-      "target": 1400
+      "budget": 1100,
+      "target": 1100
     },
     "/admin/login-overview": {
       "budget": 1900,

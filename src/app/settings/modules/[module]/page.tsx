@@ -60,7 +60,7 @@ export default async function SettingsModulePage({ params }: PageProps) {
           posture inside somebody else's record, so the gate is asked about
           `layout`, not about the Modules switches. */}
       <RecordSettingsSectionGate section="layout">
-        <section aria-labelledby={headingId} className="space-y-6">
+        <section aria-labelledby={headingId} className="space-y-4">
           <LayoutModuleGate moduleKey={moduleSettingsPageModule(module)}>
             <ModuleSettingsPageBody id={module} />
           </LayoutModuleGate>

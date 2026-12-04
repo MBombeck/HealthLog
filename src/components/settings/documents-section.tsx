@@ -23,12 +23,11 @@ export function DocumentsSection() {
   const { layout, setView, setArrangement } = useDocumentsLayout();
 
   return (
-    <div className="space-y-6" data-slot="documents-layout-settings">
+    <div className="space-y-4" data-slot="documents-layout-settings">
       <SettingsCard id="documents-view" className="scroll-mt-28">
         <SettingsCardHeader
           icon={LayoutGrid}
           title={t("moduleList.viewHeading")}
-          description={t("documents.layout.viewDescription")}
           status={<ModuleViewToggle view={layout.view} onChange={setView} />}
         />
       </SettingsCard>
@@ -37,7 +36,6 @@ export function DocumentsSection() {
         <SettingsCardHeader
           icon={Rows3}
           title={t("documents.layout.arrangementHeading")}
-          description={t("documents.layout.arrangementDescription")}
           status={
             <Segmented
               mode="toggle"

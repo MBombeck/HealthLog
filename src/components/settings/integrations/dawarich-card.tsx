@@ -478,9 +478,6 @@ function DawarichForm({
           autoCapitalize="none"
           enterKeyHint="done"
         />
-        <p className="text-muted-foreground text-xs">
-          {t("settings.dawarichApiKeyHelp")}
-        </p>
       </div>
       {connect.isError ? (
         <p role="alert" className="text-destructive text-sm">

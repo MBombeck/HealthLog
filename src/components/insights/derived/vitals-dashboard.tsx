@@ -754,7 +754,7 @@ export function VitalsDashboard(props: DashboardProps) {
             }
             // Fixed columns per breakpoint; every tile keeps its column
             // width (`card-grid`, globals.css).
-            className="card-grid grid gap-3"
+            className="card-grid grid gap-4"
           >
             {isLoading
               ? Array.from({ length: 6 }).map((_, i) => (
@@ -794,7 +794,7 @@ export function VitalsDashboard(props: DashboardProps) {
           />
           <div
             data-slot="vitals-mobility-grid"
-            className="card-grid grid gap-3"
+            className="card-grid grid gap-4"
           >
             {mobilityTiles.map((tile) => tile.node)}
           </div>

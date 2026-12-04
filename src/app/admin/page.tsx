@@ -37,7 +37,7 @@ export default function AdminOverviewPage() {
 
   return (
     <AdminShell>
-      <div className="space-y-6">
+      <div className="space-y-4">
         {/* v1.18.6.1 — the console title + subtitle render in `<AdminShell>`
             now (its own grid row, so the nav lines up with the first card). */}
         {settingsError && (

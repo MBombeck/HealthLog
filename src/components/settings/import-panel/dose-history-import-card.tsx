@@ -205,10 +205,6 @@ export function DoseHistoryImportSource() {
       anchor="import-dose-history"
       icon={PillBottle}
       title={t("settings.sections.export.import.doseHistory.title")}
-      info={[
-        t("settings.sections.export.import.doseHistory.description"),
-        t("settings.sections.export.import.doseHistory.detail"),
-      ]}
       meta={t("settings.sections.export.import.doseHistory.rowMeta")}
       status={busy ? "running" : error ? "failed" : null}
       open={open}

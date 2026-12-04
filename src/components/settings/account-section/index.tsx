@@ -15,6 +15,8 @@ import { Input } from "@/components/ui/input";
 import { DateField } from "@/components/ui/date-field";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { RowValueSelect } from "@/components/ui/row-value";
+import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { HeightFieldControl } from "@/components/profile/height-field-control";
 import { isFullAccount, useAuth } from "@/hooks/use-auth";
 import { useMounted } from "@/hooks/use-mounted";
@@ -409,7 +411,7 @@ export function AccountSection() {
   // v1.18.6 — the visible heading + subtitle now come from the shared
   // `<SettingsSectionFrame>` in the route; this body is the profile cards.
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Profile first, its photo the first line; setup comes last. */}
       <SettingsCard>
         <SettingsCardHeader icon={User} title={t("settings.profile")} />
@@ -454,17 +456,9 @@ export function AccountSection() {
                 enterKeyHint="next"
                 aria-invalid={fieldErrors.displayName ? true : undefined}
                 aria-describedby={
-                  fieldErrors.displayName
-                    ? "display-name-hint display-name-error"
-                    : "display-name-hint"
+                  fieldErrors.displayName ? "display-name-error" : undefined
                 }
               />
-              <p
-                id="display-name-hint"
-                className="text-muted-foreground text-xs"
-              >
-                {t("onboarding.baseline.displayNameHint")}
-              </p>
               <FieldError
                 id="display-name-error"
                 message={fieldErrors.displayName}
@@ -530,9 +524,6 @@ export function AccountSection() {
                 <option value="FEMALE">{t("settings.genderFemale")}</option>
                 <option value="OTHER">{t("settings.genderOther")}</option>
               </NativeSelect>
-              <p className="text-muted-foreground text-xs">
-                {t("settings.genderHint")}
-              </p>
               <FieldError id="gender-error" message={fieldErrors.gender} />
             </div>
             <div className="space-y-2">
@@ -577,9 +568,6 @@ export function AccountSection() {
                   fieldErrors.dateOfBirth ? "dob-error" : undefined
                 }
               />
-              <p className="text-muted-foreground text-xs">
-                {t("settings.dateOfBirthHint")}
-              </p>
               <FieldError id="dob-error" message={fieldErrors.dateOfBirth} />
             </div>
           </div>
@@ -589,9 +577,6 @@ export function AccountSection() {
               the number is checked server-side by its country's rule and
               stored encrypted. */}
           <div className="border-border space-y-4 border-t pt-4">
-            <p className="text-muted-foreground text-xs">
-              {t("settings.identity.description")}
-            </p>
             <div className="space-y-2">
               <Label htmlFor="full-name">
                 {t("settings.identity.fullName")}
@@ -729,50 +714,51 @@ export function DisplayPreferencesCard({
         anchor="display"
         icon={Languages}
         title={t("settings.displayCard.title")}
-        description={t("settings.displayCard.description")}
       />
-      {/* The glucose unit is its own dropdown rather than a branch of the
-          unit system because metric countries are split on which unit they
-          read glucose in. */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label htmlFor="language-select">{t("settings.language")}</Label>
-          {/* While a switch waits on its message bundle (dynamic import per
-              locale), show the target value and lock the control — the
-              context only flips locale + strings together once the bundle
-              arrived. */}
-          <NativeSelect
-            id="language-select"
-            value={pendingLocale ?? locale}
-            disabled={pendingLocale !== null}
-            aria-busy={pendingLocale !== null}
-            onChange={(e) => setLocale(e.target.value as Locale)}
-          >
-            {locales.map((loc) => (
-              <option key={loc} value={loc}>
-                {localeLabels[loc as Locale]}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
+      {/* The glucose unit is its own row rather than a branch of the unit
+          system because metric countries are split on which unit they read
+          glucose in. */}
+      <SettingRows>
+        <SettingRow
+          label={t("settings.language")}
+          labelFor="language-select"
+          trailing={
+            // While a switch waits on its message bundle (dynamic import per
+            // locale), show the target value and lock the control: the
+            // context flips locale and strings together once the bundle
+            // arrives.
+            <RowValueSelect
+              id="language-select"
+              value={pendingLocale ?? locale}
+              disabled={pendingLocale !== null}
+              aria-busy={pendingLocale !== null}
+              onChange={(e) => setLocale(e.target.value as Locale)}
+            >
+              {locales.map((loc) => (
+                <option key={loc} value={loc}>
+                  {localeLabels[loc as Locale]}
+                </option>
+              ))}
+            </RowValueSelect>
+          }
+        />
         <UnitPreferenceSelect isAuthenticated={isAuthenticated} />
         <GlucoseUnitSelect isAuthenticated={isAuthenticated} />
         <TimeFormatSelect isAuthenticated={isAuthenticated} />
         <DateFormatSelect isAuthenticated={isAuthenticated} />
-        <TimezoneSelect isAuthenticated={isAuthenticated} />
-      </div>
+        {/* #1113: the counts on Medications and Checkups in the navigation. */}
+        <NavCountsSwitch isAuthenticated={isAuthenticated} />
+      </SettingRows>
+      {/* The timezone is a long list with a one-tap device suggestion under
+          it, so it stays a field below the rows. */}
+      <TimezoneSelect isAuthenticated={isAuthenticated} />
       {/* The theme, beside the other display choices. The same control and
           the same store as the avatar menu (`theme-choice.tsx`); it is kept
           on this device, like the menu's. */}
       <div id="theme" className="scroll-mt-28 space-y-2">
         <p className="text-sm leading-none font-medium">{t("nav.theme")}</p>
         <ThemeSegmented />
-        <p className="text-muted-foreground text-xs">
-          {t("settings.displayCard.themeDescription")}
-        </p>
       </div>
-      {/* #1113 — the counts on Medications and Checkups in the navigation. */}
-      <NavCountsSwitch isAuthenticated={isAuthenticated} />
     </SettingsCard>
   );
 }

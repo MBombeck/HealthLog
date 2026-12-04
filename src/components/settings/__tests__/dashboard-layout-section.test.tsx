@@ -621,17 +621,17 @@ describe("<DashboardLayoutSection> — hero content", () => {
     expect(serialized.enabledHeroItemKinds).toEqual([]);
   });
 
-  it("labels the switch collection and associates both explanatory texts", () => {
+  it("labels the switch collection and associates its note", () => {
     const html = render(<DashboardLayoutSection id="dashboard-layout" />);
     const fieldset = html.match(
       /<fieldset[^>]*data-slot="hero-content-settings"[^>]*>/,
     );
     expect(fieldset).not.toBeNull();
-    expect(fieldset![0]).toContain("rounded-lg");
+    expect(fieldset![0]).not.toContain("rounded-lg");
     const describedBy = fieldset![0].match(/aria-describedby="([^"]+)"/);
     expect(describedBy).not.toBeNull();
     const descriptionIds = describedBy![1].split(" ");
-    expect(descriptionIds).toHaveLength(2);
+    expect(descriptionIds).toHaveLength(1);
     for (const descriptionId of descriptionIds) {
       expect(html).toContain(`id="${descriptionId}"`);
     }
@@ -660,9 +660,9 @@ describe("<DashboardLayoutSection> — hero content", () => {
     expect(html).not.toContain("Neue EKG-Aufzeichnungen");
   });
 
-  it("states that notification settings are managed separately", () => {
+  it("carries one note under the switches and no pointer to other settings", () => {
     const html = render(<DashboardLayoutSection id="dashboard-layout" />);
-    expect(html).toContain("Notification settings are managed separately.");
+    expect(html).not.toContain("Notification settings are managed separately.");
   });
 });
 

@@ -73,7 +73,6 @@ export function RemindersSection() {
         <SettingsCardHeader
           icon={Bell}
           title={t("admin.medicationReminders")}
-          description={t("admin.medicationRemindersDescription")}
         />
 
         <div className="space-y-3">
@@ -84,7 +83,6 @@ export function RemindersSection() {
               </Label>
               <Input
                 id="admin-reminder-late"
-                aria-describedby="admin-reminder-late-hint"
                 type="number"
                 inputMode="numeric"
                 enterKeyHint="next"
@@ -100,12 +98,6 @@ export function RemindersSection() {
                 disabled={updateSettings.isPending}
                 className="w-32"
               />
-              <p
-                id="admin-reminder-late-hint"
-                className="text-muted-foreground text-xs"
-              >
-                {t("admin.reminderLateMinutesDescription")}
-              </p>
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="admin-reminder-missed">
@@ -113,7 +105,6 @@ export function RemindersSection() {
               </Label>
               <Input
                 id="admin-reminder-missed"
-                aria-describedby="admin-reminder-missed-hint"
                 type="number"
                 inputMode="numeric"
                 enterKeyHint="done"
@@ -129,12 +120,6 @@ export function RemindersSection() {
                 disabled={updateSettings.isPending}
                 className="w-32"
               />
-              <p
-                id="admin-reminder-missed-hint"
-                className="text-muted-foreground text-xs"
-              >
-                {t("admin.reminderMissedMinutesDescription")}
-              </p>
             </div>
           </div>
         </div>

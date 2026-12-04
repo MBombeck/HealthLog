@@ -46,7 +46,8 @@ export function DashboardTiles({
    * What sits right above the strip (the asks and the score row). Each is
    * a section of the page like the strip and every chart: they render
    * straight into the page root, so one section gap (the root's
-   * `space-y-6`) stands between all of them, never a tighter group gap.
+   * `space-y-4`, the 16 px between any two cards) stands between all of
+   * them.
    */
   lead?: ReactNode;
   stripEntries: StripEntry[];
@@ -158,7 +159,7 @@ export function DashboardTiles({
         <div
           aria-hidden="true"
           data-slot="dashboard-chart-row-skeleton"
-          className="space-y-6"
+          className="space-y-4"
         >
           {Array.from({ length: chartRowPlaceholderCount }).map((_, idx) => (
             <ChartSkeleton key={`chart-row-skeleton-${idx}`} />

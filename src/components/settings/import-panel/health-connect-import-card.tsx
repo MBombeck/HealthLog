@@ -272,13 +272,6 @@ export function HealthConnectImportSource() {
       anchor="import-health-connect"
       icon={Smartphone}
       title={t("settings.sections.export.import.healthConnect.title")}
-      info={[
-        t("settings.sections.export.import.healthConnect.description"),
-        t("settings.sections.export.import.healthConnect.steps.export"),
-        t("settings.sections.export.import.healthConnect.steps.cloud"),
-        t("settings.sections.export.import.healthConnect.steps.upload"),
-        t("settings.sections.export.import.healthConnect.privacyNote"),
-      ]}
       meta={rowMeta}
       status={busy ? "running" : uploadError || isFailed ? "failed" : null}
       open={open}

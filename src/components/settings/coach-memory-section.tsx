@@ -125,7 +125,7 @@ function FactRow({
     <li
       data-testid="settings-coach-memory-fact"
       data-source={fact.source}
-      className="border-border bg-background flex flex-col gap-2 rounded-lg border p-3"
+      className="flex flex-col gap-2 py-2"
     >
       {editing ? (
         <form
@@ -155,7 +155,6 @@ function FactRow({
               type="button"
               variant="outline"
               size="sm"
-              className="min-h-11 sm:min-h-9"
               onClick={() => {
                 setDraft(fact.text);
                 setEditing(false);
@@ -166,7 +165,6 @@ function FactRow({
             <Button
               type="submit"
               size="sm"
-              className="min-h-11 sm:min-h-9"
               data-slot="settings-coach-memory-edit-save"
               disabled={!trimmed || edit.isPending}
             >
@@ -206,7 +204,6 @@ function FactRow({
               aria-label={t(COACH_MEMORY_LIST_KEYS.edit)}
               title={t(COACH_MEMORY_LIST_KEYS.edit)}
               disabled={!isAuthenticated}
-              className="size-11 sm:size-9"
               onClick={() => {
                 setDraft(fact.text);
                 setEditing(true);
@@ -222,7 +219,6 @@ function FactRow({
               destructive
               variant="ghost"
               size="icon"
-              className="size-11 sm:size-9"
               ariaLabel={t("settings.ai.coachMemory.forgetAria")}
               icon={<Trash2 className="size-4" aria-hidden />}
               label=""
@@ -313,8 +309,6 @@ export function CoachMemorySection({
         titleId="settings-ai-coach-memory-title"
         title={t("settings.ai.coachMemory.title")}
       />
-      <p className="text-sm">{t("settings.ai.coachMemory.detail")}</p>
-
       {query.isError && (
         <QueryErrorRow
           inset
@@ -340,7 +334,7 @@ export function CoachMemorySection({
               >
                 {t(CATEGORY_LABEL_KEY[group.category])}
               </h3>
-              <ul className="space-y-2">
+              <ul className="divide-border/70 divide-y">
                 {group.items.map((fact) => (
                   <FactRow
                     key={fact.id}
@@ -359,7 +353,7 @@ export function CoachMemorySection({
         </div>
       )}
 
-      <p className="text-muted-foreground border-border border-t pt-3 text-xs">
+      <p className="text-muted-foreground text-xs">
         {t("settings.ai.coachMemory.summaryNote")}
       </p>
       <SettingsCardActions>

@@ -74,7 +74,6 @@ export function InsightsOverviewArrangeSection({ id }: { id?: string }) {
             icon={LayoutGrid}
             title={t("insights.settings.overviewTitle")}
             titleId="insights-overview-arrange-title"
-            description={t("insights.settings.overviewDescription")}
           />
           <Loader2 className="text-muted-foreground h-4 w-4 animate-spin motion-reduce:animate-none" />
         </SettingsCard>

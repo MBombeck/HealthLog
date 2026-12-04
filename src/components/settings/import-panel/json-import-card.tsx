@@ -190,7 +190,6 @@ export function JsonImportSource() {
       anchor="import-json"
       icon={FileJson}
       title={t("settings.sections.export.import.json.title")}
-      info={[t("settings.sections.export.import.json.description")]}
       meta={t("settings.sections.export.import.json.rowMeta")}
       status={busy ? "running" : error ? "failed" : null}
       open={open}

@@ -23,6 +23,7 @@ import { showErrorToast } from "@/lib/errors/error-toast";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
+import { SettingRows } from "@/components/ui/setting-row";
 import { SettingsToggle } from "./_shared";
 import {
   usePushRelayStatus,
@@ -101,11 +102,7 @@ function PushRelayLoadError({
   const { t } = useTranslations();
   return (
     <SettingsCard>
-      <SettingsCardHeader
-        icon={Send}
-        title={t("admin.pushRelay.title")}
-        description={t("admin.pushRelay.description")}
-      />
+      <SettingsCardHeader icon={Send} title={t("admin.pushRelay.title")} />
       <QueryErrorRow
         inset
         error={error}
@@ -121,8 +118,8 @@ function PushRelayLoadError({
  * it on asks for the relay terms, the privacy notice and the household
  * confirmation, each on its own line.
  *
- * Little text by design: the state is the pill in the header, one sentence
- * says what the relay is, and everything else (what the relay sees, the
+ * Little text by design: the state is the pill in the header, and
+ * everything else (what the relay sees, the
  * delivery figures, the docs) sits behind a disclosure or "Learn more". What
  * stays in view is what the admin has to act on: a refusal, a reason the
  * relay gives, changed terms, a registration left behind.
@@ -200,7 +197,6 @@ export function PushRelaySection() {
       <SettingsCardHeader
         icon={Send}
         title={t("admin.pushRelay.title")}
-        description={t("admin.pushRelay.description")}
         status={<PushRelayStatusPill state={status.summaryState} />}
       />
       {!status.available && status.unavailableReason && (
@@ -213,9 +209,24 @@ export function PushRelaySection() {
           so there is no switch to turn it on; one already on can still be
           turned off, which leaves the relay. */}
       {(!status.ownApnsKey || status.offered) && (
-        <div className="space-y-1">
+        <SettingRows>
+          {/* The row's meta line is state: how many devices are bound and
+              since when the relay is offered. */}
           <SettingsToggle
             label={t("admin.pushRelay.toggleLabel")}
+            description={
+              status.offered
+                ? `${t("admin.pushRelay.devices", {
+                    count: status.devices.bound,
+                  })}${
+                    status.since
+                      ? `, ${t("admin.pushRelay.since", {
+                          time: fmt.date(status.since),
+                        })}`
+                      : ""
+                  }`
+                : undefined
+            }
             checked={status.offered}
             onCheckedChange={(checked) => {
               if (checked) {
@@ -228,17 +239,7 @@ export function PushRelaySection() {
               setRelay.isPending || (!status.available && !status.offered)
             }
           />
-          {status.offered && (
-            <p className="text-muted-foreground text-xs">
-              {t("admin.pushRelay.devices", { count: status.devices.bound })}
-              {status.since
-                ? `, ${t("admin.pushRelay.since", {
-                    time: fmt.date(status.since),
-                  })}`
-                : ""}
-            </p>
-          )}
-        </div>
+        </SettingRows>
       )}
       {status.termsConfirmationNeeded && (
         <PushRelayReconfirm

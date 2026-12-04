@@ -103,9 +103,6 @@ export function CompatProviderForm({
       onSubmit={submit}
       noValidate
     >
-      <p className="text-muted-foreground text-xs">
-        {t("settings.ai.compat.description")}
-      </p>
       <div>
         <Label htmlFor="ai-compat-base-url">
           {t("settings.ai.baseUrlLabel")}
@@ -145,9 +142,6 @@ export function CompatProviderForm({
           placeholder="anthropic/claude-sonnet-4-6"
           className="mt-1"
         />
-        <p className="text-muted-foreground mt-1 text-xs">
-          {t("settings.ai.compat.modelHint")}
-        </p>
       </div>
       <ReasoningEffortField
         id="ai-compat-reasoning"

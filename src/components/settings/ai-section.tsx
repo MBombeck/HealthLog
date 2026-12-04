@@ -53,7 +53,7 @@ export function AiSection() {
     user?.modules,
   );
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <OperatorOffNotice />
       <AiSetupHint surface="settings" />
       {/* v1.43.2 — the consent question, above the provider card, while the
