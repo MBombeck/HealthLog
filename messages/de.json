@@ -7641,7 +7641,8 @@
       "connectionRevoke": "Trennen",
       "connectionRevokeDescription": "Dies beendet den Zugriff des Assistenten sofort und verhindert eine Erneuerung. Für eine erneute Verbindung ist eine neue Autorisierung nötig.",
       "connectionRevokeFailed": "Assistent konnte nicht getrennt werden.",
-      "tokenNamePlaceholder": "Name, z. B. Claude Desktop"
+      "tokenNamePlaceholder": "Name, z. B. Claude Desktop",
+      "writeScopeNote": "Kann neue Werte und Stimmungen eintragen, nie ändern oder löschen"
     },
     "strava": "Strava",
     "stravaDescription": "Deine Aktivitäten als Trainings.",

@@ -7641,7 +7641,8 @@
       "connectionRevoke": "Disconnetti",
       "connectionRevokeDescription": "Questo termina immediatamente l'accesso dell'assistente e ne impedisce il rinnovo. Per riconnetterlo sarà necessaria una nuova autorizzazione.",
       "connectionRevokeFailed": "Impossibile disconnettere l'assistente.",
-      "tokenNamePlaceholder": "Nome, ad es. Claude Desktop"
+      "tokenNamePlaceholder": "Nome, ad es. Claude Desktop",
+      "writeScopeNote": "Può aggiungere misurazioni e umore, mai modificare o eliminare"
     },
     "strava": "Strava",
     "stravaDescription": "Le tue attività come allenamenti.",

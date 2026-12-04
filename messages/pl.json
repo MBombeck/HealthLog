@@ -7641,7 +7641,8 @@
       "connectionRevoke": "Rozłącz",
       "connectionRevokeDescription": "To natychmiast kończy dostęp asystenta i uniemożliwia odnawianie. Ponowne połączenie będzie wymagać nowej autoryzacji.",
       "connectionRevokeFailed": "Nie udało się rozłączyć asystenta.",
-      "tokenNamePlaceholder": "Nazwa, np. Claude Desktop"
+      "tokenNamePlaceholder": "Nazwa, np. Claude Desktop",
+      "writeScopeNote": "Może dodawać nowe pomiary i nastroje, nigdy nie edytuje ani nie usuwa"
     },
     "strava": "Strava",
     "stravaDescription": "Twoje aktywności jako treningi.",

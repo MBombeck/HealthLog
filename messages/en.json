@@ -7641,7 +7641,8 @@
       "connectionRevoke": "Disconnect",
       "connectionRevokeDescription": "This ends the assistant's access immediately and stops it from renewing. It will need to be re-authorized to reconnect.",
       "connectionRevokeFailed": "Could not disconnect the assistant.",
-      "tokenNamePlaceholder": "Name, e.g. Claude Desktop"
+      "tokenNamePlaceholder": "Name, e.g. Claude Desktop",
+      "writeScopeNote": "Can add new readings and moods, never edits or deletes"
     },
     "strava": "Strava",
     "stravaDescription": "Your activities as workouts.",

@@ -313,6 +313,7 @@ function McpTokensCard() {
         <SettingRows>
           <SwitchRow
             label={t("settings.mcp.writeScopeToggleLabel")}
+            description={t("settings.mcp.writeScopeNote")}
             checked={allowWrite}
             onCheckedChange={setAllowWrite}
             aria-label={t("settings.mcp.writeScopeToggleLabel")}

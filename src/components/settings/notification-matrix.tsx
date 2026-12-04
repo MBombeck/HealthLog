@@ -8,15 +8,17 @@
  * under the same name and bell, so one place answered "notifications" twice.
  * The old address forwards here (next.config.ts).
  *
- * Channel choice lives here and nowhere else: every kind the account is
- * offered has a row, also the ones with a card or a row of their own above,
- * which say only whether the kind is wanted. The kinds are sorted under the
+ * Channel choice lives here: with several channels every kind the account
+ * is offered has a row, also the ones with a card or a row of their own
+ * above, which say only whether the kind is wanted. The kinds are sorted under the
  * page's own two headings, reminders and alerts, by name only; what a kind
  * is says the sheet on a phone.
  *
  * One channel: a plain list, a kind and its switch, with no channel column.
- * The alert kinds are left out of it, because their row in the alerts card
- * already is that one channel's switch. Several: a table per heading on a
+ * The alert kinds and the kinds with a card switch are left out of it: the
+ * alert row already is that one channel's switch, and a card switch reads
+ * the channel's row for its kind (`useSingleChannelDelivery`), so each kind
+ * has one switch on the page. Several: a table per heading on a
  * wide screen; on a phone one row per kind naming the channels it reaches,
  * and a tap opens that kind's switches in a sheet. The group is absent while
  * no channel exists: the note under the alerts card says where one is added.
@@ -26,6 +28,7 @@ import { AlertCircle, Grid3x3 } from "lucide-react";
 
 import {
   ALERT_ROW_EVENTS,
+  CARD_SWITCH_EVENTS,
   ChannelSwitchRows,
   shownChannels,
   useChannelToggle,
@@ -69,15 +72,17 @@ interface KindGroup {
 
 /**
  * The kinds the group shows, under the page's two headings; empty groups
- * drop. `singleChannel` leaves out the alert kinds, whose own row is the
- * one channel's switch.
+ * drop. `singleChannel` leaves out the alert kinds and the card-switch
+ * kinds, whose own switch is then the one channel's switch.
  */
 export function groupMatrixKinds(
   eventTypes: string[],
   singleChannel = false,
 ): KindGroup[] {
   const shown = singleChannel
-    ? eventTypes.filter((e) => !ALERT_ROW_EVENTS.includes(e))
+    ? eventTypes.filter(
+        (e) => !ALERT_ROW_EVENTS.includes(e) && !CARD_SWITCH_EVENTS.includes(e),
+      )
     : eventTypes;
   const groups: KindGroup[] = [
     {

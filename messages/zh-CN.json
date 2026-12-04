@@ -7641,7 +7641,8 @@
       "connectionRevoke": "断开连接",
       "connectionRevokeDescription": "这会立即终止该助手的访问并阻止其续期。重新连接需要重新授权。",
       "connectionRevokeFailed": "无法断开该助手。",
-      "tokenNamePlaceholder": "名称，例如 Claude Desktop"
+      "tokenNamePlaceholder": "名称，例如 Claude Desktop",
+      "writeScopeNote": "可添加新的测量和心情，从不编辑或删除"
     },
     "strava": "Strava",
     "stravaDescription": "把你的活动记录为运动。",

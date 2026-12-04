@@ -7641,7 +7641,8 @@
       "connectionRevoke": "Отключить",
       "connectionRevokeDescription": "Это сразу завершает доступ ассистента и не даёт ему продлеваться. Для повторного подключения потребуется авторизовать его заново.",
       "connectionRevokeFailed": "Не удалось отключить ассистента.",
-      "tokenNamePlaceholder": "Название, например Claude Desktop"
+      "tokenNamePlaceholder": "Название, например Claude Desktop",
+      "writeScopeNote": "Может добавлять измерения и настроение, но не менять и не удалять"
     },
     "strava": "Strava",
     "stravaDescription": "Ваши активности как тренировки.",

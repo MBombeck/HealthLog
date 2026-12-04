@@ -7641,7 +7641,8 @@
       "connectionRevoke": "연결 해제",
       "connectionRevokeDescription": "어시스턴트의 접근을 즉시 끊고 갱신도 막아요. 다시 연결하려면 승인을 새로 받아야 해요.",
       "connectionRevokeFailed": "어시스턴트 연결을 해제하지 못했어요.",
-      "tokenNamePlaceholder": "이름 (예: Claude Desktop)"
+      "tokenNamePlaceholder": "이름 (예: Claude Desktop)",
+      "writeScopeNote": "새 측정값과 기분을 추가할 수 있지만 수정이나 삭제는 할 수 없어요"
     },
     "strava": "Strava",
     "stravaDescription": "활동을 운동 기록으로.",
