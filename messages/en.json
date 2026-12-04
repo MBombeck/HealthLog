@@ -2779,7 +2779,6 @@
       "removedMany": "Removed {count, plural, one {# dose} other {# doses}}",
       "action": {
         "take": "Take",
-        "takeEarly": "Take early",
         "skip": "Skip",
         "later": "Later",
         "snooze": "Remind me later ({minutes} min)",
@@ -2801,8 +2800,7 @@
         "snoozedUntil": "Reminder snoozed until {time}"
       },
       "snoozedToast": "{name}: reminder again at {time}",
-      "snoozeFailed": "Could not snooze {name}. Try again",
-      "earlyHint": "Early: this dose is due from {time}."
+      "snoozeFailed": "Could not snooze {name}. Try again"
     },
     "intakeForm": {
       "title": "Log intake",
