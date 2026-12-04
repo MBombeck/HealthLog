@@ -289,10 +289,12 @@ test.describe("shared record accessibility states", () => {
     ).toBeVisible();
 
     await scanForViolations(page);
+    // The standing state comes before the form that changes it: the card's
+    // heading, its one empty answer, then the invitation.
     await expectReaderOrder(page, [
-      '[data-slot="grant-invite-card"]',
       '[data-slot="grants-given-card"]',
       '[data-slot="grants-given-card"] [data-slot="empty-state"]',
+      '[data-slot="grant-invite-card"]',
     ]);
     await expectContentContrast(
       page,

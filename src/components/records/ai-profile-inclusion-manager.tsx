@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
+import { SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { apiGet, apiPut } from "@/lib/api/api-fetch";
 import { useAboutMeSaveTimeoutMs } from "@/hooks/use-ai-capability";
@@ -124,7 +125,7 @@ export function AiProfileInclusionManager() {
 
   return (
     <div className="space-y-4" data-slot="ai-profile-inclusion-manager">
-      <div className="divide-border divide-y">
+      <SettingRows>
         {HEALTH_PROFILE_AI_SECTIONS.filter(
           (section) => !LIFE_CARD_SECTIONS.has(section),
         ).map((section) => {
@@ -132,7 +133,6 @@ export function AiProfileInclusionManager() {
           return (
             <SwitchRow
               key={section}
-              className="min-h-11 py-2"
               label={t(SECTION_LABEL_KEY[section])}
               id={`ai-profile-section-${section}`}
               checked={checked}
@@ -148,7 +148,7 @@ export function AiProfileInclusionManager() {
             />
           );
         })}
-      </div>
+      </SettingRows>
       <SettingsCardActions>
         <Button
           type="button"

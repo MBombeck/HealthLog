@@ -41,6 +41,9 @@ const STATE_VARIANT: Record<
   REVOKED: "outline",
 };
 
+/** The body of a card of grant rows, under its header row. */
+export const GRANT_CARD_BODY = "border-border/70 border-t";
+
 export function GrantRowItem({
   grant,
   /** What ended it reads differently depending on who is looking. */
@@ -64,6 +67,34 @@ export function GrantRowItem({
 
   const ended = grant.state === "REVOKED" || grant.state === "EXPIRED";
 
+  // Every date the grant carries, each with its name. The row shows the one
+  // that answers this state's question (is it answered, is it used, when did
+  // it end); the full record is the line's tooltip.
+  const on = (label: string, iso: string) =>
+    `${label} ${fmt.date(new Date(iso))}`;
+  const invited = on(t("recordSharing.row.invited"), grant.invitedAt);
+  const accepted = grant.acceptedAt
+    ? on(t("recordSharing.row.accepted"), grant.acceptedAt)
+    : null;
+  const expires =
+    grant.expiresAt && !ended
+      ? on(t("recordSharing.row.expires"), grant.expiresAt)
+      : null;
+  // Absence reads as absence: a grant that has never been exercised says so.
+  const lastUsed =
+    grant.state === "ACTIVE"
+      ? grant.lastUsedAt
+        ? on(t("recordSharing.row.lastUsed"), grant.lastUsedAt)
+        : `${t("recordSharing.row.lastUsed")} ${t("recordSharing.row.neverUsed")}`
+      : null;
+  const endedOn = grant.revokedAt
+    ? on(endedByKey(grant.revokedBy, side, t), grant.revokedAt)
+    : null;
+  const dates = [invited, accepted, expires, lastUsed, endedOn].filter(
+    (line): line is string => line !== null,
+  );
+  const date = endedOn ?? expires ?? lastUsed ?? invited;
+
   return (
     <li
       data-slot="grant-row"
@@ -79,9 +110,9 @@ export function GrantRowItem({
       // sections the row carries, and asserting on a comma-joined sentence
       // would pin the copy instead of the value.
       data-grant-scope={grant.scope === null ? "record" : grant.scope.join(",")}
-      className="flex flex-wrap items-start justify-between gap-3 py-3"
+      className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 md:px-6"
     >
-      <div className="min-w-0 flex-1 space-y-1">
+      <div className="min-w-0 flex-1 basis-56">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-foreground truncate text-sm font-medium">
             {accountLabel(grant.account)}
@@ -90,55 +121,18 @@ export function GrantRowItem({
             {t(`recordSharing.state.${stateKey(grant.state)}`)}
           </Badge>
         </div>
-        <p className="text-muted-foreground text-xs">
-          {t(LEVEL_KEY[grant.access])}
+        {/* One meta line: what the level is, what it reaches, and the one
+            date that matters in this state. A row that named only the level
+            would answer half of "what can this person see" for every
+            narrowed grant, and the half it left out is the one the owner
+            narrowed on purpose. */}
+        <p className="text-muted-foreground flex flex-wrap gap-x-3 text-xs">
+          <span>{t(LEVEL_KEY[grant.access])}</span>
+          <span data-slot="grant-row-scope">{scopeLine(grant.scope, t)}</span>
+          <span data-slot="grant-row-date" title={dates.join("\n")}>
+            {date}
+          </span>
         </p>
-        {/* What the level reaches, said beside what the level is. A row that
-            named only the level would answer half of "what can this person
-            see" for every narrowed grant, and the half it left out is the one
-            the owner narrowed on purpose. */}
-        <p
-          data-slot="grant-row-scope"
-          className="text-muted-foreground text-xs"
-        >
-          {scopeLine(grant.scope, t)}
-        </p>
-        <dl className="text-muted-foreground space-y-0.5 text-xs">
-          <div className="flex flex-wrap gap-x-1">
-            <dt>{t("recordSharing.row.invited")}</dt>
-            <dd>{fmt.dateTime(new Date(grant.invitedAt))}</dd>
-          </div>
-          {grant.acceptedAt && (
-            <div className="flex flex-wrap gap-x-1">
-              <dt>{t("recordSharing.row.accepted")}</dt>
-              <dd>{fmt.dateTime(new Date(grant.acceptedAt))}</dd>
-            </div>
-          )}
-          {grant.expiresAt && !ended && (
-            <div className="flex flex-wrap gap-x-1">
-              <dt>{t("recordSharing.row.expires")}</dt>
-              <dd>{fmt.dateTime(new Date(grant.expiresAt))}</dd>
-            </div>
-          )}
-          {grant.state === "ACTIVE" && (
-            <div className="flex flex-wrap gap-x-1">
-              <dt>{t("recordSharing.row.lastUsed")}</dt>
-              {/* Absence reads as absence: a grant that has never been
-                  exercised says so, rather than showing a blank. */}
-              <dd>
-                {grant.lastUsedAt
-                  ? fmt.dateTime(new Date(grant.lastUsedAt))
-                  : t("recordSharing.row.neverUsed")}
-              </dd>
-            </div>
-          )}
-          {grant.revokedAt && (
-            <div className="flex flex-wrap gap-x-1">
-              <dt>{endedByKey(grant.revokedBy, side, t)}</dt>
-              <dd>{fmt.dateTime(new Date(grant.revokedAt))}</dd>
-            </div>
-          )}
-        </dl>
         {notice}
       </div>
       {actions && <div className="flex shrink-0 items-center">{actions}</div>}

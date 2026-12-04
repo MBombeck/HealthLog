@@ -5691,16 +5691,12 @@
         "channelsLink": "Canaux de diffusion",
         "displayHeading": "Sur votre téléphone",
         "elsewhere": {
-          "title": "Réglés là où ils se rattachent",
           "doses": {
-            "title": "Prises de médicaments",
-            "link": "Ouvrir les médicaments"
+            "title": "Prises de médicaments"
           }
         },
         "snooze": {
           "title": "Me le rappeler plus tard",
-          "description": "De combien un rappel de dose est reporté.",
-          "label": "Reporter de",
           "option": "{minutes} min",
           "saveError": "Enregistrement impossible. Réessayez"
         },
@@ -6409,11 +6405,8 @@
       "score": {
         "title": "Score de santé",
         "card": {
-          "title": "Ce qui compte dans votre score",
-          "description": "Chaque pilier que vous enregistrez compte, sauf indication contraire ici."
+          "title": "Ce qui compte dans votre score"
         },
-        "threeAxes": "Enregistrer, afficher et compter sont trois choses distinctes. Cette page ne change que la dernière. Un pilier désactivé ici continue d'être enregistré et reste visible partout ailleurs dans HealthLog, il cesse simplement de faire bouger le chiffre.",
-        "recommendation": "Trois domaines de santé sont une recommandation, pas une exigence : toute sélection comportant au moins un pilier est enregistrée. Un score plus étroit est calculé de la même façon et indique sur la carte sur combien de domaines il repose.",
         "axis": {
           "countsFor": "Compter {pillar} dans le score"
         },
@@ -6423,9 +6416,7 @@
           "readFailed": "Ce pilier n'a pas pu être lu lors du dernier calcul."
         },
         "presets": {
-          "label": "Point de départ",
-          "all": "Tous les piliers",
-          "current": "Votre sélection enregistrée"
+          "all": "Tous les piliers"
         },
         "save": "Enregistrer",
         "saved": "Enregistré",
@@ -6439,13 +6430,11 @@
         },
         "notice": {
           "upgrade": {
-            "title": "Ce qui compte, c'est vous qui le décidez",
-            "body": "Les piliers qui comptaient dans votre Health Score suivaient auparavant les modules que vous aviez activés. C'est désormais un choix à part, et c'est ici que vous le faites. Votre chiffre n'a pas bougé pour autant : il compte exactement ce qu'il comptait avant."
+            "title": "Ce qui compte, c'est vous qui le décidez"
           },
           "changed": {
             "title": "Vous avez changé ce qui compte",
-            "body": "Depuis le {date}, votre score est calculé à partir d'un autre ensemble de piliers. Les jours antérieurs viennent de l'ancien ensemble, les deux ne sont donc pas comparés et la variation hebdomadaire reste suspendue tant que la fenêtre de comparaison n'a pas dépassé le changement. L'historique de chaque pilier, lui, se poursuit sans rupture.",
-            "bodyUndated": "Votre score est calculé à partir d'un autre ensemble de piliers qu'auparavant. Les jours antérieurs viennent de l'ancien ensemble, les deux ne sont donc pas comparés et la variation hebdomadaire reste suspendue tant que la fenêtre de comparaison n'a pas dépassé le changement. L'historique de chaque pilier, lui, se poursuit sans rupture."
+            "paused": "La variation hebdomadaire reste suspendue tant que la fenêtre de comparaison n'a pas dépassé le changement."
           },
           "composition": {
             "title": "Ce qui compte a changé tout seul",
@@ -6454,7 +6443,9 @@
           },
           "dismiss": "Compris",
           "dismissError": "Enregistrement impossible. Veuillez réessayer."
-        }
+        },
+        "note": "Les piliers désactivés restent enregistrés et affichés.",
+        "guideLink": "Mode de calcul"
       },
       "access": {
         "title": "Accès partagé"
@@ -6823,7 +6814,6 @@
       },
       "aboutMe": {
         "title": "À propos de moi",
-        "description": "Contexte personnel que le Coach et le briefing quotidien lisent en plus de vos données.",
         "placeholder": "Ex. travail posté, régime végétarien, blessure au genou, entraînement pour un semi-marathon…",
         "charCount": "{used} / {max, plural, one {# caractère} other {# caractères}}",
         "clear": "Vider",
@@ -7361,7 +7351,6 @@
     "globalExcludedInjectionSitesHint": "Jamais proposés et refusés à l'enregistrement, même si un médicament les privilégie.",
     "sharing": {
       "createTitle": "Nouveau lien de partage",
-      "createDescription": "Le lien est en lecture seule et limité dans le temps.",
       "label": "Libellé",
       "labelPlaceholder": "ex. Dr Martin, bilan annuel",
       "range": "Jours d'historique",
@@ -7412,7 +7401,6 @@
       "reselectReason": "Ce lien diffusait un périmètre que personne n'avait choisi ; il a donc été fermé. Créez-en un nouveau et choisissez son contenu.",
       "reselectAction": "Créer un remplacement",
       "createDetail": "Le jeton n'est affiché qu'une fois à la création. Conservez-le alors ; il ne peut pas être récupéré.",
-      "activeDescription": "Les liens que vous avez partagés, leur expiration et le nombre d'ouvertures.",
       "revokedToast": "Lien révoqué.",
       "revokeFailed": "Impossible de révoquer le lien."
     },
@@ -7678,47 +7666,30 @@
       },
       "whoHasAccess": {
         "title": "Qui peut accéder à votre dossier",
-        "description": "Chaque accès à votre dossier, et où le voir et le fermer.",
         "doors": {
           "accounts": {
-            "title": "Autres comptes",
-            "description": "Les personnes de ce serveur avec qui vous partagez votre dossier, et les personnes responsables des profils que vous gérez.",
-            "link": "Ouvrir l'accès partagé"
+            "title": "Autres comptes"
           },
           "shareLinks": {
-            "title": "Liens pour soignants",
-            "description": "Des liens en lecture seule vers votre rapport médical, qui expirent à la date que vous choisissez.",
-            "link": "Ouvrir les liens"
+            "title": "Liens pour soignants"
           },
           "emergencyCard": {
-            "title": "Lien de la carte d'urgence",
-            "description": "Le lien QR de votre carte d'urgence.",
-            "link": "Ouvrir la carte d'urgence"
+            "title": "Lien de la carte d'urgence"
           },
           "careCalendar": {
-            "title": "Calendrier santé",
-            "description": "Un abonnement d'agenda avec vos rendez-vous réservés et les échéances de soins à venir.",
-            "link": "Ouvrir le calendrier santé"
+            "title": "Calendrier santé"
           },
           "cycleCalendar": {
-            "title": "Calendrier du cycle",
-            "description": "Un abonnement d'agenda avec les dates de votre cycle.",
-            "link": "Ouvrir les réglages du cycle"
+            "title": "Calendrier du cycle"
           },
           "apiTokens": {
-            "title": "Jetons d'API",
-            "description": "Des jetons qui permettent à des applications et des scripts de lire ou d'écrire vos données.",
-            "link": "Ouvrir les jetons d'API"
+            "title": "Jetons d'API"
           },
           "mcp": {
-            "title": "Connecteur MCP",
-            "description": "Les assistants IA que vous avez reliés à votre dossier.",
-            "link": "Ouvrir le connecteur MCP"
+            "title": "Connecteur MCP"
           },
           "sessions": {
-            "title": "Appareils connectés",
-            "description": "Les navigateurs et téléphones connectés à votre compte en ce moment.",
-            "link": "Ouvrir les sessions actives"
+            "title": "Appareils connectés"
           }
         }
       }
@@ -7822,11 +7793,10 @@
     },
     "glucoseReference": {
       "title": "Plage de référence du glucose",
-      "description": "La plage à laquelle vos glycémies sont comparées.",
       "enable": "Utiliser la plage cible diabète",
-      "explainer": "Désactivé, les valeurs sont comparées à la plage de référence générale non diabétique. Activé, elles sont comparées à la plage cible glycémique plus stricte des ADA Standards of Care, et le Coach fonde ses remarques sur le glucose sur cette plage. Vos propres valeurs cibles personnalisées ci-dessous restent prioritaires.",
-      "disclaimer": "Ceci choisit seulement une plage de référence : ce n'est pas un diagnostic et ce n'est jamais déduit d'une mesure ; les cibles qui vous conviennent sont à voir avec votre médecin.",
-      "error": "Le réglage n'a pas pu être enregistré."
+      "disclaimer": "Ceci choisit seulement une plage de référence : ce n'est pas un diagnostic et ce n'est jamais déduit d'une mesure.",
+      "error": "Le réglage n'a pas pu être enregistré.",
+      "guideLink": "Les deux plages"
     },
     "dangerZoneDetail": "Votre compte et vos identifiants de connexion sont conservés.",
     "deleteAccountCardDetail": "Cette action est irréversible.",
@@ -9820,7 +9790,6 @@
   },
   "notifications": {
     "title": "Notifications par canal",
-    "eventColumn": "Événement",
     "loadError": "Impossible de charger les paramètres de notification.",
     "channelDisabled": "Désactivé",
     "admin": {
@@ -9847,7 +9816,6 @@
     },
     "moodReminder": {
       "title": "Rappel quotidien d’humeur",
-      "description": "Petit rappel à l’heure que vous avez choisie si vous n’avez pas encore noté votre humeur du jour.",
       "toggleAria": "Activer / désactiver le rappel quotidien d’humeur",
       "enabledToast": "Rappel d’humeur activé.",
       "disabledToast": "Rappel d’humeur désactivé.",
@@ -9858,9 +9826,7 @@
     },
     "coachNudge": {
       "title": "Coach proactif",
-      "description": "Vous contacte lorsque vos données suggèrent de consulter le Coach.",
       "toggleAria": "Activer ou désactiver les rappels proactifs du Coach",
-      "groupsLabel": "Thèmes",
       "groupMedication": "Médication",
       "groupVitals": "Constantes vitales",
       "groupRoutine": "Routine",
@@ -9876,7 +9842,6 @@
     },
     "lowStock": {
       "title": "Alerte de stock faible",
-      "description": "Signale chaque jour un stock couvrant moins de jours que ce seuil.",
       "toggleAria": "Activer ou désactiver les alertes de stock faible",
       "daysLabel": "Prévenir en dessous de (jours)",
       "daysAria": "Choisir le seuil de stock en jours",
@@ -9886,8 +9851,7 @@
       "savedToast": "Seuil de stock enregistré",
       "enabledToast": "Alertes de stock faible activées.",
       "disabledToast": "Alertes de stock faible désactivées.",
-      "saveError": "Échec de l’enregistrement. Réessayez.",
-      "medicationsLink": "Voir vos médicaments"
+      "saveError": "Échec de l’enregistrement. Réessayez."
     },
     "eventMedicationReminder": "Rappel de médicament",
     "eventMedicationReminderDesc": "Envoyé à chaque heure de prise prévue.",
@@ -9977,15 +9941,13 @@
     },
     "content": {
       "title": "Valeurs de santé dans les notifications",
-      "description": "Si une notification peut afficher des valeurs comme votre score du matin.",
-      "toggleAria": "Afficher les valeurs de santé dans les notifications",
+      "description": "Les valeurs s'affichent alors aussi sur l'écran verrouillé.",
       "detailedToast": "Les notifications incluent désormais des valeurs de santé.",
       "genericToast": "Les notifications n'incluent plus de valeurs de santé.",
       "saveError": "Enregistrement impossible. Réessayez plus tard."
     },
     "checkupReminders": {
-      "title": "Rappels de bilans",
-      "description": "Activez ou désactivez chaque rappel de bilan."
+      "title": "Rappels de bilans"
     },
     "eventBackupHealth": "État des sauvegardes",
     "eventBackupHealthDesc": "Quand une sauvegarde s'arrête, prend du retard ou repart. Envoyé uniquement aux administrateurs.",
@@ -12301,7 +12263,6 @@
   "records": {
     "aiInclusion": {
       "cardTitle": "Accès du profil par l'IA",
-      "cardDescription": "Choisissez les parties de votre profil de santé que le Coach et les synthèses complètes peuvent utiliser.",
       "sectionAboutMe": "À propos de moi",
       "sectionConditions": "Maladies chroniques",
       "sectionAllergies": "Allergies et intolérances",
@@ -12452,7 +12413,6 @@
     },
     "conditions": {
       "cardTitle": "Affections préexistantes",
-      "cardDescription": "Affections chroniques et ce que le Coach doit surveiller.",
       "conditionsLabel": "Affections chroniques",
       "focusLabel": "Ce que le Coach surveille",
       "loadError": "Impossible de charger vos antécédents.",
@@ -12461,7 +12421,6 @@
     },
     "emergency": {
       "cardTitle": "Informations d'urgence",
-      "cardDescription": "Ce qu'un secouriste doit savoir d'abord : groupe sanguin, contacts, directives.",
       "bloodType": "Groupe sanguin",
       "organDonor": "Don d'organes",
       "advanceDirective": "Directives anticipées",
@@ -12502,7 +12461,6 @@
     },
     "life": {
       "cardTitle": "Conditions de vie",
-      "cardDescription": "Tabac, alcool, activité, travail, habitudes et objectifs, datés et tous facultatifs.",
       "loadError": "Impossible de charger vos conditions de vie.",
       "noAnswer": "Pas de réponse",
       "yes": "Oui",
@@ -12690,7 +12648,6 @@
       },
       "screening": {
         "cardTitle": "Indications de dépistage",
-        "cardDescription": "Tirées de vos conditions de vie, avec la règle et le pays d'origine.",
         "noReminder": "Ce n'est qu'une indication ; créez vous-même un rappel si vous en voulez un.",
         "source": "Source {source}",
         "titles": {
@@ -13816,7 +13773,6 @@
     },
     "invite": {
       "title": "Inviter quelqu'un",
-      "description": "Rien n'est partagé avant son acceptation.",
       "needsAccount": "La personne a besoin de son propre compte HealthLog sur cette instance et trouvera l'invitation dans Paramètres > Accès partagé.",
       "identifierLabel": "Nom d'utilisateur ou e-mail",
       "identifierPlaceholder": "Le nom avec lequel elle se connecte",
@@ -13860,7 +13816,6 @@
     },
     "given": {
       "title": "Qui peut ouvrir mon dossier",
-      "description": "Les accès terminés restent dans la liste, pour que vous voyiez toujours qui l'a eu et quand.",
       "emptyTitle": "Personne d'autre ne peut ouvrir votre dossier",
       "loadError": "La liste n'a pas pu être chargée.",
       "revoke": "Mettre fin à l'accès",
@@ -13873,7 +13828,6 @@
     },
     "received": {
       "title": "Dossiers que je peux ouvrir",
-      "description": "Une invitation ne vous donne rien avant que vous l'acceptiez.",
       "emptyTitle": "Personne n'a partagé de dossier avec vous",
       "loadError": "La liste n'a pas pu être chargée.",
       "accept": "Accepter",
@@ -13884,12 +13838,10 @@
       "renounce": "Rendre",
       "renounceTitle": "Rendre le dossier de {name} ?",
       "renounceBody": "Vous perdez l'accès immédiatement. Cette personne peut vous inviter de nouveau à tout moment.",
-      "renounceConfirm": "Rendre",
-      "detail": "Vous pouvez rendre l'accès quand vous voulez."
+      "renounceConfirm": "Rendre"
     },
     "activity": {
       "title": "Quand mon dossier a été ouvert",
-      "description": "Chaque fois que quelqu'un d'autre a ouvert votre dossier.",
       "retention": "Cela couvre {days, plural, =1 {le dernier jour} other {les # derniers jours}}. Les entrées plus anciennes sont supprimées.",
       "emptyTitle": "Personne n'a ouvert votre dossier",
       "loadError": "L'activité n'a pas pu être chargée.",
@@ -13916,7 +13868,6 @@
     },
     "managed": {
       "title": "Profils dont vous vous occupez",
-      "description": "Dossiers de santé sans identifiants propres.",
       "explainer": "Un profil géré est un dossier de santé pour quelqu'un qui ne se connecte pas lui-même, comme un enfant ou une personne dont vous vous occupez. Il n'a ni identifiants ni adresse e-mail, et vous en devenez la première personne responsable. Vous pourrez en ajouter d'autres plus tard, et chacune pourra entrer dans le dossier pour le tenir à jour.",
       "nameLabel": "Nom",
       "namePlaceholder": "Le nom sous lequel vous reconnaîtrez ce dossier",
@@ -14270,7 +14221,8 @@
       "notificationsTitle": "Configurez vos propres rappels",
       "notificationsBody": "Jusqu'ici, les rappels de ce dossier parvenaient aux personnes qui le tenaient. Désormais, ils vous parviennent dès que vous ajoutez un canal de notification.",
       "notificationsAction": "Ouvrir les notifications"
-    }
+    },
+    "guideLink": "Comment fonctionne le partage"
   },
   "encounters": {
     "kind": {

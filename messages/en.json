@@ -5691,16 +5691,12 @@
         "channelsLink": "Delivery channels",
         "displayHeading": "On your phone",
         "elsewhere": {
-          "title": "Set where they belong",
           "doses": {
-            "title": "Medication doses",
-            "link": "Open medications"
+            "title": "Medication doses"
           }
         },
         "snooze": {
           "title": "Remind me later",
-          "description": "How long a dose reminder is pushed back.",
-          "label": "Push back by",
           "option": "{minutes} min",
           "saveError": "Could not save. Try again"
         },
@@ -6409,11 +6405,8 @@
       "score": {
         "title": "Health score",
         "card": {
-          "title": "What counts toward your score",
-          "description": "Every pillar you record counts unless you say otherwise here."
+          "title": "What counts toward your score"
         },
-        "threeAxes": "Recording, showing and counting are three separate things. This page changes only the last one. A pillar you switch off here keeps being recorded and keeps appearing everywhere else in HealthLog, it just stops moving the number.",
-        "recommendation": "Three areas of health is the recommendation, not a requirement: a selection with at least one pillar saves. A narrower score is worked out the same way and says on the card how many areas it rests on.",
         "axis": {
           "countsFor": "Count {pillar} toward the score"
         },
@@ -6423,9 +6416,7 @@
           "readFailed": "This pillar could not be read on the last run."
         },
         "presets": {
-          "label": "Start from",
-          "all": "All pillars",
-          "current": "Your saved selection"
+          "all": "All pillars"
         },
         "save": "Save",
         "saved": "Saved",
@@ -6439,13 +6430,11 @@
         },
         "notice": {
           "upgrade": {
-            "title": "What counts is now yours to choose",
-            "body": "Which pillars counted toward your Health score used to follow the modules you had switched on. It is a separate choice now, and this page is where you make it. Your number did not move when this arrived: it still counts exactly what it counted before."
+            "title": "What counts is now yours to choose"
           },
           "changed": {
             "title": "You changed what counts",
-            "body": "Since {date} your score is worked out from a different set of pillars. Days before that were worked out from the old set, so the two are not compared and the weekly change stays paused until the comparison window is clear of the change. Each pillar's own history runs straight through it.",
-            "bodyUndated": "Your score is worked out from a different set of pillars than it used to be. Days before the change were worked out from the old set, so the two are not compared and the weekly change stays paused until the comparison window is clear of the change. Each pillar's own history runs straight through it."
+            "paused": "The weekly change stays paused until the comparison window is clear of the change."
           },
           "composition": {
             "title": "What counts changed on its own",
@@ -6454,7 +6443,9 @@
           },
           "dismiss": "Got it",
           "dismissError": "Couldn't save that. Please try again."
-        }
+        },
+        "note": "Pillars switched off are still recorded and shown.",
+        "guideLink": "How it is calculated"
       },
       "access": {
         "title": "Shared access"
@@ -6823,7 +6814,6 @@
       },
       "aboutMe": {
         "title": "About me",
-        "description": "Personal context the Coach and the daily briefing read alongside your data.",
         "placeholder": "E.g. shift work, vegetarian diet, knee injury, training for a half marathon…",
         "charCount": "{used} / {max, plural, one {# character} other {# characters}}",
         "clear": "Clear",
@@ -7361,7 +7351,6 @@
     "globalExcludedInjectionSitesHint": "Never offered and rejected when logging a dose, even if a medication prefers them.",
     "sharing": {
       "createTitle": "New share link",
-      "createDescription": "The link is read-only and time-boxed.",
       "label": "Label",
       "labelPlaceholder": "e.g. Dr. Smith, annual check-up",
       "range": "Days of history",
@@ -7412,7 +7401,6 @@
       "reselectReason": "This link served a scope that was never chosen, so it was closed. Create a new one and pick what it should contain.",
       "reselectAction": "Create a replacement",
       "createDetail": "The token is shown once on creation. Store it then; it cannot be recovered.",
-      "activeDescription": "Links you have shared, when they expire and how often they were opened.",
       "revokedToast": "Link revoked.",
       "revokeFailed": "Could not revoke the link."
     },
@@ -7678,47 +7666,30 @@
       },
       "whoHasAccess": {
         "title": "Who can reach your record",
-        "description": "Every way into your record, and where to see and close each one.",
         "doors": {
           "accounts": {
-            "title": "Other accounts",
-            "description": "People on this server you share your record with, and the guardians of profiles you manage.",
-            "link": "Open shared access"
+            "title": "Other accounts"
           },
           "shareLinks": {
-            "title": "Share links",
-            "description": "Read-only links to your doctor report that end on a date you set.",
-            "link": "Open share links"
+            "title": "Share links"
           },
           "emergencyCard": {
-            "title": "Emergency card link",
-            "description": "The QR link on your emergency card.",
-            "link": "Open the emergency card"
+            "title": "Emergency card link"
           },
           "careCalendar": {
-            "title": "Care calendar",
-            "description": "A calendar subscription with your booked visits and the care dates coming due.",
-            "link": "Open the care calendar"
+            "title": "Care calendar"
           },
           "cycleCalendar": {
-            "title": "Cycle calendar",
-            "description": "A calendar subscription with your cycle dates.",
-            "link": "Open the cycle settings"
+            "title": "Cycle calendar"
           },
           "apiTokens": {
-            "title": "API tokens",
-            "description": "Tokens that let apps and scripts read or write your data.",
-            "link": "Open API tokens"
+            "title": "API tokens"
           },
           "mcp": {
-            "title": "MCP connector",
-            "description": "AI assistants you connected to your record.",
-            "link": "Open the MCP connector"
+            "title": "MCP connector"
           },
           "sessions": {
-            "title": "Signed-in devices",
-            "description": "Browsers and phones signed in to your account right now.",
-            "link": "Open active sessions"
+            "title": "Signed-in devices"
           }
         }
       }
@@ -7822,11 +7793,10 @@
     },
     "glucoseReference": {
       "title": "Glucose reference band",
-      "description": "Which band your blood-glucose readings are judged against.",
       "enable": "Use the diabetes goal band",
-      "explainer": "Off, readings are judged against the general non-diabetic reference band. On, they are judged against the tighter glycemic goal band from the ADA Standards of Care, and the Coach grounds its glucose remarks on that band instead. Your own target overrides below still take precedence.",
-      "disclaimer": "This only selects a reference band: not a diagnosis, never inferred from a reading; which targets apply to you is a question for your clinician.",
-      "error": "Could not save the setting."
+      "disclaimer": "This only selects a reference band: not a diagnosis, never inferred from a reading.",
+      "error": "Could not save the setting.",
+      "guideLink": "The two bands"
     },
     "dangerZoneDetail": "Your account and the credentials you sign in with are kept.",
     "deleteAccountCardDetail": "This cannot be undone.",
@@ -9820,7 +9790,6 @@
   },
   "notifications": {
     "title": "Notifications per channel",
-    "eventColumn": "Event",
     "loadError": "Notification preferences could not be loaded.",
     "channelDisabled": "Disabled",
     "admin": {
@@ -9847,7 +9816,6 @@
     },
     "moodReminder": {
       "title": "Daily mood reminder",
-      "description": "A gentle nudge at your chosen time when you haven't logged a mood for the day.",
       "toggleAria": "Toggle daily mood reminder",
       "enabledToast": "Mood reminder enabled.",
       "disabledToast": "Mood reminder disabled.",
@@ -9858,9 +9826,7 @@
     },
     "coachNudge": {
       "title": "Proactive Coach",
-      "description": "Reaches out when your data suggests a look at the Coach.",
       "toggleAria": "Toggle proactive Coach nudges",
-      "groupsLabel": "Topics",
       "groupMedication": "Medication",
       "groupVitals": "Vitals",
       "groupRoutine": "Routine",
@@ -9876,7 +9842,6 @@
     },
     "lowStock": {
       "title": "Low-stock alert",
-      "description": "Reports daily when a supply covers fewer days than this threshold.",
       "toggleAria": "Toggle low-stock alerts",
       "daysLabel": "Notify below (days)",
       "daysAria": "Select the low-stock threshold in days",
@@ -9886,8 +9851,7 @@
       "savedToast": "Low-stock threshold saved",
       "enabledToast": "Low-stock alerts enabled.",
       "disabledToast": "Low-stock alerts disabled.",
-      "saveError": "Could not save. Please try again.",
-      "medicationsLink": "Go to your medications"
+      "saveError": "Could not save. Please try again."
     },
     "eventMedicationReminder": "Medication reminder",
     "eventMedicationReminderDesc": "Sent at each scheduled dose time.",
@@ -9977,15 +9941,13 @@
     },
     "content": {
       "title": "Health figures in notifications",
-      "description": "Whether a notification may show values such as your morning score.",
-      "toggleAria": "Show health figures in notifications",
+      "description": "Figures then also show on the lock screen.",
       "detailedToast": "Notifications now include health figures.",
       "genericToast": "Notifications no longer include health figures.",
       "saveError": "Could not save. Please try again later."
     },
     "checkupReminders": {
-      "title": "Check-up reminders",
-      "description": "Switch individual check-up reminders on or off."
+      "title": "Check-up reminders"
     },
     "eventBackupHealth": "Backup health",
     "eventBackupHealthDesc": "When a backup stops, falls behind or recovers. Sent to admins only.",
@@ -12301,7 +12263,6 @@
   "records": {
     "aiInclusion": {
       "cardTitle": "AI profile access",
-      "cardDescription": "Choose which parts of your health profile may be used by Coach and comprehensive briefings.",
       "sectionAboutMe": "About me",
       "sectionConditions": "Chronic conditions",
       "sectionAllergies": "Allergies and intolerances",
@@ -12452,7 +12413,6 @@
     },
     "conditions": {
       "cardTitle": "Pre-existing conditions",
-      "cardDescription": "Chronic conditions and what the Coach watches.",
       "conditionsLabel": "Chronic conditions",
       "focusLabel": "What the Coach watches",
       "loadError": "Couldn't load your conditions.",
@@ -12461,7 +12421,6 @@
     },
     "emergency": {
       "cardTitle": "Emergency information",
-      "cardDescription": "What a first responder needs first: blood type, contacts, directives.",
       "bloodType": "Blood type",
       "organDonor": "Organ donor",
       "advanceDirective": "Advance directive",
@@ -12502,7 +12461,6 @@
     },
     "life": {
       "cardTitle": "Life circumstances",
-      "cardDescription": "Smoking, alcohol, activity, work, habits and goals, dated and each optional.",
       "loadError": "Your life circumstances could not be loaded.",
       "noAnswer": "No answer",
       "yes": "Yes",
@@ -12690,7 +12648,6 @@
       },
       "screening": {
         "cardTitle": "Screening hints",
-        "cardDescription": "From your life circumstances, with the rule and the country it comes from.",
         "noReminder": "This is a hint only; set a reminder yourself if you want one.",
         "source": "Source {source}",
         "titles": {
@@ -13816,7 +13773,6 @@
     },
     "invite": {
       "title": "Invite someone",
-      "description": "Nothing is shared until they accept.",
       "needsAccount": "The person needs their own HealthLog account on this instance and will find the invitation under Settings > Shared access.",
       "identifierLabel": "Username or e-mail",
       "identifierPlaceholder": "The name they sign in with",
@@ -13860,7 +13816,6 @@
     },
     "given": {
       "title": "Who can open my record",
-      "description": "Ended access stays listed, so you can always see who had it and when.",
       "emptyTitle": "Nobody else can open your record",
       "loadError": "The list could not be loaded.",
       "revoke": "End access",
@@ -13873,7 +13828,6 @@
     },
     "received": {
       "title": "Records I can open",
-      "description": "An invitation gives you nothing until you accept it.",
       "emptyTitle": "Nobody has shared a record with you",
       "loadError": "The list could not be loaded.",
       "accept": "Accept",
@@ -13884,12 +13838,10 @@
       "renounce": "Hand back",
       "renounceTitle": "Hand {name}'s record back?",
       "renounceBody": "You lose access immediately. They can invite you again at any time.",
-      "renounceConfirm": "Hand back",
-      "detail": "You can hand access back whenever you want."
+      "renounceConfirm": "Hand back"
     },
     "activity": {
       "title": "When my record was opened",
-      "description": "Every time someone else opened your record.",
       "retention": "This covers the last {days, plural, one {# day} other {# days}}. Older entries are deleted.",
       "emptyTitle": "Nobody has opened your record",
       "loadError": "The activity could not be loaded.",
@@ -13916,7 +13868,6 @@
     },
     "managed": {
       "title": "Records you look after",
-      "description": "Health records with no login of their own.",
       "explainer": "A managed profile is a health record for somebody who does not sign in themselves, such as a child or a person you care for. It has no login and no e-mail address, and you become its first guardian. You can add more guardians later, and any of you can switch into the record to keep it up to date.",
       "nameLabel": "Name",
       "namePlaceholder": "The name you will recognize this record by",
@@ -14270,7 +14221,8 @@
       "notificationsTitle": "Set up your own reminders",
       "notificationsBody": "Reminders for this record used to reach the people looking after it. From now on they reach you, as soon as you add a notification channel.",
       "notificationsAction": "Open notification settings"
-    }
+    },
+    "guideLink": "How sharing works"
   },
   "encounters": {
     "kind": {

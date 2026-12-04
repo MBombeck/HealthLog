@@ -1,9 +1,9 @@
 /**
- * v1.4.49 — `<MoodReminderCard>` status auto-clear parity.
+ * v1.4.49 — `<MoodReminderRows>` status auto-clear parity.
  *
  * The v1.4.48 W-DISABLE-COACH refactor added a 3 s `setTimeout` to
  * `<DisableCoachCard>` and claimed in the docstring that the pattern
- * mirrored `<MoodReminderCard>`. It did not — the mood-reminder card
+ * mirrored `<MoodReminderRows>`. It did not — the mood-reminder card
  * had no auto-clear. v1.4.49 backfills the parity. This suite pins:
  *
  *   1. The card SSRs cleanly with no in-flight status banner.
@@ -29,7 +29,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(""),
 }));
 
-import { MoodReminderCard } from "../mood-reminder-card";
+import { MoodReminderRows } from "../mood-reminder-card";
 
 function render(): string {
   const client = new QueryClient({
@@ -38,14 +38,14 @@ function render(): string {
   return renderToStaticMarkup(
     <QueryClientProvider client={client}>
       <I18nProvider initialLocale="en">
-        <MoodReminderCard isAuthenticated={true} />
+        <MoodReminderRows isAuthenticated={true} />
       </I18nProvider>
     </QueryClientProvider>,
   );
 }
 
-describe("<MoodReminderCard> — v1.4.49 auto-clear parity", () => {
-  it("SSRs the card scaffolding with no in-flight status banner", () => {
+describe("<MoodReminderRows> — v1.4.49 auto-clear parity", () => {
+  it("SSRs the rows with no in-flight status line", () => {
     const html = render();
     // The Switch primitive surfaces `data-state="unchecked"` for the
     // default `moodReminderEnabled: false` profile shape.

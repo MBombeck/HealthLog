@@ -19,11 +19,7 @@
  * this note holds until the set moves again — not until tomorrow.
  */
 
-import { Info, Loader2 } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
-import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { ScoreNoticeRow } from "@/components/settings/score-change-notice";
 import { useTranslations } from "@/lib/i18n/context";
 import { SCORE_PILLAR_LABEL_KEYS } from "@/lib/score-config/labels";
 import type { ScorePillarId } from "@/lib/analytics/score/types";
@@ -64,37 +60,16 @@ export function ScoreCompositionNotice({
         })
       : null;
 
+  // The pillar names are the content of this note, so they stay: one row,
+  // the sentence above and what moved as its meta line.
   return (
-    <SettingsCard
-      as="section"
-      data-slot="score-composition-notice"
-      aria-labelledby="score-composition-notice-title"
-    >
-      <SettingsCardHeader
-        icon={Info}
-        titleId="score-composition-notice-title"
-        title={t("settings.sections.score.notice.composition.title")}
-      />
-      <p data-slot="score-composition-notice-body" className="text-sm">
-        {[leftLine, joinedLine].filter(Boolean).join(" ")}
-      </p>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={onDismiss}
-        disabled={dismissing}
-        data-slot="score-composition-notice-dismiss"
-        className="min-h-11 sm:min-h-9"
-      >
-        {dismissing ? (
-          <Loader2
-            aria-hidden="true"
-            className="size-3.5 animate-spin motion-reduce:animate-none"
-          />
-        ) : null}
-        {t("settings.sections.score.notice.dismiss")}
-      </Button>
-    </SettingsCard>
+    <ScoreNoticeRow
+      slot="score-composition-notice"
+      title={t("settings.sections.score.notice.composition.title")}
+      meta={[leftLine, joinedLine].filter(Boolean).join(" ")}
+      dismissLabel={t("settings.sections.score.notice.dismiss")}
+      dismissing={dismissing}
+      onDismiss={onDismiss}
+    />
   );
 }

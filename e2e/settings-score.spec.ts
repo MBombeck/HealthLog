@@ -138,16 +138,17 @@ test.describe("Settings → Health Score", () => {
     );
     await expect(cardio).toHaveCount(3);
 
-    // The rows say nothing about recording or showing — the card says it
-    // once, above them, and the modules screen owns those two questions.
+    // The rows say nothing about recording or showing: one line under the
+    // card says it once, and ends in the link to how the score is made.
     const rows = page.locator('[data-slot="score-pillar-row"]');
     expect(await rows.count()).toBeGreaterThan(0);
     await expect(page.locator('[data-slot="score-pillar-axes"]')).toHaveCount(
       0,
     );
+    await expect(page.locator('[data-slot="score-config-note"]')).toBeVisible();
     await expect(
-      page.locator('[data-slot="score-config-three-axes"]'),
-    ).toContainText("keeps being recorded");
+      page.locator('[data-slot="score-config-guide-link"]'),
+    ).toHaveAttribute("href", /docs\.healthlog\.dev\/explanation\//);
   });
 
   test("offers a switch on every pillar it lists", async ({ page }) => {

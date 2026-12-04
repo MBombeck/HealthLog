@@ -212,11 +212,13 @@ async function measureCards(page: import("@playwright/test").Page) {
       const cardStyle = getComputedStyle(card);
       const cardInnerLeft = cardBox.left + parseFloat(cardStyle.paddingLeft);
       // The rows form: a padded header over rows that run edge to edge, the
-      // line between them the rows' own (the import cards). Its step is that
-      // line, so the gap is zero rather than the padded card's gap.
+      // line between them the rows' own (the import cards, and every card
+      // whose header is a row itself, `data-rows`). Its step is that line,
+      // so the gap is zero rather than the padded card's gap.
       const rows =
         parseFloat(cardStyle.paddingTop) === 0 &&
-        next.matches('[data-slot="list-group"], details[data-fold]') &&
+        (header.hasAttribute("data-rows") ||
+          next.matches('[data-slot="list-group"], details[data-fold]')) &&
         parseFloat(getComputedStyle(next).borderTopWidth) > 0;
       out.push({
         gap:
