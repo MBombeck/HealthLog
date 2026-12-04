@@ -65,7 +65,6 @@ export function SleepQualitySection({ enabled }: { enabled: boolean }) {
     type: string;
     title: string;
     icon: typeof Moon;
-    color: string;
     unit?: string;
   }> = [
     {
@@ -76,42 +75,36 @@ export function SleepQualitySection({ enabled }: { enabled: boolean }) {
           : "measurements.typeSleepScore",
       ),
       icon: Moon,
-      color: "var(--chart-1)",
       unit: t("insights.deviceScore.unitScore"),
     },
     {
       type: "SLEEP_PERFORMANCE",
       title: t("measurements.typeSleepPerformance"),
       icon: Target,
-      color: "var(--chart-4)",
       unit: "%",
     },
     {
       type: "SLEEP_EFFICIENCY",
       title: t("measurements.typeSleepEfficiency"),
       icon: Gauge,
-      color: "var(--chart-2)",
       unit: "%",
     },
     {
       type: "SLEEP_CONSISTENCY",
       title: t("measurements.typeSleepConsistency"),
       icon: Repeat,
-      color: "var(--chart-5)",
       unit: "%",
     },
     {
       type: "SLEEP_NEED",
       title: t("measurements.typeSleepNeed"),
       icon: Waves,
-      color: "var(--chart-5)",
       unit: t("insights.deviceScore.unitMinutes"),
     },
     {
       type: "SLEEP_DISTURBANCE_COUNT",
       title: t("measurements.typeSleepDisturbanceCount"),
       icon: Activity,
-      color: "var(--chart-3)",
     },
   ];
 
@@ -135,7 +128,6 @@ export function SleepQualitySection({ enabled }: { enabled: boolean }) {
             summary={summaries[tile.type]}
             title={tile.title}
             icon={tile.icon}
-            color={tile.color}
             unit={tile.unit}
           />
         ))}

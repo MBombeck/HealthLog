@@ -32,12 +32,13 @@ import { cn } from "@/lib/utils";
  * preferences (`chartOverlayPrefs.sleepNight.overlayLines`) so it follows
  * the person to another device; none is chosen until they pick one.
  *
- * Line colours go by slot, not by metric: the first line is the foreground
- * colour and the second `--chart-5`, the two tokens the stage palette does
- * not use, so a line never disappears into a stage band of its own hue.
+ * Line colours go by slot, not by metric: `--chart-2` and `--chart-5`. A
+ * line is never the ink, because deep sleep is: an ink line crossing a deep
+ * band was the same colour as the band under it. Green is free in a night
+ * with stages (only a night without stages draws its one band in it).
  */
 
-const SLOT_COLORS = ["var(--foreground)", "var(--chart-5)"] as const;
+const SLOT_COLORS = ["var(--chart-2)", "var(--chart-5)"] as const;
 
 const KIND_LABEL_KEYS: Record<NightOverlayKind, string> = {
   pulse: "insights.sleep.hypnogram.overlay.kinds.pulse",

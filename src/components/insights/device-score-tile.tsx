@@ -49,8 +49,6 @@ export interface DeviceScoreTileProps {
   title: string;
   /** Leading glyph. */
   icon: ComponentType<{ className?: string }>;
-  /** Single chart-line colour. Never used for card chrome. */
-  color: string;
   /** Unit suffix on the readout + chart (e.g. "%", "bpm", "kJ", "score"). */
   unit?: string;
   /** Optional decimal precision for the readout. Defaults to 0. */
@@ -68,7 +66,6 @@ export function DeviceScoreTile({
   summary,
   title,
   icon: Icon,
-  color,
   unit,
   fractionDigits = 0,
   learningThreshold = 3,
@@ -149,7 +146,6 @@ export function DeviceScoreTile({
               <HealthChartDynamicMini
                 types={[type]}
                 title={title}
-                colors={[color]}
                 unit={resolvedUnit ?? ""}
                 mini
                 valueScale={transform ? transform.factor : undefined}

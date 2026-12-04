@@ -22,6 +22,7 @@ import { SubPageShell } from "@/components/insights/sub-page-shell";
 import { useBpTargetBand } from "@/lib/queries/use-bp-target-band";
 import { BpTimeOfDayCard } from "@/components/insights/blood-pressure/bp-time-of-day-card";
 import { useBpTimeOfDayState } from "@/components/insights/blood-pressure/use-bp-time-of-day-state";
+import { seriesColorsFor } from "@/components/measurements/measurement-type-colors";
 
 /**
  * v1.4.25 — `/insights/blood-pressure`.
@@ -92,24 +93,29 @@ export default function InsightsBlutdruckPage() {
     );
   }
 
+  // The zones take their series' colours, so a zone and its line agree.
+  const [sysColor, diaColor] = seriesColorsFor([
+    "BLOOD_PRESSURE_SYS",
+    "BLOOD_PRESSURE_DIA",
+  ]);
   const bpTargetZones = bpTargets
     ? [
         {
           min: bpTargets.systolic.min,
           max: bpTargets.systolic.max,
-          color: "var(--chart-3)",
+          color: sysColor,
           opacity: 0.21,
           label: t("charts.systolic"),
-          textColor: "var(--chart-3)",
+          textColor: sysColor,
           lineOpacity: 0.24,
         },
         {
           min: bpTargets.diastolic.min,
           max: bpTargets.diastolic.max,
-          color: "var(--chart-4)",
+          color: diaColor,
           opacity: 0.21,
           label: t("charts.diastolic"),
-          textColor: "var(--chart-4)",
+          textColor: diaColor,
           lineOpacity: 0.24,
         },
       ]
@@ -175,7 +181,6 @@ export default function InsightsBlutdruckPage() {
         types={["BLOOD_PRESSURE_SYS", "BLOOD_PRESSURE_DIA"]}
         title={t(timeOfDay.chartTitleKey ?? "charts.bloodPressure")}
         titleIcon={HeartPulse}
-        colors={["var(--chart-3)", "var(--chart-4)"]}
         unit="mmHg"
         yAxisUnit="mmHg"
         targetZones={bpTargetZones}

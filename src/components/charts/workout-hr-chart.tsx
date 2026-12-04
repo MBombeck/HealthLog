@@ -20,6 +20,7 @@ import {
   workoutHrAxisDomain,
   type WorkoutHrCurvePoint,
 } from "./workout-hr-chart-data";
+import { richTooltipContent } from "./chart-tooltip";
 
 /**
  * Per-workout heart-rate curve. Rendered ONLY through the shared
@@ -133,35 +134,30 @@ export function WorkoutHrChart({
             allowDecimals={false}
           />
           <Tooltip
-            contentStyle={{
-              backgroundColor: "var(--card)",
-              border: "1px solid var(--border)",
-              borderRadius: "0.5rem",
-              fontSize: "0.875rem",
-            }}
-            labelFormatter={(tSec) =>
-              `${minuteTick(Number(tSec))} ${t("insights.workouts.detail.hrAxisMinutes")}`
-            }
-            formatter={(value, name) => {
-              if (name === "mean") {
-                return [
-                  `${value} bpm`,
-                  t("insights.workouts.detail.hrChartTitle"),
-                ];
-              }
-              // The envelope's own `[min, max]` pair, read back as the
-              // spread inside that bucket rather than as a second series.
-              if (name === "band" && Array.isArray(value)) {
-                return [
-                  t("insights.workouts.detail.hrRangeValue", {
-                    low: String(value[0]),
-                    high: String(value[1]),
-                  }),
-                  t("insights.workouts.detail.hrRangeLabel"),
-                ];
-              }
-              return [null, null];
-            }}
+            content={richTooltipContent({
+              label: (tSec) =>
+                `${minuteTick(Number(tSec))}\u00a0${t("insights.workouts.detail.hrAxisMinutes")}`,
+              formatter: (value, name) => {
+                if (name === "mean") {
+                  return [
+                    `${String(value)}\u00a0bpm`,
+                    t("insights.workouts.detail.hrChartTitle"),
+                  ];
+                }
+                // The envelope's own `[min, max]` pair, read back as the
+                // spread inside that bucket rather than as a second series.
+                if (name === "band" && Array.isArray(value)) {
+                  return [
+                    t("insights.workouts.detail.hrRangeValue", {
+                      low: String(value[0]),
+                      high: String(value[1]),
+                    }),
+                    t("insights.workouts.detail.hrRangeLabel"),
+                  ];
+                }
+                return [null, null];
+              },
+            })}
           />
           {/* Envelope band: one range `Area` over the bucket's own
               `[min, max]` pair. Deliberately not a stack — a stacked pair
