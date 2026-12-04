@@ -239,6 +239,7 @@ export function MentalWellbeing() {
                     last={lastByInstrument.get(id)}
                     reminder={reminderByInstrument.get(id)}
                     now={now}
+                    reserveDue={reminderByInstrument.size > 0}
                     canStart={canManageMind}
                     onStart={() => begin(id)}
                     onOpenHistory={() => setDetailInstrument(id)}
