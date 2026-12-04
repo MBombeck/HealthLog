@@ -21,7 +21,6 @@ export default function InsightsGefaessalterPage() {
       chartKey="vascularAge"
       i18nPrefix="insights.vascularAge"
       explainerMetric="vascularAge"
-      color="var(--chart-3)"
       unitKey="insights.units.years"
       emptyStateIcon={<HeartPulse className="size-6" />}
       emptyStateCtaType={null}

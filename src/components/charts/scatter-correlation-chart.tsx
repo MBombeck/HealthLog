@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import {
   CartesianGrid,
   ResponsiveContainer,
@@ -11,6 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import { useTranslations } from "@/lib/i18n/context";
+import { richTooltipContent } from "./chart-tooltip";
 
 /**
  * Self-contained correlation scatter chart used by /insights.
@@ -55,22 +55,10 @@ export interface ScatterCorrelationChartProps<
   /** Data array. May be undefined while a parent query is loading; the
    * insights cards already gate rendering behind a `length >= 5` check. */
   data: T[] | undefined;
-  /** Marker fill colour, e.g. "var(--dracula-cyan)". */
+  /** Marker fill colour, e.g. "var(--chart-4)". */
   fill: string;
   xAxis: ScatterAxisConfig;
   yAxis: ScatterAxisConfig;
-  /**
-   * Optional tooltip value formatter. Mirrors Recharts' `Formatter<ValueType,
-   * NameType>` signature; values may be string/number/ReadonlyArray and
-   * either side may be undefined while the tooltip is hydrating. Recharts
-   * also passes (item, index, payload) — we keep the rest-args open so
-   * existing inline formatters (which only read value+name) work as-is.
-   */
-  tooltipFormatter?: (
-    value: number | string | ReadonlyArray<number | string> | undefined,
-    name: number | string | undefined,
-    ...rest: unknown[]
-  ) => [ReactNode, number | string] | ReactNode;
   /** Plot height in pixels. Defaults to 250 to match existing layout. */
   height?: number;
 }
@@ -80,7 +68,6 @@ export function ScatterCorrelationChart<T extends Record<string, number>>({
   fill,
   xAxis,
   yAxis,
-  tooltipFormatter,
   height = 250,
 }: ScatterCorrelationChartProps<T>) {
   const { t } = useTranslations();
@@ -160,15 +147,14 @@ export function ScatterCorrelationChart<T extends Record<string, number>>({
             tickFormatter={yAxis.tickFormatter}
           />
           <Tooltip
-            contentStyle={{
-              backgroundColor: "var(--card)",
-              border: "1px solid var(--border)",
-              borderRadius: "0.5rem",
-              fontSize: "0.75rem",
-            }}
-            itemStyle={{ color: "var(--foreground)" }}
-            labelStyle={{ color: "var(--foreground)" }}
-            formatter={tooltipFormatter}
+            content={richTooltipContent({
+              label: () => "",
+              formatter: (value, name, item) => [
+                `${String(value)}${item.unit ? `\u00a0${String(item.unit)}` : ""}`,
+                String(name ?? ""),
+              ],
+              color: () => fill,
+            })}
           />
           <Scatter data={data} fill={fill} opacity={0.8} />
         </ScatterChart>

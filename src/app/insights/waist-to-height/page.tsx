@@ -21,7 +21,6 @@ export default function InsightsWaistToHeightPage() {
       insightMetric="WAIST_TO_HEIGHT"
       chartKey="waistToHeight"
       i18nPrefix="insights.waistToHeight"
-      color="var(--chart-1)"
       unit=""
       statIcon={Scaling}
       emptyStateIcon={<Scaling className="size-6" />}

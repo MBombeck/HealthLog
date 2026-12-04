@@ -46,7 +46,6 @@ export default function InsightsBlutzuckerPage() {
       // The definition names the fasting cut-points; they follow the
       // reader's glucose unit like the chart does.
       explainerParams={glucoseBandParams(glucoseUnit, fmt.number)}
-      color="var(--chart-3)"
       unit={glucoseUnit}
       yAxisUnit={glucoseUnit}
       // mmol/L = mg/dL ÷ 18.0182; the chart's valueScale multiplies, so pass

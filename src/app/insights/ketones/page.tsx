@@ -26,7 +26,6 @@ export default function InsightsKetonesPage() {
       insightMetric="BLOOD_KETONES"
       chartKey="bloodKetones"
       i18nPrefix="insights.bloodKetones"
-      color="var(--chart-3)"
       unit={KETONE_UNIT}
       yAxisUnit={KETONE_UNIT}
       statFractionDigits={1}

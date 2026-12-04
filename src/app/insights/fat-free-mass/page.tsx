@@ -21,7 +21,6 @@ export default function InsightsFettfreieMassePage() {
       chartKey="fatFreeMass"
       i18nPrefix="insights.fatFreeMass"
       explainerMetric="fatFreeMass"
-      color="var(--chart-1)"
       emptyStateIcon={<Scale className="size-6" />}
       emptyStateCtaType={null}
     />

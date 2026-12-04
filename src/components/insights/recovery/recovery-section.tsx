@@ -44,7 +44,6 @@ interface BlockSpec {
   title: string;
   explainer: string;
   icon: typeof Activity;
-  color: string;
   unit: string;
   fractionDigits?: number;
 }
@@ -86,7 +85,6 @@ function recoveryBlockGroups(
           title: t("measurements.typeAnsCharge"),
           explainer: t("insights.recovery.block.ansChargeExplainer"),
           icon: Battery,
-          color: "var(--chart-2)",
           unit: unitScore,
           fractionDigits: 1,
         },
@@ -97,7 +95,6 @@ function recoveryBlockGroups(
           title: t("measurements.typeBodyBattery"),
           explainer: t("insights.recovery.block.bodyBatteryExplainer"),
           icon: Battery,
-          color: "var(--chart-2)",
           unit: unitScore,
         },
         {
@@ -107,7 +104,6 @@ function recoveryBlockGroups(
           title: t("measurements.typeTrainingReadiness"),
           explainer: t("insights.recovery.block.trainingReadinessExplainer"),
           icon: HeartPulse,
-          color: "var(--chart-4)",
           unit: unitScore,
         },
         {
@@ -117,7 +113,6 @@ function recoveryBlockGroups(
           title: t("measurements.typeStressLevel"),
           explainer: t("insights.recovery.block.stressLevelExplainer"),
           icon: Gauge,
-          color: "var(--chart-3)",
           unit: unitScore,
         },
       ],
@@ -132,7 +127,6 @@ function recoveryBlockGroups(
           title: t("measurements.typeDayStrain"),
           explainer: t("insights.recovery.block.dayStrainExplainer"),
           icon: Gauge,
-          color: "var(--chart-5)",
           unit: unitScore,
           fractionDigits: 1,
         },
@@ -143,7 +137,6 @@ function recoveryBlockGroups(
           title: t("measurements.typeWorkoutStrain"),
           explainer: t("insights.recovery.block.workoutStrainExplainer"),
           icon: Activity,
-          color: "var(--chart-3)",
           unit: unitScore,
           fractionDigits: 1,
         },
@@ -154,7 +147,6 @@ function recoveryBlockGroups(
           title: t("measurements.typeCardioLoad"),
           explainer: t("insights.recovery.block.cardioLoadExplainer"),
           icon: TrendingUp,
-          color: "var(--chart-1)",
           unit: unitScore,
         },
         {
@@ -164,7 +156,6 @@ function recoveryBlockGroups(
           title: t("measurements.typeAcuteTrainingLoad"),
           explainer: t("insights.recovery.block.acuteTrainingLoadExplainer"),
           icon: TrendingUp,
-          color: "var(--chart-5)",
           unit: t("insights.deviceScore.unitLoad"),
         },
       ],
@@ -179,7 +170,6 @@ function recoveryBlockGroups(
           title: t("measurements.typeAverageHeartRate"),
           explainer: t("insights.recovery.block.averageHeartRateExplainer"),
           icon: Heart,
-          color: "var(--chart-4)",
           unit: unitBpm,
         },
         {
@@ -189,7 +179,6 @@ function recoveryBlockGroups(
           title: t("measurements.typeMaxHeartRate"),
           explainer: t("insights.recovery.block.maxHeartRateExplainer"),
           icon: HeartPulse,
-          color: "var(--chart-3)",
           unit: unitBpm,
         },
         {
@@ -199,7 +188,6 @@ function recoveryBlockGroups(
           title: t("measurements.typeEnergyExpenditureKj"),
           explainer: t("insights.recovery.block.energyExpenditureKjExplainer"),
           icon: Flame,
-          color: "var(--chart-5)",
           unit: unitKj,
         },
       ],
@@ -336,7 +324,6 @@ export function RecoverySection() {
           title={block.title}
           explainer={block.explainer}
           icon={block.icon}
-          color={block.color}
           unit={block.unit}
           summary={summaries[block.type] ?? null}
           fractionDigits={block.fractionDigits}

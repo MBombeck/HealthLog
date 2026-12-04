@@ -43,8 +43,6 @@ export interface RecoveryMetricBlockProps {
   explainer: string;
   /** Leading glyph, shared across title / strip / chart. */
   icon: ComponentType<{ className?: string }>;
-  /** Single canonical chart line colour. */
-  color: string;
   /** Unit suffix (e.g. `bpm`, `kJ`, `score`). */
   unit: string;
   /** Analytics summary for `type`; null until the read lands. */
@@ -60,7 +58,6 @@ export function RecoveryMetricBlock({
   title,
   explainer,
   icon: Icon,
-  color,
   unit,
   summary,
   fractionDigits,
@@ -94,7 +91,6 @@ export function RecoveryMetricBlock({
         types={[type]}
         title={title}
         titleIcon={Icon}
-        colors={[color]}
         unit={unit}
         yAxisUnit={unit}
         compareBaseline={compareBaseline}
