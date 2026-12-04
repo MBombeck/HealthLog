@@ -3987,7 +3987,7 @@
     "emptyState": {
       "bloodPressure": {
         "title": "Ainda não há registros de pressão arterial",
-        "description": "Registre uma leitura de pressão arterial e o gráfico de tendência, a parcela dentro da faixa e a classificação da OMS aparecerão aqui.",
+        "description": "Registre uma leitura de pressão arterial e o gráfico de tendência, a parcela dentro da faixa e a classificação da ESH aparecerão aqui.",
         "cta": "Registrar pressão arterial",
         "coachPrefill": "Ainda não registrei a pressão arterial. Por que ela importa, e o que devo saber antes de começar?"
       },

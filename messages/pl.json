@@ -3987,7 +3987,7 @@
     "emptyState": {
       "bloodPressure": {
         "title": "Brak pomiarów ciśnienia krwi",
-        "description": "Zarejestruj pomiar ciśnienia, a pojawi się tu trend, udział w zakresie docelowym i klasyfikacja WHO.",
+        "description": "Zarejestruj pomiar ciśnienia, a pojawi się tu trend, udział w zakresie docelowym i klasyfikacja ESH.",
         "cta": "Zarejestruj ciśnienie",
         "coachPrefill": "Nie zapisałem jeszcze ciśnienia krwi. Dlaczego ma ono znaczenie i co powinienem wiedzieć, zanim zacznę?"
       },

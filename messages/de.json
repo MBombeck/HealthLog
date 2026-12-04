@@ -3987,7 +3987,7 @@
     "emptyState": {
       "bloodPressure": {
         "title": "Noch keine Blutdruckwerte",
-        "description": "Sobald du Blutdruck loggst, erscheinen hier Trend, Zielbereichs-Anteil und WHO-Klassifizierung.",
+        "description": "Sobald du Blutdruck loggst, erscheinen hier Trend, Zielbereichs-Anteil und ESH-Klassifizierung.",
         "cta": "Blutdruck loggen",
         "coachPrefill": "Ich habe noch keinen Blutdruck erfasst. Warum ist er wichtig, und was sollte ich wissen, bevor ich anfange?"
       },

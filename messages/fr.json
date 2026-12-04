@@ -3987,7 +3987,7 @@
     "emptyState": {
       "bloodPressure": {
         "title": "Aucune mesure de tension artérielle",
-        "description": "Enregistrez une mesure de tension : la tendance, la part dans la cible et la classification OMS s'afficheront ici.",
+        "description": "Enregistrez une mesure de tension : la tendance, la part dans la cible et la classification ESH s'afficheront ici.",
         "cta": "Enregistrer une tension",
         "coachPrefill": "Je n’ai pas encore enregistré de tension artérielle. Pourquoi est-ce important, et que dois-je savoir avant de commencer ?"
       },

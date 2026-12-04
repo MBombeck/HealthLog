@@ -1,3 +1,5 @@
+import { CITATIONS } from "@/lib/medical-citations";
+
 /**
  * Resolves the guideline-source citation URL for a target, keyed off
  * the target `type` and (for pulse) substrings of the `source` label.
@@ -19,7 +21,9 @@ export function getTargetSourceLink(
     target.type === "BLOOD_PRESSURE" ||
     target.type === "BLOOD_PRESSURE_IN_TARGET"
   ) {
-    return "https://academic.oup.com/eurheartj/article/39/33/3021/5079119";
+    // The card names ESH 2023, so the link opens ESH 2023, not the 2018
+    // joint document it replaced.
+    return CITATIONS.ESH_2023_HYPERTENSION.url;
   }
   if (target.type === "PULSE") {
     if (target.source.includes("CDC/NCHS")) {
