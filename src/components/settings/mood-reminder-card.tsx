@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { CARD_STATUS_LINE } from "@/components/settings/_card-note";
+import { useSingleChannelDelivery } from "@/components/settings/notification-channel-prefs";
 import { RowValueSelect } from "@/components/ui/row-value";
 import { SettingRow } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
@@ -86,6 +87,8 @@ export function MoodReminderRows({
   });
 
   const enabled = optimistic ?? profile?.moodReminderEnabled ?? false;
+  // With one channel this switch is the kind's only one on the page.
+  const delivery = useSingleChannelDelivery("MOOD_REMINDER", isAuthenticated);
   const reminderHour = optimisticHour ?? prefs?.mood?.reminderHour ?? 22;
 
   async function handleToggle(next: boolean) {
@@ -201,13 +204,15 @@ export function MoodReminderRows({
       <div id="mood-reminder" className="scroll-mt-28">
         <SwitchRow
           label={t("notifications.moodReminder.title")}
-          checked={enabled}
-          onCheckedChange={handleToggle}
+          checked={enabled && !delivery.silent}
+          onCheckedChange={(next: boolean) =>
+            delivery.change(next, enabled, handleToggle)
+          }
           disabled={!isAuthenticated || saving}
           aria-label={t("notifications.moodReminder.toggleAria")}
         />
       </div>
-      {enabled && (
+      {enabled && !delivery.silent && (
         <SettingRow
           label={t("notifications.moodReminder.hourLabel")}
           labelFor="mood-reminder-hour"

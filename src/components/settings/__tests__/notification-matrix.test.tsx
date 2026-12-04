@@ -43,7 +43,10 @@ vi.mock("@tanstack/react-query", () => ({
   }),
 }));
 
-import { ALERT_ROW_EVENTS } from "../notification-channel-prefs";
+import {
+  ALERT_ROW_EVENTS,
+  CARD_SWITCH_EVENTS,
+} from "../notification-channel-prefs";
 import { groupMatrixKinds, NotificationMatrix } from "../notification-matrix";
 
 function render() {
@@ -220,17 +223,20 @@ describe("<NotificationMatrix>", () => {
     );
   });
 
-  it("one channel: leaves out only the alert kinds, whose own row is that channel's switch", () => {
+  it("one channel: leaves out the alert kinds and the card-switch kinds, whose own switch is that channel's switch", () => {
     const shown = groupMatrixKinds(EVERY_KIND, true).flatMap(
       (g) => g.eventTypes,
     );
     for (const kind of ALERT_ROW_EVENTS) expect(shown).not.toContain(kind);
+    for (const kind of CARD_SWITCH_EVENTS) expect(shown).not.toContain(kind);
     expect(shown.sort()).toEqual(
-      EVERY_KIND.filter((k) => !ALERT_ROW_EVENTS.includes(k)).sort(),
+      EVERY_KIND.filter(
+        (k) => !ALERT_ROW_EVENTS.includes(k) && !CARD_SWITCH_EVENTS.includes(k),
+      ).sort(),
     );
   });
 
-  it("one channel: a kind saved off on it shows off, so its card cannot claim delivery", () => {
+  it("one channel: a kind without a card saved off on it shows off", () => {
     queryState.data = {
       channels: [
         {
@@ -242,13 +248,45 @@ describe("<NotificationMatrix>", () => {
         },
       ],
       preferences: [
-        { channelId: "c1", eventType: "MEDICATION_LOW_STOCK", enabled: false },
+        { channelId: "c1", eventType: "MEDICATION_REMINDER", enabled: false },
       ],
-      eventTypes: ["MEDICATION_LOW_STOCK"],
-      eventDefaults: { MEDICATION_LOW_STOCK: true },
+      eventTypes: ["MEDICATION_REMINDER", "MEDICATION_LOW_STOCK"],
+      eventDefaults: { MEDICATION_REMINDER: true, MEDICATION_LOW_STOCK: true },
+    };
+    const html = render();
+    expect(html).toMatch(
+      /aria-label="Medication reminder - Telegram"[^>]*data-state="unchecked"|data-state="unchecked"[^>]*aria-label="Medication reminder - Telegram"/,
+    );
+    expect(html).not.toContain("Medication stock low - Telegram");
+  });
+
+  it("one channel: checkup, appointment and series-expiry reminders keep their switch in the group", () => {
+    // MEASUREMENT_REMINDER carries checkup reminders, appointment reminders
+    // and treatment-series expiry; only the checkups have switches of their
+    // own, and those are per reminder, not per channel. The group's row is
+    // the only way to switch the kind on the one channel, so it stays.
+    expect(CARD_SWITCH_EVENTS).not.toContain("MEASUREMENT_REMINDER");
+    expect(
+      groupMatrixKinds(EVERY_KIND, true).flatMap((g) => g.eventTypes),
+    ).toContain("MEASUREMENT_REMINDER");
+    queryState.data = {
+      channels: [
+        {
+          id: "c1",
+          type: "TELEGRAM",
+          label: "Telegram",
+          enabled: true,
+          globallyEnabled: true,
+        },
+      ],
+      preferences: [
+        { channelId: "c1", eventType: "MEASUREMENT_REMINDER", enabled: false },
+      ],
+      eventTypes: ["MEASUREMENT_REMINDER"],
+      eventDefaults: { MEASUREMENT_REMINDER: true },
     };
     expect(render()).toMatch(
-      /aria-label="Medication stock low - Telegram"[^>]*data-state="unchecked"|data-state="unchecked"[^>]*aria-label="Medication stock low - Telegram"/,
+      /aria-label="Check-up reminder - Telegram"[^>]*data-state="unchecked"|data-state="unchecked"[^>]*aria-label="Check-up reminder - Telegram"/,
     );
   });
 

@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { useSingleChannelDelivery } from "@/components/settings/notification-channel-prefs";
 import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { apiFetchRaw, apiGet } from "@/lib/api/api-fetch";
@@ -104,6 +105,11 @@ export function LowStockCard({
       : prefs.medication.lowStockRunwayDays;
   const current = optimistic === undefined ? persisted : optimistic;
   const enabled = current !== null;
+  // With one channel this switch is the kind's only one on the page.
+  const delivery = useSingleChannelDelivery(
+    "MEDICATION_LOW_STOCK",
+    isAuthenticated,
+  );
   const days = current ?? DEFAULT_DAYS;
 
   const persistedLead =
@@ -232,8 +238,10 @@ export function LowStockCard({
         titleId="settings-low-stock-title"
         status={
           <Switch
-            checked={enabled}
-            onCheckedChange={handleToggle}
+            checked={enabled && !delivery.silent}
+            onCheckedChange={(next: boolean) =>
+              delivery.change(next, enabled, handleToggle)
+            }
             disabled={!isAuthenticated || saving}
             aria-label={t("notifications.lowStock.toggleAria")}
           />
@@ -242,7 +250,7 @@ export function LowStockCard({
       {/* Shown only while the alert is on. The lead time has a default (10)
           most people never touch; a single medication can override it on
           its own supply tab. */}
-      {enabled && (
+      {enabled && !delivery.silent && (
         <SettingRows>
           <SettingRow
             label={t("notifications.lowStock.daysLabel")}

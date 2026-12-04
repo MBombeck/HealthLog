@@ -33,7 +33,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { SharingSection } from "@/components/settings/sharing-section";
 import { CareCalendarFeedCard } from "@/components/settings/care-calendar-feed-card";
 import { ReportScheduleCard } from "@/components/settings/report-schedule-card";
-import { EmergencyCardEntryCard } from "@/components/settings/emergency-card-entry-card";
+import { PageFoot } from "@/components/layout/page-foot";
 
 export function GesundheitsakteSection() {
   const { t } = useTranslations();
@@ -85,9 +85,6 @@ export function GesundheitsakteSection() {
         </section>
       ) : null}
 
-      {/* The emergency card and its QR link: one more way out of the record. */}
-      {emergencyCard ? <EmergencyCardEntryCard /> : null}
-
       {/* Booked visits and care dates coming due, as a calendar the person
           subscribes to: another way the record leaves the app. */}
       {careCalendar ? (
@@ -98,6 +95,21 @@ export function GesundheitsakteSection() {
           />
           <CareCalendarFeedCard />
         </section>
+      ) : null}
+
+      {/* The emergency card and its QR link, one more way out of the record:
+          a page of its own (also in the account menu), so a line at the foot
+          rather than a card that holds nothing but the link. */}
+      {emergencyCard ? (
+        <PageFoot
+          links={[
+            {
+              href: "/emergency-card",
+              label: t("nav.emergencyCard"),
+              slot: "emergency-card-entry",
+            },
+          ]}
+        />
       ) : null}
     </div>
   );

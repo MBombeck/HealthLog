@@ -216,8 +216,6 @@ const UNINDEXED_ANCHORS: Readonly<Record<string, string>> = {
   "delivery-status":
     "The delivery status card of the onboarding reminders step; in Settings each channel's status is its row and sheet under Integrations, which are entries.",
   "sessions-link": "A link to Security > Active sessions, which is the entry.",
-  "emergency-card":
-    "Settings > Health record's way to the emergency card, which opens from the account menu (`nav:/emergency-card`).",
 };
 
 const ANCHOR_SOURCES = [

@@ -426,6 +426,57 @@ describe("the mood prognosis never states a cause", () => {
   });
 });
 
+describe("the MCP write switch says what a write token can do", () => {
+  /**
+   * The "Allow logging (health:write)" switch in `mcp-section.tsx` carries
+   * one meta line: a token minted with it on can add new readings and moods
+   * and never edits or deletes. That holds while every MCP write tool is an
+   * append-only `log_*` insert (`src/lib/mcp/write-tools.ts`); a tool that
+   * updates or deletes would falsify the line, so it fails here.
+   *
+   * Watched red: a write tool named `delete_measurement`, or the switch
+   * without its `description`, fails this block.
+   */
+  const SRC = join(__dirname, "..");
+  const writeTools = readFileSync(join(SRC, "lib/mcp/write-tools.ts"), "utf8");
+
+  it("every MCP write tool only adds a reading or a mood", () => {
+    const names = [...writeTools.matchAll(/^\s*name:\s*"([^"]+)"/gm)].map(
+      (m) => m[1],
+    );
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) {
+      expect(name, `${name} is not an append-only log tool`).toMatch(
+        /^log_(measurement|mood|blood_pressure)$/,
+      );
+    }
+  });
+
+  it("the switch shows the line", () => {
+    const section = readFileSync(
+      join(SRC, "components/settings/mcp-section.tsx"),
+      "utf8",
+    );
+    expect(section).toMatch(
+      /label=\{t\("settings\.mcp\.writeScopeToggleLabel"\)\}\s*description=\{t\("settings\.mcp\.writeScopeNote"\)\}/,
+    );
+  });
+
+  it("EN names adding and rules out editing and deleting", () => {
+    const en = resolve(bundle("en"), "settings.mcp.writeScopeNote");
+    expect(en.toLowerCase()).toContain("add");
+    expect(en.toLowerCase()).toMatch(/never edits or deletes/);
+  });
+
+  for (const locale of [...LOCALES, "ru", "zh-CN"]) {
+    it(`${locale} keeps the line to one short meta line`, () => {
+      const copy = resolve(bundle(locale), "settings.mcp.writeScopeNote");
+      expect(copy.length).toBeGreaterThan(0);
+      expect(copy.length).toBeLessThanOrEqual(90);
+    });
+  }
+});
+
 /**
  * 5. AI CONSENT WITHDRAWAL. The confirmation said "the AI features stop
  *    straight away" and the withdrawn line said no health data goes to an AI

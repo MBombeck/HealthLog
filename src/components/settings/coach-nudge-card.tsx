@@ -27,6 +27,7 @@ import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { cn } from "@/lib/utils";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { useSingleChannelDelivery } from "@/components/settings/notification-channel-prefs";
 import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { apiFetchRaw, apiGet } from "@/lib/api/api-fetch";
@@ -118,6 +119,8 @@ export function CoachNudgeCard({
     ...optimistic,
   };
   const enabled = resolved.nudgesEnabled;
+  // With one channel this switch is the kind's only one on the page.
+  const delivery = useSingleChannelDelivery("COACH_NUDGE", isAuthenticated);
 
   /**
    * One PATCH path for every knob on the card. `toast` carries the
@@ -212,14 +215,16 @@ export function CoachNudgeCard({
         titleId="settings-coach-nudge-title"
         status={
           <Switch
-            checked={enabled}
-            onCheckedChange={handleToggle}
+            checked={enabled && !delivery.silent}
+            onCheckedChange={(next: boolean) =>
+              delivery.change(next, enabled, handleToggle)
+            }
             disabled={!isAuthenticated || saving}
             aria-label={t("notifications.coachNudge.toggleAria")}
           />
         }
       />
-      {enabled && (
+      {enabled && !delivery.silent && (
         <SettingRows>
           {GROUP_FIELDS.map((field) => (
             <SwitchRow

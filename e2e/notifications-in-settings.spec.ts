@@ -109,13 +109,17 @@ test.describe("notifications per channel live in Settings", () => {
     });
 
     await page.goto("/settings/notifications");
-    const channel = page.getByRole("switch", {
-      name: "Medication stock low - Telegram",
-    });
-    await expect(channel).toBeVisible();
-    await expect(channel).toHaveAttribute("data-state", "unchecked");
+    // One switch for the kind on the page: the card's. The per-channel group
+    // does not list it a second time.
+    await expect(
+      page.getByRole("switch", { name: "Medication stock low - Telegram" }),
+    ).toHaveCount(0);
+    const card = page.getByRole("switch", { name: "Toggle low-stock alerts" });
+    await expect(card).toHaveCount(1);
+    await expect(card).toBeVisible();
+    await expect(card).toHaveAttribute("data-state", "unchecked");
 
-    await channel.click();
+    await card.click();
     await expect
       .poll(() => writes)
       .toEqual([
