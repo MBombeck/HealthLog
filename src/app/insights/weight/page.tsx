@@ -180,7 +180,6 @@ export default function InsightsGewichtPage() {
         types={["WEIGHT"]}
         title={t("charts.weight")}
         titleIcon={Scale}
-        colors={["var(--chart-1)"]}
         unit={weightUnit}
         valueBands={displayBands}
         compareBaseline={compareBaseline}

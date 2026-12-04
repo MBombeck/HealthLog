@@ -17,7 +17,7 @@ describe("assignSeriesColors", () => {
     expect(assignSeriesColors(["WEIGHT"]).get("WEIGHT")).toBe("var(--chart-1)");
     expect(assignSeriesColors(["PULSE"]).get("PULSE")).toBe("var(--chart-5)");
     expect(assignSeriesColors(["SLEEP_DURATION"]).get("SLEEP_DURATION")).toBe(
-      "var(--chart-2)",
+      "var(--chart-4)",
     );
     for (const key of VALUE_OPTIONS) {
       const own = preferredSeriesColor(key);

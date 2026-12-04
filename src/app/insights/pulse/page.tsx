@@ -154,11 +154,6 @@ export default function InsightsPulsPage() {
         types={hasRestingHr ? ["PULSE", "RESTING_HEART_RATE"] : ["PULSE"]}
         title={t("charts.pulse")}
         titleIcon={Heart}
-        colors={
-          hasRestingHr
-            ? ["var(--chart-2)", "var(--chart-3)"]
-            : ["var(--chart-2)"]
-        }
         unit="bpm"
         compareBaseline={compareBaseline}
         userTimezone={user?.timezone}

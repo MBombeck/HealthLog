@@ -21,7 +21,6 @@ export default function InsightsMuskelmassePage() {
       chartKey="muscleMass"
       i18nPrefix="insights.muscleMass"
       explainerMetric="muscleMass"
-      color="var(--chart-1)"
       emptyStateIcon={<Dumbbell className="size-6" />}
       emptyStateCtaType={null}
     />

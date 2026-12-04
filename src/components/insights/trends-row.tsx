@@ -136,7 +136,6 @@ function MetricChart({
     <HealthChartDynamicMini
       types={config.types}
       title={title}
-      colors={config.colors}
       unit={transform ? transform.displayUnit : config.unit}
       yAxisUnit={transform ? undefined : config.yAxisUnit}
       valueScale={transform?.factor}

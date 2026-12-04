@@ -307,21 +307,36 @@ body,
   --dracula-green: #50fa7b;
   --dracula-orange: #ffb86c;
   --dracula-pink: #ff79c6;
-  --dracula-purple: #bd93f9;
+  --dracula-purple: #ebebf5;
   --dracula-red: #ff5555;
   --dracula-yellow: #f1fa8c;
-  --dracula-lavender: #d6acff;
+  --dracula-lavender: #acadb5;
   /*
-   * v1.28.17 — the sleep-stage IN_BED fill. Distinct from `--dracula-comment`
-   * above (an orphaned token — no `@theme` utility was ever generated for
-   * it — and its `#9aa3b3` value never
-   * matched the classic Dracula "Comment" blue-grey this chart actually
-   * paints). Minted here instead of retuning the unrelated token, so this
-   * default carries the exact hex the stacked bar hardcoded before
-   * (`#6272a4`) and the light override below (`:root.light`) is this
-   * token's own AA-tuned counterpart.
+   * Sleep stages: one palette for the timeline, the composition, the
+   * legend and the tooltip, and the reference the iOS client follows.
+   * These are the stages' own tokens. They do not ride a status token, so
+   * retuning `--success` or `--info` leaves a night's picture alone. Deep
+   * is the series ink; a line drawn over the stages is therefore never
+   * ink. The light counterparts sit on `:root.light`.
    */
-  --chart-inbed: #6272a4;
+  --sleep-deep: var(--chart-1);
+  --sleep-core: #8be9fd;
+  --sleep-rem: #ff79c6;
+  --sleep-asleep: #50fa7b;
+  --sleep-awake: #f1fa8c;
+  --sleep-inbed: #6272a4;
+  --sleep-nap: #ffb86c;
+
+  /*
+   * The four-step scale (mood, glucose ranges, dose timing): low, below
+   * the middle, middle, good. The outer steps are the status colours,
+   * because there the colour does mean bad and good; the middle step has
+   * no status counterpart and carries its own value.
+   */
+  --scale-low: var(--destructive);
+  --scale-mid-low: var(--warning);
+  --scale-mid: #f1fa8c;
+  --scale-good: var(--success);
 
   /*
    * Semantic feedback tokens (see @theme `--color-success` / `--color-warning`
@@ -455,31 +470,7 @@ body,
   /* Dose accent: the accent ink. */
   --dose-accent: #ebebf5;
 
-  /*
-   * v1.18.7 — wellness-ring per-metric arc colours (Dracula dark), CALM pass.
-   * Five DISTINCT but MUTED single-hue arcs: readiness green · recovery cyan ·
-   * sleep purple · stress orange · strain pink. The earlier set ran a
-   * dark→neon two-stop sweep (`to` == the raw Dracula palette colour) plus a
-   * bloom + sheen, which read as glowing/3-D against the flat Recharts charts.
-   * The arc is now a near-flat single tone per hue: `from`/`to` sit a hair
-   * apart for a whisper of depth, both pulled down from the neon palette and
-   * desaturated toward the chart colours, so the ring reads as quiet as a
-   * chart series. The Alucard light set lives on `:root.light`.
-   */
-  --ring-readiness-from: #3fb86b;
-  --ring-readiness-to: #46c476;
-  --tile-readiness: #50fa7b;
-  --ring-recovery-from: #4fb6cc;
-  --ring-recovery-to: #58c0d6;
-  --tile-recovery: #8be9fd;
-  --ring-sleep-from: #e3e3ed;
-  --ring-sleep-to: #ebebf5;
-  --tile-sleep: #ebebf5;
-  --ring-stress-from: #e09a52;
-  --ring-stress-to: #e8a55e;
-  --tile-stress: #ffb86c;
-  --ring-strain-from: #e06aa8;
-  --ring-strain-to: #ea74b1;
+  /* The heart-family edge tone of a cross-link card (`.metric-accent`). */
   --tile-strain: #ff79c6;
   /* Band fallback (anatomy detail view, no per-metric hue). Lands on the
      app-wide --success green (#50fa7b) so a "green" ring matches the green
@@ -582,8 +573,7 @@ body,
    * The semantic sweep retired every `text-dracula-*` / `bg-dracula-*`
    * UTILITY site (lint-enforced via healthlog/no-dracula-utility), but
    * chart code still passes `var(--dracula-*)` token references
-   * (Recharts stroke/fill maps) and the Coach gradient CSS below reads
-   * the purple/pink primitives — without an override the dark neons
+   * (Recharts stroke/fill maps) — without an override the dark neons
    * render on the white card at 1.2–1.6:1. Each value below is tuned to
    * the AA light palette already in this block (same hue family,
    * measured >=4.5:1 on both `--card` oklch(0.988 0.003 300) and
@@ -598,9 +588,16 @@ body,
   --dracula-yellow: #846e15;
   /* Lavender: the series ink's 70 % step — 4.3:1 card, a graphic tone. */
   --dracula-lavender: #7b7871;
-  /* IN_BED sleep-stage fill (see the `:root` default above) — same
-   * blue-grey hue family, darkened for AA — 6.66:1 card / 6.03:1 bg. */
-  --chart-inbed: #4a5b8a;
+  /* Sleep stages and the scale's middle step (see the `:root` defaults
+   * above), each darkened for the light card. In bed reads 6.66:1 on the
+   * card, awake 4.69:1. */
+  --sleep-core: #036a96;
+  --sleep-rem: #a3134d;
+  --sleep-asleep: #14720a;
+  --sleep-awake: #846e15;
+  --sleep-inbed: #4a5b8a;
+  --sleep-nap: #96460f;
+  --scale-mid: #846e15;
   --sidebar: #faf8f5;
   --sidebar-foreground: #42403c;
   --sidebar-primary: #42403c;
@@ -610,29 +607,6 @@ body,
   --sidebar-border: rgb(120 120 128 / 0.24);
   --sidebar-ring: #1f1d1a;
 
-  /*
-   * v1.18.7 — wellness-ring per-metric arc colours (Alucard light), CALM pass.
-   * Deep + saturated enough to hold AA presence on the white `--card` (raw
-   * Dracula cyan/green wash out on white), but the dark→light two-stop SWEEP
-   * is collapsed to a near-flat single tone (`from`/`to` a hair apart) so the
-   * arc reads as quiet as a chart series rather than a glowing gradient. Same
-   * five hue families as the dark set: readiness green · recovery cyan · sleep
-   * purple · stress orange · strain pink.
-   */
-  --ring-readiness-from: #138043;
-  --ring-readiness-to: #168a48;
-  --tile-readiness: #14720a;
-  --ring-recovery-from: #07849c;
-  --ring-recovery-to: #098ba3;
-  --tile-recovery: #08869e;
-  --ring-sleep-from: #454138;
-  --ring-sleep-to: #4c483f;
-  --tile-sleep: #454138;
-  --ring-stress-from: #b27018;
-  --ring-stress-to: #b8771c;
-  --tile-stress: #a34d14;
-  --ring-strain-from: #b62478;
-  --ring-strain-to: #bd2a7e;
   --tile-strain: #b0277d;
   /* Light: lands on the light-theme --success (#14720a) so ring green
      matches every positive signal beside it. */
@@ -1038,45 +1012,13 @@ html [data-sonner-toaster][data-y-position="bottom"] {
   }
 }
 
-/* ── v1.4.20: Insights redesign hero strip ─────────────── */
-
-/*
- * `.hero-gradient` — purple → pink linear gradient at low opacity, for
- * the new <HeroStrip> band on /insights. Sits above `var(--card)` so
- * the band reads as a richer surface than the card it overlays.
- *
- * Matches the design handoff (`prototype/artboard-fullpage.jsx →
- * BriefingHero` background) — purple/pink at ~12% opacity over the
- * card colour, with a subtle border-tint to anchor it on the dark bg.
- */
-.hero-gradient {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--dracula-purple) 18%, var(--card)) 0%,
-    color-mix(in srgb, var(--dracula-pink) 12%, var(--card)) 100%
-  );
-  border: 1px solid color-mix(in srgb, var(--dracula-purple) 24%, transparent);
-}
-
-/*
- * `.glow-purple` — soft purple aura behind the hero card, painted via
- * `box-shadow` so it stays GPU-cheap and respects the existing card
- * border radius without an extra wrapper element.
- */
-.glow-purple {
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--dracula-purple) 16%, transparent),
-    0 18px 48px -28px color-mix(in srgb, var(--dracula-purple) 50%, transparent);
-}
-
 /*
  * `.wellness-tile` — the v1.13.x premium-redesign wellness-tile surface.
  *
- * Replaces the old saturated `.score-tile-gradient` dark slab. Mirrors the
- * gentle, calm `.hero-gradient` the maintainer loves: a LOW-opacity mix of
- * the metric's `--tile-hue` over the *theme* `var(--card)` (not the fixed
+ * Replaces the old saturated `.score-tile-gradient` dark slab: a
+ * LOW-opacity mix of the metric's `--tile-hue` over the *theme* `var(--card)` (not the fixed
  * dark bg), so the surface stays luminous in both Dracula dark + Alucard
- * light. The mix is even softer than the hero's 18/12 (14/7) so a *row* of
+ * light. The mix is soft (14/7) so a *row* of
  * five tinted tiles never overwhelms the page. Each `RingTile` sets
  * `--tile-hue` inline per metric; the per-metric `hue` arc on the ring is
  * the only saturated element, letting the dial be the hero.
@@ -1086,7 +1028,7 @@ html [data-sonner-toaster][data-y-position="bottom"] {
  * the old white-pinned copy + white arc are gone.
  */
 .wellness-tile {
-  --tile-hue: var(--dracula-purple);
+  --tile-hue: var(--chart-1);
   position: relative;
   overflow: hidden;
   background: linear-gradient(
@@ -1365,8 +1307,7 @@ html [data-sonner-toaster][data-y-position="bottom"] {
  *   `.today-hero-wash`   — the ONE sanctioned Today atmosphere: a faint
  *                          `--primary` mix over the theme `--card` in the
  *                          `.wellness-tile` pattern, leaning toward the
- *                          ring corner. Softer than the insights
- *                          `.hero-gradient` (8% → 0 vs 18/12) so the
+ *                          ring corner. Soft (8% → 0) so the
  *                          promoted hero reads as the calm first surface,
  *                          not a banner. Static — nothing to motion-gate.
  *   `.metric-accent`     — per-metric identity edge for rail cards and

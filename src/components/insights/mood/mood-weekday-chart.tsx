@@ -13,6 +13,8 @@ import {
 } from "recharts";
 
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { moodScaleColor } from "@/lib/mood/scale-color";
+import { richTooltipContent } from "@/components/charts/chart-tooltip";
 
 /**
  * v1.8.5 — average mood per weekday (Monday-aligned).
@@ -38,15 +40,6 @@ const WEEKDAY_LABEL_KEYS = [
   "charts.weekdaysFull.sat",
   "charts.weekdaysFull.sun",
 ] as const;
-
-// v1.28.17 — semantic tokens, not raw `--dracula-*` primitives (see
-// mood-distribution-chart's `BAR_COLOR_BY_SCORE` for the same swap).
-function colorForScore(score: number): string {
-  if (score < 2) return "var(--destructive)";
-  if (score < 3) return "var(--warning)";
-  if (score < 3.5) return "var(--dracula-yellow)";
-  return "var(--success)";
-}
 
 export function MoodWeekdayChart({ weekday }: { weekday: MoodWeekdayRow[] }) {
   const { t } = useTranslations();
@@ -91,7 +84,7 @@ export function MoodWeekdayChart({ weekday }: { weekday: MoodWeekdayRow[] }) {
               // v1.15.14 — theme-aware axis text (see mood-distribution-chart).
               // `--dracula-fg` was white-on-white on the light-mode card; switch
               // to the shared `--muted-foreground` axis-tick token. Bar mood
-              // hues route through semantic tokens (see `colorForScore`);
+              // hues route through semantic tokens (see `moodScaleColor`);
               // dark mode is unchanged.
               tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
               stroke="var(--muted-foreground)"
@@ -103,7 +96,7 @@ export function MoodWeekdayChart({ weekday }: { weekday: MoodWeekdayRow[] }) {
               // v1.15.14 — theme-aware axis text (see mood-distribution-chart).
               // `--dracula-fg` was white-on-white on the light-mode card; switch
               // to the shared `--muted-foreground` axis-tick token. Bar mood
-              // hues route through semantic tokens (see `colorForScore`);
+              // hues route through semantic tokens (see `moodScaleColor`);
               // dark mode is unchanged.
               tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
               stroke="var(--muted-foreground)"
@@ -120,25 +113,27 @@ export function MoodWeekdayChart({ weekday }: { weekday: MoodWeekdayRow[] }) {
             />
             <Tooltip
               cursor={{ fill: "var(--secondary)", opacity: 0.4 }}
-              contentStyle={{
-                backgroundColor: "var(--card)",
-                border: "1px solid var(--border)",
-                borderRadius: "0.5rem",
-                fontSize: "0.75rem",
-              }}
-              itemStyle={{ color: "var(--foreground)" }}
-              labelStyle={{ color: "var(--foreground)" }}
-              formatter={(_value, _name, item) => {
-                const payload = item?.payload as
-                  { avgScore: number | null; count: number } | undefined;
-                if (!payload || payload.avgScore == null) {
-                  return [t("insights.mood.weekdayNoData"), ""];
-                }
-                return [
-                  `${nf.number(payload.avgScore, 1)} (${payload.count})`,
-                  t("insights.mood.weekdayTitle"),
-                ];
-              }}
+              content={richTooltipContent({
+                formatter: (_value, _name, item) => {
+                  const payload = item.payload as
+                    { avgScore: number | null; count: number } | undefined;
+                  if (!payload || payload.avgScore == null) {
+                    return [t("insights.mood.weekdayNoData"), ""];
+                  }
+                  return [
+                    `${nf.number(payload.avgScore, 1)} (${payload.count})`,
+                    t("insights.mood.weekdayTitle"),
+                  ];
+                },
+                color: (item) => {
+                  const score = (
+                    item.payload as { avgScore: number | null } | undefined
+                  )?.avgScore;
+                  return score == null
+                    ? "var(--secondary)"
+                    : moodScaleColor(score);
+                },
+              })}
             />
             {/* v1.19.0 — bars paint at full saturation in their level colour;
                 the earlier muted tint read as a rendering glitch. */}
@@ -149,7 +144,7 @@ export function MoodWeekdayChart({ weekday }: { weekday: MoodWeekdayRow[] }) {
                   fill={
                     row.avgScore == null
                       ? "var(--secondary)"
-                      : colorForScore(row.avgScore)
+                      : moodScaleColor(row.avgScore)
                   }
                 />
               ))}
