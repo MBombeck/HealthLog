@@ -16,6 +16,7 @@ import { BATCH_COVERAGE_DAYS } from "@/lib/dashboard/batch-chart-types";
 import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-keys";
 import { importWithRetry } from "@/lib/retry-import";
 
+import type { ChartCapableWidgetId } from "@/components/dashboard/dashboard-gates";
 import type { DashboardTileContext } from "./tile-context";
 import type { BatchedSeriesRow } from "./use-dashboard-data";
 
@@ -91,7 +92,8 @@ export interface ChartEntry {
  */
 interface ChartTile {
   id: string;
-  widget: string;
+  /** Typed against the one capability list Settings also reads. */
+  widget: ChartCapableWidgetId;
   orderOffset?: number;
   revealGated?: boolean;
   visible: (ctx: DashboardTileContext) => boolean;
