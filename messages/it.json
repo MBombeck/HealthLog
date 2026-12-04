@@ -2779,7 +2779,6 @@
       "removedMany": "{count, plural, one {# dose rimossa} other {# dosi rimosse}}",
       "action": {
         "take": "Assumi",
-        "takeEarly": "Assumi in anticipo",
         "skip": "Salta",
         "later": "Più tardi",
         "snooze": "Ricordamelo più tardi ({minutes} min)",
@@ -2801,8 +2800,7 @@
         "snoozedUntil": "Promemoria rinviato alle {time}"
       },
       "snoozedToast": "{name}: promemoria di nuovo alle {time}",
-      "snoozeFailed": "Impossibile rinviare {name}. Riprova",
-      "earlyHint": "In anticipo: questa dose è prevista dalle {time}."
+      "snoozeFailed": "Impossibile rinviare {name}. Riprova"
     },
     "intakeForm": {
       "title": "Registra assunzione",

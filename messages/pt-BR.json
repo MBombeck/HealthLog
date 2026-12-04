@@ -2779,7 +2779,6 @@
       "removedMany": "{count, plural, one {# dose removida} other {# doses removidas}}",
       "action": {
         "take": "Tomar",
-        "takeEarly": "Tomar antes",
         "skip": "Pular",
         "later": "Mais tarde",
         "snooze": "Lembrar mais tarde ({minutes} min)",
@@ -2801,8 +2800,7 @@
         "snoozedUntil": "Lembrete adiado até {time}"
       },
       "snoozedToast": "{name}: lembrete de novo às {time}",
-      "snoozeFailed": "Não foi possível adiar {name}. Tente de novo",
-      "earlyHint": "Cedo: esta dose está prevista a partir das {time}."
+      "snoozeFailed": "Não foi possível adiar {name}. Tente de novo"
     },
     "intakeForm": {
       "title": "Registrar tomada",

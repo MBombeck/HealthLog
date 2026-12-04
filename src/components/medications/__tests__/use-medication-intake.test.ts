@@ -246,7 +246,7 @@ describe("runRecordIntake — shared C1 failure toast + C2 Undo", () => {
       formatTime: clock,
       medication,
       skipped: false,
-      slot: { at: morningSlot, earlyFrom: null, binding: "slot" },
+      slot: { at: morningSlot, binding: "slot" },
       t,
       queryClient: fakeQueryClient(),
       setIntakeLoading: vi.fn(),
@@ -259,6 +259,43 @@ describe("runRecordIntake — shared C1 failure toast + C2 Undo", () => {
       skipped: false,
       scheduledFor: "2026-06-05T05:00:00.000Z",
     });
+  });
+
+  it("names the dose an early take counted for in its toast, not on the button", async () => {
+    // The card reads a plain "Take" before the window opens; the context
+    // comes after the tap: "taken, 16:00, for the 19:00 dose".
+    const evening = "2026-06-05T19:00:00.000Z";
+    const created = {
+      id: "evt-pm",
+      takenAt: "2026-06-05T16:00:00.000Z",
+      scheduledFor: evening,
+    };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      headers: new Headers(),
+      json: vi.fn().mockResolvedValue({ data: created }),
+      text: vi.fn().mockResolvedValue(JSON.stringify({ data: created })),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await runRecordIntake({
+      formatTime: clock,
+      medication,
+      skipped: false,
+      slot: { at: new Date(evening), binding: "pinned" },
+      t: named,
+      queryClient: fakeQueryClient(),
+      setIntakeLoading: vi.fn(),
+      undoIntake: vi.fn(),
+    });
+
+    const body = JSON.parse(
+      (fetchMock.mock.calls[0][1] as RequestInit).body as string,
+    );
+    expect(body).toEqual({ skipped: false, forceSlotInstant: evening });
+    expect(vi.mocked(toast.success).mock.calls[0][0]).toBe(
+      'medications.intakeToastTakenFor{"name":"Mounjaro","time":"16:00","slot":"19:00"}',
+    );
   });
 
   it("targets the morning vs evening slot purely from the supplied scheduledFor, not the wall-clock", async () => {
@@ -277,7 +314,7 @@ describe("runRecordIntake — shared C1 failure toast + C2 Undo", () => {
       formatTime: clock,
       medication,
       skipped: false,
-      slot: { at: morningSlot, earlyFrom: null, binding: "slot" },
+      slot: { at: morningSlot, binding: "slot" },
       t,
       queryClient: fakeQueryClient(),
       setIntakeLoading: vi.fn(),
@@ -287,7 +324,7 @@ describe("runRecordIntake — shared C1 failure toast + C2 Undo", () => {
       formatTime: clock,
       medication,
       skipped: false,
-      slot: { at: eveningSlot, earlyFrom: null, binding: "slot" },
+      slot: { at: eveningSlot, binding: "slot" },
       t,
       queryClient: fakeQueryClient(),
       setIntakeLoading: vi.fn(),

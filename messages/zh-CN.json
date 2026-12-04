@@ -2779,7 +2779,6 @@
       "removedMany": "已移除 {count, plural, other {#次剂量}}",
       "action": {
         "take": "服用",
-        "takeEarly": "提前服用",
         "skip": "跳过",
         "later": "稍后",
         "snooze": "稍后提醒我（{minutes}分钟）",
@@ -2801,8 +2800,7 @@
         "snoozedUntil": "提醒已延后至 {time}"
       },
       "snoozedToast": "{name}：将于 {time} 再次提醒",
-      "snoozeFailed": "无法延后{name}的提醒。请重试",
-      "earlyHint": "提前：这次剂量从 {time} 起才到期。"
+      "snoozeFailed": "无法延后{name}的提醒。请重试"
     },
     "intakeForm": {
       "title": "记录服药",
