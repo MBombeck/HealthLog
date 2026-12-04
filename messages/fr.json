@@ -449,7 +449,7 @@
       "cv": "Variabilité (CV%)",
       "spotCaveat": "Ce sont des estimations issues de mesures ponctuelles, et non un profil de capteur continu. À lire comme une tendance, pas comme un verdict clinique."
     },
-    "illnessTitle": "Affections et maladies",
+    "illnessTitle": "Épisodes de maladie",
     "illnessOngoing": "En cours",
     "illnessColCondition": "Affection",
     "illnessColBodySite": "Partie du corps",
