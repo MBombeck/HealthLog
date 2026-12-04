@@ -17,6 +17,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 
+import { isChartCapableWidget } from "@/components/dashboard/dashboard-gates";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/use-auth";
@@ -38,7 +39,8 @@ import type { DashboardLayoutDraft } from "./use-dashboard-layout-draft";
 
 /**
  * The widgets the web dashboard draws, in their order, each with its tile
- * and chart switches, arrow buttons and a drag handle.
+ * switch, a chart switch when the widget has a chart-row card, arrow buttons
+ * and a drag handle.
  */
 export function WebWidgetList({
   layout,
@@ -184,8 +186,12 @@ export function NativeWidgetList({
         <span className="w-12 text-center">
           {t("dashboard.layoutTileColumn")}
         </span>
+        {/* The column head only over a column that holds a switch; the empty
+            cell keeps the tile head aligned with the rows. */}
         <span className="w-12 text-center">
-          {t("dashboard.layoutChartColumn")}
+          {nativeWidgets.some((w) => isChartCapableWidget(w.id))
+            ? t("dashboard.layoutChartColumn")
+            : null}
         </span>
       </div>
       {nativeWidgets.map((widget) => {
@@ -335,15 +341,12 @@ function SortableWidgetRow({
           data-slot="widget-tile-switch"
         />
       </div>
-      <div className="flex w-12 justify-center">
-        <Switch
-          checked={widget.visible}
-          onCheckedChange={(v) => onToggleChart(widget.id, v)}
-          aria-label={`${labels.widgetLabel}: ${labels.chartColumn}`}
-          disabled={disabled}
-          data-slot="widget-chart-switch"
-        />
-      </div>
+      <ChartSwitchCell
+        widget={widget}
+        label={`${labels.widgetLabel}: ${labels.chartColumn}`}
+        disabled={disabled}
+        onToggleChart={onToggleChart}
+      />
       <Button
         type="button"
         variant="ghost"
@@ -371,7 +374,7 @@ function SortableWidgetRow({
 }
 
 /**
- * issue #581 — one row in the native-only group: the same two switches as a
+ * issue #581 — one row in the native-only group: the same switches as a
  * widget row above, without the drag handle or the arrow buttons. Placement
  * of these widgets belongs to the client that draws them, so the web offers
  * visibility and nothing it cannot honour.
@@ -417,15 +420,54 @@ function StaticWidgetRow({
           data-slot="widget-tile-switch"
         />
       </div>
-      <div className="flex w-12 justify-center">
-        <Switch
-          checked={widget.visible}
-          onCheckedChange={(v) => onToggleChart(widget.id, v)}
-          aria-label={`${labels.widgetLabel}: ${labels.chartColumn}`}
-          disabled={disabled}
-          data-slot="widget-chart-switch"
-        />
-      </div>
+      <ChartSwitchCell
+        widget={widget}
+        label={`${labels.widgetLabel}: ${labels.chartColumn}`}
+        disabled={disabled}
+        onToggleChart={onToggleChart}
+      />
+    </div>
+  );
+}
+
+/**
+ * The chart column of a widget row. Only a widget with a chart-row card on
+ * the web dashboard gets a switch (issue #1830): for every other id the
+ * chart flag is stored and read by nothing, and the native client never
+ * draws a chart from it. The capability comes from the list the dashboard
+ * itself is typed against. A row without one keeps an empty cell of the same
+ * width, so the tile switch stays in its column and the row its height. A
+ * stored chart flag on such a widget is left as it is.
+ */
+function ChartSwitchCell<Id extends string>({
+  widget,
+  label,
+  disabled,
+  onToggleChart,
+}: {
+  widget: { id: Id; visible: boolean };
+  label: string;
+  disabled: boolean;
+  onToggleChart: (id: Id, value: boolean) => void;
+}) {
+  if (!isChartCapableWidget(widget.id)) {
+    return (
+      <div
+        className="w-12"
+        aria-hidden="true"
+        data-slot="widget-chart-switch-empty"
+      />
+    );
+  }
+  return (
+    <div className="flex w-12 justify-center">
+      <Switch
+        checked={widget.visible}
+        onCheckedChange={(v) => onToggleChart(widget.id, v)}
+        aria-label={label}
+        disabled={disabled}
+        data-slot="widget-chart-switch"
+      />
     </div>
   );
 }
