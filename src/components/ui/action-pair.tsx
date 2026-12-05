@@ -65,10 +65,14 @@ function ActionPair({
       const gap = 8;
       const room = row.clientWidth - (menu ? menu.offsetWidth + gap : 0);
       // Too wide for its room, or (filling the row on a phone) a label wider
-      // than its half.
+      // than its half: the pair's own overflow, or a button's, whose text
+      // would otherwise spill past its edges.
       const over =
         pair.offsetWidth > room + 0.5 ||
-        pair.scrollWidth > pair.clientWidth + 1;
+        pair.scrollWidth > pair.clientWidth + 1 ||
+        Array.from(pair.children).some(
+          (button) => button.scrollWidth > button.clientWidth + 1,
+        );
       pair.dataset.stacked = over ? "true" : "false";
     };
     fit();

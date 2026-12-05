@@ -39,8 +39,20 @@ export interface ResponsiveSheetProps {
    * the visual header is empty.
    */
   title: React.ReactNode;
-  /** Optional short description rendered beneath the title. */
+  /**
+   * The surface's accessible description. Screen-reader only: a visible
+   * line under the title that restates it or explains the form is the
+   * help text the UI standards rule out.
+   */
   description?: React.ReactNode;
+  /**
+   * The one visible line under the title, used instead of `description`
+   * and announced as it. Only for a consequence the form does not show
+   * (data leaves the server, something is stored unencrypted, a value
+   * appears once, nothing is deleted) or for the record's own context
+   * (its date, its type).
+   */
+  note?: React.ReactNode;
   /**
    * Optional action rendered `shrink-0` at the trailing edge of the visible
    * header row (§11 inline-action-row: title `min-w-0 flex-1`, action
@@ -280,6 +292,7 @@ export function ResponsiveSheet({
   onOpenChange,
   title,
   description,
+  note,
   headerAction,
   hideHeader = false,
   subheader,
@@ -293,6 +306,7 @@ export function ResponsiveSheet({
   children,
 }: ResponsiveSheetProps) {
   const isMobile = useIsMobile();
+  const line = { description, note };
   // The header element a footer's "⋯" renders into (`ActionMenuSlot`).
   const [menuSlot, setMenuSlot] = React.useState<HTMLDivElement | null>(null);
   const { bodyRef, handleOpenChange, discard, leave } = useSheetDismissal({
@@ -330,7 +344,7 @@ export function ResponsiveSheet({
                 variant="sheet"
                 hidden={hideHeader}
                 title={title}
-                description={description}
+                {...line}
                 showCloseButton={showCloseButton}
                 band={subheader}
               />
@@ -362,11 +376,7 @@ export function ResponsiveSheet({
                   <SheetTitle className="text-base font-semibold">
                     {title}
                   </SheetTitle>
-                  {description ? (
-                    <SheetDescription className="text-muted-foreground text-xs">
-                      {description}
-                    </SheetDescription>
-                  ) : null}
+                  <HeaderLine variant="sheet" {...line} />
                 </div>
                 <HeaderTrail action={headerAction} slotRef={setMenuSlot} />
               </SheetHeader>
@@ -439,7 +449,7 @@ export function ResponsiveSheet({
               variant="dialog"
               hidden={hideHeader}
               title={title}
-              description={description}
+              {...line}
               showCloseButton={showCloseButton}
               band={subheader}
             />
@@ -457,9 +467,7 @@ export function ResponsiveSheet({
             >
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <DialogTitle>{title}</DialogTitle>
-                {description ? (
-                  <DialogDescription>{description}</DialogDescription>
-                ) : null}
+                <HeaderLine variant="dialog" {...line} />
               </div>
               <HeaderTrail action={headerAction} slotRef={setMenuSlot} />
             </DialogHeader>
@@ -525,6 +533,7 @@ function BandHeader({
   hidden,
   title,
   description,
+  note,
   showCloseButton,
   band,
 }: {
@@ -533,6 +542,7 @@ function BandHeader({
   hidden: boolean;
   title: React.ReactNode;
   description?: React.ReactNode;
+  note?: React.ReactNode;
   showCloseButton: boolean;
   band: React.ReactNode;
 }) {
@@ -540,9 +550,7 @@ function BandHeader({
     return (
       <SheetHeader className="sr-only">
         <SheetTitle>{title}</SheetTitle>
-        {description ? (
-          <SheetDescription>{description}</SheetDescription>
-        ) : null}
+        <HeaderLine variant="sheet" description={note ?? description} />
       </SheetHeader>
     );
   }
@@ -550,9 +558,7 @@ function BandHeader({
     return (
       <DialogHeader className="sr-only">
         <DialogTitle>{title}</DialogTitle>
-        {description ? (
-          <DialogDescription>{description}</DialogDescription>
-        ) : null}
+        <HeaderLine variant="dialog" description={note ?? description} />
       </DialogHeader>
     );
   }
@@ -570,11 +576,7 @@ function BandHeader({
         >
           {title}
         </SheetTitle>
-        {description ? (
-          <SheetDescription className="text-muted-foreground text-xs">
-            {description}
-          </SheetDescription>
-        ) : null}
+        <HeaderLine variant="sheet" description={description} note={note} />
         {band}
       </SheetHeader>
     );
@@ -592,12 +594,41 @@ function BandHeader({
       >
         {title}
       </DialogTitle>
-      {description ? (
-        <DialogDescription>{description}</DialogDescription>
-      ) : null}
+      <HeaderLine variant="dialog" description={description} note={note} />
       <div className="border-border/70 -mx-6 border-b px-6 pb-4">{band}</div>
     </DialogHeader>
   );
+}
+
+/**
+ * The line under the title, the surface's accessible description. A `note`
+ * is painted; a plain `description` is screen-reader only (UI standards,
+ * help text: none by default, one line only for a consequence).
+ */
+function HeaderLine({
+  variant,
+  description,
+  note,
+}: {
+  variant: "sheet" | "dialog";
+  description?: React.ReactNode;
+  note?: React.ReactNode;
+}) {
+  if (note == null && !description) return null;
+  const Description =
+    variant === "sheet" ? SheetDescription : DialogDescription;
+  if (note != null) {
+    return (
+      <Description
+        className={
+          variant === "sheet" ? "text-muted-foreground text-xs" : undefined
+        }
+      >
+        {note}
+      </Description>
+    );
+  }
+  return <Description className="sr-only">{description}</Description>;
 }
 
 /**
