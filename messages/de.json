@@ -2547,7 +2547,7 @@
           "range": "{start} bis {end}",
           "autoRecorded": "wird automatisch erfasst",
           "reminderOn": "an, {minutes, plural, one {# Minute} other {# Minuten}}",
-          "addSchedule": "Zeitplan anlegen, um die Therapietreue zu messen",
+          "addSchedule": "Zeitplan anlegen",
           "appleHealthNoSchedule": "Apple Health teilt keine Zeitpläne"
         }
       }

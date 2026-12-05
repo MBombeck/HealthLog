@@ -2547,7 +2547,7 @@
           "range": "dal {start} al {end}",
           "autoRecorded": "registrata automaticamente",
           "reminderOn": "attivi, {minutes, plural, one {# minuto} other {# minuti}}",
-          "addSchedule": "Aggiungi un programma per misurare l'aderenza",
+          "addSchedule": "Aggiungi un programma",
           "appleHealthNoSchedule": "Apple Health non condivide i programmi"
         }
       }

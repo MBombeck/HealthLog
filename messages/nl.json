@@ -2547,7 +2547,7 @@
           "range": "{start} tot {end}",
           "autoRecorded": "wordt automatisch vastgelegd",
           "reminderOn": "aan, {minutes, plural, one {# minuut} other {# minuten}}",
-          "addSchedule": "Voeg een schema toe om therapietrouw te meten",
+          "addSchedule": "Schema toevoegen",
           "appleHealthNoSchedule": "Apple Health deelt geen schema's"
         }
       }

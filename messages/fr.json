@@ -2547,7 +2547,7 @@
           "range": "du {start} au {end}",
           "autoRecorded": "enregistrée automatiquement",
           "reminderOn": "activés, {minutes, plural, one {# minute} other {# minutes}}",
-          "addSchedule": "Ajoutez un horaire pour suivre l'observance",
+          "addSchedule": "Ajouter un horaire",
           "appleHealthNoSchedule": "Apple Health ne partage pas les horaires"
         }
       }

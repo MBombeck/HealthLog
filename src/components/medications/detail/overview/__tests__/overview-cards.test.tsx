@@ -257,7 +257,7 @@ describe("plan card", () => {
       />,
     );
     expect(html).toContain(addRow);
-    expect(html).toContain("Add a schedule to track adherence");
+    expect(html).toContain("Add a schedule");
     expect(html).toContain("Apple Health doesn&#x27;t share schedules");
   });
 

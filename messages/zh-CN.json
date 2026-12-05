@@ -2547,7 +2547,7 @@
           "range": "{start}至{end}",
           "autoRecorded": "自动记录",
           "reminderOn": "开启，提前{minutes, plural, other {#分钟}}",
-          "addSchedule": "添加计划以追踪依从性",
+          "addSchedule": "添加服药计划",
           "appleHealthNoSchedule": "Apple Health 不共享服药计划"
         }
       }

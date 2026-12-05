@@ -2547,7 +2547,7 @@
           "range": "{start}~{end}",
           "autoRecorded": "자동 기록",
           "reminderOn": "켜짐, {minutes, plural, other {#분}}",
-          "addSchedule": "복약 순응도를 측정하려면 일정을 추가하세요",
+          "addSchedule": "일정 추가",
           "appleHealthNoSchedule": "Apple Health는 일정을 공유하지 않습니다"
         }
       }

@@ -2547,7 +2547,7 @@
           "range": "{start} to {end}",
           "autoRecorded": "recorded automatically",
           "reminderOn": "on, {minutes, plural, one {# minute} other {# minutes}}",
-          "addSchedule": "Add a schedule to track adherence",
+          "addSchedule": "Add a schedule",
           "appleHealthNoSchedule": "Apple Health doesn't share schedules"
         }
       }

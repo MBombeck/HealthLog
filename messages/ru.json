@@ -2547,7 +2547,7 @@
           "range": "с {start} по {end}",
           "autoRecorded": "записывается автоматически",
           "reminderOn": "включены, {minutes, plural, one {# минута} few {# минуты} many {# минут} other {# минуты}}",
-          "addSchedule": "Добавьте расписание, чтобы отслеживать приём",
+          "addSchedule": "Добавить расписание",
           "appleHealthNoSchedule": "Apple Health не передаёт расписания"
         }
       }
