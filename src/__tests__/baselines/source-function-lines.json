@@ -117,7 +117,6 @@
     "components/labs/ocr-review-dialog.tsx :: OcrReviewDialog": 350,
     "components/labs/ocr-row-editor.tsx :: OcrRowEditor": 379,
     "components/layout/auth-shell.tsx :: AuthShell": 460,
-    "components/layout/bottom-nav.tsx :: BottomNav": 214,
     "components/layout/sidebar-nav.tsx :: SidebarNav": 305,
     "components/links/entity-link-picker.tsx :: EntityLinkPicker": 384,
     "components/measurement-reminders/vorsorge-dashboard-card.tsx :: VorsorgeDashboardCard": 214,

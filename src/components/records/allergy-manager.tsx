@@ -200,7 +200,7 @@ export function AllergyManager({
             ? t("records.allergies.editTitle")
             : t("records.allergies.addTitle")
         }
-        description={t("records.allergies.formDescription")}
+        note={t("records.allergies.formDescription")}
         footer={
           <div
             ref={setFormFooterEl}

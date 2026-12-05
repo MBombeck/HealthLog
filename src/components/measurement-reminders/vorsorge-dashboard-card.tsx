@@ -268,7 +268,7 @@ export function VorsorgeDashboardCard() {
           if (!open) setCapturing(null);
         }}
         title={t("measurementReminders.capture.title")}
-        description={t("measurementReminders.capture.description")}
+        note={t("measurementReminders.capture.description")}
         footer={<div ref={setCaptureFooterEl} className="flex w-full" />}
       >
         {capturing && (

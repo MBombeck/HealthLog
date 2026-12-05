@@ -133,7 +133,7 @@ export function BoosterMintPrompt({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{t("vaccinations.booster.title")}</AlertDialogTitle>
-          <AlertDialogDescription>
+          <AlertDialogDescription className="sr-only">
             {t("vaccinations.booster.body")}
           </AlertDialogDescription>
         </AlertDialogHeader>

@@ -182,7 +182,7 @@ export function AttachmentPicker({
       open={open}
       onOpenChange={handleOpenChange}
       title={t("insights.coach.attach.pickerTitle")}
-      description={t("insights.coach.attach.pickerDescription")}
+      note={t("insights.coach.attach.pickerDescription")}
       contentWidth="lg"
       footer={
         <>

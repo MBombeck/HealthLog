@@ -89,7 +89,7 @@ export function CheckupPostponeSheet({
           if (!open) closePostpone();
         }}
         title={t("measurementReminders.postpone.title")}
-        description={t("measurementReminders.postpone.description")}
+        note={t("measurementReminders.postpone.description")}
         footer={
           <>
             <Button type="button" variant="outline" onClick={closePostpone}>
