@@ -10831,7 +10831,7 @@
       "notePlaceholder": "Optional context for this result",
       "requiredError": "Enter a value.",
       "save": "Save",
-      "saveAndAddAnother": "Save & add another",
+      "saveAndAddAnother": "Next value",
       "savedToast": "Result saved",
       "saveError": "Could not save the result",
       "biomarker": "Biomarker",

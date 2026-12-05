@@ -10831,7 +10831,7 @@
       "notePlaceholder": "Optionaler Kontext zu diesem Wert",
       "requiredError": "Gib einen Wert ein.",
       "save": "Speichern",
-      "saveAndAddAnother": "Speichern & nächsten Wert",
+      "saveAndAddAnother": "Nächster Wert",
       "savedToast": "Wert gespeichert",
       "saveError": "Wert konnte nicht gespeichert werden",
       "biomarker": "Biomarker",

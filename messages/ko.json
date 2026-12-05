@@ -10831,7 +10831,7 @@
       "notePlaceholder": "이 결과에 대한 메모 (선택)",
       "requiredError": "값을 입력해 주세요.",
       "save": "저장",
-      "saveAndAddAnother": "저장하고 계속 추가",
+      "saveAndAddAnother": "다음 값",
       "savedToast": "결과를 저장했어요",
       "saveError": "결과를 저장하지 못했어요",
       "biomarker": "바이오마커",

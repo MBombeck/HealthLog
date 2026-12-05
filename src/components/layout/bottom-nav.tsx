@@ -310,7 +310,9 @@ function MoreSheet({
         className="shell-desktop:hidden mx-auto max-w-md gap-0 rounded-t-xl pb-[calc(var(--safe-area-bottom)+1rem)]"
         data-testid="bottom-nav-more-sheet"
       >
-        <SheetHeader>
+        {/* `pb-0`: the groups' own 16 px top padding is the one space
+            between the title and the first group. */}
+        <SheetHeader className="pb-0">
           <SheetTitle>{t("nav.moreSheetTitle")}</SheetTitle>
           <SheetDescription className="sr-only">
             {t("nav.moreSheetDescription")}
