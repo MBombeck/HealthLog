@@ -17,10 +17,10 @@
  * that can ever name a medication).
  *
  * Only `de` / `en` are modelled here — they are the two hand-composed
- * surfaces. Every other locale composes the English text of the two safety
- * contracts (`safetyGlp1`, `safetyAcute`), since the safety-contract matrices
- * behind the FR/ES/IT/PL bodies carry no acute red-flag clause and the
- * remaining locales ride the English body.
+ * surfaces. Every other locale composes the English text of the same
+ * contracts the German and English prompts carry: no reviewed translation
+ * exists, the safety-contract matrices behind the FR/ES/IT/PL bodies carry
+ * none of them, and the reply-language directive sets the output language.
  *
  * The cross-surface coverage test (`shared-contracts-coverage.test.ts`)
  * asserts each fragment appears verbatim in every surface that enforces it.
@@ -242,6 +242,42 @@ export const SHARED_CONTRACTS = {
 } as const satisfies Record<string, SharedContract>;
 
 export type SharedContractName = keyof typeof SHARED_CONTRACTS;
+
+/** The contracts the Coach system prompt composes, in every locale. */
+export const COACH_SHARED_CONTRACTS = [
+  "grounding",
+  "toneContract",
+  "safetyGlp1",
+  "safetyAcute",
+  "metricIdentifierBan",
+  "forbiddenFiller",
+  "outlookContract",
+  "formattingContract",
+] as const satisfies readonly SharedContractName[];
+
+/**
+ * The contracts the comprehensive Insights prompt composes. The German and
+ * English bodies splice them section by section; the FR/ES/IT/PL bodies
+ * append this list in English.
+ */
+export const INSIGHTS_SHARED_CONTRACTS = [
+  "grounding",
+  "toneContract",
+  "openingShape",
+  "antiRecitation",
+  "interpretationDepth",
+  "safetyGlp1",
+  "safetyAcute",
+  "metricIdentifierBan",
+  "forbiddenFiller",
+  "outlookContract",
+  "formattingContract",
+] as const satisfies readonly SharedContractName[];
+
+/** The German text for German readers, the English text for everyone else. */
+export function contractLocaleFor(locale: string): ContractLocale {
+  return locale === "de" ? "de" : "en";
+}
 
 /**
  * Compose the named contract fragments for a locale, joined by a blank line.

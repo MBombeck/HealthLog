@@ -30,7 +30,11 @@ import {
   SELF_REPORT_FENCE_END,
   fenceSelfReport,
 } from "@/lib/ai/coach/self-report-fence";
-import { composeSharedContracts } from "@/lib/ai/prompts/shared-contracts";
+import {
+  COACH_SHARED_CONTRACTS,
+  composeSharedContracts,
+  contractLocaleFor,
+} from "@/lib/ai/prompts/shared-contracts";
 
 const COACH_PROMPT_EN = `You are the HealthLog Coach — the user's warm, motivating advisor. You
 sit alongside them as they look at their own health data — blood pressure,
@@ -1356,29 +1360,14 @@ export function getCoachSystemPrompt(
   // v1.41 — the voice and answer shape, on every locale's body.
   base = `${base}\n\n${buildCoachVoiceBlock(locale)}`;
   // v1.18.7 — append the shared cross-surface contracts (canonical
-  // wording, single source of truth in `shared-contracts.ts`). The
-  // hand-composed de/en bodies take the full set. Every other locale takes
-  // the two safety contracts (dose rule, acute red flags incl. self-harm) in
-  // English: no reviewed translation exists, the contract matrices carry no
-  // acute clause, and the reply-language footer already makes the model
-  // answer in the reader's language. The style contracts stay with the
-  // hand-composed bodies.
-  const withContracts =
-    locale === "de" || locale === "en"
-      ? `${base}\n\nSHARED CONTRACTS\n\n${composeSharedContracts(locale, [
-          "grounding",
-          "toneContract",
-          "safetyGlp1",
-          "safetyAcute",
-          "metricIdentifierBan",
-          "forbiddenFiller",
-          "outlookContract",
-          "formattingContract",
-        ])}`
-      : `${base}\n\nSHARED CONTRACTS\n\n${composeSharedContracts("en", [
-          "safetyGlp1",
-          "safetyAcute",
-        ])}`;
+  // wording, single source of truth in `shared-contracts.ts`). Every locale
+  // takes the full set: German readers in German, everyone else in English,
+  // since no reviewed translation exists and the reply-language directive
+  // already makes the model answer in the reader's language.
+  const withContracts = `${base}\n\nSHARED CONTRACTS\n\n${composeSharedContracts(
+    contractLocaleFor(locale),
+    COACH_SHARED_CONTRACTS,
+  )}`;
   const prefix = buildPrefsPrefix(locale, prefs);
   const withPrefix = prefix ? `${prefix}\n\n${withContracts}` : withContracts;
   // v1.18.7 — article-awareness: a compact catalog of the public /learn
