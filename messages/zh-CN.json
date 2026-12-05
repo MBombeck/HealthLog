@@ -2383,7 +2383,7 @@
         "addFailed": "无法登记该库存。",
         "adjustButton": "调整",
         "adjustTitle": "校正容器",
-        "adjustDescription": "设定剩余单位数，并校正印在容器上或已记录在本容器下的日期。0 单位即标记为已用完。",
+        "adjustDescription": "0 单位即标记为已用完。",
         "adjustQuantityLabel": "剩余单位",
         "adjustHelper": "容量：{total, plural, other {# 单位}}。",
         "adjustSubmit": "保存",

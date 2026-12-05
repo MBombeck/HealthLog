@@ -2383,7 +2383,7 @@
         "addFailed": "De voorraad kon niet worden geregistreerd.",
         "adjustButton": "Aanpassen",
         "adjustTitle": "Houder corrigeren",
-        "adjustDescription": "Stel het resterende aantal eenheden in en corrigeer de datums die op deze houder staan of ervoor zijn vastgelegd. Bij 0 eenheden wordt hij als op gemarkeerd.",
+        "adjustDescription": "Bij 0 eenheden wordt hij als op gemarkeerd.",
         "adjustQuantityLabel": "Resterende eenheden",
         "adjustHelper": "Capaciteit: {total, plural, one {# eenheid} other {# eenheden}}.",
         "adjustSubmit": "Opslaan",

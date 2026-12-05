@@ -2383,7 +2383,7 @@
         "addFailed": "Bestand konnte nicht erfasst werden.",
         "adjustButton": "Anpassen",
         "adjustTitle": "Behälter korrigieren",
-        "adjustDescription": "Verbleibende Einheiten setzen und die Daten dieses Behälters korrigieren. 0 Einheiten markiert ihn als aufgebraucht.",
+        "adjustDescription": "0 Einheiten markiert ihn als aufgebraucht.",
         "adjustQuantityLabel": "Verbleibende Einheiten",
         "adjustHelper": "Kapazität: {total, plural, one {# Einheit} other {# Einheiten}}.",
         "adjustSubmit": "Speichern",

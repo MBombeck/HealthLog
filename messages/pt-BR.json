@@ -2383,7 +2383,7 @@
         "addFailed": "O estoque não pôde ser registrado.",
         "adjustButton": "Ajustar",
         "adjustTitle": "Corrigir recipiente",
-        "adjustDescription": "Defina as unidades restantes e corrija as datas impressas ou registradas para este recipiente. 0 unidades marca como esgotado.",
+        "adjustDescription": "0 unidades marca como esgotado.",
         "adjustQuantityLabel": "Unidades restantes",
         "adjustHelper": "Capacidade: {total, plural, one {# unidade} other {# unidades}}.",
         "adjustSubmit": "Salvar",

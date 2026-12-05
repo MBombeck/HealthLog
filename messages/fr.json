@@ -2383,7 +2383,7 @@
         "addFailed": "Le stock n'a pas pu être enregistré.",
         "adjustButton": "Ajuster",
         "adjustTitle": "Corriger le contenant",
-        "adjustDescription": "Ajustez les unités restantes et corrigez les dates de ce contenant. 0 unité le marque comme épuisé.",
+        "adjustDescription": "0 unité le marque comme épuisé.",
         "adjustQuantityLabel": "Unités restantes",
         "adjustHelper": "Capacité : {total, plural, one {# unité} other {# unités}}.",
         "adjustSubmit": "Enregistrer",

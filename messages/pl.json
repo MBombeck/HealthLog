@@ -2383,7 +2383,7 @@
         "addFailed": "Nie udało się zarejestrować zapasu.",
         "adjustButton": "Skoryguj",
         "adjustTitle": "Popraw opakowanie",
-        "adjustDescription": "Ustaw pozostałe jednostki i popraw daty tego opakowania. 0 jednostek oznacza je jako zużyte.",
+        "adjustDescription": "0 jednostek oznacza je jako zużyte.",
         "adjustQuantityLabel": "Pozostałe jednostki",
         "adjustHelper": "Pojemność: {total, plural, one {# jednostka} few {# jednostki} many {# jednostek} other {# jednostki}}.",
         "adjustSubmit": "Zapisz",

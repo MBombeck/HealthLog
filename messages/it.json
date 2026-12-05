@@ -2383,7 +2383,7 @@
         "addFailed": "Impossibile registrare la scorta.",
         "adjustButton": "Correggi",
         "adjustTitle": "Correggi il contenitore",
-        "adjustDescription": "Imposta le unità rimanenti e correggi le date di questo contenitore. 0 unità lo segna come esaurito.",
+        "adjustDescription": "0 unità lo segna come esaurito.",
         "adjustQuantityLabel": "Unità rimanenti",
         "adjustHelper": "Capacità: {total, plural, other {# unità}}.",
         "adjustSubmit": "Salva",

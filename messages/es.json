@@ -2383,7 +2383,7 @@
         "addFailed": "No se pudieron registrar las existencias.",
         "adjustButton": "Ajustar",
         "adjustTitle": "Corregir envase",
-        "adjustDescription": "Ajusta las unidades restantes y corrige las fechas de este envase. 0 unidades lo marca como agotado.",
+        "adjustDescription": "0 unidades lo marca como agotado.",
         "adjustQuantityLabel": "Unidades restantes",
         "adjustHelper": "Capacidad: {total, plural, one {# unidad} other {# unidades}}.",
         "adjustSubmit": "Guardar",

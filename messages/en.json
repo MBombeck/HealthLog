@@ -2383,7 +2383,7 @@
         "addFailed": "The supply could not be registered.",
         "adjustButton": "Adjust",
         "adjustTitle": "Correct container",
-        "adjustDescription": "Set the remaining units and correct the dates printed on or recorded for this container. 0 units marks it as used up.",
+        "adjustDescription": "0 units marks it as used up.",
         "adjustQuantityLabel": "Remaining units",
         "adjustHelper": "Capacity: {total, plural, one {# unit} other {# units}}.",
         "adjustSubmit": "Save",

@@ -401,7 +401,7 @@ export function AdjustInventoryDialog({
       open
       onOpenChange={(open) => !open && onClose()}
       title={t("medications.detail.bestand.adjustTitle")}
-      description={t("medications.detail.bestand.adjustDescription")}
+      note={t("medications.detail.bestand.adjustDescription")}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose}>
