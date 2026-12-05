@@ -44,7 +44,7 @@
  * and the snapshot plumbing they share in `run/shared.ts`.
  */
 import { annotate } from "@/lib/logging/context";
-import { emitOutcome } from "@/lib/logging/signal";
+import { emitOutcome, emitSignal } from "@/lib/logging/signal";
 import { withoutModelBoundExclusions } from "@/lib/ai/model-bound-data";
 import type { CoachScope, CoachScopeWindow } from "@/lib/ai/coach/types";
 import {
@@ -173,13 +173,23 @@ export async function executeCoachTool(args: {
   } catch (err) {
     // A read failure must degrade to a grounded "no data" rather than break
     // the loop — the model then says it could not retrieve the metric.
-    annotate({
-      action: { name: "coach.tool.error" },
-      meta: {
-        tool: name,
-        reason: err instanceof Error ? err.name : "unknown",
-      },
-    });
+    // Only the error's class leaves, never its message: a failed read's
+    // message can quote the rows it was reading.
+    const meta = {
+      tool: name,
+      errorClass: err instanceof Error ? err.name.slice(0, 64) : "unknown",
+    };
+    annotate({ action: { name: "coach.tool.failed" }, meta });
+    // Inside a chat turn the annotation reaches no line (see above), so a
+    // turn whose read failed looked like one that read nothing.
+    if (turn) {
+      emitSignal({
+        action: "coach.tool.failed",
+        level: "warn",
+        meta,
+        durationMs: Date.now() - startedAt,
+      });
+    }
     return { present: false, reason: "retrieval_failed" };
   }
 }

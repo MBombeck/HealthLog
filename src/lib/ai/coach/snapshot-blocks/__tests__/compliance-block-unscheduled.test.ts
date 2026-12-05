@@ -125,10 +125,34 @@ describe("an account with only as-needed intakes", () => {
     });
   });
 
-  it("builds nothing when nothing was taken", () => {
-    const { snapshot, registered } = build([asNeeded("Magnesium", [])]);
-    expect(snapshot.compliance).toBeUndefined();
-    expect(registered).toEqual([]);
+  it("names a current medication not taken in the window, with no takes", () => {
+    const { snapshot, counts, registered } = build([
+      asNeeded("Magnesium", [take(daysAgo(40))]),
+    ]);
+    expect(snapshot.compliance).toEqual({
+      rate: null,
+      takenWithoutSchedule: [
+        {
+          medication: "Magnesium",
+          plan: "as_needed",
+          takes: 0,
+          firstDate: null,
+          lastDate: null,
+          lastDates: [],
+        },
+      ],
+    });
+    expect(counts.compliance).toBe(0);
+    expect(registered).toEqual(["compliance"]);
+  });
+
+  it("leaves out a stopped medication not taken in the window", () => {
+    const stopped = build([{ ...asNeeded("Magnesium", []), active: false }]);
+    expect(stopped.snapshot.compliance).toBeUndefined();
+    const ended = build([
+      { ...asNeeded("Magnesium", []), endedAt: daysAgo(3) },
+    ]);
+    expect(ended.snapshot.compliance).toBeUndefined();
   });
 
   it("strips a prompt-shaped medication name", () => {
@@ -215,6 +239,47 @@ describe("a medication with no schedule set up", () => {
     });
   });
 
+  // An Apple Health medication arrives with no schedule and often no intake
+  // yet. Left out, it was denied by name, and as the only medication it built
+  // no block at all.
+  it("is named with no takes when it was not taken in the window", () => {
+    const { snapshot } = build([
+      { ...asNeeded("Vitamin D", []), asNeeded: false },
+    ]);
+    expect(snapshot.compliance).toEqual({
+      rate: null,
+      takenWithoutSchedule: [
+        {
+          medication: "Vitamin D",
+          plan: "no_schedule_set_up",
+          takes: 0,
+          firstDate: null,
+          lastDate: null,
+          lastDates: [],
+        },
+      ],
+    });
+  });
+
+  it("lists the untaken ones after the taken ones, so the cap drops them first", () => {
+    const untaken = Array.from({ length: 12 }, (_, i) => ({
+      ...asNeeded(`A${String(i).padStart(2, "0")}`, []),
+      asNeeded: false,
+    }));
+    const { snapshot } = build([
+      ...untaken,
+      { ...asNeeded("Z", [take(daysAgo(1))]), asNeeded: false },
+    ]);
+    const listed = (
+      snapshot.compliance as {
+        takenWithoutSchedule: { medication: string; takes: number }[];
+      }
+    ).takenWithoutSchedule;
+    expect(listed).toHaveLength(12);
+    expect(listed[0]).toMatchObject({ medication: "Z", takes: 1 });
+    expect(listed.map((m) => m.medication)).not.toContain("A11");
+  });
+
   it("treats a missing asNeeded flag as not as needed", () => {
     const { snapshot } = build([
       { ...asNeeded("Omega-3", [take(daysAgo(1))]), asNeeded: undefined },
@@ -292,6 +357,32 @@ describe("a medication that gains a schedule", () => {
         (m) => m.medication,
       ),
     ).not.toContain("X");
+  });
+
+  it("names a medication scheduled from today with nothing due yet, alone", () => {
+    const { snapshot, registered } = build([
+      {
+        ...noSchedule("X", 0),
+        createdAt: new Date("2026-12-03T19:00:00Z"),
+        schedules: [daily],
+      },
+    ]);
+    expect(snapshot.compliance).toEqual({
+      rate: null,
+      scheduled: [
+        {
+          medication: "X",
+          plan: "scheduled",
+          rate: null,
+          taken: 0,
+          missed: 0,
+          takes: 0,
+          from: null,
+          to: null,
+        },
+      ],
+    });
+    expect(registered).toEqual(["compliance"]);
   });
 
   it("attaches the adherence figure and the days it covers to its medication", () => {
