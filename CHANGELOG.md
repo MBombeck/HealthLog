@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Security
+
+- The minimatch package in the 11.x line moves to 11.0.10 (GHSA-3924-r96c-gp9w). Its copies belong to tools used during development (the linter, mutation testing, the component generator) and are not part of the published image, so no install was exposed; the update keeps the dependency scan clean.
+
 ## [1.50.0] - 2026-12-05
 
 ### Added
