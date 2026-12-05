@@ -10809,8 +10809,8 @@
     "customize": "Personalizar resultados laboratoriais",
     "localOcr": {
       "heading": "Ler digitalizações neste dispositivo",
-      "description": "Lê a foto no seu dispositivo e envia apenas o texto extraído ao seu provedor.",
-      "detail": "Útil quando seu provedor de IA não consegue ler imagens. Menos preciso: revise cada valor antes de salvar."
+      "description": "Lê a foto no seu dispositivo e envia apenas o texto extraído ao seu provedor de IA, que continua sendo necessário.",
+      "detail": "Só é necessário quando seu modelo de IA não consegue ler imagens; um modelo que consegue lê a digitalização sem isso. Menos preciso: revise cada valor antes de salvar."
     },
     "sort": {
       "heading": "Ordem de classificação",

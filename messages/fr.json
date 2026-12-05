@@ -10809,8 +10809,8 @@
     "customize": "Personnaliser les analyses",
     "localOcr": {
       "heading": "Lire les scans sur cet appareil",
-      "description": "Lit la photo sur votre appareil et n'envoie que le texte extrait à votre fournisseur.",
-      "detail": "Utile quand votre fournisseur d'IA ne lit pas les images. Moins précis : vérifiez chaque valeur avant d'enregistrer."
+      "description": "Lit la photo sur votre appareil et n'envoie que le texte extrait à votre fournisseur d'IA, qui reste donc nécessaire.",
+      "detail": "Utile seulement si votre modèle d'IA ne lit pas les images ; un modèle qui les lit lit le scan sans ce réglage. Moins précis : vérifiez chaque valeur avant d'enregistrer."
     },
     "sort": {
       "heading": "Tri",

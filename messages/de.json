@@ -10809,8 +10809,8 @@
     "customize": "Laborwerte anpassen",
     "localOcr": {
       "heading": "Scans auf diesem Gerät lesen",
-      "description": "Liest das Foto auf deinem Gerät und sendet nur den erkannten Text an deinen Anbieter.",
-      "detail": "Nützlich, wenn dein KI-Anbieter keine Bilder lesen kann. Weniger genau, prüfe jeden Wert vor dem Speichern."
+      "description": "Liest das Foto auf deinem Gerät und sendet nur den erkannten Text an deinen KI-Anbieter, ohne den es nicht geht.",
+      "detail": "Nur nötig, wenn dein KI-Modell keine Bilder lesen kann. Ein Modell, das Bilder liest, braucht diese Einstellung nicht. Weniger genau, prüfe jeden Wert vor dem Speichern."
     },
     "sort": {
       "heading": "Sortierung",

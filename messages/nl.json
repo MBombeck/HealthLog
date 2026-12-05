@@ -10809,8 +10809,8 @@
     "customize": "Labuitslagen aanpassen",
     "localOcr": {
       "heading": "Scans op dit apparaat lezen",
-      "description": "Leest de foto op je apparaat en stuurt alleen de herkende tekst naar je provider.",
-      "detail": "Handig als je AI-provider geen afbeeldingen kan lezen. Minder nauwkeurig: controleer elke waarde voordat je opslaat."
+      "description": "Leest de foto op je apparaat en stuurt alleen de herkende tekst naar je AI-provider, die je dus nog steeds nodig hebt.",
+      "detail": "Alleen nodig als je AI-model geen afbeeldingen kan lezen; een model dat dat wel kan, leest de scan ook zonder. Minder nauwkeurig: controleer elke waarde voordat je opslaat."
     },
     "sort": {
       "heading": "Sorteervolgorde",

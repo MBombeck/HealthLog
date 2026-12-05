@@ -12,6 +12,7 @@
 - A Coach read that fails during a reply now writes its own warning line, `coach.tool.failed`, with the tool and the class of the error, never its message. Like the successful reads before, a failed one reached no log line, so a turn whose medication read failed looked like one that read nothing.
 - The sheet for logging an illness day names its day in the reader's date format (03/15/2023, 15.03.2023) instead of the raw 2023-03-15.
 - Scanning a lab report is offered for o4-mini, which reads images.
+- The lab settings now say plainly what "Read scans on this device" is for. The text read as an optional switch for scanning without AI; it is the opposite. Scanning a lab report always needs an AI provider, and a model that reads images scans without the switch. The switch only helps when the model cannot read images: the photo is read on the device and only the text goes to the provider. All eleven languages carry the new wording.
 
 ### Security
 

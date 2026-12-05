@@ -10809,8 +10809,8 @@
     "customize": "Dostosuj wyniki badań",
     "localOcr": {
       "heading": "Odczytuj skany na tym urządzeniu",
-      "description": "Odczytuje zdjęcie na Twoim urządzeniu i wysyła do dostawcy tylko rozpoznany tekst.",
-      "detail": "Przydatne, gdy dostawca AI nie odczytuje obrazów. Mniej dokładne, więc sprawdź każdą wartość przed zapisem."
+      "description": "Odczytuje zdjęcie na Twoim urządzeniu i wysyła tylko rozpoznany tekst do dostawcy AI, więc nadal jest on potrzebny.",
+      "detail": "Potrzebne tylko wtedy, gdy Twój model AI nie odczytuje obrazów; model, który je odczytuje, poradzi sobie bez tego. Mniej dokładne, więc sprawdź każdą wartość przed zapisem."
     },
     "sort": {
       "heading": "Sortowanie",
