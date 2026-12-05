@@ -55,8 +55,8 @@ function anthropicSupportsVision(model: string): boolean {
  * OpenAI and Codex vision models. Both read the same model families, so both
  * ask `openAIModelFamily`, which owns the list: every GPT from 5 on (the
  * gpt-6 line and the `-codex` specialists included), gpt-4o, gpt-4.1,
- * gpt-4-turbo and the full o1 / o3 / o4. The o-series `-mini` / `-preview`
- * variants are text-only and must stay excluded, or a user pinned to one is
+ * gpt-4-turbo, the full o1 / o3 / o4 and o4-mini. o1-mini, o1-preview and
+ * o3-mini are text-only and must stay excluded, or a user pinned to one is
  * told OCR works and the provider 400s at the image block; so are gpt-4 and
  * gpt-3.5.
  *

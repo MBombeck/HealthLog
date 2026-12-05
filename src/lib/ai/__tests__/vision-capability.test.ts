@@ -106,6 +106,19 @@ describe("supportsVisionForConfig", () => {
     }
   });
 
+  it("accepts o4-mini, which reads images, for openai", () => {
+    for (const providerType of [
+      "openai",
+      "admin-openai",
+      "admin-key",
+    ] as const) {
+      expect(supportsVisionForConfig(providerType, "o4-mini")).toBe(true);
+      expect(supportsVisionForConfig(providerType, "o4-mini-2025-04-16")).toBe(
+        true,
+      );
+    }
+  });
+
   it("trusts local (operator opted in) regardless of model string", () => {
     expect(supportsVisionForConfig("local", "llava")).toBe(true);
     expect(supportsVisionForConfig("local", null)).toBe(true);
