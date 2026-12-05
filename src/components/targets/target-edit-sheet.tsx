@@ -430,10 +430,9 @@ function TargetEditSheetBody({
       dirty={dirty}
       title={t("targets.edit.title", { metric: targetLabel })}
       description={
-        isDerivedMetric
-          ? t("targets.edit.derivedHint")
-          : t("targets.edit.description", { unit })
+        isDerivedMetric ? undefined : t("targets.edit.description", { unit })
       }
+      note={isDerivedMetric ? t("targets.edit.derivedHint") : undefined}
       className="sm:max-w-md"
       footer={
         <>

@@ -10831,7 +10831,7 @@
       "notePlaceholder": "关于这条结果的可选说明",
       "requiredError": "请输入数值。",
       "save": "保存",
-      "saveAndAddAnother": "保存并再添一条",
+      "saveAndAddAnother": "下一个值",
       "savedToast": "结果已保存",
       "saveError": "无法保存结果",
       "biomarker": "生物标志物",

@@ -274,28 +274,56 @@ export function BottomNav() {
 
       <TabBarCapture open={captureOpen} onOpenChange={setCaptureOpen} />
 
-      <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-        <SheetContent
-          side="bottom"
-          // The sheet auto-sizes to its content; padding-bottom respects
-          // the iOS safe area so the inner buttons stay reachable above
-          // the home-indicator on iPhone-X-class devices.
-          // `gap-0`: the grip sits flush above the header, and the grid
-          // takes the header's old 16 px gap as its own top padding.
-          className="shell-desktop:hidden mx-auto max-w-md gap-0 rounded-t-xl pb-[calc(var(--safe-area-bottom)+1rem)]"
-          data-testid="bottom-nav-more-sheet"
-        >
-          <SheetHeader>
-            <SheetTitle>{t("nav.moreSheetTitle")}</SheetTitle>
-            <SheetDescription>{t("nav.moreSheetDescription")}</SheetDescription>
-          </SheetHeader>
-          <MoreHubGroups
-            entries={moreHub}
-            isActive={isActiveLink}
-            onNavigate={() => setMoreOpen(false)}
-          />
-        </SheetContent>
-      </Sheet>
+      <MoreSheet
+        open={moreOpen}
+        onOpenChange={setMoreOpen}
+        entries={moreHub}
+        isActive={isActiveLink}
+      />
     </>
+  );
+}
+
+/** The "More" sheet: the rest of the app, grouped. Its description is for
+ * screen readers only; the title says what the sheet is. */
+function MoreSheet({
+  open,
+  onOpenChange,
+  entries,
+  isActive,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  entries: ReadonlyArray<MobileMoreHubEntry>;
+  isActive: (href: string) => boolean;
+}) {
+  const { t } = useTranslations();
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="bottom"
+        // The sheet auto-sizes to its content; padding-bottom respects
+        // the iOS safe area so the inner buttons stay reachable above
+        // the home-indicator on iPhone-X-class devices.
+        // `gap-0`: the grip sits flush above the header, and the grid
+        // takes the header's old 16 px gap as its own top padding.
+        className="shell-desktop:hidden mx-auto max-w-md gap-0 rounded-t-xl pb-[calc(var(--safe-area-bottom)+1rem)]"
+        data-testid="bottom-nav-more-sheet"
+      >
+        {/* `pb-0`: the groups' own 16 px top padding is the one space
+            between the title and the first group. */}
+        <SheetHeader className="pb-0">
+          <SheetTitle>{t("nav.moreSheetTitle")}</SheetTitle>
+          <SheetDescription className="sr-only">
+            {t("nav.moreSheetDescription")}
+          </SheetDescription>
+        </SheetHeader>
+        <MoreHubGroups
+          entries={entries}
+          isActive={isActive}
+          onNavigate={() => onOpenChange(false)}
+        />
+      </SheetContent>
+    </Sheet>
   );
 }

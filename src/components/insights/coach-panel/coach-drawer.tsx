@@ -232,9 +232,7 @@ export function CoachDrawer({
             </SheetTitle>
           )}
           renderDescription={(tagline) => (
-            <SheetDescription className="text-muted-foreground truncate text-xs">
-              {tagline}
-            </SheetDescription>
+            <SheetDescription className="sr-only">{tagline}</SheetDescription>
           )}
           // Maximize control at the leading edge — hands the
           // conversation off to the full-page Coach route.

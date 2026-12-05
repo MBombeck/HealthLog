@@ -202,7 +202,7 @@ export function MealSheet({
         if (!next) onClose();
       }}
       title={title}
-      description={meal ? fmt.dateTime(meal.occurredAt) : undefined}
+      note={meal ? fmt.dateTime(meal.occurredAt) : undefined}
       footer={
         // The delete route is the owner's only; a delegate reads.
         meal && ownRecord ? (
