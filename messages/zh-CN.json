@@ -2168,7 +2168,8 @@
       "cadence": {
         "oneShotOn": "一次性剂量，{date}。",
         "oneShotPending": "一次性剂量待定。",
-        "asNeeded": "按需服用，没有固定计划。"
+        "asNeeded": "按需服用，没有固定计划。",
+        "noSchedule": "未设置服药计划。"
       },
       "intake": {
         "title": "服药历史",
@@ -2545,7 +2546,9 @@
           "since": "自{date}起",
           "range": "{start}至{end}",
           "autoRecorded": "自动记录",
-          "reminderOn": "开启，提前{minutes, plural, other {#分钟}}"
+          "reminderOn": "开启，提前{minutes, plural, other {#分钟}}",
+          "addSchedule": "添加服药计划",
+          "appleHealthNoSchedule": "Apple Health 不共享服药计划"
         }
       }
     },
@@ -10806,8 +10809,8 @@
     "customize": "自定义化验",
     "localOcr": {
       "heading": "在此设备上读取扫描件",
-      "description": "在你的设备上读取照片，只把提取出的文字发送给提供商。",
-      "detail": "当 AI 提供商读不了图片时有用。准确度较低：保存前请逐项核对。"
+      "description": "在你的设备上读取照片，只把提取出的文字发送给你的 AI 提供商，所以仍然需要 AI 提供商。",
+      "detail": "仅当你的 AI 模型读不了图片时才需要；能读图片的模型无需此设置即可读取扫描件。准确度较低：保存前请逐项核对。"
     },
     "sort": {
       "heading": "排序方式",

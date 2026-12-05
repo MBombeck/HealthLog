@@ -23,14 +23,16 @@ describe("openAIModelFamily", () => {
     ["gpt-5-mini", "gpt-5", true],
     ["gpt-5-codex", "gpt-5", true],
     ["gpt-5-2025-08-07", "gpt-5", true],
-    // o-series: full models read images, -mini / -preview do not.
+    // o-series: full models and o4-mini read images; o1-mini, o1-preview
+    // and o3-mini do not.
     ["o1", "o", true],
     ["o3", "o", true],
     ["o4", "o", true],
     ["o1-mini", "o", false],
     ["o1-preview", "o", false],
     ["o3-mini", "o", false],
-    ["o4-mini-2025-04-16", "o", false],
+    ["o4-mini", "o", true],
+    ["o4-mini-2025-04-16", "o", true],
     // gpt-4 class: no reasoning; vision on 4o, 4.1 and turbo only.
     ["gpt-4o", null, true],
     ["gpt-4o-mini", null, true],

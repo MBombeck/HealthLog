@@ -128,6 +128,10 @@ export class OpenAIClient implements AIProvider {
     return this.config.model;
   }
 
+  get baseUrl(): string {
+    return this.config.baseUrl;
+  }
+
   constructor(config: OpenAIClientConfig) {
     this.config = config;
     this.type = config.providerType ?? "admin-key";

@@ -2168,7 +2168,8 @@
       "cadence": {
         "oneShotOn": "One-time dose on {date}.",
         "oneShotPending": "One-time dose pending.",
-        "asNeeded": "As needed, no fixed plan."
+        "asNeeded": "As needed, no fixed plan.",
+        "noSchedule": "No schedule set up."
       },
       "intake": {
         "title": "Intake history",
@@ -2545,7 +2546,9 @@
           "since": "since {date}",
           "range": "{start} to {end}",
           "autoRecorded": "recorded automatically",
-          "reminderOn": "on, {minutes, plural, one {# minute} other {# minutes}}"
+          "reminderOn": "on, {minutes, plural, one {# minute} other {# minutes}}",
+          "addSchedule": "Add a schedule",
+          "appleHealthNoSchedule": "Apple Health doesn't share schedules"
         }
       }
     },
@@ -10806,8 +10809,8 @@
     "customize": "Customize labs",
     "localOcr": {
       "heading": "Read scans on this device",
-      "description": "Reads the photo on your device and sends only the extracted text to your provider.",
-      "detail": "Useful when your AI provider cannot read images. Less accurate: review every value before saving."
+      "description": "Reads the photo on your device and sends only the extracted text to your AI provider, so it still needs one.",
+      "detail": "Only needed when your AI model cannot read images; a model that can reads the scan without it. Less accurate: review every value before saving."
     },
     "sort": {
       "heading": "Sort order",

@@ -179,6 +179,8 @@ export interface MedicationDetailSnapshot {
   oneShot?: boolean;
   /** v1.16.11 (#316) — as-needed (PRN): no schedules, never due. */
   asNeeded?: boolean;
+  /** "APPLE_HEALTH" on a medication mirrored from Apple Health. */
+  externalSource?: string | null;
   atcCode?: string | null;
   rxNormCode?: string | null;
   /** #1371 — the person's own note on the medication; null = none. */

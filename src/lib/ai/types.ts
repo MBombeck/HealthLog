@@ -126,6 +126,12 @@ export interface AIProvider {
    */
   readonly model?: string;
   /**
+   * The base URL an OpenAI-wire client sends to, when fixed at construction.
+   * Image-input checks read it: on a host other than OpenAI's own the model
+   * name is the host's vocabulary, not OpenAI's (`operatorKeyVisionType`).
+   */
+  readonly baseUrl?: string;
+  /**
    * v1.20.0 — per-provider tool-calling capability flag. Defaults to true
    * (Anthropic / OpenAI / Codex / mock support tools natively). The local
    * OpenAI-compatible client sets it `false` because most local servers reject

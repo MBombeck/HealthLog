@@ -10482,7 +10482,8 @@ paths:
         **This route never returns 5xx, and that is deliberate.** A 5xx from the origin is rewritten to an HTML error
         page by a reverse proxy or CDN, and the client's `res.json()` then dies on `<!DOCTYPE`. So a provider failure
         comes back as **200 with `ok: false`** plus a categorised, secret-free `reasonCode`. Branch on `ok`, not on the
-        status. The provider's own error text and body excerpt are logged for the operator and never put on the wire.
+        status. The provider's body excerpt is logged for the operator and never put on the wire; its sanitised error
+        message reaches an admin on a cookie session as `providerMessage`.
 
 
         The probe is metered on the same daily AI budget every other AI surface writes to, because with an empty body it
@@ -74248,15 +74249,20 @@ components:
                 - unreachable
             reason:
               type: string
-              description: English fallback prose for the code. Secret-free by construction — the provider's own error body is logged
-                server-side and never returned.
+              description: "English fallback prose for the code. Secret-free by construction: the provider's error body is logged
+                server-side and never returned here."
             httpStatus:
               anyOf:
                 - type: integer
                   minimum: -9007199254740991
                   maximum: 9007199254740991
                 - type: "null"
-              description: The upstream status, when there was one. Null for a transport failure.
+              description: The upstream status, when there was one. Null for a transport failure or an answer without text.
+            providerMessage:
+              description: The provider's own error message, sanitised (secrets redacted, at most 300 characters). Only to an admin on
+                a cookie session, the one caller who can fix the operator's key; absent for everyone else and whenever
+                the provider gave none.
+              type: string
           required:
             - ok
             - providerType
