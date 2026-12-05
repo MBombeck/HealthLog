@@ -2168,7 +2168,8 @@
       "cadence": {
         "oneShotOn": "Dawka jednorazowa w dniu {date}.",
         "oneShotPending": "Dawka jednorazowa oczekuje.",
-        "asNeeded": "W razie potrzeby, bez stałego planu."
+        "asNeeded": "W razie potrzeby, bez stałego planu.",
+        "noSchedule": "Brak ustawionego harmonogramu."
       },
       "intake": {
         "title": "Historia przyjęć",
@@ -2545,7 +2546,9 @@
           "since": "od {date}",
           "range": "od {start} do {end}",
           "autoRecorded": "zapisywane automatycznie",
-          "reminderOn": "włączone, {minutes, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}}"
+          "reminderOn": "włączone, {minutes, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}}",
+          "addSchedule": "Dodaj harmonogram",
+          "appleHealthNoSchedule": "Apple Health nie udostępnia harmonogramów"
         }
       }
     },
@@ -10806,8 +10809,8 @@
     "customize": "Dostosuj wyniki badań",
     "localOcr": {
       "heading": "Odczytuj skany na tym urządzeniu",
-      "description": "Odczytuje zdjęcie na Twoim urządzeniu i wysyła do dostawcy tylko rozpoznany tekst.",
-      "detail": "Przydatne, gdy dostawca AI nie odczytuje obrazów. Mniej dokładne, więc sprawdź każdą wartość przed zapisem."
+      "description": "Odczytuje zdjęcie na Twoim urządzeniu i wysyła tylko rozpoznany tekst do dostawcy AI, więc nadal jest on potrzebny.",
+      "detail": "Potrzebne tylko wtedy, gdy Twój model AI nie odczytuje obrazów; model, który je odczytuje, poradzi sobie bez tego. Mniej dokładne, więc sprawdź każdą wartość przed zapisem."
     },
     "sort": {
       "heading": "Sortowanie",

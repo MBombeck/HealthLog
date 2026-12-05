@@ -46,18 +46,50 @@ type ComplianceBlockMedication = Parameters<
   /** Free text the person typed; sanitised before it enters the block. */
   name?: string;
   asNeeded?: boolean;
+  /** False once the medication was stopped; absent reads as active. */
+  active?: boolean;
   schedules: ComplianceSchedule[];
   intakeEvents: IntakeEvent[];
 };
 
-/** One medication taken against no schedule: how often, and when. */
+/**
+ * One medication taken against no schedule: how often, and when. `plan` says
+ * why it has no schedule, because the two cases read differently: the person
+ * marked it as taken as needed, or it is a scheduled medication whose plan was
+ * never set up in HealthLog (a medication mirrored from Apple Health arrives
+ * without one, since HealthKit does not share it). Only the first is "as
+ * needed"; the second has a plan the record does not hold, so its adherence
+ * cannot be measured (#1865).
+ */
 interface UnscheduledTakes {
   medication: string;
+  plan: "as_needed" | "no_schedule_set_up";
+  /** 0 for a current medication not taken in the window. */
   takes: number;
-  firstDate: string;
-  lastDate: string;
+  /** First and last take in the window; null with none. */
+  firstDate: string | null;
+  lastDate: string | null;
   /** The newest take dates, oldest first. */
   lastDates: string[];
+}
+
+/** The day of every take in the window, oldest first; a skip is no take. */
+function takenDays(
+  events: readonly IntakeEvent[],
+  cutoff: Date,
+  now: Date,
+  userTz: string,
+): string[] {
+  return events
+    .filter(
+      (e) =>
+        !e.skipped &&
+        e.takenAt != null &&
+        e.takenAt >= cutoff &&
+        e.takenAt <= now,
+    )
+    .map((e) => userDayKey(e.takenAt as Date, userTz))
+    .sort();
 }
 
 /**
@@ -66,6 +98,13 @@ interface UnscheduledTakes {
  * they built no block at all: someone who only logs a supplement when they
  * take it asked how often that was and the Coach had nothing to read.
  * Counts and dates only; a skipped or never-taken row is not a take.
+ *
+ * A current medication not taken in the window is listed too, with no takes.
+ * Leaving it out made the Coach deny a medication the person had just added
+ * (one mirrored from Apple Health arrives with no schedule and often no
+ * intake yet), and with no other medication there was no block at all.
+ * Sorted by takes, so the cap drops the untaken ones first. A stopped
+ * medication with no take in the window stays out.
  */
 function unscheduledTakes(
   meds: readonly ComplianceBlockMedication[],
@@ -76,22 +115,16 @@ function unscheduledTakes(
   const out: UnscheduledTakes[] = [];
   for (const med of meds) {
     if (!med.asNeeded && med.schedules.length > 0) continue;
-    const days = med.intakeEvents
-      .filter(
-        (e) =>
-          !e.skipped &&
-          e.takenAt != null &&
-          e.takenAt >= cutoff &&
-          e.takenAt <= now,
-      )
-      .map((e) => userDayKey(e.takenAt as Date, userTz))
-      .sort();
-    if (days.length === 0) continue;
+    const days = takenDays(med.intakeEvents, cutoff, now, userTz);
+    if (days.length === 0 && (med.active === false || med.endedAt != null)) {
+      continue;
+    }
     out.push({
       medication: sanitizeForPrompt(med.name ?? "", 80),
+      plan: med.asNeeded ? "as_needed" : "no_schedule_set_up",
       takes: days.length,
-      firstDate: days[0],
-      lastDate: days[days.length - 1],
+      firstDate: days[0] ?? null,
+      lastDate: days[days.length - 1] ?? null,
       lastDates: days.slice(-UNSCHEDULED_DATES_CAP),
     });
   }
@@ -102,6 +135,32 @@ function unscheduledTakes(
     )
     .slice(0, UNSCHEDULED_MEDICATION_CAP);
 }
+
+/**
+ * One medication with a schedule: its own adherence and the days it covers.
+ * The block used to carry only the pooled rate and a cross-medication
+ * timeline, so a medication that gained a schedule left the list of named
+ * medications and nothing named it again: the Coach quoted a rate it could
+ * not attach to anything and denied the medication existed (#1864). Every
+ * scheduled medication is named here, once, whether or not a dose was due
+ * yet.
+ */
+interface ScheduledAdherence {
+  medication: string;
+  plan: "scheduled";
+  /** Integer 0-100, the card's figure; null while no dose was due yet. */
+  rate: number | null;
+  taken: number;
+  missed: number;
+  /** Every dose taken in the window, before the schedule existed too. */
+  takes: number;
+  /** First and last day with a due dose in the window; null with none. */
+  from: string | null;
+  to: string | null;
+}
+
+/** Medications listed under `scheduled`, by name. */
+const SCHEDULED_MEDICATION_CAP = 12;
 
 interface ComplianceBlockContext {
   complianceMeds: ComplianceBlockMedication[];
@@ -130,6 +189,15 @@ function courseSummary(
   return {
     courses: { takenInCourses: several.length, noCourseRunning: idle },
   };
+}
+
+/** Taken (on time or late) or genuinely missed: the rows a rate counts. */
+function isCountable(r: DoseHistoryRow): boolean {
+  return (
+    r.status === "taken_on_time" ||
+    r.status === "taken_late" ||
+    r.status === "missed"
+  );
 }
 
 export function buildComplianceBlock(
@@ -163,6 +231,7 @@ export function buildComplianceBlock(
     1,
     Math.round((now.getTime() - cutoff.getTime()) / (24 * 60 * 60 * 1000)),
   );
+  const scheduled: ScheduledAdherence[] = [];
   for (const med of complianceMeds) {
     if (med.asNeeded || med.schedules.length === 0) continue;
     const medCtx = buildComplianceMedicationContext(
@@ -170,16 +239,15 @@ export function buildComplianceBlock(
       lastNonSkippedTakenAt(med.intakeEvents),
       userTz,
     );
-    ledgerRows.push(
-      ...buildComplianceLedgerRows(
-        med.intakeEvents,
-        med.schedules,
-        medCtx,
-        cutoff,
-        now,
-        now,
-      ),
+    const medRows = buildComplianceLedgerRows(
+      med.intakeEvents,
+      med.schedules,
+      medCtx,
+      cutoff,
+      now,
+      now,
     );
+    ledgerRows.push(...medRows);
     // The card's rate IS `calculateCompliance(...).rate` over the ledger;
     // aggregate the same taken / (taken + missed) counts here so the
     // coach's single headline % equals what the card renders.
@@ -192,22 +260,40 @@ export function buildComplianceBlock(
     );
     complianceTaken += result.taken;
     complianceDenominator += result.taken + result.missed;
+    const dueDays = medRows
+      .filter((r) => isCountable(r))
+      .map((r) => userDayKey(r.at, userTz))
+      .sort();
+    const due = result.taken + result.missed;
+    scheduled.push({
+      medication: sanitizeForPrompt(med.name ?? "", 80),
+      plan: "scheduled",
+      rate: due > 0 ? Math.round((result.taken / due) * 100) : null,
+      taken: result.taken,
+      missed: result.missed,
+      takes: takenDays(med.intakeEvents, cutoff, now, userTz).length,
+      from: dueDays[0] ?? null,
+      to: dueDays[dueDays.length - 1] ?? null,
+    });
   }
+  scheduled.sort((a, b) => a.medication.localeCompare(b.medication, "en"));
+  const named =
+    scheduled.length > 0
+      ? { scheduled: scheduled.slice(0, SCHEDULED_MEDICATION_CAP) }
+      : {};
   // Countable rows: taken (on-time or late) or genuinely missed. The
   // pending / upcoming / skipped / ad-hoc rows carry no adherence signal.
-  const countable = ledgerRows.filter(
-    (r) =>
-      r.status === "taken_on_time" ||
-      r.status === "taken_late" ||
-      r.status === "missed",
-  );
+  const countable = ledgerRows.filter(isCountable);
   const unscheduled = unscheduledTakes(complianceMeds, cutoff, now, userTz);
   const withoutSchedule =
     unscheduled.length > 0 ? { takenWithoutSchedule: unscheduled } : {};
-  if (countable.length === 0 && unscheduled.length > 0) {
-    // Nothing scheduled to measure against: no rate and no timeline, only
-    // what was taken.
-    snapshot.compliance = { rate: null, ...withoutSchedule };
+  if (
+    countable.length === 0 &&
+    (unscheduled.length > 0 || scheduled.length > 0)
+  ) {
+    // Nothing due yet to measure against: no rate and no timeline, only the
+    // medications by name and what was taken.
+    snapshot.compliance = { rate: null, ...named, ...withoutSchedule };
     metrics.add("compliance");
     counts.compliance = unscheduled.reduce((sum, m) => sum + m.takes, 0);
     registerBlock("compliance", "compliance");
@@ -277,6 +363,7 @@ export function buildComplianceBlock(
       // between courses expect no dose, so a quiet stretch there is not a
       // lapse; the rate above already leaves those days out.
       ...courseSummary(complianceMeds, now, userTz),
+      ...named,
       ...withoutSchedule,
     };
     metrics.add("compliance");

@@ -28,6 +28,8 @@ import {
   AI_UNAVAILABLE_ERROR_CODE,
 } from "@/lib/ai/capabilities/types";
 import { loadAssistantSwitches } from "@/lib/feature-flags";
+import { AI_BUDGETS } from "@/lib/ai/ai-budgets";
+import { providerMessageOf } from "@/lib/ai/provider-error-message";
 
 /**
  * The master switch's refusal code. The connection test sends a fixed prompt
@@ -42,10 +44,14 @@ const AI_TEST_MASTER_DISABLED_CODE = `assistant.disabled.${MASTER_SWITCH}`;
 const AI_TEST_BUDGET_CODE = "ai.budget.exceeded";
 
 /**
- * Output ceiling of the probe below. Mirrors the `maxTokens` on the completion
- * so the ledger reserves what the call can actually spend.
+ * Output ceiling of the probe below: a Coach turn's, so the probe sends what
+ * real use sends. A model that thinks before it answers (every Gemini 3 and 4
+ * model, which cannot switch thinking off, and OpenAI's o-series) spends its
+ * thinking from this same allowance; the former 32 tokens ran out before the
+ * answer began, and a working provider tested as broken. Also what the ledger
+ * reserves, so it reserves what the call can actually spend.
  */
-const AI_TEST_MAX_TOKENS = 32;
+const AI_TEST_MAX_TOKENS = AI_BUDGETS.coach.maxTokens;
 
 /**
  * Daily ceiling on connection tests per user.
@@ -64,7 +70,7 @@ const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 export const dynamic = "force-dynamic";
 
 export const POST = apiHandler(async (request: NextRequest) => {
-  const { user } = await requireAuth();
+  const { user, authMethod } = await requireAuth();
   annotate({ action: { name: "ai.test" } });
 
   // With the operator's master switch off no AI call leaves this server, and
@@ -212,7 +218,11 @@ export const POST = apiHandler(async (request: NextRequest) => {
     // client (leaks provider URL / partial keys / internal headers).
     // Log full details server-side for the operator and respond with a
     // categorised, generic reason.
-    const err = e as Error & { httpStatus?: number; bodyExcerpt?: string };
+    const err = e as Error & {
+      httpStatus?: number;
+      bodyExcerpt?: string;
+      kind?: string;
+    };
     // A failed probe produced no reported usage — refund the reservation so a
     // provider that is simply misconfigured doesn't burn the caller's ledger
     // while they fix it.
@@ -237,6 +247,15 @@ export const POST = apiHandler(async (request: NextRequest) => {
     // an invalidated-session 500. We always reply 200 with a categorised,
     // secret-free `{ ok:false, reason }` the client can show verbatim.
     const { reasonCode, reason } = classifyTestFailure(err);
+    // The provider's own words ("model not found", "credits depleted") are
+    // what an operator needs to fix a setup, and the only one who can fix
+    // the operator's key is an admin. So they reach an admin on a cookie
+    // session (the transport `requireAdmin` accepts), sanitised; everyone
+    // else keeps the category alone.
+    const providerMessage =
+      user.role === "ADMIN" && authMethod === "cookie"
+        ? providerMessageOf(err.bodyExcerpt)
+        : null;
     return apiSuccess({
       ok: false,
       providerType: provider.type,
@@ -244,7 +263,9 @@ export const POST = apiHandler(async (request: NextRequest) => {
       reason,
       // v1.28.28 (#470) — the upstream status (secret-free) so the client
       // can localise "rejected the request (HTTP 400)" with the real number.
-      httpStatus: err.httpStatus ?? null,
+      // The client's 0 sentinel (an answer without text) is no status.
+      httpStatus: err.httpStatus || null,
+      ...(providerMessage ? { providerMessage } : {}),
     });
   }
 });
@@ -271,9 +292,18 @@ type TestFailureCode =
  * the expected 401.
  */
 function classifyTestFailure(
-  err: Error & { httpStatus?: number; bodyExcerpt?: string },
+  err: Error & { httpStatus?: number; bodyExcerpt?: string; kind?: string },
 ): { reasonCode: TestFailureCode; reason: string } {
   const status = err.httpStatus ?? 0;
+  // The provider answered, with no text in it: a request it accepted, so a
+  // model or budget matter, never connectivity.
+  if (err.kind === "empty_response" || err.kind === "reasoning_only") {
+    return {
+      reasonCode: "bad_request",
+      reason:
+        "The provider answered, but without any text. Check the model name.",
+    };
+  }
   const haystack = `${err.message} ${err.bodyExcerpt ?? ""}`;
   const looksLikeAuth =
     /authentication|invalidated|expired|sign in again|api key/i.test(haystack);

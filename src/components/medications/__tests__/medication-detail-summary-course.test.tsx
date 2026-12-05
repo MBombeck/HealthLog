@@ -80,3 +80,25 @@ describe("<MedicationDetailSummary> — one line", () => {
     expect(html).not.toContain("medication-detail-note");
   });
 });
+
+// #1865 — a medication without schedule rows read "Daily, at 08:00", the
+// wizard's default, while the cards below said there was no plan.
+describe("<MedicationDetailSummary> — no schedule", () => {
+  it("says no schedule is set up instead of a default cadence", () => {
+    const html = renderToStaticMarkup(
+      <I18nProvider initialLocale="en">
+        <QueryClientProvider client={new QueryClient()}>
+          <MedicationDetailSummary
+            name="Vitamin D"
+            dose="1000 IU"
+            active
+            payload={{ ...payload, schedules: [] }}
+            oneShot={false}
+          />
+        </QueryClientProvider>
+      </I18nProvider>,
+    );
+    expect(html).toContain("No schedule set up.");
+    expect(html).not.toContain("08:00");
+  });
+});

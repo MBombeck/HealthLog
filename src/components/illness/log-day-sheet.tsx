@@ -227,7 +227,7 @@ export function LogDaySheet({
     setLastFormKey(null);
   }
 
-  const symptomCount = symptoms.size;
+  const dayLabel = fmt.dateShortSmartCalendar(selectedDate);
 
   function toggleSymptom(key: string) {
     setSymptoms((prev) => {
@@ -285,7 +285,7 @@ export function LogDaySheet({
     <ResponsiveSheet
       open={open}
       onOpenChange={onOpenChange}
-      title={t("illness.sheet.title", { date: selectedDate })}
+      title={t("illness.sheet.title", { date: dayLabel })}
       description={t("illness.sheet.description")}
       footer={
         <>
@@ -303,9 +303,7 @@ export function LogDaySheet({
           title={t("illness.sheet.day")}
           icon={<CalendarDays className="h-4 w-4" />}
           summary={
-            <span className="text-muted-foreground text-xs">
-              {selectedDate}
-            </span>
+            <span className="text-muted-foreground text-xs">{dayLabel}</span>
           }
           defaultOpen
         >
@@ -329,7 +327,7 @@ export function LogDaySheet({
         <SheetSection
           title={t("illness.sheet.symptoms")}
           icon={<Activity className="h-4 w-4" />}
-          summary={<SheetSectionCount count={symptomCount} />}
+          summary={<SheetSectionCount count={symptoms.size} />}
           defaultOpen
         >
           <div className="flex flex-wrap gap-2 pt-2">

@@ -2168,7 +2168,8 @@
       "cadence": {
         "oneShotOn": "{date}에 1회 복용해요.",
         "oneShotPending": "1회 복용 예정이에요.",
-        "asNeeded": "필요시 복용: 정해진 일정 없어요."
+        "asNeeded": "필요시 복용: 정해진 일정 없어요.",
+        "noSchedule": "설정된 일정이 없습니다."
       },
       "intake": {
         "title": "복용 기록",
@@ -2545,7 +2546,9 @@
           "since": "{date}부터",
           "range": "{start}~{end}",
           "autoRecorded": "자동 기록",
-          "reminderOn": "켜짐, {minutes, plural, other {#분}}"
+          "reminderOn": "켜짐, {minutes, plural, other {#분}}",
+          "addSchedule": "일정 추가",
+          "appleHealthNoSchedule": "Apple Health는 일정을 공유하지 않습니다"
         }
       }
     },
@@ -10806,8 +10809,8 @@
     "customize": "검사 화면 설정",
     "localOcr": {
       "heading": "이 기기에서 스캔 읽기",
-      "description": "사진을 이 기기에서 읽고, 추출한 텍스트만 제공자에게 보내요.",
-      "detail": "AI 제공자가 이미지를 읽지 못할 때 유용해요. 정확도가 낮으니 저장 전에 모든 값을 확인하세요."
+      "description": "사진을 이 기기에서 읽고 추출한 텍스트만 AI 제공자에게 보내므로 AI 제공자는 여전히 필요해요.",
+      "detail": "AI 모델이 이미지를 읽지 못할 때만 필요해요. 이미지를 읽는 모델은 이 설정 없이도 스캔을 읽어요. 정확도가 낮으니 저장 전에 모든 값을 확인하세요."
     },
     "sort": {
       "heading": "정렬 순서",

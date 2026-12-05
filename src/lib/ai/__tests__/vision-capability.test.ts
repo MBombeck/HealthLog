@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 
 import {
   chainEntryVisionConfig,
+  operatorKeyVisionType,
   providerReadsImages,
   providerReadsPdf,
   supportsVisionForConfig,
@@ -106,6 +107,19 @@ describe("supportsVisionForConfig", () => {
     }
   });
 
+  it("accepts o4-mini, which reads images, for openai", () => {
+    for (const providerType of [
+      "openai",
+      "admin-openai",
+      "admin-key",
+    ] as const) {
+      expect(supportsVisionForConfig(providerType, "o4-mini")).toBe(true);
+      expect(supportsVisionForConfig(providerType, "o4-mini-2025-04-16")).toBe(
+        true,
+      );
+    }
+  });
+
   it("trusts local (operator opted in) regardless of model string", () => {
     expect(supportsVisionForConfig("local", "llava")).toBe(true);
     expect(supportsVisionForConfig("local", null)).toBe(true);
@@ -176,9 +190,23 @@ describe("providerReadsPdf", () => {
 describe("providerReadsImages", () => {
   it("decides on the model a built OpenAI client sends", () => {
     const client = (model: string) =>
-      new OpenAIClient({ apiKey: "k", model, baseUrl: "https://x.test/v1" });
+      new OpenAIClient({
+        apiKey: "k",
+        model,
+        baseUrl: "https://api.openai.com/v1",
+      });
     expect(providerReadsImages(client("gpt-4o"))).toBe(true);
     expect(providerReadsImages(client("gpt-3.5-turbo"))).toBe(false);
+    expect(providerReadsImages(client("o3-mini"))).toBe(false);
+  });
+
+  it("trusts the operator's key on a host other than OpenAI's", () => {
+    const gemini = new OpenAIClient({
+      apiKey: "k",
+      model: "gemini-4-hydrogen",
+      baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+    });
+    expect(providerReadsImages(gemini)).toBe(true);
   });
 
   it("decides on the model a built Anthropic client sends", () => {
@@ -230,6 +258,69 @@ describe("chainEntryVisionConfig", () => {
       ...saved,
       admin: "gpt-3.5-turbo",
     });
+    expect(supportsVisionForConfig(config.type, config.model)).toBe(false);
+  });
+});
+
+describe("operatorKeyVisionType", () => {
+  it("keeps the strict allowlist on OpenAI's own host or with none saved", () => {
+    expect(operatorKeyVisionType("https://api.openai.com/v1")).toBe(
+      "admin-openai",
+    );
+    expect(operatorKeyVisionType(null)).toBe("admin-openai");
+    expect(operatorKeyVisionType("not a url")).toBe("admin-openai");
+  });
+
+  it("follows the Anthropic rule on an Anthropic base URL", () => {
+    expect(operatorKeyVisionType("https://api.anthropic.com/v1")).toBe(
+      "anthropic",
+    );
+  });
+
+  it("trusts any other host by default", () => {
+    expect(
+      operatorKeyVisionType(
+        "https://generativelanguage.googleapis.com/v1beta/openai",
+      ),
+    ).toBe("openai-compatible");
+    expect(operatorKeyVisionType("https://openrouter.ai/api/v1")).toBe(
+      "openai-compatible",
+    );
+  });
+});
+
+describe("chainEntryVisionConfig on the operator's key", () => {
+  const saved = { user: null, local: null, admin: null, adminBaseUrl: null };
+
+  it("reads a Gemini model behind Gemini's OpenAI endpoint", () => {
+    const config = chainEntryVisionConfig("admin-openai", {
+      ...saved,
+      admin: "gemini-4-hydrogen",
+      adminBaseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+    });
+    expect(config).toEqual({
+      type: "openai-compatible",
+      model: "gemini-4-hydrogen",
+    });
+    expect(supportsVisionForConfig(config.type, config.model)).toBe(true);
+  });
+
+  it("refuses a text-only OpenAI model on OpenAI's host", () => {
+    const config = chainEntryVisionConfig("admin-openai", {
+      ...saved,
+      admin: "o3-mini",
+      adminBaseUrl: "https://api.openai.com/v1",
+    });
+    expect(supportsVisionForConfig(config.type, config.model)).toBe(false);
+  });
+
+  it("keeps the Anthropic family rule on an Anthropic base URL", () => {
+    const config = chainEntryVisionConfig("admin-openai", {
+      ...saved,
+      admin: "claude-2.1",
+      adminBaseUrl: "https://api.anthropic.com/v1",
+    });
+    expect(config.type).toBe("anthropic");
     expect(supportsVisionForConfig(config.type, config.model)).toBe(false);
   });
 });
