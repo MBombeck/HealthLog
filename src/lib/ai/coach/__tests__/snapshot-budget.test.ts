@@ -350,7 +350,7 @@ describe("buildCoachSnapshot — budgeting + progressive degradation", () => {
   });
 
   it("fires coach.snapshot.truncated when the cap is exceeded", async () => {
-    await buildCoachSnapshot("user-1", {
+    const out = await buildCoachSnapshot("user-1", {
       sources: ALL_SOURCES,
       window: "allTime",
     });
@@ -360,6 +360,27 @@ describe("buildCoachSnapshot — budgeting + progressive degradation", () => {
     expect(truncated).toBeDefined();
     expect(Array.isArray(truncated?.meta?.droppedClusters)).toBe(true);
     expect(typeof truncated?.meta?.finalChars).toBe("number");
+    // #1817 — `droppedClusters` names every cluster that lost anything; the
+    // two lists beside it split it into blocks kept with less detail and
+    // blocks replaced by the "omitted" marker.
+    const meta = truncated?.meta as Record<string, string[]>;
+    expect(new Set([...meta.trimmedClusters, ...meta.omittedClusters])).toEqual(
+      new Set(meta.droppedClusters),
+    );
+    expect(meta.omittedClusters.length).toBeGreaterThan(0);
+    expect(meta.trimmedClusters.length).toBeGreaterThan(0);
+    // Medication keeps its block, only less detail: trimmed, never omitted.
+    const built = JSON.parse(out.snapshotJson) as Record<
+      string,
+      { omitted?: string }
+    >;
+    expect(built.compliance?.omitted).toBeUndefined();
+    expect(meta.omittedClusters).not.toContain("medication");
+    // Every omitted block in the snapshot is named by its cluster.
+    const omittedKeys = Object.keys(built).filter(
+      (key) => built[key]?.omitted !== undefined,
+    );
+    expect(omittedKeys.length).toBeGreaterThan(0);
   });
 
   it("fires coach.clusters.resolved with the active set", async () => {

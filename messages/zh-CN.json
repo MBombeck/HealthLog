@@ -2168,7 +2168,8 @@
       "cadence": {
         "oneShotOn": "一次性剂量，{date}。",
         "oneShotPending": "一次性剂量待定。",
-        "asNeeded": "按需服用，没有固定计划。"
+        "asNeeded": "按需服用，没有固定计划。",
+        "noSchedule": "未设置服药计划。"
       },
       "intake": {
         "title": "服药历史",
@@ -2545,7 +2546,9 @@
           "since": "自{date}起",
           "range": "{start}至{end}",
           "autoRecorded": "自动记录",
-          "reminderOn": "开启，提前{minutes, plural, other {#分钟}}"
+          "reminderOn": "开启，提前{minutes, plural, other {#分钟}}",
+          "addSchedule": "添加服药计划",
+          "appleHealthNoSchedule": "Apple Health 不共享服药计划"
         }
       }
     },

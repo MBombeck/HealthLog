@@ -2168,7 +2168,8 @@
       "cadence": {
         "oneShotOn": "One-time dose on {date}.",
         "oneShotPending": "One-time dose pending.",
-        "asNeeded": "As needed, no fixed plan."
+        "asNeeded": "As needed, no fixed plan.",
+        "noSchedule": "No schedule set up."
       },
       "intake": {
         "title": "Intake history",
@@ -2545,7 +2546,9 @@
           "since": "since {date}",
           "range": "{start} to {end}",
           "autoRecorded": "recorded automatically",
-          "reminderOn": "on, {minutes, plural, one {# minute} other {# minutes}}"
+          "reminderOn": "on, {minutes, plural, one {# minute} other {# minutes}}",
+          "addSchedule": "Add a schedule",
+          "appleHealthNoSchedule": "Apple Health doesn't share schedules"
         }
       }
     },
