@@ -85,9 +85,11 @@ overrides:
   # parent bump reaches them. archiver-utils calls only `glob.sync(pattern,
   # options)`, which glob 14 still exports, and every integration run loads
   # archiver through testcontainers. The 3.x and 5.x minimatch lines sit below
-  # the advisory range and stay put.
+  # the advisory range and stay put. GHSA-3924-r96c-gp9w (minimatch 11.0.6 to
+  # 11.0.9, a `__proto__` key skews the shared matcher cache) raised the floor
+  # to 11.0.10; still development-only, the image carries no 11.x copy.
   "glob@>=9.0.0 <14.0.2": "^14.0.2"
-  "minimatch@>=7.0.0 <11.0.1": "^11.0.1"
+  "minimatch@>=7.0.0 <11.0.10": "^11.0.10"
   # Address4 decoded leading-zero octets as decimal, so `010.0.0.1` parsed as
   # 10.0.0.1 rather than being rejected. That is the exact alt-notation class
   # `isPublicUrl` exists to catch, and this copy arrives under the MCP SDK's
