@@ -78,15 +78,16 @@ export function MedicationStateBadges({
           {t("medications.course.nth", { n: courseNumber })}
         </Badge>
       )}
-      {/* v1.42.2 — a quiet meta line, not a status badge: the doses are
-          recorded for the person, and no reminder is sent for them. */}
+      {/* The doses are recorded for the person and no reminder is sent for
+          them: a state of the medication, so a chip like the others. */}
       {autoMarkTaken && active && !recordOnly && !courseEnded && (
-        <span
-          className="text-muted-foreground text-xs"
-          data-slot="medication-auto-mark-taken-hint"
+        <Badge
+          variant="secondary"
+          className="text-xs"
+          data-slot="medication-auto-mark-taken-badge"
         >
-          {t("medications.autoMarkTaken.cardHint")}
-        </span>
+          {t("medications.autoMarkTaken.badge")}
+        </Badge>
       )}
       {!notificationsEnabled &&
         !autoMarkTaken &&

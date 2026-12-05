@@ -204,20 +204,18 @@ export function SecurityKeysCard({
         anchor="security-keys"
         icon={Usb}
         title={t("settings.security.keys.title")}
-        description={t("settings.security.keys.description")}
       />
 
       <div className="space-y-4">
         {keys.length === 0 ? (
           <EmptyState
             variant="plain"
-            size="compact"
             title={t("settings.security.keys.empty")}
           />
         ) : (
-          <ul className="space-y-2" data-testid="security-keys-list">
+          <ul className="divide-y" data-testid="security-keys-list">
             {keys.map((key) => (
-              <SettingsCard as="li" key={key.id}>
+              <li key={key.id} className="py-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     {editingId === key.id ? (
@@ -317,7 +315,7 @@ export function SecurityKeysCard({
                     </div>
                   )}
                 </div>
-              </SettingsCard>
+              </li>
             ))}
           </ul>
         )}

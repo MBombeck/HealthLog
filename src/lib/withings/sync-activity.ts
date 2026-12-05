@@ -28,7 +28,7 @@
  * (12:00:00Z) so the row's instant lands inside the local day for every
  * user timezone in the [-11, +12] range — a row tagged 2026-05-12 always
  * day-keys to 2026-05-12 whether the reader sits in Honolulu, Berlin or
- * Tokyo. Anchoring at 23:59:59Z (the v1.4.25 W17b shape) was wrong for
+ * Tokyo. Anchoring at 23:59:59Z (the v1.4.25 shape) was wrong for
  * positive-offset users: a row from `date=2026-05-12` arrived as a
  * 2026-05-13 reading in Tokyo, off-by-one for every dashboard tile that
  * reads the row in user-local time.

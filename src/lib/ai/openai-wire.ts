@@ -63,7 +63,7 @@ function mapContent(content: string | AiContentPart[]): OpenAIChatContent {
  * Build the full Chat-Completions `messages[]` array: the system turn first,
  * then every conversation turn mapped 1:1. Assistant `toolCalls` and the
  * `role:"tool"` result turns map to the OpenAI tool wire so a multi-round
- * tool loop (F1) round-trips.
+ * tool loop round-trips.
  */
 export function buildOpenAIMessages(
   system: string,

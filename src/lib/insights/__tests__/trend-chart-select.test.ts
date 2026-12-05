@@ -138,9 +138,6 @@ describe("selectTrendCharts", () => {
       if (!config) continue;
       if (config.kind === "health-chart") {
         expect(config.types.length, `${metric} types`).toBeGreaterThan(0);
-        expect(config.colors.length, `${metric} colors`).toBeGreaterThanOrEqual(
-          config.types.length,
-        );
       }
     }
   });

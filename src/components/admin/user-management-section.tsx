@@ -193,7 +193,7 @@ export function UserManagementSection() {
       <Button
         variant="ghost"
         size="sm"
-        className="min-h-11 min-w-11 px-3 text-xs"
+        className="px-3 text-xs"
         onClick={() =>
           updateUser.mutate({
             id: u.id,
@@ -218,7 +218,7 @@ export function UserManagementSection() {
       <Button
         variant="ghost"
         size="sm"
-        className={`min-h-11 min-w-11 px-3 text-xs ${u.mfaEnforced ? "text-success" : ""}`}
+        className={`px-3 text-xs ${u.mfaEnforced ? "text-success" : ""}`}
         onClick={() =>
           updateUser.mutate({
             id: u.id,
@@ -243,7 +243,7 @@ export function UserManagementSection() {
         <Button
           variant="ghost"
           size="sm"
-          className="min-h-11 min-w-11 px-2 text-xs"
+          className="px-2 text-xs"
           onClick={() => startEdit(u)}
           title={t("admin.editUser")}
           aria-label={t("admin.editUser")}
@@ -253,7 +253,7 @@ export function UserManagementSection() {
         <Button
           variant="ghost"
           size="sm"
-          className="min-h-11 min-w-11 px-2 text-xs"
+          className="px-2 text-xs"
           onClick={() => startReset(u)}
           title={t("admin.resetPassword")}
           aria-label={t("admin.resetPassword")}
@@ -263,7 +263,7 @@ export function UserManagementSection() {
         <Button
           variant="ghost"
           size="sm"
-          className="text-muted-foreground hover:text-foreground min-h-11 min-w-11 px-2 text-xs"
+          className="text-muted-foreground hover:text-foreground px-2 text-xs"
           onClick={() => setLogoutTarget(u)}
           disabled={u.id === currentUserId}
           title={
@@ -290,7 +290,6 @@ export function UserManagementSection() {
       <SettingsCardHeader
         icon={Users}
         title={t("admin.userManagement")}
-        description={t("admin.userManagementDescription")}
         titleAccessory={
           filteredUsers ? (
             <Badge variant="secondary" className="text-xs">
@@ -335,9 +334,8 @@ export function UserManagementSection() {
           // copy + "Show all users" CTA make the state explicit.
           <div>
             <EmptyState
-              icon={<Users className="size-6" />}
+              variant="plain"
               title={t("admin.section.users.emptyTitle")}
-              description={t("admin.section.users.emptyDescription")}
               action={
                 filter !== "all" ? (
                   <Button
@@ -397,12 +395,8 @@ export function UserManagementSection() {
                         {u.email || "—"}
                       </td>
                       <td className="px-3 py-2 text-center">
-                        <Badge
-                          variant={u.role === "ADMIN" ? "default" : "secondary"}
-                          className="text-xs"
-                        >
-                          {u.role}
-                        </Badge>
+                        {/* Only the exception is named, in words. */}
+                        {u.role === "ADMIN" ? t("admin.roleAdmin") : null}
                       </td>
                       <td className="px-3 py-2 text-center">
                         {u.passkeyCount}
@@ -443,20 +437,17 @@ export function UserManagementSection() {
                           <span className="truncate font-medium">
                             {u.username}
                           </span>
-                          <Badge
-                            variant={
-                              u.role === "ADMIN" ? "default" : "secondary"
-                            }
-                            className="text-xs"
-                          >
-                            {u.role}
-                          </Badge>
+                          {u.role === "ADMIN" ? (
+                            <Badge variant="secondary" className="text-xs">
+                              {t("admin.roleAdmin")}
+                            </Badge>
+                          ) : null}
                         </div>
                         <p className="text-muted-foreground truncate text-xs">
                           {u.email || "—"}
                         </p>
                         <p className="text-muted-foreground text-xs">
-                          {t("admin.userPasskeys")}: {u.passkeyCount} ·{" "}
+                          {t("admin.userPasskeys")} {u.passkeyCount},{" "}
                           {fmt.date(u.createdAt)}
                         </p>
                       </div>
@@ -558,9 +549,6 @@ export function UserManagementSection() {
                 />
                 <span className="text-muted-foreground text-xs">GB</span>
               </div>
-              <p className="text-muted-foreground text-xs">
-                {t("admin.userDocumentQuotaHint")}
-              </p>
             </div>
             {updateUser.isError && (
               <p className="text-destructive text-sm">

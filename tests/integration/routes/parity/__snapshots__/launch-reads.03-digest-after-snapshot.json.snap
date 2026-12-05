@@ -8,8 +8,9 @@
       "score": {
         "value": 86,
         "band": "green",
+        "numberBand": "green",
         "delta": null,
-        "deltaReason": "first_eligibility_window",
+        "deltaReason": "no_previous_window",
         "scoreVersion": 4,
         "composition": [
           "BLOOD_PRESSURE",
@@ -24,13 +25,17 @@
           "tier": "full",
           "physiological": true
         },
+        "bandSetter": null,
+        "bandSetterBand": null,
+        "bandSetterLine": null,
         "steadyWeeks": null,
-        "steadyAtLeast": false
+        "steadyAtLeast": false,
+        "shortLabel": "Health"
       },
       "topSignal": null,
       "briefingLead": null,
       "lead": {
-        "text": "All 8 of your latest vitals sit inside their usual range.",
+        "text": "All 8 of today's values sit inside their usual range.",
         "source": "signal",
         "language": "en"
       },
@@ -53,7 +58,7 @@
         {
           "kind": "sleep",
           "label": "Last night",
-          "value": "5h 55m, 33m less than usual",
+          "value": "5h 55m, 31m less than usual",
           "href": "/insights/sleep",
           "moduleKey": "sleep"
         }
@@ -63,6 +68,7 @@
       },
       "line": "Your health score for today is ready.",
       "worthALook": [],
+      "asks": [],
       "justIn": null,
       "reactionLine": null,
       "ai": {

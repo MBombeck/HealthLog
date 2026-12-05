@@ -46,6 +46,7 @@ import {
 } from "@/lib/query-keys/record-session-transition";
 import type { AccountAccess } from "@/lib/sharing/account-access-view";
 import { parseAccountAccess } from "@/lib/sharing/account-access-parse";
+import { readMeEmergency, type MeEmergency } from "@/lib/auth/me-emergency";
 
 /**
  * v1.36.0 — an account with no sharing at all. The shape `fetchMe` falls back
@@ -120,13 +121,13 @@ export interface AuthUser {
   onboarding?: OnboardingStateDto | null;
   /**
    * v1.18.6 — ISO timestamp of the one-time medical-disclaimer
-   * acknowledgment, or null when never acknowledged. The onboarding welcome
-   * step gates "Get started" on a non-null value for a fresh account.
-   * Optional in the type so a stale /me payload (older server image without
-   * the field) and existing test fixtures coerce to "never acknowledged"
-   * rather than failing the shape.
+   * acknowledgment, or null when never acknowledged; the welcome step gates
+   * "Get started" on it. Optional so an older payload and test fixtures
+   * coerce to "never acknowledged" rather than failing the shape.
    */
   disclaimerAcknowledgedAt?: string | null;
+  /** Second-factor policy: `grace` until `dueAt` shows the prompt; may be absent. */
+  mfaEnrollment?: { state: string; dueAt: string | null };
   /**
    * The disclaimer version that acknowledgment was given for. The welcome
    * gate compares it against the current `DISCLAIMER_VERSION` so a revised
@@ -172,11 +173,11 @@ export interface AuthUser {
    */
   medicineRegistry: MedicineRegistryChoice;
   /**
-   * #1113 — whether the sidebar and the More sheet show their counts. Off
-   * means no count and no `/api/nav/counts` read. Coerced to `true` (the
-   * default) against a stale /me payload.
+   * #1113 — whether the sidebar and the More sheet show their counts (off: no
+   * count, no `/api/nav/counts` read). `true` against a stale /me payload.
    */
   showNavCounts: boolean;
+  dismissedHints?: string[]; // closed hints, read via `useDismissedHints`
   /**
    * v1.4.47 — the signed-in person's own stored Coach opt-out. It is
    * the value the Activate-Coach switch and the module toggle edit, and
@@ -197,16 +198,16 @@ export interface AuthUser {
   /**
    * v1.7.0 — optional patient-identity fields used by the health-record
    * export (PDF cover + FHIR Patient). All optional; `insuranceNumber`
-   * is the German KVNR, decrypted server-side for the form prefill.
+   * is decrypted server-side for the form prefill.
    */
   fullName: string | null;
   insurerName: string | null;
-  /**
-   * v1.8.6 — optional German insurer institution number (IKNR, 9 digits).
-   * Surfaced on the FHIR `Coverage` resource's payor Organization.
-   */
+  /** German insurer institution number (IKNR) for the FHIR Coverage payor. */
   insurerIkNumber: string | null;
   insuranceNumber: string | null;
+  /** ISO 3166-1 alpha-2; DE for a number stored without one. */
+  insuranceNumberCountry: string | null;
+  insuranceGroupNumber: string | null;
   /**
    * Practice / clinic name from the last health-record export, so the export
    * panel opens pre-filled instead of asking for it again every month. The
@@ -278,6 +279,7 @@ export interface AuthUser {
    * against a payload that does not carry a well-formed block.
    */
   ai?: AiCapabilities | null;
+  emergencyCard?: MeEmergency | null;
   /**
    * v1.41 — the Coach's thinking depth, resolved on the server: the level a
    * turn runs at, the person's own pick, the highest option the operator
@@ -578,6 +580,7 @@ export function adoptMePayload(
       typeof data.ai.provider === "object"
         ? data.ai
         : null,
+    emergencyCard: readMeEmergency(data.emergencyCard),
     // v1.41 — an older server image publishes no reasoning block; null, which
     // the hook reads as "not available here".
     coachReasoning:

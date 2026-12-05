@@ -1,6 +1,7 @@
 "use client";
 
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { moodScaleColor } from "@/lib/mood/scale-color";
 
 /**
  * v1.8.5 — tag / trigger breakdown.
@@ -17,15 +18,6 @@ export interface MoodTagRow {
   tag: string;
   count: number;
   avgScore: number;
-}
-
-// v1.28.17 — semantic tokens, not raw `--dracula-*` primitives (see
-// mood-distribution-chart's `BAR_COLOR_BY_SCORE` for the same swap).
-function colorForScore(score: number): string {
-  if (score < 2) return "var(--destructive)";
-  if (score < 3) return "var(--warning)";
-  if (score < 3.5) return "var(--dracula-yellow)";
-  return "var(--success)";
 }
 
 export function MoodTagBreakdown({ tags }: { tags: MoodTagRow[] }) {
@@ -50,7 +42,7 @@ export function MoodTagBreakdown({ tags }: { tags: MoodTagRow[] }) {
               className="absolute inset-y-0 left-0 rounded-full"
               style={{
                 width: `${(row.count / maxCount) * 100}%`,
-                backgroundColor: colorForScore(row.avgScore),
+                backgroundColor: moodScaleColor(row.avgScore),
               }}
             />
           </div>
@@ -59,7 +51,7 @@ export function MoodTagBreakdown({ tags }: { tags: MoodTagRow[] }) {
           </span>
           <span
             className="w-10 shrink-0 text-right text-xs font-medium tabular-nums"
-            style={{ color: colorForScore(row.avgScore) }}
+            style={{ color: moodScaleColor(row.avgScore) }}
             title={t("insights.mood.tagAvgMood")}
           >
             {nf.number(row.avgScore, 1)}

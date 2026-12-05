@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * `<SettingsCardHeader>` — v1.4.33 IW4 polish primitive.
+ * `<SettingsCardHeader>` — v1.4.33 polish primitive.
  *
  * Every Settings card paints the same shape: a primary icon, a title,
  * an optional status surface (badge / pill / inline switch), and an
@@ -18,8 +18,9 @@
  *
  * The primitive consolidates the contract:
  *   - Icon left, title right of it (`gap-2` between them).
- *   - Optional status slot lives top-right; on `<sm` it falls below the
- *     title block so the action surface keeps its 44 px tap target.
+ *   - Optional status slot lives top-right at every width; a long title
+ *     wraps inside its own column beside it. A switch there stands alone:
+ *     its state is its own, no "On" / "Off" word beside it.
  *   - Description is muted text, sits below the title row.
  *
  * Call sites can still wire their own action surfaces inside the body
@@ -28,9 +29,20 @@
  */
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import type { LucideIcon } from "lucide-react";
 
+import { useSheetCardMode } from "@/components/settings/sheet-surface";
 import { cn } from "@/lib/utils";
+
+/**
+ * Loaded only by a card that has an `info`: every settings and admin card
+ * renders this header, and a static import put the popover runtime on the
+ * first load of every page that shows one, (i) or not.
+ */
+const InfoPopover = dynamic(() =>
+  import("@/components/ui/info-popover").then((mod) => mod.InfoPopover),
+);
 
 export interface SettingsCardHeaderProps {
   /** Lucide icon component; rendered as `text-muted-foreground h-5 w-5`.
@@ -55,14 +67,30 @@ export interface SettingsCardHeaderProps {
    *  broken. Multi-sentence prose goes in the body as
    *  `<p className="text-sm">` (foreground). */
   description?: React.ReactNode;
+  /**
+   * Optional explanation behind the (i) beside the title. For a card whose
+   * name does not say enough on its own but whose explanation is not a
+   * caution either: the sentence stays one tap away instead of standing as a
+   * grey line under every visit. A caution (data leaves the server,
+   * something is deleted) stays a `description`.
+   */
+  info?: React.ReactNode;
   /** Optional deep-link anchor: the header carries it as its `id` (with the
    *  shell's `scroll-mt-28`), so `/settings/<section>#<anchor>` lands on this
    *  card. The command palette links every card it lists this way; the
    *  anchors it relies on are pinned in `src/lib/command-palette/
    *  settings-cards.ts`. */
   anchor?: string;
+  /** Stable spotlight-tour anchor, rendered as `data-tour-id` on the header. */
+  tourId?: string;
   /** Optional right-aligned status surface — typically a badge. */
   status?: React.ReactNode;
+  /**
+   * The header of a `flush` card whose body is `SettingRows`: one 56 px row
+   * with the card's inset, the same height as the rows under it, title and
+   * status centred on it. Such a header carries no description.
+   */
+  rows?: boolean;
   /** Optional extra classes applied to the outer wrapper. */
   className?: string;
 }
@@ -73,41 +101,74 @@ export function SettingsCardHeader({
   titleId,
   titleAccessory,
   description,
+  info,
   status,
   anchor,
+  tourId,
+  rows = false,
   className,
 }: SettingsCardHeaderProps) {
+  // In an integration sheet the sheet's own title names the card it is about;
+  // a further card in the same sheet keeps its title as a subheading.
+  const sheetMode = useSheetCardMode();
+  if (sheetMode === "hide-header") return null;
+  if (sheetMode === "subheading") {
+    return (
+      <h3 id={titleId} className="text-sm font-medium">
+        {title}
+      </h3>
+    );
+  }
   return (
     <header
       id={anchor}
+      data-tour-id={tourId}
+      data-rows={rows ? "" : undefined}
       className={cn(
-        "flex items-start gap-2",
+        rows
+          ? "flex min-h-14 items-center gap-2 px-4 py-2 md:px-6"
+          : "flex items-start gap-2",
         anchor && "scroll-mt-28",
         className,
       )}
     >
       <Icon
-        className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0"
+        className={
+          rows
+            ? "text-muted-foreground h-5 w-5 shrink-0"
+            : "text-muted-foreground mt-0.5 h-5 w-5 shrink-0"
+        }
         aria-hidden="true"
       />
       {/* Title + description share one column to the RIGHT of the icon, so the
           description left-aligns with the title rather than slipping back under
           the icon gutter. */}
       <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+        {/* One row, never wrapping (UI standards §11): a long title wraps
+            inside its own column, the status stays at the top right beside
+            it instead of slipping under the title on a phone. */}
+        <div
+          className={
+            rows
+              ? "flex items-center justify-between gap-3"
+              : "flex items-start justify-between gap-3"
+          }
+        >
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <h2 id={titleId} className="text-lg font-semibold">
               {title}
             </h2>
+            {info ? (
+              <InfoPopover
+                content={info}
+                align="start"
+                triggerDataSlot="settings-card-info"
+              />
+            ) : null}
             {titleAccessory}
           </div>
           {status ? (
-            // `max-w-full` caps the slot at the row once it wraps under the
-            // title, so a status line longer than a phone row wraps inside
-            // the card instead of widening the page.
-            <div className="flex max-w-full shrink-0 items-center gap-2">
-              {status}
-            </div>
+            <div className="flex shrink-0 items-center gap-2">{status}</div>
           ) : null}
         </div>
         {/* One sentence, one text run. This slot deliberately carries no

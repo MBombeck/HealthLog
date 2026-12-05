@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Info, Leaf } from "lucide-react";
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
+import { InfoPopover } from "@/components/ui/info-popover";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TileHeader } from "@/components/insights/tile-header";
@@ -166,9 +166,11 @@ function UpperLimitNote({
  * Rows ONLY for codes with data in the last 30 days (catalog order),
  * each carrying a latest-day total + a muted "N of 30 days · ref X
  * (authority)" meta line — reference omitted when the profile has no sex on
- * file. A muted footer counts "M of N tracked"; zero rows collapse the
- * card to a single honest `EmptyState`, never a column of empty rows. No
- * sparkline in slice 1 — sparse series make sparklines lie.
+ * file. A muted footer counts "M of N tracked"; with zero rows the card
+ * renders nothing, like its sibling cards (the page owns the one empty state
+ * for a record without any nutrient data). What a day total is, and how
+ * several sources make one, sits behind the (i) in the header. No sparkline
+ * in slice 1 — sparse series make sparklines lie.
  */
 export function MicronutrientsCard() {
   const { t } = useTranslations();
@@ -176,10 +178,9 @@ export function MicronutrientsCard() {
   const { user } = useAuth();
   const sex = binaryReferenceSex(user?.gender);
 
-  // A failed read left `data` undefined, `rows` empty, and the card rendered
-  // its "no micronutrient data" EmptyState — the same output as an account that
-  // genuinely logs no nutrients. The sibling hydration card already routes
-  // through QueryErrorCard; this one now matches it.
+  // A failed read leaves `data` undefined and `rows` empty, the same as an
+  // account that logs no micronutrients; the error branch has to win over the
+  // empty one, or a failed read would make the card vanish silently.
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: queryKeys.nutrientIntake(WINDOW_DAYS),
     queryFn: () =>
@@ -192,10 +193,21 @@ export function MicronutrientsCard() {
       MICRONUTRIENT_GROUPS.includes(NUTRIENT_CATALOG[row.nutrient].group),
   );
 
+  if (!isError && !isLoading && rows.length === 0) return null;
+
   return (
     <Card data-slot="nutrients-micronutrients-card">
       <CardHeader>
-        <TileHeader icon={Leaf} title={t("nutrients.micronutrients.title")} />
+        <TileHeader
+          icon={Leaf}
+          title={t("nutrients.micronutrients.title")}
+          right={
+            <InfoPopover
+              content={t("nutrients.micronutrients.info")}
+              triggerDataSlot="nutrients-micronutrients-info"
+            />
+          }
+        />
       </CardHeader>
       <CardContent className="space-y-3">
         {isError ? (
@@ -212,12 +224,6 @@ export function MicronutrientsCard() {
             <Skeleton className="h-9 w-full rounded-md" />
             <Skeleton className="h-9 w-full rounded-md" />
           </div>
-        ) : rows.length === 0 ? (
-          <EmptyState
-            icon={<Leaf className="size-6" />}
-            title={t("nutrients.micronutrients.emptyTitle")}
-            size="compact"
-          />
         ) : (
           <>
             {MICRONUTRIENT_GROUPS.map((group) => {
@@ -237,7 +243,7 @@ export function MicronutrientsCard() {
                 >
                   <h3
                     id={labelId}
-                    className="text-muted-foreground text-xs font-medium tracking-wide uppercase"
+                    className="text-muted-foreground text-xs font-medium"
                   >
                     {t(`nutrients.micronutrients.groups.${group}`)}
                   </h3>
@@ -307,9 +313,6 @@ export function MicronutrientsCard() {
             </p>
           </>
         )}
-        <p className="text-muted-foreground text-sm">
-          {t("nutrients.sparseNote")}
-        </p>
       </CardContent>
     </Card>
   );

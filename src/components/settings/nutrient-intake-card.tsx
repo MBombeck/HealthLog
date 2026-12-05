@@ -16,12 +16,13 @@
  * centralized factory.
  */
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { Leaf } from "lucide-react";
 
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SettingLinkRow } from "@/components/ui/setting-link-row";
+import { SettingRows } from "@/components/ui/setting-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
@@ -74,13 +75,7 @@ export function NutrientIntakeCard() {
         anchor="nutrient-intake"
         icon={Leaf}
         title={t("settings.sections.sources.nutrients.title")}
-        description={t("settings.sections.sources.nutrients.description", {
-          days: WINDOW_DAYS,
-        })}
       />
-      <p className="text-sm">
-        {t("settings.sections.sources.nutrients.detail")}
-      </p>
       {overview.isLoading ? (
         <div className="space-y-1" aria-hidden="true">
           <Skeleton className="h-9 w-full rounded-md" />
@@ -90,16 +85,15 @@ export function NutrientIntakeCard() {
       ) : rows.length === 0 ? (
         <EmptyState
           variant="plain"
-          size="compact"
           title={t("settings.sections.sources.nutrients.empty")}
         />
       ) : (
-        <ul className="divide-border divide-y rounded-md border" role="list">
+        <ul className="divide-border/70 divide-y" role="list">
           {rows.map((row) => (
             <li
               key={row.nutrient}
               data-slot="nutrient-intake-row"
-              className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 p-2"
+              className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-2"
             >
               <span className="text-sm">
                 {t(`nutrients.names.${row.nutrient}`)}
@@ -120,16 +114,13 @@ export function NutrientIntakeCard() {
           ))}
         </ul>
       )}
-      <p className="text-muted-foreground text-xs">
-        {t("settings.sections.sources.nutrients.moduleHint")}{" "}
-        <Link
+      <SettingRows className="border-t">
+        <SettingLinkRow
           href="/settings/modules"
-          className="text-primary underline underline-offset-2"
+          label={t("settings.sections.sources.nutrients.moduleHintLink")}
           data-slot="nutrient-intake-modules-link"
-        >
-          {t("settings.sections.sources.nutrients.moduleHintLink")}
-        </Link>
-      </p>
+        />
+      </SettingRows>
     </SettingsCard>
   );
 }

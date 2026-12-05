@@ -57,7 +57,7 @@ const FACTORY = "lib/query-keys/index.ts";
  * allowlisted below with the reason).
  */
 const INVALIDATION =
-  /invalidateKeys\(\s*[^,]+,\s*\[?\s*(?:\.\.\.)?\s*(?:medicationDependentKeys|measurementDependentKeys|moodDependentKeys|cycleDependentKeys|encounterDependentKeys|vaccinationDependentKeys|illnessDependentKeys|workoutDependentKeys)\b/g;
+  /invalidateKeys\(\s*[^,]+,\s*\[?\s*(?:\.\.\.)?\s*(?:medicationDependentKeys|measurementDependentKeys|moodDependentKeys|cycleDependentKeys|cycleDayWriteKeys|encounterDependentKeys|vaccinationDependentKeys|illnessDependentKeys|workoutDependentKeys)\b/g;
 // Match the CALL form only (open paren), never the bare import specifier —
 // otherwise the `import { refetchInactiveDailyReads }` line would inflate the
 // count and let a file drop one paired call while still "passing".
@@ -129,7 +129,7 @@ const NO_REFETCH_ALLOWLIST = [
   "components/settings/integrations/integration-actions.tsx",
   "components/settings/integrations/nightscout-card.tsx",
   "components/settings/integrations/oauth-integration-card.tsx",
-  // Cycle writes: `cycleDependentKeys` carries no daily-read key and neither
+  // Cycle writes: `cycleDependentKeys` / `cycleDayWriteKeys` carry no daily-read key and neither
   // the dashboard snapshot nor the Today digest reads cycle rows today, so
   // the forced refetch would be a no-op round-trip. The bundle is in the
   // matcher so the day a daily-read key joins it, these sites surface here
@@ -146,12 +146,11 @@ const DIRECT_NO_REFETCH_ALLOWLIST = [
   // integration cards in the bundle allowlist: the user is configuring, not
   // acting on the hero; poll/focus convergence is intended.
   "components/settings/integrations/google-health-card.tsx",
-  // The check-in card and the priority-item dismissal both render INSIDE the
-  // Today digest, so the digest query is mounted and the default
+  // The coach check-in and the dashboard's ask card both act INSIDE the
+  // Today digest's own rows, so the digest query is mounted and the default
   // `refetchType: "active"` refetches it immediately — the inactive arm has
   // nothing to cover.
-  "hooks/use-coach-checkin.ts",
-  "hooks/use-priority-item-dismiss.ts",
+  "components/dashboard/today-asks.tsx",
 ].sort();
 
 describe("daily-reads refetch guard", () => {

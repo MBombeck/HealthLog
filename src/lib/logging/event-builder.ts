@@ -6,6 +6,7 @@ import { getDeployContext } from "./config";
 import { redactOptional, redactSecrets } from "./redact";
 import {
   isHealthClassificationKey,
+  isHealthStateCodeKey,
   redactHealthClassifications,
 } from "@/lib/observability/redact-payload";
 
@@ -82,7 +83,7 @@ export class WideEventBuilder {
 
   setHttp(http: WideEvent["http"]): this {
     if (http) {
-      // Fix-J (v1.4.25 W21): the Withings webhook ships its shared
+      // Fix-J: the Withings webhook ships its shared
       // secret as a path segment, so `path` and `route` carry the
       // secret unless we scrub on the way in. `redactSecrets` is the
       // single egress-redaction surface (see redact.ts for the rules
@@ -268,11 +269,14 @@ export class WideEventBuilder {
     // gateway that echoes the offending request put prompt content and
     // non-standard credentials into the logs. Scrub every string, at any depth.
     // A health classification (illness type, allergy category, mood, ...)
-    // never leaves either; see `HEALTH_CLASSIFICATION_KEY_PATTERNS`.
+    // never leaves either; see `HEALTH_CLASSIFICATION_KEY_PATTERNS`. Nor does
+    // a health state coded as a number (a rank, a score, a band), whatever its
+    // type; see `HEALTH_STATE_CODE_KEY_PATTERNS`.
     const unclassified =
-      isHealthClassificationKey(key) &&
-      value !== null &&
-      (typeof value === "string" || typeof value === "object")
+      (isHealthClassificationKey(key) &&
+        value !== null &&
+        (typeof value === "string" || typeof value === "object")) ||
+      isHealthStateCodeKey(key)
         ? "[redacted]"
         : redactHealthClassifications(value);
     this.event.meta[key] = redactDeep(unclassified);
@@ -351,6 +355,11 @@ export class WideEventBuilder {
   /** The HTTP method of the current request, if one was attached. */
   getHttpMethod(): string | undefined {
     return this.event.http?.method;
+  }
+
+  /** The path of the current request, if one was attached. */
+  getHttpPath(): string | undefined {
+    return this.event.http?.path;
   }
 
   /**

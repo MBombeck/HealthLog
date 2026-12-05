@@ -51,7 +51,7 @@ export function SecuritySection() {
     passkeys.length === 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {showNudge && <PasskeyUpgradeNudge />}
 
       {isLoading || !status ? (

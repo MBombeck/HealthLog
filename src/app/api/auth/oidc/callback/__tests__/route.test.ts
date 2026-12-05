@@ -1,6 +1,27 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 
+// The browser proved the setup token unless a case says otherwise; the
+// first-account rule itself is pinned in the register route's tests.
+const setupProof = vi.hoisted(() => ({ proven: true }));
+vi.mock("@/lib/auth/setup-token", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth/setup-token")>()),
+  isProven: vi.fn(async () => setupProof.proven),
+}));
+
+// The request-scoped cookie store, for the helpers that write through it
+// (the setup proof is spent there once the first account exists).
+const cookieStore = vi.hoisted(() => ({
+  get: vi.fn((): undefined => undefined),
+  set: vi.fn(),
+  delete: vi.fn(),
+}));
+vi.mock("next/headers", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/headers")>()),
+  cookies: vi.fn(async () => cookieStore),
+  headers: vi.fn(async () => new Headers()),
+}));
+
 vi.mock("@/lib/api-handler", () => ({
   apiHandler: <T extends (...args: unknown[]) => unknown>(fn: T) => fn,
 }));
@@ -31,7 +52,7 @@ vi.mock("@/lib/db", () => ({
       create: vi.fn(),
       update: vi.fn(),
     },
-    appSettings: { findUnique: vi.fn() },
+    appSettings: { findUnique: vi.fn(), upsert: vi.fn() },
     webauthnMfaCredential: { count: vi.fn() },
     // v1.28.48 — the first-admin provision count+insert now runs inside a
     // transaction-scoped advisory lock. Default `$transaction` to run the
@@ -93,6 +114,7 @@ import { checkAuthSurfaceRateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/db";
 import { findUserIdByEmail } from "@/lib/auth/identity-lookup";
 import { auditLog } from "@/lib/auth/audit";
+import { SETUP_PROOF_COOKIE } from "@/lib/auth/setup-token";
 import {
   createSession,
   validateSessionFromCookieValue,
@@ -496,8 +518,13 @@ describe("GET /api/auth/oidc/callback", () => {
     vi.mocked(prisma.appSettings.findUnique).mockResolvedValue({
       registrationEnabled: true,
     } as never);
+    // No account yet, so the one created is the first: the admin.
     vi.mocked(prisma.user.create).mockResolvedValue(
-      userRow({ id: "user-new", onboardingCompletedAt: null }) as never,
+      userRow({
+        id: "user-new",
+        role: "ADMIN",
+        onboardingCompletedAt: null,
+      }) as never,
     );
 
     await GET(validRequest());
@@ -509,6 +536,33 @@ describe("GET /api/auth/oidc/callback", () => {
     expect(
       vi.mocked(prisma.$queryRaw).mock.invocationCallOrder[0],
     ).toBeLessThan(vi.mocked(prisma.user.create).mock.invocationCallOrder[0]);
+    // As the password registration does: the setup proof is spent and the
+    // claim audited once the first account exists.
+    expect(auditLog).toHaveBeenCalledWith(
+      "auth.setup.claimed",
+      expect.objectContaining({ userId: "user-new" }),
+    );
+    expect(cookieStore.delete).toHaveBeenCalledWith(SETUP_PROOF_COOKIE);
+  });
+
+  it("refuses the first account to a browser that did not prove the setup token", async () => {
+    setupProof.proven = false;
+    mockIdentity({
+      sub: "sub-unproven",
+      email: "first@example.com",
+      emailVerified: true,
+    });
+    mockUserLookups({ byIdentity: null, byEmail: null });
+    vi.mocked(prisma.user.count).mockResolvedValue(0);
+    // No settings row: registration is open, as on a fresh instance.
+    vi.mocked(prisma.appSettings.findUnique).mockResolvedValue(null);
+
+    const res = await GET(validRequest());
+    setupProof.proven = true;
+
+    expect(prisma.user.create).not.toHaveBeenCalled();
+    expect(createSession).not.toHaveBeenCalled();
+    expect(res.headers.get("location")).toContain("error=oidc_setup_required");
   });
 
   it("refuses to auto-provision when registration is closed", async () => {

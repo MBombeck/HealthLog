@@ -29,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SettingRow } from "@/components/ui/setting-row";
 import {
   ShareDocumentPicker,
   type PickedDocument,
@@ -338,9 +339,6 @@ export function ShareLinkCreateForm({
                   setRangeDays(Math.max(1, Number(e.target.value) || 1))
                 }
               />
-              <p className="text-muted-foreground text-xs">
-                {t("settings.sharing.rangeHint")}
-              </p>
             </div>
           ) : null}
           <div className="space-y-1.5">
@@ -389,31 +387,27 @@ export function ShareLinkCreateForm({
         ) : null}
 
         {/* ── Attach documents ─────────────────────────────────────── */}
-        <div className="border-border space-y-2 rounded-lg border p-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <Label className="text-sm font-medium">
-                {t("settings.sharing.attachTitle")}
-              </Label>
-              <p className="text-muted-foreground text-xs">
-                {t("settings.sharing.attachCount", {
-                  count: selectedDocs.length,
-                  max: MAX_DOCUMENTS,
-                })}
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="min-h-11 shrink-0 sm:min-h-9"
-              onClick={() => setPickerOpen(true)}
-              data-testid="share-attach-open"
-            >
-              <FileText className="mr-1.5 h-3.5 w-3.5" />
-              {t("settings.sharing.attachButton")}
-            </Button>
-          </div>
+        <div className="space-y-2">
+          <SettingRow
+            label={t("settings.sharing.attachTitle")}
+            meta={t("settings.sharing.attachCount", {
+              count: selectedDocs.length,
+              max: MAX_DOCUMENTS,
+            })}
+            trailing={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="shrink-0"
+                onClick={() => setPickerOpen(true)}
+                data-testid="share-attach-open"
+              >
+                <FileText className="mr-1.5 h-3.5 w-3.5" />
+                {t("settings.sharing.attachButton")}
+              </Button>
+            }
+          />
 
           {selectedDocs.length > 0 ? (
             <ul
@@ -522,7 +516,7 @@ export function ShareLinkCreateForm({
               so the code stays scannable in the dark theme too. */}
           {qrDataUrl && (
             <div
-              className="border-border bg-background flex flex-col items-center gap-2 rounded-lg border p-4 text-center"
+              className="flex flex-col items-center gap-2 text-center"
               data-testid="share-qr-block"
             >
               <div className="flex items-center gap-1.5">
@@ -540,9 +534,6 @@ export function ShareLinkCreateForm({
                 height={512}
                 className="h-auto w-full max-w-[15rem] rounded-md border bg-white p-2 sm:max-w-[13rem]"
               />
-              <p className="text-muted-foreground max-w-xs text-xs">
-                {t("settings.sharing.qrScanHint")}
-              </p>
             </div>
           )}
 
@@ -559,7 +550,7 @@ export function ShareLinkCreateForm({
                 type="button"
                 variant="outline"
                 size="icon"
-                className="min-h-11 min-w-11 shrink-0 sm:h-9 sm:w-9"
+                className="shrink-0"
                 onClick={() => copyValue(created.shareUrl, "link")}
                 aria-label={t("settings.sharing.copyLink")}
               >
@@ -590,7 +581,7 @@ export function ShareLinkCreateForm({
                 type="button"
                 variant="outline"
                 size="icon"
-                className="min-h-11 min-w-11 shrink-0 sm:h-9 sm:w-9"
+                className="shrink-0"
                 onClick={() => copyValue(created.passphrase, "passphrase")}
                 aria-label={t("settings.sharing.copyPassphrase")}
               >
@@ -602,9 +593,6 @@ export function ShareLinkCreateForm({
                 {t("settings.sharing.copied")}
               </p>
             )}
-            <p className="text-muted-foreground text-xs">
-              {t("settings.sharing.passphraseHint")}
-            </p>
           </div>
         </div>
       )}

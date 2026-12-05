@@ -9,7 +9,7 @@ import {
  * v1.4.19 — Settings consistency snapshot at Pixel-5 (393 CSS px).
  * v1.4.27 — input height floor lifted from 36 px (`h-9`) to 40 px
  * (`h-10`) on `Input`, `Select` trigger, and the native `<select>`
- * primitives per the WCAG 2.5.5 tap-target sweep (MB2). The
+ * primitives per the WCAG 2.5.5 tap-target sweep. The
  * Dashboard Compare-to trigger followed the same path.
  * v1.4.34.5 — mobile input floor lifted again from 40 px (`h-10`) to
  * 44 px (`h-11`) to clear the WCAG 2.5.5 touch-target minimum on
@@ -24,7 +24,7 @@ import {
  *   - Title + action rows use `flex-col` on `<sm` and `flex-row` on
  *     `>=sm` so the action button stacks below on mobile.
  *   - Sprache pairs with date-of-birth in a single `sm:grid-cols-2`
- *     row at the bottom of the Profile card (v1.4.27 R1 audit).
+ *     row at the bottom of the Profile card.
  *   - Card-internal spacing standardised on `space-y-4`.
  *
  * This spec captures the post-fix invariants. It is mobile-only — the
@@ -56,9 +56,17 @@ test.describe("Settings mobile consistency (Pixel 5)", () => {
             // overlay sits inside the wrapper's border (≈42px). Measure the
             // wrapper for any input inside one so the target-size reflects the
             // real affordance, not the inner content box.
-            const wrapper = el.closest(
-              '[data-slot="date-field"],[data-slot="date-time-field"]',
-            );
+            // A select that is a row's value (`RowValueSelect`) is frameless
+            // and 36 px inside a 56 px row; the row is what the finger meets,
+            // so the row is measured and has to reach the 44 px floor.
+            const row = el.closest('[data-slot="row-value"]')
+              ? el.closest("[data-setting-row]")
+              : null;
+            const wrapper =
+              row ??
+              el.closest(
+                '[data-slot="date-field"],[data-slot="date-time-field"]',
+              );
             const measured = wrapper ?? el;
             const rect = measured.getBoundingClientRect();
             const style = getComputedStyle(el);
@@ -67,6 +75,7 @@ test.describe("Settings mobile consistency (Pixel 5)", () => {
               tag: el.tagName,
               type: el.getAttribute("type") || "",
               height: Math.round(rect.height),
+              inRow: row !== null,
               width: Math.round(rect.width),
               hidden:
                 el.classList.contains("sr-only") ||
@@ -89,7 +98,9 @@ test.describe("Settings mobile consistency (Pixel 5)", () => {
 
     expect(formInputs.length).toBeGreaterThan(0);
     for (const inp of formInputs) {
-      expect.soft(inp.height, `${inp.tag}#${inp.id} (${inp.type})`).toBe(44);
+      const label = `${inp.tag}#${inp.id} (${inp.type})`;
+      if (inp.inRow) expect.soft(inp.height, label).toBeGreaterThanOrEqual(44);
+      else expect.soft(inp.height, label).toBe(44);
     }
   });
 

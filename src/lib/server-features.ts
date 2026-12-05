@@ -34,6 +34,49 @@ export const SERVER_FEATURES = [
   "medication.intake-reopened",
   "push.relay-operator-decision",
   "measurement.stats-computed-at",
+  "push.live-activity-start-id",
+  "documents.lab-values-extract",
+  "documents.server-ocr",
+  "care.treatment-series",
+  "sleep.night-overlays",
+  "profile.emergency-card-apple-wallet",
+  "profile.emergency-card-apple-wallet-state",
+  "profile.emergency-card-wallet-ready-push",
+  "notifications.sync-stalled",
+  "insights.same-time-daily-total",
+  "push.live-activity-token-state",
+  "insights.chart-context",
+  "daily.morning",
+  "measurements.series-kinds",
+  "devices.ignored-fields",
+  "insights.briefing-glucose",
+  "medication.side-effect-headache",
+  "medication.low-stock-trigger",
+  "medication.intake-backfill",
+  "insights.score-origin",
+  "integrations.overview",
+  "medication.efficacy-result",
+  "account.dismissed-hints",
+  "daily.asks",
+  "daily.asks-compact",
+  "setup.resolved-state",
+  "daily.scores-short-labels",
+  "daily.asks-source-stalled",
+  "insights.scores-short-labels",
+  "profile.insurance-number-country",
+  "dashboard.tile-comparison-bands",
+  "dashboard.default-six-tiles",
+  "health-connect.sync",
+  "daily.ask-emergency-wallet",
+  "records.imaging",
+  "nutrition.meals",
+  "workouts.list-vocabulary",
+  "activity.calendar-change",
+  "settings.workouts-summary-layout",
+  "records.date-only-input",
+  "dashboard.hero-item-kinds-declared",
+  "insights.score-detail-v2",
+  "seizures.event-read",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -77,7 +120,7 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
   "push.healthkit-catch-up":
     "A device with a push key whose app registered in the last three days gets a sealed silent HEALTHKIT_CATCH_UP (d.requestedAt) when the account's Apple Health upload is six hours behind; at most three a day, four hours apart.",
   "push.security-alert-relay":
-    "SECURITY_ALERT (new sign-in, passkey added or removed, token revoked, refresh-token reuse, a device taken over by another account) reaches sealed and relay-bound devices with ui.level time-sensitive and d.securityKind.",
+    "SECURITY_ALERT (new sign-in, passkey added or removed, token revoked, refresh-token reuse, a device taken over by another account, a second factor due by a date) reaches sealed and relay-bound devices with ui.level time-sensitive and d.securityKind.",
   "push.live-activity-relay":
     "POST /api/devices takes liveActivityConsent (hl-la-consent-v1), liveActivityWithdraw (hl-la-withdraw-v1), liveActivityStart (push-to-start token with hl-la-start-v1) and liveActivityTokens[].relayStart; the server starts medication Live Activities over the relay and updates only those registered with relayStart, with the closed content state, while push.relay.liveActivity lists start and update (operator switch PUSH_RELAY_LIVE_ACTIVITY, off by default).",
   "push.live-activity-started":
@@ -94,4 +137,90 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "/api/auth/me carries push.relay.operatorDecision (undecided | on | off) and push.relay.canDecide; an admin answers the one-time relay question in the web admin (POST /api/admin/push-relay/decision is cookie-only).",
   "measurement.stats-computed-at":
     "POST /api/measurements/batch accepts an optional computedAt (ISO 8601) on stats: rows; a write older than the stored one answers skipped with reason stale, and without computedAt the last write wins.",
+  "push.live-activity-start-id":
+    "POST /api/devices takes liveActivityTokens[].startId, the s attribute of a relay-started HealthLogDoseAttributes Activity, and names its dose from that start; push.device.liveActivityStarts, always present (empty when none runs), lists every start that may still run by id with startedAt and state (pending from the moment the server records it, accepted once the relay took it; a refused or dropped start leaves it), and liveActivityStarted, when not null, is one of its entries; once a device reports one, it may run one relay-started Activity per dose (at most four Activities in all), and a new start ends no other.",
+  "documents.lab-values-extract":
+    "POST /api/documents/inbound/{id}/lab-values reads a stored lab report's values by rule, with no model and no AI capability, and stages them as PENDING OBSERVATION facts for the same review the AI extraction fills; a row the reader is unsure about carries needsReview.",
+  "documents.server-ocr":
+    "The server reads a scanned PDF or a photo by OCR when it indexes the document, in every app language, so its text is searchable and the model-free lab reader can read it; contentIndexSource is local-ocr, and a failed OCR run sets lastIndexOutcome ocr-failed.",
+  "care.treatment-series":
+    "GET/POST /api/treatment-series, GET/PATCH/DELETE /api/treatment-series/{id} and POST /api/treatment-series/{id}/restore group visits into treatment series (plannedSessions, validUntil, prescriber, performer, episode; a visit joins one through seriesId on POST /api/encounters), and the owner is reminded once before a series with sessions left runs out.",
+  "sleep.night-overlays":
+    "GET /api/sleep/night carries overlays (SleepNightOverlays: night metrics resolved and bucketed on the server, drawn as given over the main night's timeline; null without a main night or for a reconstructed one), and the sleepNight chart slot of the dashboard preferences stores overlayLines (at most two).",
+  "profile.emergency-card-apple-wallet":
+    "GET /api/emergency-card/wallet/apple (also emergencyCard.wallet.apple on /api/auth/me) says whether an Apple Wallet pass of the emergency card can be made, who signs it and the pass it has; GET /api/emergency-card/wallet/apple/pass serves the signed .pkpass to a cookie or a full-access token, and an installed pass is kept current. Making and withdrawing the pass are cookie-only.",
+  "profile.emergency-card-apple-wallet-state":
+    "emergencyCard.wallet.apple carries state (available | relay_off | relay_not_ready | not_configured | no_https_origin | api_disabled | not_allowed), relayAction (enable | ask_admin, only with relay_off, by the caller's own role) and relayHintDismissed; POST /api/emergency-card/wallet/apple/relay-hint records the caller's no. A server that signs with its own WALLET_APPLE_* never reads relay_off.",
+  "profile.emergency-card-wallet-ready-push":
+    "EMERGENCY_CARD_WALLET_READY is a notification event (default on): once per Wallet pass, at most twice per person, while the pass is live, emergencyCard.wallet.apple.state is available, no device registered the pass and the card shows something; never for a managed profile. Its category is the event name and its tap opens the add-pass sheet (web: /emergency-card#wallet). POST /api/emergency-card/wallet/apple/ready-push/dismiss records the person's no, per person, and it is never sent again; a tap that finds the pass no longer available is not a no.",
+  "notifications.sync-stalled":
+    "SYNC_STALLED is a notification category (default on, toggled per channel in the notification preferences): once per stall and in daytime, the owner is told that a daily source went quiet, among them an iPhone whose Apple Health upload stopped and, since v1.50.0, an Android device whose HealthLog Sync upload stopped; GET /api/integrations/healthkit carries quietDevices (model, quietSince). The push names the source as a connection key (apple-health, garmin, google-health, health-connect-app, nightscout, oura, polar, whoop, withings), and its deep link is always /settings/integrations#<source>, the source's card on the integrations page: a direct push carries it as url, a relay push carries only d.source and the client builds the same path.",
+  "insights.same-time-daily-total":
+    "SAME_TIME_BASELINE on GET /api/insights/derived carries mode: hourly is the hour-by-hour comparison, daily_total compares today's running total from a once-a-day source with the usual full day (dayRangeReached not_yet, within or above; gated reasons learning_usual_total and no_total_today).",
+  "push.live-activity-token-state":
+    "push.device on /api/auth/me and in the POST /api/devices answer carries liveActivityStartToken (the server holds a push-to-start token the relay still takes) and liveActivityPushToken (it holds the legacy Live Activity push token of the direct path), booleans only, so the app re-sends a token only when the server lacks it.",
+  "insights.chart-context":
+    "GET /api/insights/context returns the marks a metric chart draws: medications[] (start, stop, doseChange, pause, resume with date, name, dose, estimated, href), illnesses[] (acute episodes, start, end, label, href) and cyclePhases[] (phase, start, end inclusive), read from the timeline lanes, each empty when its module is off or its section not shared; optional from/to cut the window.",
+  "account.dismissed-hints":
+    "GET /api/auth/me carries dismissedHints, the ids of the one-time hints the account has closed (a family such as timeline-readiness, or family.member such as i18n-banner.fr); PATCH /api/auth/me/dismissed-hints with dismiss and/or restore changes it and answers the stored list. Restoring a family restores its members. Show a hint only while neither its id nor its family is listed.",
+  "daily.morning":
+    "GET /api/daily/morning returns the morning read: lead (rank 0 to 10, key, one sentence, language) chosen by fixed rules from the day's own readings, cards night and today_different with ring (score and band null unless fresh, asOfDay), up to three lines and sourceValues (device scores under the vendor's name and scale, no band), and scores.sleep / scores.readiness (ring, one line, href; null when the record has no such score) for the start page's score tiles beside DailyDigest.score.",
+  "measurements.series-kinds":
+    "GET /api/measurements/series takes kinds=a,b,c (at most 8, each once, the same days) in place of kind and answers { series: [...] }, one single-kind answer per kind in the order asked; kind alone keeps the single answer.",
+  "devices.ignored-fields":
+    "The POST /api/devices answer carries ignored: [{ field, code }] when it left an optional Live Activity field out instead of failing the registration: field is liveActivityPushToken, liveActivityStart, liveActivityTokens or liveActivityTokens[<index>]; code is devices.register.invalid_field for the shape, else the devices.push.<reason> a push-to-start statement was refused for. Absent when nothing was left out.",
+  "insights.briefing-glucose":
+    "The daily briefing's signalsOfDay and keyFindings rows may carry sourceMetric glucose (blood glucose), its figures and delta in the reader's glucose unit; before it the server dropped every such row.",
+  "medication.side-effect-headache":
+    "Medication side effects take entry HEADACHE (category COGNITIVE) on POST /api/medications/{id}/side-effects, and the list and the backup carry it.",
+  "medication.low-stock-trigger":
+    "GET /api/medications and GET /api/medications/{id} (and the create and edit answers) carry lowStockTriggerDays: max(lowStockRunwayDays, reorderLeadDays + one dose-interval) with the medication's own lead over the account default, null when the alert is off or nothing is consumed on a cadence; a row is low on stock when runwayDays <= lowStockTriggerDays.",
+  "medication.intake-backfill":
+    "GET /api/medications/{id}/intake/backfill?from=&to= (local days YYYY-MM-DD, at most 90, ending by today) lists the open scheduled doses of the range, resolved on the server (count, stockUnits, slots[] with slotInstant and dayKey); POST with { from, to } records each as taken at its slot time, stock used once per dose, nothing twice on a repeat, no per-dose push.",
+  "insights.score-origin":
+    "RECOVERY_SCORE, STRESS_SCORE and STRAIN_SCORE values on GET /api/insights/derived carry origin (estimate | device | computed) and deviceSource (the measurement source of a device value, else null); the health score composite carries weights (one { id, weight } per counted pillar, summing to 1) and each snapshot healthScore.pillars row its weight (null when it did not count); every scored pillar carries its own band (green | yellow | red), resolved on the server: value.band on the score report's pillars (/api/analytics) and band on each snapshot healthScore.pillars row (null when it did not count).",
+  "medication.efficacy-result":
+    "GET /api/medications/{id}/efficacy carries targets[].result: { direction (lower | higher | unchanged | null), text }, the before/after comparison in one sentence in the reader's language.",
+  "daily.asks":
+    "GET /api/daily/digest carries asks: every row the start page asks today, often none (kind, tier safety | decision | due, itemKey, title, body, subject, exactly two actions with the primary first, learnMore), ranked on the server, never capped or folded; render as delivered, no card when empty. Later is dose.snooze:<medicationId> on a dose and ask.later:<dismissKey> on other reminders; the admin rows (push_relay, server_setup) come only to a browser session.",
+  "daily.asks-compact":
+    "DailyAsk.title is the thing asked about (a medication's name, a check-up, who a visit is with, a source, the plan) and DailyAsk.body its state in a few words (Overdue 8:00 AM; Visit tomorrow; Disconnected): a server-worded title at most 14 characters and a state at most 16 in every language, one line each beside the icon and the button pair on a 360 px phone; learnMore is always null. The web renders each ask as one list row: icon, title over the state line, Later and the primary at the row's end. A consent row (kind push_relay, CONSENT_ASK_KINDS) carries exactly No and Yes and is never set aside.",
+  "integrations.overview":
+    "GET /api/integrations/overview returns one row per data source and delivery channel: key, group (source | channel), setUp, status (active | error | off, null when not set up), reason (a connection-health reason, or not_connected | paused | switched_off | auto_disabled | sending_paused | delivery_failing), lastAt, offered and setupNote (own_credentials | null). Render status as it comes.",
+  "setup.resolved-state":
+    "GET /api/setup resolves where the person setup stands (status, currentStep, the pinned segments with their screens and statuses) and the setup rows (tasks: id, status todo | done | declined | warning, value, deadline with deadlineDate and deadlineTimeZone in the profile zone, count), firstRunOwed (the first-run gate), and the card's shown and dismissed state; PATCH /api/setup takes cardDismissed. PATCH /api/onboarding/answers confirms the flow itself once nothing is owed (confirm takes managedRecordId) and merges sources additively. Ids are closed lists; skip an unknown one. instance is null on a Bearer token.",
+  "daily.scores-short-labels":
+    "Each start-page score carries shortLabel, its short name for a tile from the score registry, worded in the response language: GET /api/daily/morning scores.sleep and scores.readiness, and GET /api/daily/digest score (the Health score). Render it as is; the web shows the same words.",
+  "daily.asks-source-stalled":
+    "GET /api/daily/digest asks may carry kind source_stalled (tier due, itemKey source_stalled:<source>): one per source that the SYNC_STALLED rule holds quiet now, never for a source with an error_reauth ask, never when its only module is off, and only while the sync category (sync_issue) is on. title is the provider's name, body the local days since its last delivery (3 days quiet), actions Open (sync.reconnect with href /settings/integrations#<source>, the source's card) and Later (ask.later:<dismissKey>).",
+  "insights.scores-short-labels":
+    "Every score payload carries shortLabel, the score's short name for a tile from the glossary's short form through the score registry, worded in the response language: GET /api/insights/derived and each GET /api/insights/derived/batch entry (null for a metric that is no HealthLog score), GET /api/insights/score-history, healthScore on GET /api/analytics, and on GET /api/dashboard/snapshot healthScore and each scoreRings entry (null on MED_COMPLIANCE). Render it as given, never a short name of the client's own.",
+  "profile.insurance-number-country":
+    "The profile (GET/PATCH /api/user/profile, PUT /api/auth/profile, GET /api/auth/me) carries insuranceNumberCountry (ISO 3166-1 alpha-2; a number stored without one is DE) and insuranceGroupNumber (US only, else null); GET /api/user/profile also carries insuranceNumberDisplay, the number in its country's form. insuranceNumber is checked under its country: DE KVNR, AT SVNR, CH AHV number, NL BSN and FR NIR by check digit, every other country 3 to 30 letters, digits, spaces, hyphens or dots as entered. A refused value comes back in rejectedFields with code invalid_kvnr, invalid_svnr, invalid_ahv, invalid_bsn, invalid_nir or invalid_member_id; a country change the stored number would fail is refused on insuranceNumberCountry. The FHIR Patient identifier uses the country's national system where one is verified, else type MB with no system, and a US group number rides Coverage.class (group).",
+  "dashboard.tile-comparison-bands":
+    "GET /api/dashboard/snapshot carries tiles.comparison: per ranged tile (weight, bp, pulse when it shows the resting heart rate) avg7 and avg30 as { band: good | fair | low | null, side: above | below | null }, placed in targetBands by the same rule as tiles.attention (bp is the side further from its band), and line, the deviation line in the response language, non-null only while tiles.attention[id] is range (the side of the latest value). Colour the comparison lines and show the line as served.",
+  "dashboard.default-six-tiles":
+    "GET /api/dashboard/snapshot carries tiles.defaultTiles: while the owner has not chosen the tiles, at most six widget ids (bp, pulse, sleep, steps, weight, mood, glucose, oxygenSaturation, hrv, respiratoryRate, bodyFat, vo2Max, then the rest, among the switched-on tiles with a reading from the last 90 days, an odd count included), and the published layout switches every other tile off, so tiles.order is that set; null once the owner chose (tilesCustomized, a pinned tile, or any tile switched on or off against the default), and a chosen set shows whole. The layout carries tilesCustomized: send true with a save that changes a tile; the server marks an unmarked tile change too and keeps the stored tiles when a save sends the served set back. Show every tile in tiles.order (two to a row on a phone); there is no All values switch.",
+  "health-connect.sync":
+    "The Android Health Connect sync: POST /api/health-connect/pairing mints a one-time code (QR healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item. Early preview.",
+  "insights.score-detail-v2":
+    "GET /api/insights/derived for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE carries detail (ScoreDetail): the day's score, band and coverage, comparison.mean30, the 30-day window's daily values (days), the day's parts (components: key, value, weight, observed { value, unit, asOf, label }, usual { value }, valuesRoute) and the method as criteria rows (method: origin, inputs with weight and window, criteria with range and band, minimum, standard); a day=YYYY-MM-DD within the window picks the day. READINESS components and SLEEP_SCORE subScores carry observed and usual too. Render only these values; the method replaces the explanation prose.",
+  "daily.ask-emergency-wallet":
+    "GET /api/daily/digest asks may carry kind emergency_wallet (tier due, itemKey emergency_wallet:offer, ranked last): the reader's own emergency card holds something beyond the name and date of birth, emergencyCard.wallet.apple.state is available, no Wallet pass was ever made for the record, the offer was not set aside, the feature_offer switch (enabledHeroItemKinds) is on and Rest mode is off. title Emergency card, body Add to Wallet. Actions: Add (intent emergency_wallet.add, href /emergency-card#wallet for the web; the app opens its own add flow) and Later (ask.later:ask-later:<today>:emergency_wallet:offer, which holds the offer back for 7 local days, then it returns). A dismiss of emergency_wallet:offer itself is a no and ends the offer for good; making a pass writes the same key. GET /api/daily/morning card lines now carry href to the metric they name (its page, else /insights); a line that names no metric keeps null. The today_different card never repeats a reading the lead sentence states (the lead wins; the card moves on to the next finding or has one row fewer).",
+  "nutrition.meals":
+    "Meal entries as a food tracker logged them, a detail layer under the nutrient day totals (which stay the only source of sums and charts): POST /api/nutrition/meals/batch (cookie, wildcard or measurements:write Bearer; meals with externalId, occurredAt, endedAt, name, mealType and nutrients keyed by catalog code as { amount, unit }, plus deletes by externalId; per-entry inserted | updated | unchanged | skipped), GET /api/nutrition/meals?from&to, DELETE /api/nutrition/meals/{id}, and GET /api/nutrition/meals/{id}/after?hours=1|2|3|6 (heart rate, glucose and symptoms after the meal against the 30 minutes before). Behind the nutrients module.",
+  "records.imaging":
+    "Imaging exams: GET/POST /api/imaging and GET/PATCH/DELETE /api/imaging/{id}, one entry per exam with modality, day, side, body part, facility, requesting doctor, conclusion and the vault documents filed against it (documentIds); module key imaging on /api/auth/me.",
+  "workouts.list-vocabulary":
+    "GET /api/workouts carries, on the first page only (no cursor), sports (the account's sport types with their counts, most frequent first, over the whole history whatever the sport filter) and sources (the sources its workouts come from, most frequent first). Build the sport filter and the source list from them instead of from the loaded rows.",
+  "activity.calendar-change":
+    "GET /api/activity/calendar summary entries (ActivityPeriodComparison) carry change: completedValue against usualToDate as a signed fraction (0.18 = 18 % above the usual), null while either is null or the usual is zero. Show it as given; never derive it from the other fields. The calendar also serves measure, the measure its summary shows: the stored choice when the period has data for it, else the first of steps, activeMinutes and load with data, else null.",
+  "settings.workouts-summary-layout":
+    "GET and PUT /api/settings/module-list-layout know the workouts list, and every list's layout now resolves with summary and summaryMeasure (only the workouts page reads them): the layout accepts summary (boolean, the activity calendar on the workouts page; absent means shown) and summaryMeasure (steps, activeMinutes or load). Unknown keys are refused, so send them only when this key is listed.",
+  "records.date-only-input":
+    "Every date-only field a client writes (allergy onset, vaccination dose day, date of birth, a lab result or report date, the dates on a filed document, medication course and treatment-series days, an illness day log, the imaging exam day) accepts YYYY-MM-DD. Where such a field took an ISO instant before, the instant stays accepted: at UTC midnight or noon it names its UTC date, otherwise the day it falls on in the profile's zone. 'Not in the future' means not after today in the profile's zone, and a day stored in a timestamp column sits at 12:00 UTC.",
+  "seizures.event-read":
+    "GET /api/seizures/events/{id} answers one seizure of the record, whatever its age, shaped exactly as an entry of GET /api/seizures events (SeizureEvent, rescue doses included); 404 seizures.event.notFound for an id the record does not hold, the module refusal while the diary is off, READ on a shared record. Open a link to a seizure outside the diary's period through it.",
+  "dashboard.hero-item-kinds-declared":
+    "PUT /api/dashboard/widgets over Bearer keeps the stored state of every ask-only category in enabledHeroItemKinds (feature_offer) unless the request names it in the X-HealthLog-Hero-Item-Kinds header (comma-separated). A client that shows the feature-offer switch sends the header; one that does not know it can write back the rail kinds it knows without switching the offers off.",
 };

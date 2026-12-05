@@ -70,8 +70,8 @@ describe("landing chrome (v1.25.5 — disclaimer + heading removed)", () => {
     // The title survives as an sr-only h1 for the document outline.
     expect(html).toContain(mh.pageTitle);
     expect(html).toContain("sr-only");
-    // …and the lead description still introduces the screeners.
-    expect(html).toContain(mh.pageDescription);
+    // …and the privacy note sits behind the title's (i).
+    expect(html).toContain('data-hint="page-header-info"');
   });
 });
 
@@ -187,10 +187,10 @@ describe("history rendering", () => {
 describe("WHO-5 / SCI on the same infrastructure (v1.27.9)", () => {
   it("renders all four instrument cards on the landing", () => {
     const html = withProviders(<MentalWellbeing />);
-    expect(html).toContain(mh.instrument.phq9);
-    expect(html).toContain(mh.instrument.gad7);
-    expect(html).toContain(mh.instrument.who5);
-    expect(html).toContain(mh.instrument.sci);
+    expect(html).toContain(mh.topic.phq9);
+    expect(html).toContain(mh.topic.gad7);
+    expect(html).toContain(mh.topic.who5);
+    expect(html).toContain(mh.topic.sci);
     // The landing stays lean: no rhythm-hint paragraph between the header
     // and the cards (removed on maintainer review of v1.27.10).
     expect(html).not.toContain("Rhythmus");
@@ -300,14 +300,14 @@ describe("WHO-5 / SCI on the same infrastructure (v1.27.9)", () => {
   });
 });
 
-describe("instrument card (med-/Vorsorge card anatomy + detail opener)", () => {
+describe("instrument card (no result before the check-in)", () => {
   const lastRow: AssessmentRow = {
     id: "l1",
     instrument: "PHQ9",
     locale: "en",
     wording: "validated",
-    totalScore: 8,
-    severityBand: "mild",
+    totalScore: 17,
+    severityBand: "modSevere",
     item9Flagged: false,
     crisisShownAt: null,
     takenAt: "2026-06-20T00:00:00.000Z",
@@ -316,70 +316,99 @@ describe("instrument card (med-/Vorsorge card anatomy + detail opener)", () => {
   function card(
     instrument: AssessmentRow["instrument"],
     last?: AssessmentRow,
+    canStart = true,
   ): string {
     return withProviders(
       <InstrumentCard
         instrument={instrument}
         last={last}
+        reminder={undefined}
+        now={Date.parse("2026-06-22T10:00:00.000Z")}
+        canStart={canStart}
         onStart={() => {}}
-        onOpenDetail={() => {}}
+        onOpenHistory={() => {}}
       />,
     );
   }
 
-  it("renders the shared med-card header and the clickable detail body", () => {
+  it("names the questionnaire and its topic, and says it was not filled in yet", () => {
     const html = card("PHQ9");
-    // The med-card header primitive paints the bold name + category badge.
-    expect(html).toContain(mh.instrument.phq9);
-    expect(html).toContain(mh.instrumentSub.phq9);
-    // v1.27.9 — the card body opens the per-instrument detail…
-    expect(html).toContain('data-slot="instrument-card-open"');
-    expect(html).toContain(mh.openDetail);
-    // …and the Start action remains the single bottom-pinned action.
-    expect(html).toContain(mh.start);
-    // No history yet → the calm no-check-in line, no fabricated dashes.
-    expect(html).toContain(mh.noResultYet);
-    // v1.27.24 — the attribution moved off the space under Start to a
-    // top-right info control on the header. The trigger renders; nothing
-    // sits under the Start button anymore.
-    expect(html).toContain('data-slot="instrument-card-attribution-trigger"');
-    // The citation now lives in the trigger's popover (portaled, opened on
-    // tap), never as a paragraph beneath the action.
-    const startIdx = html.indexOf(mh.start);
-    expect(startIdx).toBeGreaterThan(-1);
-    expect(html.slice(startIdx)).not.toContain(
-      'data-slot="instrument-card-attribution"',
-    );
+    expect(html).toContain('data-slot="instrument-card"');
+    expect(html).toContain("PHQ-9");
+    expect(html).toContain(mh.topic.phq9);
+    expect(html).toContain(mh.card.neverTaken);
+    expect(html).toContain('data-slot="instrument-card-start"');
+    // Nothing to look back on: History is there but cannot open.
+    expect(html).toMatch(/data-slot="instrument-card-history"[^>]*disabled/);
   });
 
-  it("the header info control is a sibling of the detail-open button, never nested", () => {
-    const html = card("WHO5");
-    // Both the info trigger and the detail-open button render, but neither is
-    // inside the other (nested interactive controls are invalid + would let a
-    // tap open both). A simple structural check: the trigger appears before
-    // the open button's closing markup boundary is irrelevant — assert both
-    // slots exist and the trigger carries its own accessible name.
-    expect(html).toContain('data-slot="instrument-card-attribution-trigger"');
-    expect(html).toContain('data-slot="instrument-card-open"');
-    const trigger = html.match(
-      /<button[^>]*data-slot="instrument-card-attribution-trigger"[^>]*>/,
-    );
-    expect(trigger).not.toBeNull();
-    expect(trigger![0]).toContain("aria-label=");
-  });
-
-  it("shows last test (relative) and last result (score + band word)", () => {
+  it("says when it was last filled in, never the score or its range", () => {
     const html = card("PHQ9", lastRow);
-    expect(html).toContain(mh.lastResult);
-    expect(html).toContain(mh.lastScore);
-    // Score + band word ride one value slot ("8 · Mild").
-    expect(html).toContain('data-slot="instrument-card-last-score"');
-    expect(html).toContain(mh.band.PHQ9.mild);
-    expect(html).not.toContain(mh.noResultYet);
+    expect(html).toContain('data-slot="instrument-card-last"');
+    expect(html).not.toContain(mh.card.neverTaken);
+    expect(html).not.toContain(mh.band.PHQ9.modSevere);
+    expect(html).not.toContain(">17<");
+    expect(html).not.toContain(mh.lastScore);
+  });
+
+  it("offers no start inside somebody else's record", () => {
+    const html = card("GAD7", undefined, false);
+    expect(html).not.toContain('data-slot="instrument-card-start"');
+    expect(html).toContain('data-slot="instrument-card-history"');
   });
 });
 
-describe("instrument detail (v1.27.9 — opened from a card)", () => {
+describe("landing shows no result before a check-in", () => {
+  it("renders four cards and none of the stored scores or ranges", () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const rows: AssessmentRow[] = (
+      [
+        ["PHQ9", 21, "severe"],
+        ["GAD7", 12, "moderate"],
+        ["WHO5", 36, "low"],
+        ["SCI", 9, "belowThreshold"],
+      ] as const
+    ).map(([instrument, totalScore, severityBand], i) => ({
+      id: `r${i}`,
+      instrument,
+      locale: "en",
+      wording: "validated",
+      totalScore,
+      severityBand,
+      item9Flagged: false,
+      crisisShownAt: null,
+      takenAt: "2026-06-20T00:00:00.000Z",
+    }));
+    queryClient.setQueryData(queryKeys.mentalHealthAssessments(), {
+      data: { assessments: rows },
+      cap: null,
+    });
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider initialLocale="en">
+          <MentalWellbeing />
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+    expect(html.match(/data-slot="instrument-card"/g)).toHaveLength(4);
+    for (const band of [
+      mh.band.PHQ9.severe,
+      mh.band.GAD7.moderate,
+      mh.band.WHO5.low,
+      mh.band.SCI.belowThreshold,
+    ]) {
+      expect(html).not.toContain(band);
+    }
+    for (const score of [21, 12, 36, 9]) {
+      expect(html).not.toContain(`>${score}<`);
+    }
+    expect(html).not.toContain('data-slot="instrument-detail"');
+  });
+});
+
+describe("instrument history (opened from a card's History action)", () => {
   const rows: AssessmentRow[] = [
     {
       id: "d1",
@@ -405,15 +434,13 @@ describe("instrument detail (v1.27.9 — opened from a card)", () => {
     },
   ];
 
-  it("shows last score + band, the Start action, the pinned history and the attribution", () => {
+  it("shows last score + band, the pinned history and the attribution", () => {
     const html = withProviders(
-      <InstrumentDetail instrument="SCI" rows={rows} onStart={() => {}} />,
+      <InstrumentDetail instrument="SCI" rows={rows} />,
     );
     expect(html).toContain('data-slot="instrument-detail"');
     expect(html).toContain('data-slot="instrument-detail-last-score"');
     expect(html).toContain(mh.band.SCI.aboveThreshold);
-    expect(html).toContain('data-slot="instrument-detail-start"');
-    expect(html).toContain(mh.start);
     // The pinned history (chart shell + dated list) rides inside the detail.
     expect(html).toContain('data-pinned="SCI"');
     expect(html).toContain('data-slot="history-list"');

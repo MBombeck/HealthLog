@@ -334,3 +334,38 @@ describe("a reference range", () => {
     ).toEqual({ ok: true, low: 3.9, high: 5.6, via: "scale" });
   });
 });
+
+describe("a blood count printed per cubic millimetre", () => {
+  it("lands on a marker kept per microlitre with the number unchanged", () => {
+    expect(
+      convertLabValue({
+        analyteKey: null,
+        value: 6.4,
+        from: "Tsd./mm³",
+        to: "10^3/uL",
+      }),
+    ).toEqual({ ok: true, value: 6.4, via: "scale" });
+  });
+
+  it("moves a bare count to thousands", () => {
+    expect(
+      convertLabValue({
+        analyteKey: null,
+        value: 6400,
+        from: "/mm3",
+        to: "10^3/µL",
+      }),
+    ).toEqual({ ok: true, value: 6.4, via: "scale" });
+  });
+
+  it("still refuses a multiplier it cannot be sure of", () => {
+    expect(
+      convertLabValue({
+        analyteKey: null,
+        value: 6.4,
+        from: "mil/mm^3",
+        to: "10^3/uL",
+      }),
+    ).toEqual({ ok: false, reason: "unknown_unit" });
+  });
+});

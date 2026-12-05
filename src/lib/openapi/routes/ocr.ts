@@ -16,6 +16,7 @@ import type { ZodOpenApiObject } from "zod-openapi";
 import { z } from "zod/v4";
 
 import { ocrCommitSchema } from "@/lib/validations/labs-ocr";
+import { DATE_ONLY_DOC_TIME_ZONE } from "@/lib/validations/date-only";
 
 import { aiExtractionRefusals } from "./ai-extraction-refusals";
 import { aiRunAccepted } from "./ai-run-accepted";
@@ -31,7 +32,7 @@ import {
 // schema has to be captured and referenced. A bare `schema.meta({...})`
 // statement registers nothing and the component id it names never reaches the
 // emitted document.
-const ocrCommitRequest = ocrCommitSchema.meta({
+const ocrCommitRequest = ocrCommitSchema(DATE_ONLY_DOC_TIME_ZONE).meta({
   id: "OcrCommitRequest",
   description:
     "The rows a human confirmed on the Lab-OCR review screen. Each row is EITHER numeric (`value` + `unit`, optional reference bounds) OR qualitative (`valueText`) — exactly one. `analyte` drives a resolve-or-mint of the user-scoped biomarker; `takenAt` is a backdatable ISO instant. No `userId` field — it is narrowed from the session. 1..400 rows (`analyte` and `valueText` up to 120 characters, `unit` up to 40). The route skips a row that duplicates a live reading (same analyte + day + value). The optional `encounterId` files the panel against a visit the caller owns — ONE link per written result row, so a marker re-run on a different day belongs to its own visit; always optional, and a link that could not be made never fails the commit.",

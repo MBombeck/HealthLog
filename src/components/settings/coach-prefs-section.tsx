@@ -10,30 +10,22 @@
  * through the shared `useCoachPrefs` / `useSaveCoachPrefs` pair — the
  * same persisted row the chat's "What I draw on" rail edits.
  *
- * One source of truth for data scope: `excludeMetrics`. The optional
- * context group (sleep / medications / profile) used to render its own
- * switches with the same checked-polarity as the exclude list, so
- * "exclude sleep" and "send sleep context" could read as both ON at
- * once. The context switches now DERIVE from the exclusion list
- * (checked = not excluded = sent), so the two groups can never
- * contradict each other.
+ * Two cards over one draft and one save: how the Coach answers (tone, reply
+ * length, thinking depth, its suggestions) and what it sees. The data scope
+ * has one source of truth, `excludeMetrics`, shown as the list of what the
+ * Coach sees (checked = not excluded). Every setting is a row of the one
+ * shape, its value or switch on the right.
  */
 import { useState } from "react";
-import Link from "next/link";
-import { Loader2, SlidersHorizontal } from "lucide-react";
+import { Eye, Loader2, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { SettingsCardActions } from "@/components/settings/_card-actions";
-import { Label } from "@/components/ui/label";
+import { SettingsCardRowsFoot } from "@/components/settings/_card-rows-foot";
+import { RowValueSelect } from "@/components/ui/row-value";
+import { SettingLinkRow } from "@/components/ui/setting-link-row";
+import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SettingsCard } from "@/components/settings/settings-card";
@@ -60,7 +52,14 @@ import {
   coachReasoningLevel,
 } from "@/lib/ai/coach/prefs-constants";
 
-const EXCLUDE_OPTIONS: CoachExcludeMetric[] = [
+/**
+ * Everything the Coach can be kept from, in one list. The stored field is
+ * still the exclusion list (`excludeMetrics`); the switches show its inverse,
+ * so "on" reads "the Coach sees this". The list used to be two: "Exclude
+ * metrics" (on = hidden) and "Send context" (on = sent), with sleep in both,
+ * and a switch label that only made sense read backwards.
+ */
+const SEEN_OPTIONS: CoachExcludeMetric[] = [
   "bp",
   "weight",
   "pulse",
@@ -70,13 +69,6 @@ const EXCLUDE_OPTIONS: CoachExcludeMetric[] = [
   "sleep",
   "resting_hr",
   "steps",
-];
-
-// Optional context blocks. Derived from `excludeMetrics` (see header
-// comment): a switch here reads "send this block" and is simply the
-// inverse of the exclusion entry.
-const CONTEXT_OPTIONS: CoachExcludeMetric[] = [
-  "sleep",
   "medications",
   "anthropometrics",
 ];
@@ -107,24 +99,21 @@ function sourcesSummary(
   });
 }
 
-/** The form's shape while the stored preferences load. */
+/** The rows' shape while the stored preferences load. */
 function CoachPrefsSkeleton() {
   return (
-    <div data-slot="coach-prefs-skeleton" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-3 w-20" />
-        <Skeleton className="h-9 w-full" />
-      </div>
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-3 w-24" />
-        <Skeleton className="h-9 w-full" />
-      </div>
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-3 w-28" />
-        <Skeleton className="h-3 w-3/4" />
-        <Skeleton className="h-44 w-full" />
-      </div>
-    </div>
+    <SettingRows data-slot="coach-prefs-skeleton">
+      {[0, 1, 2].map((row) => (
+        <div
+          key={row}
+          data-setting-row=""
+          className="flex min-h-14 items-center justify-between gap-4 py-2"
+        >
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="h-4 w-20" />
+        </div>
+      ))}
+    </SettingRows>
   );
 }
 
@@ -176,273 +165,217 @@ export function CoachPrefsSection({ isAuthenticated }: CoachPrefsSectionProps) {
 
   const isLoading = isAuthenticated && !persisted;
 
+  const saveButton = (slot: string) => (
+    <SettingsCardRowsFoot>
+      <Button
+        type="button"
+        size="sm"
+        onClick={() => save.mutate(draft)}
+        disabled={save.isPending || isLoading}
+        data-slot={slot}
+      >
+        {save.isPending ? (
+          <Loader2
+            className="size-3.5 animate-spin motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+        ) : null}
+        {t("insights.coach.settingsSave")}
+      </Button>
+    </SettingsCardRowsFoot>
+  );
+  const ready = !isLoading;
+
   return (
-    <SettingsCard data-slot="coach-prefs-section">
-      <SettingsCardHeader
-        anchor="coach-preferences"
-        icon={SlidersHorizontal}
-        title={t("insights.coach.settingsTitle")}
-        description={t("insights.coach.settingsDescription")}
-      />
-      {isLoading && prefsQuery.isError ? (
-        // A failed read is not the defaults: the form would save them over
-        // the stored preferences. Say so and offer the read again.
-        <QueryErrorRow
-          inset
-          error={prefsQuery.error}
-          onRetry={() => void prefsQuery.refetch()}
+    <>
+      <SettingsCard flush data-slot="coach-prefs-section">
+        <SettingsCardHeader
+          rows
+          anchor="coach-preferences"
+          icon={SlidersHorizontal}
+          title={t("insights.coach.settingsTitle")}
         />
-      ) : isLoading ? (
-        <CoachPrefsSkeleton />
-      ) : (
-        <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {/* Tone */}
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="coach-prefs-tone" className="text-xs font-medium">
-                {t("insights.coach.settingsToneLabel")}
-              </Label>
-              <Select
-                value={draft.tone}
-                onValueChange={(value) =>
-                  setDraft((prev) => ({ ...prev, tone: value as CoachTone }))
-                }
-              >
-                <SelectTrigger
+        {isLoading && prefsQuery.isError ? (
+          // A failed read is not the defaults: the form would save them over
+          // the stored preferences. Say so and offer the read again.
+          <QueryErrorRow
+            inset
+            error={prefsQuery.error}
+            onRetry={() => void prefsQuery.refetch()}
+          />
+        ) : isLoading ? (
+          <CoachPrefsSkeleton />
+        ) : (
+          <SettingRows data-slot="coach-prefs-rows">
+            <SettingRow
+              label={t("insights.coach.settingsToneLabel")}
+              labelFor="coach-prefs-tone"
+              trailing={
+                <RowValueSelect
                   id="coach-prefs-tone"
                   data-slot="coach-prefs-tone"
+                  value={draft.tone}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      tone: e.target.value as CoachTone,
+                    }))
+                  }
                 >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="warm">
+                  <option value="warm">
                     {t("insights.coach.settingsToneWarm")}
-                  </SelectItem>
-                  <SelectItem value="neutral">
+                  </option>
+                  <option value="neutral">
                     {t("insights.coach.settingsToneNeutral")}
-                  </SelectItem>
-                  <SelectItem value="concise">
+                  </option>
+                  <option value="concise">
                     {t("insights.coach.settingsToneConcise")}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+                  </option>
+                </RowValueSelect>
+              }
+            />
 
-            {/* Verbosity. The concise tone forces "brief" server-side
-                (system-prompt.ts, buildPrefsPrefix), so the picker is
-                disabled there — showing "brief" — with a hint instead of
-                a live control that silently does nothing. */}
-            <div className="flex flex-col gap-2">
-              <Label
-                htmlFor="coach-prefs-verbosity"
-                className="text-xs font-medium"
-              >
-                {t("insights.coach.settingsVerbosityLabel")}
-              </Label>
-              <Select
-                value={draft.tone === "concise" ? "brief" : draft.verbosity}
-                disabled={draft.tone === "concise"}
-                onValueChange={(value) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    verbosity: value as CoachVerbosity,
-                  }))
-                }
-              >
-                <SelectTrigger
+            {/* The concise tone forces "brief" server-side (system-prompt.ts,
+                buildPrefsPrefix), so the picker is locked there, showing
+                "brief", with the reason as the meta line. */}
+            <SettingRow
+              label={t("insights.coach.settingsVerbosityLabel")}
+              labelFor="coach-prefs-verbosity"
+              metaId="coach-prefs-verbosity-note"
+              meta={
+                draft.tone === "concise" ? (
+                  <span data-slot="coach-prefs-verbosity-concise-hint">
+                    {t("insights.coach.settingsVerbosityConciseHint")}
+                  </span>
+                ) : undefined
+              }
+              trailing={
+                <RowValueSelect
                   id="coach-prefs-verbosity"
                   data-slot="coach-prefs-verbosity"
+                  value={draft.tone === "concise" ? "brief" : draft.verbosity}
+                  disabled={draft.tone === "concise"}
+                  aria-describedby={
+                    draft.tone === "concise"
+                      ? "coach-prefs-verbosity-note"
+                      : undefined
+                  }
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      verbosity: e.target.value as CoachVerbosity,
+                    }))
+                  }
                 >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="brief">
+                  <option value="brief">
                     {t("insights.coach.settingsVerbosityBrief")}
-                  </SelectItem>
-                  <SelectItem value="default">
+                  </option>
+                  <option value="default">
                     {t("insights.coach.settingsVerbosityDefault")}
-                  </SelectItem>
-                  <SelectItem value="detailed">
+                  </option>
+                  <option value="detailed">
                     {t("insights.coach.settingsVerbosityDetailed")}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-              {draft.tone === "concise" && (
-                <p
-                  className="text-muted-foreground text-xs"
-                  data-slot="coach-prefs-verbosity-concise-hint"
-                >
-                  {t("insights.coach.settingsVerbosityConciseHint")}
-                </p>
-              )}
-            </div>
+                  </option>
+                </RowValueSelect>
+              }
+            />
 
-            {/* v1.41 — how hard the Coach thinks, a third field of the same
-                shape; the same field sits in the Coach's quick settings. */}
+            {/* How hard the Coach thinks; the same field sits in the Coach's
+                quick settings. */}
             <CoachReasoningSelect
               id="coach-prefs-reasoning"
-              variant="card"
+              variant="row"
               value={coachReasoningLevel(draft)}
               state={reasoningState}
               onChange={(reasoning) =>
                 setDraft((prev) => ({ ...prev, reasoning }))
               }
             />
-          </div>
 
-          {/* Data clusters + analysis window live on ONE owner: "What I
-              can see" behind the Coach's settings gear, which
-              `/coach?settings=data` opens directly. This card used to render
-              its own copies of both controls; two writable surfaces for the
-              same persisted fields is exactly the redundancy the rail was
-              built to end. It says what the Coach sees at the saved setting
-              and links there. Only while the Coach can open: without it the
-              link would bounce back to Insights and the rail is out of
-              reach. */}
-          {coach.available ? (
-            <div
-              data-slot="coach-prefs-sources-pointer"
-              className="flex items-start justify-between gap-3"
-            >
-              <p
-                data-slot="coach-prefs-sources-summary"
-                className="min-w-0 flex-1 text-sm"
-              >
-                {sourcesSummary(draft, t)}
-              </p>
-              <Button
-                asChild
-                variant="outline"
-                size="sm"
-                className="min-h-11 shrink-0 sm:min-h-9"
-              >
-                <Link href="/coach?settings=data">
-                  {t("insights.coach.settingsSourcesPointerLink")}
-                </Link>
-              </Button>
-            </div>
-          ) : null}
-
-          {/* Exclude metrics — checked = excluded. */}
-          <div className="flex flex-col gap-2">
-            <Label className="text-xs font-medium">
-              {t("insights.coach.settingsExcludeLabel")}
-            </Label>
-            <p className="text-muted-foreground text-xs leading-relaxed">
-              {t("insights.coach.settingsExcludeHint")}
-            </p>
-            <ul
-              data-slot="coach-prefs-exclude-list"
-              className="border-border/60 divide-border/50 mt-1 flex flex-col divide-y rounded-md border"
-            >
-              {EXCLUDE_OPTIONS.map((metric) => {
-                const id = `coach-prefs-exclude-${metric}`;
-                const checked = draft.excludeMetrics.includes(metric);
-                return (
-                  <li key={metric}>
-                    <SwitchRow
-                      className="px-3 py-2"
-                      label={t(`insights.coach.metric.${metric}`)}
-                      id={id}
-                      data-slot={`coach-prefs-exclude-${metric}`}
-                      checked={checked}
-                      onCheckedChange={(next) => setExcluded(metric, next)}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-
-          {/* Optional context blocks — checked = sent, derived as the
-              inverse of the exclusion list so the two groups can never
-              contradict each other. */}
-          <div className="flex flex-col gap-2">
-            <Label className="text-xs font-medium">
-              {t("insights.coach.settingsContextLabel")}
-            </Label>
-            <p className="text-muted-foreground text-xs leading-relaxed">
-              {t("insights.coach.settingsContextHint")}
-            </p>
-            <ul
-              data-slot="coach-prefs-context-list"
-              className="border-border/60 divide-border/50 mt-1 flex flex-col divide-y rounded-md border"
-            >
-              {CONTEXT_OPTIONS.map((metric) => {
-                const id = `coach-prefs-context-${metric}`;
-                const sent = !draft.excludeMetrics.includes(metric);
-                return (
-                  <li key={metric}>
-                    <SwitchRow
-                      className="px-3 py-2"
-                      label={t(`insights.coach.metric.${metric}`)}
-                      id={id}
-                      data-slot={`coach-prefs-context-${metric}`}
-                      checked={sent}
-                      onCheckedChange={(next) => setExcluded(metric, !next)}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-
-          {/* v1.18.1 — cadence-suggestion opt-out. The
-              Coach offers an occasional, evidence-based reminder to
-              measure a metric more regularly; this is the master switch
-              for that surface. Off ⇒ no suggestion cards ever surface. */}
-          <SwitchRow
-            label={t("coach.settings.reminderSuggestionsLabel")}
-            description={t("coach.settings.reminderSuggestionsDescription")}
-            id="coach-prefs-reminder-suggestions"
-            data-slot="coach-prefs-reminder-suggestions"
-            checked={draft.reminderSuggestions?.enabled ?? true}
-            onCheckedChange={(next) =>
-              setDraft((prev) => ({
-                ...prev,
-                reminderSuggestions: {
-                  enabled: next,
-                  stopped: prev.reminderSuggestions?.stopped ?? false,
-                  dismissedCadences:
-                    prev.reminderSuggestions?.dismissedCadences ?? [],
-                  lastSuggestedAt:
-                    prev.reminderSuggestions?.lastSuggestedAt ?? null,
-                },
-              }))
-            }
-          />
-
-          {/* v1.39.4 — follow-up chips under the Coach's latest answer.
-              Absent in the saved prefs means on. */}
-          <SwitchRow
-            label={t(COACH_FOLLOW_UP_UI_KEYS.settingLabel)}
-            description={t(COACH_FOLLOW_UP_UI_KEYS.settingHint)}
-            id="coach-prefs-follow-up-chips"
-            data-slot="coach-prefs-follow-up-chips"
-            checked={draft.followUpChips !== false}
-            onCheckedChange={(next) =>
-              setDraft((prev) => ({ ...prev, followUpChips: next }))
-            }
-          />
-        </div>
-      )}
-      <SettingsCardActions>
-        <Button
-          type="button"
-          size="sm"
-          onClick={() => save.mutate(draft)}
-          disabled={save.isPending || isLoading}
-          data-slot="coach-prefs-save"
-        >
-          {save.isPending ? (
-            <Loader2
-              className="size-3.5 animate-spin motion-reduce:animate-none"
-              aria-hidden="true"
+            {/* The Coach's occasional reminder to measure a metric more
+                regularly; off means no suggestion card ever surfaces. */}
+            <SwitchRow
+              label={t("coach.settings.reminderSuggestionsLabel")}
+              id="coach-prefs-reminder-suggestions"
+              data-slot="coach-prefs-reminder-suggestions"
+              checked={draft.reminderSuggestions?.enabled ?? true}
+              onCheckedChange={(next) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  reminderSuggestions: {
+                    enabled: next,
+                    stopped: prev.reminderSuggestions?.stopped ?? false,
+                    dismissedCadences:
+                      prev.reminderSuggestions?.dismissedCadences ?? [],
+                    lastSuggestedAt:
+                      prev.reminderSuggestions?.lastSuggestedAt ?? null,
+                  },
+                }))
+              }
             />
-          ) : null}
-          {t("insights.coach.settingsSave")}
-        </Button>
-      </SettingsCardActions>
-    </SettingsCard>
+
+            {/* Follow-up chips under the Coach's latest answer. Absent in
+                the saved prefs means on. */}
+            <SwitchRow
+              label={t(COACH_FOLLOW_UP_UI_KEYS.settingLabel)}
+              id="coach-prefs-follow-up-chips"
+              data-slot="coach-prefs-follow-up-chips"
+              checked={draft.followUpChips !== false}
+              onCheckedChange={(next) =>
+                setDraft((prev) => ({ ...prev, followUpChips: next }))
+              }
+            />
+          </SettingRows>
+        )}
+        {saveButton("coach-prefs-save")}
+      </SettingsCard>
+
+      {ready ? (
+        <SettingsCard flush data-slot="coach-prefs-sees-card">
+          <SettingsCardHeader
+            rows
+            icon={Eye}
+            title={t("insights.coach.settingsSeesLabel")}
+            titleId="coach-prefs-sees-label"
+          />
+          {/* What the Coach sees: checked = not excluded. */}
+          <SettingRows
+            role="group"
+            aria-labelledby="coach-prefs-sees-label"
+            data-slot="coach-prefs-sees-list"
+          >
+            {SEEN_OPTIONS.map((metric) => (
+              <SwitchRow
+                key={metric}
+                label={t(`insights.coach.metric.${metric}`)}
+                id={`coach-prefs-sees-${metric}`}
+                data-slot={`coach-prefs-sees-${metric}`}
+                checked={!draft.excludeMetrics.includes(metric)}
+                onCheckedChange={(next) => setExcluded(metric, !next)}
+              />
+            ))}
+            {/* Data clusters and the analysis window have one owner: "What I
+                can see" behind the Coach's settings gear, which
+                `/coach?settings=data` opens directly. The row says what the
+                Coach reads at the saved setting and leads there. Only while
+                the Coach can open: without it the link would bounce back to
+                Insights. */}
+            {coach.available ? (
+              <SettingLinkRow
+                data-slot="coach-prefs-sources-pointer"
+                href="/coach?settings=data"
+                label={t("insights.coach.settingsSourcesPointerLink")}
+                meta={
+                  <span data-slot="coach-prefs-sources-summary">
+                    {sourcesSummary(draft, t)}
+                  </span>
+                }
+              />
+            ) : null}
+          </SettingRows>
+          {saveButton("coach-prefs-sees-save")}
+        </SettingsCard>
+      ) : null}
+    </>
   );
 }

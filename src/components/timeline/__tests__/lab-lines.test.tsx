@@ -21,7 +21,7 @@ import {
 } from "../lab-lines";
 import { SelectionBar } from "../selection-bar";
 import type { SeriesValueFormat } from "../series-format";
-import { SERIES_HEIGHT } from "../series-geometry";
+import { EMPTY_SERIES_HEIGHT, SERIES_HEIGHT } from "../series-geometry";
 import { layoutTimeline } from "../timeline-geometry";
 import { TimelineChronicle } from "../timeline-chronicle";
 import { TimelineLegend } from "../timeline-legend";
@@ -204,6 +204,18 @@ describe("the lab rows' geometry", () => {
     expect(empty.points).toEqual([]);
     expect(empty.latest).toBeNull();
   });
+
+  it("folds a line with no reading in the window into a compact row without a band", () => {
+    const empty = { ...FERRITIN, points: [] };
+    const l = layout([empty, HBA1C]);
+    const [none, hba1c] = l.labSeries;
+    expect(none.span).toBe(EMPTY_SERIES_HEIGHT);
+    expect(none.band).toBeNull();
+    expect(hba1c.top - none.top).toBe(EMPTY_SERIES_HEIGHT);
+    expect(l.height - layout([]).height).toBe(
+      EMPTY_SERIES_HEIGHT + SERIES_HEIGHT,
+    );
+  });
 });
 
 describe("the lab rows as drawn", () => {
@@ -240,10 +252,13 @@ describe("the lab rows as drawn", () => {
     expect(html.match(/data-slot="timeline-series-selected"/g)).toHaveLength(1);
   });
 
-  it("says so when the window holds no reading", () => {
+  it("shows a row with no reading in the window as its name and a dash, no sentence and no band", () => {
     const html = drawn([{ ...FERRITIN, points: [] }]);
-    expect(textOf(html)).toContain("Keine Werte in diesem Zeitraum");
+    expect(html).toContain('data-slot="timeline-series-empty"');
+    expect(textOf(html)).toContain("Ferritin –");
+    expect(textOf(html)).not.toContain("Keine Werte");
     expect(html).not.toContain('data-slot="timeline-lab-mark"');
+    expect(html).not.toContain('data-slot="timeline-lab-band"');
   });
 });
 
@@ -390,7 +405,7 @@ describe("the lab readings written out", () => {
         "en",
       ),
     );
-    expect(withLabs).toContain("Lab value, as measured");
+    expect(withLabs).toContain("Lab result, as measured");
     expect(withLabs).toContain("Outside the reference range");
     expect(withLabs).toContain("Reference range");
   });

@@ -20,6 +20,7 @@ import {
   ModuleOrderEditor,
   type ReorderItem,
 } from "@/components/module-list/module-order-editor";
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Segmented } from "@/components/ui/segmented";
@@ -43,9 +44,9 @@ import { getMedicationCategoryLabel } from "@/lib/medications/category-label";
 import { useMedicationCategories } from "@/components/medications/use-medication-categories";
 
 /**
- * v1.16.10 — the "Medikamente" settings section. v1.18.0 (S5) promoted it
+ * v1.16.10 — the "Medikamente" settings section. v1.18.0 promoted it
  * from a Layout-hub child to its own standalone nav entry and gathered the
- * medication-specific preferences here. v1.18.1 (D3) made medications a
+ * medication-specific preferences here. v1.18.1 made medications a
  * toggleable fail-open module, so this nav entry hides when the account
  * turns the module off (the medication data routes stay live). Hosts:
  *   1. The list VIEW preference — cards vs table, written optimistically
@@ -111,16 +112,15 @@ export function MedicationsSection() {
   // v1.18.6 — the visible heading + subtitle now come from the shared
   // `<SettingsSectionFrame>` in the route; this body is the medication cards.
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* View preference — cards vs table. The shared header toggle
           writes optimistically, so there is no Save button here. */}
       <SettingsCard id="medications-view" className="scroll-mt-28">
-        {/* Same shape as the Labs and Documents view cards: the hint is the
-            header description, the toggle sits in the status slot. */}
+        {/* Same shape as the Labs and Documents view cards: the toggle sits
+            in the status slot. */}
         <SettingsCardHeader
           icon={LayoutGrid}
           title={t("medications.viewToggleLabel")}
-          description={t("medications.viewToggleHint")}
           status={
             // Painted from the first frame, like the Labs and Documents
             // toggles: a spinner the width of one icon swapped for a
@@ -151,11 +151,6 @@ export function MedicationsSection() {
         <SettingsCardHeader
           icon={ListOrdered}
           title={t("moduleList.reorder.heading")}
-          description={
-            (layout.groupBy ?? "none") === "category"
-              ? t("medications.groups.orderWithinGroups")
-              : t("medications.reorderDescription")
-          }
         />
         {isLoading || isLayoutLoading ? (
           // Row-shaped placeholders instead of a one-line spinner, so the
@@ -194,7 +189,6 @@ function MedicationsGroupingCard({
       <SettingsCardHeader
         icon={FolderTree}
         title={t("medications.groups.heading")}
-        description={t("medications.groups.description")}
       />
       <div className="space-y-2">
         <p className="text-sm font-medium">{t("medications.groups.label")}</p>
@@ -330,9 +324,6 @@ export function MedicationsCategoryOrderCard({
       <SettingsCardHeader
         icon={Layers}
         title={t("medications.groups.orderHeading")}
-        description={t("medications.groups.orderDefault", {
-          other: t("medications.categoryOther"),
-        })}
       />
       {customCategories.isLoading ? (
         <div className="space-y-2">
@@ -347,7 +338,7 @@ export function MedicationsCategoryOrderCard({
         >
           <ModuleOrderEditor items={reorderItems} onChange={setDraftOrder} />
           {dirty && (
-            <div className="flex items-center justify-end gap-2">
+            <ActionPair>
               <Button
                 variant="outline"
                 size="sm"
@@ -366,7 +357,7 @@ export function MedicationsCategoryOrderCard({
                 )}
                 {t("common.save")}
               </Button>
-            </div>
+            </ActionPair>
           )}
         </div>
       )}

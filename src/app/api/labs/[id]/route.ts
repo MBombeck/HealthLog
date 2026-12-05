@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 
+import { resolveStoredTimezone } from "@/lib/tz/resolver";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import {
   apiError,
@@ -110,28 +111,32 @@ export const PUT = apiHandler(
       });
     }
 
-    const parsed = await parseJsonBody(request, updateLabResultSchema, {
-      maxBytes: 16 * 1024,
-      action: "labs.update.validation-failed",
-      countIssues: true,
-      meta: { labResultId: id },
-      errorCode: "labs.update.invalid",
-      onInvalid: (error) => {
-        const auditIssues = sanitiseZodIssues(error.issues, {
-          stripValuesFromMessage: true,
-        });
-        // v1.37.0 — through `auditLog()` rather than a bare `prisma.auditLog
-        // .create`, because that helper is the only writer that stamps
-        // `actorUserId`. Filed under the resolved record either way; without
-        // the stamp a manager's malformed payload would read as the owner's own.
-        void auditLog("labs.update.validation-failed", {
-          userId: user.id,
-          details: { issues: auditIssues, labResultId: id },
-        }).catch(() => {
-          /* swallow — the 422 response is the contract */
-        });
+    const parsed = await parseJsonBody(
+      request,
+      updateLabResultSchema(await resolveStoredTimezone(user.timezone)),
+      {
+        maxBytes: 16 * 1024,
+        action: "labs.update.validation-failed",
+        countIssues: true,
+        meta: { labResultId: id },
+        errorCode: "labs.update.invalid",
+        onInvalid: (error) => {
+          const auditIssues = sanitiseZodIssues(error.issues, {
+            stripValuesFromMessage: true,
+          });
+          // v1.37.0 — through `auditLog()` rather than a bare `prisma.auditLog
+          // .create`, because that helper is the only writer that stamps
+          // `actorUserId`. Filed under the resolved record either way; without
+          // the stamp a manager's malformed payload would read as the owner's own.
+          void auditLog("labs.update.validation-failed", {
+            userId: user.id,
+            details: { issues: auditIssues, labResultId: id },
+          }).catch(() => {
+            /* swallow — the 422 response is the contract */
+          });
+        },
       },
-    });
+    );
     if (!parsed.ok) return parsed.error;
 
     const d = parsed.data;

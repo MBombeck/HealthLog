@@ -3,6 +3,8 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { SECRET_ENV_NAMES } from "@/lib/boot/secret-files.mjs";
+
 /**
  * An environment variable the product SHOWS a user has to reach the container.
  *
@@ -86,6 +88,15 @@ const PUBLISHED_TO_USERS = [
     shownBy: "the shared-access activity window and the revoke dialog",
   },
   {
+    name: "REFRESH_TOKEN_MAX_LIFETIME_DAYS",
+    shownBy: "the MCP consent screen, which states how long a connection lasts",
+  },
+  {
+    name: "IMPORT_RATE_LIMIT_PER_HOUR",
+    shownBy:
+      "the too-many-imports message, which names the hourly ceiling in force",
+  },
+  {
     name: "SESSION_COOKIE_SECURE",
     shownBy:
       "nothing directly — the original of this defect class, kept as a control",
@@ -142,10 +153,22 @@ describe("a variable the product publishes reaches the container", () => {
   }
 });
 
-/** Every `NAME: "${NAME…` entry on the compose whitelist. */
+/**
+ * Every `NAME: "${NAME…` entry on the compose whitelist, less the
+ * `<SECRET>_FILE` twins: `pnpm check-env` reads those through the secret's
+ * own manifest entry, and `secret-files-guard.test.ts` holds them to the list.
+ */
 const COMPOSE_NAMES: string[] = [
   ...COMPOSE.matchAll(/^\s*([A-Z][A-Z0-9_]+):\s*"\$\{\1\b/gm),
-].map((m) => m[1]);
+]
+  .map((m) => m[1])
+  .filter(
+    (name) =>
+      !(
+        name.endsWith("_FILE") &&
+        SECRET_ENV_NAMES.includes(name.slice(0, -"_FILE".length))
+      ),
+  );
 
 /**
  * Whitelisted variables the manifest has never declared, frozen when this

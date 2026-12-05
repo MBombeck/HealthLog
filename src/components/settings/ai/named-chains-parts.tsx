@@ -183,13 +183,7 @@ function AddEntry({
           </option>
         ))}
       </NativeSelect>
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        className="min-h-11 sm:min-h-9"
-        onClick={() => onAdd(value)}
-      >
+      <Button type="button" variant="outline" onClick={() => onAdd(value)}>
         <PlusCircle className="h-4 w-4" />
         {t("settings.ai.providerChain.addProvider")}
       </Button>
@@ -299,12 +293,6 @@ export function ChainTile({
         ))}
       </ol>
 
-      {chain.entries.length === 1 && (
-        <p className="text-muted-foreground text-xs">
-          {t("settings.ai.namedChains.bindingHint")}
-        </p>
-      )}
-
       <AddEntry
         options={addable}
         onAdd={(type) => setEntries([...chain.entries, type])}
@@ -319,7 +307,7 @@ export function ChainTile({
  * The providers a chain tries are listed only under a task that follows a
  * named chain: repeating the default chain under every task stacked about a
  * dozen identical lines. Until a chain exists there is nothing to choose, so
- * one sentence says so instead of a column of disabled selects.
+ * the list is not drawn at all.
  */
 export function TaskList({
   chains,
@@ -333,93 +321,78 @@ export function TaskList({
   onAttach: (capability: string, chainId: string) => void;
 }) {
   const { t } = useTranslations();
+  // Until a chain exists there is nothing to choose: no heading over an
+  // empty block, the card's empty line above says what every task follows.
+  if (chains.length === 0) return null;
   return (
     <>
-      <div className="space-y-1">
-        <h3 className="text-sm font-semibold">
-          {t("settings.ai.namedChains.tasksHeading")}
-        </h3>
-        <p className="text-muted-foreground text-xs">
-          {t("settings.ai.namedChains.tasksHint")}
-        </p>
-      </div>
-      {chains.length === 0 ? (
-        <p
-          className="text-muted-foreground text-xs"
-          data-slot="named-chain-tasks-empty"
-        >
-          {t("settings.ai.namedChains.tasksNeedChain")}
-        </p>
-      ) : (
-        <ul className="divide-border divide-y" data-slot="named-chain-tasks">
-          {NAMED_CHAIN_CAPABILITIES.map((capability) => {
-            const label = t(
-              `settings.ai.namedChains.capabilities.${capability}`,
-            );
-            const attached = chains.find(
-              (c) => c.id === attachments[capability],
-            );
-            // A bound task reads only its chain. With nothing in it set up
-            // the task does not run, and its action is withheld wherever it
-            // would appear, so this row is where to say why (#1404).
-            const unusable =
-              attached !== undefined &&
-              !attached.entries.some((type) => providers.get(type)?.available);
+      <h3 className="text-sm font-semibold">
+        {t("settings.ai.namedChains.tasksHeading")}
+      </h3>
+      <ul className="divide-border divide-y" data-slot="named-chain-tasks">
+        {NAMED_CHAIN_CAPABILITIES.map((capability) => {
+          const label = t(`settings.ai.namedChains.capabilities.${capability}`);
+          const attached = chains.find((c) => c.id === attachments[capability]);
+          // A bound task reads only its chain. With nothing in it set up
+          // the task does not run, and its action is withheld wherever it
+          // would appear, so this row is where to say why (#1404).
+          const unusable =
+            attached !== undefined &&
+            !attached.entries.some((type) => providers.get(type)?.available);
 
-            return (
-              <li
-                key={capability}
-                data-capability={capability}
-                className="flex flex-wrap items-start gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0"
+          return (
+            <li
+              key={capability}
+              data-capability={capability}
+              className="flex flex-wrap items-start gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0"
+            >
+              <div className="min-w-0 flex-1 basis-48">
+                <p className="text-sm font-medium">{label}</p>
+                {attached ? (
+                  <ul className="text-muted-foreground mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                    {attached.entries.map((type) => (
+                      <li key={type}>
+                        <EgressText
+                          egress={providers.get(type)?.egress ?? "external"}
+                          name={t(`settings.ai.providerChain.types.${type}`)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {attached && !unusable && attached.entries.length === 1 && (
+                  <p className="text-muted-foreground mt-1 text-xs">
+                    {t("settings.ai.namedChains.bindingShort")}
+                  </p>
+                )}
+                {unusable && (
+                  <p
+                    className="text-muted-foreground mt-1 text-xs"
+                    data-slot="named-chain-task-no-provider"
+                  >
+                    {t("settings.ai.namedChains.taskNoProvider")}
+                  </p>
+                )}
+              </div>
+              <NativeSelect
+                aria-label={label}
+                value={attached?.id ?? ""}
+                onChange={(e) => onAttach(capability, e.target.value)}
+                className="w-full sm:w-48"
               >
-                <div className="min-w-0 flex-1 basis-48">
-                  <p className="text-sm font-medium">{label}</p>
-                  {attached ? (
-                    <ul className="text-muted-foreground mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
-                      {attached.entries.map((type) => (
-                        <li key={type}>
-                          <EgressText
-                            egress={providers.get(type)?.egress ?? "external"}
-                            name={t(`settings.ai.providerChain.types.${type}`)}
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                  {attached && !unusable && attached.entries.length === 1 && (
-                    <p className="text-muted-foreground mt-1 text-xs">
-                      {t("settings.ai.namedChains.bindingShort")}
-                    </p>
-                  )}
-                  {unusable && (
-                    <p
-                      className="text-muted-foreground mt-1 text-xs"
-                      data-slot="named-chain-task-no-provider"
-                    >
-                      {t("settings.ai.namedChains.taskNoProvider")}
-                    </p>
-                  )}
-                </div>
-                <NativeSelect
-                  aria-label={label}
-                  value={attached?.id ?? ""}
-                  onChange={(e) => onAttach(capability, e.target.value)}
-                  className="w-full sm:w-48"
-                >
-                  <option value="">
-                    {t("settings.ai.namedChains.taskDefault")}
+                <option value="">
+                  {t("settings.ai.namedChains.taskDefault")}
+                </option>
+                {chains.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name.trim() || "…"}
                   </option>
-                  {chains.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name.trim() || "…"}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                ))}
+              </NativeSelect>
+            </li>
+          );
+        })}
+      </ul>
     </>
   );
 }

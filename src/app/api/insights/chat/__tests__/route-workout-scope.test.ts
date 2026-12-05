@@ -112,13 +112,16 @@ vi.mock("@/lib/workouts/hr-series", () => ({
     ],
   })),
 }));
+vi.mock("@/lib/workouts/measured-hr-max", () => ({
+  loadMeasuredHrMax: vi.fn(async () => null),
+}));
 vi.mock("@/lib/workouts/zones", () => ({
   computeZones: vi.fn(() => ({
     model: "tanaka",
     hrMax: 185,
     zones: [{ zone: 3, lowBpm: 130, highBpm: 148, seconds: 900 }],
   })),
-  hrMaxFromAge: vi.fn(() => 185),
+  resolveHrMax: vi.fn(() => 185),
   parseWhoopZoneDurations: vi.fn(() => null),
 }));
 vi.mock("@/lib/workouts/sport-context", () => ({

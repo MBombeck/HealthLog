@@ -14,13 +14,13 @@ import { MedicationCardHeader } from "@/components/medications/medication-card-h
  * category badge under that. State badges (without-notification, paused,
  * inactive) used to share line 2 via `flex flex-wrap`; on a 320 px
  * viewport that pushed the row to three lines for ~20 % of configured
- * drugs. State badges now ride their own row below the category badge
- * so the canonical row stays two lines on narrow viewports.
+ * drugs, so they moved to a row of their own. That row made a card with
+ * a state taller than its neighbour in a two-column grid row, so the
+ * badges are back on the chip row and wrap only when it runs out of width.
  *
  * The tests assert the structural seams, not the visual measurement
- * (no DOM measurement layer in SSR). The data-slot on the state-badges
- * row plus the absence of state badges inside the category row are the
- * load-bearing contracts.
+ * (no DOM measurement layer in SSR): the data-slot on the state badges
+ * and their place inside the chip row, after the category.
  */
 
 function render(node: React.ReactNode) {
@@ -76,10 +76,9 @@ describe("<MedicationCardHeader>", () => {
     );
   });
 
-  it("breaks state badges onto their own row below the category badge (D-H6)", () => {
-    // The narrow-viewport contract: state badges live on their own
-    // row so the canonical row stays two lines at 320 px even when
-    // a drug carries one of the state badges. Pinning the seam.
+  it("keeps state badges on the chip row, after the category badge", () => {
+    // A card with a state must be as tall as one without, or the rows
+    // of two cards in one grid row stop lining up.
     const html = render(
       <MedicationCardHeader
         name="Ramipril"
@@ -98,15 +97,19 @@ describe("<MedicationCardHeader>", () => {
       />,
     );
     expect(html).toContain('data-slot="medication-card-header-state-badges"');
-    // Both badges land inside the state row, not adjacent to the
-    // category badge. Verifying via document order: the state-badges
-    // wrapper must paint AFTER the category badge.
+    // The wrapper adds no box of its own and sits after the category
+    // badge, inside the same chip row.
     const categoryIdx = html.indexOf("Blood Pressure");
     const stateRowIdx = html.indexOf(
       'data-slot="medication-card-header-state-badges"',
     );
     expect(categoryIdx).toBeGreaterThan(-1);
     expect(stateRowIdx).toBeGreaterThan(categoryIdx);
+    expect(html).toContain(
+      'data-slot="medication-card-header-state-badges" class="contents"',
+    );
+    const chipRowEnd = html.indexOf("</div>", categoryIdx);
+    expect(html.indexOf("Paused since 12.05")).toBeLessThan(chipRowEnd);
   });
 
   it("wraps the name/dose/category region in a detail-page link when href is set (v1.7.2 W3)", () => {

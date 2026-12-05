@@ -19,8 +19,6 @@ import {
 import {
   resolveDashboardLayout,
   DASHBOARD_WIDGET_CATALOGUE_IDS,
-  COMPARISON_BASELINES,
-  CHART_OVERLAY_KEYS,
   SCORE_RING_IDS,
   MAX_SELECTED_SCORE_RINGS,
   HERO_RING_IDS,
@@ -29,13 +27,25 @@ import {
   type DashboardLayout,
   type DashboardLayoutWithToken,
 } from "@/lib/dashboard-layout";
+import {
+  COMPARISON_BASELINES,
+  CHART_OVERLAY_KEYS,
+} from "@/lib/dashboard/chart-overlay-prefs";
 import { buildDashboardLayout } from "@/lib/dashboard/widgets/read-layout";
 import { resolveUnavailableWidgetIds } from "@/lib/dashboard/widgets/unavailable-widgets";
 import { dropUnknownWidgetIds } from "@/lib/dashboard/widgets/unknown-ids";
 import { reportLayoutValidationFailure } from "@/lib/dashboard/widgets/validation-report";
-import { layoutToStore } from "@/lib/dashboard/widgets/merge-stored";
+import {
+  HERO_ITEM_KINDS_HEADER,
+  heldHeroItemKinds,
+  layoutToStore,
+} from "@/lib/dashboard/widgets/merge-stored";
 import { resetDashboardLayout } from "@/lib/dashboard/widgets/reset-layout";
-import { PRIORITY_ITEM_KINDS } from "@/lib/daily/priority-item";
+import { HERO_ITEM_KINDS } from "@/lib/daily/priority-item";
+import {
+  MAX_NIGHT_OVERLAY_LINES,
+  NIGHT_OVERLAY_KINDS,
+} from "@/lib/sleep/night-overlay-kinds";
 import { z } from "zod/v4";
 import { invalidateUserDashboardWidgets } from "@/lib/cache/invalidate";
 import { caches, type ServerCache } from "@/lib/cache/server-cache";
@@ -46,7 +56,7 @@ import type { NextRequest } from "next/server";
 // Settings → Dashboard UI iterates the full layout; missing an id here
 // used to make the PUT 422 silently (the toast surfaced "Layout konnte
 // nicht gespeichert werden") and the user's tile-toggle looked like it
-// did nothing because the save round-trip never completed. v1.4.16 A5
+// did nothing because the save round-trip never completed. v1.4.16
 // root-cause: `achievements` was absent so every save against the
 // default layout was rejected.
 //
@@ -76,6 +86,9 @@ const layoutSchema = z.object({
         // updated; the resolver mirrors `visible` when omitted.
         tileVisible: z.boolean().optional(),
         order: z.number().int().min(0).max(99),
+        // The tile always makes the dashboard's one row. Optional and
+        // additive; only `true` is stored.
+        pinned: z.boolean().optional(),
       }),
     )
     .min(1)
@@ -131,6 +144,10 @@ const layoutSchema = z.object({
         rangePoints: z
           .union([z.literal(0), z.literal(7), z.literal(30), z.literal(90)])
           .optional(),
+        overlayLines: z
+          .array(z.enum(NIGHT_OVERLAY_KINDS))
+          .max(MAX_NIGHT_OVERLAY_LINES)
+          .optional(),
       }),
     )
     .optional(),
@@ -153,8 +170,8 @@ const layoutSchema = z.object({
   // Today hero item visibility. Empty is an explicit all-off choice; omission
   // preserves the stored value for clients that predate this field.
   enabledHeroItemKinds: z
-    .array(z.enum(PRIORITY_ITEM_KINDS))
-    .max(PRIORITY_ITEM_KINDS.length)
+    .array(z.enum(HERO_ITEM_KINDS))
+    .max(HERO_ITEM_KINDS.length)
     .optional(),
   // Hero primary content — what the dashboard hero card leads with:
   // "score" (default) or "reminders" (the worth-a-look rail promoted into
@@ -169,8 +186,15 @@ const layoutSchema = z.object({
   // preserve-when-absent contract as `hero`; the default (shown) is omitted
   // from storage.
   todayCardVisible: z.boolean().optional(),
+  // Whether "All values" under the tile row is open. Same additive,
+  // preserve-when-absent contract; the default (closed) is omitted from
+  // storage.
+  tilesExpanded: z.boolean().optional(),
+  // Whether the owner chose the tile set (`isTileChoiceDeliberate`). Same
+  // additive, preserve-when-absent contract; only `true` is stored.
+  tilesCustomized: z.boolean().optional(),
   // v1.32.16 (issue #581) — the optimistic-concurrency base token used to
-  // live here. v1.32.21 (R5a) moved it to the shared `takeBaseToken` helper,
+  // live here. v1.32.21 moved it to the shared `takeBaseToken` helper,
   // which strips it BEFORE this parse: the token is transport, not a layout
   // field, and pulling it pre-Zod keeps the domain schema pure.
 });
@@ -228,7 +252,7 @@ export const PUT = apiHandler(async (request: NextRequest) => {
   // which persists through here and therefore 403s under a switch. That is the
   // right refusal: the baseline is stored on the owner's row and a delegate
   // flipping it would change what the owner sees on their own next visit.
-  const { user } = await requireAuth();
+  const { user, authMethod } = await requireAuth();
 
   const { data: rawBody, error: jsonError } = await safeJson(request, {
     maxBytes: 256 * 1024,
@@ -270,6 +294,10 @@ export const PUT = apiHandler(async (request: NextRequest) => {
     const normalized = await layoutToStore(
       user.id,
       parsed.data as Partial<DashboardLayout>,
+      heldHeroItemKinds(
+        authMethod,
+        request.headers.get(HERO_ITEM_KINDS_HEADER),
+      ),
     );
 
     // Optimistic concurrency through the shared `guardedUserDocumentUpdate`

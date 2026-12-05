@@ -1,4 +1,5 @@
 import { textContains } from "@/lib/db-like";
+import { resolveStoredTimezone } from "@/lib/tz/resolver";
 import { NextRequest } from "next/server";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
@@ -159,28 +160,32 @@ async function postLabResult(request: NextRequest) {
   // that leaves the owner with a usable catalogue afterwards.
   const { user } = await requireRecordAuth("write", "labs");
 
-  const parsed = await parseJsonBody(request, createLabResultSchema, {
-    maxBytes: 16 * 1024,
-    action: "labs.create.validation-failed",
-    countIssues: true,
-    errorCode: "labs.create.invalid",
-    onInvalid: (error) => {
-      // Free-text `analyte` / `unit` / `note` could land verbatim in a Zod
-      // issue message — strip values from the audit-ledger breadcrumb.
-      const auditIssues = sanitiseZodIssues(error.issues, {
-        stripValuesFromMessage: true,
-      });
-      // v1.36.x — through `auditLog()`, the only writer that stamps
-      // `actorUserId`. A bare `prisma.auditLog.create` files a delegate's
-      // malformed payload as if the owner had typed it.
-      void auditLog("labs.create.validation-failed", {
-        userId: user.id,
-        details: { issues: auditIssues },
-      }).catch(() => {
-        /* swallow — the 422 response is the contract */
-      });
+  const parsed = await parseJsonBody(
+    request,
+    createLabResultSchema(await resolveStoredTimezone(user.timezone)),
+    {
+      maxBytes: 16 * 1024,
+      action: "labs.create.validation-failed",
+      countIssues: true,
+      errorCode: "labs.create.invalid",
+      onInvalid: (error) => {
+        // Free-text `analyte` / `unit` / `note` could land verbatim in a Zod
+        // issue message — strip values from the audit-ledger breadcrumb.
+        const auditIssues = sanitiseZodIssues(error.issues, {
+          stripValuesFromMessage: true,
+        });
+        // v1.36.x — through `auditLog()`, the only writer that stamps
+        // `actorUserId`. A bare `prisma.auditLog.create` files a delegate's
+        // malformed payload as if the owner had typed it.
+        void auditLog("labs.create.validation-failed", {
+          userId: user.id,
+          details: { issues: auditIssues },
+        }).catch(() => {
+          /* swallow — the 422 response is the contract */
+        });
+      },
     },
-  });
+  );
   if (!parsed.ok) return parsed.error;
 
   const {

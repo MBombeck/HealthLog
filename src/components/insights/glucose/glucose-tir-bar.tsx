@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "@/lib/i18n/context";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { TimeInRangeDistribution } from "@/lib/analytics/glucose-metrics";
 
 /**
@@ -16,11 +16,11 @@ import type { TimeInRangeDistribution } from "@/lib/analytics/glucose-metrics";
  */
 
 const BAND_COLORS = {
-  veryLow: "var(--destructive)", // dracula-red — urgent low
-  low: "var(--warning)", // dracula-orange — low
-  inRange: "var(--success)", // dracula-green — target
-  high: "var(--dracula-yellow)", // dracula-yellow — high
-  veryHigh: "var(--chart-3)", // dracula-pink — urgent high
+  veryLow: "var(--scale-low)", // urgent low
+  low: "var(--scale-mid-low)", // low
+  inRange: "var(--scale-good)", // target
+  high: "var(--scale-mid)", // high
+  veryHigh: "var(--chart-3)", // urgent high
 } as const;
 
 type BandKey = keyof typeof BAND_COLORS;
@@ -31,6 +31,7 @@ export interface GlucoseTirBarProps {
 
 export function GlucoseTirBar({ distribution }: GlucoseTirBarProps) {
   const { t } = useTranslations();
+  const fmt = useFormatters();
 
   // Exclusive slices from the nested consensus fractions: level-2 is a subset
   // of level-1, so the level-1-only slice = level1 − level2.
@@ -92,13 +93,13 @@ export function GlucoseTirBar({ distribution }: GlucoseTirBarProps) {
                 width: `${s.fraction * 100}%`,
                 background: BAND_COLORS[s.key],
               }}
-              title={`${s.label}: ${pct(s.fraction)}%`}
+              title={`${s.label}: ${fmt.percent(s.fraction)}`}
             />
           ) : null,
         )}
       </div>
       <ul
-        className="text-muted-foreground grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-3"
+        className="text-foreground grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-3"
         data-slot="glucose-tir-legend"
       >
         {segments.map((s) => (
@@ -106,13 +107,13 @@ export function GlucoseTirBar({ distribution }: GlucoseTirBarProps) {
             <span className="flex items-center gap-1.5">
               <span
                 aria-hidden="true"
-                className="inline-block h-2 w-2 rounded-sm"
+                className="inline-block size-2 rounded-full"
                 style={{ background: BAND_COLORS[s.key] }}
               />
               {s.label}
             </span>
             <span className="text-foreground font-medium tabular-nums">
-              {pct(s.fraction)}%
+              {fmt.percent(s.fraction)}
             </span>
           </li>
         ))}

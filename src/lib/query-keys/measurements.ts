@@ -59,6 +59,15 @@ export const measurementKeys = {
     ["measurements", "type-history", type] as const,
 
   /**
+   * The last month of one score type's stored rows, every source, newest
+   * first (`GET /api/measurements?type=&from=`), for the surfaces that name a
+   * device's own score by its source and keep it apart from HealthLog's
+   * proxy. Under the `["measurements"]` prefix, so a sync re-reads it.
+   */
+  measurementsScoreRows: (type: string) =>
+    ["measurements", "score-rows", type] as const,
+
+  /**
    * v1.11.5 — last-night hypnogram (`GET /api/sleep/night`). The `date`
    * discriminator lets the night-picker step back through recent nights
    * without colliding caches; `undefined` is the most-recent night.
@@ -120,6 +129,9 @@ export const measurementKeys = {
     // when set (behind the read mode, which then always rides), so the
     // whole-day key of every chart stays as it was.
     partOfDay: string = "",
+    // One source's readings only (the device-scores page). Appended only
+    // when set, like the part of the day.
+    sourceEq: string = "",
   ) => {
     const base = [
       "chart-data",
@@ -131,6 +143,7 @@ export const measurementKeys = {
       toIso,
       valueScale,
     ] as const;
+    if (sourceEq) return [...base, readMode, partOfDay, sourceEq] as const;
     if (partOfDay) return [...base, readMode, partOfDay] as const;
     return readMode ? ([...base, readMode] as const) : base;
   },

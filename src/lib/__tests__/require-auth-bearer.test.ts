@@ -103,7 +103,7 @@ describe("requireAuth — Bearer token path", () => {
     const ctx = await requireAuth();
 
     expect(hashToken).toHaveBeenCalledWith(RAW_TOKEN);
-    // V3 audit: pin the where-clause shape — a regression that switches
+    // audit: pin the where-clause shape — a regression that switches
     // back to raw-token comparison (where: { tokenHash: RAW_TOKEN }) would
     // be a CRITICAL leak of stored hashes. Tests must enforce the hash.
     expect(prisma.apiToken.findUnique).toHaveBeenCalledWith(
@@ -403,7 +403,14 @@ describe("requireAuth — cookie path remains intact", () => {
     const ctx = await requireAuth("medication:ingest");
 
     // The cookie path carries the session payload plus the derived transport.
-    expect(ctx).toEqual({ ...cookieSession, authMethod: "cookie" });
+    expect(ctx).toEqual({
+      ...cookieSession,
+      authMethod: "cookie",
+      // The owner rule (#1615): on the caller's own record the actor is the
+      // caller and no grant is exercised.
+      actor: cookieSession.user,
+      grantId: null,
+    });
     expect(prisma.apiToken.findUnique).not.toHaveBeenCalled();
     expect(hashToken).not.toHaveBeenCalled();
     expect(auditLog).not.toHaveBeenCalled();

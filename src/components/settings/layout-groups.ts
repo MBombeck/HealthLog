@@ -1,14 +1,5 @@
-import type { JSX } from "react";
-
 import type { ModuleKey } from "@/lib/modules/registry";
 import { surfaceModule } from "@/lib/modules/surface";
-import { DashboardSection } from "./dashboard-section";
-import { InsightsSection } from "./insights-section";
-import { MedicationsSection } from "./medications-section";
-import { LabsSection } from "./labs-section";
-import { IllnessSection } from "./illness-section";
-import { DocumentsSection } from "./documents-section";
-import { VorsorgeSection } from "./vorsorge-section";
 
 /**
  * v1.25.11 (#148) — single source of truth for the "Layout" (slug
@@ -48,7 +39,6 @@ export interface LayoutGroup {
   titleKey: string;
   /** i18n key under `settings.sections.layout.<slug>.description`. */
   descriptionKey: string;
-  Body: () => JSX.Element | null;
 }
 
 /**
@@ -66,44 +56,37 @@ export const LAYOUT_GROUPS: ReadonlyArray<LayoutGroup> = [
     id: "dashboard",
     titleKey: "settings.sections.layout.dashboard.title",
     descriptionKey: "settings.sections.layout.dashboard.description",
-    Body: DashboardSection,
   },
   {
     id: "insights",
     titleKey: "settings.sections.layout.insights.title",
     descriptionKey: "settings.sections.layout.insights.description",
-    Body: InsightsSection,
   },
   {
     id: "medications",
     titleKey: "settings.sections.layout.medications.title",
     descriptionKey: "settings.sections.layout.medications.description",
-    Body: MedicationsSection,
   },
   {
     id: "labs",
     titleKey: "settings.sections.layout.labs.title",
     descriptionKey: "settings.sections.layout.labs.description",
-    Body: LabsSection,
   },
   {
     id: "illness",
     titleKey: "settings.sections.layout.illness.title",
     descriptionKey: "settings.sections.layout.illness.description",
-    Body: IllnessSection,
   },
   {
     id: "documents",
     titleKey: "settings.sections.layout.documents.title",
     descriptionKey: "settings.sections.layout.documents.description",
-    Body: DocumentsSection,
   },
   {
     // The address read `vorsorge` in every language; that one redirects.
     id: "checkups",
     titleKey: "settings.sections.layout.checkups.title",
     descriptionKey: "settings.sections.layout.checkups.description",
-    Body: VorsorgeSection,
   },
 ];
 

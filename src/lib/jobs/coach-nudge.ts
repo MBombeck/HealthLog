@@ -102,7 +102,10 @@ import {
   type ComposeNudgeWithAI,
   type NudgeAiTickBudget,
 } from "@/lib/jobs/coach-nudge-ai";
-import { resolveCanonicalRecovery } from "@/lib/insights/derived/recovery-resolve";
+import {
+  recoveryLadder,
+  resolveCanonicalRecovery,
+} from "@/lib/insights/derived/recovery-resolve";
 import { resolveRestMode } from "@/lib/illness/rest-mode";
 import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
@@ -592,7 +595,11 @@ export async function findTriggerForUser(
       },
       select: { value: true, measuredAt: true, source: true },
     });
-    const scores = resolveCanonicalRecovery(scoreRows, user.timezone ?? null);
+    const scores = resolveCanonicalRecovery(
+      scoreRows,
+      user.timezone ?? null,
+      recoveryLadder(await loadUserSourcePriority(user.id)),
+    );
     const recent = scores
       .filter((m) => m.measuredAt >= sevenDaysAgo)
       .map((m) => m.value);
@@ -653,6 +660,7 @@ export async function findTriggerForUser(
         value: true,
         measuredAt: true,
         sleepStage: true,
+        externalId: true,
         source: true,
         deviceType: true,
       },
@@ -929,7 +937,7 @@ export async function runCoachNudgeTick(
         continue;
       }
 
-      // Gate 7 — Rest Mode pause (v1.18.1 P4). A user with an active
+      // Gate 7 — Rest Mode pause. A user with an active
       // illness episode should not be told to measure more often; the
       // cadence-nudge pauses for the duration of the episode. A chronic
       // ongoing condition alone does not pause it (#1216): it never ends, so

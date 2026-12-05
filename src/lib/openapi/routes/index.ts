@@ -58,8 +58,10 @@ import { cyclePaths } from "./cycle";
 import { cycleFeedPaths } from "./cycle-feed";
 import { careFeedPaths } from "./care-feed";
 import { emergencyCardPaths } from "./emergency-card";
+import { walletWebServicePaths } from "./wallet-web-service";
 import { reportSchedulePaths } from "./report-schedule";
 import { dashboardWidgetPaths } from "./dashboard";
+import { chartContextPaths } from "./chart-context";
 import { dayPaths } from "./day";
 import { searchPaths } from "./search";
 import { biomarkerPaths } from "./biomarkers";
@@ -68,15 +70,23 @@ import { documentSourcePaths } from "./document-sources";
 import { devicePaths } from "./devices";
 import { pushRelayAdminPaths } from "./push-relay";
 import { adminServerSetupPaths } from "./admin-server-setup";
+import { setupPaths } from "./setup";
 import { exportPaths } from "./export";
 import { familyHistoryPaths } from "./family-history";
 import { healthRecordPaths } from "./health-record";
 import { encounterPaths } from "./encounters";
+import { treatmentSeriesPaths } from "./treatment-series";
 import { vaccinationPaths } from "./vaccinations";
 import { illnessPaths } from "./illness";
 import { importPaths } from "./import";
 import { healthConnectRemotePaths, importFilePaths } from "./import-files";
-import { insightsPaths, sleepScoreValue, wellnessScoreValue } from "./insights";
+import { healthConnectPaths } from "./health-connect";
+import {
+  insightsPaths,
+  readinessValue,
+  sleepScoreValue,
+  wellnessScoreValue,
+} from "./insights";
 import { integrationPaths } from "./integrations";
 import { insightsSignalPaths } from "./insights-signals";
 import { labsPaths } from "./labs";
@@ -98,6 +108,7 @@ import { moodPaths, moodTagLayout } from "./mood";
 import { notificationTransportPaths } from "./notifications-transport";
 import { notificationChannelPaths } from "./notifications";
 import { nutrientPaths } from "./nutrients";
+import { nutritionMealPaths } from "./nutrition-meals";
 import { onboardingPaths } from "./onboarding";
 import { profilePaths } from "./profile";
 import { recordSettingsPaths } from "./record-settings";
@@ -105,6 +116,7 @@ import { retiredPaths } from "./retired";
 import { settingsPaths } from "./settings";
 import { symptomPaths } from "./symptoms";
 import { seizurePaths } from "./seizures";
+import { imagingPaths } from "./imaging";
 import { syncPaths } from "./sync";
 import { workoutPaths } from "./workouts";
 import { externalIdDeletePaths } from "./external-id-deletes";
@@ -115,6 +127,7 @@ const registeredPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   ...cycleFeedPaths,
   ...careFeedPaths,
   ...emergencyCardPaths,
+  ...walletWebServicePaths,
   ...navigationPaths,
   ...reportSchedulePaths,
   ...metaPaths,
@@ -130,6 +143,7 @@ const registeredPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   ...devicePaths,
   ...pushRelayAdminPaths,
   ...adminServerSetupPaths,
+  ...setupPaths,
   ...medicationPaths,
   ...profilePaths,
   ...coachPaths,
@@ -147,12 +161,14 @@ const registeredPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   ...importPaths,
   ...importFilePaths,
   ...healthConnectRemotePaths,
+  ...healthConnectPaths,
   ...measurementReminderPaths,
   ...labsPaths,
   ...ocrPaths,
   ...aiRunPaths,
   ...biomarkerPaths,
   ...encounterPaths,
+  ...treatmentSeriesPaths,
   ...vaccinationPaths,
   ...illnessPaths,
   ...mentalHealthPaths,
@@ -163,6 +179,7 @@ const registeredPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   ...onboardingPaths,
   // v1.28 — nutrient-intake sync (appended; spread order is load-bearing).
   ...nutrientPaths,
+  ...nutritionMealPaths,
   // v1.28 — HealthKit integration config (appended; spread order is
   // load-bearing).
   ...integrationPaths,
@@ -192,6 +209,9 @@ const registeredPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   // therefore has to be the shared refusal sentence rather than the neighbouring
   // module's local wording (appended, spread order is load-bearing).
   ...recordSettingsPaths,
+  // The marks a metric chart draws over its line (appended, spread order is
+  // load-bearing).
+  ...chartContextPaths,
   // Routes that existed for releases without ever reaching the registry, so
   // `openapi:check` saw no drift and reported nothing: it compares the
   // registry against the committed YAML and has never compared the routes on
@@ -231,6 +251,8 @@ const registeredPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   // The seizure diary, behind its own module (appended, spread order
   // is load-bearing).
   ...seizurePaths,
+  // Imaging exams (appended, spread order is load-bearing).
+  ...imagingPaths,
   // The environmental-context overview. Its own module because nothing else
   // owns the surface (appended, spread order is load-bearing).
   //
@@ -281,7 +303,8 @@ export const openApiComponents: NonNullable<ZodOpenApiObject["components"]> = {
   // the DTO and reported two fields as missing that were already on the wire.
   // Publishing the shape a `$ref` cannot reach is exactly what this slot is
   // for; the `value` description names it as the shape the three score ids
-  // return. `SleepScoreValue` rides the same slot for `SLEEP_SCORE`.
+  // return. `SleepScoreValue` rides the same slot for `SLEEP_SCORE`, and
+  // `ReadinessValue` for `READINESS`.
   schemas: {
     Medication: medicationResource,
     MedicationDoseHistoryImportFatalReason:
@@ -290,6 +313,7 @@ export const openApiComponents: NonNullable<ZodOpenApiObject["components"]> = {
     MoodTagLayout: moodTagLayout,
     WellnessScoreValue: wellnessScoreValue,
     SleepScoreValue: sleepScoreValue,
+    ReadinessValue: readinessValue,
   },
   // v1.36.0 — the per-request account selector, defined in the sharing route
   // module so that `src/__tests__/acting-account-boundary-guard.test.ts` keeps

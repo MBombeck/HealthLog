@@ -4,7 +4,7 @@
  * land. No React and no Recharts, so each piece has direct unit coverage.
  */
 import { chartPointDayKey } from "@/components/day/chart-day";
-import { isWholeNumberType } from "@/components/day/use-day-value-format";
+import { isWholeNumberType } from "@/lib/measurements/vital-precision";
 import { translateOrNull } from "@/lib/i18n/translate-code";
 
 import { computeTickGrid, type TickLayout } from "@/lib/charts/x-axis-density";
@@ -227,6 +227,34 @@ export function resolveAnnotationPositions(
     });
   }
   return out;
+}
+
+/**
+ * The value axis's props, beside `pointIndexXAxis` for the other one. The
+ * unit stays on the tag, where the axis-unit check reads it.
+ */
+export function valueYAxis({
+  yAxisWidth,
+  yDomain,
+  yTicks,
+  format,
+}: {
+  yAxisWidth: number;
+  yDomain: [number, number] | undefined;
+  yTicks: number[] | undefined;
+  format: (value: number) => string;
+}) {
+  return {
+    tick: { fontSize: 11, fill: "var(--muted-foreground)" },
+    tickLine: false,
+    axisLine: false,
+    width: yAxisWidth,
+    tickMargin: 10,
+    domain: yDomain,
+    ticks: yTicks,
+    tickFormatter: (value: unknown) =>
+      typeof value === "number" ? format(value) : String(value),
+  };
 }
 
 /**

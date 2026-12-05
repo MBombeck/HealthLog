@@ -361,6 +361,61 @@ describe("link service — replace", () => {
     });
     expect(await prisma.encounterConditionLink.count()).toBe(0);
   });
+
+  it("keeps a link to a target in the trash, which no reader shows", async () => {
+    const prisma = getPrismaClient();
+    const live = await prisma.inboundDocument.create({
+      data: {
+        userId: OWNER,
+        kind: "LAB_RESULT",
+        title: "Live report",
+        mimeType: "application/pdf",
+        byteSize: 12,
+        contentEncrypted: new Uint8Array([1, 2, 3]),
+        contentCodec: "binary2",
+      },
+    });
+    await linkTargets(prisma, {
+      userId: OWNER,
+      sourceKind: "encounter",
+      sourceId: owner.encounter.id,
+      targetKind: "document",
+      targetIds: [owner.document.id, live.id],
+    });
+    await prisma.inboundDocument.update({
+      where: { id: owner.document.id },
+      data: { deletedAt: new Date() },
+    });
+
+    // The caller sends back the list it was shown, which hides the trashed
+    // document. The trashed link survives; the live one it left out goes.
+    const result = await replaceTargets(prisma, {
+      userId: OWNER,
+      sourceKind: "encounter",
+      sourceId: owner.encounter.id,
+      targetKind: "document",
+      targetIds: [],
+    });
+    expect(result.changed).toBe(1);
+    const linked = await prisma.encounterDocumentLink.findMany({
+      where: { encounterId: owner.encounter.id },
+      select: { documentId: true },
+    });
+    expect(linked.map((row) => row.documentId)).toEqual([owner.document.id]);
+
+    // Restored, the document is filed where it was.
+    await prisma.inboundDocument.update({
+      where: { id: owner.document.id },
+      data: { deletedAt: null },
+    });
+    const listed = await listTargets(prisma, {
+      userId: OWNER,
+      sourceKind: "encounter",
+      sourceId: owner.encounter.id,
+      targetKind: "document",
+    });
+    expect(listed.map((row) => row.id)).toEqual([owner.document.id]);
+  });
 });
 
 describe("link service — resolved reads", () => {

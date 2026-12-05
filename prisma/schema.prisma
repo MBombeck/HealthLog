@@ -673,7 +673,7 @@ model User {
   // `sanitisePracticeName()`. Null = user has never set one.
   lastReportPracticeName String? @map("last_report_practice_name")
 
-  // v1.4.23 H4 — Coach drawer per-user prompt-tuning preferences.
+  // v1.4.23 — Coach drawer per-user prompt-tuning preferences.
   // Shape:
   //   { "tone": "warm" | "neutral" | "concise",
   //     "verbosity": "brief" | "default" | "detailed",
@@ -688,7 +688,7 @@ model User {
   // model would still see the data the user excluded.
   coachPrefsJson Json? @map("coach_prefs_json")
 
-  // v1.4.25 W5e — per-user, per-metric-class source priority for
+  // v1.4.25 — per-user, per-metric-class source priority for
   // cross-source dedup. Shape mirrors
   // `src/lib/validations/source-priority.ts`:
   //   { "steps": ["APPLE_HEALTH", "WITHINGS", "MANUAL"],
@@ -789,7 +789,7 @@ model User {
   // overwriting siblings.
   notificationPrefs Json? @map("notification_prefs")
 
-  // v1.4.47 W3 — per-user Coach opt-out (privacy-leaning users).
+  // v1.4.47 — per-user Coach opt-out (privacy-leaning users).
   //
   // When `true`, every Coach mount point on the web client renders
   // nothing — `<LayoutCoachFab>`, `<LayoutCoachMount>`, the inline
@@ -934,6 +934,19 @@ model User {
   /// is answered once for the server (`AppSettings.pushRelayDecision`); an id
   /// already stored is inert.
   adminNoticesDismissed        String[]  @default([]) @map("admin_notices_dismissed")
+  /// The caller said no to "Wallet needs the push relay" on the emergency
+  /// card (v1.50). Reader: `emergencyCard.wallet.apple.relayHintDismissed`
+  /// on `/api/auth/me`; the card stops prompting, the action stays.
+  walletRelayHintDismissed     Boolean   @default(false) @map("wallet_relay_hint_dismissed")
+  /// The person said no to "your emergency card is ready for Wallet" (v1.50),
+  /// reported by the app's dismiss action. Reader: the ready push
+  /// (`wallet-pass/ready-push.ts`), which never sends again once it is set.
+  walletReadyPushDismissed     Boolean   @default(false) @map("wallet_ready_push_dismissed")
+  /// One-time hints, notes and banners this account has put away, by id
+  /// (`src/lib/hints/dismissible-hints.ts`): a family, or `family.member`.
+  /// Reader: `/api/auth/me` `dismissedHints`, which every such hint gates on.
+  /// Written by `PATCH /api/auth/me/dismissed-hints`.
+  dismissedHints               String[]  @default([]) @map("dismissed_hints")
 
   // Relations
   passkeys                                  Passkey[]
@@ -973,7 +986,7 @@ model User {
   oidcNativeHandoffs                        OidcNativeHandoff[]
   auditLogs                                 AuditLog[]
   withingsConnection                        WithingsConnection?
-  // v1.4.47 W6 — short-lived `(nonce → userId)` ledger backing the
+  // v1.4.47 — short-lived `(nonce → userId)` ledger backing the
   // Withings OAuth state check. The connect route mints a row with a
   // 10-minute TTL; the callback resolves the user via this relation
   // instead of parsing the cookie value, closing the L-1 audit gap
@@ -1011,6 +1024,7 @@ model User {
   recommendationFeedback                    RecommendationFeedback[]
   idempotencyKeys                           IdempotencyKey[]
   devices                                   Device[]
+  healthConnectPairings                     HealthConnectPairing[]
   integrationStatuses                       IntegrationStatus[]
   integrationWatches                        IntegrationWatch[]
   coachConversations                        CoachConversation[]
@@ -1018,24 +1032,24 @@ model User {
   coachPlans                                CoachPlan[]
   coachReminders                            CoachReminder[]
   coachUsage                                CoachUsage[]
-  // v1.4.25 W8d — workout passthrough (Apple HKWorkout / Withings
+  // v1.4.25 — workout passthrough (Apple HKWorkout / Withings
   // getworkouts / future Strava). Schema lands now so the v1.5 iOS
   // session can build against a stable DTO. Routes hang off Workout
   // (1:1), not User — the User → WorkoutRoute path is two hops by
   // design.
   workouts                                  Workout[]
-  // v1.4.25 W8d — personal records (schema only; detection worker
+  // v1.4.25 — personal records (schema only; detection worker
   // lands in a later release). The GET /api/personal-records route
   // ships with v1.4.25 so the iOS app can build its query path
   // against a stable contract.
   personalRecords                           PersonalRecord[]
   // Today rail dismiss ledger — observational PriorityItem kinds only.
   dismissedPriorityItems                    DismissedPriorityItem[]
-  // v1.4.25 W19b — per-pen / per-vial inventory entities, the
+  // v1.4.25 — per-pen / per-vial inventory entities, the
   // companion to the running-sum MedicationInventoryEvent ledger.
   // Carries the EMA §6.3 30-day in-use clock per opened pen.
   inventoryItems                            MedicationInventoryItem[]
-  // v1.4.25 W19d — GLP-1 side-effect logbook. 21-entry × 5-category
+  // v1.4.25 — GLP-1 side-effect logbook. 21-entry × 5-category
   // EMA EPAR §4.8-derived taxonomy with 1-5 Likert severity. Daily
   // capture (not per-shot) so delayed-onset symptoms map to their
   // actual occurrence time.
@@ -1108,11 +1122,11 @@ model User {
   // no longer exists is a dangling authorization.
   accountGrantsGiven                        AccountGrant[]                    @relation("AccountGrantsGiven")
   accountGrantsReceived                     AccountGrant[]                    @relation("AccountGrantsReceived")
-  // v1.11.0 W1 — durable per-provider AI-health ledger (one row per
+  // v1.11.0 — durable per-provider AI-health ledger (one row per
   // provider chain entry) so a known-bad credential is negatively cached
   // across workers instead of re-burning a 401 every generation.
   providerHealth                            ProviderHealth[]
-  // v1.11.0 W3 — one durable period-narrative row per (period, locale).
+  // v1.11.0 — one durable period-narrative row per (period, locale).
   // Delete/regenerate-clean; the generated prose is AES-256-GCM at rest.
   insightNarratives                         InsightNarrative[]
   // v1.39.0 — the per-metric status notes, one encrypted row per
@@ -1180,6 +1194,7 @@ model User {
   // (vitamins, minerals, water, caffeine). Opt-in `nutrients` module, off
   // by default; the ingest route refuses while the module is off.
   nutrientIntakeDays                        NutrientIntakeDay[]
+  mealEntries                               MealEntry[]
   // v1.25 (W-DOCS-IN) — inbound clinical documents (doctor reports /
   // discharge letters) the user uploads. The raw document is encrypted at
   // rest; extracted facts land in a review-then-confirm staging area
@@ -1217,11 +1232,18 @@ model User {
   encounterDocumentLinks                    EncounterDocumentLink[]
   encounterLabLinks                         EncounterLabLink[]
   encounterConditionLinks                   EncounterConditionLink[]
+  // Courses of several visits (physiotherapy, radiation, a dental plan).
+  treatmentSeries                           TreatmentSeries[]
   // v1.38.0 — the immunization log. One row per administered dose, plus the
   // link table that files the scanned Impfpass page beside it. Gated by the
   // `vaccinations` module key, which governs the surfaces and not the store.
   vaccinationRecords                        VaccinationRecord[]
   vaccinationDocumentLinks                  VaccinationDocumentLink[]
+  // imaging exams (MRI, CT, X-ray, ...), one row per exam, with the
+  // report and the pictures filed in the document vault beside it. Gated by
+  // the `imaging` module key, which governs the surfaces and not the store.
+  imagingExams                              ImagingExam[]
+  imagingExamDocumentLinks                  ImagingExamDocumentLink[]
   // v1.42 — user-defined vaccines for products the shipped catalogue does
   // not list (#1005).
   customVaccines                            CustomVaccine[]
@@ -1235,7 +1257,7 @@ model User {
   // move, a birth, a new job. Shared under the `profile` domain; never sent to
   // a model.
   lifeEvents                                LifeEvent[]
-  // v1.43 — biomarker aliases and the merge ledger (D1223), supplement
+  // v1.43 — biomarker aliases and the merge ledger, supplement
   // composition, Dawarich daily values, and the relation links that close
   // the remaining pairs of the relation matrix.
   biomarkerAliases                          BiomarkerAlias[]
@@ -1261,6 +1283,13 @@ model User {
   fullName                 String? @map("full_name")
   insurerName              String? @map("insurer_name")
   insuranceNumberEncrypted String? @map("insurance_number_encrypted")
+  /// ISO 3166-1 alpha-2 country whose rule the insurance number
+  /// follows (`src/lib/validations/insurance-number.ts`). NULL reads as DE:
+  /// every number stored before the column existed is a KVNR.
+  insuranceNumberCountry   String? @map("insurance_number_country")
+  /// The plan's group number beside a US member ID. Plaintext like
+  /// `insurerIkNumber`; read only while the country is US.
+  insuranceGroupNumber     String? @map("insurance_group_number")
 
   // v1.8.6 profile — optional German insurer institution number (IKNR,
   // 9 digits). Surfaced on the FHIR `Coverage` resource's contained
@@ -1293,6 +1322,8 @@ model User {
   careCalendarFeedsMinted  CareCalendarFeed[]  @relation("CareCalendarFeedCreator")
   emergencyCardLinks       EmergencyCardLink[] @relation("EmergencyCardLinkSubject")
   emergencyCardLinksMinted EmergencyCardLink[] @relation("EmergencyCardLinkCreator")
+  walletPasses             WalletPass[]        @relation("WalletPassSubject")
+  walletPassesMinted       WalletPass[]        @relation("WalletPassCreator")
 
   // v1.39 — the needs-based onboarding's answers and step ledger for THIS
   // record. 1:1, and keyed by record rather than by the person at the
@@ -1505,8 +1536,8 @@ model Passkey {
 }
 
 model Session {
-  id            String    @id @default(cuid())
-  userId        String    @map("user_id")
+  id                 String    @id @default(cuid())
+  userId             String    @map("user_id")
   // v1.30.32 — HMAC-SHA256 of the session cookie's secret. The cookie carries
   // a 32-byte CSPRNG token (`hls_<hex>`), never this row's cuid: a cuid is
   // collision-resistant, not unguessable (embedded timestamp + counter), and a
@@ -1516,23 +1547,30 @@ model Session {
   // Nullable for the transition only: rows minted before this column existed
   // carry NULL and are still resolvable by id until they expire. See the
   // resolution comment in `src/lib/auth/session.ts`.
-  tokenHash     String?   @unique @map("token_hash")
-  expiresAt     DateTime  @map("expires_at")
-  createdAt     DateTime  @default(now()) @map("created_at")
-  ipAddress     String?   @map("ip_address")
-  userAgent     String?   @map("user_agent")
+  tokenHash          String?   @unique @map("token_hash")
+  expiresAt          DateTime  @map("expires_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  ipAddress          String?   @map("ip_address")
+  userAgent          String?   @map("user_agent")
   // v1.23 — step-up freshness stamp. Set when the session completes a second
   // factor (or re-confirms it); `requireFreshMfa` reads it.
-  mfaVerifiedAt DateTime? @map("mfa_verified_at")
+  mfaVerifiedAt      DateTime? @map("mfa_verified_at")
   /// When this session last re-proved a credential through `POST
   /// /api/auth/reproof` (any method). Read by `requireRecentProof`, which on an
   /// account without a second factor accepts it as the fresh proof in front of
   /// exports, share links, token minting and the admin data actions. A
   /// second-factor proof also stamps `mfaVerifiedAt`; a password proof stamps
   /// only this, so it never satisfies a gate that asks for a second factor.
-  reproofAt     DateTime? @map("reproof_at")
+  reproofAt          DateTime? @map("reproof_at")
+  /// When this session's account has to have a second factor by, under the
+  /// instance policy (`src/lib/auth/mfa-enrollment.ts`), as last resolved for
+  /// this session. NULL: no policy covered the account or it had a factor. A
+  /// record for operators, kept in line on every request by
+  /// `enforceMfaEnrollment`; confinement is decided from the account and the
+  /// policy at request time and never from this column.
+  mfaEnrollmentDueAt DateTime? @map("mfa_enrollment_due_at")
   // v1.23 — sliding "last seen" for the user-facing active-session list.
-  lastActiveAt  DateTime? @map("last_active_at")
+  lastActiveAt       DateTime? @map("last_active_at")
 
   /// v1.36.0 — the cookie transport's acting-account carrier. NULL (the only
   /// value any session has had until now) means the browser is acting as the
@@ -1754,7 +1792,7 @@ enum MeasurementType {
   WALKING_RUNNING_DISTANCE // metres — HealthKit `distanceWalkingRunning`; SI metres in DB, UI converts per locale.
   VO2_MAX // mL/(kg·min) — HealthKit `vo2Max`; one sample every few days at most.
   BODY_TEMPERATURE // celsius — HealthKit `bodyTemperature`; iOS DTO already encodes this enum value.
-  // ── v1.4.25 W5d Withings full coverage ──
+  // ── v1.4.25 Withings full coverage ──
   FAT_FREE_MASS // kg — Withings meastype 5 (Body+, Body Cardio, Body Comp, Body Scan). Algorithmically = weight − fat mass.
   FAT_MASS // kg — Withings meastype 8. Mass form of BODY_FAT (kg, not %).
   MUSCLE_MASS // kg — Withings meastype 76. Body+ family.
@@ -1762,7 +1800,7 @@ enum MeasurementType {
   PULSE_WAVE_VELOCITY // m/s — Withings meastype 91 (Body Cardio / Body Scan). Indicator of arterial stiffness.
   VASCULAR_AGE // years — Withings meastype 155 (Body Scan). Composite of PWV + age.
   VISCERAL_FAT // rating — Withings meastype 170 (Body Comp / Body Scan). Withings' rating scale (1–12); not directly comparable to a percent.
-  // ── v1.4.25 W8d Apple Health server-prep ──
+  // ── v1.4.25 Apple Health server-prep ──
   AUDIO_EXPOSURE_ENV // dBA — HealthKit `environmentalAudioExposure`; ambient noise sample (e.g. concert, traffic). Watch + iPhone microphone.
   AUDIO_EXPOSURE_HEADPHONE // dBA — HealthKit `headphoneAudioExposure`; AirPods listening-volume sampling.
   TIME_IN_DAYLIGHT // minutes — HealthKit `timeInDaylight` (iOS 17+). Sun-exposure daily rollup; mood + sleep correlate.
@@ -1968,6 +2006,11 @@ enum MeasurementType {
   RUNNING_VERTICAL_OSCILLATION // cm — HealthKit `runningVerticalOscillation` (iOS 16). Per-sample mean.
   RUNNING_STRIDE_LENGTH // m — HealthKit `runningStrideLength` (iOS 16). Per-sample mean.
 
+  // The sleep debt a device reports for the night, as opposed to the rolling
+  // balance HealthLog computes itself. Read by the sleep-debt card when the
+  // device leads the user's `sleepDebt` source ladder.
+  SLEEP_DEBT // minutes — WHOOP `sleep.score.sleep_needed.need_from_sleep_debt_milli` (ms→min). The share of the night's sleep need that comes from sleep debt; main sleeps only.
+
   @@map("measurement_type")
 }
 
@@ -2146,16 +2189,16 @@ enum MeasurementSource {
   // WITHINGS/WHOOP. iOS DTO mirrors this exact spelling so
   // /api/sync/changes decodes the rows.
   FITBIT
-  // v1.17.0 — Nightscout glucose integration (F1). Server-owned (no client
+  // v1.17.0 — Nightscout glucose integration. Server-owned (no client
   // write path); glucose rows ingest from the user's Nightscout instance.
   // Rejected on batch + single POST like WITHINGS/WHOOP/FITBIT. iOS DTO
   // mirrors this exact spelling so /api/sync/changes decodes the rows.
   NIGHTSCOUT
-  // v1.17.0 — Polar OAuth integration (F4). Server-owned (no client write
+  // v1.17.0 — Polar OAuth integration. Server-owned (no client write
   // path); rejected on batch + single POST like WITHINGS/WHOOP/FITBIT. iOS
   // DTO mirrors this exact spelling so /api/sync/changes decodes the rows.
   POLAR
-  // v1.17.0 — Oura OAuth integration (F4). Server-owned (no client write
+  // v1.17.0 — Oura OAuth integration. Server-owned (no client write
   // path); rejected on batch + single POST like WITHINGS/WHOOP/FITBIT. iOS
   // DTO mirrors this exact spelling so /api/sync/changes decodes the rows.
   OURA
@@ -2310,7 +2353,7 @@ model Measurement {
   // index — dedup stays on `(userId, type, source, externalId)` keyed by the
   // device's `HKSample.uuid`, so a re-posted event collapses to a duplicate.
   rhythmClassification  RhythmClassification?             @map("rhythm_classification")
-  // v1.4.25 W8c — device-type tag for the cross-source canonical
+  // v1.4.25 — device-type tag for the cross-source canonical
   // picker. Stored as a free-text string (kept simple — Prisma enum
   // would require coordinated client + server bumps every time we
   // gain a new device class). The canonical values are documented in
@@ -2436,7 +2479,7 @@ model Measurement {
   // partial-predicate reason it is omitted here.
   // `measurements_note_backfill_idx` is a partial index over `(user_id)
   // WHERE notes IS NOT NULL AND notes_encrypted IS NULL` — see migration 0243
-  // (v1.28.46 H4). It makes the note-encryption boot-discovery `SELECT DISTINCT
+  // (v1.28.46). It makes the note-encryption boot-discovery `SELECT DISTINCT
   // user_id` an index-only scan that converges to empty. Same partial-predicate
   // reason it is omitted here.
   // `measurements_tombstone_purge_idx` is a partial index over `(deleted_at)
@@ -2595,7 +2638,7 @@ model MeasurementRollup {
   /// to keep the migration additive — the boot backfill fills NULLs
   /// for existing rows; new rows always carry the sum.
   sumValue        Float?            @map("sum_value")
-  /// v1.20.0 F6 — per-bucket OLS regression accumulators over the same
+  /// v1.20.0 — per-bucket OLS regression accumulators over the same
   /// canonical-source raw rows the live REGR_* query reads. With
   /// `n = count` and `Σy = mean·count` these close the additive set so a
   /// windowed slope / r² / sd composes from summed accumulators across DAY
@@ -2704,7 +2747,7 @@ model IntradayCumulativeProfile {
   @@map("intraday_cumulative_profiles")
 }
 
-// ─── Workouts (v1.4.25 W8d) ────────────────────────────────
+// ─── Workouts ────────────────────────────────
 //
 // HKWorkout-aligned typed columns for the analytics hot path + an
 // open `metadata Json?` blob for the source-specific tail (HK
@@ -2764,11 +2807,13 @@ model Workout {
   /// paired sensors — e.g. Apple Watch + Withings ScanWatch — under
   /// different `source`/`externalId` pairs) is handled in two layers,
   /// mirroring the measurement-side `pickCanonicalSourceRows()`:
-  ///   * WRITE-time — `dedupeWorkoutBatch()` in
-  ///     src/lib/workouts/canonical-rows.ts groups an inbound batch by
-  ///     (userId, activityType, startedAt ± 90 s) and keeps one
-  ///     canonical row per logical workout BEFORE the insert, so the
-  ///     duplicate never reaches storage.
+  ///   * WRITE-time — `incomingWorkoutsToKeep()` in
+  ///     src/lib/workouts/canonical-read.ts clusters an inbound batch with
+  ///     the stored rows around it by the read's own rule and drops a
+  ///     batch row another batch row of its cluster beats. An Apple Health
+  ///     export workout and the HealthKit row of the same session
+  ///     (`workoutSessionKey`) are merged into the HealthKit row whichever
+  ///     arrives second (src/lib/workouts/export-healthkit-twins.ts, #1414).
   ///   * READ-time — `pickCanonicalWorkoutRows()` in
   ///     src/lib/measurements/pick-canonical-workout-rows.ts collapses
   ///     any cross-batch twins (e.g. one source's row from Monday's
@@ -2973,7 +3018,7 @@ model StrainTrimpCache {
   @@map("strain_trimp_cache")
 }
 
-// ─── Personal records (v1.4.25 W8d — schema only) ──────────
+// ─── Personal records (v1.4.25 — schema only) ──────────
 //
 // MAX vs MIN direction is stored on the row so the future detection
 // worker doesn't have to re-resolve a per-metric lookup at query time.
@@ -3060,7 +3105,7 @@ model DismissedPriorityItem {
 
 // ─── Medications ───────────────────────────────────────────
 
-/// Treatment-class discriminator (v1.4.25 W4d). GLP1 turns on the
+/// Treatment-class discriminator. GLP1 turns on the
 /// specialist surfaces — body-map injection-site picker, weekly-cadence
 /// preset, titration history, GLP-1-aware Coach context, plateau
 /// detection. GENERIC keeps existing meds rendering exactly as before.
@@ -3106,7 +3151,7 @@ model Medication {
   userId                        String                 @map("user_id")
   name                          String
   dose                          String // e.g. "10mg"
-  /// v1.4.25 W4d — treatment-class discriminator. GENERIC for the
+  /// v1.4.25 — treatment-class discriminator. GENERIC for the
   /// vast majority of meds; GLP1 unlocks injection-site rotation,
   /// dose-titration history, pen inventory, plateau detection, and
   /// the Coach's GLP-1-aware reply mode. Field name is intentionally
@@ -3302,11 +3347,11 @@ model Medication {
   doseChanges          MedicationDoseChange[]
   doseChangeTombstones MedicationDoseChangeTombstone[]
   inventoryEvents      MedicationInventoryEvent[]
-  /// v1.4.25 W19b — per-pen / per-vial entities (state machine +
+  /// v1.4.25 — per-pen / per-vial entities (state machine +
   /// 30-day in-use clock). Complements the running-sum
   /// MedicationInventoryEvent ledger.
   inventoryItems       MedicationInventoryItem[]
-  /// v1.4.25 W19d — structured GLP-1 side-effect logs. Surfaced on
+  /// v1.4.25 — structured GLP-1 side-effect logs. Surfaced on
   /// the medication detail page for GLP-1 treatmentClass only; the
   /// taxonomy follows EMA EPAR §4.8 with HealthLog's 5-category
   /// roll-up (GI / METABOLIC / INJECTION_SITE / COGNITIVE /
@@ -3478,7 +3523,7 @@ model MedicationEfficacyTarget {
 model MedicationSchedule {
   id                   String                 @id @default(cuid())
   medicationId         String                 @map("medication_id")
-  /// v1.4.25 W4e — schema-convention fix. Prior to this release the DB
+  /// v1.4.25 — schema-convention fix. Prior to this release the DB
   /// columns were the camelCase identifiers `"windowStart"` / `"windowEnd"`
   /// because the original 0001_init migration omitted `@map`. The
   /// Prisma client surface stays unchanged (`windowStart` /
@@ -3732,7 +3777,7 @@ enum PhaseMode {
   @@map("phase_mode")
 }
 
-/// v1.4.25 W4d — eight self-injection zones for GLP-1 receptor
+/// v1.4.25 — eight self-injection zones for GLP-1 receptor
 /// agonists. Front-of-body view used by the picker.
 /// - Abdomen quadrants avoid a 2-inch radius around the navel per
 ///   Eli Lilly's Mounjaro IFU + Novo Nordisk's Ozempic/Wegovy PI.
@@ -3800,7 +3845,7 @@ model MedicationIntakeEvent {
   /// external_id)` below: every read must key on `(userId, idempotencyKey)`.
   idempotencyKey       String?                 @map("idempotency_key")
   createdAt            DateTime                @default(now()) @map("created_at")
-  /// v1.4.25 W4d — only populated for GLP-1 intake events (the picker
+  /// v1.4.25 — only populated for GLP-1 intake events (the picker
   /// is the only surface that writes this column). Existing rows stay
   /// NULL forever and the read paths treat NULL as "no site recorded".
   injectionSite        InjectionSite?          @map("injection_site")
@@ -3855,7 +3900,7 @@ model MedicationIntakeEvent {
   /// for, when it was written from the diary.
   seizureRescueDoses SeizureRescueDose[]
 
-  /// v1.4.39 W-SERVER-FIX-2 — both the intake route and the dashboard
+  /// v1.4.39 — both the intake route and the dashboard
   /// summary route project active schedules through `expandTodayIntakes`
   /// and idempotently `createMany`-backfill missing rows. Without a
   /// unique constraint the two reads could race a duplicate REMINDER
@@ -3904,7 +3949,7 @@ model MedicationIntakeEvent {
   @@map("medication_intake_events")
 }
 
-/// v1.4.25 W4d — titration history for any medication, optimised for
+/// v1.4.25 — titration history for any medication, optimised for
 /// GLP-1 (Mounjaro 2.5 → 5 → 7.5 → 10 → 12.5 → 15 mg with min 4-week
 /// steps per Eli Lilly's PI). Append-only; current dose = latest row
 /// by effectiveFrom. The Medication.dose string field is the
@@ -3942,7 +3987,7 @@ model MedicationDoseChange {
   @@index([medicationId, effectiveFrom])
   // `medication_dose_changes_note_backfill_idx` is a partial index over
   // `(medication_id) WHERE note IS NOT NULL AND note_encrypted IS NULL` — see
-  // migration 0243 (v1.28.46 H4). The med-notes boot-discovery joins dose-
+  // migration 0243. The med-notes boot-discovery joins dose-
   // changes to medications on medication_id to reach the owner; the index
   // leads with that join key. Raw SQL only (partial predicate).
   @@map("medication_dose_changes")
@@ -3967,7 +4012,7 @@ model MedicationDoseChangeTombstone {
   @@map("medication_dose_change_tombstones")
 }
 
-/// v1.4.25 W4d — append-only inventory ledger. Positive delta when
+/// v1.4.25 — append-only inventory ledger. Positive delta when
 /// stock arrives ("purchased"), negative when consumed ("consumed",
 /// fired automatically on intake-event creation for meds with
 /// Medication.dosesPerUnit set), or marked out of usable stock
@@ -3985,7 +4030,7 @@ model MedicationInventoryEvent {
   @@map("medication_inventory_events")
 }
 
-/// v1.4.25 W19b — per-pen / per-vial inventory entity. The EMA EPAR
+/// v1.4.25 — per-pen / per-vial inventory entity. The EMA EPAR
 /// §6.3 30-day in-use clock lives here as `firstUseAt` + `expiresAt`;
 /// the state machine (see `src/lib/medications/inventory/state-machine.ts`)
 /// transitions ACTIVE → IN_USE → EXPIRED | USED_UP based on first-use,
@@ -4088,14 +4133,14 @@ model MedicationInventoryItem {
   @@index([userId, expiresAt], map: "medication_inventory_items_user_expires_idx")
   // `medication_inventory_items_note_backfill_idx` is a partial index over
   // `(user_id) WHERE notes IS NOT NULL AND notes_encrypted IS NULL` — see
-  // migration 0243 (v1.28.46 H4) for the med-notes boot-discovery scan. Raw
+  // migration 0243 for the med-notes boot-discovery scan. Raw
   // SQL only (partial predicate not expressible in Prisma).
   // Leads the foreign key, so a cascade from the parent row is an index lookup.
   @@index([medicationId])
   @@map("medication_inventory_items")
 }
 
-/// v1.4.25 W19d — structured GLP-1 side-effect log.
+/// v1.4.25 — structured GLP-1 side-effect log.
 ///
 /// Categorical 21-entry × 5-category taxonomy derived from EMA EPAR
 /// §4.8 ("Undesirable effects") clustered into the five surfaces the
@@ -4153,7 +4198,7 @@ model MedicationSideEffect {
   @@index([userId, occurredAt], map: "medication_side_effects_user_occurred_idx")
   // `medication_side_effects_note_backfill_idx` is a partial index over
   // `(user_id) WHERE notes IS NOT NULL AND notes_encrypted IS NULL` — see
-  // migration 0243 (v1.28.46 H4) for the med-notes boot-discovery scan. Raw
+  // migration 0243 for the med-notes boot-discovery scan. Raw
   // SQL only (partial predicate not expressible in Prisma).
   // Leads the foreign key, so a cascade from the parent row is an index lookup.
   @@index([medicationId])
@@ -4175,9 +4220,10 @@ enum MedicationSideEffectCategory {
   @@map("medication_side_effect_category")
 }
 
-/// 21 EMA-EPAR-§4.8-derived entries grouped by surface category.
-/// Order in this enum matches the picker UI order; rename / reorder
-/// is a breaking change for serialised rows. New entries append.
+/// 22 entries grouped by surface category: 21 derived from EMA EPAR §4.8,
+/// plus HEADACHE (v1.50, under COGNITIVE). The picker order lives in the
+/// taxonomy module; rename / reorder here is a breaking change for
+/// serialised rows. New entries append.
 enum MedicationSideEffectEntry {
   // GI (5)
   NAUSEA
@@ -4205,6 +4251,8 @@ enum MedicationSideEffectEntry {
   GASTROPARESIS_LIKE
   DYSGEUSIA
   GALLBLADDER_DISCOMFORT
+  // Appended in v1.50 (category COGNITIVE)
+  HEADACHE
 
   @@map("medication_side_effect_entry")
 }
@@ -4308,8 +4356,8 @@ model ApiToken {
   // The MCP OAuth connection this access token belongs to, when it was minted
   // through the `/api/mcp/oauth` bridge. Null for manually-minted tokens and
   // native-client tokens. Lets a connection revoke kill every access row it
-  // ever issued (H2), and lets the connector token list exclude the transient
-  // 60-minute access rows so it does not flood (M2).
+  // ever issued, and lets the connector token list exclude the transient
+  // 60-minute access rows so it does not flood.
   mcpConnectionId     String?   @map("mcp_connection_id")
   /// Whether the HealthLog app writes the readings this `measurements:write`
   /// token carried into Apple Health (#1272). The person decides per token;
@@ -4327,6 +4375,8 @@ model ApiToken {
   ingestedMeasurements Measurement[]
   // v1.30.34 — step-up elevations bound to this token. Cascade-deleted with it.
   stepUpElevations     StepUpElevation[]
+  /// The Android device this token was paired for (`Device.apiTokenId`).
+  pairedDevice         Device?
 
   @@index([userId])
   @@index([mcpConnectionId])
@@ -4391,7 +4441,7 @@ model StepUpElevation {
 }
 
 // MCP OAuth connection — the revocable, theft-detectable anchor for a remote
-// connector's refresh-token chain (Phase 3 security fix, H2).
+// connector's refresh-token chain.
 //
 // The stateless `hlrt_` refresh artifact carries this row's `id` (`cid`) plus
 // the rotation `jti`; the row is the persistent server state the artifact alone
@@ -4589,6 +4639,10 @@ model RefreshToken {
   accessTokenHash String?   @map("access_token_hash")
   expiresAt       DateTime  @map("expires_at")
   createdAt       DateTime  @default(now()) @map("created_at")
+  /// When the family this token belongs to signed in. Every rotation hands it
+  /// on unchanged, and the family ends `REFRESH_TOKEN_MAX_LIFETIME_DAYS` after
+  /// it however often it rotates (`src/lib/auth/refresh-token.ts`).
+  familyStartedAt DateTime  @default(now()) @map("family_started_at")
   revokedAt       DateTime? @map("revoked_at")
   /// When this token was used (one-time-use). Set during rotation; a second
   /// use of the same token is a hard fail and triggers reuse-detection.
@@ -4670,7 +4724,7 @@ model WithingsConnection {
   refreshToken               String    @map("refresh_token") // encrypted at app level
   tokenExpiresAt             DateTime  @map("token_expires_at")
   lastSyncedAt               DateTime? @map("last_synced_at")
-  /// v1.4.25 W5d — comma-separated OAuth scope string returned by the
+  /// v1.4.25 — comma-separated OAuth scope string returned by the
   /// Withings authorisation flow. Legacy v1.4.24- connections sit on
   /// `user.metrics` only; v1.4.25 starts requesting
   /// `user.metrics,user.activity` for new + reconnecting users so the
@@ -4715,7 +4769,7 @@ model WithingsConnection {
   @@map("withings_connections")
 }
 
-/// v1.4.47 W6 — short-lived ledger of in-flight OAuth state nonces.
+/// v1.4.47 — short-lived ledger of in-flight OAuth state nonces.
 ///
 /// The legacy state shape `${user.id}:${random16}` (v1.4.42-) persisted
 /// the user id in plaintext on both the URL state param and the
@@ -4794,7 +4848,8 @@ model WhoopConnection {
   sleepTimelineBackfillAt DateTime? @map("sleep_timeline_backfill_at")
   /// Max heart rate from the WHOOP body-measurement profile — a profile
   /// constant, not a time series, so it lives here rather than as a
-  /// Measurement row.
+  /// Measurement row. Read by `loadMeasuredHrMax` for the effort zones, in
+  /// place of the age-predicted value (`resolveHrMax`).
   maxHeartRate            Int?      @map("max_heart_rate")
   createdAt               DateTime  @default(now()) @map("created_at")
   updatedAt               DateTime  @updatedAt @map("updated_at")
@@ -5059,7 +5114,7 @@ model MoodEntry {
   // collide on it. See migration 0122.
   externalId           String?   @map("external_id")
   moodLoggedAt         DateTime  @map("mood_logged_at")
-  /// v1.4.25 W7b — per-row IANA timezone that the `date` string is
+  /// v1.4.25 — per-row IANA timezone that the `date` string is
   /// anchored to. Nullable for backward compatibility: legacy rows
   /// (`tz IS NULL`) were written under the Europe/Berlin assumption
   /// and read-paths interpret them as such. New rows always carry the
@@ -5110,7 +5165,7 @@ model MoodEntry {
   // that carry a source-stable id upsert on this; native/MANUAL entries
   // (NULL externalId) are distinct here and stay on the legacy key above.
   @@unique([userId, source, externalId])
-  // v1.12.1 (P1-3) — mood-insights reads filter `{ userId, deletedAt:
+  // v1.12.1 — mood-insights reads filter `{ userId, deletedAt:
   // null, moodLoggedAt: { gte } }` ordered by `moodLoggedAt desc`; this
   // index turns that into a range scan. See migration 0123.
   @@index([userId, moodLoggedAt])
@@ -5123,7 +5178,7 @@ model MoodEntry {
   @@index([userId, updatedAt, id])
   // `mood_entries_note_backfill_idx` is a partial index over `(user_id)
   // WHERE note IS NOT NULL AND note_encrypted IS NULL` — see migration 0243
-  // (v1.28.46 H4), serving the note-encryption boot-discovery scan. Raw SQL
+  // (v1.28.46), serving the note-encryption boot-discovery scan. Raw SQL
   // only (partial predicate not expressible in Prisma).
   // `mood_entries_tombstone_purge_idx` is a partial index over `(deleted_at)
   // WHERE deleted_at IS NOT NULL` — see migration 0276 (v1.33.0). Every
@@ -5266,7 +5321,7 @@ model MoodPrediction {
   /// without a second timezone derivation.
   date   String
 
-  /// The expected pleasantness (A1) for that day, 0-10, on the account's own
+  /// The expected pleasantness for that day, 0-10, on the account's own
   /// past pattern. A counterfactual, never a measurement.
   predicted Float
   /// The band around it, from the rolling-origin validation residuals. Null
@@ -5291,7 +5346,7 @@ model MoodPrediction {
   @@map("mood_predictions")
 }
 
-// ─── Mood Tag Taxonomy (v1.8.5 W6-tax) ────────────────────────
+// ─── Mood Tag Taxonomy (v1.8.5) ────────────────────────
 //
 // Structured, icon-bearing tag catalog modelled on the standalone mood
 // diary's Category → TagItem shape. Global reference data (one shared
@@ -5523,11 +5578,11 @@ model IntegrationStatus {
   lastSuccessAt              DateTime? @map("last_success_at")
   lastAttemptAt              DateTime? @map("last_attempt_at")
   lastError                  String?   @map("last_error") // AES-256-GCM encrypted (may contain token-fragment metadata)
-  // v1.4.47 W1 — legacy single-column `consecutiveFailures` integer was
+  // v1.4.47 — legacy single-column `consecutiveFailures` integer was
   // dropped (migration 0077). The per-kind bucket below is now the
   // sole source of truth for the alert ladder.
-  consecutiveFailuresByKind  Json?     @map("consecutive_failures_by_kind") // v1.4.43 W14 — { transient, reauth_required, persistent }
-  persistentFailureStartedAt DateTime? @map("persistent_failure_started_at") // v1.4.43 W14 — start of the current persistent streak (drives >24h park)
+  consecutiveFailuresByKind  Json?     @map("consecutive_failures_by_kind") // v1.4.43 — { transient, reauth_required, persistent }
+  persistentFailureStartedAt DateTime? @map("persistent_failure_started_at") // v1.4.43 — start of the current persistent streak (drives >24h park)
   // Start of the current unbroken failure streak, whatever the kind. The
   // per-kind buckets count attempts; this dates them, which is what tells a
   // blip apart from a dead pipe. Cleared by a success that is entitled to
@@ -5595,6 +5650,11 @@ model IntegrationWatch {
   /// adopted an alert the sync ledger had already sent for the same streak.
   /// Null while an incident is open but not yet announced.
   alertedAt        DateTime? @map("alerted_at")
+  /// When the account owner got the stall notice (`SYNC_STALLED`) for the
+  /// current silence, or it was settled without one (no channel wanted it).
+  /// Null while the silence is untold; cleared with `silentSince`.
+  /// Reader and writer: `src/lib/sync-stall/notice.ts`.
+  ownerNotifiedAt  DateTime? @map("owner_notified_at")
   checkedAt        DateTime  @default(now()) @map("checked_at")
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
@@ -5608,8 +5668,8 @@ model IntegrationWatch {
 // ─── App Settings ─────────────────────────────────────────
 
 model AppSettings {
-  id                              String  @id @default("singleton")
-  registrationEnabled             Boolean @default(true) @map("registration_enabled")
+  id                              String   @id @default("singleton")
+  registrationEnabled             Boolean  @default(true) @map("registration_enabled")
   // v1.23 — instance-wide "require a second factor" policy. When true, every
   // account without an active second factor (no confirmed TOTP and no
   // registered security key) is sent through a forced-enrollment interstitial
@@ -5617,21 +5677,31 @@ model AppSettings {
   // `User.mfaEnforced`; the effective requirement is the OR of the two. The
   // operator/CLI escape hatch (`scripts/disable-mfa.ts`, toggling this off)
   // keeps the policy from locking anyone out irrecoverably.
-  mfaRequired                     Boolean @default(false) @map("mfa_required")
-  defaultLocale                   String  @default("de") @map("default_locale") // "de" | "en"
-  telegramGlobal                  Boolean @default(true) @map("telegram_global") // global toggle
-  ntfyGlobal                      Boolean @default(true) @map("ntfy_global") // global toggle
-  webPushGlobal                   Boolean @default(true) @map("web_push_global") // global toggle
-  webPushVapidPublicKey           String? @map("web_push_vapid_public_key")
-  webPushVapidPrivateKeyEncrypted String? @map("web_push_vapid_private_key_encrypted")
-  webPushVapidSubject             String? @map("web_push_vapid_subject")
-  apiGlobal                       Boolean @default(true) @map("api_global") // global toggle
-  umamiEnabled                    Boolean @default(false) @map("umami_enabled")
-  umamiScriptUrl                  String? @map("umami_script_url")
-  umamiWebsiteId                  String? @map("umami_website_id")
-  glitchtipEnabled                Boolean @default(false) @map("glitchtip_enabled")
-  glitchtipDsn                    String? @map("glitchtip_dsn")
-  glitchtipEnvironment            String? @map("glitchtip_environment")
+  mfaRequired                     Boolean  @default(false) @map("mfa_required")
+  /// the same requirement for administrator accounts only. On by
+  /// default, existing installs included: an admin account reaches every
+  /// person's settings, so it is the one a password alone should not open.
+  mfaRequiredForAdmins            Boolean  @default(true) @map("mfa_required_for_admins")
+  /// Days an account a policy newly covers may go on without a second factor
+  /// (`src/lib/auth/mfa-enrollment.ts`). Counted from `mfaPolicySince`.
+  mfaGraceDays                    Int      @default(14) @map("mfa_grace_days")
+  /// When an instance-wide second-factor policy last took effect: switching
+  /// either policy on moves it to now, so the grace period starts again.
+  mfaPolicySince                  DateTime @default(now()) @map("mfa_policy_since")
+  defaultLocale                   String   @default("de") @map("default_locale") // "de" | "en"
+  telegramGlobal                  Boolean  @default(true) @map("telegram_global") // global toggle
+  ntfyGlobal                      Boolean  @default(true) @map("ntfy_global") // global toggle
+  webPushGlobal                   Boolean  @default(true) @map("web_push_global") // global toggle
+  webPushVapidPublicKey           String?  @map("web_push_vapid_public_key")
+  webPushVapidPrivateKeyEncrypted String?  @map("web_push_vapid_private_key_encrypted")
+  webPushVapidSubject             String?  @map("web_push_vapid_subject")
+  apiGlobal                       Boolean  @default(true) @map("api_global") // global toggle
+  umamiEnabled                    Boolean  @default(false) @map("umami_enabled")
+  umamiScriptUrl                  String?  @map("umami_script_url")
+  umamiWebsiteId                  String?  @map("umami_website_id")
+  glitchtipEnabled                Boolean  @default(false) @map("glitchtip_enabled")
+  glitchtipDsn                    String?  @map("glitchtip_dsn")
+  glitchtipEnvironment            String?  @map("glitchtip_environment")
 
   // Delivery outcome of the last error report this host tried to send.
   // Without it the admin card can only say a DSN is set and parses, which is
@@ -5686,7 +5756,7 @@ model AppSettings {
   // Null = aggregator hasn't run yet OR there's no feedback in the window.
   adminAiInsightsFeedbackSummary Json? @map("admin_ai_insights_feedback_summary")
 
-  // v1.4.25 W7 — server-wide default timezone for new accounts that
+  // v1.4.25 — server-wide default timezone for new accounts that
   // don't carry a browser-detected zone in the registration payload.
   // The resolver in `src/lib/tz/resolver.ts` falls back to
   // "Europe/Berlin" when this column is NULL, so existing instances
@@ -5880,7 +5950,7 @@ model AuditLog {
 
   @@index([userId, createdAt])
   @@index([action, createdAt])
-  // v1.12.1 (P1-2) — status-cache reads filter `{ userId, action }`
+  // v1.12.1 — status-cache reads filter `{ userId, action }`
   // ordered by `createdAt desc` on every insight-status card mount;
   // this three-column index serves both the findFirst and the take:5 as
   // an index range scan over the highest-churn table. See migration 0123.
@@ -6486,7 +6556,7 @@ model RateLimit {
   @@map("rate_limits")
 }
 
-/// v1.11.0 W1 — durable, multi-instance provider-health ledger.
+/// v1.11.0 — durable, multi-instance provider-health ledger.
 ///
 /// Promotes the volatile per-worker `lastWorkingCache`
 /// (`provider-runner.ts`) to Postgres, modelled on the atomic-upsert
@@ -6611,16 +6681,16 @@ model LiveActivityToken {
 }
 
 model Device {
-  id                         String              @id @default(cuid())
-  userId                     String              @map("user_id")
+  id                         String                   @id @default(cuid())
+  userId                     String                   @map("user_id")
   platform                   String // "ios"
-  token                      String              @unique
-  bundleId                   String              @map("bundle_id")
+  token                      String                   @unique
+  bundleId                   String                   @map("bundle_id")
   locale                     String?
-  appVersion                 String?             @map("app_version")
+  appVersion                 String?                  @map("app_version")
   model                      String?
-  apnsToken                  String?             @map("apns_token")
-  apnsEnvironment            String?             @map("apns_environment") // "sandbox" | "production"
+  apnsToken                  String?                  @map("apns_token")
+  apnsEnvironment            String?                  @map("apns_environment") // "sandbox" | "production"
   /// v1.7.0 — per-device medication-delivery override. NULL = inherit the
   /// user-level roaming default
   /// (`User.notificationPrefs.medication.deliveryDefault`). "server"
@@ -6628,7 +6698,7 @@ model Device {
   /// v1.48.0 (#179) the dispatcher's APNs send honours it per device for the
   /// medication reminder that announces a dose; NULL there follows the
   /// account-wide client-managed flag (`deviceDeliversLocally`).
-  medicationDelivery         String?             @map("medication_delivery")
+  medicationDelivery         String?                  @map("medication_delivery")
   /// Until when a device that delivers its own medication reminders has
   /// them planned (`POST /api/devices` `localRunwayUntil`, at most 14 days
   /// ahead; null clears it, omitted keeps it). A device delivers locally
@@ -6637,7 +6707,7 @@ model Device {
   /// sign-in token moves): a quiet phone whose plan ran dry gets the
   /// server's reminder push again until it shows up. Reader: the dispatcher's
   /// APNs branch (`client-managed-apns.ts`, `deviceDeliversLocally`).
-  localRunwayUntil           DateTime?           @map("local_runway_until")
+  localRunwayUntil           DateTime?                @map("local_runway_until")
   /// v1.17.1 (#22) — APNs push token for the iOS Live Activity update/end
   /// channel. ActivityKit issues a per-Activity push token distinct from the
   /// device APNs token; the server stores the most recent one so the worker
@@ -6645,7 +6715,7 @@ model Device {
   /// the device has no active Live Activity. The iOS client owns the
   /// ActivityKit lifecycle and registers/clears this token; no server-side
   /// behaviour hangs off it beyond addressing the update push.
-  liveActivityPushToken      String?             @map("live_activity_push_token")
+  liveActivityPushToken      String?                  @map("live_activity_push_token")
   /// The device's running medication Live Activities, one row each, with
   /// the dose it shows. Replaced as a set by `POST /api/devices`
   /// (`liveActivities`); a row goes when its end push goes out.
@@ -6654,82 +6724,98 @@ model Device {
   /// of every sealed push envelope. Set only with the device's consent, from
   /// `POST /api/devices` `pushKey`; null for a device that takes plaintext
   /// pushes. Readers: the push builders (`push-relay/route-device.ts`).
-  pushKeyPublic              String?             @map("push_key_public")
+  pushKeyPublic              String?                  @map("push_key_public")
   /// The envelope suites the device opens (`pushKey.suites`). Reader: the
   /// sealer, which refuses to seal with a suite the device cannot open.
-  pushKeySuites              Int[]               @default([]) @map("push_key_suites")
+  pushKeySuites              Int[]                    @default([]) @map("push_key_suites")
   /// When and under which consent text the person turned the relay on for
   /// this device (`relayConsent`). Readers: the relay binding (the consent
   /// record the relay stores) and `/api/auth/me` `push.device.consent`.
-  relayConsentAt             DateTime?           @map("relay_consent_at")
-  relayConsentVersion        String?             @map("relay_consent_version")
+  relayConsentAt             DateTime?                @map("relay_consent_at")
+  relayConsentVersion        String?                  @map("relay_consent_version")
   /// The device's signed relay binding, forwarded to the relay unchanged:
   /// the Ed25519 binding key, the `hl-bind-v1` statement fields and the
   /// signature. Kept so a rebind after `404 binding_unknown` can resubmit the
   /// last statement. Reader: `push-relay/binding.ts`.
-  relayBindingKey            String?             @map("relay_binding_key")
-  relayBindingStatement      Json?               @map("relay_binding_statement")
-  relayBindingSignature      String?             @map("relay_binding_signature")
+  relayBindingKey            String?                  @map("relay_binding_key")
+  relayBindingStatement      Json?                    @map("relay_binding_statement")
+  relayBindingSignature      String?                  @map("relay_binding_signature")
   /// `none` | `bound` | `rebind_needed` | `conflict`. Reader: `/api/auth/me`
   /// `push.device.relayState` and the push routing, which sends over the
   /// relay only for `bound`.
-  relayState                 String              @default("none") @map("relay_state")
+  relayState                 String                   @default("none") @map("relay_state")
   /// When the relay answered the binding with `409 binding_conflict`. A
   /// conflict still unsettled after 30 minutes reads and becomes
   /// `rebind_needed` (`push-relay/binding.ts`, `relayStateAt`).
-  relayConflictAt            DateTime?           @map("relay_conflict_at")
+  relayConflictAt            DateTime?                @map("relay_conflict_at")
   /// The person's second, separate consent to Live Activity start and
   /// update over the relay (`liveActivityConsent`), whose content the relay
   /// and Apple can see. Distinct from the relay consent, off until given.
   /// Readers: the Live Activity relay sender (`push-relay/live-activity.ts`)
   /// and `/api/auth/me` `push.device.liveActivityConsent`.
-  liveActivityConsentAt      DateTime?           @map("live_activity_consent_at")
+  liveActivityConsentAt      DateTime?                @map("live_activity_consent_at")
   /// @internal: consent evidence, the text version the person agreed to;
   /// kept as the record of that consent, never surfaced.
-  liveActivityConsentVersion String?             @map("live_activity_consent_version")
+  liveActivityConsentVersion String?                  @map("live_activity_consent_version")
   /// The ActivityKit push-to-start token and the device's `hl-la-start-v1`
   /// statement over it (`liveActivityStart`), handed to the relay only
   /// inside a start push. Reader: `push-relay/live-activity.ts`.
-  laStartToken               String?             @map("la_start_token")
-  laStartStatement           Json?               @map("la_start_statement")
-  laStartSignature           String?             @map("la_start_signature")
-  /// The dose the last relay start was for, so the app's registration of
-  /// the started Activity (`relayStart: true`) finds its dose. Only the
-  /// last: once per dose is kept by the start's outbox row
-  /// (`PushRelayDelivery.medicationId`, `slotInstant`). Reader and writer:
-  /// `push-relay/live-activity.ts`.
-  laStartedMedicationId      String?             @map("la_started_medication_id")
-  laStartedSlot              DateTime?           @map("la_started_slot")
-  /// When the relay accepted the last start; null while it is in flight.
-  /// `liveActivityStarted` names the dose only once this is set. Readers: the
-  /// admin diagnostic (`/api/admin/notifications/diagnostic`,
-  /// `liveActivityStartedAt`) and `push-relay/live-activity-started.ts`.
-  laStartedAt                DateTime?           @map("la_started_at")
-  /// The outbox ref of the last start, so its final answer settles exactly
-  /// that start: accepted sets `laStartedAt`, a failure for good clears the
-  /// dose so the next pass tries again. Writer and reader:
-  /// `push-relay/live-activity-settle.ts`.
-  laStartRef                 String?             @map("la_start_ref")
+  laStartToken               String?                  @map("la_start_token")
+  laStartStatement           Json?                    @map("la_start_statement")
+  laStartSignature           String?                  @map("la_start_signature")
+  /// When the app last reported a relay-started Activity with its start id
+  /// (`liveActivityTokens[].startId`, the `s` attribute the relay writes into
+  /// `HealthLogDoseAttributes`); null before, and again once it reports one
+  /// without. While set the relay pass names every Activity by its start and
+  /// may run several at once; while null it keeps the device to one
+  /// relay-started Activity, the rule of builds that echo no id. Writer:
+  /// `POST /api/devices`; reader: `push-relay/live-activity.ts`.
+  laStartIdsAt               DateTime?                @map("la_start_ids_at")
   /// When the relay last confirmed the binding. Reader: the admin diagnostic
   /// (`relayBoundAt`).
-  relayBoundAt               DateTime?           @map("relay_bound_at")
+  relayBoundAt               DateTime?                @map("relay_bound_at")
   /// The newest envelope ids this device reports it opened, per class
   /// (`GET /api/sync/state`), and when it reported them. Reader: the receipt
   /// write (`push-relay/receipts.ts`), which keeps the newer of the stored and
   /// the reported id, so a late report cannot move them back; the time is
   /// read by `intakeSync` (`capability.ts`) and the admin diagnostic.
-  envelopeOpenedAlertId      String?             @map("envelope_opened_alert_id")
-  envelopeOpenedSilentId     String?             @map("envelope_opened_silent_id")
-  envelopeReportedAt         DateTime?           @map("envelope_reported_at")
+  envelopeOpenedAlertId      String?                  @map("envelope_opened_alert_id")
+  envelopeOpenedSilentId     String?                  @map("envelope_opened_silent_id")
+  envelopeReportedAt         DateTime?                @map("envelope_reported_at")
   relayDeliveries            PushRelayDelivery[]
   /// The silent wakes this server sent the device (DATA_CHANGED,
   /// HEALTHKIT_CATCH_UP), for their rate limits (`push-relay/wakes.ts`).
   pushWakes                  PushWake[]
   /// The DATA_CHANGED wake owed to the device (`push-relay/data-changed.ts`).
   pushDataChange             PushDataChange?
-  lastSeen                   DateTime            @default(now()) @map("last_seen")
-  createdAt                  DateTime            @default(now()) @map("created_at")
-  updatedAt                  DateTime            @updatedAt @map("updated_at")
+  /// When this device last delivered Apple Health data of a type iOS hands
+  /// over in the background (`STALL_LIVENESS_TYPES`: steps, sleep, heart and
+  /// the other vitals), from the batch ingest that carried its `X-Device-Id`.
+  /// A backfill batch and a scoped bridge never move it. Null for a device
+  /// that never sent Apple Health data, which the stall detector then never
+  /// looks at. Writer: `recordDeviceHealthIngest`; reader: the stall detector
+  /// (`src/lib/sync-stall/devices.ts`).
+  healthIngestAt             DateTime?                @map("health_ingest_at")
+  /// Set while the device's Apple Health delivery has stalled against its own
+  /// cadence: the instant of its last delivery. Cleared by the next delivery.
+  /// Readers: the Apple Health card (`GET /api/integrations/healthkit`
+  /// `quietDevices`) and the stall notice.
+  healthQuietSince           DateTime?                @map("health_quiet_since")
+  /// When the stall notice for the current stall went out, or was settled
+  /// without one (no channel wanted it, another device delivers). Null while
+  /// the current stall is untold; cleared with the stall.
+  healthQuietNotifiedAt      DateTime?                @map("health_quiet_notified_at")
+  /// The hours this device delivered in, the stall detector's history.
+  healthIngestHours          DeviceHealthIngestHour[]
+  /// The `health-connect:write` token an Android device was paired with
+  /// (`POST /api/health-connect/pair`). Readers: the batch route, which
+  /// resolves the device from the token, and the device delete, which
+  /// revokes the token with the device. Null for every iOS device.
+  apiTokenId                 String?                  @unique @map("api_token_id")
+  apiToken                   ApiToken?                @relation(fields: [apiTokenId], references: [id], onDelete: SetNull)
+  lastSeen                   DateTime                 @default(now()) @map("last_seen")
+  createdAt                  DateTime                 @default(now()) @map("created_at")
+  updatedAt                  DateTime                 @updatedAt @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -6740,6 +6826,43 @@ model Device {
   // SQL and intentionally omitted here. Do not re-add `@@index([apnsToken])`
   // (the non-unique sibling) — the partial unique index supersedes it.
   @@map("devices")
+}
+
+/// A one-time code that pairs an Android device running HealthLog Sync
+/// (`POST /api/health-connect/pairing` mints, `POST /api/health-connect/pair`
+/// consumes). Only the code's hash is stored; a code lives ten minutes and
+/// pairs once. Operational, not backed up.
+model HealthConnectPairing {
+  id         String    @id @default(cuid())
+  userId     String    @map("user_id")
+  /// HMAC-SHA256 (`hashToken`) of the raw `hcp_` code.
+  codeHash   String    @unique @map("code_hash")
+  expiresAt  DateTime  @map("expires_at")
+  /// Set by the exchange that used the code; a set row pairs nothing.
+  consumedAt DateTime? @map("consumed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("health_connect_pairings")
+}
+
+/// One hour in which a device delivered Apple Health data of a background
+/// type: the history the stall detector learns the device's cadence from
+/// (`src/lib/sync-stall/cadence.ts`). Upserted by the batch ingest, pruned
+/// after `INGEST_HOUR_RETENTION_DAYS` by the stall pass. Operational, like
+/// `HealthKitTypeSync`: what this host received, not backed up.
+model DeviceHealthIngestHour {
+  deviceId String   @map("device_id")
+  /// The start of the hour, UTC.
+  hour     DateTime @map("hour")
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@id([deviceId, hour])
+  @@index([hour])
+  @@map("device_health_ingest_hours")
 }
 
 // ─── Measurement / Vorsorge reminders ────────────────────────
@@ -7060,7 +7183,7 @@ model LabResult {
   @@index([biomarkerId])
   // `lab_results_biomarker_backfill_idx` is a partial index over `(user_id)
   // WHERE deleted_at IS NULL AND biomarker_id IS NULL` — see migration 0243
-  // (v1.28.46 H4), serving the lab-biomarker boot-discovery `SELECT DISTINCT
+  // (v1.28.46), serving the lab-biomarker boot-discovery `SELECT DISTINCT
   // user_id`. Raw SQL only (partial predicate not expressible in Prisma).
   @@map("lab_results")
 }
@@ -7409,7 +7532,7 @@ model RecommendationFeedback {
   id                     String   @id @default(cuid())
   userId                 String   @map("user_id")
   recommendationId       String   @map("recommendation_id")
-  // Nullable since v1.4.23 reconcile (Sr-H3): the recommendation
+  // Nullable since v1.4.23 reconcile: the recommendation
   // surface still snapshots the prose here (recommendations are
   // unencrypted on the wire, so plaintext is the source-of-truth);
   // the Coach surface leaves it NULL and references the message via
@@ -7424,8 +7547,8 @@ model RecommendationFeedback {
   promptVersion          String   @map("prompt_version")
   createdAt              DateTime @default(now()) @map("created_at")
 
-  // v1.4.23 H7 — polymorphic target so Coach replies share the table.
-  // "recommendation" (default) is the v1.4.16 B5e shape; "coach" is a
+  // v1.4.23 — polymorphic target so Coach replies share the table.
+  // "recommendation" (default) is the v1.4.16 shape; "coach" is a
   // Coach assistant message. The aggregator slices on targetType to
   // bucket each surface independently. Default value lets every
   // pre-v1.4.23 row read as "recommendation" without a backfill.
@@ -7436,7 +7559,7 @@ model RecommendationFeedback {
   // pasted essay.
   reason     String? @map("reason")
 
-  // v1.4.23 reconcile (Sr-H3) — Coach surface references the source
+  // v1.4.23 reconcile — Coach surface references the source
   // message instead of snapshotting its prose into
   // `recommendationText`. FK + cascade so a deleted message drops the
   // rating row too. Always NULL for `targetType="recommendation"`.
@@ -7507,7 +7630,7 @@ model CoachConversation {
   attachments CoachConversationDocument[]
 
   @@index([userId, updatedAt])
-  // v1.29.x (S7) — the rail lists health threads + fenced threads newest-first
+  // v1.29.x — the rail lists health threads + fenced threads newest-first
   // and the tool-route send path filters on the flag. Replaces the retired
   // [userId, documentId, updatedAt] composite.
   @@index([userId, documentScoped, updatedAt])
@@ -7518,7 +7641,7 @@ model CoachConversation {
   @@map("coach_conversations")
 }
 
-/// v1.29.x (S7) — a document attached to a coach conversation. The EXISTENCE of
+/// v1.29.x — a document attached to a coach conversation. The EXISTENCE of
 /// any row for a conversation is one half of the fenced-only discriminator (the
 /// other is `CoachConversation.documentScoped`). Composite PK so the SQL
 /// backfill needs no client-side id generation and duplicate attaches are
@@ -7587,13 +7710,13 @@ model CoachMessage {
   createdAt        DateTime @default(now()) @map("created_at")
 
   conversation CoachConversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  // v1.4.23 reconcile (Sr-H3) — back-relation for the FK that lets
+  // v1.4.23 reconcile — back-relation for the FK that lets
   // Coach feedback rows reference their source message instead of
   // snapshotting plaintext prose into `recommendation_feedback`.
   feedback     RecommendationFeedback[]
 
   @@index([conversationId, createdAt])
-  // v1.18.6 (L1) — the FAB nudge-status poll and the cron's persisted-nudge
+  // v1.18.6 — the FAB nudge-status poll and the cron's persisted-nudge
   // frequency gate both scan a user's assistant messages newest-first
   // (optionally filtered to provider_type = 'nudge'). This index lets the
   // planner do an index-backed per-conversation merge instead of gathering +
@@ -7659,7 +7782,7 @@ model CoachFact {
 //
 // `status` is an APP-SIDE closed enum (NOT a DB enum, to keep the migration
 // purely additive): proposed | active | met | abandoned | review_due | reviewed.
-// The last two are the v1.22 (W9, C2) n-of-1 experiment lifecycle: an
+// The last two are the v1.22 n-of-1 experiment lifecycle: an
 // "experiment" is just a CoachPlan with a reviewDate; the review only moves the
 // status. `outcomeEncrypted` is no longer written or read (see the column).
 model CoachPlan {
@@ -7680,7 +7803,7 @@ model CoachPlan {
   status               String    @default("proposed")
   // Optional review checkpoint the Coach can recall ("how did this go by …").
   reviewDate           DateTime? @map("review_date")
-  // v1.22 (W9, C2) — the n-of-1 read-back prose an experiment's review used
+  // v1.22 — the n-of-1 read-back prose an experiment's review used
   // to write, encrypted at rest like the cue/action. Nothing writes or reads
   // it now; older rows stay, rotated with the key and carried by the backup.
   /// @internal: kept for rows written before the review stopped writing it.
@@ -8199,7 +8322,7 @@ model ClinicianShareLink {
   @@map("clinician_share_links")
 }
 
-/// v1.28 (document vault, Phase 3) — frozen, write-once membership binding a
+/// v1.28 (document vault) — frozen, write-once membership binding a
 /// stored document to a clinician share link. The document set a share exposes
 /// is modelled as this relation, never a mutable column: the rows are created
 /// in the same transaction as the link, each `documentId` is validated as the
@@ -8358,7 +8481,7 @@ model AccountGrant {
   @@map("account_grants")
 }
 
-// v1.11.0 W3 — period-narrative cache (Pillar P1).
+// v1.11.0 — period-narrative cache (Pillar P1).
 //
 // One durable, typed row per (user, period, locale) carrying the latest
 // generated period summary ("how your week/month went"). Delete +
@@ -8940,6 +9063,9 @@ model CareCalendarFeed {
 /// What one emergency-card link shows. The owner ticks each item at
 /// mint; nothing that is not ticked is ever read for the link.
 enum EmergencyCardField {
+  /// v1.50: the record's name (`fullName`, else `displayName`), the card's
+  /// title line. Never the username.
+  NAME
   BLOOD_TYPE
   ALLERGIES
   CONDITIONS
@@ -8985,12 +9111,128 @@ model EmergencyCardLink {
   lastAccessAt DateTime? @map("last_access_at")
   accessCount  Int       @default(0) @map("access_count")
 
-  user      User @relation("EmergencyCardLinkSubject", fields: [userId], references: [id], onDelete: Cascade)
-  createdBy User @relation("EmergencyCardLinkCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  /// What the link is for (v1.50): the printed card's QR code, or the QR code
+  /// of an Apple Wallet pass. At most one live link per record and purpose (a
+  /// partial index in migration 0564). Revoking one never touches the other.
+  purpose        EmergencyCardLinkPurpose @default(CARD) @map("purpose")
+  /// WALLET only (a CHECK constraint holds it to that): the raw `hlm_` token,
+  /// AES-256-GCM under `encrypt()`, because every pass update draws the QR
+  /// code again from it. The one emergency-card credential stored
+  /// recoverably; a CARD link keeps the HMAC-only rule. The whole model is
+  /// excluded from backups (backup-plan.ts).
+  tokenEncrypted String?                  @map("token_encrypted")
+
+  user       User        @relation("EmergencyCardLinkSubject", fields: [userId], references: [id], onDelete: Cascade)
+  createdBy  User        @relation("EmergencyCardLinkCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  walletPass WalletPass?
 
   @@index([userId, createdAt(sort: Desc)])
   @@index([createdById])
   @@map("emergency_card_links")
+}
+
+/// What an emergency-card link is for (v1.50).
+enum EmergencyCardLinkPurpose {
+  /// The QR code of the printed wallet card.
+  CARD
+  /// The QR code of an Apple Wallet pass.
+  WALLET
+
+  @@map("emergency_card_link_purpose")
+}
+
+/// Who signs a record's Apple Wallet passes (v1.50).
+enum WalletSigner {
+  /// The project's pass identity, signed blind by the push relay: it sees the
+  /// file hashes, never the content.
+  RELAY
+  /// The operator's own Pass Type ID (`WALLET_APPLE_*`).
+  LOCAL
+
+  @@map("wallet_signer")
+}
+
+/// Why a wallet pass was voided (v1.50).
+enum WalletPassVoidReason {
+  /// Withdrawn on the card page.
+  OWNER
+  /// Password change or admin reset, the rule the card link follows.
+  CREDENTIAL_RESET
+  /// A managed profile was handed over; a guardian's pass ends.
+  HANDOVER
+  /// The guardian's MANAGE grant is gone.
+  GUARDIAN_LOST
+  /// The account asked to be deleted; voided before the cascade.
+  ACCOUNT_DELETION
+
+  @@map("wallet_pass_void_reason")
+}
+
+/// One Apple Wallet pass of a record's emergency card (v1.50). It holds no
+/// card content: every fetch builds the pass again from the record and signs
+/// it anew. Its QR code is its own `WALLET` link, so revoking the printed
+/// card's link leaves the pass alone and the other way round. The pass's
+/// `authenticationToken` is not stored: it is derived from the link's raw
+/// token and the serial number, so whoever holds the pass cannot recover the
+/// link from it.
+model WalletPass {
+  id                 String                @id @default(cuid())
+  userId             String                @map("user_id")
+  /// The owner, or the guardian of a managed profile.
+  createdById        String                @map("created_by_id")
+  linkId             String                @unique @map("link_id")
+  signer             WalletSigner          @map("signer")
+  passTypeIdentifier String                @map("pass_type_identifier")
+  teamIdentifier     String                @map("team_identifier")
+  /// A random UUIDv4, Apple's `serialNumber`. Public inside the pass.
+  serialNumber       String                @unique @map("serial_number")
+  /// The https origin frozen at mint; `webServiceURL` and the QR link use it.
+  webServiceOrigin   String                @map("web_service_origin")
+  /// SHA-256 over the pass's content (pass.json and every pass.strings, the
+  /// per-build nonce left out), so a refresh can tell a change from none.
+  contentHash        String                @map("content_hash")
+  /// When the content last changed: the web service's Last-Modified and the
+  /// "As of" date on the pass.
+  contentChangedAt   DateTime              @map("content_changed_at")
+  /// @internal: evidence of the relay disclosure the owner accepted at mint.
+  consentTextVersion String                @map("consent_text_version")
+  createdAt          DateTime              @default(now()) @map("created_at")
+  voidedAt           DateTime?             @map("voided_at")
+  voidReason         WalletPassVoidReason? @map("void_reason")
+  /// The last time a device or the app fetched the pass; shown on the card page.
+  lastFetchedAt      DateTime?             @map("last_fetched_at")
+  /// When "ready for Wallet" was pushed for this pass; the send's claim, set
+  /// by a conditional update. Reader: the ready push (`ready-push.ts`).
+  readyPushSentAt    DateTime?             @map("ready_push_sent_at")
+
+  user          User                     @relation("WalletPassSubject", fields: [userId], references: [id], onDelete: Cascade)
+  createdBy     User                     @relation("WalletPassCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  link          EmergencyCardLink        @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  registrations WalletPassRegistration[]
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([createdById])
+  @@map("wallet_passes")
+}
+
+/// A device that asked Apple Wallet's web service for updates of a pass
+/// (v1.50). At most ten per pass; the eleventh replaces the oldest.
+model WalletPassRegistration {
+  id                  String    @id @default(cuid())
+  walletPassId        String    @map("wallet_pass_id")
+  /// HMAC (`hashToken`) of Apple's `deviceLibraryIdentifier`; looked up by hash.
+  deviceLibraryIdHash String    @map("device_library_id_hash")
+  /// Apple's pass push token, AES-256-GCM under `encrypt()`; needed raw to push.
+  pushTokenEncrypted  String    @map("push_token_encrypted")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+  lastPushAt          DateTime? @map("last_push_at")
+
+  walletPass WalletPass @relation(fields: [walletPassId], references: [id], onDelete: Cascade)
+
+  @@unique([walletPassId, deviceLibraryIdHash])
+  @@index([deviceLibraryIdHash])
+  @@map("wallet_pass_registrations")
 }
 
 /// One row per menstrual cycle (a period-start anchor + derived span).
@@ -9302,6 +9544,8 @@ model IllnessEpisode {
   documentLinks   DocumentConditionLink[]
   encounterLinks  EncounterConditionLink[]
   medicationLinks MedicationConditionLink[]
+  /// Treatment series given for this condition.
+  treatmentSeries TreatmentSeries[]
   /// Symptom events the person filed against this episode while it was open.
   symptomEvents   SymptomEvent[]
 
@@ -10285,7 +10529,7 @@ model InboundDocument {
   /// drag the blob into the SELECT. Cascades on delete.
   thumbnail        DocumentThumbnail?
   thumbnailFailure DocumentThumbnailFailure?
-  /// v1.29.x (S7) — coach-conversation attachments (m:n via
+  /// v1.29.x — coach-conversation attachments (m:n via
   /// `CoachConversationDocument`). Deleting this document cascades its join rows
   /// away (its text leaves every conversation's context) but never the
   /// conversation itself — a fenced thread survives via its sticky flag.
@@ -10312,6 +10556,9 @@ model InboundDocument {
   /// Impfpass page carries many doses, and a dose may be evidenced by more
   /// than one page.
   vaccinationLinks VaccinationDocumentLink[]
+  /// Imaging exam memberships (m:n via `ImagingExamDocumentLink`): the
+  /// written report and the pictures of one exam.
+  imagingExamLinks ImagingExamDocumentLink[]
 
   @@index([userId, createdAt])
   // The list always filters `deletedAt: null` and sorts by `documentDate`, so
@@ -10321,7 +10568,7 @@ model InboundDocument {
   @@index([userId, deletedAt, documentDate])
   // `inbound_documents_thumbnail_backfill_idx` is a partial index over
   // `(user_id, mime_type) WHERE deleted_at IS NULL` — see migration 0243
-  // (v1.28.46 H4). It bounds the document-side scan of the thumbnail
+  // (v1.28.46). It bounds the document-side scan of the thumbnail
   // boot-discovery (which anti-joins document_thumbnails for the missing
   // preview). Raw SQL only (partial predicate not expressible in Prisma).
   @@map("inbound_documents")
@@ -10667,6 +10914,55 @@ model NutrientIntakeDay {
   @@map("nutrient_intake_days")
 }
 
+/// One meal or food entry as a food tracker logged it (#1116), the detail
+/// layer under `NutrientIntakeDay`. HealthLog is not a food tracker: rows
+/// arrive from Apple Health (a `HKCorrelationTypeIdentifierFood` sample),
+/// Health Connect (a `NutritionRecord`) or a bridge, never from a form. The
+/// day totals stay the source of every chart and sum. Apple Health and a
+/// bridge send their own; Health Connect sends none, so its day totals are
+/// derived from its meals (`@/lib/nutrition/meals/day-totals`), one app per
+/// day, and the reads count the largest day total across sources.
+model MealEntry {
+  id            String    @id @default(cuid())
+  userId        String    @map("user_id")
+  /// When the meal was eaten (HealthKit `startDate`, Health Connect
+  /// `startTime`).
+  occurredAt    DateTime  @map("occurred_at")
+  /// The end of the meal where the source records one later than the start.
+  endedAt       DateTime? @map("ended_at")
+  /// The food or meal name as the tracker wrote it, sealed at rest.
+  nameEncrypted Bytes?    @map("name_encrypted")
+  /// "breakfast" | "lunch" | "dinner" | "snack" | "unknown" (closed set in
+  /// `@/lib/nutrition/meals/shared`, not a DB enum).
+  mealType      String    @default("unknown") @map("meal_type")
+  /// The app that logged the meal, where the source names it (the Health
+  /// Connect `dataOrigin` package). The Android sync derives the day totals
+  /// from one app per day, as the export import does, so two apps mirroring
+  /// the same meals are not added up.
+  sourceApp     String?   @map("source_app")
+  /// "APPLE_HEALTH" | "HEALTH_CONNECT" | "EXTERNAL", resolved from the
+  /// credential, never from the body.
+  source        String
+  /// The source's own id: the HealthKit sample or correlation UUID, `hc:<uuid>`
+  /// for Health Connect, a bridge's own key. Unique per user and source; a
+  /// re-post of the same id updates the row.
+  externalId    String    @map("external_id")
+  /// `{ "<catalog code>": amount }` in the catalog's canonical unit
+  /// (`@/lib/nutrients/catalog`), syncable codes only.
+  nutrients     Json
+  /// Deleted in HealthLog, or deleted at the source. A tombstone: a re-post
+  /// of the same id does not bring a meal back.
+  deletedAt     DateTime? @map("deleted_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, source, externalId])
+  @@index([userId, occurredAt])
+  @@map("meal_entries")
+}
+
 // ─── Visits: encounters and practitioners (v1.38.0) ────────────────
 //
 // The whole of the previous "which doctor" model was one free-text
@@ -10757,6 +11053,11 @@ model Encounter {
   /// is PLANNED. Satisfying the reminder is the side effect, not this
   /// column.
   reminderId        String?         @map("reminder_id")
+  /// The treatment series this visit is one session of. A
+  /// session stays a visit in every respect (reminder, links, calendar); the
+  /// series only groups and counts. SetNull: purging a series leaves its
+  /// sessions standing as the visits they were.
+  seriesId          String?         @map("series_id")
   createdAt         DateTime        @default(now()) @map("created_at")
   updatedAt         DateTime        @updatedAt @map("updated_at")
   /// Soft-delete tombstone. NULL = live; non-NULL = deleted at the instant.
@@ -10765,6 +11066,7 @@ model Encounter {
   user             User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
   practitioner     Practitioner?              @relation(fields: [practitionerId], references: [id], onDelete: SetNull)
   reminder         MeasurementReminder?       @relation(fields: [reminderId], references: [id], onDelete: SetNull)
+  series           TreatmentSeries?           @relation(fields: [seriesId], references: [id], onDelete: SetNull)
   documentLinks    EncounterDocumentLink[]
   labLinks         EncounterLabLink[]
   conditionLinks   EncounterConditionLink[]
@@ -10779,7 +11081,73 @@ model Encounter {
   @@index([practitionerId])
   // Leads the foreign key, so a cascade from the parent row is an index lookup.
   @@index([reminderId])
+  @@index([seriesId])
   @@map("encounters")
+}
+
+/// A course of several sessions: a physiotherapy
+/// prescription of six, a run of radiation, injection or chemotherapy cycles,
+/// a dental treatment plan. The FHIR `ServiceRequest` cut: how many, over
+/// which window, who ordered it, who gives it, for which condition. The
+/// sessions are ordinary `Encounter` rows pointing here by `seriesId`, so
+/// everything a visit already does (its reminder, its calendar entry, its
+/// links) a session does too, and nothing is stored twice.
+///
+/// Nothing is counted here. Done, booked and remaining sessions, the first and
+/// last session and the status (planned, active, completed, expired) are
+/// derived from the sessions on every read (`src/lib/treatment-series/`), so
+/// filing, moving or cancelling a visit corrects the series with it.
+///
+/// No module gate, for the reason `Encounter` states: a series is visits.
+model TreatmentSeries {
+  id              String        @id @default(cuid())
+  userId          String        @map("user_id")
+  /// What the course is, in the person's words ("Physiotherapy, left knee").
+  /// The one required field: a series nobody can name is not findable. Health
+  /// data, so AES-256-GCM like the visit reason.
+  titleEncrypted  Bytes         @map("title_encrypted")
+  /// The kind a new session starts as. THERAPY covers most courses; a run of
+  /// infusions may be PROCEDURE or HOSPITAL.
+  kind            EncounterKind @default(THERAPY)
+  /// Sessions the prescription or plan covers. NULL = open-ended (radiation
+  /// "until further notice").
+  plannedSessions Int?          @map("planned_sessions")
+  /// First day, on the person's clock: the prescription date or the planned
+  /// start.
+  startsOn        DateTime      @map("starts_on") @db.Date
+  /// Last day the course may run, inclusive: a prescription's validity or the
+  /// planned end. Passed with sessions left, the series reads as expired.
+  validUntil      DateTime?     @map("valid_until") @db.Date
+  /// Set by "End series": the day the person ended it, early or on schedule.
+  /// An ended series is completed whatever the count says.
+  endedOn         DateTime?     @map("ended_on") @db.Date
+  /// Who ordered it (the oncologist, the GP who wrote the prescription).
+  prescriberId    String?       @map("prescriber_id")
+  /// Who gives it, usually a practice rather than a person, since the
+  /// therapist changes from session to session. A new session starts with it.
+  performerId     String?       @map("performer_id")
+  /// The condition it treats. One scalar rather than a link table: a
+  /// prescription carries one indication, and the sessions can still link any
+  /// number of conditions themselves.
+  episodeId       String?       @map("episode_id")
+  /// Free-text note, AES-256-GCM.
+  noteEncrypted   Bytes?        @map("note_encrypted")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+  /// Soft-delete tombstone. NULL = live; non-NULL = deleted at the instant.
+  deletedAt       DateTime?     @map("deleted_at")
+
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  prescriber Practitioner?   @relation("TreatmentSeriesPrescriber", fields: [prescriberId], references: [id], onDelete: SetNull)
+  performer  Practitioner?   @relation("TreatmentSeriesPerformer", fields: [performerId], references: [id], onDelete: SetNull)
+  episode    IllnessEpisode? @relation(fields: [episodeId], references: [id], onDelete: SetNull)
+  sessions   Encounter[]
+
+  @@index([userId, deletedAt, startsOn])
+  @@index([prescriberId])
+  @@index([performerId])
+  @@index([episodeId])
+  @@map("treatment_series")
 }
 
 /// Where a visit sits in its lifecycle. Terminal states keep the row.
@@ -10871,9 +11239,11 @@ model Practitioner {
   /// Soft-delete tombstone. NULL = live; non-NULL = deleted at the instant.
   deletedAt         DateTime? @map("deleted_at")
 
-  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  encounters   Encounter[]
-  vaccinations VaccinationRecord[]
+  user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  encounters       Encounter[]
+  vaccinations     VaccinationRecord[]
+  prescribedSeries TreatmentSeries[]   @relation("TreatmentSeriesPrescriber")
+  performedSeries  TreatmentSeries[]   @relation("TreatmentSeriesPerformer")
 
   @@index([userId, deletedAt, name])
   // `practitioners_contact_backfill_idx` is a partial index over
@@ -11116,7 +11486,7 @@ model VaccinationDocumentLink {
 
 // ─── Onboarding (needs-based flow) ─────────────────────────────
 
-/// v1.39 (C1) — what a record answered when it was set up, and how far the
+/// v1.39 — what a record answered when it was set up, and how far the
 /// flow got.
 ///
 /// One row per RECORD, not per person: a managed profile is an ordinary `User`
@@ -11167,6 +11537,16 @@ model OnboardingRecord {
   /// `src/proxy.ts` and keeps that meaning, while this one may be cleared by
   /// "Set up again" without pushing the person back through the redirect.
   completedAt DateTime? @map("completed_at")
+
+  /// The segments the person flow showed when it started (v1.50), as
+  /// `["you", "sources", ...]`, pinned on the answer to "who" so the step
+  /// count never changes mid-flow. Null means "derive from the answers".
+  /// Read by `readPinnedPlan` for the setup pages and `GET /api/setup`.
+  planJson Json? @map("plan_json")
+
+  /// When the person hid the dashboard setup card (v1.50). Settings › Setup
+  /// still lists the same rows. Read by `GET /api/setup` as `cardDismissed`.
+  cardDismissedAt DateTime? @map("card_dismissed_at")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -11378,7 +11758,7 @@ model MeasurementFoldRepair {
 
 // ─── v1.43 contract tables ───────────────────────────────────
 
-/// v1.43 (D1223) — another spelling of a biomarker on one account: a name a
+/// v1.43 — another spelling of a biomarker on one account: a name a
 /// merge folded in, a name chosen at import, or one typed on the marker. The
 /// resolver (`src/lib/labs/biomarker-resolve.ts`) matches a printed name
 /// against `nameFolded` after the marker name and before the catalogue.
@@ -11402,7 +11782,7 @@ model BiomarkerAlias {
   @@map("biomarker_aliases")
 }
 
-/// v1.43 (D1223) — one source marker folded into a target. The source row is
+/// v1.43 — one source marker folded into a target. The source row is
 /// gone after the merge; this ledger is what answers `GET /api/biomarkers/{id}`
 /// for a merged id with `meta.mergedInto`, and what a later split would need.
 model BiomarkerMerge {
@@ -11765,6 +12145,12 @@ model PushRelayDelivery {
   /// (`doseStartHeld`).
   medicationId      String?   @map("medication_id")
   slotInstant       DateTime? @map("slot_instant")
+  /// A Live Activity start only: when the device first registered the
+  /// Activity it started (by its start id, or attributed to it), so it holds
+  /// no other start back as one the device may run unseen. The start's
+  /// `ref` is its start id. Writer: `POST /api/devices`; reader:
+  /// `push-relay/live-activity.ts`.
+  laReportedAt      DateTime? @map("la_reported_at")
   createdAt         DateTime  @default(now()) @map("created_at")
 
   device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
@@ -11917,4 +12303,94 @@ model HealthConnectRemoteSource {
 
   @@index([enabled, nextAttemptAt])
   @@map("health_connect_remote_sources")
+}
+
+// ─── Imaging exams ────────────────────────────────────────────
+
+/// the kind of imaging exam. Closed and small on purpose; OTHER
+/// absorbs the rest (PET, scintigraphy, DEXA, ...) until a value earns its
+/// own entry, which is an append to this enum.
+enum ImagingModality {
+  MRI
+  CT
+  X_RAY
+  ULTRASOUND
+  MAMMOGRAPHY
+  OTHER
+
+  @@map("imaging_modality")
+}
+
+/// Which side of the body an exam covered. NULL on the exam = not sided
+/// (a skull, the abdomen) or not recorded.
+enum ImagingSide {
+  LEFT
+  RIGHT
+  BOTH
+
+  @@map("imaging_side")
+}
+
+/// one imaging exam (MRI, CT, X-ray, ultrasound, mammography).
+///
+/// The files are not here. The written report and the pictures stay in the
+/// document vault (`InboundDocument`) and are filed against the exam through
+/// `ImagingExamDocumentLink`, the shape lab results and vaccinations use. No
+/// second file store, no viewer, no reading of the pictures.
+///
+/// Every free-text field is the person's own health text and is sealed at
+/// rest (AES-256-GCM, the `*Encrypted` Bytes convention). The modality, the
+/// date and the side are structured and stay plaintext so the list can sort
+/// and the FHIR export can code them.
+///
+/// Hard-deleted, like a medication's history is not: an exam has no
+/// downstream state to rewind, and the audit log keeps the fact of the delete.
+///
+/// Module gate: `"imaging"`, SURFACE-gated like `vaccinations`. The data
+/// routes stay reachable so a restore keeps working and re-enabling the
+/// module finds every row intact.
+model ImagingExam {
+  id                        String          @id @default(cuid())
+  userId                    String          @map("user_id")
+  modality                  ImagingModality
+  /// The day of the exam, at UTC midnight. A report carries a date; the time
+  /// is not collected.
+  performedAt               DateTime        @map("performed_at")
+  side                      ImagingSide?
+  /// The body part as the person types it ("Knee", "Lumbar spine").
+  bodyPartEncrypted         Bytes?          @map("body_part_encrypted")
+  /// The clinic, practice or lab that performed the exam.
+  facilityEncrypted         Bytes?          @map("facility_encrypted")
+  /// The doctor who requested the exam.
+  requestingDoctorEncrypted Bytes?          @map("requesting_doctor_encrypted")
+  /// The person's own short summary of the result.
+  conclusionEncrypted       Bytes?          @map("conclusion_encrypted")
+  createdAt                 DateTime        @default(now()) @map("created_at")
+  updatedAt                 DateTime        @updatedAt @map("updated_at")
+
+  user          User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documentLinks ImagingExamDocumentLink[]
+
+  @@index([userId, performedAt])
+  @@map("imaging_exams")
+}
+
+/// Exam ↔ stored document, the `LabResultDocumentLink` shape. m:n because an
+/// exam has a report and several pictures, and one PDF may hold two exams.
+/// Never mandatory. `userId` is denormalised for the owner-scoped list query.
+model ImagingExamDocumentLink {
+  id         String   @id @default(cuid())
+  examId     String   @map("exam_id")
+  documentId String   @map("document_id")
+  userId     String   @map("user_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  exam     ImagingExam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  document InboundDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([examId, documentId])
+  @@index([documentId])
+  @@index([userId])
+  @@map("imaging_exam_document_links")
 }

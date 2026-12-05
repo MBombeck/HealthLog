@@ -56,7 +56,7 @@ describe("clinical-floors — single source of truth", () => {
 
   it("the single-reading fever band sits below the sustained-fever escalation", () => {
     // Two intentional lines for two questions — but both from one module, so
-    // they are visibly a pair (D3-L1), not unrelated magic numbers.
+    // they are visibly a pair, not unrelated magic numbers.
     expect(FEVER_BAND_C).toBeLessThan(FEVER_RED_FLAG_C);
   });
 

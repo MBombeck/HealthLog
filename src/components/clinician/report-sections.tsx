@@ -35,6 +35,7 @@ import {
 } from "@/lib/report-selection/catalogue";
 import type { ReportSelection } from "@/lib/report-selection/selection";
 import { EmptyState } from "@/components/ui/empty-state";
+import { recoverySourceLabel } from "@/lib/scores/registry";
 
 export type Translate = (
   key: string,
@@ -186,11 +187,7 @@ export function LeafSection({
           {t("clinicianView.sectionUnavailable")}
         </p>
       ) : empty ? (
-        <EmptyState
-          variant="plain"
-          size="compact"
-          title={t("clinicianView.sectionEmpty")}
-        />
+        <EmptyState variant="plain" title={t("clinicianView.sectionEmpty")} />
       ) : (
         children
       )}
@@ -379,12 +376,15 @@ export function MedicationsSection({
   report,
   scope,
   fmtDate,
+  fmtPct,
 }: {
   t: Translate;
   report: DoctorReportData;
   scope: LeafScope;
   /** Formats a calendar date for the viewer. */
   fmtDate: (iso: string) => string;
+  /** Formats a share in percent points for the viewer. */
+  fmtPct: (n: number) => string;
 }) {
   const medications = scope.admits("MEDICATION_LIST")
     ? (report.medications ?? [])
@@ -406,7 +406,7 @@ export function MedicationsSection({
         const comp = report.compliance[med.id];
         const rate =
           complianceOn && comp && comp.total > 0
-            ? `${Math.round((comp.taken / comp.total) * 100)}%`
+            ? fmtPct(Math.round((comp.taken / comp.total) * 100))
             : null;
         return (
           <Fragment key={med.id}>
@@ -445,7 +445,7 @@ export function MedicationsSection({
             key={id}
             label={c.name}
             value={t("clinicianView.adherence", {
-              rate: `${Math.round((c.taken / c.total) * 100)}%`,
+              rate: fmtPct(Math.round((c.taken / c.total) * 100)),
             })}
           />
         ))}
@@ -621,10 +621,16 @@ export function WellnessSection({
       <div>
         {wellness.map((s) => (
           <StatRow
-            key={s.type}
-            label={t(
-              `clinicianView.wellness.${WELLNESS_KEY[s.type] ?? "score"}`,
-            )}
+            key={`${s.type}:${s.source ?? ""}`}
+            // A recovery row is named by its source, one source per row:
+            // HealthLog's readiness for the computed proxy, the device's own
+            // term ("WHOOP Recovery") otherwise.
+            label={
+              s.type === "RECOVERY_SCORE" && s.source
+                ? recoverySourceLabel(s.source, t) +
+                  (s.scaleMax && s.scaleMax !== 100 ? ` (1-${s.scaleMax})` : "")
+                : t(`clinicianView.wellness.${WELLNESS_KEY[s.type] ?? "score"}`)
+            }
             value={t("clinicianView.statSummary", {
               latest: fmtNum(s.latest),
               avg: fmtNum(s.avg),

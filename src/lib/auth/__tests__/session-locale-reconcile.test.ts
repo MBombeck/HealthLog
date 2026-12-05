@@ -26,6 +26,11 @@ const store = vi.hoisted(() => ({
   row: null as Record<string, unknown> | null,
 }));
 
+// The second-factor policy is not this file's subject: no policy applies.
+vi.mock("@/lib/auth/mfa-confinement", () => ({
+  enforceMfaEnrollment: vi.fn(async () => {}),
+  mfaDueAtForSignIn: vi.fn(async () => null),
+}));
 vi.mock("@/lib/db", () => ({
   prisma: {
     session: {
@@ -74,6 +79,7 @@ function seedSession(userLocale: string | null) {
     userId: "user-1",
     tokenHash: `hash:${SECRET}`,
     // Far enough out that the sliding-expiry refresh stays quiet.
+    createdAt: new Date(),
     expiresAt: new Date(Date.now() + THIRTY_DAYS_MS),
     lastActiveAt: new Date(),
     actingAsUserId: null,

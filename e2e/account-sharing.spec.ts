@@ -377,7 +377,7 @@ test.describe("account sharing", () => {
     // IndexedDB (1 s debounce). That snapshot is the stale-paint source this
     // whole assertion is aimed at — without it the check would pass against a
     // disk that was empty anyway. Poll the persister's own store for the
-    // written snapshot instead of sleeping past the debounce (C3): the
+    // written snapshot instead of sleeping past the debounce: the
     // condition IS the flush, so a slow CI box waits exactly as long as it
     // needs to and a fast one moves on immediately.
     await page.goto("/");

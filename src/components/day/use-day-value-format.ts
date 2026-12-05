@@ -6,28 +6,12 @@ import { useUnitDisplay } from "@/hooks/use-unit-display";
 import type { DayValue } from "@/lib/day/contract";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { formatDurationMinutes } from "@/lib/i18n/duration";
-import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-keys";
+import { metricName } from "@/lib/measurements/type-label-keys";
 import { measurementUnitLabel } from "@/lib/measurements/unit-label";
 import { getUnitForType } from "@/lib/measurements/unit-map";
+import { isWholeNumberType } from "@/lib/measurements/vital-precision";
 
 import type { DayValueTile } from "./day-values-model";
-
-/** Count metrics are whole numbers by definition. */
-const WHOLE_NUMBER_TYPES: ReadonlySet<string> = new Set([
-  "ACTIVITY_STEPS",
-  "FLIGHTS_CLIMBED",
-  "ACTIVE_ENERGY_BURNED",
-  "BASAL_ENERGY_BURNED",
-  "TIME_IN_DAYLIGHT",
-  "BLOOD_PRESSURE_SYS",
-  "BLOOD_PRESSURE_DIA",
-  "PULSE",
-  "RESTING_HEART_RATE",
-  "HEART_RATE_VARIABILITY",
-  "HRV_RMSSD",
-  "OXYGEN_SATURATION",
-  "RESPIRATORY_RATE",
-]);
 
 /**
  * Two spellings of one unit: the day route sends a duration in "min", the
@@ -40,11 +24,6 @@ const UNIT_ALIASES: Readonly<Record<string, string>> = { min: "minutes" };
 function isCanonicalUnit(row: Pick<DayValue, "type" | "unit">): boolean {
   const canonical = getUnitForType(row.type);
   return row.unit === canonical || UNIT_ALIASES[row.unit] === canonical;
-}
-
-/** True for a type read in whole numbers (counts, pressures, pulses). */
-export function isWholeNumberType(type: string): boolean {
-  return WHOLE_NUMBER_TYPES.has(type);
 }
 
 export interface FormattedDayValue {
@@ -72,11 +51,9 @@ export function useDayValueFormat() {
 
   const labelFor = useCallback(
     (tileKey: string): string => {
-      if (tileKey === "BLOOD_PRESSURE") return t("charts.bloodPressure");
-      const key = (MEASUREMENT_TYPE_LABEL_KEYS as Record<string, string>)[
-        tileKey
-      ];
-      return key ? t(key) : tileKey;
+      // A tile title is one line: the glossary's short form ("HRV (SDNN)"),
+      // the same name the start page and the score pages print.
+      return metricName(tileKey, t).short;
     },
     [t],
   );
@@ -88,7 +65,7 @@ export function useDayValueFormat() {
       if (row.type === "SLEEP_DURATION" && canonical) {
         return formatDurationMinutes(shown, t);
       }
-      if (WHOLE_NUMBER_TYPES.has(row.type)) {
+      if (isWholeNumberType(row.type)) {
         return fmt.number(Math.round(shown), 0);
       }
       const decimals =

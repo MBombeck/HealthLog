@@ -1,3 +1,4 @@
+import { CARE_WEB_PATH } from "@/lib/encounters/visit-links";
 import {
   isRecordSurfacePagePresentable,
   type RecordViewer,
@@ -31,7 +32,7 @@ export const SHARED_RECORD_DOMAIN_ROUTE_FAMILIES = {
   // domains means a grant naming either presents the page — and the handler
   // still evaluates the grant on every read, because this is a presentation
   // inventory and not an authorization table.
-  measurements: ["/measurements", "/care"],
+  measurements: ["/measurements", CARE_WEB_PATH],
   medications: ["/medications"],
   labs: ["/labs"],
   // `/vaccinations` joins `profile`: an immunization history is health
@@ -39,7 +40,7 @@ export const SHARED_RECORD_DOMAIN_ROUTE_FAMILIES = {
   // delegate scoped to `profile` must be able to present the page the API
   // already lets them read — without this line the grant reads the data and
   // the chrome hides the only page that shows it.
-  profile: ["/profile", "/care", "/vaccinations"],
+  profile: ["/profile", CARE_WEB_PATH, "/vaccinations"],
   // The seizure diary rides the illness section (`scope.ts`).
   illness: ["/illness", "/seizures"],
   mind: ["/mood", "/mental-wellbeing"],
@@ -149,8 +150,40 @@ export function isSharedRecordPathOpen(
   pathname: string,
   viewer: RecordViewer,
 ): boolean {
+  if (viewerHoldsOwnerRights(viewer) && !isCallerOnlyPath(pathname)) {
+    return true;
+  }
   return (
     isSharedRecordPathPresentable(pathname, viewer.sections) ||
     isRecordSurfacePagePresentable(pathname, viewer)
+  );
+}
+
+/**
+ * #1615 — the guardian of a managed profile, by a MANAGE grant over the whole
+ * record, holds the owner's rights there: the server's `requireAuth()` serves
+ * them the profile on every route that is not the caller's own. So every page
+ * opens to them, as it would to the profile's owner, except the ones that are
+ * about the person at the keyboard rather than the record.
+ */
+function viewerHoldsOwnerRights(viewer: RecordViewer): boolean {
+  return (
+    viewer.inSharedRecord &&
+    viewer.recordKind === "managed" &&
+    viewer.level === "manage" &&
+    viewer.sections === null
+  );
+}
+
+/**
+ * Pages no grant opens: the instance's administration, and Settings, whose
+ * sections answer for themselves through the record-settings inventory (the
+ * caller's own security, tokens, devices and sharing stay out of a profile).
+ */
+const CALLER_ONLY_PATH_PREFIXES = ["/admin", "/settings"] as const;
+
+function isCallerOnlyPath(pathname: string): boolean {
+  return CALLER_ONLY_PATH_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 }

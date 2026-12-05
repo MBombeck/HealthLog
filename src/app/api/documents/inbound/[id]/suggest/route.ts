@@ -5,7 +5,7 @@
  * original (VISION) or browser-OCR'd text (TEXT) and returns a `{ title, kind,
  * documentDate }` DRAFT. It runs the full extract-route gauntlet (module gate →
  * provider resolve → consent → rate-limit → budget reserve → reconcile) but
- * WRITES NOTHING (P2-D2): no `ExtractedFact`, no status flip, no structured
+ * WRITES NOTHING: no `ExtractedFact`, no status flip, no structured
  * store. The human reviews the draft and presses Save on the edit form.
  *
  * The document is UNTRUSTED (prompt-injection): the server never acts on an

@@ -18,7 +18,7 @@
  *     redirect in `src/proxy.ts`; clearing it would drop the person back into
  *     the wizard of today rather than into the questions they asked for.
  *
- * What it DOES clear, since v1.39 (C2): the first result. The reading, the
+ * What it DOES clear, since v1.39: the first result. The reading, the
  * medication or the connection the task produced stays where it landed — the
  * ledger entry is only the record of the OFFER. Kept, it painted the re-run's
  * first-result screen as already done, "Next" then skipped the write, and the
@@ -88,6 +88,8 @@ export const POST = apiHandler(async (request: NextRequest) => {
       completedAt: null,
       modulesDerivedAt: null,
       firstResultJson: Prisma.DbNull,
+      // The plan is pinned again by the next answer to "who".
+      planJson: Prisma.DbNull,
     },
     select: ONBOARDING_RECORD_SELECT,
   });

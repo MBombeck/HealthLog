@@ -21,6 +21,10 @@ import type { RecordFileImportKind } from "@/lib/import/file-import/kinds";
 vi.mock("@/lib/jobs/reminder-satisfy", () => ({
   enqueueReminderSatisfy: vi.fn(async () => {}),
 }));
+const enqueueWalletRefresh = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("@/lib/emergency-card/wallet-pass/queues", () => ({
+  enqueueWalletRefresh,
+}));
 
 const cleanup: string[] = [];
 afterEach(() => {
@@ -310,9 +314,14 @@ describe("FHIR Bundle import", () => {
     expect(
       await prisma.illnessEpisode.count({ where: { userId: user.id } }),
     ).toBe(1);
+    // The emergency card lists conditions and medications: one refresh.
+    expect(enqueueWalletRefresh).toHaveBeenCalledTimes(1);
+    expect(enqueueWalletRefresh).toHaveBeenCalledWith(user.id);
+    enqueueWalletRefresh.mockClear();
 
     const second = await run(user.id, "fhir_bundle", path);
     expect(second.result).toMatchObject({ imported: 0, duplicates: 6 });
+    expect(enqueueWalletRefresh).not.toHaveBeenCalled();
     expect(await prisma.encounter.count({ where: { userId: user.id } })).toBe(
       1,
     );

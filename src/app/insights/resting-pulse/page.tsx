@@ -23,9 +23,9 @@ export default function InsightsRestingHrPage() {
       statusMetric="RESTING_HEART_RATE"
       insightMetric="RESTING_HEART_RATE"
       chartKey="restingHr"
+      chartContext
       i18nPrefix="insights.restingHr"
       explainerMetric="restingHr"
-      color="var(--chart-3)"
       unit="bpm"
       yAxisUnit="bpm"
       // The resting-pulse target card: its band is a resting percentile, so

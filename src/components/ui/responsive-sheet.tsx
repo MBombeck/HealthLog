@@ -4,7 +4,13 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-is-mobile";
+import { ActionMenuSlot } from "@/components/ui/action-pair";
 import { SeededFormDiscardDialog } from "@/components/forms/use-seeded-form-dismissal";
+import {
+  SheetLeaveContext,
+  useSheetLeave,
+  type SheetLeave,
+} from "@/components/ui/sheet-leave";
 import {
   Dialog,
   DialogContent,
@@ -52,16 +58,20 @@ export interface ResponsiveSheetProps {
    */
   hideHeader?: boolean;
   /**
+   * A band under the title row, inside the header: a flow's progress band
+   * (`ui/stepper.tsx`). The close button keeps its place on the title row,
+   * and only the title clears it, so the band runs the full width with the
+   * same inset on both sides. Ignored with `hideHeader`; takes the place of
+   * `headerAction`.
+   */
+  subheader?: React.ReactNode;
+  /**
    * Footer slot. Pass the action `<Button>`s directly (a fragment is
-   * fine) — never a wrapper `<div className="flex …">`. The two
-   * branches deliberately stack differently and both rely on owning
-   * the flex context: the Sheet branch pins a `flex-row justify-end`
-   * bar so Cancel/Save sit side by side above the keyboard, while the
-   * Dialog branch defers to `DialogFooter`'s `flex-col-reverse
-   * sm:flex-row` so narrow dialogs stack the primary action on top.
-   * A consumer-supplied wrapper div collapses both into a single flex
-   * child and breaks that responsive stacking. This split is a
-   * decision, not drift — don't unify the two branches.
+   * fine): at most two, the primary last, and an `ActionMenu` ("⋯") for
+   * anything else. Both branches lay them out through `ActionPair` (equal
+   * width, at the right edge, stacked only when they do not fit). A form
+   * that portals its own actions in passes a lone host `<div>` here and
+   * renders an `ActionPair` into it.
    *
    * Both branches keep the footer reachable once the body scrolls:
    * the Sheet branch sticky-pins it to the bottom of the bottom-sheet,
@@ -214,6 +224,8 @@ function useSheetDismissal({
 }: Pick<ResponsiveSheetProps, "open" | "onOpenChange" | "dirty">) {
   const bodyRef = React.useRef<HTMLDivElement | null>(null);
   const [asking, setAsking] = React.useState(false);
+  // The navigation waiting on the question, when a link asked it.
+  const pendingLeave = React.useRef<(() => void) | null>(null);
   if (!open && asking) setAsking(false);
 
   const hasUnsavedInput = () =>
@@ -222,10 +234,22 @@ function useSheetDismissal({
   // Every dismissal Radix reports (backdrop, Escape, swipe, the X).
   const handleOpenChange = (next: boolean) => {
     if (!next && hasUnsavedInput()) {
+      pendingLeave.current = null;
       setAsking(true);
       return;
     }
     onOpenChange(next);
+  };
+
+  // A link out of the sheet: the same question, then the navigation.
+  const leave: SheetLeave = (go) => {
+    if (hasUnsavedInput()) {
+      pendingLeave.current = go;
+      setAsking(true);
+      return;
+    }
+    onOpenChange(false);
+    go();
   };
 
   // A sibling of the sheet, not a child: inside it, a touch on the question
@@ -235,14 +259,20 @@ function useSheetDismissal({
       <SeededFormDiscardDialog
         open={asking}
         onConfirm={() => {
+          const go = pendingLeave.current;
+          pendingLeave.current = null;
           setAsking(false);
           onOpenChange(false);
+          go?.();
         }}
-        onCancel={() => setAsking(false)}
+        onCancel={() => {
+          pendingLeave.current = null;
+          setAsking(false);
+        }}
       />
     );
 
-  return { bodyRef, handleOpenChange, discard };
+  return { bodyRef, handleOpenChange, discard, leave };
 }
 
 export function ResponsiveSheet({
@@ -252,6 +282,7 @@ export function ResponsiveSheet({
   description,
   headerAction,
   hideHeader = false,
+  subheader,
   footer,
   className,
   bodyClassName,
@@ -262,15 +293,21 @@ export function ResponsiveSheet({
   children,
 }: ResponsiveSheetProps) {
   const isMobile = useIsMobile();
-  const { bodyRef, handleOpenChange, discard } = useSheetDismissal({
+  // The header element a footer's "⋯" renders into (`ActionMenuSlot`).
+  const [menuSlot, setMenuSlot] = React.useState<HTMLDivElement | null>(null);
+  const { bodyRef, handleOpenChange, discard, leave } = useSheetDismissal({
     open,
     onOpenChange,
     dirty,
   });
+  // A sheet that asks nothing on dismissal (no `dirty`) hands links on to the
+  // form sheet it sits in, if any: the link picker's own sheet is one.
+  const outerLeave = useSheetLeave();
+  const leaveValue = dirty === undefined ? outerLeave : leave;
 
   if (isMobile) {
     return (
-      <>
+      <ActionMenuSlot slot={menuSlot}>
         <Sheet open={open} onOpenChange={handleOpenChange}>
           <SheetContent
             onCloseAutoFocus={onCloseAutoFocus}
@@ -288,13 +325,15 @@ export function ResponsiveSheet({
               className,
             )}
           >
-            {hideHeader ? (
-              <SheetHeader className="sr-only">
-                <SheetTitle>{title}</SheetTitle>
-                {description ? (
-                  <SheetDescription>{description}</SheetDescription>
-                ) : null}
-              </SheetHeader>
+            {hideHeader || subheader ? (
+              <BandHeader
+                variant="sheet"
+                hidden={hideHeader}
+                title={title}
+                description={description}
+                showCloseButton={showCloseButton}
+                band={subheader}
+              />
             ) : (
               <SheetHeader
                 data-slot="responsive-sheet-header"
@@ -315,40 +354,21 @@ export function ResponsiveSheet({
                   // the title starts at 16px — visibly not flush. Trim the right
                   // padding by that inset so the glyph aligns with the title's
                   // edge; the tap target still reaches the frame.
-                  headerAction &&
-                    !showCloseButton &&
-                    "flex-row items-start justify-between gap-3 pr-1 sm:pr-2",
-                  headerAction &&
-                    showCloseButton &&
-                    "flex-row items-start justify-between gap-3",
+                  headerAction && !showCloseButton && "pr-1 sm:pr-2",
+                  "flex-row items-start justify-between gap-3",
                 )}
               >
-                {headerAction ? (
-                  <>
-                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                      <SheetTitle className="text-base font-semibold">
-                        {title}
-                      </SheetTitle>
-                      {description ? (
-                        <SheetDescription className="text-muted-foreground text-xs">
-                          {description}
-                        </SheetDescription>
-                      ) : null}
-                    </div>
-                    <div className="shrink-0">{headerAction}</div>
-                  </>
-                ) : (
-                  <>
-                    <SheetTitle className="text-base font-semibold">
-                      {title}
-                    </SheetTitle>
-                    {description ? (
-                      <SheetDescription className="text-muted-foreground text-xs">
-                        {description}
-                      </SheetDescription>
-                    ) : null}
-                  </>
-                )}
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <SheetTitle className="text-base font-semibold">
+                    {title}
+                  </SheetTitle>
+                  {description ? (
+                    <SheetDescription className="text-muted-foreground text-xs">
+                      {description}
+                    </SheetDescription>
+                  ) : null}
+                </div>
+                <HeaderTrail action={headerAction} slotRef={setMenuSlot} />
               </SheetHeader>
             )}
             <div
@@ -371,12 +391,14 @@ export function ResponsiveSheet({
                 bodyClassName,
               )}
             >
-              {children}
+              <SheetLeaveContext.Provider value={leaveValue}>
+                {children}
+              </SheetLeaveContext.Provider>
             </div>
             {footer ? (
               <SheetFooter
                 data-slot="responsive-sheet-footer"
-                className="border-border/70 bg-background/95 supports-[backdrop-filter]:bg-background/80 keyboard-open:pb-4 sticky bottom-0 mt-0 flex-row justify-end gap-2 border-t p-4 pb-[calc(var(--safe-area-bottom)+1rem)] backdrop-blur"
+                className="border-border/70 bg-background/95 supports-[backdrop-filter]:bg-background/80 keyboard-open:pb-4 sticky bottom-0 mt-0 border-t p-4 pb-[calc(var(--safe-area-bottom)+1rem)] backdrop-blur"
               >
                 {footer}
               </SheetFooter>
@@ -384,12 +406,12 @@ export function ResponsiveSheet({
           </SheetContent>
         </Sheet>
         {discard}
-      </>
+      </ActionMenuSlot>
     );
   }
 
   return (
-    <>
+    <ActionMenuSlot slot={menuSlot}>
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent
           onCloseAutoFocus={onCloseAutoFocus}
@@ -412,44 +434,34 @@ export function ResponsiveSheet({
             className,
           )}
         >
-          {hideHeader ? (
-            <DialogHeader className="sr-only">
-              <DialogTitle>{title}</DialogTitle>
-              {description ? (
-                <DialogDescription>{description}</DialogDescription>
-              ) : null}
-            </DialogHeader>
+          {hideHeader || subheader ? (
+            <BandHeader
+              variant="dialog"
+              hidden={hideHeader}
+              title={title}
+              description={description}
+              showCloseButton={showCloseButton}
+              band={subheader}
+            />
           ) : (
             <DialogHeader
               data-slot="responsive-sheet-header"
               className={cn(
-                "shrink-0",
-                headerAction && "flex-row items-start justify-between gap-3",
+                "shrink-0 flex-row items-start justify-between gap-3",
                 // Reserve the trailing gutter for the primitive's absolute close
                 // button ONLY when it is actually painted. With
-                // `showCloseButton={false}` the headerAction sits flush to the
-                // header's right edge instead of being pushed in.
-                headerAction && showCloseButton && "pr-9",
+                // `showCloseButton={false}` the trailing controls sit flush to
+                // the header's right edge instead of being pushed in.
+                showCloseButton ? "pr-9" : "pr-0",
               )}
             >
-              {headerAction ? (
-                <>
-                  <div className="flex min-w-0 flex-1 flex-col gap-2">
-                    <DialogTitle>{title}</DialogTitle>
-                    {description ? (
-                      <DialogDescription>{description}</DialogDescription>
-                    ) : null}
-                  </div>
-                  <div className="shrink-0">{headerAction}</div>
-                </>
-              ) : (
-                <>
-                  <DialogTitle>{title}</DialogTitle>
-                  {description ? (
-                    <DialogDescription>{description}</DialogDescription>
-                  ) : null}
-                </>
-              )}
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <DialogTitle>{title}</DialogTitle>
+                {description ? (
+                  <DialogDescription>{description}</DialogDescription>
+                ) : null}
+              </div>
+              <HeaderTrail action={headerAction} slotRef={setMenuSlot} />
             </DialogHeader>
           )}
           <div
@@ -482,7 +494,9 @@ export function ResponsiveSheet({
               bodyClassName,
             )}
           >
-            {children}
+            <SheetLeaveContext.Provider value={leaveValue}>
+              {children}
+            </SheetLeaveContext.Provider>
           </div>
           {footer ? (
             <DialogFooter
@@ -495,6 +509,117 @@ export function ResponsiveSheet({
         </DialogContent>
       </Dialog>
       {discard}
-    </>
+    </ActionMenuSlot>
+  );
+}
+
+/**
+ * The header of a sheet that carries a band under its title (`subheader`),
+ * or the screen-reader-only header of one that draws its own (`hideHeader`).
+ * The title clears the close button; the band does not, so it keeps the same
+ * inset on both sides. In the dialog the rule under the band runs edge to
+ * edge, like the sheet's header rule on a phone.
+ */
+function BandHeader({
+  variant,
+  hidden,
+  title,
+  description,
+  showCloseButton,
+  band,
+}: {
+  variant: "sheet" | "dialog";
+  /** `hideHeader`: the title stays mounted for the accessible name only. */
+  hidden: boolean;
+  title: React.ReactNode;
+  description?: React.ReactNode;
+  showCloseButton: boolean;
+  band: React.ReactNode;
+}) {
+  if (hidden && variant === "sheet") {
+    return (
+      <SheetHeader className="sr-only">
+        <SheetTitle>{title}</SheetTitle>
+        {description ? (
+          <SheetDescription>{description}</SheetDescription>
+        ) : null}
+      </SheetHeader>
+    );
+  }
+  if (hidden) {
+    return (
+      <DialogHeader className="sr-only">
+        <DialogTitle>{title}</DialogTitle>
+        {description ? (
+          <DialogDescription>{description}</DialogDescription>
+        ) : null}
+      </DialogHeader>
+    );
+  }
+  if (variant === "sheet") {
+    return (
+      <SheetHeader
+        data-slot="responsive-sheet-header"
+        className="border-border/70 touch-none gap-3 border-b p-4"
+      >
+        <SheetTitle
+          className={cn(
+            "truncate text-base font-semibold",
+            showCloseButton && "pr-12",
+          )}
+        >
+          {title}
+        </SheetTitle>
+        {description ? (
+          <SheetDescription className="text-muted-foreground text-xs">
+            {description}
+          </SheetDescription>
+        ) : null}
+        {band}
+      </SheetHeader>
+    );
+  }
+  return (
+    <DialogHeader
+      data-slot="responsive-sheet-header"
+      className="shrink-0 gap-4 pr-0"
+    >
+      <DialogTitle
+        className={cn(
+          "truncate text-base leading-tight",
+          showCloseButton && "pr-9",
+        )}
+      >
+        {title}
+      </DialogTitle>
+      {description ? (
+        <DialogDescription>{description}</DialogDescription>
+      ) : null}
+      <div className="border-border/70 -mx-6 border-b px-6 pb-4">{band}</div>
+    </DialogHeader>
+  );
+}
+
+/**
+ * The header's trailing controls, left of the close button: the consumer's
+ * `headerAction`, then the slot a footer's "⋯" (`ActionMenu`) renders into,
+ * so a sheet's footer holds exactly its two buttons.
+ */
+function HeaderTrail({
+  action,
+  slotRef,
+}: {
+  action: React.ReactNode;
+  slotRef: (node: HTMLDivElement | null) => void;
+}) {
+  return (
+    <div className="-my-1.5 flex shrink-0 items-center gap-1 empty:hidden">
+      {action}
+      <div
+        ref={slotRef}
+        data-slot="responsive-sheet-menu"
+        className="contents"
+      />
+    </div>
   );
 }

@@ -433,7 +433,20 @@ test.describe("medication adherence journey", () => {
         new URL(res.url()).pathname === intakePath &&
         res.request().method() === "POST",
     );
-    await card.locator('[data-slot="medication-intake-skip"]').click();
+    // The left button of the pair skips directly, or, while the dose's
+    // reminder can be pushed back, reads "Later" and holds the skip beside
+    // the snooze.
+    const later = card.locator('[data-slot="medication-intake-later"]');
+    if ((await later.count()) > 0) {
+      await later.click();
+      await page
+        .locator(
+          '[data-slot="medication-intake-later-menu"] [data-slot="medication-intake-skip"]',
+        )
+        .click();
+    } else {
+      await card.locator('[data-slot="medication-intake-skip"]').click();
+    }
     expect((await skipWritten).status(), "the skip is written").toBe(201);
 
     // --- the card agrees with the engine -----------------------------------

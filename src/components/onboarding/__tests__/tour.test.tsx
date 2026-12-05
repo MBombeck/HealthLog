@@ -38,19 +38,18 @@ describe("<OnboardingTour>", () => {
     expect(html).toContain('aria-labelledby="onboarding-tour-title"');
   });
 
-  it("starts on the dashboard-overview step (1 of 15 by default)", () => {
+  it("starts on the dashboard-overview step, 1 of 5", () => {
     const html = renderTour();
-    expect(html).toContain("Step 1 of 15");
+    expect(html).toContain("Step 1 of 5");
   });
 
-  it("keeps the counter honest when modules are disabled", () => {
-    // cycle + mood + achievements off ⇒ 12 stops.
+  it("counts five with modules switched off", () => {
     const html = renderTour({
       cycle: false,
       mood: false,
       achievements: false,
     });
-    expect(html).toContain("Step 1 of 12");
+    expect(html).toContain("Step 1 of 5");
   });
 
   it("exposes a skip control with an accessible label", () => {
@@ -82,7 +81,7 @@ describe("<OnboardingTour>", () => {
         <OnboardingTour onClose={vi.fn()} />
       </I18nProvider>,
     );
-    expect(html).toContain("Schritt 1 von 15");
+    expect(html).toContain("Schritt 1 von 5");
     expect(html).toContain("Tour überspringen");
   });
 });

@@ -62,6 +62,8 @@ const MEASUREMENT_NOT_IMPORTED: Record<string, string> = {
   deletedAt: DELETED_AT,
   notesEncrypted: CIPHERTEXT,
   externalSourceVersion: BOOKKEEPING,
+  sourceDetail:
+    "Display text the export derives from `source` and `externalSourceVersion` (`formatReadingOrigin`). Neither is imported, and a row stamped IMPORT has no relay origin to show, so there is nothing to store it in.",
   aggregationProvenance: BOOKKEEPING,
   ingestTokenId:
     "The API token that wrote the reading on the exporting account; no token of that account exists in the importing one.",

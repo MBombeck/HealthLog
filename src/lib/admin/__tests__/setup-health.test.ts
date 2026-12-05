@@ -27,16 +27,16 @@ function behindApache(headers: Record<string, string> = {}): Request {
   });
 }
 
-function signalOf(request: Request, env: Record<string, string>) {
+async function signalOf(request: Request, env: Record<string, string>) {
   vi.stubEnv("NODE_ENV", "production");
   vi.stubEnv("SESSION_COOKIE_SECURE", "");
-  const health = evaluateSetupHealth(readSetupHealthInputs(request, env));
+  const health = evaluateSetupHealth(await readSetupHealthInputs(request, env));
   return (id: string) => health.signals.find((s) => s.id === id)!;
 }
 
 describe("the setup check behind a TLS proxy", () => {
-  it("does not call an HTTPS site behind Apache plain HTTP", () => {
-    const signal = signalOf(behindApache(), {
+  it("does not call an HTTPS site behind Apache plain HTTP", async () => {
+    const signal = await signalOf(behindApache(), {
       NEXT_PUBLIC_APP_URL: "https://health.example.org",
     });
     expect(signal("secure_cookie")).toMatchObject({
@@ -51,10 +51,13 @@ describe("the setup check behind a TLS proxy", () => {
     });
   });
 
-  it("is all fine once the proxy sends X-Forwarded-Proto", () => {
-    const signal = signalOf(behindApache({ "x-forwarded-proto": "https" }), {
-      NEXT_PUBLIC_APP_URL: "https://health.example.org",
-    });
+  it("is all fine once the proxy sends X-Forwarded-Proto", async () => {
+    const signal = await signalOf(
+      behindApache({ "x-forwarded-proto": "https" }),
+      {
+        NEXT_PUBLIC_APP_URL: "https://health.example.org",
+      },
+    );
     expect(signal("secure_cookie")).toMatchObject({
       state: "ok",
       reason: "secure_over_https",
@@ -62,8 +65,8 @@ describe("the setup check behind a TLS proxy", () => {
     expect(signal("app_url").reason).toBe("matches");
   });
 
-  it("never fails the cookie check it is read over", () => {
-    const signal = signalOf(behindApache(), {});
+  it("never fails the cookie check it is read over", async () => {
+    const signal = await signalOf(behindApache(), {});
     expect(signal("secure_cookie")).toMatchObject({
       state: "attention",
       reason: "secure_over_http",

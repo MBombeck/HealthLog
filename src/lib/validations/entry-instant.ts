@@ -1,5 +1,5 @@
 /**
- * Shared entry-instant plausibility bound (v1.17 W1b).
+ * Shared entry-instant plausibility bound.
  *
  * Medication intake (v1.15.19 / v1.16.9) already rejects a `takenAt` that
  * lies in the future or implausibly far in the past, so the retro-add

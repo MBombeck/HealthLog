@@ -35,6 +35,7 @@ import {
   labsLocalOcrPatchSchema,
   workoutRoutesPatchSchema,
   showNavCountsPatchSchema,
+  dismissedHintsPatchSchema,
   unitPreferencePatchSchema,
   glucoseUnitPatchSchema,
   useCentralCodexPatchSchema,
@@ -584,7 +585,23 @@ export const profileUpdateRequest = z
       .string()
       .nullable()
       .optional()
-      .describe("German KVNR. Empty/null clears it; mod-10 check enforced."),
+      .describe(
+        "The insurance number, checked under the rule of `insuranceNumberCountry` (sent in the same request, else stored, else DE) and stored normalised. Empty/null clears it. A value that fails the rule is not written and comes back in `rejectedFields` with code `invalid_kvnr`, `invalid_svnr`, `invalid_ahv`, `invalid_bsn`, `invalid_nir` or `invalid_member_id`.",
+      ),
+    insuranceNumberCountry: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+        "ISO 3166-1 alpha-2 country whose rule the insurance number follows: DE (KVNR), AT (SVNR), CH (AHV number), NL (BSN) and FR (NIR) are checked against their check digit; every other country takes 3 to 30 letters, digits, spaces, hyphens or dots, as entered. A number stored without a country follows DE. Case-insensitive; empty/null clears it. A change the stored number would fail, sent without a new number, is refused with the stored number's rejection code.",
+      ),
+    insuranceGroupNumber: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+        "The plan's group number beside a US member ID: 3 to 30 letters, digits, spaces, hyphens or dots. Kept only while the country is US; any other country clears it. Empty/null clears it.",
+      ),
     insurerIkNumber: z
       .string()
       .nullable()
@@ -603,7 +620,7 @@ export const profileUpdateRequest = z
   .meta({
     id: "ProfileUpdateRequest",
     description:
-      "Partial profile update. Every field is optional and an omitted field is left untouched. An explicit null clears any nullable field; an empty string also clears `displayName`, `dateOfBirth`, `gender`, `fullName`, `insurerName`, `insuranceNumber` and `insurerIkNumber`. `email` is not among them — it is validated as an address, so send null to clear it. `locale`, `timezone`, `timeFormat` and `dateFormat` are not clearable. `userId` is never accepted — it is narrowed from the session/token.",
+      "Partial profile update. Every field is optional and an omitted field is left untouched. An explicit null clears any nullable field; an empty string also clears `displayName`, `dateOfBirth`, `gender`, `fullName`, `insurerName`, `insuranceNumber`, `insuranceNumberCountry`, `insuranceGroupNumber` and `insurerIkNumber`. `email` is not among them — it is validated as an address, so send null to clear it. `locale`, `timezone`, `timeFormat` and `dateFormat` are not clearable. `userId` is never accepted — it is narrowed from the session/token.",
   });
 
 const profileResponse = z
@@ -640,7 +657,27 @@ const profileResponse = z
     insuranceNumber: z
       .string()
       .nullable()
-      .describe("German KVNR, decrypted for the form prefill."),
+      .describe(
+        "The insurance number as stored (compact for a checked country), decrypted for the form prefill.",
+      ),
+    insuranceNumberCountry: z
+      .string()
+      .nullable()
+      .describe(
+        "ISO 3166-1 alpha-2 country whose rule the insurance number follows: DE (KVNR), AT (SVNR), CH (AHV number), NL (BSN) and FR (NIR) are checked against their check digit; every other country takes 3 to 30 letters, digits, spaces, hyphens or dots, as entered. A number stored without a country follows DE. Null when no number and no country is stored.",
+      ),
+    insuranceNumberDisplay: z
+      .string()
+      .nullable()
+      .describe(
+        "The number written the way its country writes it (AT `NNNN DDMMYY`, CH `756.XXXX.XXXX.XX`, FR `S AA MM DD CCC OOO KK`, every other country as stored). Show this, never a format of the client's own.",
+      ),
+    insuranceGroupNumber: z
+      .string()
+      .nullable()
+      .describe(
+        "The plan's group number beside a US member ID: 3 to 30 letters, digits, spaces, hyphens or dots. Kept only while the country is US; any other country clears it. Null for every other country.",
+      ),
     // v1.18.0 — resolved module enable/disable map, identical to the
     // /api/auth/me projection. The native client reads this alias, so it
     // must carry the same server-authoritative module flags.
@@ -687,7 +724,19 @@ const profileUpdateResponse = z
       .describe("German insurer institution number (IKNR), 9 digits."),
     hasInsuranceNumber: z
       .boolean()
-      .describe("Whether a KVNR is on file (the value itself is not echoed)."),
+      .describe(
+        "Whether an insurance number is on file (the value itself is not echoed).",
+      ),
+    insuranceNumberCountry: z
+      .string()
+      .nullable()
+      .describe(
+        "The country the stored number follows, as GET reports it: DE for a number stored without one, null when there is neither.",
+      ),
+    insuranceGroupNumber: z
+      .string()
+      .nullable()
+      .describe("The US plan's group number; null for every other country."),
     rejectedFields: z
       .array(validationIssue)
       .optional()
@@ -698,7 +747,7 @@ const profileUpdateResponse = z
   .meta({
     id: "ProfileUpdateResponse",
     description:
-      "Profile echo returned by PATCH /api/user/profile. Reports KVNR presence as a boolean rather than re-emitting the decrypted value. NOT the shape `PUT /api/auth/profile` returns — the two share a handler but project it differently (see `AuthProfileUpdateResponse`), which is why this is no longer described as covering both.",
+      "Profile echo returned by PATCH /api/user/profile. Reports insurance-number presence as a boolean rather than re-emitting the decrypted value. NOT the shape `PUT /api/auth/profile` returns — the two share a handler but project it differently (see `AuthProfileUpdateResponse`), which is why this is no longer described as covering both.",
   });
 
 // v1.16.16 — AI-provider read surface. iOS gates Coach visibility off
@@ -1059,6 +1108,16 @@ const showNavCountsPatchRequest = showNavCountsPatchSchema.meta({
 const showNavCountsResponse = z
   .object({ showNavCounts: z.boolean() })
   .meta({ id: "ShowNavCountsResponse" });
+
+const dismissedHintsPatchRequest = dismissedHintsPatchSchema.meta({
+  id: "DismissedHintsPatchRequest",
+  description:
+    "Put one-time hints away (`dismiss`) or bring them back (`restore`). An id is a hint family (`timeline-readiness`, `ai-setup`, `ai-consent-request`, `correlation-seasonal`, `i18n-banner`, `labs-changes`) or `family.member` (`i18n-banner.fr`, `labs-changes.<YYYY-MM-DD>` with the newest lab panel's day, so a new panel brings the hint back). Restoring a family restores its members too.",
+});
+
+const dismissedHintsResponse = z
+  .object({ dismissedHints: z.array(z.string()) })
+  .meta({ id: "DismissedHintsResponse" });
 
 const useCentralCodexPatchRequest = useCentralCodexPatchSchema.meta({
   id: "UseCentralCodexPatchRequest",
@@ -1755,7 +1814,7 @@ export const profilePaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Auth"],
       summary: "Update the calling user's profile",
       description:
-        "Partial profile update — every field is optional. An explicit null (or empty string) clears a field. A non-empty `insurerIkNumber` must be exactly 9 digits (422 otherwise); a non-empty `insuranceNumber` (KVNR) must pass the mod-10 check. `userId` is never accepted from the body.",
+        "Partial profile update — every field is optional. An explicit null (or empty string) clears a field. A non-empty `insurerIkNumber` must be exactly 9 digits (422 otherwise); a non-empty `insuranceNumber` must pass the rule of its country (`insuranceNumberCountry`). `userId` is never accepted from the body.",
       requestBody: {
         required: true,
         content: { "application/json": { schema: profileUpdateRequest } },
@@ -2363,6 +2422,33 @@ export const profilePaths: NonNullable<ZodOpenApiObject["paths"]> = {
               schema: dataEnvelope(
                 workoutRoutesResponse,
                 "PatchWorkoutRoutesEnvelope",
+              ),
+            },
+          },
+        },
+        ...cappedScalarBodyRefusals,
+        ...stdResponses,
+      },
+    },
+  },
+  "/api/auth/me/dismissed-hints": {
+    patch: {
+      tags: ["Auth"],
+      summary: "Put one-time hints away or bring them back",
+      description:
+        "The one-time hints, notes and banners the caller has put away, stored on the account so a closed hint stays closed on every device. The current list is `dismissedHints` on `/api/auth/me`; a client shows a hint only while its id is absent there.\n\nIdempotent, audit-logged. Rate-limited 60 / min per user. The caller's own list: under a switched session it is still the caller's. An unknown id is 422.\n\nThe body is capped at 4 KB and must carry `Content-Type: application/json`. Anything larger is 413, a wrong content type is 415, and a body that is not JSON at all is 400.",
+      requestBody: {
+        required: true,
+        content: { "application/json": { schema: dismissedHintsPatchRequest } },
+      },
+      responses: {
+        "200": {
+          description: "The stored list after the change.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                dismissedHintsResponse,
+                "PatchDismissedHintsEnvelope",
               ),
             },
           },

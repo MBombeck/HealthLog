@@ -6,19 +6,23 @@
  * Vorsorge nudge, a failed-sync retry, a durable milestone, a new-ECG pointer,
  * and an elevated-at-rest tension window. Later slices (Today rail S2, coach
  * check-in S3, ECG weave S10, milestones S12, tension S11) each add ONE `kind`
- * plus a server-side item builder — never a new component. `PriorityCard`
- * renders it; `buildDailyDigest` emits it.
+ * plus a server-side item builder — never a new component. `buildDailyDigest`
+ * emits it; the asks (`asks.ts`) pick the rows the start page shows.
  *
  * The type is deliberately WIRE-SERIALISABLE: the digest DTO crosses the
  * `GET /api/daily/digest` boundary (and, later, a native-client / iOS-widget
  * boundary), so an item carries no React component. The card derives its
  * Lucide glyph deterministically from `kind` (see `KIND_ICON` in
- * `src/components/daily/priority-card.tsx`) — the icon lives with the
+ * `src/components/dashboard/today-asks.tsx`) — the icon lives with the
  * renderer, the closed `kind` enum with the model. This is the one intentional
  * departure from the Fable §1.2 code block (which sketched `icon: LucideIcon`
  * inline); a serialisable single-source-of-truth DTO cannot hold a component.
  */
 import type { ModuleKey } from "@/lib/modules/registry";
+import {
+  ASK_LATER_KEY_PREFIX,
+  ASK_SET_ASIDE_KEYS,
+} from "@/lib/daily/ask-intents";
 
 /**
  * Closed set of rail-item kinds. A new kind also needs its server builder and
@@ -47,10 +51,25 @@ export const PRIORITY_ITEM_KINDS = [
 
 export type PriorityItemKind = (typeof PRIORITY_ITEM_KINDS)[number];
 
-export function isPriorityItemKind(value: unknown): value is PriorityItemKind {
+/**
+ * Switches of the start page that are no rail kind: categories only the
+ * asks know (`feature_offer`, `asks.ts`). Stored beside the rail kinds in
+ * `enabledHeroItemKinds`, under the same rule, so a new one also needs the
+ * data migration described above (0580 for `feature_offer`).
+ */
+export const ASK_ONLY_CATEGORIES = ["feature_offer"] as const;
+
+/** Everything `enabledHeroItemKinds` can name, in settings order. */
+export const HERO_ITEM_KINDS = [
+  ...PRIORITY_ITEM_KINDS,
+  ...ASK_ONLY_CATEGORIES,
+] as const;
+export type HeroItemKind = (typeof HERO_ITEM_KINDS)[number];
+
+export function isHeroItemKind(value: unknown): value is HeroItemKind {
   return (
     typeof value === "string" &&
-    (PRIORITY_ITEM_KINDS as readonly string[]).includes(value)
+    (HERO_ITEM_KINDS as readonly string[]).includes(value)
   );
 }
 
@@ -118,6 +137,9 @@ export function isScoreNoticeItemKey(itemKey: string): boolean {
 
 export function isDismissibleItemKey(itemKey: string): boolean {
   return (
+    // An ask set aside for the day, or for good (`ask-intents.ts`).
+    itemKey.startsWith(`${ASK_LATER_KEY_PREFIX}:`) ||
+    ASK_SET_ASIDE_KEYS.includes(itemKey) ||
     DISMISSIBLE_PRIORITY_ITEM_KINDS.some((kind) =>
       itemKey.startsWith(`${kind}:`),
     ) ||
@@ -140,7 +162,7 @@ export type PriorityItemStatus = "success" | "warning" | "info" | "destructive";
  * action is pure navigation.
  */
 export interface PriorityItemAction {
-  /** i18n key under `daily.action.*`, resolved by `PriorityCard`. */
+  /** i18n key under `daily.action.*`, resolved by the client. */
   labelKey: string;
   /** Stable action token (`dose.log`, `sync.reconnect`, …). */
   intent: string;

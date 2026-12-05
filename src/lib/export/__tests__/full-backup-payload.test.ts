@@ -54,6 +54,9 @@ const appSettings = {
   id: "singleton",
   registrationEnabled: false,
   mfaRequired: true,
+  mfaRequiredForAdmins: true,
+  mfaGraceDays: 14,
+  mfaPolicySince: new Date("2026-07-01T08:00:00.000Z"),
   defaultLocale: "en",
   telegramGlobal: false,
   ntfyGlobal: false,
@@ -391,6 +394,7 @@ function makePrisma() {
         },
       ]),
     },
+    mealEntry: { findMany: vi.fn().mockResolvedValue([]) },
     nutrientIntakeDay: {
       findMany: vi.fn().mockResolvedValue([
         {
@@ -430,6 +434,7 @@ function makePrisma() {
     // and an account with no visits is the ordinary case the builder must
     // still answer for.
     practitioner: { findMany: vi.fn().mockResolvedValue([]) },
+    treatmentSeries: { findMany: vi.fn().mockResolvedValue([]) },
     encounter: { findMany: vi.fn().mockResolvedValue([]) },
     encounterDocumentLink: { findMany: vi.fn().mockResolvedValue([]) },
     encounterLabLink: { findMany: vi.fn().mockResolvedValue([]) },
@@ -476,6 +481,8 @@ function makePrisma() {
     seizureTypeProfile: { findMany: vi.fn().mockResolvedValue([]) },
     seizureEvent: { findMany: vi.fn().mockResolvedValue([]) },
     seizureDiarySettings: { findUnique: vi.fn().mockResolvedValue(null) },
+    imagingExam: { findMany: vi.fn().mockResolvedValue([]) },
+    imagingExamDocumentLink: { findMany: vi.fn().mockResolvedValue([]) },
     labResultDocumentLink: { findMany: vi.fn().mockResolvedValue([]) },
     encounterMedicationLink: { findMany: vi.fn().mockResolvedValue([]) },
     encounterVaccinationLink: { findMany: vi.fn().mockResolvedValue([]) },
@@ -685,6 +692,7 @@ describe("buildFullBackupPayload disaster-recovery mode", () => {
         adminCodexTokenExpiresAt:
           appSettings.adminCodexTokenExpiresAt.toISOString(),
         adminCodexConnectedAt: appSettings.adminCodexConnectedAt.toISOString(),
+        mfaPolicySince: appSettings.mfaPolicySince.toISOString(),
         documentQuotaBytes: appSettings.documentQuotaBytes.toString(),
       },
       measurements: [

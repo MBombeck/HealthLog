@@ -10,7 +10,7 @@ import {
 import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-keys";
 
 // Single source of truth for which measurement types exist.
-// V3 audit "enum drift cousins": 7 module-level hardcoded arrays were
+// audit "enum drift cousins": 7 module-level hardcoded arrays were
 // silently dropping new types (SpO2, TBW, BoneMass, BloodGlucose) from
 // dashboard / analytics / AI insights / iOS adapters / import.
 //
@@ -37,7 +37,7 @@ const EXPECTED_TYPES = [
   "WALKING_RUNNING_DISTANCE",
   "VO2_MAX",
   "BODY_TEMPERATURE",
-  // ── v1.4.25 W5d Withings full coverage ──
+  // ── v1.4.25 Withings full coverage ──
   "FAT_FREE_MASS",
   "FAT_MASS",
   "MUSCLE_MASS",
@@ -45,7 +45,7 @@ const EXPECTED_TYPES = [
   "PULSE_WAVE_VELOCITY",
   "VASCULAR_AGE",
   "VISCERAL_FAT",
-  // ── v1.4.25 W8d Apple Health server-prep ──
+  // ── v1.4.25 Apple Health server-prep ──
   "AUDIO_EXPOSURE_ENV",
   "AUDIO_EXPOSURE_HEADPHONE",
   "TIME_IN_DAYLIGHT",
@@ -156,6 +156,7 @@ const EXPECTED_TYPES = [
   "RUNNING_GROUND_CONTACT_TIME",
   "RUNNING_VERTICAL_OSCILLATION",
   "RUNNING_STRIDE_LENGTH",
+  "SLEEP_DEBT",
 ] as const;
 
 describe("measurementTypeEnum coverage", () => {

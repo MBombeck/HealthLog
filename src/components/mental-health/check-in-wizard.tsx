@@ -15,8 +15,16 @@
  * published validated translation where one exists, otherwise a translation
  * written for HealthLog under a note that the result is orientation, with a
  * switch to the English original. The note sits at the top of every step's
- * card, above the stem, so it stays on screen with the question. The header carries the app's own title and
- * one explanation line; the disclaimer stays on the landing.
+ * card, above the stem, so it stays on screen with the question. The header
+ * carries the app's own title, with what the questionnaire is behind its (i);
+ * the disclaimer stays on the landing, and nothing on the way in shows a
+ * previous result.
+ *
+ * Layout: one column at a reading measure, the question as the largest text
+ * of the step, the shared stem a muted line above it, the answers as
+ * full-width options with room between them, and Back / Next in the card's
+ * footer pair. The questionnaire's wording addresses the reader the way the
+ * licensed text does; the app's own lines around it keep the app's voice.
  *
  * Keyboard: Tab reaches the selected answer (or the first), the arrow keys
  * move between answers, Space or Enter chooses, and the number keys choose
@@ -31,8 +39,9 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { InlineAction } from "@/components/ui/inline-action";
@@ -149,32 +158,15 @@ export function CheckInWizard({
 
   return (
     <section
-      className="flex flex-col gap-4"
+      className="mx-auto flex w-full max-w-2xl flex-col gap-6"
       data-slot="mental-health-check-in"
       data-instrument={instrument}
       aria-busy={isPending || undefined}
     >
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="-ml-2 w-fit"
-        onClick={onBack}
-        data-slot="check-in-back-to-landing"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        {t("mentalHealth.backToList")}
-      </Button>
+      <CheckInHeader instrument={instrument} onBack={onBack} />
 
-      <header className="flex flex-col gap-1">
-        <PageHeader
-          title={t(`mentalHealth.instrument.${def.i18nKey}`)}
-          description={t(`mentalHealth.instrumentDescription.${def.i18nKey}`)}
-        />
-      </header>
-
-      <Card className="gap-0 p-0">
-        <CardContent className="flex flex-col gap-4 p-4 md:p-6">
+      <Card className="gap-0 py-0 md:gap-0 md:py-0">
+        <CardContent className="flex flex-col gap-6 p-4 md:p-6">
           <CheckInProgress
             answered={onReview ? def.itemCount : answered}
             current={Math.min(step, def.itemCount)}
@@ -224,55 +216,95 @@ export function CheckInWizard({
           )}
         </CardContent>
 
-        <div className="border-border/70 flex items-center justify-between gap-2 border-t p-4 md:p-6">
-          <Button
-            type="button"
-            variant="ghost"
-            className="h-11"
-            onClick={() => {
-              setFromReview(false);
-              setStep((s) => prevStep(s));
-            }}
-            disabled={step === 1 || isPending}
-            data-slot="check-in-back"
-          >
-            {t("mentalHealth.back")}
-          </Button>
-          {onReview ? (
+        <div className="border-border/70 border-t p-4 md:p-6">
+          <ActionPair>
             <Button
               type="button"
-              className="h-11"
-              onClick={() =>
-                onSubmit(checkInAnswers(items, functional, englishOriginal))
-              }
-              disabled={!isComplete(items) || isPending}
-              aria-busy={isPending || undefined}
-              data-slot="check-in-submit"
+              variant="outline"
+              onClick={() => {
+                setFromReview(false);
+                setStep((s) => prevStep(s));
+              }}
+              disabled={step === 1 || isPending}
+              data-slot="check-in-back"
             >
-              {isPending
-                ? t("mentalHealth.submitting")
-                : t("mentalHealth.submit")}
+              {t("mentalHealth.back")}
             </Button>
-          ) : (
-            <Button
-              type="button"
-              className="h-11"
-              onClick={advance}
-              disabled={
-                onFunctional
-                  ? !canReview
-                  : items[questionIndex] < 0 || isPending
-              }
-              data-slot="check-in-next"
-            >
-              {step >= steps.questions
-                ? t("mentalHealth.review.open")
-                : t("mentalHealth.next")}
-            </Button>
-          )}
+            {onReview ? (
+              <Button
+                type="button"
+                onClick={() =>
+                  onSubmit(checkInAnswers(items, functional, englishOriginal))
+                }
+                disabled={!isComplete(items) || isPending}
+                aria-busy={isPending || undefined}
+                data-slot="check-in-submit"
+              >
+                {isPending
+                  ? t("mentalHealth.submitting")
+                  : t("mentalHealth.submit")}
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                onClick={advance}
+                disabled={
+                  onFunctional
+                    ? !canReview
+                    : items[questionIndex] < 0 || isPending
+                }
+                data-slot="check-in-next"
+              >
+                {step >= steps.questions
+                  ? t("mentalHealth.review.open")
+                  : t("mentalHealth.next")}
+              </Button>
+            )}
+          </ActionPair>
         </div>
       </Card>
+
+      {/* The instrument's required attribution, under the form it covers. */}
+      <p
+        className="text-muted-foreground text-xs leading-snug"
+        data-slot="check-in-attribution"
+      >
+        {def.attribution}
+      </p>
     </section>
+  );
+}
+
+/** Back to the overview, and the title with what it is behind its (i). */
+function CheckInHeader({
+  instrument,
+  onBack,
+}: {
+  instrument: InstrumentId;
+  onBack: () => void;
+}) {
+  const { t } = useTranslations();
+  const def = INSTRUMENTS[instrument];
+  return (
+    <header className="flex flex-col gap-1">
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="-ml-2 w-fit"
+        onClick={onBack}
+        data-slot="check-in-back-to-landing"
+      >
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        {t("mentalHealth.backToList")}
+      </Button>
+      {/* What the questionnaire is, behind the (i). The period the
+          answers are about stands in every step's stem. */}
+      <PageHeader
+        title={t(`mentalHealth.instrument.${def.i18nKey}`)}
+        info={t(`mentalHealth.instrumentDescription.${def.i18nKey}`)}
+      />
+    </header>
   );
 }
 
@@ -327,7 +359,7 @@ function StepTop({ children }: { children: ReactNode }) {
     ref.current?.scrollIntoView?.({ block: "nearest" });
   }, []);
   return (
-    <div ref={ref} className="flex scroll-mt-4 flex-col gap-3">
+    <div ref={ref} className="flex scroll-mt-4 flex-col gap-2">
       {children}
     </div>
   );
@@ -390,16 +422,18 @@ function CheckInProgress({
   return (
     <div className="flex flex-col gap-2" data-slot="check-in-progress">
       <p
-        className="text-muted-foreground text-xs"
+        className="text-muted-foreground text-xs font-medium tabular-nums"
         data-current={current}
         data-total={total}
       >
         {label}
       </p>
+      {/* A hairline that fills as answers come in: calm, and quiet enough
+          to leave the question the strongest thing on the step. */}
       <Progress
         value={Math.round((answered / total) * 100)}
         aria-label={label}
-        className="h-1.5"
+        className="bg-muted h-1"
       />
     </div>
   );
@@ -447,7 +481,7 @@ function QuestionStep({
 
   return (
     <div
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-6"
       data-slot="check-in-step"
       data-step={step}
       data-functional={onFunctional || undefined}
@@ -464,17 +498,17 @@ function QuestionStep({
           id={questionId}
           tabIndex={-1}
           lang={lang}
-          className="scroll-mt-4 text-base font-medium outline-none"
+          className="scroll-mt-4 text-xl leading-snug font-semibold tracking-tight text-balance outline-none md:text-2xl"
           data-slot="check-in-question"
         >
           {question}
         </h2>
+        {onFunctional && (
+          <p className="text-muted-foreground text-xs">
+            {t("mentalHealth.functionalOptionalHint")}
+          </p>
+        )}
       </StepTop>
-      {onFunctional && (
-        <p className="text-muted-foreground text-xs">
-          {t("mentalHealth.functionalOptionalHint")}
-        </p>
-      )}
       <AnswerGroup
         labelledBy={questionId}
         lang={lang}
@@ -483,7 +517,11 @@ function QuestionStep({
         disabled={disabled}
         onChoose={onChoose}
       />
-      <p className="text-muted-foreground hidden text-xs md:block">
+      {/* Only where there is a keyboard to press, i.e. a fine pointer. */}
+      <p
+        className="text-muted-foreground hidden text-xs pointer-fine:block"
+        data-slot="check-in-keyboard-hint"
+      >
         {t("mentalHealth.wizard.keyboardHint", { count: options.length })}
       </p>
     </div>
@@ -544,7 +582,7 @@ function AnswerGroup({
       role="radiogroup"
       aria-labelledby={labelledBy}
       lang={lang}
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-2.5"
       data-slot="check-in-options"
       onKeyDown={onKeyDown}
     >
@@ -560,8 +598,9 @@ function AnswerGroup({
             role="radio"
             aria-checked={checked}
             tabIndex={i === tabIndexAt ? 0 : -1}
-            // 44px touch-target floor (WCAG 2.5.5).
-            className="h-auto min-h-11 justify-start py-2 text-left whitespace-normal"
+            // 48 px, above the 44 px touch floor (WCAG 2.5.5), with the
+            // label at body size; a long answer wraps inside the option.
+            className="h-auto min-h-12 justify-between gap-3 rounded-lg px-4 py-3 text-left text-base font-normal whitespace-normal has-[>svg]:px-4 data-[selected]:font-medium"
             variant={checked ? "default" : "outline"}
             onClick={() => onChoose(option.value)}
             disabled={disabled}
@@ -569,7 +608,9 @@ function AnswerGroup({
             data-value={option.value}
             data-selected={checked || undefined}
           >
-            {option.label}
+            <span className="min-w-0">{option.label}</span>
+            {/* The chosen answer carries a check beside the fill. */}
+            {checked ? <Check className="size-4" aria-hidden="true" /> : null}
           </Button>
         );
       })}
@@ -623,19 +664,21 @@ function ReviewStep({
   }
 
   return (
-    <div className="flex flex-col gap-3" data-slot="check-in-review">
+    <div className="flex flex-col gap-6" data-slot="check-in-review">
       <StepTop>
         {note}
         <h2
           ref={headingRef}
           tabIndex={-1}
-          className="text-base font-medium outline-none"
+          className="text-xl leading-snug font-semibold tracking-tight outline-none md:text-2xl"
         >
           {t("mentalHealth.review.title")}
         </h2>
+        <p className="text-muted-foreground text-sm">
+          {t("mentalHealth.review.description")}
+        </p>
       </StepTop>
-      <p className="text-sm">{t("mentalHealth.review.description")}</p>
-      <ol className="flex flex-col gap-3">
+      <ol className="flex flex-col gap-4">
         {rows.map((row, i) => (
           <li
             key={row.step}

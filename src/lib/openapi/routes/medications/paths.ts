@@ -48,6 +48,7 @@ import {
   listEnvelope,
 } from "../shared";
 import { isoDateTime } from "@/lib/validations/datetime";
+import { medicationBackfillRangeSchema } from "@/lib/validations/medication-backfill";
 
 // Zod 4's `.meta()` returns a NEW instance carrying the id rather than
 // annotating in place, so each annotated schema is bound to a const and the
@@ -92,6 +93,8 @@ import {
   recordedIntakeEventResource,
   resolvedSlotsQuery,
   resolvedSlotsResponse,
+  medicationBackfillPreviewResponse,
+  medicationBackfillResult,
   medicationCadenceResponse,
   medicationComplianceResponse,
   medicationComplianceSummaryEntry,
@@ -117,6 +120,7 @@ import {
   reminderPhaseConfig,
   medicationSideEffect,
 } from "./schemas";
+import { IMPORT_RATE_LIMIT_DOC } from "@/lib/import/import-rate-limit-policy";
 import { phaseConfigSchema } from "@/lib/validations/phase-config";
 import {
   createSideEffectSchema,
@@ -1279,7 +1283,6 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
       },
       responses: {
-        ...recordRefusal(),
         "200": {
           description: "The updated category.",
           content: {
@@ -1305,7 +1308,6 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "v1.40 (#1041) — deletes the category and, in the same transaction, moves every medication filed under it to OTHER; `movedCount` says how many moved. No medication is left pointing at a key that no longer exists. Another account's key, or a built-in value, is 404. Owner-only: not delegable, refused under a record switch.",
       requestParams: { path: categoryKeyPath },
       responses: {
-        ...recordRefusal(),
         "200": {
           description: "Deleted.",
           content: {
@@ -1659,7 +1661,6 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         path: z.object({ id: z.string() }),
       },
       responses: {
-        ...recordRefusal(),
         "200": {
           description: "Deletion succeeded.",
           content: {
@@ -2202,6 +2203,81 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       },
     },
   },
+  "/api/medications/{id}/intake/backfill": {
+    get: {
+      tags: ["Medications"],
+      summary: "Preview the open doses of a range of days",
+      description:
+        "Since v1.50.0. The scheduled doses of the medication in the local days `from` to `to` (inclusive, in the record owner's zone) that are neither taken nor skipped and whose time has come, and the stock recording them would use. The server resolves the doses from the dose ledger the history and the compliance rate read; a client names days, never doses. The range ends by today and spans at most 90 days. The owner, or the guardian of a managed profile (an adult's delegate is refused), 30 requests a minute per caller.",
+      requestParams: {
+        path: z.object({ id: z.string() }),
+        query: medicationBackfillRangeSchema,
+      },
+      responses: {
+        "200": {
+          description: "The open doses of the range.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                medicationBackfillPreviewResponse,
+                "GetMedicationBackfillPreviewResponse",
+              ),
+            },
+          },
+        },
+        "404": {
+          description: "Medication not found (or owned by another user).",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        ...stdResponses,
+        "422": {
+          description:
+            "A day that is not `YYYY-MM-DD`, `to` before `from` (`backfill.range.order`), a range ending after today (`backfill.range.future`) or longer than 90 days (`backfill.range.too_long`), or a medication whose intake is not tracked.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+      },
+    },
+    post: {
+      parameters: [idempotencyKeyParameter],
+      tags: ["Medications"],
+      summary: "Log the open doses of a range of days as taken",
+      description:
+        "Since v1.50.0. Records every dose the preview of the same range lists as taken at its scheduled time, through the same slot write as a single take: stock is used once per dose, and a dose already taken or skipped is not touched, so a repeated request records nothing twice. Past doses send no reminder and no per-dose confirmation push; the other devices get one silent intake sync. One audit row per request (`medication.intake.backfill`). Idempotent via the `Idempotency-Key` header as well.",
+      requestParams: {
+        path: z.object({ id: z.string() }),
+      },
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": { schema: medicationBackfillRangeSchema },
+        },
+      },
+      responses: {
+        ...idempotentWrite(),
+        "200": {
+          description: "What the request recorded.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                medicationBackfillResult,
+                "PostMedicationBackfillResponse",
+              ),
+            },
+          },
+        },
+        "404": {
+          description: "Medication not found (or owned by another user).",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        ...stdResponses,
+        "422": {
+          description:
+            "Body validation failed, or the range is refused as in the preview.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+      },
+    },
+  },
   "/api/medications/{id}/schedule-revisions": {
     get: {
       tags: ["Medications"],
@@ -2347,7 +2423,9 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Medications"],
       summary: "Import a dose history exported from another medication tracker",
       description:
-        "Reads a ten-column CSV export covering a whole regimen (multiple medications in one file), matching each row against the caller's existing medications by name — a medication is NEVER created from an import file. `text/csv` carries the actual dose history (`Date`/`Scheduled Date` in separate columns, mapped onto `takenAt`/`scheduledFor`). `application/json` is accepted at the content-type check but the documented JSON export shape always refuses at 422 (`json_carries_no_intake_time`): it has no field for when a dose was actually taken, and inferring one from the scheduled time would manufacture an on-time history the file never claimed. Body capped at 16 MB and 30 000 importable rows. `?dryRun=1` parses, matches, and returns the file verdict WITHOUT writing. A real submission queues the write onto the same background job the per-medication import uses (chunked, heartbeated, resumable) and returns 202 with a `statusUrl` to poll. Shares the 5/hour `import:` rate bucket with every other bulk import surface. Auth via cookie or Bearer.",
+        "Reads a ten-column CSV export covering a whole regimen (multiple medications in one file), matching each row against the caller's existing medications by name — a medication is NEVER created from an import file. `text/csv` carries the actual dose history (`Date`/`Scheduled Date` in separate columns, mapped onto `takenAt`/`scheduledFor`). `application/json` is accepted at the content-type check but the documented JSON export shape always refuses at 422 (`json_carries_no_intake_time`): it has no field for when a dose was actually taken, and inferring one from the scheduled time would manufacture an on-time history the file never claimed. Body capped at 16 MB and 30 000 importable rows. `?dryRun=1` parses, matches, and returns the file verdict WITHOUT writing. A real submission queues the write onto the same background job the per-medication import uses (chunked, heartbeated, resumable) and returns 202 with a `statusUrl` to poll. Shares the `import:` rate bucket with every other bulk import surface, " +
+        IMPORT_RATE_LIMIT_DOC +
+        ". Auth via cookie or Bearer.",
       parameters: [
         {
           name: "dryRun",

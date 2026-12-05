@@ -1,5 +1,5 @@
 /**
- * v1.25 — on-write sustained fever / low-SpO2 escalation (finding H-CS1).
+ * v1.25 — on-write sustained fever / low-SpO2 escalation.
  *
  * The retrospective correlation detector classifies a 3-day fever or sustained
  * low-SpO2 run as "seek care", but that escalation only fired when the user

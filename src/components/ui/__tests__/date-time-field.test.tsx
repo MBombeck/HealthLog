@@ -83,7 +83,7 @@ describe("<DateTimeField>", () => {
   it("ships the WCAG target-size + height-parity classes on both halves", () => {
     const html = render(<DateTimeField value="2026-12-31T14:05" />);
     expect(html).toContain("min-h-11");
-    expect(html).toContain("sm:h-10");
+    expect(html).toContain("sm:h-(--control-h)");
   });
 
   it("exposes both the calendar and the time picker affordances", () => {

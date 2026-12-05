@@ -1,5 +1,5 @@
 /**
- * v1.29.x (S7) — the coach-conversation ↔ document join model against a REAL
+ * v1.29.x — the coach-conversation ↔ document join model against a REAL
  * Postgres (migration 0245 applied by globalSetup). Pins the security-load-
  * bearing invariants of the data model that the unit mocks cannot:
  *   - the sticky `documentScoped` flag isolates fenced threads from the tool

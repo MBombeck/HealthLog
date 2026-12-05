@@ -55,6 +55,11 @@ import { backupPayloadSchema } from "@/lib/validations/backup";
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
+const enqueueWalletRefresh = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("@/lib/emergency-card/wallet-pass/queues", () => ({
+  enqueueWalletRefresh,
+}));
+
 vi.mock("next/headers", async () => {
   const { cookieJar, headerJar } = await import("./mock-next-headers");
   return {
@@ -98,6 +103,7 @@ let queue: ReturnType<typeof recordingBoss>;
 
 beforeEach(async () => {
   await truncateAllTables(getPrismaClient());
+  enqueueWalletRefresh.mockClear();
   cookieJar.clear();
   headerJar.clear();
   queue = recordingBoss();
@@ -283,6 +289,9 @@ describe("backup restore as a background job", () => {
     expect(body.data.progress.measurementsTotal).toBe(3);
     expect(body.data.progress.measurementsWritten).toBe(3);
     expect(await measurementIdsOf(admin.id)).toEqual(["m-a", "m-b", "m-c"]);
+    // What the emergency card shows came back too: one Wallet pass refresh.
+    expect(enqueueWalletRefresh).toHaveBeenCalledTimes(1);
+    expect(enqueueWalletRefresh).toHaveBeenCalledWith(admin.id);
 
     // The trail says who queued it and that it ran.
     const actions = (
@@ -343,6 +352,7 @@ describe("backup restore as a background job", () => {
     expect(job?.failure?.message).toContain("Nothing was changed");
     expect(await measurementIdsOf(admin.id)).toEqual(["live-1"]);
     expect(await measurementIdsOf(other.id)).toEqual(["taken"]);
+    expect(enqueueWalletRefresh).not.toHaveBeenCalled();
     // The staged copy stays, so a retry needs no new upload.
     expect(
       await getPrismaClient().dataBackup.findUnique({

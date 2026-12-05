@@ -102,6 +102,15 @@ describe("GET /api/export/measurements", () => {
           source: "MANUAL",
         },
         {
+          userId: me.id,
+          type: "WEIGHT",
+          value: 79.6,
+          unit: "kg",
+          measuredAt: new Date("2026-05-02T08:00:00.000Z"),
+          source: "HEALTH_CONNECT",
+          externalSourceVersion: "com.withings.wiscale2|Withings Body+",
+        },
+        {
           userId: other.id,
           type: "WEIGHT",
           value: 999,
@@ -126,6 +135,15 @@ describe("GET /api/export/measurements", () => {
 
     const body = await res.text();
     expect(body).toContain("WEIGHT,80,kg");
+    // The origin rides the last column, so the earlier ones keep their places.
+    const [header, ...rows] = body.trim().split("\n");
+    expect(header).toBe(
+      "type,value,unit,measuredAt,source,notes,glucoseContext,sourceDetail",
+    );
+    expect(rows.find((r) => r.startsWith("WEIGHT,79.6,"))).toMatch(
+      /,HEALTH_CONNECT,,,Withings · Withings Body\+$/,
+    );
+    expect(rows.find((r) => r.startsWith("WEIGHT,80,"))).toMatch(/,MANUAL,,,$/);
     // Bob's row must never leak into Alice's export.
     expect(body).not.toContain("999");
 

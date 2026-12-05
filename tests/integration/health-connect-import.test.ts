@@ -134,6 +134,8 @@ describe("Health Connect import, mapping", () => {
     expect(await countBy(user.id)).toEqual({
       WEIGHT: 8,
       BODY_FAT: 4,
+      TOTAL_BODY_WATER: 4,
+      BONE_MASS: 4,
       LEAN_BODY_MASS: 4,
       BLOOD_PRESSURE_SYS: 4,
       BLOOD_PRESSURE_DIA: 4,
@@ -220,7 +222,10 @@ describe("Health Connect import, mapping", () => {
       where: { userId: user.id },
       select: { nutrient: true, amount: true, unit: true, source: true },
     });
-    expect(nutrients).toHaveLength(4 * 5);
+    // Water from the hydration records; the rest derived from the meals,
+    // energy and protein included (#1116): seven codes over four days.
+    expect(nutrients).toHaveLength(4 * 7);
+    expect(nutrients.some((n) => n.nutrient === "energy")).toBe(true);
     expect(nutrients.find((n) => n.nutrient === "water")).toMatchObject({
       amount: 750,
       unit: "ml",

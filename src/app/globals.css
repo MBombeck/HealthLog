@@ -121,6 +121,39 @@ body,
 }
 
 /*
+ * `--control-h` — the standard control height the primitives read (`Button`
+ * `default` and `icon`, the fields from `sm` up): 40 px, and 36 px on a
+ * desktop (`desk:` below). A call site's own height class still wins over
+ * it, so the older hand-set heights stay what they were until they are swept.
+ */
+:root {
+  --control-h: 2.5rem;
+}
+@media (min-width: 40rem) and (hover: hover) and (pointer: fine) {
+  :root {
+    --control-h: 2.25rem;
+  }
+}
+
+/*
+ * `desk:` — a desktop: at least 640 px wide AND a mouse or trackpad. The
+ * control heights (UI standards §12) switch on this and on nothing else, so a
+ * phone, a touch tablet and a narrow window under a finger keep the 44 px
+ * touch sizes, and a width breakpoint alone never shrinks a target under a
+ * finger. Two heights under it:
+ *
+ *   h-control          36 px  page-level actions, form fields, footers
+ *   h-control-compact  32 px  actions inside a list row or a card header
+ *
+ * One row holds one of the two, never both.
+ */
+@custom-variant desk {
+  @media (min-width: 40rem) and (hover: hover) and (pointer: fine) {
+    @slot;
+  }
+}
+
+/*
  * `keyboard-open:` — while the on-screen keyboard is up (see the keyboard
  * rules further down). A bottom sheet then stands on the keyboard, not on
  * the home indicator, so its safe-area padding has nothing left to clear.
@@ -138,6 +171,9 @@ body,
      default scale starts at sm (640px), which leaves a gap between an iPhone SE
      and a small tablet where two-up grids of fixed-width content overflow. */
   --breakpoint-xs: 30rem;
+  /* Control heights under `desk:` (see the variant above). */
+  --spacing-control: 2.25rem;
+  --spacing-control-compact: 2rem;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
@@ -158,6 +194,7 @@ body,
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-switch-off: var(--switch-off);
+  --color-progress-track: var(--progress-track);
   --color-primary-disabled: var(--primary-disabled);
   --color-primary-disabled-foreground: var(--primary-disabled-foreground);
   --color-input-focus: var(--input-focus);
@@ -219,9 +256,8 @@ body,
 
   /*
    * Brand accent tokens — identity colours with no semantic (status)
-   * twin. `--brand-pink` is the Coach-gradient / Apple-Health accent
-   * (`from-primary to-brand-pink`, the iOS-source badge, the recording
-   * mic). Per-theme values ride the `--dracula-pink` primitive, which
+   * twin. `--brand-pink` is the Apple-Health accent (the iOS-source
+   * badge, the ECG grid, one correlation hue). The Coach is ink. Per-theme values ride the `--dracula-pink` primitive, which
    * the light theme overrides to its AA-tuned counterpart:
    * dark #ff79c6 — 6.86:1 card / 5.97:1 bg; light #a3134d — 7.32:1
    * card / 6.83:1 bg (WCAG relative-luminance, computed).
@@ -242,15 +278,17 @@ body,
 
   /*
    * Dose-accent token. The medication cards stamp the upcoming schedule
-   * dose in purple. They previously hard-coded Tailwind stock
-   * `text-purple-400` (`oklch(0.714 0.203 305.504)`), which reads ~3.1:1 on
-   * the white Alucard card and fails WCAG AA (4.5:1) for body text. This
-   * theme-aware token keeps the exact dark-mode purple and swaps to a darker
-   * AA-safe purple on the light card — mirroring how the semantic feedback
-   * tokens (`--success` / `--warning` / `--info`) land each tone above AA in
-   * both themes.
+   * dose with it. Since the accent became ink (1.50) it is the accent ink
+   * of each theme, kept as its own name so the call sites need no change.
    */
   --color-dose-accent: var(--dose-accent);
+
+  /*
+   * The quiet primary of a compact pair (the asks): ink over the card, at
+   * the share the iOS client uses. One token, so a change of the tint on
+   * either client is one line here.
+   */
+  --color-primary-tonal: var(--primary-tonal);
 }
 
 /*
@@ -269,21 +307,36 @@ body,
   --dracula-green: #50fa7b;
   --dracula-orange: #ffb86c;
   --dracula-pink: #ff79c6;
-  --dracula-purple: #bd93f9;
+  --dracula-purple: #ebebf5;
   --dracula-red: #ff5555;
   --dracula-yellow: #f1fa8c;
-  --dracula-lavender: #d6acff;
+  --dracula-lavender: #acadb5;
   /*
-   * v1.28.17 — the sleep-stage IN_BED fill. Distinct from `--dracula-comment`
-   * above (an orphaned token — no `@theme` utility was ever generated for
-   * it — and its `#9aa3b3` value never
-   * matched the classic Dracula "Comment" blue-grey this chart actually
-   * paints). Minted here instead of retuning the unrelated token, so this
-   * default carries the exact hex the stacked bar hardcoded before
-   * (`#6272a4`) and the light override below (`:root.light`) is this
-   * token's own AA-tuned counterpart.
+   * Sleep stages: one palette for the timeline, the composition, the
+   * legend and the tooltip, and the reference the iOS client follows.
+   * These are the stages' own tokens. They do not ride a status token, so
+   * retuning `--success` or `--info` leaves a night's picture alone. Deep
+   * is the series ink; a line drawn over the stages is therefore never
+   * ink. The light counterparts sit on `:root.light`.
    */
-  --chart-inbed: #6272a4;
+  --sleep-deep: var(--chart-1);
+  --sleep-core: #8be9fd;
+  --sleep-rem: #ff79c6;
+  --sleep-asleep: #50fa7b;
+  --sleep-awake: #f1fa8c;
+  --sleep-inbed: #6272a4;
+  --sleep-nap: #ffb86c;
+
+  /*
+   * The four-step scale (mood, glucose ranges, dose timing): low, below
+   * the middle, middle, good. The outer steps are the status colours,
+   * because there the colour does mean bad and good; the middle step has
+   * no status counterpart and carries its own value.
+   */
+  --scale-low: var(--destructive);
+  --scale-mid-low: var(--warning);
+  --scale-mid: #f1fa8c;
+  --scale-good: var(--success);
 
   /*
    * Semantic feedback tokens (see @theme `--color-success` / `--color-warning`
@@ -304,6 +357,12 @@ body,
   --brand-pink: var(--dracula-pink);
 
   /*
+   * The quiet primary (see the @theme re-export): the accent ink at 22 %
+   * over the card, as the iOS client draws its ask primary.
+   */
+  --primary-tonal: color-mix(in srgb, var(--primary) 22%, var(--card));
+
+  /*
    * Foreground for glyphs/labels painted on a solid `bg-success` fill. The
    * raw Dracula green (`#50fa7b`) is a bright tone, so white-on-green reads
    * ~1.37:1 in dark mode — well under AA. The dark theme below pairs it with
@@ -318,37 +377,47 @@ body,
 }
 
 /* ── Dark mode (default) ─────────────────────────── */
+/*
+ * 1.50: monochrome ink, the iOS client's palette (design contract §3.1).
+ * Colour is left to meaning: the score bands, the status colours, the chart
+ * series and the destructive red. The accent is the ink itself.
+ */
 :root.dark {
-  --background: #282a36;
+  --background: #101113;
   --foreground: #f8f8f2;
-  --card: #1e1f29;
+  --card: #1a1b1f;
   --card-foreground: #f8f8f2;
-  --popover: #1e1f29;
+  /* The app's elevated surface (#383B4C) carries the red and the meta ink
+   * below AA (3.5:1, 4.9:1), so popovers and menus sit on the raised fill. */
+  --popover: #25262b;
   --popover-foreground: #f8f8f2;
-  --primary: #bd93f9;
-  --primary-foreground: #282a36;
-  --secondary: #44475a;
+  --primary: #ebebf5;
+  --primary-foreground: #101113;
+  --secondary: #25262b;
   --secondary-foreground: #f8f8f2;
-  --muted: #44475a;
-  --muted-foreground: #9aa3b3;
-  /* Inactive tab-trigger text. `--muted-foreground` (#9aa3b3) on the
-   * muted (#44475a) tab-strip reads 3.6:1 — below WCAG AA. This brighter
-   * tone clears 4.5:1 on the muted strip while staying within the Dracula
-   * palette; the active trigger keeps `--foreground`. */
-  --tab-inactive: #b3bccd;
+  --muted: #25262b;
+  /* #EBEBF5 at 70 % over the card: 7.5:1 on the card, 6.7:1 on muted. */
+  --muted-foreground: #acadb5;
+  /* Inactive tab-trigger text on the muted strip; the meta ink clears AA
+   * there (6.7:1), so the token mirrors it. */
+  --tab-inactive: #acadb5;
   /* NativeSelect chevron — a data-URI background-image cannot resolve
    * `currentColor` (it falls back to black per the SVG spec), so the
    * muted-foreground value is baked into the stroke per theme. Keep in
    * sync with `--muted-foreground` above. */
-  --native-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239aa3b3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  --accent: #44475a;
+  --native-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23acadb5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  /* Hover and selection fill: one step above the raised fill, so it shows
+   * on a card and inside a menu alike. */
+  --accent: #383b4c;
   --accent-foreground: #f8f8f2;
   --destructive: #ff5555;
-  --border: #44475a;
-  --input: #44475a;
-  /* An off switch's track, and a disabled primary button. Dark keeps the
-   * look these had (input at 80 %, primary at half strength). */
-  --switch-off: color-mix(in oklab, var(--input) 80%, transparent);
+  --border: rgb(120 120 128 / 0.32);
+  --input: rgb(120 120 128 / 0.4);
+  /* An off switch's track: 3.3:1 on the card, the 3:1 floor for a control
+   * boundary. */
+  --switch-off: #6e6f76;
+  /* The unfilled part of a progress band (`ui/stepper.tsx`). */
+  --progress-track: #3a3b41;
   --primary-disabled: color-mix(
     in oklab,
     var(--primary) 50%,
@@ -362,20 +431,28 @@ body,
   /* Text-field focus border: a neutral, foreground-based tone, no colour
    * ring. ~5.2:1 on --background, ~6:1 on --card. */
   --input-focus: #9a9b9d;
-  --ring: #c4c9d4; /* neutral: no purple focus frames anywhere */
-  --chart-1: #bd93f9;
+  /* Focus is ink. At the half strength the rings draw (`ring-ring/50`) it
+   * still reads 4.4:1 on the card. */
+  --ring: #ebebf5;
+  /* Series: the first is the graphite ink (the app's single series ink);
+   * the others keep their hues, so two series stay apart without purple. */
+  --chart-1: #ebebf5;
   --chart-2: #50fa7b;
   --chart-3: #ff79c6;
   --chart-4: #8be9fd;
   --chart-5: #ffb86c;
-  --sidebar: #1e1f29;
+  /* The purple primitives charts still read become the series ink and its
+   * 70 % step. */
+  --dracula-purple: #ebebf5;
+  --dracula-lavender: #acadb5;
+  --sidebar: #1a1b1f;
   --sidebar-foreground: #f8f8f2;
-  --sidebar-primary: #bd93f9;
-  --sidebar-primary-foreground: #f8f8f2;
-  --sidebar-accent: #44475a;
+  --sidebar-primary: #ebebf5;
+  --sidebar-primary-foreground: #101113;
+  --sidebar-accent: #383b4c;
   --sidebar-accent-foreground: #f8f8f2;
-  --sidebar-border: #44475a;
-  --sidebar-ring: #bd93f9;
+  --sidebar-border: rgb(120 120 128 / 0.32);
+  --sidebar-ring: #ebebf5;
 
   /*
    * Status-pill text in dark mode. "in" / "near" keep the Dracula
@@ -390,48 +467,23 @@ body,
   /* Dark glyph on the bright Dracula-green fill — ~10.4:1 on `#50fa7b`. */
   --success-foreground: #282a36;
 
-  /*
-   * Dose accent in dark mode — the exact Tailwind `text-purple-400`
-   * (`oklch(0.714 0.203 305.504)`) the cards used before, so the dark card
-   * stays pixel-identical. AA on the dark card at ~6.8:1.
-   */
-  --dose-accent: oklch(0.714 0.203 305.504);
+  /* Dose accent: the accent ink. */
+  --dose-accent: #ebebf5;
 
-  /*
-   * v1.18.7 — wellness-ring per-metric arc colours (Dracula dark), CALM pass.
-   * Five DISTINCT but MUTED single-hue arcs: readiness green · recovery cyan ·
-   * sleep purple · stress orange · strain pink. The earlier set ran a
-   * dark→neon two-stop sweep (`to` == the raw Dracula palette colour) plus a
-   * bloom + sheen, which read as glowing/3-D against the flat Recharts charts.
-   * The arc is now a near-flat single tone per hue: `from`/`to` sit a hair
-   * apart for a whisper of depth, both pulled down from the neon palette and
-   * desaturated toward the chart colours, so the ring reads as quiet as a
-   * chart series. The Alucard light set lives on `:root.light`.
-   */
-  --ring-readiness-from: #3fb86b;
-  --ring-readiness-to: #46c476;
-  --tile-readiness: #50fa7b;
-  --ring-recovery-from: #4fb6cc;
-  --ring-recovery-to: #58c0d6;
-  --tile-recovery: #8be9fd;
-  --ring-sleep-from: #9a73da;
-  --ring-sleep-to: #a37fe0;
-  --tile-sleep: #bd93f9;
-  --ring-stress-from: #e09a52;
-  --ring-stress-to: #e8a55e;
-  --tile-stress: #ffb86c;
-  --ring-strain-from: #e06aa8;
-  --ring-strain-to: #ea74b1;
+  /* The heart-family edge tone of a cross-link card (`.metric-accent`). */
   --tile-strain: #ff79c6;
   /* Band fallback (anatomy detail view, no per-metric hue). Lands on the
      app-wide --success green (#50fa7b) so a "green" ring matches the green
      of every positive signal / trend delta beside it. */
-  --ring-green-from: #35d76a;
-  --ring-green-to: #50fa7b;
-  --ring-yellow-from: #e0a050;
-  --ring-yellow-to: #e8ab5c;
-  --ring-red-from: #e0594a;
-  --ring-red-to: #e96456;
+  /* Score rings (concept B): the arc is the band, nothing else. A blueish
+     green, a warm amber and a muted red, tuned for red-green colour
+     blindness (smallest step ΔE 25), with a neutral ink for a score without
+     a band and the track beneath. Words stay "low", never "bad". */
+  --score-good: #3cc291;
+  --score-fair: #ecb354;
+  --score-low: #dc5f58;
+  --score-ink: #c9cdd8;
+  --score-track: #44475a;
 
   /*
    * v1.15.0 — cycle-phase ring hues (Dracula dark). Four calm, distinct
@@ -442,7 +494,7 @@ body,
   --cycle-phase-menstrual: #ff6e9c;
   --cycle-phase-follicular: #5cf08f;
   --cycle-phase-ovulatory: #ffce6b;
-  --cycle-phase-luteal: #bd93f9;
+  --cycle-phase-luteal: #ebebf5;
 
   color-scheme: dark;
 }
@@ -450,59 +502,68 @@ body,
 /* ── Light mode (Alucard — official Dracula light) ── */
 :root.light {
   /*
-   * Neutral spine (retuned v1.26.0). Softened off the pure-white / pure-black
-   * high-contrast set — a faint mauve tint (hue ~295–300) runs through every
-   * neutral so the light theme reads gentle rather than harsh. Foreground is a
-   * tinted near-black (not #000), dropping fg-on-card from ~16.5:1 to a
-   * comfortable ~13:1. Accent + semantic tokens below stay as the Alucard
-   * AA-tuned set. oklch throughout so lightness steps are perceptually even.
+   * 1.50: monochrome ink on warm neutral surfaces, the iOS client's palette
+   * (design contract §3.1). Graphite ink for content and the accent, warm
+   * page, card and fill; colour only where it means something.
    */
-  --background: oklch(0.964 0.004 300);
-  --foreground: oklch(0.3 0.012 295);
-  --card: oklch(0.988 0.003 300);
-  --card-foreground: oklch(0.3 0.012 295);
-  --popover: oklch(0.992 0.002 300);
-  --popover-foreground: oklch(0.3 0.012 295);
-  --primary: #644ac9;
-  --primary-foreground: oklch(0.99 0.002 300);
-  --secondary: oklch(0.95 0.008 300);
-  --secondary-foreground: oklch(0.3 0.012 295);
-  --muted: oklch(0.955 0.006 300);
-  --muted-foreground: oklch(0.515 0.02 295);
+  --background: #f2f0eb;
+  --foreground: #42403c;
+  --card: #faf8f5;
+  --card-foreground: #42403c;
+  --popover: #ffffff;
+  --popover-foreground: #42403c;
+  --primary: #42403c;
+  --primary-foreground: #faf8f5;
+  --secondary: #e9e6e0;
+  --secondary-foreground: #42403c;
+  --muted: #e9e6e0;
+  /* #2E2B27 at 72 % over the card. The app's 65 % reads 3.8:1 on the muted
+   * fill and 4.5:1 on the card, under AA; 72 % clears 4.7:1 on muted,
+   * 5.2:1 on the page and 5.5:1 on the card. */
+  --muted-foreground: #67645f;
   /* Inactive tab-trigger text — the light muted-foreground clears AA on the
    * light muted strip, so the token mirrors it. */
-  --tab-inactive: oklch(0.515 0.02 295);
+  --tab-inactive: #67645f;
   /* Light-theme counterpart of the NativeSelect chevron (see dark block).
-   * Stroke tracks the muted-foreground hex (#686572). */
-  --native-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23686572' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  --accent: oklch(0.95 0.008 300);
-  --accent-foreground: oklch(0.3 0.012 295);
-  --destructive: #cb3a2a;
+   * Stroke tracks the muted-foreground hex (#67645f). */
+  --native-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2367645f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --accent: #e9e6e0;
+  --accent-foreground: #42403c;
+  /* The app's error red: the earlier #cb3a2a fell to 4.4:1 on the warm page
+   * and 4.0:1 on the fill; #b23e3b reads 5.1:1 and 4.6:1. */
+  --destructive: #b23e3b;
   /*
    * Alucard light-mode overrides for the semantic tokens — straight Dracula
    * green/orange/cyan would fail AA contrast on a white card. These match the
    * darker palette already used for `--destructive`/`--chart-*` in light mode.
    */
   --success: #14720a;
-  --warning: #a34d14;
+  /* One step darker than the pre-1.50 #a34d14: on its own 15 % wash over
+   * the warm card that read 4.4:1; #96460f reads 5.0:1 (4.7:1 on the page). */
+  --warning: #96460f;
   --info: #036a96;
   /* White glyph on the darker light-mode green — ~6.1:1 on `#14720a`. */
   --success-foreground: #ffffff;
-  --border: oklch(0.885 0.008 300);
-  --input: oklch(0.87 0.009 300);
-  /* An off switch's track: the input grey sat at ~1.4:1 on the card, so an
-   * off switch all but vanished. ~3.5:1 on --card clears the 3:1 floor for
-   * a control boundary. */
-  --switch-off: oklch(0.62 0.012 295);
-  /* A disabled primary button: opacity-50 left white text on a washed
-   * violet at ~2:1. A pale violet fill with a dark violet label (~5.5:1)
-   * still reads as the primary action, and as unavailable. */
-  --primary-disabled: oklch(0.88 0.035 290);
-  --primary-disabled-foreground: oklch(0.44 0.06 290);
-  /* Text-field focus border, neutral: ~4.2:1 on --background. */
-  --input-focus: oklch(0.56 0.012 295);
-  --ring: oklch(0.48 0.012 290); /* neutral: no purple focus frames anywhere */
-  --chart-1: #644ac9;
+  --border: rgb(120 120 128 / 0.24);
+  --input: rgb(120 120 128 / 0.32);
+  /* An off switch's track: ~3.4:1 on --card clears the 3:1 floor for a
+   * control boundary. */
+  --switch-off: #8a8884;
+  /* The unfilled part of a progress band, visible on the page and card. */
+  --progress-track: #d3d0c9;
+  /* A disabled primary button: a pale ink fill with a darker ink label
+   * (~4.8:1) still reads as the primary action, and as unavailable. */
+  --primary-disabled: #d9d6d0;
+  --primary-disabled-foreground: #55524d;
+  /* Text-field focus border, neutral: ~5:1 on --background. */
+  --input-focus: #67645f;
+  /* Focus is ink, one step deeper than the accent so the half-strength
+   * rings (`ring-ring/50`) still read 3.1:1 on the page and 3.2:1 on the
+   * card. */
+  --ring: #1f1d1a;
+  /* Series: the first is the graphite ink (the app's single series ink);
+   * the others keep their hues. */
+  --chart-1: #454138;
   --chart-2: #14720a;
   --chart-3: #a3134d;
   --chart-4: #036a96;
@@ -512,8 +573,7 @@ body,
    * The semantic sweep retired every `text-dracula-*` / `bg-dracula-*`
    * UTILITY site (lint-enforced via healthlog/no-dracula-utility), but
    * chart code still passes `var(--dracula-*)` token references
-   * (Recharts stroke/fill maps) and the Coach gradient CSS below reads
-   * the purple/pink primitives — without an override the dark neons
+   * (Recharts stroke/fill maps) — without an override the dark neons
    * render on the white card at 1.2–1.6:1. Each value below is tuned to
    * the AA light palette already in this block (same hue family,
    * measured >=4.5:1 on both `--card` oklch(0.988 0.003 300) and
@@ -521,58 +581,41 @@ body,
    */
   --dracula-cyan: #036a96; /* shadows --info            — 5.78:1 card / 5.39:1 bg */
   --dracula-green: #14720a; /* shadows --success         — 5.89:1 card / 5.49:1 bg */
-  --dracula-orange: #a34d14; /* shadows --warning         — 5.59:1 card / 5.21:1 bg */
+  --dracula-orange: #96460f; /* shadows --warning         — 6.2:1 card / 5.8:1 bg */
   --dracula-pink: #a3134d; /* shadows --chart-3         — 7.35:1 card / 6.85:1 bg */
-  --dracula-purple: #644ac9; /* shadows --primary/chart-1 — 6.03:1 card / 5.62:1 bg */
-  --dracula-red: #cb3a2a; /* shadows --destructive     — 4.85:1 card / 4.52:1 bg */
+  --dracula-purple: #454138; /* the series ink (chart-1)  — 10:1 card / 9:1 bg */
+  --dracula-red: #b23e3b; /* shadows --destructive     — 5.5:1 card / 5.1:1 bg */
   --dracula-yellow: #846e15;
-  /* Lavender has no semantic twin; a violet one step lighter than purple,
-   * AA-tuned — 4.97:1 card / 4.63:1 bg. */
-  --dracula-lavender: #7c50e0;
-  /* IN_BED sleep-stage fill (see the `:root` default above) — same
-   * blue-grey hue family, darkened for AA — 6.66:1 card / 6.03:1 bg. */
-  --chart-inbed: #4a5b8a;
-  --sidebar: oklch(0.988 0.003 300);
-  --sidebar-foreground: oklch(0.3 0.012 295);
-  --sidebar-primary: #644ac9;
-  --sidebar-primary-foreground: oklch(0.99 0.002 300);
-  --sidebar-accent: oklch(0.95 0.008 300);
-  --sidebar-accent-foreground: oklch(0.3 0.012 295);
-  --sidebar-border: oklch(0.885 0.008 300);
-  --sidebar-ring: oklch(0.6 0.13 292);
+  /* Lavender: the series ink's 70 % step — 4.3:1 card, a graphic tone. */
+  --dracula-lavender: #7b7871;
+  /* Sleep stages and the scale's middle step (see the `:root` defaults
+   * above), each darkened for the light card. In bed reads 6.66:1 on the
+   * card, awake 4.69:1. */
+  --sleep-core: #036a96;
+  --sleep-rem: #a3134d;
+  --sleep-asleep: #14720a;
+  --sleep-awake: #846e15;
+  --sleep-inbed: #4a5b8a;
+  --sleep-nap: #96460f;
+  --scale-mid: #846e15;
+  --sidebar: #faf8f5;
+  --sidebar-foreground: #42403c;
+  --sidebar-primary: #42403c;
+  --sidebar-primary-foreground: #faf8f5;
+  --sidebar-accent: #e9e6e0;
+  --sidebar-accent-foreground: #42403c;
+  --sidebar-border: rgb(120 120 128 / 0.24);
+  --sidebar-ring: #1f1d1a;
 
-  /*
-   * v1.18.7 — wellness-ring per-metric arc colours (Alucard light), CALM pass.
-   * Deep + saturated enough to hold AA presence on the white `--card` (raw
-   * Dracula cyan/green wash out on white), but the dark→light two-stop SWEEP
-   * is collapsed to a near-flat single tone (`from`/`to` a hair apart) so the
-   * arc reads as quiet as a chart series rather than a glowing gradient. Same
-   * five hue families as the dark set: readiness green · recovery cyan · sleep
-   * purple · stress orange · strain pink.
-   */
-  --ring-readiness-from: #138043;
-  --ring-readiness-to: #168a48;
-  --tile-readiness: #14720a;
-  --ring-recovery-from: #07849c;
-  --ring-recovery-to: #098ba3;
-  --tile-recovery: #08869e;
-  --ring-sleep-from: #6638c2;
-  --ring-sleep-to: #6c3fc8;
-  --tile-sleep: #6233c0;
-  --ring-stress-from: #b27018;
-  --ring-stress-to: #b8771c;
-  --tile-stress: #a34d14;
-  --ring-strain-from: #b62478;
-  --ring-strain-to: #bd2a7e;
   --tile-strain: #b0277d;
   /* Light: lands on the light-theme --success (#14720a) so ring green
      matches every positive signal beside it. */
-  --ring-green-from: #12760f;
-  --ring-green-to: #14720a;
-  --ring-yellow-from: #b27018;
-  --ring-yellow-to: #bd7a1e;
-  --ring-red-from: #b22e20;
-  --ring-red-to: #ba3526;
+  /* Score rings (concept B), light: see the dark set. */
+  --score-good: #0b7f5c;
+  --score-fair: #b9770a;
+  --score-low: #b23a32;
+  --score-ink: #4b4658;
+  --score-track: #dad8de;
 
   /*
    * v1.15.0 — cycle-phase ring hues (Alucard light). Deeper + more
@@ -583,7 +626,7 @@ body,
   --cycle-phase-menstrual: #c8295e;
   --cycle-phase-follicular: #0f7a3a;
   --cycle-phase-ovulatory: #a34d14;
-  --cycle-phase-luteal: #644ac9;
+  --cycle-phase-luteal: #454138;
 
   /*
    * Status-pill text in light mode (Alucard). The bright Dracula
@@ -593,16 +636,11 @@ body,
    * and the muted reference panel.
    */
   --status-pill-in: #14720a;
-  --status-pill-near: #a34d14;
+  --status-pill-near: #96460f;
   --status-pill-out: #b32d1e;
 
-  /*
-   * Dose accent in light mode (Alucard). The bright `text-purple-400` reads
-   * ~3.1:1 on the white card and fails AA; this darker purple — the same
-   * family as the light-mode `--primary` (#644ac9) — clears 4.5:1 on both
-   * the white card and the muted panel while keeping the purple identity.
-   */
-  --dose-accent: #6f42c1;
+  /* Dose accent: the accent ink. */
+  --dose-accent: #42403c;
 
   color-scheme: light;
 }
@@ -745,6 +783,14 @@ body,
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /*
+   * The accent and the text are one ink since 1.50, so a link cannot be
+   * told apart by colour (WCAG 1.4.1). A link-styled button carries its
+   * underline at rest, not only on hover.
+   */
+  [data-slot="button"][data-variant="link"] {
+    text-decoration-line: underline;
   }
   p {
     color: var(--foreground);
@@ -966,45 +1012,13 @@ html [data-sonner-toaster][data-y-position="bottom"] {
   }
 }
 
-/* ── v1.4.20: Insights redesign hero strip ─────────────── */
-
-/*
- * `.hero-gradient` — purple → pink linear gradient at low opacity, for
- * the new <HeroStrip> band on /insights. Sits above `var(--card)` so
- * the band reads as a richer surface than the card it overlays.
- *
- * Matches the design handoff (`prototype/artboard-fullpage.jsx →
- * BriefingHero` background) — purple/pink at ~12% opacity over the
- * card colour, with a subtle border-tint to anchor it on the dark bg.
- */
-.hero-gradient {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--dracula-purple) 18%, var(--card)) 0%,
-    color-mix(in srgb, var(--dracula-pink) 12%, var(--card)) 100%
-  );
-  border: 1px solid color-mix(in srgb, var(--dracula-purple) 24%, transparent);
-}
-
-/*
- * `.glow-purple` — soft purple aura behind the hero card, painted via
- * `box-shadow` so it stays GPU-cheap and respects the existing card
- * border radius without an extra wrapper element.
- */
-.glow-purple {
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--dracula-purple) 16%, transparent),
-    0 18px 48px -28px color-mix(in srgb, var(--dracula-purple) 50%, transparent);
-}
-
 /*
  * `.wellness-tile` — the v1.13.x premium-redesign wellness-tile surface.
  *
- * Replaces the old saturated `.score-tile-gradient` dark slab. Mirrors the
- * gentle, calm `.hero-gradient` the maintainer loves: a LOW-opacity mix of
- * the metric's `--tile-hue` over the *theme* `var(--card)` (not the fixed
+ * Replaces the old saturated `.score-tile-gradient` dark slab: a
+ * LOW-opacity mix of the metric's `--tile-hue` over the *theme* `var(--card)` (not the fixed
  * dark bg), so the surface stays luminous in both Dracula dark + Alucard
- * light. The mix is even softer than the hero's 18/12 (14/7) so a *row* of
+ * light. The mix is soft (14/7) so a *row* of
  * five tinted tiles never overwhelms the page. Each `RingTile` sets
  * `--tile-hue` inline per metric; the per-metric `hue` arc on the ring is
  * the only saturated element, letting the dial be the hero.
@@ -1014,7 +1028,7 @@ html [data-sonner-toaster][data-y-position="bottom"] {
  * the old white-pinned copy + white arc are gone.
  */
 .wellness-tile {
-  --tile-hue: var(--dracula-purple);
+  --tile-hue: var(--chart-1);
   position: relative;
   overflow: hidden;
   background: linear-gradient(
@@ -1046,42 +1060,6 @@ html [data-sonner-toaster][data-y-position="bottom"] {
   opacity: 0.025;
   mix-blend-mode: overlay;
   pointer-events: none;
-}
-
-/*
- * v1.15.12 (F1/F3) — `.wellness-detail-card` is the score-anatomy detail
- * surface, deepened to match the dashboard ring tile the user tapped.
- *
- *   F1 — carries the SAME per-metric `--tile-hue` mix over the theme `--card`
- *        as `.wellness-tile`, so the tap-through reads as the same surface
- *        rather than a plain bordered card. The hue is set inline per metric.
- *   F3 — a SUBTLE vertical gradient that lightens toward the BOTTOM: the top
- *        carries a touch more of the hue (16%) and it eases to 6% at the foot,
- *        giving the card a premium, lit-from-below depth. Theme-aware by
- *        construction — both stops mix over the theme `--card`, so it stays
- *        luminous on the white Alucard card and rich on the dark Dracula one.
- *        Kept minimal (a 10pp swing) so it never reads as a heavy slab.
- *
- * Static, no hover lift (it is a page surface, not a tap target) — so it
- * needs no reduced-motion handling.
- */
-.wellness-detail-card {
-  --tile-hue: var(--dracula-purple);
-  position: relative;
-  /* The bottom-leaning gradient below is the card's OWN `background`, which is
-   * already clipped to `border-radius` — a painted background never bleeds past
-   * the rounded corners regardless of `overflow`. We deliberately do NOT set
-   * `overflow: hidden`: the ring's drop-shadow bloom (`.wellness-ring-arc`) is a
-   * CHILD box, and `overflow: hidden` would clip that glow at the card edge. The
-   * gradient stays corner-clipped; the glow renders uncut on all four sides. */
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--tile-hue) 16%, var(--card)) 0%,
-    color-mix(in srgb, var(--tile-hue) 6%, var(--card)) 100%
-  );
-  border: 1px solid color-mix(in srgb, var(--tile-hue) 22%, transparent);
-  box-shadow: 0 12px 34px -28px
-    color-mix(in srgb, var(--tile-hue) 42%, transparent);
 }
 
 @media (hover: hover) {
@@ -1329,8 +1307,7 @@ html [data-sonner-toaster][data-y-position="bottom"] {
  *   `.today-hero-wash`   — the ONE sanctioned Today atmosphere: a faint
  *                          `--primary` mix over the theme `--card` in the
  *                          `.wellness-tile` pattern, leaning toward the
- *                          ring corner. Softer than the insights
- *                          `.hero-gradient` (8% → 0 vs 18/12) so the
+ *                          ring corner. Soft (8% → 0) so the
  *                          promoted hero reads as the calm first surface,
  *                          not a banner. Static — nothing to motion-gate.
  *   `.metric-accent`     — per-metric identity edge for rail cards and
@@ -1479,6 +1456,100 @@ html [data-sonner-toaster][data-y-position="bottom"] {
     animation: none;
     opacity: 1;
   }
+}
+
+/* ── Text beside an action ───────────────────────────────────────────
+ * A sentence and the button that acts on it share a row while the sentence
+ * keeps at least 12 rem (or its own width, when it is shorter); below that
+ * the button wraps under the sentence. The row is
+ * `flex flex-wrap justify-between`, the text takes `beside-action`, the
+ * action stays `shrink-0`: on one line the action sits at the row's end,
+ * wrapped it starts the next line under the text. Without the floor the text
+ * was the only thing that could give, and at 390 px it ran down a 100 px
+ * column, or under the button. Measured, not a breakpoint: a short line
+ * keeps its action beside it on a phone. UI standards §11. */
+@utility beside-action {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: max-content;
+}
+
+/* ── Card grids keep their column width ──────────────────────────────
+ * A fixed column count per breakpoint: one on a phone, two from `sm`, and
+ * with `card-grid` three from `lg`. `card-grid-2` stops at two, for cards
+ * that need the room. Every card keeps its column width, whatever the
+ * count: the last card of an odd count stays one column wide and a half row
+ * is fine. The element keeps its own `grid` and `gap-*`. UI standards §21. */
+@utility card-grid-2 {
+  grid-template-columns: minmax(0, 1fr);
+  @media (width >= 40rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@utility card-grid {
+  grid-template-columns: minmax(0, 1fr);
+  @media (width >= 40rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (width >= 64rem) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ── A row that scrolls sideways fades at the edge it continues past ──
+ * A pill or tile cut by the edge of a sideways scroller read as broken. The
+ * edge it continues past fades over 2 rem instead, and only that edge: the
+ * fade follows the scroll position (a scroll-driven animation), so a row that
+ * fits, or one scrolled to its end, shows no fade. A browser without scroll
+ * timelines shows the plain row. */
+@property --scroll-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes scroll-fade-x {
+  from {
+    --scroll-fade-start: 0px;
+    --scroll-fade-end: 2rem;
+  }
+  8% {
+    --scroll-fade-start: 2rem;
+  }
+  92% {
+    --scroll-fade-end: 2rem;
+  }
+  to {
+    --scroll-fade-start: 2rem;
+    --scroll-fade-end: 0px;
+  }
+}
+@utility scroll-fade-x {
+  @supports (animation-timeline: scroll()) {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--scroll-fade-start),
+      #000 calc(100% - var(--scroll-fade-end)),
+      transparent
+    );
+    animation: scroll-fade-x linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+
+/* ── The Coach button steps aside for a chart's day action ───────────
+ * On a touch screen a tapped chart point shows a tooltip with "View the
+ * whole day". Near the right edge of a chart at the bottom of the window,
+ * the floating Coach button sat on top of that action. While the action is
+ * on screen the button hides, as it does for the on-screen keyboard. */
+:root:has([data-slot="chart-tooltip-open-day"]) [data-slot="coach-fab"] {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* ── Global reduced-motion backstop ──────────────────────────────────

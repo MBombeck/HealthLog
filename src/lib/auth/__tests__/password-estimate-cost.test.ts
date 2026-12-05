@@ -1,14 +1,12 @@
 /**
- * The password strength check runs zxcvbn on the request thread, and
- * registration (with sign-ups open) and the profile claim are anonymous.
- * zxcvbn's work grows with the square of the length times the number of l33t
- * substitutions it tries: unbounded, a long crafted password cost seconds per
- * call and one address could hold the event loop. These tests pin the bound
- * (`passwordEstimateInput`), prove the cost it leaves is small by counting
- * what zxcvbn would enumerate, keep a coarse wall-time check for
- * order-of-magnitude regressions, freeze the server's zxcvbn call to the one
- * file that applies the bound, and pin the length cap on new passwords
- * without capping sign-in.
+ * The password strength estimator runs zxcvbn on the request thread, and the
+ * meter's route is anonymous. zxcvbn's work grows with the square of the
+ * length times the number of l33t substitutions it tries: unbounded, 256
+ * characters cost seconds per call and one address could hold the event loop.
+ * These tests pin the bound (`passwordEstimateInput`), prove the cost it
+ * leaves is small by counting what zxcvbn would enumerate, keep a coarse
+ * wall-time check for order-of-magnitude regressions, and freeze zxcvbn to
+ * the one file that applies the bound.
  *
  * The guard is structural on purpose. A wall-clock budget close to the real
  * cost (it was 50 ms against a measured 30 to 50 ms) fails on a busy runner
@@ -21,6 +19,7 @@ vi.mock("@node-rs/argon2", () => ({ hash: vi.fn(), verify: vi.fn() }));
 
 import {
   checkPasswordStrength,
+  estimatePasswordStrength,
   passwordEstimateInput,
 } from "@/lib/auth/password";
 import {
@@ -191,15 +190,17 @@ describe("estimator cost on hostile input", () => {
     }
   });
 
-  it("scores the worst shapes well under 250 ms a call", () => {
+  it("scores the worst shapes well under 250 ms a call, meter and submit alike", () => {
     // A coarse sanity check against an order-of-magnitude regression (an
     // unbounded call costs seconds), not a budget: the bound is proven above.
-    checkPasswordStrength("warm up the estimator");
+    estimatePasswordStrength("warm up the estimator");
     const slow: string[] = [];
     for (const shape of WORST_SHAPES) {
-      const worst = cheapestRunMs(() =>
+      const meter = cheapestRunMs(() => estimatePasswordStrength(shape));
+      const submit = cheapestRunMs(() =>
         checkPasswordStrength(shape, ["someusername", "someone@example.com"]),
       );
+      const worst = Math.max(meter, submit);
       if (worst >= 250)
         slow.push(
           `${JSON.stringify(shape.slice(0, 12))}…: ${worst.toFixed(1)} ms`,
@@ -209,10 +210,7 @@ describe("estimator cost on hostile input", () => {
   });
 });
 
-describe("zxcvbn has one server caller", () => {
-  // The strength meter component loads zxcvbn with a dynamic import and
-  // scores in the browser, on the person's own CPU; the matcher below does
-  // not see that form, and it is not a server path.
+describe("zxcvbn has one caller", () => {
   it("is imported and called only in src/lib/auth/password.ts", () => {
     const files = readSourceFolder("src", {
       floor: 3000,

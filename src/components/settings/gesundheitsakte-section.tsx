@@ -33,7 +33,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { SharingSection } from "@/components/settings/sharing-section";
 import { CareCalendarFeedCard } from "@/components/settings/care-calendar-feed-card";
 import { ReportScheduleCard } from "@/components/settings/report-schedule-card";
-import { EmergencyCardEntryCard } from "@/components/settings/emergency-card-entry-card";
+import { PageFoot } from "@/components/layout/page-foot";
 
 export function GesundheitsakteSection() {
   const { t } = useTranslations();
@@ -64,39 +64,52 @@ export function GesundheitsakteSection() {
   // surface, with the share-links group sequenced below it.
   return (
     <div className="space-y-10">
-      {doctorReport ? <HealthRecordExportPanel /> : null}
+      {doctorReport || reportSchedule ? (
+        <div className="space-y-4">
+          {doctorReport ? <HealthRecordExportPanel /> : null}
 
-      {/* The same report, filed into the documents on its own once a month,
-          quarter or year has closed. Uses the selection chosen above. */}
-      {reportSchedule ? <ReportScheduleCard /> : null}
+          {/* The same report, filed into the documents on its own once a
+              month, quarter or year has closed. Uses the selection chosen
+              above. */}
+          {reportSchedule ? <ReportScheduleCard /> : null}
+        </div>
+      ) : null}
 
       {shareLinks ? (
-        <section id="sharing" className="scroll-mt-28 space-y-4">
+        <section id="sharing" className="scroll-mt-28 space-y-3">
           <SectionHeading
-            // The module tour's "export" stop (the doctor report) anchors here.
-            tourId="export-hero"
             icon={Share2}
             title={t("settings.sections.sharing.title")}
-            subtitle={t("settings.sections.sharing.subtitle")}
           />
           <SharingSection />
         </section>
       ) : null}
 
-      {/* The emergency card and its QR link: one more way out of the record. */}
-      {emergencyCard ? <EmergencyCardEntryCard /> : null}
-
       {/* Booked visits and care dates coming due, as a calendar the person
           subscribes to: another way the record leaves the app. */}
       {careCalendar ? (
-        <section id="calendar" className="scroll-mt-28 space-y-4">
+        <section id="calendar" className="scroll-mt-28 space-y-3">
           <SectionHeading
             icon={CalendarSync}
             title={t("careFeed.sectionTitle")}
-            subtitle={t("careFeed.sectionSubtitle")}
           />
           <CareCalendarFeedCard />
         </section>
+      ) : null}
+
+      {/* The emergency card and its QR link, one more way out of the record:
+          a page of its own (also in the account menu), so a line at the foot
+          rather than a card that holds nothing but the link. */}
+      {emergencyCard ? (
+        <PageFoot
+          links={[
+            {
+              href: "/emergency-card",
+              label: t("nav.emergencyCard"),
+              slot: "emergency-card-entry",
+            },
+          ]}
+        />
       ) : null}
     </div>
   );

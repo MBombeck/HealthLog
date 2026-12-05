@@ -293,6 +293,7 @@ describe("GET /api/insights/score-history", () => {
       days: 90,
       points: [],
       band: null,
+      shortLabel: "Health",
     });
   });
 
@@ -300,7 +301,7 @@ describe("GET /api/insights/score-history", () => {
     const owner = await makeUser("invalid");
     await signIn(owner.id);
     for (const query of [
-      "score=STRESS_SCORE&days=30",
+      "score=RECOVERY_SCORE&days=30",
       "score=HEALTH_SCORE&days=0",
       "score=HEALTH_SCORE&days=3651",
       "score=HEALTH_SCORE&days=7.5",

@@ -1,5 +1,5 @@
 /**
- * Merging markers, aliases and catalog shorthand against real SQL (D1223).
+ * Merging markers, aliases and catalog shorthand against real SQL.
  *
  * "Alk.P" and "Alkaline Phosphatase" written by two labs used to be two
  * markers with half a history each. These tests drive the shipped route

@@ -116,6 +116,7 @@ const RECORD_COOKIE_ONLY_PROOF_ROUTES = [
   "app/api/cycle/feed-subscription/route.ts",
   "app/api/cycle/feed-subscription/rotate/route.ts",
   "app/api/emergency-card/link/route.ts",
+  "app/api/emergency-card/wallet/apple/route.ts",
 ].sort();
 
 /**
@@ -135,6 +136,7 @@ const COOKIE_PROOF_ROUTES = [
   "app/api/admin/users/[id]/reset-password/route.ts",
   "app/api/admin/users/[id]/route.ts",
   "app/api/auth/reproof/route.ts",
+  "app/api/health-connect/pairing/route.ts",
   "app/api/tokens/documents/route.ts",
   "app/api/tokens/measurements/route.ts",
   "app/api/tokens/workouts/route.ts",

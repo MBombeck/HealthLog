@@ -1,10 +1,11 @@
 # Health Connect import
 
 HealthLog reads the export file of Android's Health Connect and folds
-it into the same timeline as every other source. There is no Android
-app and no live sync: you export from the phone, and either upload the
-file or let HealthLog fetch the scheduled export from a WebDAV or
-Nextcloud folder (see the last section); a background job imports it. Rows from this path carry the source
+it into the same timeline as every other source. You export from the
+phone, and either upload the file or let HealthLog fetch the scheduled
+export from a WebDAV or Nextcloud folder; a background job imports it.
+A live sync through a small Android app, HealthLog Sync, is in early
+preview (see the last section). Rows from this path carry the source
 `HEALTH_CONNECT`.
 
 ## What you need
@@ -83,22 +84,32 @@ read-only. The file is treated as untrusted input:
 
 ### What becomes what
 
-| Health Connect                                                 | HealthLog                                                                                                                  |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Weight, lean body mass (grams)                                 | `WEIGHT`, `LEAN_BODY_MASS` in kg                                                                                           |
-| Body fat                                                       | `BODY_FAT` in %                                                                                                            |
-| Blood pressure                                                 | `BLOOD_PRESSURE_SYS` and `BLOOD_PRESSURE_DIA`, one pair per reading                                                        |
-| Resting heart rate, heart-rate variability (RMSSD)             | `RESTING_HEART_RATE`, `HRV_RMSSD`                                                                                          |
-| Oxygen saturation, respiratory rate, body temperature, VO2 max | the matching types                                                                                                         |
-| Blood glucose (mmol/L)                                         | `BLOOD_GLUCOSE` in mg/dL, fasting and after-meal context kept                                                              |
-| Heart rate                                                     | per minute for the last 90 days; older history as hourly means with the hour's minimum and maximum                         |
-| Steps, active calories, distance                               | one total per day                                                                                                          |
-| Sleep sessions and stages                                      | one row per stage; light sleep becomes core sleep, both awake stages awake time; a session without stages counts as asleep |
-| Exercise sessions                                              | workouts, with the Health Connect exercise type kept on the workout                                                        |
-| Menstruation flow and periods                                  | cycle day logs (needs cycle tracking switched on)                                                                          |
-| Hydration and vitamins and minerals                            | daily nutrient totals (needs the Nutrients module)                                                                         |
+| Health Connect                                                 | HealthLog                                                                                                                                 |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Weight, lean body mass (grams)                                 | `WEIGHT`, `LEAN_BODY_MASS` in kg                                                                                                          |
+| Body fat                                                       | `BODY_FAT` in %                                                                                                                           |
+| Body water mass, bone mass (grams)                             | `TOTAL_BODY_WATER`, `BONE_MASS` in kg                                                                                                     |
+| Blood pressure                                                 | `BLOOD_PRESSURE_SYS` and `BLOOD_PRESSURE_DIA`, one pair per reading                                                                       |
+| Resting heart rate, heart-rate variability (RMSSD)             | `RESTING_HEART_RATE`, `HRV_RMSSD`                                                                                                         |
+| Oxygen saturation, respiratory rate, body temperature, VO2 max | the matching types                                                                                                                        |
+| Blood glucose (mmol/L)                                         | `BLOOD_GLUCOSE` in mg/dL, fasting and after-meal context kept                                                                             |
+| Heart rate                                                     | per minute for the last 90 days; older history as hourly means with the hour's minimum and maximum                                        |
+| Steps, active calories, distance                               | one total per day                                                                                                                         |
+| Floors climbed (Android sync only)                             | `FLIGHTS_CLIMBED`, one total per day                                                                                                      |
+| Mindfulness sessions (Android sync only)                       | `MINDFUL_MINUTES`, one row per session with its length                                                                                    |
+| Sleep sessions and stages                                      | one row per stage; light sleep becomes core sleep, both awake stages awake time; a session without stages counts as asleep                |
+| Exercise sessions                                              | workouts, with the Health Connect exercise type kept on the workout                                                                       |
+| Menstruation flow and periods                                  | cycle day logs (needs cycle tracking switched on)                                                                                         |
+| Hydration                                                      | daily water totals (needs the Nutrients module)                                                                                           |
+| Nutrition records (meals)                                      | one meal each, with its name, meal type, time and nutrients; the day's nutrient totals are derived from them (needs the Nutrients module) |
 
-Left out on purpose: food energy and macronutrients, exercise routes,
+Each reading keeps where it came from: the app that wrote it into Health
+Connect and the device that took it. The measurement list shows it beside the
+source, for example "Health Connect" with "Samsung Health · Galaxy Watch6"
+under it. Day totals and the hourly heart-rate means carry no origin, because
+Health Connect folds them from several apps.
+
+Left out on purpose: exercise routes,
 planned workouts, Health Connect's access logs, the "out of bed" sleep
 stage, and an "unknown" sleep stage inside a session that also has real
 stages.
@@ -171,7 +182,8 @@ is never counted twice.
 
 Health Connect can export on a schedule into a cloud app. When that cloud is
 a WebDAV server or Nextcloud, HealthLog can fetch the file on its own, so
-nothing has to be downloaded and uploaded by hand.
+nothing has to be downloaded and uploaded by hand. For Google Drive, see
+[a Google Drive folder through rclone](../self-hosting/google-drive-webdav.md).
 
 1. On the phone, set up a **Scheduled export** into the Nextcloud app (or
    any app that writes to a WebDAV folder), for example daily.
@@ -245,3 +257,182 @@ The endpoints are `GET`, `PUT` and `DELETE /api/import/health-connect-remote`
 and `POST /api/import/health-connect-remote/fetch`; the background pass is the
 `health-connect-remote-fetch` queue, hourly, reading only the folders that are
 due.
+
+## HealthLog Sync for Android (early preview)
+
+HealthLog Sync is a small open-source Android app (Apache-2.0, package
+`dev.healthlog.sync`) that reads Health Connect in the background and sends
+what changed to your own HealthLog server. The app is in testing; the server
+side ships with 1.50.0 behind the feature key `health-connect.sync` on
+`GET /api/version`. It writes with the same mapping and the same rules as the
+export import, so a record that arrives live and later in an export ends up as
+one row.
+
+### Pairing
+
+Under **Settings > Integrations**, "Connect Android device" shows a QR code.
+Scan it with the app. The code is valid for ten minutes and pairs one device
+once; "New code" makes another. The app gets a token that can do exactly two
+things: read the sync state and send batches. It cannot read your data back.
+The token lasts a year and every sync moves that out, so a phone in use never
+expires and a lost one stops within a year. The paired phone is listed in the
+same group; "Disconnect" removes it and its token at once.
+
+A phone that stops syncing is told like a quiet iPhone: the same stall rule,
+the same notice, linked to `/settings/integrations#health-connect-app`.
+
+### What it sends
+
+Spot readings (weight, body fat, lean mass, body water mass, bone mass, blood
+pressure, resting heart rate, RMSSD, SpO2, respiratory rate, glucose, body
+temperature, VO2 max), heart-rate series, sleep with its stages, mindfulness
+sessions, and exercise sessions as records; steps, active energy, distance
+and floors climbed (`FLOORS_CLIMBED_TOTAL`) as day totals computed by Health Connect,
+so its own app priority already removed doubles; heart rate older than 90
+days as hourly means; nutrition records as meals (`NutritionRecord` with
+`name`, `mealType` and its nutrients in `fields` under the export's column
+names: `energy` in small calories, masses in grams); the server derives the day's nutrient totals from them,
+one app per day as the export import does; hydration as day totals computed
+by Health Connect (`HYDRATION_VOLUME_TOTAL`, litres), written as the day's
+Health Connect water figure through the same day-total write as the meal
+totals; menstruation flow and period records as cycle day logs; and the ids
+Health Connect reports deleted. `state` lists what is taken.
+
+Meals and hydration need the Nutrients module and cycle records need cycle
+tracking; while either is off, its items answer `skipped` with
+`nutrients_module_off` or `cycle_module_off` and nothing is stored. A water
+total of 0 for a day means no hydration record is left for it and removes
+that day's Health Connect figure, so the day shows another source's figure
+or none, never 0 ml.
+Water entered by hand stays its own entry and adds on top; of the whole-day
+sources (Apple Health, Health Connect, a bridge) the largest counts.
+
+A flow record writes the cycle day it falls on (in its own zone offset), a
+period record every day it covers, at most 15, as light flow unless a flow
+record names that day. A day you or another source already logged stays as
+it is (`day_logged_elsewhere`); of two flow records on one day the heavier
+flow stands (`heavier_flow_same_day`). Sending a record again changes
+nothing; a period sent again with a shorter span takes its dropped days back
+out, and deleting a record removes the days it wrote. A day you deleted in
+HealthLog stays deleted when its record is sent again (`deleted_in_healthlog`);
+a day the record's own deletion in Health Connect removed comes back if the
+record does. The first bleeding day opens its cycle, as it does for every
+other way of logging a period.
+Cervical mucus, ovulation tests, intermenstrual bleeding and sexual activity
+are not taken, as the export import does not read them either.
+
+### The wire
+
+The QR code holds `healthlog-sync://pair?server=<origin>&code=hcp_<32 hex>`.
+
+| Route                              | Auth                                     | What it does                                                                                                        |
+| ---------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/health-connect/pairing` | session, recent sign-in                  | mints the code, answers `{ code, expiresAt, link }`                                                                 |
+| `POST /api/health-connect/pair`    | the code in the body                     | answers `{ token, tokenExpiresAt, deviceId, server: { version } }`                                                  |
+| `GET /api/health-connect/state`    | device token                             | wanted types and aggregates, apps to leave out, `rawHeartRateFrom`, newest reading per type, limits, `capabilities` |
+| `POST /api/health-connect/batch`   | device token, `Idempotency-Key` required | records, aggregates, deletes; one result per item                                                                   |
+
+Every record may name its origin: `package` (`metadata.dataOrigin.packageName`),
+`deviceType` (`metadata.device.type`) and `device` with `manufacturer` and
+`model` (`metadata.device`). Package and device are stored on each row the
+record becomes, in `externalSourceVersion` as `<package>|<manufacturer model>`,
+the column that holds the product type for Apple Health; the device class
+goes to `deviceType` as before. `device` is a later field, and the batch
+refuses fields it does not know, so the app sends it only when `state` lists
+`record-origin` under `capabilities`. A row stored without an origin gets it
+when its record is sent again; a known origin is never replaced.
+
+A heart-rate series longer than the sample limit is sent in parts: several
+records with the same `id`, each inside the limit. The samples are stored
+under the record id and their own time, so the parts add up to one series and
+one delete removes all of them.
+
+A spot reading's `fields` use the export's column names and units (`weight`
+and `mass` in grams, `systolic`/`diastolic` mmHg, `level` mmol/L with
+`relation_to_meal`, `temperature` °C, and so on). Instants are ISO 8601 with
+seconds; instants carry `zoneOffsetSeconds`, sessions and series
+`startZoneOffsetSeconds`/`endZoneOffsetSeconds`.
+
+```json
+{
+  "phase": "live",
+  "records": [
+    {
+      "id": "6b1f…",
+      "type": "WeightRecord",
+      "package": "com.sec.android.app.shealth",
+      "deviceType": 3,
+      "device": { "manufacturer": "samsung", "model": "SM-R960" },
+      "time": "2026-11-30T06:12:00Z",
+      "zoneOffsetSeconds": 3600,
+      "fields": { "weight": 81250 }
+    },
+    {
+      "id": "…",
+      "type": "HeartRateRecord",
+      "start": "…Z",
+      "end": "…Z",
+      "samples": [{ "time": "…Z", "bpm": 62 }]
+    },
+    {
+      "id": "…",
+      "type": "SleepSessionRecord",
+      "start": "…Z",
+      "end": "…Z",
+      "stages": [{ "start": "…Z", "end": "…Z", "stage": 5 }]
+    },
+    {
+      "id": "…",
+      "type": "ExerciseSessionRecord",
+      "start": "…Z",
+      "end": "…Z",
+      "exerciseType": 56
+    },
+    {
+      "id": "…",
+      "type": "MenstruationFlowRecord",
+      "time": "…Z",
+      "zoneOffsetSeconds": 3600,
+      "flow": 2
+    },
+    {
+      "id": "…",
+      "type": "MenstruationPeriodRecord",
+      "start": "…Z",
+      "end": "…Z"
+    }
+  ],
+  "aggregates": [
+    {
+      "metric": "STEPS_COUNT_TOTAL",
+      "day": "2026-11-29",
+      "value": 9123,
+      "computedAt": "…Z"
+    },
+    {
+      "metric": "HYDRATION_VOLUME_TOTAL",
+      "day": "2026-11-29",
+      "value": 1.75,
+      "computedAt": "…Z"
+    },
+    {
+      "metric": "HEART_RATE_BPM",
+      "hour": "2026-03-01T07",
+      "zoneOffsetSeconds": 3600,
+      "avg": 64,
+      "min": 51,
+      "max": 92
+    }
+  ],
+  "deletes": ["…"]
+}
+```
+
+The answer has one result per item, `inserted`, `updated`, `unchanged`,
+`skipped` (with a reason such as `same_reading_other_source` or
+`type_not_wanted`), `rejected` (malformed), `deleted` or `not_found`. A batch
+holds at most 500 items, 5,000 heart-rate samples and 4 MiB. Too many batches
+a minute, or too many heavy batches at once on the server, answer 429 with
+`Retry-After`; the app waits and sends the same batch with the same key. Any
+401 means the phone was disconnected and has to be paired again. The full
+contract is in the OpenAPI document under these four paths.

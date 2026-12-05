@@ -35,6 +35,7 @@ import { auditLog } from "@/lib/auth/audit";
 import { prisma } from "@/lib/db";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
+import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 import { getSelfContextForUser } from "@/lib/ai/coach/about-me";
 import { requireModuleEnabled } from "@/lib/modules/gate";
 import {
@@ -192,6 +193,10 @@ export const POST = apiHandler(async (req: Request) => {
   if (outcome.kind === "full") {
     return apiError("Self-context is full", 422);
   }
+
+  // The emergency card shows the conditions text, and an adoption always
+  // adds to it (a duplicate returned above).
+  if (field === "conditions") await enqueueWalletRefresh(user.id);
 
   await auditLog("coach.about_me.adopted", {
     userId: user.id,

@@ -102,8 +102,11 @@ test.describe("v1.4.27 — ResponsiveSheet branch", () => {
     );
 
     // Deliberately short so the Add-Measurement form exceeds the dialog
-    // height cap and forces the body to scroll.
-    await page.setViewportSize({ width: 1280, height: 480 });
+    // height cap and forces the body to scroll. With the 36 px desktop
+    // control height the form fits a 480 px viewport exactly, so the
+    // height sits well below that to keep the overflow under future
+    // control-height changes.
+    await page.setViewportSize({ width: 1280, height: 400 });
 
     await page.goto("/measurements?add=WEIGHT", {
       waitUntil: "domcontentloaded",

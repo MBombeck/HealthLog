@@ -46,7 +46,9 @@ import { prisma } from "@/lib/db";
 import { lockAiSections } from "@/lib/profile/life-circumstances";
 import { takeBaseToken, invalidBaseTokenError } from "@/lib/optimistic-lock";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
-import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
+import type { Prisma } from "@/generated/prisma/client";
+import { decryptFromBytes, encryptToBytes } from "@/lib/ai/coach/bytes-codec";
+import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 import {
   getPendingQuestionsForUser,
   getSelfContextForUser,
@@ -78,6 +80,49 @@ const PUT_WINDOW_MS = 60_000;
 type SelfContextConsumerGate =
   | { enabled: true; coachEnabled: boolean }
   | { enabled: false; response: Response };
+
+/** A field's new ciphertext, `null` to clear it, `undefined` to leave it. */
+function encryptOptional(
+  raw: string | undefined,
+): Uint8Array<ArrayBuffer> | null | undefined {
+  if (raw === undefined) return undefined;
+  const value = raw.trim();
+  return value.length === 0 ? null : encryptToBytes(value);
+}
+
+/**
+ * Whether a write of `next` changes the conditions text. The emergency card
+ * shows it, so read before the write: the Wallet pass is refreshed only when
+ * the text moves.
+ */
+async function conditionsMove(
+  tx: Pick<Prisma.TransactionClient, "userHealthProfile">,
+  userId: string,
+  next: string | undefined,
+): Promise<boolean> {
+  if (next === undefined) return false;
+  return (await storedConditions(tx, userId)) !== (next.trim() || null);
+}
+
+/**
+ * The stored conditions text, as the emergency card reads it; `undefined`
+ * when it cannot be read, which compares unequal to any new text.
+ */
+async function storedConditions(
+  tx: Pick<Prisma.TransactionClient, "userHealthProfile">,
+  userId: string,
+): Promise<string | null | undefined> {
+  const row = await tx.userHealthProfile.findUnique({
+    where: { userId },
+    select: { conditionsEncrypted: true },
+  });
+  if (!row?.conditionsEncrypted?.byteLength) return null;
+  try {
+    return decryptFromBytes(row.conditionsEncrypted).trim() || null;
+  } catch {
+    return undefined;
+  }
+}
 
 async function requireSelfContextConsumer(
   userId: string,
@@ -198,13 +243,6 @@ export const PUT = apiHandler(async (req: Request) => {
 
   // Field-by-field data assembly (no mass assignment): omitted fields
   // never appear in the update object, so they stay untouched.
-  const encryptOptional = (
-    raw: string | undefined,
-  ): Uint8Array<ArrayBuffer> | null | undefined => {
-    if (raw === undefined) return undefined;
-    const value = raw.trim();
-    return value.length === 0 ? null : encryptToBytes(value);
-  };
   const update: {
     aboutMeEncrypted?: Uint8Array<ArrayBuffer> | null;
     conditionsEncrypted?: Uint8Array<ArrayBuffer> | null;
@@ -266,6 +304,11 @@ export const PUT = apiHandler(async (req: Request) => {
         ),
       ];
     }
+    const conditionsChanged = await conditionsMove(
+      tx,
+      user.id,
+      parsed.data.conditions,
+    );
     let updatedAtIso: string;
     let savedProfileUpdatedAt: Date | null = null;
 
@@ -331,6 +374,7 @@ export const PUT = apiHandler(async (req: Request) => {
       conflict: false as const,
       updatedAtIso,
       savedProfileUpdatedAt,
+      conditionsChanged,
     };
   });
 
@@ -346,6 +390,7 @@ export const PUT = apiHandler(async (req: Request) => {
 
   let { updatedAtIso } = persistence;
   const { savedProfileUpdatedAt } = persistence;
+  if (persistence.conditionsChanged) await enqueueWalletRefresh(user.id);
   if (parsed.data.aiIncludedSections !== undefined) {
     invalidateUserInsights(user.id);
   }

@@ -355,6 +355,11 @@ export const JOB_FACT_ALLOWLIST: ReadonlySet<string> = new Set([
   "skipped_not_due",
   "skipped_outside_window",
   "slots_collapsed",
+  // The stall notice after the watchdog: iPhones newly flagged as quiet,
+  // and the owner notices sent and failed.
+  "stall_devices_flagged",
+  "stall_notices_failed",
+  "stall_notices_sent",
   "states_deleted",
   "stopped_early",
   "stored",
@@ -393,6 +398,19 @@ export const JOB_FACT_ALLOWLIST: ReadonlySet<string> = new Set([
   "users_skipped_restoring",
   "users_synced",
   "users_useful",
+  // The Apple Wallet pass jobs (v1.50): passes rebuilt, changed, withdrawn,
+  // held back by the push throttle or past retention, and their pushes.
+  "wallet_passes_changed",
+  "wallet_passes_deferred",
+  "wallet_passes_deleted",
+  "wallet_passes_refreshed",
+  "wallet_passes_voided",
+  "wallet_pushes_accepted",
+  "wallet_pushes_rejected",
+  // The Wallet ready push: people told their pass is ready for Wallet.
+  "wallet_ready_pushes_sent",
+  "wallet_registrations_dropped",
+  "wallet_registrations_unreadable",
   "wedge_skipped",
   // The full rollup backfill: calendar-year windows one run folded.
   "windows_folded",

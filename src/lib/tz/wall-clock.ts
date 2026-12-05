@@ -8,7 +8,7 @@
  * does.
  *
  * When `tz` is omitted the helper falls back to the host's system-
- * local representation so the v1.4.25 W19e callers that pre-date the
+ * local representation so the v1.4.25 callers that pre-date the
  * per-user timezone work keep their original shape.
  *
  * v1.4.40 W-GHOSTS consolidated two file-local copies

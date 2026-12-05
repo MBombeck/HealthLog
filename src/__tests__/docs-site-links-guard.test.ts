@@ -25,6 +25,7 @@ import { readSourceFolder } from "@/__tests__/helpers/source-files";
  */
 const DOCS_SITE_PAGES: readonly string[] = [
   "",
+  "explanation/composite-health-score/",
   "explanation/privacy-architecture/",
   "getting-started/connect-ios-app/",
   "getting-started/first-steps/",
@@ -40,6 +41,7 @@ const DOCS_SITE_PAGES: readonly string[] = [
   "guides/connect-strava/",
   "guides/connect-whoop/",
   "guides/connect-withings/",
+  "guides/document-vault/",
   "guides/encryption-key-rotation/",
   "guides/import-csv/",
   "guides/invites/",
@@ -48,7 +50,10 @@ const DOCS_SITE_PAGES: readonly string[] = [
   "guides/reminder-channels/",
   "guides/reminder-channels/#web-push-vapid",
   "guides/reverse-proxy/",
+  "guides/shared-access/",
   "guides/sign-in-and-security/",
+  "methodology/glucose-clinical/",
+  "reference/api-endpoints/",
   "reference/environment-variables/",
   "self-hosting/geolite2/",
 ];

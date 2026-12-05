@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {
   Activity,
+  Droplet,
   FileText,
   Flame,
   Footprints,
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Hint } from "@/components/ui/hint";
 import { ListRow } from "@/components/ui/list-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -31,6 +33,7 @@ import {
 } from "@/lib/i18n/context";
 import { formatUpdatedLabel } from "@/lib/i18n/relative-time";
 import { stripChartTokens } from "@/lib/insights/chart-tokens";
+import { metricHref } from "@/lib/links/hrefs";
 import { cn } from "@/lib/utils";
 import type {
   DailyBriefing as DailyBriefingPayload,
@@ -39,46 +42,7 @@ import type {
 } from "@/lib/ai/schema";
 import type { BriefingFailureClass } from "@/lib/insights/briefing-failure-marker";
 import { InsightSectionCard } from "./insight-section-card";
-
-/**
- * v1.4.27 — per-metric routing target for the briefing
- * key findings. Maps the schema's `sourceMetric` discriminator to the
- * sub-page slug that owns the deeper view. Metrics that don't have a
- * dedicated routed sub-page yet (hrv, resting_hr, steps, …) fall
- * through to `null` and render as a plain row (no link wrap).
- */
-export const METRIC_HREF: Record<
-  DailyBriefingKeyFinding["sourceMetric"],
-  string | null
-> = {
-  bp: "/insights/blood-pressure",
-  weight: "/insights/weight",
-  pulse: "/insights/pulse",
-  mood: "/insights/mood",
-  compliance: "/insights/medications",
-  // Apple Health / GLP-1 additive metrics — each now routes to its
-  // dedicated sub-page that shipped since the original map was written.
-  hrv: "/insights/hrv",
-  sleep: "/insights/sleep",
-  resting_hr: "/insights/resting-pulse",
-  // v1.12.4 — steps has no dedicated metric sub-page, so it routes to the
-  // generic readings view keyed to its `MeasurementType` (the same target
-  // the category pages use to drill into a single type). Every other
-  // briefing finding with a real destination is already tappable; steps
-  // was the lone static row.
-  steps: "/insights/steps",
-  active_energy: "/insights/active-energy",
-  flights: "/insights/flights-climbed",
-  distance: "/insights/walking-distance",
-  vo2_max: "/insights/pulse",
-  body_temp: "/insights/body-temperature",
-  glp1_plateau: "/insights/medications",
-  // ── v1.10.0 derived-wellness additive ──
-  // Readiness has a score-anatomy detail page; recovery has its own
-  // read-only sub-page.
-  readiness: "/insights/scores/readiness",
-  recovery: "/insights/recovery",
-};
+import { ProseBlocks } from "./prose-blocks";
 
 /**
  * v1.4.20 — full-width Daily Briefing card.
@@ -167,6 +131,7 @@ const METRIC_ICON: Record<
   // ── v1.10.0 derived-wellness additive ──
   readiness: Sparkles,
   recovery: HeartPulse,
+  glucose: Droplet,
 };
 
 const TONE_BAR_CLASSNAME: Record<DailyBriefingKeyFinding["tone"], string> = {
@@ -226,7 +191,8 @@ function BriefingRow({
   dataSlot: "daily-briefing-finding" | "daily-briefing-signal";
 }) {
   const Icon = METRIC_ICON[sourceMetric];
-  const href = METRIC_HREF[sourceMetric];
+  // The metric's page, from the one table of metric pages.
+  const href = metricHref(sourceMetric);
   const rowContent = (
     <>
       <span
@@ -321,25 +287,29 @@ function BriefingSkeleton() {
   return (
     <div
       data-slot="daily-briefing-skeleton"
-      className="space-y-3 motion-reduce:animate-none"
+      className="space-y-4 motion-reduce:animate-none"
       aria-hidden="true"
     >
-      <div className="space-y-2">
-        <Skeleton className="h-3 w-11/12 rounded" />
-        <Skeleton className="h-3 w-10/12 rounded" />
-        <Skeleton className="h-3 w-9/12 rounded" />
-        <Skeleton className="h-3 w-8/12 rounded" />
-      </div>
-      <div className="space-y-2">
-        {[0, 1, 2].map((i) => (
-          <div
-            key={i}
-            className="border-border/40 bg-card/30 flex h-16 items-center rounded-md border p-3"
-          >
-            <Skeleton className="h-3 w-1/3 rounded" />
-          </div>
-        ))}
-      </div>
+      <InsightSectionCard>
+        <div className="space-y-2">
+          <Skeleton className="h-3 w-11/12 rounded" />
+          <Skeleton className="h-3 w-10/12 rounded" />
+          <Skeleton className="h-3 w-9/12 rounded" />
+          <Skeleton className="h-3 w-8/12 rounded" />
+        </div>
+      </InsightSectionCard>
+      <InsightSectionCard>
+        <div className="space-y-2">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="border-border/40 bg-card/30 flex h-16 items-center rounded-md border p-3"
+            >
+              <Skeleton className="h-3 w-1/3 rounded" />
+            </div>
+          ))}
+        </div>
+      </InsightSectionCard>
     </div>
   );
 }
@@ -408,116 +378,71 @@ export function DailyBriefing({
           ) : undefined
         }
       />
-      <InsightSectionCard slot="daily-briefing" className="overflow-hidden">
-        {loading ? (
-          <>
-            <span className="sr-only" aria-live="polite">
-              {t("insights.dailyBriefing.loadingLabel")}
-            </span>
-            <BriefingSkeleton />
-          </>
-        ) : briefing ? (
-          // v1.18.10 — body block rhythm matches the sibling insights cards
-          // (`correlation-card` uses `space-y-3` between its chart /
-          // interpretation / source blocks). The briefing card carried a
-          // looser `space-y-4`, which read as taller than its neighbours on
-          // the overview. One token, no new spacing scale.
-          <div className="space-y-3">
-            {/* The v1.21.2 recall/forward-look block is gone: the card
-                  opens straight on "signals of the day". The narrative
-                  memory read as a second briefing paragraph above the
-                  structured list and pulled the card down; the server
-                  still resolves `briefingMemory` for other consumers. */}
-            {/* v1.4.27 — the leading narrative paragraph dropped.
-                The hero strip subtitle on `/insights` already renders
-                the same `briefing.paragraph` text directly above this
-                card, so the user used to read the same string twice
-                within 200 px. The card now opens straight on the
-                structured signals + key-findings list, which is the part
-                the hero subtitle cannot surface. */}
-            {/* v1.18.7 — "Signals of the day": the present-focused lead.
-                Renders above the longer-horizon key-findings list when the
-                briefing carries fresh now-signals. */}
-            {briefing.signalsOfDay && briefing.signalsOfDay.length > 0 && (
-              <div className="space-y-2">
-                <p
-                  data-slot="daily-briefing-signals-title"
-                  className="text-foreground text-xs font-semibold tracking-wide uppercase"
-                >
-                  {t("insights.dailyBriefing.signalsTitle")}
-                </p>
-                <div data-slot="daily-briefing-signals" className="space-y-2">
-                  {briefing.signalsOfDay.map((signal, index) => (
-                    <SignalRow
-                      key={`${signal.sourceMetric}-${index}`}
-                      signal={signal}
-                    />
-                  ))}
+      {loading ? (
+        <>
+          <span className="sr-only" aria-live="polite">
+            {t("insights.dailyBriefing.loadingLabel")}
+          </span>
+          <BriefingSkeleton />
+        </>
+      ) : briefing ? (
+        <div className="space-y-4">
+          {/* The briefing text is its own card. What the day flags and what
+              stands out over the longer run share a second card under it,
+              so the prose reads on its own instead of running into a list. */}
+          {briefing.paragraph || updatedAt || generationFailed ? (
+            <InsightSectionCard slot="daily-briefing">
+              <BriefingParagraph text={briefing.paragraph} />
+              {(updatedAt || generationFailed) && (
+                <div className="border-border/60 space-y-1.5 border-t pt-3">
+                  {updatedAt && (
+                    <p
+                      data-slot="daily-briefing-updated"
+                      className="text-muted-foreground text-right text-xs"
+                    >
+                      {formatUpdatedLabel(
+                        updatedAt,
+                        t,
+                        fmt.dateShort,
+                        fmt.time,
+                        displayTz,
+                      )}
+                    </p>
+                  )}
+                  {/* v1.25 — the held briefing is shown, but the last refresh
+                        attempt failed (provider timeout / error). State it plainly
+                        and offer a retry so the staleness reads as held, not
+                        current. The card only mounts while the briefing
+                        capability is available, so a provider exists. */}
+                  {generationFailed && (
+                    <p
+                      data-slot="daily-briefing-refresh-failed"
+                      className="text-muted-foreground flex flex-wrap items-center justify-end gap-x-1.5 gap-y-1 text-right text-xs"
+                    >
+                      <span>
+                        {t("insights.dailyBriefing.refreshFailedHint")}
+                      </span>
+                      {onRegenerate && (
+                        <button
+                          type="button"
+                          onClick={onRegenerate}
+                          disabled={regenerating}
+                          data-slot="daily-briefing-refresh-failed-retry"
+                          className="text-foreground/80 hover:text-foreground underline underline-offset-2 disabled:opacity-60"
+                        >
+                          {t("insights.dailyBriefing.retryAction")}
+                        </button>
+                      )}
+                    </p>
+                  )}
                 </div>
-              </div>
-            )}
-            {briefing.keyFindings.length > 0 && (
-              <div className="space-y-2">
-                <p
-                  data-slot="daily-briefing-findings-title"
-                  className="text-foreground text-xs font-semibold tracking-wide uppercase"
-                >
-                  {t("insights.dailyBriefing.keyFindingsTitle")}
-                </p>
-                <div data-slot="daily-briefing-findings" className="space-y-2">
-                  {briefing.keyFindings.map((finding, index) => (
-                    <KeyFindingRow
-                      key={`${finding.sourceMetric}-${index}`}
-                      finding={finding}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-            {(updatedAt || generationFailed) && (
-              <div className="border-border/60 space-y-1.5 border-t pt-3">
-                {updatedAt && (
-                  <p
-                    data-slot="daily-briefing-updated"
-                    className="text-muted-foreground text-right text-xs"
-                  >
-                    {formatUpdatedLabel(
-                      updatedAt,
-                      t,
-                      fmt.dateShort,
-                      fmt.time,
-                      displayTz,
-                    )}
-                  </p>
-                )}
-                {/* v1.25 — the held briefing is shown, but the last refresh
-                      attempt failed (provider timeout / error). State it plainly
-                      and offer a retry so the staleness reads as held, not
-                      current. The card only mounts while the briefing
-                      capability is available, so a provider exists. */}
-                {generationFailed && (
-                  <p
-                    data-slot="daily-briefing-refresh-failed"
-                    className="text-muted-foreground flex flex-wrap items-center justify-end gap-x-1.5 gap-y-1 text-right text-xs"
-                  >
-                    <span>{t("insights.dailyBriefing.refreshFailedHint")}</span>
-                    {onRegenerate && (
-                      <button
-                        type="button"
-                        onClick={onRegenerate}
-                        disabled={regenerating}
-                        data-slot="daily-briefing-refresh-failed-retry"
-                        className="text-foreground/80 hover:text-foreground underline underline-offset-2 disabled:opacity-60"
-                      >
-                        {t("insights.dailyBriefing.retryAction")}
-                      </button>
-                    )}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-        ) : (
+              )}
+            </InsightSectionCard>
+          ) : null}
+          <BriefingLists briefing={briefing} />
+        </div>
+      ) : (
+        <InsightSectionCard slot="daily-briefing">
           <EmptyState
             data-slot="daily-briefing-empty"
             variant="plain"
@@ -536,13 +461,6 @@ export function DailyBriefing({
                 : generationFailed
                   ? t("insights.dailyBriefing.failedTitle")
                   : t("insights.dailyBriefing.emptyTitle")
-            }
-            description={
-              omittedReason === "ungrounded"
-                ? t("insights.dailyBriefing.omittedUngroundedDescription")
-                : generationFailed
-                  ? t(failedDescriptionKey)
-                  : t("insights.dailyBriefing.emptyDescription")
             }
             action={
               onRegenerate ? (
@@ -572,8 +490,84 @@ export function DailyBriefing({
               ) : null
             }
           />
-        )}
-      </InsightSectionCard>
+          {/* Why a briefing is missing, when it is not simply "not yet":
+              without it the retry reads as a button that does nothing. */}
+          {omittedReason === "ungrounded" || generationFailed ? (
+            <Hint reason="operation" data-slot="daily-briefing-empty-reason">
+              {omittedReason === "ungrounded"
+                ? t("insights.dailyBriefing.omittedUngroundedDescription")
+                : t(failedDescriptionKey)}
+            </Hint>
+          ) : null}
+        </InsightSectionCard>
+      )}
     </section>
+  );
+}
+
+/**
+ * The narrative paragraph opens the card. From 1.50 the overview leads with
+ * its score rings; the greeting band that printed this text above the card
+ * is gone, so the card is its one home.
+ */
+function BriefingParagraph({ text }: { text: string | null | undefined }) {
+  if (!text) return null;
+  return (
+    <div
+      data-slot="daily-briefing-paragraph"
+      className="text-foreground text-sm"
+    >
+      <ProseBlocks text={text} />
+    </div>
+  );
+}
+
+/**
+ * What the day flags and what stands out over the longer run, together in
+ * one card under the briefing text. Nothing when neither list has a row.
+ */
+function BriefingLists({ briefing }: { briefing: DailyBriefingPayload }) {
+  const { t } = useTranslations();
+  const signals = briefing.signalsOfDay ?? [];
+  if (signals.length === 0 && briefing.keyFindings.length === 0) return null;
+  return (
+    <InsightSectionCard slot="daily-briefing-lists" className="overflow-hidden">
+      {signals.length > 0 && (
+        <div className="space-y-2">
+          <p
+            data-slot="daily-briefing-signals-title"
+            className="text-foreground text-xs font-semibold"
+          >
+            {t("insights.dailyBriefing.signalsTitle")}
+          </p>
+          <div data-slot="daily-briefing-signals" className="space-y-2">
+            {signals.map((signal, index) => (
+              <SignalRow
+                key={`${signal.sourceMetric}-${index}`}
+                signal={signal}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+      {briefing.keyFindings.length > 0 && (
+        <div className="space-y-2">
+          <p
+            data-slot="daily-briefing-findings-title"
+            className="text-foreground text-xs font-semibold"
+          >
+            {t("insights.dailyBriefing.keyFindingsTitle")}
+          </p>
+          <div data-slot="daily-briefing-findings" className="space-y-2">
+            {briefing.keyFindings.map((finding, index) => (
+              <KeyFindingRow
+                key={`${finding.sourceMetric}-${index}`}
+                finding={finding}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+    </InsightSectionCard>
   );
 }

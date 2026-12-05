@@ -144,7 +144,6 @@ export function FallbackChainCard({
         anchor="provider-chain"
         icon={ListOrdered}
         title={t("settings.ai.providerChain.title")}
-        description={t("settings.ai.providerChain.description")}
       />
 
       <ul className="space-y-2">
@@ -285,9 +284,7 @@ function AddProviderControl({
       </NativeSelect>
       <Button
         type="button"
-        size="sm"
         variant="outline"
-        className="min-h-11 sm:min-h-9"
         onClick={() => {
           if (isProviderType(picked)) onAdd(picked);
         }}

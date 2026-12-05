@@ -5,10 +5,16 @@
  * what the default layout is for new users. Null / missing = default.
  */
 import {
-  PRIORITY_ITEM_KINDS,
-  isPriorityItemKind,
-  type PriorityItemKind,
+  HERO_ITEM_KINDS,
+  isHeroItemKind,
+  type HeroItemKind,
 } from "@/lib/daily/priority-item";
+import {
+  coerceChartOverlayPrefsMap,
+  isComparisonBaseline,
+  type ChartOverlayPrefsMap,
+  type ComparisonBaseline,
+} from "@/lib/dashboard/chart-overlay-prefs";
 
 /**
  * Every widget the dashboard layout knows about. The order of
@@ -205,212 +211,12 @@ export interface DashboardWidgetConfig {
    */
   tileVisible?: boolean;
   order: number;
-}
-
-/**
- * v1.4.16 — comparison baseline persisted alongside widgets.
- *
- * Research §7 Q3 settled on piggy-backing the comparison preference
- * onto the existing `User.dashboardWidgetsJson` blob rather than
- * carving a dedicated Prisma column — the field is ephemeral (a UI
- * affordance, not an analytical attribute) and a JSON pivot here
- * keeps the v1.4.16 release migration-free.
- *
- * Values:
- *   - "none"      — comparison is off (default; pre-B8 behaviour).
- *   - "lastMonth" — overlay the matching window from 30 days earlier.
- *   - "lastYear"  — overlay the matching window from 365 days earlier.
- *
- * The resolver defaults to "none" when the field is missing so legacy
- * users see no behavioural change until they explicitly flip the
- * toggle in Settings → Dashboard. Unknown values are clamped back to
- * "none" so a stale client cannot poison the dashboard with a value
- * the renderer doesn't know how to draw.
- */
-export const COMPARISON_BASELINES = ["none", "lastMonth", "lastYear"] as const;
-export type ComparisonBaseline = (typeof COMPARISON_BASELINES)[number];
-
-function isComparisonBaseline(value: unknown): value is ComparisonBaseline {
-  return (
-    typeof value === "string" &&
-    (COMPARISON_BASELINES as readonly string[]).includes(value)
-  );
-}
-
-/**
- * v1.4.18 — per-chart overlay-prefs.
- *
- * The maintainer rolled back B1a's always-on chart overlays (gradient fill,
- * personal-baseline reference line, target-zone shading) and asked for
- * a per-chart switch surface so each chart can be tuned independently.
- * The three toggles (7-day trend / Trend arrow / Target range) live in
- * a popover on each chart card; their state persists per user via this
- * map keyed by chart id.
- *
- * Defaults: every flag is `false`. Clean line is the new default;
- * overlays are user-opt-in. Missing chart keys behave the same way
- * (the chart wrapper fills in the default).
- *
- * The map piggy-backs on `User.dashboardWidgetsJson` instead of
- * carving a new column — same pragmatism as the B8 comparison baseline.
- */
-export const CHART_OVERLAY_KEYS = [
-  "bp",
-  "weight",
-  "bmi",
-  "pulse",
-  "bodyFat",
-  "mood",
-  "medications",
-  "sleep",
-  "steps",
-  // v1.4.25 — VO2 max chart-row on /insights/pulse. Independent
-  // overlay-prefs slot so the cardio sub-page's VO2 chart-cog state
-  // doesn't bleed into the pulse chart sitting directly above it.
-  "vo2Max",
-  // v1.4.32 — wave-A HealthKit chart cards. Each one owns its own
-  // overlay-prefs slot so the chart-cog popover (7-day trend / Trend
-  // arrow / Target range / Comparison baseline) persists per metric.
-  "hrv",
-  "restingHr",
-  "oxygenSaturation",
-  "bodyTemperature",
-  "activeEnergy",
-  // v1.7.0 — chart-overlay slots for the previously-orphan metric
-  // sub-pages. Each card owns its own slot so the chart-cog popover
-  // persists per metric. Camel-case keys mirror the existing
-  // convention; one per new chart surface.
-  "bloodGlucose",
-  "totalBodyWater",
-  "boneMass",
-  "flightsClimbed",
-  "walkingRunningDistance",
-  "fatFreeMass",
-  "fatMass",
-  "muscleMass",
-  "skinTemperature",
-  "pulseWaveVelocity",
-  "vascularAge",
-  "visceralFat",
-  "audioExposureEnv",
-  "audioExposureHeadphone",
-  "timeInDaylight",
-  "walkingSteadiness",
-  "audioExposureEvent",
-  "respiratoryRate",
-  "leanBodyMass",
-  "walkingHeartRateAverage",
-  "walkingAsymmetry",
-  "walkingDoubleSupport",
-  "walkingStepLength",
-  "walkingSpeed",
-  // v1.10.0 — additive HealthKit signals (WX-A). One overlay-prefs slot
-  // per new chart surface; camel-case keys mirror the existing convention.
-  "cardioRecovery",
-  "wristTemperature",
-  "fallCount",
-  "sixMinuteWalkDistance",
-  "stairAscentSpeed",
-  "stairDescentSpeed",
-  "breathingDisturbances",
-  // v1.18.1 — chart-overlay slots for the rebuilt `/insights/recovery`
-  // page's device-native signal charts. One per chart surface.
-  "ansCharge",
-  "dayStrain",
-  "workoutStrain",
-  "cardioLoad",
-  "averageHeartRate",
-  "maxHeartRate",
-  "energyExpenditureKj",
-  // The Garmin scores and the bridged training figures.
-  "bodyBattery",
-  "stressLevel",
-  "trainingReadiness",
-  "acuteTrainingLoad",
-  // v1.25 — chart-overlay slots for the physical / clinical signal sub-pages.
-  // One per chart surface; camel-case keys mirror the existing convention.
-  "gripStrength",
-  "painNrs",
-  "waistCircumference",
-  "waistToHeight",
-  // v1.42 — the score pages' history charts. Each remembers only its range
-  // tab (the charts mount no overlay dropdown), one slot per score page.
-  "scoreHealth",
-  "scoreReadiness",
-  "scoreRecovery",
-  "scoreSleep",
-  "scoreStress",
-  "scoreStrain",
-  "bloodKetones", // #1367 — the chart on the ketones page.
-] as const;
-export type ChartOverlayKey = (typeof CHART_OVERLAY_KEYS)[number];
-
-/**
- * v1.30.1 — the range tabs (`7 / 30 / 90 / All`) every chart card
- * exposes. `0` means "All". Shared here so both the client hook and
- * the server route validate against the same closed set instead of
- * each chart component re-declaring it.
- */
-export const CHART_RANGE_POINTS = [0, 7, 30, 90] as const;
-export type ChartRangePoints = (typeof CHART_RANGE_POINTS)[number];
-
-export interface ChartOverlayPrefs {
-  showTrendIndicator: boolean;
-  showTrendArrow: boolean;
-  showTargetRange: boolean;
-  comparisonBaseline: ComparisonBaseline;
-  // v1.30.1 — persisted range-tab selection. Undefined = never saved
-  // for this chart yet, so the chart falls back to its own 30 d
-  // default rather than forcing every unopened chart to look "saved".
-  rangePoints?: ChartRangePoints;
-}
-
-export const DEFAULT_CHART_OVERLAY_PREFS: ChartOverlayPrefs = {
-  showTrendIndicator: false,
-  showTrendArrow: false,
-  showTargetRange: false,
-  comparisonBaseline: "none",
-};
-
-function isChartRangePoints(value: unknown): value is ChartRangePoints {
-  return (
-    typeof value === "number" &&
-    (CHART_RANGE_POINTS as readonly number[]).includes(value)
-  );
-}
-
-export type ChartOverlayPrefsMap = Partial<
-  Record<ChartOverlayKey, ChartOverlayPrefs>
->;
-
-function isChartOverlayKey(value: string): value is ChartOverlayKey {
-  return (CHART_OVERLAY_KEYS as readonly string[]).includes(value);
-}
-
-function coerceChartOverlayPrefs(value: unknown): ChartOverlayPrefs {
-  if (!value || typeof value !== "object") return DEFAULT_CHART_OVERLAY_PREFS;
-  const candidate = value as Partial<Record<keyof ChartOverlayPrefs, unknown>>;
-  return {
-    showTrendIndicator: candidate.showTrendIndicator === true,
-    showTrendArrow: candidate.showTrendArrow === true,
-    showTargetRange: candidate.showTargetRange === true,
-    comparisonBaseline: isComparisonBaseline(candidate.comparisonBaseline)
-      ? candidate.comparisonBaseline
-      : "none",
-    rangePoints: isChartRangePoints(candidate.rangePoints)
-      ? candidate.rangePoints
-      : undefined,
-  };
-}
-
-function coerceChartOverlayPrefsMap(value: unknown): ChartOverlayPrefsMap {
-  if (!value || typeof value !== "object") return {};
-  const out: ChartOverlayPrefsMap = {};
-  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
-    if (!isChartOverlayKey(key)) continue;
-    out[key] = coerceChartOverlayPrefs(raw);
-  }
-  return out;
+  /**
+   * The tile always makes the dashboard's one row, ahead of the tiles with
+   * something to say (`orderStripWidgets`). Optional and additive: only
+   * `true` is stored.
+   */
+  pinned?: boolean;
 }
 
 /**
@@ -580,13 +386,13 @@ function coerceHeroPrimaryContent(value: unknown): HeroPrimaryContent {
  * catalogue. Legacy or malformed values enable every current kind. Arrays are
  * explicit choices, including an empty array, and resolve in catalogue order.
  */
-function coerceEnabledHeroItemKinds(value: unknown): PriorityItemKind[] {
-  if (!Array.isArray(value)) return [...PRIORITY_ITEM_KINDS];
-  const enabled = new Set<PriorityItemKind>();
+function coerceEnabledHeroItemKinds(value: unknown): HeroItemKind[] {
+  if (!Array.isArray(value)) return [...HERO_ITEM_KINDS];
+  const enabled = new Set<HeroItemKind>();
   for (const entry of value) {
-    if (isPriorityItemKind(entry)) enabled.add(entry);
+    if (isHeroItemKind(entry)) enabled.add(entry);
   }
-  return PRIORITY_ITEM_KINDS.filter((kind) => enabled.has(kind));
+  return HERO_ITEM_KINDS.filter((kind) => enabled.has(kind));
 }
 
 export interface DashboardLayout {
@@ -614,7 +420,7 @@ export interface DashboardLayout {
    * Item kinds allowed in the Today hero rail. Missing legacy data enables
    * every current kind; an explicit empty array keeps the rail off.
    */
-  enabledHeroItemKinds?: PriorityItemKind[];
+  enabledHeroItemKinds?: HeroItemKind[];
   /**
    * Primary hero-card content: `"score"` (default — health-score ring plus
    * the day's read) or `"reminders"` (the worth-a-look rail promoted into
@@ -632,6 +438,10 @@ export interface DashboardLayout {
    * retired opt-in hero and old blobs may still carry it.
    */
   todayCardVisible?: boolean;
+  /** The iPhone app's own "All values" switch; omitted while closed. */
+  tilesExpanded?: boolean;
+  /** The owner chose the tiles; unset, the default set shows (`default-tiles.ts`). */
+  tilesCustomized?: boolean;
 }
 
 /**
@@ -667,6 +477,8 @@ export const LAYOUT_FIELD_MERGE_DISPOSITION = {
   enabledHeroItemKinds: "preserve",
   hero: "preserve",
   todayCardVisible: "preserve",
+  tilesExpanded: "preserve",
+  tilesCustomized: "preserve",
 } as const satisfies Record<keyof DashboardLayout, "replace" | "preserve">;
 
 /**
@@ -739,9 +551,10 @@ export const DEFAULT_DASHBOARD_LAYOUT: DashboardLayout = {
   // consumers even though the web layout settings do not edit them.
   selectedScoreRings: [...DEFAULT_SELECTED_SCORE_RINGS],
   heroRingOrder: [...DEFAULT_HERO_RING_ORDER],
-  enabledHeroItemKinds: [...PRIORITY_ITEM_KINDS],
+  enabledHeroItemKinds: [...HERO_ITEM_KINDS],
   hero: DEFAULT_HERO_PRIMARY_CONTENT,
   todayCardVisible: true,
+  tilesExpanded: false,
   widgets: [
     { id: "weight", visible: true, tileVisible: true, order: 0 },
     { id: "bp", visible: true, tileVisible: true, order: 1 },
@@ -876,9 +689,10 @@ export function resolveDashboardLayout(raw: unknown): DashboardLayout {
   // never had the field (the v1.4.15 schema upgrade). Users who saved
   // a layout before this release see no behavioural change until they
   // explicitly toggle the new strip switch.
-  const normalized = filtered.map((w) => ({
+  const normalized = filtered.map(({ pinned, ...w }) => ({
     ...w,
     tileVisible: typeof w.tileVisible === "boolean" ? w.tileVisible : w.visible,
+    ...(pinned === true ? { pinned: true } : {}),
   }));
 
   // Resolve the selected score rings once — the hero-ring-order reconciler
@@ -921,6 +735,8 @@ export function resolveDashboardLayout(raw: unknown): DashboardLayout {
     hero: coerceHeroPrimaryContent(candidate.hero),
     // Only an explicit `false` hides the top card; anything else shows it.
     todayCardVisible: candidate.todayCardVisible !== false,
+    tilesExpanded: candidate.tilesExpanded === true,
+    ...(candidate.tilesCustomized === true ? { tilesCustomized: true } : {}),
   };
 }
 
@@ -939,8 +755,9 @@ export function serializeDashboardLayout(
     widgets: layout.widgets
       .slice()
       .sort((a, b) => a.order - b.order)
-      .map((w, i) => ({
+      .map(({ pinned, ...w }, i) => ({
         ...w,
+        ...(pinned === true ? { pinned: true } : {}),
         // Persist tileVisible explicitly so a follow-up read of the
         // saved layout doesn't have to re-mirror from `visible` and
         // discard the user's actual choice.
@@ -967,7 +784,7 @@ export function serializeDashboardLayout(
     ),
     // Every kind enabled is the forward-compatible default, so omit it from
     // storage. Empty and partial arrays remain explicit user choices.
-    ...(enabledHeroItemKinds.length === PRIORITY_ITEM_KINDS.length
+    ...(enabledHeroItemKinds.length === HERO_ITEM_KINDS.length
       ? {}
       : { enabledHeroItemKinds }),
     // The default "score" is omitted from storage (same forward-compatible
@@ -976,5 +793,7 @@ export function serializeDashboardLayout(
     ...(hero === DEFAULT_HERO_PRIMARY_CONTENT ? {} : { hero }),
     // Shown is the default and is omitted the same way.
     ...(layout.todayCardVisible === false ? { todayCardVisible: false } : {}),
+    ...(layout.tilesExpanded === true ? { tilesExpanded: true } : {}),
+    ...(layout.tilesCustomized === true ? { tilesCustomized: true } : {}),
   };
 }

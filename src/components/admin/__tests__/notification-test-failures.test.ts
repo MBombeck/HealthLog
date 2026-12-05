@@ -1,6 +1,6 @@
 /**
  * The admin notification test toast names each failing channel's cause
- * (review L5): the code the route sends is translated and the status is
+ * (review): the code the route sends is translated and the status is
  * shown, so the per-channel fields in the response have a reader.
  */
 import { readFileSync } from "node:fs";

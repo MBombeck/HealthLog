@@ -30,9 +30,19 @@ export const PALETTE_SYNONYMS: Readonly<Record<string, ReadonlyArray<string>>> =
     "nav:/timeline": ["history", "verlauf", "lebenslauf", "chronik"],
     "nav:/illness": ["sick", "krank", "krankheit", "symptoms"],
     "nav:/vaccinations": ["vaccine", "impfung", "impfpass", "shots"],
+    "nav:/imaging": [
+      "mri",
+      "mrt",
+      "ct",
+      "x-ray",
+      "röntgen",
+      "ultrasound",
+      "ultraschall",
+      "radiology",
+    ],
     "nav:/mood": ["stimmung", "feelings", "gefühle", "journal"],
     "nav:/cycle": ["period", "menstruation", "periode", "zyklus"],
-    "nav:/notifications": ["alerts", "benachrichtigungen", "inbox"],
+    "settings:notifications": ["alerts", "benachrichtigungen", "inbox"],
 
     // ── Insights ──
     "insights:weight": ["weight", "gewicht", "kg", "scale", "waage"],
@@ -144,12 +154,13 @@ export const PALETTE_TASK_BOOST: Readonly<Record<string, number>> = {
  */
 export const PALETTE_KEYWORD_KEYS: Readonly<Record<string, string>> = {
   "nav:/emergency-card": "palette.keywords.emergencyCard",
-  "nav:/notifications": "palette.keywords.notificationsPerChannel",
+  "settings:notifications": "palette.keywords.notificationsPerChannel",
   "settings:modules/medications#medicine-registry":
     "palette.keywords.medicineRegistry",
   "settings:notifications#dose-snooze": "palette.keywords.snooze",
   "settings:notifications#security-alerts": "palette.keywords.securityAlerts",
   "settings:notifications#lasting-change": "palette.keywords.lastingChange",
+  "settings:notifications#sync-stalled": "palette.keywords.syncStalled",
   "settings:account#theme": "palette.keywords.theme",
   "settings:export#import-gadgetbridge": "palette.keywords.gadgetbridge",
   "settings:export#import-fhir-bundle": "palette.keywords.fhirBundle",

@@ -8,6 +8,7 @@
  * lenient — an unknown facet drops silently — and serialisation omits defaults
  * so the unfiltered list keeps a clean URL.
  */
+import { pageHref, recordHref } from "@/lib/links/hrefs";
 import { applyOrder } from "@/lib/module-list-prefs";
 import type { ModuleSortDir } from "@/lib/settings/module-list-layout";
 import { isCalendarDateKey } from "@/lib/tz/date-only";
@@ -143,7 +144,7 @@ export function labListFiltersToSearch(filters: LabListFilters): string {
  * and the target is always `/labs`.
  */
 export function labDetailHref(biomarkerId: string, listSearch: string): string {
-  return `/labs/${biomarkerId}${listSearch ? `?list=${encodeURIComponent(listSearch)}` : ""}`;
+  return `${recordHref("biomarker", biomarkerId)}${listSearch ? `?list=${encodeURIComponent(listSearch)}` : ""}`;
 }
 
 /** The list a detail page returns to, from its `?list=` value. */
@@ -153,7 +154,8 @@ export function labListHref(list: string | null): string {
         parseLabListSearchParams(new URLSearchParams(list)),
       )
     : "";
-  return search ? `/labs?${search}` : "/labs";
+  const base = pageHref("labs");
+  return search ? `${base}?${search}` : base;
 }
 
 /**

@@ -1,7 +1,7 @@
 /**
  * v1.4.16 — shared chart-mini window vocabulary.
  *
- * The Oura-style RecommendationCard (B5c) embeds a mini-chart that
+ * The Oura-style RecommendationCard embeds a mini-chart that
  * pins to the recommendation's `rationale.dataWindow`. This helper
  * maps the rationale enum onto the calendar-day window used by the
  * existing chart wrappers.
@@ -19,7 +19,7 @@
  * wire field) — the VALUE has always been calendar days.
  */
 
-import type { ChartRangePoints } from "@/lib/dashboard-layout";
+import type { ChartRangePoints } from "@/lib/dashboard/chart-overlay-prefs";
 
 export type DataWindow = "last7days" | "last30days" | "last90days" | "allTime";
 

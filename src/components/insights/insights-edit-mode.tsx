@@ -254,7 +254,6 @@ export function InsightsEditMode({
           icon={LayoutGrid}
           title={t("insights.settings.overviewTitle")}
           titleId="insights-overview-arrange-title"
-          description={t("insights.settings.overviewDescription")}
         />
       ) : (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">

@@ -18,6 +18,7 @@
  * record where it belongs.
  */
 
+import { MedicalDisclaimer } from "@/components/common/medical-disclaimer";
 import {
   ClipboardList,
   EyeOff,
@@ -53,14 +54,13 @@ export function AnamnesisSection() {
   const coachEnabled = useModuleEnabled("coach");
   const insightsEnabled = useModuleEnabled("insights");
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {(coachEnabled || insightsEnabled) && (
         <SettingsCard>
           <SettingsCardHeader
             anchor="ai-inclusion"
             icon={EyeOff}
             title={t("records.aiInclusion.cardTitle")}
-            description={t("records.aiInclusion.cardDescription")}
           />
           <AiProfileInclusionManager />
         </SettingsCard>
@@ -72,7 +72,6 @@ export function AnamnesisSection() {
             anchor="conditions"
             icon={HeartPulse}
             title={t("records.conditions.cardTitle")}
-            description={t("records.conditions.cardDescription")}
           />
           <ConditionsManager />
         </SettingsCard>
@@ -94,7 +93,6 @@ export function AnamnesisSection() {
             icon={NotebookPen}
             title={t("settings.ai.aboutMe.title")}
             titleId="records-about-me-title"
-            description={t("settings.ai.aboutMe.description")}
           />
           <AboutMeNoteManager />
         </SettingsCard>
@@ -108,7 +106,6 @@ export function AnamnesisSection() {
           anchor="life-circumstances"
           icon={ClipboardList}
           title={t("records.life.cardTitle")}
-          description={t("records.life.cardDescription")}
         />
         <LifeCircumstancesManager />
       </SettingsCard>
@@ -123,7 +120,6 @@ export function AnamnesisSection() {
           anchor="allergies"
           icon={ShieldAlert}
           title={t("records.allergies.cardTitle")}
-          description={t("records.allergies.cardDescription")}
         />
         {/* #159 — the free-text supplement to the structured list above,
             moved here from the account-settings "About me" panel so both
@@ -139,7 +135,6 @@ export function AnamnesisSection() {
           anchor="family-history"
           icon={Users}
           title={t("records.family.cardTitle")}
-          description={t("records.family.cardDescription")}
         />
         <FamilyHistoryManager />
       </SettingsCard>
@@ -149,12 +144,11 @@ export function AnamnesisSection() {
           anchor="emergency"
           icon={Siren}
           title={t("records.emergency.cardTitle")}
-          description={t("records.emergency.cardDescription")}
         />
         <EmergencyProfileManager />
       </SettingsCard>
 
-      <p className="text-muted-foreground text-xs">{t("records.disclaimer")}</p>
+      <MedicalDisclaimer variant="notDiagnosis" />
     </div>
   );
 }

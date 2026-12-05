@@ -331,6 +331,19 @@ export const seizurePaths: NonNullable<ZodOpenApiObject["paths"]> = {
     },
   },
   "/api/seizures/events/{id}": {
+    get: {
+      tags: ["Seizures"],
+      summary: "Read one seizure (v1.50)",
+      description:
+        "The seizure with its rescue doses, shaped as the diary lists it, whatever its age: a seizure outside the diary's period is read here by id. READ on a shared record. Announced by the server feature `seizures.event-read`.",
+      requestParams: pathId,
+      responses: {
+        ...recordRefusal(MODULE_OFF),
+        "200": ok("The seizure.", seizureEvent, "SeizureEventEnvelope"),
+        ...notFound("seizures.event.notFound", "seizure"),
+        ...stdResponses,
+      },
+    },
     patch: {
       tags: ["Seizures"],
       summary: "Add or correct a seizure's details (v1.48)",

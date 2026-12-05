@@ -88,15 +88,16 @@ export function dateOnlyKey(value: Date): string {
 }
 
 /**
- * The calendar date a stored date of birth names, in its owner's `timezone`.
+ * The calendar date an instant names when it stands for a date-only value, in
+ * its owner's `timezone`.
  *
- * The web and the managed profiles store the date as a date-only anchor (UTC
- * midnight, or noon), read by its date. The iOS app sent the instant its date
- * picker returned, which names the day it falls on in the owner's zone: a
- * Berlin entry of 14 May made at half past midnight is 23:30 UTC on 13 May,
- * and read by its UTC date it printed the day before.
+ * A date-only anchor (UTC midnight, or noon) is read by its date. Any other
+ * instant is what a client's date picker returned, which names the day it
+ * falls on in the owner's zone: a Berlin entry of 14 May made at half past
+ * midnight is 23:30 UTC on 13 May, and read by its UTC date it printed the
+ * day before.
  */
-export function dateOfBirthKey(value: Date, timezone: string): string {
+export function dateOnlyInstantKey(value: Date, timezone: string): string {
   const anchored =
     value.getUTCHours() % 12 === 0 &&
     value.getUTCMinutes() === 0 &&
@@ -106,23 +107,12 @@ export function dateOfBirthKey(value: Date, timezone: string): string {
 }
 
 /**
- * A date of birth as a client sends it (`YYYY-MM-DD`, or an instant from the
- * iOS app) as it is stored: its calendar date, read the way
- * {@link dateOfBirthKey} reads a stored value, at noon UTC. Noon keeps the
- * date wherever a client reads the stored instant back in its own zone from
- * UTC-11 to UTC+11, where UTC midnight is the evening before everywhere
- * west of UTC. Null when the string names no date.
+ * The calendar date a stored date of birth names, in its owner's `timezone`.
+ * The web and the managed profiles store an anchor; the iOS app sent the
+ * instant its date picker returned. {@link dateOnlyInstantKey} reads both.
  */
-export function dateOfBirthForStorage(
-  raw: string,
-  timezone: string,
-): Date | null {
-  if (isDateOnlyKey(raw)) {
-    return isCalendarDateKey(raw) ? dateOnlyAtNoonUtc(raw) : null;
-  }
-  const instant = new Date(raw);
-  if (Number.isNaN(instant.getTime())) return null;
-  return dateOnlyAtNoonUtc(dateOfBirthKey(instant, timezone));
+export function dateOfBirthKey(value: Date, timezone: string): string {
+  return dateOnlyInstantKey(value, timezone);
 }
 
 /**

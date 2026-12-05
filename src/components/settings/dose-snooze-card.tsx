@@ -2,18 +2,17 @@
 
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { BellRing } from "lucide-react";
 
-import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
-import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { CARD_STATUS_LINE } from "@/components/settings/_card-note";
+import { RowValueSelect } from "@/components/ui/row-value";
+import { SettingRow } from "@/components/ui/setting-row";
+import { cn } from "@/lib/utils";
 import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { apiFetchRaw } from "@/lib/api/api-fetch";
 import { readUpdatedAtToken, withBaseToken } from "@/lib/api/optimistic-token";
 import { useSnoozePrefsQuery } from "@/lib/queries/use-snooze-minutes";
-import { CardQueryBody } from "@/components/settings/_card-query-body";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import {
   DEFAULT_SNOOZE_MINUTES,
   SNOOZE_MINUTE_CHOICES,
@@ -25,8 +24,9 @@ import {
  * (`notificationPrefs.medication.snoozeMinutes`, default 30) that the
  * medication card, Telegram's reminder button and the app's notification
  * action all use, so "later" means the same everywhere. Saves on change.
+ * A row of the reminders card.
  */
-export function DoseSnoozeCard({
+export function DoseSnoozeRow({
   isAuthenticated,
 }: {
   isAuthenticated: boolean;
@@ -80,24 +80,30 @@ export function DoseSnoozeCard({
     }
   }
 
+  if (prefs.isError) {
+    return (
+      <div className="px-4 py-2 md:px-6">
+        <QueryErrorRow
+          inset
+          error={prefs.error}
+          onRetry={() => void prefs.refetch()}
+        />
+      </div>
+    );
+  }
   return (
-    <SettingsCard as="section" aria-labelledby="settings-dose-snooze-title">
-      <SettingsCardHeader
-        icon={BellRing}
-        title={t("settings.sections.notifications.snooze.title")}
-        titleId="settings-dose-snooze-title"
-        description={t("settings.sections.notifications.snooze.description")}
-      />
-      <CardQueryBody query={prefs} slot="dose-snooze">
-        <div className="flex min-h-11 items-center justify-between gap-3">
-          <Label htmlFor="dose-snooze-minutes">
-            {t("settings.sections.notifications.snooze.label")}
-          </Label>
-          <NativeSelect
+    <>
+      <SettingRow
+        id="dose-snooze"
+        className="scroll-mt-28"
+        label={t("settings.sections.notifications.snooze.title")}
+        labelFor="dose-snooze-minutes"
+        trailing={
+          <RowValueSelect
             id="dose-snooze-minutes"
-            className="w-auto"
             value={minutes}
-            disabled={!isAuthenticated || saving}
+            disabled={!isAuthenticated || saving || prefs.isPending}
+            aria-busy={prefs.isPending || undefined}
             onChange={(e) => void save(Number(e.target.value))}
             data-slot="dose-snooze-minutes"
           >
@@ -108,14 +114,14 @@ export function DoseSnoozeCard({
                 })}
               </option>
             ))}
-          </NativeSelect>
-        </div>
-      </CardQueryBody>
+          </RowValueSelect>
+        }
+      />
       {error && (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className={cn(CARD_STATUS_LINE, "text-destructive")}>
           {error}
         </p>
       )}
-    </SettingsCard>
+    </>
   );
 }

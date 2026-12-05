@@ -222,7 +222,7 @@ describe("cycleOverlay", () => {
   });
 
   it("computes the perimenstrual rate ratio over three complete cycles", () => {
-    // One seizure on day 1 of each cycle (C1), one mid-cycle (outside both).
+    // One seizure on day 1 of each cycle, one mid-cycle (outside both).
     const per = new Map([
       ["2026-01-01", 1],
       ["2026-01-29", 1],

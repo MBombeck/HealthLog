@@ -52,7 +52,6 @@ export function IllnessSettings() {
         <SettingsCardHeader
           icon={Eye}
           title={t("moduleList.viewHeading")}
-          description={t("illness.settings.viewDescription")}
           status={<ModuleViewToggle view={prefs.view} onChange={setView} />}
         />
       </SettingsCard>
@@ -61,7 +60,6 @@ export function IllnessSettings() {
         <SettingsCardHeader
           icon={ListOrdered}
           title={t("moduleList.reorder.heading")}
-          description={t("illness.settings.orderDescription")}
         />
         {isLoading ? (
           <div className="space-y-2">

@@ -15,7 +15,9 @@ import { useMemo } from "react";
 
 import { encounterKindText } from "@/components/encounters/encounter-labels";
 import type { TimelineItem } from "@/lib/day/contract";
+import type { Locale } from "@/lib/i18n/config";
 import { useTranslations } from "@/lib/i18n/context";
+import { formatDose } from "@/lib/medications/format-dose";
 
 import {
   DOCUMENT_KIND_KEY,
@@ -81,9 +83,18 @@ export function visitKindWords(t: Translate, code: string): string | null {
 export function makeItemWords(
   t: Translate,
   tCount: TranslateCount,
+  locale: Locale,
 ): ItemWordsFn {
   return (item) => {
     switch (item.kind) {
+      case "medication":
+      case "course":
+      case "doseChange":
+        // A dose reads as the medication card prints it ("400 mg").
+        return {
+          label: item.label,
+          sub: item.sub ? formatDose(item.sub, t, locale) : null,
+        };
       case "lifeEvent":
         return {
           label: item.label,
@@ -110,6 +121,20 @@ export function makeItemWords(
         return item.label
           ? { label: item.label, sub: kind }
           : { label: kind ?? "", sub: null };
+      }
+      case "treatmentSeries": {
+        // `sub` is "done/planned", or "done" for an open-ended series.
+        const [done, planned] = (item.sub ?? "").split("/").map(Number);
+        return {
+          label: item.label || t("treatmentSeries.untitled"),
+          sub: null,
+          tag:
+            Number.isInteger(done) && Number.isInteger(planned)
+              ? t("treatmentSeries.progress", { done, planned })
+              : Number.isInteger(done)
+                ? t("treatmentSeries.sessionsDoneCount", { count: done })
+                : null,
+        };
       }
       case "labDay": {
         const count = Number(item.sub);
@@ -148,6 +173,15 @@ export function makeItemWords(
   };
 }
 
+/** A dose of `item`'s medication, as {@link makeItemWords} words one. */
+export function doseText(
+  item: TimelineItem,
+  dose: string | null,
+  words: ItemWordsFn,
+): string | null {
+  return dose ? words({ ...item, kind: "doseChange", sub: dose }).sub : null;
+}
+
 /**
  * The line an item reads as: its label, its second line (a dose change's
  * dose is drawn as its own mark, so it is left out here), its tag and the
@@ -173,6 +207,6 @@ export function itemLine(
 
 /** {@link makeItemWords} with the bundle in hand. */
 export function useItemWords(): ItemWordsFn {
-  const { t, tCount } = useTranslations();
-  return useMemo(() => makeItemWords(t, tCount), [t, tCount]);
+  const { t, tCount, locale } = useTranslations();
+  return useMemo(() => makeItemWords(t, tCount, locale), [t, tCount, locale]);
 }

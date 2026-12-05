@@ -244,6 +244,14 @@ export function MedicationCardBody({
     />
   );
 
+  // The next / last rows as the card shows them. An inactive medication has
+  // no schedule and no actions, so with no last intake either its body would
+  // be an empty block under the header: the card then ends at its header.
+  const nextShown = hasNextDoseValue(windowStatus, escalation)
+    ? nextValueOverride
+    : nextLine;
+  const hasBody = active || Boolean(nextShown) || Boolean(lastLine);
+
   return (
     <Card
       data-medication-id={id}
@@ -277,29 +285,27 @@ export function MedicationCardBody({
         linkLabel={linkLabel}
       />
 
-      <CardContent className="flex h-full flex-col space-y-3.5">
-        {/* Next / last intake — the two decisive lines, each shown once.
+      {hasBody ? (
+        <CardContent className="flex h-full flex-col space-y-3.5">
+          {/* Next / last intake — the two decisive lines, each shown once.
             The dose state (take-now / overdue / taken-early) IS the
             next-intake value when present; the schedule value fills the
             row otherwise. */}
-        <MedicationNextLastSlot
-          next={
-            hasNextDoseValue(windowStatus, escalation)
-              ? nextValueOverride
-              : nextLine
-          }
-          last={lastLine}
-        />
-        {escalation === "missed" && !recordOnly && (
-          <p
-            className="text-muted-foreground text-xs"
-            data-slot="medication-missed-still-counts"
-          >
-            {t("medications.dose.state.missedStillCounts")}
-          </p>
-        )}
+          <MedicationNextLastSlot
+            next={nextShown}
+            last={lastLine}
+            reserve={active}
+          />
+          {escalation === "missed" && !recordOnly && (
+            <p
+              className="text-muted-foreground text-xs"
+              data-slot="medication-missed-still-counts"
+            >
+              {t("medications.dose.state.missedStillCounts")}
+            </p>
+          )}
 
-        {/* Compliance bars — always two rows; constant-height skeleton holds
+          {/* Compliance bars — always two rows; constant-height skeleton holds
             the slot while the query is in flight so the grid row stays even.
             A FAILED query swaps the skeleton for the same-footprint quiet
             error fallback (no bars, one notice line + retry) instead of
@@ -312,57 +318,58 @@ export function MedicationCardBody({
             bars down and breaking the two-bar baseline across a grid row;
             the meta row is reserved on every card in every state, so the
             notice now costs zero layout shift. */}
-        {active &&
-          !asNeeded &&
-          !recordOnly &&
-          (complianceNotApplicable ? (
-            <MedicationComplianceNotApplicable
-              lowStockRunwayDays={lowStockRunwayDays}
-            />
-          ) : compliance ? (
-            <MedicationComplianceBars
-              rate7={compliance.rate7}
-              rate30={compliance.rate30}
-              streak={compliance.streak}
-              shortDays={compliance.shortDays}
-              longDays={compliance.longDays}
-              lowStockRunwayDays={lowStockRunwayDays}
-            />
-          ) : complianceError && onRetryCompliance ? (
-            <MedicationComplianceError
-              onRetry={onRetryCompliance}
-              lowStockRunwayDays={lowStockRunwayDays}
-            />
-          ) : (
-            <MedicationComplianceSkeleton
-              lowStockRunwayDays={lowStockRunwayDays}
-            />
-          ))}
+          {active &&
+            !asNeeded &&
+            !recordOnly &&
+            (complianceNotApplicable ? (
+              <MedicationComplianceNotApplicable
+                lowStockRunwayDays={lowStockRunwayDays}
+              />
+            ) : compliance ? (
+              <MedicationComplianceBars
+                rate7={compliance.rate7}
+                rate30={compliance.rate30}
+                streak={compliance.streak}
+                shortDays={compliance.shortDays}
+                longDays={compliance.longDays}
+                lowStockRunwayDays={lowStockRunwayDays}
+              />
+            ) : complianceError && onRetryCompliance ? (
+              <MedicationComplianceError
+                onRetry={onRetryCompliance}
+                lowStockRunwayDays={lowStockRunwayDays}
+              />
+            ) : (
+              <MedicationComplianceSkeleton
+                lowStockRunwayDays={lowStockRunwayDays}
+              />
+            ))}
 
-        {/* Open-cycle status line — calm, rate-decoupled. The slot reserves
+          {/* Open-cycle status line — calm, rate-decoupled. The slot reserves
             one xs text line on every active card: the descriptor rides the
             compliance query, and a line appearing after the fetch resolved
             used to grow the card and shift the grid row (CLS). */}
-        {active && !asNeeded && !recordOnly && (
-          <div className="min-h-4">
-            {currentCycle && <MedicationCycleStatus cycle={currentCycle} />}
-          </div>
-        )}
+          {active && !asNeeded && !recordOnly && (
+            <div className="min-h-4">
+              {currentCycle && <MedicationCycleStatus cycle={currentCycle} />}
+            </div>
+          )}
 
-        {/* Quick actions — bottom-pinned so the action rows align across a
+          {/* Quick actions — bottom-pinned so the action rows align across a
             grid row regardless of how much content sits above. */}
-        {canAct && !recordOnly && (
-          <div className="mt-auto space-y-2 pt-0">
-            <MedicationNote note={note} slot="medication-card-note" clamp />
-            <MedicationIntakeActions
-              intakeLoading={intakeLoading}
-              onRecordIntake={onRecordIntake}
-              slot={takeSlot}
-              snooze={snooze}
-            />
-          </div>
-        )}
-      </CardContent>
+          {canAct && !recordOnly && (
+            <div className="mt-auto space-y-2 pt-0">
+              <MedicationNote note={note} slot="medication-card-note" clamp />
+              <MedicationIntakeActions
+                intakeLoading={intakeLoading}
+                onRecordIntake={onRecordIntake}
+                slot={takeSlot}
+                snooze={snooze}
+              />
+            </div>
+          )}
+        </CardContent>
+      ) : null}
 
       {children}
     </Card>

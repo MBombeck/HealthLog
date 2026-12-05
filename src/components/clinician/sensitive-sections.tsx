@@ -86,11 +86,14 @@ export function MoodSection({
   report,
   scope,
   fmtNum,
+  fmtPct,
 }: {
   t: Translate;
   report: DoctorReportData;
   scope: LeafScope;
   fmtNum: (n: number) => string;
+  /** Formats a share in percent points (0 to 100), up to two decimals. */
+  fmtPct: (n: number, digits?: number) => string;
 }) {
   const mood = report.mood ?? null;
   const buckets = mood ? Object.entries(mood.distribution) : [];
@@ -121,7 +124,7 @@ export function MoodSection({
           )}
           value={
             mood && mood.count > 0
-              ? `${count}, ${fmtNum((count / mood.count) * 100)}%`
+              ? `${count}, ${fmtPct((count / mood.count) * 100)}`
               : String(count)
           }
         />

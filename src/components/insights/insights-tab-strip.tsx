@@ -48,7 +48,7 @@ import { isSurfaceVisible } from "@/lib/modules/surface";
 /**
  * v1.4.25 — routed tab strip for `/insights`.
  *
- * Behaviour evolved from the v1.4.25 W3 scroll-anchor version: each pill
+ * Behaviour evolved from the v1.4.25 scroll-anchor version: each pill
  * is now a `<Link>` to a routed sub-page (`/insights/blood-pressure` …),
  * `usePathname()` decides the active pill, and the strip is mounted in
  * `src/app/insights/layout.tsx` so it persists across navigation
@@ -428,7 +428,7 @@ function isSlugModuleEnabled(
  * adds the body / activity / hearing / environment / metabolic clusters
  * as the previously-orphan metrics each get a sub-page; collapsing them
  * behind a parent pill keeps the strip scannable. The 2026-07-17 UX/IA
- * audit (H2) replaced the old "Cardiovascular" group — which only ever
+ * audit replaced the old "Cardiovascular" group — which only ever
  * held three rare Withings markers — with a unified "Heart" group that
  * also carries pulse, resting HR, HRV and cardio recovery.
  */
@@ -550,7 +550,7 @@ function buildTabs(
   const emittedGroups = new Set<SubPageGroup>();
 
   for (const slug of orderedSlugs) {
-    // 2026-07-17 UX/IA audit (H2/M1) — a pinned slug always renders as
+    // 2026-07-17 UX/IA audit — a pinned slug always renders as
     // its own flat pill, even if it carries a `SUB_PAGE_GROUP` entry (for
     // manager/catalog purposes). It is also excluded below from its
     // group's popover children so it never appears twice.
@@ -620,7 +620,7 @@ function buildTabs(
     });
   }
 
-  // 2026-07-17 discoverability audit (R1) — a quiet, always-present pill
+  // 2026-07-17 discoverability audit — a quiet, always-present pill
   // trailing every other pill, linking to the "what can HealthLog track"
   // catalog. Unlike every metric pill above, it carries no availability
   // gate (like Overview / Recovery): the catalog's whole purpose is
@@ -752,7 +752,7 @@ function InsightsTabStripImpl({
   //   • a native non-passive wheel listener that turns a dominant vertical
   //     wheel delta into horizontal scroll (React's synthetic onWheel is
   //     passive at the root, so `preventDefault()` must bind natively);
-  //   • the existing `<sm` right-edge fade stays as the mobile signal.
+  //   • the row's own edge fade (`SubNavRow`) is the signal on every width.
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -813,16 +813,8 @@ function InsightsTabStripImpl({
       // `<div>` below; the outer `<nav>` stays sticky but no longer
       // owns the gesture.
       style={{ touchAction: "pan-y" }}
-      className={cn(
-        // v1.4.27 — relative wrapper hosts the right-edge
-        // fade overlay below so the user reads "there's more to
-        // scroll" when the pill row overflows. The fade is a tiny
-        // pointer-events-none pseudo-strip painted onto the inner
-        // strip via a sibling div; it sits only on `<sm` because the
-        // wider viewport above already shows every pill.
-        "relative",
-        "bg-background/95 sticky top-0 z-30 border-b py-2 backdrop-blur",
-      )}
+      // The pill row fades at the edge it continues past (`SubNavRow`).
+      className="bg-background/95 sticky top-0 z-30 border-b py-2 backdrop-blur"
     >
       <div className="flex items-center gap-2">
         {/* Both arrows always hold their slot (sm+) and only hide while the
@@ -924,7 +916,7 @@ function InsightsTabStripImpl({
                   data-slot="insights-tab-strip-group-popover"
                   className="w-56 p-2 text-sm"
                 >
-                  <p className="text-muted-foreground px-2 py-1 text-xs font-semibold tracking-wide uppercase">
+                  <p className="text-muted-foreground px-2 py-1 text-xs font-semibold">
                     {t(tab.headerKey)}
                   </p>
                   <ul className="space-y-1" role="list">
@@ -979,20 +971,6 @@ function InsightsTabStripImpl({
         >
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </button>
-        {/* v1.4.27 — right-edge fade. The gradient
-            absolute-positions over the rightmost ~24 px of the strip
-            so the last visible pill softly fades into the background
-            colour, signalling "scroll for more" without a scrollbar.
-            Only paints on `<sm` because the wider viewports above
-            already fit every pill. The fade is a sibling of the
-            scrollable inner row + the regenerate button so it
-            visually overlays both without trapping pointer events. */}
-        <div
-          aria-hidden="true"
-          className={cn(
-            "from-background/95 pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l to-transparent sm:hidden",
-          )}
-        />
         {/* v1.18.6 — per-module tour re-entry, travelling with the
             top-right control cluster. Anchors to this strip's
             `insights-hero` and opens the Insights tour card on the spot. */}

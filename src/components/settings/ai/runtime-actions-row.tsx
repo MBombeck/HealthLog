@@ -9,6 +9,7 @@ import { Activity, Loader2, RefreshCw, Sparkles } from "lucide-react";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
 import { Button } from "@/components/ui/button";
+import { SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
@@ -282,7 +283,7 @@ export function RuntimeActionsRow({
         description={lastInsightLine ?? undefined}
       />
       {showRegenerate && (
-        <div>
+        <SettingRows>
           <SwitchRow
             label={t("settings.rawData")}
             description={
@@ -294,12 +295,7 @@ export function RuntimeActionsRow({
             checked={privacyMode === "raw"}
             onCheckedChange={togglePrivacy}
           />
-          {privacyMode === "raw" && (
-            <div className="bg-warning/15 text-warning mt-2 rounded-lg p-2 text-xs">
-              {t("settings.rawDataWarning")}
-            </div>
-          )}
-        </div>
+        </SettingRows>
       )}
 
       {testMsg && (

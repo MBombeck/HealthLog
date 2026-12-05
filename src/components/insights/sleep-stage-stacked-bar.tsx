@@ -6,7 +6,6 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  Legend,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -24,15 +23,18 @@ import {
 } from "@/components/day/chart-day-links";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { TileHeader } from "@/components/insights/tile-header";
-import { useTranslations } from "@/lib/i18n/context";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { useCalendarDate } from "@/hooks/use-calendar-date";
 import { dateOnlyKey } from "@/lib/tz/date-only";
+import { axisUnitSuffix } from "@/lib/charts/axis-unit";
 import { formatDurationMinutes } from "@/lib/i18n/duration";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import type { Locale } from "@/lib/i18n/config";
+import { ChartDotLegend } from "@/components/charts/chart-dot-legend";
+import { RichChartTooltip } from "@/components/charts/chart-tooltip";
 
 /**
- * v1.4.25 W4c → W3f — sleep-stage composition chart.
+ * v1.4.25 → W3f — sleep-stage composition chart.
  *
  * The maintainer directive 2026-05-14: switch from "30-day average composition"
  * to a per-night stacked column chart so the user sees nightly stage
@@ -43,7 +45,7 @@ import type { Locale } from "@/lib/i18n/config";
  * Window toggle: 7 / 14 / 30 days, default 7. The toggle pill above
  * the chart matches the per-chart cog pattern in the rest of the app.
  * Backed by `/api/analytics`'s `sleepStages.perNight` field (added in
- * v1.4.25 W3f); the parent threads the full per-night array and the
+ * v1.4.25); the parent threads the full per-night array and the
  * chart slices it down to the active window.
  *
  * Accessibility: the Recharts wrapper sets `role="img"` and an
@@ -123,23 +125,20 @@ const NAP_KEY = "NAP";
  * No flat fill can carry this on its own. To clear the 3:1 that WCAG 1.4.11
  * asks between adjacent graphical objects, a nap colour would have to beat
  * all five stage colours AND the card it sits on. In the dark theme the five
- * stages span luminance 0.385–0.890, which forces the nap below 0.095, while
- * clearing the card (0.014) forces it above 0.143 — no value satisfies both.
- * The light theme is the same bind mirrored: the stages sit at 0.088–0.161,
- * forcing the nap above 0.583, while the card (0.966) forces it below 0.289.
- * Both are empty ranges, so this is arithmetic, not a shortage of tokens.
+ * stages span luminance 0.39–0.89 and the card sits at 0.011; in the light
+ * theme the stages sit at 0.05–0.16 and the card at 0.94. A nap fill that
+ * clears the brightest dark stage would have to be darker than the card
+ * allows, and the light theme is the same bind mirrored. Both ranges are
+ * empty, so this is arithmetic, not a shortage of tokens.
  *
  * A separator is the sanctioned way out, and it measures comfortably:
  *
- *            stroke vs  DEEP   REM   CORE  ASLEEP  AWAKE   nap fill
- *   dark             6.78  6.86  11.82  11.92  14.65      9.60
- *   light            6.04  7.37   5.80   5.90   4.81      5.60
+ *            stroke vs  DEEP   REM   CORE  ASLEEP  AWAKE
+ *   dark            14.53  6.86  11.82  11.92  14.65
+ *   light            9.59  7.37   5.80   5.90   4.69
  *
- * Lowest pair 4.81:1, against a light-theme wake bout — the neighbour the
+ * Lowest pair 4.69:1, against a light-theme wake bout — the neighbour the
  * nap most often lands on, since AWAKE is the top of the stage stack.
- *
- * The stage tokens themselves are untouched; they are shared with the
- * hypnogram and the charts-visual-identity rule keeps them put.
  */
 const NAP_SEPARATOR = {
   stroke: "var(--card)",
@@ -147,18 +146,18 @@ const NAP_SEPARATOR = {
 } as const;
 
 /**
- * Dracula stage palette. Exported so the last-night hypnogram
- * (`sleep-hypnogram.tsx`) reuses the exact same tokens — per the
- * charts-visual-identity rule, no token reshuffle.
+ * The stage palette: the `--sleep-*` tokens in `globals.css`. Exported so
+ * the night timeline (`sleep/sleep-hypnogram-chart.tsx`) reads the same
+ * table; a stage is one colour on every surface.
  */
 export const STAGE_COLORS: Record<string, string> = {
-  DEEP: "var(--chart-1)", // dracula-purple — deepest, most restorative
-  REM: "var(--chart-3)", // dracula-pink — dream phase
-  CORE: "var(--info)", // dracula-cyan — bulk of sleep
-  ASLEEP: "var(--success)", // dracula-green — legacy iOS 15- unspecified
-  AWAKE: "var(--dracula-yellow)", // dracula-yellow — wake bouts
-  IN_BED: "var(--chart-inbed)", // muted blue-grey — pre-asleep
-  [NAP_KEY]: "var(--dracula-orange)", // daytime sleep, not a night stage
+  DEEP: "var(--sleep-deep)", // the series ink; deepest, most restorative
+  REM: "var(--sleep-rem)", // dream phase
+  CORE: "var(--sleep-core)", // bulk of sleep
+  ASLEEP: "var(--sleep-asleep)", // a source that reports no stages
+  AWAKE: "var(--sleep-awake)", // wake bouts
+  IN_BED: "var(--sleep-inbed)", // before falling asleep
+  [NAP_KEY]: "var(--sleep-nap)", // daytime sleep, not a night stage
 };
 
 /**
@@ -290,6 +289,7 @@ export function compositionTotals(row: CompositionRow | undefined): {
 
 export function SleepStageStackedBar({ breakdown }: SleepStageStackedBarProps) {
   const { t, locale } = useTranslations();
+  const fmt = useFormatters();
   const formatCalendar = useCalendarDate();
   const fmtDay = (date: Date) => formatCalendar(dateOnlyKey(date));
 
@@ -376,18 +376,12 @@ export function SleepStageStackedBar({ breakdown }: SleepStageStackedBarProps) {
       <CardHeader>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 flex-col gap-0.5">
-            {/* The canonical tile header — the title used to be a bare
-                `CardTitle` in a hand-rolled row. The window toggles stay a
-                sibling of the title+subtitle pair rather than riding the
-                header's `right` slot: the subtitle belongs under the title,
-                and the toggles need to drop to their own row below `sm`
-                (the sanctioned inline-action-row shape). */}
+            {/* The canonical tile header. The window toggles stay a sibling
+                of the title rather than riding the header's `right` slot:
+                they drop to their own row below `sm` (the sanctioned
+                inline-action-row shape). No "last 7 nights" line: the
+                selected toggle says the window. */}
             <TileHeader title={t("insights.sleep.compositionTitle")} />
-            <span className="text-muted-foreground text-xs">
-              {t("insights.sleep.compositionSubtitle", {
-                nights: breakdown.nights,
-              })}
-            </span>
           </div>
           {/* The page's other range controls read "7T / 30T"; this one
               printed an English "7d" beside them, hence `daysNLabel`. */}
@@ -456,7 +450,7 @@ export function SleepStageStackedBar({ breakdown }: SleepStageStackedBarProps) {
                     tickFormatter={(v: number) => {
                       // Render the y-axis as hours so 480 min reads as 8h.
                       if (v <= 0) return "0";
-                      return `${Math.round(v / 60)}h`;
+                      return `${Math.round(v / 60)}${axisUnitSuffix("h")}`;
                     }}
                   />
                   {chartDays.openIndex !== undefined ? (
@@ -484,87 +478,75 @@ export function SleepStageStackedBar({ breakdown }: SleepStageStackedBarProps) {
                       // column — main sleep plus naps — the Main sleep / Naps /
                       // Total split issue #611 asked for.
                       const totals = compositionTotals(row);
+                      const rows = payload.flatMap((entry) => {
+                        const stage = String(entry.dataKey ?? "");
+                        const minutes =
+                          typeof entry.value === "number" ? entry.value : 0;
+                        if (minutes === 0) return [];
+                        const isNap = stage === NAP_KEY;
+                        const name = isNap
+                          ? napCount > 1
+                            ? t("insights.sleep.stages.napCount", {
+                                count: String(napCount),
+                              })
+                            : stageLabels[NAP_KEY]
+                          : (stageLabels[stage] ?? stage);
+                        const pct =
+                          totals.nightMinutes > 0
+                            ? Math.round((minutes / totals.nightMinutes) * 100)
+                            : 0;
+                        return [
+                          {
+                            name,
+                            // A nap is no part of the night: no share.
+                            value: isNap
+                              ? formatDurationMinutes(minutes, t)
+                              : `${formatDurationMinutes(minutes, t)}, ${fmt.percent(pct / 100)}`,
+                            color: STAGE_COLORS[stage] ?? "var(--border)",
+                          },
+                        ];
+                      });
                       return (
-                        <div className="bg-popover text-popover-foreground rounded-md border p-2 text-xs shadow-md">
-                          <div className="border-border mb-1 border-b pb-1 font-medium">
-                            {label}
-                          </div>
-                          {payload.map((entry) => {
-                            const stage = String(entry.dataKey ?? "");
-                            const minutes =
-                              typeof entry.value === "number" ? entry.value : 0;
-                            if (minutes === 0) return null;
-                            const isNap = stage === NAP_KEY;
-                            const label = isNap
-                              ? napCount > 1
-                                ? t("insights.sleep.stages.napCount", {
-                                    count: String(napCount),
-                                  })
-                                : stageLabels[NAP_KEY]
-                              : (stageLabels[stage] ?? stage);
-                            const pct =
-                              totals.nightMinutes > 0
-                                ? Math.round(
-                                    (minutes / totals.nightMinutes) * 100,
-                                  )
-                                : 0;
-                            return (
-                              <div
-                                key={stage}
-                                className="flex items-center justify-between gap-3"
-                              >
-                                <span className="flex items-center gap-1.5">
-                                  <span
-                                    aria-hidden="true"
-                                    className="inline-block h-2 w-2 rounded-sm"
-                                    style={{ background: STAGE_COLORS[stage] }}
-                                  />
-                                  {label}
-                                </span>
-                                <span className="text-muted-foreground">
-                                  {/* The nap is not part of the night, so it
-                                    gets no share-of-night percentage. */}
-                                  {isNap
-                                    ? formatDurationMinutes(minutes, t)
-                                    : `${formatDurationMinutes(minutes, t)}, ${pct}%`}
-                                </span>
-                              </div>
-                            );
-                          })}
-                          {totals.nightMinutes > 0 && (
-                            <div className="border-border mt-1 border-t pt-1 font-medium">
-                              <div className="flex items-center justify-between gap-3">
-                                <span>{t("insights.sleep.mainSleep")}</span>
-                                <span>
-                                  {formatDurationMinutes(
-                                    totals.nightMinutes,
-                                    t,
+                        <RichChartTooltip
+                          active
+                          label={typeof label === "string" ? label : ""}
+                          rows={rows}
+                          action={
+                            <>
+                              {totals.nightMinutes > 0 && (
+                                <div className="border-border mt-1.5 border-t pt-1.5 font-medium">
+                                  <div className="flex items-center justify-between gap-3">
+                                    <span>{t("insights.sleep.mainSleep")}</span>
+                                    <span className="tabular-nums">
+                                      {formatDurationMinutes(
+                                        totals.nightMinutes,
+                                        t,
+                                      )}
+                                    </span>
+                                  </div>
+                                  {totals.napMinutes > 0 && (
+                                    <div className="flex items-center justify-between gap-3">
+                                      <span>
+                                        {t("insights.sleep.totalSleep")}
+                                      </span>
+                                      <span className="tabular-nums">
+                                        {formatDurationMinutes(
+                                          totals.dayMinutes,
+                                          t,
+                                        )}
+                                      </span>
+                                    </div>
                                   )}
-                                </span>
-                              </div>
-                              {totals.napMinutes > 0 && (
-                                <div className="flex items-center justify-between gap-3">
-                                  <span>{t("insights.sleep.totalSleep")}</span>
-                                  <span>
-                                    {formatDurationMinutes(
-                                      totals.dayMinutes,
-                                      t,
-                                    )}
-                                  </span>
                                 </div>
                               )}
-                            </div>
-                          )}
-                          {chartDays.tooltipAction(
-                            rowIndex === -1 ? undefined : rowIndex,
-                          )}
-                        </div>
+                              {chartDays.tooltipAction(
+                                rowIndex === -1 ? undefined : rowIndex,
+                              )}
+                            </>
+                          }
+                        />
                       );
                     }}
-                  />
-                  <Legend
-                    wrapperStyle={{ fontSize: 11 }}
-                    formatter={(value: string) => stageLabels[value] ?? value}
                   />
                   {visibleStages.map((stage) => (
                     <Bar
@@ -613,6 +595,16 @@ export function SleepStageStackedBar({ breakdown }: SleepStageStackedBarProps) {
               // margin (16) on the right.
               insetLeft={8 + 60}
               insetRight={16}
+            />
+            {/* Under the day marks, so those stay against the axis they
+                belong to. In stack order, bottom to top. */}
+            <ChartDotLegend
+              items={[...visibleStages, ...(hasNap ? [NAP_KEY] : [])].map(
+                (key) => ({
+                  label: stageLabels[key] ?? key,
+                  color: STAGE_COLORS[key],
+                }),
+              )}
             />
             {chartDays.active ? (
               <ChartDataTable

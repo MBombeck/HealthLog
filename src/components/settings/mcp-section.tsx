@@ -24,11 +24,13 @@ import { showErrorToast } from "@/lib/errors/error-toast";
 
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Badge } from "@/components/ui/badge";
+import { StatusChip } from "@/components/ui/status-chip";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
@@ -63,7 +65,7 @@ interface McpConnectionInfo {
 
 export function McpSection() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <McpEnableCard />
       <McpConnectionsCard />
       <McpTokensCard />
@@ -116,31 +118,23 @@ function McpConnectionsCard() {
         anchor="mcp-connections"
         icon={Link2}
         title={t("settings.mcp.connectionsTitle")}
-        description={t("settings.mcp.connectionsDescription")}
       />
-      <p className="text-sm">{t("settings.mcp.connectionsDetail")}</p>
-
       <div className="space-y-4">
         {isError ? (
           <QueryErrorCard error={error} onRetry={() => refetch()} />
         ) : isLoading ? (
           <Skeleton className="h-24 w-full rounded-lg" />
         ) : list.length === 0 ? (
-          <EmptyState size="compact" title={t("settings.mcp.noConnections")} />
+          <EmptyState variant="plain" title={t("settings.mcp.noConnections")} />
         ) : (
-          <ul className="space-y-2">
+          <ul className="divide-border/70 divide-y">
             {list.map((conn) => (
-              <li
-                key={conn.id}
-                className="bg-muted/30 border-border space-y-2 rounded-lg border p-3"
-              >
+              <li key={conn.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <p className="min-w-0 flex-1 text-sm font-medium break-words">
                     {conn.clientName}
                   </p>
-                  <Badge className="bg-success/15 text-success text-xs">
-                    {t("settings.mcp.connectionConnected")}
-                  </Badge>
+                  <StatusChip tone="active" />
                 </div>
                 <p className="text-muted-foreground text-xs">
                   <span className="font-medium">
@@ -158,7 +152,7 @@ function McpConnectionsCard() {
                 </p>
                 <ConfirmButton
                   label={t("settings.mcp.connectionRevoke")}
-                  className="min-h-11 w-full"
+                  size="sm"
                   title={t("settings.mcp.connectionRevoke")}
                   body={t("settings.mcp.connectionRevokeDescription")}
                   confirmLabel={t("settings.mcp.connectionRevoke")}
@@ -203,17 +197,13 @@ function McpEnableCard() {
       anchor="mcp-enable"
       slot="settings-mcp-state-card"
     >
-      <p className="text-sm">{t("settings.mcp.offKeepsTokens")}</p>
       <div>
-        <p className="text-muted-foreground mb-1 text-xs tracking-wide uppercase">
+        <p className="text-muted-foreground mb-1 text-xs">
           {t("settings.mcp.endpointLabel")}
         </p>
         <code className="bg-muted block rounded p-2 font-mono text-xs break-all">
           {endpoint}
         </code>
-        <p className="text-muted-foreground mt-2 text-xs leading-relaxed">
-          {t("settings.mcp.connectDescription")}
-        </p>
       </div>
     </ModuleStateCard>
   );
@@ -318,26 +308,17 @@ function McpTokensCard() {
         anchor="mcp-tokens"
         icon={Key}
         title={t("settings.mcp.tokensTitle")}
-        description={t("settings.mcp.tokensDescription")}
       />
       <div className="space-y-4">
-        {/* "Shown once" is part of the same statement as the scope note, so
-            it reads inside that paragraph rather than as a line of its own. */}
-        <p className="text-sm leading-relaxed">
-          {t("settings.mcp.tokensDetail")} {t("settings.mcp.scopeNote")}
-        </p>
-
-        <div className="border-border bg-muted/30 space-y-2 rounded-lg border p-3">
+        <SettingRows>
           <SwitchRow
             label={t("settings.mcp.writeScopeToggleLabel")}
+            description={t("settings.mcp.writeScopeNote")}
             checked={allowWrite}
             onCheckedChange={setAllowWrite}
             aria-label={t("settings.mcp.writeScopeToggleLabel")}
           />
-          <p className="text-sm leading-relaxed">
-            {t("settings.mcp.writeScopeNote")}
-          </p>
-        </div>
+        </SettingRows>
 
         <form onSubmit={handleCreate} className="flex items-center gap-2">
           <Input
@@ -351,7 +332,6 @@ function McpTokensCard() {
           <Button
             type="submit"
             variant="outline"
-            className="h-11 sm:h-10"
             disabled={creating || !newName.trim()}
           >
             {creating && (
@@ -377,7 +357,7 @@ function McpTokensCard() {
                 type="button"
                 variant="outline"
                 size="icon"
-                className="min-h-11 min-w-11 shrink-0 sm:h-9 sm:w-9"
+                className="shrink-0"
                 onClick={() => void handleCopyToken()}
                 aria-label={t("settings.tokenCopy")}
               >
@@ -398,24 +378,21 @@ function McpTokensCard() {
         )}
 
         <div>
-          <p className="mb-2 text-sm font-medium">
-            {t("settings.activeTokensTitle")}
-          </p>
           {isError ? (
             <QueryErrorCard error={error} onRetry={() => refetch()} />
           ) : isLoading ? (
             <Skeleton className="h-24 w-full rounded-lg" />
           ) : activeTokens.length === 0 ? (
-            <EmptyState size="compact" title={t("settings.noActiveTokens")} />
+            <EmptyState variant="plain" title={t("settings.noActiveTokens")} />
           ) : (
-            <ul className="space-y-2">
+            <ul className="divide-border/70 divide-y">
               {activeTokens.map((tok) => {
                 const isExpired =
                   tok.expiresAt && new Date(tok.expiresAt) < new Date();
                 return (
                   <li
                     key={tok.id}
-                    className="bg-muted/30 border-border space-y-2 rounded-lg border p-3"
+                    className="space-y-2 py-3 first:pt-0 last:pb-0"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <p className="min-w-0 flex-1 text-sm font-medium break-words">
@@ -453,7 +430,7 @@ function McpTokensCard() {
                     </p>
                     <ConfirmButton
                       label={t("settings.tokenRevokeAction")}
-                      className="min-h-11 w-full"
+                      size="sm"
                       title={t("settings.tokenRevoke")}
                       body={t("settings.tokenRevokeDescription")}
                       confirmLabel={t("settings.tokenRevokeAction")}

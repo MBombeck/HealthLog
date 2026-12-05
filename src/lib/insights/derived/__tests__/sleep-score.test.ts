@@ -188,8 +188,9 @@ describe("reconstructNights", () => {
 
   it("places the midpoint on the main session, not on a nap the same wake day", () => {
     // Overnight 23:00 to 07:00 (480 asleep minutes, midpoint 03:00) and an
-    // afternoon nap 14:00 to 15:00 that wakes on the same day. The night's
-    // totals carry the nap; its place on the clock must not.
+    // afternoon nap 14:00 to 15:00 that wakes on the same day. The day's
+    // total carries the nap; the night's figures and its place on the clock
+    // do not.
     const rows = night("2026-06-02", [
       ["CORE", 60, "00:00"],
       ["CORE", 420, "07:00"],
@@ -197,7 +198,8 @@ describe("reconstructNights", () => {
     ]);
     const nights = reconstructNights(rows);
     expect(nights).toHaveLength(1);
-    expect(nights[0].asleepMinutes).toBe(540);
+    expect(nights[0].asleepMinutes).toBe(480);
+    expect(nights[0].dayAsleepMinutes).toBe(540);
     expect(nights[0].midpoint).toBe(3 * 60);
   });
 
@@ -330,6 +332,47 @@ describe("computeSleepScore", () => {
     }
   });
 
+  it("leaves the score to the night when a nap joins the day, and counts the nap in the day's total", async () => {
+    // Seven nights 23:00 to 07:00; the last wake day adds a WHOOP-style nap
+    // an hour after waking, 08:00 to 09:00, marked as a nap in its ids.
+    const base: ReturnType<typeof srcNight> = [];
+    for (let i = 0; i < 7; i += 1) {
+      const day = new Date(Date.UTC(2026, 4, 27 + i))
+        .toISOString()
+        .slice(0, 10);
+      base.push(
+        ...srcNight(day, "WHOOP", [
+          ["IN_BED", 480, "07:00"],
+          ["CORE", 240, "03:00"],
+          ["DEEP", 120, "05:00"],
+          ["REM", 120, "07:00"],
+        ]).map((r, k) => ({ ...r, externalId: `n${i}:seg:${k}` })),
+      );
+    }
+    const nap = srcNight("2026-06-02", "WHOOP", [
+      ["IN_BED", 60, "09:00"],
+      ["CORE", 40, "08:40"],
+      ["DEEP", 20, "09:00"],
+    ]).map((r, k) => ({ ...r, externalId: `nap1:nap:seg:${k}` }));
+    const opts = { now: new Date("2026-06-02T16:00:00Z") };
+
+    findMany.mockResolvedValue(base);
+    const without = await computeSleepScore("u1", PROFILE, opts);
+    findMany.mockResolvedValue([...base, ...nap]);
+    const withNap = await computeSleepScore("u1", PROFILE, opts);
+
+    expect(without.status).toBe("ok");
+    expect(withNap.status).toBe("ok");
+    if (without.status === "ok" && withNap.status === "ok") {
+      expect(withNap.value.score).toBe(without.value.score);
+      expect(withNap.value.subScores).toEqual(without.value.subScores);
+    }
+    const days = reconstructNights([...base, ...nap]);
+    const last = days.find((n) => n.night === "2026-06-02")!;
+    expect(last.asleepMinutes).toBe(480);
+    expect(last.dayAsleepMinutes).toBe(540);
+  });
+
   it("returns insufficient when no sleep rows exist", async () => {
     findMany.mockResolvedValue([]);
     const result = await computeSleepScore("u1", PROFILE, { now: NOW });
@@ -404,6 +447,65 @@ describe("computeSleepScore", () => {
       expect(result.value.series.at(-1)).toBe(result.value.score);
       expect(result.value.series[1]).toBeLessThan(result.value.series[0]);
     }
+  });
+
+  it("is fresh only for the night that ended this morning", async () => {
+    const rows = [
+      ...night("2026-05-31", [["ASLEEP", 420, "06:00"]]),
+      ...night("2026-06-01", [["ASLEEP", 430, "06:10"]]),
+    ];
+    findMany.mockResolvedValue(rows);
+    const stale = await computeSleepScore("u1", PROFILE, {
+      now: NOW,
+      tz: "UTC",
+    });
+    expect(stale.status === "ok" && stale.value.night).toBe("2026-06-01");
+    expect(stale.status === "ok" && stale.value.fresh).toBe(false);
+    findMany.mockResolvedValue([
+      ...rows,
+      ...night("2026-06-02", [["ASLEEP", 410, "06:05"]]),
+    ]);
+    const fresh = await computeSleepScore("u1", PROFILE, {
+      now: NOW,
+      tz: "UTC",
+    });
+    expect(fresh.status === "ok" && fresh.value.fresh).toBe(true);
+  });
+
+  it("scores last night, not a nap after it", async () => {
+    // One rule for last night (`@/lib/sleep/last-night`): a daytime nap is no
+    // night, so the score stays on the night before it and is not fresh.
+    findMany.mockResolvedValue([
+      ...night("2026-05-31", [["ASLEEP", 420, "06:00"]]),
+      ...night("2026-06-01", [["ASLEEP", 430, "06:10"]]),
+      ...night("2026-06-02", [["ASLEEP", 40, "15:00"]]),
+    ]);
+    const result = await computeSleepScore("u1", PROFILE, {
+      now: new Date("2026-06-02T16:00:00Z"),
+      tz: "UTC",
+    });
+    expect(result.status === "ok" && result.value.night).toBe("2026-06-01");
+    expect(result.status === "ok" && result.value.fresh).toBe(false);
+  });
+
+  it("files a night slept abroad under the wake day of its own zone", async () => {
+    // Woke 08:30 in Tokyo, 23:30 UTC the evening before: the night is the
+    // Tokyo morning's, as the night view and the morning file it.
+    findMany.mockResolvedValue([
+      ...night("2026-05-31", [["ASLEEP", 420, "06:00"]]),
+      {
+        value: 430,
+        measuredAt: new Date("2026-06-01T23:30:00Z"),
+        sleepStage: "ASLEEP" as const,
+        timeZone: "Asia/Tokyo",
+      },
+    ]);
+    const result = await computeSleepScore("u1", PROFILE, {
+      now: NOW,
+      tz: "UTC",
+    });
+    expect(result.status === "ok" && result.value.night).toBe("2026-06-02");
+    expect(result.status === "ok" && result.value.fresh).toBe(true);
   });
 
   it("reweights around composition on a legacy ASLEEP-only night", async () => {

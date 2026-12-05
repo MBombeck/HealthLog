@@ -199,7 +199,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
     prisma.auditLog.count({ where }),
   ]);
 
-  // v1.4.16 (security H2) — `details` is a JSON string
+  // v1.4.16 — `details` is a JSON string
   // column written by `auditLog()` calls across the app. A user-controlled
   // value can land in here (e.g. `auth.login.failed → details.identifier`)
   // and a typo'd "Bearer hlk_..." in a username field would otherwise be

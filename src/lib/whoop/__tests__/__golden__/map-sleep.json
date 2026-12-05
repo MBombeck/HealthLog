@@ -58,6 +58,13 @@
         "fieldTag": "sleep_need"
       },
       {
+        "type": "SLEEP_DEBT",
+        "value": 30,
+        "unit": "minutes",
+        "measuredAt": "2026-03-02T06:30:00.000Z",
+        "fieldTag": "sleep_debt"
+      },
+      {
         "type": "SLEEP_PERFORMANCE",
         "value": 88,
         "unit": "%",
@@ -103,7 +110,7 @@
         "unit": "minutes",
         "measuredAt": "2026-03-02T14:35:00.000Z",
         "fieldTag": "sleep_core",
-        "externalId": "sleep-0002:seg:sleep_core",
+        "externalId": "sleep-0002:nap:seg:sleep_core",
         "sleepStage": "CORE",
         "reconstructed": true
       },
@@ -113,7 +120,7 @@
         "unit": "minutes",
         "measuredAt": "2026-03-02T14:45:00.000Z",
         "fieldTag": "sleep_deep",
-        "externalId": "sleep-0002:seg:sleep_deep",
+        "externalId": "sleep-0002:nap:seg:sleep_deep",
         "sleepStage": "DEEP",
         "reconstructed": true
       },
@@ -122,15 +129,8 @@
         "value": 45,
         "unit": "minutes",
         "measuredAt": "2026-03-02T14:45:00.000Z",
-        "fieldTag": "sleep_in_bed",
+        "fieldTag": "nap:sleep_in_bed",
         "sleepStage": "IN_BED"
-      },
-      {
-        "type": "SLEEP_NEED",
-        "value": 0,
-        "unit": "minutes",
-        "measuredAt": "2026-03-02T14:45:00.000Z",
-        "fieldTag": "sleep_need"
       }
     ]
   },
@@ -194,6 +194,13 @@
         "fieldTag": "sleep_need"
       },
       {
+        "type": "SLEEP_DEBT",
+        "value": 0,
+        "unit": "minutes",
+        "measuredAt": "2026-03-05T06:05:00.000Z",
+        "fieldTag": "sleep_debt"
+      },
+      {
         "type": "SLEEP_PERFORMANCE",
         "value": 0,
         "unit": "%",
@@ -232,6 +239,13 @@
         "unit": "minutes",
         "measuredAt": "2026-03-06T10:45:00.000Z",
         "fieldTag": "sleep_need"
+      },
+      {
+        "type": "SLEEP_DEBT",
+        "value": 60,
+        "unit": "minutes",
+        "measuredAt": "2026-03-06T10:45:00.000Z",
+        "fieldTag": "sleep_debt"
       },
       {
         "type": "SLEEP_CONSISTENCY",

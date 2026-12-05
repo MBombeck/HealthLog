@@ -76,6 +76,13 @@ vi.mock("@/lib/rate-limit", () => ({
 }));
 vi.mock("@/lib/ai/coach/bytes-codec", () => ({
   encryptToBytes: (s: string) => Buffer.from(s),
+  decryptFromBytes: (b: Uint8Array) => Buffer.from(b).toString(),
+}));
+const { enqueueWalletRefresh } = vi.hoisted(() => ({
+  enqueueWalletRefresh: vi.fn(async () => undefined),
+}));
+vi.mock("@/lib/emergency-card/wallet-pass/queues", () => ({
+  enqueueWalletRefresh,
 }));
 vi.mock("@/lib/ai/coach/about-me", () => ({
   getSelfContextForUser: vi.fn(async () => ({
@@ -353,5 +360,35 @@ describe("about-me — optimistic concurrency", () => {
     expect(storedQuestions).toEqual(newerQuestions);
     expect(getPendingQuestionsForUser).toHaveBeenCalledWith("u1");
     expect(responseA.data?.pendingQuestions).toEqual(newerQuestions);
+  });
+});
+
+describe("about-me — the Wallet pass", () => {
+  // The emergency card shows the conditions text; nothing else here.
+  const stored = { conditionsEncrypted: Buffer.from("Asthma") };
+  const revised = { aboutMeRevisedAt: new Date("2026-12-01T10:00:00.000Z") };
+
+  it("asks for one refresh when the conditions text changes", async () => {
+    profile.findUnique.mockResolvedValueOnce(stored);
+    profile.upsert.mockResolvedValue(revised);
+    const res = await put(putReq(undefined, { conditions: "Asthma, COPD" }));
+    expect(res.status).toBe(200);
+    expect(enqueueWalletRefresh).toHaveBeenCalledTimes(1);
+    expect(enqueueWalletRefresh).toHaveBeenCalledWith("u1");
+  });
+
+  it("asks for none when the conditions text is saved unchanged", async () => {
+    profile.findUnique.mockResolvedValueOnce(stored);
+    profile.upsert.mockResolvedValue(revised);
+    const res = await put(putReq(undefined, { conditions: " Asthma " }));
+    expect(res.status).toBe(200);
+    expect(enqueueWalletRefresh).not.toHaveBeenCalled();
+  });
+
+  it("asks for none when the write leaves the conditions alone", async () => {
+    profile.upsert.mockResolvedValue(revised);
+    const res = await put(putReq());
+    expect(res.status).toBe(200);
+    expect(enqueueWalletRefresh).not.toHaveBeenCalled();
   });
 });

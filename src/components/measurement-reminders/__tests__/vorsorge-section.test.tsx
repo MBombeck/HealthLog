@@ -20,6 +20,29 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
 
+// The card menu renders inline, so its items (filing a visit lives there)
+// are in the static markup.
+vi.mock("@/components/ui/dropdown-menu", () => {
+  const Pass = ({ children }: { children?: React.ReactNode }) => (
+    <div>{children}</div>
+  );
+  const Item = ({
+    children,
+    asChild: _asChild,
+    onSelect: _onSelect,
+    ...rest
+  }: Record<string, unknown> & { children?: React.ReactNode }) => (
+    <div {...(rest as object)}>{children}</div>
+  );
+  return {
+    DropdownMenu: Pass,
+    DropdownMenuTrigger: Pass,
+    DropdownMenuContent: Pass,
+    DropdownMenuItem: Item,
+    DropdownMenuSeparator: () => <hr />,
+  };
+});
+
 const remindersMock = vi.fn();
 vi.mock("@/hooks/use-measurement-reminders", () => ({
   useMeasurementReminders: () => remindersMock(),
@@ -111,18 +134,20 @@ describe("<VorsorgeSection> loading + empty", () => {
     remindersMock.mockReturnValue({ data: [], isLoading: false });
     const html = render(<VorsorgeSection />);
     expect(html).toContain('data-slot="empty-state"');
-    expect(html).toContain("border-dashed");
+    expect(html).toContain('data-slot="empty-state-title"');
     expect(html).not.toContain('data-slot="vorsorge-loading"');
   });
 
-  it("links the checkups page to the reminder and screening settings that moved", () => {
+  it("keeps the settings links off the checkups page; the wrench page holds them", () => {
     remindersMock.mockReturnValue({ data: [], isLoading: false });
     const page = render(<VorsorgeSection variant="page" />);
-    expect(page).toContain('href="/settings/notifications#vorsorge-reminders"');
-    expect(page).toContain('href="/settings/anamnesis#screening-hints"');
-    // The embedded settings card is already in Settings and carries no links.
-    const embedded = render(<VorsorgeSection />);
-    expect(embedded).not.toContain('data-slot="vorsorge-settings-links"');
+    // No second row of buttons under the view switch.
+    expect(page).not.toContain('data-slot="context-links"');
+    expect(page).not.toContain(
+      'href="/settings/notifications#vorsorge-reminders"',
+    );
+    // The wrench is the page header's, which the page draws on every tab.
+    expect(page).not.toContain('href="/settings/layout/checkups"');
   });
 
   it("renders reminder cards once data lands", () => {

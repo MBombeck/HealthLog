@@ -153,6 +153,10 @@ function refuse(refusal: BriefingRefusal) {
  * `consent.ai.required`, `ai.provider.none` 422, …) before the cache is read,
  * so stored briefing text is never served and no warm is enqueued.
  *
+ * `?warm=0` reads without asking for a warm: the poll that settles a
+ * regenerate the client stopped waiting for, while its inline generation is
+ * still running on the server.
+ *
  * `userId` is narrowed from the session / Bearer — never a body field.
  */
 export const GET = apiHandler(async (request: NextRequest) => {
@@ -166,6 +170,8 @@ export const GET = apiHandler(async (request: NextRequest) => {
       request,
       userId: user.id,
       userLocale: user.locale ?? null,
+      // `?warm=0`: the settle poll of a regenerate, read only.
+      warm: new URL(request.url).searchParams.get("warm") !== "0",
     }),
   );
 });

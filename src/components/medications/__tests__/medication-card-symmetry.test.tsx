@@ -267,8 +267,8 @@ describe("medication card symmetry — Ramipril vs Mounjaro", () => {
       client,
     );
 
-    // Ramipril → BLOOD_PRESSURE → "Blood Pressure".
-    expect(ramiprilHtml).toContain("Blood Pressure");
+    // Ramipril → BLOOD_PRESSURE → "Blood pressure".
+    expect(ramiprilHtml).toContain("Blood pressure");
     // Mounjaro → HORMONE → "Hormones".  The card must NOT hard-code
     // the treatment-class label into the slot any more.
     expect(mounjaroHtml).toContain("Hormones");
@@ -330,11 +330,13 @@ describe("medication card symmetry — Ramipril vs Mounjaro", () => {
     );
 
     for (const html of [ramiprilHtml, mounjaroHtml]) {
-      // Taken / Skipped — and no third in-row button.  We assert the
-      // primary-actions buttons via icon class names since those
-      // surface on both cards.
-      expect(html).toContain("lucide-check");
-      expect(html).toContain("lucide-skip-forward");
+      // Taken / Skipped through the shared pair, and no third button in it.
+      const pair = html.slice(html.indexOf('data-slot="action-pair"'));
+      expect(pair).toContain('data-slot="medication-intake-skip"');
+      expect(pair).toContain('data-slot="medication-intake-take"');
+      expect(
+        pair.slice(0, pair.indexOf("</div>")).match(/<button/g),
+      ).toHaveLength(2);
     }
     // The Stethoscope glyph is GLP-1-only; SSR doesn't open the
     // Radix Portal so even when wired the menu item is hidden from
@@ -467,7 +469,7 @@ describe("medication card symmetry — Ramipril vs Mounjaro", () => {
 
     for (const html of [ramiprilHtml, mounjaroHtml]) {
       // Identical reserved-height wrapper with identical spacing.
-      expect(html).toContain('class="min-h-[2.75rem] space-y-3.5 text-sm"');
+      expect(html).toContain('class="min-h-[3.375rem] space-y-3.5 text-sm"');
       // The slot's lines paint with the muted token on both cards — the
       // brighter `text-foreground/85` GLP-1 next-line is gone.
       expect(html).not.toContain("text-foreground/85");
@@ -477,7 +479,7 @@ describe("medication card symmetry — Ramipril vs Mounjaro", () => {
       // label-left / value-right row (`flex … justify-between`) so the
       // label and the time read as distinct columns rather than crammed
       // onto one run of text. Two such rows in the slot.
-      const slotStart = html.indexOf("min-h-[2.75rem]");
+      const slotStart = html.indexOf("min-h-[3.375rem]");
       const slot = html.slice(slotStart, slotStart + 1200);
       const rows =
         slot.match(
@@ -580,7 +582,7 @@ describe("medication card symmetry — Ramipril vs Mounjaro", () => {
       // Action row carries the bottom-pin.
       expect(html).toContain("mt-auto");
       // Reserved next/last slot is present on every type (constant height).
-      expect(html).toContain("min-h-[2.75rem] space-y-3.5 text-sm");
+      expect(html).toContain("min-h-[3.375rem] space-y-3.5 text-sm");
     }
 
     // The two cards left without compliance render the skeleton so their

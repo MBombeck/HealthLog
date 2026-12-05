@@ -39,7 +39,7 @@ export default async function SettingsModulePage({ params }: PageProps) {
 
   const locale = await resolveServerLocale();
   const { t } = getServerTranslator(locale);
-  const { titleKey, descriptionKey } = moduleSettingsPageKeys(module);
+  const { titleKey } = moduleSettingsPageKeys(module);
   const headingId = `settings-section-modules-${module}-title`;
 
   return (
@@ -47,7 +47,6 @@ export default async function SettingsModulePage({ params }: PageProps) {
       active="modules"
       heading={{
         title: t(titleKey),
-        subtitle: t(descriptionKey),
         headingId,
         topSlot: (
           <SettingsHubBackLink
@@ -61,7 +60,7 @@ export default async function SettingsModulePage({ params }: PageProps) {
           posture inside somebody else's record, so the gate is asked about
           `layout`, not about the Modules switches. */}
       <RecordSettingsSectionGate section="layout">
-        <section aria-labelledby={headingId} className="space-y-6">
+        <section aria-labelledby={headingId} className="space-y-4">
           <LayoutModuleGate moduleKey={moduleSettingsPageModule(module)}>
             <ModuleSettingsPageBody id={module} />
           </LayoutModuleGate>

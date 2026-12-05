@@ -6,7 +6,7 @@
  * core-domain key (`weight`, `bloodPressure`, `pulse`) or any unknown key
  * is a 422 — so the core measurement engine can never be disabled through
  * this surface (defence-in-depth on top of the gate, which has no key to
- * flip for core domains anyway). v1.18.1 (D3) — `medications` graduated to
+ * flip for core domains anyway). v1.18.1 — `medications` graduated to
  * a toggleable module, so it IS writable here now.
  *
  * `strict()` rejects unknown keys outright rather than silently dropping

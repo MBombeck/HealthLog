@@ -100,6 +100,12 @@ export const medicationKeys = {
   medicationDoseHistory: (medicationId: string, windowDays: number) =>
     ["medications", medicationId, "dose-history", windowDays] as const,
   /**
+   * The open doses of a range of local days, the "Log past doses" preview.
+   * Under the `["medications"]` prefix, so every intake write refreshes it.
+   */
+  medicationBackfillPreview: (medicationId: string, from: string, to: string) =>
+    ["medications", medicationId, "backfill", from, to] as const,
+  /**
    * The same ledger read over one local calendar day (`dayKey` in
    * `timeZone`), for the intake form: the slots that day really has are the
    * only ones it offers. Under the `["medications"]` prefix, so an intake

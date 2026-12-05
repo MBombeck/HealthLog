@@ -1,5 +1,5 @@
 /**
- * v1.29.x (S7) — detach a document from a coach conversation.
+ * v1.29.x — detach a document from a coach conversation.
  *
  * DELETE removes the join row. It writes NO flag: a detached conversation stays
  * FENCED (the sticky-flag invariant — a thread whose history may contain

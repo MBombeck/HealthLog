@@ -3,6 +3,7 @@
 import { Loader2, Plus } from "lucide-react";
 import { useState } from "react";
 
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useTranslations } from "@/lib/i18n/context";
@@ -91,7 +92,7 @@ export function AddMedicationCategoryRow({
             : t("medications.category.custom.saveFailed")}
         </p>
       ) : null}
-      <div className="flex justify-end gap-2">
+      <ActionPair>
         <Button
           type="button"
           variant="outline"
@@ -116,7 +117,7 @@ export function AddMedicationCategoryRow({
           ) : null}
           {t("medications.category.custom.create")}
         </Button>
-      </div>
+      </ActionPair>
     </div>
   );
 }

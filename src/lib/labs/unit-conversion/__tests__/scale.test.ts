@@ -67,6 +67,54 @@ describe("scale families", () => {
   });
 });
 
+describe("blood counts printed another way", () => {
+  const thousandPerMicrolitre = scaleUnitOf("10^3/µL");
+  const millionPerMicrolitre = scaleUnitOf("10^6/µL");
+
+  it("reads a cubic millimetre as a microlitre", () => {
+    for (const unit of [
+      "10^3/mm³",
+      "10^3/mm3",
+      "10^3/mm^3",
+      "10^3/cumm",
+      "10^3/cu mm",
+      "10^3 / cmm",
+      "x10^3/uL",
+      "x10*3/mm3",
+    ]) {
+      expect(scaleUnitOf(unit), unit).toEqual(thousandPerMicrolitre);
+    }
+    expect(scaleUnitOf("10^6/mm³")).toEqual(millionPerMicrolitre);
+  });
+
+  it("reads a multiplier written as an unambiguous word", () => {
+    for (const unit of ["Tsd./µl", "Tsd/ul", "thou/mm3", "Thousand/uL"]) {
+      expect(scaleUnitOf(unit), unit).toEqual(thousandPerMicrolitre);
+    }
+    for (const unit of ["Mio./µl", "Mio/ul", "million/mm³", "Million/uL"]) {
+      expect(scaleUnitOf(unit), unit).toEqual(millionPerMicrolitre);
+    }
+  });
+
+  it("reads a bare count per volume", () => {
+    expect(scaleUnitOf("/nl")).toEqual(scaleUnitOf("10^9/L"));
+    expect(scaleUnitOf("/pl")).toEqual(scaleUnitOf("10^12/L"));
+    expect(scaleUnitOf("/µl")).toEqual({ family: "count", exponent: 6 });
+    expect(scaleUnitOf("/mm³")).toEqual({ family: "count", exponent: 6 });
+  });
+
+  it("does not guess at mil, a thousand in one language and a million in another", () => {
+    expect(scaleUnitOf("mil/mm^3")).toBeNull();
+    expect(scaleUnitOf("mil/uL")).toBeNull();
+    expect(scaleUnitOf("mill/cumm")).toBeNull();
+  });
+
+  it("leaves a unit that only ends like one of these alone", () => {
+    expect(scaleUnitOf("mg/mm3")).toBeNull();
+    expect(scaleUnitOf("thousand")).toBeNull();
+  });
+});
+
 describe("shiftPowerOfTen", () => {
   it("multiplies for a positive power and divides for a negative one", () => {
     expect(shiftPowerOfTen(5, 3)).toBe(5000);

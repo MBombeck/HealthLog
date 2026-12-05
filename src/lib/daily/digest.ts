@@ -11,7 +11,7 @@
  * tested spine.
  *
  * The emitted `DailyDigest` is the single source of truth every later consumer
- * reads: the Today surface (S2), the daily push line (S5), and a future iOS
+ * reads: the Today surface, the daily push line, and a future iOS
  * widget — none recompute, none fork a second digest path.
  *
  * Freshness (§2.4): S1 derives `phase` / `sleepPending` DETERMINISTICALLY from
@@ -24,20 +24,15 @@ import type { DailyBriefing, DailyBriefingSignal } from "@/lib/ai/schema";
 import type { AiCapabilityState } from "@/lib/ai/capabilities/types";
 import type { ArrivalKind } from "@/lib/arrivals/types";
 import { encounterKindLabelKey } from "@/lib/encounters/kind-label";
-import { visitsPath } from "@/lib/encounters/visit-links";
+import { CARE_WIRE_PATH } from "@/lib/encounters/visit-links";
 import type { MedsTodayBlock } from "@/lib/dashboard/meds-today";
 import type { ModuleKey } from "@/lib/modules/registry";
 import type { ServerTranslator } from "@/lib/i18n/server-translator";
-import type {
-  ScoreBasis,
-  ScoreDeltaReason,
-  ScorePillarId,
-} from "@/lib/analytics/score/types";
 import {
   MAX_PRIORITY_ACTIONS,
   isDismissibleKind,
   type PriorityItem,
-  type PriorityItemKind,
+  type HeroItemKind,
 } from "@/lib/daily/priority-item";
 import {
   coachCheckinItemKey,
@@ -48,8 +43,16 @@ import {
   sameTimeBaselineItemKey,
   syncIssueItemKey,
   tensionWindowItemKey,
-  upcomingVisitItemKey,
 } from "@/lib/daily/priority-item-key";
+import { buildUpcomingVisitItems } from "@/lib/daily/upcoming-visit-items";
+import { allClearLine, healthScoreFlag } from "@/lib/daily/in-range-claim";
+import { digestScore, type DailyDigestScore } from "@/lib/daily/digest-score";
+export type { DailyDigestScore };
+import {
+  asksFromDigest,
+  type AskLoadInputs,
+  type DailyAsk,
+} from "@/lib/daily/asks";
 import {
   milestoneCopy,
   milestoneHref,
@@ -65,6 +68,10 @@ import { DAILY_TAKEABLE_AHEAD_MS } from "@/lib/medications/scheduling/dose-windo
 import type { Locale } from "@/lib/i18n/config";
 import type { SteadyRun } from "@/lib/daily/score-steady";
 import {
+  quietSourceItems,
+  type DailyDigestQuietSource,
+} from "@/lib/daily/quiet-source-items";
+import {
   reactionLineForLead,
   withLanguages,
   type DigestTextLanguages,
@@ -76,9 +83,9 @@ import {
   type TodayLead,
   type TodaySignalLine,
   type TodayRestMode,
-  type TodaySleep,
   type TodayVital,
 } from "@/lib/daily/today-overview";
+import type { LastNight } from "@/lib/sleep/last-night";
 
 /** At most three rail items — a glance, never a wall (§2.5, never padded). */
 export const MAX_WORTH_A_LOOK = 3;
@@ -104,7 +111,7 @@ export const COACH_CHECKIN_RESURFACE_DAYS = 14;
 
 /**
  * Closed allowlist of the check-in card's two MUTATING intents (§2.3.2). The
- * generic, id-less `PriorityCard` forwards only a single `intent` string, so
+ * generic, id-less ask card (`today-asks.tsx`) forwards only a single `intent` string, so
  * the target plan id is appended after the ":" — the Today handler recovers it
  * and PATCHes the existing plan-lifecycle route. "Adjust" is navigation (an
  * `href` into the coach), so it carries no plan id and never mutates here.
@@ -122,49 +129,11 @@ function moduleEnabled(map: DigestModuleMap, key: ModuleKey): boolean {
   return map[key] !== false;
 }
 
-export interface DailyDigestScore {
-  value: number;
-  band: string;
-  delta: number | null;
-  /** Additive score identity; omitted by older cached digests. */
-  deltaReason?: ScoreDeltaReason | null;
-  scoreVersion?: number;
-  composition?: ScorePillarId[];
-  /**
-   * v1.35.0 — the resolved "this score is configured" flag, carried
-   * straight from the snapshot's health-score block. Omitted by older
-   * cached digests, like its siblings above.
-   */
-  configured?: boolean;
-  /**
-   * v1.38 — how broad the set behind the number is, carried straight
-   * from the snapshot's health-score block. Since v1.38 a score exists
-   * at one or two areas of health as well as three and is computed the
-   * same way at each, so this block is what tells a narrow score from a
-   * broad one. Omitted by older cached digests, like its siblings above.
-   */
-  scoreBasis?: ScoreBasis;
-  /**
-   * Whole weeks the score has held where it is (same band, within two
-   * points, computed the same way), read off the stored daily scores. Null
-   * when it has not held for two weeks, when the stored record does not
-   * reach today, or when the score moved. Optional so older cached digests
-   * stay valid.
-   */
-  steadyWeeks?: number | null;
-  /**
-   * True when the run reaches back past everything the read covered, so
-   * `steadyWeeks` is a lower bound ("at least"), not the run's start.
-   */
-  steadyAtLeast?: boolean;
-}
-
 /** A broken integration, deterministically derived from `IntegrationStatus`. */
 export interface DailyDigestSyncIssue {
-  /** Integration token (`withings`, `whoop`, …). */
-  integration: string;
-  /** The failure state the row carries (`error_reauth`, `disconnected`, …). */
-  state: string;
+  integration: string; // `withings`, `whoop`, …
+  state: string; // `error_reauth`, `disconnected`, …
+  lastSuccessAt?: string | null; // ISO; null when no sync ever landed
 }
 
 /**
@@ -235,9 +204,8 @@ export interface DailyDigestTensionWindow {
  * band verdict, the two totals and the hour are the server's, and the copy is
  * a deterministic template over them.
  *
- * Null whenever the engine returned its `insufficient` arm — still learning
- * the usual day, no intraday rows today, or the day too young to compare. The
- * rail stays quiet in every one of those cases rather than guessing.
+ * Null on the engine's `insufficient` arm and on its day-total form (no hour
+ * to compare at). The rail stays quiet in those cases rather than guessing.
  */
 export interface DailyDigestSameTime {
   /** The cumulative metric compared (`ACTIVITY_STEPS`). */
@@ -327,7 +295,7 @@ export interface DailyDigestAi {
   reactionLines: AiCapabilityState;
 }
 
-export interface DailyDigestInput {
+export interface DailyDigestInput extends AskLoadInputs {
   now: Date;
   ai: DailyDigestAi;
   /**
@@ -341,7 +309,7 @@ export interface DailyDigestInput {
   todayEndExclusive: Date;
   modules: DigestModuleMap;
   /** Item kinds allowed to appear in the Today hero rail. */
-  enabledHeroItemKinds: readonly PriorityItemKind[];
+  enabledHeroItemKinds: readonly HeroItemKind[];
   score: DailyDigestScore | null;
   /** The cached daily briefing (paragraph + signals-of-day), or null. */
   briefing: DailyBriefing | null;
@@ -353,19 +321,19 @@ export interface DailyDigestInput {
   firstName?: string | null;
   /** `medsToday.nextDueAt` as a local time in the reader's format. */
   nextDoseTimeLabel?: string | null;
-  /** Days since the freshest sleep reading; null when never recorded. */
-  sleepLastSeenDaysAgo: number | null;
+  /** An instant on the reader's clock ("08:00"); absent, an ask has no time. */
+  localTime?: (instant: Date) => string;
   /**
-   * S4 freshness (§E) — whether the event-driven morning refresh has already
-   * run for the user's CURRENT local date. Derived in the IO seam by comparing
-   * `User.morningDigestRefreshedOn` against today's local date (profile tz):
-   * `true` once last night's sleep arrived AND the sleep-dependent generation
-   * was re-run with it. This is the authoritative `final` signal — it flips
-   * immediately on the refresh, before the snapshot cache (which feeds
-   * `sleepLastSeenDaysAgo`) has expired.
+   * Last night as the morning reads it (`resolveLastNight`, through
+   * `lastNightFromSnapshot`): whether it is in, with its duration, and whether
+   * the day still waits for it. The freshness phase, `sleepPending` and the
+   * overview's sleep line all read this, so the digest and the morning cannot
+   * disagree about last night.
    */
-  morningRefreshedToday: boolean;
+  lastNight: Pick<LastNight, "sleep" | "sleepPending">;
   syncIssues: DailyDigestSyncIssue[];
+  /** Sources that have gone quiet (`quiet-source-items.ts`); missing means none. */
+  quietSources?: readonly DailyDigestQuietSource[];
   preventiveDue: DailyDigestPreventiveDue[];
   /**
    * Every booked visit on the local today and within the next two days,
@@ -417,15 +385,10 @@ export interface DailyDigestInput {
    * valid; the builder treats a missing value as "nothing landed today".
    */
   arrivals?: readonly DailyDigestArrival[];
-  /**
-   * The reader's locale, for the overview's count-bearing strings. Optional
-   * so a fixture that predates the overview stays valid (English then).
-   */
+  /** The reader's locale for counted strings; absent means English. */
   locale?: Locale;
   /** Rest Mode, when an illness episode is active (illness module). */
   restMode?: TodayRestMode | null;
-  /** Last night's sleep, when it is in the record (sleep module). */
-  sleepLastNight?: TodaySleep | null;
   /** Each banded vital's standing against its personal range. */
   vitals?: readonly TodayVital[];
   /** Today's place in the cycle (cycle module). */
@@ -480,6 +443,8 @@ export interface DailyDigest {
   line: string;
   /** Bounded 0–3 rail items, never padded. */
   worthALook: PriorityItem[];
+  /** What the start page asks today: 0 to 2 rows (`asks.ts`), often none. */
+  asks: DailyAsk[];
   /**
    * The day's newest arrival while it is still news (< `JUST_IN_WINDOW_MS`
    * old), else null. Drives the hero's calm "just in" chip.
@@ -680,85 +645,9 @@ function buildPreventiveCareItem(
       {
         labelKey: "daily.action.viewCheckups",
         intent: "checkup.view",
-        href: "/checkups", // /checkups kept on the wire for iOS builds before 1.7; switch to /care in 1.50.
+        href: CARE_WIRE_PATH,
       },
     ],
-  };
-}
-
-/**
- * Booked visits as rail lines: one item for everything booked today, and one
- * for the next day that has a visit within the two-day horizon.
- *
- * Today's item stays for the whole local day, also after the visit's start
- * time: the visit's reminder fires at that time, and the rail used to drop the
- * visit at exactly that moment. Several visits on one day share one item and
- * are named together, so a busy day cannot fill the three-item rail with
- * appointments alone.
- *
- * No module gate: a visit is core, like the checkups page it lives on. No
- * action beyond opening the visit either — there is nothing to do about an
- * appointment except keep it, and a "mark done" here would duplicate the
- * visit's own status field with a second place to set it.
- *
- * The action opens where the appointment lives: the visit itself, or the
- * visits list for a day with several. The bare `/checkups` it used to carry
- * sent every tap on an appointment to the preventive-care list the
- * appointment is not on.
- */
-function buildUpcomingVisitItems(
-  visits: readonly DailyDigestUpcomingVisit[],
-  t: Translate,
-): { today: PriorityItem | null; next: PriorityItem | null } {
-  const item = (group: readonly DailyDigestUpcomingVisit[]): PriorityItem => {
-    // Through the key resolver, never `encounters.kind.${kind}`: the enum is
-    // `ROUTINE` and the bundle leaf is `routine`, so the interpolated form put
-    // raw dot notation on a lock screen.
-    const names = group.map(
-      (visit) =>
-        visit.practitionerName ??
-        t(encounterKindLabelKey(visit.kind as EncounterKind)),
-    );
-    const what = Array.from(new Set(names)).join(", ");
-    const offset = group[0].dayOffset;
-    return {
-      kind: "upcoming_visit",
-      itemKey: upcomingVisitItemKey(offset, group[0].id),
-      title: t("daily.item.upcomingVisit.title"),
-      body:
-        offset <= 0
-          ? t("daily.item.upcomingVisit.bodyToday", { what })
-          : offset === 1
-            ? t("daily.item.upcomingVisit.bodyTomorrow", { what })
-            : t("daily.item.upcomingVisit.bodyDayAfterTomorrow", { what }),
-      status: "info",
-      actions: [
-        {
-          // The wire keeps the check-up item's label and intent: the shipped
-          // iOS app routes `checkup.view` and knows no other token for this
-          // item, so a new intent would leave its tap inert. The web card
-          // relabels it from the kind (`actionLabelKey` in
-          // `priority-card.tsx`); the switch to `visit.view` waits for an
-          // app that understands it.
-          labelKey: "daily.action.viewCheckups",
-          intent: "checkup.view",
-          href: visitsPath(group.map((visit) => visit.id)),
-        },
-      ],
-    };
-  };
-
-  const valid = visits.filter(
-    (visit) => !Number.isNaN(new Date(visit.occurredAt).getTime()),
-  );
-  const today = valid.filter((visit) => visit.dayOffset <= 0);
-  const later = valid.filter((visit) => visit.dayOffset > 0);
-  const nextOffset =
-    later.length > 0 ? Math.min(...later.map((v) => v.dayOffset)) : null;
-  const next = later.filter((visit) => visit.dayOffset === nextOffset);
-  return {
-    today: today.length > 0 ? item(today) : null,
-    next: next.length > 0 ? item(next) : null,
   };
 }
 
@@ -952,7 +841,7 @@ function buildCoachCheckinItem(
     ? t("daily.item.coachCheckin.bodyPlan", { plan: plan.planText })
     : t("daily.item.coachCheckin.body");
 
-  // 2026-07-17 UX-flows audit F1-2 — "Adjust" used to be a bare `/coach`
+  // 2026-07-17 UX-flows audit — "Adjust" used to be a bare `/coach`
   // link carrying no plan context: keep/let-go both thread the plan id
   // into their intent, but adjust dropped the user into an empty new chat
   // with no memory of which plan prompted the tap. The coach route's
@@ -1083,7 +972,7 @@ function composeLine(
     if (candidate && !HAS_NUMBER.test(candidate)) return candidate;
   }
   if (score) return t("daily.line.scoreReady");
-  return t("daily.line.allClear");
+  return allClearLine(healthScoreFlag(score), t) ?? t("daily.line.scoreReady");
 }
 
 /**
@@ -1122,26 +1011,16 @@ export function buildDailyDigest(
   input: DailyDigestInput,
   t: Translate,
 ): DailyDigest {
-  // §E freshness lifecycle. The day is `final` once ANY of:
-  //   - sleep is disabled (nothing to wait for);
-  //   - no sleep is expected in the first place (see `sleepExpected` below);
-  //   - the event-driven morning refresh has run for today (authoritative,
-  //     fast — flips the instant the sleep-arrival job stamps the marker);
-  //   - last night's sleep is already visibly in the record (`daysAgo === 0`) —
-  //     the eventual-consistency backstop for when the refresh job never ran
-  //     (no boss worker / keyless self-hoster) but the snapshot has caught up.
-  // Otherwise it stays `provisional`, and `sleepPending` drives the honest
-  // "last night's sleep not yet in" note.
+  // §E freshness lifecycle. The day waits (`provisional`) only while last
+  // night's sleep is pending, by the morning's own rule (`resolveLastNight`):
+  // sleep is on and expected, the sleep-arrival refresh has not stamped
+  // today, and the night of the sleep score is not today's. Everything else
+  // is `final`. A rolling 24-hour window used to decide "in" here, so the
+  // digest called yesterday's night last night until 23 h 59 min after
+  // waking while the morning beside it waited for tonight's.
   const sleepEnabled = moduleEnabled(input.modules, "sleep");
-  const sleepExpected = isSleepExpected(input.sleepLastSeenDaysAgo);
-  const lastNightSleepIn = input.sleepLastSeenDaysAgo === 0;
-  const isFinal =
-    !sleepEnabled ||
-    !sleepExpected ||
-    input.morningRefreshedToday ||
-    lastNightSleepIn;
-  const sleepPending = sleepEnabled && sleepExpected && !isFinal;
-  const phase: DailyDigest["phase"] = isFinal ? "final" : "provisional";
+  const sleepPending = sleepEnabled && input.lastNight.sleepPending;
+  const phase: DailyDigest["phase"] = sleepPending ? "provisional" : "final";
 
   // The briefing is model text: its lead and top signal are served only while
   // the `briefing` capability is available. The IO seam already hides it; this
@@ -1210,6 +1089,7 @@ export function buildDailyDigest(
   const milestone = buildMilestoneItem(input.milestone, input.modules, t);
   if (milestone) worthALook.push(milestone);
   worthALook.push(...buildSyncIssueItems(input.syncIssues, t));
+  worthALook.push(...quietSourceItems(input, t));
   const checkin = buildCoachCheckinItem(
     input.coachPlans,
     input.ai.coach,
@@ -1273,9 +1153,8 @@ export function buildDailyDigest(
     item.actions = item.actions.slice(0, MAX_PRIORITY_ACTIONS);
   }
 
-  // Drop anything the user already dismissed (observational kinds only).
-  // This also runs before the bounded slice so a dismissal makes room for the
-  // next enabled candidate.
+  // Drop what the user dismissed (observational kinds only), before the
+  // bounded slice, so a dismissal makes room for the next candidate.
   const visible =
     input.dismissedItemKeys.size === 0
       ? enabled
@@ -1299,6 +1178,7 @@ export function buildDailyDigest(
       ),
       briefing,
       scoreValue: input.score?.value ?? null,
+      scoreFlag: healthScoreFlag(input.score),
       medsToday: input.medsToday,
       visits: (input.upcomingVisits ?? []).flatMap((visit) =>
         visit.timeLabel === undefined ||
@@ -1317,7 +1197,7 @@ export function buildDailyDigest(
       ),
       rail,
       restMode: input.restMode ?? null,
-      sleep: input.sleepLastNight ?? null,
+      sleep: input.lastNight.sleep,
       vitals: input.vitals ?? [],
       cycle: input.cycle ?? null,
       now: input.now,
@@ -1327,13 +1207,7 @@ export function buildDailyDigest(
     t,
   );
 
-  const score: DailyDigestScore | null = input.score
-    ? {
-        ...input.score,
-        steadyWeeks: input.scoreSteady?.weeks ?? null,
-        steadyAtLeast: input.scoreSteady?.atLeast ?? false,
-      }
-    : null;
+  const score = digestScore(input.score, input.scoreSteady, t);
 
   return {
     generatedAt: input.now.toISOString(),
@@ -1349,6 +1223,7 @@ export function buildDailyDigest(
       : null,
     line: composeLine(overview, topSignal, input.score, t),
     worthALook: rail,
+    asks: asksFromDigest(input, worthALook, t), // own opt-out, own cap
     justIn,
     reactionLine,
     ai: input.ai,

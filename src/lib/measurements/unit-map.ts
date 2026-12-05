@@ -36,7 +36,7 @@ const unitMap: Record<string, string> = {
   WALKING_RUNNING_DISTANCE: "m",
   VO2_MAX: "mL/(kg·min)",
   BODY_TEMPERATURE: "celsius",
-  // ── v1.4.25 W5d Withings full coverage ──
+  // ── v1.4.25 Withings full coverage ──
   FAT_FREE_MASS: "kg",
   FAT_MASS: "kg",
   MUSCLE_MASS: "kg",
@@ -48,7 +48,7 @@ const unitMap: Record<string, string> = {
   // Withings reports visceral fat as a 1–12 rating, not a percent. The
   // string mirrors what Withings prints in Health Mate.
   VISCERAL_FAT: "rating",
-  // ── v1.4.25 W8d Apple Health server-prep ──
+  // ── v1.4.25 Apple Health server-prep ──
   // Sound-pressure level — A-weighted decibels (dBA). HealthKit reports
   // both audio-exposure metrics in dBASPL; we store the unweighted "dBA"
   // label because the A-weighting is implicit (every HealthKit audio
@@ -139,6 +139,8 @@ const unitMap: Record<string, string> = {
   SLEEP_CONSISTENCY: "%",
   // Recommended sleep duration in minutes (WHOOP reports ms; mapper ÷60000).
   SLEEP_NEED: "minutes",
+  // The share of that need a device attributes to sleep debt, in minutes.
+  SLEEP_DEBT: "minutes",
   // Day energy expenditure in kilojoules (WHOOP-native; kept in kJ so the
   // device value round-trips rather than being converted to kcal).
   ENERGY_EXPENDITURE_KJ: "kJ",

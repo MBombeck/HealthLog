@@ -276,6 +276,7 @@ export async function readNightCells(args: {
         value: true,
         measuredAt: true,
         sleepStage: true,
+        externalId: true,
         source: true,
         deviceType: true,
       },

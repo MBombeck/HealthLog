@@ -71,10 +71,8 @@ import {
 } from "@/lib/analytics/sleep-night";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
-import {
-  resolveDashboardLayout,
-  type ComparisonBaseline,
-} from "@/lib/dashboard-layout";
+import { resolveDashboardLayout } from "@/lib/dashboard-layout";
+import { type ComparisonBaseline } from "@/lib/dashboard/chart-overlay-prefs";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { Prisma as PrismaSql } from "@/generated/prisma/client";
 import { dayWeightedRowsSql, windowMeanSql } from "@/lib/measurements/day-mean";
@@ -336,6 +334,7 @@ export async function buildComparisonSnapshotForUser(
                 measuredAt: true,
                 value: true,
                 sleepStage: true,
+                externalId: true,
                 source: true,
                 // Writer-level collapse: two HealthKit apps behind one
                 // source (watch stages vs phone in-bed) must not blend.

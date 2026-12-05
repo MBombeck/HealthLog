@@ -2,6 +2,11 @@
 
 import { History, Loader2 } from "lucide-react";
 
+import { GRANT_CARD_BODY } from "@/components/settings/access/grant-row";
+import {
+  SettingsCardNote,
+  SettingsCardWithNote,
+} from "@/components/settings/_card-note";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -45,61 +50,67 @@ export function RecordActivityCard() {
   const entries = data?.entries ?? [];
 
   return (
-    <SettingsCard data-slot="record-activity-card">
-      <SettingsCardHeader
-        anchor="record-activity"
-        icon={History}
-        title={t("recordSharing.activity.title")}
-        description={t("recordSharing.activity.description")}
-      />
-      <div className="space-y-3">
-        {/* The window, stated. Rendered only once the server has said what it
-            is — a placeholder number here would be exactly the invented value
-            the sentence exists to avoid. */}
-        {data && (
-          <p
-            data-slot="record-activity-retention"
-            className="text-muted-foreground text-xs"
-          >
-            {t("recordSharing.activity.retention", {
-              days: data.retentionDays,
-            })}
-          </p>
-        )}
-        {/* The second completeness claim: the window says how far back this
-            can see, the cap how many rows came back. Rendered only when the
-            ceiling was actually hit. */}
-        <ListCapNotice cap={data?.cap} />
-
-        {isLoading && (
-          <Loader2
-            className="text-muted-foreground size-5 animate-spin motion-reduce:animate-none"
-            aria-label={t("common.loading")}
-          />
-        )}
-        {isError && (
-          <QueryErrorCard
-            error={error}
-            title={t("recordSharing.activity.loadError")}
-            onRetry={() => void refetch()}
-          />
-        )}
-        {!isLoading && !isError && entries.length === 0 && (
-          <EmptyState
-            icon={<History className="size-6" />}
-            title={t("recordSharing.activity.emptyTitle")}
-            description={t("recordSharing.activity.emptyDescription")}
-          />
-        )}
-        {entries.length > 0 && (
-          <ul data-slot="record-activity-list" className="divide-y">
-            {entries.map((entry) => (
-              <ActivityRow key={entry.id} entry={entry} />
-            ))}
-          </ul>
-        )}
-      </div>
-    </SettingsCard>
+    <SettingsCardWithNote>
+      <SettingsCard flush data-slot="record-activity-card">
+        <SettingsCardHeader
+          rows
+          anchor="record-activity"
+          icon={History}
+          title={t("recordSharing.activity.title")}
+        />
+        <div className={GRANT_CARD_BODY}>
+          {isLoading && (
+            <div className="flex min-h-14 items-center px-4 py-2 md:px-6">
+              <Loader2
+                className="text-muted-foreground size-5 animate-spin motion-reduce:animate-none"
+                aria-label={t("common.loading")}
+              />
+            </div>
+          )}
+          {isError && (
+            <div className="p-4 md:px-6">
+              <QueryErrorCard
+                error={error}
+                title={t("recordSharing.activity.loadError")}
+                onRetry={() => void refetch()}
+              />
+            </div>
+          )}
+          {!isLoading && !isError && entries.length === 0 && (
+            <EmptyState
+              variant="plain"
+              className="px-4 md:px-6"
+              title={t("recordSharing.activity.emptyTitle")}
+            />
+          )}
+          {entries.length > 0 && (
+            <ul
+              data-slot="record-activity-list"
+              className="divide-border/70 divide-y"
+            >
+              {entries.map((entry) => (
+                <ActivityRow key={entry.id} entry={entry} />
+              ))}
+            </ul>
+          )}
+          {/* The second completeness claim: the window says how far back
+              this can see, the cap how many rows came back. Rendered only
+              when the ceiling was actually hit. */}
+          <ListCapNotice cap={data?.cap} className="px-4 py-2 md:px-6" />
+        </div>
+      </SettingsCard>
+      {/* The window, stated: older entries are deleted, which the list does
+          not show. Rendered only once the server has said what it is — a
+          placeholder number here would be exactly the invented value the
+          sentence exists to avoid. */}
+      {data && (
+        <SettingsCardNote reason="safety" slot="record-activity-retention">
+          {t("recordSharing.activity.retention", {
+            days: data.retentionDays,
+          })}
+        </SettingsCardNote>
+      )}
+    </SettingsCardWithNote>
   );
 }
 
@@ -117,9 +128,9 @@ function ActivityRow({ entry }: { entry: RecordActivityEntry }) {
   return (
     <li
       data-slot="record-activity-row"
-      className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2"
+      className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 md:px-6"
     >
-      <span className="text-foreground text-sm">
+      <span className="text-foreground text-sm font-medium">
         {entry.accesses === null
           ? recordActivityVerbLine(t, entry.action, who)
           : t("recordSharing.activity.opened", {

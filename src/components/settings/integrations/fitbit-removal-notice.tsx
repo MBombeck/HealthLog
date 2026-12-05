@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { InlineAction } from "@/components/ui/inline-action";
+import { SettingsCard } from "@/components/settings/settings-card";
 import { apiPost } from "@/lib/api/api-fetch";
 import { CONFIRMS_INLINE } from "@/lib/api/mutation-feedback";
 import { showErrorToast } from "@/lib/errors/error-toast";
@@ -18,7 +19,7 @@ import { queryKeys } from "@/lib/query-keys";
  * Fitbit Web API off on 30 October 2026; the note says so, says the imported
  * data stays, and names the two ways to keep Fitbit data coming: the Google
  * Health card on this page and the Health Connect import. The server decides
- * whether it shows (`fitbitRemovalNotice` on the status envelope); dismissing
+ * whether it shows (`fitbitRemovalNotice` on the integrations overview and the status envelope); dismissing
  * it clears the flag for good.
  */
 export function FitbitRemovalNotice() {
@@ -32,9 +33,14 @@ export function FitbitRemovalNotice() {
         "/api/integrations/fitbit-removal-notice/dismiss",
       ),
     onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.integrationsStatus(),
-      }),
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.integrationsStatus(),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.integrationsOverview(),
+        }),
+      ]),
     onError: () => showErrorToast(t("settings.fitbitRemoval.dismissFailed")),
   });
   return (
@@ -55,11 +61,12 @@ export function FitbitRemovalNoticeView({
 }) {
   const { t } = useTranslations();
   return (
-    <section
+    <SettingsCard
+      as="section"
       role="note"
       aria-labelledby="fitbit-removal-notice-title"
       data-testid="fitbit-removal-notice"
-      className="border-border bg-muted/40 text-foreground space-y-2 rounded-lg border px-4 py-3 text-sm"
+      className="gap-2 text-sm md:gap-2"
     >
       <h3 id="fitbit-removal-notice-title" className="font-medium">
         {t("settings.fitbitRemoval.title")}
@@ -68,7 +75,7 @@ export function FitbitRemovalNoticeView({
       <p>{t("settings.fitbitRemoval.ways")}</p>
       {/* No row gap: each action already carries the 44 px touch floor, so a
           gap on top stacked them far apart once they wrapped on a phone. */}
-      <div className="flex flex-wrap items-center gap-x-4 pt-1">
+      <div className="flex flex-wrap items-center gap-x-4">
         <InlineAction asChild size="sm">
           <a href="#google-health" data-testid="fitbit-removal-to-google">
             {t("settings.fitbitRemoval.toGoogleHealth")}
@@ -88,7 +95,7 @@ export function FitbitRemovalNoticeView({
           type="button"
           size="sm"
           variant="ghost"
-          className="ml-auto min-h-11 sm:min-h-9"
+          className="ml-auto"
           disabled={dismissing}
           onClick={onDismiss}
           data-testid="fitbit-removal-dismiss"
@@ -96,6 +103,6 @@ export function FitbitRemovalNoticeView({
           {t("settings.fitbitRemoval.dismiss")}
         </Button>
       </div>
-    </section>
+    </SettingsCard>
   );
 }

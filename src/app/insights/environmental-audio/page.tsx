@@ -21,7 +21,6 @@ export default function InsightsLaermbelastungPage() {
       chartKey="audioExposureEnv"
       i18nPrefix="insights.audioExposureEnv"
       explainerMetric="environmentalAudio"
-      color="var(--chart-3)"
       unit="dBA"
       yAxisUnit="dBA"
       emptyStateIcon={<Volume2 className="size-6" />}

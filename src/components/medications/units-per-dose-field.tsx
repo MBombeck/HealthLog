@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,15 @@ import {
   parseUnitsPerDoseInput,
 } from "@/lib/medications/units-per-dose";
 import { useTranslations } from "@/lib/i18n/context";
+
+/** The columns Other spans: the rest of the last row, or a row of its own. */
+function otherSpan(columns: number): number {
+  return columns - (UNITS_PER_DOSE_OPTIONS.length % columns);
+}
+const OTHER_SPAN = {
+  "--other-span": otherSpan(4),
+  "--other-span-sm": otherSpan(6),
+} as CSSProperties;
 
 /**
  * Units per dose: the curated buttons (¼ ⅓ ½ ⅔ ¾ 1 2 3 4) plus an "Other"
@@ -66,10 +75,14 @@ export function UnitsPerDoseField({
 
   return (
     <div className="space-y-2" data-slot={dataSlot}>
+      {/* Even rows: four buttons a row on a phone, six from `sm`, and Other
+          fills what is left of the last row, so the buttons never end in a
+          one-button line. A leading "inherit" choice has a row of its own. */}
       <div
         role="group"
         aria-labelledby={labelId}
-        className="flex flex-wrap gap-1.5"
+        className="grid grid-cols-4 gap-1.5 sm:grid-cols-6"
+        style={OTHER_SPAN}
       >
         {inherit && (
           <Button
@@ -77,7 +90,7 @@ export function UnitsPerDoseField({
             size="sm"
             variant={!otherOpen && value === "" ? "default" : "outline"}
             aria-pressed={!otherOpen && value === ""}
-            className="min-w-10"
+            className="col-span-full"
             onClick={() => choose("")}
           >
             {inherit.label}
@@ -92,7 +105,7 @@ export function UnitsPerDoseField({
               size="sm"
               variant={selected ? "default" : "outline"}
               aria-pressed={selected}
-              className="min-w-10 tabular-nums"
+              className="tabular-nums"
               onClick={() => choose(opt.raw)}
             >
               {opt.label}
@@ -106,6 +119,7 @@ export function UnitsPerDoseField({
           aria-pressed={otherOpen}
           aria-controls={inputId}
           data-slot={`${dataSlot}-other`}
+          className="col-span-(--other-span) sm:col-span-(--other-span-sm)"
           onClick={openOther}
         >
           {t("medications.unitsPerDoseField.other")}

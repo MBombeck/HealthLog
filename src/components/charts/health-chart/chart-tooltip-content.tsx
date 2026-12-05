@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 
 import type { useFormatters } from "@/lib/i18n/context";
-import type { ComparisonBaseline } from "@/lib/dashboard-layout";
+import type { ComparisonBaseline } from "@/lib/dashboard/chart-overlay-prefs";
 import { usesHourlyMeanDay } from "@/lib/measurements/day-statistic";
 import { pointPeriodLabel, READINGS_KEY } from "@/lib/charts/range-grain";
 
@@ -136,7 +136,7 @@ export function makeTooltipContent({
             })
           : (item.name ?? dataKey),
         value: `${formatValue(item.value)}${unitSuffix}`,
-        color: item.color ?? "var(--dracula-purple)",
+        color: item.color ?? "var(--chart-1)",
         delta,
       });
       if (
@@ -147,7 +147,7 @@ export function makeTooltipContent({
         rows.push({
           name: `${item.name ?? dataKey} · ${t("comparison.tooltipPrior")}`,
           value: `${formatValue(compareValue)}${unitSuffix}`,
-          color: item.color ?? "var(--dracula-purple)",
+          color: item.color ?? "var(--chart-1)",
         });
       }
     }

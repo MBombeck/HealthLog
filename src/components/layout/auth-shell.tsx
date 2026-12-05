@@ -35,6 +35,7 @@ import { CommandPaletteMount } from "@/components/command-palette/command-palett
 import { DemoBanner } from "./demo-banner";
 import { OfflineBanner } from "./offline-banner";
 import { SharedRecordBanner } from "./shared-record-banner";
+import { MfaEnrollmentBanner } from "./mfa-enrollment-banner";
 import { ShellStripOutlet } from "./shell-dock";
 import { ShellSidePanelOutlet } from "./shell-side-panel";
 import { SharedRecordUnavailable } from "./shared-record-unavailable";
@@ -43,7 +44,7 @@ import {
   switchedOffModule,
 } from "@/components/layout/module-page-gate";
 import { cn } from "@/lib/utils";
-import { isFullBleedPage } from "./full-bleed";
+import { isFullBleedPage, pageWidth } from "./full-bleed";
 import { useDocumentScrollMode } from "./document-scroll-mode";
 import {
   MAIN_CONTENT_WRAPPER_CLASS,
@@ -266,7 +267,7 @@ export function AuthShell({
     moduleOff: switchedOffModule(pathname, user?.modules) !== undefined,
   });
   // The whole setup flow, not only its front door: every screen lives under
-  // `/onboarding/<step>` (v1.39 C2), and an exact match here put the
+  // `/onboarding/<step>`, and an exact match here put the
   // questions inside the full app chrome, sidebar and all.
   const isOnboardingPage = isOnboardingPathname(pathname);
   const showUnlockNotifier = isAuthenticated && !isPublicPage && !!user?.id;
@@ -425,9 +426,9 @@ export function AuthShell({
         ) : null}
         <div className="shell-safe-area flex min-h-dvh flex-col">
           <MaintainershipBanner />
-          <div className="flex flex-1 items-center justify-center px-4 py-8">
-            {children}
-          </div>
+          {/* The setup frame is the whole page: one column with its own
+              gutters, its action row held at the bottom on a phone. */}
+          <div className="flex flex-1 flex-col">{children}</div>
         </div>
       </>
     );
@@ -522,11 +523,11 @@ export function AuthShell({
             seeing first. Renders nothing when the session is in its own
             account, which is every session that has never used sharing. */}
         <SharedRecordBanner />
-        {/* Demo instances surface a persistent "changes are not
-            saved" strip — the proxy blocks every mutation, and
-            without the banner that block only surfaced as a raw API
-            error after the user already filled in a form. */}
+        {/* Demo instances surface a persistent "changes are not saved"
+            strip: the proxy blocks every mutation, and without the banner
+            that only surfaced as a raw API error after a form was filled. */}
         {demoMode ? <DemoBanner /> : null}
+        <MfaEnrollmentBanner />
         <MaintainershipBanner />
         <div className="shell-desktop:flex-row flex min-h-0 flex-1 flex-col">
           <SidebarNav />
@@ -571,33 +572,13 @@ export function AuthShell({
                 fullBleed ? "flex flex-col" : "[scrollbar-gutter:stable]",
               )}
             >
-              {/*
-              v1.4.33 — container normalised on `max-w-screen-xl`
-              (1280 px) so dashboard / settings / admin all hit the
-              same content frame. Pre-v1.4.33 the dashboard
-              shell capped at `max-w-[76.8rem]` (1228 px) while the
-              settings/admin shells used `max-w-screen-xl`, producing a
-              52 px lateral wobble on every route switch.
-
-              The bottom padding clears the floating Coach button in
-              either shell (`MAIN_CONTENT_WRAPPER_CLASS`,
-              `--floating-action-clearance` in globals.css).
-            */}
-              <div
-                data-slot="main-content-wrapper"
-                data-full-bleed={fullBleed ? "true" : undefined}
-                className={
-                  fullBleed
-                    ? "flex min-h-0 flex-1 flex-col"
-                    : MAIN_CONTENT_WRAPPER_CLASS
-                }
-              >
+              <MainContentFrame fullBleed={fullBleed} pathname={pathname}>
                 {outsideSharedRecord ? (
                   <SharedRecordUnavailable />
                 ) : (
                   <ModulePageGate>{children}</ModulePageGate>
                 )}
-              </div>
+              </MainContentFrame>
             </main>
           </div>
           {/* A page's side panel (the Coach's docked conversations) is a
@@ -658,5 +639,40 @@ export function AuthShell({
           code loads on first use. */}
       <CommandPaletteMount />
     </CoachLaunchProvider>
+  );
+}
+
+/**
+ * The content frame inside `<main>`.
+ *
+ * Every page shares one `max-w-screen-xl` (1280 px) frame, so dashboard,
+ * settings and admin hold the same content width and a route switch does not
+ * shift the content sideways. A wide page (`pageWidth`) grows past it on large
+ * windows.
+ *
+ * The bottom padding clears the floating Coach button in either shell
+ * (`MAIN_CONTENT_WRAPPER_CLASS`, `--floating-action-clearance` in
+ * globals.css). A full-bleed page drops the frame and its padding.
+ */
+function MainContentFrame({
+  fullBleed,
+  pathname,
+  children,
+}: {
+  fullBleed: boolean;
+  pathname: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      data-slot="main-content-wrapper"
+      data-full-bleed={fullBleed ? "true" : undefined}
+      data-page-width={fullBleed ? undefined : pageWidth(pathname)}
+      className={
+        fullBleed ? "flex min-h-0 flex-1 flex-col" : MAIN_CONTENT_WRAPPER_CLASS
+      }
+    >
+      {children}
+    </div>
   );
 }

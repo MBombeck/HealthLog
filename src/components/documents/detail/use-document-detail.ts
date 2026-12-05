@@ -7,7 +7,10 @@ import { toast } from "sonner";
 import { useIllnessEpisodes } from "@/components/illness/use-illness";
 import { useAuth } from "@/hooks/use-auth";
 import { useFencedObjectUrl } from "@/hooks/use-fenced-object-url";
-import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
+import {
+  useRecordCapabilities,
+  holdsOwnerRights,
+} from "@/hooks/use-record-capabilities";
 import {
   apiDelete,
   ApiError,
@@ -102,17 +105,23 @@ export function useDocumentDetail({
       (fact) => fact.factType === "OBSERVATION" && fact.status === "APPROVED",
     ).length ?? 0;
   const { user } = useAuth();
-  const { canManageDomain, inSharedRecord } = useRecordCapabilities();
+  const caps = useRecordCapabilities();
+  const { canManageDomain } = caps;
   // Filing, deleting, the AI actions and the staged-facts review: the
   // owner's, and a managed profile's guardian's (#1403), whose AI work runs
   // under the profile's own capability.
   const canManageDocuments = canManageDomain("documents");
-  // What stays with an owner who signs in, a guardian's grant included:
-  // share links and the owner's own automatic-reading preference.
-  const ownsVault = canManageDocuments && !inSharedRecord;
+  // Share links and the automatic-reading preference: the owner's, and since
+  // both routes take the owner rule (#1615), a managed profile's guardian's.
+  const ownsVault = canManageDocuments && holdsOwnerRights(caps);
   const labsModuleEnabled = user?.modules?.labs !== false;
 
-  const episodes = useIllnessEpisodes(true);
+  // The condition picker's options: only for someone who may file the
+  // document, and only while the illness module is on.
+  const episodes = useIllnessEpisodes(
+    true,
+    canManageDocuments && user?.modules?.illness !== false,
+  );
 
   const [mutationError, setMutationError] = useState<string | null>(null);
   /** Bumped on a failed write; remounts the link block onto server state. */
@@ -158,15 +167,6 @@ export function useDocumentDetail({
     const current = doc.title ?? "";
     if (next === current) return;
     patch.mutate({ title: next === "" ? null : next });
-  };
-
-  const toggleEpisode = (episodeId: string) => {
-    if (!doc) return;
-    const current = doc.conditionLinks.map((l) => l.episodeId);
-    const next = current.includes(episodeId)
-      ? current.filter((id) => id !== episodeId)
-      : [...current, episodeId];
-    patch.mutate({ episodeIds: next });
   };
 
   /**
@@ -231,7 +231,6 @@ export function useDocumentDetail({
     patch,
     remove,
     commitTitle,
-    toggleEpisode,
     setSuggestedEncounter,
     title,
     sourceSystemName,

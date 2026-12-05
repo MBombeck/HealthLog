@@ -49,8 +49,6 @@ export interface DeviceScoreTileProps {
   title: string;
   /** Leading glyph. */
   icon: ComponentType<{ className?: string }>;
-  /** Single chart-line colour. Never used for card chrome. */
-  color: string;
   /** Unit suffix on the readout + chart (e.g. "%", "bpm", "kJ", "score"). */
   unit?: string;
   /** Optional decimal precision for the readout. Defaults to 0. */
@@ -68,7 +66,6 @@ export function DeviceScoreTile({
   summary,
   title,
   icon: Icon,
-  color,
   unit,
   fractionDigits = 0,
   learningThreshold = 3,
@@ -145,11 +142,13 @@ export function DeviceScoreTile({
           />
         ) : (
           <>
-            <div className="h-[120px] [--chart-height:96px]">
+            {/* The card's header names the metric; the chart draws no
+                second title and no frame of its own. */}
+            <div className="h-24 [--chart-height:96px]">
               <HealthChartDynamicMini
+                embedded
                 types={[type]}
                 title={title}
-                colors={[color]}
                 unit={resolvedUnit ?? ""}
                 mini
                 valueScale={transform ? transform.factor : undefined}
@@ -181,8 +180,6 @@ export interface ConnectedDeviceScoreTileProps extends Omit<
   sectionTitle?: string;
   /** Optional Lucide glyph for the section heading. */
   sectionIcon?: ComponentType<{ className?: string }>;
-  /** Optional section subtitle pinned to the heading's right edge. */
-  sectionSubtitle?: string;
 }
 
 /**
@@ -198,7 +195,6 @@ export function ConnectedDeviceScoreTile({
   type,
   sectionTitle,
   sectionIcon,
-  sectionSubtitle,
   ...tileProps
 }: ConnectedDeviceScoreTileProps) {
   const { data } = useInsightsAnalytics("SLEEP_DURATION");
@@ -216,15 +212,7 @@ export function ConnectedDeviceScoreTile({
       data-metric={type}
       className="space-y-3"
     >
-      <SectionHeading
-        icon={sectionIcon}
-        title={sectionTitle}
-        action={
-          sectionSubtitle ? (
-            <p className="text-muted-foreground text-xs">{sectionSubtitle}</p>
-          ) : undefined
-        }
-      />
+      <SectionHeading icon={sectionIcon} title={sectionTitle} />
       {tile}
     </section>
   );

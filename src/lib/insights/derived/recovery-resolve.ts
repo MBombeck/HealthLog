@@ -38,10 +38,17 @@
  * touched — the shift is a pure read-time alignment, so no ingest change and no
  * backfill are needed and two genuinely different nights stay separate.
  */
-import type { MeasurementSource } from "@/generated/prisma/client";
+import type {
+  MeasurementSource,
+  PrismaClient,
+} from "@/generated/prisma/client";
 import { resolveUserTimezone } from "@/lib/measurements/consolidation-base";
-import { DEFAULT_SOURCE_PRIORITY } from "@/lib/validations/source-priority";
+import {
+  getSourceLadder,
+  parseSourcePriority,
+} from "@/lib/validations/source-priority";
 import { userDayKey } from "@/lib/tz/format";
+import { isProxyRecovery } from "@/lib/scores/registry";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -53,19 +60,25 @@ export interface RecoveryRow {
 }
 
 /**
- * The per-source preference for `RECOVERY_SCORE`: a native device row outranks
- * the COMPUTED proxy for the same day. Authority is read straight off
- * `DEFAULT_SOURCE_PRIORITY.recovery` (`WHOOP > OURA > POLAR > COMPUTED`) — that
- * ordered ladder is the single source of truth, so adding a recovery source
- * updates only the priority list and this resolver inherits the new rank for
- * free. WHOOP's all-night strap leads, then the Oura ring readiness and the
- * Polar Nightly Recharge band, then the computed proxy as the fallback for
- * users without a wearable. A source not on the ladder falls below all of them.
+ * The person's recovery ladder, best first: the `recovery` order of their
+ * stored `sourcePriorityJson` (the settings' order), the default ladder
+ * (`WHOOP > OURA > POLAR > COMPUTED`) when they set none. Every recovery
+ * read resolves by it, as the SQL rank of the charts does
+ * (`buildSourceRankCase`), so the ring and the chart never pick two sources
+ * for one night.
  */
-const RECOVERY_LADDER = DEFAULT_SOURCE_PRIORITY.recovery;
+export type RecoveryLadder = readonly MeasurementSource[];
 
-function rankOf(source: MeasurementSource): number {
-  const idx = RECOVERY_LADDER.indexOf(source);
+export function recoveryLadder(priorityJson: unknown): RecoveryLadder {
+  return getSourceLadder(parseSourcePriority(priorityJson), "recovery");
+}
+
+/** A source's place on `ladder`; one off it falls below all of them. */
+export function recoveryRank(
+  ladder: RecoveryLadder,
+  source: MeasurementSource | string,
+): number {
+  const idx = ladder.indexOf(source as MeasurementSource);
   return idx === -1 ? Number.MAX_SAFE_INTEGER : idx;
 }
 
@@ -96,14 +109,16 @@ export function wakeDayKeyOf(
   source: MeasurementSource,
   tz: string,
 ): string {
-  const anchor = source === "COMPUTED" ? new Date(d.getTime() + MS_PER_DAY) : d;
+  const anchor = isProxyRecovery({ source })
+    ? new Date(d.getTime() + MS_PER_DAY)
+    : d;
   return userDayKey(anchor, tz);
 }
 
 /**
  * Collapse a mixed-source `RECOVERY_SCORE` set to ONE canonical row per
- * physiological NIGHT: the WHOOP-native row wins when present, else the
- * COMPUTED proxy. Within a source the latest `measuredAt` wins (a same-night
+ * physiological NIGHT: the source highest on the person's `ladder`
+ * ({@link recoveryLadder}) wins. Within a source the latest `measuredAt` wins (a same-night
  * re-score). Rows are bucketed by their local WAKE-day (the COMPUTED proxy's
  * day-that-ended stamp is shifted forward one day to meet WHOOP's wake-morning
  * stamp) so a single night never splits into two competing days. Returns the
@@ -117,8 +132,10 @@ export function wakeDayKeyOf(
  */
 export function resolveCanonicalRecovery(
   rows: RecoveryRow[],
-  timezone?: string | null,
+  timezone: string | null | undefined,
+  ladder: RecoveryLadder,
 ): RecoveryRow[] {
+  const rankOf = (source: MeasurementSource) => recoveryRank(ladder, source);
   const tz = resolveUserTimezone(timezone ?? null);
   const byDay = new Map<string, RecoveryRow>();
   for (const row of rows) {
@@ -138,6 +155,66 @@ export function resolveCanonicalRecovery(
   }
   return [...byDay.values()].sort(
     (a, b) => b.measuredAt.getTime() - a.measuredAt.getTime(),
+  );
+}
+
+/**
+ * 1.50 — the one proxy rule, `isProxyRecovery`: a `COMPUTED` recovery row is
+ * HealthLog's own readiness blend, every other source a device's own score.
+ * It lives in the score register (`@/lib/scores/registry`, importable from
+ * client code) and is re-exported here beside the resolver it qualifies.
+ * Every reader that decides between proxy and device asks it: the Coach
+ * snapshot, the daily briefing, the dashboard score rings and the doctor
+ * report.
+ */
+export { isProxyRecovery };
+
+/**
+ * The trailing window a "which recovery is current" read covers: the
+ * wellness reader's own default, so the answer is about the same row the
+ * `RECOVERY_SCORE` value was read from.
+ */
+export const RECOVERY_CURRENT_WINDOW_DAYS = 14;
+
+/**
+ * The canonical recovery row the `RECOVERY_SCORE` value currently rests on:
+ * the same bounded read and the same per-night resolution as the wellness
+ * reader, newest night first. Null when no recovery row sits in the window.
+ * The caller passes its client; this module keeps no `@/lib/db` import so the
+ * pure resolvers above stay importable anywhere. The person's recovery
+ * ladder is read from the user row, and the zone too when the caller does
+ * not pass one.
+ */
+export async function readCurrentCanonicalRecovery(
+  db: Pick<PrismaClient, "measurement" | "user">,
+  userId: string,
+  now: Date,
+  timezone?: string | null,
+): Promise<RecoveryRow | null> {
+  const cutoff = new Date(
+    now.getTime() - RECOVERY_CURRENT_WINDOW_DAYS * MS_PER_DAY,
+  );
+  const rows = await db.measurement.findMany({
+    where: {
+      userId,
+      type: "RECOVERY_SCORE",
+      deletedAt: null,
+      measuredAt: { gte: cutoff, lte: now },
+    },
+    select: { value: true, measuredAt: true, source: true },
+    orderBy: { measuredAt: "desc" },
+  });
+  if (rows.length === 0) return null;
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { timezone: true, sourcePriorityJson: true },
+  });
+  return (
+    resolveCanonicalRecovery(
+      rows,
+      timezone ?? user?.timezone ?? null,
+      recoveryLadder(user?.sourcePriorityJson ?? null),
+    )[0] ?? null
   );
 }
 
@@ -172,9 +249,11 @@ const MATERIAL_RECOVERY_DIVERGENCE = 7;
 
 export function describeRecoveryDivergence(
   rows: RecoveryRow[],
-  timezone?: string | null,
+  timezone: string | null | undefined,
+  ladder: RecoveryLadder,
   opts?: { materialThreshold?: number },
 ): RecoveryDivergence | null {
+  const rankOf = (source: MeasurementSource) => recoveryRank(ladder, source);
   const tz = resolveUserTimezone(timezone ?? null);
   const threshold = opts?.materialThreshold ?? MATERIAL_RECOVERY_DIVERGENCE;
 
@@ -228,6 +307,6 @@ export function describeRecoveryDivergence(
     alternativeSource: best.alternative.source,
     alternativeValue: Math.round(best.alternative.value),
     divergence,
-    chosenIsDirect: best.chosen.source !== "COMPUTED",
+    chosenIsDirect: !isProxyRecovery(best.chosen),
   };
 }

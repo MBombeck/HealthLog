@@ -92,7 +92,10 @@ const BUDGET = {
   // (`loadUserSourcePriority`): every reader shares one pending read, where
   // before each read on its own and Prisma batched whichever landed in the
   // same tick, so the count followed the scheduling.
-  dashboardSummary: 37,
+  // 37 → 38: the sleep card reads a device's own sleep debt
+  // (`loadNativeSleepDebt`, one bounded read of the two once-a-night types)
+  // so the summary shows the figure the sleep page shows.
+  dashboardSummary: 38,
   // 101 → 89 (1.49.0): the summaries slice reads the source ladder and the
   // zone once instead of four and two times, and the year-ago baseline of
   // every type in one statement instead of one per type.
@@ -114,10 +117,43 @@ const BUDGET = {
   // and their two score readers sent two to four probes on the same fixture,
   // and a run that sent four failed at 134. The readers of the user's source
   // order now meet in one batched read instead of two.
-  // 131 → 128: one read of the source order per GET request (see the
+  // 131 → 132 (1.50.0): the rail names a source that has gone quiet, so it
+  // reads the stall stamps (`loadQuietSources`). Both stamp tables, the
+  // integration watches and the iPhones, come back in one statement; a
+  // connection's health is read only when one is stamped, never on this
+  // fixture.
+  // 132 → 133 (1.50.0): a readiness left with too few fresh inputs reads
+  // the stored day before today ("last N on D") instead of answering
+  // nothing, one statement, on this fixture through the snapshot's ring.
+  // 133 → 130: one read of the source order per GET request (see the
   // summary); the digest sent it in up to five statements and flickered
   // between 131 and 132.
-  dailyDigest: 128,
+  // 130 → 131: last night is read once per user and day (`readLastNight`),
+  // shared with the morning, instead of peeking into the morning's cell.
+  // 131 → 133: the start page's asks read the asks set aside today (one
+  // indexed prefix read of the dismiss ledger) and whether a dose snooze
+  // runs (a bare count; the full snooze read only when one does).
+  dailyDigest: 133,
+  // The morning read (1.50.0): the snapshot (its own cell, rebuilt here, 88
+  // of them), the coincident engine, readiness and the sleep score in one day
+  // cell, the floor ledger, the quiet-source stamps and the day's first
+  // visit. A fixed number, whatever the data. Readiness and the sleep score
+  // run side by side and each asks for the source order; whether the second
+  // joins the first one's read in flight is timing (123 locally, 124 on the
+  // CI runner), so the budget holds the higher count.
+  // 124 → 126 (1.50.0): the floor window is read on every request, not
+  // only after a confirmed floor (the cuff readings, and glucose as its two
+  // extremes), so a single reading past a floor keeps the sentence from
+  // calling the day in range.
+  // 126 → 127 (1.50.0): readiness with too few fresh inputs reads its stored
+  // day before today, one statement (126 locally, the runner's extra
+  // source-order read on top).
+  // 127 → 122: one read of the source order per GET request (see the
+  // summary); readiness and the sleep score share it, so the in-flight
+  // timing between them no longer moves the count.
+  // 122 → 123: last night is read once per user and day (`readLastNight`),
+  // shared with the digest, instead of taken from the snapshot's newest row.
+  dailyMorning: 123,
   // The target cards; their seven-day means come from the slice when a
   // fresh one is cached, here (evicted) from the slice's window aggregate.
   // 22 → 23, health status 59 → 60 (1.49.0): both grade weight and BMI, and
@@ -126,10 +162,21 @@ const BUDGET = {
   // a GET request shares that read (`loadPregnancyFields`), which is what
   // keeps the summary and the snapshot, with several such readers, at their
   // old counts. The series reads it only for a weight chart.
+  // The second-factor policy is decided on every request of an account
+  // without TOTP. It reads the operator row and, for a covered account, its
+  // factor presence, and holds both for a minute in the process (dropped on
+  // any write of either), so a warm route pays nothing for it.
   insightsTargets: 23,
-  series30: 6,
-  series365: 5,
-  series3650: 5,
+  // 6/5/5 → 5/4/4 (1.50.0): the source ladder comes with the record's
+  // profile read instead of a read of its own.
+  series30: 5,
+  series365: 4,
+  series3650: 4,
+  // `?kinds=` (1.50.0): eight series in one request. The account lookups,
+  // the dense-window count and the pregnancy state are read once for all
+  // kinds; what grows with the kinds is the one read each kind needs.
+  // Eight single requests send far more (asserted below against their sum).
+  seriesKinds8: 14,
   dayView: 47,
   // 60 → 59: one coverage probe per GET request (see the digest).
   // 59 → 51: one read of the source order per GET request (see the summary).
@@ -138,13 +185,30 @@ const BUDGET = {
   batchIngest500: 28,
   // The Apple Health card and the phone's sync read (1.49.0). The newest and
   // the oldest reading of each type are two index probes per type in ONE
-  // statement, so `oldestSeenAt` costs no statement of its own.
-  integrationsHealthkit: 17,
+  // statement, so `oldestSeenAt` costs no statement of its own. One more for
+  // the account's quiet iPhones (`quietDevices`), an indexed read of its own
+  // devices.
+  integrationsHealthkit: 18,
   // The navigation's two counts (1.49.0): the session and the user, the
   // active medications with their schedules, schedule eras and courses, the
   // ledgers' anchor and window reads in one batch, and the due check-ups.
   // Fixed, whatever the number of medications.
   navCounts: 9,
+  // The sleep page's night timeline (1.50.0, #1419): the session and the
+  // user, the instance settings and module reads (cycle included), the
+  // source order, the latest-night probe, the night's stage rows (two
+  // reads), and the lines over it. The lines are one statement for every
+  // metric, folded per bucket in Postgres, whatever the density of the
+  // streams; the module check for HRV shares the sleep gate's read.
+  sleepNight: 10,
+  // The setup state, read on every start page by every account: the session
+  // and the account, its onboarding record (one read for the answers, the
+  // pinned plan and the card), the push relay, the second-factor policy, the
+  // AI capability, and whether the account holds each thing a row is about
+  // (a medication, a reading, a connection, a channel, a passkey) in one
+  // statement of `EXISTS` probes. 22 before: the record read twice, one
+  // count per row, and the factor counts again for an admin.
+  setupState: 13,
 } as const;
 
 type Handler = (
@@ -469,6 +533,15 @@ describe("statement budgets on the hot routes (real Postgres)", () => {
     expectWithin("/api/daily/digest", m, BUDGET.dailyDigest);
   });
 
+  it("GET /api/daily/morning", async () => {
+    const { GET } = await import("@/app/api/daily/morning/route");
+    const m = await measureRead(
+      GET as unknown as Handler,
+      "http://localhost/api/daily/morning",
+    );
+    expectWithin("/api/daily/morning", m, BUDGET.dailyMorning);
+  });
+
   it("GET /api/insights/targets", async () => {
     const { GET } = await import("@/app/api/insights/targets/route");
     const m = await measureRead(
@@ -489,6 +562,79 @@ describe("statement budgets on the hot routes (real Postgres)", () => {
       `http://localhost/api/measurements/series?kind=pulse&days=${days}`,
     );
     expectWithin(`/api/measurements/series ${days} d`, m, budget);
+  });
+
+  it("GET /api/measurements/series?kinds=, eight kinds", async () => {
+    const { GET } = await import("@/app/api/measurements/series/route");
+    const kinds = [
+      "weight",
+      "bloodPressure",
+      "pulse",
+      "restingHeartRate",
+      "oxygenSaturation",
+      "glucose",
+      "sleep",
+      "vo2Max",
+    ];
+    const batch = await measureRead(
+      GET as unknown as Handler,
+      `http://localhost/api/measurements/series?kinds=${kinds.join(",")}&days=30`,
+    );
+    expectWithin(
+      "/api/measurements/series kinds=8",
+      batch,
+      BUDGET.seriesKinds8,
+    );
+
+    let singles = 0;
+    for (const kind of kinds) {
+      singles += (
+        await measureRead(
+          GET as unknown as Handler,
+          `http://localhost/api/measurements/series?kind=${kind}&days=30`,
+        )
+      ).count;
+    }
+    // Sharing has to show: the batch costs less than its kinds one by one.
+    expect(
+      batch.count,
+      `kinds=8 sent ${batch.count}, eight singles ${singles}`,
+    ).toBeLessThan(singles);
+  });
+
+  it("GET /api/measurements/series?kinds= answers in the order asked, like the singles", async () => {
+    const { GET } = await import("@/app/api/measurements/series/route");
+    const call = (query: string) =>
+      (GET as unknown as Handler)(
+        new NextRequest(`http://localhost/api/measurements/series?${query}`),
+        { params: Promise.resolve({}) },
+      );
+    const res = await call("kinds=pulse,weight,bloodPressure&days=30");
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      data: { series: Array<{ kind: string }> };
+    };
+    expect(body.data.series.map((s) => s.kind)).toEqual([
+      "pulse",
+      "weight",
+      "bloodPressure",
+    ]);
+    for (const one of body.data.series) {
+      const single = (await (
+        await call(`kind=${one.kind}&days=30`)
+      ).json()) as { data: unknown };
+      expect(single.data).toEqual(one);
+    }
+
+    for (const bad of [
+      "kind=weight&kinds=pulse",
+      "days=30",
+      "kinds=pulse,pulse",
+      "kinds=pulse,garbage",
+      "kinds=weight,bloodPressure,pulse,bodyFat,glucose,sleep,steps,boneMass,vo2Max",
+    ]) {
+      expect((await call(bad)).status, bad).toBe(422);
+    }
   });
 
   it("GET /api/day/[date]", async () => {
@@ -540,6 +686,52 @@ describe("statement budgets on the hot routes (real Postgres)", () => {
       m,
       BUDGET.integrationsHealthkit,
     );
+  });
+
+  it("GET /api/sleep/night", async () => {
+    const { GET } = await import("@/app/api/sleep/night/route");
+    const url = "http://localhost/api/sleep/night";
+    const m = await measureRead(GET as unknown as Handler, url);
+    expectWithin("/api/sleep/night", m, BUDGET.sleepNight);
+    // The count is the one with the lines in it.
+    const res = await (GET as unknown as Handler)(new NextRequest(url), {
+      params: Promise.resolve({}),
+    });
+    const body = (await res.json()) as {
+      data: { overlays: { metrics: Array<{ kind: string }> } | null };
+    };
+    expect(body.data.overlays?.metrics.map((x) => x.kind)).toContain("pulse");
+  });
+
+  it("GET /api/setup, a pinned plan", async () => {
+    await getPrismaClient().onboardingRecord.upsert({
+      where: { userId: USER_ID },
+      create: { userId: USER_ID, planJson: ["you"] },
+      update: { planJson: ["you"] },
+    });
+    const { GET } = await import("@/app/api/setup/route");
+    const m = await measureRead(
+      GET as unknown as Handler,
+      "http://localhost/api/setup",
+    );
+    expectWithin("/api/setup", m, BUDGET.setupState);
+    // The one presence statement answers what the per-row reads did.
+    const res = await (GET as unknown as Handler)(
+      new NextRequest("http://localhost/api/setup"),
+      { params: Promise.resolve({}) },
+    );
+    const body = (await res.json()) as {
+      data: { person: { tasks: Array<{ id: string; status: string }> } };
+    };
+    const status = Object.fromEntries(
+      body.data.person.tasks.map((row) => [row.id, row.status]),
+    );
+    expect(status).toMatchObject({
+      medication: "done",
+      reading: "done",
+      "second-channel": "todo",
+      "second-factor": "todo",
+    });
   });
 
   it("POST /api/measurements/batch, 500 fresh rows", async () => {

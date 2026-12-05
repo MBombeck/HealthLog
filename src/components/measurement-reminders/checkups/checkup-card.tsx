@@ -3,10 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
-  Activity,
   CalendarClock,
   CalendarPlus,
-  CheckCircle2,
   LineChart,
   MoreVertical,
   Pencil,
@@ -25,6 +23,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -87,18 +86,24 @@ interface CheckupCardProps {
   busy: boolean;
 }
 
-/** The owner's card menu: edit, the readings for a typed reminder, delete. */
+/**
+ * The owner's card menu: edit, file a visit for a free-text checkup, the
+ * readings for a typed reminder, delete. The card itself carries two buttons
+ * (UI standards §20); filing a visit is the rarer way to close a checkup.
+ */
 function CheckupMenu({
   reminder,
   isLinked,
   busy,
   onEdit,
+  onFileVisit,
   onRequestDelete,
 }: {
   reminder: MeasurementReminder;
   isLinked: boolean;
   busy: boolean;
   onEdit: () => void;
+  onFileVisit: () => void;
   onRequestDelete: () => void;
 }) {
   const { t } = useTranslations();
@@ -108,7 +113,7 @@ function CheckupMenu({
         <Button
           variant="ghost"
           size="icon-lg"
-          className="sm:size-10"
+          className="desk:size-control-compact sm:size-10"
           aria-label={t("common.moreOptions")}
         >
           <MoreVertical className="h-4 w-4" />
@@ -119,10 +124,19 @@ function CheckupMenu({
           <Pencil className="mr-2 h-4 w-4" />
           {t("measurementReminders.edit")}
         </DropdownMenuItem>
-        {/* Put postpone in the kebab. It reads better beside
-            the primary action, the way the medication card carries "taken"
-            and "skipped" side by side, so it is a card button now — see
-            `postponeButton` below. */}
+        {/* Free-text reminders only: a typed / screening reminder has no
+            practice visit behind it. Saving the visit as DONE satisfies the
+            reminder through the same forward-only, idempotent path. */}
+        {!isLinked && (
+          <DropdownMenuItem
+            onClick={onFileVisit}
+            disabled={busy}
+            data-slot="vorsorge-file-visit"
+          >
+            <CalendarPlus className="mr-2 h-4 w-4" />
+            {t("measurementReminders.fileVisit")}
+          </DropdownMenuItem>
+        )}
         {/* Jump to the measurements list pre-filtered to
             this reminder's type. Only for measurement-linked reminders; a
             free-text reminder has no readings to show. */}
@@ -216,7 +230,7 @@ function NextLastSlot({
   const dueIsToday = due.key === "measurementReminders.nextDue.today";
   const dueIsOverdue = isOverdueDue(due);
   return (
-    <div className="min-h-[2.75rem] space-y-1.5 text-sm">
+    <div className="min-h-[2.875rem] space-y-1.5 text-sm">
       <div className="text-muted-foreground flex items-baseline justify-between gap-3">
         <span className="min-w-0 flex-shrink truncate font-medium">
           {t("measurementReminders.nextDueLabel")}
@@ -287,7 +301,6 @@ function CheckupListRow({
   busy,
   onPrimaryAction,
   onPostpone,
-  onFileVisit,
   headerActions,
 }: {
   reminder: MeasurementReminder;
@@ -303,7 +316,6 @@ function CheckupListRow({
   busy: boolean;
   onPrimaryAction: () => void;
   onPostpone: () => void;
-  onFileVisit: () => void;
   headerActions: React.ReactNode;
 }) {
   const { t } = useTranslations();
@@ -369,23 +381,6 @@ function CheckupListRow({
               <CalendarClock className="h-4 w-4" aria-hidden />
             </Button>
           ) : null}
-          {/* Free-text reminders only: a typed / screening reminder has no
-              practice visit behind it. */}
-          {canManageMeasurements && !isLinked ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="size-11 sm:size-9"
-              data-slot="vorsorge-file-visit"
-              aria-label={t("measurementReminders.fileVisit")}
-              title={t("measurementReminders.fileVisit")}
-              onClick={onFileVisit}
-              disabled={busy}
-            >
-              <CalendarPlus className="h-4 w-4" aria-hidden />
-            </Button>
-          ) : null}
           {headerActions}
         </div>
       </CardContent>
@@ -394,9 +389,9 @@ function CheckupListRow({
 }
 
 /**
- * The bottom-pinned action row (owner only): the primary action takes the
- * width it can, postpone sits beside it, as the medication card carries taken
- * and skipped; a free-text checkup adds "file a visit" below.
+ * The bottom-pinned action pair (owner only): postpone grey on the left, the
+ * primary action on the right, the same footer pair the medication card
+ * carries for skip and take. Filing a visit lives in the card's menu.
  */
 function CheckupActionRow({
   isLinked,
@@ -404,83 +399,36 @@ function CheckupActionRow({
   busy,
   onPrimaryAction,
   onPostpone,
-  onFileVisit,
 }: {
   isLinked: boolean;
   isScreening: boolean;
   busy: boolean;
   onPrimaryAction: () => void;
   onPostpone: () => void;
-  onFileVisit: () => void;
 }) {
   const { t } = useTranslations();
-  // "File a visit": the second way to close a checkup, beside "done". Only a
-  // free-text reminder (a real practice visit) carries it; a typed one is
-  // satisfied by a reading or a check-in. Saving the visit as DONE satisfies
-  // the reminder through the same forward-only, idempotent path, so doing
-  // both is one satisfaction.
-  const fileVisitButton = !isLinked ? (
-    <Button
-      type="button"
-      variant="outline"
-      className="min-h-11 w-full"
-      data-slot="vorsorge-file-visit"
-      onClick={onFileVisit}
-      disabled={busy}
-    >
-      <CalendarPlus className="h-4 w-4" />
-      {t("measurementReminders.fileVisit")}
-    </Button>
-  ) : null;
-
-  // Postpone beside the primary action, outline against filled, as the
-  // medication card carries taken and skipped.
-  const postponeButton = (
-    <Button
-      type="button"
-      variant="outline"
-      className="min-h-11"
-      data-slot="vorsorge-postpone"
-      onClick={onPostpone}
-      disabled={busy}
-    >
-      <CalendarClock className="h-4 w-4" />
-      {t("measurementReminders.postpone.menuItem")}
-    </Button>
-  );
-
-  const primaryButton = (
-    <Button
-      type="button"
-      className="min-h-11 flex-1"
-      onClick={onPrimaryAction}
-      disabled={busy}
-    >
-      {isLinked ? (
-        <>
-          <Activity className="h-4 w-4" />
-          {t(
-            isScreening
-              ? "measurementReminders.startCheckIn"
-              : "measurementReminders.measureNow",
-          )}
-        </>
-      ) : (
-        <>
-          <CheckCircle2 className="h-4 w-4" />
-          {t("measurementReminders.markDone")}
-        </>
-      )}
-    </Button>
-  );
-
   return (
-    <div className="mt-auto space-y-1.5 pt-0">
-      <div className="flex gap-2">
-        {primaryButton}
-        {postponeButton}
-      </div>
-      {fileVisitButton}
+    <div className="mt-auto pt-0">
+      <ActionPair pairClassName="w-full">
+        <Button
+          type="button"
+          variant="outline"
+          data-slot="vorsorge-postpone"
+          onClick={onPostpone}
+          disabled={busy}
+        >
+          {t("measurementReminders.postpone.menuItem")}
+        </Button>
+        <Button type="button" onClick={onPrimaryAction} disabled={busy}>
+          {isLinked
+            ? t(
+                isScreening
+                  ? "measurementReminders.startCheckIn"
+                  : "measurementReminders.measureNow",
+              )
+            : t("measurementReminders.markDone")}
+        </Button>
+      </ActionPair>
     </div>
   );
 }
@@ -598,6 +546,7 @@ export function VorsorgeCard({
       isLinked={isLinked}
       busy={busy}
       onEdit={onEdit}
+      onFileVisit={onFileVisit}
       onRequestDelete={() => setConfirmDelete(true)}
     />
   ) : null;
@@ -669,7 +618,6 @@ export function VorsorgeCard({
           busy={busy}
           onPrimaryAction={onPrimaryAction}
           onPostpone={() => setPostponeOpen(true)}
-          onFileVisit={onFileVisit}
           headerActions={headerActions}
         />
         {dialogs}
@@ -708,9 +656,7 @@ export function VorsorgeCard({
             isDue={isDue}
           />
 
-          {/* Bottom-pinned action row: the primary action takes the width it
-              can, postpone sits beside it at its natural size — the same
-              two-button shape the medication card uses for taken / skipped. */}
+          {/* Bottom-pinned action pair, the medication card's shape. */}
           {canManageMeasurements ? (
             <CheckupActionRow
               isLinked={isLinked}
@@ -718,7 +664,6 @@ export function VorsorgeCard({
               busy={busy}
               onPrimaryAction={onPrimaryAction}
               onPostpone={() => setPostponeOpen(true)}
-              onFileVisit={onFileVisit}
             />
           ) : null}
         </CardContent>

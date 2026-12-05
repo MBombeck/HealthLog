@@ -4,13 +4,15 @@
  * v1.15.0 — cycle read + write hooks.
  *
  * Reads unwrap `(await res.json()).data` per the project envelope rule;
- * every key is factory-routed through `queryKeys.cycle*`. Writes invalidate
- * the whole `["cycle"]` prefix via `cycleDependentKeys` so the calendar,
- * wheel, predictions panel, and history repaint in lockstep after a quick
- * log.
+ * every key is factory-routed through `queryKeys.cycle*`. A day write
+ * (capture, edit, delete, period start or end) invalidates
+ * `cycleDayWriteKeys`, every read a day can change, so the calendar, wheel,
+ * predictions panel, and history repaint together after a quick log; a
+ * settings write invalidates the whole `["cycle"]` prefix via
+ * `cycleDependentKeys`.
  */
 import { CONFIRM_SAVED } from "@/lib/api/mutation-feedback";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
@@ -27,9 +29,10 @@ import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { randomId } from "@/lib/random-id";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { useCalendarDate } from "@/hooks/use-calendar-date";
-import { readFailureKind } from "@/lib/api/read-failure";
+import { monthWindowOutside, shiftMonth } from "./calendar-window";
 
 import {
+  cycleDayWriteKeys,
   cycleDependentKeys,
   invalidateKeys,
   queryKeys,
@@ -115,50 +118,45 @@ export function useCycleDayLog(date: string | null) {
  * anchor the route's span cap would refuse.
  */
 export function useCycleCalendar(from: string, to: string, enabled = true) {
-  return useQuery({
-    queryKey: queryKeys.cycleCalendar(from, to),
-    enabled,
-    queryFn: () =>
-      apiGet<CalendarResponse>(`/api/cycle/calendar?from=${from}&to=${to}`),
-    staleTime: 60_000,
-  });
-}
-
-/** The calendar window the cycle ring reads: the cycle page's own. */
-export function useCycleRingCalendar(enabled = true) {
-  const { from, to } = useCycleWindow();
-  return useCycleCalendar(from, to, enabled);
+  return useQuery({ ...cycleCalendarQuery(from, to), enabled });
 }
 
 /**
- * Whether the cycle ring would draw a dial today, and whether that is still
- * unknown. The wellness strip asks this before it gives the ring a cell (and
- * takes Strain's place for it): the ring renders nothing without an active
- * cycle, and a cell reserved for it would sit empty in the row. While the
- * calendar read is `pending` the strip holds its skeleton, so it never paints
- * Strain and then swaps it for the ring. A failed read draws no dial but is
- * `failed`: the strip still gives the ring its cell, where the tile says the
- * read failed and offers a retry. Settling it to "no dial" passed a failure
- * off as a day without an active cycle.
+ * The calendar read's key, fetcher and freshness, shared by the hook and by
+ * the page's prefetch of the months beside the visible one.
  */
-export function useCycleRingDial(enabled: boolean): {
-  dial: boolean;
-  pending: boolean;
-  failed: boolean;
-} {
-  const calendar = useCycleRingCalendar(enabled);
-  const verdict = calendar.data?.verdict;
+export function cycleCalendarQuery(from: string, to: string) {
   return {
-    dial: enabled && verdict?.phase != null && verdict.dayOfCycle != null,
-    pending: enabled && calendar.isPending,
-    // A refused read is not a failure to report: the tile would draw nothing
-    // and leave its cell empty.
-    failed:
-      enabled &&
-      calendar.isError &&
-      !calendar.data &&
-      readFailureKind(calendar.error) !== "refused",
+    queryKey: queryKeys.cycleCalendar(from, to),
+    queryFn: () =>
+      apiGet<CalendarResponse>(`/api/cycle/calendar?from=${from}&to=${to}`),
+    staleTime: 60_000,
   };
+}
+
+/**
+ * Warm the months beside the visible one that the anchored window does not
+ * cover. A month outside the anchor is its own read, and without this the
+ * grid stepped onto it with every cell blank and filled them in a beat later,
+ * once per step. Fetched behind the visible month, so the next step finds its
+ * days already cached; a month the anchor covers needs nothing.
+ */
+export function usePrefetchCycleMonths(
+  visibleMonth: string,
+  anchor: { from: string; to: string },
+) {
+  const qc = useQueryClient();
+  const { from, to } = anchor;
+  useEffect(() => {
+    for (const delta of [-1, 1]) {
+      const month = monthWindowOutside(shiftMonth(visibleMonth, delta), {
+        from,
+        to,
+      });
+      if (month)
+        void qc.prefetchQuery(cycleCalendarQuery(month.from, month.to));
+    }
+  }, [qc, visibleMonth, from, to]);
 }
 
 /** The latest `limit` cycles, with the route's cap beside them. */
@@ -300,7 +298,7 @@ export function useLogDay() {
       });
     },
     onSuccess: () => {
-      void invalidateKeys(qc, cycleDependentKeys);
+      void invalidateKeys(qc, cycleDayWriteKeys);
       toastWrittenOutcome("success", t("cycle.saveSuccess"));
     },
   });
@@ -372,7 +370,7 @@ export function usePatchDayLog() {
       );
     },
     onSuccess: (data) => {
-      void invalidateKeys(qc, cycleDependentKeys);
+      void invalidateKeys(qc, cycleDayWriteKeys);
       toastWrittenOutcome(
         "success",
         restoredMessage(t("cycle.saveSuccess"), data?.restored),
@@ -394,7 +392,7 @@ export function useStartPeriod() {
       });
     },
     onSuccess: (data, date) => {
-      void invalidateKeys(qc, cycleDependentKeys);
+      void invalidateKeys(qc, cycleDayWriteKeys);
       toastWrittenOutcome(
         "success",
         data?.absorbed
@@ -425,7 +423,7 @@ export function useEndPeriod() {
       });
     },
     onSuccess: () => {
-      void invalidateKeys(qc, cycleDependentKeys);
+      void invalidateKeys(qc, cycleDayWriteKeys);
       toastWrittenOutcome("success", t("cycle.periodEndSaved"));
     },
     onError: (failure) =>
@@ -450,7 +448,7 @@ export function useDeleteDayLog() {
       );
     },
     onSuccess: (data) => {
-      void invalidateKeys(qc, cycleDependentKeys);
+      void invalidateKeys(qc, cycleDayWriteKeys);
       toastWrittenOutcome(
         "success",
         restoredMessage(t("cycle.deleteSuccess"), data?.restored),

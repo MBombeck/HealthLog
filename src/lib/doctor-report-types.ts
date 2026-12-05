@@ -257,6 +257,14 @@ export interface DoctorReportData {
   wellnessScores?: Array<{
     /** The score MeasurementType (RECOVERY_SCORE / STRESS_SCORE / STRAIN_SCORE). */
     type: string;
+    /**
+     * RECOVERY_SCORE only (1.50): the one source the row's values come from.
+     * `COMPUTED` is HealthLog's readiness, any other is a device's own score
+     * under its own name. A window with two sources has two rows.
+     */
+    source?: string;
+    /** RECOVERY_SCORE only: the scale the values are on (Polar 6, else 100). */
+    scaleMax?: number;
     latest: number;
     avg: number;
     min: number;
@@ -364,6 +372,28 @@ export interface DoctorReportData {
     conditionLabels: string[];
   }> | null;
   /**
+   * The treatment series the window touched: one a session of fell
+   * inside it, or one that was still running in it. Rides the VISITS leaf (a
+   * series is visits), so it is null whenever `visits` is withheld. `status`
+   * and `kind` cross as enum constants, rendered in the report's language;
+   * `title` is decrypted and null on a key-rotation gap.
+   */
+  treatmentSeries?: Array<{
+    title: string | null;
+    kind: string;
+    status: string;
+    done: number;
+    plannedSessions: number | null;
+    startsOn: string;
+    validUntil: string | null;
+    endedOn: string | null;
+    firstSessionAt: string | null;
+    lastSessionAt: string | null;
+    prescriberName: string | null;
+    performerName: string | null;
+    conditionLabel: string | null;
+  }> | null;
+  /**
    * The surgical history (v1.39.1): every visit of kind PROCEDURE that
    * happened, oldest first. Reference data, not time-windowed, like the
    * immunization record below — an operation fifteen years ago is still the
@@ -408,6 +438,23 @@ export interface DoctorReportData {
       total: number | null;
       booster: boolean;
     }>;
+  }> | null;
+  /**
+   * The imaging exams (#1672). Reference data, not time-windowed, like the
+   * surgical history: an MRI from four years ago is still the one a doctor
+   * asks for. Populated when the `IMAGING_EXAMS` leaf is selected AND the
+   * `imaging` module is on AND at least one exam exists; null/absent
+   * otherwise. Oldest first. The text fields are the person's own words,
+   * decrypted; an unreadable one is null. The files are not part of it.
+   */
+  imagingExams?: Array<{
+    performedAt: string;
+    modality: string;
+    side: string | null;
+    bodyPart: string | null;
+    facility: string | null;
+    requestingDoctor: string | null;
+    conclusion: string | null;
   }> | null;
   /**
    * The seizure diary over the report window (#1368). Populated when the

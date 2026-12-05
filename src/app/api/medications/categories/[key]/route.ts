@@ -16,7 +16,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
-import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
+import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -45,10 +45,11 @@ async function rateLimited(actorId: string): Promise<boolean> {
 
 export const PATCH = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
-    // The owner, or a managed profile's guardian (#1615), who can add a
-    // category from the wizard and so must be able to rename or remove it.
-    // An adult's delegate stays refused. Keyed on the actor, like the add.
-    const { user, actor } = await requireRecordAuth("guardian", "medications");
+    // The owner rule: the owner, or a managed profile's guardian (#1615), who
+    // can add a category from the wizard and so must be able to rename or
+    // remove it. An adult's delegate stays refused. Keyed on the actor, like
+    // the add.
+    const { user, actor } = await requireAuth();
     if (await rateLimited(actor.id)) {
       return apiError("Too many requests, try again later", 429);
     }
@@ -117,10 +118,11 @@ export const PATCH = apiHandler(
 
 export const DELETE = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
-    // The owner, or a managed profile's guardian (#1615), who can add a
-    // category from the wizard and so must be able to rename or remove it.
-    // An adult's delegate stays refused. Keyed on the actor, like the add.
-    const { user, actor } = await requireRecordAuth("guardian", "medications");
+    // The owner rule: the owner, or a managed profile's guardian (#1615), who
+    // can add a category from the wizard and so must be able to rename or
+    // remove it. An adult's delegate stays refused. Keyed on the actor, like
+    // the add.
+    const { user, actor } = await requireAuth();
     if (await rateLimited(actor.id)) {
       return apiError("Too many requests, try again later", 429);
     }

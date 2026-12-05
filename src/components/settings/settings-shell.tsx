@@ -15,46 +15,28 @@
  *     column with `max-w-screen-xl`.
  */
 
+import { SetupReturnLink } from "@/components/onboarding/setup-return-link";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Bell,
-  Blocks,
-  Bot,
-  ClipboardList,
-  CloudSun,
-  Download,
-  FileHeart,
-  Gauge,
-  Info,
-  KeyRound,
-  Plug,
-  Layers,
-  Link2,
-  Lock,
-  Palette,
-  Settings2,
-  ShieldCheck,
-  SlidersHorizontal,
-  Sparkles,
-  User,
-  UsersRound,
-  type LucideIcon,
-} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { DESTINATION_ICONS as ICON } from "@/components/layout/destination-icons";
 import { PageHeader } from "@/components/ui/page-header";
+import { ApiNewTokenButton } from "@/components/settings/api-new-token-button";
+import { IntegrationsAddButton } from "@/components/settings/integrations/integrations-add-button";
 import { SUB_SHELL_GRID_FLOOR } from "@/components/layout/shell-metrics";
+import {
+  SUB_SHELL_NAV_CLASS,
+  useSubShellNavReveal,
+} from "@/components/layout/sub-shell-nav";
 import { useAuth } from "@/hooks/use-auth";
 import { useMounted } from "@/hooks/use-mounted";
 import { useTranslations } from "@/lib/i18n/context";
 import { isSurfaceVisible } from "@/lib/modules/surface";
 import { isSettingsDestinationListedForRecord } from "@/lib/record-settings/classification";
-import {
-  accountLabel,
-  type AccountAccessEntry,
-} from "@/lib/sharing/account-access-view";
+import type { AccountAccessEntry } from "@/lib/sharing/account-access-view";
 import {
   SETTINGS_SECTION_SLUGS,
   isSettingsSectionSlug,
@@ -142,7 +124,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   {
     slug: "account",
     titleKey: "settings.sections.account.title",
-    icon: User,
+    icon: ICON.account,
     group: "account",
   },
   // Second factors, passkeys, password, and (since v1.44) the active
@@ -151,13 +133,13 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   {
     slug: "security",
     titleKey: "settings.sections.security.title",
-    icon: ShieldCheck,
+    icon: ICON.security,
     group: "account",
   },
   {
     slug: "access",
     titleKey: "settings.sections.access.title",
-    icon: UsersRound,
+    icon: ICON.access,
     group: "account",
   },
   // ── Tracking ── which areas are recorded; each module's own settings
@@ -165,61 +147,61 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   {
     slug: "modules",
     titleKey: "settings.sections.modules.title",
-    icon: Blocks,
+    icon: ICON.modules,
     group: "tracking",
   },
   // ── Arrangement ── order and view, nothing else. The slug stays `layout`.
   {
     slug: "layout",
     titleKey: "settings.sections.layout.title",
-    icon: Palette,
+    icon: ICON.arrangement,
     group: "arrangement",
   },
   // ── Notifications ── every reminder kind, or the link to where it lives.
   {
     slug: "notifications",
     titleKey: "settings.sections.notifications.title",
-    icon: Bell,
+    icon: ICON.notifications,
     group: "notifications",
   },
   // ── Health profile ──
   {
     slug: "score",
     titleKey: "settings.sections.score.title",
-    icon: Gauge,
+    icon: ICON.healthScore,
     group: "healthProfile",
   },
   {
     slug: "thresholds",
     titleKey: "settings.sections.thresholds.title",
-    icon: SlidersHorizontal,
+    icon: ICON.targets,
     group: "healthProfile",
   },
   {
     slug: "anamnesis",
     titleKey: "settings.sections.anamnesis.title",
-    icon: ClipboardList,
+    icon: ICON.medicalHistory,
     group: "healthProfile",
   },
   // Module-gated on the opt-in `environment` module.
   {
     slug: "environment",
     titleKey: "settings.sections.environment.title",
-    icon: CloudSun,
+    icon: ICON.environment,
     group: "healthProfile",
   },
   // ── AI ──
   {
     slug: "ai",
     titleKey: "settings.sections.ai.title",
-    icon: Sparkles,
+    icon: ICON.ai,
     group: "ai",
   },
   // Module-gated on the coach module (`settings:coach`).
   {
     slug: "coach",
     titleKey: "settings.sections.coach.title",
-    icon: Bot,
+    icon: ICON.coach,
     group: "ai",
   },
   // ── Connections ── data coming in (integrations, which source wins) and
@@ -227,19 +209,19 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   {
     slug: "integrations",
     titleKey: "settings.sections.integrations.title",
-    icon: Link2,
+    icon: ICON.integrations,
     group: "connections",
   },
   {
     slug: "sources",
     titleKey: "settings.sections.sources.title",
-    icon: Layers,
+    icon: ICON.sources,
     group: "connections",
   },
   {
     slug: "api",
     titleKey: "settings.sections.api.title",
-    icon: KeyRound,
+    icon: ICON.apiTokens,
     group: "connections",
   },
   // Not module-gated: the page shows the connector's state and links to the
@@ -247,14 +229,14 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   {
     slug: "mcp",
     titleKey: "settings.sections.mcp.title",
-    icon: Plug,
+    icon: ICON.mcp,
     group: "connections",
   },
   // ── Data ── getting data out and in, what is stored, and deleting it.
   {
     slug: "export",
     titleKey: "settings.sections.export.title",
-    icon: Download,
+    icon: ICON.export,
     group: "data",
   },
   // Not module-gated: the health record is a flagship export, and its only
@@ -262,26 +244,26 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   {
     slug: "health-record",
     titleKey: "settings.sections.health-record.title",
-    icon: FileHeart,
+    icon: ICON.doctorReport,
     group: "data",
   },
   {
     slug: "privacy",
     titleKey: "settings.sections.privacy.title",
-    icon: Lock,
+    icon: ICON.privacy,
     group: "data",
   },
   {
     slug: "advanced",
     titleKey: "settings.sections.advanced.title",
-    icon: Settings2,
+    icon: ICON.advanced,
     group: "data",
   },
   // ── System ──
   {
     slug: "about",
     titleKey: "settings.sections.about.title",
-    icon: Info,
+    icon: ICON.about,
     group: "system",
   },
 ] as const;
@@ -289,28 +271,43 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
 /**
  * Inside a managed profile the AI page carries only the profile's
  * document-reading switch (the provider is the instance's, not something a
- * guardian picks), so "Choose your AI provider and bring your own key"
- * promised a page that is not there. The caller passes the record only
- * after hydration, for the reason the module filter in `SettingsShell` gives.
+ * guardian picks), so it is titled for what is there. The caller passes the
+ * record only after hydration, for the reason the module filter in
+ * `SettingsShell` gives.
+ *
+ * A Settings page has a title and no subtitle: the subtitles mostly said the
+ * title again ("API & Tokens: manage API endpoints and access tokens").
  */
 function headingText(
   section: SettingsSection,
   activeRecord: AccountAccessEntry | null,
   t: ReturnType<typeof useTranslations>["t"],
-): { title: string; subtitle: string } {
+): { title: string } {
   if (section.slug === "ai" && activeRecord?.recordKind === "managed") {
     return {
       title: t("settings.sharedRecord.managedSettings.documents.pageTitle"),
-      subtitle: t(
-        "settings.sharedRecord.managedSettings.documents.pageSubtitle",
-        { name: accountLabel(activeRecord) },
-      ),
     };
   }
-  return {
-    title: t(section.titleKey),
-    subtitle: t(`settings.sections.${section.slug}.subtitle`),
-  };
+  return { title: t(section.titleKey) };
+}
+
+/**
+ * The rail's groups in order, each with the entries it shows. A group whose
+ * entries are all hidden (module-gated, or not offered inside a shared
+ * record) is left out, so no heading ever stands over nothing. Entries of
+ * one group that are not adjacent in the list still render under one
+ * heading, in their list order.
+ */
+export function settingsNavGroups<T extends { group: SettingsSectionGroup }>(
+  sections: readonly T[],
+): Array<{ group: SettingsSectionGroup; sections: T[] }> {
+  const groups: Array<{ group: SettingsSectionGroup; sections: T[] }> = [];
+  for (const section of sections) {
+    const existing = groups.find((g) => g.group === section.group);
+    if (existing) existing.sections.push(section);
+    else groups.push({ group: section.group, sections: [section] });
+  }
+  return groups.filter((g) => g.sections.length > 0);
 }
 
 export interface SettingsShellProps {
@@ -321,11 +318,11 @@ export interface SettingsShellProps {
    */
   active?: SettingsSectionSlug;
   /**
-   * v1.18.6.1 — the page heading + subtitle now live in the shell, not in
+   * v1.18.6.1 — the page heading now lives in the shell, not in
    * the section body. The shell places them in their own grid row that
    * spans ONLY the content column, so the left nav's first item lines up
    * with the top of the first card by construction — no fixed-height
-   * spacer to drift across locales or subtitle line-wraps.
+   * spacer to drift across locales or title line-wraps.
    *
    * Title comes from `settings.sections.<active>.title` when omitted; pass
    * an explicit value for the per-module pages (Vorsorge / Illness / Labs)
@@ -335,7 +332,6 @@ export interface SettingsShellProps {
    */
   heading?: {
     title: string;
-    subtitle: string;
     headingId: string;
     /** Rendered above the heading (e.g. a "← back to hub" link). */
     topSlot?: React.ReactNode;
@@ -367,6 +363,16 @@ const LAYOUT_CHILD_SLUGS: ReadonlySet<string> = new Set([
   "vorsorge",
 ]);
 
+/**
+ * The page's one button, beside its title: Integrations and API & tokens are
+ * lists whose "add" lives there.
+ */
+function headingAccessoryFor(slug: SettingsSectionSlug): React.ReactNode {
+  if (slug === "integrations") return <IntegrationsAddButton />;
+  if (slug === "api") return <ApiNewTokenButton />;
+  return undefined;
+}
+
 /** Map a Layout child editor onto the Layout hub for nav highlighting. */
 function navHighlightSlug(slug: SettingsSectionSlug): SettingsSectionSlug {
   return LAYOUT_CHILD_SLUGS.has(slug) ? "layout" : slug;
@@ -395,6 +401,7 @@ export function SettingsShell({
   const { t } = useTranslations();
   const { user } = useAuth();
   const activeSlug = deriveActiveSlug(pathname, active);
+  const navRef = useSubShellNavReveal(activeSlug);
 
   // v1.18.0 — per-submodule entries are listed only when their module
   // is enabled. Read from the resolved `useAuth().user.modules` map (the
@@ -468,26 +475,19 @@ export function SettingsShell({
               labelKey="settings.sections.layout.backToHub"
             />
           ) : undefined,
-          headingAccessory: undefined,
+          headingAccessory: headingAccessoryFor(activeSection.slug),
         }
       : null);
 
-  // The shell paints the heading twice — above the mobile chip strip and
-  // inside the desktop grid row — so only the desktop copy may be a real
-  // `<h1>`. Both go through `PageHeader`: the block used to be hand-rolled
-  // here and in `admin-shell.tsx`, which is how Settings and Admin ended up
-  // a step off every module page (and off each other).
-  const headingBlock = (mobile = false) =>
+  // The desktop heading. On a phone the title is the section switcher
+  // (`SettingsMobileNav`, a `role="heading"` copy), so only this one is a
+  // real `<h1>`. Both go through `PageHeader`, as Admin's do.
+  const headingBlock = () =>
     resolvedHeading ? (
       <PageHeader
-        headingAs={mobile ? "div" : "h1"}
-        titleId={
-          mobile
-            ? `${resolvedHeading.headingId}-mobile`
-            : resolvedHeading.headingId
-        }
+        headingAs="h1"
+        titleId={resolvedHeading.headingId}
         title={resolvedHeading.title}
-        description={resolvedHeading.subtitle}
         topSlot={resolvedHeading.topSlot}
         actions={resolvedHeading.headingAccessory}
       />
@@ -504,18 +504,23 @@ export function SettingsShell({
       data-active-record-id={activeRecord?.accountId}
       data-record-kind={activeRecord?.recordKind}
     >
-      {/* v1.18.6.1 — on mobile the heading sits above the chip strip; on
-          desktop it is rendered inside the grid (row 1 / content column) so
-          it does not paint twice. */}
-      {resolvedHeading ? (
-        <div className="mb-4 md:hidden">{headingBlock(true)}</div>
-      ) : null}
-
       <SettingsAnchorForward />
-      {/* Below `md`: one button naming the current section, opening the
-          grouped section sheet. Hidden on md+, where the sidebar shows. */}
+      {/* Below `md` the page title is the section switcher: one heading that
+          names the section and opens the grouped section sheet, instead of a
+          title, a button with the same name and a heading under it. Hidden on
+          md+, where the sidebar shows and the title is the desktop H1. */}
       <SettingsMobileNav
         activeSlug={activeSlug}
+        heading={
+          resolvedHeading
+            ? {
+                title: resolvedHeading.title,
+                titleId: `${resolvedHeading.headingId}-mobile`,
+                topSlot: resolvedHeading.topSlot,
+                actions: resolvedHeading.headingAccessory,
+              }
+            : undefined
+        }
         entries={visibleSections.map((section) => ({
           slug: section.slug,
           title: t(section.titleKey),
@@ -529,7 +534,7 @@ export function SettingsShell({
             row 2 / col 1 = nav     row 2 / col 2 = cards
           The nav's first item lines up with the top of the first card BY
           CONSTRUCTION — both start the grid's second row — so the alignment
-          holds across locales and however the title or subtitle wraps. No
+          holds across locales and however the title wraps. No
           fixed-height spacer to guess. The `gap-6` between rows reproduces
           the `space-y-6` the heading-to-first-card gap used to carry. */}
       <div
@@ -555,60 +560,55 @@ export function SettingsShell({
             to the full row height. A sticky CHILD inside a stretched grid
             item resolves its containing block to the stretched item, which
             in some engines lets the nav scroll away with the content rather
-            than pin. Sticking the grid item directly — sized to content and
-            offset `top-6` to clear the scroll viewport's padding — keeps the
-            nav fixed while only the content column scrolls. `max-h` +
-            `overflow-y-auto` let a long section list scroll within the
-            pinned panel on short viewports. */}
+            than pin. Sticking the grid item directly, sized to content,
+            keeps the nav fixed while only the content column scrolls. The
+            panel's height, its own scroll and its faded ends are
+            `SUB_SHELL_NAV_CLASS`. */}
         <aside
           aria-label={t("settings.shell.sectionsNav")}
-          className="no-scrollbar hidden max-h-[calc(100dvh-5.5rem-var(--floating-action-clearance))] overflow-y-auto md:sticky md:top-6 md:col-start-1 md:row-span-2 md:row-start-1 md:block md:self-start"
+          ref={navRef}
+          className={SUB_SHELL_NAV_CLASS}
         >
           <ul className="space-y-1">
-            {visibleSections.map((section, index) => {
-              const isActive = section.slug === activeSlug;
-              const Icon = section.icon;
-              // A non-interactive header
-              // precedes the first VISIBLE entry of each group so a
-              // module-gated entry never leaves an orphan header above an
-              // empty cluster.
-              const startsNewGroup =
-                index === 0 ||
-                visibleSections[index - 1].group !== section.group;
-              return (
-                <React.Fragment key={section.slug}>
-                  {startsNewGroup ? (
-                    <li
-                      className={cn(
-                        "text-muted-foreground px-3 pb-1 text-xs font-medium tracking-wide uppercase",
-                        index === 0 ? "" : "pt-4",
-                      )}
-                    >
-                      {t(SETTINGS_SECTION_GROUP_LABEL_KEYS[section.group])}
-                    </li>
-                  ) : null}
-                  <li>
-                    <Link
-                      href={`/settings/${section.slug}`}
-                      aria-current={isActive ? "page" : undefined}
-                      className={cn(
-                        "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                        isActive
-                          ? "bg-primary/10 text-primary"
-                          : "text-foreground hover:bg-accent",
-                      )}
-                    >
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                      {t(section.titleKey)}
-                    </Link>
+            {settingsNavGroups(visibleSections).map(
+              ({ group, sections }, groupIndex) => (
+                <React.Fragment key={group}>
+                  <li
+                    className={cn(
+                      "text-muted-foreground px-3 pb-1 text-xs font-medium tracking-wide uppercase",
+                      groupIndex === 0 ? "" : "pt-4",
+                    )}
+                  >
+                    {t(SETTINGS_SECTION_GROUP_LABEL_KEYS[group])}
                   </li>
+                  {sections.map((section) => {
+                    const isActive = section.slug === activeSlug;
+                    const Icon = section.icon;
+                    return (
+                      <li key={section.slug}>
+                        <Link
+                          href={`/settings/${section.slug}`}
+                          aria-current={isActive ? "page" : undefined}
+                          className={cn(
+                            "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                            isActive
+                              ? "bg-primary/10 text-primary"
+                              : "text-foreground hover:bg-accent",
+                          )}
+                        >
+                          <Icon className="h-4 w-4" aria-hidden="true" />
+                          {t(section.titleKey)}
+                        </Link>
+                      </li>
+                    );
+                  })}
                 </React.Fragment>
-              );
-            })}
+              ),
+            )}
           </ul>
         </aside>
 
-        {/* Main column — page renders its own h1 + subtitle.
+        {/* Main column — page renders its own h1.
 
             v1.25.11 (#154) — the column no longer carries its own
             `min-h-[calc(100dvh-12rem)]`. That reserve was tuned without
@@ -626,7 +626,7 @@ export function SettingsShell({
             The column carries NO bottom gutter of its own. AuthShell's
             `<main>` already reserves `--chrome-bottom` to clear the bottom
             nav, and its wrapper reserves `--floating-action-clearance` for
-            the Coach FAB. The old `pb-24 md:pb-0` (v1.4.33 F14) double-counted
+            the Coach FAB. The old `pb-24 md:pb-0` double-counted
             that same 64 px nav clearance and stacked ~96 px of dead scroll
             below the last card on mobile — removed so the shell owns all
             bottom-space (over-scroll class, #154 lineage).
@@ -634,7 +634,10 @@ export function SettingsShell({
             v1.16.4 — a `<div>`, not `<main>`: the surrounding AuthShell
             already provides the page's single `<main>` landmark and a
             nested second one is an a11y violation. */}
-        <div className="min-w-0 md:col-start-2">{children}</div>
+        <div className="min-w-0 md:col-start-2">
+          <SetupReturnLink />
+          {children}
+        </div>
       </div>
     </div>
   );

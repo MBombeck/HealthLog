@@ -106,7 +106,7 @@ export const relayCapabilityBlock = z
         "The consent text version the card shows; sent back as `relayConsent.textVersion`.",
       ),
     operatorDecision: operatorDecisionSchema.describe(
-      'The operator\'s one answer, for the whole server, to "Send push notifications through the HealthLog relay?". `on` once the registration at the relay succeeded; `off` when an admin said no or switched the relay off, and also when there is nothing to decide (`available: false`, or the server has an APNs key of its own, which the relay would never be used beside); `undecided` otherwise. Ask each person about the relay only while it is `on`.',
+      'The operator\'s one answer, for the whole server, to "Use the HealthLog push relay?". `on` once the registration at the relay succeeded; `off` when an admin said no or switched the relay off, and also when there is nothing to decide (`available: false`, or the server has an APNs key of its own, which the relay would never be used beside); `undecided` otherwise. Ask each person about the relay only while it is `on`.',
     ),
     canDecide: z
       .boolean()
@@ -115,6 +115,25 @@ export const relayCapabilityBlock = z
       ),
   })
   .meta({ id: "PushRelayCapability" });
+
+/** One Live Activity start the server made on the device (`push.device`). */
+const startedActivitySchema = z.object({
+  startId: z
+    .string()
+    .describe(
+      "v1.50.0. The start id, the `s` attribute the relay writes into the Activity's `HealthLogDoseAttributes`: opaque ASCII of at most 64 characters, random, holding no medication, dose or time. Compare it byte for byte.",
+    ),
+  medicationId: z.string(),
+  slotInstant: isoDateTime(),
+  startedAt: isoDateTime().describe(
+    "v1.50.0. When the server issued the start.",
+  ),
+  state: z
+    .enum(["pending", "accepted"])
+    .describe(
+      "v1.50.0. `pending` while the relay has not answered the start, `accepted` once it took it.",
+    ),
+});
 
 export const devicePushBlockSchema = z
   .object({
@@ -152,14 +171,25 @@ export const devicePushBlockSchema = z
       .describe(
         "The relay holds the device's Live Activity consent: start and update over the relay. Withdrawn with the relay consent.",
       ),
-    liveActivityStarted: z
-      .object({
-        medicationId: z.string(),
-        slotInstant: isoDateTime(),
-      })
+    liveActivityStartToken: z
+      .boolean()
+      .describe(
+        "v1.50.0. The server holds a push-to-start token for this device (`liveActivityStart`) that the relay still takes: the token, its `hl-la-start-v1` signature and a statement younger than the relay's 30-day window. False means a relay start cannot happen until the app sends `liveActivityStart` again. Never the token itself.",
+      ),
+    liveActivityPushToken: z
+      .boolean()
+      .describe(
+        "v1.50.0. The server holds the device's legacy Live Activity push token (`liveActivityPushToken` on `POST /api/devices`), the one the direct path updates and ends. Per-Activity tokens (`liveActivityTokens`) are not counted here. Never the token itself.",
+      ),
+    liveActivityStarted: startedActivitySchema
       .nullable()
       .describe(
-        "The dose the Live Activity the server started on this device (over the relay) shows. The start push never carries it, so the app reads it here, and in the `POST /api/devices` answer right after it registers the started Activity's token (`relayStart: true`). Null until the relay accepted the start (a start still in flight or one the relay refused shows null; a refused one is tried again later), when no server start is running, or once that slot is taken, skipped or missed, its medication paused, ended or deleted, or the Activity ended.",
+        'The last Live Activity the server started on this device (over the relay), for app builds that read no start id. The start push never carries the dose, so the app reads it here, and in the `POST /api/devices` answer right after it registers the started Activity\'s token (`relayStart: true`). Null until the relay accepted the start (a start still in flight or one the relay refused shows null; a refused one is tried again later), when no server start is running, or once that slot is taken, skipped or missed, its medication paused, ended or deleted, or the Activity ended or is older than eight hours. Whenever it is not null it is the entry of `liveActivityStarts` with the same `startId`, so it always carries `state: "accepted"`.',
+      ),
+    liveActivityStarts: z
+      .array(startedActivitySchema)
+      .describe(
+        'v1.50.0. Every Live Activity the server started on this device that may still run, oldest first: started over the relay in the last eight hours, its dose still open on a medication that keeps its Live Activity opt-in. Always present, an empty array when none runs. A start is listed from the moment the server records it (`state: "pending"`), before the relay has answered, so an Activity that appears early already has a name; a start the relay refuses or drops started nothing and leaves the list. Name a relay-started Activity by the entry whose `startId` equals its `s` attribute; an Activity whose id is not listed has nothing left to show.',
       ),
   })
   .meta({ id: "DevicePushState" });
@@ -345,6 +375,16 @@ const adminRelayStatus = z
     termsUrl: z.string().nullable(),
     privacyUrl: z.string().nullable(),
     docsUrl: z.string(),
+    ownApnsKey: z
+      .boolean()
+      .describe(
+        "This server has an APNs key of its own (`APNS_*`) and uses it: every push goes directly to Apple, and the relay is not used while the key is set, whatever the switch says. Removing the `APNS_*` variables is what lets pushes go over the relay.",
+      ),
+    summaryState: z
+      .enum(["own_apns_key", "unavailable", "ok", "degraded", "down", "off"])
+      .describe(
+        "The one state the admin card shows, resolved on the server: `own_apns_key` while an APNs key of this server's own is in use, `unavailable` when the relay cannot be used here and this server never joined it, otherwise `state`.",
+      ),
     operatorDecision: operatorDecisionSchema.describe(
       "As `push.relay.operatorDecision` of `/api/auth/me`: the relay question is open while it is `undecided`.",
     ),
@@ -419,7 +459,7 @@ export const pushRelayAdminPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Admin"],
       summary: "Answer the relay question for the whole server",
       description:
-        "The admin's answer to \"Send push notifications through the HealthLog relay?\", only while `operatorDecision` is `undecided` (409 `admin.pushRelay.decisionNotOpen` otherwise; the switch under `PUT /api/admin/push-relay` changes it later). `enabled: false` sets `off`, and nobody is asked again; an unfinished registration goes with it. `enabled: true` takes the switch's confirmations and invite code and turns the relay on through the same path; `operatorDecision` becomes `on` only once the registration succeeded, and a refusal leaves the question open with its `reason`. Admin-only and cookie-only: a Bearer token never reaches it, so a native client opens the web admin page (`/admin`) instead. Audit-logged (`admin.push_relay.declined`, `admin.push_relay.enabled`), rate limited with the switch (10 per 15 minutes, 429 `admin.pushRelay.rateLimited`).",
+        "The admin's answer to \"Use the HealthLog push relay?\", only while `operatorDecision` is `undecided` (409 `admin.pushRelay.decisionNotOpen` otherwise; the switch under `PUT /api/admin/push-relay` changes it later). `enabled: false` sets `off`, and nobody is asked again; an unfinished registration goes with it. `enabled: true` takes the switch's confirmations and invite code and turns the relay on through the same path; `operatorDecision` becomes `on` only once the registration succeeded, and a refusal leaves the question open with its `reason`. Admin-only and cookie-only: a Bearer token never reaches it, so a native client opens the web admin page (`/admin`) instead. Audit-logged (`admin.push_relay.declined`, `admin.push_relay.enabled`), rate limited with the switch (10 per 15 minutes, 429 `admin.pushRelay.rateLimited`).",
       requestBody: {
         required: true,
         content: { "application/json": { schema: adminRelaySwitchBody } },

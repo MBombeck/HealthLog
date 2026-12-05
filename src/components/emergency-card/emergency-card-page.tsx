@@ -1,19 +1,15 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HeartPulse, Loader2, QrCode } from "lucide-react";
 
 import { TileHeader } from "@/components/insights/tile-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmButton } from "@/components/ui/confirm-button";
-import { FieldGroup } from "@/components/ui/field-group";
-import { InlineAction } from "@/components/ui/inline-action";
-import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { InfoPopover } from "@/components/ui/info-popover";
+import { ActionPair } from "@/components/ui/action-pair";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
@@ -23,22 +19,25 @@ import {
 } from "@/components/settings/security-section/use-recent-proof";
 import { apiDelete, apiFetchRaw, apiGet, apiPost } from "@/lib/api/api-fetch";
 import type { EmergencyCardView } from "@/lib/emergency-card/card-data";
+import type { EmergencyCardTargets } from "@/lib/emergency-card/edit-targets";
 import {
   DEFAULT_LINK_FIELDS,
   EMERGENCY_CARD_FIELDS,
   type EmergencyCardField,
-} from "@/lib/emergency-card/fields";
+} from "@/lib/emergency-card/field-constants";
 import type { CardLinkSummary } from "@/lib/emergency-card/manage";
 import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
 import { formatRelativeTime } from "@/lib/i18n/relative-time";
 import { queryKeys } from "@/lib/query-keys";
 
+import { AppleWalletCard } from "./apple-wallet-card";
+import { CardFieldRows, type ExpiryChoice } from "./card-field-rows";
 import { EmergencyCardSheet } from "./emergency-card-sheet";
 
 /**
- * The owner's emergency card: the card as it reads, the ways to carry
- * it (an offline copy, a wallet card), and the QR link a first responder can
- * scan.
+ * The owner's emergency card: the card as it reads, each line opening the
+ * surface that owns it, the ways to carry it (an offline copy, a wallet
+ * card), and the QR link a first responder can scan.
  *
  * The link shows only the items ticked here, is frozen when it is made, can
  * be given an end, is revoked with one confirm, and every opening lands on
@@ -48,8 +47,6 @@ import { EmergencyCardSheet } from "./emergency-card-sheet";
  */
 
 const LINK_PATH = "/api/emergency-card/link";
-const EXPIRY_CHOICES = ["none", "30", "365", "730"] as const;
-type ExpiryChoice = (typeof EXPIRY_CHOICES)[number];
 
 interface Minted {
   url: string;
@@ -77,7 +74,10 @@ export function EmergencyCardPage() {
   const { t, locale } = useTranslations();
   const card = useQuery({
     queryKey: queryKeys.emergencyCard(),
-    queryFn: () => apiGet<{ card: EmergencyCardView }>("/api/emergency-card"),
+    queryFn: () =>
+      apiGet<{ card: EmergencyCardView; targets: EmergencyCardTargets }>(
+        "/api/emergency-card",
+      ),
   });
   const [busy, setBusy] = useState<"offline" | "wallet" | null>(null);
   const [downloadError, setDownloadError] = useState(false);
@@ -116,7 +116,6 @@ export function EmergencyCardPage() {
     <div className="space-y-6">
       <PageHeader
         title={t("emergencyCard.page.title")}
-        description={t("emergencyCard.page.description")}
         // The way back is named after the page it opens: the card is filled
         // from Medical history.
         backLink={{
@@ -131,6 +130,12 @@ export function EmergencyCardPage() {
             <TileHeader
               icon={HeartPulse}
               title={t("emergencyCard.page.preview")}
+              right={
+                <InfoPopover
+                  content={t("emergencyCard.page.offlineHint")}
+                  triggerDataSlot="emergency-card-offline-info"
+                />
+              }
             />
           </CardHeader>
           <CardContent className="space-y-4">
@@ -145,25 +150,19 @@ export function EmergencyCardPage() {
                 <Loader2 className="text-muted-foreground size-5 animate-spin motion-reduce:animate-none" />
               </div>
             ) : (
-              <EmergencyCardSheet view={card.data.card} t={t} locale={locale} />
+              <EmergencyCardSheet
+                view={card.data.card}
+                targets={card.data.targets}
+                t={t}
+                locale={locale}
+              />
             )}
-            <p className="text-sm">
-              {t("emergencyCard.page.editHint")}{" "}
-              <InlineAction size="sm" asChild>
-                <Link href="/settings/anamnesis#emergency">
-                  {t("emergencyCard.page.editLink")}
-                </Link>
-              </InlineAction>
-            </p>
-            <p className="text-muted-foreground text-sm">
-              {t("emergencyCard.page.offlineHint")}
-            </p>
             {downloadError ? (
               <p className="text-destructive text-sm" role="alert">
                 {t("emergencyCard.page.downloadError")}
               </p>
             ) : null}
-            <SettingsCardActions>
+            <ActionPair>
               <Button
                 variant="outline"
                 size="sm"
@@ -187,11 +186,14 @@ export function EmergencyCardPage() {
                   ? t("emergencyCard.page.walletWithQr")
                   : t("emergencyCard.page.wallet")}
               </Button>
-            </SettingsCardActions>
+            </ActionPair>
           </CardContent>
         </Card>
 
-        <LinkCard minted={minted} onMinted={setMinted} />
+        <div className="space-y-4">
+          <LinkCard minted={minted} onMinted={setMinted} />
+          <AppleWalletCard />
+        </div>
       </div>
     </div>
   );
@@ -257,7 +259,13 @@ function LinkCard({
   return (
     <Card data-slot="emergency-card-link-card">
       <CardHeader>
-        <TileHeader icon={QrCode} title={t("emergencyCard.link.title")} />
+        <TileHeader
+          icon={QrCode}
+          title={t("emergencyCard.link.title")}
+          right={
+            <InfoPopover content={t("emergencyCard.link.disclosureMore")} />
+          }
+        />
       </CardHeader>
       <CardContent className="space-y-4">
         {status.isError ? (
@@ -319,48 +327,15 @@ function LinkForm({
   return (
     <>
       <p className="text-sm">{t("emergencyCard.link.disclosure")}</p>
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">
-          {t("emergencyCard.link.fieldsLabel")}
-        </legend>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {EMERGENCY_CARD_FIELDS.map((f) => (
-            <div key={f} className="flex min-h-11 items-center gap-2">
-              <Checkbox
-                id={`card-field-${f}`}
-                checked={fields.has(f)}
-                onCheckedChange={(on) =>
-                  setFields((prev) => {
-                    const next = new Set(prev);
-                    if (on === true) next.add(f);
-                    else next.delete(f);
-                    return next;
-                  })
-                }
-              />
-              <Label noColon htmlFor={`card-field-${f}`} className="text-sm">
-                {t(`emergencyCard.fields.${f}`)}
-              </Label>
-            </div>
-          ))}
-        </div>
-      </fieldset>
-      <FieldGroup
-        htmlFor="card-link-expiry"
-        label={t("emergencyCard.link.expiryLabel")}
-      >
-        <NativeSelect
-          id="card-link-expiry"
-          value={expiry}
-          onChange={(e) => setExpiry(e.target.value as ExpiryChoice)}
-        >
-          {EXPIRY_CHOICES.map((c) => (
-            <option key={c} value={c}>
-              {t(`emergencyCard.link.expiry.${c}`)}
-            </option>
-          ))}
-        </NativeSelect>
-      </FieldGroup>
+      <CardFieldRows
+        idPrefix="card"
+        fieldsLabel={t("emergencyCard.link.fieldsLabel")}
+        expiryLabel={t("emergencyCard.link.expiryLabel")}
+        fields={fields}
+        onFieldsChange={setFields}
+        expiry={expiry}
+        onExpiryChange={setExpiry}
+      />
       {error}
       <SettingsCardActions>
         <Button

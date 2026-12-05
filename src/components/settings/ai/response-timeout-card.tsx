@@ -131,17 +131,8 @@ export function ResponseTimeoutCard({
             "settings.ai.responseTimeoutPlaceholder",
             RESPONSE_TIMEOUT_COPY_PARAMS,
           )}
-          aria-describedby="ai-response-timeout-hint"
           className="sm:max-w-xs"
         />
-        {/* The explainer is several sentences, so it rides under the field it
-            explains rather than in the one-sentence header slot. */}
-        <p
-          id="ai-response-timeout-hint"
-          className="text-muted-foreground text-xs"
-        >
-          {t("settings.ai.responseTimeoutBody", RESPONSE_TIMEOUT_COPY_PARAMS)}
-        </p>
       </div>
       {msg && (
         <p className={`text-xs ${ok ? "text-success" : "text-destructive"}`}>

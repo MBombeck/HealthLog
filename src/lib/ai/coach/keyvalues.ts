@@ -20,7 +20,7 @@
  *   - Hard cap 8 lines kept (per the prompt contract).
  *   - Each line is validated against `coachKeyValueSchema`; malformed
  *     lines surface in `parsed.malformed[]` with a typed reason
- *     (v1.4.23 H1 — replaced the silent-drop path).
+ *     (v1.4.23 — replaced the silent-drop path).
  *   - When the sentinel pair is malformed (e.g. no closing `---END---`,
  *     unbalanced sentinels), the parser still returns whatever rows it
  *     could parse plus a malformed flag; the caller logs
@@ -46,7 +46,7 @@ const CLOSE_SENTINEL = "---END---";
  * Why a candidate row failed to parse. Surfaces to the caller via
  * `SentinelParseResult.malformed[]` so ops dashboards can attribute
  * partial failures (mixed valid + invalid rows) without the silent
- * drops the v1.4.22 W3 implementation paid.
+ * drops the v1.4.22 implementation paid.
  *
  * - `missing_colon`         — line had no `:` separator.
  * - `value_overflow`        — value exceeded `VALUE_BYTE_CAP`.
@@ -85,7 +85,7 @@ export type LineParseOutcome =
  * input missing either or both still parses cleanly. Returns
  * `{ ok: false, reason }` when the line does not match the expected
  * shape — the caller now records the malformed row rather than
- * silently dropping it (v1.4.23 H1).
+ * silently dropping it.
  */
 export function tryParseKeyValueLine(line: string): LineParseOutcome {
   const trimmed = line.trim();
@@ -155,7 +155,7 @@ export interface SentinelParseResult {
   /**
    * Per-line diagnostics for rows the parser skipped — populated even
    * when `keyValues.length > 0` so ops can spot mixed-format drift
-   * (v1.4.23 H1). Empty when every body line parsed cleanly.
+   * (v1.4.23). Empty when every body line parsed cleanly.
    *
    * Block-level failures (missing `---END---`, payload truncated to
    * fit the byte cap) land here as a synthetic entry with `rawLine`

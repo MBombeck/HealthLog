@@ -245,7 +245,7 @@ export function RestoreJobStatus({
         data-slot="restore-job-status"
         data-status={job.status}
         data-waiting={job.waiting ?? undefined}
-        className="border-border bg-muted/30 space-y-2 rounded-md border px-3 py-2 text-sm"
+        className="border-border bg-muted/30 space-y-2 rounded-md border-l-4 p-3 text-sm"
       >
         <div className="flex items-start gap-2">
           <Loader2
@@ -297,7 +297,7 @@ export function RestoreJobStatus({
       <div
         data-slot="restore-job-status"
         data-status={job.status}
-        className="border-success/40 bg-success/10 rounded-md border px-3 py-2 text-sm"
+        className="border-success/40 bg-success/10 rounded-md border-l-4 p-3 text-sm"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="space-y-1">
@@ -320,12 +320,7 @@ export function RestoreJobStatus({
               )}
             />
           </div>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={onDismiss}
-            className="min-h-11"
-          >
+          <Button size="sm" variant="ghost" onClick={onDismiss}>
             {t("common.dismiss")}
           </Button>
         </div>
@@ -341,7 +336,7 @@ export function RestoreJobStatus({
       data-slot="restore-job-status"
       data-status={job.status}
       data-failure-code={code}
-      className="border-destructive/40 bg-destructive/10 rounded-md border px-3 py-2 text-sm"
+      className="border-destructive/40 bg-destructive/10 rounded-md border-l-4 p-3 text-sm"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-start gap-2">
@@ -363,12 +358,7 @@ export function RestoreJobStatus({
             ) : null}
           </div>
         </div>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={onDismiss}
-          className="min-h-11"
-        >
+        <Button size="sm" variant="ghost" onClick={onDismiss}>
           {t("common.dismiss")}
         </Button>
       </div>

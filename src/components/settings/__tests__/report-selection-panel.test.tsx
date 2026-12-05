@@ -76,6 +76,8 @@ function buildUser(lastReportPracticeName: string | null): AuthUser {
     insurerName: null,
     insurerIkNumber: null,
     insuranceNumber: null,
+    insuranceNumberCountry: null,
+    insuranceGroupNumber: null,
     lastReportPracticeName,
     reportSelection: null,
     cycleTrackingEnabled: false,
@@ -168,7 +170,7 @@ describe("<HealthRecordExportPanel> — the first run", () => {
     // The template is offered by name on a button, not applied behind the
     // user's back. One click is still one click; it just has to happen.
     expect(html).toContain('data-testid="report-apply-standard-export"');
-    expect(html).toContain("Apply Standard doctor&#x27;s report");
+    expect(html).toContain("Apply Standard doctor report");
   });
 
   it("selects nothing at all — no template, no default", () => {
@@ -191,13 +193,15 @@ describe("<HealthRecordExportPanel> — the first run", () => {
     expect(groupChip(html, "vitals")).toBe("0/11");
     expect(groupChip(html, "body")).toBe("0/12");
     expect(groupChip(html, "labs")).toBe("0/1");
+    // Imaging is its own group beside the labs, not a condition.
+    expect(groupChip(html, "imaging")).toBe("0/1");
     expect(groupChip(html, "medications")).toBe("0/5");
     // ALLERGIES, ILLNESS_EPISODES, SEIZURES, VISITS, SURGICAL_HISTORY,
     // IMMUNIZATIONS.
     expect(groupChip(html, "history")).toBe("0/6");
     expect(groupChip(html, "cardio")).toBe("0/18");
     expect(groupChip(html, "activity")).toBe("0/24");
-    expect(groupChip(html, "sleepRecovery")).toBe("0/19");
+    expect(groupChip(html, "sleepRecovery")).toBe("0/20");
     expect(groupChip(html, "mobility")).toBe("0/11");
     expect(groupChip(html, "environment")).toBe("0/7");
   });

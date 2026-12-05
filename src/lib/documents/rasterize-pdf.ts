@@ -93,6 +93,28 @@ export const RASTER_DPI = 200;
  */
 export const RASTER_MAX_LONG_EDGE = 2000;
 
+/**
+ * What a rendered page is for, and the resolution and edge cap that purpose
+ * renders at. Both run through the one scale rule, `rasterScale` in
+ * `./pdf-engine.mjs`: a page renders at `dpi` unless its long edge would then
+ * pass `maxLongEdge`.
+ *
+ * - `vision`: pages sent to a vision model, bounded by what the providers
+ *   keep (see `RASTER_MAX_LONG_EDGE`).
+ * - `ocr`: pages read by tesseract on the server (`./server-ocr.ts`). No
+ *   provider bound applies, so the page gets the resolution small print
+ *   needs: an A4 page at 240 dpi is 2806 px long, a US Letter page 2640 px.
+ *   The cap stops a poster-sized page from becoming a canvas of any size.
+ */
+export type RasterPurpose = "vision" | "ocr";
+
+export const RASTER_PURPOSES: Readonly<
+  Record<RasterPurpose, { readonly dpi: number; readonly maxLongEdge: number }>
+> = {
+  vision: { dpi: RASTER_DPI, maxLongEdge: RASTER_MAX_LONG_EDGE },
+  ocr: { dpi: 240, maxLongEdge: 2810 },
+};
+
 /** JPEG quality (0-100). ~80 keeps text legible at a fraction of PNG's bytes. */
 export const RASTER_JPEG_QUALITY = 80;
 
@@ -198,8 +220,7 @@ export async function rasterizePdf(
       data: buffer,
       options: {
         maxPages: cap,
-        dpi: RASTER_DPI,
-        maxLongEdge: RASTER_MAX_LONG_EDGE,
+        ...RASTER_PURPOSES.vision,
         jpegQuality: RASTER_JPEG_QUALITY,
         minInkRatio: RASTER_MIN_INK_RATIO,
         withText: opts.withText === true,

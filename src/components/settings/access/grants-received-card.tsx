@@ -7,7 +7,10 @@ import {
   grantActionErrorKey,
   type GrantAction,
 } from "@/components/settings/access/grant-action-error";
-import { GrantRowItem } from "@/components/settings/access/grant-row";
+import {
+  GRANT_CARD_BODY,
+  GrantRowItem,
+} from "@/components/settings/access/grant-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { Button } from "@/components/ui/button";
@@ -63,38 +66,43 @@ export function GrantsReceivedCard() {
   const received = data?.received ?? [];
 
   return (
-    <SettingsCard data-slot="grants-received-card">
+    <SettingsCard flush data-slot="grants-received-card">
       <SettingsCardHeader
+        rows
         anchor="shared-with-you"
         icon={FolderOpen}
         title={t("recordSharing.received.title")}
-        description={t("recordSharing.received.description")}
       />
-      <p className="text-sm">{t("recordSharing.received.detail")}</p>
-
-      <div>
+      <div className={GRANT_CARD_BODY}>
         {isLoading && (
-          <Loader2
-            className="text-muted-foreground size-5 animate-spin motion-reduce:animate-none"
-            aria-label={t("common.loading")}
-          />
+          <div className="flex min-h-14 items-center px-4 py-2 md:px-6">
+            <Loader2
+              className="text-muted-foreground size-5 animate-spin motion-reduce:animate-none"
+              aria-label={t("common.loading")}
+            />
+          </div>
         )}
         {isError && (
-          <QueryErrorCard
-            error={error}
-            title={t("recordSharing.received.loadError")}
-            onRetry={() => void refetch()}
-          />
+          <div className="p-4 md:px-6">
+            <QueryErrorCard
+              error={error}
+              title={t("recordSharing.received.loadError")}
+              onRetry={() => void refetch()}
+            />
+          </div>
         )}
         {!isLoading && !isError && received.length === 0 && (
           <EmptyState
-            icon={<FolderOpen className="size-6" />}
+            variant="plain"
+            className="px-4 md:px-6"
             title={t("recordSharing.received.emptyTitle")}
-            description={t("recordSharing.received.emptyDescription")}
           />
         )}
         {received.length > 0 && (
-          <ul data-slot="grants-received-list" className="divide-y">
+          <ul
+            data-slot="grants-received-list"
+            className="divide-border/70 divide-y"
+          >
             {received.map((grant) => (
               <GrantRowItem
                 key={grant.id}

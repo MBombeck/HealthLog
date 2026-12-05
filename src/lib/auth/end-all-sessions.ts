@@ -17,6 +17,7 @@ import { prisma } from "@/lib/db";
 import { credentialRevocations } from "@/lib/auth/credential-revocations";
 import { liveRefreshTokenWhere } from "@/lib/devices/live-sign-in";
 import { afterRefreshRevocation } from "@/lib/devices/signed-out-push";
+import { enqueueWalletVoidPush } from "@/lib/emergency-card/wallet-pass/queues";
 
 /** What ended: web sessions, and the device sign-ins that were live. */
 type AllSessionsDestroyed = {
@@ -37,6 +38,7 @@ export async function destroyAllSessions(
   ]);
   // Every native sign-in ended: the account's devices take no more pushes.
   await afterRefreshRevocation(userId);
+  await enqueueWalletVoidPush(); // a withdrawn Wallet pass tells its devices
   return {
     webSessions: (sessions as { count: number }).count,
     deviceSignIns: deviceSignIns as number,

@@ -105,8 +105,8 @@ test.describe("Settings → Health Score", () => {
     const card = page.locator('[data-slot="score-config-card"]');
     await settleBeforeMeasure(page, card);
 
-    // The heading + subheading pair the settings IA requires, owned by the
-    // shell and not re-declared inside the card. The shell renders the pair
+    // The heading the settings IA requires, owned by the shell and not
+    // re-declared inside the card; a Settings page has no subheading (1.50). The shell renders the pair
     // twice under distinct ids — `…-title` inside a `hidden md:block` column
     // and `…-title-mobile` inside an `md:hidden` one — so exactly one of them
     // is on screen at any width. Asserting the desktop id alone passed on the
@@ -121,7 +121,7 @@ test.describe("Settings → Health Score", () => {
     await expect(heading.first()).toBeVisible();
     await expect(
       heading.first().locator("xpath=following-sibling::p[1]"),
-    ).toBeVisible();
+    ).toHaveCount(0);
 
     // One concept, one card. A second card beside it would be the
     // top/bottom split of one decision the rules forbid; the notice is a
@@ -138,16 +138,17 @@ test.describe("Settings → Health Score", () => {
     );
     await expect(cardio).toHaveCount(3);
 
-    // The rows say nothing about recording or showing — the card says it
-    // once, above them, and the modules screen owns those two questions.
+    // The rows say nothing about recording or showing: one line under the
+    // card says it once, and ends in the link to how the score is made.
     const rows = page.locator('[data-slot="score-pillar-row"]');
     expect(await rows.count()).toBeGreaterThan(0);
     await expect(page.locator('[data-slot="score-pillar-axes"]')).toHaveCount(
       0,
     );
+    await expect(page.locator('[data-slot="score-config-note"]')).toBeVisible();
     await expect(
-      page.locator('[data-slot="score-config-three-axes"]'),
-    ).toContainText("keeps being recorded");
+      page.locator('[data-slot="score-config-guide-link"]'),
+    ).toHaveAttribute("href", /docs\.healthlog\.dev\/explanation\//);
   });
 
   test("offers a switch on every pillar it lists", async ({ page }) => {

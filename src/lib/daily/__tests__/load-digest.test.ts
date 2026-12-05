@@ -22,6 +22,9 @@ vi.mock("@/lib/db", () => ({
     arrivalReaction: { findMany: vi.fn().mockResolvedValue([]) },
     encounter: { findMany: vi.fn().mockResolvedValue([]) },
     healthScoreRecord: { findMany: vi.fn().mockResolvedValue([]) },
+    // Last night's read (`readLastNight`): no sleep on record.
+    measurement: { findMany: vi.fn().mockResolvedValue([]) },
+    user: { findUnique: vi.fn().mockResolvedValue(null) },
   },
 }));
 
@@ -291,7 +294,7 @@ describe("loadDailyDigest — Today texts (#173)", () => {
       body: {
         ...SNAPSHOT.body,
         briefing: {
-          paragraph: "Alex, your resting heart rate held at 54 bpm.",
+          paragraph: "Alex, your resting heart rate held at 54\u00a0bpm.",
           signalsOfDay: [],
           keyFindings: [],
         },
@@ -313,7 +316,9 @@ describe("loadDailyDigest — Today texts (#173)", () => {
       NOW,
     );
 
-    expect(digest.lead?.text).toBe("Your resting heart rate held at 54 bpm.");
+    expect(digest.lead?.text).toBe(
+      "Your resting heart rate held at 54\u00a0bpm.",
+    );
     expect(
       digest.today.find((fact) => fact.kind === "medications")?.value,
     ).toMatch(/^daily\.todayFact\.medications\.next 12:00/);
@@ -817,7 +822,9 @@ describe("loadDailyDigest — Today overview inputs", () => {
     } as never);
     const digest = await loadDailyDigest(USER, NOW);
     expect(digest.lead?.source).toBe("signal");
-    expect(digest.lead?.text).toMatch(/80 to 92 mg\/dL for this time of day/);
+    expect(digest.lead?.text).toMatch(
+      /80 to 92\u00a0mg\/dL for this time of day/,
+    );
   });
 
   it("publishes how long the score has held", async () => {
@@ -847,5 +854,44 @@ describe("loadDailyDigest — Today overview inputs", () => {
     );
     const digest = await loadDailyDigest(USER, NOW);
     expect(digest.score?.steadyWeeks).toBe(3);
+  });
+
+  it("carries the pillar a green score leaves unsaid, worded by the snapshot", async () => {
+    vi.mocked(readDashboardSnapshotCached).mockResolvedValueOnce({
+      ...SNAPSHOT,
+      body: {
+        ...SNAPSHOT.body,
+        healthScore: {
+          score: 79,
+          band: "red",
+          numberBand: "green",
+          delta: null,
+          bandSetter: "BLOOD_PRESSURE",
+          bandSetterBand: "red",
+          bandSetterLine: "Blood pressure: outside the reference range",
+        },
+      },
+    } as Awaited<ReturnType<typeof readDashboardSnapshotCached>>);
+    const digest = await loadDailyDigest(USER, NOW);
+    // `band` keeps the colour shipped apps draw; `numberBand` is the web's.
+    expect(digest.score).toMatchObject({
+      band: "red",
+      numberBand: "green",
+      bandSetter: "BLOOD_PRESSURE",
+      bandSetterBand: "red",
+      bandSetterLine: "Blood pressure: outside the reference range",
+    });
+  });
+
+  it("falls back to band for a snapshot cached before numberBand", async () => {
+    vi.mocked(readDashboardSnapshotCached).mockResolvedValueOnce({
+      ...SNAPSHOT,
+      body: {
+        ...SNAPSHOT.body,
+        healthScore: { score: 79, band: "green", delta: null },
+      },
+    } as Awaited<ReturnType<typeof readDashboardSnapshotCached>>);
+    const digest = await loadDailyDigest(USER, NOW);
+    expect(digest.score).toMatchObject({ band: "green", numberBand: "green" });
   });
 });

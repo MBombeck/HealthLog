@@ -112,28 +112,32 @@ export function CycleInsightSummaryCard() {
           style={{ "--tile-hue": hue } as React.CSSProperties}
           className="wellness-tile wellness-tile-rise rounded-xl p-4 md:p-6"
         >
-          {/* Zone 1 — the current phase / cycle-day read. */}
-          <div className="min-w-0">
-            <h3
-              className="text-foreground flex items-center gap-2 text-base font-semibold"
-              aria-label={ariaLabel}
-            >
-              <span
-                aria-hidden="true"
-                className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
-                style={{ backgroundColor: hue }}
-              />
-              <span>{phaseName}</span>
-            </h3>
+          {/* Zone 1 — the current phase / cycle-day read. The dial stands
+              in the score row at the head of the page, so it is not drawn a
+              second time here. */}
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <h3
+                className="text-foreground flex items-center gap-2 text-base font-semibold"
+                aria-label={ariaLabel}
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: hue }}
+                />
+                <span>{phaseName}</span>
+              </h3>
 
-            <p
-              className="text-muted-foreground mt-1 text-sm"
-              aria-hidden="true"
-            >
-              {dayOfCycle != null
-                ? t("cycle.insightsSummary.currentDay", { day: dayOfCycle })
-                : t("cycle.insightsSummary.noActiveCycle")}
-            </p>
+              <p
+                className="text-muted-foreground mt-1 text-sm"
+                aria-hidden="true"
+              >
+                {dayOfCycle != null
+                  ? t("cycle.insightsSummary.currentDay", { day: dayOfCycle })
+                  : t("cycle.insightsSummary.noActiveCycle")}
+              </p>
+            </div>
           </div>
 
           {/* Zone 2 — the one headline phase finding (shared component owns the

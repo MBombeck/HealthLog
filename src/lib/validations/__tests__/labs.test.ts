@@ -12,7 +12,7 @@ const RECENT = new Date(Date.now() - 60 * 60 * 1000).toISOString();
 
 describe("createLabResultSchema", () => {
   it("accepts a minimal valid reading", () => {
-    const r = createLabResultSchema.safeParse({
+    const r = createLabResultSchema("Europe/Berlin").safeParse({
       analyte: "HbA1c",
       value: 5.4,
       unit: "%",
@@ -22,7 +22,7 @@ describe("createLabResultSchema", () => {
   });
 
   it("normalises a backdatable takenAt to a Date", () => {
-    const r = createLabResultSchema.safeParse({
+    const r = createLabResultSchema("Europe/Berlin").safeParse({
       analyte: "LDL",
       value: 110,
       unit: "mg/dL",
@@ -33,7 +33,7 @@ describe("createLabResultSchema", () => {
   });
 
   it("rejects a future takenAt", () => {
-    const r = createLabResultSchema.safeParse({
+    const r = createLabResultSchema("Europe/Berlin").safeParse({
       analyte: "LDL",
       value: 110,
       unit: "mg/dL",
@@ -43,7 +43,7 @@ describe("createLabResultSchema", () => {
   });
 
   it("rejects an empty analyte", () => {
-    const r = createLabResultSchema.safeParse({
+    const r = createLabResultSchema("Europe/Berlin").safeParse({
       analyte: "   ",
       value: 1,
       unit: "%",
@@ -53,7 +53,7 @@ describe("createLabResultSchema", () => {
   });
 
   it("rejects a transposed reference range (low > high)", () => {
-    const r = createLabResultSchema.safeParse({
+    const r = createLabResultSchema("Europe/Berlin").safeParse({
       analyte: "Ferritin",
       value: 50,
       unit: "ng/mL",
@@ -65,7 +65,7 @@ describe("createLabResultSchema", () => {
   });
 
   it("accepts a single (upper-only) reference bound", () => {
-    const r = createLabResultSchema.safeParse({
+    const r = createLabResultSchema("Europe/Berlin").safeParse({
       analyte: "LDL",
       value: 110,
       unit: "mg/dL",
@@ -76,7 +76,7 @@ describe("createLabResultSchema", () => {
   });
 
   it("accepts a structured entry (biomarkerId, no analyte/unit)", () => {
-    const r = createLabResultSchema.safeParse({
+    const r = createLabResultSchema("Europe/Berlin").safeParse({
       biomarkerId: "bm_123",
       value: 110,
       takenAt: RECENT,
@@ -85,7 +85,7 @@ describe("createLabResultSchema", () => {
   });
 
   it("rejects an entry with neither biomarkerId nor analyte", () => {
-    const r = createLabResultSchema.safeParse({
+    const r = createLabResultSchema("Europe/Berlin").safeParse({
       value: 110,
       takenAt: RECENT,
     });
@@ -93,7 +93,7 @@ describe("createLabResultSchema", () => {
   });
 
   it("rejects a free-text entry missing the unit", () => {
-    const r = createLabResultSchema.safeParse({
+    const r = createLabResultSchema("Europe/Berlin").safeParse({
       analyte: "LDL",
       value: 110,
       takenAt: RECENT,
@@ -102,7 +102,7 @@ describe("createLabResultSchema", () => {
   });
 
   it("normalises an empty-string panel to undefined", () => {
-    const r = createLabResultSchema.safeParse({
+    const r = createLabResultSchema("Europe/Berlin").safeParse({
       analyte: "TSH",
       value: 2,
       unit: "mIU/L",
@@ -114,7 +114,7 @@ describe("createLabResultSchema", () => {
   });
 
   it("rejects a non-finite value", () => {
-    const r = createLabResultSchema.safeParse({
+    const r = createLabResultSchema("Europe/Berlin").safeParse({
       analyte: "LDL",
       value: Number.POSITIVE_INFINITY,
       unit: "mg/dL",
@@ -125,7 +125,7 @@ describe("createLabResultSchema", () => {
 
   // ── qualitative readings (v1.18.9) ────────────────────────────────
   it("accepts a qualitative reading (valueText, no numeric value/unit)", () => {
-    const r = createLabResultSchema.safeParse({
+    const r = createLabResultSchema("Europe/Berlin").safeParse({
       analyte: "Hepatitis Bs-Antigen",
       valueText: "negativ",
       takenAt: RECENT,
@@ -134,7 +134,7 @@ describe("createLabResultSchema", () => {
   });
 
   it("accepts a qualitative reading against a catalog biomarker", () => {
-    const r = createLabResultSchema.safeParse({
+    const r = createLabResultSchema("Europe/Berlin").safeParse({
       biomarkerId: "bm_123",
       valueText: "positiv",
       takenAt: RECENT,
@@ -143,7 +143,7 @@ describe("createLabResultSchema", () => {
   });
 
   it("rejects a reading carrying BOTH value and valueText", () => {
-    const r = createLabResultSchema.safeParse({
+    const r = createLabResultSchema("Europe/Berlin").safeParse({
       analyte: "LDL",
       value: 110,
       unit: "mg/dL",
@@ -154,7 +154,7 @@ describe("createLabResultSchema", () => {
   });
 
   it("rejects a reading carrying NEITHER value nor valueText", () => {
-    const r = createLabResultSchema.safeParse({
+    const r = createLabResultSchema("Europe/Berlin").safeParse({
       analyte: "LDL",
       unit: "mg/dL",
       takenAt: RECENT,
@@ -163,7 +163,7 @@ describe("createLabResultSchema", () => {
   });
 
   it("rejects an empty qualitative valueText", () => {
-    const r = createLabResultSchema.safeParse({
+    const r = createLabResultSchema("Europe/Berlin").safeParse({
       analyte: "Serology",
       valueText: "   ",
       takenAt: RECENT,
@@ -172,7 +172,7 @@ describe("createLabResultSchema", () => {
   });
 
   it("rejects an over-long valueText (> 120 chars)", () => {
-    const r = createLabResultSchema.safeParse({
+    const r = createLabResultSchema("Europe/Berlin").safeParse({
       analyte: "Serology",
       valueText: "x".repeat(121),
       takenAt: RECENT,
@@ -181,7 +181,7 @@ describe("createLabResultSchema", () => {
   });
 
   it("does not require a unit for a qualitative reading", () => {
-    const r = createLabResultSchema.safeParse({
+    const r = createLabResultSchema("Europe/Berlin").safeParse({
       analyte: "Serology",
       valueText: "negativ",
       takenAt: RECENT,
@@ -192,7 +192,10 @@ describe("createLabResultSchema", () => {
 
 describe("updateLabResultSchema", () => {
   it("accepts an explicit null to clear panel + note", () => {
-    const r = updateLabResultSchema.safeParse({ panel: null, note: null });
+    const r = updateLabResultSchema("Europe/Berlin").safeParse({
+      panel: null,
+      note: null,
+    });
     expect(r.success).toBe(true);
     if (r.success) {
       expect(r.data.panel).toBeNull();
@@ -201,17 +204,19 @@ describe("updateLabResultSchema", () => {
   });
 
   it("accepts a partial value-only edit", () => {
-    const r = updateLabResultSchema.safeParse({ value: 5.6 });
+    const r = updateLabResultSchema("Europe/Berlin").safeParse({ value: 5.6 });
     expect(r.success).toBe(true);
   });
 
   it("accepts a partial valueText-only edit (v1.18.9)", () => {
-    const r = updateLabResultSchema.safeParse({ valueText: "positiv" });
+    const r = updateLabResultSchema("Europe/Berlin").safeParse({
+      valueText: "positiv",
+    });
     expect(r.success).toBe(true);
   });
 
   it("rejects an edit carrying both value and valueText", () => {
-    const r = updateLabResultSchema.safeParse({
+    const r = updateLabResultSchema("Europe/Berlin").safeParse({
       value: 5.6,
       valueText: "negativ",
     });
@@ -219,7 +224,7 @@ describe("updateLabResultSchema", () => {
   });
 
   it("still enforces the range order when both bounds are supplied", () => {
-    const r = updateLabResultSchema.safeParse({
+    const r = updateLabResultSchema("Europe/Berlin").safeParse({
       referenceLow: 10,
       referenceHigh: 1,
     });

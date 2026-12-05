@@ -176,7 +176,15 @@ describe("readableSources", () => {
   const all = () => true;
 
   it("reads everything on an owner's record with every module on", () => {
-    expect(readableSources({}, all)).toHaveLength(13);
+    expect(readableSources({}, all)).toHaveLength(14);
+  });
+
+  it("reads imaging exams under the imaging module and the labs section", () => {
+    expect(readableSources({}, all)).toContain("imaging");
+    expect(readableSources({ imaging: false }, all)).not.toContain("imaging");
+    expect(readableSources({}, (domain) => domain !== "labs")).not.toContain(
+      "imaging",
+    );
   });
 
   it("drops the sources of a switched-off module, never a core one", () => {

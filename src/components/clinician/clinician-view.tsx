@@ -48,6 +48,7 @@ import { EmergencySection, PatientIdentitySection } from "./identity-sections";
 import {
   IllnessSection,
   SeizuresSection,
+  ImagingSection,
   ImmunizationsSection,
   SurgicalHistorySection,
   LabResultsSection,
@@ -168,6 +169,8 @@ export function ClinicianView({
   // Two decimals at most, in the owner's locale: a German reader gets
   // "80,5", not the "80.5" a bare number prints.
   const fmtNum = (n: number) => fmt.number(Math.round(n * 100) / 100);
+  /** A share in percent points (0 to 100), in the viewer's own notation. */
+  const fmtPct = (n: number, digits = 0) => fmt.percent(n / 100, digits);
   // A lab figure or a dose is what was recorded, not a statistic: it keeps
   // every digit it holds, so a PSA of 0.034 does not read as 0.03.
   const fmtRecorded: LabNumberFormat = (n, printed) =>
@@ -181,7 +184,7 @@ export function ClinicianView({
     >
       {/* ── Provenance header ───────────────────────────────────────── */}
       <header className="mb-6 space-y-1.5">
-        <PageHeader title={t("clinicianView.title")} description={label} />
+        <PageHeader title={t("clinicianView.title")} meta={label} />
         {report && !documentOnly ? (
           <p className="text-muted-foreground mt-3 text-sm">
             {t("clinicianView.period", {
@@ -256,12 +259,19 @@ export function ClinicianView({
               fmtLab={fmtRecorded}
             />
 
+            <ImagingSection
+              t={t}
+              report={report}
+              scope={scope}
+              fmtCalendarDate={calendarDateIn(dateFormat, locale)}
+            />
             {/* ── medications ──────────────────────────────────────── */}
             <MedicationsSection
               t={t}
               report={report}
               scope={scope}
               fmtDate={fmtDate}
+              fmtPct={fmtPct}
             />
             <MedicationEffectSection
               t={t}
@@ -323,7 +333,13 @@ export function ClinicianView({
               fmtNum={fmtNum}
               fmtDate={fmtDate}
             />
-            <MoodSection t={t} report={report} scope={scope} fmtNum={fmtNum} />
+            <MoodSection
+              t={t}
+              report={report}
+              scope={scope}
+              fmtNum={fmtNum}
+              fmtPct={fmtPct}
+            />
             <CycleSection
               t={t}
               report={report}

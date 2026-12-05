@@ -143,9 +143,12 @@ vi.mock("@/lib/ai/coach/snapshot", () => ({
 vi.mock("@/lib/workouts/hr-series", () => ({
   buildWorkoutHrSeries: vi.fn(async () => null),
 }));
+vi.mock("@/lib/workouts/measured-hr-max", () => ({
+  loadMeasuredHrMax: vi.fn(async () => null),
+}));
 vi.mock("@/lib/workouts/zones", () => ({
   computeZones: vi.fn(() => null),
-  hrMaxFromAge: vi.fn(() => 185),
+  resolveHrMax: vi.fn(() => 185),
   parseWhoopZoneDurations: vi.fn(() => null),
 }));
 vi.mock("@/lib/workouts/sport-context", () => ({
@@ -308,7 +311,8 @@ describe("coach chat — Guard I at the route level (G1)", () => {
     const out = await toolTurn(content, [
       { present: true, data: { metric: "bp", aggregate: { avgSys30: 128 } } },
     ]);
-    expect(out).toBe(content);
+    // Only the spaced dash becomes the app's comma; the wording is untouched.
+    expect(out).toBe(content.replace(" — ", ", "));
     expect(out).not.toContain("[…]");
   });
 

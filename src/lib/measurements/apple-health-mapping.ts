@@ -579,7 +579,7 @@ export const APPLE_HEALTH_TYPE_MAP: Record<string, AppleHealthMapping> = {
     sleepStageMap: APPLE_HEALTH_SLEEP_STAGE_MAP,
   },
 
-  // ── v1.4.25 W8d Apple Health server-prep ────────────────────
+  // ── v1.4.25 Apple Health server-prep ────────────────────
   // Environmental audio exposure — Watch + iPhone microphone, sampled
   // every ~30 s while the Watch is worn. Apple's HK identifier is
   // `HKQuantityTypeIdentifierEnvironmentalAudioExposure` despite the
@@ -1524,7 +1524,7 @@ export const HK_QUANTITY_TYPE_DEFERRED = new Set<string>([
   // as screener administrations, never as measurements
   // (`src/lib/mental-health/apple-health-assessment.ts`), so they appear in
   // neither list here.
-  // ── v1.4.25 W16a — iOS-17 + iOS-18 long-tail closure ──
+  // ── v1.4.25 — iOS-17 + iOS-18 long-tail closure ──
   // Cardiovascular / clinical (iOS 16+) — no HealthLog counterpart yet;
   // clinical decision-support territory, defer behind a stricter user
   // opt-in than the existing Health-share prompt.

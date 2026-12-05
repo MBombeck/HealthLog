@@ -38,6 +38,7 @@ import {
   Loader2,
 } from "lucide-react";
 
+import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { Button } from "@/components/ui/button";
@@ -46,6 +47,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { ReportVisitOffer } from "./report-visit-offer";
+import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { useRovingRadioGroup } from "@/hooks/use-roving-radio-group";
 import { apiFetchRaw } from "@/lib/api/api-fetch";
@@ -154,7 +156,6 @@ export function HealthRecordExportPanel() {
   }
 
   const isPdfLike = format === "pdf" || format === "package";
-  const isFhirLike = format === "fhir" || format === "package";
 
   const { getRadioProps: getFormatRadioProps } = useRovingRadioGroup({
     count: EXPORT_FORMATS.length,
@@ -254,17 +255,17 @@ export function HealthRecordExportPanel() {
     >
       <SettingsCardHeader
         anchor="health-record"
+        tourId="export-hero"
         icon={FileText}
         titleId="health-record-export-title"
         title={t("settings.healthRecord.title")}
-        description={t("settings.healthRecord.description")}
       />
 
       <div className="space-y-4">
         {/* Format + range share a row on desktop; on mobile they stack. */}
         <div className="grid gap-4 sm:grid-cols-2">
           <fieldset className="space-y-1.5">
-            <legend className="text-sm leading-none font-medium after:content-[':']">
+            <legend className="text-sm leading-none font-medium">
               {t("settings.healthRecord.format")}
             </legend>
             <div className="flex flex-wrap gap-2" role="radiogroup">
@@ -276,7 +277,6 @@ export function HealthRecordExportPanel() {
                   aria-checked={format === f}
                   variant={format === f ? "default" : "outline"}
                   size="sm"
-                  className="min-h-11 sm:min-h-9"
                   onClick={() => setFormat(f)}
                   {...getFormatRadioProps(index)}
                 >
@@ -362,7 +362,7 @@ export function HealthRecordExportPanel() {
         {/* Practice name — PDF only */}
         {isPdfLike && (
           <div className="space-y-1.5">
-            <Label htmlFor="hr-practice">
+            <Label htmlFor="hr-practice" optional>
               {t("settings.healthRecord.practiceName")}
             </Label>
             <Input
@@ -379,23 +379,12 @@ export function HealthRecordExportPanel() {
           <legend className="sr-only">
             {t("settings.healthRecord.includedData")}
           </legend>
-          <button
-            type="button"
-            data-testid="health-record-included-data-toggle"
-            aria-expanded={pickerOpen}
-            aria-controls={pickerPanelId}
-            onClick={() => setPickerOpen((v) => !v)}
-            className="text-foreground hover:bg-muted/40 focus-visible:ring-ring/50 flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-1 py-1 text-left text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
-          >
-            <span>{t("settings.healthRecord.includedData")}</span>
-            <ChevronDown
-              className={cn(
-                "text-muted-foreground h-4 w-4 shrink-0 transition-transform",
-                pickerOpen && "rotate-180",
-              )}
-              aria-hidden="true"
-            />
-          </button>
+          <IncludedDataToggle
+            open={pickerOpen}
+            controls={pickerPanelId}
+            onToggle={() => setPickerOpen((v) => !v)}
+            label={t("settings.healthRecord.includedData")}
+          />
 
           {pickerOpen && (
             <div
@@ -410,42 +399,43 @@ export function HealthRecordExportPanel() {
                 onChange={setSelected}
               />
               {isPdfLike ? (
-                <SwitchRow
-                  label={t("settings.healthRecord.includeCharts")}
-                  checked={includeCharts}
-                  onCheckedChange={() => setIncludeCharts((v) => !v)}
-                />
+                <SettingRows>
+                  <SwitchRow
+                    label={t("settings.healthRecord.includeCharts")}
+                    checked={includeCharts}
+                    onCheckedChange={() => setIncludeCharts((v) => !v)}
+                  />
+                </SettingRows>
               ) : null}
             </div>
           )}
         </fieldset>
 
-        {/* The FHIR note and the generate action share the footer row. */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0 flex-1 space-y-1">
-            <ScopeSummary
-              t={t}
-              id={scopeSummaryId}
-              surface="export"
-              selected={selected}
-            />
-            {isFhirLike ? (
-              <p className="text-muted-foreground max-w-md text-xs">
-                {t("settings.healthRecord.fhirNote")}
-              </p>
-            ) : null}
-          </div>
-          {/* An empty scope cannot be generated: there is no document to make.
-              The scope line beside the button carries the reason and the way
-              out of it, and describes the button so the disabled state is not
-              silent for a screen reader. */}
+        <ScopeSummary
+          t={t}
+          id={scopeSummaryId}
+          surface="export"
+          selected={selected}
+        />
+
+        {error && (
+          <p role="alert" className="text-destructive text-sm">
+            {error}
+          </p>
+        )}
+
+        {/* An empty scope cannot be generated: there is no document to make.
+            The scope line above the button carries the reason and the way
+            out of it, and describes the button so the disabled state is not
+            silent for a screen reader. */}
+        <SettingsCardActions>
           <Button
             type="button"
+            size="sm"
             onClick={handleGenerate}
             disabled={busy || selected.size === 0}
             aria-describedby={scopeSummaryId}
             data-testid="health-record-generate"
-            className="ml-auto min-h-11 shrink-0 sm:min-h-9"
           >
             {busy ? (
               <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
@@ -454,15 +444,58 @@ export function HealthRecordExportPanel() {
             )}
             {t("settings.healthRecord.generate")}
           </Button>
-        </div>
-
-        {error && (
-          <p role="alert" className="text-destructive text-sm">
-            {error}
-          </p>
-        )}
+        </SettingsCardActions>
       </div>
       {recentProof.dialog}
     </SettingsCard>
+  );
+}
+
+/**
+ * The disclosure of the included-data picker as one row of the card: the
+ * whole line opens the picker, the chevron stands where a row's value ends.
+ */
+function IncludedDataToggle({
+  open,
+  controls,
+  onToggle,
+  label,
+}: {
+  open: boolean;
+  controls: string;
+  onToggle: () => void;
+  label: string;
+}) {
+  return (
+    <SettingRows>
+      <SettingRow
+        className="hover:bg-muted/40 has-[button:focus-visible]:ring-ring/50 relative transition-colors has-[button:focus-visible]:ring-[3px] has-[button:focus-visible]:ring-inset"
+        label={
+          <button
+            type="button"
+            data-testid="health-record-included-data-toggle"
+            aria-expanded={open}
+            aria-controls={controls}
+            onClick={onToggle}
+            className="text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
+          >
+            {label}
+          </button>
+        }
+        trailing={
+          <span
+            aria-hidden="true"
+            className="text-muted-foreground flex size-8 shrink-0 items-center justify-center"
+          >
+            <ChevronDown
+              className={cn(
+                "size-4 transition-transform",
+                open && "rotate-180",
+              )}
+            />
+          </span>
+        }
+      />
+    </SettingRows>
   );
 }

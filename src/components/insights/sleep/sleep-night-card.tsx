@@ -17,6 +17,11 @@ import {
 } from "@/components/insights/sleep-source-discrepancy-marker";
 import { useSleepNight } from "@/hooks/use-sleep-night";
 import {
+  SleepNightOverlayChips,
+  SleepNightOverlayFacts,
+  useNightOverlays,
+} from "@/components/insights/sleep/sleep-night-overlays";
+import {
   useDateFormatPreference,
   useDisplayTimezone,
   useFormatters,
@@ -66,10 +71,18 @@ function SleepHypnogramChart(
  * of a chart, and no awakenings count. The server decides that per night
  * from the shape of the spans (`reconstructed`: Garmin and Oura's fallback
  * stamp every total on the wake instant, WHOOP and Polar lay them out in a
- * fixed order); drawing either would invent a progression.
+ * fixed order); drawing either would invent a progression. When another
+ * writer of the same sleep recorded its order (the WHOOP app writes the
+ * night's asleep and awake times to Apple Health), the server serves that as
+ * `timeline` and the card draws it, named as that writer's, beside the
+ * night's own source.
  *
  * The axis reads in the night's own zone when the readings carry one and in
  * the profile zone otherwise.
+ *
+ * Under a drawn timeline, toggles lay the night's pulse, HRV, breathing,
+ * SpO2 or temperature over the stages as lines, from the series the server
+ * resolved for that night (`sleep-night-overlays.tsx`).
  */
 export function SleepNightCard({ enabled }: { enabled: boolean }) {
   const { t, locale } = useTranslations();
@@ -93,12 +106,17 @@ export function SleepNightCard({ enabled }: { enabled: boolean }) {
     () => makeFormatters(locale, timeZone, timeFormat, dateFormat),
     [locale, timeZone, timeFormat, dateFormat],
   );
+  // A night of stage totals is drawn from the order another writer of the
+  // same sleep recorded, when the server found one; the totals stay the
+  // night's own.
+  const borrowed = session?.reconstructed ? (session.timeline ?? null) : null;
+  const drawn = borrowed ?? session;
   const layout = useMemo(
-    () => hypnogramLayout(session?.segments ?? []),
-    [session?.segments],
+    () => hypnogramLayout(drawn?.segments ?? []),
+    [drawn?.segments],
   );
   const track = session
-    ? hasHypnogramTrack(layout, session.reconstructed)
+    ? hasHypnogramTrack(layout, session.reconstructed && !borrowed)
     : false;
   const asleepLabel = session
     ? formatDurationMinutes(session.asleepMinutes, t)
@@ -112,6 +130,8 @@ export function SleepNightCard({ enabled }: { enabled: boolean }) {
     CORE: t("insights.sleep.stages.core"),
     DEEP: t("insights.sleep.stages.deep"),
   };
+
+  const overlayState = useNightOverlays(track ? data?.overlays : null, enabled);
 
   const canStepForward =
     shownNight !== null && latest !== null && shownNight < latest;
@@ -188,6 +208,17 @@ export function SleepNightCard({ enabled }: { enabled: boolean }) {
                     })}
                   </span>
                 ) : null}
+                {borrowed?.source ? (
+                  <span data-slot="sleep-hypnogram-timeline-source">
+                    {t("insights.sleep.hypnogram.timelineSource", {
+                      source: sourceDisplayName(
+                        borrowed.source,
+                        borrowed.deviceType,
+                        t,
+                      ),
+                    })}
+                  </span>
+                ) : null}
               </>
             ) : null}
           </p>
@@ -206,22 +237,22 @@ export function SleepNightCard({ enabled }: { enabled: boolean }) {
         ) : !session ? (
           <EmptyState
             variant="plain"
-            size="compact"
             data-slot="sleep-hypnogram-empty"
             title={t("insights.sleep.hypnogram.empty")}
           />
         ) : track ? (
           <SleepHypnogramChart
             layout={layout}
-            fromMs={Date.parse(session.start)}
-            toMs={Date.parse(session.end)}
+            fromMs={Date.parse((drawn ?? session).start)}
+            toMs={Date.parse((drawn ?? session).end)}
             timeZone={timeZone}
             stageLabels={stageLabels}
             formatTime={(ms) => axisFormat.time(new Date(ms))}
             ariaLabel={t("insights.sleep.hypnogram.ariaLabel", {
               asleep: asleepLabel,
-              awakenings: session.awakenings,
+              awakenings: (borrowed ?? session).awakenings,
             })}
+            overlay={overlayState.chartOverlay}
           />
         ) : (
           <p
@@ -233,6 +264,12 @@ export function SleepNightCard({ enabled }: { enabled: boolean }) {
               : t("insights.sleep.hypnogram.noStages")}
           </p>
         )}
+        {track && !query.isError ? (
+          <div className="mt-3 flex flex-col gap-3 empty:hidden">
+            <SleepNightOverlayChips state={overlayState} />
+            <SleepNightOverlayFacts state={overlayState} />
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );

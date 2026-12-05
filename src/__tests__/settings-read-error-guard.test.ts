@@ -15,8 +15,11 @@ import { describe, expect, it } from "vitest";
 
 import { readSourceFolder } from "./helpers/source-files";
 
+// `query={statusQuery}` hands an import source's status read to
+// `ImportSource`, which says a failure on the row and opens the sheet on the
+// query-error row with Retry.
 const HANDLES_ERROR =
-  /isError|QueryErrorRow|QueryErrorCard|ChartErrorState|CardQueryBody|ImportStatusRegion/;
+  /isError|QueryErrorRow|QueryErrorCard|ChartErrorState|CardQueryBody|\bquery=\{statusQuery\}/;
 
 const KNOWN_GAPS = new Set([
   "components/admin/_shared.tsx",
@@ -42,7 +45,6 @@ const KNOWN_GAPS = new Set([
   "components/settings/environment-section.tsx",
   "components/settings/environment-travel-suggestions.tsx",
   "components/settings/injection-sites-card.tsx",
-  "components/settings/integrations/notification-channels-panel.tsx",
   "components/settings/integrations/shared.tsx",
   "components/settings/low-stock-card.tsx",
   "components/settings/medications-section.tsx",

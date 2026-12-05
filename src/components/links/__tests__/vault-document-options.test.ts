@@ -1,8 +1,12 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it, vi } from "vitest";
 
 import {
   documentOptionsWithSuggestions,
   isNearAnchor,
+  linkedDocumentOption,
   type VaultDocument,
 } from "../vault-document-options";
 
@@ -25,7 +29,8 @@ function doc(
 const LABELS = {
   suggested: "Suggested",
   month: (iso: string) => iso.slice(0, 7),
-  date: (iso: string) => iso.slice(0, 10),
+  calendarDate: (iso: string) => `day ${iso.slice(0, 10)}`,
+  date: (iso: string) => `instant ${iso}`,
 };
 
 describe("isNearAnchor", () => {
@@ -88,6 +93,63 @@ describe("documentOptionsWithSuggestions", () => {
       LABELS,
     );
     expect(options[0]!.group?.key).toBe("2026-05");
+  });
+});
+
+describe("document dates", () => {
+  it("reads a filing date as a calendar date and only the upload fallback as an instant", () => {
+    const [filed, bare] = documentOptionsWithSuggestions(
+      [
+        doc("filed", "2026-05-12"),
+        doc("bare", null, { createdAt: "2026-05-12T23:30:00.000Z" }),
+      ],
+      null,
+      LABELS,
+    );
+    expect(filed!.dateLabel).toBe("day 2026-05-12");
+    expect(bare!.dateLabel).toBe("instant 2026-05-12T23:30:00.000Z");
+  });
+
+  it("names the month from mid-month, so the 1st never reads as the month before", () => {
+    const [first] = documentOptionsWithSuggestions(
+      [doc("first", "2026-05-01")],
+      null,
+      LABELS,
+    );
+    expect(first!.group).toEqual({ key: "2026-05", label: "2026-05" });
+  });
+
+  it("formats a linked document's date with the calendar formatter it is given", () => {
+    const option = linkedDocumentOption(
+      { id: "d1", label: "MRI report", date: "2026-05-12T00:00:00.000Z" },
+      LABELS.calendarDate,
+    );
+    expect(option!.dateLabel).toBe("day 2026-05-12");
+  });
+
+  it("every linked-document chip is built with the calendar formatter", () => {
+    const root = join(process.cwd(), "src");
+    const calls: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) {
+          if (name !== "__tests__" && name !== "generated") walk(path);
+        } else if (/\.tsx?$/.test(name)) {
+          const source = readFileSync(path, "utf8");
+          for (const m of source.matchAll(
+            /linkedDocumentOption\(\s*link,\s*([^)]*?)\s*\)/g,
+          )) {
+            calls.push(`${path.slice(root.length + 1)}: ${m[1]}`);
+          }
+        }
+      }
+    };
+    walk(root);
+    // Three surfaces link vault documents today; an empty match set would
+    // mean the matcher drifted, not that the rule holds.
+    expect(calls.length).toBeGreaterThanOrEqual(3);
+    expect(calls.filter((c) => !c.endsWith(": calendarDate"))).toEqual([]);
   });
 });
 

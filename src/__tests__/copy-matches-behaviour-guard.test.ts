@@ -229,9 +229,8 @@ describe("sleep debt is labelled as a balance, not a summed deficit", () => {
 describe("the glucose reference band control is translated everywhere", () => {
   const KEYS = [
     "settings.glucoseReference.title",
-    "settings.glucoseReference.description",
     "settings.glucoseReference.enable",
-    "settings.glucoseReference.explainer",
+    "settings.glucoseReference.guideLink",
     "settings.glucoseReference.disclaimer",
     "settings.glucoseReference.error",
   ] as const;
@@ -427,52 +426,53 @@ describe("the mood prognosis never states a cause", () => {
   });
 });
 
-describe("the MCP token copy never claims the mint is read-only", () => {
+describe("the MCP write switch says what a write token can do", () => {
   /**
-   * 5. MCP TOKEN SCOPE. The mint card sits directly above the
-   *    health:write toggle (`mcp-section.tsx`), and `requireAuth` in
-   *    api-handler.ts honours that scope — a minted token writes when the
-   *    toggle was on. The card's own description and scope note therefore
-   *    must not describe the mint as read-only; "read-only by default /
-   *    unless enabled" is the honest shape.
+   * The "Allow logging (health:write)" switch in `mcp-section.tsx` carries
+   * one meta line: a token minted with it on can add new readings and moods
+   * and never edits or deletes. That holds while every MCP write tool is an
+   * append-only `log_*` insert (`src/lib/mcp/write-tools.ts`); a tool that
+   * updates or deletes would falsify the line, so it fails here.
    *
-   * Watched red: restoring the pre-fix strings ("Mint a read-only token
-   * to connect an assistant." et al.) makes the matching locale fail.
+   * Watched red: a write tool named `delete_measurement`, or the switch
+   * without its `description`, fails this block.
    */
-  const READONLY_CLAIMS: Record<string, readonly string[]> = {
-    en: ["read-only token"],
-    de: ["schreibgeschütztes token", "schreibgeschütztes-token"],
-    es: ["token de solo lectura"],
-    fr: ["jeton en lecture seule"],
-    it: ["token in sola lettura"],
-    pl: ["token tylko do odczytu"],
-    ko: ["읽기 전용 토큰", "읽기전용 토큰"],
-    nl: [
-      "alleen-lezen token",
-      "alleen-lezentoken",
-      "token met alleen leesrechten",
-    ],
-    "pt-BR": [
-      "token somente leitura",
-      "token de somente leitura",
-      "token só de leitura",
-      "token apenas de leitura",
-    ],
-  };
+  const SRC = join(__dirname, "..");
+  const writeTools = readFileSync(join(SRC, "lib/mcp/write-tools.ts"), "utf8");
 
-  for (const locale of LOCALES) {
-    it(`${locale} mint copy does not promise a read-only token`, () => {
-      const b = bundle(locale);
-      const description = resolve(b, "settings.mcp.tokensDescription");
-      const scopeNote = resolve(b, "settings.mcp.scopeNote");
-      for (const claim of READONLY_CLAIMS[locale]) {
-        for (const copy of [description, scopeNote]) {
-          expect(
-            copy.toLowerCase(),
-            `${locale} settings.mcp copy claims the minted token is read-only while the write toggle sits beneath it`,
-          ).not.toContain(claim);
-        }
-      }
+  it("every MCP write tool only adds a reading or a mood", () => {
+    const names = [...writeTools.matchAll(/^\s*name:\s*"([^"]+)"/gm)].map(
+      (m) => m[1],
+    );
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) {
+      expect(name, `${name} is not an append-only log tool`).toMatch(
+        /^log_(measurement|mood|blood_pressure)$/,
+      );
+    }
+  });
+
+  it("the switch shows the line", () => {
+    const section = readFileSync(
+      join(SRC, "components/settings/mcp-section.tsx"),
+      "utf8",
+    );
+    expect(section).toMatch(
+      /label=\{t\("settings\.mcp\.writeScopeToggleLabel"\)\}\s*description=\{t\("settings\.mcp\.writeScopeNote"\)\}/,
+    );
+  });
+
+  it("EN names adding and rules out editing and deleting", () => {
+    const en = resolve(bundle("en"), "settings.mcp.writeScopeNote");
+    expect(en.toLowerCase()).toContain("add");
+    expect(en.toLowerCase()).toMatch(/never edits or deletes/);
+  });
+
+  for (const locale of [...LOCALES, "ru", "zh-CN"]) {
+    it(`${locale} keeps the line to one short meta line`, () => {
+      const copy = resolve(bundle(locale), "settings.mcp.writeScopeNote");
+      expect(copy.length).toBeGreaterThan(0);
+      expect(copy.length).toBeLessThanOrEqual(90);
     });
   }
 });

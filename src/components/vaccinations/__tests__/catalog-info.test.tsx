@@ -24,7 +24,7 @@ describe("CatalogInfo rung-1 text", () => {
     const html = render("tetanus");
     expect(html).toContain("Primary series: 3 doses");
     expect(html).toContain("Booster typically every 10 years");
-    expect(html).toContain("Source: STIKO Epid Bull 4/2026");
+    expect(html).toContain("Source STIKO Epid Bull 4/2026");
   });
 
   it("renders a yearly vaccine as yearly, not as an interval", () => {

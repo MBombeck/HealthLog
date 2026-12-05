@@ -1,6 +1,6 @@
 /**
  * A marker's other spellings and the merge ledger survive a backup and a
- * restore, in both kinds of file (D1223).
+ * restore, in both kinds of file.
  *
  * Without the aliases a restored account is asked again at the next scan
  * which marker each spelling belongs to; without the ledger a link to a

@@ -16,7 +16,7 @@
  * data-grounded hypotheses are enough to ship the surface.
  *
  * Quality bar (non-negotiable):
- *   - n >= 20 paired data points  (v1.4.23 H6 — raised from 14)
+ *   - n >= 20 paired data points (v1.4.23 — raised from 14)
  *   - p <  0.05
  * Anything below the bar returns `{ kind: "insufficient", n, reason }` so
  * the card can render an EmptyState and never imply false confidence.
@@ -138,7 +138,7 @@ export type CorrelationResult = CorrelationOk | CorrelationInsufficient;
  * significance at df < 18; raising the gate is the simpler patch here
  * (a rigorous incomplete-beta replacement is queued as a v1.4.24
  * candidate). Acceptable trade-off: less false-positive noise; the
- * v1.4.16 B5e feedback aggregator can reverse the call if usage data
+ * v1.4.16 feedback aggregator can reverse the call if usage data
  * later shows users miss the borderline cards.
  */
 export const MIN_PAIRED_N = 20;
@@ -384,7 +384,7 @@ function roundTo(value: number, digits: number): number {
  * symmetric-tail identity I_x(a,b) = 1 - I_{1-x}(b,a) keeps the
  * recurrence in its convergent half-plane. The previous normal
  * approximation overstated significance at df < 18; this routine is
- * accurate to ~1e-12 across the surfacing range so the v1.4.23 H6
+ * accurate to ~1e-12 across the surfacing range so the v1.4.23
  * gate is no longer load-bearing for correctness — only for sample
  * adequacy.
  */

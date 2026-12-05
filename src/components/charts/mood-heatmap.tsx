@@ -20,6 +20,8 @@ import {
   weekdayOrder,
 } from "@/lib/i18n/weekdays";
 import { moodLabelKeyForScore } from "@/lib/mood/labels";
+import { moodScaleColor } from "@/lib/mood/scale-color";
+import { ChartDotLegend } from "./chart-dot-legend";
 
 /**
  * v1.8.5 — mood calendar heatmap.
@@ -141,17 +143,9 @@ export function MoodHeatmapSkeleton({ days = 56 }: { days?: number }) {
   );
 }
 
-/**
- * Mood score band → Dracula colour. Mirrors `mood-chart.tsx` VALUE_BANDS
- * (1–2 red, 2–3 orange, 3–5 green) and the green/orange thresholds in
- * `mood-aggregates.ts`. No score (no entry that day) → neutral fill.
- */
+/** The mood scale's colour for a day; a day without an entry is neutral. */
 function getColor(score: number | null): string {
-  if (score == null) return "var(--secondary)";
-  if (score < 2) return "var(--dracula-red)";
-  if (score < 3) return "var(--dracula-orange)";
-  if (score < 3.5) return "var(--dracula-yellow)";
-  return "var(--dracula-green)";
+  return score == null ? "var(--secondary)" : moodScaleColor(score);
 }
 
 export function MoodHeatmap({
@@ -284,7 +278,7 @@ export function MoodHeatmap({
   const svgHeight = headerHeight + 7 * cellSize + 6 * GAP;
 
   // Per-day text for the pointer tooltip; the data table below the grid
-  // prints the same score with the same label (M2).
+  // prints the same score with the same label.
   const describeCell = (cell: (typeof cells)[number]): string => {
     if (!cell.cell) {
       return `${formatDay(cell.dateKey)}: ${t("insights.mood.heatmapNoEntry")}`;
@@ -395,34 +389,21 @@ export function MoodHeatmap({
 
       {heatmapDay.tooltipNode}
 
-      <div
-        className="text-muted-foreground mt-2 flex flex-wrap items-center gap-3 text-xs"
+      <ChartDotLegend
         style={{ marginLeft: stretch ? 0 : labelWidth }}
-      >
-        {[
+        items={[
           {
-            color: "var(--dracula-green)",
+            color: "var(--scale-good)",
             label: t("insights.mood.legendGreat"),
           },
+          { color: "var(--scale-mid)", label: t("insights.mood.legendGood") },
           {
-            color: "var(--dracula-yellow)",
-            label: t("insights.mood.legendGood"),
-          },
-          {
-            color: "var(--dracula-orange)",
+            color: "var(--scale-mid-low)",
             label: t("insights.mood.legendOkay"),
           },
-          { color: "var(--dracula-red)", label: t("insights.mood.legendLow") },
-        ].map(({ color, label }) => (
-          <span key={label} className="flex items-center gap-1">
-            <div
-              className="h-3 w-3 rounded-sm"
-              style={{ backgroundColor: color }}
-            />
-            {label}
-          </span>
-        ))}
-      </div>
+          { color: "var(--scale-low)", label: t("insights.mood.legendLow") },
+        ]}
+      />
       {loggedCells.length > 0 ? (
         <>
           {/* The keyboard and screen-reader way to each logged day's value,

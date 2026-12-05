@@ -13,7 +13,7 @@ import {
   StepUpRequiredError,
 } from "@/lib/api-errors";
 
-import { requireAuth } from "./caller";
+import { requireSelfAuth } from "./caller";
 import type { AuthContext } from "./context";
 import { resolveBearerElevation } from "./elevation";
 import {
@@ -34,7 +34,7 @@ export type FreshMfaContext = AuthContext & { mfaVerifiedAt: Date };
  * rides beside a Bearer) and there is no Bearer fall-through. A token transport carries no `mfaVerifiedAt` and cannot
  * acquire one, so the boundary is structural, not a softenable runtime check.
  *
- * Consumed in Phase M by MFA disable + recovery-code regeneration; later
+ * Consumed by MFA disable + recovery-code regeneration; later
  * waves gate account deletion, key rotation, and passphrase export on it.
  *
  * @param proofSource which credentials count as "can prove a factor". Defaults
@@ -118,7 +118,7 @@ export async function requireFreshMfa(
 export async function requireFreshMfaIfEnrolled(
   maxAgeSeconds: number,
 ): Promise<AuthContext> {
-  const auth = await requireAuth();
+  const auth = await requireSelfAuth();
   if (await hasSecondFactorEnrolled(auth.user)) {
     await requireFreshMfa(maxAgeSeconds);
   }
@@ -176,7 +176,7 @@ export type ErasureAuthContext = AuthContext & {
 export async function requireFreshMfaOrElevationIfEnrolled(
   maxAgeSeconds: number,
 ): Promise<ErasureAuthContext> {
-  const auth = await requireAuth();
+  const auth = await requireSelfAuth();
   const noop = async () => {};
 
   if (!(await hasSecondFactorEnrolled(auth.user))) {

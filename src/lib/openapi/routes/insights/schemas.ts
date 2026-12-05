@@ -5,6 +5,12 @@
  * Schemas come from `src/lib/validations/*` where shared with the
  * runtime request parsing, so the wire contract stays single-source.
  */
+import { TILE_ATTENTION_REASONS } from "@/lib/dashboard/tile-priority";
+import {
+  COMPARISON_BANDS,
+  COMPARISON_SIDES,
+} from "@/lib/dashboard/tile-comparison";
+import { dashboardScorePillarsExample } from "@/lib/openapi/examples";
 import { recoveryEmptySchema } from "../recovery-empty";
 import { trendSentiment, trendVerdict } from "../trend-verdict";
 import { z } from "zod/v4";
@@ -129,6 +135,47 @@ export const DERIVED_TYPE_PARAM_VALUES: string[] = [
   ...SAME_TIME_BASELINE_TYPES,
 ];
 
+/** 1.50 (`insights.score-detail-v2`) — the reading behind one part of a score. */
+export const scoreObserved = z
+  .object({
+    value: z.number().describe("The reading, in `unit`."),
+    unit: z
+      .string()
+      .describe(
+        "Unit token: `bpm`, `ms`, `breaths/min`, `score`, `min` (a duration), `%`, `clock` (minutes after local midnight), `sd-min` (a spread in minutes), or a pillar's own unit (`mmHg`, `mmol/L`, `mg/dL`, `steps/day`, `min/night`, `ratio`).",
+      ),
+    asOf: z
+      .string()
+      .describe(
+        "When the reading is from: an ISO 8601 instant, or the local day / wake day (`YYYY-MM-DD`) for a night or a day figure.",
+      ),
+  })
+  .meta({ id: "ScoreObserved" });
+
+/** 1.50 (`insights.score-detail-v2`) — the person's usual for one part. */
+export const scoreUsual = z
+  .object({
+    value: z
+      .number()
+      .describe("The person's usual, in the part's `observed.unit`."),
+  })
+  .meta({ id: "ScoreUsual" });
+
+const scorePartReadingFields = {
+  observed: scoreObserved
+    .nullable()
+    .optional()
+    .describe(
+      "1.50 (`insights.score-detail-v2`) — what the part was scored from; null when the part has no value.",
+    ),
+  usual: scoreUsual
+    .nullable()
+    .optional()
+    .describe(
+      "1.50 (`insights.score-detail-v2`) — the person's usual in the same unit (baseline centre, window mean, habitual midpoint); null where there is none.",
+    ),
+};
+
 export const derivedMetricQuery = z
   .object({
     metric: z
@@ -151,6 +198,13 @@ export const derivedMetricQuery = z
       .describe(
         `Trailing window the metric summarises, in days (1–${DERIVED_MAX_WINDOW_DAYS}). Omit it and each metric keeps its own default — 14 days for the wellness-score trend, 30 for the vitals baselines, 90 for BMI, 180 for cardio fitness, 365 for the vascular-age delta. A value outside the range is a 422, never a silent clamp; the ceiling is where the derived tier stops resolving against DAY rollup buckets and would fall back to an uncapped raw read. Always read \`provenance.windowDays\` back: it is the window the engine ACTUALLY used, and \`HEALTH_SCORE\` composes fixed per-pillar windows and reports the widest of them rather than the one you asked for. The window is a request, not a promise about coverage — \`coverage.historyDays\` is how many days of record actually backed the answer, and it is smaller than \`windowDays\` for anyone whose history is shorter than the window. Not accepted on the batch route, which always runs the engine defaults.`,
       ),
+    day: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional()
+      .describe(
+        "1.50 (`insights.score-detail-v2`) — the local calendar day (`YYYY-MM-DD`, the account's zone) a score page shows, for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE: `detail` then describes that day. Absent: the newest scored day. A day outside the page's 30-day window (today and the 29 days before it), or on another metric, is a 422. The rest of the response is the score as it stands now either way.",
+      ),
   })
   .meta({ id: "DerivedMetricQuery" });
 
@@ -170,7 +224,7 @@ export const derivedMetricQuery = z
  *
  * STILL OPAQUE, and known to be: the value shapes of `VITALS_BASELINE` (prose
  * only, in the `value` description), `FITNESS_AGE`, `VASCULAR_AGE_DELTA`,
- * `HRV_BALANCE`, `BMI`, `READINESS`, `COINCIDENT_DEVIATION`,
+ * `HRV_BALANCE`, `BMI`, `COINCIDENT_DEVIATION`,
  * `TRAJECTORY`, `SAME_TIME_BASELINE`, `SIX_MINUTE_WALK_BAND`, `HEALTH_SCORE`
  * and the three fixed-type baselines. Each is a TypeScript interface next to
  * its engine under `src/lib/insights/derived/`; modelling them is a schema per
@@ -242,6 +296,17 @@ export const wellnessScoreValue = z
       .describe(
         "STRAIN only — present when no computed strain score exists in the window and the score is served from the device's own DAY_STRAIN instead. `score` is then `value` as a 0–100 share of `scaleMax`. Absent when the computed proxy is the source.",
       ),
+    origin: z
+      .enum(["estimate", "device", "computed"])
+      .describe(
+        "1.50 (feature `insights.score-origin`) — whose number this is, resolved on the server: `estimate` for a value HealthLog works out from heart data alone (stress, the computed strain), `computed` for a score HealthLog blends from several inputs (the recovery proxy, whose parts are `components`), `device` for a vendor's own number (a WHOOP, Oura or Polar recovery, a device's day strain). Label the tile from it; do not infer it from `components`, `device` or `provenance`.",
+      ),
+    deviceSource: z
+      .string()
+      .nullable()
+      .describe(
+        "The measurement source of a `device` value (`WHOOP`, `OURA`, `POLAR`, `GARMIN`, …, the spelling of `Measurement.source`); null for `estimate` and `computed`.",
+      ),
   })
   .meta({ id: "WellnessScoreValue" });
 
@@ -259,6 +324,11 @@ export const sleepScoreValue = z
     night: z
       .string()
       .describe("Wake day (YYYY-MM-DD, user's zone) of the night scored."),
+    fresh: z
+      .boolean()
+      .describe(
+        "True when `night` is the night that ended this morning (its wake day is the user's local today). Otherwise the score is the last scorable night's, shown with its date and without a band, never as today's.",
+      ),
     asleepMinutes: z
       .number()
       .int()
@@ -297,6 +367,7 @@ export const sleepScoreValue = z
             .describe(
               "Only on a null `consistency` / `timing`: why it is withheld. `few_nights` — fewer than `rhythmMinNights` nights in the window have a main sleep on the clock (count in `rhythmNights`); `no_main_sleep` — the latest day had only a daytime nap. Absent otherwise.",
             ),
+          ...scorePartReadingFields,
         }),
       )
       .describe("All five sub-scores, present and dropped."),
@@ -320,6 +391,120 @@ export const sleepScoreValue = z
       ),
   })
   .meta({ id: "SleepScoreValue" });
+
+/**
+ * The `READINESS` value, published beside `SleepScoreValue` for the same
+ * reason. Held to the dispatcher's emitted object by
+ * `insights/derived/__tests__/readiness-freshness.test.ts`. `fresh` and
+ * `asOfDay` (1.50) say which day the blend rests on.
+ */
+export const readinessValue = z
+  .object({
+    score: z
+      .number()
+      .int()
+      .describe(
+        "The 0–100 readiness blend. Only a statement about today when `fresh` is true; otherwise it is the readiness the nightly job stored for `asOfDay`, never a live blend of inputs from different days.",
+      ),
+    band: z
+      .enum(["green", "yellow", "red"])
+      .describe(
+        "Server's verdict on the score (green from 70, yellow from 50); never re-band it client-side. Not to be shown when `fresh` is false.",
+      ),
+    components: z
+      .array(
+        z.object({
+          key: z
+            .enum(["rhr", "hrv", "sleep", "respiratory", "mood"])
+            .describe("Contributor id."),
+          value: z
+            .number()
+            .nullable()
+            .describe(
+              "0–100 contribution; null when the input is missing (dropped from the blend, never 0).",
+            ),
+          weight: z
+            .number()
+            .describe(
+              "Effective weight after redistributing missing contributors.",
+            ),
+          ...scorePartReadingFields,
+        }),
+      )
+      .describe(
+        "All five contributors, present and dropped. When `fresh` is false none carries a value: the stored day keeps no breakdown.",
+      ),
+    series: z
+      .array(z.number())
+      .optional()
+      .describe(
+        `The blend's stored nightly course, oldest → newest, capped at ${SPARKLINE_MAX_POINTS} points.`,
+      ),
+    asOfDay: z
+      .string()
+      .describe(
+        "1.50 — the local day (YYYY-MM-DD, the account's zone) `score` belongs to. Today when `fresh` is true; otherwise the wake day of the last readiness stored for a day before today, never today. A readiness that is not fresh stays on the wire all day, also once too few inputs remain to blend.",
+      ),
+    fresh: z
+      .boolean()
+      .describe(
+        '1.50 — true when every input the account still delivers (resting pulse, HRV, respiratory rate, the scored night) is from the reader\'s today. An input last seen before yesterday, or yesterday after local noon, is left out of the blend instead of holding it stale; mood never counts. When false, show no number, no band and no sentence about readiness, at most "last {score} on {asOfDay}".',
+      ),
+  })
+  .meta({ id: "ReadinessValue" });
+
+/** One health-score pillar on the dashboard snapshot (1.50). */
+export const dashboardScorePillar = z
+  .object({
+    id: z.enum([
+      "BLOOD_PRESSURE",
+      "GLYCAEMIA",
+      "ACTIVITY",
+      "SLEEP",
+      "ADIPOSITY",
+      "WELLBEING",
+      "LIPIDS",
+    ]),
+    label: z.string().describe("The pillar's name in the response language."),
+    value: z
+      .number()
+      .int()
+      .min(0)
+      .max(100)
+      .nullable()
+      .describe(
+        "The pillar's own 0–100 score when it counted toward the health score; null when it did not.",
+      ),
+    band: z
+      .enum(["green", "yellow", "red"])
+      .nullable()
+      .optional()
+      .describe(
+        "1.50 (feature `insights.score-origin`) — the pillar's own band, resolved on the server from its score by the rule every HealthLog score follows (green from 70, yellow from 50). Null when the pillar did not count. Draw the pillar from this, never from thresholds of your own. Optional so older cached snapshots stay valid.",
+      ),
+    reason: z
+      .string()
+      .nullable()
+      .describe(
+        'Why the pillar did not count, worded as the web panel words it ("Not tracked", "Not enough recent eligible data"). Null when it counted. A WELLBEING pillar held back for safety signposting says so in a neutral label ("Not counted after your last check-in"); the support it points to is on the Mental wellbeing page.',
+      ),
+    reasonCode: z
+      .string()
+      .nullable()
+      .describe(
+        "The machine reason behind `reason` (`not_tracked`, `stale`, `crisis_signposting`, ...); null when it counted. For branching only, never for display.",
+      ),
+    weight: z
+      .number()
+      .min(0)
+      .max(1)
+      .nullable()
+      .optional()
+      .describe(
+        "1.50 (feature `insights.score-origin`) — the pillar's share of the health score, 0..1, the weight the scorer used (every counted pillar weighs the same: the score is their plain mean). Null when the pillar did not count. Optional so older cached snapshots stay valid.",
+      ),
+  })
+  .meta({ id: "DashboardScorePillar" });
 
 export const derivedCoverage = z
   .object({
@@ -391,6 +576,43 @@ export const derivedProvenance = z
  * no way to grow one; a required field would have made every one of them
  * invalid against the published contract on the day it was published.
  */
+/**
+ * The health score's two bands, described once for every carrier (the
+ * report's composite, the snapshot's hero block, the digest's score).
+ */
+export const HEALTH_SCORE_BAND_DESCRIPTION =
+  "The health score's colour as shipped apps draw it: the worse of the number's own band (green from 70, yellow from 50) and the worst counted pillar's band. An 81 over a red pillar is red here. Unchanged since 1.49; the stored daily score and the \"steady for\" read compare this band. New clients draw `numberBand` instead.";
+export const HEALTH_SCORE_NUMBER_BAND_DESCRIPTION =
+  "1.50 — the band of the number alone (green from 70, yellow from 50), the rule every other HealthLog score follows. Draw the ring and its word with this, and show `bandSetterLine` beside it when a pillar sits in a worse band. It differs from `band` exactly when `bandSetter` is non-null. Optional: a payload cached before 1.50 lacks it; fall back to `band`.";
+export const HEALTH_SCORE_BAND_SETTER_DESCRIPTION =
+  "The worst counted pillar when its band is worse than the number's own band (`numberBand`), null otherwise. It is the pillar that makes `band` worse than `numberBand`.";
+
+/** 1.50 — how much each counted pillar weighs in the number. */
+export const healthScoreWeights = z
+  .array(
+    z.object({
+      id: z.enum([
+        "BLOOD_PRESSURE",
+        "GLYCAEMIA",
+        "ACTIVITY",
+        "SLEEP",
+        "ADIPOSITY",
+        "WELLBEING",
+        "LIPIDS",
+      ]),
+      weight: z
+        .number()
+        .min(0)
+        .max(1)
+        .describe("Share of the number, 0..1; the shares sum to 1."),
+    }),
+  )
+  .meta({
+    id: "HealthScoreWeights",
+    description:
+      "1.50 (feature `insights.score-origin`) — one entry per counted pillar, in `composition` order, with the weight the scorer gave it. The score is the plain mean of the counted pillars, so every weight is 1 / the number counted; a pillar that did not count has no entry. Optional so a composite cached before 1.50 stays valid; the live scorer always sets it.",
+  });
+
 export const healthScoreBasis = z
   .object({
     domains: z
@@ -423,6 +645,13 @@ export const healthScoreBasis = z
       "What the Health Score rests on, resolved server-side. Present on every score computed from at least one usable pillar; optional on every shape that carries it, so payloads cached before v1.38 stay valid.",
   });
 
+/**
+ * 1.50 — the short name every score payload carries for a tile. Server
+ * feature `insights.scores-short-labels`.
+ */
+export const SCORE_SHORT_LABEL_DESCRIPTION =
+  "1.50 (`insights.scores-short-labels`) — the score's short name for a tile, a chip or a one-line header (de: Bereitschaft, Schlafscore, Gesundheit, Erholung, Stress, Belastung), worded in the response language from the glossary's `short` form through the score registry. Render it as given; never shorten a score's name on the client.";
+
 // v1.13.2 — per-derived-SCORE assessment text. Additive, non-breaking field
 // on the derived response; the iOS field-name contract is LOCKED.
 export const derivedAssessment = z
@@ -443,6 +672,188 @@ export const derivedAssessment = z
   })
   .meta({ id: "DerivedAssessment" });
 
+const scoreDetailBand = z.enum(["green", "yellow", "red"]);
+
+/** A score page part's reading: `ScoreObserved` plus its display label. */
+export const scoreDetailObserved = z
+  .object({
+    value: z.number().describe("The reading, in `unit`."),
+    unit: z
+      .string()
+      .describe("Unit token, as on `ScoreObserved`, or a pillar's own unit."),
+    asOf: z
+      .string()
+      .describe("ISO 8601 instant, or the local day (`YYYY-MM-DD`)."),
+    label: z
+      .string()
+      .nullable()
+      .describe(
+        "Set only where one number cannot say the reading (a blood pressure pair, a lipid panel, a questionnaire total); show it as given.",
+      ),
+  })
+  .meta({ id: "ScoreDetailObserved" });
+
+/** 1.50 (`insights.score-detail-v2`) — the score page's payload. */
+export const scoreDetail = z
+  .object({
+    metric: z
+      .enum([
+        "READINESS",
+        "SLEEP_SCORE",
+        "HEALTH_SCORE",
+        "STRESS_SCORE",
+        "STRAIN_SCORE",
+      ])
+      .describe("The score."),
+    day: z
+      .string()
+      .describe(
+        "The day the page describes (`YYYY-MM-DD`): the `day` asked for, else the newest day with a score, else today.",
+      ),
+    today: z
+      .string()
+      .describe("The reader's local today: the last day a page can pick."),
+    score: z
+      .number()
+      .int()
+      .nullable()
+      .describe(
+        "The day's score, the same number as its bar in `days`; null when the day has none.",
+      ),
+    band: scoreDetailBand
+      .nullable()
+      .describe(
+        "The day's band; colour the ring with it, never re-band. Null with no score, and for a device's own number.",
+      ),
+    coverage: z
+      .object({
+        present: z.number().int().describe("Parts that counted that day."),
+        required: z.number().int().describe("Parts the score knows."),
+      })
+      .describe("How many parts made the day's score."),
+    comparison: z
+      .object({
+        mean30: z
+          .number()
+          .int()
+          .nullable()
+          .describe("Mean of the window's daily values; null without any."),
+      })
+      .describe("The one comparison the page shows beside the score."),
+    withheld: z
+      .array(z.string())
+      .describe(
+        "The health score's pillar ids held back that day for safety signposting (a questionnaire answer pointing to support). Say so on the page with the way to that support (the mental wellbeing page). Empty for every other score and day.",
+      ),
+    components: z
+      .array(
+        z.object({
+          key: z
+            .string()
+            .describe(
+              "The part: a readiness contributor (`rhr`, `hrv`, `sleep`, `respiratory`, `mood`), a sleep sub-score, or a health score pillar id.",
+            ),
+          value: z
+            .number()
+            .nullable()
+            .describe("The part's own 0–100 that day."),
+          weight: z
+            .number()
+            .nullable()
+            .describe(
+              "Its weight in that day's blend, 0–1; null when not known for a past day.",
+            ),
+          observed: scoreDetailObserved
+            .nullable()
+            .describe(
+              "What the part was scored from; null when the day keeps no reading (a past health score day).",
+            ),
+          usual: scoreUsual
+            .nullable()
+            .describe("The person's usual in the same unit, or null."),
+          valuesRoute: z
+            .string()
+            .nullable()
+            .describe(
+              "The web path of the part's own page or value list (level 2); the app maps it to its own screen.",
+            ),
+        }),
+      )
+      .describe(
+        "The day's parts that counted, heaviest first. Empty for stress and strain, which have no parts.",
+      ),
+    days: z
+      .array(
+        z.object({
+          day: z.string().describe("Local day, `YYYY-MM-DD`."),
+          value: z.number().int().describe("The day's score, 0–100."),
+        }),
+      )
+      .describe(
+        "The 30-day window's daily values for the bars, oldest first; a day without a score is absent.",
+      ),
+    method: z
+      .object({
+        origin: z
+          .enum(["computed", "estimate", "device"])
+          .describe("Who made the number."),
+        inputs: z
+          .array(
+            z.object({
+              key: z.string().describe("The part, as in `components[].key`."),
+              weight: z
+                .number()
+                .nullable()
+                .describe("Base weight 0–1; null when parts are not weighted."),
+              window: z
+                .object({
+                  unit: z.enum(["day", "night"]),
+                  count: z
+                    .number()
+                    .int()
+                    .describe("The latest days or nights the part reads."),
+                  against: z
+                    .number()
+                    .int()
+                    .nullable()
+                    .describe(
+                      "The days of the person's own baseline it is scored against, or null.",
+                    ),
+                })
+                .describe("What the part reads."),
+            }),
+          )
+          .describe("The inputs, as the criteria rows list them."),
+        criteria: z
+          .array(
+            z.object({
+              range: z.object({
+                min: z.number().int(),
+                max: z.number().int(),
+              }),
+              band: scoreDetailBand,
+            }),
+          )
+          .describe("The bands, best first; empty for a device's number."),
+        minimum: z
+          .object({ count: z.number().int(), of: z.number().int() })
+          .nullable()
+          .describe("The fewest parts a score is made from, or null."),
+        standard: z
+          .object({ name: z.string(), url: z.string() })
+          .nullable()
+          .describe("The cited standard."),
+      })
+      .describe(
+        "How the score is made, as criteria rows. Replaces the method prose; render the rows, write no sentence around them.",
+      ),
+  })
+  .meta({
+    id: "ScoreDetail",
+    description:
+      "1.50 (`insights.score-detail-v2`) — one score page for one day, resolved on the server: the day's score and band, the 30-day mean, the window's bars, the day's parts with their reading against the person's usual and a link to their values, and the method. Both clients draw only these values.",
+  });
+
 export const derivedMetricResponse = z
   .object({
     metric: z
@@ -457,7 +868,7 @@ export const derivedMetricResponse = z
       .record(z.string(), z.unknown())
       .nullable()
       .describe(
-        "Metric-specific value object when status is 'ok'; null when 'insufficient'. The shape is chosen by `metric`, and the record stays open because one route serves eighteen of them. `RECOVERY_SCORE` / `STRESS_SCORE` / `STRAIN_SCORE` return the `WellnessScoreValue` schema — field-by-field in `components.schemas`, including the `series`, `daysInWindow` and `asOf` a client would otherwise have to discover by inspecting a live payload. `SLEEP_SCORE` returns the `SleepScoreValue` schema, including `rhythmNights` and the per-sub-score `gap`. `VITALS_BASELINE` returns { type, center, low, high, spread, sampleDays, k, series, direction }, where `series` is the trailing per-day means for the inline sparkline and `direction` (v1.43, a `TrendVerdict`) says which way a change of the vital counts for this person, with `center` placed against their own target or a profile default. The remaining metrics' value objects are not modelled here yet; their shapes are TypeScript interfaces beside their engines under `src/lib/insights/derived/`.",
+        "Metric-specific value object when status is 'ok'; null when 'insufficient'. The shape is chosen by `metric`, and the record stays open because one route serves eighteen of them. `RECOVERY_SCORE` / `STRESS_SCORE` / `STRAIN_SCORE` return the `WellnessScoreValue` schema — field-by-field in `components.schemas`, including the `series`, `daysInWindow` and `asOf` a client would otherwise have to discover by inspecting a live payload. `SLEEP_SCORE` returns the `SleepScoreValue` schema, including `rhythmNights` and the per-sub-score `gap`. `READINESS` returns the `ReadinessValue` schema, including `fresh` and `asOfDay` (1.50): a readiness that is not fresh rests on an earlier day and is not shown as today's. `VITALS_BASELINE` returns { type, center, low, high, spread, sampleDays, k, series, direction }, where `series` is the trailing per-day means for the inline sparkline and `direction` (v1.43, a `TrendVerdict`) says which way a change of the vital counts for this person, with `center` placed against their own target or a profile default. `SAME_TIME_BASELINE` carries `mode` (v1.50): `hourly` is the hour-by-hour comparison ({ type, unit, timezone, dateKey, asOfHour, todayValue, typicalValue, typicalLow, typicalHigh, delta, percentOfTypical, band, todayCurve, typicalCurve, baselineDays, windowDays }); `daily_total` answers when the source that owns today's total under the person's source order reports one total per day (Garmin, Withings, an import) and carries { type, unit, timezone, dateKey, todayValue, typicalValue, typicalLow, typicalHigh, percentOfTypical, dayRangeReached (`not_yet` / `within` / `above`), source, updatedAt (when today's total last changed on the server), baselineDays, windowDays }: today's running total as last reported against the median and the 25th to 75th percentile of the last 14 complete days, with no hour and no curve. Its gated reasons are `learning_usual_total` (fewer than 7 days with a total) and `no_total_today`. The remaining metrics' value objects are not modelled here yet; their shapes are TypeScript interfaces beside their engines under `src/lib/insights/derived/`.",
       ),
     coverage: derivedCoverage,
     confidence: derivedConfidence
@@ -479,6 +890,18 @@ export const derivedMetricResponse = z
       .optional()
       .describe(
         "The `statusText` capability behind the model-written assessment. Present on the single-metric route; absent on the batch route, whose assessments are always the deterministic text.",
+      ),
+    shortLabel: z
+      .string()
+      .nullable()
+      .describe(
+        `${SCORE_SHORT_LABEL_DESCRIPTION} Set for READINESS, SLEEP_SCORE, RECOVERY_SCORE, STRESS_SCORE and STRAIN_SCORE; null for every other metric.`,
+      ),
+    detail: scoreDetail
+      .nullable()
+      .optional()
+      .describe(
+        "1.50 (`insights.score-detail-v2`) — the score page's payload for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE, for `day` when one is asked; null for every other metric. Present on the single-metric route only.",
       ),
   })
   .meta({
@@ -1165,6 +1588,19 @@ export const glucoseClinicalSchema = z
       "Server-authoritative glucose clinical panel over the trailing 30-day window. Figures from sparse spot data are a SPOT-READING ESTIMATE (a % of readings), not a CGM time-in-range AGP; `isSpotEstimate` is derived from reading density (true below ~hourly, false for a continuous CGM stream such as Nightscout) and `stillLearning` gates assertion when the window has too few readings or too short a span. `distribution` carries the Battelino 2019 TIR/TBR/TAR fractions (level-2 nested in level-1) plus minutes-of-a-day equivalents; `gmi` (Bergenstal 2018) + `estimatedA1c` (Nathan 2008 ADAG) derive from the mean; `variability` is SD + CV% with the Monnier 2017 ≥36% instability flag; `advanced` is the disclosure tier — J-index (Wojcicki 1995) + LBGI/HBGI (Kovatchev hypo/hyper risk). All blocks are null when there are no readings; `advanced.jIndex` is null for a single-reading window.",
   });
 
+const tileComparisonTone = z
+  .object({
+    band: z
+      .enum(COMPARISON_BANDS)
+      .nullable()
+      .describe("Null when there is no mean or no band to judge it against."),
+    side: z
+      .enum(COMPARISON_SIDES)
+      .nullable()
+      .describe("Null inside the green band and when `band` is null."),
+  })
+  .meta({ id: "DashboardTileComparisonTone" });
+
 export const dashboardSnapshotResponse = z
   .object({
     user: z.object({
@@ -1319,6 +1755,43 @@ export const dashboardSnapshotResponse = z
         "Server-computed band / target math resolved from the user's profile facts, so the client reads these numbers instead of recomputing them. Every sub-field is null only when the driving profile fact is missing (no date of birth for blood pressure, no height and no weight target for weight).",
       ),
     tiles: z.object({
+      attention: z
+        .record(z.string(), z.enum(TILE_ATTENTION_REASONS))
+        .optional()
+        .describe(
+          "v1.50 — per tile widget id (`weight`, `bp`, `pulse`, …), the strongest reason it has something to say today: `range` (latest reading outside the person's target band), `change` (the past week moved clearly: a fit of at least 0.7 adding up to 5 % of the monthly mean), `today` (a reading arrived on the local today). Widgets without one are absent. Readings older than seven days never count.",
+        ),
+      defaultTiles: z
+        .array(z.string())
+        .nullable()
+        .optional()
+        .describe(
+          "Server feature `dashboard.default-six-tiles`: the default tile set while the owner has not chosen the tiles, null once they have. Chosen means `layout.tilesCustomized`, a pinned tile, or any tile switched on or off against the server default; only a stored tile set equal to the default's reads as untouched, and a chosen set is shown whole, however many tiles it holds. At most six widget ids, picked in a fixed order (bp, pulse, sleep, steps, weight, mood, glucose, oxygenSaturation, hrv, respiratoryRate, bodyFat, vo2Max, then the rest) among the tiles switched on with a reading from the last 90 days; an odd count stays as it is. The published `layout` already has every other tile switched off. A settings screen shows these as the switched-on tiles and sends `tilesCustomized: true` with the first tile edit; the server marks any other change to a tile's switch or pin as a choice too, and a save that sends the served tiles back unchanged keeps the account on the default set.",
+        ),
+      order: z
+        .array(z.string())
+        .optional()
+        .describe(
+          'v1.50 — every widget whose tile is switched on, in the order the tile row shows them: pinned widgets (`widgets[].pinned`) first, then those in `attention` (range, change, today), then the rest; each group by saved order. Show every one: the web lays them out six to a row on a wide screen, three where six do not fit, two on a phone, with four, five or fewer tiles one row where they fit. There is no "All values" switch. Widgets without data are not removed here; skip them when rendering.',
+        ),
+      comparison: z
+        .record(
+          z.string(),
+          z.object({
+            avg7: tileComparisonTone,
+            avg30: tileComparisonTone,
+            line: z
+              .string()
+              .nullable()
+              .describe(
+                "The tile's deviation line in the response language (`Above target range`, `Below target range`), non-null only while `tiles.attention[id]` is `range`: it names the side of the latest value. Render as served.",
+              ),
+          }),
+        )
+        .optional()
+        .describe(
+          "Server feature `dashboard.tile-comparison-bands`: per tile widget id (`weight`, `bp`, `pulse`), where the tile's 7- and 30-day means sit against the person's target band in `targetBands`: `good` inside the green band, `fair` in the orange wings, `low` beyond them, with `side` naming the crossed edge. `bp` carries the side further from its band (systolic on a tie). `pulse` is judged only when the tile shows the resting heart rate. A widget without a band is absent. Colour the comparison lines from this; never place a value in `targetBands` on the client.",
+        ),
       directions: z
         .record(z.string(), trendVerdict)
         .optional()
@@ -1405,7 +1878,11 @@ export const dashboardSnapshotResponse = z
             "v1.48.0 — the slot instants (ISO 8601, ascending) of the doses `scheduledToday` counts. Since v1.48.2 that excludes as-needed intakes and the pending doses of a medication paused, or a course ended, earlier in the day. The Today medications fact uses them to tell whether any dose was due yet (at or before now, or a candidate for one of them whose `availableFrom` has passed): before the first, with nothing taken, it names the next dose; otherwise it counts taken against the whole day's `scheduledToday`. Absent on a snapshot cached by an older server.",
           ),
         nextDueAt: z.string().nullable(),
-        nextDueOverdue: z.boolean(),
+        nextDueOverdue: z
+          .boolean()
+          .describe(
+            "True when the dose at `nextDueAt` is `overdue` by the dose resolver: past its on-time window, before its miss cutoff, nothing recorded on it. The same rule as `currentDose.state` and the medication read's `nextDueOverdue`; a dose inside its on-time window is `due`, not overdue.",
+          ),
         nextDueMedicationName: z.string().nullable(),
         nextDueMedicationId: z.string().nullable(),
         dueCandidates: z
@@ -1434,7 +1911,19 @@ export const dashboardSnapshotResponse = z
     healthScore: z
       .object({
         score: z.number().int().min(0).max(100),
-        band: z.enum(["green", "yellow", "red"]),
+        shortLabel: z
+          .string()
+          .optional()
+          .describe(
+            `${SCORE_SHORT_LABEL_DESCRIPTION} Set on every read of this route; optional in the shape for snapshots other producers build.`,
+          ),
+        band: z
+          .enum(["green", "yellow", "red"])
+          .describe(HEALTH_SCORE_BAND_DESCRIPTION),
+        numberBand: z
+          .enum(["green", "yellow", "red"])
+          .optional()
+          .describe(HEALTH_SCORE_NUMBER_BAND_DESCRIPTION),
         delta: z.number().nullable(),
         confidence: derivedConfidence.optional(),
         composition: z
@@ -1485,7 +1974,22 @@ export const dashboardSnapshotResponse = z
             "LIPIDS",
           ])
           .nullable()
-          .optional(),
+          .optional()
+          .describe(HEALTH_SCORE_BAND_SETTER_DESCRIPTION),
+        bandSetterBand: z
+          .enum(["yellow", "red"])
+          .nullable()
+          .optional()
+          .describe(
+            "The `bandSetter` pillar's own band; null without a setter. A sentence about the day uses the worse of this and `band`.",
+          ),
+        bandSetterLine: z
+          .string()
+          .nullable()
+          .optional()
+          .describe(
+            "The line naming the `bandSetter` pillar, worded in the response language; null without a setter. Shown under the score wherever the score is shown.",
+          ),
         restMode: z
           .object({
             active: z.boolean(),
@@ -1494,6 +1998,13 @@ export const dashboardSnapshotResponse = z
           })
           .nullable()
           .optional(),
+        pillars: z
+          .array(dashboardScorePillar)
+          .meta({ example: dashboardScorePillarsExample })
+          .optional()
+          .describe(
+            "1.50 — one slim row per pillar the score considered, in registry order: its own 0–100 score when it counted, else `value` null with the reason worded as the web panel words it. Worded in the response language (`Accept-Language` on a Bearer request when it names a shipped language, else the account's). Observed values and references stay on `/api/analytics`. Optional so older cached snapshots without the field stay valid; the live builder always sets it when a score exists.",
+          ),
         // v1.21.2 — the Tension Verdict, locale-agnostic. Fires only
         // when the readiness composite's contributors disagree (>=1
         // strongly favourable AND >=1 strongly unfavourable); suppressed
@@ -1543,8 +2054,36 @@ export const dashboardSnapshotResponse = z
             "SLEEP_SCORE",
             "MED_COMPLIANCE",
           ]),
-          score: z.number().int(),
-          band: z.enum(["green", "yellow", "red"]),
+          score: z
+            .number()
+            .int()
+            .describe(
+              "The rounded 0..100 score. On a READINESS ring that is not `fresh` it is the readiness stored for `asOfDay`, on a SLEEP_SCORE ring that is not `fresh` the score of the night that woke on `asOfDay`, for a 'last {score} on {asOfDay}' line, never shown as today's.",
+            ),
+          band: z
+            .enum(["green", "yellow", "red"])
+            .nullable()
+            .describe(
+              "The server's band; render it as given. Null only on a READINESS or SLEEP_SCORE ring that is not `fresh` (1.50): a band is a statement about today. A RECOVERY_SCORE ring from a device keeps the colour it has always had until the ring is rebuilt on the vendor's thresholds (1.51).",
+            ),
+          fresh: z
+            .boolean()
+            .optional()
+            .describe(
+              "1.50, READINESS and SLEEP_SCORE only: true when the value describes today (`ReadinessValue.fresh`, `SleepScoreValue.fresh`: the night that ended this morning). False: show an empty ring face, no band, no sentence, at most 'last {score} on {asOfDay}'.",
+            ),
+          asOfDay: z
+            .string()
+            .optional()
+            .describe(
+              "1.50, READINESS and SLEEP_SCORE only: the local day (YYYY-MM-DD) the score belongs to (`ReadinessValue.asOfDay`, or the wake day `SleepScoreValue.night`).",
+            ),
+          source: z
+            .string()
+            .optional()
+            .describe(
+              "1.50, RECOVERY_SCORE only: the `MeasurementSource` of the row the ring shows. `COMPUTED` is HealthLog's own readiness blend stored at 04:45 (the proxy ring): it is left out when a READINESS ring with a band (fresh) is also present, and stays beside a stale READINESS ring (band null) so a client that skips that ring still shows one; the proxy ring retires in 1.51. Any other source is the device's own score, named after it (WHOOP Recovery, Oura Readiness, Polar Nightly Recharge).",
+            ),
           doses: z
             .object({
               taken: z.number().int(),
@@ -1554,11 +2093,18 @@ export const dashboardSnapshotResponse = z
             .describe(
               "MED_COMPLIANCE only — today's dose tally behind the progress score, for a 'taken/scheduled' ring display (e.g. 1/3). Absent on the derived score rings.",
             ),
+          shortLabel: z
+            .string()
+            .nullable()
+            .optional()
+            .describe(
+              `${SCORE_SHORT_LABEL_DESCRIPTION} Set on every read of this route; null on MED_COMPLIANCE, which is no score.`,
+            ),
         }),
       )
       .optional()
       .describe(
-        "User-selected hero score rings (max 3, `selectedScoreRings` on the dashboard layout), resolved server-side: READINESS / RECOVERY_SCORE / SLEEP_SCORE via the derived engines (module-gated like `/api/insights/derived`); MED_COMPLIANCE is TODAY's dose progress off the snapshot's medsToday tally — `score` is the rounded 0..100 progress, `doses` carries the taken/scheduled pair, the band is progress semantics (green once every scheduled dose is taken, yellow while doses remain, never red), and the ring is absent when no dose is scheduled today. Only rings with data appear, in selection order — a missing entry means no data or a disabled module, never zero. Clients render what arrives and never recompute.",
+        "User-selected hero score rings (max 3, `selectedScoreRings` on the dashboard layout), resolved server-side: READINESS / RECOVERY_SCORE / SLEEP_SCORE via the derived engines (module-gated like `/api/insights/derived`); MED_COMPLIANCE is TODAY's dose progress off the snapshot's medsToday tally — `score` is the rounded 0..100 progress, `doses` carries the taken/scheduled pair, the band is progress semantics (green once every scheduled dose is taken, yellow while doses remain, never red), and the ring is absent when no dose is scheduled today. Only rings with data appear, in selection order — a missing entry means no data or a disabled module, never zero; since 1.50 a RECOVERY_SCORE ring whose `source` is `COMPUTED` is also left out when a fresh READINESS ring (non-null band) is present (the same blend twice), but kept beside a stale one. Clients render what arrives and never recompute.",
       ),
     briefing: z.record(z.string(), z.unknown()).nullable(),
     // v1.21.2 — server-resolved recall + forward-look for the
@@ -2320,13 +2866,17 @@ const healthScoreComposite = z
       status: z.literal("ok"),
       value: z.object({
         score: z.number(),
-        band: z.enum(["green", "yellow", "red"]),
+        band: z
+          .enum(["green", "yellow", "red"])
+          .describe(HEALTH_SCORE_BAND_DESCRIPTION),
+        numberBand: z
+          .enum(["green", "yellow", "red"])
+          .optional()
+          .describe(HEALTH_SCORE_NUMBER_BAND_DESCRIPTION),
         bandSetter: z
           .string()
           .nullable()
-          .describe(
-            "The pillar that lowered the mean score's band; null when no pillar did.",
-          ),
+          .describe(HEALTH_SCORE_BAND_SETTER_DESCRIPTION),
         composition: z
           .array(z.string())
           .describe(
@@ -2342,6 +2892,7 @@ const healthScoreComposite = z
           .describe(
             "What the number rests on — how many distinct areas of health were counted against how many the method recommends, and whether any of them was a physiological measurement. Optional so a composite cached before v1.38 stays valid; the live scorer always sets it.",
           ),
+        weights: healthScoreWeights.optional(),
         noiseFloor: z.number(),
         scoreVersion: z.number().int(),
       }),
@@ -2368,6 +2919,12 @@ const healthScorePillar = z.object({
         status: z.literal("ok"),
         value: z.object({
           score: z.number(),
+          band: z
+            .enum(["green", "yellow", "red"])
+            .optional()
+            .describe(
+              "1.50 (feature `insights.score-origin`) — the pillar's own band, resolved on the server from its score by the rule every HealthLog score follows (green from 70, yellow from 50; a pillar score is higher-better). Draw the pillar from this, never from thresholds of your own. Optional so a payload from an older server stays valid; this server sets it on every scored pillar.",
+            ),
           observed: z.object({
             value: z.number(),
             unit: z.string(),
@@ -2404,7 +2961,7 @@ const healthScorePillar = z.object({
           deltaEligible: z
             .boolean()
             .describe(
-              "False for slow markers, which contribute to the level but never to the weekly delta.",
+              "False for slow markers, which set the level and stay out of the score's noise floor.",
             ),
           deltaIdentity: z.string(),
         }),
@@ -2427,7 +2984,7 @@ export const healthScoreReport = z
       .number()
       .nullable()
       .describe(
-        "Week-over-week move; null whenever `deltaReason` explains why there is none.",
+        "Today's score minus the stored score of the comparison day (the newest stored day in the week that ends seven days back): the move between two points of the score history. Null whenever `deltaReason` explains why there is none.",
       ),
     deltaReason: z
       .enum([
@@ -2499,6 +3056,12 @@ export const healthScoreReport = z
       .optional()
       .describe(
         "Set on every response this route produces (null when no illness episode is active, or only chronic ongoing ones are: a condition the person lives with frames a dip but never puts the account into Rest Mode). Rest Mode FRAMES the score and never changes it: the number above is left exactly as computed and this attaches the value-free context. Resolved as of the scored window, not a fresh now.",
+      ),
+    shortLabel: z
+      .string()
+      .optional()
+      .describe(
+        `${SCORE_SHORT_LABEL_DESCRIPTION} Set on every response of \`GET /api/analytics\`.`,
       ),
   })
   .meta({
@@ -2931,6 +3494,17 @@ export const namedChainsPutRequest = namedChainsPutSchema.meta({
 
 // ── Read-only advisor + generation (`/api/insights/generate`) ─────────
 
+export const insightsGenerateReadQuery = z
+  .object({
+    warm: z
+      .string()
+      .optional()
+      .describe(
+        "`0` reads without enqueueing a warm, and `revalidating` is then false: for the poll that settles a regenerate the client stopped waiting for, while its inline generation still runs. Any other value, or none, is the default read.",
+      ),
+  })
+  .meta({ id: "InsightsGenerateReadQuery" });
+
 export const insightsGenerateReadResponse = z
   .object({
     insights: z
@@ -3321,7 +3895,7 @@ export const scoreHistoryQuery = z
     score: z
       .enum(SCORE_HISTORY_IDS)
       .describe(
-        "The score to chart. `HEALTH_SCORE` reads the stored day scores, `READINESS` the nightly readiness blend, `SLEEP_SCORE` the per-night sleep score. The nightly recovery, stress and strain scores are stored measurements and chart through the measurement series instead.",
+        "The score. `HEALTH_SCORE` reads the stored day scores, `READINESS` the nightly readiness blend, `SLEEP_SCORE` the per-night sleep score, `STRESS_SCORE` and `STRAIN_SCORE` (1.50, `insights.score-detail-v2`) the nightly jobs' day scores, a strain from a band alone as a share of the band's scale.",
       ),
     days: z.coerce
       .number()
@@ -3329,7 +3903,7 @@ export const scoreHistoryQuery = z
       .min(1)
       .max(SCORE_HISTORY_MAX_DAYS)
       .describe(
-        `Trailing window in local calendar days ending today (1–${SCORE_HISTORY_MAX_DAYS}). The web chart sends 7, 30, 90, or ${SCORE_HISTORY_MAX_DAYS} for its "All" tab. Out of range is a 422, never a silent clamp.`,
+        `Trailing window in local calendar days ending today (1–${SCORE_HISTORY_MAX_DAYS}). The score page's "All values" sends 30, 90, or ${SCORE_HISTORY_MAX_DAYS} for "All". Out of range is a 422, never a silent clamp.`,
       ),
   })
   .meta({ id: "ScoreHistoryQuery" });
@@ -3367,6 +3941,7 @@ export const scoreHistoryResponse = z
       .describe(
         "The person's usual range behind the newest point: median and scaled MAD of the values in the 30 days before it, from its own side of the last seam. Null with fewer than seven such days. Describes, does not grade.",
       ),
+    shortLabel: z.string().describe(SCORE_SHORT_LABEL_DESCRIPTION),
   })
   .meta({
     id: "ScoreHistoryResponse",

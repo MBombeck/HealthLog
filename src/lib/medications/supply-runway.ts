@@ -271,6 +271,59 @@ export function lowStockTriggerDays(input: {
   return Math.max(input.lowStockRunwayDays, input.leadDays + interval);
 }
 
+/**
+ * The runway a medication card shows as "Vorrat: ≈ N Tage", or null for no
+ * line. The line is for a supply that is being tracked: `stockDosesRemaining`
+ * is null when no container was ever recorded, and zero when the recorded
+ * ones are used up or expired and nobody entered the next. Neither is a
+ * countdown anyone is following, so neither shows a line; "≈ 0 days" on a
+ * medication taken every day said the opposite of what was true. The
+ * low-stock reminder is the server's and is not decided here. The server's
+ * slot-aware `runwayDays` wins; the client estimate is the stale-payload
+ * fallback. The
+ * line shows only at a runway at or under the reorder-lead-aware trigger
+ * (`lowStockTriggerDays`); a `lowStockRunwayDays` of null is the alert
+ * switched off. As-needed has no runway.
+ */
+export function cardLowStockRunwayDays(input: {
+  asNeeded?: boolean;
+  stockDosesRemaining?: number | null;
+  runwayDays?: number | null;
+  schedules: RunwaySchedule[];
+  reorderLeadDays?: number | null;
+  /** The thresholds read; null or undefined while it has not answered. */
+  thresholds:
+    | { lowStockRunwayDays: number | null; reorderLeadDays?: number }
+    | null
+    | undefined;
+}): number | null {
+  if (
+    input.asNeeded ||
+    input.stockDosesRemaining == null ||
+    input.stockDosesRemaining <= 0
+  ) {
+    return null;
+  }
+  const floor =
+    input.thresholds == null ? 7 : input.thresholds.lowStockRunwayDays;
+  if (floor === null) return null;
+  const runway =
+    input.runwayDays !== undefined
+      ? input.runwayDays
+      : estimateRunwayDays(input.stockDosesRemaining, input.schedules);
+  if (runway === null) return null;
+  const leadDays =
+    input.reorderLeadDays != null
+      ? input.reorderLeadDays
+      : (input.thresholds?.reorderLeadDays ?? 10);
+  const trigger = lowStockTriggerDays({
+    lowStockRunwayDays: floor,
+    leadDays,
+    schedules: input.schedules,
+  });
+  return runway <= trigger ? runway : null;
+}
+
 /** v1.17.0 — informational vs actionable low-stock presentation state. */
 export type LowStockState = "running_low" | "last_dose";
 

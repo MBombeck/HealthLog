@@ -1,5 +1,5 @@
 /**
- * Native-client detection + token-policy resolver for v1.4 G4.
+ * Native-client detection + token-policy resolver for v1.4.
  *
  * Web browsers (User-Agent contains "Mozilla/") receive a 90-day Bearer
  * token (the legacy behaviour). Native callers (iOS, iPadOS, n8n,

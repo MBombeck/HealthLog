@@ -55,7 +55,7 @@ describe("the old alcohol pattern in the alcohol section", () => {
     };
     const html = render();
     expect(html).toContain('data-slot="audit-c-legacy-pattern"');
-    expect(html).toContain("Earlier answer: Weekly");
+    expect(html).toContain("Earlier answer Weekly");
     expect(html).toContain("audit-c-legacy-remove");
   });
 

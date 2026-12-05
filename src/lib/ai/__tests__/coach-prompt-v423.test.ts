@@ -22,12 +22,12 @@ import {
  */
 describe("PROMPT_VERSION (v1.4.23 Apple Health ratchet)", () => {
   it("matches the 4.23+ train", () => {
-    // v1.4.25 W5b ratchet to 4.24.0 — the enum-identifier ban rule
+    // v1.4.25 ratchet to 4.24.0 — the enum-identifier ban rule
     // (numbered #12 after v1.4.28 renumber, formerly #13) bans internal
     // metric enum identifiers from prose. The pin loosens to accept
     // any 4.{>=23}.x revision so future additive ratchets don't
     // force a hostile test rewrite each time the rules grow.
-    // v1.22 (W6) bumped the briefing prompt to the 5.x train; accept 4.{>=23}.x
+    // v1.22 bumped the briefing prompt to the 5.x train; accept 4.{>=23}.x
     // OR any 5.x revision.
     const [major, minor] = PROMPT_VERSION.split(".").map(Number);
     expect(PROMPT_VERSION).toMatch(/^[45]\.\d+\.\d+$/);

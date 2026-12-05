@@ -1,0 +1,30 @@
+{
+  "about": "Per file: <SettingsCardHeader> elements with a description (headerDescriptions) and hand-built `flex min-h-11 items-center justify-between` rows under components/settings and components/admin (handBuiltRows), counted by setting-row-guard.test.ts. A number may only go down: lower it when a file drops one, remove the entry at zero, never raise or add one.",
+  "headerDescriptions": {
+    "components/admin/admin-setup-page.tsx": 1,
+    "components/admin/ai-server-key-section.tsx": 1,
+    "components/admin/central-codex-section.tsx": 1,
+    "components/admin/danger-zone-section.tsx": 1,
+    "components/admin/encryption-section.tsx": 1,
+    "components/admin/invite-tokens-section.tsx": 1,
+    "components/admin/push-relay-section.tsx": 1,
+    "components/admin/support-report-card.tsx": 1,
+    "components/cycle/cycle-calendar-feed-card.tsx": 1,
+    "components/cycle/cycle-pregnancy-card.tsx": 1,
+    "components/labs/labs-settings.tsx": 5,
+    "components/settings/access/handover-decision.tsx": 1,
+    "components/settings/advanced-section.tsx": 2,
+    "components/settings/ai/ai-consent-card.tsx": 3,
+    "components/settings/ai/auto-read-card.tsx": 1,
+    "components/settings/ai/central-codex-switch.tsx": 1,
+    "components/settings/ai/runtime-actions-row.tsx": 1,
+    "components/settings/injection-sites-card.tsx": 1,
+    "components/settings/insights-pill-order-section.tsx": 1,
+    "components/settings/integrations/integration-card.tsx": 1,
+    "components/settings/module-state-card.tsx": 1,
+    "components/settings/record-anamnesis-section.tsx": 2,
+    "components/settings/record-settings-section-gate.tsx": 1,
+    "components/settings/support-info-card.tsx": 1
+  },
+  "handBuiltRows": {}
+}

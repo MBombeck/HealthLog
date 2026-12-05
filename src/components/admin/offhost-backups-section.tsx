@@ -22,6 +22,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { CloudUpload } from "lucide-react";
 import { BackupPassActivityNotice } from "@/components/admin/backup-pass-activity";
+import { PageFoot } from "@/components/layout/page-foot";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { Badge } from "@/components/ui/badge";
@@ -149,84 +150,92 @@ export function OffhostBackupsSection() {
   const offhost = data?.offhost;
 
   return (
-    <SettingsCard>
-      <SettingsCardHeader
-        icon={CloudUpload}
-        title={t("admin.section.backups.offhost.title")}
-        description={t("admin.section.backups.offhost.description")}
-        status={
-          offhost && offhost.configured ? (
-            <Badge variant="secondary" className="text-xs">
-              {offhost.rows.length}
-            </Badge>
-          ) : null
-        }
-      />
+    <>
+      <SettingsCard>
+        <SettingsCardHeader
+          icon={CloudUpload}
+          title={t("admin.section.backups.offhost.title")}
+          status={
+            offhost && offhost.configured ? (
+              <Badge variant="secondary" className="text-xs">
+                {offhost.rows.length}
+              </Badge>
+            ) : null
+          }
+        />
 
-      {isLoading ? (
-        <div className="space-y-2" data-slot="offhost-backup-loading">
-          <Skeleton className="h-14 w-full" />
-          <Skeleton className="h-14 w-full" />
-        </div>
-      ) : isError ? (
-        <QueryErrorRow
-          inset
-          error={error}
-          message={t("admin.section.backups.offhost.loadError")}
-          onRetry={() => void refetch()}
-        />
-      ) : offhost && !offhost.configured ? (
-        <EmptyState
-          icon={<CloudUpload className="size-6" />}
-          title={t("admin.section.backups.offhost.notConfiguredTitle")}
-          description={t(
-            "admin.section.backups.offhost.notConfiguredDescription",
-          )}
-        />
-      ) : offhost ? (
-        <div className="space-y-2">
-          <BackupPassActivityNotice activity={offhost.activity} />
-          <ul className="space-y-2" data-slot="offhost-backup-rows">
-            {offhost.rows.map((row) => (
-              <AccountRow key={row.userId} row={row} />
-            ))}
-          </ul>
-          <p className="text-muted-foreground text-xs">
-            {t("admin.section.backups.offhost.scheduleNote", {
-              hours: offhost.periodHours,
-            })}
-          </p>
-          <p
-            className="text-xs"
-            data-slot="offhost-lifecycle"
-            data-lifecycle-state={offhost.lifecycle.state}
-          >
-            {offhost.lifecycle.state === "configured"
-              ? t("admin.section.backups.offhost.lifecycleConfigured", {
-                  days: offhost.lifecycle.expirationDays ?? 0,
-                })
-              : offhost.lifecycle.state === "missing"
-                ? t("admin.section.backups.offhost.lifecycleMissing")
-                : t("admin.section.backups.offhost.lifecycleUnknown")}
-          </p>
-          {offhost.pendingDeletions.count > 0 ? (
-            <p
-              role="status"
-              className="text-xs"
-              data-slot="offhost-pending-deletions"
-            >
-              {offhost.pendingDeletions.lastFailure
-                ? t("admin.section.backups.offhost.pendingDeletionsFailing", {
-                    count: offhost.pendingDeletions.count,
-                    error: offhost.pendingDeletions.lastFailure,
-                  })
-                : t("admin.section.backups.offhost.pendingDeletions", {
-                    count: offhost.pendingDeletions.count,
-                  })}
+        {isLoading ? (
+          <div className="space-y-2" data-slot="offhost-backup-loading">
+            <Skeleton className="h-14 w-full" />
+            <Skeleton className="h-14 w-full" />
+          </div>
+        ) : isError ? (
+          <QueryErrorRow
+            inset
+            error={error}
+            message={t("admin.section.backups.offhost.loadError")}
+            onRetry={() => void refetch()}
+          />
+        ) : offhost && !offhost.configured ? (
+          <EmptyState
+            variant="plain"
+            title={t("admin.section.backups.offhost.notConfiguredTitle")}
+          />
+        ) : offhost ? (
+          <div className="space-y-2">
+            <BackupPassActivityNotice activity={offhost.activity} />
+            <ul className="space-y-2" data-slot="offhost-backup-rows">
+              {offhost.rows.map((row) => (
+                <AccountRow key={row.userId} row={row} />
+              ))}
+            </ul>
+            <p className="text-muted-foreground text-xs">
+              {t("admin.section.backups.offhost.scheduleNote", {
+                hours: offhost.periodHours,
+              })}
             </p>
-          ) : null}
-        </div>
-      ) : null}
-    </SettingsCard>
+            <p
+              className="text-xs"
+              data-slot="offhost-lifecycle"
+              data-lifecycle-state={offhost.lifecycle.state}
+            >
+              {offhost.lifecycle.state === "configured"
+                ? t("admin.section.backups.offhost.lifecycleConfigured", {
+                    days: offhost.lifecycle.expirationDays ?? 0,
+                  })
+                : offhost.lifecycle.state === "missing"
+                  ? t("admin.section.backups.offhost.lifecycleMissing")
+                  : t("admin.section.backups.offhost.lifecycleUnknown")}
+            </p>
+            {offhost.pendingDeletions.count > 0 ? (
+              <p
+                role="status"
+                className="text-xs"
+                data-slot="offhost-pending-deletions"
+              >
+                {offhost.pendingDeletions.lastFailure
+                  ? t("admin.section.backups.offhost.pendingDeletionsFailing", {
+                      count: offhost.pendingDeletions.count,
+                      error: offhost.pendingDeletions.lastFailure,
+                    })
+                  : t("admin.section.backups.offhost.pendingDeletions", {
+                      count: offhost.pendingDeletions.count,
+                    })}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </SettingsCard>
+      {/* The backups page ends here; its one documentation link stands in
+          the foot. */}
+      <PageFoot
+        links={[
+          {
+            href: "https://docs.healthlog.dev/guides/backups/",
+            label: t("admin.section.backups.docsLink"),
+          },
+        ]}
+      />
+    </>
   );
 }

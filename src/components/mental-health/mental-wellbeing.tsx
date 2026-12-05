@@ -20,16 +20,17 @@
  * cards (last-result line + Start) + a history card. The disclaimer renders
  * ONLY here (a muted caption) and behind the InfoPopover — never while testing.
  *
- * v1.27.9 — the landing is intro + instrument cards, nothing else: the
- * combined history card left the main page entirely. Each card opens a
- * per-instrument detail sheet (the Vorsorge-/med-card detail interaction)
- * carrying last score + band, the trend chart, the dated history, and the
- * Start action — the Verlauf is opt-in behind that click, never pushed onto
- * the page someone arrives at to take stock.
+ * The landing is the title and one card per questionnaire, in the card shape
+ * of Medications and Care. A card says when it was last filled in and when it
+ * is due, never the last score: a result seen right before answering anchors
+ * the new answers. Tapping a card starts the questionnaire at once. The
+ * results, trend and dated history sit in a per-questionnaire sheet behind
+ * the card's History action, opened only on request.
  */
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { useDeepLinkedRecord } from "@/hooks/use-deep-linked-record";
 import { useTranslations } from "@/lib/i18n/context";
 import { apiGetList } from "@/lib/api/api-fetch";
 import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
@@ -43,6 +44,11 @@ import { PageHeader } from "@/components/ui/page-header";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  useMeasurementReminders,
+  type MeasurementReminder,
+} from "@/hooks/use-measurement-reminders";
+import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 
 import { AssessmentResult } from "./assessment-result";
 import { CheckInWizard } from "./check-in-wizard";
@@ -85,14 +91,38 @@ function useSubmitAssessment(onSaved: (data: CreateResponse) => void) {
   });
 }
 
+/**
+ * A check-up reminder for a questionnaire gives its card a due line: the
+ * earliest enabled one per instrument. The reminders are their own read;
+ * when it fails, the cards show no due line and nothing else changes.
+ */
+function useScreeningReminders() {
+  const { data: reminders } = useMeasurementReminders();
+  return useMemo(() => {
+    const map = new Map<InstrumentId, MeasurementReminder>();
+    for (const id of INSTRUMENT_ORDER) {
+      const type = `${id}_SCORE`;
+      const due = (reminders ?? [])
+        .filter((r) => r.enabled && r.measurementType === type && r.nextDueAt)
+        .sort((a, b) => (a.nextDueAt ?? "").localeCompare(b.nextDueAt ?? ""));
+      if (due[0]) map.set(id, due[0]);
+    }
+    return map;
+  }, [reminders]);
+}
+
 export function MentalWellbeing() {
   const { t, locale } = useTranslations();
+  // A screener is answered by the person it is about: no grant level admits
+  // starting one, so inside somebody else's record a card has no start.
+  const { canManageDomain } = useRecordCapabilities();
+  const canManageMind = canManageDomain("mind");
 
   const [phase, setPhase] = useState<Phase>("choose");
   const [instrument, setInstrument] = useState<InstrumentId>("PHQ9");
   const [result, setResult] = useState<CreateResponse | null>(null);
-  // Which instrument's detail sheet is open (null = closed). Clicking a card
-  // body opens THAT instrument's detail; Start stays a separate action.
+  // Which instrument's history sheet is open (null = closed). Only the
+  // card's History action opens it; the card itself starts the check-in.
   const [detailInstrument, setDetailInstrument] = useState<InstrumentId | null>(
     null,
   );
@@ -120,6 +150,18 @@ export function MentalWellbeing() {
       }>("/api/mental-health/assessments"),
   });
   const history = historyPage?.data;
+
+  // `?assessment=<id>`, where the day view links a screening: open the
+  // detail of its instrument, which lists it with the rest of its history.
+  useDeepLinkedRecord({
+    param: "assessment",
+    records: history?.assessments,
+    anchorAttribute: "data-assessment-id",
+    open: (row) => setDetailInstrument(row.instrument),
+  });
+
+  const reminderByInstrument = useScreeningReminders();
+  const [now] = useState(() => Date.now());
 
   const mutation = useSubmitAssessment((data) => {
     setResult(data);
@@ -158,23 +200,13 @@ export function MentalWellbeing() {
     <div className="flex flex-col gap-6">
       {phase === "choose" && (
         <>
-          {/* v1.26 — visible page header, consistent with every other module
-              (the title was previously sr-only; the description stays). */}
+          {/* What happens to the answers, one tap away beside the title:
+              a promise the person can read before answering, not two
+              sentences above every visit (ui-standards §17). */}
           <PageHeader
             title={t("mentalHealth.pageTitle")}
-            description={t("mentalHealth.pageDescription")}
+            info={t("mentalHealth.privacyNote")}
           />
-
-          {/* What happens to the answers. The Modules hub used to carry this
-              as the second sentence of the module's one-line description,
-              which was the only place in the app that said it — so it moved
-              to the screen where somebody is about to answer. */}
-          <p
-            data-slot="mental-health-privacy-note"
-            className="text-muted-foreground -mt-3 text-xs"
-          >
-            {t("mentalHealth.privacyNote")}
-          </p>
 
           <section aria-label={t("mentalHealth.choosePrompt")}>
             <h2 className="sr-only">{t("mentalHealth.choosePrompt")}</h2>
@@ -186,37 +218,42 @@ export function MentalWellbeing() {
                 onRetry={() => void refetchHistory()}
               />
             ) : historyPending ? (
-              <ul
-                className="grid list-none gap-4 p-0 sm:grid-cols-2"
+              <div
+                className="card-grid-2 grid gap-4"
                 aria-busy="true"
+                data-slot="instrument-list-loading"
               >
                 {INSTRUMENT_ORDER.map((id) => (
-                  <li key={id} className="contents">
-                    <Skeleton className="h-44 w-full rounded-xl" />
-                  </li>
+                  <Skeleton key={id} className="h-44 w-full rounded-xl" />
                 ))}
-              </ul>
+              </div>
             ) : (
-              <ul className="grid list-none gap-4 p-0 sm:grid-cols-2">
+              <div
+                className="card-grid-2 grid gap-4"
+                data-slot="instrument-list"
+              >
                 {INSTRUMENT_ORDER.map((id) => (
-                  <li key={id} className="contents">
-                    <InstrumentCard
-                      instrument={id}
-                      last={lastByInstrument.get(id)}
-                      onStart={() => begin(id)}
-                      onOpenDetail={() => setDetailInstrument(id)}
-                    />
-                  </li>
+                  <InstrumentCard
+                    key={id}
+                    instrument={id}
+                    last={lastByInstrument.get(id)}
+                    reminder={reminderByInstrument.get(id)}
+                    now={now}
+                    reserveDue={reminderByInstrument.size > 0}
+                    canStart={canManageMind}
+                    onStart={() => begin(id)}
+                    onOpenHistory={() => setDetailInstrument(id)}
+                  />
                 ))}
-              </ul>
+              </div>
             )}
           </section>
 
           {/* No mood pointer here: `/mood` links to this page instead. */}
 
-          {/* Per-instrument detail, opened from a card body: last result,
-              trend chart, dated history, Start — the Verlauf lives here,
-              not on the landing. */}
+          {/* Per-instrument history, opened only from a card's History
+              action: last result, trend, dated history. No start here: the
+              result read just now would anchor the answers. */}
           <ResponsiveSheet
             open={detailInstrument !== null}
             onOpenChange={(open) => {
@@ -230,7 +267,6 @@ export function MentalWellbeing() {
                   )
                 : t("mentalHealth.history.title")
             }
-            description={t("mentalHealth.history.chartTitle")}
           >
             {detailInstrument && (
               <InstrumentDetail
@@ -239,7 +275,6 @@ export function MentalWellbeing() {
                 trend={history?.trends?.find(
                   (trend) => trend.instrument === detailInstrument,
                 )}
-                onStart={() => begin(detailInstrument)}
               />
             )}
             <ListCapNotice cap={historyPage?.cap} className="mt-3" />

@@ -81,7 +81,7 @@ describe("PUT /api/auth/me/coach-prefs", () => {
     const prisma = getPrismaClient();
 
     const { PUT, GET } = await import("@/app/api/auth/me/coach-prefs/route");
-    // The request body omits `defaultWindow`; the schema (v1.4.25 W5)
+    // The request body omits `defaultWindow`; the schema
     // defaults it to "allTime", so the canonical PUT response and the
     // persisted row both carry the defaulted field even when the
     // caller didn't pass it.

@@ -4,53 +4,56 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * Dashboard hero — page + header wiring pins.
+ * Dashboard top — page + header wiring pins.
  *
- * The legacy opt-in `DashboardHero` (gated on a layout `heroVisible`
- * flag) was retired: the digest-driven `TodayHero` is the single,
- * unambiguous hero, mounted above the tile strip. Pinned here:
+ * Since 1.50 the dashboard opens with what today asks (the ask card, only
+ * when the digest carries asks) and the score row, both on the tile strip's
+ * grid. The morning block and the Today hero are gone. Pinned here:
  *
- *   - the page mounts `TodayHero` and no longer references the legacy
+ *   - the page hands both to the tile grid as its `lead`, the asks first, and
+ *     no longer references the morning block, the Today hero, the legacy
  *     hero, its skeleton, or the `heroVisible` gate;
- *   - the greeting paragraph lives in the header on every mount (the
- *     header owns it unconditionally now that the legacy hero — which
- *     once carried it — is gone), while the page itself derives no
- *     welcome text.
+ *   - the greeting paragraph lives in the header on every mount, while the
+ *     page itself derives no welcome text.
  */
 const HEADER_PATH = join(
   process.cwd(),
   "src/components/dashboard/dashboard-header.tsx",
 );
 
-describe("dashboard hero — page wiring", () => {
+describe("dashboard top — page wiring", () => {
   const src = dashboardSource();
 
-  it("mounts the TodayHero above the tile strip", () => {
-    const heroIdx = src.indexOf("<TodayHero");
-    const stripIdx = src.indexOf("dashboard-tile-strip");
-    expect(heroIdx).toBeGreaterThan(-1);
-    expect(stripIdx).toBeGreaterThan(heroIdx);
+  it("leads the tile grid with the asks, then the score row", () => {
+    const lead = src.indexOf("lead={");
+    const asks = src.indexOf("<TodayAsks", lead);
+    const scores = src.indexOf("<TodayScores", asks);
+    const strip = src.indexOf("stripEntries={stripEntries}", scores);
+    expect(lead).toBeGreaterThan(-1);
+    expect(asks).toBeGreaterThan(lead);
+    expect(scores).toBeGreaterThan(asks);
+    expect(strip).toBeGreaterThan(scores);
+    // The asks render from the digest as delivered; the page ranks nothing.
+    expect(src).toContain("asks={digestQuery.data.asks ?? []}");
   });
 
-  it("asks an empty filtered digest to render its all-clear state", () => {
-    expect(src).toContain("renderFilteredHeroAllClear");
-    expect(src).toContain(
-      "renderFilteredAllClear={renderFilteredHeroAllClear}",
-    );
-    expect(src).toContain(
-      "(layout.enabledHeroItemKinds ?? PRIORITY_ITEM_KINDS).length",
-    );
+  it("the layout switch hides the score row, its skeleton and its error card, never the asks", () => {
+    expect(src).toContain("visible: layout.todayCardVisible !== false");
+    const asks = src.indexOf("<TodayAsks");
+    const block = src.indexOf('todaySlot === "block"');
+    const skeleton = src.indexOf("<TodayScoresSkeleton", block);
+    const error = src.indexOf("<QueryErrorCard", skeleton);
+    // The asks are rendered ahead of, and outside, the slot decision.
+    expect(asks).toBeGreaterThan(-1);
+    expect(asks).toBeLessThan(block);
+    expect(skeleton).toBeGreaterThan(block);
+    expect(error).toBeGreaterThan(skeleton);
   });
 
-  it("hides the top card, its skeleton and its error card only on an explicit false", () => {
-    // One gate in front of the whole three-way branch, so switching the card
-    // off leaves no reserve and no retry card where it stood.
-    const gate = src.indexOf("layout.todayCardVisible === false ? null :");
-    expect(gate).toBeGreaterThan(-1);
-    const hero = src.indexOf("<TodayHero", gate);
-    const skeleton = src.indexOf("<TodayHeroSkeleton", gate);
-    expect(hero).toBeGreaterThan(gate);
-    expect(skeleton).toBeGreaterThan(hero);
+  it("no longer mounts the morning block or the Today hero", () => {
+    expect(src).not.toContain("MorningBlock");
+    expect(src).not.toContain("TodayHero");
+    expect(src).not.toContain("ServerSetupNotice");
   });
 
   it("no longer references the retired legacy hero", () => {
@@ -66,17 +69,12 @@ describe("dashboard hero — page wiring", () => {
   });
 });
 
-describe("dashboard hero — header greeting", () => {
+describe("dashboard top — header", () => {
   const header = readFileSync(HEADER_PATH, "utf8");
 
-  it("renders the greeting unconditionally (no showGreeting gate)", () => {
-    // The greeting line renders on every mount — the legacy hero that
-    // once owned it is gone, so there is no `showGreeting` prop to gate
-    // it. The `min-h-5` line-box reservation keeps the header stable
-    // through the post-hydration name swap.
+  it("renders no greeting line under the title", () => {
     expect(header).not.toContain("showGreeting");
-    expect(header).toContain("min-h-5");
-    expect(header).toContain('data-slot="dashboard-header-greeting"');
+    expect(header).not.toContain("dashboard-header-greeting");
   });
 
   it("the page mounts the header without a greeting prop", () => {

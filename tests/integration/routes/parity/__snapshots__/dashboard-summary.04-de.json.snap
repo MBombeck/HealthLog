@@ -194,7 +194,7 @@
             6.17,
             6.67,
             6.67,
-            7.17,
+            6.58,
             6.25,
             5.92
           ],
@@ -355,7 +355,7 @@
         },
         "averagePerNight": {
           "state": "ready",
-          "averageMinutes": 388,
+          "averageMinutes": 386,
           "nightsCounted": 21,
           "nightsUntilReady": 0
         }
@@ -379,6 +379,7 @@
         "dashboard.sub_medsToday_ms": 0,
         "dashboard.sub_monthTrend_ms": 0,
         "dashboard.sub_moodSeries_ms": 0,
+        "dashboard.sub_nativeSleepDebt_ms": 0,
         "dashboard.sub_sleepNights_ms": 0,
         "dashboard.sub_sparkline_ms": 0,
         "dashboard.sub_streakDays_ms": 0,

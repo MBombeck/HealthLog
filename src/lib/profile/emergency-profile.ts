@@ -17,6 +17,7 @@ import type {
   EmergencyProfileDto,
   EmergencyProfileUpdate,
 } from "@/lib/validations/emergency-profile";
+import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 
 interface EmergencyProfileRow {
   emergencyBloodType: EmergencyProfileDto["bloodType"] | null;
@@ -125,7 +126,12 @@ const EMERGENCY_SELECT = {
   emergencyNoteEncrypted: true,
 } as const;
 
-/** Read the caller's emergency profile as the form-prefill DTO. */
+/**
+ * Read the caller's emergency profile as the form-prefill DTO. A pure read:
+ * the emergency card, the doctor report and the Wallet pass refresh job all
+ * come through here, so it never enqueues anything. A read that enqueued the
+ * refresh fed the refresh job its own next run, once a minute per pass.
+ */
 export async function readEmergencyProfile(
   userId: string,
 ): Promise<EmergencyProfileDto> {
@@ -182,5 +188,8 @@ export async function writeEmergencyProfile(
     update: data,
     select: EMERGENCY_SELECT,
   });
+  // The emergency card shows this profile: a live Wallet pass of it is
+  // rebuilt, and pushed only if its content hash moved.
+  await enqueueWalletRefresh(userId);
   return toEmergencyProfileDto(row, userId);
 }

@@ -10,7 +10,7 @@
  */
 
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, Database, Loader2, PlayCircle } from "lucide-react";
+import { Database, Loader2, PlayCircle } from "lucide-react";
 
 import { BackupPassActivityNotice } from "@/components/admin/backup-pass-activity";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
@@ -92,22 +92,6 @@ export function BackupsSection() {
             </Badge>
           ) : null
         }
-        description={
-          <p>
-            {t("admin.section.backups.description")}{" "}
-            {/* External docs link — `noopener noreferrer` because this
-                leaves the admin shell. */}
-            <a
-              href="https://docs.healthlog.dev/guides/backups/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary inline-flex items-center gap-1 underline-offset-2 hover:underline"
-            >
-              <BookOpen className="h-3 w-3" aria-hidden="true" />
-              {t("admin.section.backups.docsLink")}
-            </a>
-          </p>
-        }
       />
 
       {data?.database ? (
@@ -162,36 +146,12 @@ export function BackupsSection() {
           onRetry={() => void refetch()}
         />
       ) : rows.length === 0 ? (
-        // Replace bare text with the EmptyState
-        // primitive. The header already exposes "Backup now" but a
-        // brand-new admin lands inside the card and benefits from a
-        // duplicate CTA right next to the explanation.
-        //
-        // Its own test id, because both buttons are in the tree while the list
-        // is empty and they do the same thing: one id on two elements forces
-        // every caller to pick one blind, and a third button would join the
-        // pick without anything failing.
+        // The one "Backup now" is the card action below; the empty line
+        // carries no second copy of it.
         <div>
           <EmptyState
-            icon={<Database className="size-6" />}
+            variant="plain"
             title={t("admin.section.backups.emptyTitle")}
-            description={t("admin.section.backups.emptyDescription")}
-            action={
-              <Button
-                size="sm"
-                data-testid="backup-run-now-empty"
-                disabled={runBackup.isPending}
-                onClick={() => runBackup.mutate()}
-                className="min-h-11"
-              >
-                {runBackup.isPending ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-                ) : (
-                  <PlayCircle className="h-3.5 w-3.5" />
-                )}
-                {t("admin.section.backups.runNow")}
-              </Button>
-            }
           />
         </div>
       ) : (

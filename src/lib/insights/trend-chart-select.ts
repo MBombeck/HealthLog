@@ -49,8 +49,6 @@ export interface TrendChartConfig {
    * (the mood chart self-fetches its own aggregate).
    */
   types: string[];
-  /** Recharts stroke colours, positionally matched to `types`. */
-  colors: string[];
   /**
    * Display unit (chart legend / tooltip) for a metric no preference
    * changes. A single-series slot whose type has a display transform
@@ -95,8 +93,9 @@ export interface TrendChartConfig {
  * plottable series), so a finding on that metric is skipped during
  * selection and the next finding fills the slot instead.
  *
- * Colours + units mirror the dedicated sub-pages so a metric looks
- * identical whether the user lands on it here or on `/insights/<slug>`.
+ * Units mirror the dedicated sub-pages. A slot carries no colour: the chart
+ * takes it from the measurement type, so a metric looks identical whether
+ * the user lands on it here or on `/insights/<slug>`.
  */
 export const TREND_CHART_CONFIG: Record<
   DailyBriefingKeyFinding["sourceMetric"],
@@ -106,7 +105,6 @@ export const TREND_CHART_CONFIG: Record<
     metric: "bp",
     kind: "health-chart",
     types: ["BLOOD_PRESSURE_SYS", "BLOOD_PRESSURE_DIA"],
-    colors: ["var(--chart-3)", "var(--chart-4)"],
     unit: "mmHg",
     yAxisUnit: "mmHg",
     titleKey: "charts.bloodPressure",
@@ -118,7 +116,6 @@ export const TREND_CHART_CONFIG: Record<
     metric: "weight",
     kind: "health-chart",
     types: ["WEIGHT"],
-    colors: ["var(--chart-1)"],
     titleKey: "charts.weight",
     captionKey: "insights.trendsRow.caption.weight",
     annotationKey: "weight",
@@ -128,7 +125,6 @@ export const TREND_CHART_CONFIG: Record<
     metric: "pulse",
     kind: "health-chart",
     types: ["PULSE"],
-    colors: ["var(--chart-2)"],
     unit: "bpm",
     yAxisUnit: "bpm",
     titleKey: "charts.pulse",
@@ -139,7 +135,6 @@ export const TREND_CHART_CONFIG: Record<
     metric: "mood",
     kind: "mood",
     types: [],
-    colors: [],
     titleKey: "charts.mood",
     captionKey: "insights.trendsRow.caption.mood",
     annotationKey: "mood",
@@ -149,7 +144,6 @@ export const TREND_CHART_CONFIG: Record<
     metric: "sleep",
     kind: "health-chart",
     types: ["SLEEP_DURATION"],
-    colors: ["var(--chart-4)"],
     unit: "h",
     yAxisUnit: "h",
     titleKey: "charts.sleep",
@@ -160,7 +154,6 @@ export const TREND_CHART_CONFIG: Record<
     metric: "steps",
     kind: "health-chart",
     types: ["ACTIVITY_STEPS"],
-    colors: ["var(--chart-2)"],
     unit: "steps",
     yAxisUnit: "steps",
     titleKey: "charts.steps",
@@ -171,7 +164,6 @@ export const TREND_CHART_CONFIG: Record<
     metric: "hrv",
     kind: "health-chart",
     types: ["HEART_RATE_VARIABILITY"],
-    colors: ["var(--chart-1)"],
     unit: "ms",
     yAxisUnit: "ms",
     titleKey: "charts.hrv",
@@ -182,7 +174,6 @@ export const TREND_CHART_CONFIG: Record<
     metric: "resting_hr",
     kind: "health-chart",
     types: ["RESTING_HEART_RATE"],
-    colors: ["var(--chart-3)"],
     unit: "bpm",
     yAxisUnit: "bpm",
     titleKey: "charts.restingHeartRate",
@@ -193,7 +184,6 @@ export const TREND_CHART_CONFIG: Record<
     metric: "active_energy",
     kind: "health-chart",
     types: ["ACTIVE_ENERGY_BURNED"],
-    colors: ["var(--chart-5)"],
     unit: "kcal",
     yAxisUnit: "kcal",
     titleKey: "charts.activeEnergy",
@@ -204,7 +194,6 @@ export const TREND_CHART_CONFIG: Record<
     metric: "flights",
     kind: "health-chart",
     types: ["FLIGHTS_CLIMBED"],
-    colors: ["var(--dracula-yellow)"],
     unit: "flights",
     yAxisUnit: "flights",
     titleKey: "charts.flights",
@@ -215,7 +204,6 @@ export const TREND_CHART_CONFIG: Record<
     metric: "distance",
     kind: "health-chart",
     types: ["WALKING_RUNNING_DISTANCE"],
-    colors: ["var(--chart-4)"],
     titleKey: "charts.distance",
     captionKey: "insights.trendsRow.caption.distance",
     detailHref: "/insights/walking-distance",
@@ -224,7 +212,6 @@ export const TREND_CHART_CONFIG: Record<
     metric: "vo2_max",
     kind: "health-chart",
     types: ["VO2_MAX"],
-    colors: ["var(--chart-2)"],
     unit: "mL/kg·min",
     yAxisUnit: "mL/kg·min",
     titleKey: "charts.vo2Max",
@@ -235,7 +222,6 @@ export const TREND_CHART_CONFIG: Record<
     metric: "body_temp",
     kind: "health-chart",
     types: ["BODY_TEMPERATURE"],
-    colors: ["var(--destructive)"],
     titleKey: "charts.bodyTemperature",
     captionKey: "insights.trendsRow.caption.body_temp",
     detailHref: "/insights/body-temperature",
@@ -250,6 +236,10 @@ export const TREND_CHART_CONFIG: Record<
   // score-anatomy page, not a single plottable trend series in this row.
   readiness: null,
   recovery: null,
+  // Glucose reads in the reader's own unit (mg/dL or mmol/L), which this
+  // row's unit transform does not cover; its page draws it in that unit,
+  // and the finding row links there.
+  glucose: null,
 };
 
 /**

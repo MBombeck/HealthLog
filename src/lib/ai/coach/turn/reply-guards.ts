@@ -23,6 +23,7 @@ import {
   figuresForPersistence,
 } from "@/lib/ai/coach/grounding-ledger";
 import { scrubUnknownLearnLinks } from "@/lib/ai/coach/learn-link-guard";
+import { plainSeparators } from "@/lib/ai/plain-separators";
 import { parseSuggestReminder } from "@/lib/ai/coach/suggest-reminder";
 import {
   parseRememberSentinel,
@@ -192,7 +193,7 @@ export async function guardReply(args: {
     latest: conversation.latestMessages,
   });
   const resultRefs = stripResultRefs(replyText);
-  replyText = resultRefs.prose.trim() || replyText;
+  replyText = plainSeparators(resultRefs.prose.trim() || replyText);
 
   // v1.18.10 — OUTBOUND safety screen on the assembled assistant
   // reply, before persistence and streaming. The inbound `detectRefusal`
@@ -245,7 +246,7 @@ export async function guardReply(args: {
   // cross-turn, memory, schedule, reference, and guided sources only WIDEN an
   // active grading — they never ACTIVATE it, so a snapshot figure the model
   // cited on a no-tool turn is still left alone (the v1.32.1 regression guard
-  // holds). Assistant prose is never a ledger source (D3).
+  // holds). Assistant prose is never a ledger source.
   //
   // The turn that CALLED tools and got nothing back is graded too. It used to
   // be the one turn the verifier sat out: a pure miss carries no `data` and no

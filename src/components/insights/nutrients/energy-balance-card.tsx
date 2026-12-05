@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Scale } from "lucide-react";
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { InfoPopover } from "@/components/ui/info-popover";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TileHeader } from "@/components/insights/tile-header";
@@ -73,7 +74,20 @@ export function EnergyBalanceCard() {
   return (
     <Card data-slot="nutrients-energy-balance-card">
       <CardHeader>
-        <TileHeader icon={Scale} title={t("nutrients.energyBalance.title")} />
+        <TileHeader
+          icon={Scale}
+          title={t("nutrients.energyBalance.title")}
+          right={
+            estimatedDays > 0 ? (
+              <InfoPopover
+                content={t("nutrients.energyBalance.estimated", {
+                  days: estimatedDays,
+                })}
+                triggerDataSlot="nutrients-energy-balance-estimated"
+              />
+            ) : undefined
+          }
+        />
       </CardHeader>
       <CardContent className="space-y-4">
         {headline === null ? (
@@ -143,11 +157,6 @@ export function EnergyBalanceCard() {
               </li>
             ))}
           </ul>
-        ) : null}
-        {estimatedDays > 0 ? (
-          <p className="text-muted-foreground text-xs">
-            {t("nutrients.energyBalance.estimated", { days: estimatedDays })}
-          </p>
         ) : null}
       </CardContent>
     </Card>

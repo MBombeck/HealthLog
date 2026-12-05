@@ -19,18 +19,9 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  AlertCircle,
-  Bell,
-  CheckCircle2,
-  Clock,
-  Loader2,
-  RotateCw,
-  Send,
-} from "lucide-react";
+import { Bell, Loader2, RotateCw, Send } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/empty-state";
+import { StatusChip, type StatusChipTone } from "@/components/ui/status-chip";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useMounted } from "@/hooks/use-mounted";
@@ -44,8 +35,10 @@ import { showErrorToast } from "@/lib/errors/error-toast";
 import { translateCode } from "@/lib/i18n/translate-code";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { runConnectionTest } from "@/components/settings/test-connection-button";
+import { useIntegrationOverview } from "@/lib/queries/use-integration-overview";
+import type { OverviewChannelKey } from "@/lib/integrations/overview";
 
-type ChannelType = "TELEGRAM" | "NTFY" | "WEB_PUSH" | "APNS";
+export type ChannelType = "TELEGRAM" | "NTFY" | "WEB_PUSH" | "APNS";
 
 type ChannelState =
   "active" | "auto_disabled" | "manually_disabled" | "sending_paused";
@@ -71,14 +64,13 @@ const TEST_ENDPOINTS: Record<ChannelType, string> = {
   APNS: "/api/notifications/apns/test",
 };
 
-export function NotificationStatusCard() {
-  const hydrated = useMounted();
-  const { isAuthenticated } = useAuth();
-  const { t } = useTranslations();
-  const fmt = useFormatters();
-  const queryClient = useQueryClient();
-
-  const { data, isLoading } = useQuery({
+/**
+ * The per-channel delivery state, shared by this card and the channel cards
+ * below it (one query, one cache entry), so a channel card's status chip and
+ * this list never disagree.
+ */
+export function useNotificationChannelStatuses(enabled: boolean) {
+  return useQuery({
     queryKey: queryKeys.notificationsStatus(),
     queryFn: async () => {
       const data = await apiGet<{ channels: ChannelStatus[] }>(
@@ -86,9 +78,47 @@ export function NotificationStatusCard() {
       );
       return data.channels;
     },
-    enabled: isAuthenticated,
+    enabled,
     refetchInterval: 30_000,
   });
+}
+
+/** The overview key of each channel this list shows. */
+const OVERVIEW_KEY: Record<ChannelType, OverviewChannelKey> = {
+  TELEGRAM: "telegram",
+  NTFY: "ntfy",
+  WEB_PUSH: "web-push",
+  APNS: "apns",
+};
+
+/**
+ * The chip a channel card shows in its header: off until the channel is set
+ * up and switched on, otherwise the status the integrations overview resolved
+ * for it (`resolveChannelState`, the one channel rule), read from the cache
+ * the Integrations page already holds.
+ */
+export function useChannelStatusTone(
+  key: OverviewChannelKey,
+  isAuthenticated: boolean,
+  live: boolean,
+): StatusChipTone {
+  const overview = useIntegrationOverview(isAuthenticated);
+  if (!live) return "off";
+  const item = overview.data?.items.find((entry) => entry.key === key);
+  return item?.status === "error" ? "error" : "active";
+}
+
+export function NotificationStatusCard() {
+  const hydrated = useMounted();
+  const { isAuthenticated } = useAuth();
+  const { t } = useTranslations();
+  const fmt = useFormatters();
+  const queryClient = useQueryClient();
+
+  const { data, isLoading } = useNotificationChannelStatuses(isAuthenticated);
+  // The chip is the integrations overview's status (`resolveChannelState`,
+  // the one channel rule), so this list and the channel cards agree.
+  const overview = useIntegrationOverview(isAuthenticated);
 
   const reEnable = useMutation({
     // Confirms in place: the channel's badge turns back to "Active".
@@ -148,7 +178,6 @@ export function NotificationStatusCard() {
           anchor="delivery-status"
           icon={Bell}
           title={t("settings.notificationStatus.title")}
-          description={t("settings.notificationStatus.description")}
         />
         <Loader2 className="text-muted-foreground h-4 w-4 animate-spin motion-reduce:animate-none" />
       </SettingsCard>
@@ -161,28 +190,15 @@ export function NotificationStatusCard() {
   // `.channels` slice) must never reach `.map` on a non-array — guard the
   // type here rather than white-screening the whole notifications panel.
   const channels = Array.isArray(data) ? data : [];
-  if (channels.length === 0) {
-    return (
-      <SettingsCard data-testid="notification-status-empty">
-        <SettingsCardHeader
-          icon={Bell}
-          title={t("settings.notificationStatus.title")}
-        />
-        <EmptyState
-          size="compact"
-          title={t("settings.notificationStatus.emptyTitle")}
-          description={t("settings.notificationStatus.emptyDescription")}
-        />
-      </SettingsCard>
-    );
-  }
+  // No channel, no status: the channel cards right below are where one is
+  // set up, so an empty status card only repeated that.
+  if (channels.length === 0) return null;
 
   return (
     <SettingsCard>
       <SettingsCardHeader
         icon={Bell}
         title={t("settings.notificationStatus.title")}
-        description={t("settings.notificationStatus.description")}
       />
 
       <ul
@@ -193,6 +209,11 @@ export function NotificationStatusCard() {
           <ChannelRow
             key={ch.id}
             channel={ch}
+            tone={
+              overview.data?.items.find(
+                (entry) => entry.key === OVERVIEW_KEY[ch.type],
+              )?.status ?? null
+            }
             formatDateTime={(iso) => fmt.dateTime(iso)}
             t={t}
             onReEnable={() => reEnable.mutate(ch.id)}
@@ -208,6 +229,7 @@ export function NotificationStatusCard() {
 
 function ChannelRow({
   channel,
+  tone,
   formatDateTime,
   t,
   onReEnable,
@@ -216,6 +238,8 @@ function ChannelRow({
   testPending,
 }: {
   channel: ChannelStatus;
+  /** Null while the overview loads, or for a channel it does not list. */
+  tone: StatusChipTone | null;
   formatDateTime: (iso: string | Date) => string;
   t: (key: string, vars?: Record<string, string | number>) => string;
   onReEnable: () => void;
@@ -223,8 +247,6 @@ function ChannelRow({
   reEnablePending: boolean;
   testPending: boolean;
 }) {
-  const stateBadge = stateBadgeFor(channel.state, t);
-
   return (
     <li
       className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between"
@@ -234,14 +256,13 @@ function ChannelRow({
       <div className="space-y-1">
         <div className="flex items-center gap-2">
           <span className="font-medium">{channel.label}</span>
-          <Badge
-            variant={stateBadge.variant}
-            className={stateBadge.className}
-            data-testid={`notification-status-badge-${channel.type}`}
-          >
-            {stateBadge.icon}
-            <span className="ml-1">{stateBadge.label}</span>
-          </Badge>
+          {tone ? (
+            <StatusChip
+              tone={tone}
+              data-testid={`notification-status-badge-${channel.type}`}
+              data-state={channel.state}
+            />
+          ) : null}
         </div>
         <dl className="text-muted-foreground space-y-0.5 text-xs">
           {channel.lastSuccessAt && (
@@ -300,10 +321,6 @@ function ChannelRow({
         </dl>
       </div>
 
-      {/* v1.4.15 H4 design: action buttons hit the WCAG 2.5.5 44 px
-          floor on mobile via `min-h-11`. Settings is the most-touched
-          mobile surface; `size="sm"` here clips to ~32 px which the maintainer
-          flagged as too small on the iPad/iPhone PWA shell. */}
       <div className="flex flex-wrap gap-2">
         {channel.state === "auto_disabled" && (
           <Button
@@ -313,7 +330,6 @@ function ChannelRow({
             onClick={onReEnable}
             disabled={reEnablePending}
             data-testid={`re-enable-${channel.type}`}
-            className="min-h-11"
           >
             {reEnablePending ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
@@ -330,7 +346,6 @@ function ChannelRow({
           onClick={onTest}
           disabled={testPending || channel.state === "auto_disabled"}
           data-testid={`send-test-${channel.type}`}
-          className="min-h-11"
         >
           {testPending ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
@@ -342,45 +357,4 @@ function ChannelRow({
       </div>
     </li>
   );
-}
-
-function stateBadgeFor(
-  state: ChannelState,
-  t: (key: string) => string,
-): {
-  label: string;
-  variant: "default" | "outline" | "destructive" | "secondary";
-  className: string;
-  icon: React.ReactNode;
-} {
-  switch (state) {
-    case "active":
-      return {
-        label: t("settings.notificationStatus.stateActive"),
-        variant: "default",
-        className: "border-success/30 bg-success/15 text-success",
-        icon: <CheckCircle2 className="h-3 w-3" aria-hidden />,
-      };
-    case "auto_disabled":
-      return {
-        label: t("settings.notificationStatus.stateAutoDisabled"),
-        variant: "destructive",
-        className: "",
-        icon: <AlertCircle className="h-3 w-3" aria-hidden />,
-      };
-    case "sending_paused":
-      return {
-        label: t("settings.notificationStatus.stateSendingPaused"),
-        variant: "outline",
-        className: "border-warning/40 text-warning",
-        icon: <Clock className="h-3 w-3" aria-hidden />,
-      };
-    case "manually_disabled":
-      return {
-        label: t("settings.notificationStatus.stateManuallyDisabled"),
-        variant: "secondary",
-        className: "",
-        icon: <Clock className="h-3 w-3" aria-hidden />,
-      };
-  }
 }

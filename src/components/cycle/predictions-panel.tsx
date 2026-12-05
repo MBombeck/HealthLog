@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Sparkles } from "lucide-react";
+import { CalendarHeart, Check } from "lucide-react";
 
 import {
   Card,
@@ -84,7 +84,10 @@ export function PredictionsPanel({
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <TileHeader icon={Sparkles} title={t("cycle.predictions.title")} />
+          <TileHeader
+            icon={CalendarHeart}
+            title={t("cycle.predictions.title")}
+          />
         </CardHeader>
         <CardContent className="space-y-4">
           {rawChartMode ? (
@@ -93,11 +96,7 @@ export function PredictionsPanel({
               body={t("cycle.predictions.rawModeBody")}
             />
           ) : prediction == null ? (
-            <EmptyState
-              variant="plain"
-              size="compact"
-              title={t("cycle.predictions.none")}
-            />
+            <EmptyState variant="plain" title={t("cycle.predictions.none")} />
           ) : prediction.stillLearning ? (
             <>
               <Learning
@@ -114,10 +113,10 @@ export function PredictionsPanel({
                 <Row
                   hue={FERTILE_HUE}
                   label={t("cycle.predictions.fertileWindow")}
-                  value={`${formatDate(prediction.fertileWindowStart, fmt)}–${formatDate(
+                  value={fmt.dateRangeShortSmartCalendar(
+                    prediction.fertileWindowStart,
                     prediction.fertileWindowEnd,
-                    fmt,
-                  )}`}
+                  )}
                 />
               ) : null}
               {prediction.predictedOvulation ? (
@@ -231,11 +230,7 @@ function HistoryCard({
       </CardHeader>
       <CardContent className="space-y-4">
         {!stats || stats.avgLengthDays == null ? (
-          <EmptyState
-            variant="plain"
-            size="compact"
-            title={t("cycle.history.none")}
-          />
+          <EmptyState variant="plain" title={t("cycle.history.none")} />
         ) : (
           <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             <Stat
@@ -281,11 +276,12 @@ function HistoryCard({
                     className="flex items-center justify-between gap-3 py-2 text-sm"
                   >
                     <span className="text-foreground tabular-nums">
-                      {formatDate(c.startDate, fmt)}
-                      {"–"}
                       {c.endDate
-                        ? formatDate(c.endDate, fmt)
-                        : t("cycle.history.ongoing")}
+                        ? fmt.dateRangeShortSmartCalendar(
+                            c.startDate,
+                            c.endDate,
+                          )
+                        : `${formatDate(c.startDate, fmt)}–${t("cycle.history.ongoing")}`}
                     </span>
                     <span className="text-muted-foreground flex items-center gap-2 tabular-nums">
                       {c.lengthDays != null

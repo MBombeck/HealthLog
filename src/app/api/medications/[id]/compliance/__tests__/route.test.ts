@@ -1,5 +1,5 @@
 /**
- * v1.8.1 B15 follow-on — per-slot timing classification for the History
+ * v1.8.1 follow-on — per-slot timing classification for the History
  * compliance heatmap.
  *
  * The `dailyCompliance` builder in `GET /api/medications/[id]/compliance`

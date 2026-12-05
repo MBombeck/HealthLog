@@ -1,5 +1,5 @@
 /**
- * GET / PATCH the caller's activity goals (D1036).
+ * GET / PATCH the caller's activity goals.
  *
  * Every goal is optional and set by the person; there is no default goal.
  * PATCH replaces the goals the body names (`null` clears one) and keeps the

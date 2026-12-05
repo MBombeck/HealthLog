@@ -172,10 +172,10 @@ describe("one medication, one entry", () => {
     expect(new Set(lane.spans.map((s) => s.row))).toEqual(new Set([0, 1]));
     const names = lane.labels.map((l) => l.text);
     expect(names.filter((n) => n.startsWith("Mounjaro "))).toEqual([
-      "Mounjaro 2.5 mg",
+      "Mounjaro 2.5\u00a0mg",
       "Mounjaro paused",
     ]);
-    expect(names).toContain("5 mg");
+    expect(names).toContain("5\u00a0mg");
   });
 
   it("names a medication once in the selection bar, with its dose", () => {
@@ -201,7 +201,7 @@ describe("one medication, one entry", () => {
     ].map((m) => text(m[1]));
     expect(chips.filter((c) => c.startsWith("Mounjaro"))).toHaveLength(1);
     expect(chips.find((c) => c.startsWith("Mounjaro"))).toMatch(
-      /^Mounjaro 5 mg, since \S/,
+      /^Mounjaro 5\u00a0mg, since \S/,
     );
     // Ramipril's course runs through March, closed: its own days, once.
     expect(chips.filter((c) => c.startsWith("Ramipril"))).toHaveLength(1);
@@ -229,8 +229,8 @@ describe("one medication, one entry", () => {
     );
     // One "Mounjaro" chip in the running block, one start row with its
     // first dose, the next dose as its own row, the pause and its end.
-    expect(html.match(/Mounjaro2\.5 mg/g)).toHaveLength(1);
-    expect(html.match(/Mounjaro5 mg/g)).toHaveLength(1);
+    expect(html.match(/Mounjaro2\.5\u00a0mg/g)).toHaveLength(1);
+    expect(html.match(/Mounjaro5\u00a0mg/g)).toHaveLength(1);
     expect(html).toContain("Mounjaro paused");
     expect(html).toContain("Mounjaro resumed");
     expect(html).not.toContain("7.5 mg");
@@ -320,7 +320,6 @@ describe("no cap on value lines", () => {
               selectedBucket={null}
               seriesLabel={(key) => `Line ${key}`}
               seriesColor={(key) => colours.get(key)!}
-              t={(key) => key}
               fmt={format}
             />
           </svg>

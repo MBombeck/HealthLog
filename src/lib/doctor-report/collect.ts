@@ -15,11 +15,9 @@
  *
  * Pure data assembly — no auth, no rate limit, no audit. Idempotent.
  */
-import {
-  courseStatusOn,
-  dayKeyOfDate,
-  medicationWindow,
-} from "@/lib/medications/course-window";
+import { loadImagingExams } from "@/lib/doctor-report/imaging";
+import { recoveryLadder } from "@/lib/insights/derived/recovery-resolve";
+import { medicationWindow } from "@/lib/medications/course-window";
 import { prisma } from "@/lib/db";
 import { countLiveReadingsPerType } from "@/lib/measurements/newest-per-type";
 import {
@@ -55,6 +53,7 @@ import {
   minMaxOf,
   sanitisePracticeName,
   summariseWellnessScores,
+  withoutRecovery,
 } from "@/lib/doctor-report-helpers";
 import {
   excludedMeasurementTypes,
@@ -77,6 +76,7 @@ import {
   loadIllnessEpisodes,
   loadImmunizations,
   loadVisits,
+  loadTreatmentSeriesReport,
   loadSurgicalHistory,
   loadLabResults,
 } from "./clinical-records";
@@ -90,6 +90,7 @@ import { pregnancyContextActive } from "@/lib/cycle/pregnancy-context";
 import {
   findReportIntakeEvents,
   findReportMedications,
+  toReportMedicationRows,
 } from "./collect-medications";
 
 const DENSE_REPORT_RAW_WINDOW_DAYS = 90;
@@ -258,6 +259,7 @@ export async function collectDoctorReportData(
           source: true,
           deviceType: true,
           sleepStage: true,
+          externalId: true,
           glucoseContext: true,
         },
       }),
@@ -505,8 +507,8 @@ export async function collectDoctorReportData(
   const practiceName = sanitisePracticeName(options.practiceName);
 
   // The output half of the query gate, reading the same gate object.
-  const filteredByType = filterMeasurementKeys(byType, gate);
-  const filteredStats = filterMeasurementKeys(stats, gate);
+  const filteredByType = withoutRecovery(filterMeasurementKeys(byType, gate));
+  const filteredStats = withoutRecovery(filterMeasurementKeys(stats, gate));
 
   const glp1 = gate.admits("GLP1_THERAPY")
     ? buildGlp1Block({
@@ -524,6 +526,7 @@ export async function collectDoctorReportData(
     byType,
     measurements,
     timezone: reportTz,
+    recoveryLadder: recoveryLadder(userProfile?.sourcePriorityJson ?? null),
   });
   // Screener totals answered in an unvalidated translation, per score type.
   const screenerUnvalidatedTranslations =
@@ -543,8 +546,10 @@ export async function collectDoctorReportData(
     illnessEpisodes,
     seizureDiary,
     visits,
+    treatmentSeries,
     surgicalHistory,
     immunizations,
+    imagingExams,
     allergies,
     familyHistory,
     anamnesis,
@@ -594,6 +599,10 @@ export async function collectDoctorReportData(
     gate.admits("VISITS")
       ? loadVisits(userId, start, end)
       : Promise.resolve(null),
+    // A series is visits, so it rides the same leaf.
+    gate.admits("VISITS")
+      ? loadTreatmentSeriesReport(userId, start, end, reportTz)
+      : Promise.resolve(null),
     // Reference data, not windowed, like the immunization history below.
     gate.admits("SURGICAL_HISTORY")
       ? loadSurgicalHistory(userId)
@@ -602,6 +611,10 @@ export async function collectDoctorReportData(
     // document, so the whole live set rides when the leaf and module admit it.
     gate.admits("IMMUNIZATIONS")
       ? loadImmunizations(userId)
+      : Promise.resolve(null),
+    // Reference data, not windowed, like the surgical history.
+    gate.admits("IMAGING_EXAMS")
+      ? loadImagingExams(userId)
       : Promise.resolve(null),
     gate.admits("ALLERGIES") ? loadAllergies(userId) : Promise.resolve(null),
     gate.admits("FAMILY_HISTORY")
@@ -646,30 +659,7 @@ export async function collectDoctorReportData(
     bmi: gate.admits("BODY_MASS_INDEX") ? bmi : null,
     compliance: gate.admits("MEDICATION_COMPLIANCE") ? compliance : {},
     medications: gate.admits("MEDICATION_LIST")
-      ? medications.map((m) => ({
-          id: m.id,
-          name: m.name,
-          dose: m.dose,
-          atcCode: m.atcCode,
-          rxNormCode: m.rxNormCode,
-          schedules: m.schedules.map((s) => ({
-            windowStart: s.windowStart,
-            windowEnd: s.windowEnd,
-            label: s.label,
-          })),
-          // v1.40 (#1024) — the courses inside the window, one line each.
-          courses: m.courses
-            .filter(
-              (c) =>
-                c.startsOn.getTime() <= lastDay.getTime() &&
-                (c.endsOn === null || c.endsOn.getTime() >= firstDay.getTime()),
-            )
-            .map((c) => ({
-              startsOn: dayKeyOfDate(c.startsOn),
-              endsOn: c.endsOn ? dayKeyOfDate(c.endsOn) : null,
-              status: courseStatusOn(c, dayKeyOfDate(lastDay)),
-            })),
-        }))
+      ? toReportMedicationRows(medications, firstDay, lastDay)
       : [],
     medicationAdministrations: gate.admits("MEDICATION_ADMINISTRATIONS")
       ? ledger.administrations
@@ -688,8 +678,10 @@ export async function collectDoctorReportData(
     illnessEpisodes,
     seizureDiary,
     visits,
+    treatmentSeries,
     surgicalHistory,
     immunizations,
+    imagingExams,
     allergies,
     familyHistory,
     anamnesis,

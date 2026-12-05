@@ -153,7 +153,7 @@ export function InsightsPillOrderSection({ id }: { id?: string }) {
     mutationFn: async (tiles: InsightsTileConfig[]) => {
       // Preserve the overview section order/visibility verbatim — this surface
       // owns the PILL order. The ONE exception is the `"ecg"` section, whose
-      // eye lives in this manager (H1); override it only when the user actually
+      // eye lives in this manager; override it only when the user actually
       // flipped it so an unchanged save stays a section no-op.
       const sections =
         ecgVisibleDraft !== serverEcgVisible
@@ -227,7 +227,7 @@ export function InsightsPillOrderSection({ id }: { id?: string }) {
 
     // Substitute this group's slots in their new relative order through the
     // same tested, total-order helper the inline edit mode uses, leaving every
-    // other tile's relative order untouched (QA M2).
+    // other tile's relative order untouched.
     setDraftTiles((tiles) =>
       rebuildTilesWithReorderedVitals(tiles, reorderedIds, (id) =>
         groupMemberIds.has(id),
@@ -264,9 +264,8 @@ export function InsightsPillOrderSection({ id }: { id?: string }) {
         icon={ListOrdered}
         titleId="insights-pill-order-title"
         title={t("insights.pillOrder.title")}
-        description={t("insights.pillOrder.description")}
+        description={t("insights.pillOrder.detail")}
       />
-      <p className="text-sm">{t("insights.pillOrder.detail")}</p>
 
       {isLoading ? (
         <p
@@ -278,7 +277,6 @@ export function InsightsPillOrderSection({ id }: { id?: string }) {
       ) : tilesByGroup.length === 0 ? (
         <EmptyState
           variant="plain"
-          size="compact"
           data-slot="insights-pill-order-empty"
           title={t("insights.pillOrder.empty")}
         />
@@ -290,7 +288,7 @@ export function InsightsPillOrderSection({ id }: { id?: string }) {
               data-slot="insights-pill-order-group"
               data-group={group}
             >
-              <p className="text-muted-foreground px-1 py-1 text-xs font-semibold tracking-wide uppercase">
+              <p className="text-muted-foreground px-1 py-1 text-xs font-semibold">
                 {t(MANAGER_GROUP_HEADER_KEYS[group])}
               </p>
               <DndContext

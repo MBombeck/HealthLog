@@ -12,6 +12,7 @@ import {
   RASTER_MAX_LONG_EDGE,
   RASTER_MAX_PAGES,
   RASTER_PAGE_TEXT_MAX,
+  RASTER_PURPOSES,
   rasterizePdf,
   TEXT_LAYER_CUT_MARK,
 } from "../rasterize-pdf";
@@ -115,6 +116,11 @@ function sizedPdf(mediaBox: string): Buffer {
   );
 }
 
+// Every test here renders real pages through pdf.js and Skia: CPU work that
+// takes well under a second alone and several on a loaded machine. The
+// budget is sized for that work rather than for a unit test.
+vi.setConfig({ testTimeout: 30_000 });
+
 describe("page resolution", () => {
   // The provider bound the edge cap answers to: OpenAI fits every image into
   // 2048 x 2048 before it reads it.
@@ -180,6 +186,26 @@ describe("page resolution", () => {
     );
     expect(rasterScale(216, 288, opts)).toBe(RASTER_DPI / 72);
     expect(rasterScale(0, 0, opts)).toBe(1);
+  });
+
+  it("names one profile per purpose, both through the same scale rule", () => {
+    expect(RASTER_PURPOSES.vision).toEqual({
+      dpi: RASTER_DPI,
+      maxLongEdge: RASTER_MAX_LONG_EDGE,
+    });
+    const ocr = RASTER_PURPOSES.ocr;
+    // OCR tells tesseract the dpi it rendered at, so A4 and US Letter must
+    // render at exactly that dpi, under the edge cap.
+    expect(rasterScale(595.28, 841.89, ocr)).toBe(ocr.dpi / 72);
+    expect(rasterScale(612, 792, ocr)).toBe(ocr.dpi / 72);
+    expect(ocr.dpi).toBeGreaterThan(RASTER_DPI);
+    // A page larger than A4 is scaled down to the cap, never past it.
+    expect(rasterScale(841.89, 1190.55, ocr) * 1190.55).toBeCloseTo(
+      ocr.maxLongEdge,
+      6,
+    );
+    // A tiny page is enlarged to the dpi and no further.
+    expect(rasterScale(10, 10, ocr)).toBe(ocr.dpi / 72);
   });
 });
 

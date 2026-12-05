@@ -17,6 +17,7 @@ import { z } from "zod/v4";
 import { LAB_UNIT_DESCRIPTION } from "@/lib/labs/dimensionless";
 import { SOURCE_REFERENCE_TEXT_MAX } from "@/lib/labs/parse-reference-range";
 import { validateEntryInstant } from "@/lib/validations/entry-instant";
+import { dateOnlyOrInstant } from "@/lib/validations/date-only";
 import { isoDateTime } from "@/lib/validations/datetime";
 
 /**
@@ -27,7 +28,7 @@ import { isoDateTime } from "@/lib/validations/datetime";
 const LAB_TAKEN_AT_MAX_AGE_MS = 50 * 365.25 * 24 * 60 * 60 * 1000;
 
 /** Shared `takenAt` field: ISO string → Date, plausibility-bounded. */
-const takenAtField = validateEntryInstant(
+const takenAtInstant = validateEntryInstant(
   isoDateTime({
     offset: false,
     message: "takenAt must be an ISO 8601 datetime",
@@ -37,6 +38,14 @@ const takenAtField = validateEntryInstant(
     pastMessage: "Sample date is too far in the past",
   },
 );
+
+/**
+ * `takenAt`: a `YYYY-MM-DD` (or the noon-UTC anchor) is a date-only reading
+ * and may be any day up to today in the profile zone; any other instant keeps
+ * the instant bound above.
+ */
+const takenAtField = (timeZone: string) =>
+  dateOnlyOrInstant(timeZone, takenAtInstant, { offset: false });
 
 /** Trimmed, bounded free-text field with a min-length guard. */
 const requiredText = (max: number) => z.string().trim().min(1).max(max);
@@ -115,140 +124,146 @@ const valueText = requiredText(120).optional();
  */
 const source = z.enum(["MANUAL", "OCR"]).optional();
 
-export const createLabResultSchema = z
-  .object({
-    biomarkerId,
-    panel: optionalPanel,
-    analyte: requiredText(120).optional(),
-    // v1.18.9 — `value` is no longer required: a reading is EITHER numeric
-    // (`value`) OR qualitative (`valueText`), never both, never neither.
-    value: z.number().finite().optional(),
-    valueText,
-    unit: requiredText(40).optional().describe(LAB_UNIT_DESCRIPTION),
-    referenceLow,
-    referenceHigh,
-    sourceReferenceLow,
-    sourceReferenceHigh,
-    sourceReferenceText,
-    takenAt: takenAtField,
-    note: optionalNote,
-    source,
-    /**
-     * The visit this reading came out of, when the form offered one. Optional
-     * always: a reading saves with no visit named, and the link never gates
-     * the write.
-     */
-    encounterId: z.string().trim().min(1).max(40).optional(),
-  })
-  // Either a catalog link OR a free-text analyte must be present.
-  .refine((d) => d.biomarkerId !== undefined || d.analyte !== undefined, {
-    message: "Either biomarkerId or analyte is required",
-    path: ["analyte"],
-  })
-  // Numeric XOR qualitative: exactly one of `value` / `valueText` is set.
-  .refine((d) => (d.value !== undefined) !== (d.valueText !== undefined), {
-    message:
-      "Provide exactly one of value (numeric) or valueText (qualitative)",
-    path: ["value"],
-  })
-  // A numeric reading without a catalog link still needs a unit (the catalog
-  // otherwise supplies it server-side). A qualitative reading needs no unit —
-  // its result is the text, and a unit/range is meaningless for it.
-  .refine(
-    (d) =>
-      d.valueText !== undefined ||
-      d.biomarkerId !== undefined ||
-      d.unit !== undefined,
-    {
+export const createLabResultSchema = (timeZone: string) =>
+  z
+    .object({
+      biomarkerId,
+      panel: optionalPanel,
+      analyte: requiredText(120).optional(),
+      // v1.18.9 — `value` is no longer required: a reading is EITHER numeric
+      // (`value`) OR qualitative (`valueText`), never both, never neither.
+      value: z.number().finite().optional(),
+      valueText,
+      unit: requiredText(40).optional().describe(LAB_UNIT_DESCRIPTION),
+      referenceLow,
+      referenceHigh,
+      sourceReferenceLow,
+      sourceReferenceHigh,
+      sourceReferenceText,
+      takenAt: takenAtField(timeZone),
+      note: optionalNote,
+      source,
+      /**
+       * The visit this reading came out of, when the form offered one. Optional
+       * always: a reading saves with no visit named, and the link never gates
+       * the write.
+       */
+      encounterId: z.string().trim().min(1).max(40).optional(),
+    })
+    // Either a catalog link OR a free-text analyte must be present.
+    .refine((d) => d.biomarkerId !== undefined || d.analyte !== undefined, {
+      message: "Either biomarkerId or analyte is required",
+      path: ["analyte"],
+    })
+    // Numeric XOR qualitative: exactly one of `value` / `valueText` is set.
+    .refine((d) => (d.value !== undefined) !== (d.valueText !== undefined), {
       message:
-        "unit is required for a numeric reading when no biomarkerId is given",
-      path: ["unit"],
-    },
-  )
-  // Reference bounds apply to the numeric path only; skip them entirely for a
-  // qualitative reading.
-  .refine(
-    (d) =>
-      d.valueText !== undefined ||
-      d.referenceLow === undefined ||
-      d.referenceHigh === undefined ||
-      d.referenceLow <= d.referenceHigh,
-    {
-      message: "referenceLow must not exceed referenceHigh",
-      path: ["referenceLow"],
-    },
-  )
-  // Same guard on the source window. A transposed window is a client error
-  // here for the same reason: nothing downstream can tell it from a real one.
-  .refine(
-    (d) =>
-      d.valueText !== undefined ||
-      d.sourceReferenceLow === undefined ||
-      d.sourceReferenceHigh === undefined ||
-      d.sourceReferenceLow <= d.sourceReferenceHigh,
-    {
-      message: "sourceReferenceLow must not exceed sourceReferenceHigh",
-      path: ["sourceReferenceLow"],
-    },
-  );
+        "Provide exactly one of value (numeric) or valueText (qualitative)",
+      path: ["value"],
+    })
+    // A numeric reading without a catalog link still needs a unit (the catalog
+    // otherwise supplies it server-side). A qualitative reading needs no unit —
+    // its result is the text, and a unit/range is meaningless for it.
+    .refine(
+      (d) =>
+        d.valueText !== undefined ||
+        d.biomarkerId !== undefined ||
+        d.unit !== undefined,
+      {
+        message:
+          "unit is required for a numeric reading when no biomarkerId is given",
+        path: ["unit"],
+      },
+    )
+    // Reference bounds apply to the numeric path only; skip them entirely for a
+    // qualitative reading.
+    .refine(
+      (d) =>
+        d.valueText !== undefined ||
+        d.referenceLow === undefined ||
+        d.referenceHigh === undefined ||
+        d.referenceLow <= d.referenceHigh,
+      {
+        message: "referenceLow must not exceed referenceHigh",
+        path: ["referenceLow"],
+      },
+    )
+    // Same guard on the source window. A transposed window is a client error
+    // here for the same reason: nothing downstream can tell it from a real one.
+    .refine(
+      (d) =>
+        d.valueText !== undefined ||
+        d.sourceReferenceLow === undefined ||
+        d.sourceReferenceHigh === undefined ||
+        d.sourceReferenceLow <= d.sourceReferenceHigh,
+      {
+        message: "sourceReferenceLow must not exceed sourceReferenceHigh",
+        path: ["sourceReferenceLow"],
+      },
+    );
 
-export type CreateLabResultInput = z.infer<typeof createLabResultSchema>;
+export type CreateLabResultInput = z.infer<
+  ReturnType<typeof createLabResultSchema>
+>;
 
 /**
  * Update schema: every field optional (partial edit). `panel` and `note`
  * accept an explicit `null` to clear the stored value — distinct from an
  * omitted key, which leaves the column untouched.
  */
-export const updateLabResultSchema = z
-  .object({
-    panel: optionalPanel.or(z.null()),
-    analyte: requiredText(120).optional(),
-    value: z.number().finite().optional(),
-    // v1.18.9 — edit the qualitative result. A row stays single-typed: a PUT
-    // must not set BOTH `value` and `valueText` (the refine below). Switching a
-    // row's type (numeric ↔ qualitative) is intentionally not supported here —
-    // delete and re-add — so an omitted key leaves the row's existing type.
-    valueText: requiredText(120).optional(),
-    unit: requiredText(40).optional().describe(LAB_UNIT_DESCRIPTION),
-    referenceLow: referenceLow.or(z.null()),
-    referenceHigh: referenceHigh.or(z.null()),
-    sourceReferenceLow: sourceReferenceLow.or(z.null()),
-    sourceReferenceHigh: sourceReferenceHigh.or(z.null()),
-    sourceReferenceText: sourceReferenceText.or(z.null()),
-    takenAt: takenAtField.optional(),
-    note: optionalNote.or(z.null()),
-  })
-  // A single edit never carries both a numeric and a qualitative value.
-  .refine((d) => d.value === undefined || d.valueText === undefined, {
-    message: "Provide value (numeric) or valueText (qualitative), not both",
-    path: ["value"],
-  })
-  .refine(
-    (d) =>
-      d.referenceLow === undefined ||
-      d.referenceLow === null ||
-      d.referenceHigh === undefined ||
-      d.referenceHigh === null ||
-      d.referenceLow <= d.referenceHigh,
-    {
-      message: "referenceLow must not exceed referenceHigh",
-      path: ["referenceLow"],
-    },
-  )
-  .refine(
-    (d) =>
-      d.sourceReferenceLow === undefined ||
-      d.sourceReferenceLow === null ||
-      d.sourceReferenceHigh === undefined ||
-      d.sourceReferenceHigh === null ||
-      d.sourceReferenceLow <= d.sourceReferenceHigh,
-    {
-      message: "sourceReferenceLow must not exceed sourceReferenceHigh",
-      path: ["sourceReferenceLow"],
-    },
-  );
+export const updateLabResultSchema = (timeZone: string) =>
+  z
+    .object({
+      panel: optionalPanel.or(z.null()),
+      analyte: requiredText(120).optional(),
+      value: z.number().finite().optional(),
+      // v1.18.9 — edit the qualitative result. A row stays single-typed: a PUT
+      // must not set BOTH `value` and `valueText` (the refine below). Switching a
+      // row's type (numeric ↔ qualitative) is intentionally not supported here —
+      // delete and re-add — so an omitted key leaves the row's existing type.
+      valueText: requiredText(120).optional(),
+      unit: requiredText(40).optional().describe(LAB_UNIT_DESCRIPTION),
+      referenceLow: referenceLow.or(z.null()),
+      referenceHigh: referenceHigh.or(z.null()),
+      sourceReferenceLow: sourceReferenceLow.or(z.null()),
+      sourceReferenceHigh: sourceReferenceHigh.or(z.null()),
+      sourceReferenceText: sourceReferenceText.or(z.null()),
+      takenAt: takenAtField(timeZone).optional(),
+      note: optionalNote.or(z.null()),
+    })
+    // A single edit never carries both a numeric and a qualitative value.
+    .refine((d) => d.value === undefined || d.valueText === undefined, {
+      message: "Provide value (numeric) or valueText (qualitative), not both",
+      path: ["value"],
+    })
+    .refine(
+      (d) =>
+        d.referenceLow === undefined ||
+        d.referenceLow === null ||
+        d.referenceHigh === undefined ||
+        d.referenceHigh === null ||
+        d.referenceLow <= d.referenceHigh,
+      {
+        message: "referenceLow must not exceed referenceHigh",
+        path: ["referenceLow"],
+      },
+    )
+    .refine(
+      (d) =>
+        d.sourceReferenceLow === undefined ||
+        d.sourceReferenceLow === null ||
+        d.sourceReferenceHigh === undefined ||
+        d.sourceReferenceHigh === null ||
+        d.sourceReferenceLow <= d.sourceReferenceHigh,
+      {
+        message: "sourceReferenceLow must not exceed sourceReferenceHigh",
+        path: ["sourceReferenceLow"],
+      },
+    );
 
-export type UpdateLabResultInput = z.infer<typeof updateLabResultSchema>;
+export type UpdateLabResultInput = z.infer<
+  ReturnType<typeof updateLabResultSchema>
+>;
 
 /**
  * Inverted-range merge guard for a PARTIAL bound update.

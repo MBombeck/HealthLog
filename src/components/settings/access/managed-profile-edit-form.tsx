@@ -229,6 +229,7 @@ function ManagedProfileEditFields({
           </Label>
           <DateField
             id={`managed-profile-edit-dob-${profile.id}`}
+            range="past-long"
             data-slot="managed-profile-edit-dob"
             value={dateOfBirth}
             onChange={setDateOfBirth}
@@ -284,7 +285,6 @@ function ManagedProfileEditFields({
               setTimezone(next);
               setError(null);
             }}
-            hint={t("recordSharing.managed.timezoneHint")}
           />
           <FieldGuidance
             slot="managed-profile-edit-timezone"

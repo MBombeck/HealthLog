@@ -158,8 +158,10 @@ export type DayScoreKey = (typeof DAY_SCORE_KEYS)[number];
 
 /** The page each score opens on. */
 export const DAY_SCORE_HREF: Readonly<Record<DayScoreKey, string>> = {
-  healthScore: "/insights/health-score",
+  healthScore: "/insights/scores/health",
   readiness: "/insights/scores/readiness",
+  // The retired recovery slug sends a device's recovery to "Device scores"
+  // and HealthLog's stored readiness to readiness, per account.
   recovery: "/insights/scores/recovery",
   sleepScore: "/insights/scores/sleep",
   strain: "/insights/scores/strain",
@@ -228,6 +230,9 @@ export const DAY_EVENT_KINDS = [
   "workout",
   "cycleDayLog",
   "lifeEvent",
+  // A meal a food tracker logged (#1116); `meta` is
+  // `<mealType> <kcal> <protein g>`.
+  "meal",
 ] as const;
 
 export type DayEventKind = (typeof DAY_EVENT_KINDS)[number];
@@ -329,6 +334,8 @@ export const TIMELINE_ITEM_KINDS = [
   "vaccination",
   "visit",
   "procedure",
+  // A treatment series: its stretch, drawn under its sessions.
+  "treatmentSeries",
   "labDay",
   "seizureDay",
   "document",

@@ -44,6 +44,8 @@ const DECISIONS: Record<string, Decision> = {
     merge: { provenBy: "dose-slot-merge" },
   },
   live_activity_tokens_device_id_push_token_key: { reason: NOT_IN_BACKUP },
+  health_connect_pairings_code_hash_key: { reason: NOT_IN_BACKUP },
+  devices_api_token_id_key: { reason: NOT_IN_BACKUP },
   users_email_lower_key: {
     reason:
       "A restore writes into an existing account and never creates a user from the file; the upload route that creates one checks the name through the identity lookup.",
@@ -64,7 +66,17 @@ const DECISIONS: Record<string, Decision> = {
   },
   emergency_card_links_token_hash_key: { reason: NOT_IN_BACKUP },
   emergency_card_links_live_user_key: { reason: NOT_IN_BACKUP },
+  emergency_card_links_live_user_purpose_key: { reason: NOT_IN_BACKUP },
+  wallet_passes_link_id_key: { reason: NOT_IN_BACKUP },
+  wallet_passes_serial_number_key: { reason: NOT_IN_BACKUP },
+  wallet_pass_registrations_wallet_pass_id_device_library_id__key: {
+    reason: NOT_IN_BACKUP,
+  },
   ai_job_failures_user_id_job_subject_id_key: { reason: NOT_IN_BACKUP },
+  imaging_exam_document_links_exam_id_document_id_key: {
+    reason: CAME_WITH_TABLE,
+  },
+  meal_entries_user_id_source_external_id_key: { reason: CAME_WITH_TABLE },
 };
 
 const UNIQUE_INDEX =

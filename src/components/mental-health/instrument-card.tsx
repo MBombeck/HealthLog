@@ -1,90 +1,83 @@
 "use client";
 
 /**
- * v1.25.3 — one neutral card per instrument on the landing.
+ * One questionnaire on the landing, as a card in the shape the medication and
+ * check-up cards share: the medication card header (name, topic, question
+ * count), the label and value lines, and the action pair at the foot.
  *
- * v1.27.6 — rebuilt onto the shared med-/Vorsorge card anatomy so the test
- * cards read exactly like their peers: `MedicationCardHeader` (bold
- * name + outline category badge), a label/value block in the next-last
- * grammar ("last test" → relative day, "last result" → score + band word),
- * and a single bottom-pinned Start action. The surface stays NEUTRAL
- * regardless of the last band — no severity tint (house rule: status reads
- * through discreet text only, never a card wash).
- *
- * v1.27.9 — the card generalises over the four-instrument registry and
- * carries the instrument's required attribution/licence line (WHO
- * CC BY-NC-SA citation for the WHO-5, the Sleepio CC BY-NC citation for
- * the SCI, the Pfizer grant for PHQ/GAD). A language whose text is the
- * app's own translation additionally gets the note that it has not been
- * validated. The
- * card BODY (header + last-result block) opens the per-instrument detail —
- * the Vorsorge-/med-card interaction — while the bottom-pinned Start
- * button stays a separate, non-overlapping action.
- *
- * v1.27.24 — the attribution left the space UNDER the Start button (which
- * crowded the action) for a discreet info affordance at the top-right of
- * the card header, at the heading's height. A single icon button opens a
- * popover carrying the verbatim citation (+ the unvalidated-translation
- * note where it applies), so the Start button stands alone with clean
- * space below it. The citation still renders verbatim in full view on the
- * result and detail surfaces; here it is one tap away. The trigger is a
- * sibling of the detail-open button (never nested inside it) so the two
- * actions never collide.
+ * The card says when the questionnaire was last filled in and, when a
+ * check-up reminder carries a cadence for it, when it is due. It never shows
+ * the last score or its range: seeing the previous result right before
+ * answering pulls the new answers toward it. The result stays behind the
+ * secondary History action, which someone opens on purpose. The whole card
+ * starts the questionnaire; the primary button is the same action for the
+ * keyboard and for screen readers.
  */
-import { EmptyState } from "@/components/ui/empty-state";
-import { Info } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
+import { ActionPair } from "@/components/ui/action-pair";
+import { Button } from "@/components/ui/button";
 import { MedicationCardHeader } from "@/components/medications/medication-card-header";
+import type { MeasurementReminder } from "@/hooks/use-measurement-reminders";
 import {
+  useDisplayTimezone,
   useFormatters,
   useTranslations,
-  useDisplayTimezone,
 } from "@/lib/i18n/context";
-import { relativeCalendarDate } from "@/lib/i18n/relative-time";
+import {
+  calendarDaysUntil,
+  isOverdueDue,
+  relativeDueKey,
+} from "@/lib/measurement-reminders/due-day";
 import { INSTRUMENTS } from "@/lib/mental-health/instruments";
-import { useQuestionnaireWording } from "@/hooks/use-questionnaire-wording";
+import { cn } from "@/lib/utils";
 
 import type { AssessmentRow, InstrumentId } from "./types";
+
+/** The questionnaire's own name, the same in every language. */
+const CODE: Record<InstrumentId, string> = {
+  PHQ9: "PHQ-9",
+  GAD7: "GAD-7",
+  WHO5: "WHO-5",
+  SCI: "SCI",
+};
 
 export function InstrumentCard({
   instrument,
   last,
+  reminder,
+  now,
+  reserveDue = false,
+  canStart,
   onStart,
-  onOpenDetail,
+  onOpenHistory,
 }: {
   instrument: InstrumentId;
-  /** Most-recent assessment for this instrument, or undefined when none yet. */
+  /** Most recent assessment for this instrument; only its date is shown. */
   last: AssessmentRow | undefined;
-  onStart: () => void;
+  /** The check-up reminder for this questionnaire, when one is set up. */
+  reminder: MeasurementReminder | undefined;
+  now: number;
   /**
-   * Open this instrument's detail (last score + band, trend chart, dated
-   * history). The card body is the target; Start stays separate.
+   * Keep the due line's place on a card without a reminder, set when another
+   * questionnaire on the page has one, so every card is one height.
    */
-  onOpenDetail: () => void;
+  reserveDue?: boolean;
+  /** Whether the reader may fill it in (their own record). */
+  canStart: boolean;
+  onStart: () => void;
+  onOpenHistory: () => void;
 }) {
-  const { t, locale } = useTranslations();
-  const { date: formatDate } = useFormatters();
-  // v1.36.x — a screener is answered by the person it is about. No grant
-  // level admits it, so inside somebody else's record the card reads as
-  // history and carries no way to start one.
-  const { canManageDomain } = useRecordCapabilities();
-  const canManageMind = canManageDomain("mind");
-  // Issue #490 — day-boundary zone for the relative "today / yesterday"
-  // bucket must match the zone `formatDate` renders in (mirror → Berlin).
-  const displayTz = useDisplayTimezone();
+  const { t } = useTranslations();
   const def = INSTRUMENTS[instrument];
   const key = def.i18nKey;
-  const unvalidated =
-    useQuestionnaireWording(locale)?.[instrument].validated === false;
-  const title = t(`mentalHealth.instrument.${key}`);
+  const lastDone = useLastDone(last?.takenAt, now);
+  const displayTz = useDisplayTimezone();
+  const due = reminder
+    ? relativeDueKey(reminder.nextDueAt, now, displayTz)
+    : null;
+  const dueIsToday = due?.key === "measurementReminders.nextDue.today";
+  const dueIsOverdue = due ? isOverdueDue(due) : false;
 
   return (
     <Card
@@ -92,112 +85,113 @@ export function InstrumentCard({
       data-slot="instrument-card"
       data-instrument={instrument}
     >
-      {/* Source / licence — a discreet info control at the top-right of the
-          header, at the heading's height. A sibling of the detail-open
-          button (never nested), so a tap opens the citation popover without
-          also opening the detail. */}
-      <Popover>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            data-slot="instrument-card-attribution-trigger"
-            aria-label={t("mentalHealth.attributionShow", {
-              instrument: title,
-            })}
-            className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring absolute top-4 right-4 z-10 flex size-8 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none md:top-6 md:right-6"
-          >
-            <Info className="size-4" aria-hidden="true" />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="max-w-xs">
-          <p className="text-foreground text-xs font-medium">
-            {t("mentalHealth.attributionLabel")}
-          </p>
-          <p
-            className="text-muted-foreground mt-1 text-xs leading-snug"
-            data-slot="instrument-card-attribution"
-          >
-            {unvalidated && <>{t("mentalHealth.wording.unvalidatedNote")} </>}
-            {def.attribution}
-          </p>
-        </PopoverContent>
-      </Popover>
-
-      {/* Only the HEADER region is the navigable open-target — mirrors the
-          medication card header (focus-visible ring only, NO hover background
-          wash, no whole-card click). The last-result block below is passive;
-          the Start button stays a separate action. The short instrument titles
-          clear the top-right info control that floats over the header's right
-          padding. */}
-      <button
-        type="button"
-        onClick={onOpenDetail}
-        data-slot="instrument-card-open"
-        className="focus-visible:ring-ring block w-full rounded-t-xl text-left focus-visible:ring-2 focus-visible:outline-none"
-      >
-        <MedicationCardHeader
-          name={title}
-          dose=""
-          categoryLabel={t(`mentalHealth.instrumentSub.${key}`)}
-        />
-        <span className="sr-only">{t("mentalHealth.openDetail")}</span>
-      </button>
-
-      {/* Label/value block in the Vorsorge card's next-last grammar. With
-          no history yet, one calm line replaces the pair — no dashes
-          pretending a value exists. */}
-      {last ? (
-        <div className="min-h-[2.75rem] w-full space-y-1.5 px-4 text-sm md:px-6">
-          <div className="text-muted-foreground flex items-baseline justify-between gap-3">
-            <span className="min-w-0 flex-shrink truncate font-medium">
-              {t("mentalHealth.lastResult")}
-            </span>
-            <span className="text-foreground text-right">
-              {relativeCalendarDate(last.takenAt, t, formatDate, displayTz)}
-            </span>
-          </div>
-          <div className="text-muted-foreground flex items-baseline justify-between gap-3">
-            <span className="min-w-0 flex-shrink truncate font-medium">
-              {t("mentalHealth.lastScore")}
-            </span>
-            <span
-              className="text-foreground text-right"
-              data-slot="instrument-card-last-score"
+      <MedicationCardHeader
+        name={CODE[instrument]}
+        dose=""
+        categoryLabel={t(`mentalHealth.topic.${key}`)}
+        metricMeta={t("mentalHealth.card.questions", { count: def.itemCount })}
+      />
+      <CardContent className="flex h-full flex-col space-y-3.5">
+        <div className="space-y-1.5 text-sm">
+          {lastDone ? (
+            <div
+              className="text-muted-foreground flex items-baseline justify-between gap-3"
+              data-slot="instrument-card-last"
             >
-              {last.totalScore}
-              {", "}
-              {t(`mentalHealth.band.${last.instrument}.${last.severityBand}`)}
-            </span>
-          </div>
+              <span className="min-w-0 flex-shrink truncate font-medium">
+                {t("mentalHealth.card.lastTaken")}
+              </span>
+              <span className="text-foreground text-right">{lastDone}</span>
+            </div>
+          ) : (
+            // A state of the record in the place of the date line, set
+            // like the line's label so the cards keep one rhythm.
+            <div
+              className="text-muted-foreground font-medium"
+              data-slot="instrument-card-never"
+            >
+              {t("mentalHealth.card.neverTaken")}
+            </div>
+          )}
+          {!due && reserveDue ? (
+            <div className="min-h-5" data-slot="instrument-card-due-place" />
+          ) : null}
+          {due && (
+            <div
+              className="text-muted-foreground flex items-baseline justify-between gap-3"
+              data-slot="instrument-card-due"
+            >
+              <span className="min-w-0 flex-shrink truncate font-medium">
+                {t("measurementReminders.nextDueLabel")}
+              </span>
+              <span
+                className={cn(
+                  "text-right",
+                  dueIsToday || dueIsOverdue
+                    ? cn(
+                        "font-medium",
+                        dueIsOverdue ? "text-warning" : "text-foreground",
+                      )
+                    : "text-foreground",
+                )}
+              >
+                {t(due.key, { days: due.days })}
+              </span>
+            </div>
+          )}
         </div>
-      ) : (
-        <EmptyState
-          variant="plain"
-          size="compact"
-          className="px-4 md:px-6"
-          title={t("mentalHealth.noResultYet")}
-        />
-      )}
 
-      {/* Bottom-pinned single primary action — the med-/Vorsorge card slot.
-          Nothing sits below it now: the attribution moved to the header's
-          info control, so the Start button stands alone with clean space.
-          Without the right to start, the slot is not drawn at all: an empty
-          one still took the card's gap at its foot. */}
-      {canManageMind && (
-        <CardContent className="flex h-full flex-col">
-          <div className="mt-auto pt-0">
+        <div className="mt-auto">
+          <ActionPair pairClassName="w-full">
             <Button
               type="button"
-              className="min-h-11 w-full"
-              onClick={onStart}
-              data-slot="instrument-card-start"
+              variant="outline"
+              // Above the card-wide start target; disabled, it still holds
+              // the tap rather than passing it on to the start.
+              className="relative z-10 disabled:pointer-events-auto"
+              onClick={onOpenHistory}
+              disabled={!last}
+              aria-label={`${t("mentalHealth.card.history")}, ${t(`mentalHealth.instrument.${key}`)}`}
+              data-slot="instrument-card-history"
             >
-              {t("mentalHealth.start")}
+              {t("mentalHealth.card.history")}
             </Button>
-          </div>
-        </CardContent>
-      )}
+            {canStart ? (
+              <Button
+                type="button"
+                // The card-wide target: the whole card starts it.
+                className="after:absolute after:inset-0 after:rounded-xl after:content-['']"
+                onClick={onStart}
+                aria-label={`${t("mentalHealth.card.fill")}, ${t(`mentalHealth.instrument.${key}`)}`}
+                data-slot="instrument-card-start"
+              >
+                {t("mentalHealth.card.fill")}
+              </Button>
+            ) : null}
+          </ActionPair>
+        </div>
+      </CardContent>
     </Card>
   );
+}
+
+/**
+ * When it was last filled in, the one form a past moment takes: "Today,
+ * 08:30", "Yesterday, 20:00", otherwise the date in the person's format. The
+ * due line beside it is the relative one. Days are counted on the profile
+ * clock.
+ */
+function useLastDone(takenAt: string | undefined, now: number): string | null {
+  const { t } = useTranslations();
+  const fmt = useFormatters();
+  const displayTz = useDisplayTimezone();
+  if (!takenAt) return null;
+  const taken = new Date(takenAt);
+  if (Number.isNaN(taken.getTime())) return null;
+  const daysAgo = -calendarDaysUntil(taken, new Date(now), displayTz);
+  if (daysAgo <= 0) return `${t("medications.today")}, ${fmt.time(taken)}`;
+  if (daysAgo === 1) {
+    return `${t("medications.yesterday")}, ${fmt.time(taken)}`;
+  }
+  return fmt.date(taken);
 }

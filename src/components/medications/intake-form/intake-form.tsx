@@ -279,7 +279,7 @@ export function IntakeFormFields({
   /** The failed save's message, shown as the form's inline alert. */
   error?: string | null;
 }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const skipped = form.outcome === "skipped";
   // A day without an open slot has no dose to skip.
   const canSkip = form.canSkip;
@@ -306,7 +306,7 @@ export function IntakeFormFields({
           >
             {medications.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.dose ? `${m.name} ${formatDose(m.dose, t)}` : m.name}
+                {m.dose ? `${m.name} ${formatDose(m.dose, t, locale)}` : m.name}
               </option>
             ))}
           </NativeSelect>

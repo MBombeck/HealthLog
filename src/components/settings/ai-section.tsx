@@ -41,7 +41,7 @@ export function AiSection() {
 
   // v1.18.6 — the visible heading + subtitle now come from the shared
   // `<SettingsSectionFrame>` in the route; this body is the single provider
-  // card. (The "About me" context moved to Settings → Account in v1.18.1 D8.)
+  // card. (The "About me" context moved to Settings → Account in v1.18.1.)
   //
   // v1.39 — above the provider card: what the operator has switched off (so
   // nothing below reads as broken), and the one calm setup hint while no
@@ -53,7 +53,7 @@ export function AiSection() {
     user?.modules,
   );
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <OperatorOffNotice />
       <AiSetupHint surface="settings" />
       {/* v1.43.2 — the consent question, above the provider card, while the

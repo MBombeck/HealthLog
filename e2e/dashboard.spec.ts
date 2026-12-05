@@ -96,10 +96,10 @@ test.describe("authenticated dashboard render", () => {
       }),
     );
 
-    // The Today hero reads the unified daily digest from
-    // `/api/daily/digest`. Mock it with a deterministic digest (a score +
-    // one worth-a-look item) so the hero paints without reaching the real
-    // route, and so a slow/absent digest can never hang the render or
+    // The top of the dashboard reads the unified daily digest from
+    // `/api/daily/digest`. Mock it with a deterministic digest (a score and
+    // one ask) so the ask card and the score row paint without reaching the
+    // real route, and so a slow/absent digest can never hang the render or
     // surface a console error under the significant-error gate below.
     await page.route(/\/api\/daily\/digest(\?|$)/, (route) =>
       route.fulfill({
@@ -117,29 +117,19 @@ test.describe("authenticated dashboard render", () => {
             today: [],
             restMode: null,
             line: "Your week is trending steady.",
-            worthALook: [
-              {
-                kind: "sync_issue",
-                title: "Sync needs attention",
-                body: "Withings isn't syncing.",
-                status: "warning",
-                actions: [
-                  {
-                    labelKey: "daily.action.reconnect",
-                    intent: "sync.reconnect",
-                    href: "/settings/integrations",
-                  },
-                ],
-              },
+            worthALook: [],
+            asks: [
               // S3 — a coach check-in card (keep / adjust / let-go). Rendered
               // only; the mutating taps PATCH the plan route, which this spec
               // never clicks, so it stays green without a plan-route stub.
               {
                 kind: "coach_checkin",
+                tier: "decision",
+                itemKey: "coach_checkin:p1",
+                subject: null,
+                learnMore: null,
                 title: "Time to check in on a plan",
                 body: "About a week ago you set: “every morning → weigh in”.",
-                status: "info",
-                moduleKey: "coach",
                 actions: [
                   {
                     labelKey: "daily.action.checkinKeep",
@@ -274,16 +264,12 @@ test.describe("authenticated dashboard render", () => {
     const tileCount = Number(await strip.getAttribute("data-tile-count"));
     expect(tileCount).toBeGreaterThan(0);
 
-    // The Today hero paints above the tile strip from the mocked
-    // digest: its score ring and its worth-a-look rail render.
-    const todayHero = page.locator('[data-slot="today-hero"]');
-    await expect(todayHero).toBeVisible({ timeout: 10_000 });
-    await expect(
-      todayHero.locator('[data-slot="today-hero-score"]'),
-    ).toBeVisible();
-    await expect(
-      todayHero.locator('[data-slot="today-hero-rail"]'),
-    ).toBeVisible();
+    // Above the tile strip: the mocked digest's one ask in the ask card,
+    // then the score row.
+    const asks = page.locator('[data-slot="today-asks"]');
+    await expect(asks).toBeVisible({ timeout: 10_000 });
+    await expect(asks.locator('[data-slot="today-ask"]')).toHaveCount(1);
+    await expect(page.locator('[data-slot="today-scores"]')).toBeVisible();
 
     // At least one chart must render. Recharts mounts a `<svg>` with
     // `class="recharts-surface"` (or a `<div class="recharts-wrapper">`
@@ -327,4 +313,77 @@ test.describe("authenticated dashboard render", () => {
     );
     expect(significant, significant.join("\n")).toEqual([]);
   });
+
+  // Every top-level section of the page (header, ask card, score row, tile
+  // strip, each chart) stands one section gap from the next: the page
+  // root's rhythm, not a tighter group inside it. Gaps inside a section
+  // (tile to tile, score to score) are the section's own business.
+  for (const [width, height] of [
+    [1440, 1000],
+    [390, 844],
+  ] as const) {
+    test(`top-level sections are one gap apart at ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+
+      await expect(page.locator('[data-slot="today-asks"]')).toBeVisible({
+        timeout: 15_000,
+      });
+      await expect(page.locator('[data-slot="today-scores"]')).toBeVisible();
+      await expect(
+        page.locator('[data-slot="dashboard-tile-strip"]'),
+      ).toBeVisible();
+      await expect(
+        page.locator(".recharts-wrapper, .recharts-surface").first(),
+      ).toBeVisible({ timeout: 15_000 });
+      await expect(
+        page.locator('[data-slot="dashboard-chart-row-skeleton"]'),
+      ).toHaveCount(0);
+
+      const sections = await page
+        .locator("[data-today-card]")
+        .evaluate((root) =>
+          [...root.children]
+            .filter((el) => {
+              const style = getComputedStyle(el);
+              return (
+                style.display !== "none" &&
+                style.position !== "fixed" &&
+                el.getBoundingClientRect().height > 0
+              );
+            })
+            .map((el) => {
+              const box = el.getBoundingClientRect();
+              return {
+                top: box.top,
+                bottom: box.bottom,
+                slot:
+                  el.getAttribute("data-slot") ??
+                  el.querySelector("[data-slot]")?.getAttribute("data-slot") ??
+                  el.tagName,
+              };
+            }),
+        );
+      const slots = sections.map((section) => section.slot);
+      // The ask card, the score row and the strip are sections of their
+      // own, not one group: the gap rule has to see each of them.
+      expect(slots).toContain("today-asks");
+      expect(slots).toContain("today-scores");
+      expect(slots).toContain("dashboard-tile-strip");
+      // Header, asks, scores, strip and at least one chart.
+      expect(sections.length).toBeGreaterThanOrEqual(5);
+
+      const gaps = sections
+        .slice(1)
+        .map((section, index) => section.top - sections[index].bottom);
+      const spread = Math.max(...gaps) - Math.min(...gaps);
+      expect(
+        spread,
+        `gaps ${slots.join(" > ")}: ${gaps.map((gap) => gap.toFixed(1)).join(", ")}`,
+      ).toBeLessThanOrEqual(1);
+      expect(Math.min(...gaps)).toBeGreaterThan(0);
+    });
+  }
 });

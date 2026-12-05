@@ -196,6 +196,13 @@ export const MODULE_KEYS = [
   // stumbled on. No egress. The data routes gate on it like the illness
   // journal's: a record with the diary off answers `seizures.disabled`.
   "seizures",
+  // imaging exams (`/imaging`): one entry per MRI, CT, X-ray,
+  // ultrasound or mammography, with its report and pictures filed from the
+  // document vault. Default-on, no `optIn` marker: no egress, and the
+  // surfaces are inert until the person records an exam. SURFACE-gated like
+  // `vaccinations`: the `/api/imaging*` data routes stay reachable so a
+  // restore keeps working and re-enabling finds every exam intact.
+  "imaging",
 ] as const;
 
 export type ModuleKey = (typeof MODULE_KEYS)[number];
@@ -399,6 +406,13 @@ export const MODULE_REGISTRY: Readonly<Record<ModuleKey, ModuleDefinition>> =
       // Off by default; see the key's comment in `MODULE_KEYS`.
       optIn: true,
     },
+    imaging: {
+      key: "imaging",
+      labelKey: "modules.imaging.label",
+      descriptionKey: "modules.imaging.description",
+      category: "tracking",
+      // No `optIn`: default-on. Nothing leaves the instance.
+    },
   });
 
 const MODULE_KEY_SET: ReadonlySet<string> = new Set(MODULE_KEYS);
@@ -519,7 +533,7 @@ export const ONBOARDING_AREA_MODULES: Readonly<
   mood: ["mood", "mentalHealth"],
   cycle: ["cycle"],
   activity: ["workouts"],
-  labs: ["labs"],
+  labs: ["labs", "imaging"],
   illness: ["illness"],
 });
 
@@ -547,8 +561,9 @@ export const ONBOARDING_ALWAYS_ON_MODULES: readonly ModuleKey[] = [
 export interface OnboardingModuleNeeds {
   recordTarget: "me" | "someone-else" | "both";
   areas: readonly OnboardingAreaKey[];
-  medication: "yes" | "no" | "sometimes";
-  visit: "within-a-month" | "later" | "no";
+  /** `null` when the question was not asked or was skipped. */
+  medication: "yes" | "no" | "sometimes" | null;
+  visit: "within-a-month" | "later" | "no" | null;
 }
 
 /** A toggleable module whose state `modulePreferencesJson` really owns. */
@@ -596,14 +611,14 @@ export function deriveOnboardingModuleDefaults(
   for (const area of needs.areas) {
     for (const key of ONBOARDING_AREA_MODULES[area] ?? []) on.add(key);
   }
-  if (needs.medication === "yes" || needs.medication === "sometimes") {
-    on.add("medications");
-  }
+  // Only an explicit "no" switches the medication surface off. A question
+  // that was not asked (or was skipped) says nothing, so the module keeps
+  // its default, which is on.
+  if (needs.medication !== "no") on.add("medications");
   // A visit that is coming at all is what the doctor report is for; "no" is
-  // the only answer that leaves the export surface off.
-  if (needs.visit === "within-a-month" || needs.visit === "later") {
-    on.add("doctorReport");
-  }
+  // the only answer that leaves the export surface off, and an unasked
+  // question leaves it at its default.
+  if (needs.visit !== "no") on.add("doctorReport");
   // A record somebody else runs is usually a child's or a parent's, and the
   // immunization log is the part of it that matters most there.
   if (needs.recordTarget === "someone-else" || needs.recordTarget === "both") {

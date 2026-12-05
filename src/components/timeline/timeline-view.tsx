@@ -38,7 +38,11 @@ import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
-import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
+import {
+  useRecordCapabilities,
+  holdsOwnerRights,
+} from "@/hooks/use-record-capabilities";
+import { useDismissedHints } from "@/hooks/use-dismissed-hints";
 import {
   capTimelineSeriesKeys,
   DAY_QUERY_PARAM,
@@ -64,10 +68,7 @@ import { LabExcludedNote } from "./lab-lines";
 import { TimelineLegend } from "./timeline-legend";
 import { LifeEventSheet } from "./life-event-sheet";
 import { ReadinessCard } from "./readiness-card";
-import {
-  READINESS_CARD_DISMISSED_KEY,
-  showReadinessCard,
-} from "./readiness-model";
+import { showReadinessCard } from "./readiness-model";
 import { TimelineReadinessSheet } from "./readiness-sheet";
 import { Segmented } from "@/components/ui/segmented";
 import { SERIES_PALETTE, assignSeriesColors } from "./series-colors";
@@ -87,7 +88,8 @@ import {
   timelineSearch,
   type TimelineRange,
 } from "./timeline-url";
-import { LANE_ORDER, latestDataDate, windowFor } from "./timeline-geometry";
+import { LANE_ORDER, windowFor } from "./timeline-geometry";
+import { latestDataDate } from "./timeline-interaction";
 import {
   LayersMenu,
   TimelineValuesMenu,
@@ -95,11 +97,7 @@ import {
   symptomNames,
 } from "./timeline-menus";
 import { withSymptomLines } from "./series-format";
-import {
-  isBoolean,
-  isStringArray,
-  useDevicePreference,
-} from "./use-device-preference";
+import { isStringArray, useDevicePreference } from "./use-device-preference";
 import {
   useLifeEvents,
   useTimeline,
@@ -255,8 +253,8 @@ export function TimelineView() {
   const searchParams = useUrlSearch();
   const today = todayKeyIn(user?.timezone);
   const dayParam = parseDayParam(searchParams.get(DAY_QUERY_PARAM), today);
-  // Life events are written in one's own record only (owner-only routes).
-  const canAddLifeEvent = !caps.inSharedRecord;
+  // Life events: the owner, or a guardian holding the owner's rights (#1615).
+  const canAddLifeEvent = holdsOwnerRights(caps);
 
   // The zoom and a chosen range live in the URL (`timeline-url.ts`), so Back
   // and a bookmark return to them. Without a `zoom` the page opens on three
@@ -287,11 +285,8 @@ export function TimelineView() {
     [],
     isStringArray,
   );
-  const [cardDismissed, setCardDismissed] = useDevicePreference(
-    READINESS_CARD_DISMISSED_KEY,
-    false,
-    isBoolean,
-  );
+  const hints = useDismissedHints();
+  const cardDismissed = hints.isDismissed("timeline-readiness");
 
   const modules = user?.modules;
   const { values, allowed, setStoredValues, seriesColor } =
@@ -514,16 +509,12 @@ export function TimelineView() {
 
   return (
     <div className="space-y-6" data-slot="timeline-page">
-      <PageHeader
-        title={t("timeline.title")}
-        description={t("timeline.subtitle")}
-        actions={addButton}
-      />
+      <PageHeader title={t("timeline.title")} actions={addButton} />
 
       {readiness.data && showReadinessCard(readiness.data, cardDismissed) && (
         <ReadinessCard
           readiness={readiness.data}
-          onDismiss={() => setCardDismissed(true)}
+          onDismiss={() => void hints.dismiss("timeline-readiness")}
         />
       )}
 
@@ -578,11 +569,7 @@ export function TimelineView() {
           }
         />
       ) : isEmpty || !data || !window_ ? (
-        <EmptyState
-          title={t("timeline.empty.title")}
-          description={t("timeline.empty.description")}
-          action={addButton}
-        />
+        <EmptyState title={t("timeline.empty.title")} action={addButton} />
       ) : (
         <>
           {/* Desktop and tablet: the chart. */}

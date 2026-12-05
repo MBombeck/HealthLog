@@ -16,7 +16,7 @@
  *   `liveActivityConsentTextVersion`, `termsUrl`, `privacyUrl`,
  *   `consentTextVersion`.
  * - `operatorDecision` (`undecided` | `on` | `off`): the operator's one answer
- *   to "Send push notifications through the HealthLog relay?"
+ *   to "Use the HealthLog push relay?"
  *   (`operator-decision.ts`); `canDecide`: the caller is an admin of a server
  *   whose relay is available, not a demo deploy. The answer is given on the web admin page
  *   (`/admin`): the routes that give it are cookie-only (`requireAdmin()`), so
@@ -24,7 +24,8 @@
  *
  * `push.device`: `transport` (`relay` | `direct` | `none`), `consent`,
  * `relayState`, `intakeSync` (`ok` | `degraded`), `liveActivityConsent`,
- * `liveActivityStarted` (`{ medicationId, slotInstant }` | null).
+ * `liveActivityStarted` (the last accepted start | null) and
+ * `liveActivityStarts` (every start that may still run, always present).
  */
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
@@ -40,16 +41,16 @@ import {
   relayDocumentUrls,
   type RelayConfig,
 } from "@/lib/push-relay/config";
-import { isCircuitOpen } from "@/lib/push-relay/circuit";
 import {
   operatorDecisionOf,
   storedRelayDecisionOf,
   type RelayOperatorDecision,
 } from "@/lib/push-relay/operator-decision";
 import { readOperatorRow } from "@/lib/settings/operator-row";
-import { relayStateAt } from "@/lib/push-relay/relay-state";
+import { relayRefusal, relayStateAt } from "@/lib/push-relay/relay-state";
 import {
-  liveActivityStartedOf,
+  liveActivityStartsState,
+  type LiveActivityStart,
   type LiveActivityStarted,
 } from "@/lib/push-relay/live-activity-started";
 import {
@@ -61,6 +62,7 @@ import {
   loadRegistration,
   type RegistrationRow,
 } from "@/lib/push-relay/registration";
+import { laStartTokenUsable } from "@/lib/push-relay/live-activity-start-token";
 import {
   ROUTABLE_DEVICE_SELECT,
   routeFor,
@@ -102,8 +104,17 @@ export interface DevicePushBlock {
   senderKeys: PublishedSenderKey[];
   relayInstanceId: string | null;
   liveActivityConsent: boolean;
-  /** The dose the server-started Live Activity shows (`live-activity-started.ts`). */
+  /**
+   * The server holds a push-to-start token for this device that the relay
+   * still takes (`laStartTokenUsable`). Never the token itself.
+   */
+  liveActivityStartToken: boolean;
+  /** The server holds the device's legacy Live Activity push token (direct path). */
+  liveActivityPushToken: boolean;
+  /** The dose of the device's last server start (`live-activity-started.ts`). */
   liveActivityStarted: LiveActivityStarted | null;
+  /** Every server start that may still run, by start id. */
+  liveActivityStarts: LiveActivityStart[];
 }
 
 /** The health the app sees for a registration. */
@@ -113,7 +124,7 @@ export function relayHealth(row: RegistrationRow | null): {
   reason: string | null;
 } {
   if (!row) return { state: "off", since: null, reason: null };
-  if (isCircuitOpen(row)) {
+  if (relayRefusal(row, "push") === "circuit_open") {
     return {
       state: "down",
       since: row.circuitOpenedAt,
@@ -376,10 +387,12 @@ const DEVICE_BLOCK_SELECT = {
   envelopeReportedAt: true,
   liveActivityConsentAt: true,
   userId: true,
-  laStartedMedicationId: true,
-  laStartedSlot: true,
-  laStartedAt: true,
   relayConflictAt: true,
+  // Read only to say whether they are held; no value leaves this module.
+  laStartToken: true,
+  laStartSignature: true,
+  laStartStatement: true,
+  liveActivityPushToken: true,
 } as const;
 
 type DeviceBlockRow = Prisma.DeviceGetPayload<{
@@ -406,12 +419,14 @@ async function devicePushBlockOf(
 ): Promise<DevicePushBlock> {
   const row = inputs.registration;
   const transport = device ? displayTransport(device, inputs) : "none";
-  const [intakeSync, senderKeys, liveActivityStarted] = await Promise.all([
+  const [intakeSync, senderKeys, starts] = await Promise.all([
     device && transport === "relay"
       ? intakeSyncOf(device, row).then((sync) => sync.state)
       : ("ok" as const),
     inputs.senderKeys,
-    device ? liveActivityStartedOf(device) : null,
+    device
+      ? liveActivityStartsState(device)
+      : { liveActivityStarts: [], liveActivityStarted: null },
   ]);
   return {
     transport,
@@ -424,7 +439,12 @@ async function devicePushBlockOf(
     liveActivityConsent: Boolean(
       device?.relayConsentAt && device.liveActivityConsentAt,
     ),
-    liveActivityStarted,
+    liveActivityStartToken: device
+      ? laStartTokenUsable(device, new Date())
+      : false,
+    liveActivityPushToken: Boolean(device?.liveActivityPushToken),
+    liveActivityStarted: starts.liveActivityStarted,
+    liveActivityStarts: starts.liveActivityStarts,
   };
 }
 

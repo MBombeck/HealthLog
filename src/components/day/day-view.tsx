@@ -3,20 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ComponentType, type ReactNode, type Ref } from "react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  History,
-  MessageCircle,
-  Plus,
-  X,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, MessageCircle, X } from "lucide-react";
 
 import {
   CAPTURE_KIND_ORDER,
   CapturePicker,
   visibleCaptureKinds,
 } from "@/components/layout/capture-picker";
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -289,7 +283,6 @@ export function DayView({
         ) : isEmpty ? (
           <EmptyState
             variant="plain"
-            size="compact"
             title={t("day.empty")}
             data-slot="day-empty"
           />
@@ -350,43 +343,36 @@ export function DayView({
           // over the body: it carries the sheet's own background for that.
           data-sheet-footer
           className={cn(
-            "border-border flex shrink-0 items-center justify-between gap-2 border-t",
+            "border-border flex shrink-0 items-center border-t",
             compact
               ? "px-4 pt-3 pb-[calc(0.75rem+var(--safe-area-bottom))]"
               : "px-6 py-3.5",
             compact && "bg-inherit",
           )}
         >
-          {timelineOn && !onTimeline ? (
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-              className={cn("min-h-11 sm:min-h-9", compact && "flex-1")}
-            >
-              <Link
-                href={`/timeline?${DAY_QUERY_PARAM}=${date}`}
-                data-slot="day-in-timeline"
+          {/* The footer pair every sheet carries: the timeline grey on the
+              left, capture filled on the right, one width. */}
+          <ActionPair pairClassName={compact ? "w-full" : undefined}>
+            {timelineOn && !onTimeline ? (
+              <Button asChild variant="outline">
+                <Link
+                  href={`/timeline?${DAY_QUERY_PARAM}=${date}`}
+                  data-slot="day-in-timeline"
+                >
+                  {compact ? t("day.inTimelineShort") : t("day.inTimeline")}
+                </Link>
+              </Button>
+            ) : null}
+            {canCapture ? (
+              <Button
+                type="button"
+                data-slot="day-capture"
+                onClick={() => setCaptureOpen(true)}
               >
-                <History className="size-4" aria-hidden="true" />
-                {compact ? t("day.inTimelineShort") : t("day.inTimeline")}
-              </Link>
-            </Button>
-          ) : (
-            <span />
-          )}
-          {canCapture ? (
-            <Button
-              type="button"
-              size="sm"
-              data-slot="day-capture"
-              onClick={() => setCaptureOpen(true)}
-              className={cn("min-h-11 sm:min-h-9", compact && "flex-1")}
-            >
-              <Plus className="size-4" aria-hidden="true" />
-              {compact ? t("day.captureShort") : t("day.captureForDay")}
-            </Button>
-          ) : null}
+                {compact ? t("day.captureShort") : t("day.captureForDay")}
+              </Button>
+            ) : null}
+          </ActionPair>
         </div>
       ) : null}
 

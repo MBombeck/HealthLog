@@ -179,6 +179,23 @@ const workoutListResponse = z
       .describe(
         "v1.44 — on the first page (`offset=0`) only, account-wide whatever the filter. Absent on later pages and older servers.",
       ),
+    sports: z
+      .array(
+        z.object({
+          sportType: z.string(),
+          count: z.number().int().positive(),
+        }),
+      )
+      .optional()
+      .describe(
+        "The sports of the whole deduped history whatever the filter, most frequent first: the vocabulary of a sport filter. First page only; absent on later pages and older servers.",
+      ),
+    sources: z
+      .array(z.string())
+      .optional()
+      .describe(
+        "The sources the deduped history comes from, most frequent first. First page only; absent on later pages and older servers.",
+      ),
   })
   .meta({ id: "WorkoutListResponse" });
 
@@ -233,11 +250,17 @@ const workoutHrCurve = z
   .meta({ id: "WorkoutHrCurve" });
 
 // #67 — effort-zone distribution. WHOOP device durations win; else a
-// %HRmax fold from the HR curve when profile age exists.
+// %HRmax fold from the HR curve when an HRmax resolves.
 const workoutZones = z
   .object({
     model: z.enum(["whoop", "tanaka"]),
-    hrMax: z.number().int().nullable(),
+    hrMax: z
+      .number()
+      .int()
+      .nullable()
+      .describe(
+        "The maximum heart rate the zone bounds are drawn against: the one a connected WHOOP holds for the user when there is one, else the age-predicted value (Tanaka). Null without either.",
+      ),
     zones: z.array(
       z.object({
         zone: z.number().int().min(1).max(5),
@@ -279,11 +302,18 @@ const workoutActivityInsight = z
 
 /**
  * #1343 — the watch's own figures for one session, read server-side from the
- * workout's metadata (the FIT import's keys, the Garmin integration's as a
- * fallback). Every figure is null when the source did not compute it.
+ * workout's metadata (the FIT import's keys, the Garmin and WHOOP
+ * integrations' as a fallback). Every figure is null when the source did not
+ * compute it.
  */
 const workoutPerformance = z
   .object({
+    strain: z
+      .number()
+      .nullable()
+      .describe(
+        "WHOOP's strain for the session, 0–21. Also present on a session another source won when a WHOOP band recorded it too.",
+      ),
     aerobicTrainingEffect: z.number().nullable().describe("0–5 score."),
     anaerobicTrainingEffect: z.number().nullable().describe("0–5 score."),
     trainingLoad: z.number().nullable(),

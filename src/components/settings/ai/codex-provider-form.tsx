@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, Sparkles, Trash2 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusChip } from "@/components/ui/status-chip";
 import { Button } from "@/components/ui/button";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { ConfirmButton } from "@/components/ui/confirm-button";
@@ -161,23 +161,10 @@ export function CodexProviderForm({
         <span className="font-medium">
           {t("settings.ai.codex.modelSlugLabel")}
         </span>
-        {isConnected ? (
-          <Badge className="border-success/30 bg-success/15 text-success">
-            {t("settings.ai.codex.statusConnected")}
-          </Badge>
-        ) : status === "expired" ? (
-          <Badge className="border-warning/30 bg-warning/15 text-warning">
-            {t("settings.ai.codex.statusExpired")}
-          </Badge>
-        ) : (
-          <Badge variant="outline">
-            {t("settings.ai.codex.statusDisconnected")}
-          </Badge>
-        )}
+        <StatusChip
+          tone={isConnected ? "active" : status === "expired" ? "error" : "off"}
+        />
       </div>
-      <p className="text-muted-foreground text-xs">
-        {t("settings.ai.codex.modelSlugBody")}
-      </p>
       {settings?.lastInsightAt && (
         <p className="text-muted-foreground text-xs">
           {t("settings.ai.codex.lastInsight", {
@@ -212,7 +199,7 @@ export function CodexProviderForm({
           destructive
           variant="outline"
           size="sm"
-          className="text-destructive min-h-11 shrink-0 sm:min-h-9"
+          className="text-destructive shrink-0"
           icon={<Trash2 className="h-4 w-4" />}
           label={t("settings.ai.codex.disconnectButton")}
           title={t("settings.ai.codex.disconnectTitle")}
@@ -222,7 +209,7 @@ export function CodexProviderForm({
           onConfirm={handleDisconnect}
         />
       ) : deviceCode ? (
-        <div className="border-primary bg-primary/5 space-y-3 rounded-lg border-l-4 p-4">
+        <div className="space-y-3">
           <p className="text-sm font-medium">
             {t("settings.ai.deviceCodeHeading")}
           </p>

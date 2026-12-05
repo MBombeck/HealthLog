@@ -11,12 +11,15 @@
  * runtime request parsing, so the wire contract stays single-source.
  */
 import { HANDOVER_METHODS, claimSsoSchema } from "@/lib/validations/claim-sso";
+import { PASSWORD_STRENGTH_MAX_LENGTH } from "@/lib/zxcvbn-i18n";
 import { z } from "zod/v4";
 import type { ZodOpenApiObject } from "zod-openapi";
 import {
   changePasswordSchema,
   passkeyRenameSchema,
+  passwordStrengthRequestSchema,
   registerSchema,
+  setupTokenSchema,
 } from "@/lib/validations/auth";
 // `PUT /api/auth/profile` and `PATCH /api/user/profile` are two doors onto one
 // `applyProfileUpdate` call, so they take one body and publish one component.
@@ -465,8 +468,53 @@ const registrationStatusResponse = z
       .describe(
         "Whether this server issues its session cookies with the `Secure` flag (`SESSION_COOKIE_SECURE`, else on in production). A browser on a plain `http://` page cannot keep such a cookie; the web login page compares this with its own scheme before any credential is sent.",
       ),
+    setupRequired: z
+      .boolean()
+      .describe(
+        "The instance has no account yet. The first account becomes its admin and needs the setup token: in the `setupToken` field of POST /api/auth/register, or proven first through POST /api/auth/register/setup (which a first single sign-on needs). Servers before v1.50 omit the field.",
+      ),
+    setupProven: z
+      .boolean()
+      .describe(
+        "This browser has proven the setup token through POST /api/auth/register/setup within the last 30 minutes. Always false once an account exists.",
+      ),
   })
   .meta({ id: "RegistrationStatusResponse" });
+
+const setupTokenRequest = setupTokenSchema.meta({
+  id: "SetupTokenRequest",
+  description:
+    "The instance's setup token: `SETUP_TOKEN` from the server's environment, or the `hlu_` token every server process prints to its log at start while the instance has no account.",
+});
+
+const passwordStrengthRequest = passwordStrengthRequestSchema.meta({
+  id: "PasswordStrengthRequest",
+  description:
+    "The password as typed, at most 256 characters (every longer one scores 4).",
+});
+
+const passwordStrengthResponse = z
+  .object({
+    score: z
+      .number()
+      .int()
+      .min(0)
+      .max(4)
+      .describe("zxcvbn's score, 0 (guessable) to 4 (very hard to guess)."),
+    warning: z
+      .string()
+      .describe(
+        "zxcvbn's English warning, empty when there is none. Clients translate it.",
+      ),
+    suggestions: z
+      .array(z.string())
+      .describe("zxcvbn's English suggestions. Clients translate them."),
+  })
+  .meta({ id: "PasswordStrengthResponse" });
+
+const setupProvenResponse = z
+  .object({ proven: z.literal(true) })
+  .meta({ id: "SetupProvenResponse" });
 
 /**
  * The browser sign-in refusal for a page whose session cookie cannot stick.
@@ -602,7 +650,7 @@ const createDocumentTokenResponse = z
 const registerRequest = registerSchema.meta({
   id: "RegisterRequest",
   description:
-    "Account creation. `timezone` is a hint, not a requirement — an unknown zone is replaced with the operator default rather than refused. `inviteToken` is consulted whenever it is present, and is the admission requirement only while self-registration is closed.",
+    "Account creation. `timezone` is a hint, not a requirement — an unknown zone is replaced with the operator default rather than refused. `inviteToken` is consulted whenever it is present, and is the admission requirement only while self-registration is closed. `setupToken` is needed for the first account on an instance without one, unless this browser proved it through POST /api/auth/register/setup; it is ignored afterwards.",
 });
 
 const changePasswordRequest = changePasswordSchema.meta({
@@ -705,6 +753,18 @@ const authProfileUpdateResponse = z
       .boolean()
       .describe(
         "Whether an insurance number is stored. The number itself is encrypted at rest and is never returned — only its presence.",
+      ),
+    insuranceNumberCountry: z
+      .string()
+      .nullable()
+      .describe(
+        "ISO 3166-1 alpha-2 country whose rule the insurance number follows: DE (KVNR), AT (SVNR), CH (AHV number), NL (BSN) and FR (NIR) are checked against their check digit; every other country takes 3 to 30 letters, digits, spaces, hyphens or dots, as entered. A number stored without a country follows DE. Null when no number and no country is stored.",
+      ),
+    insuranceGroupNumber: z
+      .string()
+      .nullable()
+      .describe(
+        "The plan's group number beside a US member ID: 3 to 30 letters, digits, spaces, hyphens or dots. Kept only while the country is US; any other country clears it.",
       ),
     rejectedFields: z
       .array(validationIssue)
@@ -979,7 +1039,8 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         "403": {
           description:
             "Password login is disabled — the operator runs `OIDC_ONLY=true`. `meta.errorCode` = `oidc_only`; sign in through SSO instead. The one exception is a browser the SSO callback sent back with a pending link to confirm an existing account: it may sign in with that one account's password, which links the account. A sign-in to any other account on that browser is refused before its password is checked, so the answer is the same whether the password was right or wrong.\n\n" +
-            "Also 403 `auth.account.deletion_pending`, after the password was proved and before a second factor is asked for: the account is pending deletion and locked. `meta.purgeAt` is when it is erased; an admin can undo the deletion until then. Every other sign-in surface (passkey, second-factor completion, the native token exchanges) refuses with the same code. A session, refresh token or API token issued before the deletion is revoked by it, so those answer 401 (`auth.refresh.revoked` on refresh), the same as for a signed-out session.",
+            "Also 403 `auth.account.deletion_pending`, after the password was proved and before a second factor is asked for: the account is pending deletion and locked. `meta.purgeAt` is when it is erased; an admin can undo the deletion until then. Every other sign-in surface (passkey, second-factor completion, the native token exchanges) refuses with the same code. A session, refresh token or API token issued before the deletion is revoked by it, so those answer 401 (`auth.refresh.revoked` on refresh), the same as for a signed-out session.\n\n" +
+            "Also 403 `auth.mfa.enrollment_required` (v1.50), for a native caller only and after the password was proved: a second-factor policy (for admins, for everyone, or set on this account) covers the account, it has no factor, and its grace period is over. No token is issued; the person adds a factor in a browser (Settings > Security) and signs in again. The native web hand-off and SSO token exchanges refuse the same way. A browser sign-in still gets its session, which then reaches only the enrolment routes until a factor exists: every other route answers the same 403. A native sign-in token issued before the due date is not refused in v1.50 (from v1.51 it is held to the enrolment routes too).",
           content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,
@@ -1586,7 +1647,8 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       description:
         "Reuse of a consumed refresh token revokes every refresh token still active for the originating device (per-device blast radius from v1.4.23). Legacy tokens issued before v1.4.23 with a null deviceId fall back to revoke-all-for-user.\n\n" +
         "On a 401, `meta.errorCode` is a stable machine code so the client can branch terminal re-auth from a transient blip without parsing the prose `error`: `auth.refresh.reuse` (a consumed token was replayed — device family revoked, re-pair required), `auth.refresh.revoked` (family revoked out-of-band — re-pair required), `auth.refresh.invalid` (not found / expired — drop the token and re-authenticate).\n\n" +
-        "A 409 with `meta.errorCode` = `auth.refresh.superseded` (v1.49.0) answers the loser of two concurrent refreshes with the same token: the other request rotated it, nothing is revoked, and its pair is live. Not terminal: read the credentials the winning request stored and continue. Do not present this refresh token again, since that is a replay and revokes the device family. Before v1.49.0 this case answered 401 `auth.refresh.reuse`.",
+        "A 409 with `meta.errorCode` = `auth.refresh.superseded` (v1.49.0) answers the loser of two concurrent refreshes with the same token: the other request rotated it, nothing is revoked, and its pair is live. Not terminal: read the credentials the winning request stored and continue. Do not present this refresh token again, since that is a replay and revokes the device family. Before v1.49.0 this case answered 401 `auth.refresh.reuse`.\n\n" +
+        "A second-factor policy does not refuse a refresh in v1.50: a sign-in made before the account's due date keeps refreshing, and `/api/auth/me` `mfaEnrollment` carries the state and the date. From v1.51 a refresh of an account past its due date answers 403 `auth.mfa.enrollment_required` without consuming the token.",
       requestBody: {
         required: true,
         content: { "application/json": { schema: refreshRequest } },
@@ -2305,6 +2367,68 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   },
   // ── Appended: registration, credential rotation, the OIDC entry point and
   // the Codex device-auth flow.
+  "/api/auth/password-strength": {
+    post: {
+      // No credential: the registration form uses it before one exists.
+      security: [],
+      tags: ["Auth"],
+      summary: "Score a password for the strength meter",
+      description: `Anonymous. Runs the same estimator the registration and password routes run on submit and answers its score and untranslated feedback; stores nothing and compares against no account. Scores at most the first ${PASSWORD_STRENGTH_MAX_LENGTH} characters, on submit as here. The account-specific check (the password against the username and e-mail) happens only on submit. Rate-limited to 20 requests a minute per address.`,
+      requestBody: {
+        required: true,
+        content: { "application/json": { schema: passwordStrengthRequest } },
+      },
+      responses: {
+        "200": {
+          description: "The estimate.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                passwordStrengthResponse,
+                "PasswordStrengthEnvelope",
+              ),
+            },
+          },
+        },
+        ...stdResponses,
+      },
+    },
+  },
+  "/api/auth/register/setup": {
+    post: {
+      // No credential: this operation is reachable before one exists.
+      security: [],
+      tags: ["Auth"],
+      summary: "Prove the setup token of an instance without an account",
+      description:
+        "Anonymous, and only while the instance has no account. A correct token sets a signed, httpOnly cookie for 30 minutes that lets this browser create the first account (the admin) through POST /api/auth/register or a first single sign-on. Rate-limited to 5 attempts per 15 minutes before the token is compared; every attempt is audited.",
+      requestBody: {
+        required: true,
+        content: { "application/json": { schema: setupTokenRequest } },
+      },
+      responses: {
+        "200": {
+          description: "The token is right; the proof cookie is set.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(setupProvenResponse, "SetupProvenEnvelope"),
+            },
+          },
+        },
+        "403": {
+          description:
+            "Not this instance's setup token (`auth.setup.token_invalid`).",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "409": {
+          description:
+            "The instance already has an account (`auth.setup.already_claimed`).",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        ...stdResponses,
+      },
+    },
+  },
   "/api/auth/register": {
     post: {
       // No credential: this operation is reachable before one exists.
@@ -2317,7 +2441,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       summary: "Create an account",
       description:
         "Anonymous. Creates the account, issues a browser session cookie, and returns the new account's identity. No token is minted here even for a native caller — an app registers and then signs in through /api/auth/login.\n\n" +
-        "Admission has three gates and a bootstrap. `OIDC_ONLY=true` refuses outright. Otherwise the surface is rate-limited to 5 attempts per 15 minutes; on a misconfigured proxy trust chain every anonymous caller collapses into ONE bucket rather than falling open. When the operator has closed self-registration a valid invite token still admits the signup, and a token is consumed whenever one is sent — even under open registration, so the issuer's ledger stays complete. The bootstrap: on an instance with zero users registration is always allowed and the first account is minted ADMIN, decided under an advisory lock so two racing signups cannot both become one.\n\n" +
+        "Admission has three gates and a bootstrap. `OIDC_ONLY=true` refuses outright. Otherwise the surface is rate-limited to 5 attempts per 15 minutes; on a misconfigured proxy trust chain every anonymous caller collapses into ONE bucket rather than falling open. When the operator has closed self-registration a valid invite token still admits the signup, and a token is consumed whenever one is sent — even under open registration, so the issuer's ledger stays complete. The bootstrap: on an instance with zero users the first account is minted ADMIN, decided under an advisory lock so two racing signups cannot both become one, and only with the instance's setup token (in `setupToken`, or the proof cookie POST /api/auth/register/setup sets).\n\n" +
         "The password is checked for strength against the chosen username and email, and against a breach corpus over k-anonymity. The breach check fails OPEN — an unreachable corpus never blocks a signup. A supplied `timezone` is validated against the runtime IANA list and silently replaced with the operator default when it is not one; it is never a reason to refuse.\n\n" +
         "Existence is not disclosed: a taken email and a taken username return the same 409 with the same prose.",
       requestBody: {
@@ -2335,7 +2459,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         "403": {
           description:
-            "Refused before any work. Either the operator runs `OIDC_ONLY=true` (`meta.errorCode` = `oidc_only`), or self-registration is closed and the request carried no invite, or the invite it carried was invalid, expired or exhausted (`auth.register.invite_invalid`).",
+            "Refused before any work. Either the operator runs `OIDC_ONLY=true` (`meta.errorCode` = `oidc_only`), or self-registration is closed and the request carried no invite, or the invite it carried was invalid, expired or exhausted (`auth.register.invite_invalid`), or the instance has no account yet and the request proved no setup token (`auth.register.setup_required`).",
           content: { "application/json": { schema: errorEnvelope } },
         },
         "409": {
@@ -2393,7 +2517,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       description:
         "Partial and field-by-field: only the keys present in the body are considered, and a key that fails validation is SKIPPED rather than failing its siblings. The response still carries 200 and lists what was dropped in `rejectedFields` — so a client that treats any 200 as a clean save will silently discard the user's correction. Read the key.\n\n" +
         "Two cases do fail the whole request: a body that is not an object at all, and a body in which every supplied field was rejected (`meta.errorCode` = `profile.update.nothingSaved`) — because reporting a partial success that saved nothing would be a lie.\n\n" +
-        'The insurance number is validated with its check digit, normalised, and stored encrypted; it is never returned. `hasInsuranceNumber` reports presence only. A null or empty string clears a nullable field rather than being refused, so a form that renders “no answer” as `""` does not 422 the whole patch.',
+        'The insurance number is validated under the rule of its country (`insuranceNumberCountry`, sent or stored, DE when neither), normalised, and stored encrypted; it is never returned. A number that fails the rule, or a country change the stored number would fail, comes back in `rejectedFields` with code `invalid_kvnr`, `invalid_svnr`, `invalid_ahv`, `invalid_bsn`, `invalid_nir` or `invalid_member_id`. `hasInsuranceNumber` reports presence only. A null or empty string clears a nullable field rather than being refused, so a form that renders “no answer” as `""` does not 422 the whole patch.',
       requestBody: {
         required: true,
         content: { "application/json": { schema: profileUpdateRequest } },
@@ -2501,7 +2625,7 @@ export const authPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         },
         "302": {
           description:
-            "Always a redirect. To the provider on success. On failure to `/auth/login?error=<reason>` (browser; `/auth/claim?error=<reason>` with `intent=claim`, where `claim_expired` is one more reason) or `healthlog://oidc-callback?error=<reason>` (native), where reason is one of `oidc_disabled`, `oidc_rate_limited`, `oidc_invalid_request`, `oidc_failed`, and on the browser leg `insecure_transport` (see `client_proto`). The provider then returns to the callback (not listed here, because the identity provider drives it rather than a client), which ends the native leg at `healthlog://oidc-callback` with `code=<hlh_…>`, with `mfa_ticket=<ticket>&methods=<list>`, or with `error=<reason>`, where reason is one of `oidc_disabled`, `oidc_rate_limited`, `oidc_denied`, `oidc_no_email`, `oidc_email_unverified`, `oidc_identity_conflict`, `oidc_link_required`, `oidc_registration_disabled`, `account_deletion_pending`, `oidc_failed`. `oidc_link_required` means the provider's e-mail matches an existing local account that is not linked yet; the owner links it by signing in once with that account's own password or passkey in a browser. `account_deletion_pending` means the account is locked pending deletion; when the purge date is known it rides beside the reason as `purgeAt=<ISO 8601 instant>` on both legs, and nothing else about the account does. The reasons are this exact snake_case vocabulary on both legs; a client maps a value it does not know to a generic sign-in failure.",
+            "Always a redirect. To the provider on success. On failure to `/auth/login?error=<reason>` (browser; `/auth/claim?error=<reason>` with `intent=claim`, where `claim_expired` is one more reason) or `healthlog://oidc-callback?error=<reason>` (native), where reason is one of `oidc_disabled`, `oidc_rate_limited`, `oidc_invalid_request`, `oidc_failed`, and on the browser leg `insecure_transport` (see `client_proto`). The provider then returns to the callback (not listed here, because the identity provider drives it rather than a client), which ends the native leg at `healthlog://oidc-callback` with `code=<hlh_…>`, with `mfa_ticket=<ticket>&methods=<list>`, or with `error=<reason>`, where reason is one of `oidc_disabled`, `oidc_rate_limited`, `oidc_denied`, `oidc_no_email`, `oidc_email_unverified`, `oidc_identity_conflict`, `oidc_link_required`, `oidc_registration_disabled`, `oidc_setup_required`, `account_deletion_pending`, `oidc_failed`. `oidc_setup_required` means the instance has no account yet and the browser did not prove the setup token (POST /api/auth/register/setup) before the first single sign-on. `oidc_link_required` means the provider's e-mail matches an existing local account that is not linked yet; the owner links it by signing in once with that account's own password or passkey in a browser. `account_deletion_pending` means the account is locked pending deletion; when the purge date is known it rides beside the reason as `purgeAt=<ISO 8601 instant>` on both legs, and nothing else about the account does. The reasons are this exact snake_case vocabulary on both legs; a client maps a value it does not know to a generic sign-in failure.",
         },
       },
     },

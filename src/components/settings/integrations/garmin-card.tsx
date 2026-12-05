@@ -58,6 +58,7 @@ import {
 import { MetricFreshnessList } from "./metric-freshness-list";
 import {
   IntegrationCardDescription,
+  IntegrationSetupGuideLink,
   integrationDocsHref,
 } from "./setup-guide-link";
 import { failureStreakFor, type IntegrationStatusViewModel } from "./shared";
@@ -213,15 +214,17 @@ export function GarminCard({
         icon={Watch}
         titleAccessory={<TagChip>{t("settings.garminTag")}</TagChip>}
         description={
-          <IntegrationCardDescription
-            i18nPrefix="settings.garmin"
-            provider="garmin"
-          />
+          <IntegrationCardDescription i18nPrefix="settings.garmin" />
         }
         loading={viewModel === undefined}
         connected={false}
         health={null}
-        setup={form}
+        setup={
+          <>
+            <IntegrationSetupGuideLink provider="garmin" />
+            {form}
+          </>
+        }
       />
     );
   }
@@ -467,7 +470,6 @@ function GarminForm({
       data-testid="garmin-form"
     >
       <p className="text-muted-foreground text-xs">
-        {t("settings.garminKeyHowTo")}{" "}
         <a
           href={GARMIN_KEY_SETTINGS_URL}
           target="_blank"
@@ -519,9 +521,6 @@ function GarminForm({
           value={validity}
           onChange={setValidity}
         />
-        <p className="text-muted-foreground text-xs">
-          {t("settings.garminKeyValidityHelp")}
-        </p>
       </div>
       <FormMessage msg={msg} />
       <SettingsCardActions>
@@ -614,9 +613,6 @@ function GarminValidityForm() {
           value={createdOn}
           onChange={(e) => setCreatedOn(e.target.value)}
         />
-        <p className="text-muted-foreground text-xs">
-          {t("settings.garminKeyCreatedOnHelp")}
-        </p>
       </div>
       <FormMessage msg={msg} />
       <SettingsCardActions>

@@ -35,9 +35,41 @@ async function logProxyTrustAtBootSafely(): Promise<void> {
   }
 }
 
+/**
+ * `<NAME>_FILE` into `<NAME>`, before anything reads a secret. In the
+ * container the entrypoint has done it and this finds nothing; a start without
+ * the entrypoint (`node server.js`) is resolved here. An unusable file refuses
+ * the start with the variable named, never the value.
+ */
+async function applySecretFilesAtBoot(): Promise<void> {
+  // Guarded here too: the module reads files with `node:fs`.
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    (await import("@/lib/boot/secret-files.mjs")).applySecretFiles();
+  }
+}
+
+/** A fresh instance prints the token that claims its first account. */
+async function logSetupTokenAtBootSafely(): Promise<void> {
+  // Node-only, guarded like the helpers above.
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  try {
+    const [{ beginBootStep }, { logSetupTokenAtBoot }, { prisma }] =
+      await Promise.all([
+        import("@/lib/boot/boot-steps"),
+        import("@/lib/auth/setup-token"),
+        import("@/lib/db"),
+      ]);
+    beginBootStep("setup_token");
+    await logSetupTokenAtBoot(prisma);
+  } catch {
+    // A notice must never break boot.
+  }
+}
+
 export async function register() {
   // Only start the worker on the Node.js server runtime (not Edge, not build)
   if (process.env.NEXT_RUNTIME === "nodejs") {
+    await applySecretFilesAtBoot();
     // First: every request then carries its socket's address (peer-address).
     (await import("@/lib/http/peer-address")).installPeerAddressStamp();
 
@@ -52,9 +84,8 @@ export async function register() {
     );
     startEventLoopLagMonitor();
 
-    // Every locale falls back to the English message catalog, so a process
-    // without a readable `messages/en.json` cannot serve a page or a job.
-    // Refuse to start with the file named, rather than fail every request.
+    // Every locale falls back to the English message catalog: a process
+    // without a readable `messages/en.json` refuses to start, the file named.
     const { assertDefaultCatalogReadable } =
       await import("@/lib/i18n/server-catalogs");
     assertDefaultCatalogReadable();
@@ -102,6 +133,7 @@ export async function register() {
       // A diagnostic must never break boot.
     }
 
+    await logSetupTokenAtBootSafely();
     // Every pulse reader follows the operator's pulse day-mean method; mirror
     // it in this process and keep the mirror current.
     beginBootStep("pulse_method_sync");
@@ -166,8 +198,8 @@ export async function register() {
     const ready = (up: boolean) => {
       const elapsed = startupElapsedMs();
       markStartup(up ? "ready" : "failed");
-      console.info(
-        `[boot] background role ${up ? "ready" : "failed"} after ${elapsed ?? 0} ms`,
+      process.stdout.write(
+        `[boot] background role ${up ? "ready" : "failed"} after ${elapsed ?? 0} ms\n`,
       );
     };
     if (!shouldRunWorker()) {

@@ -24,6 +24,8 @@ import type { ModuleKey } from "@/lib/modules/registry";
 import { SettingsToggle } from "./_shared";
 import { apiGet, apiPatch } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
+import { SettingRows } from "@/components/ui/setting-row";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { InlineAction } from "@/components/ui/inline-action";
 
 /**
@@ -35,8 +37,7 @@ import { InlineAction } from "@/components/ui/inline-action";
  * Core domains (weight, blood pressure, pulse, medications) are NOT module
  * keys and never appear here; the gate keeps them always-on structurally.
  *
- * UX mirrors the assistant-flags matrix: one toggle per module, calm and
- * neutral, optimistic flip + server confirm via `useMutation`, with a
+ * UX mirrors the assistant-flags card: one row per module, optimistic flip + server confirm via `useMutation`, with a
  * failure toast that reverts by re-invalidating the read query.
  */
 
@@ -95,11 +96,13 @@ export function ModuleAvailabilitySection() {
   const availability = data?.availability;
 
   return (
-    <SettingsCard>
-      <SettingsCardHeader icon={ToggleLeft} title={t("admin.modules.title")} />
-      <p className="text-sm">{t("admin.modules.detail")}</p>
-
-      <div className="space-y-4">
+    <SettingsCard flush>
+      <SettingsCardHeader
+        rows
+        icon={ToggleLeft}
+        title={t("admin.modules.title")}
+      />
+      <SettingRows>
         {MODULE_KEYS
           // A module switched off in code (pending a rebuild) is hard-off
           // server-wide; drop its row so the operator toggle can't mislead.
@@ -114,24 +117,20 @@ export function ModuleAvailabilitySection() {
             // the way to the switch that decides it.
             if (SWITCH_OWNED_MODULE_KEYS.includes(key)) {
               return (
-                <div
+                <SwitchRow
                   key={key}
-                  className="space-y-1"
-                  data-slot="module-availability-switch-owned"
+                  label={t(def.labelKey)}
+                  description={t("admin.modules.coachFollowsSwitch")}
+                  checked={available}
+                  onCheckedChange={() => {}}
+                  disabled
                 >
-                  <SettingsToggle
-                    label={t(def.labelKey)}
-                    description={t("admin.modules.coachFollowsSwitch")}
-                    checked={available}
-                    onCheckedChange={() => {}}
-                    disabled
-                  />
                   <InlineAction asChild>
                     <Link href="/admin/coach">
                       {t("admin.section.coach.title")}
                     </Link>
                   </InlineAction>
-                </div>
+                </SwitchRow>
               );
             }
             return (
@@ -149,7 +148,7 @@ export function ModuleAvailabilitySection() {
               />
             );
           })}
-      </div>
+      </SettingRows>
     </SettingsCard>
   );
 }

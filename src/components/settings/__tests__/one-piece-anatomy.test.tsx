@@ -113,7 +113,7 @@ describe("SettingsCardHeader — one description sentence, one text run", () => 
 });
 
 describe("SettingsCardActions — one row, one shape", () => {
-  it("puts the row at the trailing edge by default", () => {
+  it("puts the row at the trailing edge, its buttons centred on it", () => {
     const html = render(
       <SettingsCardActions>
         <button>Save</button>
@@ -121,16 +121,17 @@ describe("SettingsCardActions — one row, one shape", () => {
     );
     expect(html).toContain('data-slot="settings-card-actions"');
     expect(html).toContain("justify-end");
+    expect(html).toContain("items-center");
   });
 
-  it("spells the link-row exception as a prop rather than a local class", () => {
+  it("has no left-aligned form, not even for a row of links out", () => {
     const html = render(
-      <SettingsCardActions align="start">
+      <SettingsCardActions>
         <a href="/x">Open</a>
       </SettingsCardActions>,
     );
-    expect(html).toContain("justify-start");
-    expect(html).not.toContain("justify-end");
+    expect(html).toContain("justify-end");
+    expect(html).not.toContain("justify-start");
   });
 
   it("sets its buttons' height and width itself", () => {
@@ -163,25 +164,22 @@ describe("SettingsCardActions — one row, one shape", () => {
 });
 
 describe("PageHeader — the one page heading, including the shells", () => {
-  it("renders the explainer in the muted tier", () => {
-    const html = render(<PageHeader title="Settings" description="Yours." />);
-    expect(html).toMatch(/<p class="text-muted-foreground text-sm">Yours\./);
+  it("has no subtitle: the (i) carries what the page is", () => {
+    const html = render(<PageHeader title="Settings" info="Yours." />);
+    expect(html).toContain('data-hint="page-header-info"');
+    expect(html).not.toContain("Yours.");
   });
 
   it("renders a second copy as a heading role, never a second <h1>", () => {
-    const html = render(
-      <PageHeader headingAs="div" title="Settings" description="Yours." />,
-    );
+    const html = render(<PageHeader headingAs="div" title="Settings" />);
     expect(html).not.toContain("<h1");
     expect(html).toContain('role="heading"');
     expect(html).toContain('aria-level="1"');
   });
 
-  it("never truncates the explainer", () => {
-    const html = render(
-      <PageHeader title="Medications" description="Schedules and reminders." />,
-    );
-    expect(html).not.toContain("truncate");
+  it("keeps a record's meta line to one line", () => {
+    const html = render(<PageHeader title="Ramipril" meta="5 mg" />);
+    expect(html).toMatch(/data-slot="page-header-meta"[^>]*truncate/);
   });
 });
 

@@ -341,6 +341,10 @@ describe("T3 — the mint sites are frozen", () => {
     "app/api/tokens/documents/route.ts": "[DOCUMENTS_WRITE_SCOPE]",
     // Workout ingest from a bridge (#1054). Same shape again: a literal, one
     // scope, one route that accepts it.
+    // The Android Health Connect sync. Minted only by exchanging a one-time
+    // pairing code the person showed in Settings, one scope from a literal,
+    // two routes that accept it.
+    "app/api/health-connect/pair/route.ts": "[HEALTH_CONNECT_WRITE_SCOPE]",
     "app/api/tokens/workouts/route.ts": "[WORKOUTS_WRITE_SCOPE]",
     // MCP, audience-bound to `/mcp`. `health:write` requires explicit consent.
     "app/api/mcp/tokens/route.ts": "SCOPE_HEALTH_READ / SCOPE_HEALTH_WRITE",
@@ -370,6 +374,7 @@ describe("T3 — the mint sites are frozen", () => {
       "app/api/tokens/measurements/route.ts",
       "app/api/tokens/documents/route.ts",
       "app/api/tokens/workouts/route.ts",
+      "app/api/health-connect/pair/route.ts",
       "app/api/mcp/tokens/route.ts",
       "app/api/mcp/oauth/token/route.ts",
     ];
@@ -421,6 +426,7 @@ describe("T4 — declared scopes are exported constants, never string literals",
     const DECLARED_SCOPES = [
       "DOCUMENTS_WRITE_SCOPE",
       "FHIR_READ_SCOPE",
+      "HEALTH_CONNECT_WRITE_SCOPE",
       "MEASUREMENTS_WRITE_SCOPE",
       "WORKOUTS_WRITE_SCOPE",
     ];
@@ -436,14 +442,15 @@ describe("T4 — declared scopes are exported constants, never string literals",
   });
 });
 
-describe("T4a — `measurements:write` opens exactly four doors", () => {
-  it("the two measurement writes, the custom-metric value write and the nutrient batch, POST only", () => {
+describe("T4a — `measurements:write` opens exactly five doors", () => {
+  it("the two measurement writes, the custom-metric value write, the nutrient batch and the meal batch, POST only", () => {
     // The set of files naming the scope IS its reach. The single and batch
     // measurement writes, logging a value against a custom metric the person
     // already made, and posting nutrient day totals. Not the measurement or
     // nutrient reads, not the custom-metric list or detail, and not creating,
-    // editing or deleting a metric: a fifth file here is a widening and
-    // belongs in review.
+    // editing or deleting a metric. The meal batch (#1116) joined as the fifth:
+    // a food tracker's meals are the same kind of record as its day totals.
+    // A sixth file here is a widening and belongs in review.
     const declaring = sourceFiles().filter((rel) => {
       const src = read(rel);
       return (
@@ -456,6 +463,7 @@ describe("T4a — `measurements:write` opens exactly four doors", () => {
       "app/api/measurements/batch/route.ts",
       "app/api/measurements/route.ts",
       "app/api/nutrients/batch/route.ts",
+      "app/api/nutrition/meals/batch/route.ts",
     ]);
 
     // The nutrient batch names it once and exports nothing but its POST: the
@@ -567,6 +575,40 @@ describe("T4c — `workouts:write` opens exactly one door", () => {
         (m) => m[1],
       ),
     ).toEqual(["POST"]);
+  });
+});
+
+describe("T4d — `health-connect:write` opens exactly two doors", () => {
+  it("one helper declares the scope, and only the state read and the batch call it", () => {
+    // The scope is declared once, in the helper that also insists on the
+    // paired device's own token; its callers are its reach. Not the
+    // measurement reads, not the export, not the mint.
+    const declaring = sourceFiles().filter((rel) =>
+      requireAuthScopes(read(rel)).includes("HEALTH_CONNECT_WRITE_SCOPE"),
+    );
+    expect(declaring).toEqual(["lib/health-connect/device-auth.ts"]);
+    const callers = filesMatching(/requirePairedDevice\s*\(/).filter(
+      (rel) => rel !== "lib/health-connect/device-auth.ts",
+    );
+    expect(callers).toEqual([
+      "app/api/health-connect/batch/route.ts",
+      "app/api/health-connect/state/route.ts",
+    ]);
+    const methods = (rel: string) =>
+      [
+        ...read(rel).matchAll(/export const (GET|POST|PUT|PATCH|DELETE)\b/g),
+      ].map((m) => m[1]);
+    expect(methods("app/api/health-connect/batch/route.ts")).toEqual(["POST"]);
+    expect(methods("app/api/health-connect/state/route.ts")).toEqual(["GET"]);
+    // The helper refuses every credential but the scope itself: a session and
+    // a wildcard token pass `requireAuth` and must not reach a device's routes.
+    const helper = readSource(
+      "src/lib/health-connect/device-auth.ts",
+      "requireAuth(HEALTH_CONNECT_WRITE_SCOPE",
+    );
+    expect(helper).toMatch(
+      /auth\.bearerScope\s*!==\s*HEALTH_CONNECT_WRITE_SCOPE/,
+    );
   });
 });
 

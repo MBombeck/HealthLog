@@ -20,11 +20,9 @@ import { cn } from "@/lib/utils";
  * raw `<select>` and the className still composes via `cn(...)` so
  * site-specific tweaks (`sm:max-w-sm`, etc.) keep working.
  *
- * Height: `h-10` (40 px) — matches the v1.4.27 tap-target floor on
- * `<Input>` and `<SelectTrigger>` (MB2). The legacy `h-9` (36 px)
- * the three call sites carried was the pre-v1.4.27 contract; the
- * primitive extraction lands at the new floor so every form input on
- * the same row reads at the same height.
+ * Height: 44 px under a finger, `--control-h` from `sm` up (40 px, 36 px
+ * on a desktop), the same as `<Input>` and `<SelectTrigger>`, so every
+ * form field on the same row reads at the same height (UI standards §12).
  *
  * Why native? The shadcn `<Select>` from `@radix-ui/react-select` is
  * the better keyboard experience on desktop but pulls in extra
@@ -56,11 +54,17 @@ import { cn } from "@/lib/utils";
 // theme's `--muted-foreground` — same colour the shadcn `<SelectTrigger>`
 // chevron uses.
 
+// Fill: the field fill of `<Input>` and the shadcn `<SelectTrigger>` on the
+// dark theme (`dark:bg-input/30`). On the page colour alone a select on a card
+// read as a hole with no frame beside the inputs of the same form. The option
+// list names its own surface, because some engines paint it in the select's
+// (here translucent) colour.
+//
 // Type size: 16 px on a touch screen, 14 px only under a mouse or trackpad
 // (`pointer-fine`, globals.css). iOS Safari zooms the page into a focused
 // `<select>` whose text is smaller than 16 px, the same as into an input.
 const NATIVE_SELECT_CLASS =
-  "border-input bg-background text-foreground placeholder:text-muted-foreground focus-visible:border-input-focus flex h-11 sm:h-10 w-full appearance-none rounded-md border ps-3 pe-9 py-1 text-base pointer-fine:text-sm shadow-xs transition-[color,box-shadow] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 bg-[image:var(--native-select-chevron)] bg-[length:1rem] bg-[position:right_0.75rem_center] bg-no-repeat";
+  "border-input bg-background dark:bg-input/30 [&_option]:bg-popover [&_option]:text-popover-foreground [&_optgroup]:bg-popover [&_optgroup]:text-popover-foreground text-foreground placeholder:text-muted-foreground focus-visible:border-input-focus flex h-11 sm:h-(--control-h) w-full appearance-none rounded-md border ps-3 pe-9 py-1 text-base pointer-fine:text-sm shadow-xs transition-[color,box-shadow] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 bg-[image:var(--native-select-chevron)] bg-[length:1rem] bg-[position:right_0.75rem_center] bg-no-repeat";
 
 export type NativeSelectProps = React.SelectHTMLAttributes<HTMLSelectElement>;
 

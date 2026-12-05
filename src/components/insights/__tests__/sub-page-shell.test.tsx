@@ -12,7 +12,26 @@ vi.mock("next/navigation", () => ({
 
 // The target gear asks whether this is somebody else's record; the shell
 // renders here without the session it would read that from.
-vi.mock("@/hooks/use-record-capabilities", () => ({
+// The definition sits in the (i) popover beside the title; a closed popover
+// renders no body, so this stand-in prints the body beside its trigger.
+vi.mock("@/components/ui/info-popover", () => ({
+  InfoPopover: ({
+    content,
+    triggerDataSlot,
+  }: {
+    content: React.ReactNode;
+    triggerDataSlot?: string;
+  }) => (
+    <button type="button" data-slot={triggerDataSlot}>
+      <span data-slot="info-popover-body-probe">{content}</span>
+    </button>
+  ),
+}));
+
+vi.mock("@/hooks/use-record-capabilities", async (importOriginal) => ({
+  holdsOwnerRights: (
+    await importOriginal<typeof import("@/hooks/use-record-capabilities")>()
+  ).holdsOwnerRights,
   useRecordCapabilities: () => ({ inSharedRecord: false }),
 }));
 
@@ -43,34 +62,47 @@ describe("<SubPageShell>", () => {
     expect(html).toContain("<p>child</p>");
   });
 
-  it("renders the description paragraph when supplied", () => {
+  it("puts what the page is behind the (i), never under the title", () => {
     const html = render(
-      <SubPageShell title="Weight" description="One paragraph">
+      <SubPageShell title="Weight" info="One paragraph">
         <span />
       </SubPageShell>,
     );
-    expect(html).toContain("One paragraph");
+    // `InfoPopover` is mocked here: its trigger slot stands in for the (i).
+    expect(html).toContain('data-slot="sub-page-info"');
+    expect(html).not.toMatch(/<p[^>]*>One paragraph/);
   });
 
-  it("omits the description block when undefined", () => {
+  it("renders no paragraph under the title", () => {
     const html = render(
       <SubPageShell title="Pulse">
         <span />
       </SubPageShell>,
     );
-    // The shell uses a `<p>` for the description; no `<p>` appears when
-    // neither a description nor an explainer metric is supplied.
-    expect(html).not.toMatch(/<p[^>]*class="text-muted-foreground/);
+    // The one paragraph left is the page's closing self-description note.
+    expect(html).not.toMatch(
+      /<p(?![^>]*data-slot="medical-disclaimer")[^>]*class="text-muted-foreground/,
+    );
   });
 
-  it("renders the explainer body inline beneath the heading", () => {
+  it("closes the page with one self-description note", () => {
+    const html = render(
+      <SubPageShell title="Pulse">
+        <span />
+      </SubPageShell>,
+    );
+    expect(html.split('data-slot="medical-disclaimer"')).toHaveLength(2);
+    expect(html).toContain('data-variant="notDiagnosis"');
+  });
+
+  it("puts the definition behind the (i) beside the title, not under it", () => {
     const html = render(
       <SubPageShell title="Blood pressure" explainerMetric="bloodPressure">
         <span />
       </SubPageShell>,
     );
-    // The inline caption reuses the same body string the `?` popover reads.
-    expect(html).toMatch(/data-slot="metric-explainer-inline"/);
+    expect(html).not.toMatch(/data-slot="metric-explainer-inline"/);
+    expect(html).toMatch(/data-slot="metric-explainer-trigger"/);
     expect(html).toContain(
       "Blood pressure is the force your blood exerts on the artery walls",
     );
@@ -92,19 +124,17 @@ describe("<SubPageShell>", () => {
       </SubPageShell>,
     );
     expect(html).toContain(
-      "a fasting reading under 5.6 mmol/L is normal, 5.6–6.9 is prediabetes, and 7.0 or above",
+      "a fasting reading under 5.6\u00a0mmol/L is normal, 5.6–6.9 is prediabetes, and 7.0 or above",
     );
     expect(html).not.toContain("{");
   });
 
-  it("no longer paints the round `?` explainer trigger next to the heading", () => {
+  it("paints no (i) without a definition to show", () => {
     const html = render(
-      <SubPageShell title="Blood pressure" explainerMetric="bloodPressure">
+      <SubPageShell title="Blood pressure">
         <span />
       </SubPageShell>,
     );
-    // v1.8.6 — the `?` popover affordance was dropped; only the inline
-    // definition caption remains.
     expect(html).not.toMatch(/data-slot="metric-explainer-trigger"/);
   });
 

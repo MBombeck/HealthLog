@@ -59,6 +59,7 @@ import {
   providerChainPutRequest,
   namedChainsResponse,
   namedChainsPutRequest,
+  insightsGenerateReadQuery,
   insightsGenerateReadResponse,
   insightsGeneratePostRequest,
   insightsGeneratePostResponse,
@@ -75,6 +76,11 @@ import {
 } from "./schemas";
 import { recommendationFeedbackRequestSchema } from "@/lib/validations/recommendation-feedback";
 import { isoDateTime } from "@/lib/validations/datetime";
+import {
+  readinessFreshExample,
+  readinessStaleExample,
+  sameTimeBaselineDailyTotalExample,
+} from "@/lib/openapi/examples";
 
 const insightsFeedbackRequest = recommendationFeedbackRequestSchema.meta({
   id: "InsightsFeedbackRequest",
@@ -230,7 +236,8 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Insights"],
       summary: "Read the cached advisor briefing (never generates)",
       description:
-        'The read-only advisor. It serves the cached payload and NEVER calls a provider — the surfaces that mount on page load used to POST here, which blocked first paint on the whole provider chain. When the cache is stale or missing AND a provider exists it enqueues an out-of-band warm and says so in `revalidating`; the next read reflects it. User-initiated regeneration is the POST. Four honesty signals ride the payload and are the whole point of it: `hasProvider: false` means no warm pass can ever refresh what is shown, so stop polling and offer to connect one; `generationFailed` means the last attempt failed and the text is HELD rather than fresh; `generationFailureClass` says which lever to point at; and `briefingOmittedReason: "ungrounded"` means a generation SUCCEEDED and the grounding gate withheld the briefing, which is a different state from a failure. A pure AI read: the payload is the model-written briefing and nothing else, so it requires the `briefing` AI capability and refuses with the capability envelope before the cache is read; stored briefing text is never served, and no warm is enqueued, while the capability is unavailable. Cookie or Bearer auth; the caller is always resolved as themselves, so this read cannot be delegated to a shared record.',
+        'The read-only advisor. It serves the cached payload and NEVER calls a provider — the surfaces that mount on page load used to POST here, which blocked first paint on the whole provider chain. When the cache is stale or missing AND a provider exists it enqueues an out-of-band warm and says so in `revalidating`; the next read reflects it; `?warm=0` reads without enqueueing one. User-initiated regeneration is the POST. Four honesty signals ride the payload and are the whole point of it: `hasProvider: false` means no warm pass can ever refresh what is shown, so stop polling and offer to connect one; `generationFailed` means the last attempt failed and the text is HELD rather than fresh; `generationFailureClass` says which lever to point at; and `briefingOmittedReason: "ungrounded"` means a generation SUCCEEDED and the grounding gate withheld the briefing, which is a different state from a failure. A pure AI read: the payload is the model-written briefing and nothing else, so it requires the `briefing` AI capability and refuses with the capability envelope before the cache is read; stored briefing text is never served, and no warm is enqueued, while the capability is unavailable. Cookie or Bearer auth; the caller is always resolved as themselves, so this read cannot be delegated to a shared record.',
+      requestParams: { query: insightsGenerateReadQuery },
       responses: {
         "200": {
           description:
@@ -886,6 +893,23 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
                 derivedMetricResponse,
                 "DerivedMetricResponseEnvelope",
               ),
+              examples: {
+                sameTimeBaselineDailyTotal: {
+                  summary:
+                    "SAME_TIME_BASELINE in its daily_total form: today's steps from a once-a-day source against the usual full day",
+                  value: sameTimeBaselineDailyTotalExample,
+                },
+                readinessFresh: {
+                  summary:
+                    "READINESS that describes today: every counted vital and the scored night are from the reader's today (`fresh` true)",
+                  value: readinessFreshExample,
+                },
+                readinessStale: {
+                  summary:
+                    "READINESS before the night has synced: the last blend, from `asOfDay`; shown as 'last 61 on Nov 24' with no band and no sentence",
+                  value: readinessStaleExample,
+                },
+              },
             },
           },
         },
@@ -924,7 +948,7 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Insights"],
       summary: "A score's daily history",
       description:
-        "v1.42 — the daily course of the health score, readiness or the sleep score over a trailing window, one point per local day, for the history chart on the score's page. Each point is the value the day view shows for that day: the stored health-score day, the nightly readiness blend filed on its wake day, the sleep score of the night that ended that morning. The health score's points carry `seamBreak` where the recipe changed, and the chart draws no line across it. `band` is the usual range behind the newest point. Readiness is gated on the `recovery` module and the sleep score on `sleep` (403 `module.disabled`); the health score is core. Pure reads, no AI. Delegable at MANAGE level over the whole record. Additive. Cookie or Bearer auth.",
+        "v1.42 — the daily course of a HealthLog score (health score, readiness, sleep score; stress and strain since 1.50) over a trailing window, one point per local day, for the score page's bars and its All values list. Each point is the value the day view shows for that day: the stored health-score day, the nightly readiness blend filed on its wake day, the sleep score of the night that ended that morning. The health score's points carry `seamBreak` where the recipe changed, and the chart draws no line across it. `band` is the usual range behind the newest point. Readiness, stress and strain are gated on the `recovery` module and the sleep score on `sleep` (403 `module.disabled`); the health score is core. Pure reads, no AI. Delegable at MANAGE level over the whole record. Additive. Cookie or Bearer auth.",
       requestParams: {
         query: scoreHistoryQuery,
       },

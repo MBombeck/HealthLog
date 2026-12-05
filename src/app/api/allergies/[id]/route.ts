@@ -23,8 +23,10 @@ import { apiSuccess, apiError, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import { allergyUpdateSchema } from "@/lib/validations/allergy";
+import { resolveStoredTimezone } from "@/lib/tz/resolver";
 import { toAllergyDTO } from "@/lib/records/dto";
 import type { Prisma } from "@/generated/prisma/client";
+import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -53,7 +55,7 @@ export const PATCH = apiHandler(
     const { user } = await requireRecordAuth("manage", "profile");
 
     const { id } = await params;
-    // The pre-image the audit row needs (C4). Encrypted columns stay out of
+    // The pre-image the audit row needs. Encrypted columns stay out of
     // the select: the feed names them and never quotes them.
     const existing = await prisma.allergy.findUnique({
       where: { id },
@@ -77,10 +79,14 @@ export const PATCH = apiHandler(
       return apiError("Allergy not found", 404);
     }
 
-    const parsed = await parseJsonBody(request, allergyUpdateSchema, {
-      maxBytes: 16 * 1024,
-      errorCode: "allergy.invalid",
-    });
+    const parsed = await parseJsonBody(
+      request,
+      allergyUpdateSchema(await resolveStoredTimezone(user.timezone)),
+      {
+        maxBytes: 16 * 1024,
+        errorCode: "allergy.invalid",
+      },
+    );
     if (!parsed.ok) return parsed.error;
     const entry = parsed.data;
 
@@ -92,7 +98,7 @@ export const PATCH = apiHandler(
     if (entry.severity !== undefined) data.severity = entry.severity;
     if (entry.status !== undefined) data.status = entry.status;
     if (entry.onsetAt !== undefined) {
-      data.onsetAt = entry.onsetAt ? new Date(entry.onsetAt) : null;
+      data.onsetAt = entry.onsetAt ?? null;
     }
     if (entry.reaction !== undefined) {
       data.reactionEncrypted = entry.reaction
@@ -142,6 +148,7 @@ export const PATCH = apiHandler(
       action: { name: "allergy.update", entity_type: "allergy", entity_id: id },
     });
 
+    await enqueueWalletRefresh(user.id);
     return apiSuccess(toAllergyDTO(updated));
   },
 );
@@ -153,7 +160,7 @@ export const DELETE = apiHandler(
     const { user } = await requireRecordAuth("manage", "profile");
 
     const { id } = await params;
-    // Widened for the audit row (C3): what was destroyed, in plaintext columns
+    // Widened for the audit row: what was destroyed, in plaintext columns
     // only. `reactionEncrypted` and `notesEncrypted` are deliberately absent —
     // lifting a decrypted reaction into the audit table would give it a second
     // retention story and no rotation.
@@ -208,6 +215,7 @@ export const DELETE = apiHandler(
       action: { name: "allergy.delete", entity_type: "allergy", entity_id: id },
     });
 
+    await enqueueWalletRefresh(user.id);
     return apiSuccess({ deleted: true });
   },
 );

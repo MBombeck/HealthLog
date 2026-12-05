@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Coffee, KeyRound, Leaf, Wine } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Hint } from "@/components/ui/hint";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 import { HydrationCard } from "@/components/insights/nutrients/hydration-card";
@@ -13,6 +15,10 @@ import { EnergyMacrosCard } from "@/components/insights/nutrients/energy-macros-
 import { EnergyBalanceCard } from "@/components/insights/nutrients/energy-balance-card";
 import { SingleNutrientCard } from "@/components/insights/nutrients/single-nutrient-card";
 import { MicronutrientsCard } from "@/components/insights/nutrients/micronutrients-card";
+import {
+  MealsSection,
+  useRecentMeals,
+} from "@/components/insights/nutrients/meals-section";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslations, useFormatters } from "@/lib/i18n/context";
 import { apiGet } from "@/lib/api/api-fetch";
@@ -96,11 +102,14 @@ export default function InsightsNutrientsPage() {
     enabled: nutrientsEnabled,
   });
 
+  // Meals count as data: an Android sync sends meals without day totals.
+  const meals = useRecentMeals(nutrientsEnabled);
+
   if (overview.isError) {
     return (
       <SubPageShell
         title={t("nutrients.page.title")}
-        description={t("nutrients.page.description")}
+        info={t("nutrients.page.description")}
       >
         <QueryErrorCard
           error={overview.error}
@@ -111,40 +120,41 @@ export default function InsightsNutrientsPage() {
     );
   }
 
-  const hasAnyData = (overview.data?.nutrients.length ?? 0) > 0;
-  if (!overview.isLoading && !hasAnyData) {
+  const hasAnyData =
+    (overview.data?.nutrients.length ?? 0) > 0 ||
+    (meals.data?.meals.length ?? 0) > 0;
+  if (!overview.isLoading && !meals.isLoading && !hasAnyData) {
     const lastAttempt = overview.data?.lastAttempt ?? null;
     return (
       <SubPageShell
         title={t("nutrients.page.title")}
-        description={t("nutrients.page.description")}
+        info={t("nutrients.page.description")}
       >
         {lastAttempt ? (
-          <EmptyState
-            icon={<Leaf className="size-6" />}
-            title={t("nutrients.page.lastAttemptTitle")}
-            description={
-              <>
-                {t(lastAttemptReasonKey(lastAttempt.topReason))}
-                <span className="mt-1 block text-xs">
-                  {t("nutrients.page.lastAttemptAt", {
-                    date: fmt.dateTime(lastAttempt.at),
-                  })}
-                </span>
-              </>
-            }
-          />
+          <>
+            <EmptyState
+              icon={<Leaf className="size-6" />}
+              title={t("nutrients.page.lastAttemptTitle")}
+            />
+            {/* Why the last import left nothing, and when: the one clue a
+                person has for fixing the food tracker's setup. */}
+            <Hint reason="operation" data-slot="nutrients-last-attempt">
+              {t(lastAttemptReasonKey(lastAttempt.topReason))}{" "}
+              {t("nutrients.page.lastAttemptAt", {
+                date: fmt.dateTime(lastAttempt.at),
+              })}
+            </Hint>
+          </>
         ) : (
           <EmptyState
             icon={<Leaf className="size-6" />}
             title={t("nutrients.page.emptyTitle")}
-            description={t("nutrients.page.emptyDescription")}
             action={
               // A food tracker posts its day totals with a measurement token;
               // the empty page names that route, so it opens it too.
               <Button asChild>
                 <Link
-                  href="/settings/api#measurements-token"
+                  href="/settings/api?new-token=1"
                   data-slot="nutrients-empty-token-link"
                 >
                   <KeyRound aria-hidden="true" />
@@ -165,7 +175,7 @@ export default function InsightsNutrientsPage() {
   return (
     <SubPageShell
       title={t("nutrients.page.title")}
-      description={t("nutrients.page.description")}
+      info={t("nutrients.page.description")}
     >
       <HydrationCard />
       {overview.isLoading ? null : (
@@ -185,6 +195,11 @@ export default function InsightsNutrientsPage() {
             loadErrorKey="nutrients.alcohol.loadError"
           />
           <MicronutrientsCard />
+          {/* The meals behind the totals (#1116); drawn only when the
+              record holds some in the last week. */}
+          <Suspense fallback={null}>
+            <MealsSection timeZone={user?.timezone ?? "UTC"} />
+          </Suspense>
         </>
       )}
     </SubPageShell>

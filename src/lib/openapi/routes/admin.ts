@@ -47,6 +47,18 @@ const adminDiagnosticDevice = z
       .describe(
         "v1.49.0 — when the device last reported which sealed pushes it opened (`GET /api/sync/state`).",
       ),
+    liveActivityStart: z
+      .enum([
+        "ready",
+        "switch_off",
+        "not_bound",
+        "no_consent",
+        "no_start_token",
+      ])
+      .nullable()
+      .describe(
+        "v1.50.0 — whether the server can start a medication Live Activity on this device over the relay. Null when the question does not arise: no medication of the account has Live Activity on, or the device is no iPhone. Otherwise the first thing in the way, by the same rule the start follows: `switch_off` (the operator's `PUSH_RELAY_LIVE_ACTIVITY` is off), `not_bound` (the relay does not reach the device: this server is not registered with it, or the device is not bound with its relay consent and binding key), `no_consent` (the device has not given its Live Activity consent), `no_start_token` (no push-to-start token the relay still takes); `ready` when none is.",
+      ),
   })
   .meta({
     id: "AdminDiagnosticDevice",

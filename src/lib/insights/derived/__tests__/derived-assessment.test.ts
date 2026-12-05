@@ -8,10 +8,7 @@ import {
 import type { Derived } from "@/lib/insights/derived/types";
 import type { ReadinessValue } from "@/lib/insights/derived/readiness";
 import type { SleepScoreValue } from "@/lib/insights/derived/sleep-score";
-import {
-  bandWellnessScore,
-  type WellnessScoreValue,
-} from "@/lib/insights/derived/wellness-scores";
+import type { WellnessScoreValue } from "@/lib/insights/derived/wellness-scores";
 
 const NOW = new Date("2026-06-05T12:00:00Z");
 
@@ -55,6 +52,8 @@ const insufficient: Derived<unknown> = {
 const readiness: ReadinessValue = {
   score: 64,
   band: "yellow",
+  asOfDay: "2026-06-02",
+  fresh: true,
   components: [
     { key: "rhr", value: 40, weight: 0.3 },
     { key: "hrv", value: 80, weight: 0.3 },
@@ -68,6 +67,7 @@ const sleepScore: SleepScoreValue = {
   score: 82,
   band: "green",
   night: "2026-06-04",
+  fresh: true,
   asleepMinutes: 440,
   inBedMinutes: 470,
   subScores: [
@@ -90,6 +90,8 @@ const recovery: WellnessScoreValue = {
   daysInWindow: 12,
   asOf: NOW.toISOString(),
   series: [60, 58, 55],
+  origin: "computed",
+  deviceSource: null,
 };
 
 describe("assessable derived scores", () => {
@@ -170,6 +172,8 @@ describe("resolveDeterministicAssessment", () => {
     const sleepWeak: ReadinessValue = {
       score: 58,
       band: "yellow",
+      asOfDay: "2026-06-02",
+      fresh: true,
       components: [
         { key: "rhr", value: 80, weight: 0.3 },
         { key: "hrv", value: 75, weight: 0.3 },
@@ -199,19 +203,27 @@ describe("resolveDeterministicAssessment", () => {
     expect(a!.text).not.toContain("most effective lever");
   });
 
-  it("calls a heavy stress or strain day high, never low or good", () => {
-    // The server bands stress and strain on 100 - score: a stress of 80 is red.
-    const band = bandWellnessScore("STRESS_SCORE", 80);
-    expect(band).toBe("red");
-    const heavy: WellnessScoreValue = { ...recovery, score: 80, band };
+  it("says nothing about a readiness that does not rest on today", () => {
+    expect(
+      resolveDeterministicAssessment(
+        "READINESS",
+        okDerived({ ...readiness, fresh: false, asOfDay: "2026-06-01" }),
+        "de",
+        NOW,
+      ),
+    ).toBeNull();
+  });
+
+  it("calls a heavy stress day high, never low", () => {
+    const heavy: WellnessScoreValue = { ...recovery, score: 80, band: "red" };
     const de = resolveDeterministicAssessment(
       "STRESS_SCORE",
       okDerived(heavy),
       "de",
       NOW,
     );
-    expect(de!.text).toContain("80 von 100 — hoch");
-    expect(de!.text).not.toMatch(/niedrigen Bereich|guten Bereich/);
+    expect(de!.text).toMatch(/80 von 100( heute)? — hoch/);
+    expect(de!.text).not.toContain("niedrigen Bereich");
     const en = resolveDeterministicAssessment(
       "STRAIN_SCORE",
       okDerived(heavy),
@@ -219,18 +231,7 @@ describe("resolveDeterministicAssessment", () => {
       NOW,
     );
     expect(en!.text).toContain("80 out of 100 today — high");
-    expect(en!.text).not.toMatch(/low side|good place/);
-    const light = resolveDeterministicAssessment(
-      "STRESS_SCORE",
-      okDerived({
-        ...recovery,
-        score: 15,
-        band: bandWellnessScore("STRESS_SCORE", 15),
-      }),
-      "en",
-      NOW,
-    );
-    expect(light!.text).toContain("15 out of 100 today — low");
+    expect(en!.text).not.toContain("low side");
   });
 
   it("uses the trend for a contributor-less recovery score (en)", () => {

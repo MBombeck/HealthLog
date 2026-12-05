@@ -194,7 +194,7 @@
             6.17,
             6.67,
             6.67,
-            7.17,
+            6.58,
             6.25,
             5.92
           ],
@@ -355,7 +355,7 @@
         },
         "averagePerNight": {
           "state": "ready",
-          "averageMinutes": 388,
+          "averageMinutes": 386,
           "nightsCounted": 21,
           "nightsUntilReady": 0
         }
