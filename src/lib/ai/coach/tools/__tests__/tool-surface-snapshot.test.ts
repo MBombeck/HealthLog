@@ -29,7 +29,7 @@ vi.mock("@/lib/logging/context", () => ({
     annotations.push({
       action: event.action?.name ?? "",
       tool: event.meta?.tool,
-      reason: event.meta?.reason,
+      reason: event.meta?.reason ?? event.meta?.errorClass,
     });
   },
 }));
