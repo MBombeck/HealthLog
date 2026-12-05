@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Security
+
+- The minimatch package in the 11.x line moves to 11.0.10 (GHSA-3924-r96c-gp9w). Its copies belong to tools used during development (the linter, mutation testing, the component generator) and are not part of the published image, so no install was exposed; the update keeps the dependency scan clean.
+
 ## [1.50.0] - 2026-12-05
 
 ### Added
@@ -243,7 +247,6 @@
 - The DOMPurify package moves past 3.4.17, which closes a sanitiser bypass under `SAFE_FOR_TEMPLATES` (GHSA-qm7q-q8h9-jg8q). It arrives only through the PDF library's HTML rendering, which the doctor report does not use, so no install was exposed; the update keeps the dependency audit clean.
 - The node-forge package moves to 1.4.4, which closes a flaw where a multi-prime RSA private key is read as a two-prime key and its signatures leak a factor of the modulus (GHSA-w73w-hhm4-q25p). It arrives only through the APNs library, which signs requests with a token key and never reaches the certificate code, so no install was exposed.
 - The ws package in the 7.x line moves to 7.5.14 (CVE-2026-140009). That copy belongs to the bundle-size report used during development and is not part of the published image, so no install was exposed; the update keeps the dependency scan clean.
-- The minimatch package in the 11.x line moves to 11.0.10 (GHSA-3924-r96c-gp9w). Its copies belong to tools used during development (the linter, mutation testing, the component generator) and are not part of the published image, so no install was exposed; the update keeps the dependency scan clean.
 
 ### Updating
 
