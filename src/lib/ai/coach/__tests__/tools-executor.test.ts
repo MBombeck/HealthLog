@@ -109,6 +109,7 @@ vi.mock("@/lib/logging/signal", async (importActual) => ({
 }));
 
 import { executeCoachTool } from "@/lib/ai/coach/tools/executor";
+import { createResultRefAllocator } from "@/lib/ai/coach/results/refs";
 
 function snapshot(
   sections: Record<string, unknown>,
@@ -277,7 +278,7 @@ describe("executeCoachTool", () => {
         conversationId: "c1",
         locale: "en",
         priorResults: [],
-        refs: {} as never,
+        refs: createResultRefAllocator(),
       },
     });
     expect(emitOutcome).toHaveBeenCalledTimes(1);
