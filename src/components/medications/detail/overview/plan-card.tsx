@@ -3,6 +3,11 @@
 /**
  * The overview's plan, one list: period, reminder, supply, the person's note and the leaflet, with "Edit"
  * opening the wizard. How it is taken is the header's line, not a row here.
+ *
+ * A medication mirrored from Apple Health arrives without its schedule,
+ * because HealthKit does not share it with other apps. Its plan card opens
+ * with one row that says so and adds the schedule, since without one there is
+ * no adherence to measure (#1865).
  */
 
 import { effectiveGraceMinutes } from "@/lib/medications/scheduling/grace";
@@ -88,6 +93,16 @@ export function PlanCard({
             })
           : t("medications.detail.uebersicht.reminderOff");
 
+  // A scheduled medication from Apple Health that has no schedule here.
+  const addSchedule =
+    onEdit &&
+    medication.externalSource === "APPLE_HEALTH" &&
+    !asNeeded &&
+    !medication.oneShot &&
+    medication.schedules.length === 0
+      ? onEdit
+      : undefined;
+
   const rows: { key: string; label: string; value: string }[] = [
     ...(period
       ? [
@@ -156,6 +171,15 @@ export function PlanCard({
       </CardHeader>
       <CardContent>
         <ul className="divide-border/60 divide-y">
+          {addSchedule ? (
+            <ListItem
+              className={PLAN_ROW}
+              data-slot="medication-overview-plan-add-schedule"
+              title={t("medications.detail.overview.plan.addSchedule")}
+              meta={t("medications.detail.overview.plan.appleHealthNoSchedule")}
+              onSelect={addSchedule}
+            />
+          ) : null}
           {rows.map((row) => (
             <ListItem
               key={row.key}

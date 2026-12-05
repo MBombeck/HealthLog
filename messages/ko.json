@@ -2168,7 +2168,8 @@
       "cadence": {
         "oneShotOn": "{date}에 1회 복용해요.",
         "oneShotPending": "1회 복용 예정이에요.",
-        "asNeeded": "필요시 복용: 정해진 일정 없어요."
+        "asNeeded": "필요시 복용: 정해진 일정 없어요.",
+        "noSchedule": "설정된 일정이 없습니다."
       },
       "intake": {
         "title": "복용 기록",
@@ -2545,7 +2546,9 @@
           "since": "{date}부터",
           "range": "{start}~{end}",
           "autoRecorded": "자동 기록",
-          "reminderOn": "켜짐, {minutes, plural, other {#분}}"
+          "reminderOn": "켜짐, {minutes, plural, other {#분}}",
+          "addSchedule": "일정 추가",
+          "appleHealthNoSchedule": "Apple Health는 일정을 공유하지 않습니다"
         }
       }
     },
