@@ -9,7 +9,7 @@
  *
  * Auth: cookie session OR Bearer (`requireAuth`). `userId` is always narrowed
  * from the auth context; there is no `userId` body field. Rate-limited.
- * This is the OWNER lifecycle only — the public resolver / view (C3/C5) is a
+ * This is the OWNER lifecycle only — the public resolver / view is a
  * separate surface.
  */
 import { randomBytes } from "node:crypto";
@@ -45,7 +45,7 @@ import type { Prisma } from "@/generated/prisma/client";
 /**
  * The row selection every owner-facing projection reads. `_count.documents`
  * surfaces the size of the frozen document set without ever loading the ids
- * (let alone the blobs) — the metadata-only discipline (P3-D5).
+ * (let alone the blobs) — the metadata-only discipline.
  */
 const shareLinkSummarySelect = {
   id: true,
@@ -120,7 +120,10 @@ export const POST = apiHandler(async (request: NextRequest) => {
   // a live session. The shipped app creates links on its token without an
   // elevation, and reads any 401 here as a dead session, so the Bearer arm
   // stays on the token until the app sends one (see the iOS note).
-  const { user } = await requireRecentProof({ bearer: "token" });
+  const { user } = await requireRecentProof({
+    bearer: "token",
+    record: "owner",
+  });
   annotate({ action: { name: "share-link.create" } });
 
   const rl = await checkRateLimit(`share-link:${user.id}`, 20, 60 * 60 * 1000);
@@ -185,7 +188,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
   // could repeat one, which the unique membership index would otherwise
   // reject) and then validated as the caller's OWN live documents. A single
   // foreign / deleted / unknown id seals the whole create as 422 — no share is
-  // ever minted with a document the caller does not own (B5). The rows are
+  // ever minted with a document the caller does not own. The rows are
   // created in the SAME transaction as the link (nested create), so the
   // membership is frozen write-once atomically with the scope columns.
   const documentIds = Array.from(new Set(input.documentIds ?? []));

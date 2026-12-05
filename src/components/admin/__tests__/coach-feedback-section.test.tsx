@@ -54,7 +54,7 @@ describe("CoachFeedbackSection", () => {
     });
     const html = render();
     expect(html).toContain("No Coach feedback yet");
-    expect(html).toContain("Coach Feedback");
+    expect(html).toContain("Coach feedback");
   });
 
   it("renders one row per bucket with helpful-rate tint", () => {
@@ -109,7 +109,7 @@ describe("CoachFeedbackSection", () => {
     expect(html).toContain('role="alert"');
   });
 
-  // v1.4.25 W8 regression — the maintainer reported a layout shift on
+  // v1.4.25 regression — the maintainer reported a layout shift on
   // /admin/coach-feedback. Root cause was the title only rendering in the
   // empty + data branches, so the section grew taller (loading → data)
   // and snapped down. Lock the heading + outer-card structure across
@@ -133,7 +133,7 @@ describe("CoachFeedbackSection", () => {
       const html = render();
       // Sparkles icon + h2 title rendered in every state ⇒ constant
       // header height ⇒ no layout shift when the query resolves.
-      expect(html).toContain("Coach Feedback");
+      expect(html).toContain("Coach feedback");
       expect(html).toContain("bg-card");
       expect(html).toContain("rounded-xl");
     }

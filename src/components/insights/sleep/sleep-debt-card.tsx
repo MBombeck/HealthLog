@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { InfoPopover } from "@/components/ui/info-popover";
 import { TileHeader } from "@/components/insights/tile-header";
 import { LearningGate } from "@/components/ui/learning-gate";
+import { MEASUREMENT_SOURCE_SETTINGS_LABEL_KEYS } from "@/lib/i18n/source-labels";
 import type { SleepDebtDto } from "./use-sleep-rhythm";
 
 /** Whole hours + minutes from a minute total, for the headline figure. */
@@ -29,6 +30,10 @@ function hoursMinutes(totalMinutes: number): {
  * `partial`
  * state ("still learning — N more nights") and never asserts a total off thin
  * data. Mobile-first: a single readable figure + one line of grounded context.
+ *
+ * When the user's `sleepDebt` source ladder selects a device's own debt
+ * (`debt.source` is the device), the figure is the device's and the context
+ * line names it; the card is otherwise the same.
  */
 export function SleepDebtCard({ debt }: { debt: SleepDebtDto }) {
   const { t } = useTranslations();
@@ -91,13 +96,18 @@ export function SleepDebtCard({ debt }: { debt: SleepDebtDto }) {
               : t("insights.sleep.debt.value", { hours, minutes })}
           </p>
           <p className="text-muted-foreground text-xs">
-            {isClear
-              ? t("insights.sleep.debt.clearCaption", {
-                  nights: debt.windowNights,
-                })
-              : t("insights.sleep.debt.caption", {
-                  nights: debt.windowNights,
-                })}
+            {/* A device's own debt is one record's figure, not a balance
+                over a window of nights: the line names the device, where the
+                computed balance names its window. */}
+            {debt.source !== "COMPUTED"
+              ? t(MEASUREMENT_SOURCE_SETTINGS_LABEL_KEYS[debt.source])
+              : isClear
+                ? t("insights.sleep.debt.clearCaption", {
+                    nights: debt.windowNights,
+                  })
+                : t("insights.sleep.debt.caption", {
+                    nights: debt.windowNights,
+                  })}
           </p>
         </div>
       </CardContent>

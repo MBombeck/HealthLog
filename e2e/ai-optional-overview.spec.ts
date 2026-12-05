@@ -68,14 +68,21 @@ function watchNetwork(page: Page): {
   return { aiRequests, refused };
 }
 
+/**
+ * Starts J3 from the hint open. Its dismissal lives on the account, not in
+ * this browser, so a cleared local storage would leave a dismissal from an
+ * earlier attempt (a retry, a repeat) in place.
+ */
 async function clearHintDismissal(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    for (const key of Object.keys(window.localStorage)) {
-      if (key.startsWith("healthlog.ai-setup-hint.")) {
-        window.localStorage.removeItem(key);
-      }
-    }
+  const status = await page.evaluate(async () => {
+    const res = await fetch("/api/auth/me/dismissed-hints", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ restore: ["ai-setup"] }),
+    });
+    return res.status;
   });
+  expect(status).toBe(200);
 }
 
 test.describe("J1: AI switched off by the operator", () => {
@@ -94,9 +101,9 @@ test.describe("J1: AI switched off by the operator", () => {
     const network = watchNetwork(page);
 
     await page.goto("/insights");
-    await expect(page.locator('[data-slot="insights-hero-strip"]')).toBeVisible(
-      { timeout: 20_000 },
-    );
+    await expect(
+      page.locator('[data-slot="insights-overview-title"]'),
+    ).toBeAttached({ timeout: 20_000 });
     // Let every section's reads land before judging what painted.
     await page.waitForLoadState("networkidle");
     await mountWholeOverview(page);
@@ -167,13 +174,21 @@ test.describe("J3: no AI provider", () => {
     await page.goto("/settings/ai");
     const hint = page.locator('[data-slot="ai-setup-hint"]');
     await expect(hint).toHaveCount(1, { timeout: 20_000 });
+    // The hint hides at once; "remembered" means the account write landed,
+    // so wait for it before the full navigation below reads the account.
+    const saved = page.waitForResponse(
+      (res) =>
+        res.url().endsWith("/api/auth/me/dismissed-hints") &&
+        res.request().method() === "PATCH",
+    );
     await page.locator('[data-slot="ai-setup-hint-dismiss"]').click();
     await expect(hint).toHaveCount(0);
+    expect((await saved).ok()).toBe(true);
 
     await page.goto("/insights");
-    await expect(page.locator('[data-slot="insights-hero-strip"]')).toBeVisible(
-      { timeout: 20_000 },
-    );
+    await expect(
+      page.locator('[data-slot="insights-overview-title"]'),
+    ).toBeAttached({ timeout: 20_000 });
     await page.waitForLoadState("networkidle");
     await mountWholeOverview(page);
     await expect(page.locator('[data-slot="ai-setup-hint"]')).toHaveCount(0);

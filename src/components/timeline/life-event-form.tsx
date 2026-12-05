@@ -12,12 +12,15 @@
  */
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Loader2, Lock, Plus, Trash2, X } from "lucide-react";
+import { Loader2, Lock, Plus, Trash2, X } from "lucide-react";
 
 import { FieldError } from "@/components/forms/field-error";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
+import { ActionMenu } from "@/components/ui/action-menu";
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
-import { ConfirmButton } from "@/components/ui/confirm-button";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { DateField } from "@/components/ui/date-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -153,6 +156,7 @@ function PrecisionDate({
     return (
       <DateField
         id={id}
+        range="past-long"
         value={value}
         onChange={onChange}
         aria-invalid={invalid || undefined}
@@ -232,6 +236,7 @@ export function LifeEventForm({
   }, [dirty, onDirtyChange]);
   const [errors, setErrors] = useState<LifeEventDraftErrors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const { create, update, remove } = useLifeEventMutations();
   const saving = create.isPending || update.isPending || remove.isPending;
 
@@ -278,30 +283,22 @@ export function LifeEventForm({
   }
 
   const footer = (
-    <div className="flex w-full flex-wrap items-center justify-end gap-2">
+    <ActionPair>
       {event && (
-        <ConfirmButton
-          label={t("lifeEvents.delete")}
-          title={t("lifeEvents.deleteConfirm.title")}
-          body={t("lifeEvents.deleteConfirm.body")}
-          confirmLabel={t("lifeEvents.delete")}
-          onConfirm={() => void destroy()}
-          pending={remove.isPending}
-          disabled={saving}
-          size="sm"
-          variant="destructive"
-          className="mr-auto min-h-11 sm:min-h-9"
-          icon={<Trash2 className="size-4" aria-hidden="true" />}
-          slot="life-event-delete"
-          destructive
-        />
+        <ActionMenu disabled={saving || remove.isPending}>
+          <DropdownMenuItem
+            data-slot="life-event-delete"
+            onClick={() => setConfirmDelete(true)}
+          >
+            <Trash2 className="mr-2 size-4" aria-hidden="true" />
+            {t("lifeEvents.delete")}
+          </DropdownMenuItem>
+        </ActionMenu>
       )}
       {onCancel && (
         <Button
           type="button"
           variant="outline"
-          size="sm"
-          className="min-h-11 sm:min-h-9"
           onClick={onCancel}
           disabled={saving}
         >
@@ -311,8 +308,6 @@ export function LifeEventForm({
       <Button
         type="submit"
         form={ids.form}
-        size="sm"
-        className="min-h-11 sm:min-h-9"
         disabled={saving}
         data-slot="life-event-save"
       >
@@ -321,14 +316,10 @@ export function LifeEventForm({
             className="size-4 animate-spin motion-reduce:animate-none"
             aria-hidden="true"
           />
-        ) : event ? (
-          <Check className="size-4" aria-hidden="true" />
-        ) : (
-          <Plus className="size-4" aria-hidden="true" />
-        )}
+        ) : null}
         {t("lifeEvents.save")}
       </Button>
-    </div>
+    </ActionPair>
   );
 
   return (
@@ -340,9 +331,7 @@ export function LifeEventForm({
       data-slot="life-event-form"
     >
       <div className="space-y-2">
-        <Label htmlFor={ids.title} noColon>
-          {t("lifeEvents.fields.title")}
-        </Label>
+        <Label htmlFor={ids.title}>{t("lifeEvents.fields.title")}</Label>
         <Input
           id={ids.title}
           value={draft.title}
@@ -357,7 +346,7 @@ export function LifeEventForm({
       </div>
 
       <div className="space-y-2">
-        <Label id={ids.category} noColon asChild>
+        <Label id={ids.category} asChild>
           <span>{t("lifeEvents.fields.category")}</span>
         </Label>
         <CategoryChips
@@ -374,9 +363,7 @@ export function LifeEventForm({
 
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
         <div className="space-y-2">
-          <Label htmlFor={ids.start} noColon>
-            {t("lifeEvents.fields.when")}
-          </Label>
+          <Label htmlFor={ids.start}>{t("lifeEvents.fields.when")}</Label>
           <PrecisionDate
             id={ids.start}
             value={draft.start}
@@ -389,7 +376,7 @@ export function LifeEventForm({
           <FieldError id={`${ids.start}-error`} message={fieldError("start")} />
         </div>
         <div className="space-y-2">
-          <Label id={`${ids.start}-precision`} noColon asChild>
+          <Label id={`${ids.start}-precision`} asChild>
             <span>{t("lifeEvents.fields.precision")}</span>
           </Label>
           <Segmented
@@ -422,9 +409,7 @@ export function LifeEventForm({
       ) : (
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <Label htmlFor={ids.end} noColon>
-              {t("lifeEvents.fields.endDate")}
-            </Label>
+            <Label htmlFor={ids.end}>{t("lifeEvents.fields.endDate")}</Label>
             <Button
               type="button"
               variant="ghost"
@@ -451,7 +436,7 @@ export function LifeEventForm({
       )}
 
       <div className="space-y-2">
-        <Label htmlFor={ids.note} noColon className="gap-1">
+        <Label htmlFor={ids.note} className="gap-1">
           {t("lifeEvents.fields.note")}{" "}
           <span className="text-muted-foreground font-normal">
             {t("lifeEvents.fields.optionalTag")}
@@ -488,6 +473,17 @@ export function LifeEventForm({
       )}
 
       {footerSlot ? createPortal(footer, footerSlot) : footer}
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title={t("lifeEvents.deleteConfirm.title")}
+        body={t("lifeEvents.deleteConfirm.body")}
+        confirmLabel={t("lifeEvents.delete")}
+        onConfirm={() => void destroy()}
+        pending={remove.isPending}
+        slot="life-event-delete"
+        destructive
+      />
     </form>
   );
 }

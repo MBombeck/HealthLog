@@ -226,15 +226,15 @@ test.describe("vaccinations", () => {
     expect(minted!.nextDueAt).toBeTruthy();
     const dueBefore = new Date(minted!.nextDueAt!).getTime();
 
-    // It presents on /care like every other Vorsorge reminder — the file-a
-    // -visit affordance only paints on a rendered reminder card, so it standing
-    // in for "a reminder card is here" is a stable per-card slot.
+    // It presents on /care like every other Vorsorge reminder — the postpone
+    // button only paints on a rendered reminder card, so it standing in for
+    // "a reminder card is here" is a stable per-card slot.
     await page.goto("/care");
     await expect(
-      page.locator('[data-slot="vorsorge-file-visit"]').first(),
+      page.locator('[data-slot="vorsorge-postpone"]').first(),
     ).toBeVisible({ timeout: 15_000 });
 
-    // Log the next dose today. The Phase 1 satisfy matcher re-anchors the
+    // Log the next dose today. The satisfy matcher re-anchors the
     // minted reminder on this dose during the create, so its due date moves
     // forward off the years-old anchor.
     // Tetanus now has a planned booster, so the save raises no second offer
@@ -291,9 +291,9 @@ test.describe("vaccinations", () => {
     // itself instead of bouncing. The hero never paints.
     await page.goto("/vaccinations");
     await expect(page).toHaveURL(/\/vaccinations$/, { timeout: 15_000 });
-    await expect(
-      page.locator('[data-slot="module-off-open-settings"]'),
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[data-slot="module-off-turn-on"]')).toBeVisible({
+      timeout: 15_000,
+    });
     await expect(
       page.locator('[data-tour-id="vaccinations-hero"]'),
     ).toHaveCount(0);

@@ -1,5 +1,5 @@
 /**
- * Guard: the resource-server audience binding (H1). An MCP-audience token
+ * Guard: the resource-server audience binding. An MCP-audience token
  * (`health:read`, or `health:read health:write`) is bound to the `/mcp`
  * surface and refused on every REST write — a `health:write` MCP token can
  * never become a general REST write credential. A wildcard or any broader /

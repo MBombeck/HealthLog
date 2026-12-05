@@ -1,8 +1,15 @@
 /**
- * The colour each measurement type carries in the list (a `--chart-N` wash
- * and text), and that its value line carries on the timeline. Class strings
- * over the theme tokens, so both themes retune them; no icon imports here,
- * so a colour-only consumer stays light.
+ * The colour of each measurement type: one family token (`--chart-N`) per
+ * type, the same on every surface. The list reads the class string (a wash
+ * and text), a chart reads the token through {@link measurementSeriesColor}
+ * or {@link seriesColorsFor}; nothing else assigns a measurement a colour.
+ *
+ * The five families: mass (`--chart-1`, the ink), activity and gait
+ * (`--chart-2`), circulation and metabolism (`--chart-3`), fat, temperature
+ * and sleep duration (`--chart-4`), pulse and breathing (`--chart-5`).
+ *
+ * Class strings over the theme tokens, so both themes retune them; no icon
+ * imports here, so a colour-only consumer stays light.
  */
 export const MEASUREMENT_TYPE_COLORS: Record<string, string> = {
   WEIGHT: "bg-chart-1/10 text-chart-1 dark:bg-chart-1/20",
@@ -10,7 +17,7 @@ export const MEASUREMENT_TYPE_COLORS: Record<string, string> = {
   BLOOD_PRESSURE_DIA: "bg-chart-3/10 text-chart-3 dark:bg-chart-3/20",
   PULSE: "bg-chart-5/10 text-chart-5 dark:bg-chart-5/20",
   BODY_FAT: "bg-chart-4/10 text-chart-4 dark:bg-chart-4/20",
-  SLEEP_DURATION: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
+  SLEEP_DURATION: "bg-chart-4/10 text-chart-4 dark:bg-chart-4/20",
   ACTIVITY_STEPS: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
   BLOOD_GLUCOSE: "bg-chart-3/10 text-chart-3 dark:bg-chart-3/20",
   BLOOD_KETONES: "bg-chart-3/10 text-chart-3 dark:bg-chart-3/20",
@@ -26,7 +33,7 @@ export const MEASUREMENT_TYPE_COLORS: Record<string, string> = {
   WALKING_RUNNING_DISTANCE: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
   VO2_MAX: "bg-chart-1/10 text-chart-1 dark:bg-chart-1/20",
   BODY_TEMPERATURE: "bg-chart-4/10 text-chart-4 dark:bg-chart-4/20",
-  // ── v1.4.25 W5d Withings full coverage ──
+  // ── v1.4.25 Withings full coverage ──
   // chart-1 (mass), chart-3 (cardio), chart-4 (fat/temp), chart-5
   // (pulse-derived) — extend the existing color-family conventions.
   FAT_FREE_MASS: "bg-chart-1/10 text-chart-1 dark:bg-chart-1/20",
@@ -36,7 +43,7 @@ export const MEASUREMENT_TYPE_COLORS: Record<string, string> = {
   PULSE_WAVE_VELOCITY: "bg-chart-5/10 text-chart-5 dark:bg-chart-5/20",
   VASCULAR_AGE: "bg-chart-3/10 text-chart-3 dark:bg-chart-3/20",
   VISCERAL_FAT: "bg-chart-4/10 text-chart-4 dark:bg-chart-4/20",
-  // ── v1.4.25 W8d Apple Health server-prep ──
+  // ── v1.4.25 Apple Health server-prep ──
   // chart-5 (pulse / sound family) carries audio exposure; chart-2
   // (activity / daylight family) carries time-in-daylight so the
   // existing palette conventions hold.
@@ -124,6 +131,7 @@ export const MEASUREMENT_TYPE_COLORS: Record<string, string> = {
   SLEEP_EFFICIENCY: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
   SLEEP_CONSISTENCY: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
   SLEEP_NEED: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
+  SLEEP_DEBT: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
   ENERGY_EXPENDITURE_KJ: "bg-chart-4/10 text-chart-4 dark:bg-chart-4/20",
   // ── v1.12.8 — WHOOP cycle + sleep coverage completion ──
   // chart-3 (cardio family) for the daily-aggregate heart-rate pair;
@@ -176,3 +184,32 @@ export const MEASUREMENT_TYPE_COLORS: Record<string, string> = {
   TRAINING_READINESS: "bg-chart-1/10 text-chart-1 dark:bg-chart-1/20",
   ACUTE_TRAINING_LOAD: "bg-chart-1/10 text-chart-1 dark:bg-chart-1/20",
 };
+
+/** The series ink: a type without a family, and a repeated family's second line. */
+const INK = "var(--chart-1)";
+const META = "var(--muted-foreground)";
+
+/** The type's family token as a chart reads it, e.g. `var(--chart-3)`. */
+export function measurementSeriesColor(type: string): string {
+  const match = /\btext-chart-([1-5])\b/.exec(
+    MEASUREMENT_TYPE_COLORS[type] ?? "",
+  );
+  return match ? `var(--chart-${match[1]})` : INK;
+}
+
+/**
+ * The colours of one chart's series, in order. Each series takes its
+ * family's token. Where a family repeats in the same chart (systolic and
+ * diastolic), the first keeps it and the later ones take the ink, then the
+ * meta grey, so two lines never share a colour and no second hue is
+ * invented for one family.
+ */
+export function seriesColorsFor(types: readonly string[]): string[] {
+  const taken = new Set<string>();
+  return types.map((type) => {
+    const own = measurementSeriesColor(type);
+    const color = [own, INK, META].find((c) => !taken.has(c)) ?? META;
+    taken.add(color);
+    return color;
+  });
+}

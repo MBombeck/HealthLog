@@ -156,7 +156,7 @@ const REGISTRY: DestructiveEntry[] = [
     file: "components/settings/api-section.tsx",
     destroys: "an API token — revoked, and the secret is never shown again",
     recovery: "permanent",
-    confirm: ["ConfirmButton"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "components/settings/mcp-section.tsx",
@@ -280,9 +280,9 @@ const REGISTRY: DestructiveEntry[] = [
     confirm: [],
     unconfirmed: [
       {
-        control: "remove a chip in a relation link picker",
+        control: "untick a record in a relation link picker",
         reason:
-          "Removing a chip deletes one join row and nothing the person wrote: both records stay untouched, the unlink toast names what was unlinked, and the same picker re-files it with one tap. This is the shape every link picker in the app already has (the visit form, the document sheet, the dose form), and a dialog on one of them alone would make the same act cost two different amounts.",
+          "Unticking deletes one join row and nothing the person wrote: both records stay untouched, the chip leaves the link row, and the same picker re-files it with one tap. This is the shape every link picker in the app already has (the visit form, the document sheet, the dose form), and a dialog on one of them alone would make the same act cost two different amounts.",
       },
     ],
   },
@@ -313,7 +313,7 @@ const REGISTRY: DestructiveEntry[] = [
     destroys:
       "the custom target range for one metric — both halves at once for blood pressure",
     recovery: "permanent",
-    confirm: ["ConfirmButton"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "components/settings/dashboard-layout/use-dashboard-layout-draft.ts",
@@ -393,6 +393,36 @@ const REGISTRY: DestructiveEntry[] = [
     triggers: ["components/symptoms/symptoms-section.tsx"],
     recovery: "permanent",
     confirm: ["AlertDialog"],
+  },
+  {
+    file: "components/insights/nutrients/meal-sheet.tsx",
+    destroys:
+      "one meal a food tracker logged; it is kept as a tombstone so the next sync does not bring it back, and the day totals do not change",
+    recovery: "tombstoned-no-restore",
+    confirm: ["ConfirmButton"],
+  },
+  {
+    file: "components/imaging/use-imaging.ts",
+    destroys:
+      "one imaging exam with its document links; the report and the pictures stay in the vault",
+    triggers: ["components/imaging/imaging-sheet.tsx"],
+    recovery: "permanent",
+    confirm: ["AlertDialog"],
+  },
+  {
+    file: "components/imaging/imaging-sheet.tsx",
+    destroys:
+      "a file uploaded into the exam form in this sitting, when the form is discarded or saved without it",
+    recovery: "restorable",
+    confirm: ["AlertDialog"],
+    unconfirmed: [
+      {
+        control:
+          "Cancel, or Save with the upload unselected — imaging-sheet.tsx",
+        reason:
+          "The file reached the vault only because it was uploaded into this unsaved form, a moment ago; nothing else links it. Leaving it behind would fill the vault with orphans the person never meant to keep. It is an ordinary soft delete, so the file waits in Recently deleted and comes back with one tap. A dismissal with unsaved input still asks first; a file the vault held before, or one the exam already linked, is never touched.",
+      },
+    ],
   },
   {
     file: "components/seizures/use-seizures.ts",
@@ -510,6 +540,15 @@ const REGISTRY: DestructiveEntry[] = [
     confirm: ["AlertDialog"],
   },
   {
+    file: "hooks/use-treatment-series.ts",
+    destroys:
+      "a treatment series with its title, count and window; its sessions stay as the visits they are",
+    triggers: ["components/encounters/treatment-series-sheet.tsx"],
+    // The delete toast offers the Undo that calls the restore route.
+    recovery: "restorable",
+    confirm: ["AlertDialog"],
+  },
+  {
     file: "hooks/use-practitioners.ts",
     destroys: "one address-book entry",
     triggers: ["components/practitioners/practitioner-list.tsx"],
@@ -532,7 +571,7 @@ const REGISTRY: DestructiveEntry[] = [
     triggers: ["components/timeline/life-event-form.tsx"],
     // The route soft-deletes; there is no restore route or surface yet.
     recovery: "tombstoned-no-restore",
-    confirm: ["ConfirmButton"],
+    confirm: ["ConfirmDialog"],
   },
 
   // ── Cycle ───────────────────────────────────────────────────────────────
@@ -542,7 +581,7 @@ const REGISTRY: DestructiveEntry[] = [
       "a whole logged cycle day — flow, temperature, symptoms, note — or a custom symptom from the catalogue",
     triggers: ["components/cycle/log-day-sheet.tsx"],
     recovery: "tombstoned-no-restore",
-    confirm: ["ConfirmButton", "ConfirmDialog"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "components/cycle/use-cycle-feed.ts",
@@ -563,6 +602,13 @@ const REGISTRY: DestructiveEntry[] = [
     file: "components/emergency-card/emergency-card-page.tsx",
     destroys:
       "the emergency card's QR link; printed cards with its code stop working, and a new link needs the card printed again",
+    recovery: "permanent",
+    confirm: ["ConfirmButton"],
+  },
+  {
+    file: "components/emergency-card/apple-wallet-card.tsx",
+    destroys:
+      "the emergency card's Apple Wallet pass; its QR code stops working and Wallet replaces the pass with a withdrawn one, and a new pass has to be added again",
     recovery: "permanent",
     confirm: ["ConfirmButton"],
   },
@@ -716,6 +762,15 @@ const REGISTRY: DestructiveEntry[] = [
     confirm: ["ConfirmButton"],
   },
 
+  // ── Integrations ────────────────────────────────────────────────────────
+  {
+    file: "components/settings/integrations/health-connect-app-connection.tsx",
+    destroys:
+      "a paired Android device and the token it syncs with; its readings stay, and the phone syncs again once paired anew",
+    recovery: "permanent",
+    confirm: ["ConfirmButton"],
+  },
+
   // ── Account sharing ─────────────────────────────────────────────────────
   {
     file: "components/settings/access/grants-given-card.tsx",
@@ -769,13 +824,14 @@ const REGISTRY: DestructiveEntry[] = [
 
   // ── Integrations ────────────────────────────────────────────────────────
   // Every connection renders the shared integration card, whose three-dot
-  // menu raises the confirmation for the destructive entry; the controllers
-  // below only hold the request.
+  // menu (`integration-card-parts.tsx`, shared with the sheet) raises the
+  // confirmation for the destructive entry; the controllers below only hold
+  // the request.
   {
     file: "components/settings/integrations/oauth-integration-card.tsx",
     destroys:
       "the stored Withings, WHOOP, Fitbit, Google Health, Polar, Oura or Strava grant — reconnecting means authorising again",
-    triggers: ["components/settings/integrations/integration-card.tsx"],
+    triggers: ["components/settings/integrations/integration-card-parts.tsx"],
     recovery: "permanent",
     confirm: ["ConfirmDialog"],
   },
@@ -783,7 +839,7 @@ const REGISTRY: DestructiveEntry[] = [
     file: "components/settings/managed-integration-status.tsx",
     destroys:
       "a managed profile's stored Withings, WHOOP, Google Health, Polar, Oura or Strava grant, disconnected by its guardian — reconnecting means authorising again",
-    triggers: ["components/settings/integrations/integration-card.tsx"],
+    triggers: ["components/settings/integrations/integration-card-parts.tsx"],
     recovery: "permanent",
     confirm: ["ConfirmDialog"],
   },
@@ -791,7 +847,7 @@ const REGISTRY: DestructiveEntry[] = [
     file: "components/settings/integrations/nightscout-card.tsx",
     destroys:
       "the stored Nightscout address and token — reconnecting means typing them again",
-    triggers: ["components/settings/integrations/integration-card.tsx"],
+    triggers: ["components/settings/integrations/integration-card-parts.tsx"],
     recovery: "permanent",
     confirm: ["ConfirmDialog"],
   },
@@ -799,7 +855,7 @@ const REGISTRY: DestructiveEntry[] = [
     file: "components/settings/integrations/garmin-card.tsx",
     destroys:
       "the stored Garmin Personal API key — reconnecting means pasting a key again, and a key Garmin showed only once may mean creating a new one",
-    triggers: ["components/settings/integrations/integration-card.tsx"],
+    triggers: ["components/settings/integrations/integration-card-parts.tsx"],
     recovery: "permanent",
     confirm: ["ConfirmDialog"],
   },
@@ -807,7 +863,7 @@ const REGISTRY: DestructiveEntry[] = [
     file: "components/settings/integrations/dawarich-card.tsx",
     destroys:
       "the stored Dawarich address, key and home settings, and with the second entry every stored movement day — reconnecting means typing them again; deleted days come back only as far as the instance still holds them",
-    triggers: ["components/settings/integrations/integration-card.tsx"],
+    triggers: ["components/settings/integrations/integration-card-parts.tsx"],
     recovery: "permanent",
     confirm: ["ConfirmDialog"],
   },

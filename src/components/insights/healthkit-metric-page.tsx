@@ -14,7 +14,7 @@ import { useChartDomainStats } from "@/hooks/use-chart-domain-stats";
 import { useTranslations } from "@/lib/i18n/context";
 import type { InsightMetric } from "@/lib/insights/metric-availability";
 import type { MetricStatusMetricId } from "@/lib/insights/metric-status-registry";
-import type { ChartOverlayKey } from "@/lib/dashboard-layout";
+import type { ChartOverlayKey } from "@/lib/dashboard/chart-overlay-prefs";
 import { metricFractionDigits } from "@/lib/measurements/value-domain";
 import { Button } from "@/components/ui/button";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
@@ -32,7 +32,7 @@ import { MetricTargetSummary } from "@/components/insights/metric-target-summary
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 
 /**
- * v1.4.32 — shared scaffold for the wave-A HealthKit metric pages.
+ * v1.4.32 — shared scaffold for the HealthKit vitals metric pages.
  *
  * Each of the five new metric sub-pages (HRV, resting HR, oxygen
  * saturation, body temperature, active energy) shares the same
@@ -83,8 +83,6 @@ export interface HealthKitMetricPageProps {
    * measure, instead of hiding the second behind the first.
    */
   primaryMeasureLabel?: string;
-  /** Line colour of the fallback measure's own chart; defaults to `color`. */
-  fallbackColor?: `var(--${string})`;
   /** The InsightMetric key used by `useInsightsAnalytics()`. */
   insightMetric: InsightMetric;
   /** The chart-overlay slot id. */
@@ -96,13 +94,6 @@ export interface HealthKitMetricPageProps {
    * sub-key off the prefix.
    */
   i18nPrefix: string;
-  /**
-   * Single canonical colour for the chart line. Typed as a `var(--…)`
-   * template so pages can only pass a theme token (`"var(--success)"`),
-   * never a raw hex — raw stock hex ignores both themes and every future
-   * token retune (see UI standards, colour token rules).
-   */
-  color: `var(--${string})`;
   /**
    * Unit suffix the chart renders next to the value. Optional: for a type
    * with a registered metric/imperial transform (weight-class, temperature,
@@ -220,6 +211,11 @@ export interface HealthKitMetricPageProps {
    * the empty / loading / error branches skip it and no void card appears.
    */
   afterAssessment?: ReactNode;
+  /**
+   * Draw medication changes, illness episodes and (behind a switch) cycle
+   * phases on the chart (`SubPageShell chartContext`).
+   */
+  chartContext?: boolean;
 }
 
 /**
@@ -234,15 +230,14 @@ function sharedCoachPrefill(
 }
 
 export function HealthKitMetricPage({
+  chartContext,
   measurementType,
   fallbackMeasurementType,
   fallbackMeasureLabel,
   primaryMeasureLabel,
-  fallbackColor,
   insightMetric,
   chartKey,
   i18nPrefix,
-  color,
   unit,
   unitKey,
   yAxisUnit,
@@ -344,11 +339,8 @@ export function HealthKitMetricPage({
   // min / max / median / mean so the numbers and the unit agree. All four are
   // ABSOLUTE values, so they take the offset; an untransformed metric keeps
   // scale 1 / offset 0 → byte-identical.
-  // v1.32.39 — a transformed type converts through `toDisplay`, which rounds
-  // to the transform's own decimals. Hand-rolling `value * scale + offset`
-  // here is what let a converted stat reach the strip unrounded; the raw
-  // scale below is now only ever handed to the chart, which folds it into its
-  // own series and formats at its own precision.
+  // A transformed type converts through `toDisplay` (rounded to the
+  // transform's decimals); the raw scale below only ever goes to the chart.
   const toStripValue = (value: number) =>
     transform
       ? unitDisplay.toDisplay(effectiveType, value)
@@ -380,7 +372,7 @@ export function HealthKitMetricPage({
     return (
       <SubPageShell
         title={title}
-        description={description}
+        info={description}
         explainerMetric={explainerMetric}
         explainerParams={explainerParams}
         statStrip={<MetricStatStripSkeleton />}
@@ -398,7 +390,7 @@ export function HealthKitMetricPage({
     return (
       <SubPageShell
         title={title}
-        description={description}
+        info={description}
         explainerMetric={explainerMetric}
         explainerParams={explainerParams}
       >
@@ -425,14 +417,13 @@ export function HealthKitMetricPage({
     return (
       <SubPageShell
         title={title}
-        description={description}
+        info={description}
         explainerMetric={explainerMetric}
         explainerParams={explainerParams}
       >
         <MetricEmptyState
           icon={emptyStateIcon}
           title={t(`${i18nPrefix}.emptyState.title`)}
-          description={t(`${i18nPrefix}.emptyState.description`)}
           cta={ctaNode}
           coachPrefill={coachPrefill ?? sharedCoachPrefill(t, title)}
         />
@@ -443,7 +434,7 @@ export function HealthKitMetricPage({
   return (
     <SubPageShell
       title={title}
-      description={description}
+      info={description}
       explainerMetric={explainerMetric}
       explainerParams={explainerParams}
       statStrip={
@@ -453,8 +444,8 @@ export function HealthKitMetricPage({
           fractionDigits={resolvedFractionDigits}
           seriesLabel={
             bothMeasures && primaryMeasureLabel
-              ? `${title}, ${primaryMeasureLabel}`
-              : title
+              ? primaryMeasureLabel
+              : undefined
           }
           icon={statIcon}
           windowStats={statsByType?.[effectiveType] ?? null}
@@ -478,6 +469,7 @@ export function HealthKitMetricPage({
         />
       }
       coachLaunch
+      chartContext={chartContext}
       captureType={
         (captureType === undefined ? emptyStateCtaType : captureType) ??
         undefined
@@ -495,7 +487,6 @@ export function HealthKitMetricPage({
               : t(`${i18nPrefix}.chartTitle`)
         }
         titleIcon={statIcon}
-        colors={[color]}
         unit={resolvedUnit}
         yAxisUnit={resolvedYAxisUnit}
         valueBands={resolvedBands}
@@ -517,7 +508,6 @@ export function HealthKitMetricPage({
               : t(`${i18nPrefix}.chartTitle`)
           }
           titleIcon={statIcon}
-          colors={[fallbackColor ?? color]}
           unit={resolvedUnit}
           yAxisUnit={resolvedYAxisUnit}
           compareBaseline={compareBaseline}

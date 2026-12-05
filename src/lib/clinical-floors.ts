@@ -1,5 +1,5 @@
 /**
- * Canonical clinical safety floors — ONE source of truth (v1.21.0, D3-H1).
+ * Canonical clinical safety floors — ONE source of truth.
  *
  * Before this module the "is this a crisis?" thresholds were defined in three
  * places with a divergent diastolic floor: the safety-floor notification engine
@@ -32,7 +32,7 @@
  *     emergency — symptoms are the differentiator, not the value. The crisis
  *     DIASTOLIC floor is 120, not the 110 one surface once used: 120 is the
  *     hypertensive-urgency standard, so the wider 110 net is dropped to keep
- *     every surface telling one story (D3-H1).
+ *     every surface telling one story.
  *   - Low BP (SBP < 90): NHLBI low-blood-pressure guidance; Hypotension —
  *     StatPearls/NIH 2024.
  *   - Hypoglycemia: ADA Standards of Care §6 — Level 1 alert < 70 mg/dL,

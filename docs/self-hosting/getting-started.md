@@ -87,6 +87,9 @@ process (`pnpm dev` against a host Postgres) or a **custom compose** that
 does not derive it — in that case uncomment and set `DATABASE_URL`
 explicitly in `.env` (see the commented example there).
 
+To keep the secrets out of `.env`, every one of them can come from a file,
+such as a Docker secret: see `docs/self-hosting/secrets.md`.
+
 ### Using an existing or shared Postgres
 
 HealthLog can live in a database on a Postgres instance you already run,
@@ -136,10 +139,25 @@ banner, the instance is live.
 
 ## 4. Create the first user
 
-Open `http://localhost:3000` in a browser. The registration flow asks
-for a username, email, and password. **The first user that registers
-is promoted to admin automatically.** Every subsequent registration
-creates a regular user.
+Open `http://localhost:3000` in a browser. The first account becomes the
+admin, so a fresh instance first asks for its **setup token**: the app
+prints it to its log at every start while no account exists.
+
+```bash
+docker compose logs app | grep "\[setup\]"
+```
+
+Paste the `hlu_…` token, then register with a username, email and password
+(or sign in with single sign-on, if configured). To choose the token
+yourself, set `SETUP_TOKEN` (at least 32 characters) before the first
+start; the log then names the variable instead of printing a token. Once
+the first account exists the token opens nothing. Every later
+registration creates a regular user; close open registration in the admin
+settings once everyone has an account (invites work either way).
+
+The admin account is asked to add a second factor (an authenticator app,
+a security key or a passkey) within 14 days; after that it can only be
+used to add one. See [Require a second factor](../ops/mfa-enforcement.md).
 
 After the first user lands, two short setups are offered. Neither is
 forced, every step can be skipped, and everything stays changeable later.
@@ -252,6 +270,7 @@ many hops to read back.
 | TLS + reverse-proxy configuration                                   | `docs/self-hosting/reverse-proxy.md`                                                                                  |
 | Tailnet-only HTTPS via `tailscale serve` (no reverse proxy)         | `docs/self-hosting/tailscale.md`                                                                                      |
 | Push notifications — Web Push, Telegram, ntfy, webhook, email, APNs | `docs/self-hosting/notifications.md`                                                                                  |
+| Secrets from files (Docker secrets, Vault)                          | `docs/self-hosting/secrets.md`                                                                                        |
 | Web/worker process split for horizontal scale                       | `docs/self-hosting/scaling.md`                                                                                        |
 | Off-host encrypted backups to S3/R2/B2                              | `docs/ops/backup-restore.md`                                                                                          |
 | Encryption-key rotation procedure                                   | `docs/ops/encryption-key-rotation.md`                                                                                 |
@@ -261,6 +280,7 @@ many hops to read back.
 | Apple Health `export.zip` import                                    | `docs/integrations/apple-health.md`                                                                                   |
 | AI provider setup (OpenAI / Anthropic / local / ChatGPT OAuth)      | `docs/integrations/ai-providers.md`                                                                                   |
 | Push relay for the App Store iPhone app                             | `docs/integrations/push-relay.md`                                                                                     |
+| Apple Wallet passes of the emergency card, own Pass Type ID         | `docs/self-hosting/apple-wallet.md`                                                                                   |
 | Health Connect, Gadgetbridge and FHIR R4 Bundle imports             | `docs/integrations/health-connect.md`, `docs/integrations/gadgetbridge.md`, `docs/integrations/fhir-bundle-import.md` |
 
 ## Troubleshooting

@@ -1,267 +1,150 @@
 "use client";
 
-import { useState, type ComponentType } from "react";
-import dynamic from "next/dynamic";
-import Link from "next/link";
-import { Activity, Flame, Gauge, HeartPulse, Moon } from "lucide-react";
+import {
+  Activity,
+  Droplets,
+  Flame,
+  Gauge,
+  HeartPulse,
+  Moon,
+} from "lucide-react";
+
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/use-auth";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useTranslations } from "@/lib/i18n/context";
-import { SectionHeading } from "@/components/ui/section-heading";
-import { ScoreRing } from "./score-ring";
-import { RING_GRADIENT, TILE_HUE, type RingHue } from "./ring-hues";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { isSurfaceVisible } from "@/lib/modules/surface";
+import { healthScoreSetterLine } from "@/lib/score-config/labels";
+import { metricHref, pageHref } from "@/lib/links/hrefs";
+import { CycleRing } from "@/components/cycle/cycle-ring";
+import { useCycleCalendar, useCycleWindow } from "@/components/cycle/use-cycle";
+import { ScoreRingTile, type ScoreRingTileProps } from "./score-ring-tile";
 import type { DerivedBatchRead } from "./use-derived-metric";
-import { bandWordKey, type ScoreBand } from "./band-tokens";
+import { scoreOriginLabelKey } from "./band-tokens";
+import { scoreShortLabel } from "@/lib/scores/registry";
 // Type-only — the compute payloads never drag the server graph into the bundle.
 import type { ReadinessValue } from "@/lib/insights/derived/readiness";
 import type { SleepScoreValue } from "@/lib/insights/derived/sleep-score";
 import type { WellnessScoreValue } from "@/lib/insights/derived/wellness-scores";
-import { TileHeader } from "@/components/insights/tile-header";
-import { Card } from "@/components/ui/card";
+import type { HealthScoreReport } from "@/lib/analytics/score/types";
 
 /**
- * v1.10.0 — the wellness-scores strip.
+ * The score rings at the head of Insights, in one row: Readiness ("today"),
+ * Sleep score ("last night"), the Health score ("the long view"), Stress and
+ * Strain where the record has them, and the cycle for an account that tracks
+ * it. Every tile is the shared `ScoreRingTile` with the same two parts: the
+ * ring and the short name; the tile's `line` (the setter, a device's reading,
+ * the phase) goes into the ring's accessible name only. The short
+ * name is the payload's `shortLabel`, worded by the server from the glossary;
+ * the registry's same function stands in only for a body cached before it.
  *
- * A row of score rings for the composite + persisted wellness scores, each
- * data-availability-gated: a score the user has no data for simply does not
- * render (never an apologetic empty ring). All five composites/scores now
- * route to a `ScoreAnatomyView` detail page (`/insights/scores/<slug>`) so
- * every ring carries its inputs + method + cited standard one tap away — the
- * three persisted scores (Recovery, Stress, Strain) are no longer read-only
- * dead-ends. The band word renders under each ring so a less-technical user
- * reads "low 62", not a bare reddish 62.
+ * The row never wraps. Its tiles share the width equally and keep at least
+ * 9 rem each; when the window is narrower than that (a phone with three or
+ * more scores) the row scrolls sideways and the next tile peeks in at the
+ * edge, so nothing is cut off without a sign that more follows.
  *
- * Every ring reads from the ONE batched `/api/insights/derived/batch`
- * request the parent dashboard owns (passed in via `read`) — no per-ring
- * request, no cold-mount fan-out. The reads are already-computed
- * rollup/persisted values; nothing warms on visit.
+ * Not a section on purpose. A section id a saved layout has hidden would take
+ * the rings with it, and a layout that has never seen an id merges it in as
+ * hidden. Each ring opens its own page.
+ *
+ * A readiness that rests on values from before today is not a statement about
+ * today: its ring shows the stale face, no number, no band, and its
+ * accessible name says "not from today, Last 81 on Nov 24".
+ *
+ * Readiness, sleep, stress and strain read from the ONE batched derived
+ * request the page owns; the Health score from the analytics payload the page
+ * already holds; the cycle from the calendar read the cycle card shares.
+ * Nothing warms on visit.
  */
 
-// The tile's history line loads through the shared chart-runtime boundary, so
-// the strip carries no recharts in its own chunk. The tile owns the fixed
-// 40 px band, so the async gap paints an empty band of the same size.
-const DeltaSparkline = dynamic(
-  () =>
-    import("@/components/charts/chart-runtime").then((mod) => ({
-      default: mod.DeltaSparkline,
-    })),
-  { ssr: false, loading: () => null },
-);
+/** The row: equal widths, one line of tiles, sideways scroll when narrow. */
+// The 4 px inset (`-m-1 p-1`) keeps the tiles' hover and focus rings inside
+// the scroller, which would otherwise clip them; the layout is unchanged.
+// The edge the row continues past fades rather than cutting a tile.
+// `relative` makes the row the containing block of what it scrolls: a tile's
+// visually hidden full name (`sr-only`, absolutely positioned) otherwise sat
+// at its static place in the page's own scroll area, past the screen edge,
+// and the whole page panned sideways.
+const ROW_CLASS =
+  "scroll-fade-x relative -m-1 grid scroll-px-1 snap-x snap-mandatory auto-cols-[minmax(9rem,1fr)] grid-flow-col gap-4 overflow-x-auto overscroll-x-contain p-1 [scrollbar-width:none]";
 
-interface ScoreStripProps {
-  /** The batched-read selector from the parent dashboard's one query. */
+interface ScoreHeadProps {
+  /** The batched-read selector from the page's one derived query. */
   read: DerivedBatchRead;
   isLoading: boolean;
-  /**
-   * The shared derived-batch error flag. On a failed batch the strip renders
-   * a compact error + Retry in place instead of vanishing silently (the strip
-   * is now top-of-page, so its only Retry must live here, not far below in the
-   * Vitals slot).
-   */
+  /** The shared derived-batch error flag: an error row with Retry in place. */
   isError?: boolean;
   /** The batch query's error, which decides what the error row offers. */
   error?: unknown;
-  /** Refetch the one shared batch query. Recovers both strips at once. */
+  /** Refetch the one shared batch query. */
   refetch?: () => void;
-  /**
-   * An optional extra tile rendered as the LAST sibling inside the same scores
-   * grid (e.g. the gated cycle ring). It participates in the column-count math
-   * so it never leaves a dangling empty cell, and it keeps the strip mounted
-   * even when no wellness score has data (a cycle-only account still sees its
-   * dial). The caller owns the gating — the strip just slots whatever it gets.
-   * The element is expected to render `null` on its own when it has nothing to
-   * show, so the strip subtracts it from the count in that case.
-   */
-  extraTile?: React.ReactNode;
-  /**
-   * Drop the Strain score tile from the rendered strip. Set when the cycle ring
-   * takes Strain's slot (cycle-tracking accounts) so the row stays compact at
-   * the same column count instead of growing a sixth tile. Strain stays
-   * available for non-cycle accounts; it is only hidden, never removed.
-   */
-  hideStrain?: boolean;
+  /** The Health score report from the analytics payload, null without one. */
+  healthScore: HealthScoreReport | null;
+  /** True while that payload is in flight and nothing is cached. */
+  healthPending: boolean;
   className?: string;
 }
 
-/** Mean of the trailing series excluding the newest point = "your normal". */
-function baselineOf(series: number[] | undefined): number | null {
-  if (!series || series.length < 3) return null;
-  const past = series.slice(0, -1); // exclude today (newest)
-  if (past.length === 0) return null;
-  const mean = past.reduce((sum, v) => sum + v, 0) / past.length;
-  return Number.isFinite(mean) ? mean : null;
-}
+/** The two day scores, then (after the Health score) the two loads. */
+const DAY_SCORES = [
+  { id: "READINESS", kind: "readiness", icon: Gauge },
+  { id: "SLEEP_SCORE", kind: "sleep", icon: Moon },
+] as const;
 
-/** A score ring wrapped in a link to its anatomy detail page. */
-function RingTile({
-  score,
-  band,
-  label,
-  bandWord,
-  href,
-  metricSlot,
-  hue,
-  icon,
-  index,
-  animate,
-  baseline,
-  history,
-}: {
-  /**
-   * v1.42 — the score's course (oldest → newest) and the window it covers,
-   * drawn under the band word so each tile shows where the number came from.
-   * Fewer than two points draws nothing.
-   */
-  history?: { series: number[]; windowDays: number } | null;
-  score: number;
-  band: ScoreBand;
-  label: string;
-  bandWord: string;
-  href: string;
-  metricSlot: string;
-  hue: RingHue;
-  icon: ComponentType<{ className?: string }>;
-  /** Position in the rendered strip — drives the left-to-right stagger. */
-  index: number;
-  /** Whether the once-per-session reveal plays (false = paint final). */
-  animate: boolean;
-  /** "Your normal" reference for the ghost arc, or null when no series. */
-  baseline: number | null;
-}) {
-  const Icon = icon;
-  const delayMs = index * 75;
-  return (
-    <Link
-      href={href}
-      data-slot="wellness-score-tile"
-      data-metric={metricSlot}
-      // v1.14.0 — gentle, hero-family `.wellness-tile`: a low-opacity mix of
-      // the metric's `--tile-hue` over the theme `--card`, with a faint film
-      // grain (::after) for material depth. The per-metric `hue` arc is the
-      // only saturated thing on the tile. On a fresh session the tile rises +
-      // fades in staggered (`wellness-tile-rise` + `--reveal-delay`), gated by
-      // the strip's `data-revealed`; the band stays conveyed by the word below
-      // + the ring's `data-band` + aria-label.
-      style={
-        {
-          "--tile-hue": TILE_HUE[hue],
-          "--reveal-delay": `${delayMs}ms`,
-        } as React.CSSProperties
-      }
-      className={cn(
-        "wellness-tile focus-visible:ring-ring flex flex-col gap-4 rounded-xl p-4 focus-visible:ring-2 focus-visible:outline-none md:p-6",
-        animate && "wellness-tile-rise",
-      )}
-    >
-      <TileHeader icon={Icon} title={label} />
-      <div className="flex flex-col items-center gap-1.5">
-        {/* The ring keeps just the number centred; the metric name lives in
-            the header above. The per-metric `hue` gradient leans the arc
-            colour; the band stays conveyed by the word label below + the
-            ring's `data-band` + aria-label. */}
-        <ScoreRing
-          score={score}
-          band={band}
-          // Stress and strain are a load: the ring announces low / moderate /
-          // high, the word under it says the same.
-          load={metricSlot === "STRESS_SCORE" || metricSlot === "STRAIN_SCORE"}
-          size="sm"
-          hue={hue}
-          animate={animate}
-          delayMs={delayMs}
-          baseline={baseline}
-        />
-        <span
-          data-slot="wellness-score-band-word"
-          className="text-muted-foreground text-center text-xs"
-        >
-          {bandWord}
-        </span>
-      </div>
-      {history && history.series.length >= 2 ? (
-        <ScoreHistoryLine
-          series={history.series}
-          windowDays={history.windowDays}
-          strokeVar={RING_GRADIENT[hue][1]}
-        />
-      ) : null}
-    </Link>
-  );
-}
+const LOAD_SCORES = [
+  { id: "STRESS_SCORE", kind: "stress", slug: "stress-score", icon: Activity },
+  { id: "STRAIN_SCORE", kind: "strain", slug: "strain-score", icon: Flame },
+] as const;
 
-/**
- * The tile's history: a fixed 40 px line of the score over its window, with
- * the window named beneath it. Decorative to assistive tech — the tile's link
- * leads to the detail page, where the full course is readable.
- */
-function ScoreHistoryLine({
-  series,
-  windowDays,
-  strokeVar,
-}: {
-  series: number[];
-  windowDays: number;
-  strokeVar: string;
-}) {
+type Tile = Omit<ScoreRingTileProps, "size">;
+
+/** The cycle as one more tile: its dial, the phase as the line. */
+function useCycleTile(enabled: boolean): {
+  tile: Tile | null;
+  pending: boolean;
+} {
   const { t } = useTranslations();
-  return (
-    <div data-slot="wellness-score-history" className="space-y-1">
-      <div className="h-10 w-full" aria-hidden="true">
-        <DeltaSparkline
-          data={series.map((v, i) => ({ i, v }))}
-          strokeVar={strokeVar}
-          domain={[0, 100]}
+  const { from, to } = useCycleWindow();
+  const calendar = useCycleCalendar(from, to, enabled);
+  if (!enabled) return { tile: null, pending: false };
+  // A failed or empty read leaves the tile out: the cycle card further down
+  // says what went wrong, with its retry.
+  if (!calendar.data) {
+    return { tile: null, pending: calendar.isLoading };
+  }
+  const verdict = calendar.data.verdict;
+  const phase = verdict?.phase ?? null;
+  const day = verdict?.dayOfCycle ?? null;
+  // Only a cycle the record tracks has a tile: without a current phase and
+  // day the module is on but nothing is tracked, and the row stays scores.
+  if (!phase || day === null) return { tile: null, pending: false };
+  const phaseName = t(`cycle.phase.${phase}`);
+  const title = t("cycle.title");
+  return {
+    pending: false,
+    tile: {
+      id: "CYCLE",
+      href: pageHref("cycle"),
+      icon: Droplets,
+      label: title,
+      shortLabel: title,
+      score: null,
+      band: undefined,
+      stale: false,
+      line: phaseName,
+      ring: (
+        <CycleRing
+          dayOfCycle={day}
+          cycleLength={verdict?.cycleLength ?? null}
+          phase={phase}
+          spans={verdict?.spans}
+          size={80}
+          className="shrink-0"
         />
-      </div>
-      <p className="text-muted-foreground text-center text-xs">
-        {t("insights.derived.scores.historyWindow", { days: windowDays })}
-      </p>
-    </div>
-  );
-}
-
-/** The course a score value carries, if any, paired with its window. */
-function historyOf(
-  read: {
-    value: { series?: number[] } | null;
-    provenance: { windowDays: number };
-  } | null,
-): { series: number[]; windowDays: number } | null {
-  const series = read?.value?.series;
-  if (!read || !series || series.length < 2) return null;
-  return { series, windowDays: read.provenance.windowDays };
-}
-
-/**
- * Loading placeholder mirroring `RingTile`'s footprint (icon+label row, the
- * `size="sm"` 120 px ring, band word) so the strip reserves its final height
- * while the shared derived batch loads — matching the `VitalsTileSkeleton`
- * pattern instead of the strip vanishing (`return null`) and popping in once
- * data resolves. Decorative — `aria-hidden`.
- */
-function WellnessScoreTileSkeleton() {
-  return (
-    <Card
-      data-slot="wellness-score-tile-skeleton"
-      aria-hidden="true"
-      className="gap-4 px-4 md:gap-4 md:px-6"
-    >
-      <div className="flex items-center gap-2">
-        <Skeleton className="h-5 w-5 rounded" />
-        <Skeleton className="h-4 w-20" />
-      </div>
-      <div className="flex flex-col items-center gap-1.5">
-        <Skeleton className="size-[120px] rounded-full" />
-        <Skeleton className="h-3 w-12" />
-      </div>
-      {/* The history line's band, so a tile that gains one does not grow. */}
-      <div className="space-y-1">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="mx-auto h-3 w-20" />
-      </div>
-    </Card>
-  );
+      ),
+    },
+  };
 }
 
 export function WellnessScores({
@@ -270,270 +153,168 @@ export function WellnessScores({
   isError = false,
   error = null,
   refetch,
-  extraTile,
-  hideStrain = false,
+  healthScore,
+  healthPending,
   className,
-}: ScoreStripProps) {
+}: ScoreHeadProps) {
   const { t } = useTranslations();
+  const fmt = useFormatters();
+  const { user } = useAuth();
+  // The cycle joins the row for an account that tracks it, the same gate as
+  // the cycle card further down.
+  const cycle = useCycleTile(
+    user != null && isSurfaceVisible("overview:cycle-summary", user.modules),
+  );
 
-  // The signature reveal plays ONCE per browser session. A background
-  // Apple-Health-sync refetch re-renders this strip repeatedly (the v1.8.7
-  // lesson — sync evicted the derived cache all day); replaying the cascade on
-  // every refetch would read as cheap + janky. The sessionStorage flag is set
-  // on the first Insights visit; subsequent mounts paint the final state with
-  // no stagger/sweep/sheen. Lazily computed once on the client (the strip only
-  // renders after the client-side batch resolves, so there is no SSR tile to
-  // mismatch).
-  const [play] = useState(() => {
-    if (typeof window === "undefined") return false;
-    try {
-      if (sessionStorage.getItem("wellness-strip-revealed")) return false;
-      sessionStorage.setItem("wellness-strip-revealed", "1");
-      return true;
-    } catch {
-      return true;
-    }
-  });
+  const regionLabel = t("insights.scores.regionLabel");
 
-  // While the shared derived batch loads, every per-score gate below is
-  // `!isLoading && …`, so `tiles` stays empty and the strip used to
-  // `return null` — a late pop-in that pushed the briefing + everything
-  // below it down on every cold visit. Render the section heading + a row
-  // of tile-shaped skeletons instead, the same shape `VitalsDashboard`
-  // already uses for its grid.
-  if (isLoading) {
+  if (isLoading || (healthPending && !healthScore) || cycle.pending) {
     return (
       <section
         data-slot="wellness-scores"
-        aria-label={t("insights.derived.scores.sectionTitle")}
-        className={cn("space-y-3", className)}
+        aria-label={regionLabel}
+        className={className}
       >
-        <SectionHeading
-          icon={Activity}
-          title={t("insights.derived.scores.sectionTitle")}
-          subtitle={t("insights.derived.scores.sectionSubtitle")}
-        />
         <div
           data-slot="wellness-scores-grid"
-          // `aria-label` needs a role to name; a bare <div> may not carry one
-          // (axe: aria-prohibited-attr). `status` is the loading region's
-          // role and already implies the polite live region.
+          // `status` names the loading region and implies the polite live
+          // region; a bare <div> may not carry `aria-label`.
           role="status"
           aria-busy="true"
           aria-live="polite"
-          aria-label={t("insights.derived.scores.loadingLabel")}
-          className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+          aria-label={t("insights.scores.loadingLabel")}
+          className={ROW_CLASS}
         >
-          {Array.from({ length: 5 }).map((_, i) => (
-            <WellnessScoreTileSkeleton key={`wellness-skeleton-${i}`} />
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton
+              key={`wellness-skeleton-${i}`}
+              data-slot="wellness-score-tile-skeleton"
+              aria-hidden="true"
+              className="h-42 rounded-xl"
+            />
           ))}
         </div>
       </section>
     );
   }
 
-  // A failed shared batch must read as an error, not as "no scores" — the
-  // strip is top-of-page, so the only Retry lives here (mirrors the Vitals
-  // error card styling; one Retry recovers both strips).
-  if (isError) {
-    return (
-      <section
-        data-slot="wellness-scores"
-        aria-label={t("insights.derived.scores.sectionTitle")}
-        className={cn("space-y-3", className)}
-      >
-        <SectionHeading
-          icon={Activity}
-          title={t("insights.derived.scores.sectionTitle")}
-          subtitle={t("insights.derived.scores.sectionSubtitle")}
-        />
-        <QueryErrorRow
-          error={error}
-          slot="wellness-scores-error"
-          retrySlot="wellness-scores-retry"
-          message={t("insights.derived.scores.loadError")}
-          onRetry={() => refetch?.()}
-        />
-      </section>
-    );
+  const tiles: Tile[] = [];
+
+  for (const tile of DAY_SCORES) {
+    const r = read<ReadinessValue | SleepScoreValue>({ metric: tile.id });
+    if (r?.status !== "ok" || !r.value) continue;
+    const v = r.value;
+    const title = t(`insights.derived.composite.${tile.id}.title`);
+    const stale = v.fresh === false;
+    tiles.push({
+      id: tile.id,
+      href: `/insights/scores/${tile.kind}`,
+      icon: tile.icon,
+      label: title,
+      shortLabel: r.shortLabel ?? scoreShortLabel(tile.id, t),
+      score: stale ? null : v.score,
+      band: stale ? undefined : v.band,
+      stale,
+      line: stale
+        ? t("insights.scores.staleLast", {
+            score: Math.round(v.score),
+            date: fmt.dateShortSmartCalendar(
+              "asOfDay" in v ? v.asOfDay : v.night,
+            ),
+          })
+        : null,
+    });
   }
 
-  const readiness = read<ReadinessValue>({ metric: "READINESS" });
-  const sleep = read<SleepScoreValue>({ metric: "SLEEP_SCORE" });
-  const recovery = read<WellnessScoreValue>({ metric: "RECOVERY_SCORE" });
-  const stress = read<WellnessScoreValue>({ metric: "STRESS_SCORE" });
-  const strain = read<WellnessScoreValue>({ metric: "STRAIN_SCORE" });
-
-  const bandWord = (band: ScoreBand, load = false) =>
-    t(bandWordKey(band, load));
-
-  const tiles: React.ReactNode[] = [];
-
-  if (!isLoading && readiness?.status === "ok" && readiness.value) {
-    tiles.push(
-      <RingTile
-        key="READINESS"
-        score={readiness.value.score}
-        band={readiness.value.band}
-        label={t("insights.derived.composite.READINESS.title")}
-        bandWord={bandWord(readiness.value.band)}
-        href="/insights/scores/readiness"
-        metricSlot="READINESS"
-        hue="readiness"
-        icon={Gauge}
-        history={historyOf(readiness)}
-        index={tiles.length}
-        animate={play}
-        baseline={null}
-      />,
-    );
-  }
-  if (!isLoading && recovery?.status === "ok" && recovery.value) {
-    tiles.push(
-      <RingTile
-        key="RECOVERY_SCORE"
-        score={recovery.value.score}
-        band={recovery.value.band}
-        label={t("insights.derived.scores.recovery")}
-        bandWord={bandWord(recovery.value.band)}
-        href="/insights/scores/recovery"
-        metricSlot="RECOVERY_SCORE"
-        hue="recovery"
-        icon={HeartPulse}
-        history={historyOf(recovery)}
-        index={tiles.length}
-        animate={play}
-        baseline={baselineOf(recovery.value.series)}
-      />,
-    );
-  }
-  if (!isLoading && sleep?.status === "ok" && sleep.value) {
-    tiles.push(
-      <RingTile
-        key="SLEEP_SCORE"
-        score={sleep.value.score}
-        band={sleep.value.band}
-        label={t("insights.derived.composite.SLEEP_SCORE.title")}
-        bandWord={bandWord(sleep.value.band)}
-        href="/insights/scores/sleep"
-        metricSlot="SLEEP_SCORE"
-        hue="sleep"
-        icon={Moon}
-        history={historyOf(sleep)}
-        index={tiles.length}
-        animate={play}
-        baseline={null}
-      />,
-    );
-  }
-  if (!isLoading && stress?.status === "ok" && stress.value) {
-    tiles.push(
-      <RingTile
-        key="STRESS_SCORE"
-        score={stress.value.score}
-        band={stress.value.band}
-        label={t("insights.derived.scores.stress")}
-        bandWord={bandWord(stress.value.band, true)}
-        href="/insights/scores/stress"
-        metricSlot="STRESS_SCORE"
-        hue="stress"
-        icon={Activity}
-        history={historyOf(stress)}
-        index={tiles.length}
-        animate={play}
-        baseline={baselineOf(stress.value.series)}
-      />,
-    );
-  }
-  // When the cycle ring takes the slot (cycle-tracking accounts), the Strain
-  // tile is dropped so the row stays compact rather than growing a sixth tile.
-  // Strain renders normally for everyone else.
-  if (!hideStrain && !isLoading && strain?.status === "ok" && strain.value) {
-    tiles.push(
-      <RingTile
-        key="STRAIN_SCORE"
-        score={strain.value.score}
-        band={strain.value.band}
-        label={t("insights.derived.scores.strain")}
-        bandWord={bandWord(strain.value.band, true)}
-        href="/insights/scores/strain"
-        metricSlot="STRAIN_SCORE"
-        hue="strain"
-        icon={Flame}
-        history={historyOf(strain)}
-        index={tiles.length}
-        animate={play}
-        baseline={baselineOf(strain.value.series)}
-      />,
-    );
+  if (healthScore) {
+    const composite = healthScore.composite;
+    const ok = composite.status === "ok";
+    const label = t("insights.healthScore.label");
+    // A pillar withheld for safety signposting says nothing on the tile: the
+    // score page names it in one sentence with the way to support.
+    tiles.push({
+      id: "HEALTH_SCORE",
+      href: "/insights/scores/health",
+      icon: HeartPulse,
+      label,
+      shortLabel: healthScore.shortLabel ?? scoreShortLabel("HEALTH_SCORE", t),
+      score: ok ? composite.value.score : null,
+      band: ok ? composite.value.numberBand : undefined,
+      stale: !ok,
+      line:
+        healthScoreSetterLine(healthScore, t) ??
+        (ok ? null : t("insights.derived.scoreRing.provisionalCaption")),
+    });
   }
 
-  // The optional caller-supplied tile (e.g. the gated cycle ring) slots in as
-  // the last sibling. It is counted toward the grid column math so it never
-  // leaves a dangling cell, and its presence keeps the strip mounted even when
-  // no wellness score has data (a cycle-only account still sees its dial). The
-  // tile renders `null` on its own when it has nothing to show; the grid has
-  // no background, so a transient empty trailing cell shows nothing — never a
-  // "missing tile" frame.
-  if (extraTile != null) {
-    tiles.push(
-      <div
-        key="EXTRA"
-        data-slot="wellness-extra-tile-slot"
-        className="contents"
-      >
-        {extraTile}
-      </div>,
-    );
+  for (const tile of LOAD_SCORES) {
+    const r = read<WellnessScoreValue>({ metric: tile.id });
+    if (r?.status !== "ok" || !r.value) continue;
+    const v = r.value;
+    const title = t(`insights.derived.scores.${tile.kind}`);
+    // A strain the device served has no band: its ring is neutral, and its
+    // line gives the device's own reading. Whose number it is (an estimate,
+    // a device's value) rides the line.
+    const origin = scoreOriginLabelKey(v.origin);
+    const originLabel = origin ? t(origin) : null;
+    const deviceValue = v.device
+      ? t("insights.deviceScores.valueOfScale", {
+          value: fmt.number(v.device.value, 1),
+          max: v.device.scaleMax,
+        })
+      : null;
+    tiles.push({
+      id: tile.id,
+      href: metricHref(tile.slug) ?? "",
+      icon: tile.icon,
+      label: title,
+      shortLabel: r.shortLabel ?? scoreShortLabel(tile.id, t),
+      score: v.score,
+      band: v.device ? undefined : v.band,
+      load: true,
+      stale: false,
+      line:
+        [deviceValue, originLabel].filter((part) => part !== null).join(", ") ||
+        null,
+    });
   }
 
-  // Whole strip un-mounts when no score has data AND no extra tile — never an
-  // empty section.
-  if (tiles.length === 0) return null;
+  if (cycle.tile) tiles.push(cycle.tile);
 
-  // v1.12.4 — the strip used a fixed `lg:grid-cols-5`, so the common case of
-  // four active scores left one empty cell on the right and read as "a tile
-  // is missing". Track the desktop column count to the actual number of tiles
-  // (capped at 5) so the row always fills its full width. The static class
-  // map keeps every variant in the Tailwind output (no purge surprise).
-  const LG_COLS: Record<number, string> = {
-    1: "lg:grid-cols-1",
-    2: "lg:grid-cols-2",
-    3: "lg:grid-cols-3",
-    4: "lg:grid-cols-4",
-    5: "lg:grid-cols-5",
-  };
-  const lgCols = LG_COLS[Math.min(tiles.length, 5)] ?? "lg:grid-cols-5";
-  // The sm/md row caps at 3 columns; track the actual tile count there too so
-  // two or four active scores don't leave an empty cell that reads as a
-  // missing tile (the same fill rule the lg row already follows).
-  const SM_COLS: Record<number, string> = {
-    1: "sm:grid-cols-1",
-    2: "sm:grid-cols-2",
-    3: "sm:grid-cols-3",
-  };
-  const smCols = SM_COLS[Math.min(tiles.length, 3)] ?? "sm:grid-cols-3";
+  // A failed shared batch reads as an error, not as "no scores". The Health
+  // score comes from another read and still shows beside it.
+  const errorRow = isError ? (
+    <QueryErrorRow
+      error={error}
+      slot="wellness-scores-error"
+      retrySlot="wellness-scores-retry"
+      message={t("insights.scores.loadError")}
+      onRetry={() => refetch?.()}
+    />
+  ) : null;
+
+  if (tiles.length === 0 && !errorRow) return null;
 
   return (
     <section
       data-slot="wellness-scores"
-      aria-label={t("insights.derived.scores.sectionTitle")}
+      aria-label={regionLabel}
       className={cn("space-y-3", className)}
     >
-      <SectionHeading
-        icon={Activity}
-        title={t("insights.derived.scores.sectionTitle")}
-        subtitle={t("insights.derived.scores.sectionSubtitle")}
-      />
-      <div
-        data-slot="wellness-scores-grid"
-        // `data-revealed` triggers the CSS tile-rise + sheen keyframes on the
-        // fresh-session reveal; absent on subsequent mounts (paint final).
-        data-revealed={play ? "true" : undefined}
-        className={cn("grid grid-cols-2 gap-3", smCols, lgCols)}
-      >
-        {tiles}
-      </div>
+      {errorRow}
+      {tiles.length > 0 ? (
+        <div
+          data-slot="wellness-scores-grid"
+          data-tile-count={tiles.length}
+          className={ROW_CLASS}
+        >
+          {tiles.map((tile) => (
+            <div key={tile.id} className="min-w-0 snap-start">
+              <ScoreRingTile {...tile} size="compact" titleAs="h2" />
+            </div>
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }

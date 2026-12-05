@@ -99,17 +99,19 @@ describe("resolveDashboardFirstPaintGate", () => {
 });
 
 describe("resolveConfiguredTileCount (v1.16.8)", () => {
-  it("counts only widgets that paint a strip tile, with bp counting double", () => {
-    // Default layout: weight, bp, pulse, bodyFat, mood, bpInTarget, vo2Max
-    // plus the v1.20.0 sleep / steps / glucose flips are tile-visible AND
-    // tile-capable; medications + recentWorkouts are tile-visible in the
-    // stored layout but paint NO strip tile, so they must not inflate the
-    // silhouette. bp paints sys + dia = 2. v1.28.52 added seven vitals +
-    // body-composition strip tiles (hrv, oxygenSaturation, respiratoryRate,
-    // wristTemperature, muscleMass, totalBodyWater, boneMass), each
-    // single-count: 11 + 7 = 18. v1.29 added the fluid-intake strip tile
-    // (waterIntake), single-count: 18 + 1 = 19.
-    expect(resolveConfiguredTileCount(DEFAULT_DASHBOARD_LAYOUT)).toBe(19);
+  it("counts only widgets that paint a strip tile, one each", () => {
+    // Default layout: every tile-visible, tile-capable widget counts once,
+    // blood pressure included (one tile, systolic over diastolic);
+    // medications and recentWorkouts are tile-visible in the stored layout
+    // but paint no strip tile, so they must not inflate the silhouette.
+    // An account on the default set shows at most six of them.
+    expect(resolveConfiguredTileCount(DEFAULT_DASHBOARD_LAYOUT)).toBe(6);
+    expect(
+      resolveConfiguredTileCount({
+        ...DEFAULT_DASHBOARD_LAYOUT,
+        tilesCustomized: true,
+      }),
+    ).toBe(18);
   });
 
   it("ignores chart-only and iOS-pin-only widget ids", () => {
@@ -215,9 +217,11 @@ describe("v1.4.43 W11 — dashboard tile-strip skeleton (wiring)", () => {
 
   it("renders the skeleton with the same auto-fit grid track the real strip uses", () => {
     const src = dashboardSource();
+    // One grid definition for both (`tileGridClass` in `tile-grid.ts`).
     expect(src).toMatch(
-      /showTileStripSkeleton\s*&&\s*\(\s*<div[\s\S]*?\[grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,11rem\),1fr\)\)\]/,
+      /showTileStripSkeleton\s*&&\s*\([\s\S]*?className=\{tileGridClass\(configuredTileCount\)\}/,
     );
+    expect(src.match(/className=\{tileGridClass\(/g)?.length).toBe(2);
   });
 
   it("keys the skeleton card count off configuredTileCount", () => {

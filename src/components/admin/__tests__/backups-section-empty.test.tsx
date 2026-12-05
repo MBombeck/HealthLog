@@ -95,23 +95,24 @@ describe("BackupsSection — empty state", () => {
     const html = render();
     expect(html).toContain('role="status"');
     expect(html).toContain('aria-live="polite"');
-    expect(html).toContain("border-dashed");
+    expect(html).toContain('data-slot="empty-state-title"');
   });
 
-  it("includes the localized title and description", () => {
+  it("says it with the localized title alone", () => {
     const html = render();
     expect(html).toContain("No backups yet");
-    expect(html).toContain("Backups run automatically every Sunday at 03:00");
+    expect(html).not.toContain(
+      "Backups run automatically every Sunday at 03:00",
+    );
   });
 
-  it("exposes the Backup-now CTA inside the empty card", () => {
+  it("offers Backup now once, as the card action", () => {
     const html = render();
-    // The header's CTA is also "Backup now"; the empty-state CTA must
-    // appear AT LEAST TWICE — once in the header, once inside the
-    // empty card. If the empty card forgets the action we'd see only
-    // one occurrence.
+    // The empty line carries no second copy of the card's own action:
+    // two buttons that do the same thing, 70 px apart, read as a mistake.
     const matches = (html.match(/Backup now/g) ?? []).length;
-    expect(matches).toBeGreaterThanOrEqual(2);
+    expect(matches).toBe(1);
+    expect(html).toContain('data-testid="backup-run-now"');
   });
 
   it("uses the full muted semantic color for localized upload help", () => {
@@ -123,10 +124,10 @@ describe("BackupsSection — empty state", () => {
     const className = helpElement?.match(/\bclass="([^"]*)"/)?.[1] ?? "";
 
     expect(english).toContain(
-      "A HealthLog backup as .json or .json.gz. The file is compressed before upload; compressed, it may be up to 512 MB.",
+      "A HealthLog backup as .json or .json.gz. The file is compressed before upload; compressed, it may be up to 512\u00a0MB.",
     );
     expect(german).toContain(
-      "HealthLog-Backup als .json oder .json.gz. Die Datei wird vor dem Hochladen komprimiert; komprimiert darf sie bis zu 512 MB groß sein.",
+      "HealthLog-Backup als .json oder .json.gz. Die Datei wird vor dem Hochladen komprimiert; komprimiert darf sie bis zu 512\u00a0MB groß sein.",
     );
     expect(helpElement).toBeDefined();
     expect(className.split(/\s+/)).toContain("text-muted-foreground");

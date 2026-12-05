@@ -6,7 +6,7 @@
  *  1. Registering a device with an `apnsToken` auto-creates a
  *     `NotificationChannel { type: "APNS" }` row for the user. Without
  *     this row the dispatcher's APNS branch never fires (HIGH-1 in the
- *     v1.4.23 W6 code review).
+ *     v1.4.23 code review).
  *  2. Registering without an `apnsToken` does NOT create the channel —
  *     the iOS client may upsert device metadata before APNs grants a
  *     token, and we must not enable APNs delivery prematurely.

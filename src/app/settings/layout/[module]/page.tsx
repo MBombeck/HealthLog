@@ -8,8 +8,9 @@ import {
   LAYOUT_GROUP_IDS,
   isLayoutGroupId,
 } from "@/components/settings/layout-groups";
+import { LayoutGroupBody } from "@/components/settings/layout-group-body";
 import { SettingsShell } from "@/components/settings/settings-shell";
-import { ModuleSettingsLinkCard } from "@/components/settings/module-settings-link-card";
+import { PageFoot } from "@/components/layout/page-foot";
 import { isModuleSettingsPageId } from "@/components/settings/module-settings-page-ids";
 import { SettingsHubBackLink } from "@/components/settings/settings-hub-back-link";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
@@ -61,7 +62,6 @@ export default async function SettingsLayoutModulePage({ params }: PageProps) {
   // render carry the identical heading text.
   const locale = await resolveServerLocale();
   const { t } = getServerTranslator(locale);
-  const Body = group.Body;
   const headingId = `settings-section-${module}-title`;
 
   return (
@@ -69,7 +69,6 @@ export default async function SettingsLayoutModulePage({ params }: PageProps) {
       active="layout"
       heading={{
         title: t(group.titleKey),
-        subtitle: t(group.descriptionKey),
         headingId,
         // The way back to the hub. `SettingsHubBackLink` and its string have
         // existed since the sub-pages were split out, but the only thing that
@@ -85,13 +84,23 @@ export default async function SettingsLayoutModulePage({ params }: PageProps) {
       }}
     >
       <RecordSettingsSectionGate section="layout">
-        <section aria-labelledby={headingId} className="space-y-6">
+        <section aria-labelledby={headingId} className="space-y-4">
           <LayoutModuleGate moduleKey={layoutGroupModule(group.id)}>
-            <Body />
+            <LayoutGroupBody id={group.id} />
             {/* v1.44 — what the module needs beyond order and view lives
-                on its page under Modules; say where. */}
+                on its page under Modules; say where, at the foot. */}
             {isModuleSettingsPageId(group.id) ? (
-              <ModuleSettingsLinkCard id={group.id} />
+              <PageFoot
+                links={[
+                  {
+                    href: `/settings/modules/${group.id}`,
+                    label: t(
+                      "settings.sections.modules.pages.moduleSettingsTitle",
+                    ),
+                    slot: "arrangement-module-settings-link",
+                  },
+                ]}
+              />
             ) : null}
           </LayoutModuleGate>
         </section>

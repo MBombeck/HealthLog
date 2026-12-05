@@ -15,6 +15,7 @@ import { useInsightsAnalytics } from "@/hooks/use-insights-analytics";
 import { useAnalyticsQuery } from "@/lib/queries/use-analytics-query";
 import { useTranslations } from "@/lib/i18n/context";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Hint } from "@/components/ui/hint";
 import { Button } from "@/components/ui/button";
 import type {
   RECOVERY_SUMMARY_TYPES,
@@ -24,10 +25,16 @@ import { ChartSkeleton } from "@/components/charts/chart-skeleton";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { RestModeBanner } from "@/components/insights/rest-mode-banner";
 import type { RestModeAnnotation } from "@/lib/analytics/score/types";
-import type { ChartOverlayKey } from "@/lib/dashboard-layout";
+import type { ChartOverlayKey } from "@/lib/dashboard/chart-overlay-prefs";
 import type { MetricStatusMetricId } from "@/lib/insights/metric-status-registry";
 import { RecoveryMetricBlock } from "@/components/insights/recovery/recovery-metric-block";
 import { ResilienceTile } from "@/components/insights/recovery/resilience-tile";
+import { DeviceRecoveryBlock } from "@/components/insights/recovery/device-recovery-block";
+import {
+  deviceRecoveryOf,
+  useScoreRows,
+} from "@/components/insights/recovery/device-score-rows";
+import { useAuth } from "@/hooks/use-auth";
 
 interface BlockSpec {
   /** One of the types the server's empty decision counts, by construction. */
@@ -37,7 +44,6 @@ interface BlockSpec {
   title: string;
   explainer: string;
   icon: typeof Activity;
-  color: string;
   unit: string;
   fractionDigits?: number;
 }
@@ -79,7 +85,6 @@ function recoveryBlockGroups(
           title: t("measurements.typeAnsCharge"),
           explainer: t("insights.recovery.block.ansChargeExplainer"),
           icon: Battery,
-          color: "var(--chart-2)",
           unit: unitScore,
           fractionDigits: 1,
         },
@@ -90,7 +95,6 @@ function recoveryBlockGroups(
           title: t("measurements.typeBodyBattery"),
           explainer: t("insights.recovery.block.bodyBatteryExplainer"),
           icon: Battery,
-          color: "var(--chart-2)",
           unit: unitScore,
         },
         {
@@ -100,7 +104,6 @@ function recoveryBlockGroups(
           title: t("measurements.typeTrainingReadiness"),
           explainer: t("insights.recovery.block.trainingReadinessExplainer"),
           icon: HeartPulse,
-          color: "var(--chart-4)",
           unit: unitScore,
         },
         {
@@ -110,7 +113,6 @@ function recoveryBlockGroups(
           title: t("measurements.typeStressLevel"),
           explainer: t("insights.recovery.block.stressLevelExplainer"),
           icon: Gauge,
-          color: "var(--chart-3)",
           unit: unitScore,
         },
       ],
@@ -125,7 +127,6 @@ function recoveryBlockGroups(
           title: t("measurements.typeDayStrain"),
           explainer: t("insights.recovery.block.dayStrainExplainer"),
           icon: Gauge,
-          color: "var(--chart-5)",
           unit: unitScore,
           fractionDigits: 1,
         },
@@ -136,7 +137,6 @@ function recoveryBlockGroups(
           title: t("measurements.typeWorkoutStrain"),
           explainer: t("insights.recovery.block.workoutStrainExplainer"),
           icon: Activity,
-          color: "var(--chart-3)",
           unit: unitScore,
           fractionDigits: 1,
         },
@@ -147,7 +147,6 @@ function recoveryBlockGroups(
           title: t("measurements.typeCardioLoad"),
           explainer: t("insights.recovery.block.cardioLoadExplainer"),
           icon: TrendingUp,
-          color: "var(--chart-1)",
           unit: unitScore,
         },
         {
@@ -157,7 +156,6 @@ function recoveryBlockGroups(
           title: t("measurements.typeAcuteTrainingLoad"),
           explainer: t("insights.recovery.block.acuteTrainingLoadExplainer"),
           icon: TrendingUp,
-          color: "var(--chart-5)",
           unit: t("insights.deviceScore.unitLoad"),
         },
       ],
@@ -172,7 +170,6 @@ function recoveryBlockGroups(
           title: t("measurements.typeAverageHeartRate"),
           explainer: t("insights.recovery.block.averageHeartRateExplainer"),
           icon: Heart,
-          color: "var(--chart-4)",
           unit: unitBpm,
         },
         {
@@ -182,7 +179,6 @@ function recoveryBlockGroups(
           title: t("measurements.typeMaxHeartRate"),
           explainer: t("insights.recovery.block.maxHeartRateExplainer"),
           icon: HeartPulse,
-          color: "var(--chart-3)",
           unit: unitBpm,
         },
         {
@@ -192,7 +188,6 @@ function recoveryBlockGroups(
           title: t("measurements.typeEnergyExpenditureKj"),
           explainer: t("insights.recovery.block.energyExpenditureKjExplainer"),
           icon: Flame,
-          color: "var(--chart-5)",
           unit: unitKj,
         },
       ],
@@ -209,8 +204,10 @@ function recoveryBlockGroups(
  * whole-day cardiac / energy figures) renders as a canonical block — a
  * short explanatory line, the max / median / mean stat strip, the same
  * `<HealthChartDynamic>` chart with the identical 7 / 30 / 90 / All toggle,
- * and a per-chart AI assessment (`<MetricStatusCard>`). The composite
- * RECOVERY_SCORE keeps its anatomy view at `/insights/scores/recovery`.
+ * and a per-chart AI assessment (`<MetricStatusCard>`). Since 1.50 the
+ * device's own recovery leads the page under its source's name. HealthLog's
+ * stress and strain live at the head of Insights beside the other scores,
+ * labelled as estimates there.
  *
  * B3 — the redundant "Recovery score" link block that used to lead the
  * page is gone: this surface is reached from the overview already, so the
@@ -223,6 +220,13 @@ function recoveryBlockGroups(
  */
 export function RecoverySection() {
   const { t } = useTranslations();
+  const { isAuthenticated } = useAuth();
+  // The device's own recovery, kept apart from HealthLog's stored readiness
+  // that shares its type. A failed read only drops this one block.
+  const recoveryRows = useScoreRows("RECOVERY_SCORE", isAuthenticated);
+  const deviceRecovery = recoveryRows.data
+    ? deviceRecoveryOf(recoveryRows.data)
+    : null;
   const { data, isLoading, error, refetch } =
     useInsightsAnalytics("SLEEP_DURATION");
   // v1.18.1 — Rest Mode parity. The annotation rides the thick analytics
@@ -263,24 +267,30 @@ export function RecoverySection() {
 
   if (emptyReason) {
     return (
-      <EmptyState
-        data-slot="recovery-empty"
-        data-empty-case={emptyReason}
-        icon={<Heart className="size-6" />}
-        title={t("insights.recovery.emptyTitle")}
-        description={t(EMPTY_COPY[emptyReason])}
-        action={
-          // Waiting for a first resilience level has nothing to open: the
-          // connection is fine, the level simply has not arrived.
-          emptyReason === "oura_no_resilience" ? undefined : (
-            <Button size="sm" variant="outline" asChild>
-              <Link href="/settings/integrations">
-                {t("insights.recovery.emptyAction")}
-              </Link>
-            </Button>
-          )
-        }
-      />
+      <div className="space-y-3">
+        <EmptyState
+          data-slot="recovery-empty"
+          data-empty-case={emptyReason}
+          icon={<Heart className="size-6" />}
+          title={t("insights.recovery.emptyTitle")}
+          action={
+            // Waiting for a first resilience level has nothing to open: the
+            // connection is fine, the level simply has not arrived.
+            emptyReason === "oura_no_resilience" ? undefined : (
+              <Button size="sm" variant="outline" asChild>
+                <Link href="/settings/integrations">
+                  {t("insights.recovery.emptyAction")}
+                </Link>
+              </Button>
+            )
+          }
+        />
+        {/* Which source would bring a score, or what Oura withheld: the
+          person cannot fix a connection they are not told about. */}
+        <Hint reason="operation" data-slot="recovery-empty-reason">
+          {t(EMPTY_COPY[emptyReason])}
+        </Hint>
+      </div>
     );
   }
 
@@ -301,6 +311,9 @@ export function RecoverySection() {
       <RestModeBanner annotation={restMode} />
       {/* v1.19.2 — Oura resilience band, self-gating (renders nothing without
           a reading). A calm ordinal readout, not a chart block. */}
+      {deviceRecovery ? (
+        <DeviceRecoveryBlock recovery={deviceRecovery} />
+      ) : null}
       <ResilienceTile />
       {presentBlocks.map((block) => (
         <RecoveryMetricBlock
@@ -311,7 +324,6 @@ export function RecoverySection() {
           title={block.title}
           explainer={block.explainer}
           icon={block.icon}
-          color={block.color}
           unit={block.unit}
           summary={summaries[block.type] ?? null}
           fractionDigits={block.fractionDigits}

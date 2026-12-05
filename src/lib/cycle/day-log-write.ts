@@ -68,8 +68,8 @@ export interface DayLogWriteResult {
   /** A pre-existing row whose persisted fields differ from the re-post. */
   changed: boolean;
   /**
-   * Nothing was written: the Apple Health re-post names a day the person
-   * deleted in HealthLog (`refuseDeletedInHealthLog`).
+   * Nothing was written: the re-post names a day the person deleted in
+   * HealthLog (`refuseDeletedInHealthLog`, `refuseDayDeletedInHealthLog`).
    */
   refused?: true;
 }
@@ -293,6 +293,14 @@ export async function upsertCycleDayLog(
      * here revives the day either way.
      */
     refuseDeletedInHealthLog?: boolean;
+    /**
+     * Health Connect's rule: a day the person deleted in HealthLog is
+     * refused whichever record names it, an adopted one included, since a
+     * period record is sent again on every extension and a flow record and
+     * a period can name the same day. A day the Health Connect sync deleted
+     * itself (`delete-health-connect.ts`) is not refused.
+     */
+    refuseDayDeletedInHealthLog?: boolean;
   } = {},
 ): Promise<DayLogWriteResult> {
   const source = entry.source;
@@ -335,17 +343,16 @@ export async function upsertCycleDayLog(
     adopt = existing !== null;
   }
 
-  // An Apple Health re-post of a day the person deleted in HealthLog stays
-  // out: the day the sample names was deleted by its owner, not by Apple
-  // Health. Only the day the externalId itself names counts, not a day
-  // adopted by its date.
-  if (
-    options.refuseDeletedInHealthLog === true &&
-    source === "APPLE_HEALTH" &&
-    existing !== null &&
-    !adopt &&
-    deletedInHealthLog(existing)
-  ) {
+  // A re-post of a day the person deleted in HealthLog stays out: the day
+  // was deleted by its owner, not by the source. For Apple Health only the
+  // day the externalId itself names counts, not a day adopted by its date;
+  // for Health Connect the day counts, whichever record names it.
+  const refuse =
+    (options.refuseDeletedInHealthLog === true &&
+      source === "APPLE_HEALTH" &&
+      !adopt) ||
+    options.refuseDayDeletedInHealthLog === true;
+  if (refuse && existing !== null && deletedInHealthLog(existing)) {
     return { id: existing.id, existed: true, changed: false, refused: true };
   }
 

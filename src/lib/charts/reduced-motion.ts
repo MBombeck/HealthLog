@@ -1,6 +1,6 @@
 /**
  * Tiny helper for chart wrappers that need to respect
- * `prefers-reduced-motion` (v1.4.16 B1a).
+ * `prefers-reduced-motion`.
  *
  * SSR-safe: returns `false` (i.e. animations *enabled*) whenever
  * `window.matchMedia` is unavailable. The chart wrappers consume this

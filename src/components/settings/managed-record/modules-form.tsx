@@ -1,5 +1,6 @@
 import type { FormEvent } from "react";
 
+import { SettingRows } from "@/components/ui/setting-row";
 import { useTranslations } from "@/lib/i18n/context";
 import { MODULE_REGISTRY } from "@/lib/modules/registry";
 import { MANAGED_RECORD_SETTINGS_MODULE_DEFAULTS } from "@/lib/record-settings";
@@ -74,31 +75,33 @@ export function ModulesSettingsForm({
   }
 
   return (
-    <form className="space-y-3" onSubmit={submit}>
-      {entries.map(([key, defaultEnabled]) => (
-        <ManagedSwitchRow
-          key={key}
-          name={key}
-          label={t(MODULE_REGISTRY[key].labelKey)}
-          defaultChecked={
-            preferences[key] === undefined
-              ? defaultEnabled
-              : preferences[key] === true
-          }
-          disabled={disabled}
-        />
-      ))}
-      {/* Cycle sits below the rest because it is not one of
+    <form className="space-y-4" onSubmit={submit}>
+      <SettingRows>
+        {entries.map(([key, defaultEnabled]) => (
+          <ManagedSwitchRow
+            key={key}
+            name={key}
+            label={t(MODULE_REGISTRY[key].labelKey)}
+            defaultChecked={
+              preferences[key] === undefined
+                ? defaultEnabled
+                : preferences[key] === true
+            }
+            disabled={disabled}
+          />
+        ))}
+        {/* Cycle sits below the rest because it is not one of
           them: it is a DELEGATED module, so its state lives in the record's own
           cycle profile rather than in the module blob, and it had no row here
           at all. A guardian could not turn it off for a record whose sex says
           it should be on, which is the case #939 was opened about. */}
-      <ManagedSwitchRow
-        name="cycleTrackingEnabled"
-        label={t(MODULE_REGISTRY.cycle.labelKey)}
-        defaultChecked={settings.cycleTrackingEnabled === true}
-        disabled={disabled}
-      />
+        <ManagedSwitchRow
+          name="cycleTrackingEnabled"
+          label={t(MODULE_REGISTRY.cycle.labelKey)}
+          defaultChecked={settings.cycleTrackingEnabled === true}
+          disabled={disabled}
+        />
+      </SettingRows>
       <FormFooter disabled={disabled} label={saveLabel} error={error} />
     </form>
   );

@@ -106,7 +106,6 @@ const MOBILE_CELL = {
   trend:
     "max-lg:col-start-2 max-lg:row-start-2 max-lg:justify-self-end max-lg:empty:hidden",
   end: "max-lg:col-start-3 max-lg:row-start-1",
-  notLinked: "max-lg:col-span-full max-lg:row-start-3",
 } as const;
 
 /**
@@ -158,7 +157,6 @@ export const LabListSearchContext = createContext("");
 
 /** One marker as a row of the compact table. */
 export function LabListRow({ row }: { row: MarkerRow }) {
-  const { t } = useTranslations();
   const labNumber = useLabNumber();
   const labDate = useLabDate();
   const listSearch = useContext(LabListSearchContext);
@@ -218,14 +216,6 @@ export function LabListRow({ row }: { row: MarkerRow }) {
       <RangeBadgeCell status={row.latest.rangeStatus} />
       <LabRangeBarSlot reading={row.latest} />
       <TrendCell row={row} />
-      <span
-        className={cn(
-          "text-muted-foreground shrink-0 text-xs italic",
-          MOBILE_CELL.notLinked,
-        )}
-      >
-        {t("labs.notLinkedYet")}
-      </span>
     </div>
   );
 }
@@ -305,13 +295,6 @@ export function LabCard({
               referenceHigh={latest.referenceHigh}
             />
           </div>
-          {/* Un-linked marker: the header renders no link, so name the reason
-              rather than leaving a card that silently does nothing on tap. */}
-          {!row.biomarkerId ? (
-            <p className="text-muted-foreground text-xs italic">
-              {t("labs.notLinkedYet")}
-            </p>
-          ) : null}
         </CardContent>
       </Card>
     </li>

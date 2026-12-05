@@ -1,7 +1,7 @@
 /**
  * The `labs` and `history` groups on the clinician view: lab results, illness
- * episodes, the seizure diary, visits, the surgical history and the
- * immunization record.
+ * episodes, the seizure diary, visits, the surgical history, the
+ * immunization record and the imaging exams.
  *
  * All four were selectable on a share link and none of them reached the page,
  * while the PDF download from the same link printed every one. What each
@@ -13,6 +13,10 @@
  * A pure server component: no client hooks, no session, no markdown — every
  * value renders as escaped React text.
  */
+import {
+  seriesPeriodCell,
+  seriesSessionsCell,
+} from "@/lib/treatment-series/report-lines";
 import type { EncounterKind, Laterality } from "@/generated/prisma/client";
 import {
   encounterKindLabelKey,
@@ -27,6 +31,7 @@ import {
   type LeafScope,
   type Translate,
 } from "./report-sections";
+import { imagingRegionLabel } from "@/lib/imaging/shared";
 import { withLabUnit } from "@/lib/labs/dimensionless";
 
 /** Join the parts of a composed value, dropping the ones with nothing in. */
@@ -277,6 +282,7 @@ export function VisitsSection({
   fmtDate: (iso: string) => string;
 }) {
   const visits = report.visits ?? [];
+  const series = report.treatmentSeries ?? [];
 
   return (
     <LeafSection
@@ -284,9 +290,43 @@ export function VisitsSection({
       scope={scope}
       leaves={["VISITS"]}
       title={t("doctorReport.visitsTitle")}
-      empty={visits.length === 0}
+      empty={visits.length === 0 && series.length === 0}
     >
       <div className="space-y-4">
+        {/* The treatment series first: the visits below are mostly
+            their sessions, and the course is what a reader asks about. */}
+        {series.map((row, index) => (
+          <div
+            key={`series-${row.startsOn}-${index}`}
+            className="border-border/60 rounded-md border px-3"
+            data-slot="clinician-treatment-series"
+          >
+            <StatRow
+              label={t("treatmentSeries.reportColSeries")}
+              value={row.title ?? "—"}
+            />
+            <StatRow
+              label={t("treatmentSeries.reportColSessions")}
+              value={seriesSessionsCell(t, row)}
+            />
+            <StatRow
+              label={t("treatmentSeries.reportColPeriod")}
+              value={seriesPeriodCell(t, row, fmtDate)}
+            />
+            <StatRow
+              label={t("treatmentSeries.prescriber")}
+              value={row.prescriberName ?? "—"}
+            />
+            <StatRow
+              label={t("treatmentSeries.performer")}
+              value={row.performerName ?? "—"}
+            />
+            <StatRow
+              label={t("treatmentSeries.condition")}
+              value={row.conditionLabel ?? "—"}
+            />
+          </div>
+        ))}
         {visits.map((visit, index) => (
           <div
             key={`${visit.occurredAt}-${index}`}
@@ -433,6 +473,50 @@ export function ImmunizationsSection({
             dose.lotNumber
               ? `${t("doctorReport.immunizationsColLot")} ${dose.lotNumber}`
               : null,
+          ])}
+        />
+      ))}
+    </LeafSection>
+  );
+}
+
+/**
+ * The imaging exams (#1672). Reference data, oldest first like the surgical
+ * history. The conclusion is the person's own words; the files are not on
+ * the page.
+ */
+export function ImagingSection({
+  t,
+  report,
+  scope,
+  fmtCalendarDate,
+}: {
+  t: Translate;
+  report: DoctorReportData;
+  scope: LeafScope;
+  /** An exam day is a calendar date at UTC midnight, never an instant. */
+  fmtCalendarDate: (iso: string) => string;
+}) {
+  const exams = report.imagingExams ?? [];
+  return (
+    <LeafSection
+      t={t}
+      scope={scope}
+      leaves={["IMAGING_EXAMS"]}
+      title={t("doctorReport.imagingTitle")}
+      empty={exams.length === 0}
+    >
+      {exams.map((exam, index) => (
+        <StatRow
+          key={`${exam.performedAt}-${index}`}
+          label={compose([
+            t(`imaging.modality.${exam.modality}`),
+            imagingRegionLabel(t, exam.bodyPart, exam.side),
+          ])}
+          value={compose([
+            fmtCalendarDate(exam.performedAt),
+            exam.facility,
+            exam.conclusion,
           ])}
         />
       ))}

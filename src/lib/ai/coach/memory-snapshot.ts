@@ -5,7 +5,7 @@
  * already noted" block folded into the Coach snapshot. It carries no raw
  * series and calls no model — it reads artefacts we already persist:
  *
- *  - `priorNarrative` — the most recent period-narrative (W3) headline +
+ *  - `priorNarrative` — the most recent period-narrative headline +
  *    its driver list, so the Coach can say "as I noted at the start of the
  *    month, your resting HR drifted up" instead of re-deriving cold every
  *    turn. Source: `readPeriodNarrative` (stale-while-revalidate read of the

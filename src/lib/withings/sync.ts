@@ -47,7 +47,7 @@ import { withingsTokenDescriptor } from "./oauth-descriptor";
 /**
  * Build the callback URL handed to Withings at `Notify.subscribe` time.
  *
- * v1.4.25 W17a moved the shared secret from `?secret=…` (query
+ * v1.4.25 moved the shared secret from `?secret=…` (query
  * parameter, captured by every reverse-proxy access log) to a path
  * segment (`/api/withings/webhook/<secret>`). Withings has no
  * mechanism for setting custom HTTP headers on outgoing notifications

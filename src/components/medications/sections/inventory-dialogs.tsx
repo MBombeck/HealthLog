@@ -114,9 +114,9 @@ export function AddInventoryDialog({
   const [containerType, setContainerType] =
     useState<ContainerType>(initialContainerType);
   const [expiry, setExpiry] = useState("");
-  // Carton labelling. Only offered for a PEN: the native pen list is the
-  // one surface that renders them, and asking for a maker + strength on a
-  // blister pack would be noise on the far commoner path.
+  // Carton labelling. The maker is asked for every container: a refill
+  // from a different maker is worth telling apart on any pack. The printed
+  // strength stays a PEN question, where the dose per click depends on it.
   const [manufacturer, setManufacturer] = useState("");
   const [doseStrength, setDoseStrength] = useState("");
   const [busy, setBusy] = useState(false);
@@ -143,7 +143,8 @@ export function AddInventoryDialog({
         // Trimmed to null so a field the user opened and left blank stores
         // absence rather than an empty string.
         manufacturer: manufacturer.trim() || null,
-        doseStrength: doseStrength.trim() || null,
+        doseStrength:
+          containerType === "PEN" ? doseStrength.trim() || null : null,
       });
       await invalidateSupplyQueries(queryClient, medicationId);
       toast.success(t("medications.detail.bestand.addSuccess"));
@@ -281,34 +282,33 @@ export function AddInventoryDialog({
             onChange={setExpiry}
           />
         </FieldGroup>
+        <FieldGroup
+          htmlFor="inventory-add-manufacturer"
+          label={t("medications.detail.bestand.addManufacturerLabel")}
+        >
+          <Input
+            id="inventory-add-manufacturer"
+            value={manufacturer}
+            maxLength={120}
+            autoComplete="off"
+            onChange={(e) => setManufacturer(e.target.value)}
+          />
+        </FieldGroup>
         {containerType === "PEN" && (
-          <>
-            <FieldGroup
-              htmlFor="inventory-add-manufacturer"
-              label={t("medications.detail.bestand.addManufacturerLabel")}
-            >
-              <Input
-                id="inventory-add-manufacturer"
-                value={manufacturer}
-                maxLength={120}
-                onChange={(e) => setManufacturer(e.target.value)}
-              />
-            </FieldGroup>
-            <FieldGroup
-              htmlFor="inventory-add-dose-strength"
-              label={t("medications.detail.bestand.addDoseStrengthLabel")}
-            >
-              <Input
-                id="inventory-add-dose-strength"
-                value={doseStrength}
-                maxLength={60}
-                onChange={(e) => setDoseStrength(e.target.value)}
-              />
-              <p className="text-muted-foreground text-sm">
-                {t("medications.detail.bestand.addDoseStrengthHint")}
-              </p>
-            </FieldGroup>
-          </>
+          <FieldGroup
+            htmlFor="inventory-add-dose-strength"
+            label={t("medications.detail.bestand.addDoseStrengthLabel")}
+          >
+            <Input
+              id="inventory-add-dose-strength"
+              value={doseStrength}
+              maxLength={60}
+              onChange={(e) => setDoseStrength(e.target.value)}
+            />
+            <p className="text-muted-foreground text-sm">
+              {t("medications.detail.bestand.addDoseStrengthHint")}
+            </p>
+          </FieldGroup>
         )}
       </form>
     </ResponsiveSheet>
@@ -349,6 +349,8 @@ export function AdjustInventoryDialog({
   const initialOpened = toLocalDayInput(item.firstUseAt);
   const [expiry, setExpiry] = useState(initialExpiry);
   const [opened, setOpened] = useState(initialOpened);
+  const initialManufacturer = item.manufacturer ?? "";
+  const [manufacturer, setManufacturer] = useState(initialManufacturer);
   const [busy, setBusy] = useState(false);
   const formId = useId();
 
@@ -377,6 +379,9 @@ export function AdjustInventoryDialog({
         }),
         ...(opened !== initialOpened && {
           markAsFirstUseAt: fromLocalDayInput(opened),
+        }),
+        ...(manufacturer.trim() !== initialManufacturer.trim() && {
+          manufacturer: manufacturer.trim() || null,
         }),
       });
       await invalidateSupplyQueries(queryClient, medicationId);
@@ -483,6 +488,18 @@ export function AdjustInventoryDialog({
               ? t("medications.detail.bestand.editOpenedHelperClock")
               : t("medications.detail.bestand.editOpenedHelper")}
           </p>
+        </FieldGroup>
+        <FieldGroup
+          htmlFor="inventory-edit-manufacturer"
+          label={t("medications.detail.bestand.addManufacturerLabel")}
+        >
+          <Input
+            id="inventory-edit-manufacturer"
+            value={manufacturer}
+            maxLength={120}
+            autoComplete="off"
+            onChange={(e) => setManufacturer(e.target.value)}
+          />
         </FieldGroup>
       </form>
     </ResponsiveSheet>

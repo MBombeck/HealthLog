@@ -510,6 +510,14 @@ export function resolveDeterministicAssessment(
 ): DerivedAssessment | null {
   if (!isAssessableDerivedScore(metric)) return null;
   if (derived.status !== "ok") return null;
+  // A readiness that does not rest on today is not a statement about today:
+  // no sentence for it (1.50, `ReadinessValue.fresh`).
+  if (
+    metric === "READINESS" &&
+    (derived.value as { fresh?: unknown } | null)?.fresh === false
+  ) {
+    return null;
+  }
 
   const signal = buildScoreSignal(metric, derived.value, locale);
   if (!signal) return null;

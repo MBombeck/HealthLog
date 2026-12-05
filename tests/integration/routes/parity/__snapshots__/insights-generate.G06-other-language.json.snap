@@ -24,7 +24,8 @@
         "hasProvider": true,
         "languageMismatch": true,
         "readerLocale": "en",
-        "revalidating": true
+        "revalidating": true,
+        "warm": true
       },
       "warnings": null,
       "error": null

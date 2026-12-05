@@ -31,7 +31,6 @@ export default function InsightsOxygenSaturationPage() {
       chartKey="oxygenSaturation"
       i18nPrefix="insights.oxygenSaturation"
       explainerMetric="oxygenSaturation"
-      color="var(--chart-4)"
       unit="%"
       yAxisUnit="%"
       // The clinical shading (hypoxia floor < 90 %, watch zone to 95 %,

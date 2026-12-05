@@ -203,7 +203,11 @@ describe("W2 — every caller of createSession is a named browser arm", () => {
 
 describe("W3 — the hint cookies have one setter each, and both refuse the token transport", () => {
   const SETTERS: Array<[file: string, fn: string, cookieName: RegExp]> = [
-    ["lib/auth/session.ts", "setOnboardingPendingCookie", /ONBOARDING_COOKIE/],
+    [
+      "lib/auth/onboarding-cookie.ts",
+      "setOnboardingPendingCookie",
+      /ONBOARDING_COOKIE/,
+    ],
     ["lib/auth/mfa-enrollment.ts", "setMfaEnrollCookie", /MFA_ENROLL_COOKIE/],
   ];
 

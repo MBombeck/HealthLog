@@ -11,13 +11,10 @@ import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { StatusChip } from "@/components/ui/status-chip";
 import { useTranslations } from "@/lib/i18n/context";
-import {
-  SettingsToggle,
-  useAdminSettings,
-  useUpdateSettings,
-  ConfiguredBadge,
-} from "./_shared";
+import { SettingRows } from "@/components/ui/setting-row";
+import { SettingsToggle, useAdminSettings, useUpdateSettings } from "./_shared";
 import { apiPost } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 
@@ -79,11 +76,10 @@ export function UmamiSection() {
       <SettingsCardHeader
         icon={Activity}
         title={t("admin.umamiTitle")}
-        description={t("admin.umamiDescription")}
-        status={configured ? <ConfiguredBadge /> : null}
+        status={configured ? <StatusChip tone="active" /> : null}
       />
 
-      <div className="space-y-3">
+      <SettingRows>
         <SettingsToggle
           label={t("admin.umamiEnabled")}
           checked={settings?.umamiEnabled ?? false}
@@ -92,6 +88,9 @@ export function UmamiSection() {
           }
           disabled={updateSettings.isPending}
         />
+      </SettingRows>
+
+      <div className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="admin-umami-script-url">

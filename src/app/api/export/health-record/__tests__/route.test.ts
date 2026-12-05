@@ -41,11 +41,13 @@ vi.mock("@/lib/db", () => ({
     labResult: { findMany: vi.fn() },
     illnessEpisode: { findMany: vi.fn() },
     encounter: { findMany: vi.fn() },
+    treatmentSeries: { findMany: vi.fn().mockResolvedValue([]) },
     allergy: { findMany: vi.fn() },
     vaccinationRecord: { findMany: vi.fn() },
     seizureTypeProfile: { findMany: vi.fn(), findFirst: vi.fn() },
     seizureEvent: { findMany: vi.fn(), findFirst: vi.fn() },
     seizureDiarySettings: { findUnique: vi.fn() },
+    imagingExam: { findMany: vi.fn() },
     familyHistoryEntry: { findMany: vi.fn() },
     userHealthProfile: { findUnique: vi.fn() },
     healthProfileFactRevision: { findMany: vi.fn() },
@@ -208,6 +210,7 @@ beforeEach(() => {
   vi.mocked(prisma.seizureTypeProfile.findFirst).mockResolvedValue(null);
   vi.mocked(prisma.seizureEvent.findMany).mockResolvedValue([]);
   vi.mocked(prisma.seizureEvent.findFirst).mockResolvedValue(null);
+  vi.mocked(prisma.imagingExam.findMany).mockResolvedValue([]);
   vi.mocked(prisma.seizureDiarySettings.findUnique).mockResolvedValue(null);
   vi.mocked(prisma.familyHistoryEntry.findMany).mockResolvedValue([] as never);
   vi.mocked(prisma.userHealthProfile.findUnique).mockResolvedValue(
@@ -568,7 +571,7 @@ describe("POST /api/export/health-record — the selection reaches every format"
         }),
       ),
     );
-    expect(withBoth).toContain("Body Fat");
+    expect(withBoth).toContain("Body fat");
 
     const without = await pdfText(
       await POST(
@@ -579,7 +582,7 @@ describe("POST /api/export/health-record — the selection reaches every format"
         }),
       ),
     );
-    expect(without).not.toContain("Body Fat");
+    expect(without).not.toContain("Body fat");
   });
 
   it("holds the mental-health screening totals back unless they are asked for by name", async () => {

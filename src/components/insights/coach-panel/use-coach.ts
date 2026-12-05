@@ -606,7 +606,7 @@ export function useRenameCoachConversation() {
 }
 
 /**
- * v1.29.x (S7) — attach a stored document to an EXISTING fenced (or about-to-be-
+ * v1.29.x — attach a stored document to an EXISTING fenced (or about-to-be-
  * fenced) conversation. On success invalidates the conversation detail + rail so
  * the pills + badge refetch from server truth. The server flips the sticky flag
  * true (the one legal, privilege-reducing tool→fenced transition).
@@ -632,7 +632,7 @@ export function useAttachCoachDocument(conversationId: string) {
 }
 
 /**
- * v1.29.x (S7) — detach a document from a fenced conversation. The conversation
+ * v1.29.x — detach a document from a fenced conversation. The conversation
  * stays fenced (sticky flag). Invalidates the detail + rail on success.
  */
 export function useDetachCoachDocument(conversationId: string) {
@@ -909,7 +909,7 @@ export interface SendCoachMessageParams {
    */
   guidedQuestion?: string;
   /**
-   * v1.29.x (S7) — SERVER-AUTHORITATIVE: the loaded conversation's sticky
+   * v1.29.x — SERVER-AUTHORITATIVE: the loaded conversation's sticky
    * `documentScoped` flag. When true the turn is FENCED and routes to the
    * hardened `/api/insights/chat/fenced` endpoint (no tools, no snapshot, fenced
    * document text) — NEVER the coach tool route. A stale client cannot mis-route
@@ -918,7 +918,7 @@ export interface SendCoachMessageParams {
    */
   fenced?: boolean;
   /**
-   * v1.29.x (S7) — LOCAL state: documents staged in the composer for a NOT-yet-
+   * v1.29.x — LOCAL state: documents staged in the composer for a NOT-yet-
    * created conversation (first-turn attach). Empty / omitted otherwise. Their
    * presence also forces the fenced route (a fresh chat born with attachments is
    * fenced). Ignored once a conversation exists — attach-to-existing goes through
@@ -955,7 +955,7 @@ export interface SendCoachMessageParams {
 }
 
 /**
- * v1.29.x (S7) — the ONE branch point that decides which backend a Coach turn
+ * v1.29.x — the ONE branch point that decides which backend a Coach turn
  * hits. A FENCED turn (the conversation's server `fenced` flag OR staged
  * first-turn attachments) goes to the hardened `/api/insights/chat/fenced`
  * endpoint; otherwise the normal Coach route (tool loop + health snapshot).
@@ -1008,7 +1008,7 @@ export function resolveCoachSendTarget(params: SendCoachMessageParams): {
 }
 
 /**
- * v1.29.x (S7) — the shape both attach + detach mutations return (and the fenced
+ * v1.29.x — the shape both attach + detach mutations return (and the fenced
  * conversation detail carries): the refreshed live attachment set + the sticky
  * fenced flag (always true after an attach; unchanged by a detach).
  */

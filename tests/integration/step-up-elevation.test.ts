@@ -1246,7 +1246,7 @@ describe("E14 — removing a passkey needs a fresh possession proof", () => {
     const passkeyId = await seedPasskey("e14b");
     const sessionId = await useCookieSession();
     // Exactly what `/api/auth/passkey/login-verify` writes on a passkey login
-    // (v1.23, M-review M1). Still no second factor anywhere on the account.
+    // (v1.23, M-review). Still no second factor anywhere on the account.
     await getPrismaClient().session.update({
       where: { id: sessionId },
       data: { mfaVerifiedAt: new Date() },

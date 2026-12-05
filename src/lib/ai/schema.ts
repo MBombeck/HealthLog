@@ -1,5 +1,5 @@
 import { z } from "zod/v4";
-import { MEDICAL_REFERENCE_IDS } from "./medical-references";
+import { MEDICAL_REFERENCE_IDS } from "./medical-reference-ids";
 
 /**
  * Strict response schema for v1.4.15 AI hardening.
@@ -68,8 +68,8 @@ export const metricSourceSchema = z.object({
 });
 
 /**
- * Set of valid `referenceId` values, derived from
- * `MEDICAL_REFERENCES` so the two cannot drift. Validated lazily
+ * Set of valid `referenceId` values (`./medical-reference-ids.ts`; the
+ * bundle types its ids against that list and a test holds the two equal). Validated lazily
  * inside `superRefine` instead of `z.enum(...)` because the bundle is
  * a `string[]` constant — `z.enum` requires a tuple type.
  */
@@ -146,7 +146,7 @@ export const aiRecommendationSchema = z
      * (`src/lib/ai/medical-references.ts`). When set, the value MUST
      * be a known id — fabricated ids are rejected.
      *
-     * Optional in v1.4.16 (B5a): the prompt asks the model to cite a
+     * Optional in v1.4.16: the prompt asks the model to cite a
      * matching reference for normative claims, but a missing
      * referenceId is logged as a citation-coverage warning rather
      * than a parse failure. A follow-up was planned to make it required
@@ -281,6 +281,12 @@ export const dailyBriefingKeyFindingSchema = z.object({
     // enum value lets the UI pin the right icon + filter.
     "readiness",
     "recovery",
+    // ── v1.50.0 additive ──
+    // Blood glucose. The signals-of-the-day block has carried a glucose
+    // entry (compared by the same hours of the day) since v1.18.7; without
+    // the value here every glucose row the model wrote was dropped. Its
+    // figures reach the model in the reader's glucose unit.
+    "glucose",
   ]),
 });
 

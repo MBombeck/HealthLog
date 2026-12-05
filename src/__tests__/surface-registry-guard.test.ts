@@ -14,8 +14,8 @@
  *      not to need one.
  *   2. Entered. Every entry has a navigation, menu, Settings or Admin row.
  *   3. Searchable. Every entry is in the palette's index, and is found by its
- *      own name in each of the ten languages, and by each of its search words.
- *   4. Named. Every entry's name, and its search words, exist in all ten
+ *      own name in each of the eleven languages, and by each of its search words.
+ *   4. Named. Every entry's name, and its search words, exist in all eleven
  *      locales.
  *
  * Context links (the row under a page's header) point at registry entries and
@@ -62,6 +62,7 @@ import nl from "../../messages/nl.json";
 import pl from "../../messages/pl.json";
 import ptBR from "../../messages/pt-BR.json";
 import ru from "../../messages/ru.json";
+import zhCN from "../../messages/zh-CN.json";
 
 const ROOT = process.cwd();
 
@@ -77,6 +78,7 @@ const MESSAGES: Record<string, Messages> = {
   pl,
   "pt-BR": ptBR,
   ru,
+  "zh-CN": zhCN,
 };
 
 function lookup(messages: Messages, key: string): string | undefined {
@@ -211,11 +213,9 @@ describe("1. every page route is an entry or a declared child of one", () => {
  * the reason.
  */
 const UNINDEXED_ANCHORS: Readonly<Record<string, string>> = {
-  "other-reminders":
-    "A list of pointers to where reminders are set; the targets are entries.",
+  "delivery-status":
+    "The delivery status card of the onboarding reminders step; in Settings each channel's status is its row and sheet under Integrations, which are entries.",
   "sessions-link": "A link to Security > Active sessions, which is the entry.",
-  "emergency-card":
-    "Settings > Health record's way to the emergency card, which opens from the account menu (`nav:/emergency-card`).",
 };
 
 const ANCHOR_SOURCES = [
@@ -374,6 +374,7 @@ describe("3. every entry is in the palette and found by its name and words", () 
     ["gadgetbridge", "settings:export#import-gadgetbridge"],
     ["lasting change", "settings:notifications#lasting-change"],
     ["security alerts", "settings:notifications#security-alerts"],
+    ["sync stopped", "settings:notifications#sync-stalled"],
     ["care calendar", "settings:health-record#calendar"],
     ["nextcloud", "settings:integrations#import-health-connect-remote"],
     ["who can reach", "settings:privacy#who-has-access"],
@@ -385,7 +386,7 @@ describe("3. every entry is in the palette and found by its name and words", () 
 
 // ── 4. Named ─────────────────────────────────────────────────────────────
 
-describe("4. every entry's name and search words exist in all ten locales", () => {
+describe("4. every entry's name and search words exist in all eleven locales", () => {
   it.each(locales)("%s", (locale) => {
     const missing = SURFACE_REGISTRY.flatMap((entry) =>
       [entry.labelKey, entry.keywordsKey]
@@ -411,13 +412,18 @@ describe("context links point at registry entries and read like them", () => {
     expect(link.labelKey).toBe(entry?.labelKey);
   });
 
-  it.each(Object.keys(CONTEXT_LINKS))("%s mounts its row", (page) => {
+  it.each(Object.keys(CONTEXT_LINKS))("%s reads its links", (page) => {
     const sources = readSourceFolder("src/components", {
       floor: 500,
       include: (rel) => !rel.includes("__tests__"),
     })
       .map(([, text]) => text)
       .join("\n");
-    expect(sources).toContain(`<ContextLinks page="${page}"`);
+    // A page reads its links (`useContextLinks`) for its wrench sheet or its
+    // foot.
+    expect(
+      sources.includes(`useContextLinks("${page}")`),
+      `${page} reads no context links`,
+    ).toBe(true);
   });
 });

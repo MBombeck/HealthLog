@@ -87,6 +87,12 @@ describe("<InsightSectionCard>", () => {
     // No CardContent wrapper — the rows own their own inset.
     expect(html).not.toContain('data-slot="card-content"');
     expect(html).toContain("py-0");
+    // The card's own rhythm has a second step from `md` up; a flush list
+    // drops both, or every row gets 24 px above it on a wide screen.
+    expect(html).toContain("md:gap-0");
+    expect(html).toContain("md:py-0");
+    expect(html).not.toContain("md:gap-6");
+    expect(html).not.toContain("md:py-6");
   });
 
   it("every migrated overview section renders through the primitive", () => {

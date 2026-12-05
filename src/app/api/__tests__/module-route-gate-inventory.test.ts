@@ -202,6 +202,10 @@ const MODULE_ROUTE_TREES_BY_KEY: Readonly<
   // through `requireSeizuresEnabled`, data routes included: the diary is off
   // by default and nothing outside it writes these rows.
   seizures: ["src/app/api/seizures"],
+  // imaging exams. SURFACE-gated like vaccinations: both
+  // `/api/imaging/*` routes are raw CRUD over the person's own exams, EXEMPT
+  // below.
+  imaging: ["src/app/api/imaging"],
 };
 
 /** Every declared tree, de-duplicated — the set this inventory walks. */
@@ -332,6 +336,8 @@ const EXEMPT_ROUTES: ReadonlyArray<string> = [
   "src/app/api/medications/[id]/glp1/dose-changes/route.ts",
   "src/app/api/medications/[id]/phase-config/route.ts",
   "src/app/api/medications/[id]/intake/route.ts",
+  // Logging past doses over a range writes the same intake rows.
+  "src/app/api/medications/[id]/intake/backfill/route.ts",
   "src/app/api/medications/[id]/intake/[eventId]/route.ts",
   "src/app/api/medications/[id]/intake/bulk-delete/route.ts",
   "src/app/api/medications/[id]/intake/import/route.ts",
@@ -374,6 +380,11 @@ const EXEMPT_ROUTES: ReadonlyArray<string> = [
   // switched-off module hides answers false and its rows are not read.
   "src/app/api/insights/presence/route.ts",
   "src/app/api/insights/pulse/intraday/route.ts",
+  // The context marks on metric charts: each part is the timeline lane of
+  // its own module (medications, illness, cycle), read only when
+  // `laneVisible` finds that module on, so a switched-off module sends an
+  // empty list rather than the whole route refusing.
+  "src/app/api/insights/context/route.ts",
   "src/app/api/insights/patterns/route.ts",
   "src/app/api/insights/patterns/[id]/route.ts",
   // Stored Coach data: viewing and erasing it never depends on the Coach
@@ -403,6 +414,10 @@ const EXEMPT_ROUTES: ReadonlyArray<string> = [
   // loader through the capability resolver.
   "src/app/api/daily/digest/route.ts",
   "src/app/api/daily/digest/dismiss/route.ts",
+  // The morning read: data from several modules at once, each one filtered
+  // by the loader through the resolved module map (sleep, recovery, illness,
+  // medications), so a switched-off module's facts never reach the sentence.
+  "src/app/api/daily/morning/route.ts",
   // ── INFRA / CONFIG (insights) ─────────────────────────────────────
   // The insights tree's configuration routes carry no narrative payload,
   // so gating them would only break configuration / settings reads while
@@ -464,6 +479,12 @@ const EXEMPT_ROUTES: ReadonlyArray<string> = [
   // while the nav entry, the picker and the report leaf hide.
   "src/app/api/vaccinations/[id]/booster/route.ts",
   "src/app/api/vaccinations/suggest/route.ts",
+  // ── DATA LAYER (imaging) ──────────────────────────────────────────
+  // imaging exams are SURFACE-gated (nav entry, add menu,
+  // search, report leaf). The row store stays reachable so a restore keeps
+  // working with the module off and re-enabling finds every exam intact.
+  "src/app/api/imaging/route.ts",
+  "src/app/api/imaging/[id]/route.ts",
   // ── DATA LAYER (timeline) ─────────────────────────────────────────
   // v1.42 (#613) — the record's life events. Raw CRUD over the person's own
   // rows: the module decides whether they SURFACE (the timeline, the day's

@@ -13,6 +13,10 @@ import { MapPinned } from "lucide-react";
 
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import {
+  SettingsCardNote,
+  SettingsCardWithNote,
+} from "@/components/settings/_card-note";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Switch } from "@/components/ui/switch";
@@ -43,41 +47,46 @@ export function WorkoutRoutesCard() {
     },
   });
 
+  // One switch is the whole card, so the card is its header row. What the
+  // switch decides stands once under it: a track is location data.
   return (
-    <SettingsCard data-testid="workout-routes-card">
-      <SettingsCardHeader
-        anchor="workout-routes"
-        icon={MapPinned}
-        title={t("settings.privacy.workoutRoutes.title")}
-        description={t("settings.privacy.workoutRoutes.description")}
-        status={
-          <Switch
-            checked={pref.data?.storeWorkoutRoutes ?? false}
-            disabled={pref.isLoading || pref.isError || update.isPending}
-            onCheckedChange={(checked) =>
-              update.mutate(checked, {
-                onSuccess: () =>
-                  toastWrittenOutcome("success", t("settings.saved")),
-                onError: (failure) =>
-                  showErrorToast(t("settings.savingError"), {
-                    cause: failure,
-                  }),
-              })
-            }
-            aria-label={t("settings.privacy.workoutRoutes.title")}
-          />
-        }
-      />
-      {pref.isError ? (
-        <QueryErrorRow
-          inset
-          error={pref.error}
-          onRetry={() => void pref.refetch()}
-          message={t("settings.privacy.workoutRoutes.loadError")}
+    <SettingsCardWithNote>
+      <SettingsCard flush data-testid="workout-routes-card">
+        <SettingsCardHeader
+          rows
+          anchor="workout-routes"
+          icon={MapPinned}
+          title={t("settings.privacy.workoutRoutes.title")}
+          status={
+            <Switch
+              checked={pref.data?.storeWorkoutRoutes ?? false}
+              disabled={pref.isLoading || pref.isError || update.isPending}
+              onCheckedChange={(checked) =>
+                update.mutate(checked, {
+                  onSuccess: () =>
+                    toastWrittenOutcome("success", t("settings.saved")),
+                  onError: (failure) =>
+                    showErrorToast(t("settings.savingError"), {
+                      cause: failure,
+                    }),
+                })
+              }
+              aria-label={t("settings.privacy.workoutRoutes.title")}
+            />
+          }
         />
-      ) : (
-        <p className="text-sm">{t("settings.privacy.workoutRoutes.detail")}</p>
-      )}
-    </SettingsCard>
+        {pref.isError ? (
+          <QueryErrorRow
+            inset
+            error={pref.error}
+            onRetry={() => void pref.refetch()}
+            message={t("settings.privacy.workoutRoutes.loadError")}
+          />
+        ) : null}
+      </SettingsCard>
+      <SettingsCardNote reason="safety" slot="workout-routes-note">
+        {t("settings.privacy.workoutRoutes.detail")}
+      </SettingsCardNote>
+    </SettingsCardWithNote>
   );
 }

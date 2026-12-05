@@ -2,7 +2,7 @@
  * `POST /api/measurements/batch` — entry-instant plausibility bound.
  *
  * The single-entry twin has applied `validateEntryInstant` to `measuredAt`
- * since v1.17 W1b; the 500-entry batch path did not, so a future-dated row
+ * since v1.17; the 500-entry batch path did not, so a future-dated row
  * landed and permanently won "latest reading" on every dashboard while
  * poisoning the rollup buckets and the canonical picker.
  *

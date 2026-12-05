@@ -1,5 +1,5 @@
 /**
- * Bounded body reader (M3) — reject oversized bodies WITHOUT buffering them.
+ * Bounded body reader — reject oversized bodies WITHOUT buffering them.
  */
 import { describe, it, expect } from "vitest";
 

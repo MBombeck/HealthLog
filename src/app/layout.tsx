@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { unstable_rethrow } from "next/navigation";
 import { headers } from "next/headers";
 import Script from "next/script";
 // Inter's faces, self-hosted; see the module. Before globals.css, where the
@@ -27,9 +28,9 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
   icons: {
     icon: "/favicon.svg",
-    // Pre-flattened 180×180 on the app background — Safari ignores PNG
-    // alpha in favourites/home-screen tiles and would render the
-    // transparent logo on a white slab otherwise.
+    // Pre-flattened 180×180 on the light page tone: Safari ignores PNG
+    // alpha in favourites/home-screen tiles, and one opaque variant is
+    // the only one a home screen reliably keeps.
     apple: "/apple-touch-icon.png",
   },
   appleWebApp: {
@@ -201,7 +202,10 @@ async function serverAccount(): Promise<AccountSeed | null> {
       authMethod: "cookie",
     });
     return toAccountSeed(JSON.parse(JSON.stringify(payload)));
-  } catch {
+  } catch (error) {
+    // A redirect or not-found from the session resolve (the second-factor
+    // confinement sends a page to `/enroll-mfa`) is the answer, not a failure.
+    unstable_rethrow(error);
     return null;
   }
 }

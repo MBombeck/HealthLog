@@ -19,6 +19,7 @@ vi.mock("@/lib/db", () => ({
     moodEntry: { findMany: vi.fn().mockResolvedValue([]) },
     moodTag: { findMany: vi.fn().mockResolvedValue([]) },
     nutrientIntakeDay: { findMany: vi.fn().mockResolvedValue([]) },
+    mealEntry: { findMany: vi.fn().mockResolvedValue([]) },
     // Durable self-context + user-defined metrics, read by
     // `buildProfileBackupSection`.
     userHealthProfile: { findUnique: vi.fn().mockResolvedValue(null) },
@@ -37,6 +38,7 @@ vi.mock("@/lib/db", () => ({
     // and an account with no visits is the ordinary case the builder must
     // still answer for.
     practitioner: { findMany: vi.fn().mockResolvedValue([]) },
+    treatmentSeries: { findMany: vi.fn().mockResolvedValue([]) },
     encounter: { findMany: vi.fn().mockResolvedValue([]) },
     encounterDocumentLink: { findMany: vi.fn().mockResolvedValue([]) },
     encounterLabLink: { findMany: vi.fn().mockResolvedValue([]) },
@@ -74,6 +76,8 @@ vi.mock("@/lib/db", () => ({
     seizureTypeProfile: { findMany: vi.fn().mockResolvedValue([]) },
     seizureEvent: { findMany: vi.fn().mockResolvedValue([]) },
     seizureDiarySettings: { findUnique: vi.fn().mockResolvedValue(null) },
+    imagingExam: { findMany: vi.fn().mockResolvedValue([]) },
+    imagingExamDocumentLink: { findMany: vi.fn().mockResolvedValue([]) },
     labResultDocumentLink: { findMany: vi.fn().mockResolvedValue([]) },
     encounterMedicationLink: { findMany: vi.fn().mockResolvedValue([]) },
     encounterVaccinationLink: { findMany: vi.fn().mockResolvedValue([]) },

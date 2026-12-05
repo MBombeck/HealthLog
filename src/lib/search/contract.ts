@@ -15,6 +15,7 @@ export const SEARCH_HIT_KINDS = [
   "document",
   "vaccination",
   "lab",
+  "imaging",
   "medication",
   "symptom",
   "workout",

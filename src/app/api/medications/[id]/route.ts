@@ -1,4 +1,4 @@
-import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
+import { apiHandler, requireAuth, requireRecordAuth } from "@/lib/api-handler";
 import { apiSuccess, apiError, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { updateMedicationSchema } from "@/lib/validations/medication";
@@ -12,6 +12,7 @@ import {
   findMedicationForDelete,
 } from "@/lib/medications/delete-medication";
 import { NextRequest } from "next/server";
+import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -82,18 +83,20 @@ export const PUT = apiHandler(
       return apiError(outcome.message, outcome.status, outcome.meta);
     }
 
+    await enqueueWalletRefresh(user.id);
     return apiSuccess(outcome.body);
   },
 );
 
 export const DELETE = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
-    // The owner, or the guardian of a managed profile (#1615): a profile has
-    // nobody else who could remove a medication entered on it by mistake. An
-    // adult's delegate stays refused at every level, MANAGE included, because
-    // the delete takes the dose history and the ingest tokens with it. The
-    // audit row lands on the record and names the guardian as the actor.
-    const { user } = await requireRecordAuth("guardian", "medications");
+    // The owner rule: the owner, or the guardian of a managed profile
+    // (#1615), since a profile has nobody else who could remove a medication
+    // entered on it by mistake. An adult's delegate stays refused at every
+    // level, MANAGE included, because the delete takes the dose history and
+    // the ingest tokens with it. The audit row names the guardian as the
+    // actor.
+    const { user } = await requireAuth();
 
     const { id } = await params;
     // Ownership via the shared helper. The delete needs the medication name
@@ -112,6 +115,7 @@ export const DELETE = apiHandler(
       ipAddress: getClientIp(request),
     });
 
+    await enqueueWalletRefresh(user.id);
     return apiSuccess({ deleted: true });
   },
 );

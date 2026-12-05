@@ -213,6 +213,12 @@ export interface VitalsBaselineOpts {
    * probes itself.
    */
   coverage?: RollupCoverageMap;
+  /**
+   * Read nothing after `now`. A score page asking for a past day's parts
+   * sets it, so a later reading cannot move that day's baseline. Off for the
+   * live read, which has nothing after `now` to exclude.
+   */
+  untilNow?: boolean;
 }
 
 /** A per-day mean point used to build the baseline. */
@@ -281,6 +287,7 @@ export async function readDayMeanSeries(
   now: Date,
   coverage: RollupCoverageMap,
   timeZone?: string,
+  until?: Date,
 ): Promise<{ points: DayMeanPoint[]; source: DerivedProvenanceSource }> {
   const hasBuckets = timeZone === undefined && coverage.get(type) === true;
 
@@ -335,6 +342,7 @@ export async function readDayMeanSeries(
     userId,
     type,
     since,
+    until,
     timeZone: timeZone ?? "UTC",
     valueRange: plausibleMetricRange(type),
     sourcePriority: isSourceRankedType(type)
@@ -379,6 +387,8 @@ export async function computeVitalsBaseline(
     windowDays,
     now,
     coverage,
+    undefined,
+    opts.untilNow ? now : undefined,
   );
 
   // A metric logged recently, but on too few days for the trailing window,
@@ -396,6 +406,8 @@ export async function computeVitalsBaseline(
       BASELINE_SPARSE_LOOKBACK_DAYS,
       now,
       coverage,
+      undefined,
+      opts.untilNow ? now : undefined,
     );
     if (wider.points.length > points.length) {
       points = wider.points.slice(-DEFAULT_WINDOW_DAYS);

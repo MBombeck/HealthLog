@@ -1473,6 +1473,20 @@
           "slope30": null,
           "avg30LastMonth": null,
           "avg30LastYear": null
+        },
+        "SLEEP_DEBT": {
+          "count": 0,
+          "latest": null,
+          "min": null,
+          "max": null,
+          "mean": null,
+          "median": null,
+          "avg7": null,
+          "avg30": null,
+          "slope7": null,
+          "slope30": null,
+          "avg30LastMonth": null,
+          "avg30LastYear": null
         }
       },
       "bmi": 25.9,
@@ -1841,6 +1855,7 @@
           "value": {
             "score": 76,
             "band": "green",
+            "numberBand": "green",
             "bandSetter": null,
             "composition": [
               "BLOOD_PRESSURE",
@@ -1853,6 +1868,16 @@
               "tier": "partial",
               "physiological": true
             },
+            "weights": [
+              {
+                "id": "BLOOD_PRESSURE",
+                "weight": 0.5
+              },
+              {
+                "id": "ACTIVITY",
+                "weight": 0.5
+              }
+            ],
             "noiseFloor": 3,
             "scoreVersion": 4
           },
@@ -1896,7 +1921,7 @@
                 "observed": {
                   "value": 130,
                   "unit": "mmHg",
-                  "label": "130/82 mmHg",
+                  "label": "130/82 mmHg",
                   "asOf": "anchor+0d+00:00:00",
                   "sources": [
                     "MANUAL"
@@ -1906,19 +1931,20 @@
                   "kind": "clinical-threshold",
                   "low": 120,
                   "high": 129,
-                  "label": "120–129/70–79 mmHg",
+                  "label": "120–129/70–79 mmHg",
                   "source": "ESH 2023"
                 },
                 "personalReference": {
                   "kind": "guideline-band",
                   "low": 100,
                   "high": 125,
-                  "label": "100–125/60–80 mmHg",
+                  "label": "100–125/60–80 mmHg",
                   "source": "personal target"
                 },
                 "noiseFloor": 1,
                 "deltaEligible": true,
-                "deltaIdentity": "graded_bp_pair_series"
+                "deltaIdentity": "graded_bp_pair_series",
+                "band": "green"
               },
               "coverage": {
                 "requiredInputs": 12,
@@ -1989,7 +2015,8 @@
                 },
                 "noiseFloor": 5,
                 "deltaEligible": true,
-                "deltaIdentity": "ACTIVITY_STEPS"
+                "deltaIdentity": "ACTIVITY_STEPS",
+                "band": "green"
               },
               "coverage": {
                 "requiredInputs": 21,
@@ -2085,7 +2112,7 @@
           }
         ],
         "delta": null,
-        "deltaReason": "first_eligibility_window",
+        "deltaReason": "no_previous_window",
         "scoreVersion": 4,
         "weightGoal": {
           "status": "insufficient",
@@ -2117,7 +2144,8 @@
           "active": true,
           "since": "anchor-3d+12:00:00",
           "episodeCount": 1
-        }
+        },
+        "shortLabel": "Gesundheit"
       },
       "sleepStages": {
         "windowDays": 30,
@@ -2449,7 +2477,8 @@
         "RUNNING_POWER": null,
         "RUNNING_GROUND_CONTACT_TIME": null,
         "RUNNING_VERTICAL_OSCILLATION": null,
-        "RUNNING_STRIDE_LENGTH": null
+        "RUNNING_STRIDE_LENGTH": null,
+        "SLEEP_DEBT": null
       }
     },
     "error": null

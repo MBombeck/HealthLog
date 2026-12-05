@@ -1,16 +1,17 @@
-import { BellRing, Check, Loader2, SkipForward } from "lucide-react";
+import { BellRing, SkipForward } from "lucide-react";
 
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
-import { InlineAction } from "@/components/ui/inline-action";
 import {
-  useDisplayTimezone,
-  useFormatters,
-  useTranslations,
-} from "@/lib/i18n/context";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { DOSE_ACTION_TERM } from "@/lib/medications/dose-state/terms";
 import type { TakeSlot } from "@/lib/medications/dose-state/pill";
-import { userDayKey } from "@/lib/tz/format";
 
 interface MedicationIntakeActionsProps {
   /** "take" | "skip" while the matching request is in flight, else null. */
@@ -22,17 +23,18 @@ interface MedicationIntakeActionsProps {
    */
   onRecordIntake: (skipped: boolean) => void;
   /**
-   * The slot the take records (`cardTakeSlot`): named on the button, so a
-   * tap says which dose it answers, with an "early" line under the buttons
-   * while that dose's window has not opened. When a take now would not count
-   * for that dose (`binding: "extra"`), the button says it logs an extra
-   * dose and the line says which dose it does not count for. Null keeps the
-   * plain label.
+   * The slot the take records (`cardTakeSlot`). When a take now would not
+   * count for that dose (`binding: "extra"`), the button says it logs an
+   * extra dose. Otherwise the button reads "Take", early or not: the toast
+   * after the tap names the dose the take counted for. Null keeps the plain
+   * label.
    */
   slot?: TakeSlot | null;
   /**
-   * The card's snooze ("Remind me later (30 min)") and its snoozed state,
-   * from {@link useDoseSnooze}. Omitted where a snooze means nothing.
+   * The card's snooze and its snoozed state, from {@link useDoseSnooze}.
+   * While a reminder can be pushed back, the left button reads "Later" and
+   * opens the two ways to put the dose off: remind again in N minutes, or
+   * skip it. Omitted where a snooze means nothing.
    */
   snooze?: {
     minutes: number;
@@ -44,15 +46,19 @@ interface MedicationIntakeActionsProps {
 }
 
 /**
- * Shared primary take / skip action row for the medication cards. These are
- * the most-tapped controls in HealthLog, so they keep the full default
- * button height (`min-h-11`) to clear the WCAG 44-px tap-target floor.
+ * The one action row of a medication card, in every state: two buttons, two
+ * halves of the card's width, the last thing on the card. Left, grey, the
+ * way to put the dose off ("Later" with snooze and skip while a reminder can
+ * be pushed back, else "Skip"); right, filled, the take ("Take extra" while
+ * no dose is due). A line that belongs to the row (the held reminder)
+ * stands above it, so the rows of a grid line up and nothing sits
+ * under the buttons.
  *
- * Extracted from the generic and GLP-1 cards so the action row is shared
- * structurally rather than kept byte-equivalent by hand.
+ * Shared by the generic and the GLP-1 card so the row is one structure
+ * rather than two kept alike by hand.
  *
- * Both buttons carry a `data-slot`. They are the only controls on the card
- * that write, and their labels are translated copy — an e2e journey
+ * Every control carries a `data-slot`. They are the only controls on the
+ * card that write, and their labels are translated copy: an e2e journey
  * addressing them by text would be asserting the translation, not the
  * control.
  */
@@ -64,7 +70,6 @@ export function MedicationIntakeActions({
 }: MedicationIntakeActionsProps) {
   const { t } = useTranslations();
   const fmt = useFormatters();
-  const tz = useDisplayTimezone();
   // v1.36.x — marking a dose taken or skipped is the verb the delegation was
   // written for. A read-only delegate sees the card and its schedule and no
   // action row; the card is otherwise unchanged.
@@ -72,93 +77,26 @@ export function MedicationIntakeActions({
   const canRecordIntake = canWriteDomain("medications");
   if (!canRecordIntake) return null;
 
-  // A clock time, with its day when it is not today.
-  const instantLabel = (at: Date) =>
-    userDayKey(at, tz) === userDayKey(new Date(), tz)
-      ? fmt.time(at)
-      : `${fmt.dateShortSmart(at)}, ${fmt.time(at)}`;
-  const slotLabel = slot ? instantLabel(slot.at) : null;
   const extra = slot?.binding === "extra";
-  const earlyHint = slot ? (
-    extra ? (
-      <p
-        className="text-muted-foreground text-xs"
-        data-slot="medication-intake-extra"
-      >
-        {t("medications.dose.extraHint", { time: slotLabel ?? "" })}
-      </p>
-    ) : slot.earlyFrom ? (
-      <p
-        className="text-muted-foreground text-xs"
-        data-slot="medication-intake-early"
-      >
-        {t("medications.dose.earlyHint", {
-          time: instantLabel(slot.earlyFrom),
-        })}
-      </p>
-    ) : null
-  ) : null;
+  const busy = !!intakeLoading;
 
-  const buttons = (
-    <div className="flex gap-2">
-      {/* The take button gives way first: a label that names the slot
-          ("Einnehmen (21. Nov., 08:00)") wraps inside it rather than pushing
-          the card past a phone's width. */}
-      <Button
-        data-slot="medication-intake-take"
-        className="h-auto min-h-11 min-w-0 flex-1 shrink py-2 text-center leading-tight whitespace-normal"
-        onClick={() => onRecordIntake(false)}
-        disabled={!!intakeLoading}
-      >
-        {intakeLoading === "take" ? (
-          <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
-        ) : (
-          <Check className="h-4 w-4" />
-        )}
-        {extra
-          ? t("medications.dose.action.takeExtra")
-          : slotLabel
-            ? t("medications.dose.action.takeSlot", { time: slotLabel })
-            : t(DOSE_ACTION_TERM.take)}
-      </Button>
-      <Button
-        data-slot="medication-intake-skip"
-        variant="outline"
-        className="min-h-11"
-        onClick={() => onRecordIntake(true)}
-        disabled={!!intakeLoading}
-      >
-        {intakeLoading === "skip" ? (
-          <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
-        ) : (
-          <SkipForward className="h-4 w-4" />
-        )}
-        {t(DOSE_ACTION_TERM.skip)}
-      </Button>
-    </div>
+  const skip = (
+    <Button
+      variant="outline"
+      data-slot="medication-intake-skip"
+      onClick={() => onRecordIntake(true)}
+      disabled={busy}
+      aria-busy={intakeLoading === "skip" || undefined}
+    >
+      {t(DOSE_ACTION_TERM.skip)}
+    </Button>
   );
 
-  if (!snooze || (!snooze.canSnooze && !snooze.snoozedUntil)) {
-    return earlyHint ? (
-      <div className="space-y-1">
-        {buttons}
-        {earlyHint}
-      </div>
-    ) : (
-      buttons
-    );
-  }
-
   return (
-    <div className="space-y-1">
-      {buttons}
-      {earlyHint}
-      {/* The snooze rides under the two buttons: one length for every
-          surface, named in the label, and the held state in its place once
-          set, so a card never hides that the reminder was pushed back. */}
-      {snooze.snoozedUntil ? (
+    <div className="space-y-2" data-slot="medication-intake-actions">
+      {snooze?.snoozedUntil ? (
         <p
-          className="text-muted-foreground flex min-h-11 items-center gap-1.5 text-xs sm:min-h-9"
+          className="text-muted-foreground flex items-center gap-1.5 text-xs"
           data-slot="medication-snoozed"
         >
           <BellRing className="size-3.5 shrink-0" aria-hidden="true" />
@@ -166,18 +104,59 @@ export function MedicationIntakeActions({
             time: fmt.time(snooze.snoozedUntil),
           })}
         </p>
-      ) : (
-        <InlineAction
-          tone="muted"
-          size="xs"
-          onClick={snooze.snooze}
-          disabled={snooze.busy || !!intakeLoading}
-          data-slot="medication-intake-snooze"
+      ) : null}
+      {/* The same pair as the detail page's today card: grey on the left,
+          the filled take on the right, both one width, no icons. The slot's
+          time is already on the card's next-dose line, so the take keeps
+          its one word, early or not, and every card in a row looks alike.
+          The toast after the tap names the dose the take counted for. */}
+      <ActionPair pairClassName="w-full">
+        {snooze?.canSnooze ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                data-slot="medication-intake-later"
+                disabled={busy || snooze.busy}
+                aria-busy={intakeLoading === "skip" || undefined}
+              >
+                {t("medications.dose.action.later")}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="start"
+              data-slot="medication-intake-later-menu"
+            >
+              <DropdownMenuItem
+                data-slot="medication-intake-snooze"
+                onSelect={snooze.snooze}
+              >
+                <BellRing className="mr-2 size-4" aria-hidden="true" />
+                {t(DOSE_ACTION_TERM.snooze, { minutes: snooze.minutes })}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                data-slot="medication-intake-skip"
+                onSelect={() => onRecordIntake(true)}
+              >
+                <SkipForward className="mr-2 size-4" aria-hidden="true" />
+                {t(DOSE_ACTION_TERM.skip)}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          skip
+        )}
+        <Button
+          data-slot="medication-intake-take"
+          onClick={() => onRecordIntake(false)}
+          disabled={busy}
+          aria-busy={intakeLoading === "take" || undefined}
         >
-          <BellRing className="size-3.5" aria-hidden="true" />
-          {t(DOSE_ACTION_TERM.snooze, { minutes: snooze.minutes })}
-        </InlineAction>
-      )}
+          {extra
+            ? t("medications.dose.action.takeExtra")
+            : t(DOSE_ACTION_TERM.take)}
+        </Button>
+      </ActionPair>
     </div>
   );
 }

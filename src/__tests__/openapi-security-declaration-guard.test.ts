@@ -67,6 +67,10 @@ const UNAUTHENTICATED: Readonly<Record<string, string>> = {
     "Mints the session. There is no credential to present yet.",
   "/api/auth/register":
     "Creates the first credential. Refused outright when registration is closed.",
+  "/api/auth/register/setup":
+    "Proves the setup token of an instance without an account, before the first credential exists.",
+  "/api/auth/password-strength":
+    "Scores a password for the registration form's strength meter, before the first credential exists.",
   "/api/auth/registration-status":
     "Says whether registration is open, so the sign-in screen can decide what to offer.",
   "/api/auth/passkey/login-options":
@@ -77,10 +81,20 @@ const UNAUTHENTICATED: Readonly<Record<string, string>> = {
     "Starts the identity-provider handoff, for the browser and for the native client.",
   "/api/auth/oidc/status":
     "Says whether single sign-on is configured, so the sign-in screen can offer it.",
+  "/api/wallet/apple/v1/devices/{deviceId}/registrations/{passTypeId}/{serial}":
+    "Apple Wallet registers a device from the phone with no session; the pass's own ApplePass token is the credential, recomputed and compared in constant time after a per-address limit.",
+  "/api/wallet/apple/v1/devices/{deviceId}/registrations/{passTypeId}":
+    "Apple Wallet asks for changed passes with no credential by Apple's design; the device library id in the path is looked up by HMAC and the answer names serial numbers only.",
+  "/api/wallet/apple/v1/passes/{passTypeId}/{serial}":
+    "Apple Wallet fetches a pass from the phone with no session; the pass's own ApplePass token is the credential.",
+  "/api/wallet/apple/v1/log":
+    "Apple Wallet's error log, sent with no credential by Apple's design; counted, never stored.",
   "/api/cycle/feed/{token}":
     "A calendar provider polls it from its own servers with no session; the `hlf_` path token is the credential.",
   "/api/care/feed/{token}":
     "The care calendar feed a calendar provider polls with no session; the hlf_ token in the path is the credential, checked by its HMAC after a rate limit.",
+  "/api/health-connect/pair":
+    "Exchanges a one-time pairing code for an Android device's token; the code in the body is the credential, there is none before it.",
   "/api/notifications/vapid":
     "The instance's public Web Push key. Public by definition.",
   "/api/auth/claim/preview":

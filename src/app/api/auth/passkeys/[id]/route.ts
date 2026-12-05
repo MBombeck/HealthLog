@@ -1,12 +1,13 @@
 import { sendSecurityAlert } from "@/lib/auth/security-alert";
 import { prisma } from "@/lib/db";
+import { forgetMfaFactors } from "@/lib/auth/mfa-enrollment";
 import { auditLog } from "@/lib/auth/audit";
 import { apiSuccess, apiError, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { NextRequest } from "next/server";
 import {
   apiHandler,
-  requireAuth,
+  requireSelfAuth,
   requireMfaManagementAuth,
 } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
@@ -17,7 +18,7 @@ export const PATCH = apiHandler(
     request: NextRequest,
     { params }: { params: Promise<{ id: string }> },
   ) => {
-    const { user } = await requireAuth();
+    const { user } = await requireSelfAuth();
     const { id } = await params;
 
     const parsed = await parseJsonBody(request, passkeyRenameSchema, {
@@ -76,8 +77,8 @@ export const PATCH = apiHandler(
  *   — most accounts holding a passkey enrol no second factor beside it — and it
  *   is not, because a passkey IS a possession factor here, as this codebase
  *   already says in three places: a passkey login stamps `Session.mfaVerifiedAt`
- *   (`/api/auth/passkey/login-verify`, v1.23 M-review M1), `passkey` sits in
- *   `FRESH_FACTOR_METHODS`, and `resolveMfaEnrollmentRequired` counts a primary
+ *   (`/api/auth/passkey/login-verify`, v1.23 M-review), `passkey` sits in
+ *   `FRESH_FACTOR_METHODS`, and `resolveMfaEnrollment` counts a primary
  *   passkey as satisfying the enforcement policy outright. The only thing that
  *   would have refused such an account is the reachability pre-check inside
  *   `requireFreshMfa`, which counts second factors and nothing else;
@@ -138,6 +139,7 @@ export const DELETE = apiHandler(
     await auth.commitElevation();
 
     await prisma.passkey.delete({ where: { id } });
+    forgetMfaFactors(user.id);
 
     await auditLog("auth.passkey.delete", {
       userId: user.id,

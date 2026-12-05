@@ -50,7 +50,7 @@ import {
   GLUCOSE_PANEL_WINDOW_DAYS,
   type GlucoseClinicalMetrics,
 } from "@/lib/analytics/glucose-metrics";
-import { groupByGlucoseContext, resolveGlucoseUnit } from "@/lib/glucose";
+import { groupByGlucoseContext } from "@/lib/glucose";
 import {
   computeBpInTargetFastPath,
   type BpInTargetEnvelope,
@@ -87,7 +87,10 @@ import {
   buildMedsTodayBlock,
   type MedsTodayBlock,
 } from "@/lib/dashboard/meds-today";
-import { computeAndRecordUserHealthScore } from "@/lib/analytics/score/record";
+import {
+  computeSnapshotScoreReport,
+  heldBackScore,
+} from "@/lib/dashboard/snapshot-held-back-score";
 import {
   buildDashboardBands as buildTargetBands,
   type DashboardTargetBands,
@@ -99,8 +102,11 @@ import type {
   ScoreDeltaReason,
   ScorePillarId,
 } from "@/lib/analytics/score/types";
+import {
+  snapshotHealthScore,
+  type DashboardSnapshotScorePillar,
+} from "@/lib/dashboard/snapshot-health-score";
 import type { DerivedConfidence } from "@/lib/insights/derived/types";
-import { resolveRestMode } from "@/lib/illness/rest-mode";
 import { resolveModuleMap, type ModuleKey } from "@/lib/modules/gate";
 import {
   buildScoreNarrativeBlock,
@@ -123,10 +129,10 @@ import {
   toProfileSex,
   type ProfileSex,
 } from "@/lib/profile/sex";
-import {
-  buildNutrientTileBlocks,
-  foldNutrientTiles,
-} from "@/lib/dashboard/nutrient-tiles";
+import { buildNutrientTileBlocks } from "@/lib/dashboard/nutrient-tiles";
+import { servedTiles } from "./served-tiles";
+import { type TileComparisonMap, withTileOrder } from "./tile-attention";
+import type { TileAttentionMap } from "@/lib/dashboard/tile-priority";
 
 /** Briefing freshness window — mirrors the 24 h TTL on the advisor cache. */
 const BRIEFING_TTL_MS = 24 * 60 * 60 * 1000;
@@ -141,11 +147,6 @@ const BRIEFING_TTL_MS = 24 * 60 * 60 * 1000;
 export {
   WIDGET_MODULE_BY_ID,
   SUMMARY_TYPE_MODULE,
-} from "@/lib/dashboard/widget-modules";
-import {
-  gateSummariesByModules,
-  hideModuleWidgets,
-  unavailableWidgetIds,
 } from "@/lib/dashboard/widget-modules";
 import { translateOrNull } from "@/lib/i18n/translate-code";
 
@@ -337,7 +338,12 @@ export interface DashboardLayoutCatalogueEntry {
  */
 export interface DashboardSnapshotHealthScore {
   score: number;
+  /** 1.50: the short name for a tile, set per read (`applyScoreShortLabels`). */
+  shortLabel?: string;
+  /** The worse of the number's band and the worst pillar's (shipped apps). */
   band: ScoreBand;
+  /** 1.50: the number's own band; the web draws this. Old caches lack it. */
+  numberBand?: ScoreBand;
   delta: number | null;
   confidence?: DerivedConfidence;
   composition?: ScorePillarId[];
@@ -369,6 +375,9 @@ export interface DashboardSnapshotHealthScore {
   deltaReason?: ScoreDeltaReason | null;
   scoreVersion?: number;
   bandSetter?: ScorePillarId | null;
+  /** The `bandSetter` pillar's band, and its line in the response language. */
+  bandSetterBand?: "yellow" | "red" | null;
+  bandSetterLine?: string | null;
   /**
    * v1.18.1 — Rest Mode annotation. When an illness/condition episode is
    * active the dashboard frames the score ("you were unwell during this
@@ -380,6 +389,8 @@ export interface DashboardSnapshotHealthScore {
    * builder always sets it (null when not in Rest Mode).
    */
   restMode?: RestModeAnnotation | null;
+  /** One row per pillar, worded (`snapshotScorePillars`). Additive. */
+  pillars?: DashboardSnapshotScorePillar[];
   /**
    * v1.21.2 — Tension Verdict, locale-agnostic. Fires only when the
    * readiness composite's contributors DISAGREE (≥1 strongly favourable AND ≥1
@@ -461,13 +472,18 @@ export interface DashboardSnapshot {
     weightTrend?: WeightTrendJudgement;
     /**
      * v1.43 (ios #116 item 3) — per measurement type (and `MOOD`,
-     * `BLOOD_PRESSURE_IN_TARGET`), which way a change counts for this
-     * person, against their own target or a profile default where one
-     * applies (`src/lib/targets/trend-verdict.ts`). Every tile colours its
-     * arrow and deltas from this; `weightTrend` stays for older clients.
-     * Optional on the type so older cached snapshots stay valid.
+     * `BLOOD_PRESSURE_IN_TARGET`), which way a change counts for this person,
+     * against their own target or a profile default where one applies
+     * (`src/lib/targets/trend-verdict.ts`). Every tile colours its arrow and
+     * deltas from this; `weightTrend` stays for older clients (optional).
      */
     directions?: Record<string, TrendVerdict>;
+    /** Why a tile speaks, its order, its means' band tones (`withTileOrder`). */
+    attention?: TileAttentionMap;
+    /** The default tile set (`withDefaultTiles`), null once the owner chose. */
+    defaultTiles?: string[] | null;
+    order?: string[];
+    comparison?: TileComparisonMap;
   };
   /** Thick phase — null on a rollup-coverage miss. */
   extras: DashboardSnapshotExtras | null;
@@ -627,6 +643,7 @@ async function buildExtras(
   now: Date,
   time: <T>(label: string, fn: () => Promise<T>) => Promise<T>,
   modules: Record<ModuleKey, boolean>,
+  locale: Locale,
 ): Promise<{
   extras: DashboardSnapshotExtras;
   healthScore: DashboardSnapshotHealthScore | null;
@@ -639,12 +656,9 @@ async function buildExtras(
   let bpInTargetPctPriorYear: number | null = null;
   let bpInTargetCount90: number | null = null;
   let bpInTargetSpanDays90: number | null = null;
-  // v1.17 — hold the current + prior-week BP envelopes so the shared
-  // Health-Score input builder grades the pillar off the identical shape the
-  // analytics route uses.
+  // v1.17 — hold the BP envelope so the shared Health-Score input builder
+  // grades the pillar off the identical shape the analytics route uses.
   let bpEnvelope: BpInTargetEnvelope | null = null;
-  let bpEnvelopePriorWeek: BpInTargetEnvelope | null = null;
-  let bpEnvelopePriorTwoWeeks: BpInTargetEnvelope | null = null;
 
   const bpTargets = resolveEffectiveBpTargets(
     { ...user, timezone: userTz },
@@ -652,66 +666,26 @@ async function buildExtras(
   );
   const clinicalBpTargets = getBpTargets(user.dateOfBirth, userTz, now);
   if (bpTargets) {
-    // v1.17 — two runs (current + prior-week), identical to the
-    // analytics route, so the dashboard ring's week-over-week delta reflects
-    // BP movement instead of zeroing it out. Both reuse the already-probed
-    // coverage map and share the rollup/live branch decision.
-    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-    const fourteenDaysAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
-    const [windows, windowsPriorWeek, windowsPriorTwoWeeks] = await Promise.all(
-      [
-        computeBpInTargetFastPath({
-          userId: user.id,
-          targets: bpTargets,
-          now,
-          coverage,
-          userTz,
-        }),
-        computeBpInTargetFastPath({
-          userId: user.id,
-          targets: bpTargets,
-          now: sevenDaysAgo,
-          coverage,
-          userTz,
-        }),
-        computeBpInTargetFastPath({
-          userId: user.id,
-          targets: bpTargets,
-          now: fourteenDaysAgo,
-          coverage,
-          userTz,
-        }),
-      ],
-    );
+    // Identical to the analytics route, on the already-probed coverage map.
+    // The week-over-week delta reads the stored days since 1.50, so no
+    // prior-week run is needed here.
+    const windows = await computeBpInTargetFastPath({
+      userId: user.id,
+      targets: bpTargets,
+      now,
+      coverage,
+      userTz,
+    });
     if (bpTargetsEqual(bpTargets, clinicalBpTargets)) {
       bpEnvelope = windows;
-      bpEnvelopePriorWeek = windowsPriorWeek;
-      bpEnvelopePriorTwoWeeks = windowsPriorTwoWeeks;
     } else if (clinicalBpTargets) {
-      [bpEnvelope, bpEnvelopePriorWeek, bpEnvelopePriorTwoWeeks] =
-        await Promise.all([
-          computeBpInTargetFastPath({
-            userId: user.id,
-            targets: clinicalBpTargets,
-            now,
-            coverage,
-            userTz,
-          }),
-          computeBpInTargetFastPath({
-            userId: user.id,
-            targets: clinicalBpTargets,
-            now: sevenDaysAgo,
-            coverage,
-            userTz,
-          }),
-          computeBpInTargetFastPath({
-            userId: user.id,
-            targets: clinicalBpTargets,
-            now: fourteenDaysAgo,
-            coverage,
-            userTz,
-          }),
-        ]);
+      bpEnvelope = await computeBpInTargetFastPath({
+        userId: user.id,
+        targets: clinicalBpTargets,
+        now,
+        coverage,
+        userTz,
+      });
     }
     // v1.17 — the headline standardises on the trailing-90-day
     // window (labelled "· 90 T" in the tile), identical to the analytics
@@ -743,68 +717,20 @@ async function buildExtras(
   // v1.17 — the BP-pillar inputs come from the ONE shared
   // `buildHealthScoreBpInputs` builder the analytics route also uses, so the
   // ring and the insights card grade the pillar off identical inputs (same
-  // 90-day window via W1d, same all-time fallback, same graded score, same
-  // prior-week delta values). Closes the dashboard-vs-insights divergence.
-  const scoreSourcePriority = user.sourcePriorityJson ?? null;
+  // 90-day window via W1d, same all-time fallback, same graded score).
+  // Closes the dashboard-vs-insights divergence.
   const scoreResult = await time("healthScore", () =>
-    computeAndRecordUserHealthScore({
-      prisma,
-      userId: user.id,
-      now,
-      profile: {
-        dateOfBirth: user.dateOfBirth,
-        heightCm: user.heightCm,
-        timezone: userTz,
-        sourcePriorityJson: scoreSourcePriority,
-        thresholdsJson: user.thresholdsJson,
-        glucoseUnit: resolveGlucoseUnit(user.glucoseUnit),
-      },
-      modules: {
-        glucose: modules.glucose !== false,
-        labs: modules.labs !== false,
-        sleep: modules.sleep !== false,
-        mentalHealth: modules.mentalHealth !== false,
-      },
-      healthScoreConfigJson: user.healthScoreConfigJson,
-      bpTargets: clinicalBpTargets,
-      bpEnvelope,
-      bpEnvelopePriorWeek,
-      bpEnvelopePriorTwoWeeks,
+    computeSnapshotScoreReport(prisma, user, userTz, now, modules, {
+      targets: clinicalBpTargets,
+      envelope: bpEnvelope,
     }),
   );
-  // v1.18.1 — resolve the value-free Rest Mode annotation alongside the score
-  // so the dashboard hero can frame (never penalise) the number, matching the
-  // `/api/analytics` payload + iOS. Fail-soft inside `resolveRestMode`, and
-  // only resolved when a score actually rendered.
-  const restMode: RestModeAnnotation | null =
-    scoreResult.composite.status === "ok"
-      ? await (async () => {
-          const ctx = await resolveRestMode(user.id, now);
-          return ctx.active
-            ? {
-                active: true,
-                since: ctx.since,
-                episodeCount: ctx.episodeCount,
-              }
-            : null;
-        })()
-      : null;
-  const healthScore: DashboardSnapshotHealthScore | null =
-    scoreResult.composite.status === "ok"
-      ? {
-          score: scoreResult.composite.value.score,
-          band: scoreResult.composite.value.band,
-          delta: scoreResult.delta,
-          confidence: scoreResult.composite.confidence,
-          composition: scoreResult.composite.value.composition,
-          configured: scoreResult.composite.value.configured,
-          scoreBasis: scoreResult.composite.value.scoreBasis,
-          deltaReason: scoreResult.deltaReason,
-          scoreVersion: scoreResult.scoreVersion,
-          bandSetter: scoreResult.composite.value.bandSetter,
-          restMode,
-        }
-      : null;
+  const healthScore = await snapshotHealthScore(
+    scoreResult,
+    user.id,
+    now,
+    locale,
+  );
 
   const glucoseSince = new Date(
     Date.now() - GLUCOSE_PANEL_WINDOW_DAYS * 24 * 60 * 60 * 1000,
@@ -1092,26 +1018,6 @@ async function isThickPhaseWarm(
 }
 
 /**
- * The layout the snapshot publishes: widgets of a switched-off module, and
- * widgets that cannot paint for this account, forced invisible. Same rule the
- * Settings screen hides their toggles with, so the dashboard and the switches
- * never disagree. The stored layout is untouched.
- */
-function gateLayoutByModules(
-  layout: DashboardLayout,
-  modules: Record<ModuleKey, boolean>,
-  summaries: Record<string, DataSummary>,
-): DashboardLayout {
-  const unavailable = new Set(
-    unavailableWidgetIds(modules, {
-      hasSdnn: (summaries.HEART_RATE_VARIABILITY?.count ?? 0) > 0,
-      hasRmssd: (summaries.HRV_RMSSD?.count ?? 0) > 0,
-    }),
-  );
-  return hideModuleWidgets(layout, modules, unavailable);
-}
-
-/**
  * v1.21.2 — map the machine-derived coach memory block onto the briefing
  * card's `{ recall, forward }` shape, both already-localised. `recall` is the
  * prior period's narrative headline (locale-generated prose). `forward` points
@@ -1247,6 +1153,8 @@ export async function buildDashboardSnapshot(
   // the whole strip wait on the slowest read (R-firstpaint §6 —
   // paint-together vs slowest-wins). Unrelated uncovered types do NOT
   // cold the phase (see `isThickPhaseWarm`).
+  // The reader's locale (the route's, else English): its briefing and narrative.
+  const locale = options.locale ?? "en";
   const coverage = await time("coverage", () => probeRollupCoverage(user.id));
   const warm = await isThickPhaseWarm(user.id, coverage);
 
@@ -1279,15 +1187,15 @@ export async function buildDashboardSnapshot(
     modules,
     scoreRings,
     nutrientTiles,
+    heldBack,
   ] = await Promise.all([
     // A5 — reuse the coverage map already probed above so the slice
     // doesn't re-run the identical `probeRollupCoverage` query.
     time("summaries", () => readSummariesSlice(user.id, { coverage })),
     time("mood", () => buildMoodBlock(prisma, user.id)),
-    // v1.34 — the thick slice awaits the shared `modulesPromise` (the same
-    // pattern the score-ring task uses) so the hero ring's health score can
-    // gate its mood pillar on the resolved module map without a second
-    // resolver call or a serialised phase.
+    // v1.34 — the thick slice awaits the shared `modulesPromise` (as the
+    // score-ring task does) so the health score gates its mood pillar on the
+    // resolved module map; the locale words its pillar rows.
     warm
       ? time("extras", async () =>
           buildExtras(
@@ -1298,6 +1206,7 @@ export async function buildDashboardSnapshot(
             now,
             time,
             await modulesPromise,
+            locale,
           ),
         )
       : Promise.resolve(null),
@@ -1319,16 +1228,25 @@ export async function buildDashboardSnapshot(
     ).catch(() => [] as DashboardScoreRing[]),
     // The nutrient strip tiles (water, opt-in energy): see `./nutrient-tiles`.
     time("nutrientTiles", () => buildNutrientTileBlocks(prisma, user.id)),
+    // A held-back phase reads its score live beside the rest, not after it.
+    warm
+      ? null
+      : time("heldBackScore", () =>
+          heldBackScore(prisma, user, coverage, now, modulesPromise, locale),
+        ),
   ]);
-  const { summaries: slimSummaries, lastSeenByType: slimLastSeen } =
-    foldNutrientTiles(slimRaw, nutrientTiles, nowMs);
-
   // v1.18.0 — strip disabled-module data before it leaves the server.
   // Mood is blanked when the mood module is off; sleep / glucose summary
   // types are dropped from the slim slice; the glucose clinical panel +
   // per-context block are cleared when glucose is off; the layout +
-  // catalogue hide every disabled-module widget.
-  const slim = gateSummariesByModules(slimSummaries, slimLastSeen, modules);
+  // catalogue hide every disabled-module widget (`servedTiles`).
+  const { slim, layout, defaultTiles } = servedTiles(storedLayout, {
+    slice: slimRaw,
+    nutrientTiles,
+    moodEntries: moodRaw.entries,
+    modules,
+    now,
+  });
   const mood =
     modules.mood === false
       ? { summary: null, entries: [] as DashboardSnapshotMoodEntry[] }
@@ -1341,16 +1259,11 @@ export async function buildDashboardSnapshot(
     });
   }
 
-  const layout = gateLayoutByModules(storedLayout, modules, slim.summaries);
   // The Daily Briefing is the dashboard's one AI surface. The builder lifts
   // it from the cache unconditionally; the `briefing` capability (operator
   // switch, the AI analysis opt-out, provider, consent) is applied per read
   // by `applyBriefingCapability`, after the cache. The Coach opt-out no
   // longer hides it: hiding the Coach hides the Coach.
-  // The reader's locale: the route resolves it from the request; the builder
-  // defaults to English. It decides which cached briefing counts as the
-  // reader's and which narrative row the briefing memory reads.
-  const locale = options.locale ?? "en";
   const briefing = await liftBriefing(
     user,
     options.hasProvider ?? (() => hasAnyConfiguredProvider(user.id)),
@@ -1404,7 +1317,7 @@ export async function buildDashboardSnapshot(
 
   const framing = await weightTargetFor(prisma, user.id, user, now);
 
-  return {
+  return withTileOrder(getServerTranslator(locale).t, {
     user: {
       username: user.displayName?.trim() || user.username,
       timezone: userTz,
@@ -1437,6 +1350,7 @@ export async function buildDashboardSnapshot(
       },
       // v1.28.x — gated like the SLEEP_DURATION summary itself: a
       // disabled sleep module carries no sleep annotation either.
+      defaultTiles,
       sleepSourceDiscrepancy:
         modules.sleep === false ? null : slimRaw.sleepSourceDiscrepancy,
       // The weight tile's direction, against the target (none in a pregnancy).
@@ -1452,18 +1366,16 @@ export async function buildDashboardSnapshot(
     },
     extras: extrasResult?.extras ?? null,
     medsToday,
-    // v1.21.2 — fold the score-card narrative onto the health score so
-    // the hero reads tension + return-to-baseline off the resolved score DTO.
+    // The warm score carries its narrative; a held-back phase serves the day's.
     healthScore: extrasResult?.healthScore
       ? {
           ...extrasResult.healthScore,
           tension: scoreNarrative?.tension ?? null,
           returnToBand: scoreNarrative?.returnToBand ?? null,
         }
-      : null,
-    // v1.27.7 — the resolved hero score rings (selection order, data-
-    // gated). Always set by the live builder; optional on the type so
-    // older cached snapshots stay valid.
+      : heldBack,
+    // The resolved hero score rings (selection order, data-gated); optional
+    // on the type so older cached snapshots stay valid.
     scoreRings,
     briefing: briefing.briefing,
     // v1.21.2 — the briefing recall + forward-look. Null when there is no
@@ -1475,5 +1387,5 @@ export async function buildDashboardSnapshot(
     // Applied per read, after the cache (`applyBriefingCapability`).
     briefingAi: null,
     generatedAt: now.toISOString(),
-  };
+  });
 }

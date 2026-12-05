@@ -12,9 +12,13 @@
  * The scoping rules for every field are on the route's docblock
  * (`src/app/api/auth/me/route.ts`).
  */
-import type { AuthContext } from "@/lib/api-handler";
+import {
+  INSURANCE_IDENTITY_SELECT,
+  readInsuranceIdentity,
+} from "@/lib/profile/insurance-identity";
+import { mfaEnrollmentPayload } from "@/lib/auth/mfa-confinement";
+import { isScopedCredential, type AuthContext } from "@/lib/api-handler";
 import { buildAvatarUrl } from "@/lib/avatar";
-import { decrypt } from "@/lib/crypto";
 import { prisma } from "@/lib/db";
 import { resolveStoredTimezone } from "@/lib/tz/resolver";
 import { isCycleEnabled } from "@/lib/cycle/enabled";
@@ -45,6 +49,8 @@ import { loadCoachReasoningState } from "@/lib/ai/reasoning/controls";
 import { parseCoachPrefs } from "@/lib/validations/coach-prefs";
 import { storedGlucoseUnit } from "@/lib/glucose";
 import { accountPushState } from "@/lib/push-relay/capability";
+import { resolveEmergencyWalletApple } from "@/lib/emergency-card/wallet-pass/availability";
+import { resolveOrigin } from "@/lib/http/origin";
 import { settleMedicineRegistry } from "@/lib/medications/medicine-registry";
 import type { MedicineRegistryChoice } from "@/lib/medications/leaflet-registries";
 
@@ -89,7 +95,7 @@ export async function buildAuthMePayload(
     cycleTrackingEnabled,
     ai,
     coachReasoning,
-    insuranceNumber,
+    insurance,
   } = await loadRecordView(auth, accountAccess);
 
   const payload = {
@@ -128,6 +134,11 @@ export async function buildAuthMePayload(
     // One-time medical-disclaimer acknowledgment. Null
     // when never acknowledged; the onboarding welcome gate reads this to
     // decide whether to require the acknowledgment before "Get started".
+    // The second-factor state the confinement enforces for this caller.
+    mfaEnrollment: await mfaEnrollmentPayload(
+      user,
+      isScopedCredential(auth) ? "narrow-token" : "sign-in",
+    ),
     disclaimerAcknowledgedAt: user.disclaimerAcknowledgedAt,
     // The version that acknowledgment was given for. The welcome gate
     // compares it against the current DISCLAIMER_VERSION so a revised
@@ -171,15 +182,15 @@ export async function buildAuthMePayload(
     // resolved `ai.capabilities.coach` and `modules.coach` below, which fold
     // in the record's own opt-out, the operator's switches and the grant.
     disableCoach: user.disableCoach ?? false,
-    // The name the app addresses the account by (dashboard greeting,
-    // reports). Set in the setup flow and edited on the profile card, which
-    // seeds its field from here.
+    // The name the app addresses the account by; the profile card edits it.
     displayName: user.displayName ?? null,
-    // Health-record export identity fields. All optional.
+    // Health-record export identity fields (`readInsuranceIdentity`).
     fullName: user.fullName ?? null,
     insurerName: user.insurerName ?? null,
     insurerIkNumber: user.insurerIkNumber ?? null,
-    insuranceNumber,
+    insuranceNumber: insurance.insuranceNumber,
+    insuranceNumberCountry: insurance.insuranceNumberCountry,
+    insuranceGroupNumber: insurance.insuranceGroupNumber,
     // Cycle-tracking feature gate, resolved server-side. iOS
     // hides the whole cycle tab when this is false. v1.38.14 — resolved for
     // the ACTIVE RECORD, so a switched browser hides the tab the record does
@@ -259,8 +270,40 @@ export async function buildAuthMePayload(
     features: SERVER_FEATURES,
     // Relay offer, plus the `X-Device-Id` device's state (null when server-rendered).
     push: (await sidecar).push,
+    // The emergency card's Apple Wallet pass for the RECORD on screen, resolved by the server: whether a pass can be made here, who
+    // would sign it, and the pass it has. Record-scoped like `modules`; a
+    // delegate on an adult's record reads `not_allowed` and no pass. Needs
+    // the origin the request reached (https or not), so it is null when
+    // server-rendered and the client reads it from this route.
+    emergencyCard: await emergencyCardBlock(auth, accountAccess, request),
   };
   return payload;
+}
+
+/**
+ * `emergencyCard.wallet.apple`, for the record the session is inside. The
+ * owner on their own record, or the guardian of a managed profile with
+ * MANAGE, may make a pass; anybody else reads `not_allowed`.
+ */
+async function emergencyCardBlock(
+  auth: AuthContext,
+  accountAccess: AccountAccess,
+  request: Request | undefined,
+) {
+  if (!request) return null;
+  const active = accountAccess.active;
+  const allowed =
+    !active || (active.recordKind === "managed" && active.level === "manage");
+  const apple = await resolveEmergencyWalletApple({
+    recordUserId: active?.accountId ?? auth.user.id,
+    allowed,
+    origin: resolveOrigin(request),
+    authMethod: auth.authMethod,
+    // Who may switch the relay on is the caller, whoever's record is open.
+    callerIsAdmin: auth.user.role === "ADMIN",
+    relayHintDismissed: auth.user.walletRelayHintDismissed,
+  });
+  return { wallet: { apple } };
 }
 
 /**
@@ -295,6 +338,9 @@ function displayPreferences(
     // #1113 — whether the sidebar and the More sheet show their counts. Off
     // means no count and no `/api/nav/counts` read.
     showNavCounts: user.showNavCounts,
+    // The one-time hints the caller has put away, by id. Every such hint
+    // gates on this list, so closed means closed on every device.
+    dismissedHints: user.dismissedHints,
   };
 }
 
@@ -426,7 +472,7 @@ async function loadRecordView(auth: AuthContext, accountAccess: AccountAccess) {
     // shows it.
     prisma.user.findUnique({
       where: { id: user.id },
-      select: { insuranceNumberEncrypted: true },
+      select: INSURANCE_IDENTITY_SELECT,
     }),
   ]);
 
@@ -477,9 +523,7 @@ async function loadRecordView(auth: AuthContext, accountAccess: AccountAccess) {
     sectionsOpen(sections, "cycle") &&
     isCycleEnabled(record?.gender ?? null, cycleProfile);
 
-  const insuranceNumber = readInsuranceNumber(
-    identity?.insuranceNumberEncrypted,
-  );
+  const insurance = readInsuranceIdentity(identity);
 
   return {
     onboarding,
@@ -489,7 +533,7 @@ async function loadRecordView(auth: AuthContext, accountAccess: AccountAccess) {
     cycleTrackingEnabled,
     ai,
     coachReasoning,
-    insuranceNumber,
+    insurance,
   };
 }
 
@@ -516,18 +560,3 @@ const SERVER_FEATURES = {
   // The macro codes on `POST /api/nutrients/batch` (shipped in 1.48.0).
   nutrientMacros: true,
 } as const;
-
-/**
- * Patient-identity fields for the health-record export. The KVNR is
- * stored encrypted; decrypt fail-soft so a key-rotation gap on one row never
- * 500s the whole profile fetch (the field just reads null and the user
- * re-enters it).
- */
-function readInsuranceNumber(encrypted: string | null | undefined) {
-  if (!encrypted) return null;
-  try {
-    return decrypt(encrypted);
-  } catch {
-    return null;
-  }
-}

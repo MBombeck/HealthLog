@@ -24,7 +24,7 @@ import {
 
 import { TrendCard } from "@/components/charts/trend-card";
 import {
-  getRangeColorClass,
+  comparisonToneClass,
   getRangeHint,
   toHoursSummary,
 } from "@/components/dashboard/range-display";
@@ -33,7 +33,10 @@ import { summaryToTrend7Delta } from "@/lib/analytics/trend-delta";
 import { isWindowSufficient } from "@/lib/analytics/window-confidence";
 import { headlineValue } from "@/lib/dashboard/headline-value";
 import { convertGlucose, glucoseFractionDigits } from "@/lib/glucose";
-import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-keys";
+import {
+  metricName,
+  type MetricName,
+} from "@/lib/measurements/type-label-keys";
 import type { TrendDirectionSentiment } from "@/lib/insights/trend-sentiment";
 
 import type { DashboardTileContext } from "./tile-context";
@@ -41,6 +44,8 @@ import type { DashboardTileContext } from "./tile-context";
 /** One card in the tile strip, positioned by `order`. */
 export interface StripEntry {
   id: string;
+  /** The layout widget the card belongs to. */
+  widget: string;
   order: number;
   node: ReactNode;
 }
@@ -51,8 +56,8 @@ export interface StripEntry {
  *
  * The layout toggle is applied by `buildStripEntries` for every tile, so
  * `visible` holds only the tile's own rule (a data floor, a module gate).
- * A tile can paint more than one card (blood pressure paints two, glucose one
- * per meal-time context); each card's `orderOffset` keeps them together
+ * A tile can paint more than one card (glucose paints one per meal-time
+ * context); each card's `orderOffset` keeps them together
  * behind the widget's position.
  */
 interface StripTile {
@@ -84,22 +89,23 @@ function pulseSource(ctx: DashboardTileContext) {
 }
 
 type Summary = NonNullable<DashboardTileContext["summaries"]>[string];
-type TrafficRange = Parameters<typeof getRangeColorClass>[1]["range"];
+type TrafficRange = Parameters<typeof getRangeHint>[1]["range"];
 
 /**
  * One metric tile: the headline, its 7- and 30-day means, the trend and the
  * comparison delta. `type` names the series (direction and freshness follow
  * it unless overridden); `summary` replaces the summary read off `type`.
- * With `display` the values go through the metric / imperial transform, and
- * with `range` the means are coloured against it (on the canonical values)
- * and carry its hint (in `hintRange`, the display unit, when given).
+ * With `display` the values go through the metric / imperial transform. With
+ * `range` the means carry its hint (in `hintRange`, the display unit, when
+ * given) and take the colour the server placed them in
+ * (`tiles.comparison[id]`).
  */
 function metricCard(
   ctx: DashboardTileContext,
   id: string,
   props: {
     type: string;
-    label: string;
+    label: string | MetricName;
     unit: string;
     icon: React.ComponentType<{ className?: string }>;
     summary?: Summary | null;
@@ -149,12 +155,12 @@ function metricCard(
       avg7ColorClass={
         props.range === undefined
           ? undefined
-          : getRangeColorClass(s?.avg7, { range: props.range })
+          : comparisonToneClass(ctx.tileComparison?.[id]?.avg7)
       }
       avg30ColorClass={
         props.range === undefined
           ? undefined
-          : getRangeColorClass(s?.avg30, { range: props.range })
+          : comparisonToneClass(ctx.tileComparison?.[id]?.avg30)
       }
       avg7Hint={hint}
       avg30Hint={hint}
@@ -170,6 +176,9 @@ function metricCard(
         props.staleType === undefined ? props.type : props.staleType,
       )}
       valueAdornment={props.valueAdornment}
+      deviationLine={
+        props.range === undefined ? null : ctx.tileComparison?.[id]?.line
+      }
     />
   );
 }
@@ -222,38 +231,70 @@ export const STRIP_TILES: readonly StripTile[] = [
     direction: ctx.weightTrend.direction,
   })),
   {
-    // One signal, two tiles: systolic and diastolic side by side at the size
-    // of every other tile. The diastolic card's offset keeps it right behind
-    // the systolic one.
+    // One signal, one tile: systolic over diastolic ("126/83 mmHg"), both
+    // means and both trends side by side. The means take the colour of the
+    // side that sits further from its band, chosen on the server.
     widget: "bp",
     visible: (ctx) =>
       countOf(ctx.summaries?.BLOOD_PRESSURE_SYS) > 0 ||
       countOf(ctx.summaries?.BLOOD_PRESSURE_DIA) > 0,
-    cards: (ctx) => [
-      {
-        id: "bp-sys",
-        node: metricCard(ctx, "bp-sys", {
-          type: "BLOOD_PRESSURE_SYS",
-          label: ctx.t("dashboard.bloodPressureSysShort"),
-          unit: "mmHg",
-          icon: Heart,
-          fractionDigits: 0,
-          range: ctx.bpSysRange,
-        }),
-      },
-      {
-        id: "bp-dia",
-        orderOffset: 0.001,
-        node: metricCard(ctx, "bp-dia", {
-          type: "BLOOD_PRESSURE_DIA",
-          label: ctx.t("dashboard.bloodPressureDiaShort"),
-          unit: "mmHg",
-          icon: Heart,
-          fractionDigits: 0,
-          range: ctx.bpDiaRange,
-        }),
-      },
-    ],
+    cards: (ctx) => {
+      const sys = ctx.summaries?.BLOOD_PRESSURE_SYS;
+      const dia = ctx.summaries?.BLOOD_PRESSURE_DIA;
+      const tone = ctx.tileComparison?.bp;
+      const sideHint = (key: string, range: TrafficRange) => {
+        const hint = getRangeHint("mmHg", { range }, ctx.t, ctx.fmt.number);
+        return hint ? (
+          <>
+            <p className="font-medium">{ctx.t(key)}</p>
+            {hint}
+          </>
+        ) : null;
+      };
+      const sysHint = sideHint("charts.systolic", ctx.bpSysRange);
+      const diaHint = sideHint("charts.diastolic", ctx.bpDiaRange);
+      const hint =
+        sysHint || diaHint ? (
+          <>
+            {sysHint}
+            {diaHint}
+          </>
+        ) : undefined;
+      return [
+        {
+          id: "bp",
+          node: (
+            <TrendCard
+              key="bp"
+              label={metricName("BLOOD_PRESSURE", ctx.t)}
+              latest={headlineValue(sys)}
+              secondary={{
+                latest: headlineValue(dia),
+                avg7: dia?.avg7 ?? null,
+                avg30: dia?.avg30 ?? null,
+                trend7Delta: summaryToTrend7Delta(dia),
+              }}
+              unit="mmHg"
+              fractionDigits={0}
+              avg7={sys?.avg7 ?? null}
+              avg30={sys?.avg30 ?? null}
+              avg7ColorClass={comparisonToneClass(tone?.avg7)}
+              avg30ColorClass={comparisonToneClass(tone?.avg30)}
+              avg7Hint={hint}
+              avg30Hint={hint}
+              slope30={sys?.slope30 ?? null}
+              trend7Delta={summaryToTrend7Delta(sys)}
+              icon={Heart}
+              directionSentiment={ctx.directionOf("BLOOD_PRESSURE_SYS")}
+              compareBaseline={ctx.compareBaseline}
+              compareDelta={ctx.tileCompareDelta(sys)}
+              staleDays={ctx.tileStaleDays("BLOOD_PRESSURE_SYS")}
+              deviationLine={tone?.line}
+            />
+          ),
+        },
+      ];
+    },
   },
   one(
     "pulse",
@@ -266,7 +307,7 @@ export const STRIP_TILES: readonly StripTile[] = [
         type,
         summary,
         label: hasRestingHr
-          ? ctx.t(MEASUREMENT_TYPE_LABEL_KEYS.RESTING_HEART_RATE)
+          ? metricName("RESTING_HEART_RATE", ctx.t)
           : ctx.t("dashboard.pulseShort"),
         unit: "bpm",
         icon: TrendingUp,
@@ -351,42 +392,42 @@ export const STRIP_TILES: readonly StripTile[] = [
       metricCard(ctx, "hrv", {
         type: ctx.hrv.type,
         summary: ctx.hrv.summary,
-        label: ctx.t(ctx.hrv.labelKey),
+        label: metricName(ctx.hrv.type, ctx.t),
         unit: "ms",
         icon: HeartPulse,
         fractionDigits: 0,
       }),
   ),
   metricTile("oxygenSaturation", "OXYGEN_SATURATION", (ctx) => ({
-    label: ctx.t("measurements.typeOxygenSaturation"),
+    label: metricName("OXYGEN_SATURATION", ctx.t),
     unit: "%",
     icon: Droplets,
   })),
   metricTile("respiratoryRate", "RESPIRATORY_RATE", (ctx) => ({
-    label: ctx.t("measurements.typeRespiratoryRate"),
+    label: metricName("RESPIRATORY_RATE", ctx.t),
     unit: ctx.t("insights.units.respiratoryRate"),
     icon: Wind,
   })),
   metricTile("wristTemperature", "WRIST_TEMPERATURE", (ctx) => ({
-    label: ctx.t("measurements.typeWristTemperature"),
+    label: metricName("WRIST_TEMPERATURE", ctx.t),
     unit: ctx.unitDisplay.unitFor("WRIST_TEMPERATURE"),
     icon: Thermometer,
     display: true,
   })),
   metricTile("muscleMass", "MUSCLE_MASS", (ctx) => ({
-    label: ctx.t("measurements.typeMuscleMass"),
+    label: metricName("MUSCLE_MASS", ctx.t),
     unit: ctx.unitDisplay.unitFor("MUSCLE_MASS"),
     icon: Dumbbell,
     display: true,
   })),
   metricTile("totalBodyWater", "TOTAL_BODY_WATER", (ctx) => ({
-    label: ctx.t("measurements.typeTotalBodyWater"),
+    label: metricName("TOTAL_BODY_WATER", ctx.t),
     unit: ctx.unitDisplay.unitFor("TOTAL_BODY_WATER"),
     icon: Droplet,
     display: true,
   })),
   metricTile("boneMass", "BONE_MASS", (ctx) => ({
-    label: ctx.t("measurements.typeBoneMass"),
+    label: metricName("BONE_MASS", ctx.t),
     unit: ctx.unitDisplay.unitFor("BONE_MASS"),
     icon: Bone,
     display: true,
@@ -492,7 +533,12 @@ export const STRIP_TILES: readonly StripTile[] = [
           node: (
             <TrendCard
               key={`glucose-${bucket}`}
-              label={ctx.t(labelKey)}
+              // The short name on one line; the context (fasting, after a
+              // meal) is in the full name, its tooltip and accessible name.
+              label={{
+                full: ctx.t(labelKey),
+                short: metricName("BLOOD_GLUCOSE", ctx.t).short,
+              }}
               latest={convert(headlineValue(s))}
               unit={unit}
               fractionDigits={glucoseFractionDigits(unit)}
@@ -513,13 +559,18 @@ export const STRIP_TILES: readonly StripTile[] = [
  * whose own rule passes, sorted by layout order.
  */
 export function buildStripEntries(ctx: DashboardTileContext): StripEntry[] {
+  // The server's tile order (`tiles.order`), in which the strip shows
+  // this list. A snapshot without it keeps the saved order.
+  const priority = ctx.tileOrder;
   const entries: StripEntry[] = [];
   for (const tile of STRIP_TILES) {
     if (!ctx.isTileVisible(tile.widget) || !tile.visible(ctx)) continue;
-    const order = ctx.widgetOrder(tile.widget);
+    const at = priority?.indexOf(tile.widget) ?? -1;
+    const order = at >= 0 ? at : 100 + ctx.widgetOrder(tile.widget);
     for (const card of tile.cards(ctx)) {
       entries.push({
         id: card.id,
+        widget: tile.widget,
         order: order + (card.orderOffset ?? 0),
         node: card.node,
       });

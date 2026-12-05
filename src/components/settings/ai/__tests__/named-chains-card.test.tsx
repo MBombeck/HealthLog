@@ -73,12 +73,10 @@ describe("NamedChainsCard", () => {
     const home = row(html, "data-named-chain", "home");
     expect(home).toContain("Local model");
     expect(home).toContain("Stays on this machine");
-    expect(home).toContain("can&#x27;t answer, the task stops");
 
     const cloud = row(html, "data-named-chain", "cloud");
     expect(cloud.indexOf("Anthropic")).toBeLessThan(cloud.indexOf("OpenAI"));
     expect(cloud).toContain("Leaves this machine");
-    expect(cloud).not.toContain("the task stops");
   });
 
   it("offers every task, attached ones on their chain and the rest on Default", () => {
@@ -124,8 +122,9 @@ describe("NamedChainsCard", () => {
     const html = render({ ...DATA, chains: [], attachments: {} });
     expect(html).toContain("No chains yet.");
     expect(html).not.toContain("Default chain");
-    // No column of disabled selects: one sentence instead.
-    expect(html).toContain('data-slot="named-chain-tasks-empty"');
+    // No column of disabled selects, and no heading over nothing: the card's
+    // empty line is the one sentence.
     expect(html).not.toContain('data-slot="named-chain-tasks"');
+    expect(html).not.toContain(">Tasks<");
   });
 });

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
 import { DeleteButton, SortableHead } from "@/components/data-list";
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { DateTimeField } from "@/components/ui/date-time-field";
 import { Input } from "@/components/ui/input";
@@ -50,7 +51,7 @@ function parseDecimal(raw: string): number | null {
 /**
  * v1.25.5 — reverse-chronological value history for one custom metric, with
  * full edit + delete. An edit overwrites in place; delete tombstones with an
- * Undo toast (v1.37.20, A3-11 — parity with every other entry surface).
+ * Undo toast (v1.37.20 — parity with every other entry surface).
  */
 export function CustomMetricHistoryList({
   customMetricId,
@@ -329,10 +330,10 @@ export function CustomMetricHistoryList({
               {editError}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <ActionPair>
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               onClick={closeEdit}
               disabled={updateMutation.isPending}
             >
@@ -344,7 +345,7 @@ export function CustomMetricHistoryList({
               ) : null}
               {t("common.save")}
             </Button>
-          </div>
+          </ActionPair>
         </form>
       </ResponsiveSheet>
     </>

@@ -153,6 +153,7 @@ export async function buildTargetsResponse(user: AuthedUser) {
           value: true,
           measuredAt: true,
           sleepStage: true,
+          externalId: true,
           source: true,
           deviceType: true,
         },

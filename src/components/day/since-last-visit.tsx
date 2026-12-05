@@ -311,9 +311,6 @@ export function SinceLastVisit({
                 : tCount("day.sinceLastVisit.all", rows.length)}
             </button>
           ) : null}
-          <p className="text-muted-foreground text-xs">
-            {t("day.sinceLastVisit.note")}
-          </p>
           <Button
             asChild
             variant="outline"

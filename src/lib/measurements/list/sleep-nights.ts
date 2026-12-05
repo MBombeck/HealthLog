@@ -88,6 +88,7 @@ export async function readSleepRows(
       value: true,
       measuredAt: true,
       sleepStage: true,
+      externalId: true,
       source: true,
       // Writer-level collapse: two HealthKit apps behind one source (watch
       // stages vs phone in-bed) must not blend into one night.

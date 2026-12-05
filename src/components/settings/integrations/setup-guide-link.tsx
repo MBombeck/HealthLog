@@ -78,7 +78,7 @@ export function CallbackMismatchNotice({
   }
   // If the callback origin differs from the app, show a warning
   return (
-    <span className="text-warning border-warning/30 bg-warning/5 block rounded-md border px-2 py-1 text-xs">
+    <span className="text-warning block text-xs">
       {t("settings.oauthCallbackPreflightItem", {
         provider,
         configuredOrigin: callbackOrigin,
@@ -89,7 +89,7 @@ export function CallbackMismatchNotice({
 }
 
 /**
- * v1.29.x (UX audit H2) — compact 3-step BYO-developer-app guide for the
+ * v1.29.x — compact 3-step BYO-developer-app guide for the
  * six providers that require a self-hoster to register their own vendor
  * app before an OAuth connect can ever succeed (Withings / WHOOP / Google
  * Health / Polar / Oura / Strava). The external "Setup guide" link explains the
@@ -97,6 +97,7 @@ export function CallbackMismatchNotice({
  * for and the app already knows — the callback URL — so it doesn't have to
  * be reconstructed by hand from the docs. Shown only while the user hasn't
  * saved their own credentials yet; it steps out of the way once configured.
+ * It sits inside the card's folded "Set up" section with the form.
  */
 export function IntegrationRedirectGuide({
   provider,
@@ -116,7 +117,7 @@ export function IntegrationRedirectGuide({
   const shownCallbackUrl = callbackUrl ?? `/api/${provider}/callback`;
   return (
     <div
-      className="bg-muted/40 border-border/60 space-y-1.5 rounded-md border p-3 text-xs"
+      className="space-y-1.5 text-xs"
       data-testid={`${provider}-redirect-guide`}
     >
       <p className="text-muted-foreground">
@@ -157,15 +158,25 @@ export function IntegrationRedirectGuide({
  */
 export function IntegrationCardDescription({
   i18nPrefix,
-  provider,
 }: {
   i18nPrefix: string;
+}) {
+  const { t } = useTranslations();
+  return <>{t(`${i18nPrefix}Description`)}</>;
+}
+
+/**
+ * The provider's setup guide, the first line inside the card's folded
+ * "Set up": it belongs with the steps, not under the card's one line.
+ */
+export function IntegrationSetupGuideLink({
+  provider,
+}: {
   provider: IntegrationDocsProvider;
 }) {
   const { t } = useTranslations();
   return (
-    <>
-      {t(`${i18nPrefix}Description`)}{" "}
+    <p className="text-muted-foreground text-xs">
       <a
         href={integrationDocsHref(provider)}
         target="_blank"
@@ -177,6 +188,6 @@ export function IntegrationCardDescription({
         {t("settings.integrationSetupGuide")}
         <ExternalLink className="h-3 w-3" aria-hidden="true" />
       </a>
-    </>
+    </p>
   );
 }

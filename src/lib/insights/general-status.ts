@@ -37,7 +37,7 @@ import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
 import { isModelVisibleMeasurementType } from "@/lib/ai/model-bound-data";
 
 // Derived from canonical enum so a new measurement type is auto-included
-// in the AI general-status fetch (V3 audit: enum drift cousins).
+// in the AI general-status fetch (audit: enum drift cousins).
 // A category state (`STATE_MEASUREMENT_TYPES`) is a codepoint, not a
 // magnitude, so it is no numeric series for the model to summarise. A
 // questionnaire total never reaches a model (`model-bound-data.ts`).

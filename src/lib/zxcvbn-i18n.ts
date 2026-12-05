@@ -8,8 +8,9 @@
 import type { Locale } from "@/lib/i18n/config";
 
 /**
- * How much of a password the server-side strength estimator reads, on every
- * path that scores one (`src/lib/auth/password.ts`).
+ * How much of a password the strength estimator reads: the meter sends at
+ * most this many characters, and the server scores at most this many on
+ * every path, meter and submit alike (`src/lib/auth/password.ts`).
  *
  * zxcvbn's matching grows with the square of the length times the number of
  * l33t substitutions it tries, and it runs on the request thread: 256

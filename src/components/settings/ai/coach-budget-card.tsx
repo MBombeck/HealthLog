@@ -28,7 +28,7 @@ import {
 } from "@/lib/ai/coach/coach-budgets";
 import { apiPatch } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
-import { useTranslations } from "@/lib/i18n/context";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { aiInputDependentKeys, invalidateKeys } from "@/lib/query-keys";
 
 import type { UserAIProvider } from "./shared";
@@ -84,6 +84,7 @@ export function CoachBudgetCard({
   userProvider: UserAIProvider | null | undefined;
 }) {
   const { t } = useTranslations();
+  const fmt = useFormatters();
   const queryClient = useQueryClient();
   const [provider, setProvider] = useState<BudgetProvider>(
     userProvider?.provider?.toUpperCase() === "OPENAI_COMPATIBLE"
@@ -156,9 +157,6 @@ export function CoachBudgetCard({
         icon={Gauge}
         title={t("settings.ai.coachBudgetHeading")}
       />
-      <p className="text-muted-foreground text-xs">
-        {t("settings.ai.coachBudgetBody")}
-      </p>
       <Segmented
         label={t("settings.ai.coachBudgetProvider")}
         value={provider}
@@ -195,7 +193,10 @@ export function CoachBudgetCard({
                 aria-describedby={`${id}-hint`}
               />
               <p id={`${id}-hint`} className="text-muted-foreground text-xs">
-                {t("settings.ai.coachBudgetRange", { min, max })}
+                {t("settings.ai.coachBudgetRange", {
+                  min: fmt.integer(min),
+                  max: fmt.integer(max),
+                })}
               </p>
             </div>
           );

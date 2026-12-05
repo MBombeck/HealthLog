@@ -36,15 +36,11 @@ const SRC = join(__dirname, "..");
  */
 const REMAINING = [
   "components/cycle/cycle-phase-crosstab.tsx: cycle.insights.headline.empty",
-  "components/documents/episode-documents-card.tsx: documents.episodeCard.emptyLine",
-  "components/illness/episode-visits-card.tsx: encounters.episodeCard.emptyLine",
   "components/insights/workout-detail/day-context.tsx: insights.workouts.detail.dayMoodNone",
   "components/insights/workout-detail/day-context.tsx: insights.workouts.detail.daySleepNone",
   "components/labs/biomarker-aliases.tsx: labs.aliases.empty",
-  "components/medications/dose-history-ledger.tsx: medications.detail.verlauf.summaryEmpty",
   "components/medications/scheduling/dose-window-editor.tsx: medications.detail.zeitplan.window.noTimes",
   "components/medications/sections/composition-section.tsx: medications.composition.editorEmpty",
-  "components/records/screening-hints-card.tsx: records.life.screening.noReminder",
   "components/settings/ai/fallback-chain-card.tsx: settings.ai.providerChain.addNoneAvailable",
   "components/settings/integrations/apple-health-card.tsx: settings.appleHealth.delivery.noSyncYet",
   "components/settings/report-selection/scope-summary.tsx: reportSelection.scopeNone",
@@ -90,7 +86,7 @@ describe("empty states go through EmptyState (ratchet)", () => {
     const hits = findHandWrittenEmptyStates(files).sort();
     expect(
       hits,
-      'A new hand-written empty state: render it through <EmptyState variant="plain" size="compact"> (or ChartEmptyState on a chart body). A site that moved over: remove its entry.',
+      'A new hand-written empty state: render it through <EmptyState variant="plain"> (or ChartEmptyState on a chart body). A site that moved over: remove its entry.',
     ).toEqual([...REMAINING].sort());
   });
 

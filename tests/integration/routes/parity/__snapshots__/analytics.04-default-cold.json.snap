@@ -114,20 +114,20 @@
           "count": 21,
           "latest": 355,
           "min": 355,
-          "max": 430,
-          "mean": 387.86,
+          "max": 415,
+          "mean": 386.19,
           "median": 390,
-          "avg7": 386.43,
-          "avg30": 387.86,
+          "avg7": 381.43,
+          "avg30": 386.19,
           "slope7": {
-            "slope": -0.1,
+            "slope": -1.964,
             "direction": "down",
-            "confidence": 0
+            "confidence": 0.06
           },
           "slope30": {
-            "slope": -0.03,
+            "slope": -0.416,
             "direction": "down",
-            "confidence": 0
+            "confidence": 0.02
           },
           "avg30LastMonth": null,
           "avg30LastYear": null
@@ -1651,6 +1651,20 @@
           "slope30": null,
           "avg30LastMonth": null,
           "avg30LastYear": null
+        },
+        "SLEEP_DEBT": {
+          "count": 0,
+          "latest": null,
+          "min": null,
+          "max": null,
+          "mean": null,
+          "median": null,
+          "avg7": null,
+          "avg30": null,
+          "slope7": null,
+          "slope30": null,
+          "avg30LastMonth": null,
+          "avg30LastYear": null
         }
       },
       "bmi": 25.9,
@@ -2120,6 +2134,7 @@
           "value": {
             "score": 86,
             "band": "green",
+            "numberBand": "green",
             "bandSetter": null,
             "composition": [
               "BLOOD_PRESSURE",
@@ -2134,6 +2149,24 @@
               "tier": "full",
               "physiological": true
             },
+            "weights": [
+              {
+                "id": "BLOOD_PRESSURE",
+                "weight": 0.25
+              },
+              {
+                "id": "GLYCAEMIA",
+                "weight": 0.25
+              },
+              {
+                "id": "ACTIVITY",
+                "weight": 0.25
+              },
+              {
+                "id": "SLEEP",
+                "weight": 0.25
+              }
+            ],
             "noiseFloor": 2,
             "scoreVersion": 4
           },
@@ -2179,7 +2212,7 @@
                 "observed": {
                   "value": 130,
                   "unit": "mmHg",
-                  "label": "130/82 mmHg",
+                  "label": "130/82 mmHg",
                   "asOf": "anchor+0d+00:00:00",
                   "sources": [
                     "MANUAL"
@@ -2189,12 +2222,13 @@
                   "kind": "clinical-threshold",
                   "low": 120,
                   "high": 129,
-                  "label": "120–129/70–79 mmHg",
+                  "label": "120–129/70–79 mmHg",
                   "source": "ESH 2023"
                 },
                 "noiseFloor": 1,
                 "deltaEligible": true,
-                "deltaIdentity": "graded_bp_pair_series"
+                "deltaIdentity": "graded_bp_pair_series",
+                "band": "green"
               },
               "coverage": {
                 "requiredInputs": 12,
@@ -2226,7 +2260,7 @@
                 "observed": {
                   "value": 95,
                   "unit": "mg/dL",
-                  "label": "Fasting median 95 mg/dL",
+                  "label": "Fasting median 95 mg/dL",
                   "asOf": "anchor+0d+06:15:00",
                   "sources": [
                     "MANUAL"
@@ -2236,12 +2270,13 @@
                   "kind": "clinical-threshold",
                   "low": 70,
                   "high": 99,
-                  "label": "70–99 mg/dL fasting",
+                  "label": "70–99 mg/dL fasting",
                   "source": "ADA 2025; Selvin 2010"
                 },
                 "noiseFloor": 1,
                 "deltaEligible": true,
-                "deltaIdentity": "fasting_glucose"
+                "deltaIdentity": "fasting_glucose",
+                "band": "green"
               },
               "coverage": {
                 "requiredInputs": 8,
@@ -2288,7 +2323,8 @@
                 },
                 "noiseFloor": 5,
                 "deltaEligible": true,
-                "deltaIdentity": "ACTIVITY_STEPS"
+                "deltaIdentity": "ACTIVITY_STEPS",
+                "band": "green"
               },
               "coverage": {
                 "requiredInputs": 21,
@@ -2318,9 +2354,9 @@
               "value": {
                 "score": 92,
                 "observed": {
-                  "value": 388,
+                  "value": 386,
                   "unit": "minutes/night",
-                  "label": "388 min/night + regularity",
+                  "label": "386 min/night + regularity",
                   "asOf": "anchor+0d+00:00:00",
                   "sources": [
                     "APPLE_HEALTH"
@@ -2330,12 +2366,13 @@
                   "kind": "guideline-band",
                   "low": 420,
                   "high": null,
-                  "label": "at least 420 min/night; long sleep is not penalised",
+                  "label": "at least 420 min/night; long sleep is not penalised",
                   "source": "NSF 2015; Ai 2021; Daghlas 2019; Windred 2024"
                 },
                 "noiseFloor": 2,
                 "deltaEligible": true,
-                "deltaIdentity": "sleep_duration_rhythm"
+                "deltaIdentity": "sleep_duration_rhythm",
+                "band": "green"
               },
               "coverage": {
                 "requiredInputs": 14,
@@ -2431,7 +2468,7 @@
           }
         ],
         "delta": null,
-        "deltaReason": "first_eligibility_window",
+        "deltaReason": "no_previous_window",
         "scoreVersion": 4,
         "weightGoal": {
           "status": "insufficient",
@@ -2463,7 +2500,8 @@
           "active": true,
           "since": "anchor-3d+12:00:00",
           "episodeCount": 1
-        }
+        },
+        "shortLabel": "Health"
       },
       "sleepStages": {
         "windowDays": 30,
@@ -2815,7 +2853,8 @@
         "RUNNING_POWER": null,
         "RUNNING_GROUND_CONTACT_TIME": null,
         "RUNNING_VERTICAL_OSCILLATION": null,
-        "RUNNING_STRIDE_LENGTH": null
+        "RUNNING_STRIDE_LENGTH": null,
+        "SLEEP_DEBT": null
       }
     },
     "error": null

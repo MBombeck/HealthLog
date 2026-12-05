@@ -79,8 +79,16 @@ export async function readAdvisorBriefing(args: {
   request: NextRequest;
   userId: string;
   userLocale: string | null;
+  /**
+   * False for a read that must not ask for a warm: the poll that settles a
+   * regenerate the client stopped waiting for (`?warm=0`). The inline
+   * generation is still running then, and a warm beside it would be a second
+   * model run on the same briefing.
+   */
+  warm?: boolean;
 }) {
   const { request, userId } = args;
+  const mayWarm = args.warm !== false;
   const dbUser = await prisma.user.findUnique({
     where: { id: userId },
     select: {
@@ -137,9 +145,10 @@ export async function readAdvisorBriefing(args: {
   // Never block on the provider. Warm out of band only when the cached
   // briefing is stale / missing AND a provider is configured (a
   // provider-less account costs one cheap chain-resolve and shows the
-  // empty / connect-AI state instead of a wasted enqueue).
+  // empty / connect-AI state instead of a wasted enqueue). A read asked not
+  // to warm starts nothing, so it does not claim a warm is in flight either.
   let revalidating = false;
-  if (!isFresh && hasProvider) {
+  if (!isFresh && hasProvider && mayWarm) {
     void enqueueForceWarm({ userId, locale: readerLocale });
     revalidating = true;
   }
@@ -150,7 +159,13 @@ export async function readAdvisorBriefing(args: {
       const legacyPayload = isLegacyInsightPayload(cached);
       annotate({
         action: { name: "insights.generate.read" },
-        meta: { cached: true, legacyPayload, revalidating, hasProvider },
+        meta: {
+          cached: true,
+          legacyPayload,
+          revalidating,
+          hasProvider,
+          warm: mayWarm,
+        },
       });
       return {
         // The briefing as every surface serves it: today's text only, its
@@ -195,6 +210,7 @@ export async function readAdvisorBriefing(args: {
       cached: false,
       revalidating,
       hasProvider,
+      warm: mayWarm,
       languageMismatch,
       readerLocale,
     },

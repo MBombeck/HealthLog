@@ -29,7 +29,7 @@
  *      races with an in-flight `/api/auth/me` refetch, the cached
  *      response could re-open the tour. The localStorage guard
  *      blocks that for the rest of the session.
- *   5. v1.4.47 W5 — make the tour "the second-visit thing". The
+ *   5. v1.4.47 — make the tour "the second-visit thing". The
  *      welcome carousel runs immediately after the wizard; piling
  *      the tour on top of that consumes ~90 s of forced onboarding
  *      before the user gets to touch the dashboard. The tour now
@@ -149,8 +149,8 @@ export function tourReferrerKey(userId: string): string {
  * for `inputsReady` first).
  */
 /**
- * v1.18.6 — write the wizard-return marker. Called from the wizard's
- * `DoneScreen` on mount so the launcher knows the user JUST finished
+ * v1.18.6 — write the wizard-return marker. Called when the person
+ * flow finishes so the launcher knows the user JUST finished
  * anamnesis and should get the module tour immediately (sequenced after
  * the post-wizard grace) rather than after the 24 h fallback delay.
  * Per-user keyed so a shared browser keeps each identity's state apart.

@@ -30,11 +30,15 @@ import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineAction } from "@/components/ui/inline-action";
 import { ListCapNotice } from "@/components/ui/list-cap-notice";
+import { Hint } from "@/components/ui/hint";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
-import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
+import {
+  useRecordCapabilities,
+  holdsOwnerRights,
+} from "@/hooks/use-record-capabilities";
 import { DOCUMENT_PURGE_GRACE_DAYS } from "@/lib/documents/inbound-constants";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { DeletedDocumentDto } from "@/lib/validations/inbound-documents";
@@ -47,8 +51,10 @@ import { useRecentlyDeleted } from "./use-recently-deleted";
 export function RecentlyDeletedView() {
   const { t } = useTranslations();
   const { user, isLoading: authLoading, isAuthenticated } = useAuth();
-  const { canManageDomain, inSharedRecord } = useRecordCapabilities();
-  const canRestore = canManageDomain("documents");
+  const caps = useRecordCapabilities();
+  const canRestore = caps.canManageDomain("documents");
+  // Purging takes the owner rule (#1615).
+  const canPurge = holdsOwnerRights(caps);
   const router = useRouter();
   const moduleEnabled = user?.modules?.inboundDocuments === true;
   const ready = !authLoading && isAuthenticated && moduleEnabled;
@@ -87,13 +93,17 @@ export function RecentlyDeletedView() {
     <div className="space-y-6">
       <PageHeader
         title={t("documents.trash.title")}
-        description={t("documents.trash.subtitle", { days: graceDays })}
         backLink={{
           href: "/documents",
           label: t("documents.trash.back"),
           dataSlot: "documents-trash-back",
         }}
       />
+      {/* The one sentence the page keeps: when a deleted document is gone
+          for good. */}
+      <Hint reason="safety">
+        {t("documents.trash.subtitle", { days: graceDays })}
+      </Hint>
 
       {list.isPending ? (
         <div data-slot="documents-trash-loading" className="space-y-4">
@@ -111,9 +121,6 @@ export function RecentlyDeletedView() {
         <EmptyState
           icon={<Trash2 className="size-6" aria-hidden />}
           title={t("documents.trash.emptyTitle")}
-          description={t("documents.trash.emptyDescription", {
-            days: graceDays,
-          })}
           action={
             <Button asChild variant="outline" className="min-h-11 sm:min-h-9">
               <Link href="/documents">{t("documents.trash.back")}</Link>
@@ -154,9 +161,7 @@ export function RecentlyDeletedView() {
                   (purge.isPending && purge.variables === doc.id)
                 }
                 onRestore={() => restore.mutate(doc.id)}
-                onPurge={
-                  inSharedRecord ? undefined : () => setPendingPurge(doc)
-                }
+                onPurge={canPurge ? () => setPendingPurge(doc) : undefined}
               />
             ))}
           </ul>

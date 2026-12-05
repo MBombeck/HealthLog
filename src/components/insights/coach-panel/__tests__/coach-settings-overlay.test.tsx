@@ -116,7 +116,7 @@ describe("<CoachSettingsBody>", () => {
       new URL("../coach-reasoning-field.tsx", import.meta.url),
       "utf8",
     );
-    expect(source).toMatch(/disabled=\{locked \|\| busy\}/);
+    expect(source).toMatch(/disabled: locked \|\| busy/);
     expect(source).toMatch(/busy=\{save\.isPending\}/);
   });
 

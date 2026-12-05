@@ -281,7 +281,7 @@ describe("<MeasurementForm> type", () => {
     await screen.getByRole("option", { name: "Body temperature" }).click();
     await expect.element(screen.getByLabelText("Value (°C)")).toBeVisible();
     await screen.getByRole("combobox", { name: /^Type/ }).click();
-    await screen.getByRole("option", { name: "Blood Pressure" }).click();
+    await screen.getByRole("option", { name: "Blood pressure" }).click();
     await expect.element(screen.getByLabelText(/^Systolic/)).toBeVisible();
   });
 
@@ -291,7 +291,7 @@ describe("<MeasurementForm> type", () => {
       { modules: { glucose: false } },
     );
     const type = screen.getByRole("combobox", { name: /^Type/ });
-    await expect.element(type).toHaveTextContent("Blood Pressure");
+    await expect.element(type).toHaveTextContent("Blood pressure");
     await type.click();
     await expect
       .element(screen.getByRole("option", { name: "Weight" }))
@@ -341,7 +341,7 @@ describe("<MeasurementForm> the person's own habits", () => {
     await expect.element(bp.screen.getByLabelText(/^Systolic/)).toHaveFocus();
   });
 
-  it("shows the last reading under the field and as the placeholder", async () => {
+  it("leaves the field empty, and checks a value only when far off the last", async () => {
     api.on("GET", /^\/api\/measurements\?type=WEIGHT/, {
       data: {
         measurements: [
@@ -351,10 +351,12 @@ describe("<MeasurementForm> the person's own habits", () => {
     });
     const { screen } = await mount({ defaultType: "WEIGHT" });
     const field = screen.getByLabelText("Value (kg)");
-    await expect.element(field).toHaveAttribute("placeholder", "82.3");
+    // Empty, as in edit: the last reading is no grey placeholder, and no
+    // line of its own under the field.
+    await expect.element(field).not.toHaveAttribute("placeholder");
     await expect
-      .element(screen.getByText("Last 82.3 kg, 3 days ago"))
-      .toBeVisible();
+      .element(screen.getByText(/Last 82\.3 kg/))
+      .not.toBeInTheDocument();
     await field.fill("8.23");
     await expect
       .element(screen.getByText(/Quite different from your last reading/))
@@ -389,7 +391,7 @@ describe("<MeasurementForm> the person's own habits", () => {
     const options = screen.getByRole("option").elements();
     expect(options.slice(0, 2).map((o) => o.textContent)).toEqual([
       "Weight",
-      "Blood Pressure",
+      "Blood pressure",
     ]);
     await userEvent.keyboard("{Escape}");
 

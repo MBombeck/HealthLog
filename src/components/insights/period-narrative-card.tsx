@@ -204,7 +204,10 @@ export function PeriodNarrativeCard({
           <ProseBlocks text={narrative.text} />
         </div>
 
-        <p className="text-muted-foreground text-right text-xs">
+        <p
+          data-slot="updated-stamp"
+          className="text-muted-foreground text-right text-xs"
+        >
           {query.data?.revalidating
             ? t("insights.narrativeUpdating")
             : formatUpdatedLabel(

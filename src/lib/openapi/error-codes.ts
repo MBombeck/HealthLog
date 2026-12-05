@@ -117,6 +117,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "auth.already_authenticated",
       "auth.mfa.already_active",
       "auth.mfa.code_invalid",
+      "auth.mfa.enrollment_required",
       "auth.missing",
       "auth.passkey.last_method",
       "auth.refresh.invalid",
@@ -124,6 +125,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "auth.refresh.revoked",
       "auth.refresh.superseded",
       "auth.register.invite_invalid",
+      "auth.register.setup_required",
       "auth.register.taken",
       "auth.reproof.failed",
       "auth.reproof.required",
@@ -131,6 +133,8 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "auth.scope.insufficient",
       "auth.session.insecure_transport",
       "auth.session.unavailable",
+      "auth.setup.already_claimed",
+      "auth.setup.token_invalid",
       "auth.stepup.required",
       "auth.token.expired",
       "auth.token.invalid",
@@ -153,7 +157,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "backup.target.username_taken",
       "backup.upload.too_large",
     ],
-    biomarkers: ["biomarkers.unit.locked"],
+    biomarkers: ["biomarkers.unit.confirmStamp", "biomarkers.unit.locked"],
     "body-site": ["body-site.invalid"],
     care: [
       "care.feed.api_disabled",
@@ -279,6 +283,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "encounter.practitioner-not-found",
       "encounter.reminder-conflict",
       "encounter.reminder-not-found",
+      "encounter.series-not-found",
     ],
     "emergency-card": [
       "emergency-card.api_disabled",
@@ -286,7 +291,12 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "emergency-card.exists",
       "emergency-card.none",
       "emergency-card.rateLimited",
+      "emergency-card.wallet.consent",
+      "emergency-card.wallet.exists",
+      "emergency-card.wallet.none",
+      "emergency-card.wallet.signer_unavailable",
       "emergency-card.wallet.token",
+      "emergency-card.wallet.unavailable",
     ],
     encryption: ["encryption.key_mismatch"],
     environment: [
@@ -309,6 +319,17 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     ],
     // The status defaults, derived from the table `apiHandler` applies so the
     // two cannot drift apart.
+    "health-connect": [
+      "health-connect.batch.idempotency_key_required",
+      "health-connect.batch.invalid",
+      "health-connect.batch.too_large",
+      "health-connect.device_token_required",
+      "health-connect.device_unpaired",
+      "health-connect.pair.api_disabled",
+      "health-connect.pair.code_invalid",
+      "health-connect.pair.install_taken",
+      "health-connect.pair.invalid",
+    ],
     http: [...new Set(Object.values(DEFAULT_ERROR_CODES))].sort(),
     illness: [
       "illness.day-log.invalid",
@@ -318,6 +339,14 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "illness.episode.invalid-window",
       "illness.episode.parent-not-found",
       "illness.insights.invalid",
+    ],
+    imaging: ["imaging.invalid", "imaging.notFound"],
+    nutrition: [
+      "nutrition.meals.after.invalid",
+      "nutrition.meals.batch.invalid",
+      "nutrition.meals.batch.too_large",
+      "nutrition.meals.list.invalid",
+      "nutrition.meals.notFound",
     ],
     import: [
       "import.apple_health.busy",
@@ -340,6 +369,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "ingest.rate_limited",
     ],
     insights: [
+      "insights.context.invalid",
       "insights.generate.budgetExceeded",
       "insights.generate.outboundScreened",
       "insights.generate.profileScopeChanged",
@@ -532,6 +562,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "seizures.type.limit",
       "seizures.type.notFound",
     ],
+    setup: ["setup.demo", "setup.invalid", "setup.rateLimited"],
     "share-link": [
       "share-link.document.decryptFailed",
       "share-link.document.notFound",
@@ -578,6 +609,11 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "symptoms.invalid",
     ],
     timeline: ["timeline.invalid"],
+    treatment_series: [
+      "treatment_series.condition-not-found",
+      "treatment_series.invalid",
+      "treatment_series.practitioner-not-found",
+    ],
     tokens: [
       "tokens.documents.ceiling_reached",
       "tokens.measurements.ceiling_reached",

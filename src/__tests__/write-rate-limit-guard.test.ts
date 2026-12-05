@@ -37,6 +37,7 @@ const SRC = join(process.cwd(), "src");
  */
 const METERING_RESOLVERS = [
   "requireAuth",
+  "requireSelfAuth",
   "requireRecordAuth",
   "requireActorAuth",
   "requireGuardianAuth",
@@ -63,6 +64,8 @@ const LIMITING_HELPERS: Record<string, string[]> = {
   // The staged file uploads (Apple Health, Health Connect, FIT, Gadgetbridge,
   // FHIR Bundle): five files a minute per acting account and kind.
   handleStagedUpload: ["lib/import/staged-upload.ts"],
+  // Apple Wallet's pass web service: the per-address limit, before any lookup.
+  walletWebServiceGate: ["lib/emergency-card/wallet-pass/web-service.ts"],
 };
 
 /** Mutating routes with no limit, each with the reason it needs none. */
@@ -83,6 +86,8 @@ const OWN_BUCKET: Record<string, string> = {
     "The standalone adoption sends 200 entries per request in sequence; the route's own bulk bucket meters it.",
   "app/api/cycle/day-logs/bulk/route.ts":
     "The cycle HealthKit sweep sends 500-day slices in sequence; the route's own bulk bucket meters it.",
+  "app/api/nutrition/meals/batch/route.ts":
+    "The meal sync sends up to 500 meals per batch in sequence on a first sync; the route's own batch bucket meters it, with a separate bucket for bridge tokens.",
   "app/api/nutrients/batch/route.ts":
     "The nutrient sync sends 500-row batches in sequence; the route's own batch bucket meters it, with a separate bucket for bridge tokens.",
   "app/api/labs/fhir-batch/route.ts":
@@ -211,6 +216,7 @@ describe("every mutating route meets a rate limit", () => {
     };
     for (const name of [
       "requireAuth",
+      "requireSelfAuth",
       "requireActorAuth",
       "requireRecordAuth",
       "requireGuardianAuth",
@@ -221,13 +227,14 @@ describe("every mutating route meets a rate limit", () => {
     ]) {
       expect(resolverBody(name), name).toMatch(/\bmeterAccountWrite\s*\(/);
     }
-    // The three that only delegate reach the meter through `requireAuth`.
+    // The three that only delegate reach the meter through `requireSelfAuth`
+    // or, for a proof route on the owner rule, `requireAuth`.
     for (const name of [
       "requireFreshMfaIfEnrolled",
       "requireFreshMfaOrElevationIfEnrolled",
       "requireRecentProof",
     ]) {
-      expect(resolverBody(name), name).toMatch(/\brequireAuth\s*\(/);
+      expect(resolverBody(name), name).toMatch(/\brequire(?:Self)?Auth\s*\(/);
     }
   });
 });

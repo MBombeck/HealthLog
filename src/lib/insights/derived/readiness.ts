@@ -41,7 +41,10 @@ import {
 } from "@/lib/rollups/measurement-coverage";
 import { computeMoodStability } from "@/lib/insights/mood-aggregates";
 import { MS_PER_DAY } from "@/lib/time-constants";
+import { hourInTz, shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
+import { bandForScoreKind } from "@/lib/analytics/score/shared";
 import {
   buildInsufficient,
   buildOk,
@@ -50,11 +53,14 @@ import {
 } from "./coverage";
 import { computeVitalsBaseline, type BaselineProfile } from "./baseline";
 import { readLatestDayMean } from "./coincident-deviation";
+import { wakeDayKeyOf } from "./recovery-resolve";
 import { computeSleepScore } from "./sleep-score";
+import { withReadings } from "./readiness-readings";
 import {
   SPARKLINE_MAX_POINTS,
   type Derived,
   type DerivedProvenanceSource,
+  type ScorePartReading,
 } from "./types";
 
 const DEFAULT_WINDOW_DAYS = 30;
@@ -73,7 +79,7 @@ export const READINESS_WEIGHTS = {
 export type ReadinessComponentKey = keyof typeof READINESS_WEIGHTS;
 
 /** One readiness contributor the anatomy view ranks by impact. */
-export interface ReadinessComponent {
+export interface ReadinessComponent extends ScorePartReading {
   key: ReadinessComponentKey;
   /** 0..100, or null when the input is missing (drops from the blend). */
   value: number | null;
@@ -92,6 +98,26 @@ export interface ReadinessValue {
    * that show it, absent on the job's own compute. Additive.
    */
   series?: number[];
+  /**
+   * 1.50 — the local calendar day (`YYYY-MM-DD`, in the account's zone)
+   * `score` belongs to. On a fresh blend it is today. Otherwise it is the
+   * wake day of the last readiness the nightly job stored, and `score` is
+   * that stored value, never a live blend of inputs from different days.
+   * Additive.
+   */
+  asOfDay: string;
+  /**
+   * 1.50 — true when every input the account still delivers is from the
+   * reader's own today: each vital (resting pulse, HRV, respiratory rate)
+   * and the night the sleep score describes. An input last seen before
+   * yesterday, or yesterday once the local morning is over, has gone quiet
+   * and is left out of the blend rather than holding it stale; mood carries
+   * no day and never counts. A blend that is not fresh is not a statement
+   * about today: a surface shows no number, no band and no sentence for it,
+   * only "last <score> on <asOfDay>", and no component carries a value.
+   * Additive.
+   */
+  fresh: boolean;
 }
 
 /**
@@ -131,12 +157,6 @@ export async function readReadinessHistory(
 function clamp100(v: number): number {
   if (!Number.isFinite(v)) return 0;
   return Math.max(0, Math.min(100, Math.round(v)));
-}
-
-function bandForScore(score: number): "green" | "yellow" | "red" {
-  if (score >= 70) return "green";
-  if (score >= 40) return "yellow";
-  return "red";
 }
 
 /**
@@ -200,7 +220,7 @@ export function blendReadinessComponents(
 /**
  * Score one baseline-deviation vital component (RHR / HRV / respiratory).
  *
- * null-vs-0 contract (iOS v0.14.3 F2)
+ * null-vs-0 contract (iOS v0.14.3)
  * -----------------------------------
  * A contributor is `null` ONLY when there is no usable signal: the baseline
  * is not established (insufficient history / band failed), there is no recent
@@ -222,31 +242,37 @@ async function scoreVitalDeviation(
   now: Date,
   coverage: RollupCoverageMap,
   tz: string,
+  untilNow = false,
 ): Promise<{
   value: number | null;
   source: DerivedProvenanceSource;
   /** Distinct history days backing this component's baseline (0 when gated). */
   historyDays: number;
+  /** Local day of the day mean that was scored; null when nothing scored. */
+  day: string | null;
+  reading: { today: number; lastAt: Date; center: number } | null;
 }> {
   const baseline = await computeVitalsBaseline(userId, profile, {
     type,
     windowDays,
     now,
     coverage,
+    untilNow,
   });
   if (baseline.status !== "ok") {
     return {
       value: null,
       source: baseline.provenance.source,
       historyDays: baseline.coverage.historyDays,
+      day: null,
+      reading: null,
     };
   }
-  const today =
-    (
-      await readLatestDayMean(userId, type, windowDays, now, tz, {
-        plausibleOnly: false,
-      })
-    )?.value ?? null;
+  const latest = await readLatestDayMean(userId, type, windowDays, now, tz, {
+    plausibleOnly: false,
+    untilNow,
+  });
+  const today = latest?.value ?? null;
   // No recent reading, or a non-finite baseline center / today value: there
   // is no scorable deviation. Return null (hidden) rather than letting a NaN
   // fall through `scoreDeviation` → `clamp100`, which would surface a
@@ -260,6 +286,8 @@ async function scoreVitalDeviation(
       value: null,
       source: baseline.provenance.source,
       historyDays: baseline.coverage.historyDays,
+      day: null,
+      reading: null,
     };
   }
   const value = scoreDeviation(
@@ -272,6 +300,10 @@ async function scoreVitalDeviation(
     value,
     source: baseline.provenance.source,
     historyDays: baseline.coverage.historyDays,
+    day: latest?.day ?? null,
+    reading: latest
+      ? { today, lastAt: latest.lastAt, center: baseline.value.center }
+      : null,
   };
 }
 
@@ -284,11 +316,20 @@ export interface ReadinessOpts {
   coverage?: RollupCoverageMap;
   /**
    * IANA timezone the "same day" grouping is keyed in, so a 23:30-local
-   * reading lands on the correct readiness day. Omitted, the account's
-   * stored zone is resolved (the production path), the same resolver the
-   * sleep score uses; never a fixed zone.
+   * reading lands on the correct readiness day, and the reader's "today"
+   * that `fresh` is measured against. Omitted, the account's stored zone is
+   * resolved (the production path); the sleep score reads the same zone.
    */
   tz?: string;
+  /**
+   * The nightly job's own compute: answer the live blend even when it is not
+   * fresh, because that blend is what the job stores for the day. Every
+   * display path leaves this off and gets the stored value of the named day
+   * instead (`fresh`, `asOfDay`).
+   */
+  blendOnly?: boolean;
+  /** 1.50 — a past day's parts: nothing read after `now`; implies `blendOnly`. */
+  untilNow?: boolean;
 }
 
 /**
@@ -305,6 +346,8 @@ export async function computeReadiness(
   const tz = opts.tz ?? (await resolveUserTimezone(userId));
   const computedAt = nowProvenanceTimestamp(now);
   const coverage = opts.coverage ?? (await probeRollupCoverage(userId));
+  const untilNow = opts.untilNow === true;
+  const blendOnly = opts.blendOnly === true || untilNow;
 
   const inputNames = [
     "RESTING_HEART_RATE",
@@ -315,37 +358,25 @@ export async function computeReadiness(
   ];
 
   // Vital deviations (shared coverage map → one probe per request).
+  const vital = (
+    type: MeasurementType,
+    direction: "lower-better" | "higher-better",
+  ) =>
+    scoreVitalDeviation(
+      userId,
+      profile,
+      type,
+      direction,
+      windowDays,
+      now,
+      coverage,
+      tz,
+      untilNow,
+    );
   const [rhr, hrv, resp] = await Promise.all([
-    scoreVitalDeviation(
-      userId,
-      profile,
-      "RESTING_HEART_RATE",
-      "lower-better",
-      windowDays,
-      now,
-      coverage,
-      tz,
-    ),
-    scoreVitalDeviation(
-      userId,
-      profile,
-      "HEART_RATE_VARIABILITY",
-      "higher-better",
-      windowDays,
-      now,
-      coverage,
-      tz,
-    ),
-    scoreVitalDeviation(
-      userId,
-      profile,
-      "RESPIRATORY_RATE",
-      "lower-better",
-      windowDays,
-      now,
-      coverage,
-      tz,
-    ),
+    vital("RESTING_HEART_RATE", "lower-better"),
+    vital("HEART_RATE_VARIABILITY", "higher-better"),
+    vital("RESPIRATORY_RATE", "lower-better"),
   ]);
 
   // Sleep adequacy — folds the Sleep Score in (stubbed behind coverage:
@@ -354,14 +385,27 @@ export async function computeReadiness(
     windowDays,
     now,
     tz,
+    ...(untilNow ? { until: now } : {}),
   });
-  const sleepValue = sleep.status === "ok" ? sleep.value.score : null;
+
+  const todayKey = userDayKey(now, tz);
+  const past = () => storedReadiness(userId, now, windowDays, tz, components);
+  const sleepNight = dropQuietInputs(
+    [rhr, hrv, resp],
+    sleep.status === "ok" ? sleep.value.night : null,
+    todayKey,
+    hourInTz(now, tz),
+  );
+  const sleepValue =
+    sleep.status === "ok" && sleepNight !== null ? sleep.value.score : null;
   const sleepHistoryDays =
-    sleep.status === "ok" ? sleep.coverage.historyDays : 0;
+    sleep.status === "ok" && sleepNight !== null
+      ? sleep.coverage.historyDays
+      : 0;
 
   // Mood stability — reuse the shipped mood-aggregate stability score over
   // the window's daily means.
-  const mood = await readMoodStability(userId, windowDays, now);
+  const mood = await readMoodStability(userId, windowDays, now, untilNow);
   const moodValue = mood.value;
 
   const raw: Record<ReadinessComponentKey, number | null> = {
@@ -372,7 +416,16 @@ export async function computeReadiness(
     mood: moodValue,
   };
 
-  const { score, components } = blendReadinessComponents(raw);
+  const { score, components: parts } = blendReadinessComponents(raw);
+  const components: ReadinessComponent[] = withReadings(parts, {
+    rhr,
+    hrv,
+    respiratory: resp,
+    sleep: sleep.status === "ok" ? sleep.value : null,
+    sleepNight,
+    mood: moodValue,
+    today: todayKey,
+  });
   const presentCount = components.filter((c) => c.value !== null).length;
   const missing = components.filter((c) => c.value === null).map((c) => c.key);
 
@@ -413,18 +466,17 @@ export async function computeReadiness(
         : "live";
 
   if (presentCount < READINESS_MIN_COMPONENTS) {
-    const { coverage: cov } = deriveCoverage({
-      requiredInputs: components.length,
-      presentInputs: presentCount,
-      historyDays: 0,
-      missing,
-      fullHistoryDays: windowDays,
-    });
-    return buildInsufficient<ReadinessValue>({
-      coverage: cov,
-      provenance: { inputs: inputNames, source, windowDays, computedAt },
-      reason: "insufficient_components",
-    });
+    return tooFewInputs(
+      blendOnly ? null : await past(),
+      deriveCoverage({
+        requiredInputs: components.length,
+        presentInputs: presentCount,
+        historyDays: 0,
+        missing,
+        fullHistoryDays: windowDays,
+      }),
+      { inputs: inputNames, source, windowDays, computedAt },
+    );
   }
 
   const { coverage: cov, confidence } = deriveCoverage({
@@ -442,8 +494,38 @@ export async function computeReadiness(
     return raw[key] !== null;
   });
 
+  const blendDay = readinessFreshness({
+    vitalDays: [rhr, hrv, resp]
+      .filter((v) => v.value !== null)
+      .map((v) => v.day),
+    sleepNight,
+    todayKey,
+  });
+  const fresh = blendDay.fresh;
+
+  // Not fresh: the live blend mixes days, so no surface may print it. The
+  // value that was computed for a day is the row the nightly job stored for
+  // it; name that one, or nothing.
+  const shown =
+    fresh || blendOnly
+      ? { score, asOfDay: blendDay.asOfDay, components }
+      : await past();
+  if (shown === null) {
+    return buildInsufficient<ReadinessValue>({
+      coverage: cov,
+      provenance: { inputs: inputNames, source, windowDays, computedAt },
+      reason: "not_fresh",
+    });
+  }
+
   return buildOk<ReadinessValue>({
-    value: { score, band: bandForScore(score), components },
+    value: {
+      score: shown.score,
+      band: bandForScoreKind("readiness", shown.score),
+      components: shown.components,
+      asOfDay: shown.asOfDay,
+      fresh,
+    },
     coverage: cov,
     confidence,
     provenance: {
@@ -456,6 +538,184 @@ export async function computeReadiness(
 }
 
 /**
+ * Too few inputs left to blend once the quiet ones dropped out (after local
+ * noon yesterday's readings all have). A surface keeps "last N on D" from
+ * the stored row all day rather than losing the tile; without a stored day,
+ * or for the nightly job's own blend, there is nothing to show.
+ */
+function tooFewInputs(
+  last: {
+    score: number;
+    asOfDay: string;
+    components: ReadinessComponent[];
+  } | null,
+  { coverage, confidence }: ReturnType<typeof deriveCoverage>,
+  provenance: Parameters<typeof buildOk>[0]["provenance"],
+): Derived<ReadinessValue> {
+  if (last === null) {
+    return buildInsufficient<ReadinessValue>({
+      coverage,
+      provenance,
+      reason: "insufficient_components",
+    });
+  }
+  return buildOk<ReadinessValue>({
+    value: {
+      score: last.score,
+      band: bandForScoreKind("readiness", last.score),
+      components: last.components,
+      asOfDay: last.asOfDay,
+      fresh: false,
+    },
+    coverage,
+    confidence,
+    provenance,
+  });
+}
+
+/**
+ * How old one dated input is for the blend of `todayKey`: from today;
+ * "pending" when it is from yesterday and the local morning (before noon) is
+ * not over, so the night or the morning's readings may still sync; "quiet"
+ * otherwise, and a quiet input is left out of the blend. Pure; exported for
+ * tests.
+ */
+export const READINESS_PENDING_UNTIL_HOUR = 12;
+
+export function readinessInputAge(
+  day: string | null,
+  todayKey: string,
+  localHour: number,
+): "today" | "pending" | "quiet" {
+  if (day === todayKey) return "today";
+  if (
+    day === shiftDateKey(todayKey, -1) &&
+    localHour < READINESS_PENDING_UNTIL_HOUR
+  ) {
+    return "pending";
+  }
+  return "quiet";
+}
+
+/**
+ * Leave an input that has gone quiet out of the blend like a missing one, so
+ * a sensor the account stopped wearing lowers the coverage instead of
+ * holding readiness stale for the rest of the window. Clears each quiet
+ * vital in place and answers the sleep night that still counts, or null.
+ */
+function dropQuietInputs(
+  vitals: { value: number | null; day: string | null }[],
+  night: string | null,
+  todayKey: string,
+  localHour: number,
+): string | null {
+  const quiet = (day: string | null) =>
+    readinessInputAge(day, todayKey, localHour) === "quiet";
+  for (const vital of vitals) {
+    if (vital.value !== null && quiet(vital.day)) {
+      vital.value = null;
+      vital.day = null;
+    }
+  }
+  return night !== null && !quiet(night) ? night : null;
+}
+
+/**
+ * A stale readiness as surfaces show it: the score stored for its day, that
+ * day, and every component listed without a value (the stored row keeps no
+ * breakdown, and today's contributors are not that day's). Null when no
+ * stored day before today exists to name.
+ */
+async function storedReadiness(
+  userId: string,
+  now: Date,
+  windowDays: number,
+  tz: string,
+  components: ReadinessComponent[],
+): Promise<{
+  score: number;
+  asOfDay: string;
+  components: ReadinessComponent[];
+} | null> {
+  const last = await readLastStoredReadiness(
+    userId,
+    now,
+    windowDays,
+    tz,
+    userDayKey(now, tz),
+  );
+  if (last === null) return null;
+  return {
+    score: last.score,
+    asOfDay: last.day,
+    components: components.map((c) => ({ key: c.key, value: null, weight: 0 })),
+  };
+}
+
+/**
+ * The last readiness the nightly job stored for a day before today, with
+ * the local wake day it belongs to (the day the day view shows it on). Null
+ * when none is in the window.
+ *
+ * Never today's row: the nightly job runs before the morning's readings
+ * sync and files a blend of yesterday's values under today's wake day, so
+ * "last 81 on <today>" beside an empty ring would name today for numbers
+ * that are not today's. A stored row's wake day is its stamp plus one day
+ * (`wakeDayKeyOf`, the COMPUTED day-that-ended stamp), so a wake day before
+ * today is a stamp before the start of today minus one day.
+ */
+async function readLastStoredReadiness(
+  userId: string,
+  now: Date,
+  windowDays: number,
+  tz: string,
+  todayKey: string,
+): Promise<{ score: number; day: string } | null> {
+  const row = await prisma.measurement.findFirst({
+    where: {
+      userId,
+      type: "RECOVERY_SCORE" satisfies MeasurementType,
+      source: "COMPUTED",
+      deletedAt: null,
+      measuredAt: {
+        gte: new Date(now.getTime() - windowDays * MS_PER_DAY),
+        lt: new Date(startOfLocalDayKey(todayKey, tz).getTime() - MS_PER_DAY),
+      },
+    },
+    select: { value: true, measuredAt: true, source: true },
+    orderBy: { measuredAt: "desc" },
+  });
+  if (!row || !Number.isFinite(row.value)) return null;
+  return {
+    score: clamp100(row.value),
+    day: wakeDayKeyOf(row.measuredAt, row.source, tz),
+  };
+}
+
+/**
+ * Which day a blend rests on, and whether that day is today. Every counted
+ * vital's scored day and the sleep score's night (its wake day) are dated;
+ * `asOfDay` is the oldest of them, so a blend is fresh exactly when that
+ * oldest day is the reader's today. A counted vital without a day cannot
+ * vouch for today and makes the blend stale. Pure; exported for tests.
+ */
+export function readinessFreshness(args: {
+  vitalDays: readonly (string | null)[];
+  sleepNight: string | null;
+  todayKey: string;
+}): { asOfDay: string; fresh: boolean } {
+  const days = [...args.vitalDays];
+  if (args.sleepNight !== null) days.push(args.sleepNight);
+  const dated = days.filter((d): d is string => d !== null);
+  if (dated.length === 0) return { asOfDay: args.todayKey, fresh: false };
+  const asOfDay = dated.reduce((a, b) => (b < a ? b : a));
+  return {
+    asOfDay,
+    fresh: dated.length === days.length && asOfDay === args.todayKey,
+  };
+}
+
+/**
  * Mood stability over the window — reads daily-mean mood and feeds the
  * shipped `computeMoodStability` (0..100, higher = steadier). Null below
  * the stability floor.
@@ -464,10 +724,12 @@ async function readMoodStability(
   userId: string,
   windowDays: number,
   now: Date,
+  untilNow = false,
 ): Promise<{ value: number | null; historyDays: number }> {
   const since = new Date(now.getTime() - windowDays * MS_PER_DAY);
+  const logged = untilNow ? { gte: since, lte: now } : { gte: since };
   const rows = await prisma.moodEntry.findMany({
-    where: { userId, deletedAt: null, moodLoggedAt: { gte: since } },
+    where: { userId, deletedAt: null, moodLoggedAt: logged },
     orderBy: { moodLoggedAt: "asc" },
     take: 2000,
     select: { score: true, moodLoggedAt: true },

@@ -17,113 +17,23 @@
 import { formatInUserTz } from "./tz/format";
 import {
   reconstructSleepSessions,
-  daySleepMinutes,
+  nightSleepMinutes,
   pickMainNightAndNaps,
   type SleepStageRow,
 } from "./analytics/sleep-night";
 import { glucoseForFile, type GlucoseUnit } from "./glucose";
+import { formatReadingOrigin } from "./measurements/reading-origin";
 import type { SleepStage } from "@/generated/prisma/client";
-import { ownValue } from "@/lib/own-key";
+import type { ExportableRecord } from "./csv";
 
-export interface ExportableRecord {
-  [key: string]: unknown;
-}
-
-/**
- * Convert records to CSV string.
- *
- * The first record's keys define the column order (callers should pass
- * a stable shape — see `buildAuditLogCsvRecords`). When `headerLabels`
- * is provided, those strings replace the object-key header row so the
- * exported CSV can carry translated column titles without changing
- * the record-key contract that drives the columns.
- *
- * Escapes RFC 4180 special characters: commas, double quotes, line
- * breaks (`\n` and `\r`). Values containing any of these are wrapped
- * in double quotes with embedded quotes doubled (`"` → `""`).
- *
- * Spreadsheet formula injection (CSV injection): free-TEXT cells whose
- * value starts with `=`, `+`, `-`, `@`, TAB, or CR get a leading `'`
- * (the OWASP single-quote neutralisation — Excel / LibreOffice /
- * Google Sheets treat the cell as text and hide the quote). The guard
- * is scoped to STRING-typed record values only: numeric columns
- * (measurement values, mood scores) stay typed `number` all the way to
- * this function, so a negative reading exports as `-5.2`, never
- * `'-5.2`. The text columns are where third-party content can land —
- * mood `note` originates from user input, measurement `notes`
- * from arbitrary clients — and a crafted `=HYPERLINK(...)` /
- * `=cmd|...` there must not execute when an operator opens the export.
- */
-export function toCSV(
-  records: ExportableRecord[],
-  headerLabels?: Record<string, string>,
-): string {
-  if (records.length === 0) return "";
-
-  const headers = Object.keys(records[0]);
-  const headerLine = headerLabels
-    ? headers
-        .map((h) =>
-          escapeCsvCell(
-            neutraliseFormulaPrefix(ownValue(headerLabels, h) ?? h),
-          ),
-        )
-        .join(",")
-    : headers.map(escapeCsvCell).join(",");
-  const lines = [headerLine];
-
-  for (const record of records) {
-    const values = headers.map((h) => {
-      const val = ownValue(record, h);
-      if (val === null || val === undefined) return "";
-      if (val instanceof Date) return escapeCsvCell(val.toISOString());
-      // Only genuine TEXT cells get the formula-prefix guard; numbers /
-      // booleans stringify verbatim so numeric columns are never mangled.
-      const str = String(val);
-      return escapeCsvCell(
-        typeof val === "string" ? neutraliseFormulaPrefix(str) : str,
-      );
-    });
-    lines.push(values.join(","));
-  }
-
-  return lines.join("\n");
-}
-
-/**
- * OWASP CSV-injection neutralisation: prefix a text cell that starts
- * with a formula trigger (`=`, `+`, `-`, `@`) or a control character
- * Excel interprets as a field continuation (TAB, CR) with a single
- * quote so the spreadsheet renders it as literal text. Applied to
- * string cells only — see `toCSV`.
- */
-function neutraliseFormulaPrefix(str: string): string {
-  return /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
-}
-
-/**
- * RFC 4180 cell escaping. `\r` is treated the same as `\n` so a
- * Windows-newline value (`\r\n`) inside a single field doesn't break
- * row alignment when Excel re-imports the CSV.
- */
-function escapeCsvCell(str: string): string {
-  if (
-    str.includes(",") ||
-    str.includes('"') ||
-    str.includes("\n") ||
-    str.includes("\r")
-  ) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-}
+export { toCSV, type ExportableRecord } from "./csv";
 
 function formatTimestamp(date: Date, userTz?: string): string {
   if (userTz) return formatInUserTz(date, userTz, "iso-with-offset");
   return date.toISOString();
 }
 
-interface ExportMeasurement {
+export interface ExportMeasurement {
   type: string;
   value: number;
   unit: string;
@@ -134,6 +44,10 @@ interface ExportMeasurement {
   sleepStage?: SleepStage | null;
   /** Writer tag for the per-night sleep collapse (watch vs phone). */
   deviceType?: string | null;
+  /** Read only to cut sleep sessions (`sleep/session-mark.ts`); never exported. */
+  externalId?: string | null;
+  /** A relayed reading's origin (`reading-origin.ts`), the `sourceDetail` column. */
+  externalSourceVersion?: string | null;
 }
 
 /**
@@ -147,7 +61,7 @@ interface ExportMeasurement {
  * v1.11.5 — SLEEP_DURATION is stored one row per STAGE per night. A flat
  * export emitted a wall of per-stage minutes with no night attribution.
  * By default sleep rows are now COLLAPSED to one record per wake day (the
- * day's TIME ASLEEP, main night plus naps, `daySleepMinutes`) carrying the
+ * night's TIME ASLEEP, the main night alone, `nightSleepMinutes`) carrying the
  * main night's stage breakdown and the naps in `notes` so the single uniform CSV reads as one night, not
  * many stages. Pass `granularity: "raw"` to keep the per-stage rows for
  * power users. Storage is untouched either way.
@@ -190,6 +104,9 @@ export function formatMeasurementsForExport(
       source: m.source,
       notes: m.notes ?? "",
       glucoseContext: m.glucoseContext ?? "",
+      // Last, so a parser that reads the columns by position keeps working.
+      sourceDetail:
+        formatReadingOrigin(m.source, m.externalSourceVersion) ?? "",
     };
   };
 
@@ -213,6 +130,7 @@ export function formatMeasurementsForExport(
     sleepStage: m.sleepStage ?? null,
     source: m.source as SleepStageRow["source"],
     deviceType: m.deviceType ?? null,
+    externalId: m.externalId ?? null,
   }));
   const sessions = reconstructSleepSessions(
     stageRows,
@@ -248,14 +166,17 @@ export function formatMeasurementsForExport(
       at: lead.end,
       rec: {
         type: "SLEEP_DURATION",
-        // Headline value = the day's TIME ASLEEP in minutes, the main night
-        // plus its naps (`daySleepMinutes`), as the list and the series read.
-        value: Math.round(daySleepMinutes({ main, naps })),
+        // Headline value = the night's TIME ASLEEP in minutes, the main night
+        // alone (`nightSleepMinutes`), as the list and the series read; the
+        // naps are named in the note beside it.
+        value: Math.round(nightSleepMinutes({ main, naps })),
         unit: "minutes",
         measuredAt: formatTimestamp(lead.end, userTz),
         source: lead.source ?? "",
         notes: `${stageParts}${napNote}${awakeningNote}`.trim(),
         glucoseContext: "",
+        // A night is assembled from many rows; no single origin speaks for it.
+        sourceDetail: "",
       },
     });
   }

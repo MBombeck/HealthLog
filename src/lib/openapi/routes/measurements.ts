@@ -33,6 +33,7 @@ import {
   stdResponses,
 } from "./shared";
 import { isoDateTime } from "@/lib/validations/datetime";
+import { NIGHT_OVERLAY_KINDS } from "@/lib/sleep/night-overlay-kinds";
 
 const batchEntrySchema = z
   .object({
@@ -378,7 +379,7 @@ export const measurementResource = z
       .nullable()
       .optional()
       .describe(
-        "The main night's own time asleep in minutes; null on a day of naps alone. On a sleep row `value` is the day's total, the main night plus its naps.",
+        "The main night's own time asleep in minutes; null on a day of naps alone. On a sleep row `value` is the night: this figure, or on a day of naps alone the naps' total. A nap is never added to a night's `value`; the naps are in `napCount` and `napAsleepMinutes`.",
       ),
     napCount: z
       .number()
@@ -557,6 +558,20 @@ const sleepSessionResource = z.object({
       "Minutes per stage. Only the stages the night recorded are present; an absent stage is not zero minutes, it was not measured.",
     ),
   segments: z.array(sleepSegmentResource),
+  timeline: z
+    .object({
+      source: measurementSourceEnum.nullable(),
+      deviceType: z.string().nullable(),
+      start: isoDateTime(),
+      end: isoDateTime(),
+      awakenings: z.number().int().nonnegative(),
+      segments: z.array(sleepSegmentResource),
+    })
+    .nullable()
+    .optional()
+    .describe(
+      "On a `reconstructed` night, the order another writer of the same sleep recorded, such as the asleep and awake times the WHOOP app writes to Apple Health for a night WHOOP itself sends only as totals. Draw these segments in place of `segments`, over `start`…`end`, and name `source` as the timeline's source; the totals, `source` and score of the night stay the winner's. Null when the night is measured (its `segments` are the timeline) or no other writer recorded an order.",
+    ),
   sourceDiscrepancy: z
     .object({
       deltaMinutes: z
@@ -582,11 +597,68 @@ const sleepSessionResource = z.object({
     ),
 });
 
+const sleepNightOverlayMetric = z
+  .object({
+    kind: z
+      .enum(NIGHT_OVERLAY_KINDS)
+      .describe(
+        "The metric. `hrv` is SDNN or RMSSD and `skinTemperature` an absolute wrist reading or a deviation from baseline; `type` says which.",
+      ),
+    type: measurementTypeEnum,
+    unit: z.string().describe("Canonical unit token of `type`."),
+    source: measurementSourceEnum,
+    points: z
+      .array(
+        z.object({
+          at: isoDateTime().describe(
+            "Bucket start. Every metric of the night shares the grid that starts at `from`.",
+          ),
+          value: z.number().describe("Mean of the bucket's readings."),
+          min: z.number(),
+          max: z.number(),
+        }),
+      )
+      .describe(
+        "The series, ascending, one point per bucket that holds a reading; a missing bucket is a gap, not a zero. Empty when the night holds one value only.",
+      ),
+    nightValue: z
+      .number()
+      .nullable()
+      .describe(
+        "The night's one value (a nightly average from Garmin, Oura or WHOOP, or a single sample) when there is no series. Show it as a number, never as a line.",
+      ),
+    summary: z
+      .object({ min: z.number(), max: z.number(), avg: z.number() })
+      .nullable()
+      .describe("Over the readings inside the session. Null without a series."),
+  })
+  .meta({ id: "SleepNightOverlayMetric" });
+
+const sleepNightOverlays = z
+  .object({
+    from: isoDateTime().describe(
+      "Grid origin: the session start less 15 minutes.",
+    ),
+    to: isoDateTime().describe("Grid end: the session end plus 15 minutes."),
+    bucketMinutes: z.number().int().positive(),
+    metrics: z
+      .array(sleepNightOverlayMetric)
+      .describe(
+        "One entry per metric the night holds, in a fixed order; a metric without readings that night is absent. One source per metric: the source that recorded the night when it holds the metric, else the user's source ladder for the type.",
+      ),
+  })
+  .meta({ id: "SleepNightOverlays" });
+
 const sleepNightResponse = z
   .object({
     night: z.string().nullable(),
     main: sleepSessionResource.nullable(),
     naps: z.array(sleepSessionResource),
+    overlays: sleepNightOverlays
+      .nullable()
+      .describe(
+        "Night metrics to draw as lines over the main night's timeline (#1419), resolved and bucketed server-side; draw them as given. On a `reconstructed` night with a `timeline` they lie over that timeline. Null when there is no main night, or when the main night is `reconstructed` without a `timeline` (stage totals have no timeline to lay a line on).",
+      ),
   })
   .meta({
     id: "SleepNightResource",
@@ -611,13 +683,15 @@ const sleepDebtResource = z.object({
     .int()
     .nonnegative()
     .describe(
-      "Outstanding sleep-debt balance over the window, in minutes, after caps. A night below need adds its shortfall; a night above need pays the balance down (floored at 0).",
+      "Outstanding sleep-debt balance over the window, in minutes, after caps. A night below need adds its shortfall; a night above need pays the balance down (floored at 0). With a device `source`, the device's own sleep debt instead.",
     ),
   needMinutes: z
     .number()
     .int()
     .nonnegative()
-    .describe("Age-based sleep need (minutes) used for the per-night deficit."),
+    .describe(
+      "Age-based sleep need (minutes) used for the per-night deficit. With a device `source`, the device's own sleep need from the same record.",
+    ),
   nightsCounted: z.number().int().nonnegative(),
   windowNights: z
     .number()
@@ -632,7 +706,7 @@ const sleepDebtResource = z.object({
       "Nights still needed before the debt is asserted (0 when ready).",
     ),
   source: measurementSourceEnum.describe(
-    "v1.25.0 — the active source the debt is resolved FROM, picked off the user's `sleepDebt` source ladder. `COMPUTED` is HealthLog's own rolling-balance estimate (the only producer today); a provider value would be a device-native debt. Clients explain the figure when it is `COMPUTED`.",
+    "The source the debt figure comes from, picked off the user's `sleepDebt` source ladder. `COMPUTED` is HealthLog's own rolling balance; clients explain the figure when it is `COMPUTED`. A device (`WHOOP`) means the figure is the device's own from its last sleep record, no older than 36 hours: `state` is `ready`, `debtMinutes` and `needMinutes` are the device's, and `nightsCounted` and `windowNights` are 1, so a client names the device in place of a window of nights.",
   ),
 });
 
@@ -740,7 +814,16 @@ const seriesKindEnum = z.enum([
 ]);
 
 const seriesQuerySchema = z.object({
-  kind: seriesKindEnum,
+  kind: seriesKindEnum
+    .optional()
+    .describe("One series. Send either `kind` or `kinds`."),
+  kinds: z
+    .string()
+    .optional()
+    .describe(
+      "Several series over the same window, comma-separated, at most 8, each once, e.g. `bloodPressure,pulse,weight`. The answer is `{ series: [...] }` in the order asked. Send either `kind` or `kinds`; feature key `measurements.series-kinds`.",
+    )
+    .meta({ example: "bloodPressure,pulse,weight" }),
   days: z.coerce
     .number()
     .int()
@@ -842,6 +925,49 @@ const seriesResponse = z
     id: "MeasurementsSeriesResponse",
     description:
       "iOS-friendly per-kind time series: one point per reading (or per reconstructed night for `sleep`), an explicit `unit` token, and a summary `stats` block. Sample-dense kinds (`pulse`, `glucose`, `heartRateVariability`, `oxygenSaturation`) are bucketed server-side: beyond 90 days per local day, and within 90 days per local hour when the window holds more than 10 000 readings (a continuous glucose sensor, a watch or ring recording every minute; a cuff, a fingerstick meter or a few readings a night stay raw). A bucket carries the mean as `value` and otherwise has the shape of a reading of its kind; a `pulse` bucket also carries its range as `valueMin` / `valueMax`, and a `glucose` bucket is converted to the user's unit like a raw reading. `stats` is always computed over the underlying readings, never over the buckets. `glucoseKetoneIndex` (#1367) is derived at read time, never stored: one point per ketone reading above zero that has a glucose reading at the same instant or, failing that, the nearest one within 15 minutes either side; value = glucose (mmol/L, from mg/dL by 18.0182) / ketones (mmol/L), one decimal. Draw it as given; do not recompute it.",
+  });
+
+const seriesKindsResponse = z
+  .object({
+    series: z
+      .array(seriesResponse)
+      .describe(
+        "One answer per requested kind, in the order asked, each the shape of the single-kind answer.",
+      ),
+  })
+  .meta({
+    id: "MeasurementsSeriesKindsResponse",
+    description:
+      "`?kinds=` answer: several series over one window from one request. The account lookups and the dense-window count are read once for all kinds.",
+    example: {
+      series: [
+        {
+          kind: "weight",
+          unit: "kg",
+          points: [
+            {
+              id: "cm0example0000000000000001",
+              at: "2026-11-20T06:45:00.000Z",
+              value: 80.4,
+              secondary: null,
+            },
+          ],
+          stats: { mean: 80.4, min: 80.4, max: 80.4, stdDev: 0, count: 1 },
+          direction: null,
+          change: null,
+          referenceLines: [],
+        },
+        {
+          kind: "vo2Max",
+          unit: "mL/(kg·min)",
+          points: [],
+          stats: { mean: 0, min: 0, max: 0, stdDev: 0, count: 0 },
+          direction: null,
+          change: null,
+          referenceLines: [],
+        },
+      ],
+    },
   });
 
 // ── Batched daily series (v1.18.6 dashboard fetch coalescing) ────────
@@ -1037,11 +1163,12 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       responses: {
         ...recordRefusal(),
         "200": {
-          description: "Resolved series.",
+          description:
+            "Resolved series: the single shape for `kind`, `{ series: [...] }` for `kinds`.",
           content: {
             "application/json": {
               schema: dataEnvelope(
-                seriesResponse,
+                z.union([seriesResponse, seriesKindsResponse]),
                 "GetMeasurementsSeriesResponse",
               ),
             },

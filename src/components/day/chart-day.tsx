@@ -227,7 +227,8 @@ export function rugEntries(
 }
 
 /**
- * The row of day dots under a daily chart. `insetLeft` / `insetRight` are the
+ * The row of day marks under a daily chart: a ring under each notable day
+ * and a filled dot under the open one. `insetLeft` / `insetRight` are the
  * pixels between the chart box and the first and last point (margin, axis,
  * padding), so a dot lands under its day.
  *
@@ -291,6 +292,10 @@ export function DayRug({
       {days.map(({ day, at }) => {
         const isOpen = day === open;
         const isNotable = notable.has(day);
+        // A day with nothing notable on it gets no mark: on a daily chart
+        // every such day already has its point above, and a dot under each
+        // of them read as a second, unexplained axis.
+        if (!isOpen && !isNotable) return null;
         return (
           <span
             key={day}
@@ -301,9 +306,7 @@ export function DayRug({
               "absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full",
               isOpen
                 ? "bg-foreground size-[7px]"
-                : isNotable
-                  ? "border-muted-foreground size-[7px] border-[1.5px]"
-                  : "bg-muted-foreground/55 size-1",
+                : "border-muted-foreground size-[7px] border-[1.5px]",
             )}
             style={{ left: `${at * 100}%` }}
           />

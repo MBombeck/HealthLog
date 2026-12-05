@@ -4,17 +4,22 @@ import { Activity, Gauge, Moon, Repeat, Target, Waves } from "lucide-react";
 
 import { useInsightsAnalytics } from "@/hooks/use-insights-analytics";
 import { useTranslations } from "@/lib/i18n/context";
-import { cn } from "@/lib/utils";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { DeviceScoreTile } from "@/components/insights/device-score-tile";
 import { DeviceScoreGridSkeleton } from "@/components/insights/device-score-tile-skeleton";
+import {
+  DEVICE_SLEEP_SCORE_LABEL_KEYS,
+  deviceSourceOf,
+  useScoreRows,
+} from "@/components/insights/recovery/device-score-rows";
 
 /**
  * v1.17.1 — "Sleep quality" block on `/insights/sleep`.
  *
  * Surfaces the WHOOP / Oura nightly sleep-quality scores that were ingested
  * end-to-end but rendered nowhere: efficiency, performance, consistency, need,
- * disturbance count, and the Oura headline sleep score. Each tile is gated on
+ * disturbance count, and the device's headline sleep score (Oura, Garmin or
+ * Withings, named after the device that wrote it). Each tile is gated on
  * the metric having data (`<DeviceScoreTile>` returns null at count 0), so a
  * non-wearable user never sees an empty card and the whole section collapses
  * when none of the six has readings.
@@ -26,10 +31,20 @@ import { DeviceScoreGridSkeleton } from "@/components/insights/device-score-tile
 export function SleepQualitySection({ enabled }: { enabled: boolean }) {
   const { t } = useTranslations();
   const { data, isLoading } = useInsightsAnalytics("SLEEP_DURATION");
+  const summaries = data?.summaries;
+  // The device's sleep score is named by the device that wrote it ("Oura
+  // sleep score"), so it never reads as HealthLog's own sleep score. The
+  // rows are read only when there is one to name.
+  const hasDeviceSleepScore = (summaries?.SLEEP_SCORE?.count ?? 0) > 0;
+  const sleepScoreRows = useScoreRows(
+    "SLEEP_SCORE",
+    enabled && hasDeviceSleepScore,
+  );
+  const sleepScoreSource = sleepScoreRows.data
+    ? deviceSourceOf(sleepScoreRows.data, DEVICE_SLEEP_SCORE_LABEL_KEYS)
+    : null;
 
   if (!enabled) return null;
-
-  const summaries = data?.summaries;
 
   // While the shared slice loads, paint the tile-shaped Skeleton grid (same
   // primitive the recovery + labs surfaces use) rather than nothing, so the
@@ -50,49 +65,46 @@ export function SleepQualitySection({ enabled }: { enabled: boolean }) {
     type: string;
     title: string;
     icon: typeof Moon;
-    color: string;
     unit?: string;
   }> = [
     {
       type: "SLEEP_SCORE",
-      title: t("measurements.typeSleepScore"),
+      title: t(
+        sleepScoreSource
+          ? DEVICE_SLEEP_SCORE_LABEL_KEYS[sleepScoreSource]
+          : "measurements.typeSleepScore",
+      ),
       icon: Moon,
-      color: "var(--chart-1)",
       unit: t("insights.deviceScore.unitScore"),
     },
     {
       type: "SLEEP_PERFORMANCE",
       title: t("measurements.typeSleepPerformance"),
       icon: Target,
-      color: "var(--chart-4)",
       unit: "%",
     },
     {
       type: "SLEEP_EFFICIENCY",
       title: t("measurements.typeSleepEfficiency"),
       icon: Gauge,
-      color: "var(--chart-2)",
       unit: "%",
     },
     {
       type: "SLEEP_CONSISTENCY",
       title: t("measurements.typeSleepConsistency"),
       icon: Repeat,
-      color: "var(--chart-5)",
       unit: "%",
     },
     {
       type: "SLEEP_NEED",
       title: t("measurements.typeSleepNeed"),
       icon: Waves,
-      color: "var(--chart-5)",
       unit: t("insights.deviceScore.unitMinutes"),
     },
     {
       type: "SLEEP_DISTURBANCE_COUNT",
       title: t("measurements.typeSleepDisturbanceCount"),
       icon: Activity,
-      color: "var(--chart-3)",
     },
   ];
 
@@ -103,22 +115,11 @@ export function SleepQualitySection({ enabled }: { enabled: boolean }) {
 
   return (
     <section data-slot="sleep-quality-section" className="space-y-3">
-      <SectionHeading
-        icon={Moon}
-        title={t("insights.sleepQuality.title")}
-        action={
-          <p className="text-muted-foreground text-xs">
-            {t("insights.sleepQuality.subtitle")}
-          </p>
-        }
-      />
+      <SectionHeading icon={Moon} title={t("insights.sleepQuality.title")} />
       <div
-        className={cn(
-          "grid gap-4",
-          // Two-up only when more than one metric has data; a lone tile spans
-          // the full row rather than leaving a half-width orphan.
-          present.length > 1 && "sm:grid-cols-2",
-        )}
+        // Two-up at most, a chart needs the room; every tile keeps its
+        // column width (`card-grid-2`, globals.css).
+        className="card-grid-2 grid gap-4"
       >
         {present.map((tile) => (
           <DeviceScoreTile
@@ -127,7 +128,6 @@ export function SleepQualitySection({ enabled }: { enabled: boolean }) {
             summary={summaries[tile.type]}
             title={tile.title}
             icon={tile.icon}
-            color={tile.color}
             unit={tile.unit}
           />
         ))}

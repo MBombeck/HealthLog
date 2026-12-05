@@ -39,6 +39,7 @@
         "healthScoreRecords": 1,
         "onboardingRecords": 1,
         "practitioners": 2,
+        "treatmentSeries": 1,
         "encounters": 2,
         "encounterLinks": 3,
         "vaccinations": 2,
@@ -97,6 +98,7 @@
         "healthScoreRecords": 1,
         "onboardingRecords": 1,
         "practitioners": 2,
+        "treatmentSeries": 1,
         "encounters": 2,
         "encounterLinks": 0,
         "vaccinations": 2,
@@ -122,7 +124,9 @@
         "symptomDefinitions": 2,
         "lifeEvents": 3,
         "seizureTypes": 1,
-        "seizureEvents": 2
+        "seizureEvents": 2,
+        "imagingExams": 1,
+        "mealEntries": 2
       }
     }
   },
@@ -318,6 +322,7 @@
           "healthScoreRecords": 1,
           "onboardingRecords": 1,
           "practitioners": 2,
+          "treatmentSeries": 1,
           "encounters": 2,
           "encounterLinks": 0,
           "vaccinations": 2,
@@ -343,9 +348,11 @@
           "symptomDefinitions": 2,
           "lifeEvents": 3,
           "seizureTypes": 1,
-          "seizureEvents": 2
+          "seizureEvents": 2,
+          "imagingExams": 1,
+          "mealEntries": 2
         },
-        "accountSettingsApplied": 68,
+        "accountSettingsApplied": 70,
         "skipped": {
           "catalogueKeys": [],
           "links": 0
@@ -372,6 +379,7 @@
           "customMetricEntries": 3,
           "correlationPatterns": 1,
           "practitioners": 2,
+          "treatmentSeries": 1,
           "encounters": 2,
           "encounterLinks": 3,
           "vaccinations": 2,

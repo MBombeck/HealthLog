@@ -87,6 +87,8 @@ const SCOPED_DIRS = [
  * list, keyed `<file>::<type expression>`, with why each stays bounded.
  */
 const ALLOWED: Record<string, string> = {
+  "lib/insights/score-history.ts::(shorthand)":
+    "STRESS_SCORE or STRAIN_SCORE (the `type` argument), the COMPUTED rows the nightly jobs write, one a day, over the history window.",
   "lib/analytics/summaries-slice-passes.ts::(shorthand)":
     "one hourly-mean type (pulse) over one local day, the latest: the same rows the day view reads for that day, bounded by a day, not by the sampling history",
   "lib/insights/comprehensive-generate.ts::(shorthand)":
@@ -115,7 +117,7 @@ const ALLOWED: Record<string, string> = {
     "Cross-source merge probe for one posted sleep segment: SLEEP_DURATION in a ±tolerance window around its end.",
   "lib/targets/build-response.ts::{ in: recentTypes":
     "Thirty days of weight, blood pressure, resting heart rate, body fat and steps (drained to one row per day). PULSE is filtered out of `recentTypes` and folds in SQL.",
-  "lib/import/health-connect/import.ts::{ in: spotTypes":
+  "lib/import/health-connect/sink.ts::{ in: spotTypes":
     "The Health Connect import's same-reading check: the spot types of one 500-row batch (weight, blood pressure, vitals) in that batch's time window, ±2 s. Heart rate and sleep never take the check.",
   'lib/analytics/intraday-pulse-io.ts::"PULSE"':
     "One local day of PULSE `stats:` rows only (`externalId` starts with `stats:`): uploaded ten-minute buckets and folded hours, at most 144 + 24 a day per source. The day's raw readings fold in SQL (`readLocalDayMinuteBuckets`).",
@@ -131,6 +133,8 @@ const ALLOWED: Record<string, string> = {
  * stays bounded.
  */
 const ALLOWED_SQL: Record<string, string> = {
+  "lib/setup/resolve.ts::1":
+    "One `EXISTS` probe per setup row: whether the account holds any reading at all, answered by the first index hit.",
   "lib/analytics/bp-in-target-fast-path.ts::1":
     "Canonical-source blood pressure, one type over 365 days: a cuff, a few readings a day. The in-target pairing needs the individual readings.",
   "lib/insights/comprehensive-aggregator.ts::1":

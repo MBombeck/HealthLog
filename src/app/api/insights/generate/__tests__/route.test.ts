@@ -1,7 +1,7 @@
 /**
  * Provider-error mapping for /api/insights/generate.
  *
- * v1.4.6 T5 fixed the parse-error path (502 → 422 to keep Cloudflare's
+ * v1.4.6 fixed the parse-error path (502 → 422 to keep Cloudflare's
  * HTML-error rewrite from breaking `await res.json()`). The provider-
  * error path still propagated upstream errors (e.g. `OpenAI request
  * failed (401)` for an invalid admin key) to the apiHandler's generic
@@ -132,7 +132,7 @@ vi.mock("@/lib/logging/context", () => ({
   getEvent: vi.fn(() => undefined),
 }));
 
-// The briefing's illness/cycle context (v1.18.11 P5) is module-gated and
+// The briefing's illness/cycle context is module-gated and
 // server-authoritative with its own gate tests; these cases exercise the
 // provider/cache path, so stub it to no context to keep the route isolated
 // from the cycle/illness DB queries.
@@ -931,6 +931,34 @@ describe("GET /api/insights/generate — read-only advisor read", () => {
     // payload so the client polls (bounded) until the warm lands.
     const body = (await res.json()) as { data: { revalidating: boolean } };
     expect(body.data.revalidating).toBe(true);
+  });
+
+  it("starts no warm on a settle poll (?warm=0), even on a stale cache", async () => {
+    // The poll that settles a regenerate the client stopped waiting for:
+    // the inline generation is still running, so a warm beside it would be
+    // a second model run on the same briefing.
+    const stale = new Date(Date.now() - 48 * 60 * 60 * 1000);
+    vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
+      insightsCachedAt: stale,
+      insightsCachedTextEncrypted: sealInsightsCachedText(
+        JSON.stringify({ dailyBriefing: null }),
+      ),
+      locale: "en",
+    } as unknown as Awaited<ReturnType<typeof prisma.user.findUnique>>);
+
+    const res = await (GET as unknown as (req: Request) => Promise<Response>)(
+      new Request("http://localhost/api/insights/generate?warm=0"),
+    );
+    expect(res.status).toBe(200);
+    expect(enqueueForceWarm).not.toHaveBeenCalled();
+    expect(resolveProviderChain).not.toHaveBeenCalled();
+    const body = (await res.json()) as {
+      data: { revalidating: boolean; cachedAt: string | null };
+    };
+    // It started nothing, so it does not claim a warm is in flight; the
+    // stale payload still comes back for the settle to compare.
+    expect(body.data.revalidating).toBe(false);
+    expect(body.data.cachedAt).toBe(stale.toISOString());
   });
 
   // `resolveServerLocale` is mocked to "en" in this suite, so the reader is

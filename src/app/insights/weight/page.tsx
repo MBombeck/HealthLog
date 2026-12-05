@@ -108,13 +108,12 @@ export default function InsightsGewichtPage() {
     return (
       <SubPageShell
         title={t("insights.weightSectionTitle")}
-        description={t("insights.subPage.gewichtDescription")}
+        info={t("insights.subPage.gewichtDescription")}
         explainerMetric="weight"
       >
         <MetricEmptyState
           icon={<Scale className="size-6" />}
           title={t("insights.emptyState.weight.title")}
-          description={t("insights.emptyState.weight.description")}
           cta={
             <Button size="sm" asChild>
               <Link href="/measurements?add=WEIGHT">
@@ -150,15 +149,15 @@ export default function InsightsGewichtPage() {
   return (
     <SubPageShell
       title={t("insights.weightSectionTitle")}
-      description={t("insights.subPage.gewichtDescription")}
+      info={t("insights.subPage.gewichtDescription")}
       explainerMetric="weight"
+      chartContext
       statStrip={
         <MetricStatStrip
           pending={analyticsLoading}
           summary={displaySummary}
           unit={weightUnit}
           fractionDigits={weightTransform.decimals}
-          seriesLabel={t("insights.weightSectionTitle")}
           icon={Scale}
           windowStats={statsByType?.WEIGHT ?? null}
           windowPending={!statsSettled}
@@ -181,7 +180,6 @@ export default function InsightsGewichtPage() {
         types={["WEIGHT"]}
         title={t("charts.weight")}
         titleIcon={Scale}
-        colors={["var(--chart-1)"]}
         unit={weightUnit}
         valueBands={displayBands}
         compareBaseline={compareBaseline}

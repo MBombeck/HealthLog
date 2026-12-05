@@ -21,14 +21,21 @@ import { buildInsufficient, buildOk, nowProvenanceTimestamp } from "./coverage";
 import type { BaselineProfile } from "./baseline";
 import type { StrainAnchor } from "@/lib/insights/strain-score";
 import { computeReadiness, type ReadinessComponent } from "./readiness";
-import { resolveCanonicalRecovery } from "./recovery-resolve";
+import { recoveryLadder, resolveCanonicalRecovery } from "./recovery-resolve";
+import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { SPARKLINE_MAX_POINTS, type Derived } from "./types";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 import { resolveUserTimezone } from "@/lib/measurements/consolidation-base";
 import { userDayKey } from "@/lib/tz/format";
+import {
+  bandForScoreKind,
+  legacyVendorWireBand,
+  type HealthLogScoreKind,
+} from "@/lib/analytics/score/shared";
 
-/** A 0–100 wellness score band. Higher is better for recovery; for stress a
- *  higher score is worse, so the band direction flips (see `WELLNESS_DIR`). */
+/** A 0–100 wellness score band. Higher is better for recovery; for stress and
+ *  strain a higher score is heavier, so the band direction flips (see
+ *  `bandWellnessScore`). */
 export type WellnessScoreBand = "green" | "yellow" | "red";
 
 export interface WellnessScoreValue {
@@ -79,6 +86,43 @@ export interface WellnessScoreValue {
    * Absent whenever the computed proxy is the source.
    */
   device?: { value: number; scaleMax: number } | null;
+  /**
+   * 1.50 — whose number this is, resolved here and nowhere else
+   * (`wellnessScoreOrigin`): `estimate` for a value HealthLog works out from
+   * heart data alone (stress, the computed strain), `computed` for a score
+   * HealthLog blends from several inputs (the recovery proxy), `device` for a
+   * vendor's own number (a WHOOP, Oura or Polar recovery, a device's day
+   * strain). Clients label the tile from it and never infer it from
+   * `components`, `device` or the provenance.
+   */
+  origin: WellnessScoreOrigin;
+  /**
+   * The source of a `device` value (`WHOOP`, `OURA`, `POLAR`, `GARMIN`, …,
+   * the measurement source spelling); null for `estimate` and `computed`.
+   */
+  deviceSource: string | null;
+}
+
+/** Whose number a wellness score is; see `WellnessScoreValue.origin`. */
+export type WellnessScoreOrigin = "estimate" | "device" | "computed";
+
+/**
+ * The one decision behind `origin` and `deviceSource`. A row the nightly job
+ * wrote (`COMPUTED`) is HealthLog's: the recovery proxy blends five inputs,
+ * stress and strain are worked out from heart data alone. Any other source
+ * is the device that reported the number.
+ */
+export function wellnessScoreOrigin(
+  type: WellnessScoreType | "DAY_STRAIN",
+  source: string | null | undefined,
+): { origin: WellnessScoreOrigin; deviceSource: string | null } {
+  if (source !== "COMPUTED") {
+    return { origin: "device", deviceSource: source ?? null };
+  }
+  return {
+    origin: type === "RECOVERY_SCORE" ? "computed" : "estimate",
+    deviceSource: null,
+  };
 }
 
 /**
@@ -97,26 +141,23 @@ export const WELLNESS_SCORE_TYPES = {
 
 export type WellnessScoreType = keyof typeof WELLNESS_SCORE_TYPES;
 
-/** `true` when a higher score is the healthier direction. Stress + strain
- *  invert (more = worse / harder), so the band flips for them. */
-const HIGHER_IS_BETTER: Record<WellnessScoreType, boolean> = {
-  RECOVERY_SCORE: true,
-  STRESS_SCORE: false,
-  STRAIN_SCORE: false,
+/** Which HealthLog score each persisted type is, for the one band rule. */
+const SCORE_KIND: Record<WellnessScoreType, HealthLogScoreKind> = {
+  RECOVERY_SCORE: "recovery",
+  STRESS_SCORE: "stress",
+  STRAIN_SCORE: "strain",
 };
 
-/** Band a 0–100 score honouring the metric's direction. */
+/**
+ * Band a 0–100 score honouring the metric's direction: the shared rule
+ * (`bandForScoreKind`), so recovery bands like readiness and a stress or
+ * strain of 80 is red, never green.
+ */
 export function bandWellnessScore(
   type: WellnessScoreType,
   score: number,
 ): WellnessScoreBand {
-  const good = HIGHER_IS_BETTER[type]
-    ? score
-    : // Invert for stress/strain so 80 stress reads red, not green.
-      100 - score;
-  if (good >= 70) return "green";
-  if (good >= 40) return "yellow";
-  return "red";
+  return bandForScoreKind(SCORE_KIND[type], score);
 }
 
 export interface WellnessScoreOpts {
@@ -191,6 +232,7 @@ export async function computeWellnessScore(
           source: r.source,
         })),
         timezone,
+        recoveryLadder(await loadUserSourcePriority(userId)),
       )
     : rawRows;
 
@@ -219,6 +261,8 @@ export async function computeWellnessScore(
       }
       return buildDeviceStrain(
         deviceStrainDays(deviceRows, timezone),
+        // Rows are newest-first: the source of the latest reading.
+        deviceRows[0].source,
         windowDays,
         computedAt,
       );
@@ -289,7 +333,12 @@ export async function computeWellnessScore(
   return buildOk<WellnessScoreValue>({
     value: {
       score,
-      band: bandWellnessScore(type, score),
+      // A vendor's recovery keeps the ring colour it has always had until
+      // the ring is rebuilt on the vendor's thresholds (1.51).
+      band:
+        latest.source === "COMPUTED"
+          ? bandWellnessScore(type, score)
+          : legacyVendorWireBand(score, "higher-better"),
       trendDelta,
       daysInWindow: rows.length,
       asOf: latest.measuredAt.toISOString(),
@@ -301,6 +350,7 @@ export async function computeWellnessScore(
       anchor,
       components,
       device: null,
+      ...wellnessScoreOrigin(type, latest.source),
     },
     coverage: {
       requiredInputs: 1,
@@ -322,7 +372,7 @@ export async function computeWellnessScore(
 }
 
 /** A device day-strain reading as a 0–100 share of the device scale. */
-function deviceStrainShare(value: number): number {
+export function deviceStrainShare(value: number): number {
   const clamped = Math.min(Math.max(value, 0), DEVICE_STRAIN_SCALE_MAX);
   return Math.round((clamped / DEVICE_STRAIN_SCALE_MAX) * 100);
 }
@@ -365,6 +415,7 @@ export function deviceStrainDays(
 
 function buildDeviceStrain(
   rows: { value: number; measuredAt: Date }[],
+  source: string,
   windowDays: number,
   computedAt: string,
 ): Derived<WellnessScoreValue> {
@@ -378,7 +429,7 @@ function buildDeviceStrain(
   return buildOk<WellnessScoreValue>({
     value: {
       score,
-      band: bandWellnessScore("STRAIN_SCORE", score),
+      band: legacyVendorWireBand(score, "lower-better"),
       trendDelta,
       daysInWindow: rows.length,
       asOf: latest.measuredAt.toISOString(),
@@ -392,6 +443,7 @@ function buildDeviceStrain(
         value: Math.round(latest.value * 10) / 10,
         scaleMax: DEVICE_STRAIN_SCALE_MAX,
       },
+      ...wellnessScoreOrigin("DAY_STRAIN", source),
     },
     coverage: {
       requiredInputs: 1,

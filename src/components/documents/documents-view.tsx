@@ -1,7 +1,5 @@
 "use client";
 
-"use client";
-
 /**
  * The Dokumente vault — one wide, calm, filing-cabinet-fast surface.
  *
@@ -23,13 +21,15 @@ import { FolderOpen, Loader2, SearchX, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ContextLinks } from "@/components/layout/context-links";
 import { PageHeader } from "@/components/ui/page-header";
 import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh-indicator";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
-import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
+import {
+  useRecordCapabilities,
+  holdsOwnerRights,
+} from "@/hooks/use-record-capabilities";
 import { useAiCapability } from "@/hooks/use-ai-capability";
 import {
   accountLabel,
@@ -44,7 +44,7 @@ import { DocumentDetailSheet } from "./document-detail-sheet";
 import { DocumentFilterBar } from "./document-filter-bar";
 import { DocumentShareSheet } from "./document-share-sheet";
 import { DocumentTimeline } from "./document-timeline";
-import { UploadZone } from "./upload-zone";
+import { DocumentStorageFoot, UploadZone } from "./upload-zone";
 import { countActiveFilters } from "./vault-utils";
 import { useVaultDetail } from "./vault/use-vault-detail";
 import { useVaultFilters } from "./vault/use-vault-filters";
@@ -107,7 +107,8 @@ export function DocumentsView() {
   const { t } = useTranslations();
   const { user, isLoading: authLoading, isAuthenticated } = useAuth();
   const timezone = user?.timezone || DEFAULT_TIMEZONE;
-  const { canManageDomain, inSharedRecord, sections } = useRecordCapabilities();
+  const caps = useRecordCapabilities();
+  const { canManageDomain, inSharedRecord, sections } = caps;
   const canManageDocuments = canManageDomain("documents");
   const router = useRouter();
   const pathname = usePathname();
@@ -208,19 +209,15 @@ export function DocumentsView() {
       <PullToRefreshIndicator {...pull} />
       <PageHeader
         title={t("documents.title")}
-        description={t("documents.subtitle")}
         actions={
-          canManageDocuments || !inSharedRecord ? (
-            <VaultPageActions
-              canManageDocuments={canManageDocuments}
-              inSharedRecord={inSharedRecord}
-              hideUpload={showEmpty && !isFiltered}
-              uploadInputRef={uploadInputRef}
-            />
-          ) : null
+          <VaultPageActions
+            canManageDocuments={canManageDocuments}
+            inSharedRecord={inSharedRecord}
+            hideUpload={showEmpty && !isFiltered}
+            uploadInputRef={uploadInputRef}
+          />
         }
       />
-      <ContextLinks page="/documents" />
 
       {canManageDocuments && (
         <UploadZone
@@ -299,7 +296,6 @@ export function DocumentsView() {
             t,
             inSharedRecord ? (user?.accountAccess?.active ?? null) : null,
           )}
-          description={t("documents.empty.description")}
           action={
             canManageDocuments ? (
               <Button
@@ -316,7 +312,6 @@ export function DocumentsView() {
         <EmptyState
           icon={<SearchX className="size-6" aria-hidden />}
           title={t("documents.empty.noMatchesTitle")}
-          description={t("documents.empty.noMatchesDescription")}
           action={
             <Button variant="outline" onClick={clearFilters}>
               {t("documents.filter.clear")}
@@ -345,6 +340,9 @@ export function DocumentsView() {
         />
       )}
 
+      {/* Meta, so under the documents; the warning block stays on top. */}
+      {canManageDocuments ? <DocumentStorageFoot usage={usage.data} /> : null}
+
       <DocumentDetailSheet
         documentId={detailId}
         open={detailOpen}
@@ -367,7 +365,7 @@ export function DocumentsView() {
           onLinkEncounter={(encounterId) =>
             runBulk("linkEncounter", { encounterId })
           }
-          onShare={inSharedRecord ? undefined : openBulkShare}
+          onShare={holdsOwnerRights(caps) ? openBulkShare : undefined}
           onRequestDelete={() => requestDelete([...selectedIds])}
           onClear={clearSelection}
         />

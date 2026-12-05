@@ -63,9 +63,9 @@ function resolves(key: string): boolean {
 
 describe("report selection catalogue", () => {
   it("carries every measurement type and every structured leaf", () => {
-    expect(MEASUREMENT_LEAF_IDS).toHaveLength(112);
-    expect(STRUCTURED_LEAF_IDS).toHaveLength(21);
-    expect(ALL_LEAF_IDS).toHaveLength(133);
+    expect(MEASUREMENT_LEAF_IDS).toHaveLength(113);
+    expect(STRUCTURED_LEAF_IDS).toHaveLength(22);
+    expect(ALL_LEAF_IDS).toHaveLength(135);
   });
 
   it("resolves a label for every leaf", () => {
@@ -223,8 +223,8 @@ describe("heart-rate variability in the report", () => {
     const rmssd = reportMeasurementLabelKey("HRV_RMSSD");
     expect(sdnn).not.toBe(rmssd);
     expect(leafLabelKey("HEART_RATE_VARIABILITY")).toBe(sdnn);
-    expect(labelOf(sdnn)).toBe("HRV (SDNN)");
-    expect(labelOf(rmssd)).toBe("HRV (RMSSD)");
+    expect(labelOf(sdnn)).toBe("Heart rate variability (SDNN)");
+    expect(labelOf(rmssd)).toBe("Heart rate variability (RMSSD)");
   });
 
   it("files SDNN and RMSSD as separate, ungated cardio leaves", () => {

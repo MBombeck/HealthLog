@@ -1,6 +1,6 @@
 /**
  * Rung 2: mint the booster reminder a logged dose suggests — the writer half of
- * `MeasurementReminder.vaccinationAntigen`, whose reader is the Phase 1 satisfy
+ * `MeasurementReminder.vaccinationAntigen`, whose reader is the satisfy
  * matcher.
  *
  * This is rung 2 exactly: the reminder is prefilled and only exists because the

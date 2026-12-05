@@ -20,13 +20,19 @@ import type { ZodOpenApiObject } from "zod-openapi";
 
 import {
   DASHBOARD_WIDGET_CATALOGUE_IDS,
-  COMPARISON_BASELINES,
-  CHART_OVERLAY_KEYS,
   SCORE_RING_IDS,
   HERO_RING_IDS,
   HERO_PRIMARY_CONTENTS,
 } from "@/lib/dashboard-layout";
-import { PRIORITY_ITEM_KINDS } from "@/lib/daily/priority-item";
+import {
+  COMPARISON_BASELINES,
+  CHART_OVERLAY_KEYS,
+} from "@/lib/dashboard/chart-overlay-prefs";
+import { HERO_ITEM_KINDS } from "@/lib/daily/priority-item";
+import {
+  MAX_NIGHT_OVERLAY_LINES,
+  NIGHT_OVERLAY_KINDS,
+} from "@/lib/sleep/night-overlay-kinds";
 import { sleepRhythmResponse } from "./measurements";
 import {
   baseUpdatedAtField,
@@ -43,6 +49,12 @@ const dashboardWidgetConfig = z.object({
   visible: z.boolean(),
   tileVisible: z.boolean().optional(),
   order: z.number().int().min(0).max(99),
+  pinned: z
+    .boolean()
+    .optional()
+    .describe(
+      "v1.50 — the tile always makes the dashboard's one row, ahead of the tiles with something to say. Only `true` is stored. Additive.",
+    ),
 });
 
 const dashboardChartOverlayPrefs = z.object({
@@ -53,6 +65,13 @@ const dashboardChartOverlayPrefs = z.object({
   rangePoints: z
     .union([z.literal(0), z.literal(7), z.literal(30), z.literal(90)])
     .optional(),
+  overlayLines: z
+    .array(z.enum(NIGHT_OVERLAY_KINDS))
+    .max(MAX_NIGHT_OVERLAY_LINES)
+    .optional()
+    .describe(
+      "The night metrics the sleep timeline (`sleepNight`) draws over its stages, at most two. Absent means none chosen. Preserved when a PUT omits it.",
+    ),
 });
 
 // The layout shape shared by GET/PUT/DELETE. Every field except `version` is
@@ -68,11 +87,11 @@ const dashboardLayoutSchema = z
     selectedScoreRings: z.array(z.enum(SCORE_RING_IDS)).max(3).optional(),
     heroRingOrder: z.array(z.enum(HERO_RING_IDS)).max(4).optional(),
     enabledHeroItemKinds: z
-      .array(z.enum(PRIORITY_ITEM_KINDS))
-      .max(PRIORITY_ITEM_KINDS.length)
+      .array(z.enum(HERO_ITEM_KINDS))
+      .max(HERO_ITEM_KINDS.length)
       .optional()
       .describe(
-        "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array disables all kinds.",
+        "Today-highlight item kinds in catalogue order. Missing means every current kind is enabled; an empty array disables all kinds. `feature_offer` is no rail kind: it is the start-page switch of the asks that offer a feature not used yet (`DailyAsk.kind` `emergency_wallet`).",
       ),
     hero: z
       .enum(HERO_PRIMARY_CONTENTS)
@@ -86,11 +105,23 @@ const dashboardLayoutSchema = z
       .describe(
         "v1.42 — whether the dashboard shows its top card (the Today card above the tiles). Missing resolves to `true`; only an explicit `false` hides it. The stored default is omitted. A layout reset (DELETE) shows it again. Additive.",
       ),
+    tilesExpanded: z
+      .boolean()
+      .optional()
+      .describe(
+        'v1.50 — whether "All values" under the iPhone app\'s one tile row is open. Missing resolves to `false` (one row); the stored default is omitted. The web neither reads nor writes it. Additive.',
+      ),
+    tilesCustomized: z
+      .boolean()
+      .optional()
+      .describe(
+        "v1.50 — whether the owner chose the tile set. Send `true` with a save that changes a tile (switched on or off, pinned, moved); never send `false`. Missing means the start page shows the default set the snapshot serves in `tiles.defaultTiles`, unless the stored widgets already show a choice (a pinned tile, or any tile switched on or off against the default). The server decides on a PUT: on an account still on the default set, a save that sends the served tiles back unchanged keeps the stored tiles, and any other change to a tile's switch or pin is stored and marked as a choice, with or without this field. A layout reset (DELETE) clears it. Only `true` is stored. Additive.",
+      ),
   })
   .meta({
     id: "DashboardLayoutBody",
     description:
-      "Per-user dashboard widget layout. `widgets` is the ordered tile and chart list. `comparisonBaseline`, `chartOverlayPrefs`, `selectedScoreRings`, `heroRingOrder`, `enabledHeroItemKinds`, `hero`, and `todayCardVisible` are additive dashboard preferences. Every field except `version` is optional on input and preserved when absent from PUT. Missing `enabledHeroItemKinds` resolves to every current kind, while an empty array hides every Today highlight. Widget ids use the closed dashboard catalogue; unknown ids are dropped before validation.",
+      "Per-user dashboard widget layout. `widgets` is the ordered tile and chart list. `comparisonBaseline`, `chartOverlayPrefs`, `selectedScoreRings`, `heroRingOrder`, `enabledHeroItemKinds`, `hero`, `todayCardVisible`, `tilesExpanded` and `tilesCustomized` are additive dashboard preferences. Every field except `version` is optional on input and preserved when absent from PUT. Missing `enabledHeroItemKinds` resolves to every current kind, while an empty array hides every Today highlight. Widget ids use the closed dashboard catalogue; unknown ids are dropped before validation.",
   });
 
 const dashboardLayoutPutBody = dashboardLayoutSchema
@@ -341,6 +372,13 @@ const chartOverlayPrefsPutBody = z
           .describe(
             "Persisted range-tab selection. Optional so a client on an older bundle that never sends it does not 422; omitting it stores the slot WITHOUT the field rather than storing a default.",
           ),
+        overlayLines: z
+          .array(z.enum(NIGHT_OVERLAY_KINDS))
+          .max(MAX_NIGHT_OVERLAY_LINES)
+          .optional()
+          .describe(
+            "The night metrics the sleep timeline (`chartKey: sleepNight`) draws over its stages, at most two. Omitting it stores the slot without the field, which draws none.",
+          ),
       })
       .describe(
         "The complete overlay state for that chart. The three booleans are REQUIRED — this replaces the chart's slot wholesale rather than merging into it, so a body that names only the toggle being flipped silently clears the other two.",
@@ -432,7 +470,17 @@ export const dashboardWidgetPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Dashboard"],
       summary: "Replace the calling user's dashboard widget layout",
       description:
-        "Persists the layout with preserve-when-absent semantics and returns the normalised layout plus the advanced `updatedAt` token. Optimistic concurrency (v1.32.16): send `baseUpdatedAt` (the token from a prior read) and the write 409s if the stored layout changed since — so a committed Save can never be silently reverted by a later request that started from an older snapshot; omit it for the legacy unconditional write. Invalid bodies return the multi-issue 422 envelope.",
+        "Persists the layout with preserve-when-absent semantics and returns the normalised layout plus the advanced `updatedAt` token. Optimistic concurrency (v1.32.16): send `baseUpdatedAt` (the token from a prior read) and the write 409s if the stored layout changed since — so a committed Save can never be silently reverted by a later request that started from an older snapshot; omit it for the legacy unconditional write. Invalid bodies return the multi-issue 422 envelope. On a Bearer write, an ask-only category in `enabledHeroItemKinds` (`feature_offer`) keeps its stored state unless the client names it in `X-HealthLog-Hero-Item-Kinds`; a client that does not know the category cannot switch it off by leaving it out.",
+      requestParams: {
+        header: z.object({
+          "x-healthlog-hero-item-kinds": z
+            .string()
+            .optional()
+            .describe(
+              "Comma-separated ask-only categories the client knows (`feature_offer`). Bearer only; the web always owns every kind.",
+            ),
+        }),
+      },
       requestBody: {
         required: true,
         content: {

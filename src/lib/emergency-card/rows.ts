@@ -7,7 +7,11 @@
  * nothing reads "Not recorded", so a responder can tell an empty answer from
  * a question the owner chose not to share.
  */
+import type { Locale } from "@/lib/i18n/config";
+import { formatDose } from "@/lib/medications/format-dose";
+
 import type { EmergencyCardAllergy, EmergencyCardView } from "./card-data";
+import type { EmergencyCardTargets } from "./edit-targets";
 
 export type Translate = (
   key: string,
@@ -25,11 +29,20 @@ export function formatCardDay(locale: string, day: string): string {
   }
 }
 
-function allergyLine(t: Translate, a: EmergencyCardAllergy): string {
-  const parts = [a.substance];
-  if (a.severity) parts.push(t(`records.allergies.severity.${a.severity}`));
-  if (a.reaction) parts.push(a.reaction);
-  return parts.join(", ");
+/**
+ * "Penicillin (severe): Hives": the substance first, the grade as a quiet
+ * lower-case aside, the reaction after a colon. A grade in capitals in the
+ * middle of a comma list read as a second substance.
+ */
+function allergyLine(
+  t: Translate,
+  locale: string,
+  a: EmergencyCardAllergy,
+): string {
+  const grade = a.severity
+    ? ` (${t(`records.allergies.severity.${a.severity}`).toLocaleLowerCase(locale)})`
+    : "";
+  return `${a.substance}${grade}${a.reaction ? `: ${a.reaction}` : ""}`;
 }
 
 /** The pregnancy line, in the card's words. */
@@ -58,35 +71,79 @@ export function pregnancyLine(
     : t("emergencyCard.postpartumNoDate");
 }
 
+export type EmergencyCardRow = {
+  key: string;
+  label: string;
+  lines: string[];
+  emphasise: boolean;
+  /** Nothing recorded: `lines` holds the one "Not recorded". */
+  empty: boolean;
+  /**
+   * The owner's view only: where each line is edited, one per line, null
+   * where the owning surface is off. Absent on every other rendering.
+   */
+  hrefs?: Array<string | null>;
+};
+
+/**
+ * The name as a title line, and the rest. A recorded name is the card's
+ * title, above its rows; a name asked for but not recorded stays a row that
+ * reads "Not recorded", like every other empty item.
+ */
+export function splitCardTitle(rows: EmergencyCardRow[]): {
+  title: string | null;
+  rows: EmergencyCardRow[];
+} {
+  const name = rows.find((r) => r.key === "NAME");
+  // `emphasise` is set only on a row that holds a value.
+  if (!name || !name.emphasise) return { title: null, rows };
+  return { title: name.lines[0], rows: rows.filter((r) => r !== name) };
+}
+
 /** One item as label and lines, or null when the card was not asked for it. */
 export function emergencyCardRows(
   view: EmergencyCardView,
   t: Translate,
   locale: string,
-): Array<{ key: string; label: string; lines: string[]; emphasise: boolean }> {
+  targets?: EmergencyCardTargets,
+): EmergencyCardRow[] {
   const none = t("records.emergency.notRecorded");
-  const rows: Array<{
-    key: string;
-    label: string;
-    lines: string[];
-    emphasise: boolean;
-  }> = [];
+  const rows: EmergencyCardRow[] = [];
+  /** A listed line's own record, else the item's surface. */
+  const perLine: Partial<Record<string, ReadonlyArray<string | null>>> = {
+    CONDITIONS: targets?.conditions,
+    MEDICATIONS: targets?.medications,
+  };
   const push = (
     key: string,
     label: string,
     lines: string[] | null,
     emphasise = false,
   ) => {
-    if (!view.fields.includes(key as EmergencyCardView["fields"][number])) {
+    const field = key as EmergencyCardView["fields"][number];
+    if (!view.fields.includes(field)) {
       return;
     }
+    const filled = lines !== null && lines.length > 0;
+    const shown = filled ? lines : [none];
     rows.push({
       key,
       label,
-      lines: lines && lines.length > 0 ? lines : [none],
-      emphasise: emphasise && lines !== null && lines.length > 0,
+      lines: shown,
+      emphasise: emphasise && filled,
+      empty: !filled,
+      ...(targets
+        ? {
+            hrefs: shown.map((_, i) =>
+              filled && perLine[key]
+                ? (perLine[key]![i] ?? null)
+                : targets.fields[field],
+            ),
+          }
+        : {}),
     });
   };
+  push("NAME", t("emergencyCard.name"), view.name ? [view.name] : null, true);
   push(
     "BLOOD_TYPE",
     t("records.emergency.bloodType"),
@@ -98,7 +155,7 @@ export function emergencyCardRows(
   push(
     "ALLERGIES",
     t("emergencyCard.allergies"),
-    view.allergies?.map((a) => allergyLine(t, a)) ?? null,
+    view.allergies?.map((a) => allergyLine(t, locale, a)) ?? null,
     true,
   );
   push(
@@ -109,8 +166,9 @@ export function emergencyCardRows(
   push(
     "MEDICATIONS",
     t("doctorReport.emergency.activeMedications"),
-    view.medications?.map((m) => (m.dose ? `${m.name} ${m.dose}` : m.name)) ??
-      null,
+    view.medications?.map((m) =>
+      m.dose ? `${m.name} ${formatDose(m.dose, t, locale as Locale)}` : m.name,
+    ) ?? null,
   );
   push(
     "PREGNANCY",

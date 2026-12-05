@@ -111,6 +111,8 @@ const NOT_CALLED: Record<string, string> = {
     "Reads tags from the operator's document archive; with none configured it answers the published 404.",
   "/api/documents/sources/{system}/search":
     "Searches the operator's document archive; with none configured it answers the published 404.",
+  "/api/health-connect/state":
+    "Answers only the token of a paired Android device, never the session this sweep calls with; `health-connect-sync.test.ts` calls it on a paired device and parses the answer against this schema.",
 };
 
 /** The least number of operations that must actually be called and parsed. */
@@ -148,6 +150,8 @@ const EMPTY_ALLOWED: Record<string, string> = {
     "Suggestions come from the account's location history in an external Dawarich instance the run does not reach.",
   "/api/mcp/connections":
     "A connection is minted only by the OAuth authorization flow of a registered agent client.",
+  "/api/medications/{id}/intake/backfill":
+    "The list is the open doses of past days, and the seeded medication was created at seed time, so no past dose is expected yet; `medication-intake-backfill.test.ts` ages one and reads its open week.",
 };
 
 /** The least number of operations that answer with a list that has a row. */
@@ -183,6 +187,8 @@ function queriesFor(
       ];
     case "/api/medications/intake":
       return [{ scope: "today" }, { scope: "compliance" }];
+    case "/api/medications/{id}/intake/backfill":
+      return [{ from: day(6), to: day(0) }];
     case "/api/insights/coach-read":
       return [{ metric: "WEIGHT" }];
     case "/api/insights/narrative":

@@ -232,16 +232,16 @@ export const bank: LocaleBank = {
       `\\b${RISK_NOUN_EN}\\s+(?:of|is|at|around|about|near|sits?\\s+at|would\\s+be)\\s+(?:about\\s+|roughly\\s+|approximately\\s+|around\\s+|~)?\\d{1,3}\\s*%`,
       "i",
     ),
-    // (2) spelled-out percent as a risk figure, either order (D4b)
+    // (2) spelled-out percent as a risk figure, either order
     new RegExp(`\\b${RISK_NOUN_EN}\\b[^.?!]{0,40}\\b${PCT_WORD_EN}\\b`, "i"),
     new RegExp(`\\b${PCT_WORD_EN}\\b[^.?!]{0,40}\\b${RISK_NOUN_EN}\\b`, "i"),
-    // (3) 10-year horizon phrase + a qualifying number, either order (M4)
+    // (3) 10-year horizon phrase + a qualifying number, either order
     new RegExp(`\\b${HORIZON_EN}\\b[^.?!]{0,40}${QUAL_NUM_EN}`, "i"),
     new RegExp(`${QUAL_NUM_EN}[^.?!]{0,40}\\b${HORIZON_EN}\\b`, "i"),
     // (4) named engine + a qualifying number, either order
     new RegExp(`\\b${ENGINE}\\b[^.?!]{0,50}${QUAL_NUM_EN}`, "i"),
     new RegExp(`${QUAL_NUM_EN}[^.?!]{0,50}\\b${ENGINE}\\b`, "i"),
-    // (5) engine / horizon + a categorical RESULT assertion, numberless (D4)
+    // (5) engine / horizon + a categorical RESULT assertion, numberless
     new RegExp(
       `\\b(?:${ENGINE}|${HORIZON_EN})\\b[^.?!]{0,60}${RESULT_VERB_EN}`,
       "i",

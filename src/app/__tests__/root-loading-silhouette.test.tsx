@@ -1,4 +1,5 @@
 import { dashboardSource } from "@/__tests__/helpers/dashboard-source";
+import { tileGridClass } from "@/components/dashboard/tiles/tile-grid";
 import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
@@ -6,10 +7,7 @@ import { join } from "node:path";
 
 import { I18nProvider } from "@/lib/i18n/context";
 import RootLoading from "../loading";
-import {
-  DASHBOARD_WIDGET_IDS,
-  DEFAULT_DASHBOARD_LAYOUT,
-} from "@/lib/dashboard-layout";
+import { MAX_DEFAULT_TILES } from "@/lib/dashboard/default-tiles";
 
 /**
  * v1.16.1 — root loading fallback renders the structured dashboard
@@ -27,16 +25,9 @@ import {
  * structure.
  */
 
-const GRID_TRACK =
-  "[grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr))]";
-
-// Same expression the fallback (and, per-user, the page) uses to size
-// the silhouette strip: web-known widget ids, tileVisible falling back
-// to the legacy visible flag.
-const webWidgetIds = new Set<string>(DASHBOARD_WIDGET_IDS);
-const expectedTileCount = DEFAULT_DASHBOARD_LAYOUT.widgets.filter(
-  (w) => webWidgetIds.has(w.id) && (w.tileVisible ?? w.visible),
-).length;
+// The fallback paints before any user data exists, so it reserves the
+// default tile set's footprint.
+const expectedTileCount = MAX_DEFAULT_TILES;
 
 function renderMarkup(): string {
   return renderToStaticMarkup(
@@ -59,11 +50,8 @@ describe("RootLoading — structured dashboard silhouette (SSR markup)", () => {
     expect(markup).toContain('data-slot="chart-skeleton"');
   });
 
-  it("uses the same auto-fit grid track as the in-page tile strip", () => {
-    const markup = renderMarkup();
-    expect(markup).toContain(
-      "grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr))",
-    );
+  it("uses the grid six tiles take on the in-page tile strip", () => {
+    expect(renderMarkup()).toContain(tileGridClass(6));
   });
 
   it("marks the silhouette strip with the shared tile-strip-skeleton slot", () => {
@@ -101,8 +89,13 @@ describe("RootLoading — single skeleton source (wiring pins)", () => {
     );
   });
 
-  it("shares the grid-track literal with the page so the footprint matches at swap time", () => {
-    expect(loadingSrc).toContain(GRID_TRACK);
-    expect(pageSrc).toContain(GRID_TRACK);
+  it("shares the grid with the page so the footprint matches at swap time", () => {
+    // Both read the one definition (`tileGridClass`), and the fallback's
+    // six silhouettes take the grid six tiles take.
+    expect(loadingSrc).toContain(
+      "className={tileGridClass(DEFAULT_TILE_COUNT)}",
+    );
+    expect(pageSrc).toContain("className={tileGridClass(");
+    expect(renderMarkup()).toContain(tileGridClass(6));
   });
 });

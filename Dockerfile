@@ -56,6 +56,12 @@ ENV NEXT_PUBLIC_APP_VERSION=$NEXT_PUBLIC_APP_VERSION
 ARG NEXT_PUBLIC_APP_BUILD_SHA
 ENV NEXT_PUBLIC_APP_BUILD_SHA=$NEXT_PUBLIC_APP_BUILD_SHA
 
+# Which image line this is (release, edge, nightly), from the workflow that
+# builds it. Inlined at build time like the SHA; /api/version reports it as
+# `channel` (src/lib/admin/update-channel.ts). Unset means a release.
+ARG NEXT_PUBLIC_APP_CHANNEL
+ENV NEXT_PUBLIC_APP_CHANNEL=$NEXT_PUBLIC_APP_CHANNEL
+
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
@@ -73,11 +79,13 @@ RUN NODE_OPTIONS=--max-old-space-size=8192 pnpm build
 # production tree and the build packages whose files are in the output
 # (THIRD_PARTY_NOTICES.md). Written from this stage's install, so it lists the
 # platform builds of this architecture; a licence the policy refuses fails the
-# build. Every package the tracer copied into the standalone output is added,
-# since tracing can reach copies the lockfile's production graph does not. The
-# release pipeline checks the image's SBOM against this file.
+# build. Every package the standalone trace copied is listed too: the tracer
+# can pick up a version outside the production closure (a module required
+# without being declared resolves through pnpm's hidden hoist). The runner
+# stage checks the finished filesystem against this file, and the release
+# pipeline checks the image's SBOM against it.
 RUN node scripts/third-party-notices.mjs --bundle-pnpm /app/THIRD_PARTY_LICENSES.txt \
-      --traced /app/.next/standalone/node_modules/.pnpm
+      --traced /app/.next/standalone
 
 # Record which pdfjs-dist the top-level dependency actually resolves to. pnpm
 # links a direct dependency at `node_modules/<name>`, so this reads the exact
@@ -97,6 +105,11 @@ RUN node -p "require('/app/node_modules/@napi-rs/canvas/package.json').version" 
 # stage can check the catalogs the image actually carries.
 RUN node scripts/verify-message-catalogs.mjs --dir messages \
       --config src/lib/i18n/config.ts --write /app/.message-locales
+# The OCR engine scanned documents are read with on the server, as a flat tree
+# of real files. It runs in the document reader's child process and starts its
+# WebAssembly core in a worker thread, so the standalone tracer sees none of
+# it; the runner copies this tree over the standalone `node_modules`.
+RUN node scripts/stage-ocr-runtime.mjs /app/.ocr-runtime
 
 # ── Stage 3: Migration CLI ─────────────────────────────────
 # Install the migration CLI, its config dependency, and a pinned launcher for
@@ -294,6 +307,9 @@ ENV NEXT_PUBLIC_APP_VERSION=$NEXT_PUBLIC_APP_VERSION
 # deploy). Provided by docker-publish.yml alongside the version arg.
 ARG NEXT_PUBLIC_APP_BUILD_SHA
 ENV NEXT_PUBLIC_APP_BUILD_SHA=$NEXT_PUBLIC_APP_BUILD_SHA
+# The image line, as in the builder stage.
+ARG NEXT_PUBLIC_APP_CHANNEL
+ENV NEXT_PUBLIC_APP_CHANNEL=$NEXT_PUBLIC_APP_CHANNEL
 
 RUN groupadd --system --gid 1001 nodejs && \
     useradd --system --uid 1001 --gid nodejs --create-home --home-dir /home/nextjs \
@@ -420,6 +436,15 @@ RUN set -e; \
     [ "$RESOLVED" = "$PDFJS_VERSION" ] || { echo "ERROR: hoisted pdfjs-dist is $RESOLVED, expected $PDFJS_VERSION"; exit 1; }; \
     echo "pdfjs-dist hoisted: $PDFJS_DIR (resolves as $RESOLVED)"
 
+# The OCR engine for scanned documents (`scripts/stage-ocr-runtime.mjs`), and
+# a start of it against the language data `public/tesseract/lang` carries:
+# the core file it picks and one file for every `@tesseract.js-data/*`
+# package in `package.json` (staged by `scripts/stage-tesseract-assets.mjs`)
+# have to be there and load, or the build fails instead of every scan
+# quietly staying unread.
+COPY --from=builder --chown=nextjs:nodejs /app/.ocr-runtime/ ./node_modules/
+RUN node --input-type=module -e "const { default: t } = await import('/app/node_modules/tesseract.js/src/index.js'); const { readdirSync, readFileSync } = await import('node:fs'); const langs = readdirSync('/app/public/tesseract/lang').filter((f) => f.endsWith('.traineddata.gz')).map((f) => f.slice(0, -'.traineddata.gz'.length)).sort(); const want = Object.keys(JSON.parse(readFileSync('/app/package.json', 'utf8')).devDependencies).filter((n) => n.startsWith('@tesseract.js-data/')).map((n) => n.slice('@tesseract.js-data/'.length)).sort(); if (want.length === 0 || want.join() !== langs.join()) throw new Error('language data ' + langs.join(',') + ' does not match package.json ' + want.join(',')); const w = await t.createWorker(langs, 1, { langPath: '/app/public/tesseract/lang', cacheMethod: 'none', gzip: true }); await w.terminate(); console.log('ocr engine loads with ' + langs.join('+'));"
+
 # Copy Prisma for migrations (schema, migration SQL, config, engines)
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
@@ -439,9 +464,11 @@ COPY --from=builder /app/src/generated ./src/generated
 # pending migration count, the second runs `migrate deploy` with its
 # lock-timeout retry. `db-dump.mjs` takes the dump before migrating, and
 # `db-restore.mjs` is the `db-restore` service; both share
-# `src/lib/database-backup/dump-core.mjs` with the app. The files are
-# root-owned, so the app user can run them but not edit them in place. The
-# directory around them stays the app user's.
+# `src/lib/database-backup/dump-core.mjs` with the app. `secret-files.mjs`
+# reads `<NAME>_FILE` secrets before anything else in the entrypoint, and
+# shares `src/lib/boot/secret-files.mjs` with the app and the scripts above.
+# The files are root-owned, so the app user can run them but not edit them in
+# place. The directory around them stays the app user's.
 COPY --from=builder /app/scripts/reset-password.mjs ./scripts/reset-password.mjs
 COPY --from=builder /app/scripts/pending-migrations.mjs ./scripts/pending-migrations.mjs
 COPY --from=builder /app/scripts/migrate-deploy.mjs ./scripts/migrate-deploy.mjs
@@ -451,7 +478,11 @@ COPY --from=builder /app/scripts/db-app-role.mjs ./scripts/db-app-role.mjs
 COPY --from=builder /app/src/lib/jobs/retired-measurement-indexes.mjs ./src/lib/jobs/retired-measurement-indexes.mjs
 COPY --from=builder /app/src/lib/database-backup/dump-core.mjs ./src/lib/database-backup/dump-core.mjs
 COPY --from=builder /app/src/lib/auth/argon2-params.mjs ./src/lib/auth/argon2-params.mjs
+COPY --from=builder /app/scripts/secret-files.mjs ./scripts/secret-files.mjs
+COPY --from=builder /app/src/lib/boot/secret-files.mjs ./src/lib/boot/secret-files.mjs
 COPY --from=builder /app/scripts/repair-intake-anomalies.ts ./scripts/repair-intake-anomalies.ts
+# The entrypoint's first step loads and, with no `_FILE` variable set, passes.
+RUN node scripts/secret-files.mjs check
 # Prove the reset CLI's imports resolve in this tree: with every import found
 # it stops at its own usage line; a missing module throws before reaching it.
 RUN node scripts/reset-password.mjs 2>&1 | grep -q "reset-password: usage:"
@@ -523,6 +554,16 @@ RUN printf '#!/bin/sh\nexec node /usr/local/lib/healthlog/wget-shim.mjs "$@"\n' 
     chmod 755 /usr/local/bin/wget && \
     wget 2>&1 | grep -q "health check shim" && \
     ! wget --no-verbose --tries=1 --spider http://127.0.0.1:9/api/health
+
+# Every npm package on the finished filesystem is in one of the two licence
+# bundles, found by the rule the SBOM scanner uses. The published image is
+# checked against its SBOM afterwards; this catches the same gap while the
+# image is built, so a pull request fails rather than the nightly.
+COPY --from=builder /app/scripts/third-party-notices.mjs /tmp/third-party-notices.mjs
+RUN node /tmp/third-party-notices.mjs --installed / \
+      --inventory /app/THIRD_PARTY_LICENSES.txt \
+      --inventory /opt/prisma-cli/THIRD_PARTY_LICENSES.txt && \
+    rm /tmp/third-party-notices.mjs
 
 # ISO-8601 build timestamp — /api/version returns it as `builtAt`.
 # Declared this late in the stage on purpose: the value differs on

@@ -1,9 +1,11 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
+import { RAIL_ICONS } from "@/components/layout/destination-icons/rail";
 
 import { cn } from "@/lib/utils";
 import { useTranslations } from "@/lib/i18n/context";
+
+const CoachIcon = RAIL_ICONS.coach;
 
 /**
  * v1.18.9 — the Coach new-chat hero (page surface only).
@@ -60,11 +62,11 @@ export function CoachHero({ composer }: CoachHeroProps) {
         <div
           aria-hidden="true"
           className={cn(
-            "from-primary to-brand-pink flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br shadow-sm",
+            "bg-primary flex size-12 items-center justify-center rounded-2xl shadow-sm",
             "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-500",
           )}
         >
-          <Sparkles className="text-background size-6" />
+          <CoachIcon className="text-background size-6" />
         </div>
 
         {/* Greeting — one line. A slightly larger, tighter display

@@ -529,7 +529,7 @@ export async function seedEveryTwoEndedModel(
     data: { userId: OWNER_ID, name: "Ferritin", unit: "ng/mL" },
   });
   // Another spelling of the marker, and the ledger row of a marker that was
-  // merged into it: both ride the marker (D1223).
+  // merged into it: both ride the marker.
   await prisma.biomarkerAlias.create({
     data: {
       userId: OWNER_ID,
@@ -892,6 +892,8 @@ export async function seedEveryTwoEndedModel(
         { id: "areas", status: "done" },
         { id: "sources", status: "skipped" },
       ],
+      // 1.50 — the segments pinned on the answer to "who".
+      planJson: ["you", "sources", "reminders"],
       firstResultJson: {
         task: "connect-source",
         target: "withings",
@@ -936,6 +938,30 @@ export async function seedEveryTwoEndedModel(
       amount: 2100,
       unit: "ml",
       source: "MANUAL",
+    },
+  });
+  // Meal entries (#1116): one live meal and one tombstone, so a restore that
+  // dropped the deleted flag would bring the meal back.
+  await prisma.mealEntry.create({
+    data: {
+      userId: OWNER_ID,
+      occurredAt: AT("2026-07-01T12:30:00.000Z"),
+      nameEncrypted: encryptToBytes("Lentil soup"),
+      mealType: "lunch",
+      source: "APPLE_HEALTH",
+      externalId: "6f1c2d3e-0a1b-4c5d-8e9f-001122334455",
+      nutrients: { energy: 420, protein: 21.5 },
+    },
+  });
+  await prisma.mealEntry.create({
+    data: {
+      userId: OWNER_ID,
+      occurredAt: AT("2026-07-01T19:00:00.000Z"),
+      mealType: "dinner",
+      source: "HEALTH_CONNECT",
+      externalId: "hc:0d9e8f7a-1111-2222-3333-444455556666",
+      nutrients: { energy: 610 },
+      deletedAt: AT("2026-07-02T08:00:00.000Z"),
     },
   });
 
@@ -1194,6 +1220,25 @@ export async function seedEveryTwoEndedModel(
     },
   });
 
+  // A treatment series with every column set, naming the practice
+  // twice (ordered by, given by) and the condition, so the restore has to
+  // remap all three; the encounter below is one of its sessions.
+  const series = await prisma.treatmentSeries.create({
+    data: {
+      userId: OWNER_ID,
+      titleEncrypted: encryptToBytes("Physiotherapy, left knee"),
+      kind: "THERAPY",
+      plannedSessions: 6,
+      startsOn: new Date("2026-06-20T00:00:00.000Z"),
+      validUntil: new Date("2026-08-31T00:00:00.000Z"),
+      endedOn: new Date("2026-07-30T00:00:00.000Z"),
+      prescriberId: practitioner.id,
+      performerId: practitioner.id,
+      episodeId: episode.id,
+      noteEncrypted: encryptToBytes("bring a towel"),
+    },
+  });
+
   const encounter = await prisma.encounter.create({
     data: {
       userId: OWNER_ID,
@@ -1201,6 +1246,7 @@ export async function seedEveryTwoEndedModel(
       status: "DONE",
       kind: "ROUTINE",
       practitionerId: practitioner.id,
+      seriesId: series.id,
       reasonEncrypted: encryptToBytes("annual check"),
       outcomeEncrypted: encryptToBytes(
         "ferritin back in range, recheck in a year",
@@ -1273,6 +1319,27 @@ export async function seedEveryTwoEndedModel(
     data: {
       userId: OWNER_ID,
       vaccinationId: vaccination.id,
+      documentId: document.id,
+    },
+  });
+
+  // an imaging exam with every text field and its report filed.
+  const imagingExam = await prisma.imagingExam.create({
+    data: {
+      userId: OWNER_ID,
+      modality: "MRI",
+      performedAt: AT("2026-05-14T00:00:00.000Z"),
+      side: "LEFT",
+      bodyPartEncrypted: encryptToBytes("Knee"),
+      facilityEncrypted: encryptToBytes("Radiology on the hill"),
+      requestingDoctorEncrypted: encryptToBytes("the orthopaedic surgeon"),
+      conclusionEncrypted: encryptToBytes("small meniscus tear"),
+    },
+  });
+  await prisma.imagingExamDocumentLink.create({
+    data: {
+      userId: OWNER_ID,
+      examId: imagingExam.id,
       documentId: document.id,
     },
   });
@@ -1703,6 +1770,7 @@ export const USER_FILL_OVERRIDES: Readonly<Record<string, unknown>> = {
   "User.unitPreference": "imperial",
   "User.glucoseUnit": "mmol/L",
   "User.medicineRegistry": "GB",
+  "User.insuranceNumberCountry": "US",
   "User.insightsPrivacyMode": "raw",
   "User.aiProvider": "LOCAL",
   "User.aiLocalBaseUrl": "https://llm.example.com/v1",

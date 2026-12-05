@@ -12,15 +12,13 @@
  * sentence — when do I have to do what, where — and is deliberately not module
  * gated, which is also why a visit carries no module key of its own.
  */
-import { CalendarClock, ContactRound, History, Plus } from "lucide-react";
-import Link from "next/link";
+import { CalendarClock, History, Plus } from "lucide-react";
 import { Fragment, useState } from "react";
 
 import { SinceLastVisit } from "@/components/day/since-last-visit";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { InHeaderSlot } from "@/components/layout/header-slot";
-import { PageHeader } from "@/components/ui/page-header";
+import { usePageAdd } from "@/components/layout/page-add";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,7 +27,9 @@ import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { useEncounters, type Encounter } from "@/hooks/use-encounters";
 import { apiGet } from "@/lib/api/api-fetch";
 import { useTranslations } from "@/lib/i18n/context";
+import type { TreatmentSeries } from "@/hooks/use-treatment-series";
 import { EncounterSheet } from "./encounter-sheet";
+import { TreatmentSeriesSection } from "./treatment-series-section";
 import { VisitCard } from "./visit-card";
 
 /** One visit by id, for a link to a visit older than the list reads. */
@@ -53,10 +53,16 @@ export function VisitsSection({ enabled = true }: { enabled?: boolean }) {
   // `null` closed, `"new"` create, a row edits it.
   const [editing, setEditing] = useState<Encounter | "new" | null>(null);
   const [session, setSession] = useState(0);
-  const openSheet = (target: Encounter | "new") => {
+  // The series a new visit is the next session of.
+  const [sessionOf, setSessionOf] = useState<TreatmentSeries | null>(null);
+  const openSheet = (target: Encounter | "new", of?: TreatmentSeries) => {
+    setSessionOf(of ?? null);
     setEditing(target);
     setSession((n) => n + 1);
   };
+
+  // The page's "Add" opens a new visit (`page-add.tsx`).
+  usePageAdd("visit", () => openSheet("new"));
 
   const upcoming = list.data?.upcoming ?? [];
   const past = list.data?.past ?? [];
@@ -79,10 +85,11 @@ export function VisitsSection({ enabled = true }: { enabled?: boolean }) {
   // of any kind — the rule the server replaced.
   const prepared = upcoming.find((encounter) => encounter.preparation);
 
+  // The empty state's one action; with visits on the page, the page header's
+  // "Add" is the way in.
   const addButton = canAddVisit ? (
     <Button
       type="button"
-      className="min-h-11"
       data-slot="visits-add"
       onClick={() => openSheet("new")}
     >
@@ -92,27 +99,14 @@ export function VisitsSection({ enabled = true }: { enabled?: boolean }) {
   ) : null;
 
   return (
-    <section aria-labelledby="visits-section-title" className="space-y-4">
-      <InHeaderSlot>
-        <PageHeader
-          titleId="visits-section-title"
-          title={t("encounters.sectionTitle")}
-          description={t("encounters.sectionDescription")}
-          actions={
-            <>
-              <Button asChild variant="outline" className="min-h-11">
-                <Link href="/care/practitioners">
-                  <ContactRound className="size-4" aria-hidden />
-                  {t("practitioners.linkLabel")}
-                </Link>
-              </Button>
-              {/* The empty state carries the add action while there is no
-                  visit. */}
-              {!list.isPending && !list.isError && empty ? null : addButton}
-            </>
-          }
-        />
-      </InHeaderSlot>
+    <section aria-label={t("encounters.sectionTitle")} className="space-y-4">
+      <TreatmentSeriesSection
+        enabled={enabled}
+        canAdd={canAddVisit}
+        canManage={canManageVisits}
+        onAddSession={(series) => openSheet("new", series)}
+        onOpenSession={openSheet}
+      />
 
       {list.isError ? (
         <QueryErrorCard
@@ -130,7 +124,6 @@ export function VisitsSection({ enabled = true }: { enabled?: boolean }) {
         <EmptyState
           icon={<CalendarClock className="size-6" aria-hidden />}
           title={t("encounters.emptyTitle")}
-          description={t("encounters.emptyDescription")}
           action={addButton ?? undefined}
         />
       ) : (
@@ -190,6 +183,7 @@ export function VisitsSection({ enabled = true }: { enabled?: boolean }) {
           if (!open) setEditing(null);
         }}
         encounter={editing === "new" ? null : editing}
+        series={editing === "new" ? sessionOf : null}
       />
     </section>
   );

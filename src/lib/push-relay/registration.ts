@@ -20,6 +20,7 @@ import { randomBytes } from "node:crypto";
 
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { memoizePerRequest } from "@/lib/request-cache";
 import { decrypt, encrypt } from "@/lib/crypto";
 import { getEvent } from "@/lib/logging/context";
 import { loadApnsConfig } from "@/lib/notifications/senders/apns";
@@ -44,12 +45,14 @@ import {
   deleteEnvelopeKeys,
   ensureEnvelopeKeys,
 } from "@/lib/push-relay/sender-keys";
+import { enqueueWalletReadyPush } from "@/lib/emergency-card/wallet-pass/queues";
 import { recordRelayDecision } from "@/lib/push-relay/operator-decision";
 import {
   anyItemAccepted,
   RELAY_REPORTED_REASONS,
   relayStatusOf,
   stateForReported,
+  storedRelayStatus,
 } from "@/lib/push-relay/relay-status";
 
 export type RegistrationRow = NonNullable<
@@ -67,9 +70,16 @@ export async function loadRegistration(
   options: { includeDeleting?: boolean } = {},
 ): Promise<RegistrationRow | null> {
   if (!config.host) return null;
-  const row = await prisma.pushRelayRegistration.findUnique({
-    where: { relayHost: config.host },
-  });
+  const host = config.host;
+  // One read per GET request: `/api/auth/me` asks for it from the push block
+  // and again from the Wallet signer's readiness. Any request that writes
+  // the registration reads it afresh.
+  const row = await memoizePerRequest(
+    `push-relay-registration:${host}`,
+    () =>
+      prisma.pushRelayRegistration.findUnique({ where: { relayHost: host } }),
+    { readsOnly: true, freshInBackground: true },
+  );
   if (row?.state === "deleting" && !options.includeDeleting) return null;
   return row;
 }
@@ -232,6 +242,14 @@ async function applyAnswer(
         ? { tier: result.body.tier }
         : {}),
     });
+    // The relay signs passes from now on: Wallet is available again, so the
+    // passes waiting for it may be announced.
+    if (
+      status?.wallet?.sign === true &&
+      storedRelayStatus(row.relayStatus ?? null)?.wallet?.sign !== true
+    ) {
+      await enqueueWalletReadyPush(undefined, 60);
+    }
   } else {
     await prisma.pushRelayRegistration.update({
       where: { id: row.id },

@@ -21,7 +21,6 @@ export default function InsightsMagermassePage() {
       chartKey="leanBodyMass"
       i18nPrefix="insights.leanBodyMass"
       explainerMetric="leanBodyMass"
-      color="var(--chart-1)"
       emptyStateIcon={<Scale className="size-6" />}
       emptyStateCtaType={null}
     />

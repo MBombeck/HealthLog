@@ -208,6 +208,19 @@ export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [
     field: "tokenEncrypted",
     kind: "string",
   },
+  // ───── Apple Wallet passes of the emergency card (v1.50) ─────
+  // A WALLET link's raw `hlm_` token (the pass draws its QR code from it on
+  // every update) and a device's pass push token.
+  {
+    model: "EmergencyCardLink",
+    field: "tokenEncrypted",
+    kind: "string",
+  },
+  {
+    model: "WalletPassRegistration",
+    field: "pushTokenEncrypted",
+    kind: "string",
+  },
   // The WebDAV credentials of the Health Connect folder fetch.
   {
     model: "HealthConnectRemoteSource",
@@ -386,6 +399,13 @@ export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [
   { model: "SeizureEvent", field: "auraEncrypted", kind: "bytes" },
   { model: "SeizureEvent", field: "witnessNoteEncrypted", kind: "bytes" },
   { model: "SeizureEvent", field: "noteEncrypted", kind: "bytes" },
+  // Meal entries (#1116): the food or meal name a tracker wrote.
+  { model: "MealEntry", field: "nameEncrypted", kind: "bytes" },
+  // Imaging exams (#1672): the person's own words about one exam.
+  { model: "ImagingExam", field: "bodyPartEncrypted", kind: "bytes" },
+  { model: "ImagingExam", field: "facilityEncrypted", kind: "bytes" },
+  { model: "ImagingExam", field: "requestingDoctorEncrypted", kind: "bytes" },
+  { model: "ImagingExam", field: "conclusionEncrypted", kind: "bytes" },
   // v1.42 — a life event's title and note, in the person's own words.
   { model: "LifeEvent", field: "titleEncrypted", kind: "bytes" },
   { model: "LifeEvent", field: "noteEncrypted", kind: "bytes" },
@@ -451,6 +471,9 @@ export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [
   // v1.39.1 — where on the body a procedure was done. The side beside it
   // (`laterality`) stays plaintext: a side alone says nothing.
   { model: "Encounter", field: "bodySiteEncrypted", kind: "bytes" },
+  // A treatment series' title and note; its count and window stay plaintext.
+  { model: "TreatmentSeries", field: "titleEncrypted", kind: "bytes" },
+  { model: "TreatmentSeries", field: "noteEncrypted", kind: "bytes" },
   { model: "Practitioner", field: "noteEncrypted", kind: "bytes" },
   // v1.39.4 — the practice's phone number and address. The name and the
   // specialty stay plaintext: the picker searches and sorts on them.
@@ -566,7 +589,7 @@ export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [
   // The normalised extracted text of an indexed document, AES-256-GCM at rest
   // in the `encrypt()`-string-as-UTF-8 Bytes shape. Rotation re-encrypts it AND
   // re-tokenises the sibling blind token array from the decrypted text under the
-  // new active index subkey (P2-D7) — a dedicated block in the rotation script,
+  // new active index subkey — a dedicated block in the rotation script,
   // not the generic Bytes walk. The `search_tokens` array itself is one-way
   // (HMAC) and is not a registry column.
   { model: "DocumentContentIndex", field: "textEncrypted", kind: "bytes" },
@@ -712,7 +735,9 @@ export const UPDATED_AT_MODELS: ReadonlySet<string> = new Set([
   "InboundDocument",
   "InsightNarrative",
   "InsightStatusCache",
+  "ImagingExam",
   "IntegrationStatus",
+  "MealEntry",
   "LabResult",
   "LifeEvent",
   "Measurement",
@@ -731,9 +756,11 @@ export const UPDATED_AT_MODELS: ReadonlySet<string> = new Set([
   "SeizureTypeProfile",
   "SymptomDefinition",
   "SymptomEvent",
+  "TreatmentSeries",
   "User",
   "UserHealthProfile",
   "VaccinationRecord",
+  "WalletPassRegistration",
   "WhoopConnection",
   "WithingsConnection",
 ]);

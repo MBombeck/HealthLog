@@ -32,11 +32,34 @@
  *
  * Every ring resolves fail-soft: a throwing engine drops its ring, never
  * the snapshot.
+ *
+ * 1.50 — two rules from the score clean-up:
+ *
+ *   - READINESS carries `fresh` and `asOfDay` from the engine. A readiness
+ *     that is not fresh rests on an earlier day: the ring keeps the score
+ *     for "last 81 on Nov 24" but has no band (`null`), since a band is a
+ *     statement about today. A client built before 1.50 skips a ring it
+ *     cannot decode, so it shows no stale band either.
+ *   - SLEEP_SCORE follows the same rule: only the night that ended this
+ *     morning is today's ring; an older night keeps its score and its wake
+ *     day as `asOfDay`, without a band.
+ *   - RECOVERY_SCORE carries the `source` of the row it rests on. When that
+ *     row is the computed proxy (`isProxyRecovery`) and a fresh READINESS
+ *     ring (one with a band) is also served, the recovery ring is left out:
+ *     it is the same blend twice. Beside a stale READINESS ring the proxy
+ *     stays, because a shipped app skips the band-less ring and would
+ *     otherwise show neither.
+ *     The proxy ring otherwise stays in 1.50 and retires with the iOS ring
+ *     rebuild in 1.51; a device's recovery ring always stays.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { ModuleKey } from "@/lib/modules/gate";
 import { SCORE_RING_IDS, type ScoreRingId } from "@/lib/dashboard-layout";
 import { isSurfaceVisible } from "@/lib/modules/surface";
+import {
+  isProxyRecovery,
+  readCurrentCanonicalRecovery,
+} from "@/lib/insights/derived/recovery-resolve";
 import {
   computeDerivedMetric,
   loadBaselineProfile,
@@ -51,13 +74,33 @@ export interface DashboardScoreRing {
   id: ScoreRingId;
   /** The 0..100 score (rounded). For `MED_COMPLIANCE`: today's dose progress. */
   score: number;
-  band: ScoreRingBand;
+  /**
+   * The server's band. `null` only on a READINESS or SLEEP_SCORE ring that
+   * is not fresh:
+   * a band is a statement about today, an old blend makes none.
+   */
+  band: ScoreRingBand | null;
+  /** READINESS and SLEEP_SCORE only (1.50): true when it describes today. */
+  fresh?: boolean;
+  /** READINESS and SLEEP_SCORE only (1.50): the local day it rests on. */
+  asOfDay?: string;
+  /**
+   * RECOVERY_SCORE only (1.50): the source of the row the ring shows.
+   * `COMPUTED` is HealthLog's own readiness blend stored at 04:45 (the proxy
+   * ring, retiring in 1.51); any other is the device's own score.
+   */
+  source?: string;
   /**
    * `MED_COMPLIANCE` only — today's dose tally behind the progress
    * score, for the "taken/scheduled" ring display. Additive; absent on
    * the derived score rings.
    */
   doses?: { taken: number; scheduled: number };
+  /**
+   * 1.50 — the score's short name for a tile, set per read by
+   * `applyScoreShortLabels`; null on `MED_COMPLIANCE`, which is no score.
+   */
+  shortLabel?: string | null;
 }
 
 /** The medsToday slice the dose ring reads (subset of `MedsTodayBlock`). */
@@ -77,6 +120,12 @@ const DERIVED_RING_METRIC: Partial<Record<ScoreRingId, DerivedMetricId>> = {
 interface ScoreBandValue {
   score: number;
   band: ScoreRingBand;
+  /** READINESS and SLEEP_SCORE. */
+  fresh?: boolean;
+  /** READINESS only. */
+  asOfDay?: string;
+  /** SLEEP_SCORE only: the wake day of the scored night. */
+  night?: string;
 }
 
 /**
@@ -148,7 +197,40 @@ export async function buildScoreRingsBlock(
         if (typeof value?.score !== "number" || !Number.isFinite(value.score)) {
           return null;
         }
-        return { id, score: Math.round(value.score), band: value.band };
+        const score = Math.round(value.score);
+        if (id === "READINESS") {
+          const fresh = value.fresh === true;
+          return {
+            id,
+            score,
+            band: fresh ? value.band : null,
+            fresh,
+            ...(typeof value.asOfDay === "string"
+              ? { asOfDay: value.asOfDay }
+              : {}),
+          };
+        }
+        if (id === "SLEEP_SCORE" && typeof value.fresh === "boolean") {
+          // Only the night that ended this morning is today's ring; an
+          // older night's score is not a statement about today. A value
+          // cached before `fresh` existed keeps the ring it had.
+          const fresh = value.fresh;
+          return {
+            id,
+            score,
+            band: fresh ? value.band : null,
+            fresh,
+            ...(typeof value.night === "string"
+              ? { asOfDay: value.night }
+              : {}),
+          };
+        }
+        if (id === "RECOVERY_SCORE") {
+          const row = await readCurrentCanonicalRecovery(prisma, userId, now);
+          if (row === null) return null;
+          return { id, score, band: value.band, source: row.source };
+        }
+        return { id, score, band: value.band };
       } catch {
         // Fail-soft per ring — a transient engine error drops the ring,
         // never the snapshot.
@@ -156,5 +238,21 @@ export async function buildScoreRingsBlock(
       }
     }),
   );
-  return resolved.filter((r): r is DashboardScoreRing => r !== null);
+  const rings = resolved.filter((r): r is DashboardScoreRing => r !== null);
+  // The proxy recovery ring beside a READINESS ring with a band is the same
+  // blend twice; it gives way. Beside a stale READINESS ring (band null) it
+  // stays: every shipped app skips a ring without a band, so dropping the
+  // proxy there would leave such a client with neither ring.
+  const hasReadiness = rings.some(
+    (r) => r.id === "READINESS" && r.band !== null,
+  );
+  return rings.filter(
+    (r) =>
+      !(
+        hasReadiness &&
+        r.id === "RECOVERY_SCORE" &&
+        r.source !== undefined &&
+        isProxyRecovery({ source: r.source })
+      ),
+  );
 }

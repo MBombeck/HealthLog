@@ -24,6 +24,7 @@ import { rovingRadioNextIndex } from "@/hooks/use-roving-radio-group";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { SettingRows } from "@/components/ui/setting-row";
 import { useAiProviderState, useAiUsage } from "@/hooks/use-ai-capability";
 import { apiPut } from "@/lib/api/api-fetch";
 import { showErrorToast } from "@/lib/errors/error-toast";
@@ -108,14 +109,12 @@ export function AiUsageCard() {
         anchor="ai-usage"
         icon={Gauge}
         title={t("settings.ai.usage.title")}
-        description={t("settings.ai.usage.description")}
       />
 
-      <div
+      <SettingRows
         role="radiogroup"
         aria-label={t("settings.ai.usage.title")}
         aria-disabled={!editable || undefined}
-        className="border-border divide-border divide-y rounded-lg border"
       >
         {usage.options.map((option, i) => {
           const checked = option.level === usage.level;
@@ -132,12 +131,14 @@ export function AiUsageCard() {
               aria-disabled={disabled || undefined}
               tabIndex={checked ? 0 : -1}
               data-slot="ai-usage-option"
+              // The marker `SettingRows` insets: an option is a row of the card.
+              data-setting-row=""
               data-level={option.level}
               data-allowed={option.allowed}
               onClick={() => (option.allowed ? pick(option.level) : undefined)}
               onKeyDown={(event) => onKeyDown(event, option.level)}
               className={cn(
-                "flex min-h-11 w-full items-start gap-3 px-3 py-2.5 text-left first:rounded-t-lg last:rounded-b-lg",
+                "flex min-h-14 w-full items-start gap-3 py-2 text-left",
                 "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
                 checked && "bg-primary/10",
                 !option.allowed && "cursor-not-allowed opacity-50",
@@ -187,34 +188,25 @@ export function AiUsageCard() {
             </button>
           );
         })}
-      </div>
+      </SettingRows>
 
-      <p
-        data-slot="ai-usage-measured"
-        className="text-muted-foreground text-xs"
-      >
-        {usage.measuredTokensPerDay === null || !estimatesReady
-          ? t("settings.ai.usage.noEstimate")
-          : t("settings.ai.usage.measured", {
-              tokens: tokens(usage.measuredTokensPerDay),
-              days: usage.measuredDays,
-            })}
-      </p>
+      {usage.measuredTokensPerDay !== null && estimatesReady ? (
+        <p
+          data-slot="ai-usage-measured"
+          className="text-muted-foreground text-xs"
+        >
+          {t("settings.ai.usage.measured", {
+            tokens: tokens(usage.measuredTokensPerDay),
+            days: usage.measuredDays,
+          })}
+        </p>
+      ) : null}
 
       {usage.source === "admin_cap" && usage.preference ? (
         <p data-slot="ai-usage-capped" className="text-sm">
           {t("settings.ai.usage.capped", {
             choice: levelName(usage.preference),
             level: levelName(usage.level),
-          })}
-        </p>
-      ) : usage.source === "default" ? (
-        <p
-          data-slot="ai-usage-default"
-          className="text-muted-foreground text-xs"
-        >
-          {t("settings.ai.usage.followsDefault", {
-            level: levelName(usage.defaultLevel),
           })}
         </p>
       ) : null}

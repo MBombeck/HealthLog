@@ -2,8 +2,8 @@
  * The Live Activity fields of `POST /api/devices` and how a registration
  * treats one it cannot take. They are optional extras on a registration
  * whose point is the device and its APNs token, so a value in a shape the
- * server does not take is left out (and noted on the wide event) instead of
- * failing the whole registration with 422.
+ * server does not take is left out and named in the answer's `ignored`
+ * instead of failing the whole registration with 422.
  */
 import { z } from "zod/v4";
 
@@ -14,6 +14,7 @@ import {
   liveActivityStartSchema,
   type IgnoredDeviceField,
 } from "@/lib/push-relay/device-registration";
+import { START_ID_PATTERN } from "@/lib/push-relay/live-activity-started";
 import { isoDateTime } from "@/lib/validations/datetime";
 
 /** An ActivityKit token (update or the legacy single token), hex. */
@@ -31,10 +32,12 @@ export const liveActivityTokenEntry = z
       .min(8)
       .max(APNS_TOKEN_MAX_HEX)
       .regex(/^[A-Fa-f0-9]+$/),
-    // A relay-started Activity knows no dose (its attributes are
-    // fixed); the server fills in the dose it started.
+    // A relay-started Activity knows no dose; the server fills in
+    // the dose it started, by the start id the relay wrote into its
+    // attributes (`s`) when the app sends it, else by its records.
     medicationId: z.string().min(1).max(64).optional(),
     relayStart: z.boolean().optional(),
+    startId: z.string().regex(START_ID_PATTERN).optional(),
     slotInstant: isoDateTime()
       .transform((v) => new Date(v))
       .optional(),
@@ -47,9 +50,16 @@ export const liveActivityTokenEntry = z
       .regex(/^[A-Za-z0-9_-]{86}$/)
       .optional(),
   })
-  .refine((a) => a.medicationId !== undefined || a.relayStart === true, {
-    message: "medicationId is required unless relayStart is true",
-  });
+  .refine(
+    (a) =>
+      a.medicationId !== undefined ||
+      a.relayStart === true ||
+      a.startId !== undefined,
+    {
+      message:
+        "medicationId is required unless relayStart is true or startId is given",
+    },
+  );
 
 export const LIVE_ACTIVITY_TOKENS_MAX = 8;
 
@@ -60,7 +70,7 @@ const INVALID_FIELD = "devices.register.invalid_field";
  * The Live Activity fields are optional extras on a registration whose point
  * is the device and its APNs token. One of them in a shape this server does
  * not take (a token longer than it expects, a malformed list entry) is left
- * out and noted on the wide event, instead of failing the whole
+ * out and named in the answer's `ignored`, instead of failing the whole
  * registration with 422 and leaving the device without server push.
  */
 export function dropInvalidLiveActivityFields(
@@ -106,13 +116,15 @@ export function dropInvalidLiveActivityFields(
 }
 
 /**
- * Note the left-out fields on the wide event, by name and reason, never
- * their values. The answer does not name them yet: that field is additive
- * and comes with a minor.
+ * The answer's `ignored` block: absent when nothing was left out. Notes the
+ * left-out fields on the wide event, without their values.
  */
-export function noteIgnoredFields(ignored: IgnoredDeviceField[]): void {
-  if (ignored.length === 0) return;
+export function ignoredFieldsAnswer(ignored: IgnoredDeviceField[]): {
+  ignored?: IgnoredDeviceField[];
+} {
+  if (ignored.length === 0) return {};
   annotate({
     meta: { ignored_fields: ignored.map((f) => `${f.field}:${f.code}`) },
   });
+  return { ignored };
 }

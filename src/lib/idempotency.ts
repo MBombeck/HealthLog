@@ -25,6 +25,7 @@
  * every affected client's second write into a visible error with no way for
  * the person to recover the value.
  */
+import { unstable_rethrow } from "next/navigation";
 import { requestOwnBearerToken } from "@/lib/auth/token-transport";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -526,25 +527,23 @@ export function isCachableStatus(status: number): boolean {
 }
 
 /**
- * Default resolver: the Bearer token when the request presents one, else the
- * cookie session — the precedence `requireAuth()` applies, so the cache cell
- * is the one of the account the handler will run as. Without the Bearer arm a
- * retry (iOS, n8n) ran the handler again and duplicated readings (audit C-4).
- * A pending account's or unresolvable token resolves nobody (`bearer.ts`),
- * never falling back to a cookie the handler will not use.
+ * Default resolver: the Bearer when the request presents one, else the cookie
+ * session, as `requireAuth()` decides (a Bearer retry used to run twice, audit
+ * C-4). A pending or unresolvable token resolves nobody, never the cookie.
  *
- * It resolves the CALLER and only the caller — which record they are aiming at
- * is a separate question, answered by `readClaimedRecordContext()` above and
- * folded into the key. Neither answer authorises anything: the handler runs
- * its own `requireAuth()` / `requireRecordAuth()` either way.
- *
+ * It resolves the CALLER only; the record aimed at comes from
+ * `readClaimedRecordContext()` above. Neither answer authorises anything: the
+ * handler runs its own `requireAuth()` / `requireRecordAuth()` either way.
  * Exported for unit testing; `withIdempotency()` uses it by default.
  */
 export async function defaultUserIdResolver(): Promise<string | null> {
   // The choice `authenticateCaller` makes: only the app's own Bearer decides.
   const ownToken = await requestOwnBearerToken();
   if (ownToken === null) {
-    const session = await getSession().catch(() => null);
+    const session = await getSession().catch((error: unknown) => {
+      unstable_rethrow(error);
+      return null;
+    });
     return session ? session.user.id : null;
   }
 

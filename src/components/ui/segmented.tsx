@@ -26,9 +26,10 @@
  *   setter that saves a preference is not called twice.
  *
  * Touch: every segment is at least 44 px on a coarse pointer and 36 px under
- * a mouse, the same floor `Button` carries; a `sm` range row keeps 44 px
- * under a mouse too, as the chart tabs always had. The four controls this
- * replaced sat at 36, 36, 44 and 44.
+ * a mouse, the same floor `Button` carries. A `sm` range row sits in a card
+ * header, so on a desktop (`desk:`) it takes the 32 px compact tier beside the
+ * header's other controls; under a finger and on a narrow window it keeps
+ * 44 px.
  *
  * An option with an `icon` and `iconOnly` on the control renders the icon and
  * names the segment through `aria-label` and `title`.
@@ -156,12 +157,12 @@ export function Segmented<T extends string>({
               onChange(option.value);
             }}
             className={cn(
-              "focus-visible:ring-ring/50 inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors outline-none focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none",
+              "focus-visible:ring-ring/50 inline-flex items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none",
               size === "sm" ? "text-xs" : "text-sm",
               iconOnly
                 ? "size-9 pointer-coarse:size-11"
                 : size === "sm"
-                  ? "min-h-11 px-2 sm:px-3 pointer-coarse:min-w-11"
+                  ? "desk:min-h-control-compact min-h-11 px-2 sm:px-3 pointer-coarse:min-w-11"
                   : "min-h-9 px-3 pointer-coarse:min-h-11",
               stretch && "flex-1",
               checked

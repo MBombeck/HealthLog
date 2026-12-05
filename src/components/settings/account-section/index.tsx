@@ -15,6 +15,8 @@ import { Input } from "@/components/ui/input";
 import { DateField } from "@/components/ui/date-field";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { RowValueSelect } from "@/components/ui/row-value";
+import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { HeightFieldControl } from "@/components/profile/height-field-control";
 import { isFullAccount, useAuth } from "@/hooks/use-auth";
 import { useMounted } from "@/hooks/use-mounted";
@@ -52,15 +54,20 @@ import {
   statusText,
   type StatusMessage,
 } from "./account-section-utils";
-import { AvatarSection } from "./avatar-section";
+import { AvatarField } from "./avatar-section";
 import { SetupCard } from "./setup-card";
+import {
+  InsuranceNumberFields,
+  insuranceDraft,
+} from "./insurance-number-fields";
+import { countryHasGroupNumber } from "@/lib/validations/insurance-number";
 import { dateOfBirthKey } from "@/lib/tz/date-only";
 import { translateCodeOrNull } from "@/lib/i18n/translate-code";
 
 export { resolveInitialTimezone } from "./account-section-utils";
 
 export function AccountSection() {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const { user, isLoading, isAuthenticated, refetch } = useAuth();
   // v1.16.4 — see `useMounted`: keeps the hydration render identical to
   // the SSR HTML when this boundary hydrates after `/api/auth/me`
@@ -98,6 +105,8 @@ export function AccountSection() {
   const [fullName, setFullName] = useState("");
   const [insurerName, setInsurerName] = useState("");
   const [insuranceNumber, setInsuranceNumber] = useState("");
+  const [insuranceCountry, setInsuranceCountry] = useState("DE");
+  const [insuranceGroupNumber, setInsuranceGroupNumber] = useState("");
   const [profileSeed, setProfileSeed] = useState({
     email: "",
     displayName: "",
@@ -107,6 +116,8 @@ export function AccountSection() {
     fullName: "",
     insurerName: "",
     insuranceNumber: "",
+    insuranceCountry: "DE",
+    insuranceGroupNumber: "",
   });
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState<StatusMessage | null>(null);
@@ -156,7 +167,7 @@ export function AccountSection() {
       gender: user.gender ?? "",
       fullName: user.fullName ?? "",
       insurerName: user.insurerName ?? "",
-      insuranceNumber: user.insuranceNumber ?? "",
+      ...insuranceDraft(user, locale),
     };
     setSeededUserId(user.id);
     setEmail(seed.email);
@@ -167,6 +178,8 @@ export function AccountSection() {
     setFullName(seed.fullName);
     setInsurerName(seed.insurerName);
     setInsuranceNumber(seed.insuranceNumber);
+    setInsuranceCountry(seed.insuranceCountry);
+    setInsuranceGroupNumber(seed.insuranceGroupNumber);
     setProfileSeed(seed);
   }
 
@@ -198,6 +211,8 @@ export function AccountSection() {
       fullName,
       insurerName,
       insuranceNumber,
+      insuranceCountry,
+      insuranceGroupNumber,
     },
     blocked: saving,
     guardNavigation: true,
@@ -262,6 +277,10 @@ export function AccountSection() {
         fullName: fullName.trim(),
         insurerName: insurerName.trim(),
         insuranceNumber: insuranceNumber.trim(),
+        insuranceCountry,
+        insuranceGroupNumber: countryHasGroupNumber(insuranceCountry)
+          ? insuranceGroupNumber.trim()
+          : "",
       };
 
       // v1.44 — the timezone left this form: it saves on change in the
@@ -283,6 +302,8 @@ export function AccountSection() {
           fullName: savedProfile.fullName || null,
           insurerName: savedProfile.insurerName || null,
           insuranceNumber: savedProfile.insuranceNumber || null,
+          insuranceNumberCountry: savedProfile.insuranceCountry,
+          insuranceGroupNumber: savedProfile.insuranceGroupNumber || null,
         }),
       });
 
@@ -320,8 +341,12 @@ export function AccountSection() {
           setFullName(savedProfile.fullName);
           setInsurerName(savedProfile.insurerName);
           setInsuranceNumber(savedProfile.insuranceNumber);
+          setInsuranceGroupNumber(savedProfile.insuranceGroupNumber);
           setProfileSeed(savedProfile);
           await refetch();
+          // Reseed from what the server stored: the number comes back
+          // normalised and written in its country's form.
+          setSeededUserId(null);
         }
       } else {
         // The server's top-level `error` string is intentionally generic
@@ -386,17 +411,11 @@ export function AccountSection() {
   // v1.18.6 — the visible heading + subtitle now come from the shared
   // `<SettingsSectionFrame>` in the route; this body is the profile cards.
   return (
-    <div className="space-y-6">
-      {/* Profile card */}
-      {/* Profile photo card */}
-      <AvatarSection />
-
-      {/* v1.39 — the way back into the first-run experience: the setup
-          questions again, and the dashboard checklist this browser hid. */}
-      <SetupCard />
-
+    <div className="space-y-4">
+      {/* Profile first, its photo the first line; setup comes last. */}
       <SettingsCard>
         <SettingsCardHeader icon={User} title={t("settings.profile")} />
+        <AvatarField />
         <form
           onSubmit={(event) => void handleSaveProfile(event)}
           className="space-y-4"
@@ -437,17 +456,9 @@ export function AccountSection() {
                 enterKeyHint="next"
                 aria-invalid={fieldErrors.displayName ? true : undefined}
                 aria-describedby={
-                  fieldErrors.displayName
-                    ? "display-name-hint display-name-error"
-                    : "display-name-hint"
+                  fieldErrors.displayName ? "display-name-error" : undefined
                 }
               />
-              <p
-                id="display-name-hint"
-                className="text-muted-foreground text-xs"
-              >
-                {t("onboarding.baseline.displayNameHint")}
-              </p>
               <FieldError
                 id="display-name-error"
                 message={fieldErrors.displayName}
@@ -513,9 +524,6 @@ export function AccountSection() {
                 <option value="FEMALE">{t("settings.genderFemale")}</option>
                 <option value="OTHER">{t("settings.genderOther")}</option>
               </NativeSelect>
-              <p className="text-muted-foreground text-xs">
-                {t("settings.genderHint")}
-              </p>
               <FieldError id="gender-error" message={fieldErrors.gender} />
             </div>
             <div className="space-y-2">
@@ -548,6 +556,7 @@ export function AccountSection() {
               <Label htmlFor="dob">{t("settings.dateOfBirth")}</Label>
               <DateField
                 id="dob"
+                range="past-long"
                 value={dateOfBirth}
                 onChange={(next) => {
                   setDateOfBirth(next);
@@ -559,20 +568,15 @@ export function AccountSection() {
                   fieldErrors.dateOfBirth ? "dob-error" : undefined
                 }
               />
-              <p className="text-muted-foreground text-xs">
-                {t("settings.dateOfBirthHint")}
-              </p>
               <FieldError id="dob-error" message={fieldErrors.dateOfBirth} />
             </div>
           </div>
 
           {/* v1.7.0 — optional patient-identity fields surfaced on the
               health-record export cover + FHIR Patient. All optional;
-              the KVNR is validated server-side and stored encrypted. */}
+              the number is checked server-side by its country's rule and
+              stored encrypted. */}
           <div className="border-border space-y-4 border-t pt-4">
-            <p className="text-muted-foreground text-xs">
-              {t("settings.identity.description")}
-            </p>
             <div className="space-y-2">
               <Label htmlFor="full-name">
                 {t("settings.identity.fullName")}
@@ -594,61 +598,37 @@ export function AccountSection() {
               />
               <FieldError id="full-name-error" message={fieldErrors.fullName} />
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="insurer">
-                  {t("settings.identity.insurer")}
-                </Label>
-                <Input
-                  id="insurer"
-                  value={insurerName}
-                  onChange={(e) => {
-                    setInsurerName(e.target.value);
-                    clearFieldError("insurerName");
-                  }}
-                  placeholder={t("settings.identity.insurerPlaceholder")}
-                  maxLength={120}
-                  aria-invalid={fieldErrors.insurerName ? true : undefined}
-                  aria-describedby={
-                    fieldErrors.insurerName ? "insurer-error" : undefined
-                  }
-                />
-                <FieldError
-                  id="insurer-error"
-                  message={fieldErrors.insurerName}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="insurance-number">
-                  {t("settings.identity.insuranceNumber")}
-                </Label>
-                <Input
-                  id="insurance-number"
-                  value={insuranceNumber}
-                  onChange={(e) => {
-                    setInsuranceNumber(e.target.value.toUpperCase());
-                    clearFieldError("insuranceNumber");
-                  }}
-                  placeholder="A123456780"
-                  maxLength={10}
-                  autoCapitalize="characters"
-                  spellCheck={false}
-                  aria-invalid={fieldErrors.insuranceNumber ? true : undefined}
-                  aria-describedby={
-                    fieldErrors.insuranceNumber
-                      ? "insurance-number-error"
-                      : undefined
-                  }
-                />
-                <p className="text-muted-foreground text-xs">
-                  {t("settings.identity.insuranceNumberHint")}
-                </p>
-                <FieldError
-                  id="insurance-number-error"
-                  message={fieldErrors.insuranceNumber}
-                />
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="insurer">{t("settings.identity.insurer")}</Label>
+              <Input
+                id="insurer"
+                value={insurerName}
+                onChange={(e) => {
+                  setInsurerName(e.target.value);
+                  clearFieldError("insurerName");
+                }}
+                placeholder={t("settings.identity.insurerPlaceholder")}
+                maxLength={120}
+                aria-invalid={fieldErrors.insurerName ? true : undefined}
+                aria-describedby={
+                  fieldErrors.insurerName ? "insurer-error" : undefined
+                }
+              />
+              <FieldError
+                id="insurer-error"
+                message={fieldErrors.insurerName}
+              />
             </div>
+            <InsuranceNumberFields
+              country={insuranceCountry}
+              number={insuranceNumber}
+              groupNumber={insuranceGroupNumber}
+              fieldErrors={fieldErrors}
+              clearFieldError={clearFieldError}
+              onCountryChange={setInsuranceCountry}
+              onNumberChange={setInsuranceNumber}
+              onGroupNumberChange={setInsuranceGroupNumber}
+            />
           </div>
 
           {saveMsg && (
@@ -679,6 +659,8 @@ export function AccountSection() {
       </SettingsCard>
 
       <DisplayPreferencesCard isAuthenticated={isAuthenticated} />
+      {/* v1.39: the setup questions again, and the hidden checklist. */}
+      <SetupCard />
 
       {/* v1.18.0 — injection-site exclusions moved to the dedicated
           Medikamente settings section, where every medication-specific
@@ -732,53 +714,51 @@ export function DisplayPreferencesCard({
         anchor="display"
         icon={Languages}
         title={t("settings.displayCard.title")}
-        description={t("settings.displayCard.description")}
       />
-      {/* The glucose unit is its own dropdown rather than a branch of the
-          unit system because metric countries are split on which unit they
-          read glucose in. */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label htmlFor="language-select">{t("settings.language")}</Label>
-          {/* While a switch waits on its message bundle (dynamic import per
-              locale), show the target value and lock the control — the
-              context only flips locale + strings together once the bundle
-              arrived. */}
-          <NativeSelect
-            id="language-select"
-            value={pendingLocale ?? locale}
-            disabled={pendingLocale !== null}
-            aria-busy={pendingLocale !== null}
-            onChange={(e) => setLocale(e.target.value as Locale)}
-          >
-            {locales.map((loc) => (
-              <option key={loc} value={loc}>
-                {localeLabels[loc as Locale]}
-              </option>
-            ))}
-          </NativeSelect>
-          <p className="text-muted-foreground text-xs">
-            {t("settings.languageDescription")}
-          </p>
-        </div>
+      {/* The glucose unit is its own row rather than a branch of the unit
+          system because metric countries are split on which unit they read
+          glucose in. */}
+      <SettingRows>
+        <SettingRow
+          label={t("settings.language")}
+          labelFor="language-select"
+          trailing={
+            // While a switch waits on its message bundle (dynamic import per
+            // locale), show the target value and lock the control: the
+            // context flips locale and strings together once the bundle
+            // arrives.
+            <RowValueSelect
+              id="language-select"
+              value={pendingLocale ?? locale}
+              disabled={pendingLocale !== null}
+              aria-busy={pendingLocale !== null}
+              onChange={(e) => setLocale(e.target.value as Locale)}
+            >
+              {locales.map((loc) => (
+                <option key={loc} value={loc}>
+                  {localeLabels[loc as Locale]}
+                </option>
+              ))}
+            </RowValueSelect>
+          }
+        />
         <UnitPreferenceSelect isAuthenticated={isAuthenticated} />
         <GlucoseUnitSelect isAuthenticated={isAuthenticated} />
         <TimeFormatSelect isAuthenticated={isAuthenticated} />
         <DateFormatSelect isAuthenticated={isAuthenticated} />
-        <TimezoneSelect isAuthenticated={isAuthenticated} />
-      </div>
+        {/* #1113: the counts on Medications and Checkups in the navigation. */}
+        <NavCountsSwitch isAuthenticated={isAuthenticated} />
+      </SettingRows>
+      {/* The timezone is a long list with a one-tap device suggestion under
+          it, so it stays a field below the rows. */}
+      <TimezoneSelect isAuthenticated={isAuthenticated} />
       {/* The theme, beside the other display choices. The same control and
           the same store as the avatar menu (`theme-choice.tsx`); it is kept
           on this device, like the menu's. */}
       <div id="theme" className="scroll-mt-28 space-y-2">
         <p className="text-sm leading-none font-medium">{t("nav.theme")}</p>
         <ThemeSegmented />
-        <p className="text-muted-foreground text-xs">
-          {t("settings.displayCard.themeDescription")}
-        </p>
       </div>
-      {/* #1113 — the counts on Medications and Checkups in the navigation. */}
-      <NavCountsSwitch isAuthenticated={isAuthenticated} />
     </SettingsCard>
   );
 }

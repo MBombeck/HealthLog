@@ -1,5 +1,5 @@
 /**
- * Safety-contract matrix loader for HealthLog v1.4.25 W14c.
+ * Safety-contract matrix loader for HealthLog v1.4.25.
  *
  * Six YAML files (one per locale) sit alongside this module and carry
  * the safety-critical clauses that every Coach + Insights system prompt

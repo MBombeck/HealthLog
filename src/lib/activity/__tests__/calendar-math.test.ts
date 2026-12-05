@@ -18,6 +18,7 @@ import {
   shiftMonth,
   weekStartOf,
   type ActivityDayInput,
+  resolveCalendarMeasure,
 } from "../calendar-math";
 
 function day(
@@ -141,6 +142,8 @@ describe("period against the usual period", () => {
     expect(result.usual).toBe(49000);
     expect(result.usualToDate).toBe(49000);
     expect(result.referencePeriods).toBe(12);
+    // 70 000 against 49 000: the server resolves the change, a client draws it.
+    expect(result.change).toBeCloseTo(21000 / 49000, 10);
   });
 
   it("compares a running period over its completed days, never today's partial day", () => {
@@ -161,6 +164,7 @@ describe("period against the usual period", () => {
     expect(result.completedDays).toBe(2);
     expect(result.completedValue).toBe(4000);
     expect(result.usualToDate).toBe(2000);
+    expect(result.change).toBe(1);
   });
 
   it("has nothing to compare on the first day of a period", () => {
@@ -176,6 +180,7 @@ describe("period against the usual period", () => {
     expect(result.completedDays).toBe(0);
     expect(result.completedValue).toBeNull();
     expect(result.usualToDate).toBeNull();
+    expect(result.change).toBeNull();
   });
 
   it("compares months per day, so February meets March fairly", () => {
@@ -325,5 +330,22 @@ describe("the assembled calendar", () => {
       workouts: true,
       load: false,
     });
+  });
+});
+
+describe("resolveCalendarMeasure", () => {
+  const none = { steps: false, activeMinutes: false, load: false };
+  it("keeps the choice while the period has data for it", () => {
+    expect(
+      resolveCalendarMeasure("load", { ...none, steps: true, load: true }),
+    ).toBe("load");
+  });
+  it("falls back to the first measure with data", () => {
+    expect(
+      resolveCalendarMeasure("load", { ...none, activeMinutes: true }),
+    ).toBe("activeMinutes");
+  });
+  it("names none when the period has no data", () => {
+    expect(resolveCalendarMeasure("steps", none)).toBeNull();
   });
 });

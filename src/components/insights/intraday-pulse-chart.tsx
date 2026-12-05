@@ -33,6 +33,7 @@ import {
   type TensionWindow,
 } from "@/lib/analytics/intraday-pulse";
 import { ChartEmptyState } from "@/components/charts/chart-empty-state";
+import { richTooltipContent } from "@/components/charts/chart-tooltip";
 
 /** Slim DTO the intraday route returns (type-only — no server code bundled). */
 interface IntradayPulseDto {
@@ -326,14 +327,13 @@ export function IntradayPulseChart({
                 width={52}
               />
               <Tooltip
-                contentStyle={{
-                  backgroundColor: "var(--card)",
-                  border: "1px solid var(--border)",
-                  borderRadius: "0.5rem",
-                  fontSize: "0.875rem",
-                }}
-                labelFormatter={(minute) => minuteLabel(Number(minute))}
-                formatter={(value) => [`${value} bpm`, t("charts.pulse")]}
+                content={richTooltipContent({
+                  label: (minute) => minuteLabel(Number(minute)),
+                  formatter: (value) => [
+                    `${value}\u00a0bpm`,
+                    t("charts.pulse"),
+                  ],
+                })}
               />
               {data?.tension ? (
                 <ReferenceArea

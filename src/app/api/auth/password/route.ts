@@ -25,6 +25,7 @@ import { revokeStepUpElevations } from "@/lib/auth/step-up";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { checkPasswordBreachIfEnabled } from "@/lib/password-breach-check";
 import { issueTokenTransportCredentials } from "@/lib/auth/login-response";
+import { refuseNativeSignInWithoutFactor } from "@/lib/auth/mfa-native-refusal";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 
 export const POST = apiHandler(async (request: NextRequest) => {
@@ -136,11 +137,26 @@ export const POST = apiHandler(async (request: NextRequest) => {
   // client would keep it beside its token, past its own sign-out). The pair is
   // a new family for the calling device, minted after the revocation so it is
   // the only live sign-in the account has.
+  //
+  // Not for an account past its second-factor due date: a sign-in on the
+  // token transport is refused for it (`refuseNativeSignInWithoutFactor`), so
+  // the change ends this sign-in like every other one and the next attempt
+  // answers `auth.mfa.enrollment_required`.
   if (auth.authMethod === "bearer") {
+    const ip = getClientIp(request);
+    if (
+      await refuseNativeSignInWithoutFactor(
+        user.id,
+        ip ?? "unknown",
+        "password.change",
+      )
+    ) {
+      return apiSuccess({ changed: true });
+    }
     const credentials = await issueTokenTransportCredentials({
       userId: user.id,
       request,
-      ip: getClientIp(request),
+      ip,
       userAgent: request.headers.get("user-agent"),
       source: "password.change",
     });

@@ -31,32 +31,16 @@ import {
   VACCINE_CATALOG_SLUGS,
 } from "@/lib/vaccinations/vaccine-catalog";
 import { isoDateTime } from "@/lib/validations/datetime";
+import { dateOnlyInput } from "@/lib/validations/date-only";
 
 const KNOWN_SLUGS: ReadonlySet<string> = new Set(VACCINE_CATALOG_SLUGS);
 
 /**
- * A day a dose can plausibly carry.
- *
- * Bounded on both sides: not before 1900, and not in the future beyond the
- * clock skew a client's own "today" can plausibly show. The skew allowance is
- * a day rather than minutes because the value is a DAY — a client in a
- * timezone ahead of the server sends its own local date, and refusing that
- * would make the form unusable east of here.
+ * The day a dose was given: date-only, `YYYY-MM-DD` or the instant it took
+ * before, stored at 12:00 UTC. Not before 1900 and not after today in the
+ * profile's zone; a dose that has not been given is not a dose.
  */
-const DAY_SKEW_MS = 24 * 60 * 60 * 1000;
-
-const doseInstant = isoDateTime().refine(
-  (value) => {
-    const at = new Date(value).getTime();
-    if (Number.isNaN(at)) return false;
-    if (at < Date.UTC(1900, 0, 1)) return false;
-    return at <= Date.now() + DAY_SKEW_MS;
-  },
-  {
-    message:
-      "must be a day a dose was actually given (not before 1900, not in the future — a planned booster is a reminder, not a record)",
-  },
-);
+const doseDay = (timeZone: string) => dateOnlyInput(timeZone);
 
 /* ── enum (mirrors the Prisma enum) ───────────────────────────────── */
 
@@ -106,37 +90,44 @@ const linkIds = z.array(id).max(100).optional();
 const IDENTITY_MESSAGE =
   "name the vaccine: pick one from the catalogue or your own vaccines, or type what the record says";
 
-export const vaccinationCreateSchema = z
-  .object({
-    occurredAt: doseInstant,
-    antigenSlug: antigenSlug.nullable().optional(),
-    /** The Pass's own wording, verbatim. May be a trade name — user data. */
-    vaccineName: z.string().min(1).max(200).nullable().optional(),
-    doseNumber: z.number().int().min(1).max(20).nullable().optional(),
-    seriesDoses: z.number().int().min(1).max(10).nullable().optional(),
-    /** Chargenbezeichnung. A batch code, not a secret. */
-    lotNumber: z.string().min(1).max(64).nullable().optional(),
-    site: vaccinationSiteEnum.nullable().optional(),
-    practitionerId: id.nullable().optional(),
-    encounterId: id.nullable().optional(),
-    /**
-     * v1.42 (#1005) — one of the record's own vaccine definitions, the third
-     * identity arm. Re-narrowed to the resolved record in the route.
-     */
-    customVaccineId: id.nullable().optional(),
-    /** Becomes `noteEncrypted`. Impfreaktionen live here. */
-    note: z.string().max(2000).nullable().optional(),
-    documentIds: linkIds,
-  })
-  .strict()
-  .superRefine((body, ctx) => {
-    if (body.antigenSlug || body.vaccineName || body.customVaccineId) return;
-    for (const path of ["antigenSlug", "vaccineName"] as const) {
-      ctx.addIssue({ code: "custom", path: [path], message: IDENTITY_MESSAGE });
-    }
-  });
+export const vaccinationCreateSchema = (timeZone: string) =>
+  z
+    .object({
+      occurredAt: doseDay(timeZone),
+      antigenSlug: antigenSlug.nullable().optional(),
+      /** The Pass's own wording, verbatim. May be a trade name — user data. */
+      vaccineName: z.string().min(1).max(200).nullable().optional(),
+      doseNumber: z.number().int().min(1).max(20).nullable().optional(),
+      seriesDoses: z.number().int().min(1).max(10).nullable().optional(),
+      /** Chargenbezeichnung. A batch code, not a secret. */
+      lotNumber: z.string().min(1).max(64).nullable().optional(),
+      site: vaccinationSiteEnum.nullable().optional(),
+      practitionerId: id.nullable().optional(),
+      encounterId: id.nullable().optional(),
+      /**
+       * v1.42 (#1005) — one of the record's own vaccine definitions, the third
+       * identity arm. Re-narrowed to the resolved record in the route.
+       */
+      customVaccineId: id.nullable().optional(),
+      /** Becomes `noteEncrypted`. Impfreaktionen live here. */
+      note: z.string().max(2000).nullable().optional(),
+      documentIds: linkIds,
+    })
+    .strict()
+    .superRefine((body, ctx) => {
+      if (body.antigenSlug || body.vaccineName || body.customVaccineId) return;
+      for (const path of ["antigenSlug", "vaccineName"] as const) {
+        ctx.addIssue({
+          code: "custom",
+          path: [path],
+          message: IDENTITY_MESSAGE,
+        });
+      }
+    });
 
-export type VaccinationCreate = z.infer<typeof vaccinationCreateSchema>;
+export type VaccinationCreate = z.infer<
+  ReturnType<typeof vaccinationCreateSchema>
+>;
 
 /**
  * Edit a dose. Every field optional; an omitted field is left untouched.
@@ -150,38 +141,41 @@ export type VaccinationCreate = z.infer<typeof vaccinationCreateSchema>;
  * names only `lotNumber` says nothing about the identity and must not be
  * refused for it.
  */
-export const vaccinationUpdateSchema = z
-  .object({
-    occurredAt: doseInstant.optional(),
-    antigenSlug: antigenSlug.nullable().optional(),
-    vaccineName: z.string().min(1).max(200).nullable().optional(),
-    doseNumber: z.number().int().min(1).max(20).nullable().optional(),
-    seriesDoses: z.number().int().min(1).max(10).nullable().optional(),
-    lotNumber: z.string().min(1).max(64).nullable().optional(),
-    site: vaccinationSiteEnum.nullable().optional(),
-    practitionerId: id.nullable().optional(),
-    encounterId: id.nullable().optional(),
-    customVaccineId: id.nullable().optional(),
-    note: z.string().max(2000).nullable().optional(),
-    documentIds: linkIds,
-  })
-  .strict()
-  .refine((body) => Object.keys(body).length > 0, {
-    message: "name at least one field to change",
-  })
-  .refine(
-    (body) =>
-      // Only when the edit clears EVERY arm in one call. Clearing one while
-      // another stays is legal and the route checks the merged row.
-      !(
-        body.antigenSlug === null &&
-        body.vaccineName === null &&
-        body.customVaccineId === null
-      ),
-    { path: ["antigenSlug"], message: IDENTITY_MESSAGE },
-  );
+export const vaccinationUpdateSchema = (timeZone: string) =>
+  z
+    .object({
+      occurredAt: doseDay(timeZone).optional(),
+      antigenSlug: antigenSlug.nullable().optional(),
+      vaccineName: z.string().min(1).max(200).nullable().optional(),
+      doseNumber: z.number().int().min(1).max(20).nullable().optional(),
+      seriesDoses: z.number().int().min(1).max(10).nullable().optional(),
+      lotNumber: z.string().min(1).max(64).nullable().optional(),
+      site: vaccinationSiteEnum.nullable().optional(),
+      practitionerId: id.nullable().optional(),
+      encounterId: id.nullable().optional(),
+      customVaccineId: id.nullable().optional(),
+      note: z.string().max(2000).nullable().optional(),
+      documentIds: linkIds,
+    })
+    .strict()
+    .refine((body) => Object.keys(body).length > 0, {
+      message: "name at least one field to change",
+    })
+    .refine(
+      (body) =>
+        // Only when the edit clears EVERY arm in one call. Clearing one while
+        // another stays is legal and the route checks the merged row.
+        !(
+          body.antigenSlug === null &&
+          body.vaccineName === null &&
+          body.customVaccineId === null
+        ),
+      { path: ["antigenSlug"], message: IDENTITY_MESSAGE },
+    );
 
-export type VaccinationUpdate = z.infer<typeof vaccinationUpdateSchema>;
+export type VaccinationUpdate = z.infer<
+  ReturnType<typeof vaccinationUpdateSchema>
+>;
 
 /**
  * List query.

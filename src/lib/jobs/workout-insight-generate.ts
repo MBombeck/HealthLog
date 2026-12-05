@@ -71,11 +71,8 @@ import {
   workoutInsightInputHash,
 } from "@/lib/workouts/insight-gates";
 import { ageInYears } from "@/lib/tz/date-only";
-import {
-  computeZones,
-  hrMaxFromAge,
-  parseWhoopZoneDurations,
-} from "@/lib/workouts/zones";
+import { computeZones, parseWhoopZoneDurations } from "@/lib/workouts/zones";
+import { userHrMax } from "@/lib/workouts/measured-hr-max";
 
 import {
   WORKOUT_INSIGHT_GENERATE_CONCURRENCY,
@@ -355,7 +352,7 @@ export async function runWorkoutInsightGenerate(
     });
 
     const zones = computeZones({
-      hrMax: hrMaxFromAge(ageInYears(profile?.dateOfBirth, tz)),
+      hrMax: await userHrMax(userId, ageInYears(profile?.dateOfBirth, tz)),
       series: hrSeries?.points ?? [],
       bucketSec: hrSeries?.bucketSec ?? 0,
       whoopZoneDurations: parseWhoopZoneDurations(row.metadata),

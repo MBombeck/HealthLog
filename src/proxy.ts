@@ -36,6 +36,7 @@ export const PUBLIC_PATHS = [
   "/api/auth/login",
   "/api/auth/register",
   "/api/auth/registration-status",
+  "/api/auth/password-strength", // the meter on the sign-up form; stores nothing
   "/api/auth/passkey/login-options",
   "/api/auth/passkey/login-verify",
   // OIDC SSO login. `login` starts the redirect to the IdP, `callback`
@@ -66,6 +67,7 @@ export const PUBLIC_PATHS = [
   "/api/cycle/feed/",
   "/api/care/feed/",
   "/e/",
+  "/api/wallet/apple/v1/", // Apple Wallet; a pass token or a device id, checked in the routes
   "/api/monitoring/",
   "/api/withings/webhook",
   // v1.11.0 — WHOOP webhook (`recovery.updated` / `sleep.updated` /
@@ -576,39 +578,39 @@ export function proxy(request: NextRequest) {
       return applyBaselineSecurityHeaders(NextResponse.redirect(signIn));
     }
 
-    // The onboarding redirect, here so it lands on the first response with no
-    // dashboard flash. The auth flows (login, passkey, register,
-    // /api/auth/me) keep the `hl_onboarding` cookie in step with the DB, so no
-    // DB round trip; `/onboarding` itself is public above.
-    const onboardingPending =
-      request.cookies.get("hl_onboarding")?.value === "pending";
-    // v1.4.22 — exact match the redirect
-    // short-circuit so a hypothetical `/onboarding-export` route can
-    // never inherit the silent-pass-through.
-    const isOnboardingSurface =
-      pathname === "/onboarding" || pathname.startsWith("/onboarding/");
-    if (onboardingPending && !isOnboardingSurface) {
+    // v1.23 — admin-enforced MFA forced-enrollment gate, ahead of onboarding.
+    // `/api/auth/me` (and every auth surface) sets `hl_mfa_enroll=required`
+    // when the account must enrol; the proxy reads it without a DB round trip
+    // and walls pages behind `/enroll-mfa` and `/settings/security` (logout
+    // and the enrolment APIs are `/api/*`, never page-gated here). The
+    // enrolment surface is also exempt from the onboarding redirect below,
+    // with or without the hint: the onboarding page's own session read sends
+    // a confined session back to `/enroll-mfa`, and the two redirects once
+    // looped, so a new account under a due policy got past neither.
+    const isMfaEnrollSurface =
+      pathname === "/enroll-mfa" ||
+      pathname === "/settings/security" ||
+      pathname.startsWith("/settings/security/");
+    if (
+      request.cookies.get("hl_mfa_enroll")?.value === "required" &&
+      !isMfaEnrollSurface
+    ) {
       return applyBaselineSecurityHeaders(
-        NextResponse.redirect(new URL("/onboarding", request.url)),
+        NextResponse.redirect(new URL("/enroll-mfa", request.url)),
       );
     }
 
-    // v1.23 — admin-enforced MFA forced-enrollment gate. When the operator
-    // requires a second factor and the account has none, `/api/auth/me` (and
-    // every auth surface) sets `hl_mfa_enroll=required`; the proxy reads it
-    // without a DB round-trip — mirroring the onboarding hint — and walls the
-    // app behind the enrollment surface. Only `/enroll-mfa` and
-    // `/settings/security` stay reachable so the user can actually enrol;
-    // logout + the enrollment APIs are `/api/*` and never page-gated here.
-    // Onboarding takes precedence (the branch above already returned), so a
-    // brand-new account finishes onboarding first.
-    const mfaEnrollRequired =
-      request.cookies.get("hl_mfa_enroll")?.value === "required";
-    const isMfaEnrollSurface =
-      pathname === "/enroll-mfa" || pathname.startsWith("/settings/security");
-    if (mfaEnrollRequired && !isMfaEnrollSurface && !isOnboardingSurface) {
+    // The onboarding redirect, here so it lands on the first response with no
+    // dashboard flash. The auth flows keep `hl_onboarding` in step with the
+    // DB, so no DB round trip; `/onboarding` itself is public above, matched
+    // exactly (v1.4.22) so `/onboarding-export` never passes through.
+    const onboardingPending =
+      request.cookies.get("hl_onboarding")?.value === "pending";
+    const isOnboardingSurface =
+      pathname === "/onboarding" || pathname.startsWith("/onboarding/");
+    if (onboardingPending && !isOnboardingSurface && !isMfaEnrollSurface) {
       return applyBaselineSecurityHeaders(
-        NextResponse.redirect(new URL("/enroll-mfa", request.url)),
+        NextResponse.redirect(new URL("/onboarding", request.url)),
       );
     }
   }
@@ -618,13 +620,13 @@ export function proxy(request: NextRequest) {
   // echoed and logged, so anything else is replaced with a fresh one.
   const requestId = resolveRequestId(request.headers.get("x-request-id"));
 
-  // 128 bits of random, base64-encoded. randomUUID().toString() only carries
-  // ~122 bits and has a predictable structure that base64-encodes to a
-  // partially guessable pattern.
+  // 128 random bits, base64 (randomUUID has ~122 and a guessable structure).
   const nonce = generateNonce();
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("x-request-id", requestId);
+  // Overwritten on every request: read by the MFA confinement in getSession.
+  requestHeaders.set("x-healthlog-path", pathname);
   forwardAccountSeedPermission(requestHeaders, isSessionGatedPage);
 
   const response = NextResponse.next({
@@ -705,7 +707,7 @@ export function proxy(request: NextRequest) {
 
   // CSP — permissive in dev, strict in production. Third-party hosts in
   // `connect-src` are gated to the surfaces that actually need them so a
-  // DOM-XSS on an unrelated page can't exfiltrate to them (V3 audit:
+  // DOM-XSS on an unrelated page can't exfiltrate to them (audit:
   // blanket chatgpt.com on /auth/login was a DOM-XSS exfil channel).
   //
   // F-5 (mobile security audit, 2026-05-16): `wbsapi.withings.net` used
@@ -828,6 +830,6 @@ export const config = {
     // the matcher and `apiHandler` performs the proxy's duties for it. The
     // alternation must stay equal to that list; `proxy-body-limit.test.ts`
     // compiles this exactly as Next does and checks.
-    "/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.json|robots\\.txt|sitemap\\.xml|api/(?:import(?:/csv|/labs-csv|/medications-csv|/apple-health-export|/health-connect-export|/fit|/gadgetbridge|/fhir-bundle)?|admin/import-apple-health-export|admin/backups/upload|documents/inbound|medications/intake/(?:dose-history-import|bulk)|labs/ocr/extract|medications/[^/]+/ingredients/extract|user/avatar|measurements/batch|workouts/batch|insights/ecg|mood-entries/bulk|cycle/day-logs/bulk)/?$|(?!api/).*\\.(?:svg|png|jpg|jpeg|gif|webp|txt|xml)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.json|robots\\.txt|sitemap\\.xml|api/(?:import(?:/csv|/labs-csv|/medications-csv|/apple-health-export|/health-connect-export|/fit|/gadgetbridge|/fhir-bundle)?|admin/import-apple-health-export|admin/backups/upload|documents/inbound|medications/intake/(?:dose-history-import|bulk)|labs/ocr/extract|medications/[^/]+/ingredients/extract|user/avatar|measurements/batch|workouts/batch|insights/ecg|mood-entries/bulk|cycle/day-logs/bulk|health-connect/batch)/?$|(?!api/).*\\.(?:svg|png|jpg|jpeg|gif|webp|txt|xml)$).*)",
   ],
 };

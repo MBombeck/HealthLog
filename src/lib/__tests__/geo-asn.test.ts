@@ -31,7 +31,7 @@ vi.mock("undici", async (importOriginal) => {
  *   - Reader throws are swallowed (the helper is called from a
  *     fire-and-forget audit-log path; a thrown error would surface as
  *     an unhandled rejection).
- *   - The online-first `lookupIpLocation` path (v1.18.10 W7) resolves via
+ *   - The online-first `lookupIpLocation` path resolves via
  *     `ipwho.is` by default and only consults the offline MMDB as a
  *     fallback (online miss or egress disabled), picking the German city
  *     name first, English second, with the country ISO code from

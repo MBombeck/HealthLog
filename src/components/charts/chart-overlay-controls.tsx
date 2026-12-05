@@ -13,13 +13,16 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
+import {
+  useRecordCapabilities,
+  holdsOwnerRights,
+} from "@/hooks/use-record-capabilities";
 import { useTranslations } from "@/lib/i18n/context";
 import {
   COMPARISON_BASELINES,
   type ChartOverlayPrefs,
   type ComparisonBaseline,
-} from "@/lib/dashboard-layout";
+} from "@/lib/dashboard/chart-overlay-prefs";
 
 /**
  * v1.4.18 — per-chart overlay-controls popover.
@@ -53,15 +56,15 @@ import {
  */
 
 /**
- * Re-export the canonical type+default from `@/lib/dashboard-layout`
- * so chart-side callers can keep importing them from this module.
- * Single source of truth lives in dashboard-layout (the persistence
- * layer); this module is just the UI.
+ * Re-export the canonical type+default from
+ * `@/lib/dashboard/chart-overlay-prefs` so chart-side callers can keep
+ * importing them from this module. Single source of truth lives there (the
+ * persistence layer); this module is just the UI.
  */
 export {
   DEFAULT_CHART_OVERLAY_PREFS,
   type ChartOverlayPrefs,
-} from "@/lib/dashboard-layout";
+} from "@/lib/dashboard/chart-overlay-prefs";
 
 export interface ChartOverlayControlsProps {
   prefs: ChartOverlayPrefs;
@@ -100,8 +103,10 @@ export function ChartOverlayControls({
   // reasoning that keeps the mood tag layout off the delegable list. So a
   // delegate reads the owner's chart in its stored shape and is not offered a
   // dial that would silently fail.
-  const { inSharedRecord } = useRecordCapabilities();
-  if (inSharedRecord) return null;
+  // #1615 — a managed profile's guardian holds the owner's rights, and the
+  // route serves them the profile's preference.
+  const ownerRights = holdsOwnerRights(useRecordCapabilities());
+  if (!ownerRights) return null;
 
   return (
     <DropdownMenu>
@@ -109,8 +114,8 @@ export function ChartOverlayControls({
         <Button
           type="button"
           variant="ghost"
-          size="default"
-          className={`text-muted-foreground hover:text-foreground min-h-11 min-w-11 px-0 sm:min-h-9 sm:min-w-9 ${triggerClassName ?? ""}`.trim()}
+          size="icon-sm"
+          className={`text-muted-foreground hover:text-foreground desk:min-h-control-compact desk:min-w-control-compact min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 ${triggerClassName ?? ""}`.trim()}
           aria-label={t("chart.overlay.controls.tooltip.openSettings")}
           data-slot="chart-overlay-controls-trigger"
         >
@@ -182,7 +187,7 @@ export function ChartOverlayControlsBody({
 
   return (
     <>
-      <DropdownMenuLabel className="text-xs font-medium tracking-wide uppercase">
+      <DropdownMenuLabel className="text-xs font-medium">
         {t("chart.overlay.controls.title")}
       </DropdownMenuLabel>
       <DropdownMenuSeparator />

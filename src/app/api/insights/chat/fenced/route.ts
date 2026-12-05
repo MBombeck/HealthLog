@@ -1,5 +1,5 @@
 /**
- * v1.29.x (S7) — the FENCED multi-document coach chat endpoint.
+ * v1.29.x — the FENCED multi-document coach chat endpoint.
  *
  * POST streams a grounded prose reply about the N documents attached to a coach
  * conversation, as Server-Sent Events. Conversation-keyed (the conversation owns

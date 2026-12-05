@@ -109,9 +109,30 @@ const PINS: ReadonlyArray<{
   {
     version: "2026-11-22",
     fingerprint:
-      "a9451a6d0506e0a49c9d9f7e3dc70c68d882b80a66d958cec72a90232ecc321d",
+      "70ccb2966630eb10b7bf7399b7e0e7b56e9af39e6f34f32573b743b40d0edf80",
     covered:
-      "Two new occasions for the Live Activity end, and no new kind, class or lifetime: withdrawing the Live Activity or the relay consent ends the Activities the relay started on that device, and the pass ends them once the operator's switch is off (`live-activity.ts`). Before, they stayed on the lock screen. It is the end the texts already name (`seesWhen`, the end of a Live Activity), sent with the statement the device signed when the Activity started, to the person's own device at the moment the consent or the switch changed. The docs list both occasions.",
+      "The consent text got shorter, not different, and what the relay carries did not change. The paragraph above the dialog's checkboxes (`dialogBody`) and the card's second sentence (`whatItSees`) are gone; their facts stay where an admin reads them before saying yes: the question and the card say the content is end-to-end encrypted and the relay sees when something is sent (`question.body`, `description`), `seesWhen` and `seesTiming` (when a dose is due) stay word for word under What the relay sees on the card, and the dialog's three lines link the relay terms (household use, not a medical service) and the privacy notice the admin confirms having read. The fingerprint now holds the texts that remain.",
+  },
+  {
+    version: "2026-11-22",
+    fingerprint:
+      "6206e05a39c88ecf921b603b8959dca0e23ffae865b4626938a0f5a917490db7",
+    covered:
+      "A new alert kind, `SYNC_STALLED`: the person's own devices are told once that a daily source went quiet, at most once a day and only in their daytime, sealed like every other alert with the source key as its only data. No new class, lifetime, sender file or occasion: it goes through the dispatcher's alert path the texts already name (`seesWhen`, an alert, when and of which kind), and its timing says no more than that the server sent an alert at that moment.",
+  },
+  {
+    version: "2026-11-22",
+    fingerprint:
+      "2d3a8453cbcecf99101e9f6d372e6f8ebd4900e81e59fbdb3f253319db9164cf",
+    covered:
+      "A new alert kind, `EMERGENCY_CARD_WALLET_READY`: the person's own iPhone is told once per Wallet pass (at most twice per person) that the emergency card can be added to Wallet, sealed like every other alert with no data beyond its kind. No new class, lifetime, sender file or occasion: it goes through the dispatcher's alert path the texts already name (`seesWhen`, an alert, when and of which kind), and its timing says no more than that the server sent an alert at that moment.",
+  },
+  {
+    version: "2026-11-22",
+    fingerprint:
+      "c24cb56ef73ec32d3179a4799a126468b7c023d2f77c2b9c0c895405c9b79e0d",
+    covered:
+      "Two new occasions for the Live Activity end, and no new kind, class or lifetime: withdrawing the Live Activity or the relay consent ends the Activities the relay started on that device, and the pass ends them once the operator's switch is off (`live-activity-relay-end.ts`). Before, they stayed on the lock screen. It is the end the texts already name (`seesWhen`, the end of a Live Activity), sent with the statement the device signed when the Activity started, to the person's own device at the moment the consent or the switch changed. The docs list both occasions.",
   },
   {
     version: "2026-11-22",
@@ -119,6 +140,13 @@ const PINS: ReadonlyArray<{
       "bcc2ab7fb1642ee6aa3b5059e2f5201515c691ba5df9d7ab02fa7137f9718cbf",
     covered:
       "The device registration reaches the same end through `endRelayStartedActivitiesBeforeWithdrawal` in `live-activity-registration.ts`, which runs it best effort so the withdrawal is stored even when the end fails. Same occasion, same Live Activity end, nothing new on the wire.",
+  },
+  {
+    version: "2026-11-22",
+    fingerprint:
+      "add2360b224d2ce54a09568ed16029f58a8576ec6dccbe190787eb93d424652e",
+    covered:
+      "Both forms of the withdrawal end together: the end lives in `live-activity-relay-end.ts`, and the registration reaches it best effort through `endRelayStartedActivitiesBeforeWithdrawal`. Same occasion, same Live Activity end, nothing new on the wire.",
   },
 ];
 
@@ -135,6 +163,7 @@ const OCCASION_MODULES = [
   "@/lib/notifications/live-activity-end",
   "@/lib/push-relay/medication-pushes",
   "@/lib/push-relay/live-activity",
+  "@/lib/push-relay/live-activity-relay-end",
   "@/lib/push-relay/data-changed",
   "@/lib/push-relay/healthkit-catch-up",
   "@/lib/push-relay/wakes",
@@ -219,11 +248,17 @@ function fingerprint(): string {
     },
     outcomes: RECORDED_OUTCOMES,
     occasions: occasions(),
+    // What an admin reads before and while consenting: the card's sentence,
+    // the question, what the relay sees (with the timing), the three
+    // confirmations and what turning it off does.
     text: [
-      relay.whatItSees,
+      relay.description,
+      relay.question.body,
       relay.seesWhen,
       relay.seesTiming,
-      relay.dialogBody,
+      relay.acceptTerms,
+      relay.readPrivacy,
+      relay.householdOnly,
       relay.disableBody,
     ],
   };

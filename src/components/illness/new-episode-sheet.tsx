@@ -205,9 +205,6 @@ export function NewEpisodeSheet({
       onOpenChange={onOpenChange}
       dirty={dirty}
       title={isEdit ? t("illness.edit.title") : t("illness.new.title")}
-      description={
-        isEdit ? t("illness.edit.description") : t("illness.new.description")
-      }
       footer={
         <>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

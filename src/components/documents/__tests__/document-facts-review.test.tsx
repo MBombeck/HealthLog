@@ -138,7 +138,7 @@ describe("<DocumentFactsSection>", () => {
       />,
     );
     expect(html).toContain('data-slot="document-facts-extract"');
-    expect(html).toContain("Extract lab values");
+    expect(html).toContain("Extract lab results");
     // Honest about the mechanism: stored text, review-first, no auto-save.
     expect(html).toContain("nothing is saved automatically");
     // No background read is running, so no run line takes the hint's place.
@@ -163,6 +163,43 @@ describe("<DocumentFactsSection>", () => {
       <DocumentFactsSection doc={doc()} {...baseProps} canManage={false} />,
     );
     expect(html).toBe("");
+  });
+
+  it("offers the read without AI beside the AI extract", () => {
+    const html = render(
+      <DocumentFactsSection
+        doc={doc({ status: "STORED", facts: [], factCount: 0 })}
+        {...baseProps}
+      />,
+    );
+    expect(html).toContain('data-slot="document-facts-read-locally"');
+    expect(html).toContain("Read values without AI");
+  });
+
+  it("offers the read without AI with AI off, and only that one", () => {
+    const html = render(
+      <DocumentFactsSection
+        doc={doc({ status: "STORED", facts: [], factCount: 0 })}
+        {...baseProps}
+        aiEnabled={false}
+      />,
+    );
+    expect(html).toContain('data-slot="document-facts-read-locally"');
+    expect(html).not.toContain('data-slot="document-facts-extract"');
+  });
+
+  it("offers the AI read over values read by rule, and not over the AI's own", () => {
+    const byRule = render(
+      <DocumentFactsSection
+        doc={doc({ providerType: "local-parser" })}
+        {...baseProps}
+      />,
+    );
+    expect(byRule).toContain('data-slot="document-facts-review-open"');
+    expect(byRule).toContain('data-slot="document-facts-extract"');
+    expect(byRule).not.toContain('data-slot="document-facts-read-locally"');
+    const byAi = render(<DocumentFactsSection doc={doc()} {...baseProps} />);
+    expect(byAi).not.toContain('data-slot="document-facts-extract"');
   });
 
   it("renders nothing for an unread non-lab document", () => {

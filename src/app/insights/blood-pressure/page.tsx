@@ -10,7 +10,7 @@ import { useTranslations } from "@/lib/i18n/context";
 import { useInsightsLayoutPrefs } from "@/hooks/use-insights-layout-prefs";
 import { useChartDomainStats } from "@/hooks/use-chart-domain-stats";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { DerivedValuesCard } from "@/components/insights/value-row";
 import { HealthChartDynamic } from "@/components/charts/health-chart-dynamic";
 import { SlugInsightStatusCard } from "@/components/insights/slug-insight-status-card";
 import { MeasurementDiversityNudge } from "@/components/insights/measurement-diversity-nudge";
@@ -22,6 +22,7 @@ import { SubPageShell } from "@/components/insights/sub-page-shell";
 import { useBpTargetBand } from "@/lib/queries/use-bp-target-band";
 import { BpTimeOfDayCard } from "@/components/insights/blood-pressure/bp-time-of-day-card";
 import { useBpTimeOfDayState } from "@/components/insights/blood-pressure/use-bp-time-of-day-state";
+import { seriesColorsFor } from "@/components/measurements/measurement-type-colors";
 
 /**
  * v1.4.25 — `/insights/blood-pressure`.
@@ -73,13 +74,12 @@ export default function InsightsBlutdruckPage() {
     return (
       <SubPageShell
         title={t("insights.bloodPressureSectionTitle")}
-        description={t("insights.subPage.blutdruckDescription")}
+        info={t("insights.subPage.blutdruckDescription")}
         explainerMetric="bloodPressure"
       >
         <MetricEmptyState
           icon={<HeartPulse className="size-6" />}
           title={t("insights.emptyState.bloodPressure.title")}
-          description={t("insights.emptyState.bloodPressure.description")}
           cta={
             <Button size="sm" asChild>
               <Link href="/measurements?add=BLOOD_PRESSURE">
@@ -93,24 +93,29 @@ export default function InsightsBlutdruckPage() {
     );
   }
 
+  // The zones take their series' colours, so a zone and its line agree.
+  const [sysColor, diaColor] = seriesColorsFor([
+    "BLOOD_PRESSURE_SYS",
+    "BLOOD_PRESSURE_DIA",
+  ]);
   const bpTargetZones = bpTargets
     ? [
         {
           min: bpTargets.systolic.min,
           max: bpTargets.systolic.max,
-          color: "var(--chart-3)",
+          color: sysColor,
           opacity: 0.21,
           label: t("charts.systolic"),
-          textColor: "var(--chart-3)",
+          textColor: sysColor,
           lineOpacity: 0.24,
         },
         {
           min: bpTargets.diastolic.min,
           max: bpTargets.diastolic.max,
-          color: "var(--chart-4)",
+          color: diaColor,
           opacity: 0.21,
           label: t("charts.diastolic"),
-          textColor: "var(--chart-4)",
+          textColor: diaColor,
           lineOpacity: 0.24,
         },
       ]
@@ -119,8 +124,9 @@ export default function InsightsBlutdruckPage() {
   return (
     <SubPageShell
       title={t("insights.bloodPressureSectionTitle")}
-      description={t("insights.subPage.blutdruckDescription")}
+      info={t("insights.subPage.blutdruckDescription")}
       explainerMetric="bloodPressure"
+      chartContext
       coachLaunch
       coachReadStrip={
         <CoachReadStrip
@@ -130,12 +136,9 @@ export default function InsightsBlutdruckPage() {
         />
       }
       statStrip={
-        // v1.12.7 — blood pressure is two series, but they share ONE card
-        // with the systolic / diastolic columns side by side (stacking only
-        // on narrow mobile) rather than two stacked cards. Each column keeps
-        // its header, its four stats, and its own brushed-window behaviour:
-        // brushing the single chart reports per-type windowed stats and each
-        // column reads its own half.
+        // Two series in ONE card, systolic and diastolic side by side
+        // (stacked only on a narrow phone). Each column keeps its header,
+        // its four stats and its own half of the chart's windowed stats.
         <MetricStatStrip
           pending={analyticsLoading}
           groupLabel={t("insights.bloodPressureSectionTitle")}
@@ -178,7 +181,6 @@ export default function InsightsBlutdruckPage() {
         types={["BLOOD_PRESSURE_SYS", "BLOOD_PRESSURE_DIA"]}
         title={t(timeOfDay.chartTitleKey ?? "charts.bloodPressure")}
         titleIcon={HeartPulse}
-        colors={["var(--chart-3)", "var(--chart-4)"]}
         unit="mmHg"
         yAxisUnit="mmHg"
         targetZones={bpTargetZones}
@@ -205,33 +207,10 @@ export default function InsightsBlutdruckPage() {
           mean arterial pressure ((SBP + 2·DBP)/3), computed from the most
           recent reading. Pure derivation of stored BP — no schema, no extra
           fetch. Calm, cited, non-alarming. */}
-      {(() => {
-        const sbp = sysSummary?.latest ?? null;
-        const dbp = diaSummary?.latest ?? null;
-        if (sbp == null || dbp == null || sbp <= dbp) return null;
-        const pp = Math.round(sbp - dbp);
-        const map = Math.round((sbp + 2 * dbp) / 3);
-        return (
-          // Card shell at the compact density so the explainer shares the
-          // spine's left text edge (the bare paragraph sat at the container
-          // edge, ~16–24 px left of every neighbouring card's text) — and
-          // foreground, not muted: multi-sentence explainer prose is
-          // content, muted stays reserved for meta.
-          <Card data-slot="bp-derived-caption" density="compact">
-            <CardContent>
-              <p className="text-sm leading-relaxed">
-                {t("insights.subPage.bpDerived.pulsePressure", {
-                  value: pp,
-                })}{" "}
-                {t("insights.subPage.bpDerived.meanArterialPressure", {
-                  value: map,
-                })}{" "}
-                {t("insights.subPage.bpDerived.caveat")}
-              </p>
-            </CardContent>
-          </Card>
-        );
-      })()}
+      <BpDerivedValues
+        sbp={sysSummary?.latest ?? null}
+        dbp={diaSummary?.latest ?? null}
+      />
 
       {/* v1.12.4 — Einschätzung is the last content block; the stat strip
           (rendered by the shell) closes the spine below it. */}
@@ -242,5 +221,48 @@ export default function InsightsBlutdruckPage() {
       {/* v1.44 (#1204) — where these values come from. */}
       <SourceProvenanceLink type="BLOOD_PRESSURE_SYS" />
     </SubPageShell>
+  );
+}
+
+/**
+ * Free derived BP context from the most recent reading: pulse
+ * pressure (SBP − DBP) and mean arterial pressure ((SBP + 2·DBP)/3). Pure
+ * derivation of stored BP, no schema, no extra fetch. Two values in one row;
+ * what they mean behind the (i).
+ */
+function BpDerivedValues({
+  sbp,
+  dbp,
+}: {
+  sbp: number | null;
+  dbp: number | null;
+}) {
+  const { t } = useTranslations();
+  if (sbp == null || dbp == null || sbp <= dbp) return null;
+  const pp = Math.round(sbp - dbp);
+  const map = Math.round((sbp + 2 * dbp) / 3);
+  return (
+    <DerivedValuesCard
+      slot="bp-derived-caption"
+      items={[
+        {
+          key: "pulse-pressure",
+          label: t("insights.subPage.bpDerived.pulsePressureLabel"),
+          value: pp,
+          unit: "mmHg",
+        },
+        {
+          key: "mean-arterial-pressure",
+          label: t("insights.subPage.bpDerived.meanArterialPressureLabel"),
+          value: map,
+          unit: "mmHg",
+        },
+      ]}
+      about={`${t("insights.subPage.bpDerived.pulsePressure", {
+        value: pp,
+      })} ${t("insights.subPage.bpDerived.meanArterialPressure", {
+        value: map,
+      })}`}
+    />
   );
 }

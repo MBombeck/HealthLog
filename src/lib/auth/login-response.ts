@@ -26,12 +26,14 @@ import {
   isCookielessNativeCaller,
 } from "@/lib/auth/native-client";
 import { issueAccessAndRefresh } from "@/lib/auth/refresh-token";
+import { webSessionHardEnd } from "@/lib/auth/session-lifetime";
 import { recordSignInDevice } from "@/lib/auth/login-alert";
 import { detectInsecureCookieTransport } from "@/lib/auth/cookie-transport-warning";
 import { annotate } from "@/lib/logging/context";
 import { completePendingOidcLink } from "@/lib/auth/oidc-pending-link";
 import type { User } from "@/generated/prisma/client";
 import { refuseIfPendingDeletion } from "@/lib/account-deletion/pending";
+import { refuseNativeSignInWithoutFactor } from "@/lib/auth/mfa-native-refusal";
 
 export interface FinishLoginParams {
   user: Pick<
@@ -82,6 +84,14 @@ export async function finishLogin(
     shouldIssueBearerToken(request.headers) ||
     isNativeClientRequest(request.headers)
   ) {
+    // An account past its second-factor due date gets no Bearer credential:
+    // a token transport has no enrolment surface to confine it to.
+    const enrolmentRefusal = await refuseNativeSignInWithoutFactor(
+      user.id,
+      ip,
+      source,
+    );
+    if (enrolmentRefusal) return enrolmentRefusal;
     const credentials = await issueTokenTransportCredentials({
       userId: user.id,
       request,
@@ -190,6 +200,8 @@ export async function issueTokenTransportCredentials(params: {
     name: `web auto-login ${new Date().toISOString()}`,
     permissions: ["*"],
     expiresInDays: policy.accessTokenDays,
+    // A Bearer stand-in for a web session ends when one would.
+    notAfter: webSessionHardEnd(new Date()),
   });
   await auditLog("auth.token.autoissue.native", {
     userId,

@@ -6,7 +6,8 @@ import type { DragEndEvent } from "@dnd-kit/core";
 import { toast } from "sonner";
 
 import { apiDelete, apiGet, apiPut, ApiError } from "@/lib/api/api-fetch";
-import type { PriorityItemKind } from "@/lib/daily/priority-item";
+import type { HeroItemKind } from "@/lib/daily/priority-item";
+import { applyDefaultTiles } from "@/lib/dashboard/default-tiles";
 import type {
   DashboardLayout,
   DashboardLayoutWithToken,
@@ -15,6 +16,7 @@ import type {
 } from "@/lib/dashboard-layout";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
+import { useDashboardSnapshot } from "@/lib/queries/use-dashboard-snapshot";
 import { queryKeys } from "@/lib/query-keys";
 
 import {
@@ -82,7 +84,25 @@ export function useDashboardLayoutDraft() {
   // flushes it, Cancel clears it. Avoids a setState-in-effect (eslint
   // react-hooks/set-state-in-effect is strict in this repo).
   const [draft, setDraft] = useState<DashboardLayout | null>(null);
-  const layout = draft ?? remote ?? null;
+
+  // An account that has not chosen its tiles sees the start page's default
+  // set as its switched-on tiles: the set the server resolved and published
+  // (`tiles.defaultTiles`, null once the owner chose). The server also owns
+  // the save rule (`settleTileChoice`): a save that touches no tile leaves
+  // the stored tiles alone, and a tile edit sends `tilesCustomized`. Until
+  // the snapshot answers, the tiles are not shown, so a switch can never act
+  // on a set the page would not show.
+  const { data: snapshot, isPending: snapshotPending } = useDashboardSnapshot();
+  const defaultTiles = remote?.tilesCustomized
+    ? null
+    : (snapshot?.tiles?.defaultTiles ?? null);
+  const shown = useMemo(
+    () =>
+      remote && defaultTiles ? applyDefaultTiles(remote, defaultTiles) : remote,
+    [remote, defaultTiles],
+  );
+  const tilesPending = !remote?.tilesCustomized && snapshotPending;
+  const layout = draft ?? (tilesPending ? null : shown) ?? null;
 
   const saveMutation = useMutation({
     scope: { id: DASHBOARD_WIDGETS_MUTATION_SCOPE },
@@ -214,13 +234,29 @@ function layoutEdits(
     if (!layout) return;
     setDraft({
       ...layout,
+      tilesCustomized: true,
       widgets: layout.widgets.map((w) =>
         w.id === widgetId ? { ...w, tileVisible } : w,
       ),
     });
   }
 
-  function toggleHeroItem(kind: PriorityItemKind, enabled: boolean) {
+  /**
+   * Pin a tile: it leads the dashboard's tiles, ahead of the tiles with
+   * something to say (`orderStripWidgets`).
+   */
+  function togglePin(widgetId: DashboardWidgetCatalogueId, pinned: boolean) {
+    if (!layout) return;
+    setDraft({
+      ...layout,
+      tilesCustomized: true,
+      widgets: layout.widgets.map((w) =>
+        w.id === widgetId ? { ...w, pinned } : w,
+      ),
+    });
+  }
+
+  function toggleHeroItem(kind: HeroItemKind, enabled: boolean) {
     if (!layout) return;
     setDraft({
       ...layout,
@@ -236,19 +272,6 @@ function layoutEdits(
   function setTodayCardVisible(visible: boolean) {
     if (!layout) return;
     setDraft({ ...layout, todayCardVisible: visible });
-  }
-
-  /**
-   * Hero primary content — the server-persisted `hero` field on the layout
-   * blob. The value set is closed ("score" | "reminders"); anything else a
-   * DOM event could carry collapses to the default rather than a cast.
-   */
-  function setHeroContent(value: string) {
-    if (!layout) return;
-    setDraft({
-      ...layout,
-      hero: value === "reminders" ? "reminders" : "score",
-    });
   }
 
   /**
@@ -269,6 +292,7 @@ function layoutEdits(
     const reordered = reorderWidgets(layout.widgets, widgetId, neighbourId);
     setDraft({
       ...layout,
+      tilesCustomized: true,
       widgets: mergeReorderIntoLayout(layout.widgets, reordered),
     });
   }
@@ -292,6 +316,7 @@ function layoutEdits(
     );
     setDraft({
       ...layout,
+      tilesCustomized: true,
       widgets: mergeReorderIntoLayout(layout.widgets, reordered),
     });
   }
@@ -299,9 +324,9 @@ function layoutEdits(
   return {
     toggle,
     toggleTile,
+    togglePin,
     toggleHeroItem,
     setTodayCardVisible,
-    setHeroContent,
     move,
     handleDragEnd,
   };

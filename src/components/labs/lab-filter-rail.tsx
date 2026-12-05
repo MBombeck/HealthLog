@@ -13,6 +13,10 @@ import { Input } from "@/components/ui/input";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { labSourceLabelKey } from "@/lib/i18n/source-labels";
 import {
+  isModuleGroupBy,
+  type ModuleGroupBy,
+} from "@/lib/settings/module-list-layout";
+import {
   isLabStatusFilter,
   type LabListFilters,
   type LabStatusFilter,
@@ -35,6 +39,15 @@ export interface LabFilterRailProps {
   /** The sources the markers' newest readings carry, in display order. */
   sources?: readonly string[];
   total?: number;
+  /**
+   * The list's grouping, the same saved choice as Settings › Arrangement ›
+   * Lab values. Absent hides the pill: the list passes it only when there
+   * is something to group, or when grouping is on and needs a way off.
+   */
+  grouping?: {
+    value: ModuleGroupBy;
+    onChange: (value: ModuleGroupBy) => void;
+  };
 }
 
 export function LabFilterRail({
@@ -52,6 +65,7 @@ export function LabFilterRail({
   categories,
   sources,
   total,
+  grouping,
 }: LabFilterRailProps) {
   const { t, tCount } = useTranslations();
   const fmt = useFormatters();
@@ -178,6 +192,22 @@ export function LabFilterRail({
               options={sourceOptions}
               allValue="ALL"
               allLabel={t("dataList.allSources")}
+            />
+          )}
+          {/* A view choice, not a filter: reset leaves it alone, and it is
+              written to the account like the setting it mirrors. */}
+          {grouping && (
+            <FilterBarSelect
+              label={t("labs.groups.label")}
+              value={grouping.value}
+              onValueChange={(val) => {
+                if (isModuleGroupBy(val)) grouping.onChange(val);
+              }}
+              options={[
+                { value: "category", label: t("labs.groups.category") },
+              ]}
+              allValue="none"
+              allLabel={t("labs.groups.none")}
             />
           )}
         </FilterBar>

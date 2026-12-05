@@ -18,6 +18,8 @@
  * measurement type degrades gracefully instead of leaking an enum constant.
  */
 import type { PeriodNarrativeContext, MetricDelta } from "./period-narrative";
+import { NBSP } from "@/lib/format/unit-join";
+import { isWholeNumberType } from "@/lib/measurements/vital-precision";
 
 /** Marker stored in `InsightNarrative.providerType` for a fallback row. */
 export const DETERMINISTIC_PROVIDER_TYPE = "deterministic" as const;
@@ -77,23 +79,13 @@ function labelFor(type: string, locale: Locale): string {
 }
 
 /**
- * Fraction digits a change is written with. A step count, a blood pressure, a
- * heart rate, a heart-rate variability and a breathing rate are whole numbers
- * on every screen; weight, body fat, sleep hours, glucose and anything else
- * carry one decimal, in whichever unit the reader chose.
+ * Fraction digits a change is written with. Counts, blood pressure, heart
+ * rate, heart-rate variability, SpO2 and breathing rate are whole numbers on
+ * every screen (`isWholeNumberType`); weight, body fat, sleep hours, glucose
+ * and anything else carry one decimal, in whichever unit the reader chose.
  */
-const WHOLE_NUMBER_TYPES = new Set<string>([
-  "ACTIVITY_STEPS",
-  "BLOOD_PRESSURE_SYS",
-  "BLOOD_PRESSURE_DIA",
-  "PULSE",
-  "RESTING_HEART_RATE",
-  "HEART_RATE_VARIABILITY",
-  "RESPIRATORY_RATE",
-]);
-
 function fractionDigitsFor(type: string): number {
-  return WHOLE_NUMBER_TYPES.has(type) ? 0 : 1;
+  return isWholeNumberType(type) ? 0 : 1;
 }
 
 /**
@@ -116,7 +108,7 @@ const STEP_WORD: Record<Locale, string> = { de: "Schritte", en: "steps" };
 /** A percent sign the way the language sets it: "8,2 %" and "8.2%". */
 function fmtPercent(n: number, locale: Locale): string {
   const figure = fmtSigned(n, locale, 1);
-  return locale === "de" ? `${figure} %` : `${figure}%`;
+  return locale === "de" ? `${figure}${NBSP}%` : `${figure}%`;
 }
 
 /**
@@ -148,7 +140,7 @@ function deltaPhrase(d: MetricDelta, locale: Locale): string {
   const label = labelFor(d.type, locale);
   const unitWord =
     d.unit === "" && d.type === "ACTIVITY_STEPS" ? STEP_WORD[locale] : d.unit;
-  const unit = unitWord ? ` ${unitWord}` : "";
+  const unit = unitWord ? `${NBSP}${unitWord}` : "";
   const amount = `${fmtSigned(d.delta as number, locale, fractionDigitsFor(d.type))}${unit}`;
   // One bracket: the change and its percent side by side, not nested.
   const pct =

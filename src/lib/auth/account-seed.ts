@@ -46,6 +46,7 @@ export const ACCOUNT_SEED_FIELDS = [
   "dateFormat",
   "medicineRegistry",
   "showNavCounts",
+  "dismissedHints",
   "notificationPrefs",
   "disableCoach",
   "displayName",
@@ -59,6 +60,7 @@ export const ACCOUNT_SEED_FIELDS = [
   "recordSession",
   "features",
   "push",
+  "mfaEnrollment",
 ] as const satisfies readonly MeField[];
 
 /**
@@ -72,8 +74,13 @@ export const ACCOUNT_SEED_WITHHELD = [
   "insurerName",
   "insurerIkNumber",
   "insuranceNumber",
+  "insuranceNumberCountry",
+  "insuranceGroupNumber",
   "lastReportPracticeName",
   "reportSelection",
+  // Resolved against the origin a request reached, which the first paint
+  // does not have; the client reads it from `/api/auth/me`.
+  "emergencyCard",
 ] as const satisfies readonly MeField[];
 
 type SeedField = (typeof ACCOUNT_SEED_FIELDS)[number];

@@ -4,7 +4,7 @@ import type { ComponentType } from "react";
 import type {
   ChartOverlayKey,
   ComparisonBaseline,
-} from "@/lib/dashboard-layout";
+} from "@/lib/dashboard/chart-overlay-prefs";
 import type { MetricWindowStats } from "@/lib/charts/window-stats";
 
 import type { DataWindow } from "../mini-window";
@@ -32,7 +32,6 @@ export interface ChartTargetZone {
 export interface HealthChartProps {
   types: string[];
   title: string;
-  colors?: string[];
   unit?: string;
   yAxisUnit?: string;
   valueMode?: "raw" | "bmi";
@@ -46,6 +45,12 @@ export interface HealthChartProps {
    * small chart tells the same story.
    */
   mini?: boolean;
+  /**
+   * In `mini` mode, drop the chart's own frame and title: for a mini chart
+   * that sits in a card whose header already names it. A second frame there
+   * is a card in a card, and the second title says the first one again.
+   */
+  embedded?: boolean;
   /**
    * Pin the chart to a rationale data window regardless of any parent UI
    * state (the recommendation card's mini chart).
@@ -144,6 +149,11 @@ export interface HealthChartProps {
    * blood-pressure hours in `bp-time-of-day.ts`). Unset draws the whole day.
    */
   partOfDay?: BpPartOfDay;
+  /**
+   * Draw one source's readings only (a device's own score), never the
+   * canonical pick that fills its missing days from another source.
+   */
+  sourceEq?: string;
 }
 
 export interface ChartDataPoint {

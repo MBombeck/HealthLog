@@ -19,7 +19,7 @@
  * to validate the header against.
  */
 import { NextRequest } from "next/server";
-import { apiHandler, requireAuth } from "@/lib/api-handler";
+import { apiHandler, requireSelfAuth } from "@/lib/api-handler";
 import { apiSuccess } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
 import { prisma } from "@/lib/db";
@@ -37,7 +37,7 @@ interface DeviceDTO {
 }
 
 export const GET = apiHandler(async (request: NextRequest) => {
-  const { user } = await requireAuth();
+  const { user } = await requireSelfAuth();
   const headerDeviceId = request.headers.get("x-device-id");
 
   // Anchor `isCurrent` against a server-trusted credential.
@@ -66,7 +66,9 @@ export const GET = apiHandler(async (request: NextRequest) => {
     // The legacy `token` column always carries the generic device
     // identifier — for v1.4.23 it doubles as the web-push channel
     // anchor when a VAPID subscription exists.
-    if (d.token) channels.push("web_push");
+    // An Android device paired for the Health Connect sync holds a
+    // namespaced install id there, never a push subscription.
+    if (d.token && d.platform !== "android") channels.push("web_push");
     if (d.apnsToken) channels.push("apns");
     return {
       id: d.id,

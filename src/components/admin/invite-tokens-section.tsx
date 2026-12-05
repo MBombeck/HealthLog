@@ -329,11 +329,7 @@ export function InviteTokensSection() {
 
       {invites && invites.length === 0 && (
         <div>
-          <EmptyState
-            icon={<Ticket className="size-6" aria-hidden="true" />}
-            title={t("admin.invites.emptyTitle")}
-            description={t("admin.invites.emptyDescription")}
-          />
+          <EmptyState variant="plain" title={t("admin.invites.emptyTitle")} />
         </div>
       )}
 
@@ -440,14 +436,14 @@ export function InviteTokensSection() {
           </div>
 
           {/* Mobile cards (<md) */}
-          <ul className="space-y-2 md:hidden">
+          <ul className="divide-border/70 divide-y md:hidden">
             {invites.map((invite) => {
               const status = deriveInviteStatus(invite, now);
               const relative = expiryRelative(invite, status);
               return (
                 <li
                   key={invite.id}
-                  className="border-border rounded-lg border p-3"
+                  className="py-3 first:pt-0 last:pb-0"
                   data-testid="admin-invite-row"
                 >
                   <div className="flex items-center justify-between gap-2">

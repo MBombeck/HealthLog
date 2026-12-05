@@ -15,6 +15,7 @@ import { useQuery } from "@tanstack/react-query";
 import { HeartPulse, Upload } from "lucide-react";
 
 import { formatRelative } from "./format-relative";
+import { formatHealthInstant } from "./integration-health-copy";
 import { Button } from "@/components/ui/button";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { apiGet } from "@/lib/api/api-fetch";
@@ -38,11 +39,44 @@ interface HealthKitStatus {
   health?: ConnectionHealth | null;
   /** Per type: newest sample, plus when it last arrived and how (#1173). */
   metricFreshness?: HealthKitFreshnessEntry[];
+  /**
+   * The iPhones whose upload has gone quiet against their own rhythm, the
+   * rule behind the stall notification.
+   */
+  quietDevices?: Array<{ model: string | null; quietSince: string }>;
   /** Server-side backfill progress (#778); null when the read failed. */
   syncProgress?: {
     recordsAccepted: number;
     oldestMeasuredAt: string | null;
   } | null;
+}
+
+/**
+ * One line per iPhone whose Apple Health upload stalled: since when, and the
+ * one thing that resumes it. The same rule the stall notification tells.
+ */
+function QuietDevices({ status }: { status: HealthKitStatus }) {
+  const { t } = useTranslations();
+  const fmt = useFormatters();
+  const devices = status.quietDevices ?? [];
+  if (devices.length === 0) return null;
+  return (
+    <ul className="space-y-1" data-slot="apple-health-quiet-devices">
+      {devices.map((device) => (
+        <li
+          key={`${device.model ?? ""}:${device.quietSince}`}
+          className="text-sm"
+          data-testid="apple-health-quiet-device"
+        >
+          {t("settings.appleHealth.quietSince", {
+            device:
+              device.model ?? t("settings.appleHealth.quietDeviceUnnamed"),
+            since: formatHealthInstant(device.quietSince, t, fmt),
+          })}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /**
@@ -92,7 +126,7 @@ function DeliveryDiagnostic({
 
   return (
     <div className="space-y-2" data-testid="apple-health-delivery">
-      <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+      <h3 className="text-muted-foreground text-xs font-medium">
         {t("settings.appleHealth.delivery.title")}
       </h3>
       {status.lastSyncedAt ? (
@@ -273,7 +307,7 @@ function SyncProgress({
 
   return (
     <div className="space-y-2" data-testid="apple-health-progress">
-      <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+      <h3 className="text-muted-foreground text-xs font-medium">
         {t("settings.appleHealth.progress.title")}
       </h3>
       <dl className="space-y-1 text-sm">
@@ -334,12 +368,7 @@ export function AppleHealthCard({ enabled }: { enabled: boolean }) {
   const connected = isError || health !== null;
 
   const importLink = (
-    <Button
-      asChild
-      variant="outline"
-      size="sm"
-      className="min-h-11 w-full sm:min-h-9 sm:w-auto"
-    >
+    <Button asChild variant="outline" size="sm">
       <Link
         href="/settings/export#settings-section-import-title"
         data-testid="apple-health-import-link"
@@ -361,19 +390,14 @@ export function AppleHealthCard({ enabled }: { enabled: boolean }) {
       health={health}
       appleHealth
       setup={
-        <div className="space-y-3">
-          <div className="space-y-2">
-            <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-              {t("settings.appleHealth.setupTitle")}
-            </h3>
-            <ol className="list-decimal space-y-2 pl-5 text-sm">
-              <li>{t("settings.appleHealth.permissionStep")}</li>
-              <li>{t("settings.appleHealth.backgroundStep")}</li>
-            </ol>
-          </div>
-          <p className="text-muted-foreground text-xs">
-            {t("settings.appleHealth.importNote")}
-          </p>
+        <div className="space-y-2">
+          <h3 className="text-muted-foreground text-xs font-medium">
+            {t("settings.appleHealth.setupTitle")}
+          </h3>
+          <ol className="list-decimal space-y-2 pl-5 text-sm">
+            <li>{t("settings.appleHealth.permissionStep")}</li>
+            <li>{t("settings.appleHealth.backgroundStep")}</li>
+          </ol>
         </div>
       }
       connectAction={importLink}
@@ -399,6 +423,7 @@ export function AppleHealthCard({ enabled }: { enabled: boolean }) {
         ) : undefined
       }
     >
+      {status && !isError ? <QuietDevices status={status} /> : null}
       {isError ? (
         <QueryErrorRow
           error={error}

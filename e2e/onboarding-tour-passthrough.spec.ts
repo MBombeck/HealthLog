@@ -124,7 +124,11 @@ test.describe("v1.4.33 F2 — onboarding tour passes clicks through to the page"
 
   test("Hinzufügen dropdown opens with the tour mounted on the dashboard", async ({
     page,
-  }) => {
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name === "chromium-mobile",
+      "the phone header has no Hinzufügen; the bottom bar's plus adds there",
+    );
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.waitForLoadState("networkidle");
 
@@ -141,7 +145,6 @@ test.describe("v1.4.33 F2 — onboarding tour passes clicks through to the page"
     // so a naive "dim everything outside the spotlight rect" overlay
     // covers it. The fix makes the entire tour layer pointer-events:
     // none — every dim panel and the spotlight ring are visual only.
-    // One add button per shell carries the tour id; the other is hidden.
     const quickAddButton = page
       .locator('[data-tour-id="dashboard-quick-add"]')
       .filter({ visible: true });
@@ -197,14 +200,8 @@ test.describe("v1.4.33 F2 — onboarding tour passes clicks through to the page"
     await quickAddButton.click();
 
     await expect(quickAddButton).toHaveAttribute("aria-expanded", "true");
-    // The desktop rail opens a dropdown; the phone shell opens the capture
-    // sheet the bottom nav's plus opens. Either proves the click landed.
-    await expect(
-      page
-        .getByRole("menuitem")
-        .or(page.locator('[role="dialog"][data-state="open"]'))
-        .first(),
-    ).toBeVisible();
+    // The dropdown's items prove the click landed.
+    await expect(page.getByRole("menuitem").first()).toBeVisible();
 
     // The tour stays mounted — the click went to the underlying button,
     // not anything in the tour layer.
@@ -232,6 +229,71 @@ test.describe("v1.4.33 F2 — onboarding tour passes clicks through to the page"
     // Tour unmounts.
     await expect(tourRoot).toBeHidden({ timeout: 5_000 });
   });
+
+  for (const size of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`walks five steps at ${size.width} px, no card over its target`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      // Keep the shared e2e account's tour state untouched.
+      await page.route("**/api/onboarding/tour", (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ data: { ok: true }, error: null }),
+        }),
+      );
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+
+      const tourRoot = page.locator('[data-testid="onboarding-tour"]');
+      const tooltip = page.locator('[data-testid="onboarding-tour-tooltip"]');
+      await expect(tourRoot).toBeVisible({ timeout: 10_000 });
+
+      const steps: Array<{ target: string | null; url?: RegExp }> = [
+        { target: "dashboard-tile-strip" },
+        { target: "dashboard-quick-add" },
+        { target: "insights-hero", url: /\/insights/ },
+        { target: "export-hero", url: /\/settings\/health-record/ },
+        { target: null },
+      ];
+      for (const [i, step] of steps.entries()) {
+        await expect(tooltip).toContainText(`Step ${i + 1} of 5`, {
+          timeout: 15_000,
+        });
+        if (step.url) await expect(page).toHaveURL(step.url);
+        if (step.target) {
+          const target = page
+            .locator(`[data-tour-id="${step.target}"]`)
+            .filter({ visible: true })
+            .first();
+          await expect(target).toBeVisible();
+          // The card settles after the anchor scrolls into view.
+          await expect
+            .poll(
+              async () => {
+                const card = await tooltip.boundingBox();
+                const box = await target.boundingBox();
+                if (!card || !box) return "unmeasured";
+                const apart =
+                  card.x + card.width <= box.x ||
+                  box.x + box.width <= card.x ||
+                  card.y + card.height <= box.y ||
+                  box.y + box.height <= card.y;
+                return apart ? "apart" : "overlap";
+              },
+              { message: `step ${i + 1}: the card covers its target` },
+            )
+            .toBe("apart");
+        }
+        await page.locator('[data-testid="onboarding-tour-primary"]').click();
+      }
+
+      await expect(tourRoot).toBeHidden({ timeout: 5_000 });
+    });
+  }
 
   test("dim panels render as non-interactive visual layers", async ({
     page,

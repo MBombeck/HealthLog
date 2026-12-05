@@ -31,8 +31,11 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { ActionMenu } from "@/components/ui/action-menu";
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
-import { ConfirmButton, ConfirmDialog } from "@/components/ui/confirm-button";
+import { ConfirmDialog } from "@/components/ui/confirm-button";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -643,6 +646,7 @@ export function LogDaySheet({
   const cycleProfile = useCycleProfile();
   const showCervix = cycleProfile.data?.secondarySymptom === "CERVIX";
 
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [flow, setFlow] = useState<FlowLevel | null>(null);
   const [intermenstrual, setIntermenstrual] = useState(false);
   const [symptoms, setSymptoms] = useState<Map<string, number | null>>(
@@ -824,7 +828,7 @@ export function LogDaySheet({
   }
 
   // Period boundaries operate on the SELECTED date, so a forgotten day-1 can be
-  // corrected from the calendar retroactively (QA M3) — not today-only.
+  // corrected from the calendar retroactively — not today-only.
   // v1.16.4 — the rejection is surfaced as a toast by the hook's onError;
   // catching here keeps the sheet open without an unhandled rejection.
   async function handleStartPeriod() {
@@ -877,34 +881,16 @@ export function LogDaySheet({
           })}
         </span>
       }
-      description={
-        date === today
-          ? t("cycle.sheet.descriptionToday")
-          : t("cycle.sheet.description")
-      }
       contentWidth="lg"
       footer={
         <>
           {currentRowId ? (
-            <ConfirmButton
-              slot="cycle-day-delete"
-              destructive
-              variant="outline"
-              className="text-destructive hover:text-destructive mr-auto"
-              icon={<Trash2 className="h-4 w-4" />}
-              label={t("cycle.sheet.delete")}
-              ariaLabel={t("cycle.sheet.delete")}
-              title={t("cycle.sheet.deleteTitle")}
-              body={
-                startsCycle
-                  ? t("cycle.sheet.deleteBodyCycleStart")
-                  : t("cycle.sheet.deleteBody")
-              }
-              confirmLabel={t("cycle.sheet.deleteConfirm")}
-              disabled={busy && !deleteDay.isPending}
-              pending={deleteDay.isPending}
-              onConfirm={handleDelete}
-            />
+            <ActionMenu disabled={busy && !deleteDay.isPending}>
+              <DropdownMenuItem onClick={() => setConfirmDelete(true)}>
+                <Trash2 className="mr-2 h-4 w-4" />
+                {t("cycle.sheet.delete")}
+              </DropdownMenuItem>
+            </ActionMenu>
           ) : null}
           <Button
             variant="outline"
@@ -938,7 +924,7 @@ export function LogDaySheet({
       />
 
       {/* One-tap period boundaries — available on any selected date so a
-          forgotten day-1 can be corrected retroactively (M3). "End period"
+          forgotten day-1 can be corrected retroactively. "End period"
           shows only where it can land: inside the first days of the logged
           cycle the selected date belongs to. The labels drop the
           word "today" on a back-dated day: they always wrote to the selected
@@ -1362,6 +1348,21 @@ export function LogDaySheet({
           {t("cycle.sheet.saveError")}
         </p>
       ) : null}
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        slot="cycle-day-delete"
+        destructive
+        title={t("cycle.sheet.deleteTitle")}
+        body={
+          startsCycle
+            ? t("cycle.sheet.deleteBodyCycleStart")
+            : t("cycle.sheet.deleteBody")
+        }
+        confirmLabel={t("cycle.sheet.deleteConfirm")}
+        pending={deleteDay.isPending}
+        onConfirm={handleDelete}
+      />
     </ResponsiveSheet>
   );
 }
@@ -1612,9 +1613,9 @@ export function AddSymptomChip({
             {t("cycle.symptom.custom.limitReached")}
           </p>
         ) : null}
-        <div className="flex justify-end gap-2">
+        <ActionPair>
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={() => {
               reset();
@@ -1633,7 +1634,7 @@ export function AddSymptomChip({
             ) : null}
             {t("cycle.symptom.custom.add")}
           </Button>
-        </div>
+        </ActionPair>
       </PopoverContent>
     </Popover>
   );

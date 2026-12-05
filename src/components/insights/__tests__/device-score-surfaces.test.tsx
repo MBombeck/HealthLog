@@ -101,7 +101,6 @@ describe("<DeviceScoreTile> gating", () => {
         summary={summary({ count: 0 })}
         title="Sleep efficiency"
         icon={() => null}
-        color="#50fa7b"
         unit="%"
       />,
     );
@@ -115,7 +114,6 @@ describe("<DeviceScoreTile> gating", () => {
         summary={summary({ count: 12, latest: 91, mean: 88 })}
         title="Sleep efficiency"
         icon={() => null}
-        color="#50fa7b"
         unit="%"
       />,
     );
@@ -134,7 +132,6 @@ describe("<DeviceScoreTile> gating", () => {
         summary={summary({ count: 2, latest: 9, mean: 8 })}
         title="Day strain"
         icon={() => null}
-        color="#ffb86c"
       />,
     );
     expect(html).toContain('data-slot="device-score-learning"');
@@ -207,7 +204,7 @@ describe("<RecoverySection> data-gating", () => {
     expect(html).toContain('data-slot="recovery-empty"');
     // Routed through the shared <EmptyState> (dashed bordered card), not the
     // old hand-rolled div — the empty title comes from the unified primitive.
-    expect(html).toContain("border-dashed");
+    expect(html).toContain('data-slot="empty-state-title"');
     expect(html).not.toContain('data-slot="recovery-block-DAY_STRAIN"');
     expect(html).not.toContain("Connect a WHOOP, Polar or Oura account");
     expect(html).toContain("WHOOP or Polar");

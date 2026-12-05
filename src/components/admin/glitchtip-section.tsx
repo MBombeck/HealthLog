@@ -12,13 +12,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { StatusChip } from "@/components/ui/status-chip";
 import { useTranslations } from "@/lib/i18n/context";
-import {
-  SettingsToggle,
-  useAdminSettings,
-  useUpdateSettings,
-  ConfiguredBadge,
-} from "./_shared";
+import { SettingRows } from "@/components/ui/setting-row";
+import { SettingsToggle, useAdminSettings, useUpdateSettings } from "./_shared";
 import { apiPost } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { queryKeys } from "@/lib/query-keys";
@@ -143,10 +140,9 @@ export function GlitchtipSection() {
       <SettingsCardHeader
         icon={AlertTriangle}
         title={t("admin.glitchtipTitle")}
-        description={t("admin.glitchtipDescription")}
         status={
           deliveryState === "delivering" ? (
-            <ConfiguredBadge />
+            <StatusChip tone="active" />
           ) : deliveryState === "unproven" ? (
             <Badge className="border-warning/30 bg-warning/15 text-warning">
               {t("admin.glitchtipUnproven")}
@@ -154,8 +150,7 @@ export function GlitchtipSection() {
           ) : null
         }
       />
-
-      <div className="space-y-3">
+      <SettingRows>
         <SettingsToggle
           label={t("admin.glitchtipEnabled")}
           checked={settings?.glitchtipEnabled ?? false}
@@ -164,6 +159,8 @@ export function GlitchtipSection() {
           }
           disabled={updateSettings.isPending}
         />
+      </SettingRows>
+      <div className="space-y-3">
         {/* Only once the settings are in hand: a line that says "nothing is
             sent" while the answer is still loading is a claim, not a
             placeholder. */}

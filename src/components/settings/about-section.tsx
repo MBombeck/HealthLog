@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { RowValue } from "@/components/ui/row-value";
+import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
@@ -190,74 +192,63 @@ export function AboutSection() {
   // route and the admin renderer's `SectionFrame` on `/admin/about`. The body
   // is the version / license / sources cards.
   return (
-    <div className="space-y-6">
-      {/* Identity card — version + license inline. The v1.4.2 layout
-          stacked the license under the version inside its own boxed Badge,
-          which read as a separate field even though the two values belong
-          on the same row. */}
-      <SettingsCard>
-        <SettingsCardHeader icon={Info} title="HealthLog" />
+    <div className="space-y-4">
+      {/* Identity card: version, license and build as the rows of one card. */}
+      <SettingsCard flush>
+        <SettingsCardHeader rows icon={Info} title="HealthLog" />
 
         {isLoading || !version ? (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 px-4 pb-4 md:px-6">
             <Loader2 className="text-muted-foreground h-4 w-4 animate-spin motion-reduce:animate-none" />
             <span className="text-muted-foreground text-sm">
               {t("common.loading")}
             </span>
           </div>
         ) : (
-          <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-3 text-sm">
-            <div className="flex items-baseline gap-2">
-              <dt className="text-muted-foreground text-xs tracking-wide uppercase">
-                {t("settings.about.version")}
-              </dt>
-              <dd className="font-mono font-medium">v{version.version}</dd>
-              {/* v1.4.36 — subtle upward-arrow badge that
-                  appears only when the 24 h auto-check reports a
-                  newer release. Hover/tap reveals the latest tag via
-                  the title attribute (read by screen readers + as a
-                  native tooltip on desktop, and announced inline as
-                  the link copy on mobile). No bouncing, no badge
-                  counter, no manual recheck button — the badge is
-                  the entire surface. */}
-              {updateResult?.status === "newer_available" && (
-                <UpdateBadge
-                  latestTag={updateResult.latest_tag}
-                  htmlUrl={updateResult.html_url}
-                  ariaLabel={t("settings.about.newerAvailable", {
-                    tag: updateResult.latest_tag,
-                  })}
-                />
-              )}
-            </div>
-
-            <div className="flex items-baseline gap-2">
-              <dt className="text-muted-foreground text-xs tracking-wide uppercase">
-                {t("settings.about.license")}
-              </dt>
-              <dd className="font-mono">{version.license}</dd>
-            </div>
-
+          <SettingRows>
+            <SettingRow
+              label={t("settings.about.version")}
+              trailing={
+                <>
+                  {/* The upward arrow appears only when the 24 h auto-check
+                      reports a newer release; its title and accessible name
+                      carry the latest tag. */}
+                  {updateResult?.status === "newer_available" && (
+                    <UpdateBadge
+                      latestTag={updateResult.latest_tag}
+                      htmlUrl={updateResult.html_url}
+                      ariaLabel={t("settings.about.newerAvailable", {
+                        tag: updateResult.latest_tag,
+                      })}
+                    />
+                  )}
+                  <RowValue className="font-mono">v{version.version}</RowValue>
+                </>
+              }
+            />
+            <SettingRow
+              label={t("settings.about.license")}
+              trailing={
+                <RowValue className="font-mono">{version.license}</RowValue>
+              }
+            />
             {version.buildSha && (
-              <div className="flex items-baseline gap-2">
-                <dt className="text-muted-foreground text-xs tracking-wide uppercase">
-                  {t("settings.about.gitSha")}
-                </dt>
-                <dd className="font-mono">{version.buildSha.slice(0, 7)}</dd>
-              </div>
+              <SettingRow
+                label={t("settings.about.gitSha")}
+                trailing={
+                  <RowValue className="font-mono">
+                    {version.buildSha.slice(0, 7)}
+                  </RowValue>
+                }
+              />
             )}
-
             {version.builtAt && (
-              <div className="flex items-baseline gap-2">
-                <dt className="text-muted-foreground text-xs tracking-wide uppercase">
-                  {t("settings.about.builtAtLabel")}
-                </dt>
-                <dd className="text-muted-foreground">
-                  {fmt.date(version.builtAt)}
-                </dd>
-              </div>
+              <SettingRow
+                label={t("settings.about.builtAtLabel")}
+                trailing={<RowValue>{fmt.date(version.builtAt)}</RowValue>}
+              />
             )}
-          </dl>
+          </SettingRows>
         )}
       </SettingsCard>
 
@@ -273,7 +264,7 @@ export function AboutSection() {
             icon={BookOpen}
             title={t("settings.about.linksHeading")}
           />
-          <SettingsCardActions align="start">
+          <SettingsCardActions>
             <Button asChild variant="outline" size="sm">
               <a
                 href={version.repository}

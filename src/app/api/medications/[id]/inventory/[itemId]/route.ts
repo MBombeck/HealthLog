@@ -189,7 +189,7 @@ export const PATCH = apiHandler(
 
       return {
         prevState: existing.state,
-        // v1.37.0 — the pre-image the audit row carries (C4).
+        // v1.37.0 — the pre-image the audit row carries.
         previous: {
           unitsRemaining: Number(existing.unitsRemaining),
           unitsTotal: Number(existing.unitsTotal),

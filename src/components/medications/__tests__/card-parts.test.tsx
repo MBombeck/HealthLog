@@ -198,9 +198,13 @@ describe("medication card-parts — shared presentational components", () => {
         onRecordIntake={() => {}}
       />,
     );
-    expect(html).toContain("lucide-check");
-    expect(html).toContain("lucide-skip-forward");
-    expect(html).toContain("min-h-11");
+    // The shared footer pair: skip first, take last, no icons.
+    expect(html).toContain('data-slot="action-pair"');
+    expect(html.match(/<button/g)).toHaveLength(2);
+    expect(html.indexOf('data-slot="medication-intake-skip"')).toBeLessThan(
+      html.indexOf('data-slot="medication-intake-take"'),
+    );
+    expect(html).not.toContain("lucide-");
   });
 
   it("state badges surface the without-notification + paused labels", () => {
@@ -552,8 +556,8 @@ describe("medication card body — shared shell + dose-state presentation", () =
 
   it("renders the decisive next + last lines exactly once each", () => {
     const html = renderBody("pending");
-    expect((html.match(/Next intake:/g) ?? []).length).toBe(1);
-    expect((html.match(/Last intake:/g) ?? []).length).toBe(1);
+    expect((html.match(/Next intake/g) ?? []).length).toBe(1);
+    expect((html.match(/Last intake/g) ?? []).length).toBe(1);
     expect(html).toContain("Tomorrow, 08:00");
     expect(html).toContain("Today, 07:30");
   });
@@ -565,7 +569,41 @@ describe("medication card body — shared shell + dose-state presentation", () =
     // Bottom-pinned action wrapper.
     expect(html).toContain("mt-auto");
     // The shared reserved-height next/last slot.
-    expect(html).toContain("min-h-[2.75rem] space-y-3.5 text-sm");
+    expect(html).toContain("min-h-[3.375rem] space-y-3.5 text-sm");
+  });
+
+  it("ends an inactive card at its header when there is nothing under it", () => {
+    const html = render(
+      <MedicationCardBody
+        id="m2"
+        name="Amoxicillin"
+        dose="1000 mg"
+        categoryLabel="Other"
+        active={false}
+        href="/medications/m2"
+        linkLabel="Open"
+        stateBadges={null}
+        headerActions={null}
+        windowStatus={null}
+        doseState={null}
+        nextLine={null}
+        lastLine={null}
+        compliance={null}
+        currentCycle={null}
+        intakeLoading={null}
+        onRecordIntake={() => {}}
+      />,
+    );
+    // No empty block reserved for rows the card does not have.
+    expect(html).not.toContain('data-slot="card-content"');
+    expect(html).not.toContain("min-h-[3.375rem]");
+  });
+
+  it("shows an inactive card's last intake without reserving a second row", () => {
+    const html = renderBody(null, false);
+    expect(html).toContain('data-slot="card-content"');
+    expect(html).toContain("Last intake");
+    expect(html).not.toContain("min-h-[3.375rem]");
   });
 });
 

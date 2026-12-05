@@ -63,6 +63,14 @@ describe("<BiomarkerForm> unit lock", () => {
     expect(html).toMatch(/aria-describedby="[^"]*-unit-hint"/);
   });
 
+  it("says nothing of a lock on a marker without a unit, which may still be given one", () => {
+    for (const unit of ["", "1"]) {
+      const html = render(<BiomarkerForm existing={{ ...MARKER, unit }} />);
+      expect(html).not.toContain(hint.replace(/'/g, "&#x27;"));
+      expect(html).not.toMatch(/aria-describedby="[^"]*-unit-hint"/);
+    }
+  });
+
   it("says nothing of a lock while a new marker is defined", () => {
     const html = render(<BiomarkerForm />);
     expect(html).not.toContain(hint.replace(/'/g, "&#x27;"));
@@ -128,7 +136,9 @@ describe("<BiomarkerForm> panel suggestions", () => {
     expect(values).toContain("Lipids");
     expect(values).toContain("Blood count");
     expect(values).toContain("Annual check");
-    expect(values).toHaveLength(11);
+    expect(values).toContain("Eye test");
+    expect(values).toContain("Hearing test");
+    expect(values).toHaveLength(13);
     const id = /<datalist[^>]*id="([^"]+)"/.exec(html)![1];
     expect(html).toContain(`list="${id}"`);
   });

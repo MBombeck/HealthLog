@@ -146,6 +146,42 @@ describe("resolveDerivedAssessment — AI unavailable", () => {
   });
 });
 
+describe("resolveDerivedAssessment — a score page's day query", () => {
+  it("serves the deterministic text and queues no generation", async () => {
+    vi.mocked(readFreshStatusText).mockResolvedValue(null);
+    vi.mocked(resolveReadOnlyStatusMiss).mockClear();
+
+    const result = await resolveDerivedAssessment({
+      metric: "RECOVERY_SCORE",
+      userId: "u-ny",
+      derived: okDerived(),
+      locale: "en",
+      aiAvailable: true,
+      warm: false,
+      now: new Date("2026-06-20T12:00:00.000Z"),
+    });
+
+    expect(result?.source).not.toBe("ai");
+    expect(resolveReadOnlyStatusMiss).not.toHaveBeenCalled();
+  });
+
+  it("still warms on a read without a day", async () => {
+    vi.mocked(readFreshStatusText).mockResolvedValue(null);
+    vi.mocked(resolveReadOnlyStatusMiss).mockClear();
+
+    await resolveDerivedAssessment({
+      metric: "RECOVERY_SCORE",
+      userId: "u-ny",
+      derived: okDerived(),
+      locale: "en",
+      aiAvailable: true,
+      now: new Date("2026-06-20T12:00:00.000Z"),
+    });
+
+    expect(resolveReadOnlyStatusMiss).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("generateDerivedScoreAssessment — per-user tz label (QA F5)", () => {
   it("labels the prompt's date line with the user's actual tz, not a hardcoded Berlin", async () => {
     let capturedPrompt = "";

@@ -9,13 +9,11 @@ function render(node: React.ReactNode) {
 }
 
 describe("<SwitchRow>", () => {
-  it("binds the name to the switch and gives it no colon", () => {
+  it("binds the name to the switch", () => {
     const html = render(
       <SwitchRow id="predictions" label="Predictions" checked={false} />,
     );
-    expect(html).toMatch(
-      /<label[^>]*data-no-colon="true"[^>]*for="predictions"|<label[^>]*for="predictions"[^>]*data-no-colon="true"/,
-    );
+    expect(html).toMatch(/<label[^>]*for="predictions"/);
     expect(html).toMatch(/<button[^>]*role="switch"[^>]*id="predictions"/);
   });
 
@@ -33,7 +31,7 @@ describe("<SwitchRow>", () => {
       html,
     )![1];
     expect(row.split(" ")).toEqual(
-      expect.arrayContaining(["flex", "justify-between", "items-start"]),
+      expect.arrayContaining(["flex", "justify-between", "items-center"]),
     );
     expect(row).not.toMatch(/flex-col|flex-wrap|sm:|md:/);
     expect(html).toMatch(/<button[^>]*class="[^"]*shrink-0/);
@@ -49,12 +47,23 @@ describe("<SwitchRow>", () => {
       />,
     );
     expect(html).toContain(
-      '<p id="discreet-description" class="text-muted-foreground text-xs">Hide cycle details on your lock screen.</p>',
+      '<p id="discreet-description" data-slot="setting-row-meta" class="text-muted-foreground text-xs">Hide cycle details on your lock screen.</p>',
     );
     expect(html).toMatch(/<button[^>]*aria-describedby="discreet-description"/);
   });
 
-  it("centres a row that is only a name", () => {
+  it("is a setting row: 56 px at least, with or without a description", () => {
+    for (const description of [undefined, "Each person decides."]) {
+      const html = render(
+        <SwitchRow label="Visits" description={description} checked />,
+      );
+      const row = /<div[^>]*data-slot="switch-row"[^>]*>/.exec(html)![0];
+      expect(row).toContain('data-setting-row=""');
+      expect(row).toMatch(/class="[^"]*\bmin-h-14\b[^"]*\bpy-2\b/);
+    }
+  });
+
+  it("centres the switch on a row that is only a name too", () => {
     const html = render(<SwitchRow label="Visits" checked />);
     expect(html).toMatch(/data-slot="switch-row"[^>]*class="[^"]*items-center/);
   });

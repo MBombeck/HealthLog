@@ -151,8 +151,10 @@ function entryText(
 } {
   if (entry.kind === "notable") {
     return {
+      // The row opens its day; a line saying so under every notable row
+      // repeated itself down the whole list.
       title: t(TIMELINE_CHRONICLE_NOTABLE_KEY[entry.notable]),
-      meta: t("timeline.chronicle.notableMeta"),
+      meta: null,
     };
   }
   const { item, role } = entry;
@@ -244,7 +246,7 @@ export function TimelineChronicle({
             onClick={() => setStandingOpen((v) => !v)}
             className="focus-visible:ring-ring/50 flex min-h-11 items-center justify-between rounded-md px-4 text-left outline-none focus-visible:ring-2"
           >
-            <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+            <span className="text-muted-foreground text-xs font-medium">
               {t("timeline.standing")}
             </span>
             <ChevronDown
@@ -309,12 +311,12 @@ export function TimelineChronicle({
                 data-group={row.group}
               >
                 <Rails rails={row.rails} />
-                <h3 className="text-sm font-semibold">
+                <h3 className="shrink-0 text-sm font-semibold whitespace-nowrap">
                   {groupLabel(row.group)}
                 </h3>
                 {bucketMeans && parts.length > 0 && (
                   <span
-                    className={MEAN_PARTS_ROW}
+                    className={cn(MEAN_PARTS_ROW, "min-w-0 justify-end")}
                     data-slot="timeline-chronicle-means"
                     data-bucket={bucketMeans.start}
                   >

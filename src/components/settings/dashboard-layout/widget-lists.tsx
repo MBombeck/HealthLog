@@ -30,11 +30,16 @@ import {
   type DashboardWidgetCatalogueId,
   type DashboardWidgetId,
 } from "@/lib/dashboard-layout";
+import { TILE_CAPABLE_WIDGET_IDS } from "@/lib/dashboard/tile-widgets";
 import { NATIVE_ONLY_WIDGET_LABEL_KEYS } from "@/lib/dashboard/widget-modules";
 import { useTranslations } from "@/lib/i18n/context";
 import { isSurfaceVisible } from "@/lib/modules/surface";
 
 import { WIDGET_LABEL_KEYS } from "./layout-model";
+
+const TILE_CAPABLE_WIDGET_ID_SET: ReadonlySet<string> = new Set(
+  TILE_CAPABLE_WIDGET_IDS,
+);
 import type { DashboardLayoutDraft } from "./use-dashboard-layout-draft";
 
 /**
@@ -62,6 +67,7 @@ export function WebWidgetList({
     unavailableIds,
     saveMutation,
     toggleTile,
+    togglePin,
     toggle,
     move,
     handleDragEnd,
@@ -126,12 +132,14 @@ export function WebWidgetList({
             labels={{
               tileColumn: t("dashboard.layoutTileColumn"),
               chartColumn: t("dashboard.layoutChartColumn"),
+              pinColumn: t("dashboard.layoutPinColumn"),
               moveUp: t("dashboard.moveUp"),
               moveDown: t("dashboard.moveDown"),
               dragHandle: t("dashboard.dragHandle"),
               widgetLabel: t(WIDGET_LABEL_KEYS[widget.id] ?? widget.id),
             }}
             onToggleTile={toggleTile}
+            onTogglePin={togglePin}
             onToggleChart={toggle}
             onMove={move}
           />
@@ -181,7 +189,7 @@ export function NativeWidgetList({
       <p className="text-muted-foreground text-xs">
         {t("dashboard.layoutNativeOnlyHint")}
       </p>
-      <div className="text-muted-foreground flex items-center gap-2 px-3 pt-2 pb-1 text-xs font-medium tracking-wide uppercase">
+      <div className="text-muted-foreground flex items-center gap-2 px-3 pt-2 pb-1 text-xs font-medium">
         <span className="flex-1" aria-hidden="true" />
         <span className="w-12 text-center">
           {t("dashboard.layoutTileColumn")}
@@ -232,6 +240,7 @@ interface SortableWidgetRowProps {
     visible: boolean;
     tileVisible?: boolean;
     order: number;
+    pinned?: boolean;
   };
   labelKey: string;
   index: number;
@@ -241,12 +250,14 @@ interface SortableWidgetRowProps {
   labels: {
     tileColumn: string;
     chartColumn: string;
+    pinColumn: string;
     moveUp: string;
     moveDown: string;
     dragHandle: string;
     widgetLabel: string;
   };
   onToggleTile: (id: DashboardWidgetId, value: boolean) => void;
+  onTogglePin: (id: DashboardWidgetId, value: boolean) => void;
   onToggleChart: (id: DashboardWidgetId, value: boolean) => void;
   onMove: (id: DashboardWidgetId, delta: -1 | 1) => void;
 }
@@ -259,6 +270,7 @@ function SortableWidgetRow({
   disabled,
   labels,
   onToggleTile,
+  onTogglePin,
   onToggleChart,
   onMove,
 }: SortableWidgetRowProps) {
@@ -290,7 +302,7 @@ function SortableWidgetRow({
   return (
     // Row sized at 48 px (`min-h-12`) with 44-px mobile tap
     // targets preserved on the trailing arrow buttons (`size-11`),
-    // shrunk to `sm:size-9` on desktop. v1.4.47 W4 — `isDragging`
+    // shrunk to `sm:size-9` on desktop. v1.4.47 — `isDragging`
     // raises the row visually (elevation + accent ring) so the ghost
     // overlay is unambiguous during a drag.
     <div
@@ -298,7 +310,7 @@ function SortableWidgetRow({
       style={style}
       data-slot="widget-row"
       data-dragging={isDragging ? "true" : undefined}
-      className={`border-border bg-background/30 flex min-h-12 flex-wrap items-center gap-2 rounded-md border px-3 py-2 sm:flex-nowrap ${
+      className={`border-border bg-background/30 flex min-h-12 flex-wrap items-center gap-2 rounded-md border px-3 py-2 lg:flex-nowrap ${
         isDragging ? "ring-primary z-10 opacity-90 shadow-lg ring-2" : ""
       }`}
     >
@@ -315,10 +327,10 @@ function SortableWidgetRow({
         title={labels.dragHandle}
         disabled={disabled}
         data-slot="widget-drag-handle"
-        // W10 design-H1 — extend the WCAG 2.5.5 hit target to
+        // design-H1 — extend the WCAG 2.5.5 hit target to
         // 44 × 44 px via a `::before` pseudo-element while keeping the
         // visible GripVertical at 28 px (matches the Switch primitive
-        // pattern from v1.4.43 W5-H1). v1.4.47 W10 design-M1 — drop
+        // pattern from v1.4.43). v1.4.47 design-M1 — drop
         // dnd-kit's CSS transition under prefers-reduced-motion.
         className="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background relative -m-1 inline-flex h-7 w-7 cursor-grab touch-none items-center justify-center rounded transition-colors before:absolute before:inset-[-8px] before:content-[''] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
       >
@@ -327,12 +339,12 @@ function SortableWidgetRow({
       <span className="flex-1 truncate text-sm" title={labels.widgetLabel}>
         {labels.widgetLabel}
       </span>
-      {/* On a phone the two switches and two arrows (~250 px) left the name
-          five characters ("Gewic…"). Below `sm` the controls wrap onto a
-          second line, right-aligned under the column heads, and the name
+      {/* Three switches and two arrows (~300 px) leave a name only a few
+          characters in a narrow column, so below `lg` the controls wrap onto
+          a second line, right-aligned under the column heads, and the name
           keeps the first line to itself. */}
-      <span className="basis-full sm:hidden" aria-hidden="true" />
-      <div className="flex w-12 justify-center max-sm:ml-auto">
+      <span className="basis-full lg:hidden" aria-hidden="true" />
+      <div className="flex w-12 justify-center max-lg:ml-auto">
         <Switch
           checked={tileChecked}
           onCheckedChange={(v) => onToggleTile(widget.id, v)}
@@ -340,6 +352,19 @@ function SortableWidgetRow({
           disabled={disabled}
           data-slot="widget-tile-switch"
         />
+      </div>
+      <div className="flex w-12 justify-center">
+        {/* Only a tile can be pinned; without one the switch has nothing
+            to hold in the row. */}
+        {TILE_CAPABLE_WIDGET_ID_SET.has(widget.id) ? (
+          <Switch
+            checked={tileChecked && widget.pinned === true}
+            onCheckedChange={(v) => onTogglePin(widget.id, v)}
+            aria-label={`${labels.widgetLabel}: ${labels.pinColumn}`}
+            disabled={disabled || !tileChecked}
+            data-slot="widget-pin-switch"
+          />
+        ) : null}
       </div>
       <ChartSwitchCell
         widget={widget}

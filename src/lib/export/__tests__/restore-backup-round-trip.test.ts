@@ -110,6 +110,7 @@ function sourceClient() {
     moodEntry: empty,
     moodTag: empty,
     nutrientIntakeDay: empty,
+    mealEntry: empty,
     // Cycle: one day-log whose symptom is one the ACCOUNT defined, which is
     // the case the payload assembly used to drop.
     cycleProfile: { findUnique: vi.fn().mockResolvedValue(null) },
@@ -300,6 +301,7 @@ function sourceClient() {
     // and an account with no visits is the ordinary case the builder must
     // still answer for.
     practitioner: { findMany: vi.fn().mockResolvedValue([]) },
+    treatmentSeries: { findMany: vi.fn().mockResolvedValue([]) },
     encounter: { findMany: vi.fn().mockResolvedValue([]) },
     encounterDocumentLink: { findMany: vi.fn().mockResolvedValue([]) },
     encounterLabLink: { findMany: vi.fn().mockResolvedValue([]) },
@@ -337,6 +339,8 @@ function sourceClient() {
     seizureTypeProfile: { findMany: vi.fn().mockResolvedValue([]) },
     seizureEvent: { findMany: vi.fn().mockResolvedValue([]) },
     seizureDiarySettings: { findUnique: vi.fn().mockResolvedValue(null) },
+    imagingExam: { findMany: vi.fn().mockResolvedValue([]) },
+    imagingExamDocumentLink: { findMany: vi.fn().mockResolvedValue([]) },
     labResultDocumentLink: { findMany: vi.fn().mockResolvedValue([]) },
     encounterMedicationLink: { findMany: vi.fn().mockResolvedValue([]) },
     encounterVaccinationLink: { findMany: vi.fn().mockResolvedValue([]) },

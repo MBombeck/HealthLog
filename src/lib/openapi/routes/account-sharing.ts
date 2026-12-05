@@ -25,6 +25,7 @@ import { HANDOVER_METHODS } from "@/lib/validations/claim-sso";
 import type { ZodOpenApiObject } from "zod-openapi";
 import { z } from "zod/v4";
 import { accountFeaturesBlock } from "./account-features";
+import { emergencyWalletAppleSchema } from "./emergency-card";
 import { accountPushBlock } from "./push-relay";
 
 import { accountAccessBlockSchema } from "@/lib/sharing/account-access-schema";
@@ -533,6 +534,28 @@ const accountPayload = z
       .describe(
         "The IANA zone the server cuts this account's days in: the stored zone, or the instance default when the stored one is unusable. Resolved, never the raw column, so bucket day keys by this value.",
       ),
+    mfaEnrollment: z
+      .object({
+        state: z.enum(["none", "grace", "required"]),
+        dueAt: isoDateTime().nullable(),
+        openPaths: z
+          .array(
+            z.object({
+              path: z.string(),
+              match: z.enum(["exact", "prefix"]),
+              methods: z
+                .array(z.string())
+                .nullable()
+                .describe("Null: every method."),
+            }),
+          )
+          .describe(
+            "The API routes a browser session in state `required` may still reach (from v1.51 a sign-in token too) (account read, sign-out, removing a device's push binding, enrolment, the public probes). `prefix` admits every path under `path`. Read it from here rather than keeping a copy: the list may change between releases. `POST /api/auth/refresh` with `revoke: true` also always works.",
+          ),
+      })
+      .describe(
+        "Whether a second-factor policy requires this caller to enrol a factor (TOTP, a security key or a passkey), and by when; decided by the same function that enforces it. `none`: no policy covers the account, it has a factor, it is a public demo, or the caller is a narrow-scope token; `grace`: enrol by `dueAt`, everything works until then; `required`: `dueAt` has passed; a new native sign-in is refused with 403 `auth.mfa.enrollment_required` until the account enrols, and for a browser session every route outside `openPaths` answers the same 403. A sign-in token keeps working in v1.50, refresh included; from v1.51 it is held to `openPaths` like a browser session. The account's devices get one SECURITY_ALERT (`securityKind` `mfa_due`) when the grace period starts.",
+      ),
     glucoseUnit: z
       .enum(["mg/dL", "mmol/L"])
       .nullable()
@@ -546,8 +569,21 @@ const accountPayload = z
       .describe(
         "#1113 — whether the navigation shows its counts (doses due on Medications, check-ups due on Checkups). `true` by default. When `false`, show no count and do not call `GET /api/nav/counts`. Set it with `PATCH /api/auth/me/show-nav-counts`.",
       ),
+    dismissedHints: z
+      .array(z.string())
+      .describe(
+        "The one-time hints, notes and banners this account has put away, by id (a family such as `timeline-readiness`, or `family.member` such as `i18n-banner.fr`). Show a hint only while its id, or its family, is absent. Change it with `PATCH /api/auth/me/dismissed-hints`.",
+      ),
     features: accountFeaturesBlock,
     push: accountPushBlock,
+    // Enumerated because a client decides on it: the card page and
+    // the app show the Wallet option from this resolved answer.
+    emergencyCard: z
+      .object({ wallet: z.object({ apple: emergencyWalletAppleSchema }) })
+      .nullable()
+      .describe(
+        "The emergency card for the record on screen. Null only when rendered without a request; `GET /api/auth/me` always carries it.",
+      ),
     accountAccess: accountAccessBlock,
     moduleAccess: moduleAccessMap,
     // v1.39 — enumerated because every AI surface decides on it: a client

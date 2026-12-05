@@ -63,6 +63,18 @@ export interface AdminPushRelayStatus {
   termsUrl: string | null;
   privacyUrl: string | null;
   docsUrl: string;
+  /**
+   * An APNs key of this server's own is in use: every push goes directly to
+   * Apple and the relay is not used while it is set.
+   */
+  ownApnsKey: boolean;
+  /**
+   * The one state the card's status pill shows, resolved on the server
+   * (`relaySummaryState`): the own APNs key first, then a relay this server
+   * cannot use, then the relay's health.
+   */
+  summaryState:
+    "own_apns_key" | "unavailable" | "ok" | "degraded" | "down" | "off";
   /** The operator's one answer to the relay question (`operator-decision.ts`). */
   operatorDecision: "undecided" | "on" | "off";
 }
@@ -81,6 +93,33 @@ export function usePushRelayStatus({
         credentials: "include",
       }),
     staleTime: 30_000,
+    enabled,
+  });
+}
+
+/** The devices of `GET /api/admin/notifications/diagnostic`, as far as read here. */
+export interface AdminDiagnosticDevices {
+  devices: Array<{
+    /** Absent on a response from a build before the field. */
+    liveActivityStart?:
+      | "ready"
+      | "switch_off"
+      | "not_bound"
+      | "no_consent"
+      | "no_start_token"
+      | null;
+  }>;
+}
+
+/** The calling admin's own devices from the notification diagnostic. */
+export function useAdminDiagnosticDevices({ enabled }: { enabled: boolean }) {
+  return useQuery({
+    queryKey: queryKeys.adminNotificationDiagnostic(),
+    queryFn: () =>
+      apiGet<AdminDiagnosticDevices>("/api/admin/notifications/diagnostic", {
+        credentials: "include",
+      }),
+    staleTime: 60_000,
     enabled,
   });
 }

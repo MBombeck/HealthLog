@@ -51,7 +51,7 @@ export const PATCH = apiHandler(
     const { user } = await requireRecordAuth("manage", "profile");
 
     const { id } = await params;
-    // Widened for the audit row (C4); the encrypted note stays out.
+    // Widened for the audit row; the encrypted note stays out.
     const existing = await prisma.familyHistoryEntry.findUnique({
       where: { id },
       select: {

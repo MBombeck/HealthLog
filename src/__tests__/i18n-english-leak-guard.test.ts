@@ -33,7 +33,16 @@ const EN_PATH = join(MESSAGES_DIR, "en.json");
 // intentionally excluded — it carries accepted anglicisms (e.g. "Health
 // Score") that would be noise here, and is covered by its own pinned checks in
 // `i18n-locale-integrity`.
-const LEAK_LOCALES = ["es", "fr", "it", "pl", "ko", "nl", "pt-BR"] as const;
+const LEAK_LOCALES = [
+  "es",
+  "fr",
+  "it",
+  "pl",
+  "ko",
+  "nl",
+  "pt-BR",
+  "zh-CN",
+] as const;
 
 function flattenValues(
   obj: unknown,
@@ -75,6 +84,20 @@ function isMaskPlaceholder(words: string[]): boolean {
  * reason. Prune an entry only when the value genuinely diverges in a locale.
  */
 const LEGIT_IDENTICAL = new Set<string>([
+  // Telegram calls the field "Chat ID" in Chinese too.
+  "settings.chatId",
+  // A device's own name for its score, which the vendor does not translate
+  // ("WHOOP Recovery", "Polar Nightly Recharge"): the morning card names the
+  // value the way the device's own app does.
+  "daily.morningCard.source.recovery.WHOOP",
+  "measurements.typeRecoveryScoreWhoop",
+  "measurements.typeRecoveryScoreOura",
+  "measurements.typeRecoveryScorePolar",
+  "daily.morningCard.source.recovery.OURA",
+  "daily.morningCard.source.recovery.POLAR",
+  "daily.morningCard.source.sleepPerformance",
+  // "Apple Wallet" is Apple's product name in these languages.
+  "emergencyCard.appleWallet.title",
   // #1350 — "Google Calendar" is the product's own name in the Spanish and
   // Italian UI, and "Cycle (HealthLog)" is the French word for the same thing.
   "cycle.feed.fetcher.GOOGLE",
@@ -101,9 +124,14 @@ const LEGIT_IDENTICAL = new Set<string>([
   "insights.coach.metric.vo2_max",
   "insights.derived.composite.READINESS.component.hrv",
   "labs.catalog.hs-crp",
-  "measurements.typeHrvRmssd",
-  // The report's SDNN row, named the way the RMSSD row above is.
-  "reportSelection.leafHrvSdnn",
+  "measurements.shortTypeHrvRmssd",
+  "measurements.shortTypeHeartRateVariability",
+  // The VO₂ max page and its link card carry the metric's own name.
+  "insights.cardioFitness.title",
+  "insights.navCardioFitness",
+  "insights.vo2Max.cardioLinkTitle",
+  // The instrument's published name is not translated (Espie 2014).
+  "measurements.typeSciScore",
   "illness.vital.HRV_RMSSD",
   "settings.sections.sources.metrics.hrvRmssd",
   "measurements.typeVo2Max",
@@ -114,6 +142,12 @@ const LEGIT_IDENTICAL = new Set<string>([
   "settings.integrations.oura.scope.items.vo2max",
   // Brand / product / proper nouns.
   "settings.googleHealth",
+  // The Android app's own name.
+  "settings.healthConnectApp.name",
+  // 1.50 — the setup's source row and Admin › Setup row name a product and a
+  // protocol that keep their English names.
+  "setup.person.sources.names.google-health",
+  "setup.tasks.instance.sso",
   // Garmin's own names: the Body Battery score and the Personal API product,
   // which Garmin Connect shows under the same English name in every locale.
   "measurements.typeBodyBattery",
@@ -138,6 +172,7 @@ const LEGIT_IDENTICAL = new Set<string>([
   "settings.ai.providerChain.types.codex",
   "settings.ai.providerSelect.anthropic",
   "settings.sections.export.import.appleHealth.title",
+  "settings.sections.export.import.healthConnect.title",
   "settings.sections.sources.sourceLabels.APPLE_HEALTH",
   "settings.sections.sources.sourceLabels.GOOGLE_HEALTH",
   "settings.sections.sources.sourceLabels.HEALTH_CONNECT",

@@ -1,5 +1,5 @@
 /**
- * GLP-1 snapshot block builder for the Coach prompt (v1.4.25 W4d).
+ * GLP-1 snapshot block builder for the Coach prompt.
  *
  * Reads every active medication classified as GLP-1 receptor agonist
  * (Mounjaro, Ozempic, Wegovy, Zepbound, Trulicity, Saxenda, compounded
@@ -10,7 +10,7 @@
  * answering generically.
  *
  * Guardrail context: this block is read-only data — the Coach's system
- * prompt (GROUND RULE 9 from v1.4.25 W4d) explicitly forbids dose
+ * prompt (GROUND RULE 9 from v1.4.25) explicitly forbids dose
  * prescriptions. The drug name + current dose + titration history land
  * in the prompt so the Coach can say "Mounjaro 7.5 mg, week 3" instead
  * of "your medication" — never to make a dose recommendation.

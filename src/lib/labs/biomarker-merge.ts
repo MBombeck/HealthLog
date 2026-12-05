@@ -1,5 +1,5 @@
 /**
- * Merge markers into one (D1223): "Alk.P" and "Alkaline Phosphatase" become
+ * Merge markers into one: "Alk.P" and "Alkaline Phosphatase" become
  * one marker with one history.
  *
  * The plan and the write are one function, so a dry run answers exactly what

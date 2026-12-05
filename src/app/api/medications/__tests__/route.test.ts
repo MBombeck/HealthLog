@@ -30,7 +30,8 @@ vi.mock("@/lib/db", () => ({
     medicationSchedule: {
       deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
-    // #1784 — the account exclusion behind `offeredInjectionSites`.
+    // The low-stock preferences behind `lowStockTriggerDays` and the account
+    // exclusion behind `offeredInjectionSites` (#1784).
     user: {
       findUnique: vi
         .fn()

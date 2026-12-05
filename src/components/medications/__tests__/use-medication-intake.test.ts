@@ -45,6 +45,10 @@ const medication = { id: "med-1", name: "Mounjaro" };
 /** A fixed clock for the toast text; the app passes the reader's formatter. */
 const clock = (at: Date) => at.toISOString().slice(11, 16);
 
+/** A translator that keeps every parameter, for messages built of parts. */
+const named = (key: string, params?: Record<string, string | number>) =>
+  params ? `${key}${JSON.stringify(params)}` : key;
+
 beforeEach(() => {
   vi.restoreAllMocks();
   vi.mocked(toast.success).mockClear();
@@ -146,7 +150,11 @@ describe("runRecordIntake — shared C1 failure toast + C2 Undo", () => {
 
     // Firing the action calls undoIntake with the just-created event id.
     action?.onClick({} as never);
-    expect(undoIntake).toHaveBeenCalledWith("evt-99", undefined);
+    expect(undoIntake).toHaveBeenCalledWith(
+      "evt-99",
+      expect.objectContaining({ skipped: false, slotAt: null }),
+      undefined,
+    );
 
     // The post-success follow-up receives the event id + skipped flag.
     expect(onRecorded).toHaveBeenCalledWith("evt-99", false);
@@ -238,7 +246,7 @@ describe("runRecordIntake — shared C1 failure toast + C2 Undo", () => {
       formatTime: clock,
       medication,
       skipped: false,
-      slot: { at: morningSlot, earlyFrom: null, binding: "slot" },
+      slot: { at: morningSlot, binding: "slot" },
       t,
       queryClient: fakeQueryClient(),
       setIntakeLoading: vi.fn(),
@@ -251,6 +259,43 @@ describe("runRecordIntake — shared C1 failure toast + C2 Undo", () => {
       skipped: false,
       scheduledFor: "2026-06-05T05:00:00.000Z",
     });
+  });
+
+  it("names the dose an early take counted for in its toast, not on the button", async () => {
+    // The card reads a plain "Take" before the window opens; the context
+    // comes after the tap: "taken, 16:00, for the 19:00 dose".
+    const evening = "2026-06-05T19:00:00.000Z";
+    const created = {
+      id: "evt-pm",
+      takenAt: "2026-06-05T16:00:00.000Z",
+      scheduledFor: evening,
+    };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      headers: new Headers(),
+      json: vi.fn().mockResolvedValue({ data: created }),
+      text: vi.fn().mockResolvedValue(JSON.stringify({ data: created })),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await runRecordIntake({
+      formatTime: clock,
+      medication,
+      skipped: false,
+      slot: { at: new Date(evening), binding: "pinned" },
+      t: named,
+      queryClient: fakeQueryClient(),
+      setIntakeLoading: vi.fn(),
+      undoIntake: vi.fn(),
+    });
+
+    const body = JSON.parse(
+      (fetchMock.mock.calls[0][1] as RequestInit).body as string,
+    );
+    expect(body).toEqual({ skipped: false, forceSlotInstant: evening });
+    expect(vi.mocked(toast.success).mock.calls[0][0]).toBe(
+      'medications.intakeToastTakenFor{"name":"Mounjaro","time":"16:00","slot":"19:00"}',
+    );
   });
 
   it("targets the morning vs evening slot purely from the supplied scheduledFor, not the wall-clock", async () => {
@@ -269,7 +314,7 @@ describe("runRecordIntake — shared C1 failure toast + C2 Undo", () => {
       formatTime: clock,
       medication,
       skipped: false,
-      slot: { at: morningSlot, earlyFrom: null, binding: "slot" },
+      slot: { at: morningSlot, binding: "slot" },
       t,
       queryClient: fakeQueryClient(),
       setIntakeLoading: vi.fn(),
@@ -279,7 +324,7 @@ describe("runRecordIntake — shared C1 failure toast + C2 Undo", () => {
       formatTime: clock,
       medication,
       skipped: false,
-      slot: { at: eveningSlot, earlyFrom: null, binding: "slot" },
+      slot: { at: eveningSlot, binding: "slot" },
       t,
       queryClient: fakeQueryClient(),
       setIntakeLoading: vi.fn(),
@@ -513,7 +558,18 @@ describe("runUndoIntake — shared soft-delete", () => {
     vi.stubGlobal("fetch", fetchMock);
     const queryClient = fakeQueryClient();
 
-    await runUndoIntake({ medication, eventId: "evt-1", t, queryClient });
+    await runUndoIntake({
+      medication,
+      eventId: "evt-1",
+      dose: {
+        slotAt: "2026-11-20T09:00:00.000Z",
+        takenAt: "2026-11-20T08:00:00.000Z",
+        skipped: false,
+      },
+      formatTime: clock,
+      t: named,
+      queryClient,
+    });
 
     // Method + path are the contract; the shared fetch wrapper may attach
     // transport details (e.g. an abort signal) the undo path doesn't own.
@@ -521,7 +577,15 @@ describe("runUndoIntake — shared soft-delete", () => {
       "/api/medications/med-1/intake/evt-1",
       expect.objectContaining({ method: "DELETE" }),
     );
-    expect(toast.success).toHaveBeenCalledWith("medications.intakeUndone");
+    // The toast names the dose by its slot and its take time.
+    expect(toast.success).toHaveBeenCalledWith(
+      named("medications.dose.removed", {
+        dose: named("medications.dose.which.slotTaken", {
+          slot: "09:00",
+          taken: "08:00",
+        }),
+      }),
+    );
     expect(queryClient.invalidateQueries).toHaveBeenCalled();
   });
 
@@ -531,6 +595,8 @@ describe("runUndoIntake — shared soft-delete", () => {
     await runUndoIntake({
       medication,
       eventId: "evt-1",
+      dose: { slotAt: null, takenAt: null, skipped: false },
+      formatTime: clock,
       t,
       queryClient: fakeQueryClient(),
     });

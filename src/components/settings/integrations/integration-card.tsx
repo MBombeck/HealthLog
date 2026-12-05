@@ -18,6 +18,7 @@
  * Anatomy, top to bottom (design standards §1, §12, §13):
  *   header      `SettingsCardHeader`, the badge in its status slot
  *   sentence    `text-sm` foreground, then one muted meta line
+ *   setup       not connected: the forms and guides, folded behind "Set up"
  *   body        transient lines a controller adds (a sync result, a form)
  *   details     collapsed, always present on a connected card
  *   actions     `SettingsCardActions`, the last element: menu left, at most
@@ -25,31 +26,15 @@
  */
 
 import { useState, type ReactNode } from "react";
-import {
-  Check,
-  ChevronDown,
-  Copy,
-  ExternalLink,
-  Link2,
-  Loader2,
-  MoreHorizontal,
-  Play,
-  type LucideIcon,
-} from "lucide-react";
+import { ChevronDown, Link2, Play, type LucideIcon } from "lucide-react";
 
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { useIntegrationSheetSlots } from "@/components/settings/sheet-surface";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StatusChip } from "@/components/ui/status-chip";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type {
   ConnectionHealth,
@@ -58,65 +43,41 @@ import type {
 import { cn } from "@/lib/utils";
 
 import {
+  APP_VERSION,
+  DetailsPanel,
+  IntegrationMenu,
+  PrimaryButton,
+  type IntegrationMenuAction,
+  type IntegrationPrimaryHandlers,
+} from "./integration-card-parts";
+import { IntegrationSheetBody } from "./integration-sheet-body";
+import {
   diagnosticsText,
   formatHealthInstant,
-  healthBadgeLabel,
   healthSentence,
+  healthStatusTone,
   unavailableItemLabel,
 } from "./integration-health-copy";
 
-/** The app version the build stamped; empty in a dev build. */
-const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "";
-
 /**
- * The three calm states take the status token on a light wash. "Action
- * needed" is the solid destructive badge: red text on a red wash falls below
- * AA in both themes, and this is the one state that should stand out anyway.
+ * The status chip for a connection. `ok` and `limited` read "Active",
+ * `degraded` and `action_required` read "Error"; the sentence under the
+ * header says which and why (`healthSentence`).
  */
-const BADGE_TONE: Record<ConnectionHealthState, string> = {
-  ok: "border-success/30 bg-success/15 text-success",
-  limited: "border-info/30 bg-info/15 text-info",
-  degraded: "border-warning/30 bg-warning/15 text-warning",
-  action_required: "",
-};
-
-/** The status badge: a dot and one word. The word is the accessible name. */
 export function HealthBadge({ state }: { state: ConnectionHealthState }) {
-  const { t } = useTranslations();
   return (
-    <Badge
+    <StatusChip
       data-slot="integration-health-badge"
       data-state={state}
-      variant={state === "action_required" ? "destructive" : "outline"}
-      className={cn("gap-1.5", BADGE_TONE[state])}
-    >
-      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-      {healthBadgeLabel(state, t)}
-    </Badge>
+      tone={healthStatusTone(state)}
+    />
   );
 }
 
-export interface IntegrationMenuAction {
-  /** Stable id; becomes `data-action` and the `<provider>-menu-<id>` testid. */
-  id: string;
-  label: string;
-  icon: LucideIcon;
-  onSelect?: () => void;
-  /** Navigates instead of acting. External links open in a new tab. */
-  href?: string;
-  external?: boolean;
-  disabled?: boolean;
-  destructive?: boolean;
-  /** Ask first; the action runs from the dialog's confirm button. */
-  confirm?: { title: string; body: string; confirmLabel: string };
-}
-
-export interface IntegrationPrimaryHandlers {
-  onReconnect?: () => void;
-  onResume?: () => void;
-  pending?: boolean;
-  disabled?: boolean;
-}
+export type {
+  IntegrationMenuAction,
+  IntegrationPrimaryHandlers,
+} from "./integration-card-parts";
 
 export interface IntegrationCardProps {
   /** Connection key; drives `data-integration` and the testids. */
@@ -153,31 +114,35 @@ export interface IntegrationCardProps {
   testId?: string;
 }
 
-export function IntegrationCard({
-  provider,
-  providerName,
-  icon,
-  title,
-  titleAccessory,
-  description,
-  loading = false,
-  connected,
-  health,
-  historyLoading,
-  appleHealth,
-  primary,
-  menu = [],
-  details,
-  diagnosticsExtra,
-  children,
-  setup,
-  connectAction,
-  testId,
-}: IntegrationCardProps) {
+export function IntegrationCard(props: IntegrationCardProps) {
+  const {
+    provider,
+    providerName,
+    icon,
+    title,
+    titleAccessory,
+    description,
+    loading = false,
+    connected,
+    health,
+    historyLoading,
+    appleHealth,
+    primary,
+    menu = [],
+    details,
+    diagnosticsExtra,
+    children,
+    setup,
+    connectAction,
+    testId,
+  } = props;
   const { t, locale } = useTranslations();
   const fmt = useFormatters();
   const [detailsOpen, setDetailsOpen] = useState(false);
   const detailsId = `${provider}-integration-details`;
+  // Inside an integration sheet the sheet is the frame (`sheet-surface.ts`).
+  const sheetSlots = useIntegrationSheetSlots();
+  if (sheetSlots) return <IntegrationSheetBody slots={sheetSlots} {...props} />;
 
   const cardState = loading
     ? "loading"
@@ -192,7 +157,9 @@ export function IntegrationCard({
       titleAccessory={titleAccessory}
       description={!loading && !connected ? description : undefined}
       status={
-        connected && !loading && health ? (
+        loading ? null : !connected ? (
+          <StatusChip tone="off" data-state="not_connected" />
+        ) : health ? (
           <HealthBadge state={health.state} />
         ) : null
       }
@@ -225,10 +192,7 @@ export function IntegrationCard({
   if (!connected) {
     return shell(
       <>
-        <p className="text-sm" data-slot="integration-sentence">
-          {t("settings.integrationCard.notConnected")}
-        </p>
-        {setup}
+        <IntegrationSetupFold>{setup}</IntegrationSetupFold>
         {children}
         {connectAction ? (
           <SettingsCardActions data-slot="integration-actions">
@@ -362,246 +326,22 @@ export function IntegrationCard({
   );
 }
 
-function PrimaryButton({
-  action,
-  icon: Icon,
-  label,
-  onClick,
-  pending,
-  disabled,
-  provider,
-}: {
-  action: "reconnect" | "resume";
-  icon: LucideIcon;
-  label: string;
-  onClick: () => void;
-  pending?: boolean;
-  disabled?: boolean;
-  provider: string;
-}) {
-  return (
-    <Button
-      type="button"
-      size="sm"
-      className="min-h-11 sm:min-h-9"
-      onClick={onClick}
-      disabled={disabled || pending}
-      aria-busy={pending || undefined}
-      data-slot="integration-primary-action"
-      data-action={action}
-      data-testid={`${provider}-${action}-button`}
-    >
-      {pending ? (
-        <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
-      ) : (
-        <Icon className="size-3.5" aria-hidden="true" />
-      )}
-      {label}
-    </Button>
-  );
-}
-
 /**
- * The rare actions. A destructive or heavy entry asks first through the same
- * confirmation the card used before; the dialog is controlled here because a
- * menu item closes its menu, and with it any dialog nested inside.
+ * The forms, guides and help a connection needs before it connects, folded
+ * under "Set up": a page of eleven cards read as eleven sets of instructions
+ * while they stood open. Renders nothing when the card brings none.
  */
-function IntegrationMenu({
-  provider,
-  providerName,
-  items,
-}: {
-  provider: string;
-  providerName: string;
-  items: IntegrationMenuAction[];
-}) {
+function IntegrationSetupFold({ children }: { children?: ReactNode }) {
   const { t } = useTranslations();
-  const [confirming, setConfirming] = useState<IntegrationMenuAction | null>(
-    null,
-  );
-
+  if (!children) return null;
   return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="min-h-11 min-w-11 sm:size-9 sm:min-h-9 sm:min-w-9"
-            aria-label={t("settings.integrationCard.menuLabel", {
-              provider: providerName,
-            })}
-            data-slot="integration-menu-trigger"
-            data-testid={`${provider}-menu`}
-          >
-            <MoreHorizontal className="size-4" aria-hidden="true" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="start"
-          className="w-64 max-w-[calc(100vw-2rem)]"
-          data-slot="integration-menu"
-        >
-          {items.map((item) => {
-            const Icon = item.icon;
-            const common = {
-              "data-slot": "integration-menu-item",
-              "data-action": item.id,
-              "data-testid": `${provider}-menu-${item.id}`,
-              disabled: item.disabled,
-              variant: item.destructive
-                ? ("destructive" as const)
-                : ("default" as const),
-            };
-            if (item.href) {
-              return (
-                <DropdownMenuItem key={item.id} asChild {...common}>
-                  <a
-                    href={item.href}
-                    {...(item.external
-                      ? { target: "_blank", rel: "noopener noreferrer" }
-                      : {})}
-                  >
-                    <Icon aria-hidden="true" />
-                    {item.label}
-                    {item.external ? (
-                      <ExternalLink
-                        aria-hidden="true"
-                        className="ml-auto size-3"
-                      />
-                    ) : null}
-                  </a>
-                </DropdownMenuItem>
-              );
-            }
-            return (
-              <DropdownMenuItem
-                key={item.id}
-                {...common}
-                onSelect={() => {
-                  if (item.confirm) setConfirming(item);
-                  else item.onSelect?.();
-                }}
-              >
-                <Icon aria-hidden="true" />
-                {item.label}
-              </DropdownMenuItem>
-            );
-          })}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {confirming?.confirm ? (
-        <ConfirmDialog
-          open
-          onOpenChange={(open) => {
-            if (!open) setConfirming(null);
-          }}
-          title={confirming.confirm.title}
-          body={confirming.confirm.body}
-          confirmLabel={confirming.confirm.confirmLabel}
-          destructive={confirming.destructive}
-          slot={`${provider}-${confirming.id}`}
-          onConfirm={() => {
-            const run = confirming.onSelect;
-            setConfirming(null);
-            run?.();
-          }}
-        />
-      ) : null}
-    </>
-  );
-}
-
-/**
- * "Details for a bug report": collapsed by default and present in every state,
- * so a report always looks the same. Its toggle sits at the start of the
- * action row and the panel opens above that row, which stays the last thing in
- * the card. The monospace block is exactly the text the copy button places on
- * the clipboard. The panel is always in the markup and `hidden` while closed,
- * so what a report would contain is inspectable without opening it.
- */
-function DetailsPanel({
-  id,
-  open,
-  text,
-  unavailable,
-  children,
-}: {
-  id: string;
-  open: boolean;
-  text: string;
-  unavailable: string[];
-  children?: ReactNode;
-}) {
-  const { t } = useTranslations();
-  const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
-
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopy("copied");
-      window.setTimeout(() => setCopy("idle"), 2000);
-    } catch {
-      setCopy("failed");
-    }
-  }
-
-  return (
-    <div
-      id={id}
-      hidden={!open}
-      className="space-y-3"
-      data-slot="integration-details"
-      data-state={open ? "open" : "closed"}
+    <Disclosure
+      framed
+      data-fold
+      data-slot="integration-setup"
+      summary={t("settings.integrationCard.setUp")}
     >
-      {unavailable.length > 0 ? (
-        <p className="text-sm" data-slot="integration-unavailable-list">
-          {t("settings.integrationCard.details.unavailableList", {
-            list: unavailable.join(", "),
-          })}
-        </p>
-      ) : null}
       {children}
-      <pre
-        className="bg-muted/40 text-foreground overflow-x-auto rounded-lg border p-3 font-mono text-xs leading-relaxed whitespace-pre"
-        data-slot="integration-diagnostics"
-      >
-        {text}
-      </pre>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="min-h-11 sm:min-h-9"
-          onClick={handleCopy}
-          data-slot="integration-diagnostics-copy"
-        >
-          {copy === "copied" ? (
-            <Check className="size-3.5" aria-hidden="true" />
-          ) : (
-            <Copy className="size-3.5" aria-hidden="true" />
-          )}
-          {t("common.copy")}
-        </Button>
-        <span
-          role="status"
-          aria-live="polite"
-          data-slot="integration-diagnostics-copy-status"
-          data-state={copy}
-          className={cn(
-            "text-xs",
-            copy === "failed" ? "text-destructive" : "text-success",
-          )}
-        >
-          {copy === "copied"
-            ? t("common.copied")
-            : copy === "failed"
-              ? t("settings.integrationCard.details.copyFailed")
-              : ""}
-        </span>
-      </div>
-    </div>
+    </Disclosure>
   );
 }

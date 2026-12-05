@@ -9,11 +9,13 @@
       "variables": [
         {
           "name": "DATABASE_URL",
+          "secret": true,
           "purpose": "Postgres connection string. App boot fails if missing.",
           "example": "postgresql://healthlog:<pw>@db:5432/healthlog?schema=public"
         },
         {
           "name": "POSTGRES_PASSWORD",
+          "secret": true,
           "purpose": "Database password for the bundled `db` service in docker-compose.yml.",
           "example": "<openssl rand -hex 32>"
         },
@@ -27,10 +29,12 @@
         },
         {
           "name": "ENCRYPTION_KEY",
+          "secret": true,
           "purpose": "AES-256-GCM key for at-rest encryption of provider tokens. 64 hex chars (32 bytes). Required unless ENCRYPTION_KEYS is set."
         },
         {
           "name": "API_TOKEN_HMAC_KEY",
+          "secret": true,
           "purpose": "HMAC-SHA256 key for hashing external Bearer tokens AND web session cookies. 64 hex chars. Rotating it signs every browser session out on top of invalidating every issued token."
         }
       ]
@@ -42,6 +46,7 @@
       "variables": [
         {
           "name": "WITHINGS_WEBHOOK_SECRET",
+          "secret": true,
           "purpose": "Random secret carried as a path segment in the Withings webhook callback URL. Generate with `openssl rand -hex 32`."
         }
       ]
@@ -58,6 +63,7 @@
         },
         {
           "name": "POLAR_CLIENT_SECRET",
+          "secret": true,
           "purpose": "Polar AccessLink OAuth client secret."
         }
       ]
@@ -74,6 +80,7 @@
         },
         {
           "name": "OURA_CLIENT_SECRET",
+          "secret": true,
           "purpose": "Oura Cloud OAuth client secret."
         }
       ]
@@ -94,6 +101,7 @@
         },
         {
           "name": "OIDC_CLIENT_SECRET",
+          "secret": true,
           "purpose": "OIDC confidential client secret."
         }
       ]
@@ -167,6 +175,7 @@
         },
         {
           "name": "MAXMIND_LICENSE_KEY",
+          "secret": true,
           "purpose": "MaxMind licence key for the runtime GeoLite2 fetch (issue #659). Set it and the worker downloads both databases into GEOLITE2_DIR on boot and monthly, no rebuild or manual mount. Free at maxmind.com/en/geolite2/signup."
         }
       ]
@@ -265,6 +274,7 @@
       "variables": [
         {
           "name": "DEPLOY_WEBHOOK_SECRET",
+          "secret": true,
           "purpose": "Shared secret of POST /api/internal/deploy-webhook. 64 hex chars. A request authenticates by sending it in the X-Deploy-Webhook-Secret header (Coolify's stock sender; no replay protection), or by signing: X-Deploy-Webhook-Signature: sha256=<HMAC-SHA256 under this secret of the X-Deploy-Webhook-Timestamp value, a dot and the raw body>, the timestamp within 5 minutes."
         },
         {
@@ -380,6 +390,48 @@
       ]
     },
     {
+      "name": "Apple Wallet, own Pass Type ID",
+      "description": "Signs the emergency card's Apple Wallet pass on this server with the operator's own Pass Type ID (docs/self-hosting/apple-wallet.md). The four core variables together; a partial or inconsistent set turns Wallet off and never falls back to the project's signing service. Optional; unset, the pass is signed by the HealthLog signing service over the push relay.",
+      "required": false,
+      "allOrNone": true,
+      "variables": [
+        {
+          "name": "WALLET_APPLE_PASS_TYPE_ID",
+          "purpose": "The Pass Type ID, the certificate's UID.",
+          "example": "pass.org.example.emergency"
+        },
+        {
+          "name": "WALLET_APPLE_TEAM_ID",
+          "purpose": "The 10-character Apple team id, the certificate's OU."
+        },
+        {
+          "name": "WALLET_APPLE_CERT_B64",
+          "purpose": "The Pass Type ID certificate, PEM or DER, base64-encoded."
+        },
+        {
+          "name": "WALLET_APPLE_KEY_B64",
+          "secret": true,
+          "purpose": "The certificate's RSA private key, PEM (PKCS#8 or PKCS#1, optionally encrypted), base64-encoded."
+        }
+      ]
+    },
+    {
+      "name": "Apple Wallet, own Pass Type ID, extras",
+      "description": "Optional companions of the group above, read only when it is set.",
+      "required": false,
+      "variables": [
+        {
+          "name": "WALLET_APPLE_KEY_PASSPHRASE",
+          "secret": true,
+          "purpose": "The passphrase of an encrypted WALLET_APPLE_KEY_B64."
+        },
+        {
+          "name": "WALLET_APPLE_WWDR_B64",
+          "purpose": "The intermediate that issued the certificate, base64. Default: Apple WWDR G4, embedded."
+        }
+      ]
+    },
+    {
       "name": "Document picker",
       "description": "Operator grant for the document picker, which lets a person search their own Paperless-ngx or Papra instance and import picked documents. Unset, the picker is off. Optional.",
       "required": false,
@@ -406,14 +458,17 @@
         },
         {
           "name": "BACKUP_S3_ACCESS_KEY",
+          "secret": true,
           "purpose": "S3 access key."
         },
         {
           "name": "BACKUP_S3_SECRET_KEY",
+          "secret": true,
           "purpose": "S3 secret key."
         },
         {
           "name": "BACKUP_ENCRYPTION_KEY",
+          "secret": true,
           "purpose": "Separate AES key for the backup body \u2014 MUST NOT match ENCRYPTION_KEY."
         }
       ]
@@ -471,6 +526,31 @@
           "example": "false"
         },
         {
+          "name": "IMPORT_RATE_LIMIT_PER_HOUR",
+          "purpose": "Per-account hourly ceiling for the buffered imports (JSON, CSV, labs and medications CSV, dose history; one shared bucket). Default 5, a whole number from 1 to 1000; anything else falls back to 5 with a warning in the log."
+        },
+        {
+          "name": "SESSION_IDLE_TIMEOUT_DAYS",
+          "purpose": "Days a browser session lasts without use (30 by default, 1 to 90). Each use slides it, never past SESSION_MAX_LIFETIME_DAYS.",
+          "example": "30"
+        },
+        {
+          "name": "SESSION_MAX_LIFETIME_DAYS",
+          "purpose": "Days a browser session lasts after its sign-in however often it is used (90 by default, 1 to 365). The person signs in again after it.",
+          "example": "90"
+        },
+        {
+          "name": "REFRESH_TOKEN_MAX_LIFETIME_DAYS",
+          "purpose": "Days the iOS app's refresh tokens and an MCP connection last after the sign-in or consent, however often they rotate (180 by default, 1 to 730). Published: the MCP consent screen states it.",
+          "example": "180"
+        },
+        {
+          "name": "SETUP_TOKEN",
+          "secret": true,
+          "purpose": "The token that creates the first account (the admin) on an instance without one, at least 32 characters. Unset, every start prints one derived from API_TOKEN_HMAC_KEY to the log while no account exists. Opens nothing once an account exists.",
+          "example": "<openssl rand -hex 32>"
+        },
+        {
           "name": "HEALTHLOG_PLATFORM",
           "purpose": "Where this server's environment is configured (compose, truenas, coolify, unraid, portainer). Shown back to the admin: the \"Back up your encryption key\" step opens on that platform's instructions. Unset means compose.",
           "example": "compose"
@@ -497,6 +577,7 @@
         },
         {
           "name": "BACKUP_ENCRYPTION_PREVIOUS_KEYS",
+          "secret": true,
           "purpose": "Comma-separated off-host backup keys that are no longer written with but may still be needed to read older objects. Set during a rotation of BACKUP_ENCRYPTION_KEY until the bucket's lifecycle rule has retired every object written under the old key.",
           "example": ""
         },

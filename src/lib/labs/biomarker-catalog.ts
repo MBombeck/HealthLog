@@ -277,6 +277,140 @@ export const BIOMARKER_CATALOG: readonly BiomarkerSeed[] = [
     lowerBound: 150,
     upperBound: 400,
   },
+  // Eye test (#1786). Acuity as a decimal (1.0 is 6/6 or 20/20), which is a
+  // number without a unit; a Snellen fraction is not one value and is typed
+  // as its decimal. Sphere and cylinder are the refraction in dioptres and
+  // carry a sign, so they have no window: no value of either is out of range.
+  {
+    slug: "visual-acuity-right",
+    panel: "vision",
+    unit: "1",
+    lowerBound: null,
+    upperBound: null,
+  },
+  {
+    slug: "visual-acuity-left",
+    panel: "vision",
+    unit: "1",
+    lowerBound: null,
+    upperBound: null,
+  },
+  {
+    slug: "sphere-right",
+    panel: "vision",
+    unit: "dpt",
+    lowerBound: null,
+    upperBound: null,
+  },
+  {
+    slug: "sphere-left",
+    panel: "vision",
+    unit: "dpt",
+    lowerBound: null,
+    upperBound: null,
+  },
+  {
+    slug: "cylinder-right",
+    panel: "vision",
+    unit: "dpt",
+    lowerBound: null,
+    upperBound: null,
+  },
+  {
+    slug: "cylinder-left",
+    panel: "vision",
+    unit: "dpt",
+    lowerBound: null,
+    upperBound: null,
+  },
+  // Hearing test (#1786): the pure-tone threshold at each audiogram octave,
+  // per ear, in dB HL. Lower is better. The suggested upper bound is the WHO
+  // line for normal hearing (below 20 dB, World Report on Hearing 2021); it
+  // is an editable default like every other window here.
+  {
+    slug: "hearing-250-right",
+    panel: "hearing",
+    unit: "dB HL",
+    lowerBound: null,
+    upperBound: 20,
+  },
+  {
+    slug: "hearing-250-left",
+    panel: "hearing",
+    unit: "dB HL",
+    lowerBound: null,
+    upperBound: 20,
+  },
+  {
+    slug: "hearing-500-right",
+    panel: "hearing",
+    unit: "dB HL",
+    lowerBound: null,
+    upperBound: 20,
+  },
+  {
+    slug: "hearing-500-left",
+    panel: "hearing",
+    unit: "dB HL",
+    lowerBound: null,
+    upperBound: 20,
+  },
+  {
+    slug: "hearing-1000-right",
+    panel: "hearing",
+    unit: "dB HL",
+    lowerBound: null,
+    upperBound: 20,
+  },
+  {
+    slug: "hearing-1000-left",
+    panel: "hearing",
+    unit: "dB HL",
+    lowerBound: null,
+    upperBound: 20,
+  },
+  {
+    slug: "hearing-2000-right",
+    panel: "hearing",
+    unit: "dB HL",
+    lowerBound: null,
+    upperBound: 20,
+  },
+  {
+    slug: "hearing-2000-left",
+    panel: "hearing",
+    unit: "dB HL",
+    lowerBound: null,
+    upperBound: 20,
+  },
+  {
+    slug: "hearing-4000-right",
+    panel: "hearing",
+    unit: "dB HL",
+    lowerBound: null,
+    upperBound: 20,
+  },
+  {
+    slug: "hearing-4000-left",
+    panel: "hearing",
+    unit: "dB HL",
+    lowerBound: null,
+    upperBound: 20,
+  },
+  {
+    slug: "hearing-8000-right",
+    panel: "hearing",
+    unit: "dB HL",
+    lowerBound: null,
+    upperBound: 20,
+  },
+  {
+    slug: "hearing-8000-left",
+    panel: "hearing",
+    unit: "dB HL",
+    lowerBound: null,
+    upperBound: 20,
+  },
 ] as const;
 
 /** The set of panel keys present in the catalog, in display order. */
@@ -291,9 +425,26 @@ export const BIOMARKER_PANELS = [
   "liver",
   "electrolytes",
   "bloodCount",
+  "vision",
+  "hearing",
 ] as const;
 
 export type BiomarkerPanelKey = (typeof BIOMARKER_PANELS)[number];
+
+/**
+ * Panels whose seeds have no `labs.catalog.desc.<slug>` explainer: a marker
+ * made from one shows its own note or the general text on its page.
+ */
+const UNDESCRIBED_PANELS: ReadonlySet<string> = new Set(["vision", "hearing"]);
+
+/** Whether `labs.catalog.desc.<slug>` exists for this seed. */
+export function seedHasDescription(seed: BiomarkerSeed): boolean {
+  return !UNDESCRIBED_PANELS.has(seed.panel);
+}
+
+/** The seeds a marker's page can explain by `labs.catalog.desc.<slug>`. */
+export const DESCRIBED_SEEDS: readonly BiomarkerSeed[] =
+  BIOMARKER_CATALOG.filter(seedHasDescription);
 
 /**
  * The panel an analyte with no seed belongs to, for grouping the labs list.
@@ -788,11 +939,14 @@ export const LAB_NAME_ALIASES: readonly AnalyteAliases[] = [
   },
   {
     key: "hemoglobin",
-    names: ["hb", "hgb", "hemogl", "hemoglobine", "혈색소"],
+    // "haemoglobin": the British spelling a report may still print, now that
+    // the English catalog name is spelled the American way.
+    names: ["hb", "hgb", "hemogl", "hemoglobine", "haemoglobin", "혈색소"],
   },
   {
     key: "hematocrit",
     names: [
+      "haematocrit",
       "hct",
       "pcv",
       "crit",

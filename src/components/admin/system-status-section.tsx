@@ -14,7 +14,6 @@ import {
   Loader2,
   Map,
   MemoryStick,
-  Server,
   Users,
 } from "lucide-react";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
@@ -74,7 +73,6 @@ export function FailingJobsCard({
         <SettingsCardHeader
           icon={AlertTriangle}
           title={t("admin.failingJobs.title")}
-          description={t("admin.failingJobs.description")}
         />
         <p className="text-muted-foreground text-sm">
           {t("admin.failingJobs.unavailable")}
@@ -88,12 +86,10 @@ export function FailingJobsCard({
       <SettingsCardHeader
         icon={AlertTriangle}
         title={t("admin.failingJobs.title")}
-        description={t("admin.failingJobs.description")}
       />
       {failingJobs.queues.length === 0 ? (
         <EmptyState
           variant="plain"
-          size="compact"
           title={t("admin.failingJobs.none", {
             hours: failingJobs.windowHours,
           })}
@@ -135,14 +131,11 @@ export function SystemStatusSection() {
   const { data: status, isError, error, refetch } = useSystemStatus();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <HostMetricsChart />
+      {/* The page title names this card; a header of its own said
+          "System status" a second time under it. */}
       <SettingsCard>
-        <SettingsCardHeader
-          icon={Server}
-          title={t("admin.systemStatus")}
-          description={t("admin.systemStatusDescription")}
-        />
         {status ? (
           <div
             // `system-status-grid` names the answered snapshot. The two
@@ -270,7 +263,7 @@ export function SystemStatusSection() {
           // P19: surface load failures inline instead of leaving the
           // section spinning forever. The hook throws on non-OK
           // responses, so isError is true on 500s, network errors, etc.
-          // v1.4.16 Wave-C MED — pair the alert with a Retry button so a
+          // v1.4.16 — pair the alert with a Retry button so a
           // transient 500 (rolling deploy, DB blip) doesn't require a
           // full page reload to recover.
           <QueryErrorRow

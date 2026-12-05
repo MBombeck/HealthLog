@@ -41,6 +41,8 @@ const INSTRUMENT: Record<
     low: number;
     high: number;
     source: string;
+    /** The instrument as it is printed ("WHO-5"). */
+    name: string;
     label: string;
     itemStep: number;
   }
@@ -50,6 +52,7 @@ const INSTRUMENT: Record<
     low: 0,
     high: 4,
     source: "Kroenke 2001",
+    name: "PHQ-9",
     label: "PHQ-9 0–4",
     itemStep: 1,
   },
@@ -58,6 +61,7 @@ const INSTRUMENT: Record<
     low: 0,
     high: 4,
     source: "Spitzer 2006",
+    name: "GAD-7",
     label: "GAD-7 0–4",
     itemStep: 1,
   },
@@ -66,6 +70,7 @@ const INSTRUMENT: Record<
     low: 52,
     high: 100,
     source: "WHO 1998",
+    name: "WHO-5",
     label: "WHO-5 52–100",
     // WHO-5 percentage totals move in four-point increments (raw 0–25 × 4).
     itemStep: 4,
@@ -137,7 +142,8 @@ export function computeWellbeingPillar(
       observed: {
         value: latest.totalScore,
         unit: "score",
-        label: `${latest.instrument} ${latest.totalScore}/${spec.max}`,
+        // The instrument by its printed name ("WHO-5"), never the enum.
+        label: `${spec.name} ${latest.totalScore}/${spec.max}`,
         asOf: latest.at.toISOString(),
         sources: ["COMPUTED"],
       },

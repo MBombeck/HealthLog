@@ -29,10 +29,12 @@
           "ecg_new_recording",
           "tension_window",
           "same_time_baseline",
-          "upcoming_visit"
+          "upcoming_visit",
+          "feature_offer"
         ],
         "hero": "score",
         "todayCardVisible": true,
+        "tilesExpanded": false,
         "widgets": [
           {
             "id": "weight",
@@ -55,49 +57,49 @@
           {
             "id": "hrv",
             "visible": false,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 3
           },
           {
             "id": "oxygenSaturation",
             "visible": false,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 4
           },
           {
             "id": "respiratoryRate",
             "visible": false,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 5
           },
           {
             "id": "wristTemperature",
             "visible": false,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 6
           },
           {
             "id": "bodyFat",
             "visible": true,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 7
           },
           {
             "id": "muscleMass",
             "visible": false,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 8
           },
           {
             "id": "totalBodyWater",
             "visible": false,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 9
           },
           {
             "id": "boneMass",
             "visible": false,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 10
           },
           {
@@ -109,13 +111,13 @@
           {
             "id": "bpInTarget",
             "visible": true,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 12
           },
           {
             "id": "medications",
             "visible": true,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 13
           },
           {
@@ -133,7 +135,7 @@
           {
             "id": "glucose",
             "visible": false,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 16
           },
           {
@@ -145,13 +147,13 @@
           {
             "id": "vo2Max",
             "visible": false,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 18
           },
           {
             "id": "recentWorkouts",
             "visible": true,
-            "tileVisible": true,
+            "tileVisible": false,
             "order": 19
           },
           {
@@ -734,20 +736,20 @@
             "count": 139,
             "latest": 355,
             "min": 305,
-            "max": 430,
-            "mean": 346.34,
+            "max": 415,
+            "mean": 346.09,
             "median": 343,
-            "avg7": 386.43,
-            "avg30": 387.86,
+            "avg7": 381.43,
+            "avg30": 386.19,
             "slope7": {
-              "slope": -0.1,
+              "slope": -1.964,
               "direction": "down",
-              "confidence": 0
+              "confidence": 0.06
             },
             "slope30": {
-              "slope": -0.03,
+              "slope": -0.416,
               "direction": "down",
-              "confidence": 0
+              "confidence": 0.02
             },
             "avg30LastMonth": null,
             "avg30LastYear": null
@@ -2271,6 +2273,20 @@
             "slope30": null,
             "avg30LastMonth": null,
             "avg30LastYear": null
+          },
+          "SLEEP_DEBT": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
           }
         },
         "lastSeenByType": {
@@ -2418,7 +2434,8 @@
           "RUNNING_POWER": null,
           "RUNNING_GROUND_CONTACT_TIME": null,
           "RUNNING_VERTICAL_OSCILLATION": null,
-          "RUNNING_STRIDE_LENGTH": null
+          "RUNNING_STRIDE_LENGTH": null,
+          "SLEEP_DEBT": null
         },
         "mood": {
           "summary": {
@@ -2672,6 +2689,14 @@
             }
           ]
         },
+        "defaultTiles": [
+          "bp",
+          "pulse",
+          "sleep",
+          "steps",
+          "weight",
+          "mood"
+        ],
         "sleepSourceDiscrepancy": null,
         "weightTrend": {
           "direction": "up-bad",
@@ -3238,6 +3263,11 @@
             "targetPosition": null,
             "basis": "metric_default"
           },
+          "SLEEP_DEBT": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
           "MOOD": {
             "direction": "up-good",
             "targetPosition": null,
@@ -3247,6 +3277,60 @@
             "direction": "up-good",
             "targetPosition": null,
             "basis": "metric_default"
+          }
+        },
+        "attention": {
+          "weight": "range",
+          "bp": "today",
+          "pulse": "range",
+          "hrv": "change",
+          "oxygenSaturation": "today",
+          "bodyFat": "today",
+          "sleep": "today",
+          "steps": "change",
+          "glucose": "today"
+        },
+        "order": [
+          "weight",
+          "pulse",
+          "steps",
+          "bp",
+          "sleep",
+          "mood"
+        ],
+        "comparison": {
+          "weight": {
+            "avg7": {
+              "band": "fair",
+              "side": "above"
+            },
+            "avg30": {
+              "band": "fair",
+              "side": "above"
+            },
+            "line": "Above target range"
+          },
+          "bp": {
+            "avg7": {
+              "band": "fair",
+              "side": "above"
+            },
+            "avg30": {
+              "band": "low",
+              "side": "above"
+            },
+            "line": null
+          },
+          "pulse": {
+            "avg7": {
+              "band": "fair",
+              "side": "below"
+            },
+            "avg30": {
+              "band": "fair",
+              "side": "below"
+            },
+            "line": "Below target range"
           }
         }
       },
@@ -3401,6 +3485,7 @@
       "healthScore": {
         "score": 86,
         "band": "green",
+        "numberBand": "green",
         "delta": null,
         "confidence": {
           "score": 71,
@@ -3419,14 +3504,81 @@
           "tier": "full",
           "physiological": true
         },
-        "deltaReason": "first_eligibility_window",
+        "deltaReason": "no_previous_window",
         "scoreVersion": 4,
         "bandSetter": null,
+        "bandSetterBand": null,
+        "bandSetterLine": null,
         "restMode": {
           "active": true,
           "since": "anchor-3d+12:00:00",
           "episodeCount": 1
         },
+        "pillars": [
+          {
+            "id": "BLOOD_PRESSURE",
+            "label": "Blood pressure",
+            "value": 73,
+            "band": "green",
+            "reason": null,
+            "reasonCode": null,
+            "weight": 0.25
+          },
+          {
+            "id": "GLYCAEMIA",
+            "label": "Glycemia",
+            "value": 100,
+            "band": "green",
+            "reason": null,
+            "reasonCode": null,
+            "weight": 0.25
+          },
+          {
+            "id": "ACTIVITY",
+            "label": "Activity",
+            "value": 78,
+            "band": "green",
+            "reason": null,
+            "reasonCode": null,
+            "weight": 0.25
+          },
+          {
+            "id": "SLEEP",
+            "label": "Sleep",
+            "value": 92,
+            "band": "green",
+            "reason": null,
+            "reasonCode": null,
+            "weight": 0.25
+          },
+          {
+            "id": "ADIPOSITY",
+            "label": "Adiposity",
+            "value": null,
+            "band": null,
+            "reason": "Not tracked",
+            "reasonCode": "not_tracked",
+            "weight": null
+          },
+          {
+            "id": "WELLBEING",
+            "label": "Wellbeing",
+            "value": null,
+            "band": null,
+            "reason": "Not tracked",
+            "reasonCode": "not_tracked",
+            "weight": null
+          },
+          {
+            "id": "LIPIDS",
+            "label": "Lipids",
+            "value": null,
+            "band": null,
+            "reason": "Not tracked",
+            "reasonCode": "not_tracked",
+            "weight": null
+          }
+        ],
         "tension": {
           "band": "green",
           "positive": [
@@ -3438,7 +3590,8 @@
             "mood"
           ]
         },
-        "returnToBand": null
+        "returnToBand": null,
+        "shortLabel": "Health"
       },
       "scoreRings": [
         {
@@ -3448,7 +3601,8 @@
           "doses": {
             "taken": 0,
             "scheduled": 2
-          }
+          },
+          "shortLabel": null
         }
       ],
       "briefing": null,

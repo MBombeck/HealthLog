@@ -81,7 +81,7 @@ describe("MEASURE_TYPE_MAP", () => {
     expect(MEASURE_TYPE_MAP[123]).toEqual({ type: "VO2_MAX" });
   });
 
-  // ── v1.4.25 W5d Withings full coverage ──
+  // ── v1.4.25 Withings full coverage ──
   it("maps Withings meastype 5 (fat free mass) → FAT_FREE_MASS", () => {
     expect(MEASURE_TYPE_MAP[5]).toEqual({ type: "FAT_FREE_MASS" });
   });
@@ -299,7 +299,7 @@ describe("fetchMeasurements — temperature (meastype 12)", () => {
   });
 });
 
-// ── v1.4.25 W5d Withings full coverage ──
+// ── v1.4.25 Withings full coverage ──
 describe("fetchMeasurements — body composition expansion", () => {
   it("decodes a Body+ fat-free mass reading into FAT_FREE_MASS kg", async () => {
     // 65.4 kg of lean body mass. value=65400, unit=-3.
@@ -381,7 +381,7 @@ describe("fetchMeasurements — pulse-wave velocity + vascular age", () => {
   });
 });
 
-// ── v1.4.42 W6 — off-response classifier wire-through ──
+// ── v1.4.42 — off-response classifier wire-through ──
 //
 // Each client entrypoint must throw `WithingsApiError` carrying the
 // classification verdict, NOT a plain `new Error("Withings ... error:

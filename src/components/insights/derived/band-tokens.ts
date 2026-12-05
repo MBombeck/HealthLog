@@ -20,39 +20,23 @@
  * whole v1.10 score language extends.
  */
 
+import {
+  SCORE_BAND_DIRECTION,
+  scoreBand,
+  type HealthLogScoreKind,
+} from "@/lib/analytics/score/shared";
+
 export type ScoreBand = "green" | "yellow" | "red";
 
-/** Tailwind text-colour class per band (the headline number colour). */
-export const BAND_NUMBER_CLASS: Record<ScoreBand, string> = {
-  green: "text-success",
-  yellow: "text-warning",
-  red: "text-destructive",
-};
-
-/** Tailwind background class per band (progress/fill bars). */
-export const BAND_PROGRESS_CLASS: Record<ScoreBand, string> = {
-  green: "bg-success",
-  yellow: "bg-warning",
-  red: "bg-destructive",
-};
-
-/** Tailwind border-colour class per band (card / chip outlines). */
-export const BAND_BORDER_CLASS: Record<ScoreBand, string> = {
-  green: "border-success/40",
-  yellow: "border-warning/40",
-  red: "border-destructive/40",
-};
-
 /**
- * Map a 0..100 score to its band. Mirrors the thresholds the existing
- * health-score blend uses (≥ 70 green, ≥ 40 yellow, else red) so a
- * derived score and the composite health score never disagree on colour
- * for the same number.
+ * Map a higher-is-better 0..100 score to its band, for a ring or row the
+ * server sent no band for. It IS the server's rule (`scoreBand`, green from
+ * 70, yellow from 50), so a pillar row and the score the server computed
+ * never disagree on colour for the same number. A lower-is-better score
+ * (stress, strain) must pass the server's band, never fall back to this.
  */
 export function bandForScore(score: number): ScoreBand {
-  if (score >= 70) return "green";
-  if (score >= 40) return "yellow";
-  return "red";
+  return scoreBand(score);
 }
 
 /** Clamp a score into the 0..100 rendering range, defending bad input. */
@@ -64,10 +48,39 @@ export function clampScore(value: number): number {
 }
 
 /**
- * The i18n key of a band's word. A load score (stress, strain) is banded on
- * 100 - score, so its word is low / moderate / high: a heavy day reads as
- * high, never as good or low.
+ * The message key of the word under a HealthLog score's band, by the
+ * score's direction (`SCORE_BAND_DIRECTION`). A higher-better score reads
+ * good / fair / low; a load (stress, strain) reads as a load, low /
+ * moderate / high, so a heavy stress is "high", never "low". The health
+ * score is higher-better like readiness and the sleep score. Every score
+ * surface takes its word from here, never from a map of its own.
  */
+export function scoreBandWordKey(
+  kind: HealthLogScoreKind,
+  band: ScoreBand,
+): string {
+  return bandWordKey(band, SCORE_BAND_DIRECTION[kind] === "lower-better");
+}
+
+/** `scoreBandWordKey` by direction alone, for a ring told only `load`. */
 export function bandWordKey(band: ScoreBand, load = false): string {
-  return `insights.derived.scoreRing.${load ? "loadBand" : "band"}.${band}`;
+  return load
+    ? `insights.scores.loadBand.${band}`
+    : `insights.derived.scoreRing.band.${band}`;
+}
+
+/** Whose number a score is, as the server publishes it (`value.origin`). */
+type ScoreOrigin = "estimate" | "device" | "computed";
+
+/**
+ * The label a score tile and its page carry for the server's `origin`:
+ * "Estimate", "Device value", or nothing for a score HealthLog blends from
+ * several inputs. Read from the wire, never inferred on the client.
+ */
+export function scoreOriginLabelKey(
+  origin: ScoreOrigin | undefined,
+): string | null {
+  if (origin === "estimate") return "insights.scores.origin.estimate";
+  if (origin === "device") return "insights.scores.origin.device";
+  return null;
 }

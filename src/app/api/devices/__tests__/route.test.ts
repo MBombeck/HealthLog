@@ -55,6 +55,11 @@ vi.mock("@/lib/db", () => ({
     pushRelayRegistration: {
       findUnique: async () => null,
     },
+    // No Live Activity start on record for the push block.
+    pushRelayDelivery: {
+      findFirst: async () => null,
+      findMany: async () => [],
+    },
   },
 }));
 
@@ -429,7 +434,12 @@ describe("POST /api/devices", () => {
     );
     expect(res.status).toBe(201);
     const body = await res.json();
-    expect(body.data).not.toHaveProperty("ignored");
+    expect(body.data.ignored).toEqual([
+      {
+        field: "liveActivityPushToken",
+        code: "devices.register.invalid_field",
+      },
+    ]);
     const data = vi.mocked(prisma.device.create).mock.calls[0][0].data;
     expect(data).not.toHaveProperty("liveActivityPushToken");
   });
@@ -449,7 +459,7 @@ describe("POST /api/devices", () => {
     );
     expect(res.status).toBe(201);
     const body = await res.json();
-    expect(body.data).not.toHaveProperty("ignored");
+    expect(body.data.ignored).toBeUndefined();
     const data = vi.mocked(prisma.device.create).mock.calls[0][0].data;
     expect(data.apnsToken).toBe("ab".repeat(128));
     expect(data.liveActivityPushToken).toBe("cd".repeat(256));
@@ -479,7 +489,12 @@ describe("POST /api/devices", () => {
     const body = await res.json();
     // No relay consent on this device: the statement cannot hold, so the
     // field is dropped with that reason, never for its length.
-    expect(body.data).not.toHaveProperty("ignored");
+    expect(body.data.ignored).toEqual([
+      {
+        field: "liveActivityStart",
+        code: "devices.push.relay_consent_required",
+      },
+    ]);
     expect(vi.mocked(prisma.device.create)).toHaveBeenCalledTimes(1);
   });
 
@@ -500,7 +515,13 @@ describe("POST /api/devices", () => {
     );
     expect(res.status).toBe(201);
     const body = await res.json();
-    expect(body.data).not.toHaveProperty("ignored");
+    expect(body.data.ignored).toEqual([
+      { field: "liveActivityStart", code: "devices.register.invalid_field" },
+      {
+        field: "liveActivityTokens[1]",
+        code: "devices.register.invalid_field",
+      },
+    ]);
     const data = vi.mocked(prisma.device.create).mock.calls[0][0].data;
     expect(data.apnsToken).toBe("ab".repeat(32));
   });

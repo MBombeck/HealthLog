@@ -68,7 +68,13 @@ test.describe("documents", () => {
       await expect(timeline).toHaveAttribute("data-view", "cards");
       await expect(timeline).toHaveAttribute("data-arrangement", "stacked");
 
-      await page.locator('[data-slot="documents-customize"]').click();
+      // The wrench opens "Seite anpassen"; its display row leads on.
+      await page.locator('[data-slot="page-customize"]').click();
+      await page
+        .locator(
+          '[data-slot="documents-customize"] [data-slot="list-item-action"]',
+        )
+        .click();
       await expect(page).toHaveURL(/\/settings\/layout\/documents$/);
       const settings = page.locator('[data-slot="documents-layout-settings"]');
       await settings.locator('[data-slot="module-view-list"]').click();
@@ -223,76 +229,38 @@ test.describe("documents", () => {
 });
 
 test.describe("wellness scores", () => {
-  test("every score tile shows its course", async ({ page }) => {
-    await mockPopulatedInsights(page);
-    await page.goto("/insights");
-    for (const metric of ["RECOVERY_SCORE", "STRESS_SCORE"]) {
-      const tile = page.locator(
-        `[data-slot="wellness-score-tile"][data-metric="${metric}"]`,
-      );
-      await tile.scrollIntoViewIfNeeded();
-      await expect(
-        tile.locator('[data-slot="wellness-score-history"]'),
-      ).toBeVisible();
-    }
-  });
-
-  test("a score's detail page carries its history under the card, without the caveat line", async ({
+  test("every score tile shows its ring, its name and one line, in one row", async ({
     page,
   }) => {
-    // The e2e account has no nightly score; serve one so the page has a
-    // score to draw the history under.
-    await page.route(
-      /\/api\/insights\/derived\?metric=RECOVERY_SCORE/,
-      (route) =>
-        route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify({
-            data: {
-              metric: "RECOVERY_SCORE",
-              status: "ok",
-              value: {
-                score: 66,
-                band: "yellow",
-                trendDelta: 2,
-                daysInWindow: 5,
-                asOf: new Date().toISOString(),
-                series: [58, 61, 64, 60, 66],
-                anchor: null,
-                components: null,
-              },
-              coverage: {
-                requiredInputs: 1,
-                presentInputs: 1,
-                historyDays: 5,
-                missing: [],
-              },
-              confidence: { score: 80, band: "high" },
-              provenance: {
-                inputs: ["RECOVERY_SCORE"],
-                source: "live",
-                windowDays: 14,
-                computedAt: new Date().toISOString(),
-              },
-              reason: null,
-              assessment: null,
-            },
-            error: null,
-          }),
-        }),
+    await mockPopulatedInsights(page);
+    await page.goto("/insights");
+    const tiles = page.locator(
+      '[data-slot="wellness-scores-grid"] [data-slot="score-ring-tile"]',
     );
-    await page.goto("/insights/scores/recovery");
-    const anatomy = page.locator('[data-slot="score-anatomy-view"]');
-    await expect(anatomy).toBeVisible();
-    const history = page.locator('[data-slot="score-history-chart"]');
-    await expect(history).toBeAttached();
-    const [cardBox, historyBox] = await Promise.all([
-      anatomy.boundingBox(),
-      history.boundingBox(),
-    ]);
-    expect(historyBox!.y).toBeGreaterThan(cardBox!.y + cardBox!.height - 1);
-    await expect(anatomy.locator(".text-warning")).toHaveCount(0);
+    await expect(tiles.first()).toBeVisible();
+    const boxes = await tiles.evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { top: Math.round(r.top), width: Math.round(r.width) };
+      }),
+    );
+    // One row, equal widths.
+    expect(new Set(boxes.map((b) => b.top)).size).toBe(1);
+    expect(new Set(boxes.map((b) => b.width)).size).toBe(1);
+    for (const tile of await tiles.all()) {
+      const ring = tile.locator('[data-slot="score-ring"]');
+      await expect(ring).toHaveCount(1);
+      // The ring's name says how the score stands; nothing is drawn under
+      // the name, so the row lines up by itself.
+      await expect(ring).toHaveAttribute("aria-label", /\S/);
+      await expect(
+        tile.locator('[data-slot="score-ring-tile-line"]'),
+      ).toHaveCount(0);
+    }
+    // The course lives on the score's page, not on the row.
+    await expect(
+      page.locator('[data-slot="wellness-score-history"]'),
+    ).toHaveCount(0);
   });
 });
 

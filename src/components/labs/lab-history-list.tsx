@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
 import { DeleteButton, SortableHead } from "@/components/data-list";
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { DateTimeField } from "@/components/ui/date-time-field";
 import { Input } from "@/components/ui/input";
@@ -79,7 +80,7 @@ function parseDecimal(raw: string): number | null {
 
 /**
  * v1.18.1 — reverse-chronological reading history for one biomarker, with
- * full edit + delete (L5). Edit opens a sheet that loads the decrypted note
+ * full edit + delete. Edit opens a sheet that loads the decrypted note
  * from the single-resource GET; delete soft-deletes with an Undo toast that
  * restores via `/api/labs/restore` (the measurement pattern). An edit
  * overwrites in place — there is no append-only amendment trail.
@@ -557,6 +558,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
               <Label htmlFor="lab-edit-takenAt">{t("labs.form.takenAt")}</Label>
               <DateTimeField
                 id="lab-edit-takenAt"
+                range="past"
                 value={editTakenAt}
                 onChange={setEditTakenAt}
                 required
@@ -584,7 +586,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
               {editError}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <ActionPair>
             <Button
               type="button"
               variant="outline"
@@ -599,7 +601,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
               ) : null}
               {t("common.save")}
             </Button>
-          </div>
+          </ActionPair>
         </form>
         {editingId ? (
           <LabResultRelatedLinks

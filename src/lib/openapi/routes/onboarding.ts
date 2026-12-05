@@ -30,10 +30,10 @@ import {
   ONBOARDING_VISIT_ANSWERS,
 } from "@/lib/onboarding/needs";
 import { tourProgressSchema } from "@/lib/onboarding/tour-progress";
-import { CHECKLIST_EXTRA_IDS } from "@/lib/onboarding/checklist-extras";
 import { MEDICINE_REGISTRY_CHOICES } from "@/lib/medications/leaflet-registries";
 import { ONBOARDING_AREA_KEYS } from "@/lib/modules/registry";
 import { onboardingCompleteSchema } from "@/lib/validations/onboarding";
+import { DATE_ONLY_DOC_TIME_ZONE } from "@/lib/validations/date-only";
 import {
   onboardingAnswerSchema,
   onboardingRestartSchema,
@@ -45,8 +45,9 @@ import {
   stdResponses,
 } from "./shared";
 import { isoDateTime } from "@/lib/validations/datetime";
+import { CHECKLIST_EXTRA_IDS } from "@/lib/onboarding/checklist-extras";
 
-/* ── v1.39 (C1): the needs-based flow ─────────────────────────────────────── */
+/* ── v1.39: the needs-based flow ─────────────────────────────────────── */
 
 const onboardingNeedsResource = z
   .object({
@@ -241,7 +242,9 @@ const disclaimerAckResponse = z
     description: "The persisted disclaimer acknowledgment version.",
   });
 
-const onboardingCompleteRequest = onboardingCompleteSchema.meta({
+const onboardingCompleteRequest = onboardingCompleteSchema(
+  DATE_ONLY_DOC_TIME_ZONE,
+).meta({
   id: "OnboardingCompleteRequest",
   description:
     "The completion stamp's body. `managedRecordId` (v1.39) names the managed record the answers were given for — see the field. The profile fields are the legacy half: every one optional, only a truthy value is written — sending `heightCm: 0` or an empty `displayName` leaves the column alone rather than clearing it, and there is no way to CLEAR a field through this endpoint. `dateOfBirth` is a free string parsed with `new Date(...)`: an unparseable value is silently ignored, not refused. The web flow writes its profile through `PUT /api/auth/profile` instead.",
@@ -251,7 +254,7 @@ const checklistExtraPresence = z.object({
   applies: z
     .boolean()
     .describe(
-      "Whether the row means anything for this record: inside a managed profile only the guardian's rows (emergency card, care feed, report schedule) apply.",
+      "Whether the part means anything for this record: inside a managed profile only the guardian's parts (emergency card, care feed, report schedule) apply.",
     ),
   done: z.boolean().describe("Whether it is already set up."),
 });
@@ -268,19 +271,20 @@ const checklistExtrasResource = z
   .meta({
     id: "OnboardingChecklistExtras",
     description:
-      "1.49 — presence behind the getting-started checklist's optional rows. Existence and counts only, never contents.",
+      "Presence of the optional parts of a first setup. Existence and counts only, never contents.",
   });
 
 export const onboardingPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/onboarding/extras": {
     get: {
       tags: ["Onboarding"],
-      summary: "Presence behind the checklist's optional rows",
+      summary: "Presence of the optional parts of a first setup",
+      deprecated: true,
       description:
-        "Whether each optional getting-started row applies to the active record and whether it is set up: emergency card, care calendar feed, sharing, imports, doctor report schedule, the iPhone app. The record's owner, or a managed profile's guardian; a delegate on an adult's record is refused (403).",
+        "Deprecated, removed in 2.0: the web app no longer reads it, and it answers as before until then. Whether each optional part of a first setup applies to the active record and whether it is set up: emergency card, care calendar feed, sharing, imports, doctor report schedule, the iPhone app. The record's owner, or a managed profile's guardian; a delegate on an adult's record is refused (403).",
       responses: {
         "200": {
-          description: "One entry per row.",
+          description: "One entry per part.",
           content: {
             "application/json": {
               schema: dataEnvelope(
@@ -300,7 +304,7 @@ export const onboardingPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Onboarding"],
       summary: "Save one answer of the needs-based setup flow",
       description:
-        "Persists one step of the setup questionnaire the moment it is answered, so leaving and returning resumes at the same step. The body names the step and carries either its answer or `status: \"skipped\"`; the two can never ride together.\n\nIdempotent. The stored state is computed by a pure function of the row and the body, so sending the same step twice writes the same value and the second write changes nothing a reader can see — including the first-result completion instant, which is kept from the existing row rather than re-taken. There is no ordering contract: steps may be answered, re-answered and passed in any order, which is what makes a back button work.\n\nThe `units` step is the one answer with a consequence outside this state: it writes the record's `glucoseUnit` and `unitPreference`, which every display surface already reads, and records the answer beside them.\n\nCookie or wildcard Bearer, and the CALLER's own record only: a request made while the session is acting on somebody else's record is refused with 403 `sharing.not_permitted` at every grant level, so a delegate can never write another record's setup. Rate-limited to 120 writes per 10 minutes per account.",
+        "Persists one step of the setup questionnaire the moment it is answered, so leaving and returning resumes at the same step. The body names the step and carries either its answer or `status: \"skipped\"`; the two can never ride together.\n\nIdempotent. The stored state is computed by a pure function of the row and the body, so sending the same step twice writes the same value and the second write changes nothing a reader can see — including the first-result completion instant, which is kept from the existing row rather than re-taken. There is no ordering contract: steps may be answered, re-answered and passed in any order, which is what makes a back button work.\n\nThe `units` step is the one answer with a consequence outside this state: it writes the record's `glucoseUnit` and `unitPreference`, which every display surface already reads, and records the answer beside them. Its fields, all optional: `glucoseUnit` (`mg/dL` | `mmol/L`, nullable), `unitPreference` (`metric` | `imperial`, nullable), `timezone` (an IANA zone) and `medicineRegistry`; an omitted field leaves the recorded answer alone, an explicit `null` clears a unit.\n\n`sources` is additive (1.50): the answered list is merged into the recorded one as a set and never replaces it, so the web (the services it connected) and the app (Apple Health) each add their own and neither erases the other's. Which device holds which permission is the app's business, not this record's.\n\nThe server confirms the flow itself (1.50). When a write leaves no screen of the pinned flow owed (`currentStep` null on `GET /api/setup`) and the account is not stamped yet, the same request passes the questions this flow does not show, stamps the account (`onboardingCompletedAt`, which ends the first-run redirect), derives the module map once, and answers the state after that. A client only answers its screens; it never calls a separate confirm. For \"someone I look after\" the `profile` screen is the `confirm` step: send `managedRecordId` with it when a profile was created, so the answers land on that record (same checks and refusals as `POST /api/onboarding/complete`: 404, 422), or send it without one, which confirms and derives onto nobody.\n\nCookie or wildcard Bearer, and the CALLER's own record only: a request made while the session is acting on somebody else's record is refused with 403 `sharing.not_permitted` at every grant level, so a delegate can never write another record's setup. Rate-limited to 120 writes per 10 minutes per account.",
       requestBody: {
         required: true,
         content: { "application/json": { schema: onboardingAnswerRequest } },
@@ -380,7 +384,7 @@ export const onboardingPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Onboarding"],
       summary: "Stamp onboarding as complete, and derive the module map",
       description:
-        "Marks onboarding finished and saves whatever profile fields came with it, then clears the proxy-readable pending cookie so the next navigation stops redirecting to `/onboarding`.\n\nv1.39 — this is the needs-based flow's confirm endpoint. For a record that FINISHED the questions — every one of them answered or deliberately passed — it derives that record's module map from the answers and applies it, ONCE: the derivation marker is what stops a second confirm re-applying the questionnaire over decisions taken in Settings since, and `POST /api/onboarding/restart` clears the marker when the person asks for the questions again. The merge is one-directional — a module the answers name is switched on, a module they do not name is switched off only where the record does not already carry an explicit on and holds no data in that domain. The `cycle` key is not written here at all: it delegates to the cycle profile, which this route sets to `true` when the cycle area was chosen and never to `false`. In the same derivation the dashboard order is seeded from the answers — the tiles of the chosen areas (and the medication tile for a schedule) move to the front and are made visible — but only while the layout column is still unset, so a person who already arranged their tiles is never clobbered. A half-answered flow derives nothing and is not stamped as complete.\n\nThe response carries `onboarding` beside `completed`; a caller that never entered the needs flow gets the fixed acknowledgement alone — it stamps the completion whatever the answers say, re-stamps on every call rather than refusing a second one, and enforces no rate limit of its own. The legacy half writes no audit row; the needs half writes one (`user.modules.update`) when it derives, because that is the same column the dedicated modules route audits.\n\nCookie or wildcard Bearer; `userId` is never read from the body.\n\n`managedRecordId` — \"someone I look after\". The answers were given for the profile the confirm screen created, so the derivation and the seed land on THAT record through the same record-keyed write the guardian's modules route uses, its setup row is written as finished, and the caller's own record is stamped complete and latched with its map untouched. A managed record the caller does not actively guard, a record that is not a managed profile, or an id that does not exist all answer 404 with nothing stamped; a body naming a record when Q1 was not `someone-else` is a 422. With Q1 = `someone-else` and NO record id, the flow completes and latches without deriving anything onto anybody: there is no record the answers describe yet, and they never describe the guardian's.",
+        "Since 1.50 the setup flow is confirmed by `PATCH /api/onboarding/answers` once its last owed screen is answered; a client of the flow does not call this route. It stays for \"finish later\" (stamp the account without answers, which ends the first-run redirect) and for callers that confirm explicitly.\n\nMarks onboarding finished and saves whatever profile fields came with it, then clears the proxy-readable pending cookie so the next navigation stops redirecting to `/onboarding`.\n\nv1.39 — this is the needs-based flow's confirm endpoint. For a record that FINISHED the questions — every one of them answered or deliberately passed — it derives that record's module map from the answers and applies it, ONCE: the derivation marker is what stops a second confirm re-applying the questionnaire over decisions taken in Settings since, and `POST /api/onboarding/restart` clears the marker when the person asks for the questions again. The merge is one-directional — a module the answers name is switched on, a module they do not name is switched off only where the record does not already carry an explicit on and holds no data in that domain. The `cycle` key is not written here at all: it delegates to the cycle profile, which this route sets to `true` when the cycle area was chosen and never to `false`. In the same derivation the dashboard order is seeded from the answers — the tiles of the chosen areas (and the medication tile for a schedule) move to the front and are made visible — but only while the layout column is still unset, so a person who already arranged their tiles is never clobbered. A half-answered flow derives nothing and is not stamped as complete.\n\nThe response carries `onboarding` beside `completed`; a caller that never entered the needs flow gets the fixed acknowledgement alone — it stamps the completion whatever the answers say, re-stamps on every call rather than refusing a second one, and enforces no rate limit of its own. The legacy half writes no audit row; the needs half writes one (`user.modules.update`) when it derives, because that is the same column the dedicated modules route audits.\n\nCookie or wildcard Bearer; `userId` is never read from the body.\n\n`managedRecordId` — \"someone I look after\". The answers were given for the profile the confirm screen created, so the derivation and the seed land on THAT record through the same record-keyed write the guardian's modules route uses, its setup row is written as finished, and the caller's own record is stamped complete and latched with its map untouched. A managed record the caller does not actively guard, a record that is not a managed profile, or an id that does not exist all answer 404 with nothing stamped; a body naming a record when Q1 was not `someone-else` is a 422. With Q1 = `someone-else` and NO record id, the flow completes and latches without deriving anything onto anybody: there is no record the answers describe yet, and they never describe the guardian's.",
       requestBody: {
         required: true,
         content: { "application/json": { schema: onboardingCompleteRequest } },

@@ -57,6 +57,7 @@ export function TakeAllDueDialog({
         t,
         queryClient,
         recordName,
+        formatTime: (at) => fmt.time(at),
       });
       // Close regardless of partial failures — the summary toast carries
       // the counts and failed medications stay due on the page behind it.
@@ -120,7 +121,7 @@ export function TakeAllDueDialog({
                 <span className="font-medium">{med.name}</span>
                 {med.dose ? (
                   <span className="text-muted-foreground">
-                    , {formatDose(med.dose, t)}
+                    , {formatDose(med.dose, t, locale)}
                   </span>
                 ) : null}
               </span>

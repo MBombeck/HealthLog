@@ -1,5 +1,5 @@
 /**
- * IO seam for the daily digest (P3) — gathers the ALREADY-CACHED inputs and
+ * IO seam for the daily digest — gathers the ALREADY-CACHED inputs and
  * hands them to the pure `buildDailyDigest` composer.
  *
  * The heavy read (health score, meds-today, sleep last-seen, the daily
@@ -67,10 +67,7 @@ import {
 } from "@/lib/daily/milestones";
 import { loadIntradayPulse } from "@/lib/analytics/intraday-pulse-io";
 import { computeSameTimeBaseline } from "@/lib/insights/derived/same-time-baseline";
-import {
-  PRIORITY_ITEM_KINDS,
-  type PriorityItemKind,
-} from "@/lib/daily/priority-item";
+import { HERO_ITEM_KINDS, type HeroItemKind } from "@/lib/daily/priority-item";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { computeCoincidentDeviation } from "@/lib/insights/derived/coincident-deviation";
 import { loadBaselineProfile } from "@/lib/insights/derived/baseline";
@@ -98,11 +95,16 @@ import {
 import type {
   TodayCycle,
   TodayRestMode,
-  TodaySleep,
   TodayVital,
 } from "@/lib/daily/today-overview";
 import { nextDoseOpensAt } from "@/lib/daily/today-medications-fact";
+import { lastNightFromSnapshot, readLastNight } from "@/lib/daily/last-night";
 import { translateOrNull } from "@/lib/i18n/translate-code";
+import {
+  loadQuietSources,
+  wordQuietSources,
+} from "@/lib/sync-stall/quiet-load";
+import { readAskInputs } from "@/lib/daily/asks-load";
 
 /** Integration states that mean "your action is needed to keep data flowing". */
 const SYNC_ISSUE_STATES = ["error_reauth", "parked"] as const;
@@ -414,18 +416,17 @@ async function loadDailyDigestExtrasCached(
               r.tension ? { partOfDay: r.tension.partOfDay } : null,
             )
             .catch(() => null),
-          // The engine gates itself — it returns its `insufficient` arm while it
-          // is still learning the usual day, when the account has no intraday
-          // rows at all (every daily-total source), and before the day's first
-          // hour has finished. Only the `ok` arm reaches the rail. Passing no
-          // profile because the engine reads none; fault-isolated like its
-          // siblings, since the digest is a must-not-fail path.
+          // The engine gates itself (still learning, no reading today, the
+          // day's first hour unfinished). Only the hourly `ok` arm reaches the
+          // rail: the day-total form is "not yet" every morning, no news worth
+          // a rail slot. Passing no profile because the engine reads none;
+          // fault-isolated like its siblings, since the digest must not fail.
           computeSameTimeBaseline(userId, null, {
             type: SAME_TIME_RAIL_TYPE,
             now,
           })
             .then((d): DailyDigestExtras["sameTime"] =>
-              d.status === "ok"
+              d.status === "ok" && d.value.mode === "hourly"
                 ? {
                     type: d.value.type,
                     band: d.value.band,
@@ -541,13 +542,17 @@ export interface DailyDigestLoadOptions {
    * Passing `PRIORITY_ITEM_KINDS` keeps notification eligibility independent
    * from which cards the user chose to display in the Today hero.
    */
-  enabledItemKinds?: readonly PriorityItemKind[];
+  enabledItemKinds?: readonly HeroItemKind[];
   /**
    * A locale already resolved by a background caller (the morning briefing
    * push). Request-driven readers leave it unset and the snapshot read
    * resolves the locale from the request.
    */
   locale?: Locale;
+  /** Ask the admin question; a browser session on its own record only. */
+  adminAsks?: boolean;
+  /** The origin reached, on the reader's own record: the Wallet ask's. */
+  walletOrigin?: string | null;
 }
 
 /**
@@ -596,6 +601,7 @@ export async function loadDailyDigest(
     { milestone, tensionWindow, sameTime, vitals, scoreDays, cycle: cycleRead },
     reactionLanguage,
     syncRows,
+    quietRows,
     dueReminders,
     planRows,
     ecgRow,
@@ -614,9 +620,12 @@ export async function loadDailyDigest(
     resolveJobLocale(user.locale),
     prisma.integrationStatus.findMany({
       where: { userId: user.id, state: { in: [...SYNC_ISSUE_STATES] } },
-      select: { integration: true, state: true },
+      select: { integration: true, state: true, lastSuccessAt: true },
       orderBy: { integration: "asc" },
     }),
+    gated.modulesRead
+      .then((m) => loadQuietSources(user.id, now, m))
+      .catch(() => []),
     prisma.measurementReminder.findMany({
       // A booked visit's one-shot reminder rides this same engine with
       // `origin: ENCOUNTER`. It is not a checkup and must not appear on a
@@ -745,30 +754,39 @@ export async function loadDailyDigest(
     ? {
         value: snapshot.healthScore.score,
         band: snapshot.healthScore.band,
+        numberBand:
+          snapshot.healthScore.numberBand ?? snapshot.healthScore.band,
         delta: snapshot.healthScore.delta,
         deltaReason: snapshot.healthScore.deltaReason,
         scoreVersion: snapshot.healthScore.scoreVersion,
         composition: snapshot.healthScore.composition,
         configured: snapshot.healthScore.configured,
         scoreBasis: snapshot.healthScore.scoreBasis,
+        bandSetter: snapshot.healthScore.bandSetter ?? null,
+        bandSetterBand: snapshot.healthScore.bandSetterBand ?? null,
+        bandSetterLine: snapshot.healthScore.bandSetterLine ?? null,
       }
     : null;
 
-  const sleepSlot = snapshot.tiles.lastSeenByType["SLEEP_DURATION"];
-  const sleepLastSeenDaysAgo = sleepSlot ? sleepSlot.daysAgo : null;
-
-  // S4 freshness (§E) — the day is `final` once the sleep-arrival morning
-  // refresh has stamped `User.morningDigestRefreshedOn` with the user's current
-  // local date (profile tz). Read fresh off the row here, so it flips the
-  // instant the refresh job runs — ahead of the snapshot cache that feeds
-  // `sleepLastSeenDaysAgo`.
-  const morningRefreshedToday =
-    user.morningDigestRefreshedOn !== null &&
-    user.morningDigestRefreshedOn === todayLocalDate;
+  // Last night by the one rule (`resolveLastNight`) over the night the
+  // morning reads too (`readLastNight`), whether or not the morning was read
+  // today. The `morningDigestRefreshedOn` stamp is read fresh off the row,
+  // so the day settles the instant the sleep-arrival refresh runs, ahead of
+  // the snapshot cache.
+  const sleepOn = modules.sleep !== false;
+  const { lastNight } = lastNightFromSnapshot({
+    snapshot,
+    todayKey: todayLocalDate,
+    sleepOn,
+    morningRefreshedToday: user.morningDigestRefreshedOn === todayLocalDate,
+    night: sleepOn
+      ? await readLastNight(user.id, user.timezone, todayLocalDate, now)
+      : null,
+  });
 
   const syncIssues: DailyDigestSyncIssue[] = syncRows.map((row) => ({
-    integration: row.integration,
-    state: row.state,
+    ...row,
+    lastSuccessAt: row.lastSuccessAt?.toISOString() ?? null,
   }));
 
   /**
@@ -820,30 +838,9 @@ export async function loadDailyDigest(
         }
       : null;
 
-  // Last night, when it is in: the snapshot's sleep summary carries per-night
-  // time asleep in minutes, `latest` being the newest night and `avg30` the
-  // person's own trailing mean. "In" means the freshest night ended on the
-  // reader's local today, which is the same test the freshness phase uses.
-  const sleepSummary = snapshot.tiles.summaries?.SLEEP_DURATION;
-  const sleepLastNight: TodaySleep | null =
-    sleepLastSeenDaysAgo === 0 &&
-    sleepSummary?.latest !== null &&
-    sleepSummary?.latest !== undefined &&
-    sleepSummary.latest > 0
-      ? {
-          minutes: sleepSummary.latest,
-          usualMinutes:
-            sleepSummary.avg30 !== null && sleepSummary.avg30 > 0
-              ? sleepSummary.avg30
-              : null,
-        }
-      : null;
-
-  // The freshest ECG recording (device verdict + recordedAt only). The
-  // builder decides "new" and gates on the `insights` module. An ECG row only
-  // ever carries an AFib-screening verdict; the shared enum's other members
-  // (walking-steadiness / event codes) never apply, so anything else maps to
-  // null rather than leaking into the device-verdict copy.
+  // The builder decides "new" and gates on `insights`. An ECG row carries
+  // only an AFib-screening verdict; any other member of the shared enum maps
+  // to null rather than leaking into the device-verdict copy.
   const verdict = ecgRow?.rhythmClassification;
   const latestEcg: DailyDigestEcg | null = ecgRow
     ? {
@@ -916,9 +913,7 @@ export async function loadDailyDigest(
     preventiveDue.push({ label, longCycle });
   }
 
-  // Group the two figures for the reader. `Intl.NumberFormat` is the only
-  // locale-aware step the digest takes on its own; everything else it renders
-  // comes through the translator.
+  // Grouped figures: the one locale-aware step outside the translator.
   const groupNumber = new Intl.NumberFormat(resolvedLocale).format;
   const sameTimeItem: DailyDigestSameTime | null = sameTime
     ? {
@@ -938,10 +933,9 @@ export async function loadDailyDigest(
       enabledHeroItemKinds:
         options.enabledItemKinds ??
         snapshot.layout.enabledHeroItemKinds ??
-        PRIORITY_ITEM_KINDS,
+        HERO_ITEM_KINDS,
       score,
-      // Already resolved for today by the snapshot read (`briefing-today.ts`
-      // via `applyBriefingForToday`), as every surface serves it.
+      // Resolved for today by the snapshot read (`applyBriefingForToday`).
       briefing: snapshot.briefing,
       medsToday: snapshot.medsToday,
       // #176 — the briefing is served only in the reader's language or
@@ -953,9 +947,10 @@ export async function loadDailyDigest(
       reactionLanguage,
       firstName: firstNameFromDisplayName(user.displayName),
       nextDoseTimeLabel: nextOpensAt ? localTime(new Date(nextOpensAt)) : null,
-      sleepLastSeenDaysAgo,
-      morningRefreshedToday,
+      localTime,
+      lastNight,
       syncIssues,
+      quietSources: wordQuietSources(quietRows, now, user.timezone, locale),
       preventiveDue,
       upcomingVisits,
       coachPlans,
@@ -970,11 +965,11 @@ export async function loadDailyDigest(
         .filter((a): a is DailyDigestArrival => a !== null),
       locale: resolvedLocale,
       restMode,
-      sleepLastNight,
       vitals: (vitals ?? []).map((v) =>
         toTodayVital(v, units, resolvedLocale, t),
       ),
       cycle,
+      ...(await readAskInputs(user, snapshot.medsToday, now, options)),
       scoreSteady: score
         ? steadyRun(scoreDays ?? [], todayLocalDate, {
             value: score.value,

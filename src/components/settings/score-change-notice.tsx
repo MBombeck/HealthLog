@@ -13,25 +13,30 @@
  *
  * Two notes ride one key, told apart by the account's own recipe version.
  *
- *   - **Version 0** — nobody has chosen yet. The note explains what the
- *     upgrade did: what counts used to follow the module switches, it now
- *     follows this page, and the number itself did not move. It is the
- *     one-time note for accounts that existed before the choice did, and
- *     it is written to be true for a fresh account as well, because the
- *     stored recipe cannot tell the two apart and inventing a distinction
- *     from the account's age would be guessing.
+ *   - **Version 0** — nobody has chosen yet. The note says that what
+ *     counts is now decided here. It is the one-time note for accounts
+ *     that existed before the choice did, and it is written to be true for
+ *     a fresh account as well, because the stored recipe cannot tell the
+ *     two apart and inventing a distinction from the account's age would
+ *     be guessing.
  *   - **Version 1 and up** — the person changed what counts, on a date
- *     the recipe records. The note says what that does to the history.
+ *     the recipe records. The note names the date and the one thing the
+ *     change does to the history: the weekly change pauses.
+ *
+ * One row: one sentence, at most one meta line, and the button that
+ * acknowledges it. The rest is the documentation's to explain, behind the
+ * link under the card below.
  *
  * Dismissal is per key, so a dismissal of one version never silences the
  * next, and it survives a reload because the server holds it.
  */
 
-import { Info, Loader2 } from "lucide-react";
+import type { ReactNode } from "react";
+import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 
 export interface ScoreChangeNoticeProps {
@@ -63,45 +68,89 @@ export function ScoreChangeNotice({
     kind === "changed"
       ? t("settings.sections.score.notice.changed.title")
       : t("settings.sections.score.notice.upgrade.title");
-  const body =
-    kind !== "changed"
-      ? t("settings.sections.score.notice.upgrade.body")
-      : dateLabel
-        ? t("settings.sections.score.notice.changed.body", { date: dateLabel })
-        : t("settings.sections.score.notice.changed.bodyUndated");
 
+  return (
+    <ScoreNoticeRow
+      slot="score-change-notice"
+      kind={kind}
+      title={title}
+      // What the change does to the history is the one consequence the page
+      // does not show, so it stays, after the date the recipe records.
+      meta={
+        kind === "changed" ? (
+          <span className="flex flex-wrap gap-x-3">
+            {dateLabel ? <span>{dateLabel}</span> : null}
+            <span>{t("settings.sections.score.notice.changed.paused")}</span>
+          </span>
+        ) : undefined
+      }
+      dismissLabel={t("settings.sections.score.notice.dismiss")}
+      dismissing={dismissing}
+      onDismiss={onDismiss}
+    />
+  );
+}
+
+/**
+ * A one-time note about the score as one row of a card of its own: the
+ * sentence, at most one meta line, and the button that acknowledges it.
+ * `slot` names the card; its meta line and button are `<slot>-body` and
+ * `<slot>-dismiss`.
+ */
+export function ScoreNoticeRow({
+  slot,
+  kind,
+  title,
+  meta,
+  dismissLabel,
+  dismissing,
+  onDismiss,
+}: {
+  slot: string;
+  kind?: string;
+  title: string;
+  meta?: ReactNode;
+  dismissLabel: string;
+  dismissing: boolean;
+  onDismiss: () => void;
+}) {
   return (
     <SettingsCard
       as="section"
-      data-slot="score-change-notice"
+      flush
+      data-slot={slot}
       data-kind={kind}
-      aria-labelledby="score-change-notice-title"
+      aria-label={title}
     >
-      <SettingsCardHeader
-        icon={Info}
-        titleId="score-change-notice-title"
-        title={title}
-      />
-      <p data-slot="score-change-notice-body" className="text-sm">
-        {body}
-      </p>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={onDismiss}
-        disabled={dismissing}
-        data-slot="score-change-notice-dismiss"
-        className="min-h-11 sm:min-h-9"
-      >
-        {dismissing ? (
-          <Loader2
-            aria-hidden="true"
-            className="size-3.5 animate-spin motion-reduce:animate-none"
-          />
-        ) : null}
-        {t("settings.sections.score.notice.dismiss")}
-      </Button>
+      <SettingRows>
+        <SettingRow
+          // A button under a finger is 44 px; with the row's usual padding
+          // it would push this one row past the 56 px of every other.
+          className="py-1.5"
+          label={title}
+          meta={
+            meta ? <span data-slot={`${slot}-body`}>{meta}</span> : undefined
+          }
+          trailing={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onDismiss}
+              disabled={dismissing}
+              data-slot={`${slot}-dismiss`}
+            >
+              {dismissing ? (
+                <Loader2
+                  aria-hidden="true"
+                  className="size-3.5 animate-spin motion-reduce:animate-none"
+                />
+              ) : null}
+              {dismissLabel}
+            </Button>
+          }
+        />
+      </SettingRows>
     </SettingsCard>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { computeTooltipPosition } from "../tour";
+import { computeTooltipPosition, sheetEdge } from "../tour";
 
 /**
  * Pure-function contract tests for the tour popover position resolver.
@@ -96,5 +96,17 @@ describe("computeTooltipPosition", () => {
         expect(pos.top).toBeGreaterThanOrEqual(PAD);
       }
     }
+  });
+});
+
+describe("sheetEdge", () => {
+  it("docks at the top when the target sits in the lower half", () => {
+    // The phone bottom bar's plus at 390 x 844.
+    expect(sheetEdge({ top: 790, height: 44 }, 844)).toBe("top");
+  });
+
+  it("stays at the bottom for a target in the upper half or none", () => {
+    expect(sheetEdge({ top: 80, height: 60 }, 844)).toBe("bottom");
+    expect(sheetEdge(null, 844)).toBe("bottom");
   });
 });

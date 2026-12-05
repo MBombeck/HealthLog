@@ -12,7 +12,7 @@ import {
 } from "@/hooks/use-insight-status";
 import { pollAttemptCount } from "@/lib/queries/refetch-interval";
 import { queryKeys } from "@/lib/query-keys";
-import { useTranslations } from "@/lib/i18n/context";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -30,6 +30,7 @@ import { SubPageShell } from "@/components/insights/sub-page-shell";
 import { TileHeader } from "@/components/insights/tile-header";
 import { apiGet } from "@/lib/api/api-fetch";
 import { getMedicationCategoryLabel } from "@/lib/medications/category-label";
+import { formatDose } from "@/lib/medications/format-dose";
 import { scoredRate } from "@/lib/medications/shown-adherence";
 
 /**
@@ -166,6 +167,7 @@ export default function InsightsMedikamentePage() {
   if (isComprehensiveLoading) {
     return (
       <SubPageShell
+        disclaimer="notCause"
         title={t("insights.medicationCompliance")}
         explainerMetric="medications"
       >
@@ -184,6 +186,7 @@ export default function InsightsMedikamentePage() {
   if (isComprehensiveError) {
     return (
       <SubPageShell
+        disclaimer="notCause"
         title={t("insights.medicationCompliance")}
         explainerMetric="medications"
       >
@@ -202,13 +205,13 @@ export default function InsightsMedikamentePage() {
     // (the dedicated medication-management surface).
     return (
       <SubPageShell
+        disclaimer="notCause"
         title={t("insights.medicationCompliance")}
         explainerMetric="medications"
       >
         <EmptyState
           icon={<Pill className="size-6" />}
           title={t("insights.emptyState.medication.title")}
-          description={t("insights.emptyState.medication.description")}
           action={
             <Button size="sm" asChild>
               <Link href="/medications">
@@ -226,29 +229,21 @@ export default function InsightsMedikamentePage() {
 
   return (
     <SubPageShell
+      disclaimer="notCause"
       title={t("insights.medicationCompliance")}
-      description={t("insights.subPage.medikamenteDescription")}
+      info={t("insights.subPage.medikamenteDescription")}
       explainerMetric="medications"
       coachLaunch
     >
       {/* No `<MetricRangeControls>` here: medication compliance is
           event-driven, not a MeasurementType series, so the period-over-period
           range read has nothing to aggregate. */}
-      <div
-        className={
-          medications.length >= 2 ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"
-        }
-      >
+      <div className="card-grid-2 grid gap-4">
         {medications.map((med) => {
           const medicationSummary = medicationSummaryById.get(med.id);
-          // v1.12.6 — the per-medication compliance card harmonises with
-          // the rest of the Insights tiles: its header runs through the
-          // canonical `<TileHeader>` (Pill glyph + med name as the white
-          // heading), and the dose + category + streak fold into one
-          // compact muted line below it. Every datum the previous, taller
-          // card carried (7d/30d bars, taken/skipped/missed, heatmap,
-          // per-med assistant sentence) stays — only the vertical rhythm
-          // tightens.
+          // The per-medication card runs its header through `<TileHeader>`
+          // (Pill glyph + name), with dose, category and streak in one
+          // muted line below; every datum of the older, taller card stays.
           const categoryLabel = getMedicationCategoryLabel(
             med.category,
             t,
@@ -259,7 +254,7 @@ export default function InsightsMedikamentePage() {
               <CardHeader>
                 <TileHeader icon={Pill} title={med.name} />
                 <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                  <span className="font-medium tabular-nums">{med.dose}</span>
+                  <DoseText dose={med.dose} />
                   <span aria-hidden="true">·</span>
                   <span>{categoryLabel}</span>
                   {med.streak > 0 ? (
@@ -355,12 +350,23 @@ export default function InsightsMedikamentePage() {
   );
 }
 
+/** The dose as the medication card prints it ("10 mg", "2000 I.E."). */
+function DoseText({ dose }: { dose: string }) {
+  const { t, locale } = useTranslations();
+  return (
+    <span className="font-medium tabular-nums">
+      {formatDose(dose, t, locale)}
+    </span>
+  );
+}
+
 /**
  * One adherence row: its label, the rate or "no doses yet" when there is
  * nothing to score, and the bar (with an accessible name).
  */
 function ShownRate({ label, rate }: { label: string; rate: number | null }) {
   const { t } = useTranslations();
+  const fmt = useFormatters();
   return (
     <div className="space-y-1">
       <div className="flex justify-between text-xs">
@@ -370,7 +376,7 @@ function ShownRate({ label, rate }: { label: string; rate: number | null }) {
             {t("medications.complianceNoDoses")}
           </span>
         ) : (
-          <span className="font-medium">{rate}%</span>
+          <span className="font-medium">{fmt.percent(rate / 100)}</span>
         )}
       </div>
       <Progress value={rate ?? 0} className="h-1.5" aria-label={label} />
@@ -410,7 +416,7 @@ function MedicationComplianceCalendar({
   }
 
   if (!data?.dailyCompliance) {
-    return <EmptyState size="compact" title={t("insights.complianceNoData")} />;
+    return <EmptyState title={t("insights.complianceNoData")} />;
   }
 
   return (

@@ -30,6 +30,7 @@ import { useMemo } from "react";
 import { FlaskConical, FolderOpen, Stethoscope } from "lucide-react";
 
 import { apiGet } from "@/lib/api/api-fetch";
+import { useCalendarDate } from "@/hooks/use-calendar-date";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import type { ModuleKey } from "@/lib/modules/registry";
@@ -131,6 +132,7 @@ export function EncounterLinkPickers({
 }) {
   const { t } = useTranslations();
   const format = useFormatters();
+  const calendarDate = useCalendarDate();
 
   const documentsOn = modules?.inboundDocuments === true;
   const labsOn = modules?.labs === true;
@@ -165,7 +167,7 @@ export function EncounterLinkPickers({
     ): option is EntityLinkOption => option !== null;
     return {
       documents: (links?.documents ?? [])
-        .map((link) => linkedDocumentOption(link, date))
+        .map((link) => linkedDocumentOption(link, calendarDate))
         .filter(keep),
       labResults: (links?.labResults ?? [])
         .map((link) => linkedOption(link, date))
@@ -176,7 +178,7 @@ export function EncounterLinkPickers({
         )
         .filter(keep),
     };
-  }, [links, format]);
+  }, [links, format, calendarDate]);
 
   if (!documentsOn && !labsOn && !illnessOn) return null;
 

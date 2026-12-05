@@ -262,7 +262,7 @@ export const doseWindowEntrySchema = z
 
 /**
  * v1.15.19 introduced `takenAt` plausibility bounds on the EDIT path
- * (audit P0-4); v1.16.9 lifts them onto every CREATE path too (the
+ * (audit); v1.16.9 lifts them onto every CREATE path too (the
  * per-medication intake POST, the bulk endpoint, the external ingest) so
  * the retro-add dialog and a hand-rolled API call can't insert a row a
  * decade in the past or hours in the future. Future allowance covers

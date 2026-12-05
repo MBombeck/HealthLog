@@ -6,16 +6,21 @@ import { usePathname } from "next/navigation";
 import { ListOrdered, Plus } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { InfoPopover } from "@/components/ui/info-popover";
 import { Button } from "@/components/ui/button";
 import { TargetAdjustButton } from "@/components/insights/target-adjust-button";
 import { TargetAdjustProvider } from "@/lib/insights/target-adjust-context";
-import { metricScopeFromExplainer } from "@/components/insights/coach-metric-scope";
-import { useCoachLaunch } from "@/lib/insights/coach-launch-context";
+import { useCoachMetricScope } from "@/components/insights/use-coach-metric-scope";
 import { useScrollResetOnRoute } from "@/hooks/use-scroll-reset-on-route";
 import { useTranslations } from "@/lib/i18n/context";
 import { SUB_PAGE_SLUGS } from "@/lib/insights/sub-page-metric";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/ui/page-header";
+import {
+  MedicalDisclaimer,
+  type DisclaimerVariant,
+} from "@/components/common/medical-disclaimer";
+import { ChartContextProvider } from "@/components/charts/health-chart/context-scope";
 
 const INSIGHT_METRIC_RETURN_PATHS: Readonly<Record<string, true>> =
   Object.fromEntries(
@@ -53,11 +58,11 @@ export interface SubPageShellProps {
   /** Optional accent badge (status, dataset coverage, …). */
   badge?: ReactNode;
   /**
-   * Optional short paragraph beneath the title, mirroring the Apple-Health
-   * convention of a one-line scaffold on every metric page. The mother
-   * page does not pass it; sub-pages use it to anchor the surface.
+   * What the page is, behind the (i) beside the title, for a page without a
+   * metric definition (`explainerMetric`). There is no sentence under the
+   * title: the page opens on its title and its numbers.
    */
-  description?: string;
+  info?: string;
   /**
    * v1.8.0 — when set, the metric's static "What is X?" definition
    * renders as a muted caption directly beneath the heading. The value
@@ -101,6 +106,13 @@ export interface SubPageShellProps {
    * brand-new-metric paths stay clean. Omitted on the empty-state branch.
    */
   statStrip?: ReactNode;
+  /**
+   * The page's one self-description note, closing the spine. A metric page
+   * says once that HealthLog does not diagnose; a page about associations
+   * (mood, medication effect) says once that a pattern is not a cause. No
+   * tile, caption or explainer on the page repeats it.
+   */
+  disclaimer?: DisclaimerVariant;
   /**
    * v1.21.2 — the "Coach read" strip, mounted between the stat strip and
    * the chart. A compact two-line own-baseline + lagged-association read that
@@ -159,6 +171,14 @@ export interface SubPageShellProps {
    * control and whatever it opens.
    */
   headerAction?: ReactNode;
+  /**
+   * Draw what happened around the metric on the page's charts: medication
+   * changes and illness episodes as quiet marks, cycle phases behind a
+   * switch (`src/lib/charts/context-markers.ts`). Every full-size
+   * `HealthChart` in the page reads them; a chart with nothing around it
+   * draws as before.
+   */
+  chartContext?: boolean;
   children: ReactNode;
 }
 
@@ -225,11 +245,12 @@ export function SubPageShell({
   title,
   backLink,
   badge,
-  description,
+  info,
   explainerMetric,
   explainerParams,
   focusOnMount = false,
   statStrip,
+  disclaimer = "notDiagnosis",
   coachReadStrip,
   diversityNudge,
   // v1.21.0 — `coachLaunch` no longer renders a control (CCH-04
@@ -239,10 +260,10 @@ export function SubPageShell({
   captureType,
   showAllValuesType,
   headerAction,
+  chartContext = false,
   children,
 }: SubPageShellProps) {
   const { t } = useTranslations();
-  const launch = useCoachLaunch();
   // v1.10.2 — the "show all readings" link carries the originating metric
   // page as a `from` param so the values sub-page can offer a back-link to
   // where the user drilled in from (e.g. `weight → show all values → back to
@@ -258,7 +279,7 @@ export function SubPageShell({
       : null;
   const captureLabel = `${t("measurements.addMeasurement")}: ${title}`;
   // a11y: focus the heading on mount so a tab-strip navigation actually
-  // moves screen-reader focus into the sub-page body. v1.4.27 MB7 /
+  // moves screen-reader focus into the sub-page body. v1.4.27 /
   // CF-35 made the focus call opt-in via `focusOnMount` — the
   // default-on version stole focus from soft-keyboards on mobile.
   //
@@ -278,29 +299,10 @@ export function SubPageShell({
     return () => window.cancelAnimationFrame(handle);
   }, [focusOnMount]);
 
-  // v1.21.0 — register the page's metric as the Coach launch
-  // context's ambient scope while the sub-page is mounted, so the global
-  // FAB opens a conversation pre-scoped to this metric with a data-aware
-  // seed question. Only when the page opted in (`coachLaunch`) and its
-  // `explainerMetric` maps to a snapshot source; mobility / gait micro-
-  // metrics with no map entry leave the FAB on its default snapshot. The
-  // cleanup lifts the scope on navigation away.
-  const registerScope = launch?.registerScope;
-  useEffect(() => {
-    if (!coachLaunch || !registerScope) return;
-    const resolved = metricScopeFromExplainer(explainerMetric);
-    if (!resolved) return;
-    return registerScope(
-      {
-        metric: resolved.metric,
-        also: resolved.also,
-        window: resolved.window,
-      },
-      // v1.22 — `question` is now an i18n key; resolve it so the composer
-      // seed reads in the user's language.
-      t(resolved.question),
-    );
-  }, [coachLaunch, registerScope, explainerMetric, t]);
+  // v1.21.0 — register the page's metric as the Coach launch context's
+  // ambient scope while the sub-page is mounted, only when the page opted in
+  // (`coachLaunch`); see `useCoachMetricScope`.
+  useCoachMetricScope(coachLaunch ? explainerMetric : undefined);
 
   return (
     // The target-adjust provider bridges the header gear (rendered just
@@ -309,7 +311,7 @@ export function SubPageShell({
     // state + renders the sheet, so the gear and the card don't have to
     // share a parent beyond this shell.
     <TargetAdjustProvider>
-      <div data-slot="insights-subpage" className="space-y-3 md:space-y-4">
+      <div data-slot="insights-subpage" className="space-y-4">
         {/* v1.8.7.1 — back-nav leads the page, above the heading. */}
         {backLink}
         {/* The heading + explainer indent to the cards' inner text edge so
@@ -322,13 +324,13 @@ export function SubPageShell({
           {/* v1.8.6 — the heading row pins the Coach icon top-right while the
             title / nudge / badge wrap together on the left.
 
-            Design M2 fix: the Coach icon is a `shrink-0` sibling of the
+            Design fix: the Coach icon is a `shrink-0` sibling of the
             left group (not an `ml-auto` member of a single flex-wrap row),
             so a long or wrapped title can never isolate it or crowd it on a
             375 px screen — it stays cleanly top-right and the title text
             reflows in the space that remains.
 
-            Design M1 fix: the row reserves a constant `min-h-10` so the
+            Design fix: the row reserves a constant `min-h-10` so the
             baseline holds whether or not the self-gating diversity-nudge
             glyph (a 44 px-tall touch target) is present — category pages
             with and without a nudge now align. `items-start` keeps the
@@ -347,8 +349,29 @@ export function SubPageShell({
             focusable
             className="[&_[data-slot=page-header-row]]:min-h-10"
             titleAccessory={
-              diversityNudge || badge ? (
-                <>
+              explainerMetric || info || diversityNudge || badge ? (
+                <span className="inline-flex items-center gap-1">
+                  {/* The definition sits behind the (i): the page opens on
+                    its title alone. */}
+                  {explainerMetric || info ? (
+                    <InfoPopover
+                      align="start"
+                      triggerDataSlot={
+                        explainerMetric
+                          ? "metric-explainer-trigger"
+                          : "sub-page-info"
+                      }
+                      bodyDataSlot="metric-explainer"
+                      content={
+                        explainerMetric
+                          ? t(
+                              `insights.subPage.explainer.${explainerMetric}Body`,
+                              explainerParams,
+                            )
+                          : info
+                      }
+                    />
+                  ) : null}
                   {/* v1.8.6 — the diversity nudge rides the heading as a
                     `Lightbulb` glyph (the node self-gates to nothing when
                     the spread is healthy). */}
@@ -358,7 +381,7 @@ export function SubPageShell({
                       {badge}
                     </Badge>
                   ) : null}
-                </>
+                </span>
               ) : undefined
             }
             actions={
@@ -416,60 +439,14 @@ export function SubPageShell({
                     </Button>
                   ) : null}
                   <TargetAdjustButton />
-                  {/* v1.18.6 — the per-metric Coach launch icon is
-                    gone. With the Coach FAB anchored bottom-right on every
-                    authenticated page, a second Coach affordance in each
-                    metric header was redundant. The `coachLaunch` prop is
-                    still accepted (every metric page passes it) but no longer
-                    paints a control — the FAB is the single Coach entry. */}
-                  {/* v1.16.8 — the v1.16.4 customise cog is gone: the sticky
-                    tab strip above already carries the same control on every
-                    insights surface, so the header copy was a duplicate. */}
                 </div>
               </>
             }
           />
-          {explainerMetric ? (
-            // v1.8.4 — surface the metric's static definition inline,
-            // directly beneath the heading.
-            //
-            // v1.8.5 — render the explainer body as the *single* caption
-            // under the heading. Pre-v1.8.5 both this paragraph and the
-            // `description` below it stacked, so every metric page opened
-            // with two near-duplicative muted captions before any data — the
-            // root of the "airy / static under the heading" feel. The
-            // explainer body is the definition, so it wins; the description
-            // only renders when no explainer is set (the mother page and any
-            // future explainer-less sub-page).
-            //
-            // v1.8.6 — this caption is now the only surface for the
-            // definition; the round `?` popover that used to read the same
-            // string was removed.
-            <p
-              data-slot="metric-explainer-inline"
-              className="text-foreground text-sm leading-relaxed"
-            >
-              {t(
-                `insights.subPage.explainer.${explainerMetric}Body`,
-                explainerParams,
-              )}
-            </p>
-          ) : null}
-          {description && !explainerMetric ? (
-            <p className="text-foreground text-sm">{description}</p>
-          ) : null}
         </header>
-        {/* v1.12.6 — the Min / Max / Median / Mittelwert stat strip LEADS
-          the spine, directly above the chart. Self-gating (renders nothing
-          without data), so the spacing rhythm holds on the empty-state and
-          brand-new-metric paths. Numbers-first is the Apple-Health /
-          Withings / Oura detail-screen convention.
-
-          v1.12.8 — the stats are chart-reactive: the chart reports the
-          per-type Min / Max / Median / Mean for the data under its active
-          range tab (7 / 30 / 90 / All), and the page threads it back into the
-          strip so the numbers always reflect the range the chart paints. No
-          drag, no pill — the range tab is the single selector. */}
+        {/* The stat strip leads the spine, directly above the chart, and
+          self-gates without data. Its numbers follow the chart's active range
+          tab (7 / 30 / 90 / All), which the page threads back into it. */}
         {statStrip}
         {/* v1.21.2 — the "Coach read" strip sits between the numbers-first
           stat strip and the chart, so the spine reads intro → numbers → Coach
@@ -479,10 +456,10 @@ export function SubPageShell({
         {/* v1.12.6 — the canonical spine body: intro (header) → stat strip
           (above) → chart → target card → assessment. The page renders
           chart → target → assessment as `children`. */}
-        {children}
-        {/* v1.16.8 — the foot-of-page "show all readings" button moved
-          into the header cluster as an icon button (left of the
-          target-adjust gear), so the page body ends on its content. */}
+        <ChartContextProvider enabled={chartContext}>
+          {children}
+        </ChartContextProvider>
+        <MedicalDisclaimer variant={disclaimer} />
       </div>
     </TargetAdjustProvider>
   );

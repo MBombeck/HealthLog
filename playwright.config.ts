@@ -13,6 +13,7 @@ import {
   SMTP_STUB_FROM,
   SMTP_STUB_HOST,
 } from "./e2e/setup/smtp-stub";
+import { walletTestSignerEnv } from "./e2e/setup/wallet-test-signer";
 
 /**
  * Playwright configuration for the HealthLog E2E suite.
@@ -203,6 +204,10 @@ export default defineConfig({
         // through stable data-slots, not a mobile layout, so it runs in one
         // project.
         "vaccinations.spec.ts",
+        // The imaging journey records and deletes exams on the one shared
+        // account and moves its module on and off; two projects would read
+        // each other's rows.
+        "imaging.spec.ts",
         // The seizure-diary journey records seizures on the one shared
         // account and reads the count back, and moves its module on and off.
         // Two projects mutating it in parallel would read each other's rows.
@@ -229,6 +234,9 @@ export default defineConfig({
         // to a question neither test asked. It proves flows through stable
         // data-slots, not a mobile layout, so it runs in one project.
         "medication-compliance-journey.spec.ts",
+        // "Log past doses" writes a week of doses on the shared account and
+        // reads the range back; a second project would record them first.
+        "medication-backfill.spec.ts",
         // The doctor-report journey seeds a few weeks of readings into its own
         // account, presses Generate and reads the PDF back off the download.
         // Two projects doing that in parallel would leave a second set of rows
@@ -237,6 +245,12 @@ export default defineConfig({
         // layout is covered by `settings-export.spec.ts`, which measures its
         // tap targets there; this journey is about the artefact.
         "doctor-report.spec.ts",
+        // The activity file journey uploads to the one shared account, which
+        // runs one import at a time, and reads per-file verdicts that depend
+        // on what is already stored. A second project would import the same
+        // activity first and turn "imported" into "already imported". It
+        // proves the upload chain, not a mobile layout, so it runs once.
+        "fit-import-multi.spec.ts",
         // Its delegate half MOVES the session's record selector, so it runs in
         // exactly one project for the reason written above the fence specs.
         "doctor-report-delegate.spec.ts",
@@ -271,18 +285,22 @@ export default defineConfig({
         // through stable attributes and the account's own API, not a mobile
         // layout, so it runs in one project.
         "notification-dispatch-journey.spec.ts",
-        // v1.39 — the setup-flow journeys each own one account and walk
-        // it from the welcome screen to the dashboard, resetting it first. A
-        // second project would walk the same account from a second browser
-        // and each would find the other's answers. The two sweeps set their
-        // own viewports inside the desktop project for the same reason.
+        // The setup-flow journeys each own one account and walk it from the
+        // first screen to the dashboard, resetting it first. A second project
+        // would walk the same account from a second browser and each would
+        // find the other's answers. The sweeps set their own viewports inside
+        // the desktop project for the same reason.
         "setup-flow-bp.spec.ts",
-        "setup-flow-medication.spec.ts",
-        "setup-flow-visit.spec.ts",
         "setup-flow-child.spec.ts",
         "setup-flow-a11y.spec.ts",
-        "setup-flow-connect.spec.ts",
         "setup-flow-locale-overflow.spec.ts",
+        // 1.50 — the fresh-instance first run claims a second, empty server
+        // (`E2E_FRESH_BASE_URL`); one browser walks it, from the setup code
+        // to the owner's dashboard, and it sets both widths itself.
+        "first-run.spec.ts",
+        // The server setup rewrites the instance's setup ledger and sign-up
+        // switch; a second project would walk it from a second browser.
+        "setup-flow-server.spec.ts",
         // The delegated-writes journey invites, accepts and revokes between
         // its own two accounts. A second project would send a second invitation
         // between the same pair while the first is live, and meet the 409.
@@ -302,6 +320,10 @@ export default defineConfig({
         // account under the first. They prove server state through stable
         // data-slots, not a mobile layout, so they run in one project.
         "ai-optional-account.spec.ts",
+        // The AI-optional overview closes the setup hint on its account and
+        // reopens it for the next attempt; a second project would close it
+        // under the first between the reopen and the check.
+        "ai-optional-overview.spec.ts",
         // The score-history journey moves its account's top card and range
         // tabs; two projects on that one account would flip them under each
         // other. It checks the phone width by resizing inside the desktop
@@ -312,6 +334,11 @@ export default defineConfig({
         // the switch and the measurement. It sets the 390 px phone width
         // itself inside the desktop project.
         "header-height-locales.spec.ts",
+        // The Wallet journey makes and withdraws the one pass its account may
+        // hold; a second project would meet the first one's live pass (409)
+        // or withdraw it mid-assertion. It proves a flow through stable
+        // data-slots and the signed file, not a mobile layout.
+        "emergency-card-wallet.spec.ts",
       ],
       use: {
         // Pixel 5 — Chromium-based mobile profile so CI only needs
@@ -390,6 +417,12 @@ export default defineConfig({
             // Disable the prefetch for the e2e server — the suite keeps the
             // deterministic client-fetch path.
             DASHBOARD_SSR_PREFETCH: "false",
+            // Local Wallet signing with the push relay's public test chain,
+            // so the Wallet journey (`emergency-card-wallet.spec.ts`) makes
+            // and downloads a real signed pass. It switches nothing on for
+            // the other specs: a pass also needs an https origin, which only
+            // that journey's requests claim.
+            ...walletTestSignerEnv(),
           },
         },
         // The SHIPPED configuration, on its own port.

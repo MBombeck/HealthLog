@@ -136,7 +136,6 @@ function MetricChart({
     <HealthChartDynamicMini
       types={config.types}
       title={title}
-      colors={config.colors}
       unit={transform ? transform.displayUnit : config.unit}
       yAxisUnit={transform ? undefined : config.yAxisUnit}
       valueScale={transform?.factor}
@@ -226,11 +225,7 @@ export function TrendsRow({
       aria-label={t("insights.trendsRow.title")}
       className="space-y-3"
     >
-      <SectionHeading
-        icon={TrendingUp}
-        title={t("insights.trendsRow.title")}
-        subtitle={t("insights.trendsRow.subtitle")}
-      />
+      <SectionHeading icon={TrendingUp} title={t("insights.trendsRow.title")} />
       {/* v1.4.22 — equal-height cards. The annotation prose
           below each chart varies in length, which used to leave the
           three cards on visibly different baselines. Each card is now

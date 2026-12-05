@@ -217,10 +217,12 @@
         "ecg_new_recording",
         "tension_window",
         "same_time_baseline",
-        "upcoming_visit"
+        "upcoming_visit",
+        "feature_offer"
       ],
       "hero": "reminders",
       "todayCardVisible": true,
+      "tilesExpanded": false,
       "updatedAt": "<updatedAt>"
     },
     "error": null

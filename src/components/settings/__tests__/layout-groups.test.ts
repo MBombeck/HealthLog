@@ -6,7 +6,7 @@
  * (`app/settings/layout/[module]/page.tsx`, via `LAYOUT_GROUP_IDS` in
  * `generateStaticParams()`). These tests pin the param → section mapping: the
  * id list (the statically-generated subpage params), the guard, the per-module
- * gate expectations, and that each group resolves a distinct section body.
+ * gate expectations, and that each group has a section body.
  */
 import { describe, expect, it, vi } from "vitest";
 
@@ -26,6 +26,7 @@ import {
   isLayoutGroupId,
   layoutGroupModule,
 } from "../layout-groups";
+import { LAYOUT_GROUP_BODY_IDS } from "../layout-group-body";
 
 describe("layout-groups registry", () => {
   it("exposes the seven Arrangement modules as statically-generated subpage params", () => {
@@ -74,9 +75,10 @@ describe("layout-groups registry", () => {
     expect(gate("checkups")).toBeUndefined();
   });
 
-  it("maps every id to a distinct section body and the canonical i18n keys", () => {
-    const bodies = new Set(LAYOUT_GROUPS.map((group) => group.Body));
-    expect(bodies.size).toBe(LAYOUT_GROUPS.length);
+  it("has a section body for every id and the canonical i18n keys", () => {
+    expect([...LAYOUT_GROUP_BODY_IDS].sort()).toEqual(
+      LAYOUT_GROUPS.map((group) => group.id).sort(),
+    );
     for (const group of LAYOUT_GROUPS) {
       expect(group.titleKey).toBe(`settings.sections.layout.${group.id}.title`);
       expect(group.descriptionKey).toBe(

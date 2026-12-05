@@ -13,11 +13,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { SwitchRow } from "@/components/ui/switch-row";
-import { Badge } from "@/components/ui/badge";
 import { useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { queryKeys } from "@/lib/query-keys";
 import { PasswordInput as SharedPasswordInput } from "@/components/ui/password-input";
+import type { UpdateChannel } from "@/lib/admin/update-channel";
 import { apiGet, apiPut } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 
@@ -121,8 +121,13 @@ export interface SystemStatus {
 
 export interface AdminSettings {
   registrationEnabled: boolean;
+  /** The assistant master switch (Admin › Coach, the server setup's AI step). */
+  assistantEnabled: boolean;
   // v1.23 — instance-wide "require a second factor" policy.
   mfaRequired: boolean;
+  // The same for admin accounts, and the grace period in days.
+  mfaRequiredForAdmins: boolean;
+  mfaGraceDays: number;
   defaultLocale: string;
   telegramGlobal: boolean;
   ntfyGlobal: boolean;
@@ -230,18 +235,6 @@ export interface ApiTokenInfo {
   user: { id: string; username: string };
 }
 
-/** Shared green "configured" pill — the GlitchTip, Umami, and Web-Push
- * VAPID cards all surface the same state; one component keeps the tint
- * and copy in lockstep. */
-export function ConfiguredBadge() {
-  const { t } = useTranslations();
-  return (
-    <Badge className="border-success/30 bg-success/15 text-success">
-      {t("admin.configured")}
-    </Badge>
-  );
-}
-
 /** The meaning a status tile's value carries. */
 export type StatusTone = "success" | "warning" | "destructive";
 
@@ -322,9 +315,8 @@ export function SettingsToggle({
   onCheckedChange: (checked: boolean) => void;
   disabled: boolean;
 }) {
-  // The admin toggles are `SwitchRow`, like every other switch with a name.
-  // They used to drop the switch into a row of its own under the text on a
-  // phone, which no other surface did.
+  // The admin toggles are `SwitchRow`, like every other switch with a name:
+  // a 56 px row that takes the card's inset inside `SettingRows`.
   return (
     <SwitchRow
       label={label}
@@ -646,6 +638,8 @@ export interface PublicVersion {
   version: string;
   buildSha: string | null;
   builtAt: string | null;
+  /** The image line, resolved by the server (`update-channel.ts`). */
+  channel: UpdateChannel;
   offlineGeoEnabled?: boolean;
   // Host of the online geo provider the runtime falls back to when the
   // offline tier is absent (host of IP_GEO_LOOKUP_URL, default ipwho.is).

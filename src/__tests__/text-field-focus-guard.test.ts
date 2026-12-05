@@ -38,7 +38,6 @@ const TEXT_FIELD_FILES = [
   "src/components/ui/native-select.tsx",
   "src/components/ui/date-field.tsx",
   "src/components/ui/time-field.tsx",
-  "src/components/ui/calendar.tsx",
   "src/components/insights/coach-panel/coach-input.tsx",
   "src/components/cycle/cycle-settings.tsx",
 ];

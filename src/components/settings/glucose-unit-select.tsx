@@ -6,8 +6,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
-import { FieldGroup } from "@/components/ui/field-group";
-import { NativeSelect } from "@/components/ui/native-select";
+import { RowValueSelect } from "@/components/ui/row-value";
+import { SettingRow } from "@/components/ui/setting-row";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
@@ -85,23 +85,24 @@ export function GlucoseUnitSelect({
   }
 
   return (
-    <FieldGroup htmlFor={id} label={t("settings.dashboard.glucoseUnit.title")}>
-      <NativeSelect
-        id={id}
-        data-testid="settings-glucose-unit-select"
-        value={value}
-        disabled={!isAuthenticated || mutation.isPending}
-        onChange={(e) => handleSelect(e.target.value as GlucoseUnit)}
-      >
-        {/* Unit symbols, not translated copy — they read the same
-            everywhere, and a locale that "translated" one would be
-            naming a different measurement. */}
-        <option value="mg/dL">mg/dL</option>
-        <option value="mmol/L">mmol/L</option>
-      </NativeSelect>
-      <p className="text-muted-foreground text-xs">
-        {t("settings.dashboard.glucoseUnit.description")}
-      </p>
-    </FieldGroup>
+    <SettingRow
+      label={t("settings.dashboard.glucoseUnit.title")}
+      labelFor={id}
+      trailing={
+        <RowValueSelect
+          id={id}
+          data-testid="settings-glucose-unit-select"
+          value={value}
+          disabled={!isAuthenticated || mutation.isPending}
+          onChange={(e) => handleSelect(e.target.value as GlucoseUnit)}
+        >
+          {/* Unit symbols, not translated copy — they read the same
+                everywhere, and a locale that "translated" one would be
+                naming a different measurement. */}
+          <option value="mg/dL">mg/dL</option>
+          <option value="mmol/L">mmol/L</option>
+        </RowValueSelect>
+      }
+    />
   );
 }

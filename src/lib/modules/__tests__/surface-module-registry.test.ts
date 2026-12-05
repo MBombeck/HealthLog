@@ -74,7 +74,6 @@ import { TREND_CHART_CONFIG } from "@/lib/insights/trend-chart-select";
 import { SYMPTOM_CHANNEL_PREFIX } from "@/lib/symptoms/shared";
 import { DAY_SECTION_KEYS, TIMELINE_LANE_KEYS } from "@/lib/day/contract";
 import { SEARCH_SOURCE_KEYS } from "@/lib/search/sources";
-import { CHECKLIST_EXTRA_IDS } from "@/lib/onboarding/checklist-extras";
 import {
   SURFACE_KINDS,
   SURFACE_MODULE,
@@ -83,6 +82,8 @@ import {
   surfaceModulesOfKind,
   type SurfaceKind,
 } from "@/lib/modules/surface";
+import { STALL_SOURCES } from "@/lib/sync-stall/quiet";
+import { PERSON_TASK_IDS } from "@/lib/setup/types";
 
 const SRC = join(process.cwd(), "src");
 
@@ -185,9 +186,18 @@ describe("every surface id names a surface that exists", () => {
     }
   });
 
-  it("checklist: an optional row of the getting-started checklist", () => {
-    const ids = new Set<string>(CHECKLIST_EXTRA_IDS);
-    for (const id of localIds("checklist")) expect(ids.has(id), id).toBe(true);
+  it("stall-source: a source the SYNC_STALLED rule watches", () => {
+    const keys = new Set<string>(STALL_SOURCES);
+    for (const id of localIds("stall-source")) {
+      expect(keys.has(id), id).toBe(true);
+    }
+  });
+
+  it("setup-task: a row of the person's setup card", () => {
+    const keys = new Set<string>(PERSON_TASK_IDS);
+    for (const id of localIds("setup-task")) {
+      expect(keys.has(id), id).toBe(true);
+    }
   });
 
   it("search: a source the record search reads", () => {
@@ -320,7 +330,6 @@ describe("every surface that shows a module's data is owned by it", () => {
     ["overview:breathing", "sleep"],
     ["overview:labs-changes", "labs"],
     ["overview:cycle-summary", "cycle"],
-    ["overview:cycle-ring", "cycle"],
     ["capture:mood", "mood"],
     ["capture:medication", "medications"],
     ["capture:workout", "workouts"],
@@ -338,7 +347,6 @@ describe("every surface that shows a module's data is owned by it", () => {
     ["search:document", "inboundDocuments"],
     ["search:moodNote", "mood"],
     ["search:symptomNote", "illness"],
-    ["checklist:reportSchedule", "doctorReport"],
   ])("%s is owned by %s", (id, owner) => {
     expect(surfaceModule(id)).toBe(owner);
   });

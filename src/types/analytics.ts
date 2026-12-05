@@ -2,13 +2,12 @@
  * Shared analytics DTOs.
  *
  * Pre-v1.4.41, three structurally-distinct `interface AnalyticsData {…}`
- * declarations lived inline in `src/app/page.tsx` (dashboard), in
- * `src/app/insights/page.tsx` (insights-mother), and in
- * `src/components/onboarding/getting-started-checklist.tsx` (checklist).
+ * declarations lived inline in the dashboard, the insights page and the
+ * dashboard checklist.
  * The names collided across files even though the shapes did not, which
  * made "where does the analytics payload live?" un-discoverable.
  *
- * v1.4.41 W-ORG (org-audit rec #2) hoists every shape into this module
+ * v1.4.41 hoists every shape into this module
  * under a name that says which surface it describes. The header below
  * documents the relationships so a future contract change has one
  * place to land.
@@ -27,8 +26,7 @@
  * NOTE: we keep four shapes (rather than collapsing into one with
  * everything optional) because the call-sites use TypeScript control
  * flow to *demand* the fields they need — the slim sub-pages should
- * not be able to type-pass an access to `bpInTargetPct`, the checklist
- * should not be able to read `correlations`, and the dashboard should
+ * not be able to type-pass an access to `bpInTargetPct`, and the dashboard should
  * not be reading `healthScore` without going through the insights
  * surface. Three named shapes capture the contract; one swiss-army
  * shape loses it.

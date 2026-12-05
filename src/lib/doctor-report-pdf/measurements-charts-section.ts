@@ -271,6 +271,20 @@ function drawScreenerTranslationNotes(
   return y + 4;
 }
 
+/** The vitals heading, kept with the start of what it heads. */
+function drawVitalsHeading(
+  context: DoctorReportPdfRenderContext,
+  start: number,
+): number {
+  const { doc, t, margin, ensureSpace } = context;
+  const y = ensureSpace(start, 6 + 18);
+  doc.setFontSize(14);
+  doc.setFont(PDF_FONT_FAMILY, "bold");
+  doc.setTextColor(30, 30, 30);
+  doc.text(t("doctorReport.vitalsTitle"), margin, y);
+  return y + 6;
+}
+
 export function buildMeasurementsChartsSection(
   context: DoctorReportPdfRenderContext,
   state: DoctorReportPdfCursorState,
@@ -292,13 +306,13 @@ export function buildMeasurementsChartsSection(
   } = context;
   let y = state.y;
 
-  // Vitals heading — keep it with the start of its table.
-  y = ensureSpace(y, 6 + 18);
-  doc.setFontSize(14);
-  doc.setFont(PDF_FONT_FAMILY, "bold");
-  doc.setTextColor(30, 30, 30);
-  doc.text(t("doctorReport.vitalsTitle"), margin, y);
-  y += 6;
+  // The vitals heading, drawn by the first block below that has something to
+  // show: a report without readings carries no empty heading.
+  let headed = false;
+  const heading = () => {
+    if (!headed) y = drawVitalsHeading(context, y);
+    headed = true;
+  };
 
   // One sub-headed block per selection group, in the same order the panel
   // shows them, carrying every selected leaf that has data. The aggregator has
@@ -339,6 +353,7 @@ export function buildMeasurementsChartsSection(
   }
 
   if (vitalRows.length > 0) {
+    heading();
     autoTable(doc, {
       startY: y,
       head: [
@@ -388,6 +403,7 @@ export function buildMeasurementsChartsSection(
   // app shows. A `pct` helper turns the engine's 0–1 fractions into percent.
   const clinical = data.glucoseClinical;
   if (clinical && clinical.readingCount > 0 && clinical.distribution) {
+    heading();
     const pct = (fraction: number) => `${num(fraction * 100)} %`;
     // The band edges follow the reader's glucose unit, like every value in
     // the table beside them.
@@ -514,6 +530,7 @@ export function buildMeasurementsChartsSection(
       (type) => (data.measurements[type]?.length ?? 0) >= 2,
     );
     if (chartTypes.length > 0 || compactTypes.length > 0) {
+      heading();
       // Keep the heading with at least the first chart.
       y = ensureSpace(y, 6 + SPARKLINE_HEIGHT + 4);
       doc.setFontSize(12);
@@ -572,6 +589,7 @@ export function buildMeasurementsChartsSection(
   const sysStat = data.stats.BLOOD_PRESSURE_SYS;
   const diaStat = data.stats.BLOOD_PRESSURE_DIA;
   if (sysStat && diaStat) {
+    heading();
     y = ensureSpace(y, 5 + 8);
     doc.setFontSize(12);
     doc.setFont(PDF_FONT_FAMILY, "bold");
@@ -590,6 +608,7 @@ export function buildMeasurementsChartsSection(
   }
 
   if (data.bmi) {
+    heading();
     y = ensureSpace(y, 5 + 8);
     doc.setFontSize(12);
     doc.setFont(PDF_FONT_FAMILY, "bold");
@@ -614,6 +633,7 @@ export function buildMeasurementsChartsSection(
     (ctx) => data.glucoseStats?.[ctx],
   );
   if (loggedGlucose.length > 0) {
+    heading();
     y = ensureSpace(y, 5 + 5 + 3);
     doc.setFontSize(12);
     doc.setFont(PDF_FONT_FAMILY, "bold");

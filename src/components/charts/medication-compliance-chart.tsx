@@ -27,7 +27,7 @@
  * intakes — drawing a 0 % point on those would mis-represent the data).
  *
  * IMPORTANT: keep the recharts primitives as static imports inside
- * this wrapper. Phase 4 visual-verify (v1.4.14) proved that wrapping
+ * this wrapper. A visual check (v1.4.14) proved that wrapping
  * individual primitives in `next/dynamic` breaks Recharts'
  * `findAllByType` reconciliation; the dashboard's `next/dynamic` for
  * the wrapper itself stays intact.
@@ -94,9 +94,9 @@ interface ChartPoint {
   timestamp: number;
 }
 
-const COLOR_LINE = "var(--dracula-purple)";
-const COLOR_GOAL = "var(--dracula-green)";
-const COLOR_THRESHOLD = "var(--dracula-yellow)";
+const COLOR_LINE = "var(--chart-1)";
+const COLOR_GOAL = "var(--success)";
+const COLOR_THRESHOLD = "var(--scale-mid)";
 
 /** Days for the range buttons. v1.4.15 keeps this in sync with the
  *  health-chart range presets so the dashboard reads consistently. */
@@ -191,7 +191,7 @@ interface MedicationComplianceChartProps {
   /** Override the visible label, primarily for tests. */
   title?: string;
   /**
-   * v1.4.16 (H4 design) — when the user toggles the
+   * v1.4.16 — when the user toggles the
    * dashboard comparison overlay, every other chart paints a dimmed
    * prior-period line. Compliance is a percentage-of-doses metric whose
    * "prior month" overlay would need a second window of intake events
@@ -293,7 +293,7 @@ export function MedicationComplianceChart({
   // v1.4.40 — factory-routed key so the prefix
   // `["dashboard-medication-compliance"]` lands in
   // `medicationDependentKeys` and an intake POST refreshes the chart
-  // immediately rather than waiting for `staleTime` (audit L4).
+  // immediately rather than waiting for `staleTime`.
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: queryKeys.dashboardMedicationCompliance(days),
     queryFn: async (): Promise<DailyCompliancePoint[]> => {
@@ -501,7 +501,7 @@ export function MedicationComplianceChart({
           {showTrendChip && trend && TrendIcon ? (
             <span
               className={cn(
-                "bg-muted/40 text-2xs inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium tracking-wide uppercase",
+                "bg-muted/40 text-2xs inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium",
                 trendColor,
               )}
               data-slot="medication-trend-chip"
@@ -535,7 +535,7 @@ export function MedicationComplianceChart({
         </div>
       </div>
 
-      {/* v1.4.16 (H4 design) — explicit "comparison
+      {/* v1.4.16 — explicit "comparison
           N/A" caption when the global toggle is on. The compliance
           heatmap doesn't render a prior-period overlay (deferred to
           v1.4.17 when the underlying intake-event window comparison
@@ -571,7 +571,6 @@ export function MedicationComplianceChart({
       ) : !hasData && noMedications ? (
         <EmptyState
           variant="plain"
-          size="compact"
           data-slot="medication-compliance-no-medications"
           className="flex h-48 items-center justify-center"
           icon={<Pill className="size-4" />}

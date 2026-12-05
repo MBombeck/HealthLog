@@ -6,7 +6,10 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "@/lib/i18n/context";
 import { useTargetAdjust } from "@/lib/insights/target-adjust-context";
-import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
+import {
+  useRecordCapabilities,
+  holdsOwnerRights,
+} from "@/hooks/use-record-capabilities";
 
 /**
  * Header gear that opens the per-metric target editor.
@@ -34,11 +37,11 @@ import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 export function TargetAdjustButton({ className }: { className?: string }) {
   const { t } = useTranslations();
   const adjust = useTargetAdjust();
-  const { inSharedRecord } = useRecordCapabilities();
+  const ownerRights = holdsOwnerRights(useRecordCapabilities());
 
   // No provider, no editable target registered for this page, or a record
   // whose targets this editor cannot reach.
-  if (!adjust || !adjust.canAdjust || inSharedRecord) return null;
+  if (!adjust || !adjust.canAdjust || !ownerRights) return null;
 
   // Reuse the action's existing copy ("Adjust target range" /
   // "Zielbereich anpassen") — the gear performs exactly what the old
@@ -57,16 +60,17 @@ export function TargetAdjustButton({ className }: { className?: string }) {
       title={label}
       onClick={() => adjust.requestAdjust()}
       className={cn(
-        // The `icon` size is a flat 40 px — identical to the sibling Coach
-        // sparkle icon — so the gear + Coach read as one even-weighted icon
-        // cluster top-right of the heading on every breakpoint.
+        // The `icon` size (`--control-h`: 40 px, 36 px on a desktop) is the
+        // sibling icons' own, so the gear and its neighbours read as one
+        // even-weighted icon cluster top-right of the heading. No height
+        // class here: the size owns it.
         //
         // The 40 px visual box is below the WCAG 2.5.5 (44 px) floor, so a
         // transparent `::before` overlay extends the *hit* area by 6 px on
         // every side (40 + 2×6 = 52 px) without enlarging the painted box.
         // This keeps the touch target comfortable while the gear stays
         // visually equal to the Coach icon.
-        "text-muted-foreground hover:text-foreground relative size-10",
+        "text-muted-foreground hover:text-foreground relative",
         "before:absolute before:-inset-1.5 before:content-['']",
         className,
       )}

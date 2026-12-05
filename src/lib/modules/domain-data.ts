@@ -47,6 +47,8 @@ type DomainDataClient = Pick<
   | "vaccinationRecord"
   | "lifeEvent"
   | "seizureEvent"
+  | "imagingExam"
+  | "mealEntry"
 >;
 
 type DomainProbe = (
@@ -194,12 +196,18 @@ const MODULE_DOMAIN_PROBES: Record<OwnedModuleKey, DomainProbe> = {
         select: { id: true },
       }),
     ),
-  nutrients: (client, recordId) =>
-    anyRow(
+  nutrients: async (client, recordId) =>
+    (await anyRow(
       client.nutrientIntakeDay.findFirst({
         where: { userId: recordId },
         // Keyed on the day and the nutrient, not on an id of its own.
         select: { userId: true },
+      }),
+    )) ||
+    anyRow(
+      client.mealEntry.findFirst({
+        where: { userId: recordId, deletedAt: null },
+        select: { id: true },
       }),
     ),
   vaccinations: (client, recordId) =>
@@ -221,6 +229,13 @@ const MODULE_DOMAIN_PROBES: Record<OwnedModuleKey, DomainProbe> = {
   seizures: (client, recordId) =>
     anyRow(
       client.seizureEvent.findFirst({
+        where: { userId: recordId },
+        select: { id: true },
+      }),
+    ),
+  imaging: (client, recordId) =>
+    anyRow(
+      client.imagingExam.findFirst({
         where: { userId: recordId },
         select: { id: true },
       }),

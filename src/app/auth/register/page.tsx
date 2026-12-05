@@ -14,6 +14,8 @@ import { useTranslations } from "@/lib/i18n/context";
 import { detectBrowserTimezone } from "@/lib/tz/format";
 import { ApiError, apiPost } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
+import { OwnerSetup } from "@/components/auth/owner-setup";
+import { useRegistrationStatus } from "@/hooks/use-registration-status";
 import {
   clearCachesForSessionEnd,
   signOutRequest,
@@ -39,11 +41,13 @@ export default function RegisterPage() {
   // the shell does not sign people out on a blip — and on that path there is
   // no `user`. Gating on it would show an invited household member behind a
   // 502 a panel that names nobody and offers a sign-out posting to the very
-  // endpoint that is failing, with no way to register. A payload in hand is
-  // the only positive evidence of a session, and it is also absent while the
-  // probe is still in flight, so the panel cannot flash at somebody who is
-  // not signed in.
+  // endpoint that is failing. A payload in hand is the only positive evidence
+  // of a session, and it is absent while the probe is in flight.
   const { user } = useAuth();
+  // 1.50 — a server without an account: the owner setup instead of the
+  // form (the setup code, then the owner account, as the server setup's
+  // first step).
+  const { data: registrationStatus } = useRegistrationStatus();
   const [signingOut, setSigningOut] = useState(false);
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
@@ -166,6 +170,9 @@ export default function RegisterPage() {
     );
   }
 
+  if (registrationStatus?.setupRequired) {
+    return <OwnerSetup proven={registrationStatus.setupProven} />;
+  }
   return (
     <div className="w-full max-w-sm">
       {/* v1.4.27 — drop `p-8` to `p-6 sm:p-8` so the

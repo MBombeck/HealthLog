@@ -9,10 +9,12 @@ import { Button } from "@/components/ui/button";
 import { ConfirmButton, ConfirmDialog } from "@/components/ui/confirm-button";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { CARD_FOOT } from "@/components/settings/_card-note";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
+import { SettingRows } from "@/components/ui/setting-row";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { Badge } from "@/components/ui/badge";
 import { SettingsInfoTile } from "./_info-tile";
 import { useTranslations, useFormatters } from "@/lib/i18n/context";
@@ -26,6 +28,8 @@ import { apiFetchRaw, apiGet, apiPut } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 import { resolveTargetUnitAdapter } from "@/lib/targets/target-unit-display";
+import { withUnit } from "@/lib/format/unit-join";
+import { measurementUnitLabel } from "@/lib/measurements/unit-label";
 import { SettingsCard } from "@/components/settings/settings-card";
 
 interface ThresholdsApiResponse {
@@ -130,12 +134,13 @@ export function ThresholdsEditorSection({ id }: { id: string }) {
   });
 
   return (
-    <SettingsCard id={id} className="scroll-mt-28">
+    <SettingsCard flush id={id} className="scroll-mt-28">
       {/* The card carries a real title. It used to render a naked icon and
           a reset button, on the grounds that the page header already said
           the same thing — which left one card in the tree with no heading
           at all. The page subtitle is the one that goes. */}
       <SettingsCardHeader
+        rows
         icon={SlidersHorizontal}
         title={t("thresholds.cardTitle")}
       />
@@ -143,7 +148,9 @@ export function ThresholdsEditorSection({ id }: { id: string }) {
       {isLoading || !data ? (
         <ThresholdsSkeletonList />
       ) : (
-        <div className="space-y-3">
+        // One row per metric, a hairline between them. A row with its own
+        // range switched on opens its two fields under itself.
+        <SettingRows>
           {METRIC_ORDER.map((metric) => (
             <MetricRow
               key={metric}
@@ -155,25 +162,27 @@ export function ThresholdsEditorSection({ id }: { id: string }) {
               busy={updateMutation.isPending || resetMutation.isPending}
             />
           ))}
-        </div>
+        </SettingRows>
       )}
 
       {data && Object.keys(data.overrides).length > 0 ? (
-        <SettingsCardActions>
-          <ConfirmButton
-            slot="settings-thresholds-reset-all"
-            variant="outline"
-            size="sm"
-            icon={<RotateCcw className="h-3.5 w-3.5" />}
-            label={t("thresholds.resetAllAction")}
-            title={t("thresholds.resetAllTitle")}
-            body={t("thresholds.resetAllBody")}
-            confirmLabel={t("thresholds.resetAllConfirm")}
-            pending={resetMutation.isPending}
-            onConfirm={() => resetMutation.mutate(null)}
-            destructive
-          />
-        </SettingsCardActions>
+        <div className={CARD_FOOT}>
+          <SettingsCardActions>
+            <ConfirmButton
+              slot="settings-thresholds-reset-all"
+              variant="outline"
+              size="sm"
+              icon={<RotateCcw className="h-3.5 w-3.5" />}
+              label={t("thresholds.resetAllAction")}
+              title={t("thresholds.resetAllTitle")}
+              body={t("thresholds.resetAllBody")}
+              confirmLabel={t("thresholds.resetAllConfirm")}
+              pending={resetMutation.isPending}
+              onConfirm={() => resetMutation.mutate(null)}
+              destructive
+            />
+          </SettingsCardActions>
+        </div>
       ) : null}
     </SettingsCard>
   );
@@ -189,25 +198,20 @@ export function ThresholdsEditorSection({ id }: { id: string }) {
 function ThresholdsSkeletonList() {
   return (
     <div
-      className="space-y-3"
+      className="divide-border/70 border-border/70 divide-y border-t"
       data-testid="thresholds-skeleton"
       aria-hidden="true"
     >
       {METRIC_ORDER.map((metric) => (
         <div
           key={metric}
-          className="border-border space-y-3 rounded-lg border p-4"
+          className="flex min-h-14 items-center justify-between gap-4 px-4 py-2 md:px-6"
         >
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0 space-y-2">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-3 w-48" />
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <Skeleton className="h-3 w-12" />
-              <Skeleton className="h-5 w-9 rounded-full" />
-            </div>
+          <div className="min-w-0 space-y-2">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-3 w-48" />
           </div>
+          <Skeleton className="h-5 w-9 shrink-0 rounded-full" />
         </div>
       ))}
     </div>
@@ -251,7 +255,10 @@ function MetricRow({
     preference,
     glucoseUnit,
   );
-  const bounds = { ...units.bounds(canonicalBounds), unit: units.unit };
+  const bounds = {
+    ...units.bounds(canonicalBounds),
+    unit: measurementUnitLabel(metric, units.unit, t),
+  };
 
   /** Canonical seed → the string the field shows, falling back to the bound. */
   const seedString = (canonical: number | undefined, fallback: number) =>
@@ -303,78 +310,69 @@ function MetricRow({
     minNum < maxNum;
 
   const defaultRange = effective?.default;
+  const inForce = override
+    ? [override.min, override.max]
+    : defaultRange && [defaultRange.greenMin, defaultRange.greenMax];
   // A bound reads at its own precision: "120–129 mmHg", "8,000–15,000 steps",
   // "61.3–82.5 kg". A fixed one decimal printed "120.0–129.0" and
   // "8,000.0–15,000.0" for metrics that are whole numbers by nature.
-  const formatBound = (value: number) => {
-    const rounded = Math.round(value * 10) / 10;
-    return fmt.number(rounded, Number.isInteger(rounded) ? 0 : 1);
+  const range = ([lo, hi]: number[]) => {
+    const d = [lo, hi].some((v) => !Number.isInteger(Math.round(v * 10) / 10));
+    return `${fmt.number(lo, d ? 1 : 0)}–${fmt.number(hi, d ? 1 : 0)}`;
   };
 
   return (
-    <div className="border-border space-y-3 rounded-lg border p-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-medium">{t(METRIC_LABEL_KEYS[metric])}</p>
-          <p className="text-muted-foreground text-xs">
-            {defaultRange
-              ? `${t("thresholds.defaultLabel")}: ${formatBound(units.toDisplay(defaultRange.greenMin))}–${formatBound(units.toDisplay(defaultRange.greenMax))} ${bounds.unit}`
-              : t("thresholds.unsetExplanation")}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {/* v1.4.33 — the switch label used to flip between
-              "Auto" and "Überschrieben" with the current state. The
-              maintainer's audit caught that as confusing: a user
-              looking at a row with "Auto" + the toggle off reads it
-              as "Auto is off, why are there no inputs?" instead of
-              "flip the switch to enter a custom range". Anchor the
-              label on the *action* ("Eigene Werte" / "Custom range")
-              so the affordance is unambiguous; the
-              `thresholds.sourceOverride` badge to the right still
-              announces when the override is active. */}
-          <Label htmlFor={`override-${metric}`} className="text-xs">
-            {t("thresholds.overrideToggleLabel")}
-          </Label>
-          {/* Flipping this off DELETES the stored override — the same
-              irreversible write the Reset control performs, reached by a
-              control that reads as a display toggle. It gets the same
-              confirmation, and a dismissal leaves the switch on. */}
-          <Switch
-            id={`override-${metric}`}
-            checked={overrideMode}
-            onCheckedChange={(next) => {
-              if (!next && hasOverride) {
-                setConfirmSwitchOff(true);
-                return;
-              }
-              setOverrideMode(next);
-            }}
-            disabled={busy}
-          />
-          <ConfirmDialog
-            slot={`settings-thresholds-override-off-${metric}`}
-            open={confirmSwitchOff}
-            onOpenChange={setConfirmSwitchOff}
-            title={t("thresholds.resetTitle")}
-            body={t("thresholds.resetBody")}
-            confirmLabel={t("thresholds.resetConfirm")}
-            pending={busy}
-            onConfirm={() => {
-              setOverrideMode(false);
-              onReset();
-            }}
-            destructive
-          />
-          {hasOverride && (
-            <Badge variant="outline" className="text-xs">
-              {t("thresholds.sourceOverride")}
-            </Badge>
-          )}
-        </div>
-      </div>
+    <div data-slot="threshold-row" data-metric={metric}>
+      {/* Flipping the switch off DELETES the stored override — the same
+          irreversible write the Reset control performs, reached by a
+          control that reads as a display toggle. It gets the same
+          confirmation, and a dismissal leaves the switch on. */}
+      <SwitchRow
+        id={`override-${metric}`}
+        label={
+          <span className="flex flex-wrap items-center gap-2">
+            {t(METRIC_LABEL_KEYS[metric])}
+            {hasOverride && (
+              <Badge variant="outline" className="text-xs">
+                {t("thresholds.sourceOverride")}
+              </Badge>
+            )}
+          </span>
+        }
+        description={
+          inForce
+            ? withUnit(range(inForce.map(units.toDisplay)), bounds.unit)
+            : t("thresholds.unsetExplanation")
+        }
+        aria-label={t("thresholds.overrideToggleLabel", {
+          metric: t(METRIC_LABEL_KEYS[metric]),
+        })}
+        checked={overrideMode}
+        onCheckedChange={(next) => {
+          if (!next && hasOverride) {
+            setConfirmSwitchOff(true);
+            return;
+          }
+          setOverrideMode(next);
+        }}
+        disabled={busy}
+      />
+      <ConfirmDialog
+        slot={`settings-thresholds-override-off-${metric}`}
+        open={confirmSwitchOff}
+        onOpenChange={setConfirmSwitchOff}
+        title={t("thresholds.resetTitle")}
+        body={t("thresholds.resetBody")}
+        confirmLabel={t("thresholds.resetConfirm")}
+        pending={busy}
+        onConfirm={() => {
+          setOverrideMode(false);
+          onReset();
+        }}
+        destructive
+      />
       {overrideMode && (
-        <>
+        <div className="space-y-3 px-4 pb-4 md:px-6">
           <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
             <div className="space-y-1">
               <Label htmlFor={`min-${metric}`} className="text-xs">
@@ -459,7 +457,7 @@ function MetricRow({
                 {t("thresholds.overrideWarning")}
               </SettingsInfoTile>
             )}
-        </>
+        </div>
       )}
     </div>
   );

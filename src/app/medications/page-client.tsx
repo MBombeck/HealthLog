@@ -2,8 +2,8 @@
 
 import type { MedicationCourseFields } from "@/components/medications/course-fields";
 import {
-  holdsGuardianSurfaces,
   useRecordCapabilities,
+  holdsOwnerRights,
 } from "@/hooks/use-record-capabilities";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -187,8 +187,7 @@ export default function MedicationsPageClient() {
   // to tapping each card in turn — so withholding it made a caregiver with
   // five morning tablets tap five times for nothing. The customize page stays
   // withheld; sharing does not cover it at all.
-  const recordCaps = useRecordCapabilities();
-  const { canWriteDomain, inSharedRecord } = recordCaps;
+  const { canWriteDomain, inSharedRecord, ...caps } = useRecordCapabilities();
   const canAddMedication = canWriteDomain("medications");
   // v1.18.1 — medications is an opt-out module. When the account has it
   // turned off the whole page disappears (the nav entry is hidden by the same
@@ -222,8 +221,9 @@ export default function MedicationsPageClient() {
   // button earns its slot only while ≥ 2 medications are currently due.
   const [takeAllOpen, setTakeAllOpen] = useState(false);
   const [manageCategoriesOpen, setManageCategoriesOpen] = useState(false);
-  // The owner, or a managed profile's guardian, who can add one (#1615).
-  const canManageCategories = holdsGuardianSurfaces(recordCaps);
+  // Renaming, hiding and deleting a category: the owner's rights (#1615),
+  // the edit route's owner rule, like the cycle symptom vocabulary's.
+  const canManageCategories = holdsOwnerRights({ ...caps, inSharedRecord });
   const customCategories = useMedicationCategories({
     enabled: isAuthenticated && medicationsEnabled,
   });
@@ -415,10 +415,8 @@ export default function MedicationsPageClient() {
   if (!isAuthenticated) {
     return (
       <div className="space-y-6">
-        <PageHeader
-          title={t("medications.title")}
-          description={t("medications.loginRequired")}
-        />
+        <PageHeader title={t("medications.title")} />
+        <EmptyState variant="plain" title={t("medications.loginRequired")} />
       </div>
     );
   }
@@ -467,7 +465,6 @@ export default function MedicationsPageClient() {
         title={
           <span data-tour-id="medications-hero">{t("medications.title")}</span>
         }
-        description={t("medications.subtitle")}
         actions={
           <>
             {/* #316 — only while TWO or more doses are due (one is the
@@ -597,7 +594,6 @@ export default function MedicationsPageClient() {
         <EmptyState
           icon={<Pill className="size-6" />}
           title={t("medications.emptyTitle")}
-          description={t("medications.emptyDescription")}
           action={
             canAddMedication ? (
               <Button size="sm" onClick={openCreate}>
@@ -611,7 +607,6 @@ export default function MedicationsPageClient() {
         <EmptyState
           icon={<Search className="size-6" />}
           title={t("medications.filter.noMatchesTitle")}
-          description={t("medications.filter.noMatchesDescription")}
           action={
             <Button variant="outline" size="sm" onClick={resetAllFilters}>
               {t("dataList.resetFilters")}

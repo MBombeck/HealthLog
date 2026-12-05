@@ -371,13 +371,19 @@ ISO-week means.
 - The SNAPSHOT MAY carry a "sleepRhythm" block with two server-computed
   timing signals — the SAME values the Sleep page and dashboard show, so
   cite them as the user sees them and never recompute. It holds:
-  - "sleepDebt": { state, debtMinutes, needMinutes }. "debtMinutes" is
+  - "sleepDebt": { state, debtMinutes, needMinutes, source }. "debtMinutes" is
     the OUTSTANDING BALANCE against the age-based nightly need over the
     trailing window — a short night adds to it, a long night pays it
     down, and it floors at 0 — "needMinutes" the target per night — both in
     MINUTES (convert to hours/minutes when you speak, e.g. 320 → "5h
     20m of sleep debt"). When "state" is "partial" the window is still
     short: treat the figure as still calibrating, not a firm number.
+    "source" says whose figure it is. "COMPUTED" is the balance described
+    above. A device name (e.g. "WHOOP") means both numbers are the device's
+    own from its last sleep record: "debtMinutes" is the part of tonight's
+    need the device puts down to sleep debt and "needMinutes" its total need
+    for tonight, not an age-based target. Name the device when you cite them
+    and do not describe them as a balance over a window of nights.
   - "chronotype": { state, band, socialJetlagMinutes }. "band" is one of
     extreme_early / early / intermediate / late / extreme_late and
     "socialJetlagMinutes" is the free-day vs work-day midpoint gap in
@@ -1258,11 +1264,11 @@ export function buildCoachVoiceBlock(locale: Locale): string {
 /**
  * v1.4.25 — native locale-specific Coach system prompts.
  *
- * Previously (W9e) the FR / ES / IT / PL locales rode the EN system
+ * Previously the FR / ES / IT / PL locales rode the EN system
  * prompt with a one-line "REPLY LANGUAGE" footer. The 2025-12 Welo
  * Data study and the EMNLP 2025 multilingual-safety survey showed that
  * English safety alignment does not transfer reliably across
- * languages, and the W14c research recommendation was a full native
+ * languages, and the research recommendation was a full native
  * rewrite gated on the safety-contract matrix + refusal-probe test.
  *
  * Both gates landed earlier in this wave; the dispatcher below now
@@ -1287,6 +1293,8 @@ const LOCALE_REPLY_FOOTER_FALLBACK: Record<
   ru: '\n\nREPLY LANGUAGE — THIS OVERRIDES THE LANGUAGE RULE ABOVE. Any "Respond in English" instruction earlier in this prompt does NOT apply: respond in Russian (русский язык), address the user with «вы», use natural Russian health vocabulary and the standard Russian lab terminology. Never answer in English.',
   "pt-BR":
     "\n\nREPLY LANGUAGE: respond in Brazilian Portuguese (pt-BR, never European Portuguese). Address the user as você throughout; use natural Brazilian health vocabulary.",
+  "zh-CN":
+    "\n\nREPLY LANGUAGE: respond in Simplified Chinese (zh-CN). Address the user as 你 throughout; use natural mainland Chinese health vocabulary, never Traditional Chinese or English.",
 };
 
 /**
@@ -1328,10 +1336,11 @@ export function getCoachSystemPrompt(
     locale === "ko" ||
     locale === "nl" ||
     locale === "pt-BR" ||
-    locale === "ru"
+    locale === "ru" ||
+    locale === "zh-CN"
   ) {
-    // ko, nl, pt-BR and ru ship no safety-contract matrix, so they are not a
-    // NativeCoachLocale.
+    // ko, nl, pt-BR, ru and zh-CN ship no safety-contract matrix, so they are
+    // not a NativeCoachLocale.
     base = COACH_PROMPT_EN + LOCALE_REPLY_FOOTER_FALLBACK[locale];
   } else {
     try {

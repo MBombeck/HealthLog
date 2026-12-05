@@ -31,13 +31,19 @@ export interface IssueTokenOptions {
    */
   expiresInMinutes?: number;
   /**
-   * Links this access token to an MCP OAuth connection (H2). Set only by the
+   * Links this access token to an MCP OAuth connection. Set only by the
    * `/api/mcp/oauth` bridge so a connection revoke can kill every access row it
    * issued and the connector token list can exclude the transient access rows.
    */
   mcpConnectionId?: string;
   /** A measurement token's Apple Health write-back (#1272). Off by default. */
   mirrorToAppleHealth?: boolean;
+  /**
+   * The latest instant the token may live to, whatever the lifetime above
+   * says: the absolute end of the sign-in it belongs to
+   * (`@/lib/auth/session-lifetime`), so an access token never outlives it.
+   */
+  notAfter?: Date;
   /**
    * The raw secret to store, in place of a random one. Set only by the
    * refresh rotation for a pair it must be able to hand out again
@@ -57,10 +63,12 @@ export async function issueApiToken(
 ): Promise<IssuedToken> {
   const rawToken = opts.rawToken ?? `hlk_${randomBytes(32).toString("hex")}`;
   const tokenHashValue = hashToken(rawToken);
-  const expiresAt =
+  const lifetimeEnd =
     opts.expiresInMinutes !== undefined
       ? new Date(Date.now() + opts.expiresInMinutes * 60 * 1000)
       : new Date(Date.now() + (opts.expiresInDays ?? 90) * 24 * 60 * 60 * 1000);
+  const expiresAt =
+    opts.notAfter && opts.notAfter < lifetimeEnd ? opts.notAfter : lifetimeEnd;
 
   const created = await db.apiToken.create({
     data: {

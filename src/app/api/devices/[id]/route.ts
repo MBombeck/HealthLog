@@ -1,7 +1,7 @@
 /**
  * DELETE /api/devices/[id]
  *
- * v1.4.23 W4 F7b alternate iOS endpoint — mirror of
+ * v1.4.23 alternate iOS endpoint — mirror of
  * `DELETE /api/auth/me/devices/[id]` for the v1.5 iOS app's
  * token-rotation cleanup path. Same ownership boundary, same audit
  * trail, same cascade.
@@ -10,12 +10,12 @@
  * needing a native-friendly URL for the iOS client's APNs rotation
  * loop, and the `/api/auth/me/...` path is built for the settings-
  * surface listing. Two URLs share one transactional helper
- * (`revokeDeviceCascade`) so the cascade stays atomic — the W6 audit
+ * (`revokeDeviceCascade`) so the cascade stays atomic — the audit
  * collapsed the previous duplicated four-write sequence into a single
  * `prisma.$transaction` call.
  */
 import { NextRequest } from "next/server";
-import { apiHandler, requireAuth } from "@/lib/api-handler";
+import { apiHandler, requireSelfAuth } from "@/lib/api-handler";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
@@ -27,7 +27,7 @@ interface RouteContext {
 
 export const DELETE = apiHandler(
   async (_request: NextRequest, context: RouteContext) => {
-    const { user } = await requireAuth();
+    const { user } = await requireSelfAuth();
     const { id } = await context.params;
 
     const result = await revokeDeviceCascade(user.id, id);

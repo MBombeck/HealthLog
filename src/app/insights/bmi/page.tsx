@@ -76,19 +76,18 @@ export default function InsightsBmiPage() {
   // exist yet, the existing "set your height" branch can never compute
   // anything useful either; surface the empty-state CTA pointing at
   // `/measurements?add=WEIGHT` instead so the user logs the weight
-  // first. v1.4.27 MB6 — query-param replaces the dead
+  // first. v1.4.27 — query-param replaces the dead
   // `/measurements/new` route.
   if (isEmpty) {
     return (
       <SubPageShell
         title={t("insights.bmiSectionTitle")}
-        description={t("insights.subPage.bmiDescription")}
+        info={t("insights.subPage.bmiDescription")}
         explainerMetric="bmi"
       >
         <MetricEmptyState
           icon={<Ruler className="size-6" />}
           title={t("insights.emptyState.bmi.title")}
-          description={t("insights.emptyState.bmi.description")}
           cta={
             <Button size="sm" asChild>
               <Link href="/measurements?add=WEIGHT">
@@ -106,13 +105,12 @@ export default function InsightsBmiPage() {
     return (
       <SubPageShell
         title={t("insights.bmiSectionTitle")}
-        description={t("insights.subPage.bmiDescription")}
+        info={t("insights.subPage.bmiDescription")}
         explainerMetric="bmi"
       >
         <EmptyState
           icon={<Ruler className="size-6" />}
           title={t("insights.bmiEmptyTitle")}
-          description={t("insights.bmiEmptyDescription")}
           action={
             <Button size="sm" asChild>
               <Link href="/settings/account">
@@ -129,7 +127,7 @@ export default function InsightsBmiPage() {
   return (
     <SubPageShell
       title={t("insights.bmiSectionTitle")}
-      description={t("insights.subPage.bmiDescription")}
+      info={t("insights.subPage.bmiDescription")}
       explainerMetric="bmi"
       coachLaunch
     >
@@ -143,7 +141,6 @@ export default function InsightsBmiPage() {
         chartKey="bmi"
         types={["WEIGHT"]}
         title={t("targets.bmi")}
-        colors={["var(--chart-5)"]}
         unit="kg/m²"
         valueMode="bmi"
         valueBands={bmiBands}

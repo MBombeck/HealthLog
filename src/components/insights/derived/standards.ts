@@ -3,7 +3,7 @@
  *
  * One place that pins, per derived metric, the cited standard (a real,
  * linkable primary source — DOI / WHO / professional-society standard) and
- * the i18n keys for the plain-language method copy + the honesty caveat the
+ * the i18n key for the plain-language method copy the
  * `ProvenanceExplainer` / `ScoreAnatomyView` surface. Every score surface
  * (the dashboard tiles, the wellness rings, the anatomy detail pages, the
  * coincident-deviation flag) reads from here so the method + cited standard
@@ -23,7 +23,7 @@
  * covers has to live in `insights.healthScore.method` — the standard entry
  * alone would say it to nobody.
  */
-import { HEALTH_SCORE_PROVENANCE } from "./health-score-provenance";
+import { SCORE_STANDARDS } from "@/lib/insights/score-detail/standards";
 import type { ProvenanceStandard } from "./provenance-explainer";
 import type { DerivedMetricId } from "@/lib/insights/derived/registry";
 
@@ -32,17 +32,11 @@ export interface MetricProvenanceMeta {
   methodKey: string;
   /** The cited primary standard rendered as an external link. */
   standard: ProvenanceStandard;
-  /**
-   * Optional i18n key for an honesty caveat surfaced above the method —
-   * e.g. STRESS_SCORE must state it is an HRV-derived proxy, not an
-   * EDA/galvanic measurement.
-   */
-  caveatKey?: string;
 }
 
 /**
- * The cited standard + method/caveat keys for every derived metric. The
- * `method`/`caveat` keys live under `insights.derived.composite.<ID>.*`
+ * The cited standard + method key for every derived metric. The
+ * `method` keys live under `insights.derived.composite.<ID>.*`
  * (extending the shape SLEEP_SCORE + READINESS already use) so the i18n
  * bundle carries one consistent namespace.
  */
@@ -87,7 +81,6 @@ export const METRIC_PROVENANCE: Record<DerivedMetricId, MetricProvenanceMeta> =
         name: "Reference Values for Arterial Stiffness 2010, Eur. Heart J.",
         url: "https://doi.org/10.1093/eurheartj/ehq165",
       },
-      caveatKey: "insights.derived.composite.VASCULAR_AGE_DELTA.caveat",
     },
     COINCIDENT_DEVIATION: {
       methodKey: "insights.derived.composite.COINCIDENT_DEVIATION.method",
@@ -96,21 +89,14 @@ export const METRIC_PROVENANCE: Record<DerivedMetricId, MetricProvenanceMeta> =
         name: "Leys et al. 2013, J. Exp. Soc. Psychol.",
         url: "https://doi.org/10.1016/j.jesp.2013.03.013",
       },
-      caveatKey: "insights.derived.composite.COINCIDENT_DEVIATION.caveat",
     },
     SLEEP_SCORE: {
       methodKey: "insights.derived.composite.SLEEP_SCORE.method",
-      standard: {
-        name: "Hirshkowitz et al. 2015, Sleep Health",
-        url: "https://doi.org/10.1016/j.sleh.2014.12.010",
-      },
+      standard: SCORE_STANDARDS.SLEEP_SCORE,
     },
     READINESS: {
       methodKey: "insights.derived.composite.READINESS.method",
-      standard: {
-        name: "Plews et al. 2013, Sports Medicine",
-        url: "https://doi.org/10.1007/s40279-013-0071-8",
-      },
+      standard: SCORE_STANDARDS.READINESS,
     },
     RECOVERY_SCORE: {
       methodKey: "insights.derived.composite.RECOVERY_SCORE.method",
@@ -122,19 +108,11 @@ export const METRIC_PROVENANCE: Record<DerivedMetricId, MetricProvenanceMeta> =
     },
     STRESS_SCORE: {
       methodKey: "insights.derived.composite.STRESS_SCORE.method",
-      standard: {
-        // Neurovisceral-integration / HRV-as-stress-index basis.
-        name: "Kim et al. 2018, Psychiatry Investig.",
-        url: "https://doi.org/10.30773/pi.2017.08.17",
-      },
+      standard: SCORE_STANDARDS.STRESS_SCORE,
     },
     STRAIN_SCORE: {
       methodKey: "insights.derived.composite.STRAIN_SCORE.method",
-      standard: {
-        // Banister TRIMP training-load model (HR-reserve weighting).
-        name: "Banister 1991, TRIMP model",
-        url: "https://en.wikipedia.org/wiki/Training_Impulse",
-      },
+      standard: SCORE_STANDARDS.STRAIN_SCORE,
     },
     WRIST_TEMPERATURE_BASELINE: {
       methodKey: "insights.derived.composite.WRIST_TEMPERATURE_BASELINE.method",
@@ -143,7 +121,6 @@ export const METRIC_PROVENANCE: Record<DerivedMetricId, MetricProvenanceMeta> =
         name: "Leys et al. 2013, J. Exp. Soc. Psychol.",
         url: "https://doi.org/10.1016/j.jesp.2013.03.013",
       },
-      caveatKey: "insights.derived.composite.WRIST_TEMPERATURE_BASELINE.caveat",
     },
     STAIR_ASCENT_SPEED_BASELINE: {
       methodKey:
@@ -153,8 +130,6 @@ export const METRIC_PROVENANCE: Record<DerivedMetricId, MetricProvenanceMeta> =
         name: "Leys et al. 2013, J. Exp. Soc. Psychol.",
         url: "https://doi.org/10.1016/j.jesp.2013.03.013",
       },
-      caveatKey:
-        "insights.derived.composite.STAIR_ASCENT_SPEED_BASELINE.caveat",
     },
     STAIR_DESCENT_SPEED_BASELINE: {
       methodKey:
@@ -164,8 +139,6 @@ export const METRIC_PROVENANCE: Record<DerivedMetricId, MetricProvenanceMeta> =
         name: "Leys et al. 2013, J. Exp. Soc. Psychol.",
         url: "https://doi.org/10.1016/j.jesp.2013.03.013",
       },
-      caveatKey:
-        "insights.derived.composite.STAIR_DESCENT_SPEED_BASELINE.caveat",
     },
     SIX_MINUTE_WALK_BAND: {
       methodKey: "insights.derived.composite.SIX_MINUTE_WALK_BAND.method",
@@ -174,7 +147,6 @@ export const METRIC_PROVENANCE: Record<DerivedMetricId, MetricProvenanceMeta> =
         name: "Enright & Sherrill 1998, Am. J. Respir. Crit. Care Med.",
         url: "https://doi.org/10.1164/ajrccm.158.5.9710086",
       },
-      caveatKey: "insights.derived.composite.SIX_MINUTE_WALK_BAND.caveat",
     },
     TRAJECTORY: {
       methodKey: "insights.derived.composite.TRAJECTORY.method",
@@ -183,7 +155,6 @@ export const METRIC_PROVENANCE: Record<DerivedMetricId, MetricProvenanceMeta> =
         name: "Montgomery, Peck & Vining 2012, Intro. to Linear Regression Analysis",
         url: "https://www.wiley.com/en-us/Introduction+to+Linear+Regression+Analysis%2C+5th+Edition-p-9780470542811",
       },
-      caveatKey: "insights.derived.composite.TRAJECTORY.caveat",
     },
     SAME_TIME_BASELINE: {
       methodKey: "insights.derived.composite.SAME_TIME_BASELINE.method",
@@ -193,10 +164,27 @@ export const METRIC_PROVENANCE: Record<DerivedMetricId, MetricProvenanceMeta> =
         name: "Leys et al. 2013, J. Exp. Soc. Psychol.",
         url: "https://doi.org/10.1016/j.jesp.2013.03.013",
       },
-      caveatKey: "insights.derived.composite.SAME_TIME_BASELINE.caveat",
     },
-    // The HEALTH_SCORE entry lives in its own module so the eager insights
-    // overview can import just this metric's citation without pulling the whole
-    // map; the rationale for its wording is documented there.
-    HEALTH_SCORE: HEALTH_SCORE_PROVENANCE,
+    // Cited for the risk-factor set the pillars are drawn from, and for
+    // nothing beyond it: which pillars enter the average is the account's own
+    // selection, so the composite itself is no clinical standard.
+    HEALTH_SCORE: {
+      methodKey: "insights.healthScore.method",
+      standard: SCORE_STANDARDS.HEALTH_SCORE,
+    },
   };
+
+/**
+ * The day-total form of `SAME_TIME_BASELINE` explains a different
+ * method from the hourly one, so it carries its own method copy and citation.
+ * The range is the middle half of the full-day totals, cut with the linear
+ * quantile definition (Hyndman & Fan type 7, the spreadsheet `PERCENTILE.INC`)
+ * that `quantileSorted` implements.
+ */
+export const SAME_TIME_DAILY_TOTAL_PROVENANCE: MetricProvenanceMeta = {
+  methodKey: "insights.derived.composite.SAME_TIME_BASELINE.methodDailyTotal",
+  standard: {
+    name: "Hyndman & Fan 1996, The American Statistician",
+    url: "https://doi.org/10.1080/00031305.1996.10473566",
+  },
+};

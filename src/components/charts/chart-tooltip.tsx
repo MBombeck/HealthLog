@@ -3,7 +3,7 @@
 import type { ReactElement, ReactNode } from "react";
 
 /**
- * Apple-Health-style rich tooltip for chart wrappers (B1a v1.4.16).
+ * Apple-Health-style rich tooltip for chart wrappers.
  *
  * Recharts' default tooltip is a flat list of `name: value` rows. Apple
  * Health paints something denser and friendlier: rounded card with a
@@ -92,7 +92,7 @@ export function RichChartTooltip({
     >
       {label ? (
         <div
-          className="text-muted-foreground mb-1.5 text-[11px] tracking-wide uppercase"
+          className="text-muted-foreground text-2xs mb-1.5"
           data-slot="rich-chart-tooltip-label"
         >
           {label}
@@ -118,7 +118,7 @@ export function RichChartTooltip({
             </div>
             {row.delta ? (
               <span
-                className="text-muted-foreground mt-0.5 ml-3.5 text-[11px]"
+                className="text-muted-foreground text-2xs mt-0.5 ml-3.5"
                 data-slot="rich-chart-tooltip-delta"
               >
                 {row.delta}
@@ -130,4 +130,55 @@ export function RichChartTooltip({
       {action ?? null}
     </div>
   );
+}
+
+/** The fields of a Recharts tooltip payload item the adapter reads. */
+export interface RichTooltipItem {
+  name?: unknown;
+  value?: unknown;
+  color?: string;
+  unit?: unknown;
+  dataKey?: unknown;
+  payload?: unknown;
+}
+
+/**
+ * A Recharts `content` renderer in the one tooltip shape, for a chart whose
+ * tooltip is a label and one row per series. `formatter` keeps Recharts'
+ * own contract (`[value, name]`), so a chart moves over by handing its
+ * formatter here; a row whose value comes back null is left out. The dot
+ * takes the series colour unless `color` names another (a bar painted per
+ * cell).
+ */
+export function richTooltipContent(options: {
+  label?: (label: unknown) => string;
+  formatter: (
+    value: unknown,
+    name: unknown,
+    item: RichTooltipItem,
+  ) => readonly [string | null, string | null];
+  color?: (item: RichTooltipItem) => string;
+}) {
+  return function RichTooltipContent(state: {
+    active?: boolean;
+    label?: unknown;
+    payload?: readonly RichTooltipItem[];
+  }): ReactElement | null {
+    const rows: RichTooltipRow[] = [];
+    for (const item of state.payload ?? []) {
+      const [value, name] = options.formatter(item.value, item.name, item);
+      if (value === null) continue;
+      rows.push({
+        name: name ?? "",
+        value,
+        color: options.color?.(item) ?? item.color ?? "var(--chart-1)",
+      });
+    }
+    const label = options.label
+      ? options.label(state.label)
+      : state.label == null
+        ? ""
+        : String(state.label);
+    return <RichChartTooltip active={state.active} label={label} rows={rows} />;
+  };
 }

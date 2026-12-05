@@ -163,7 +163,7 @@ export const listIntakeEventsSchema = z.object({
 });
 
 /**
- * v1.15.19 — `takenAt` plausibility bounds on the edit path (audit P0-4).
+ * v1.15.19 — `takenAt` plausibility bounds on the edit path.
  * A date typo on an intake edit could park `takenAt` a month before its
  * slot with no pushback anywhere. The schema rejects the physically
  * implausible cases: a future instant (small skew allowance for client

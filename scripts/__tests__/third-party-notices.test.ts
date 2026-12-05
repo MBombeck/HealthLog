@@ -4,24 +4,31 @@
  * The CI step runs the script against the installed tree; these cases pin
  * the pieces it is made of, and break each rule once to show it can fail.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-
+import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
 import {
   bundlePackages,
+  installedManifests,
   licenceOf,
   licenceSummary,
   npmInventory,
-  pnpmInventory,
   pnpmShipped,
   policyFailures,
   renderBundle,
   sbomGaps,
   verdict,
+  withTraced,
 } from "../third-party-notices.mjs";
 
 describe("verdict", () => {
@@ -108,6 +115,7 @@ snapshots:
             ...lock.importers["."].devDependencies,
             "@tesseract.js-data/deu": { version: "1.0.0" },
             "@tesseract.js-data/eng": { version: "1.0.0" },
+            "@tesseract.js-data/chi_sim": { version: "1.0.0" },
             "pdfjs-dist": { version: "5.0.0" },
             "tw-animate-css": { version: "1.0.0" },
           },
@@ -116,6 +124,7 @@ snapshots:
     });
     expect([...shipped].sort()).toEqual(
       [
+        "@tesseract.js-data/chi_sim@1.0.0",
         "@tesseract.js-data/deu@1.0.0",
         "@tesseract.js-data/eng@1.0.0",
         "app-dep@1.0.0",
@@ -128,6 +137,25 @@ snapshots:
       ].sort(),
     );
     expect(parents.get("native-linux-x64@1.0.0")).toEqual(["app-dep@1.0.0"]);
+  });
+});
+
+describe("the OCR language data", () => {
+  it("names every language package in the hand-kept notices row", () => {
+    // The language files ship from `public/`, not as packages, so no SBOM
+    // check would notice a language the row leaves out.
+    const root = join(dirname(new URL(import.meta.url).pathname), "..", "..");
+    const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+    const languages = Object.keys(pkg.devDependencies)
+      .filter((name) => name.startsWith("@tesseract.js-data/"))
+      .map((name) => name.slice("@tesseract.js-data/".length));
+    const row = readFileSync(join(root, "THIRD_PARTY_NOTICES.md"), "utf8")
+      .split("\n")
+      .find((line) => line.startsWith("| Tesseract language data"));
+    expect(languages.length).toBeGreaterThan(1);
+    expect(row).toBeDefined();
+    const named = [...row!.matchAll(/`([a-z_]+)`/g)].map((m) => m[1]);
+    expect(languages.filter((lang) => !named.includes(lang))).toEqual([]);
   });
 });
 
@@ -258,97 +286,110 @@ describe("the SBOM check", () => {
   });
 });
 
-describe("pnpmInventory with the traced standalone store", () => {
-  const lockText = `
-importers:
-  .:
-    dependencies:
-      app-dep:
-        specifier: 1.0.0
-        version: 1.0.0
-    devDependencies:
-      dev-tool:
-        specifier: 1.0.0
-        version: 1.0.0
-      "@tesseract.js-data/deu": { specifier: 1.0.0, version: 1.0.0 }
-      "@tesseract.js-data/eng": { specifier: 1.0.0, version: 1.0.0 }
-      pdfjs-dist: { specifier: 5.0.0, version: 5.0.0 }
-      tailwindcss: { specifier: 4.0.0, version: 4.0.0 }
-      tw-animate-css: { specifier: 1.0.0, version: 1.0.0 }
-snapshots:
-  app-dep@1.0.0: {}
-  dev-tool@1.0.0:
-    dependencies:
-      semver: 7.8.5
-  semver@7.8.5: {}
-`;
-  const dirs: string[] = [];
+describe("the traced tree and the installed check", () => {
+  const roots: string[] = [];
   afterEach(() => {
-    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+    for (const r of roots.splice(0))
+      rmSync(r, { recursive: true, force: true });
   });
 
-  /** A pnpm store with one real directory per `[name, version, licence]`. */
-  function store(packages: [string, string, string][], licenceFile: boolean) {
-    const dir = mkdtempSync(join(tmpdir(), "tpn-store-"));
-    dirs.push(dir);
-    for (const [name, version, license] of packages) {
-      const pkgDir = join(dir, `${name}@${version}`, "node_modules", name);
-      mkdirSync(pkgDir, { recursive: true });
-      writeFileSync(
-        join(pkgDir, "package.json"),
-        JSON.stringify({ name, version, license }),
-      );
-      if (licenceFile)
-        writeFileSync(join(pkgDir, "LICENSE"), `${license} text`);
-    }
-    return dir;
-  }
+  const manifest = (root: string, rel: string, body: object) => {
+    const file = join(root, rel);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify(body));
+  };
 
-  const full = () =>
-    store(
-      [
-        ["app-dep", "1.0.0", "MIT"],
-        ["dev-tool", "1.0.0", "MIT"],
-        ["semver", "7.8.5", "ISC"],
-      ],
-      true,
+  // A standalone output as the tracer writes it: real package copies in the
+  // pnpm store, links between them, a copy vendored inside a package, and the
+  // project's own manifest.
+  const standalone = () => {
+    const root = mkdtempSync(join(tmpdir(), "tpn-"));
+    roots.push(root);
+    manifest(root, "package.json", { name: "healthlog", version: "1.50.0" });
+    manifest(
+      root,
+      "node_modules/.pnpm/react@19.0.0/node_modules/react/package.json",
+      { name: "react", version: "19.0.0", license: "MIT" },
     );
+    manifest(
+      root,
+      "node_modules/.pnpm/semver@7.8.5/node_modules/semver/package.json",
+      { name: "semver", version: "7.8.5", license: "ISC" },
+    );
+    manifest(
+      root,
+      "node_modules/.pnpm/next@16.0.0/node_modules/next/dist/compiled/semver/package.json",
+      { name: "semver", version: "7.0.0" },
+    );
+    mkdirSync(join(root, "node_modules/.pnpm/node_modules"), {
+      recursive: true,
+    });
+    symlinkSync(
+      "../semver@7.8.5/node_modules/semver",
+      join(root, "node_modules/.pnpm/node_modules/semver"),
+    );
+    return root;
+  };
 
-  it("lists a dev-graph package the tracer copied, with the full install's licence file", () => {
-    // The tracer reached semver@7.8.5 through pnpm's hoisted link; the
-    // lockfile's production graph never names it.
-    const traced = store(
-      [
-        ["app-dep", "1.0.0", "MIT"],
-        ["semver", "7.8.5", "ISC"],
-      ],
-      false,
-    );
-    const entries = pnpmInventory(lockText, full(), parse, traced);
-    const listed = bundlePackages(renderBundle("test", entries));
-    expect(listed).toEqual(new Set(["app-dep@1.0.0", "semver@7.8.5"]));
-    expect(renderBundle("test", entries)).toContain("ISC text");
-    // Without the traced store the same package is missing: the 1.49.1 gap.
-    expect(
-      bundlePackages(
-        renderBundle("test", pnpmInventory(lockText, full(), parse)),
-      ),
-    ).toEqual(new Set(["app-dep@1.0.0"]));
+  it("finds each real package once, by the rule the SBOM check uses", () => {
+    const found = installedManifests(standalone());
+    expect([...found.keys()].sort()).toEqual(["react@19.0.0", "semver@7.8.5"]);
   });
 
-  it("holds a traced package to the licence policy", () => {
-    const traced = store([["semver", "7.8.5", "GPL-3.0-only"]], false);
-    const fullDir = store([["app-dep", "1.0.0", "MIT"]], true);
-    const entries = pnpmInventory(lockText, fullDir, parse, traced);
-    // The bundle step holds the installed entries to the policy.
-    expect(policyFailures(entries.filter((e) => e.installed))).toEqual([
-      "semver@7.8.5: licence GPL-3.0-only",
+  it("adds a traced package the lockfile closure misses, and only that one", () => {
+    const root = standalone();
+    const entries = [
+      {
+        name: "react",
+        version: "19.0.0",
+        licence: "MIT",
+        repository: null,
+        dir: "/store/react",
+        installed: true,
+      },
+    ];
+    const store = new Map([
+      [
+        "semver@7.8.5",
+        {
+          pkg: { name: "semver", version: "7.8.5", license: "ISC" },
+          dir: "/store/semver",
+        },
+      ],
     ]);
+    const result = withTraced(entries, installedManifests(root), store);
+    expect(result.added).toEqual(["semver@7.8.5"]);
+    expect(result.entries.map((e) => `${e.name}@${e.version}`)).toEqual([
+      "react@19.0.0",
+      "semver@7.8.5",
+    ]);
+    // The licence comes from the full install, not the traced copy.
+    expect(result.entries[1]).toMatchObject({
+      licence: "ISC",
+      dir: "/store/semver",
+      installed: true,
+    });
+    // The bundle then lists it, which is what the image check reads.
+    const listed = bundlePackages(
+      renderBundle(
+        "test",
+        result.entries.map((e) => ({ ...e, dir: null })),
+      ),
+    );
+    expect(listed).toEqual(new Set(["react@19.0.0", "semver@7.8.5"]));
   });
 
-  it("refuses a traced store that is not there", () => {
-    expect(() =>
-      pnpmInventory(lockText, full(), parse, join(tmpdir(), "tpn-missing-x")),
-    ).toThrow(/does not exist/);
+  it("puts a traced package under the same policy", () => {
+    const root = mkdtempSync(join(tmpdir(), "tpn-"));
+    roots.push(root);
+    manifest(
+      root,
+      "node_modules/.pnpm/gpl-thing@1.0.0/node_modules/gpl-thing/package.json",
+      { name: "gpl-thing", version: "1.0.0", license: "GPL-3.0-only" },
+    );
+    const { entries } = withTraced([], installedManifests(root), new Map());
+    expect(policyFailures(entries)).toEqual([
+      "gpl-thing@1.0.0: licence GPL-3.0-only",
+    ]);
   });
 });

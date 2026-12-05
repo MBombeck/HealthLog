@@ -31,8 +31,14 @@ import {
 
 /** The guard a part's routes resolve the caller with. */
 export type RecordRouteRule =
-  /** `requireAuth()`: one's own account only, never inside another record. */
+  /**
+   * `requireAuth()`: the owner rule (#1615). One's own account, or the
+   * guardian of a managed profile holding a MANAGE grant over the whole
+   * record, who holds the owner's rights there.
+   */
   | { readonly guard: "owner" }
+  /** `requireSelfAuth()`: one's own account only, never inside another record. */
+  | { readonly guard: "self" }
   /**
    * `requireGuardianAuth()`: the owner, or the guardian of a managed profile
    * (a MANAGE grant on a record carrying the managed-profile marker).
@@ -78,6 +84,12 @@ export function recordRuleAdmits(
   if (!viewer.inSharedRecord) return true;
   switch (rule.guard) {
     case "owner":
+      return (
+        viewer.recordKind === "managed" &&
+        viewer.level === "manage" &&
+        viewer.sections === null
+      );
+    case "self":
       return false;
     case "guardian":
       return viewer.recordKind === "managed" && viewer.level === "manage";
@@ -106,6 +118,10 @@ export const RECORD_PAGE_SURFACES = {
         "emergency-card",
         "emergency-card/link",
         "emergency-card/wallet",
+        "emergency-card/wallet/apple",
+        "emergency-card/wallet/apple/pass",
+        "emergency-card/wallet/apple/relay-hint",
+        "emergency-card/wallet/apple/ready-push/dismiss",
         "emergency-card/offline",
       ],
     },
@@ -149,7 +165,7 @@ export const GUARDIAN_ROUTES_SERVED_ELSEWHERE: Readonly<
   Record<string, string>
 > = {
   "onboarding/extras":
-    "The getting-started checklist's optional group on the dashboard (`getting-started-extras.tsx`): presence and counts only, for the owner or the guardian inside the profile.",
+    "No page: a deprecated API read (removed in 2.0) of the optional parts of a first setup, presence and counts only, for the owner or the guardian inside the profile.",
   "record-settings":
     "The managed-profile Settings sections (`record-settings-section-gate.tsx`), listed by `SETTINGS_DESTINATION_INVENTORY`.",
   "record-settings/[family]":

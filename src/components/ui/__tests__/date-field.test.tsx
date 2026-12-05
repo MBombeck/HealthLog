@@ -88,9 +88,9 @@ describe("<DateField>", () => {
 
   it("ships the WCAG target-size + height-parity classes", () => {
     const html = render(<DateField value="2026-02-19" />);
-    // Same 44px mobile / 40px sm+ floor as <DateInput>.
+    // 44 px under a finger, the shared control height (`--control-h`) from sm up.
     expect(html).toContain("min-h-11");
-    expect(html).toContain("sm:h-10");
+    expect(html).toContain("sm:h-(--control-h)");
   });
 
   it("gives the calendar button a 44 px touch target at its 32 px size", () => {

@@ -107,13 +107,18 @@ export async function verifyPasswordOrDummy(
   return false;
 }
 
-export interface PasswordStrength {
+/**
+ * The meter's reading of a password as the user types it: zxcvbn's score and
+ * its untranslated feedback, which the client maps to the UI language with
+ * `getZxcvbnTranslations`. The estimator runs here rather than in the browser
+ * because its dictionaries are about 375 KB gzip, more than any page of the
+ * app; `POST /api/auth/password-strength` serves it to the meter.
+ */
+export interface PasswordStrengthEstimate {
   score: number; // 0-4
-  feedback: string[];
-  isAcceptable: boolean;
+  warning: string;
+  suggestions: string[];
 }
-
-const MIN_PASSWORD_LENGTH = 12;
 
 /**
  * The characters zxcvbn's l33t matcher reads as substituted letters. It tries
@@ -144,6 +149,30 @@ export function passwordEstimateInput(password: string): string {
   return password.slice(0, limit);
 }
 
+/** The one call into zxcvbn; every estimate goes through the bound above. */
+function scorePassword(password: string, userInputs: string[] = []) {
+  return zxcvbn(passwordEstimateInput(password), userInputs);
+}
+
+export function estimatePasswordStrength(
+  password: string,
+): PasswordStrengthEstimate {
+  const result = scorePassword(password);
+  return {
+    score: result.score,
+    warning: result.feedback.warning ?? "",
+    suggestions: result.feedback.suggestions ?? [],
+  };
+}
+
+export interface PasswordStrength {
+  score: number; // 0-4
+  feedback: string[];
+  isAcceptable: boolean;
+}
+
+const MIN_PASSWORD_LENGTH = 12;
+
 export function checkPasswordStrength(
   password: string,
   userInputs: string[] = [],
@@ -162,8 +191,7 @@ export function checkPasswordStrength(
     };
   }
 
-  // The one call into zxcvbn; every estimate goes through the bound above.
-  const result = zxcvbn(passwordEstimateInput(password), userInputs);
+  const result = scorePassword(password, userInputs);
   const feedback: string[] = [];
 
   if (result.feedback.warning) {

@@ -30,8 +30,8 @@
  * a registration lost is a device that stays silent until the app reopens.
  *
  * `src/__tests__/push-registration-delete-guard.test.ts` holds every
- * verdict-driven deletion to this module. A new registration kind (the Wallet
- * pass tokens) is one more value of {@link GoneKind}.
+ * verdict-driven deletion to this module. The Wallet pass registrations are
+ * one more value of {@link GoneKind}; a new registration kind is another.
  */
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
@@ -39,7 +39,7 @@ import { deleteDeviceRows } from "@/lib/devices/delete-devices";
 import { getEvent } from "@/lib/logging/context";
 
 /** The breakers: one per push service whose configuration can be wrong. */
-export type GoneChannel = "apns" | "live-activity" | "web-push";
+export type GoneChannel = "apns" | "live-activity" | "web-push" | "wallet";
 
 /**
  * What holds a registration a push service reported gone: a device row (an
@@ -50,7 +50,7 @@ export type GoneChannel = "apns" | "live-activity" | "web-push";
  * ids are device ids, and the row stays).
  */
 export type GoneKind =
-  "device" | "liveActivityToken" | "laStartToken" | "webPush";
+  "device" | "liveActivityToken" | "laStartToken" | "webPush" | "walletPass";
 
 const CHANNEL: Record<GoneKind, GoneChannel> = {
   device: "apns",
@@ -58,6 +58,10 @@ const CHANNEL: Record<GoneKind, GoneChannel> = {
   laStartToken: "live-activity",
 
   webPush: "web-push",
+  // A Wallet pass registration: Apple called its push token dead
+  // (`apnsTokenGone` on the local sender, the relay's `unregistered`). A
+  // wrong Pass Type ID is the configuration error this breaker exists for.
+  walletPass: "wallet",
 };
 
 /** Registrations of one channel reported gone in a window before it holds. */
@@ -103,6 +107,10 @@ export async function forgetGoneRegistrations(
       await deleteDeviceRows({ id: { in: ids } });
     } else if (kind === "liveActivityToken") {
       await prisma.liveActivityToken.deleteMany({ where: { id: { in: ids } } });
+    } else if (kind === "walletPass") {
+      await prisma.walletPassRegistration.deleteMany({
+        where: { id: { in: ids } },
+      });
     } else if (kind === "laStartToken") {
       await prisma.device.updateMany({
         where: { id: { in: ids } },
@@ -170,7 +178,7 @@ async function admitGone(channel: GoneChannel, n: number): Promise<boolean> {
     console.error(
       `[push] ${count} ${channel} registrations reported gone within ${GONE_WINDOW_MINUTES} minutes; ` +
         `deletions held for ${GONE_HOLD_HOURS} hours. Check the push configuration ` +
-        `(APNs topic and bundle id, key environment, VAPID keys).`,
+        `(APNs topic and bundle id, Wallet Pass Type ID, key environment, VAPID keys).`,
     );
     getEvent()?.addWarning(`push_gone_breaker_tripped: ${channel}`);
   }

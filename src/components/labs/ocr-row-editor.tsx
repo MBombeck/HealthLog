@@ -359,6 +359,7 @@ export function OcrRowEditor({
               </Label>
               <DateField
                 id={`${fieldId}-date`}
+                range="past"
                 value={row.takenAt ?? ""}
                 onChange={(value) =>
                   onChange({ ...row, takenAt: value || null })

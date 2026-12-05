@@ -21,7 +21,9 @@ const db = vi.hoisted(() => ({
     id: string;
     userId: string;
     tokenHash: string | null;
+    createdAt: Date;
     expiresAt: Date;
+    mfaEnrollmentDueAt: Date | null;
     lastActiveAt: Date | null;
     actingAsUserId: string | null;
     recordEpoch: number;
@@ -29,6 +31,11 @@ const db = vi.hoisted(() => ({
   }>,
 }));
 
+// The second-factor policy is not this file's subject: no policy applies.
+vi.mock("@/lib/auth/mfa-confinement", () => ({
+  enforceMfaEnrollment: vi.fn(async () => {}),
+  mfaDueAtForSignIn: vi.fn(async () => null),
+}));
 vi.mock("@/lib/db", () => ({
   prisma: {
     session: {
@@ -48,7 +55,10 @@ vi.mock("@/lib/db", () => ({
       }),
       update: vi.fn(async () => ({})),
     },
-    user: { update: vi.fn(async () => ({})) },
+    user: {
+      update: vi.fn(async () => ({})),
+      findUnique: vi.fn(async () => null),
+    },
   },
 }));
 
@@ -105,7 +115,9 @@ function seedSession(id: string, userId: string, secret: string): void {
     id,
     userId,
     tokenHash: `hash:${secret}`,
+    createdAt: new Date(Date.now() - 3600_000),
     expiresAt: new Date(Date.now() + 29 * 24 * 3600_000),
+    mfaEnrollmentDueAt: null,
     lastActiveAt: new Date(),
     actingAsUserId: null,
     recordEpoch: 0,

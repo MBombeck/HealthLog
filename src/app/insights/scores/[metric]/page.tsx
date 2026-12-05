@@ -1,118 +1,80 @@
 "use client";
 
-import { useParams } from "next/navigation";
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { useEffect } from "react";
+import { useParams, useRouter } from "next/navigation";
 
+import { useAuth } from "@/hooks/use-auth";
 import { useTranslations } from "@/lib/i18n/context";
-import { BackLink } from "@/components/ui/back-link";
-import { SubPageShell } from "@/components/insights/sub-page-shell";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ScorePage } from "@/components/insights/score-page/score-page";
 import {
-  CompositeScoreAnatomy,
-  type AnatomyMetricId,
-} from "@/components/insights/derived/composite-score-anatomy";
+  DEVICE_RECOVERY_LABEL_KEYS,
+  deviceSourceOf,
+  useScoreRows,
+} from "@/components/insights/recovery/device-score-rows";
+import type { ScoreDetailId } from "@/lib/insights/score-detail/types";
+import { metricHref } from "@/lib/links/hrefs";
 
 /**
- * v1.10.0 — `/insights/scores/<metric>` — the score-anatomy detail surface.
+ * `/insights/scores/<metric>` — a score's own page, one page for every
+ * HealthLog score (`ScorePage`): readiness, the sleep score, the
+ * health score, stress and strain.
  *
- * Reached on tap from a score's dashboard / insights entry. Renders the
- * Oura-style anatomy view (big ring + ranked contributor rows where the
- * score decomposes + cited standard + method + honesty caveat) for one
- * derived score — the two composites (sleep, readiness) AND the three
- * persisted nightly scores (recovery, stress, strain), which previously had
- * no detail page. The `[metric]` slug is validated against the known set; an
- * unknown slug falls back to the readiness view's insufficient state rather
- * than 404-ing, so a stale link never dead-ends.
+ * `recovery` has no page of its own any more. The web drew the readiness
+ * HealthLog stores each night as a second ring beside the live readiness,
+ * the same blend under another name; a device's own recovery lives on
+ * "Device scores". The slug therefore sends an account with a device's
+ * recovery there and everyone else to readiness, so a saved link or a day
+ * view tile never dead-ends. An unknown slug falls back to readiness.
  */
 
-const SLUG_TO_METRIC: Record<string, AnatomyMetricId> = {
+const SLUG_TO_METRIC: Record<string, ScoreDetailId> = {
   sleep: "SLEEP_SCORE",
   readiness: "READINESS",
-  recovery: "RECOVERY_SCORE",
+  health: "HEALTH_SCORE",
   stress: "STRESS_SCORE",
   strain: "STRAIN_SCORE",
 };
 
-/**
- * v1.15.12 — the explainer-body key suffix per score, feeding
- * `insights.subPage.explainer.<suffix>Body` through `SubPageShell`'s
- * `explainerMetric` prop (mirrors the metric sub-pages). `SLEEP_SCORE`
- * uses a distinct `sleepScore` suffix so it never collides with the
- * `sleep` metric's own explainer body.
- */
-const EXPLAINER_METRIC: Record<AnatomyMetricId, string> = {
-  SLEEP_SCORE: "sleepScore",
-  READINESS: "readiness",
-  RECOVERY_SCORE: "recovery",
-  STRESS_SCORE: "stress",
-  STRAIN_SCORE: "strain",
-};
-
-/** Localised page header per metric (title + one-line description). */
-const HEADER_KEYS: Record<
-  AnatomyMetricId,
-  { title: string; description: string }
-> = {
-  SLEEP_SCORE: {
-    title: "insights.derived.composite.SLEEP_SCORE.title",
-    description: "insights.derived.composite.SLEEP_SCORE.description",
-  },
-  READINESS: {
-    title: "insights.derived.composite.READINESS.title",
-    description: "insights.derived.composite.READINESS.description",
-  },
-  RECOVERY_SCORE: {
-    title: "insights.derived.scores.recovery",
-    description: "insights.derived.composite.RECOVERY_SCORE.description",
-  },
-  STRESS_SCORE: {
-    title: "insights.derived.scores.stress",
-    description: "insights.derived.composite.STRESS_SCORE.description",
-  },
-  STRAIN_SCORE: {
-    title: "insights.derived.scores.strain",
-    description: "insights.derived.composite.STRAIN_SCORE.description",
-  },
+/** The page's one heading per score. */
+const TITLE_KEYS: Record<ScoreDetailId, string> = {
+  READINESS: "insights.derived.composite.READINESS.title",
+  SLEEP_SCORE: "insights.derived.composite.SLEEP_SCORE.title",
+  HEALTH_SCORE: "insights.healthScore.label",
+  STRESS_SCORE: "insights.derived.scores.stress",
+  STRAIN_SCORE: "insights.derived.scores.strain",
 };
 
 export default function CompositeScorePage() {
-  const params = useParams<{ metric: string }>();
   const { t } = useTranslations();
+  const params = useParams<{ metric: string }>();
   const slug = typeof params.metric === "string" ? params.metric : "";
-  const metric: AnatomyMetricId = SLUG_TO_METRIC[slug] ?? "READINESS";
-  const header = HEADER_KEYS[metric];
+  if (slug === "recovery") return <RecoveryRedirect />;
+  const metric = SLUG_TO_METRIC[slug] ?? "READINESS";
+  return (
+    <ScorePage key={metric} metric={metric} title={t(TITLE_KEYS[metric])} />
+  );
+}
+
+/** Sends the retired recovery slug where the account's recovery lives. */
+function RecoveryRedirect() {
+  const router = useRouter();
+  const { isAuthenticated } = useAuth();
+  const rows = useScoreRows("RECOVERY_SCORE", isAuthenticated);
+  const settled = rows.isSuccess || rows.isError;
+  const target =
+    rows.isSuccess &&
+    deviceSourceOf(rows.data, DEVICE_RECOVERY_LABEL_KEYS) !== null
+      ? metricHref("recovery")
+      : metricHref("readiness");
+
+  useEffect(() => {
+    if (settled && target) router.replace(target);
+  }, [settled, target, router]);
 
   return (
-    <SubPageShell
-      title={t(header.title)}
-      description={t(header.description)}
-      explainerMetric={EXPLAINER_METRIC[metric]}
-      backLink={
-        <BackLink
-          href="/insights"
-          label={t("insights.subPage.scoresBack")}
-          dataSlot="composite-score-back"
-        />
-      }
-      coachLaunch
-    >
-      {/* This anatomy view and the `/insights/recovery`
-          composite-wearable page both used to render as plain "Recovery", a
-          same-name/different-content trap: the score ring here promised one
-          thing, the nav pill led somewhere else with no pointer back. The
-          label above is now "Recovery score" (matches `measurements.typeRecoveryScore`);
-          this line closes the loop with an explicit cross-link. */}
-      {metric === "RECOVERY_SCORE" ? (
-        <Link
-          href="/insights/recovery"
-          data-slot="recovery-score-cross-link"
-          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 -mt-2 inline-flex items-center gap-1.5 text-sm transition-colors focus-visible:ring-[3px] focus-visible:outline-none"
-        >
-          {t("insights.derived.scores.recoveryCrossLink")}
-          <ArrowRight className="size-3.5" aria-hidden="true" />
-        </Link>
-      ) : null}
-      <CompositeScoreAnatomy metric={metric} />
-    </SubPageShell>
+    <div data-slot="recovery-score-redirect" className="space-y-3">
+      <Skeleton className="h-[28rem] w-full rounded-xl" />
+    </div>
   );
 }

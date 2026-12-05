@@ -277,6 +277,8 @@ describe("i18n locale file integrity", () => {
   // See `docs/audit/v1415-i18n-coverage.md` §Legitimate EN==DE==key cases.
   const PLACEHOLDER_ALLOWLIST = new Set<string>([
     "settings.ntfy",
+    // "CT" is the same abbreviation for computed tomography in EN and DE.
+    "imaging.modality.CT",
     // v1.4.19 — "BMI" is the same acronym in EN and DE,
     // and the medical / fitness "Optimal", "Fitness", "Normal"
     // categories are technical terms that German clinics also use
@@ -493,13 +495,11 @@ describe("i18n locale file integrity", () => {
 
   it("retained Health Score transparency keys resolve in every locale", () => {
     const transparencyKeys = [
-      "insights.healthScore.bandSetter",
-      "insights.healthScore.versionAndNoise",
-      "insights.healthScore.methodVersion",
-      "insights.healthScore.observed",
-      "insights.healthScore.reference",
-      "insights.healthScore.source",
-      "insights.healthScore.weightGoal.notScored",
+      "insights.healthScore.setter.outside",
+      "insights.healthScore.setter.attention",
+      "insights.healthScore.observedActivity",
+      "insights.healthScore.observedSleep",
+      "insights.healthScore.fastingObserved",
     ] as const;
     for (const { locale, path } of ALL_LOCALES) {
       const data = JSON.parse(readFileSync(path, "utf8")) as Record<

@@ -147,6 +147,14 @@ export interface PillarReference {
 
 export interface PillarValue {
   score: number;
+  /**
+   * 1.50 — the pillar's own band, from its score by the rule every HealthLog
+   * score follows (`scoreBand`: green from 70, yellow from 50). Set by
+   * `okPillar` on every scored pillar so clients draw it and never band a
+   * pillar themselves. Optional on the type so a fixture or a payload built
+   * before 1.50 stays valid.
+   */
+  band?: ScoreBand;
   observed: PillarObserved;
   reference: PillarReference;
   /** Optional user-authored yardstick, displayed beside the scored reference. */
@@ -161,9 +169,9 @@ export interface PillarValue {
   scoreBasis?: BpScoreBasis;
   /** Score points that a weekly move must clear before it is narrated. */
   noiseFloor: number;
-  /** Slow markers contribute to level but never to the weekly delta. */
+  /** Slow markers set the level and stay out of the composite's noise floor. */
   deltaEligible: boolean;
-  /** Input/scoring mode identity used to form like-for-like deltas. */
+  /** Input/scoring mode identity, part of the stored day's fingerprint. */
   deltaIdentity: string;
 }
 
@@ -197,10 +205,28 @@ export interface ScoreBasis {
   physiological: boolean;
 }
 
+/** One counted pillar's share of the Health score, 0..1. */
+export interface ScorePillarWeight {
+  id: ScorePillarId;
+  weight: number;
+}
+
 export interface CompositeValue {
   score: number;
+  /**
+   * The worse of the number's band and the worst counted pillar's band, the
+   * meaning every shipped app colours the ring by. Stored per day.
+   */
   band: ScoreBand;
-  /** Non-null only when the worst pillar lowers the mean score's band. */
+  /**
+   * 1.50: the band of the number alone, the rule every HealthLog score
+   * follows. The web draws this and names `bandSetter` beside it.
+   */
+  numberBand: ScoreBand;
+  /**
+   * The worst counted pillar, when its band is worse than `numberBand`;
+   * null otherwise. Exactly then `band` is worse than `numberBand`.
+   */
   bandSetter: ScorePillarId | null;
   /** Registry-ordered eligible pillar ids. Part of the number's identity. */
   composition: ScorePillarId[];
@@ -220,6 +246,13 @@ export interface CompositeValue {
    * sets it on the ok arm.
    */
   scoreBasis?: ScoreBasis;
+  /**
+   * 1.50 — each counted pillar's share of the number, in `composition`
+   * order, from `compositeWeights` (the rule the mean itself follows).
+   * Optional on the type for the same reason as `scoreBasis`;
+   * `computeComposite` always sets it on the ok arm.
+   */
+  weights?: ScorePillarWeight[];
   /** Equal-weighted floor across delta-eligible pillars. */
   noiseFloor: number;
   scoreVersion: typeof SCORE_VERSION;
@@ -287,6 +320,12 @@ export interface HealthScoreReport {
    */
   compositionNotice?: ScoreCompositionNotice | null;
   restMode?: RestModeAnnotation | null;
+  /**
+   * 1.50 — the score's short name for a tile, from the glossary through the
+   * score registry (`scoreShortLabel`). Set by `GET /api/analytics`, worded in
+   * the reader's language; absent on the report other producers return.
+   */
+  shortLabel?: string;
 }
 
 /**

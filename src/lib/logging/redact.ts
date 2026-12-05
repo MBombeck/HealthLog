@@ -48,7 +48,7 @@ export const PATH_SECRET_PATHS: ReadonlyArray<{
   pathStart?: true;
 }> = [
   // Withings webhook entrypoint: `WITHINGS_WEBHOOK_SECRET` travels as
-  // the trailing path segment (v1.4.25 W17a). Without this rule the
+  // the trailing path segment. Without this rule the
   // secret lands in every Wide Event's `http.path` / `http.route`.
   { prefix: "/api/withings/webhook/" },
   // v1.11.0 — clinician share view (Epic C). The raw `hls_` share token
@@ -85,6 +85,10 @@ export const PATH_SECRET_PATHS: ReadonlyArray<{
   // from a wallet card's QR code. `pathStart`, so a later segment named `e`
   // in some other route is never taken for it.
   { prefix: "/e/", pathStart: true },
+  // Apple Wallet's pass web service. The device library id rides
+  // the segment after `devices/` and is the only credential of the list of
+  // updated passes; the rest of the path (Pass Type ID, serial) stays.
+  { prefix: "/api/wallet/apple/v1/devices/" },
 ];
 
 function redactPathSegments(input: string): string {
@@ -140,6 +144,9 @@ export function redactSecrets(input: string): string {
       .replace(/Bearer\s+\S+/gi, "Bearer [REDACTED]")
       // A Garmin Personal API key rides as `Authorization: ApiKey <key>`.
       .replace(/\bApiKey\s+\S+/g, "ApiKey [REDACTED]")
+      // Apple Wallet's pass web service authenticates with
+      // `Authorization: ApplePass <authenticationToken>`.
+      .replace(/\bApplePass\s+\S+/g, "ApplePass [REDACTED]")
       .replace(/bot\d+:[A-Za-z0-9_-]+/g, "bot[REDACTED]")
       // `sk-` is a common English-prefix substring (task-force, risk-
       // management, disk-io). Without a word-boundary, the original
@@ -154,12 +161,16 @@ export function redactSecrets(input: string): string {
       // token, `hls_` session cookie secret (v1.30.32) and clinician share
       // token, `hle_` step-up elevation (v1.30.34), `hlv_` registration invite,
       // `hlp_` managed-profile handover link (v1.42), `hlf_` cycle
-      // calendar-feed link (#1350), `hlm_` emergency-card link (v1.49).
+      // calendar-feed link (#1350), `hlm_` emergency-card link (v1.49), `hlu_`
+      // first-account setup token (v1.50).
       // Same boundary-aware shape as the `sk-` rule. The
       // idempotency replay-cache already rejects bodies containing
       // these prefixes; this
       // is the matching egress guard for log/error surfaces.
-      .replace(/(^|[^A-Za-z0-9])hl[kpresvfm]_[A-Fa-f0-9]{32,}/g, "$1[REDACTED]")
+      .replace(
+        /(^|[^A-Za-z0-9])hl[kpresvfmu]_[A-Fa-f0-9]{32,}/g,
+        "$1[REDACTED]",
+      )
       // v1.22.0 — the MCP OAuth bridge artifacts: the authorization code
       // (`hlac_`), refresh token (`hlrt_`), and DCR client id (`hlc_`). All
       // are signed, base64url-bodied, and credential-bearing, so they are

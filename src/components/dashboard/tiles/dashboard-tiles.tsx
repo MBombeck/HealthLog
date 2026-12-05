@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { Activity, Plus } from "lucide-react";
 
@@ -19,7 +19,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import type { AuthUser } from "@/hooks/use-auth";
 import type { DashboardLayout } from "@/lib/dashboard-layout";
 import { useTranslations } from "@/lib/i18n/context";
-import { cn } from "@/lib/utils";
+
+import { tileGridClass } from "./tile-grid";
 
 import type { ChartEntry } from "./chart-tiles";
 import type { StripEntry } from "./strip-tiles";
@@ -30,6 +31,7 @@ import type { StripEntry } from "./strip-tiles";
  * empty state once it resolved with nothing to show.
  */
 export function DashboardTiles({
+  lead,
   stripEntries,
   chartEntries,
   chartsRevealed,
@@ -40,6 +42,14 @@ export function DashboardTiles({
   canAddMeasurement,
   onAddMeasurement,
 }: {
+  /**
+   * What sits right above the strip (the asks and the score row). Each is
+   * a section of the page like the strip and every chart: they render
+   * straight into the page root, so one section gap (the root's
+   * `space-y-4`, the 16 px between any two cards) stands between all of
+   * them.
+   */
+  lead?: ReactNode;
   stripEntries: StripEntry[];
   chartEntries: ChartEntry[];
   chartsRevealed: boolean;
@@ -53,8 +63,8 @@ export function DashboardTiles({
   const { t } = useTranslations();
 
   // The skeleton strip reserves the footprint of the tiles the layout
-  // configures (tile-capable widgets only, two for blood pressure), so the
-  // strip does not reshuffle when the data lands.
+  // configures (tile-capable widgets only), so the strip does not reshuffle
+  // when the data lands; an account on the default set shows at most six.
   const configuredTileCount = resolveConfiguredTileCount(layout);
   // While the snapshot is in flight the data-gated charts cannot exist yet;
   // silhouettes for the charts the layout expects hold the page near its
@@ -82,11 +92,10 @@ export function DashboardTiles({
   // Nothing to show once the read resolved: one call to action into the
   // quick-entry sheet instead of an empty strip under the header.
   if (showEmptyState) {
-    return (
+    const empty = (
       <EmptyState
         icon={<Activity className="size-6" />}
         title={t("dashboard.emptyTitle")}
-        description={t("dashboard.emptyDescription")}
         action={
           canAddMeasurement ? (
             <Button size="sm" onClick={onAddMeasurement}>
@@ -97,68 +106,34 @@ export function DashboardTiles({
         }
       />
     );
+    return (
+      <>
+        {lead}
+        {empty}
+      </>
+    );
   }
 
   return (
     <>
+      {lead}
       {showTileStripSkeleton && (
-        <div
-          // Mirrors the real grid track, keyed off the configured tile count:
-          // a strip trimmed to three tiles shows three silhouettes.
-          aria-hidden="true"
-          data-slot="dashboard-tile-strip-skeleton"
-          className={cn(
-            "grid auto-rows-fr gap-3",
-            "[grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr))]",
-          )}
-        >
-          {Array.from({ length: configuredTileCount }).map((_, idx) => (
-            <TrendCardSkeleton key={`tile-skeleton-${idx}`} />
-          ))}
+        <div className="@container">
+          <div
+            // Mirrors the real grid, keyed off the configured tile count: a
+            // strip trimmed to three tiles shows three silhouettes.
+            aria-hidden="true"
+            data-slot="dashboard-tile-strip-skeleton"
+            className={tileGridClass(configuredTileCount)}
+          >
+            {Array.from({ length: configuredTileCount }).map((_, idx) => (
+              <TrendCardSkeleton key={`tile-skeleton-${idx}`} />
+            ))}
+          </div>
         </div>
       )}
       {stripEntries.length > 0 && (
-        <div
-          // One grid track for every breakpoint, never a second row of
-          // scrolling: `auto-fit` with an 11 rem floor gives one column on a
-          // 280 px fold, two on a phone, six at 1440 px and eight from
-          // 1920 px, and `auto-rows-fr` keeps every row on one height so a
-          // tile with a callout does not break the baseline. With every tile
-          // switched off the strip is not rendered at all.
-          className={cn(
-            "grid auto-rows-fr gap-3",
-            "[grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr))]",
-          )}
-          data-slot="dashboard-tile-strip"
-          data-tour-id="dashboard-tile-strip"
-          data-tile-count={stripEntries.length}
-        >
-          {stripEntries.map((entry) => {
-            // A layout-stable fallback per tile, so a tile slot that ever
-            // suspends previews its shape instead of leaving the cell empty.
-            const cell = (
-              <Suspense fallback={<TrendCardSkeleton />}>{entry.node}</Suspense>
-            );
-            // A tile links to its Insights page (gated on that page's
-            // module); the link fills the cell and rings on hover and focus.
-            const href = dashboardTileHref(entry.id, user?.modules);
-            return href ? (
-              <Link
-                key={entry.id}
-                href={href}
-                data-slot="dashboard-tile-link"
-                data-tile-id={entry.id}
-                className="group focus-visible:ring-ring/50 hover:ring-ring/30 flex min-w-0 rounded-xl transition-[box-shadow] hover:ring-2 focus-visible:ring-2 focus-visible:outline-none"
-              >
-                {cell}
-              </Link>
-            ) : (
-              <div key={entry.id} className="flex min-w-0">
-                {cell}
-              </div>
-            );
-          })}
-        </div>
+        <TileStrip entries={stripEntries} user={user} />
       )}
       {chartEntries.map((entry) => (
         <div key={entry.id} className="space-y-2">
@@ -184,7 +159,7 @@ export function DashboardTiles({
         <div
           aria-hidden="true"
           data-slot="dashboard-chart-row-skeleton"
-          className="space-y-6"
+          className="space-y-4"
         >
           {Array.from({ length: chartRowPlaceholderCount }).map((_, idx) => (
             <ChartSkeleton key={`chart-row-skeleton-${idx}`} />
@@ -192,5 +167,61 @@ export function DashboardTiles({
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * The tile strip: every tile the layout shows, in even rows (`tile-grid.ts`).
+ */
+function TileStrip({
+  entries,
+  user,
+}: {
+  entries: StripEntry[];
+  user: AuthUser | null;
+}) {
+  return (
+    <div className="@container">
+      <div
+        // Even rows by tile count (`tile-grid.ts`); `auto-rows-fr` keeps
+        // every row on one height so a tile with a callout does not break
+        // the baseline. Pinned first, then the ones with something to say.
+        // With every tile switched off the strip is not rendered at all.
+        className={tileGridClass(entries.length)}
+        data-slot="dashboard-tile-strip"
+        data-tour-id="dashboard-tile-strip"
+        data-tile-count={entries.length}
+      >
+        {entries.map((entry) => {
+          // A layout-stable fallback per tile, so a tile slot that ever
+          // suspends previews its shape instead of leaving the cell empty.
+          const cell = (
+            <Suspense fallback={<TrendCardSkeleton />}>{entry.node}</Suspense>
+          );
+          // A tile links to its Insights page (gated on that page's
+          // module); the link fills the cell and rings on hover and focus.
+          const href = dashboardTileHref(entry.id, user?.modules);
+          return href ? (
+            <Link
+              key={entry.id}
+              href={href}
+              data-slot="dashboard-tile-link"
+              data-tile-id={entry.id}
+              className="group focus-visible:ring-ring/50 hover:ring-ring/30 flex min-w-0 rounded-xl transition-[box-shadow] hover:ring-2 focus-visible:ring-2 focus-visible:outline-none"
+            >
+              {cell}
+            </Link>
+          ) : (
+            <div
+              key={entry.id}
+              data-tile-id={entry.id}
+              className="flex min-w-0"
+            >
+              {cell}
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }

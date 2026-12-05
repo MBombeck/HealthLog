@@ -488,7 +488,7 @@ describe("registry — core domains can never be disabled", () => {
   it("a crafted core-domain key is inert (never read as a module)", () => {
     // `weight: false` in the blob can't matter: weight is not a ModuleKey,
     // so the gate never consults it. The resolver only runs for the declared
-    // toggleable keys. v1.18.1 (D3) — medications graduated to a toggleable
+    // toggleable keys. v1.18.1 — medications graduated to a toggleable
     // module, so it IS a ModuleKey now (weight / bp / pulse stay core).
     expect(isModuleKey("weight")).toBe(false);
     expect(isModuleKey("medications")).toBe(true);

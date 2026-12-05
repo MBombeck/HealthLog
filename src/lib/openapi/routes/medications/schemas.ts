@@ -370,13 +370,13 @@ export const medicationResource = z
       .nullable()
       .optional()
       .describe(
-        "Present on the READ paths only — the list and single GET compute it; the create / update responses return the stored row and omit it. v1.7.0 server-computed next due instant across all the medication's schedules (earliest `nextOccurrenceAfter`). Read-only — computed, not stored. NULL when no schedule has an upcoming slot (paused, one-shot in the past, `endsOn` crossed, every schedule PRN). v1.16.4 — when an unresolved slot's anchor has passed but the catch-up band is still open (`anchor < now <= overdueEnd`, current schedule era), this carries THAT slot (a past instant) with `nextDueOverdue: true` instead of jumping to the next future slot. The list GET is cached 60 s, so a 60 s staleness is accepted.",
+        "Present on the READ paths only — the list and single GET compute it; the create / update responses return the stored row and omit it. v1.7.0 server-computed next due instant across all the medication's schedules (earliest `nextOccurrenceAfter`). Read-only — computed, not stored. NULL when no schedule has an upcoming slot (paused, one-shot in the past, `endsOn` crossed, every schedule PRN). v1.16.4 — when an unresolved slot's anchor has passed but the catch-up band is still open (`anchor < now <= overdueEnd`, current schedule era), this carries THAT slot (a past instant) instead of jumping to the next future slot; `nextDueOverdue` says whether it is still `due` or already `overdue`. The list GET is cached 60 s, so a 60 s staleness is accepted.",
       ),
     nextDueOverdue: z
       .boolean()
       .optional()
       .describe(
-        "Present on the READ paths only, alongside `nextDueAt`. v1.16.4 — true when `nextDueAt` is an OPEN overdue slot: its anchor has passed, `now` is still inside the slot's catch-up band, and no taken / skipped / auto-missed row resolves it. False for a regular future next-due (and when `nextDueAt` is null). Read-only — computed, not stored.",
+        "Present on the READ paths only, alongside `nextDueAt`. True when the dose at `nextDueAt` is `overdue` by the dose resolver: past its on-time window (`currentDose.overdueSince`), before its miss cutoff, with no taken / skipped / auto-missed row on it. The same rule as `currentDose.state`, the today rows and the dashboard's `medsToday.nextDueOverdue`. Since v1.50.0 it stays false while the slot is inside its on-time window even after its anchor has passed (that dose reads `due` everywhere); it used to turn true at the anchor. False for a future next-due and when `nextDueAt` is null. Read-only — computed, not stored.",
       ),
     startsOn: isoDateTime()
       .nullable()
@@ -514,6 +514,14 @@ export const medicationListEntry = medicationResource
       .describe(
         "v1.37.19 — projected whole days the usable stock covers under the slot-aware burn rate (the same math the low-stock notification engine runs, so the wire and the push can never disagree). NULL = inventory tracking off or no consuming cadence derivable; 0 = tracking on, supply ran out. Read-only — computed, not stored.",
       ),
+    lowStockTriggerDays: z
+      .number()
+      .int()
+      .nullable()
+      .optional()
+      .describe(
+        "v1.50.0 — the runway in whole days at or below which the medication is low on stock: `max(lowStockRunwayDays, reorderLeadDays + one dose-interval)`, with the medication's own `reorderLeadDays` over the account default, exactly as the low-stock notification decides. A client shows the notice when `runwayDays <= lowStockTriggerDays` and does not re-derive it. NULL when the account switched the low-stock alert off or the schedules consume nothing on a cadence (as needed, intake not tracked). Absent on older servers (feature key `medication.low-stock-trigger`). Read-only — computed, not stored.",
+      ),
     hasIngredients: z
       .boolean()
       .optional()
@@ -573,6 +581,14 @@ export const medicationDetailEntry = medicationResource
       .nullable()
       .describe(
         "v1.37.19 — projected whole days the usable stock covers under the slot-aware burn rate; NULL = tracking off or no consuming cadence.",
+      ),
+    lowStockTriggerDays: z
+      .number()
+      .int()
+      .nullable()
+      .optional()
+      .describe(
+        "v1.50.0 — the runway in whole days at or below which the medication is low on stock, mirroring the list entry's field. Absent on older servers (feature key `medication.low-stock-trigger`).",
       ),
     ingredients: z
       .array(medicationIngredient)
@@ -1435,6 +1451,65 @@ export const resolvedSlotsResponse = z
     description:
       "Every active medication of the record that can be due (active, not as-needed, intake tracked), each with its resolved slots over the window.",
   });
+
+// `GET` / `POST /api/medications/{id}/intake/backfill` (v1.50.0): the open
+// scheduled doses of a range of days, and recording them as taken.
+export const medicationBackfillPreviewResponse = z
+  .object({
+    from: z.string().describe("First local day of the range, as sent."),
+    to: z.string().describe("Last local day of the range, as sent."),
+    count: z
+      .number()
+      .int()
+      .describe("How many open doses the range holds (the length of `slots`)."),
+    stockUnits: z
+      .number()
+      .nullable()
+      .describe(
+        "Units recording them would take from stock, capped at the stock on hand; null when there is no stock or nothing open.",
+      ),
+    slots: z
+      .array(
+        z.object({
+          slotInstant: isoDateTime().describe(
+            "The dose's scheduled time, the instant it is recorded at.",
+          ),
+          dayKey: z
+            .string()
+            .describe(
+              "The local day the dose belongs to in the record owner's zone, `YYYY-MM-DD`, for grouping.",
+            ),
+        }),
+      )
+      .describe("The open doses, oldest first."),
+  })
+  .meta({
+    id: "MedicationBackfillPreview",
+    description:
+      "The scheduled doses of the range that are neither taken nor skipped and whose time has come, from the same dose ledger and resolver as the dose history and the compliance rate: weekdays, interval and cyclic weeks, courses and schedule eras honoured, pause eras left out.",
+  });
+
+export const medicationBackfillResult = z
+  .object({
+    from: z.string(),
+    to: z.string(),
+    recorded: z
+      .number()
+      .int()
+      .describe(
+        "Doses this request recorded as taken at their scheduled time.",
+      ),
+    alreadyTaken: z
+      .number()
+      .int()
+      .describe(
+        "Open doses another write recorded first; nothing was stored for them.",
+      ),
+    slots: z
+      .array(isoDateTime())
+      .describe("The scheduled times this request recorded, oldest first."),
+  })
+  .meta({ id: "MedicationBackfillResult" });
 
 // Zod 4's `.meta()` returns a NEW instance carrying the id rather than
 // annotating in place, so the annotated clone is exported and the path table

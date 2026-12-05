@@ -81,7 +81,7 @@ describe("AiUsageCard", () => {
     );
   });
 
-  it("says when there is no estimate yet instead of inventing one", () => {
+  it("shows no figure before there is an estimate, and no line about it", () => {
     const html = render({
       ...CAPPED,
       source: "default",
@@ -94,8 +94,10 @@ describe("AiUsageCard", () => {
       measuredDays: 0,
     });
     expect(html).not.toContain("tokens a day, estimated");
-    expect(html).toContain("An estimate per level appears after three days");
-    expect(html).toContain("You follow the server default (Standard).");
+    expect(html).not.toContain('data-slot="ai-usage-measured"');
+    // Following the default is the selected level and nothing more: no
+    // sentence under the list repeats it.
+    expect(html).not.toContain('data-slot="ai-usage-default"');
     // No stored choice: nothing to return to.
     expect(html).not.toContain('data-slot="ai-usage-use-default"');
   });
@@ -115,9 +117,7 @@ describe("AiUsageCard", () => {
         estimatedTokensPerDay: null,
       })),
     });
-    expect(withheld).toContain(
-      "An estimate per level appears after three days",
-    );
+    expect(withheld).not.toContain('data-slot="ai-usage-measured"');
   });
 
   it("stacks the estimate under the level on a narrow screen", () => {

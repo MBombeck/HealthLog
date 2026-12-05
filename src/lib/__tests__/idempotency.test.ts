@@ -592,7 +592,7 @@ describe("withIdempotency body-content exclusion (P12)", () => {
   });
 });
 
-// V3 audit STILL-V2-NEW: the cachable-status filter (do-not-cache for
+// V3 audit: the cachable-status filter (do-not-cache for
 // 401/403/408/429/5xx) had zero tests, so a regression that re-cached an
 // expired bearer token's 401 would have been silent.
 describe("isCachableStatus do-not-cache rules (V3 audit)", () => {

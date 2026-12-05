@@ -70,7 +70,9 @@ import {
 } from "@/lib/export/mood-restore";
 import { clearNotificationChannels } from "@/lib/export/notification-channels-backup";
 import {
+  clearMealEntries,
   clearNutrientDays,
+  restoreMealEntries,
   restoreNutrientDays,
 } from "@/lib/export/nutrients-backup";
 import { restoreOnboardingData } from "@/lib/export/onboarding-backup";
@@ -82,6 +84,7 @@ import { restoreSensitiveData } from "@/lib/export/sensitive-backup";
 import { restoreSymptomsData } from "@/lib/export/symptoms-backup";
 import { restoreSeizuresData } from "@/lib/export/seizures-backup";
 import { restoreVaccinationsData } from "@/lib/export/vaccinations-backup";
+import { restoreImagingData } from "@/lib/export/imaging-backup";
 import {
   restoreVisitsData,
   withRestoredLabIds,
@@ -117,6 +120,7 @@ export const RESTORE_CLEAR_STEPS: readonly RestoreStep[] = [
   { name: "lab results", run: clearLabResults },
   { name: "biomarkers", run: clearBiomarkers },
   { name: "nutrient days", run: clearNutrientDays },
+  { name: "meal entries", run: clearMealEntries },
 ];
 
 /** The ids of the documents the file carries, every one of which is written. */
@@ -265,6 +269,7 @@ export const RESTORE_STEPS: readonly RestoreStep[] = [
   { name: "family history", run: restoreFamilyHistory },
   { name: "workouts", run: restoreWorkouts },
   { name: "nutrient days", run: restoreNutrientDays },
+  { name: "meal entries", run: restoreMealEntries },
   { name: "documents", run: restoreDocuments },
   {
     // What the vault was filed against, and what was read out of it. After
@@ -345,6 +350,17 @@ export const RESTORE_STEPS: readonly RestoreStep[] = [
           ctx.payload,
           ctx.skips,
         ),
+      );
+    },
+  },
+  {
+    // Imaging exams, after the documents: a link is written only when its
+    // document came back.
+    name: "imaging",
+    run: async (ctx) => {
+      Object.assign(
+        ctx.cleared,
+        await restoreImagingData(ctx.tx, ctx.ownerId, ctx.payload, ctx.skips),
       );
     },
   },

@@ -122,14 +122,14 @@ export default function InsightsMoodPageClient() {
   if (isAuthenticated && comprehensive && moodCount === 0) {
     return (
       <SubPageShell
+        disclaimer="notCause"
         title={t("insights.moodSectionTitle")}
-        description={t("insights.subPage.stimmungDescription")}
+        info={t("insights.subPage.stimmungDescription")}
         explainerMetric="mood"
       >
         <MetricEmptyState
           icon={<Smile className="size-6" />}
           title={t("insights.emptyState.mood.title")}
-          description={t("insights.emptyState.mood.description")}
           cta={
             <Button size="sm" asChild>
               <Link href="/mood">{t("insights.emptyState.mood.cta")}</Link>
@@ -143,8 +143,9 @@ export default function InsightsMoodPageClient() {
 
   return (
     <SubPageShell
+      disclaimer="notCause"
       title={t("insights.moodSectionTitle")}
-      description={t("insights.subPage.stimmungDescription")}
+      info={t("insights.subPage.stimmungDescription")}
       explainerMetric="mood"
       coachLaunch
       headerAction={

@@ -38,6 +38,7 @@ import { formatDate } from "@/lib/date-format";
 import { useDateFormatPreference, useTranslations } from "@/lib/i18n/context";
 import { invalidateMedicationReads } from "@/lib/query-keys";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ListGroup, ListItem } from "@/components/ui/list-row";
 import { MedicationDetailSection } from "@/components/medications/medication-detail-section";
 
 /** The refusal codes the course routes answer, mapped to their copy. */
@@ -198,12 +199,30 @@ function CourseEditor({
   );
 }
 
+/**
+ * A dose change lives under the supply's packaging, but people look for it
+ * with the courses; this row leads there.
+ */
+function ChangeDoseRow({ onSelect }: { onSelect: () => void }) {
+  const { t } = useTranslations();
+  return (
+    <ListGroup>
+      <ListItem
+        data-slot="medication-course-change-dose"
+        title={t("medications.course.changeDose")}
+        onSelect={onSelect}
+      />
+    </ListGroup>
+  );
+}
+
 export function CoursesRow({
   medicationId,
   courses,
   canStartCourse,
   canEdit,
   showTitle = true,
+  onChangeDose,
 }: {
   medicationId: string;
   courses: MedicationCourseWire[];
@@ -215,6 +234,8 @@ export function CoursesRow({
   canEdit: boolean;
   /** False when a surrounding section already carries the heading. */
   showTitle?: boolean;
+  /** Opens the supply's dose edit; absent without the right to edit it. */
+  onChangeDose?: () => void;
 }) {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
@@ -272,11 +293,7 @@ export function CoursesRow({
       </div>
 
       {courses.length === 0 ? (
-        <EmptyState
-          variant="plain"
-          size="compact"
-          title={t("medications.course.none")}
-        />
+        <EmptyState variant="plain" title={t("medications.course.none")} />
       ) : (
         <ul className="space-y-2">
           {courses.map((course, index) => (
@@ -338,6 +355,8 @@ export function CoursesRow({
           ))}
         </ul>
       )}
+
+      {onChangeDose && <ChangeDoseRow onSelect={onChangeDose} />}
 
       {starting && (
         <CourseEditor

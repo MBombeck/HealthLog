@@ -61,6 +61,7 @@ import { MetricFreshnessList } from "./metric-freshness-list";
 import {
   CallbackMismatchNotice,
   IntegrationCardDescription,
+  IntegrationSetupGuideLink,
   IntegrationRedirectGuide,
   integrationDocsHref,
   type IntegrationDocsProvider,
@@ -251,6 +252,7 @@ export function OAuthIntegrationCardView({
   const [editingCredentials, setEditingCredentials] = useState(false);
 
   const providerName = t(i18nPrefix);
+  const providerArg = { provider: providerName };
   const connected = viewModel?.connected ?? false;
   const configured =
     config.credentials === "required"
@@ -281,16 +283,14 @@ export function OAuthIntegrationCardView({
       invalidateStatus();
       toastWrittenOutcome(
         "success",
-        t("settings.integrationDisconnected", { provider: providerName }),
+        t("settings.integrationDisconnected", providerArg),
       );
     },
-    // The confirmation dialog has closed by now; without this a refused
-    // disconnect left the card connected and said nothing.
+    // The dialog has closed; a refused disconnect must still say so.
     onError: (failure) =>
-      showErrorToast(
-        t("settings.integrationDisconnectFailed", { provider: providerName }),
-        { cause: failure },
-      ),
+      showErrorToast(t("settings.integrationDisconnectFailed", providerArg), {
+        cause: failure,
+      }),
   });
 
   const resume = useMutation({
@@ -313,12 +313,7 @@ export function OAuthIntegrationCardView({
     />
   );
 
-  const description = (
-    <IntegrationCardDescription
-      i18nPrefix={i18nPrefix}
-      provider={config.docs}
-    />
-  );
+  const description = <IntegrationCardDescription i18nPrefix={i18nPrefix} />;
 
   if (!connected) {
     return (
@@ -333,6 +328,7 @@ export function OAuthIntegrationCardView({
         health={null}
         setup={
           <div className="space-y-3">
+            <IntegrationSetupGuideLink provider={config.docs} />
             {config.redirectGuide && !ownCredentials ? (
               <IntegrationRedirectGuide
                 provider={config.docs}
@@ -352,7 +348,7 @@ export function OAuthIntegrationCardView({
               >
                 {config.credentials === "required"
                   ? t(`${i18nPrefix}NoCredentials`)
-                  : t(`${i18nPrefix}Unavailable`)}
+                  : t("settings.integrationCard.notConfigured", providerArg)}
               </p>
             ) : null}
             <CallbackMismatchNotice
@@ -362,19 +358,21 @@ export function OAuthIntegrationCardView({
           </div>
         }
         connectAction={
-          <Button
-            type="button"
-            size="sm"
-            className="min-h-11 w-full sm:min-h-9 sm:w-auto"
-            disabled={!configured}
-            onClick={connect}
-            data-slot="integration-primary-action"
-            data-action="connect"
-            data-testid={`${provider}-connect`}
-          >
-            <Link2 className="size-3.5" aria-hidden="true" />
-            {t(`${i18nPrefix}Connect`)}
-          </Button>
+          // Without stored credentials there is nothing to connect with; the
+          // setup fold says what is missing, so no greyed-out button.
+          configured ? (
+            <Button
+              type="button"
+              size="sm"
+              onClick={connect}
+              data-slot="integration-primary-action"
+              data-action="connect"
+              data-testid={`${provider}-connect`}
+            >
+              <Link2 className="size-3.5" aria-hidden="true" />
+              {t(`${i18nPrefix}Connect`)}
+            </Button>
+          ) : null
         }
       />
     );
