@@ -102,6 +102,12 @@ vi.mock("@/lib/ai/coach/labs-snapshot", () => ({
     buildLabsSnapshotBlock(...args),
 }));
 
+const emitOutcome = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/logging/signal", async (importActual) => ({
+  ...(await importActual<object>()),
+  emitOutcome: (...a: unknown[]) => emitOutcome(...a),
+}));
+
 import { executeCoachTool } from "@/lib/ai/coach/tools/executor";
 
 function snapshot(
@@ -247,6 +253,40 @@ describe("executeCoachTool", () => {
       compliance: { rate: 0.92 },
       glp1: { drug: "—" },
     });
+  });
+
+  // #1864 — a chat turn's reads run inside the streamed reply, after the
+  // request's own line was written: each read writes its own line, or the
+  // log shows a turn that read medication data as one that read nothing.
+  it("writes one log line per read inside a chat turn, none outside one", async () => {
+    buildCoachSnapshot.mockResolvedValue(
+      snapshot({ compliance: { rate: 80 } }),
+    );
+    emitOutcome.mockClear();
+    await executeCoachTool({
+      userId: "u1",
+      name: "get_medication_compliance",
+      rawArguments: "{}",
+    });
+    expect(emitOutcome).not.toHaveBeenCalled();
+    await executeCoachTool({
+      userId: "u1",
+      name: "get_medication_compliance",
+      rawArguments: "{}",
+      turn: {
+        conversationId: "c1",
+        locale: "en",
+        priorResults: [],
+        refs: {} as never,
+      },
+    });
+    expect(emitOutcome).toHaveBeenCalledTimes(1);
+    expect(emitOutcome).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "coach.tool.called",
+        meta: { tool: "get_medication_compliance", present: true },
+      }),
+    );
   });
 
   it("reads a named analyte with its history and reports analyte_not_found", async () => {
