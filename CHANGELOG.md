@@ -11,6 +11,7 @@
 - The Coach names every current medication without a schedule, also one not taken in the period it reads. It listed such a medication only once a dose had been logged, so one just mirrored from Apple Health, which arrives without a schedule and often without an intake, was left out; as the only medication, it left the Coach with no medication data at all, and asked about it by name, the Coach said it did not exist. It is now listed with no takes in the period, after the medications that were taken. A stopped medication with no take in the period stays out.
 - A Coach read that fails during a reply now writes its own warning line, `coach.tool.failed`, with the tool and the class of the error, never its message. Like the successful reads before, a failed one reached no log line, so a turn whose medication read failed looked like one that read nothing.
 - The sheet for logging an illness day names its day in the reader's date format (03/15/2023, 15.03.2023) instead of the raw 2023-03-15.
+- Scanning a lab report is offered for o4-mini, which reads images.
 
 ### Security
 
