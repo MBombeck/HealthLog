@@ -2168,7 +2168,8 @@
       "cadence": {
         "oneShotOn": "Dawka jednorazowa w dniu {date}.",
         "oneShotPending": "Dawka jednorazowa oczekuje.",
-        "asNeeded": "W razie potrzeby, bez stałego planu."
+        "asNeeded": "W razie potrzeby, bez stałego planu.",
+        "noSchedule": "Brak ustawionego harmonogramu."
       },
       "intake": {
         "title": "Historia przyjęć",
@@ -2545,7 +2546,9 @@
           "since": "od {date}",
           "range": "od {start} do {end}",
           "autoRecorded": "zapisywane automatycznie",
-          "reminderOn": "włączone, {minutes, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}}"
+          "reminderOn": "włączone, {minutes, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}}",
+          "addSchedule": "Dodaj harmonogram, by mierzyć przestrzeganie",
+          "appleHealthNoSchedule": "Apple Health nie udostępnia harmonogramów"
         }
       }
     },

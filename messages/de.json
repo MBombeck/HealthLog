@@ -2168,7 +2168,8 @@
       "cadence": {
         "oneShotOn": "Einmalige Dosis am {date}.",
         "oneShotPending": "Einmalige Dosis ausstehend.",
-        "asNeeded": "Bei Bedarf, kein fester Plan."
+        "asNeeded": "Bei Bedarf, kein fester Plan.",
+        "noSchedule": "Kein Zeitplan angelegt."
       },
       "intake": {
         "title": "Einnahmeverlauf",
@@ -2545,7 +2546,9 @@
           "since": "seit {date}",
           "range": "{start} bis {end}",
           "autoRecorded": "wird automatisch erfasst",
-          "reminderOn": "an, {minutes, plural, one {# Minute} other {# Minuten}}"
+          "reminderOn": "an, {minutes, plural, one {# Minute} other {# Minuten}}",
+          "addSchedule": "Zeitplan anlegen, um die Therapietreue zu messen",
+          "appleHealthNoSchedule": "Apple Health teilt keine Zeitpläne"
         }
       }
     },

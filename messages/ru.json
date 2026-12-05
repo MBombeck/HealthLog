@@ -2168,7 +2168,8 @@
       "cadence": {
         "oneShotOn": "Однократная доза {date}.",
         "oneShotPending": "Однократная доза ожидается.",
-        "asNeeded": "По потребности, без фиксированного плана."
+        "asNeeded": "По потребности, без фиксированного плана.",
+        "noSchedule": "Расписание не задано."
       },
       "intake": {
         "title": "История приёма",
@@ -2545,7 +2546,9 @@
           "since": "с {date}",
           "range": "с {start} по {end}",
           "autoRecorded": "записывается автоматически",
-          "reminderOn": "включены, {minutes, plural, one {# минута} few {# минуты} many {# минут} other {# минуты}}"
+          "reminderOn": "включены, {minutes, plural, one {# минута} few {# минуты} many {# минут} other {# минуты}}",
+          "addSchedule": "Добавьте расписание, чтобы отслеживать приём",
+          "appleHealthNoSchedule": "Apple Health не передаёт расписания"
         }
       }
     },

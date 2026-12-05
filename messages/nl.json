@@ -2168,7 +2168,8 @@
       "cadence": {
         "oneShotOn": "Eenmalige dosis op {date}.",
         "oneShotPending": "Eenmalige dosis nog niet ingenomen.",
-        "asNeeded": "Zo nodig, geen vast schema."
+        "asNeeded": "Zo nodig, geen vast schema.",
+        "noSchedule": "Geen schema ingesteld."
       },
       "intake": {
         "title": "Innamegeschiedenis",
@@ -2545,7 +2546,9 @@
           "since": "sinds {date}",
           "range": "{start} tot {end}",
           "autoRecorded": "wordt automatisch vastgelegd",
-          "reminderOn": "aan, {minutes, plural, one {# minuut} other {# minuten}}"
+          "reminderOn": "aan, {minutes, plural, one {# minuut} other {# minuten}}",
+          "addSchedule": "Voeg een schema toe om therapietrouw te meten",
+          "appleHealthNoSchedule": "Apple Health deelt geen schema's"
         }
       }
     },

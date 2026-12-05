@@ -2168,7 +2168,8 @@
       "cadence": {
         "oneShotOn": "Dosis única el {date}.",
         "oneShotPending": "Dosis única pendiente.",
-        "asNeeded": "Según necesidad, sin plan fijo."
+        "asNeeded": "Según necesidad, sin plan fijo.",
+        "noSchedule": "Sin horario configurado."
       },
       "intake": {
         "title": "Historial de tomas",
@@ -2545,7 +2546,9 @@
           "since": "desde el {date}",
           "range": "del {start} al {end}",
           "autoRecorded": "se registra automáticamente",
-          "reminderOn": "activados, {minutes, plural, one {# minuto} other {# minutos}}"
+          "reminderOn": "activados, {minutes, plural, one {# minuto} other {# minutos}}",
+          "addSchedule": "Añade un horario para medir la adherencia",
+          "appleHealthNoSchedule": "Apple Health no comparte los horarios"
         }
       }
     },

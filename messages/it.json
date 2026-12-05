@@ -2168,7 +2168,8 @@
       "cadence": {
         "oneShotOn": "Dose singola il {date}.",
         "oneShotPending": "Dose singola in sospeso.",
-        "asNeeded": "Al bisogno, nessun piano fisso."
+        "asNeeded": "Al bisogno, nessun piano fisso.",
+        "noSchedule": "Nessun programma impostato."
       },
       "intake": {
         "title": "Storico delle assunzioni",
@@ -2545,7 +2546,9 @@
           "since": "dal {date}",
           "range": "dal {start} al {end}",
           "autoRecorded": "registrata automaticamente",
-          "reminderOn": "attivi, {minutes, plural, one {# minuto} other {# minuti}}"
+          "reminderOn": "attivi, {minutes, plural, one {# minuto} other {# minuti}}",
+          "addSchedule": "Aggiungi un programma per misurare l'aderenza",
+          "appleHealthNoSchedule": "Apple Health non condivide i programmi"
         }
       }
     },
