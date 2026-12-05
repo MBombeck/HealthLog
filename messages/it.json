@@ -10809,8 +10809,8 @@
     "customize": "Personalizza esami",
     "localOcr": {
       "heading": "Leggi le scansioni su questo dispositivo",
-      "description": "Legge la foto sul tuo dispositivo e invia al provider solo il testo estratto.",
-      "detail": "Utile quando il tuo provider IA non legge le immagini. Meno preciso: controlla ogni valore prima di salvare."
+      "description": "Legge la foto sul tuo dispositivo e invia solo il testo estratto al tuo provider IA, che resta quindi necessario.",
+      "detail": "Serve solo se il tuo modello IA non legge le immagini; un modello che le legge legge la scansione anche senza. Meno preciso: controlla ogni valore prima di salvare."
     },
     "sort": {
       "heading": "Ordinamento",

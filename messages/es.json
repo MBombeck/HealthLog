@@ -10809,8 +10809,8 @@
     "customize": "Personalizar laboratorio",
     "localOcr": {
       "heading": "Leer escaneos en este dispositivo",
-      "description": "Lee la foto en tu dispositivo y envía solo el texto extraído a tu proveedor.",
-      "detail": "Útil cuando tu proveedor de IA no puede leer imágenes. Menos preciso: revisa cada valor antes de guardar."
+      "description": "Lee la foto en tu dispositivo y envía solo el texto extraído a tu proveedor de IA, así que sigue necesitando uno.",
+      "detail": "Solo hace falta si tu modelo de IA no puede leer imágenes; un modelo que sí puede lee el escaneo sin esto. Menos preciso: revisa cada valor antes de guardar."
     },
     "sort": {
       "heading": "Orden",

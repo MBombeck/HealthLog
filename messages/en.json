@@ -10809,8 +10809,8 @@
     "customize": "Customize labs",
     "localOcr": {
       "heading": "Read scans on this device",
-      "description": "Reads the photo on your device and sends only the extracted text to your provider.",
-      "detail": "Useful when your AI provider cannot read images. Less accurate: review every value before saving."
+      "description": "Reads the photo on your device and sends only the extracted text to your AI provider, so it still needs one.",
+      "detail": "Only needed when your AI model cannot read images; a model that can reads the scan without it. Less accurate: review every value before saving."
     },
     "sort": {
       "heading": "Sort order",
