@@ -2109,7 +2109,7 @@
     "phaseRed": "Не принято",
     "phaseMinutes": "Мин",
     "phasePercent": "%",
-    "phaseResetDefaults": "Сбросить к значениям по умолчанию",
+    "phaseResetDefaults": "Сбросить",
     "phaseSaved": "Фазы напоминаний сохранены",
     "sourceWeb": "Веб",
     "sourceApi": "Приложение iOS",
