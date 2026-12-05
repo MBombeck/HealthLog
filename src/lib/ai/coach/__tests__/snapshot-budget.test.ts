@@ -3,9 +3,11 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
   __resetCoachSnapshotCacheForTests,
   buildCoachSnapshot,
+  degradeToBudget,
 } from "../snapshot";
 import { coachDataClusterEnum } from "@/lib/validations/coach-prefs";
 import { coachScopeSourceSchema } from "../types";
+import type { CoachDataCluster } from "../prefs-constants";
 
 // The per-type measurement read is raw SQL; serve it from the findMany mock.
 vi.mock("@/lib/measurements/newest-per-type", async () =>
@@ -381,6 +383,36 @@ describe("buildCoachSnapshot — budgeting + progressive degradation", () => {
       (key) => built[key]?.omitted !== undefined,
     );
     expect(omittedKeys.length).toBeGreaterThan(0);
+  });
+
+  // The two lists say which happened to a cluster: one whose blocks were
+  // replaced by the marker is omitted and not trimmed, one whose block only
+  // lost detail is trimmed and not omitted.
+  it("names a cluster omitted or trimmed by what happened to its blocks", () => {
+    annotateCalls.length = 0;
+    const filler = "x".repeat(3_000);
+    const snapshot: Record<string, unknown> = {
+      // No detail to shed: both replaced by the marker.
+      audio_env: { values: filler },
+      daylight: { values: filler },
+      // Sheds its daily rows and then fits.
+      walking_speed: { timeline: { recent: filler }, mean: 1.2 },
+    };
+    const clusters = new Map<string, CoachDataCluster>([
+      ["audio_env", "environment"],
+      ["daylight", "environment"],
+      ["walking_speed", "mobility"],
+    ]);
+    degradeToBudget(snapshot, clusters, new Set(), () => undefined, 1_000);
+    expect(snapshot.audio_env).toMatchObject({ omitted: expect.any(String) });
+    expect(snapshot.walking_speed).toEqual({ timeline: {}, mean: 1.2 });
+    const meta = annotateCalls.find(
+      (c) => c.name === "coach.snapshot.truncated",
+    )?.meta as Record<string, string[]>;
+    expect(snapshot.daylight).toMatchObject({ omitted: expect.any(String) });
+    expect(meta.omittedClusters).toEqual(["environment"]);
+    expect(meta.trimmedClusters).toEqual(["mobility"]);
+    expect(meta.droppedClusters.sort()).toEqual(["environment", "mobility"]);
   });
 
   it("fires coach.clusters.resolved with the active set", async () => {

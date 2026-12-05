@@ -46,6 +46,8 @@ type ComplianceBlockMedication = Parameters<
   /** Free text the person typed; sanitised before it enters the block. */
   name?: string;
   asNeeded?: boolean;
+  /** False once the medication was stopped; absent reads as active. */
+  active?: boolean;
   schedules: ComplianceSchedule[];
   intakeEvents: IntakeEvent[];
 };
@@ -62,9 +64,11 @@ type ComplianceBlockMedication = Parameters<
 interface UnscheduledTakes {
   medication: string;
   plan: "as_needed" | "no_schedule_set_up";
+  /** 0 for a current medication not taken in the window. */
   takes: number;
-  firstDate: string;
-  lastDate: string;
+  /** First and last take in the window; null with none. */
+  firstDate: string | null;
+  lastDate: string | null;
   /** The newest take dates, oldest first. */
   lastDates: string[];
 }
@@ -94,6 +98,13 @@ function takenDays(
  * they built no block at all: someone who only logs a supplement when they
  * take it asked how often that was and the Coach had nothing to read.
  * Counts and dates only; a skipped or never-taken row is not a take.
+ *
+ * A current medication not taken in the window is listed too, with no takes.
+ * Leaving it out made the Coach deny a medication the person had just added
+ * (one mirrored from Apple Health arrives with no schedule and often no
+ * intake yet), and with no other medication there was no block at all.
+ * Sorted by takes, so the cap drops the untaken ones first. A stopped
+ * medication with no take in the window stays out.
  */
 function unscheduledTakes(
   meds: readonly ComplianceBlockMedication[],
@@ -105,13 +116,15 @@ function unscheduledTakes(
   for (const med of meds) {
     if (!med.asNeeded && med.schedules.length > 0) continue;
     const days = takenDays(med.intakeEvents, cutoff, now, userTz);
-    if (days.length === 0) continue;
+    if (days.length === 0 && (med.active === false || med.endedAt != null)) {
+      continue;
+    }
     out.push({
       medication: sanitizeForPrompt(med.name ?? "", 80),
       plan: med.asNeeded ? "as_needed" : "no_schedule_set_up",
       takes: days.length,
-      firstDate: days[0],
-      lastDate: days[days.length - 1],
+      firstDate: days[0] ?? null,
+      lastDate: days[days.length - 1] ?? null,
       lastDates: days.slice(-UNSCHEDULED_DATES_CAP),
     });
   }

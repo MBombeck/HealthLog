@@ -103,9 +103,11 @@ vi.mock("@/lib/ai/coach/labs-snapshot", () => ({
 }));
 
 const emitOutcome = vi.hoisted(() => vi.fn());
+const emitSignal = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/logging/signal", async (importActual) => ({
   ...(await importActual<object>()),
   emitOutcome: (...a: unknown[]) => emitOutcome(...a),
+  emitSignal: (...a: unknown[]) => emitSignal(...a),
 }));
 
 import { executeCoachTool } from "@/lib/ai/coach/tools/executor";
@@ -216,6 +218,46 @@ describe("executeCoachTool", () => {
     });
     expect(result.present).toBe(false);
     expect(result.reason).toBe("retrieval_failed");
+  });
+
+  // A failed read inside a chat turn writes its own warn line, or the log
+  // shows a turn whose medication read failed as one that read nothing. The
+  // line names the tool and the error class; the message, which can quote
+  // the rows being read, never leaves.
+  it("writes one warn line for a failed read inside a chat turn, none outside one", async () => {
+    buildCoachSnapshot.mockRejectedValue(
+      new TypeError("row 42: Ramipril 5 mg"),
+    );
+    emitSignal.mockClear();
+    emitOutcome.mockClear();
+    await executeCoachTool({
+      userId: "u1",
+      name: "get_medication_compliance",
+      rawArguments: "{}",
+    });
+    expect(emitSignal).not.toHaveBeenCalled();
+    const result = await executeCoachTool({
+      userId: "u1",
+      name: "get_medication_compliance",
+      rawArguments: "{}",
+      turn: {
+        conversationId: "c1",
+        locale: "en",
+        priorResults: [],
+        refs: createResultRefAllocator(),
+      },
+    });
+    expect(result.reason).toBe("retrieval_failed");
+    expect(emitOutcome).not.toHaveBeenCalled();
+    expect(emitSignal).toHaveBeenCalledTimes(1);
+    const line = emitSignal.mock.calls[0][0];
+    expect(line).toMatchObject({
+      action: "coach.tool.failed",
+      level: "warn",
+      meta: { tool: "get_medication_compliance", errorClass: "TypeError" },
+    });
+    expect(line).not.toHaveProperty("error");
+    expect(JSON.stringify(line)).not.toContain("Ramipril");
   });
 
   it("combines sleep nights + rhythm sections", async () => {
