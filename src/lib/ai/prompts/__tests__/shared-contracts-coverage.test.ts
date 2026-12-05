@@ -22,6 +22,7 @@ import {
   forbiddenFiller,
   outlookContract,
   formattingContract,
+  SHARED_CONTRACTS,
   type ContractLocale,
 } from "../shared-contracts";
 import {
@@ -49,7 +50,10 @@ const LOCALES: ContractLocale[] = ["de", "en"];
 
 /** Which contracts each surface enforces (and must carry verbatim). */
 const SURFACES: Record<
-  string,
+  | "insight-generator (comprehensive)"
+  | "base-system (status cards)"
+  | "coach"
+  | "period-narrative",
   {
     prompt: (l: ContractLocale) => string;
     contracts: Record<ContractLocale, string>[];
@@ -195,37 +199,45 @@ describe("shared-contract cross-surface coverage", () => {
   });
 });
 
-// The safety contracts are not a de/en privilege. Every shipped locale's Coach
-// and Insights system prompt carries the acute red-flag clause (self-harm
-// included) and the dose rule. German readers get the reviewed German text;
-// every other locale gets the English text, since no reviewed translation
-// exists and the reply-language directive already makes the model answer in
-// the reader's language. Iterates the i18n config, so a new locale is covered
-// the day it is added.
-describe("safety contracts reach every shipped locale", () => {
+// The shared contracts are not a de/en privilege. Every shipped locale's
+// prompt carries every contract its surface enforces for de/en (the list in
+// SURFACES above): grounding, tone, the metric-identifier ban, filler,
+// outlook, formatting and the safety contracts alike. German readers get the
+// reviewed German text; every other locale gets the English text, since no
+// reviewed translation exists and the reply-language directive already makes
+// the model answer in the reader's language. Iterates the i18n config, so a
+// new locale is covered the day it is added.
+describe("shared contracts reach every shipped locale", () => {
   const contractLocale = (l: Locale): ContractLocale =>
     l === "de" ? "de" : "en";
-  const surfaces: Record<string, (l: Locale) => string> = {
+  const surfaces: Record<keyof typeof SURFACES, (l: Locale) => string> = {
     coach: (l) => getCoachSystemPrompt(l),
     "insight-generator (comprehensive)": (l) =>
       getStrictInsightsSystemPrompt(l),
     "base-system (status cards)": (l) => getBaseSystemPrompt(l),
     "period-narrative": (l) => buildNarrativeSystemPrompt(l),
   };
-  for (const [surface, prompt] of Object.entries(surfaces)) {
+  for (const surface of Object.keys(surfaces) as (keyof typeof SURFACES)[]) {
+    const prompt = surfaces[surface];
+    const { contracts } = SURFACES[surface];
     for (const locale of locales) {
-      it(`${surface} carries the acute and the dose contract (${locale})`, () => {
+      it(`${surface} carries every enforced contract (${locale})`, () => {
         const text = prompt(locale);
-        expect(text).toContain(safetyAcute[contractLocale(locale)]);
-        expect(text).toContain(safetyGlp1[contractLocale(locale)]);
+        const missing = Object.entries(SHARED_CONTRACTS)
+          .filter(([, c]) => contracts.includes(c))
+          .filter(([, c]) => !text.includes(c[contractLocale(locale)]))
+          .map(([name]) => name);
+        expect(missing).toEqual([]);
       });
     }
   }
 
-  it("covers more than the two hand-composed locales", () => {
+  it("asserts the safety and the style contracts, on more than de/en", () => {
     expect(
       locales.filter((l) => l !== "de" && l !== "en").length,
     ).toBeGreaterThan(0);
+    for (const c of [grounding, toneContract, safetyAcute, formattingContract])
+      expect(SURFACES.coach.contracts).toContain(c);
   });
 });
 
