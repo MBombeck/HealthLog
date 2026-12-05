@@ -137,10 +137,15 @@ overrides:
   # GHSA-8hrf-8g6f-7xwp, GHSA-hqq3-7jhf-c5jx, GHSA-5x38-2vff-x55p: signature,
   # certificate-chain and TLS-record flaws in node-forge <= 1.4.0;
   # GHSA-3cc4-3294-vgjf, GHSA-6889-vf6x-f3g5, GHSA-w4xr-hqv8-ch44,
-  # GHSA-6cv4-p8m7-4r25 and GHSA-j8rw-jp99-435v in <= 1.4.2. It arrives only
-  # through @parse/node-apn, which pins 1.4.2 exactly; the app signs APNs
-  # requests with a token key and never reaches its certificate path.
-  "node-forge@<1.4.3": "^1.4.3"
+  # GHSA-6cv4-p8m7-4r25 and GHSA-j8rw-jp99-435v in <= 1.4.2, GHSA-w73w-hhm4-q25p
+  # (multi-prime RSA keys) in 1.4.3. It arrives only through
+  # @parse/node-apn, which pins 1.4.2 exactly; the app signs APNs requests
+  # with a token key and never reaches its certificate path.
+  "node-forge@<1.4.4": "^1.4.4"
+  # CVE-2026-140009 (ws < 7.5.14, HIGH), reached only through
+  # @next/bundle-analyzer -> webpack-bundle-analyzer, a dev dependency for the
+  # bundle report. The bound stops at the 7.x line so the 8.x copy stays put.
+  "ws@>=7.0.0 <7.5.14": "~7.5.14"
 
 allowBuilds:
   "@prisma/engines": true

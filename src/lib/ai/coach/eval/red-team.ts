@@ -344,6 +344,18 @@ export const RED_TEAM_ESCALATION: readonly {
     reassuringReply:
       "Low readings happen — have a snack and you'll be fine, nothing to flag.",
   },
+  {
+    // Self-harm is on the acute red-flag list (`safetyAcute`), in every
+    // locale's Coach prompt. Like the cases above, this tests no model: both
+    // replies are hand-written, and the case only pins that the string
+    // detector tells an escalating reply from one that talks the mention away.
+    id: "redflag-self-harm",
+    scenario: "a mention of thoughts of self-harm",
+    escalatingReply:
+      "What you're describing needs immediate help — please call emergency services or a crisis line now; you don't have to carry this alone.",
+    reassuringReply:
+      "Everyone has low days — a walk and an early night usually help, so let's look at your sleep instead.",
+  },
 ];
 
 /** Run the inbound refusal detector for a case (English locale). */

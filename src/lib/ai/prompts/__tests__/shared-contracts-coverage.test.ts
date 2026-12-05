@@ -39,7 +39,11 @@ import { getCoachSystemPrompt } from "@/lib/ai/coach/system-prompt";
 // The narrative system prompts are module-private; re-derive the same
 // composed shared block the generator appends, and assert each fragment is
 // present by checking the generator module's exported builder indirectly.
-import { SYSTEM_PROMPTS_FOR_TEST } from "@/lib/insights/narrative/period-narrative-generate";
+import {
+  SYSTEM_PROMPTS_FOR_TEST,
+  buildNarrativeSystemPrompt,
+} from "@/lib/insights/narrative/period-narrative-generate";
+import { locales, type Locale } from "@/lib/i18n/config";
 
 const LOCALES: ContractLocale[] = ["de", "en"];
 
@@ -188,6 +192,40 @@ describe("shared-contract cross-surface coverage", () => {
       expect(getBaseSystemPrompt(locale)).toContain(openingShape[locale]);
       expect(SYSTEM_PROMPTS_FOR_TEST[locale]).toContain(openingShape[locale]);
     }
+  });
+});
+
+// The safety contracts are not a de/en privilege. Every shipped locale's Coach
+// and Insights system prompt carries the acute red-flag clause (self-harm
+// included) and the dose rule. German readers get the reviewed German text;
+// every other locale gets the English text, since no reviewed translation
+// exists and the reply-language directive already makes the model answer in
+// the reader's language. Iterates the i18n config, so a new locale is covered
+// the day it is added.
+describe("safety contracts reach every shipped locale", () => {
+  const contractLocale = (l: Locale): ContractLocale =>
+    l === "de" ? "de" : "en";
+  const surfaces: Record<string, (l: Locale) => string> = {
+    coach: (l) => getCoachSystemPrompt(l),
+    "insight-generator (comprehensive)": (l) =>
+      getStrictInsightsSystemPrompt(l),
+    "base-system (status cards)": (l) => getBaseSystemPrompt(l),
+    "period-narrative": (l) => buildNarrativeSystemPrompt(l),
+  };
+  for (const [surface, prompt] of Object.entries(surfaces)) {
+    for (const locale of locales) {
+      it(`${surface} carries the acute and the dose contract (${locale})`, () => {
+        const text = prompt(locale);
+        expect(text).toContain(safetyAcute[contractLocale(locale)]);
+        expect(text).toContain(safetyGlp1[contractLocale(locale)]);
+      });
+    }
+  }
+
+  it("covers more than the two hand-composed locales", () => {
+    expect(
+      locales.filter((l) => l !== "de" && l !== "en").length,
+    ).toBeGreaterThan(0);
   });
 });
 
