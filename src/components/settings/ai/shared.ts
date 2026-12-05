@@ -171,6 +171,42 @@ export function localiseTestReason(
   reasonCode: string | undefined,
   reason: string | undefined,
   httpStatus?: number | null,
+  providerMessage?: string,
+): string | undefined {
+  const text = localisedCategory(t, reasonCode, reason, httpStatus);
+  // The provider's own words, sent to an admin only, follow the category.
+  if (!providerMessage) return text;
+  return text ? `${text} ${providerMessage}` : providerMessage;
+}
+
+/** The failure half of the `/api/ai/test` answer. */
+export interface ConnectionTestFailure {
+  reasonCode?: string;
+  reason?: string;
+  httpStatus?: number | null;
+  /** The provider's own words, sent to an admin only. */
+  providerMessage?: string;
+}
+
+/** `localiseTestReason` over a whole failure answer. */
+export function localiseTestFailure(
+  t: (key: string, params?: Record<string, string | number>) => string,
+  failure: ConnectionTestFailure,
+): string | undefined {
+  return localiseTestReason(
+    t,
+    failure.reasonCode,
+    failure.reason,
+    failure.httpStatus,
+    failure.providerMessage,
+  );
+}
+
+function localisedCategory(
+  t: (key: string, params?: Record<string, string | number>) => string,
+  reasonCode: string | undefined,
+  reason: string | undefined,
+  httpStatus?: number | null,
 ): string | undefined {
   switch (reasonCode) {
     case "credentials":
