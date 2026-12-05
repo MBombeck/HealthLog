@@ -164,7 +164,9 @@ export const DateTimeField = React.forwardRef<
         onChange={(tm) => commitParts(dateStr, tm)}
         onBlur={onBlur}
         disabled={disabled}
-        className="w-28 shrink-0 sm:w-32"
+        // Wide enough for "12:00 AM" beside the clock at the 16 px touch
+        // size; 14 px under a desktop pointer needs a little less.
+        className="w-36 shrink-0 md:pointer-fine:w-32"
         aria-label={ariaLabel}
         aria-required={ariaRequired}
       />

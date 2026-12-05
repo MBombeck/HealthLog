@@ -69,6 +69,20 @@ test.describe("lab reading edit dialog", () => {
         .locator('[data-slot="date-field"] input[type="text"]')
         .first();
       await expect(dateInput).not.toHaveValue("");
+      const timeInput = field
+        .locator('[data-slot="time-field"] input[type="text"]')
+        .first();
+      await expect(timeInput).not.toHaveValue("");
+      // The time shows its whole value too, a 12-hour "09:00 AM" included.
+      const time = await timeInput.evaluate((el) => ({
+        scroll: (el as HTMLInputElement).scrollWidth,
+        client: (el as HTMLInputElement).clientWidth,
+      }));
+      expect(time.client).toBeGreaterThan(0);
+      expect(
+        time.scroll,
+        "the time text overflows its input",
+      ).toBeLessThanOrEqual(time.client);
 
       const m = await dateInput.evaluate((el) => {
         const input = el as HTMLInputElement;
