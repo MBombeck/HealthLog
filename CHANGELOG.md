@@ -5,6 +5,7 @@
 ### Fixed
 
 - The Coach in French, Spanish, Italian, Polish, Korean, Dutch, Brazilian Portuguese, Russian and Simplified Chinese now follows the same shared rules as in English and German: answer only from the person's own data, the house tone, no internal metric identifiers, no filler, the outlook rule and the paragraph format, beside the safety rules that already applied. The daily briefing in French, Spanish, Italian and Polish carries the same set. Where no reviewed translation exists, the rules ride in English and the reply stays in the reader's language.
+- The sheet for logging an illness day names its day in the reader's date format (03/15/2023, 15.03.2023) instead of the raw 2023-03-15.
 
 ### Security
 
