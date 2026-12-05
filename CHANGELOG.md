@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The Coach in French, Spanish, Italian, Polish, Korean, Dutch, Brazilian Portuguese, Russian and Simplified Chinese now follows the same shared rules as in English and German: answer only from the person's own data, the house tone, no internal metric identifiers, no filler, the outlook rule and the paragraph format, beside the safety rules that already applied. The daily briefing in French, Spanish, Italian and Polish carries the same set. Where no reviewed translation exists, the rules ride in English and the reply stays in the reader's language.
+
 ## [1.50.0] - 2026-12-05
 
 ### Added
