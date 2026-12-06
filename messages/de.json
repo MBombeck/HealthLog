@@ -13122,7 +13122,7 @@
       "moduleOffCta": "Nährstoffe aktivieren",
       "emptyTitle": "Keine Nährstoffdaten in den letzten 30 Tagen",
       "emptyDescription": "Daten kommen aus der Synchronisierung der Gesundheits-App deines Telefons, von einem Ernährungstracker mit Messwert-Token oder aus einem manuellen Wassereintrag.",
-      "emptyAndroidHint": "Mahlzeiten und Wasser kommen mit der nächsten Synchronisierung von HealthLog Sync auf deinem Android-Handy.",
+      "emptyAndroidHint": "Neue Mahlzeiten und Wasser kommen mit der nächsten Synchronisierung. Für ältere verbinde dein Handy in HealthLog Sync neu.",
       "emptyTokenAction": "Messwert-Token erstellen",
       "loadError": "Deine Nährstoffdaten konnten nicht geladen werden",
       "lastAttemptTitle": "Eine Synchronisierung ist angekommen, aber nichts konnte gespeichert werden",

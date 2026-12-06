@@ -13122,7 +13122,7 @@
       "moduleOffCta": "Włącz składniki odżywcze",
       "emptyTitle": "Brak danych o składnikach odżywczych z ostatnich 30 dni",
       "emptyDescription": "Dane pochodzą z synchronizacji aplikacji zdrowia telefonu, z aplikacji dietetycznej z tokenem pomiarów lub z ręcznego wpisu wody.",
-      "emptyAndroidHint": "Posiłki i woda pojawią się po następnej synchronizacji HealthLog Sync na Twoim telefonie z Androidem.",
+      "emptyAndroidHint": "Nowe posiłki i woda pojawią się po następnej synchronizacji. Aby pobrać starsze, sparuj telefon ponownie w HealthLog Sync.",
       "emptyTokenAction": "Utwórz token pomiarów",
       "loadError": "Nie udało się wczytać danych o składnikach odżywczych",
       "lastAttemptTitle": "Synchronizacja dotarła, ale nic nie udało się zapisać",

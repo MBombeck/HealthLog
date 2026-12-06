@@ -13122,7 +13122,7 @@
       "moduleOffCta": "开启营养素",
       "emptyTitle": "最近30天没有营养数据",
       "emptyDescription": "数据来自手机健康应用同步、带测量令牌的饮食记录应用，或手动记录的水量。",
-      "emptyAndroidHint": "餐食和饮水会在你的 Android 手机上的 HealthLog Sync 下次同步时到达。",
+      "emptyAndroidHint": "新的餐食和饮水会在下次同步时到达。如需较早的记录，请在 HealthLog Sync 中重新配对手机。",
       "emptyTokenAction": "创建测量令牌",
       "loadError": "无法加载你的营养素数据",
       "lastAttemptTitle": "有同步到达，但没有任何内容被存储",
