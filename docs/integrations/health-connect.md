@@ -299,8 +299,12 @@ totals; menstruation flow and period records as cycle day logs; and the ids
 Health Connect reports deleted. `state` lists what is taken.
 
 Meals and hydration need the Nutrients module and cycle records need cycle
-tracking; while either is off, its items answer `skipped` with
-`nutrients_module_off` or `cycle_module_off` and nothing is stored. A water
+tracking. While either is off, `state` leaves its types out of `wantedTypes`
+and `wantedAggregates`, so the app does not read them; once the module is
+turned on they are listed and the app reads their history from the start on
+its next run. An item that arrives anyway while the module is off answers
+`skipped` with `nutrients_module_off` or `cycle_module_off` and nothing is
+stored. A water
 total of 0 for a day means no hydration record is left for it and removes
 that day's Health Connect figure, so the day shows another source's figure
 or none, never 0 ml.

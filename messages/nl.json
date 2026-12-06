@@ -13122,6 +13122,7 @@
       "moduleOffCta": "Voedingsstoffen aanzetten",
       "emptyTitle": "Nog geen gegevens over voedingsstoffen",
       "emptyDescription": "Gegevens komen binnen via de synchronisatie met de gezondheidsapp op je telefoon, via een voedingsapp met een metingentoken of via handmatig ingevoerd water.",
+      "emptyAndroidHint": "Maaltijden en water komen binnen bij de volgende synchronisatie van HealthLog Sync op je Android-telefoon.",
       "emptyTokenAction": "Metingtoken aanmaken",
       "loadError": "Je gegevens over voedingsstoffen konden niet worden geladen",
       "lastAttemptTitle": "Er is een synchronisatie binnengekomen, maar er kon niets worden opgeslagen",

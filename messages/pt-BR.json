@@ -13122,6 +13122,7 @@
       "moduleOffCta": "Ativar nutrientes",
       "emptyTitle": "Nenhum dado de nutrientes ainda",
       "emptyDescription": "Os dados chegam pela sincronização do app de saúde do seu telefone, por um app de dieta com um token de medições ou por uma entrada manual de água.",
+      "emptyAndroidHint": "Refeições e água chegam na próxima sincronização do HealthLog Sync no seu celular Android.",
       "emptyTokenAction": "Criar um token de medições",
       "loadError": "Não foi possível carregar seus dados de nutrientes",
       "lastAttemptTitle": "Uma sincronização chegou, mas nada pôde ser armazenado",

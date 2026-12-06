@@ -474,9 +474,12 @@ export const hcStateResultSchema = z
     tokenExpiresAt: isoDateTime().nullable(),
     wantedTypes: z.array(z.string()).meta({
       description:
-        "Record types the server takes. A record of any other type is answered `skipped`, reason `type_not_wanted`.",
+        "Record types the server takes now. A record of any other type is answered `skipped`, reason `type_not_wanted`. `NutritionRecord` is listed only while the account's nutrients module is on and the menstruation types only while its cycle module is on, so the list grows when a module is turned on; the app reads a newly listed type's history from its start.",
     }),
-    wantedAggregates: z.array(z.string()),
+    wantedAggregates: z.array(z.string()).meta({
+      description:
+        "Day-total metrics the server takes now. `HYDRATION_VOLUME_TOTAL` is listed only while the account's nutrients module is on.",
+    }),
     skipPackages: z.array(z.string()).meta({
       description:
         "Apps whose data reaches HealthLog through a direct integration. Their records are answered `skipped`, reason `skipped_package`; the app need not send them.",

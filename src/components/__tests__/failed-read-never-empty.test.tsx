@@ -193,6 +193,43 @@ describe("/insights/nutrients page — overview read shares the micronutrients q
     expect(html).not.toContain(np.lastAttemptTitle);
   });
 
+  // The token route is for a food tracker posting day totals. An account
+  // whose Android phone already syncs through HealthLog Sync is told that the
+  // phone's next sync brings the data, not sent to mint a token.
+  it("points a paired Android phone at its next sync, not at a token", () => {
+    const client = makeClient();
+    client.setQueryData(queryKeys.meals(MEAL_LIST_DAYS), { meals: [] });
+    client.setQueryData(queryKeys.nutrientIntake(30), {
+      nutrients: [],
+      lastAttempt: null,
+    });
+    client.setQueryData(queryKeys.authDevices(), {
+      devices: [{ platform: "web" }, { platform: "android" }],
+    });
+    const html = render(<InsightsNutrientsPage />, client);
+
+    expect(html).toContain(np.emptyTitle);
+    expect(html).toContain('data-slot="nutrients-empty-android"');
+    expect(html).toContain(np.emptyAndroidHint);
+    expect(html).not.toContain('data-slot="nutrients-empty-token-link"');
+  });
+
+  it("offers the token route when no Android phone is paired", () => {
+    const client = makeClient();
+    client.setQueryData(queryKeys.meals(MEAL_LIST_DAYS), { meals: [] });
+    client.setQueryData(queryKeys.nutrientIntake(30), {
+      nutrients: [],
+      lastAttempt: null,
+    });
+    client.setQueryData(queryKeys.authDevices(), {
+      devices: [{ platform: "web" }],
+    });
+    const html = render(<InsightsNutrientsPage />, client);
+
+    expect(html).toContain('data-slot="nutrients-empty-token-link"');
+    expect(html).not.toContain('data-slot="nutrients-empty-android"');
+  });
+
   // `GET /api/nutrients` returns `lastAttempt` non-null only when the window
   // is empty AND the most recent `nutrient.batch.ingest` audit row shows a
   // call that landed nothing — a batch CAN arrive and have every entry

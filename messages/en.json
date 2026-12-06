@@ -13122,6 +13122,7 @@
       "moduleOffCta": "Turn on nutrients",
       "emptyTitle": "No nutrient data yet",
       "emptyDescription": "Data arrives from your phone's health app sync, a food tracker with a measurement token, or a manual water entry.",
+      "emptyAndroidHint": "Meals and water arrive with the next sync from HealthLog Sync on your Android phone.",
       "emptyTokenAction": "Create a measurement token",
       "loadError": "Your nutrient data could not be loaded",
       "lastAttemptTitle": "A sync arrived, but nothing could be stored",

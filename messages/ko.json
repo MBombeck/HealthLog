@@ -13122,6 +13122,7 @@
       "moduleOffCta": "영양소 켜기",
       "emptyTitle": "아직 영양소 데이터가 없어요",
       "emptyDescription": "휴대폰 건강 앱 동기화, 측정값 토큰을 쓰는 식단 기록 앱, 또는 직접 입력한 수분 기록에서 데이터가 들어와요.",
+      "emptyAndroidHint": "식사와 수분 기록은 Android 휴대폰의 HealthLog Sync가 다음에 동기화할 때 들어옵니다.",
       "emptyTokenAction": "측정 토큰 만들기",
       "loadError": "영양소 데이터를 불러오지 못했어요",
       "lastAttemptTitle": "동기화는 도착했지만 아무것도 저장하지 못했어요",
