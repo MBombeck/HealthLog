@@ -632,9 +632,10 @@ async function writeAggregates(run: BatchRun): Promise<void> {
     { userId: run.input.userId, timezone: run.input.timezone },
     screenTime,
   );
+  // Not a delivery stamp: screen time comes from the phone's usage access,
+  // and a phone whose Health Connect source died must still read as stalled.
   for (const r of phone.results) {
     run.results.push({ kind: "aggregate", ...r });
-    if (r.status !== "skipped") run.delivered = true;
   }
   run.touched.push(...phone.touched);
   for (let at = 0; at < hourly.length; at += WRITE_BATCH) {

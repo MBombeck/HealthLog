@@ -347,7 +347,9 @@ package, label, category and minutes. The server stores that list encrypted
 at rest, shows it only to the account's owner (never to someone reading a
 shared record) and keeps it out of its logs. A day sent with `appLevel:
 false` deletes every app list the server holds for the account, so turning
-the switch off cleans up on the next sync.
+the switch off cleans up on the next sync. A batch in which any day says
+`appLevel: false` stores no app names on any of its days. Removing the phone
+under Settings, Devices deletes them too, without the phone.
 
 Limits worth knowing:
 

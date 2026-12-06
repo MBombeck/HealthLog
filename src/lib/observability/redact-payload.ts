@@ -122,8 +122,9 @@ export const SENSITIVE_KEY_PATTERNS: readonly RegExp[] = [
  */
 export const EXCERPT_ONLY_KEY_PATTERNS: readonly RegExp[] = [
   /^notes?$/i,
-  // The per-app list of a screen-time day (`POST /api/health-connect/batch`):
-  // app names say a lot about a person and are sealed at rest.
+  // Precaution: the per-app list of a screen-time day
+  // (`POST /api/health-connect/batch`). No caller excerpts that body today;
+  // should one start to, the app names stay out.
   /^apps$/i,
 ];
 

@@ -16,6 +16,9 @@ import {
 } from "@/lib/export/sealed-text";
 import { recordUnknownKeys } from "@/lib/export/restore-skips";
 import { dateOnlyKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { SCREEN_TIME_CATEGORIES } from "@/lib/screen-time/categories";
+
+const CATEGORY_SET: ReadonlySet<string> = new Set(SCREEN_TIME_CATEGORIES);
 
 // ── Export ───────────────────────────────────────────────────────────────────
 
@@ -79,7 +82,13 @@ export async function restoreScreenTimeDays(
       day: dayKeyAsUtcMidnight(d.day),
       partial: d.partial,
       computedAt: new Date(d.computedAt),
-      categories: d.categories as Prisma.InputJsonValue,
+      // Only the closed set: a file cannot place arbitrary keys in the row.
+      categories: Object.fromEntries(
+        Object.entries(d.categories).filter(
+          ([key, minutes]) =>
+            CATEGORY_SET.has(key) && Number.isFinite(minutes) && minutes > 0,
+        ),
+      ) as Prisma.InputJsonValue,
       appsEncrypted: sealBytesForRestore(
         d.appsEncrypted,
         d.apps ? JSON.stringify(d.apps) : null,

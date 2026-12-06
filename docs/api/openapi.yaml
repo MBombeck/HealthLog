@@ -41506,10 +41506,10 @@ components:
             minutes.
         appLevel:
           type: boolean
-          description: "The phone's app switch. False: no app names are sent, and the server deletes every per-app figure it holds
-            for the account."
+          description: "The phone's app switch. False: any `apps` is ignored, and the server deletes every per-app figure it holds
+            for the account. A batch with one day saying false stores no app names on any of its days."
         apps:
-          description: Per-app minutes, only with `appLevel` true. Stored sealed at rest.
+          description: Per-app minutes, stored sealed at rest and only when `appLevel` is true on every day of the batch.
           maxItems: 200
           type: array
           items:
@@ -41521,7 +41521,7 @@ components:
                 maxLength: 255
               label:
                 type: string
-                maxLength: 128
+                maxLength: 255
               category:
                 type: string
                 enum:

@@ -56,9 +56,8 @@ function categoryMinutes(
   return out;
 }
 
-/** The app level of a day, sealed; null when the switch is off. */
-function sealApps(day: HcScreenTimeDay): Uint8Array<ArrayBuffer> | null {
-  if (!day.appLevel) return null;
+/** The app level of a day, sealed. */
+function sealApps(day: HcScreenTimeDay): Uint8Array<ArrayBuffer> {
   const apps = [...(day.apps ?? [])]
     .sort((a, b) => b.minutes - a.minutes)
     .map((a) => ({
@@ -80,8 +79,12 @@ export async function writeScreenTimeDays(
   const touched: ScreenTimeWriteOutcome["touched"] = [];
   if (days.length === 0) return { results, touched };
 
-  // The switch is off on the phone: no app level survives on any day.
-  if (days.some((d) => !d.day.appLevel)) {
+  // App names are stored only when every day of the batch says the switch
+  // is on. One day saying off (a backlog sent across the toggle) clears the
+  // app level on every day and seals nothing, so a later day in the same
+  // batch cannot bring the names back.
+  const appsAllowed = days.every((d) => d.day.appLevel);
+  if (!appsAllowed) {
     await prisma.screenTimeDay.updateMany({
       where: { userId: input.userId, appsEncrypted: { not: null } },
       data: { appsEncrypted: null },
@@ -102,10 +105,19 @@ export async function writeScreenTimeDays(
 
   // A day computed before the stored one is stale as a whole: none of its
   // figures overwrite the newer ones.
+  // A computation dated more than a day ahead is a wrong phone clock; taken,
+  // it would hold the day against every correct send after it.
+  const latest = Date.now() + 86_400_000;
   const fresh: Array<{ index: number; day: HcScreenTimeDay }> = [];
   for (const d of days) {
     const prior = existing.get(d.day.day);
-    if (prior && prior.computedAt > new Date(d.day.computedAt)) {
+    if (Date.parse(d.day.computedAt) > latest) {
+      results.push({
+        index: d.index,
+        status: "skipped",
+        reason: "out_of_range",
+      });
+    } else if (prior && prior.computedAt > new Date(d.day.computedAt)) {
       results.push({ index: d.index, status: "skipped", reason: "stale" });
     } else {
       fresh.push(d);
@@ -141,7 +153,7 @@ export async function writeScreenTimeDays(
       partial: d.day.partial,
       computedAt: new Date(d.day.computedAt),
       categories: categoryMinutes(d.day.categories) as Prisma.InputJsonValue,
-      appsEncrypted: sealApps(d.day),
+      appsEncrypted: appsAllowed && d.day.appLevel ? sealApps(d.day) : null,
     };
     await prisma.screenTimeDay.upsert({
       where: { userId_day: { userId: input.userId, day } },
@@ -149,6 +161,8 @@ export async function writeScreenTimeDays(
       update: data,
     });
     const figures = figureStatus.get(d.index) ?? [];
+    // A new day row is `inserted` even when its three figures were already
+    // stored: what the day's minutes went to is new.
     const status: HcItemStatus = !prior
       ? "inserted"
       : figures.some((s) => s === "inserted" || s === "updated") ||

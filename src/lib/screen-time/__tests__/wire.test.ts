@@ -19,7 +19,7 @@ describe("the SCREEN_TIME_DAY aggregate", () => {
     expect(hcAggregateSchema.safeParse(base).success).toBe(true);
   });
 
-  it("takes apps only with the app switch on", () => {
+  it("takes apps with the switch on and does not refuse them with it off", () => {
     const apps = [
       {
         package: "org.example",
@@ -31,7 +31,9 @@ describe("the SCREEN_TIME_DAY aggregate", () => {
     expect(
       hcAggregateSchema.safeParse({ ...base, appLevel: true, apps }).success,
     ).toBe(true);
-    expect(hcAggregateSchema.safeParse({ ...base, apps }).success).toBe(false);
+    // With the switch off the list is accepted and then ignored by the
+    // writer, so the day that switches app names off is never refused.
+    expect(hcAggregateSchema.safeParse({ ...base, apps }).success).toBe(true);
   });
 
   it("refuses an unknown category, an evening longer than three hours and an unknown key", () => {

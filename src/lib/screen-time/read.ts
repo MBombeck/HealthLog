@@ -120,24 +120,28 @@ export async function readScreenTimeDays(
     day[m.type] = Math.round(m.value);
     byDay.set(key, day);
   }
+  // A day whose screen time the person deleted is gone here too: its
+  // categories and app names are served only beside a live day figure.
   return {
-    days: rows.map((row) => {
-      const key = dateOnlyKey(row.day);
-      const fig = byDay.get(key) ?? {};
-      return {
-        day: key,
-        partial: row.partial,
-        totalMinutes: fig.SCREEN_TIME ?? null,
-        eveningMinutes: fig.SCREEN_TIME_EVENING ?? null,
-        unlocks: fig.PHONE_UNLOCKS ?? null,
-        categories: categoriesOf(row.categories),
-        apps: input.includeApps
-          ? openApps(
-              (row as { appsEncrypted?: Uint8Array | null }).appsEncrypted ??
-                null,
-            )
-          : null,
-      };
-    }),
+    days: rows
+      .filter((row) => byDay.get(dateOnlyKey(row.day))?.SCREEN_TIME != null)
+      .map((row) => {
+        const key = dateOnlyKey(row.day);
+        const fig = byDay.get(key) ?? {};
+        return {
+          day: key,
+          partial: row.partial,
+          totalMinutes: fig.SCREEN_TIME ?? null,
+          eveningMinutes: fig.SCREEN_TIME_EVENING ?? null,
+          unlocks: fig.PHONE_UNLOCKS ?? null,
+          categories: categoriesOf(row.categories),
+          apps: input.includeApps
+            ? openApps(
+                (row as { appsEncrypted?: Uint8Array | null }).appsEncrypted ??
+                  null,
+              )
+            : null,
+        };
+      }),
   };
 }

@@ -19,6 +19,7 @@ import { POST as pair } from "@/app/api/health-connect/pair/route";
 import { GET as readState } from "@/app/api/health-connect/state/route";
 import { POST as postBatch } from "@/app/api/health-connect/batch/route";
 import { GET as readScreenTime } from "@/app/api/screen-time/route";
+import { DELETE as deleteDevice } from "@/app/api/auth/me/devices/[id]/route";
 import {
   screenTimeResponseSchema,
   type ScreenTimeResponse,
@@ -45,7 +46,7 @@ async function pairDevice() {
     route: "/api/health-connect/pairing",
     auth: session,
   });
-  const paired = await callRoute<{ token: string }>(pair, {
+  const paired = await callRoute<{ token: string; deviceId: string }>(pair, {
     method: "POST",
     route: "/api/health-connect/pair",
     auth: anonymous,
@@ -58,6 +59,7 @@ async function pairDevice() {
   return {
     userId: user.id,
     session,
+    deviceId: paired.data.deviceId,
     auth: {
       kind: "bearer" as const,
       userId: user.id,
@@ -247,7 +249,7 @@ describe("screen time over the Android sync", () => {
     expect(left).toBe(0);
   });
 
-  it("refuses apps without the switch, and skips a metric it does not know", async () => {
+  it("ignores apps without the switch, and skips a metric it does not know", async () => {
     const p = await pairDevice();
     const res = await send(p, [
       day(today(), {
@@ -258,7 +260,7 @@ describe("screen time over the Android sync", () => {
     ]);
     expect(res.status).toBe(200);
     expect(res.data.results).toEqual([
-      { kind: "aggregate", index: 0, status: "rejected", reason: "malformed" },
+      { kind: "aggregate", index: 0, status: "inserted" },
       {
         kind: "aggregate",
         index: 1,
@@ -266,7 +268,84 @@ describe("screen time over the Android sync", () => {
         reason: "type_not_wanted",
       },
     ]);
-    expect(await getPrismaClient().screenTimeDay.count()).toBe(0);
+    expect(
+      await getPrismaClient().screenTimeDay.count({
+        where: { appsEncrypted: { not: null } },
+      }),
+    ).toBe(0);
+  });
+
+  it("stores no app names from a batch where one day says the switch is off", async () => {
+    const p = await pairDevice();
+    const apps = [
+      { package: "org.example.chat", category: "social", minutes: 5 },
+    ];
+    // A backlog sent across the toggle: the older day still on, today off,
+    // and the on-day last so a per-day decision would seal it again.
+    const res = await send(p, [
+      day(today(), { partial: true, appLevel: false }),
+      day(shiftDateKey(today(), -1), { appLevel: true, apps }),
+    ]);
+    expect(res.data.results.map((r) => r.status)).toEqual([
+      "inserted",
+      "inserted",
+    ]);
+    expect(
+      await getPrismaClient().screenTimeDay.count({
+        where: { userId: p.userId, appsEncrypted: { not: null } },
+      }),
+    ).toBe(0);
+  });
+
+  it("clears app names when the phone is removed in the settings", async () => {
+    const p = await pairDevice();
+    const apps = [
+      { package: "org.example.chat", category: "social", minutes: 5 },
+    ];
+    await send(p, [day(shiftDateKey(today(), -1), { appLevel: true, apps })]);
+    expect(
+      await getPrismaClient().screenTimeDay.count({
+        where: { appsEncrypted: { not: null } },
+      }),
+    ).toBe(1);
+    const removed = await callRoute(deleteDevice, {
+      method: "DELETE",
+      route: "/api/auth/me/devices/{id}",
+      params: { id: p.deviceId },
+      auth: p.session,
+    });
+    expect(removed.status).toBe(200);
+    const rows = await getPrismaClient().screenTimeDay.findMany({
+      where: { userId: p.userId },
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.appsEncrypted).toBeNull();
+  });
+
+  it("leaves out a day whose screen time was deleted, and a day from a clock far ahead", async () => {
+    const p = await pairDevice();
+    const yesterday = shiftDateKey(today(), -1);
+    const res = await send(p, [
+      day(yesterday),
+      day(today(), {
+        partial: true,
+        computedAt: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+      }),
+    ]);
+    expect(res.data.results[1]).toMatchObject({
+      status: "skipped",
+      reason: "out_of_range",
+    });
+    await getPrismaClient().measurement.updateMany({
+      where: { userId: p.userId, type: "SCREEN_TIME" },
+      data: { deletedAt: new Date() },
+    });
+    const read = await callRoute<ScreenTimeResponse>(readScreenTime, {
+      method: "GET",
+      route: "/api/screen-time",
+      auth: p.session,
+    });
+    expect(read.data.days).toEqual([]);
   });
 
   it("reads an empty list for an account without screen time", async () => {

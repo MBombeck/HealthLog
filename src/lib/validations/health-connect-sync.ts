@@ -388,14 +388,14 @@ export const hcScreenTimeDaySchema = z
       }),
     appLevel: z.boolean().meta({
       description:
-        "The phone's app switch. False: no app names are sent, and the server deletes every per-app figure it holds for the account.",
+        "The phone's app switch. False: any `apps` is ignored, and the server deletes every per-app figure it holds for the account. A batch with one day saying false stores no app names on any of its days.",
     }),
     apps: z
       .array(
         z
           .object({
             package: z.string().min(1).max(255),
-            label: z.string().max(128).optional(),
+            label: z.string().max(255).optional(),
             category: z.enum(SCREEN_TIME_CATEGORIES),
             minutes: z.number().int().min(1).max(1440),
           })
@@ -405,14 +405,10 @@ export const hcScreenTimeDaySchema = z
       .optional()
       .meta({
         description:
-          "Per-app minutes, only with `appLevel` true. Stored sealed at rest.",
+          "Per-app minutes, stored sealed at rest and only when `appLevel` is true on every day of the batch.",
       }),
   })
   .strict()
-  .refine((d) => d.appLevel || d.apps === undefined, {
-    message: "apps is only accepted with appLevel true",
-    path: ["apps"],
-  })
   .meta({ id: "HealthConnectScreenTimeDay" });
 
 export type HcScreenTimeDay = z.infer<typeof hcScreenTimeDaySchema>;
