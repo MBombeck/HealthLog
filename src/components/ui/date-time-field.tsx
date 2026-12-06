@@ -123,7 +123,12 @@ export const DateTimeField = React.forwardRef<
         // demanded ~470 px inside a 400 px dialog body and spilled past the
         // edge. `min-w-0` here lets the row itself shrink inside whatever
         // grid or flex cell hosts it.
-        "flex min-w-0 items-stretch gap-2",
+        //
+        // The date keeps a floor wide enough for a whole date beside its
+        // calendar button. In a cell narrower than date and time together
+        // the time wraps under the date instead of squeezing it to a sliver
+        // that could only be set through the calendar (#1214, #1780).
+        "flex min-w-0 flex-wrap items-stretch gap-2",
         className,
       )}
       data-slot="date-time-field"
@@ -148,7 +153,7 @@ export const DateTimeField = React.forwardRef<
         max={max ? splitDate(max) : undefined}
         placeholder={placeholder}
         range={range}
-        className="min-w-0 flex-1"
+        className="min-w-40 flex-1"
         aria-label={ariaLabel}
         aria-describedby={ariaDescribedBy}
         aria-invalid={ariaInvalid}
@@ -159,7 +164,9 @@ export const DateTimeField = React.forwardRef<
         onChange={(tm) => commitParts(dateStr, tm)}
         onBlur={onBlur}
         disabled={disabled}
-        className="w-28 shrink-0 sm:w-32"
+        // Wide enough for "12:00 AM" beside the clock at the 16 px touch
+        // size; 14 px under a desktop pointer needs a little less.
+        className="w-36 shrink-0 md:pointer-fine:w-32"
         aria-label={ariaLabel}
         aria-required={ariaRequired}
       />
