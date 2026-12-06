@@ -125,7 +125,10 @@ import {
   practitionerBackupSchema,
   treatmentSeriesBackupSchema,
 } from "@/lib/export/visits-backup-schema";
-import { workoutBackupSchema } from "@/lib/export/workouts-backup-schema";
+import {
+  workoutBackupSchema,
+  workoutTombstoneBackupSchema,
+} from "@/lib/export/workouts-backup-schema";
 import {
   BACKUP_SCHEMA_VERSION,
   LEGACY_BACKUP_SCHEMA_VERSION,
@@ -205,6 +208,9 @@ export const backupPayloadSchema = z
     allergies: z.array(allergyBackupSchema).default([]),
     familyHistory: z.array(familyHistoryBackupSchema).default([]),
     workouts: z.array(workoutBackupSchema).default([]),
+    // Workouts the person deleted (#1815). Defaulted: an older file carries
+    // no key.
+    workoutTombstones: z.array(workoutTombstoneBackupSchema).default([]),
     documents: z.array(documentBackupSchema).default([]),
     // What a document was filed against, and what was read out of it. Defaulted
     // for the same reason as the sections below: a file written before the

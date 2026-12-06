@@ -8,6 +8,10 @@
  * import folds them into its per-type counters; the batch route turns them
  * into per-item results. No outcome carries a value.
  */
+import {
+  WORKOUT_DELETED_IN_HEALTHLOG_REASON,
+  withoutDeletedWorkouts,
+} from "@/lib/workouts/tombstones";
 import { importValue } from "@/lib/integrations/import-value";
 import type {
   GlucoseContext,
@@ -485,9 +489,31 @@ export class HealthConnectSink {
   /**
    * Workouts, first write wins: a session written before is `unchanged`.
    * The raw Health Connect type rides the metadata, so the sport mapping
-   * stays reversible.
+   * stays reversible. A session the person deleted in HealthLog is
+   * `skipped` with `deleted_in_healthlog` and never written again.
    */
-  async writeWorkouts(
+  async writeWorkouts(all: readonly PendingWorkout[]): Promise<RowOutcome[]> {
+    if (all.length === 0) return [];
+    const { deleted } = await withoutDeletedWorkouts(
+      this.userId,
+      all,
+      (s) => ({ source: HC_SOURCE, externalId: s.externalId }),
+      this.prisma,
+    );
+    const refused = new Set(deleted);
+    const sessions = all.filter((s) => !refused.has(s));
+    const written = await this.writeLiveWorkouts(sessions);
+    const outcomeOf = new Map(sessions.map((s, i) => [s, written[i]!]));
+    return all.map(
+      (s) =>
+        outcomeOf.get(s) ?? {
+          status: "skipped" as const,
+          reason: WORKOUT_DELETED_IN_HEALTHLOG_REASON,
+        },
+    );
+  }
+
+  private async writeLiveWorkouts(
     sessions: readonly PendingWorkout[],
   ): Promise<RowOutcome[]> {
     if (sessions.length === 0) return [];

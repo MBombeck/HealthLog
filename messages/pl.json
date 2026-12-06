@@ -4200,7 +4200,7 @@
         "saveError": "Nie udało się zapisać treningu",
         "deleteLabel": "Usuń trening",
         "deleteConfirmTitle": "Usunąć ten trening?",
-        "deleteConfirmDescription": "Ten ręcznie wpisany trening zostanie trwale usunięty.",
+        "deleteConfirmDescription": "Ten trening zostanie trwale usunięty i późniejsza synchronizacja go nie przywróci.",
         "deleted": "Trening usunięty",
         "deleteError": "Nie udało się usunąć treningu",
         "errors": {

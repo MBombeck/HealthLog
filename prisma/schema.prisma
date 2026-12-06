@@ -1044,6 +1044,7 @@ model User {
   // (1:1), not User — the User → WorkoutRoute path is two hops by
   // design.
   workouts                                  Workout[]
+  workoutTombstones                         WorkoutTombstone[]
   // v1.4.25 — personal records (schema only; detection worker
   // lands in a later release). The GET /api/personal-records route
   // ships with v1.4.25 so the iOS app can build its query path
@@ -2846,14 +2847,45 @@ model Workout {
   /// Both pickers resolve the user's `sourcePriorityJson` ladder.
   /// Note (v1.12.1): unlike Measurement / MedicationIntakeEvent, Workout
   /// has no `deletedAt` (workout deletes are hard deletes), so this stays
-  /// a full unique — there is no tombstone to collide with and no
-  /// resurrection gap to close.
+  /// a full unique. A workout the person deleted is remembered beside the
+  /// table instead, in `WorkoutTombstone` (v1.51.0), so the row itself never
+  /// lingers and no read has to filter it.
   @@unique([userId, source, externalId], map: "workouts_user_source_external_key")
   /// Dashboard "recent workouts" query path.
   @@index([userId, startedAt], map: "workouts_user_started_idx")
   /// "Show me my last 10 runs" — per-sport history.
   @@index([userId, sportType, startedAt], map: "workouts_user_sport_started_idx")
   @@map("workouts")
+}
+
+/// A workout the person deleted in HealthLog, by the key every sync writes it
+/// under. Each workout write path consults it (`withoutDeletedWorkouts` in
+/// `src/lib/workouts/tombstones.ts`) and drops a tombstoned workout before it
+/// is stored, so no sync brings it back; the batch routes answer such an entry
+/// `skipped` with reason `deleted_in_healthlog`. Only the person's delete
+/// writes one: a deletion at the source (Apple Health or Health Connect,
+/// `DELETE /api/workouts/by-external-ids`) removes the workout and leaves no
+/// tombstone, so a sample restored there may come back. Backed up and
+/// restored with the workouts.
+model WorkoutTombstone {
+  userId     String            @map("user_id")
+  source     MeasurementSource
+  externalId String            @map("external_id")
+  /// An Apple Health workout's session (`workoutSessionKey`: source, sport,
+  /// start, duration). The iPhone app and an Apple Health export store one
+  /// session under two different ids, so a deleted one is also matched by
+  /// its session, and the export cannot bring back what the app's row was.
+  /// Null for every other source.
+  sessionKey String?           @map("session_key")
+  /// When the person deleted the workout. Not a soft delete: the row is the
+  /// memory itself and is kept for as long as the account is.
+  createdAt  DateTime          @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, source, externalId])
+  @@index([userId, sessionKey])
+  @@map("workout_tombstones")
 }
 
 model WorkoutRoute {

@@ -66,8 +66,8 @@ export default function InsightsWorkoutDetailPage({
       // No description. The one this page used to carry belongs to the LIST
       // ("Recent runs, rides, walks…, deduped…") and describes a surface
       // this is not — a detail page must not claim to be the list.
-      // A workout entered by hand can be edited (#1162) and deleted here;
-      // both controls render nothing for a synced one.
+      // A workout entered by hand can be edited (#1162); any workout can be
+      // deleted here, a synced one is remembered so its next sync is dropped.
       headerAction={
         data && !canonicalHref ? (
           <div className="flex items-center gap-1">

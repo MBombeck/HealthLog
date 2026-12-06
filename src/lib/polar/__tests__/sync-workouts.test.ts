@@ -21,7 +21,10 @@ const {
 }));
 
 vi.mock("@/lib/db", () => ({
-  prisma: { workout: { createManyAndReturn, update } },
+  prisma: {
+    workout: { createManyAndReturn, update },
+    workoutTombstone: { findMany: async () => [] },
+  },
 }));
 vi.mock("@/lib/arrivals/workout-emit", () => ({
   emitInsertedWorkoutArrival,

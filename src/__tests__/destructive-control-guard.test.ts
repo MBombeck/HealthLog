@@ -524,7 +524,7 @@ const REGISTRY: DestructiveEntry[] = [
   {
     file: "components/workouts/delete-workout-button.tsx",
     destroys:
-      "one workout entered by hand, with the personal records it set; synced workouts are refused by the route",
+      "one workout from any source, with the personal records it set; a synced one is remembered so its next sync is dropped",
     recovery: "permanent",
     confirm: ["AlertDialog"],
   },

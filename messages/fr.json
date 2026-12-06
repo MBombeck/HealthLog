@@ -4200,7 +4200,7 @@
         "saveError": "L’entraînement n’a pas pu être enregistré",
         "deleteLabel": "Supprimer l’entraînement",
         "deleteConfirmTitle": "Supprimer cet entraînement ?",
-        "deleteConfirmDescription": "Cet entraînement saisi à la main sera supprimé définitivement.",
+        "deleteConfirmDescription": "Cet entraînement sera supprimé définitivement, et une synchronisation ultérieure ne le fera pas revenir.",
         "deleted": "Entraînement supprimé",
         "deleteError": "L’entraînement n’a pas pu être supprimé",
         "errors": {

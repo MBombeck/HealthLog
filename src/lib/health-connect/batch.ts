@@ -320,6 +320,7 @@ async function writeRecords(run: BatchRun): Promise<void> {
         kind: "record",
         index: w.index,
         status: o.status as HcItemStatus,
+        ...(o.status === "skipped" ? { reason: o.reason } : {}),
       });
       if (o.status !== "skipped") run.delivered = true;
     });

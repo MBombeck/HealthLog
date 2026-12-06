@@ -26,6 +26,7 @@
         "allergies": 1,
         "familyHistory": 1,
         "workouts": 1,
+        "workoutTombstones": 0,
         "documents": 0,
         "documentConditionLinks": 0,
         "extractedFacts": 0,
@@ -86,6 +87,7 @@
         "allergies": 0,
         "familyHistory": 0,
         "workouts": 0,
+        "workoutTombstones": 0,
         "documents": 0,
         "documentConditionLinks": 0,
         "extractedFacts": 0,
@@ -310,6 +312,7 @@
           "allergies": 0,
           "familyHistory": 0,
           "workouts": 0,
+          "workoutTombstones": 0,
           "documents": 0,
           "documentConditionLinks": 0,
           "extractedFacts": 0,
@@ -372,6 +375,7 @@
           "allergies": 1,
           "familyHistory": 1,
           "workouts": 1,
+          "workoutTombstones": 0,
           "documents": 0,
           "healthProfile": 0,
           "healthProfileFactRevisions": 0,
@@ -925,6 +929,7 @@
         "updatedAt": "<now>"
       }
     ],
+    "WorkoutTombstone": [],
     "NutrientIntakeDay": [
       {
         "userId": "round-trip-owner",
@@ -1864,6 +1869,7 @@
         "externalId": null
       }
     ],
+    "workoutTombstones": [],
     "documents": [],
     "manifest": {
       "documents": {

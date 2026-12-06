@@ -71,6 +71,7 @@ export const RESTORE_CLEARED_KEYS = [
   "allergies",
   "familyHistory",
   "workouts",
+  "workoutTombstones",
   "documents",
   "documentConditionLinks",
   "extractedFacts",

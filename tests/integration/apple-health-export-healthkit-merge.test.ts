@@ -421,7 +421,10 @@ async function roundTrip() {
       ownerId: USER,
       cleared: {},
       links,
-      payload: { workouts: slice.workouts },
+      payload: {
+        workouts: slice.workouts,
+        workoutTombstones: slice.workoutTombstones,
+      },
     } as unknown as RestoreContext;
     await clearWorkouts(ctx);
     await restoreWorkouts(ctx);

@@ -16,6 +16,7 @@
  * A per-data-class 403 soft-skips the resource — the activity/fitness bundle is
  * granted independently in the Google consent flow.
  */
+import { withoutDeletedWorkouts } from "@/lib/workouts/tombstones";
 import {
   GOOGLE_HEALTH_ACTIVITY_PAGE_SIZE,
   fetchDataPoints,
@@ -80,11 +81,18 @@ async function syncExerciseSessions(
     return handleCollectionFetchError("fetchExercise", userId, err);
   }
 
-  let imported = 0;
-  for (const point of points) {
-    const w: GoogleHealthMappedWorkout | null = mapWorkout(point, tz);
-    if (!w) continue; // no usable time span — not a workout
+  // A point with no usable time span is not a workout; a workout the person
+  // deleted in HealthLog is not written back.
+  const mapped = points
+    .map((point): GoogleHealthMappedWorkout | null => mapWorkout(point, tz))
+    .filter((w): w is GoogleHealthMappedWorkout => w !== null);
+  const { kept } = await withoutDeletedWorkouts(userId, mapped, (w) => ({
+    source: "GOOGLE_HEALTH",
+    externalId: w.externalId,
+  }));
 
+  let imported = 0;
+  for (const w of kept) {
     const data = {
       sportType: w.sportType,
       startedAt: w.startedAt,
