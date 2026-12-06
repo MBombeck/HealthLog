@@ -193,6 +193,7 @@ function readComplianceMedications(userId: string, cutoff: Date) {
       id: true,
       name: true,
       asNeeded: true,
+      active: true,
       ...MEDICATION_WINDOW_SELECT,
       oneShot: true,
       createdAt: true,

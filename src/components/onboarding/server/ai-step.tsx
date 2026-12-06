@@ -21,6 +21,10 @@ import {
   queryKeys,
 } from "@/lib/query-keys";
 
+import {
+  localiseTestFailure,
+  type ConnectionTestFailure,
+} from "@/components/settings/ai/shared";
 import { useServerStep } from "./use-server-step";
 
 type Mode = "off" | "own" | "server";
@@ -125,11 +129,13 @@ export function AiStep() {
     try {
       await writeServerKey();
       await writeMaster(true);
-      const result = await apiPost<{ ok: boolean; reason?: string }>(
+      const result = await apiPost<ConnectionTestFailure & { ok: boolean }>(
         "/api/ai/test",
         {},
       );
-      setTest(result.ok ? "ok" : { failed: result.reason ?? "" });
+      setTest(
+        result.ok ? "ok" : { failed: localiseTestFailure(t, result) ?? "" },
+      );
     } catch (err) {
       setTest({ failed: err instanceof Error ? err.message : "" });
     }

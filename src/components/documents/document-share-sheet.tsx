@@ -51,7 +51,7 @@ export function DocumentShareSheet({
       title={
         multiple ? t("documents.share.multiTitle") : t("documents.share.title")
       }
-      description={t("documents.share.description")}
+      note={t("documents.share.description")}
       contentWidth="2xl"
     >
       {open ? (

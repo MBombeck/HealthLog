@@ -2109,7 +2109,7 @@
     "phaseRed": "Perdida",
     "phaseMinutes": "Min",
     "phasePercent": "%",
-    "phaseResetDefaults": "Redefinir para padrões",
+    "phaseResetDefaults": "Redefinir",
     "phaseSaved": "Fases de lembrete salvas",
     "sourceWeb": "Web",
     "sourceApi": "Aplicativo iOS",
@@ -2168,7 +2168,8 @@
       "cadence": {
         "oneShotOn": "Dose única em {date}.",
         "oneShotPending": "Dose única pendente.",
-        "asNeeded": "Conforme necessário, sem plano fixo."
+        "asNeeded": "Conforme necessário, sem plano fixo.",
+        "noSchedule": "Nenhum horário configurado."
       },
       "intake": {
         "title": "Histórico de tomadas",
@@ -2383,7 +2384,7 @@
         "addFailed": "O estoque não pôde ser registrado.",
         "adjustButton": "Ajustar",
         "adjustTitle": "Corrigir recipiente",
-        "adjustDescription": "Defina as unidades restantes e corrija as datas impressas ou registradas para este recipiente. 0 unidades marca como esgotado.",
+        "adjustDescription": "0 unidades marca como esgotado.",
         "adjustQuantityLabel": "Unidades restantes",
         "adjustHelper": "Capacidade: {total, plural, one {# unidade} other {# unidades}}.",
         "adjustSubmit": "Salvar",
@@ -2545,7 +2546,9 @@
           "since": "desde {date}",
           "range": "{start} a {end}",
           "autoRecorded": "registrada automaticamente",
-          "reminderOn": "ativados, {minutes, plural, one {# minuto} other {# minutos}}"
+          "reminderOn": "ativados, {minutes, plural, one {# minuto} other {# minutos}}",
+          "addSchedule": "Adicionar horário",
+          "appleHealthNoSchedule": "O Apple Health não compartilha horários"
         }
       }
     },
@@ -10806,8 +10809,8 @@
     "customize": "Personalizar resultados laboratoriais",
     "localOcr": {
       "heading": "Ler digitalizações neste dispositivo",
-      "description": "Lê a foto no seu dispositivo e envia apenas o texto extraído ao seu provedor.",
-      "detail": "Útil quando seu provedor de IA não consegue ler imagens. Menos preciso: revise cada valor antes de salvar."
+      "description": "Lê a foto no seu dispositivo e envia apenas o texto extraído ao seu provedor de IA, que continua sendo necessário.",
+      "detail": "Só é necessário quando seu modelo de IA não consegue ler imagens; um modelo que consegue lê a digitalização sem isso. Menos preciso: revise cada valor antes de salvar."
     },
     "sort": {
       "heading": "Ordem de classificação",
@@ -10831,7 +10834,7 @@
       "notePlaceholder": "Contexto opcional para este resultado",
       "requiredError": "Insira um valor.",
       "save": "Salvar",
-      "saveAndAddAnother": "Salvar e adicionar outro",
+      "saveAndAddAnother": "Próximo valor",
       "savedToast": "Resultado salvo",
       "saveError": "Não foi possível salvar o resultado",
       "biomarker": "Biomarcador",

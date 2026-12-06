@@ -904,8 +904,13 @@ describe("batch", () => {
       where: { id: p.userId },
       data: { modulePreferencesJson: { nutrients: true } },
     });
-    // Minutes apart, so the three land on one local day.
-    const at = (m: number) => new Date(t0 + m * 60_000).toISOString();
+    // Minutes apart from 11:00 UTC (midday in Europe/Berlin), so the three
+    // land on one local day whatever time the suite runs; `t0` itself can sit
+    // minutes before local midnight.
+    const noon = new Date(t0);
+    noon.setUTCHours(11, 0, 0, 0);
+    const at = (m: number) =>
+      new Date(noon.getTime() + m * 60_000).toISOString();
     const meal = (n: number, pkg: string, m: number, kcal: number) => ({
       id: uuid(20 + n),
       type: "NutritionRecord",

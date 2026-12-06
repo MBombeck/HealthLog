@@ -23,9 +23,10 @@
  *  - The o-series (o1, o3, o4) starts at `low`.
  *  - Image input: every GPT from 5 on (the catalog lists
  *    `input_modalities: ["text", "image"]` for every gpt-5.x and gpt-6
- *    slug), gpt-4o, gpt-4.1, gpt-4-turbo, and the full o1 / o3 / o4. The
- *    o-series `-mini` / `-preview` variants are text-only, as are gpt-4 and
- *    gpt-3.5.
+ *    slug), gpt-4o, gpt-4.1, gpt-4-turbo, the full o1 / o3 / o4, and
+ *    o4-mini. OpenAI's model pages list o1-mini, o1-preview and o3-mini as
+ *    text-only, so those `-mini` / `-preview` variants stay excluded, as do
+ *    gpt-4 and gpt-3.5.
  *
  * Client-safe: no server import.
  */
@@ -80,7 +81,9 @@ export function openAIModelFamily(model: string): OpenAIModelFamily | null {
   if (O_SERIES_ID.test(m)) {
     return {
       reasoning: "o",
-      vision: !m.includes("-mini") && !m.includes("-preview"),
+      // o4-mini reads images; o1-mini, o1-preview and o3-mini do not.
+      vision:
+        !m.includes("-preview") && (!m.includes("-mini") || m.startsWith("o4")),
     };
   }
 

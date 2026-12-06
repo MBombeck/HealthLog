@@ -713,10 +713,44 @@ export function degradeToBudget(
       action: { name: "coach.snapshot.truncated" },
       meta: {
         droppedClusters,
+        ...splitDegradedClusters(degraded, snapshot),
         droppedBlocks: degraded.map((d) => d.key),
         finalChars: size(),
       },
     });
   }
   return degraded;
+}
+
+/**
+ * `droppedClusters` names every cluster that lost anything, a trimmed
+ * timeline included, so a cluster whose block stayed and was answered from
+ * read as withheld (#1817). It keeps that meaning for the dashboards; the two
+ * lists here say which happened: a block kept with less detail, or a block
+ * replaced by the "omitted" marker. A cluster with one block of each is in
+ * both.
+ */
+function splitDegradedClusters(
+  degraded: ReadonlyArray<{ key: string; cluster: CoachDataCluster }>,
+  snapshot: Record<string, unknown>,
+): {
+  trimmedClusters: CoachDataCluster[];
+  omittedClusters: CoachDataCluster[];
+} {
+  const omitted = (key: string) => {
+    const block = snapshot[key];
+    return (
+      typeof block === "object" &&
+      block !== null &&
+      (block as Record<string, unknown>).omitted !== undefined
+    );
+  };
+  const clustersWhere = (keep: (key: string) => boolean) =>
+    Array.from(
+      new Set(degraded.filter((d) => keep(d.key)).map((d) => d.cluster)),
+    );
+  return {
+    trimmedClusters: clustersWhere((key) => !omitted(key)),
+    omittedClusters: clustersWhere(omitted),
+  };
 }

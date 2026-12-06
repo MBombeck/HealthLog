@@ -160,7 +160,7 @@ export function FamilyHistoryManager() {
         title={
           editing ? t("records.family.editTitle") : t("records.family.addTitle")
         }
-        description={t("records.family.formDescription")}
+        note={t("records.family.formDescription")}
         footer={
           <div
             ref={setFormFooterEl}

@@ -91,7 +91,7 @@
     },
     "annotations": [
       {
-        "action": "coach.tool.error",
+        "action": "coach.tool.failed",
         "tool": "get_illness_recovery",
         "reason": "Error"
       }

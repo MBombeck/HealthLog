@@ -8,7 +8,7 @@
  * The course window (start, end) and the person's note moved into the plan
  * card on the overview; the header names the medication and how it is taken,
  * nothing more. One-shot medications read "Einmalig am …" in place of the
- * cadence; as-needed ones read "Bei Bedarf".
+ * cadence; as-needed ones read "Bei Bedarf", and one with no schedule says so.
  */
 
 import type { ReactNode } from "react";
@@ -123,12 +123,16 @@ export function useCadenceLine({
       : t("medications.detail.cadence.oneShotPending")
     : asNeeded
       ? t("medications.detail.cadence.asNeeded")
-      : summariseCadenceShort(
-          hydrateWizardPayload(payload),
-          t,
-          formatters.wallTime,
-          joinTimes,
-        );
+      : // No schedule rows: the wizard's default ("daily at 08:00") is not a
+        // plan, so the header says there is none (#1865).
+        payload.schedules.length === 0
+        ? t("medications.detail.cadence.noSchedule")
+        : summariseCadenceShort(
+            hydrateWizardPayload(payload),
+            t,
+            formatters.wallTime,
+            joinTimes,
+          );
 }
 
 export function MedicationDetailSummary({

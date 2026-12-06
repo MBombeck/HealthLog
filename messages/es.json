@@ -2109,7 +2109,7 @@
     "phaseRed": "Perdida",
     "phaseMinutes": "Mín",
     "phasePercent": "%",
-    "phaseResetDefaults": "Restablecer valores por defecto",
+    "phaseResetDefaults": "Restablecer",
     "phaseSaved": "Fases de recordatorio guardadas",
     "sourceWeb": "Web",
     "sourceApi": "App de iOS",
@@ -2168,7 +2168,8 @@
       "cadence": {
         "oneShotOn": "Dosis única el {date}.",
         "oneShotPending": "Dosis única pendiente.",
-        "asNeeded": "Según necesidad, sin plan fijo."
+        "asNeeded": "Según necesidad, sin plan fijo.",
+        "noSchedule": "Sin horario configurado."
       },
       "intake": {
         "title": "Historial de tomas",
@@ -2383,7 +2384,7 @@
         "addFailed": "No se pudieron registrar las existencias.",
         "adjustButton": "Ajustar",
         "adjustTitle": "Corregir envase",
-        "adjustDescription": "Ajusta las unidades restantes y corrige las fechas de este envase. 0 unidades lo marca como agotado.",
+        "adjustDescription": "0 unidades lo marca como agotado.",
         "adjustQuantityLabel": "Unidades restantes",
         "adjustHelper": "Capacidad: {total, plural, one {# unidad} other {# unidades}}.",
         "adjustSubmit": "Guardar",
@@ -2545,7 +2546,9 @@
           "since": "desde el {date}",
           "range": "del {start} al {end}",
           "autoRecorded": "se registra automáticamente",
-          "reminderOn": "activados, {minutes, plural, one {# minuto} other {# minutos}}"
+          "reminderOn": "activados, {minutes, plural, one {# minuto} other {# minutos}}",
+          "addSchedule": "Añadir un horario",
+          "appleHealthNoSchedule": "Apple Health no comparte los horarios"
         }
       }
     },
@@ -10806,8 +10809,8 @@
     "customize": "Personalizar laboratorio",
     "localOcr": {
       "heading": "Leer escaneos en este dispositivo",
-      "description": "Lee la foto en tu dispositivo y envía solo el texto extraído a tu proveedor.",
-      "detail": "Útil cuando tu proveedor de IA no puede leer imágenes. Menos preciso: revisa cada valor antes de guardar."
+      "description": "Lee la foto en tu dispositivo y envía solo el texto extraído a tu proveedor de IA, así que sigue necesitando uno.",
+      "detail": "Solo hace falta si tu modelo de IA no puede leer imágenes; un modelo que sí puede lee el escaneo sin esto. Menos preciso: revisa cada valor antes de guardar."
     },
     "sort": {
       "heading": "Orden",
@@ -10831,7 +10834,7 @@
       "notePlaceholder": "Contexto opcional para este resultado",
       "requiredError": "Introduce un valor.",
       "save": "Guardar",
-      "saveAndAddAnother": "Guardar y añadir otro",
+      "saveAndAddAnother": "Siguiente valor",
       "savedToast": "Resultado guardado",
       "saveError": "No se pudo guardar el resultado",
       "biomarker": "Biomarcador",
