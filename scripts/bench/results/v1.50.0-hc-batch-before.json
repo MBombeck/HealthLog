@@ -1,0 +1,722 @@
+[
+  {
+    "shape": "heart-rate",
+    "round": 0,
+    "ms": 506,
+    "rows": 5000,
+    "timings": {
+      "records": 459,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 0,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 36
+    }
+  },
+  {
+    "shape": "hourly-pulse",
+    "round": 0,
+    "ms": 128,
+    "rows": 500,
+    "timings": {
+      "records": 0,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 99,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 29
+    }
+  },
+  {
+    "shape": "mixed",
+    "round": 0,
+    "ms": 235,
+    "rows": 470,
+    "timings": {
+      "records": 87,
+      "meals": 45,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 46,
+      "deletes": 0,
+      "dayTotals": 3,
+      "rollup": 50
+    }
+  },
+  {
+    "shape": "heart-rate",
+    "round": 1,
+    "ms": 421,
+    "rows": 5000,
+    "timings": {
+      "records": 380,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 0,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 34
+    }
+  },
+  {
+    "shape": "heart-rate-again",
+    "round": 1,
+    "ms": 380,
+    "rows": 0,
+    "timings": {
+      "records": 373,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 0,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 0
+    }
+  },
+  {
+    "shape": "hourly-pulse",
+    "round": 1,
+    "ms": 86,
+    "rows": 500,
+    "timings": {
+      "records": 0,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 61,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 25
+    }
+  },
+  {
+    "shape": "hourly-changed",
+    "round": 1,
+    "ms": 809,
+    "rows": 500,
+    "timings": {
+      "records": 0,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 788,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 21
+    }
+  },
+  {
+    "shape": "mixed",
+    "round": 1,
+    "ms": 130,
+    "rows": 470,
+    "timings": {
+      "records": 41,
+      "meals": 30,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 23,
+      "deletes": 0,
+      "dayTotals": 2,
+      "rollup": 32
+    }
+  },
+  {
+    "shape": "resend",
+    "round": 1,
+    "ms": 27,
+    "rows": 0,
+    "timings": {
+      "records": 17,
+      "meals": 4,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 2,
+      "deletes": 0,
+      "dayTotals": 1,
+      "rollup": 0
+    }
+  },
+  {
+    "shape": "heart-rate",
+    "round": 2,
+    "ms": 446,
+    "rows": 5000,
+    "timings": {
+      "records": 388,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 0,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 51
+    }
+  },
+  {
+    "shape": "heart-rate-again",
+    "round": 2,
+    "ms": 375,
+    "rows": 0,
+    "timings": {
+      "records": 371,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 0,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 0
+    }
+  },
+  {
+    "shape": "hourly-pulse",
+    "round": 2,
+    "ms": 87,
+    "rows": 500,
+    "timings": {
+      "records": 0,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 61,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 26
+    }
+  },
+  {
+    "shape": "hourly-changed",
+    "round": 2,
+    "ms": 800,
+    "rows": 500,
+    "timings": {
+      "records": 0,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 781,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 18
+    }
+  },
+  {
+    "shape": "mixed",
+    "round": 2,
+    "ms": 125,
+    "rows": 470,
+    "timings": {
+      "records": 40,
+      "meals": 27,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 21,
+      "deletes": 0,
+      "dayTotals": 2,
+      "rollup": 33
+    }
+  },
+  {
+    "shape": "resend",
+    "round": 2,
+    "ms": 25,
+    "rows": 0,
+    "timings": {
+      "records": 15,
+      "meals": 3,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 2,
+      "deletes": 0,
+      "dayTotals": 1,
+      "rollup": 0
+    }
+  },
+  {
+    "shape": "heart-rate",
+    "round": 3,
+    "ms": 411,
+    "rows": 5000,
+    "timings": {
+      "records": 372,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 0,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 32
+    }
+  },
+  {
+    "shape": "heart-rate-again",
+    "round": 3,
+    "ms": 362,
+    "rows": 0,
+    "timings": {
+      "records": 357,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 0,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 0
+    }
+  },
+  {
+    "shape": "hourly-pulse",
+    "round": 3,
+    "ms": 88,
+    "rows": 500,
+    "timings": {
+      "records": 0,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 65,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 22
+    }
+  },
+  {
+    "shape": "hourly-changed",
+    "round": 3,
+    "ms": 753,
+    "rows": 500,
+    "timings": {
+      "records": 0,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 735,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 18
+    }
+  },
+  {
+    "shape": "mixed",
+    "round": 3,
+    "ms": 118,
+    "rows": 470,
+    "timings": {
+      "records": 37,
+      "meals": 28,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 20,
+      "deletes": 0,
+      "dayTotals": 1,
+      "rollup": 30
+    }
+  },
+  {
+    "shape": "resend",
+    "round": 3,
+    "ms": 26,
+    "rows": 0,
+    "timings": {
+      "records": 16,
+      "meals": 3,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 3,
+      "deletes": 0,
+      "dayTotals": 1,
+      "rollup": 0
+    }
+  },
+  {
+    "shape": "heart-rate",
+    "round": 4,
+    "ms": 429,
+    "rows": 5000,
+    "timings": {
+      "records": 377,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 0,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 45
+    }
+  },
+  {
+    "shape": "heart-rate-again",
+    "round": 4,
+    "ms": 377,
+    "rows": 0,
+    "timings": {
+      "records": 372,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 0,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 0
+    }
+  },
+  {
+    "shape": "hourly-pulse",
+    "round": 4,
+    "ms": 62,
+    "rows": 500,
+    "timings": {
+      "records": 0,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 41,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 21
+    }
+  },
+  {
+    "shape": "hourly-changed",
+    "round": 4,
+    "ms": 749,
+    "rows": 500,
+    "timings": {
+      "records": 0,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 731,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 18
+    }
+  },
+  {
+    "shape": "mixed",
+    "round": 4,
+    "ms": 126,
+    "rows": 470,
+    "timings": {
+      "records": 35,
+      "meals": 28,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 26,
+      "deletes": 0,
+      "dayTotals": 2,
+      "rollup": 32
+    }
+  },
+  {
+    "shape": "resend",
+    "round": 4,
+    "ms": 30,
+    "rows": 0,
+    "timings": {
+      "records": 16,
+      "meals": 3,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 6,
+      "deletes": 0,
+      "dayTotals": 3,
+      "rollup": 0
+    }
+  },
+  {
+    "shape": "heart-rate",
+    "round": 5,
+    "ms": 428,
+    "rows": 5000,
+    "timings": {
+      "records": 361,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 0,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 59
+    }
+  },
+  {
+    "shape": "heart-rate-again",
+    "round": 5,
+    "ms": 365,
+    "rows": 0,
+    "timings": {
+      "records": 360,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 0,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 0
+    }
+  },
+  {
+    "shape": "hourly-pulse",
+    "round": 5,
+    "ms": 67,
+    "rows": 500,
+    "timings": {
+      "records": 0,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 44,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 23
+    }
+  },
+  {
+    "shape": "hourly-changed",
+    "round": 5,
+    "ms": 632,
+    "rows": 500,
+    "timings": {
+      "records": 0,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 615,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 17
+    }
+  },
+  {
+    "shape": "mixed",
+    "round": 5,
+    "ms": 107,
+    "rows": 470,
+    "timings": {
+      "records": 30,
+      "meals": 25,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 18,
+      "deletes": 0,
+      "dayTotals": 1,
+      "rollup": 31
+    }
+  },
+  {
+    "shape": "resend",
+    "round": 5,
+    "ms": 23,
+    "rows": 0,
+    "timings": {
+      "records": 14,
+      "meals": 3,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 3,
+      "deletes": 0,
+      "dayTotals": 1,
+      "rollup": 0
+    }
+  },
+  {
+    "shape": "heart-rate",
+    "round": 6,
+    "ms": 341,
+    "rows": 5000,
+    "timings": {
+      "records": 310,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 0,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 25
+    }
+  },
+  {
+    "shape": "heart-rate-again",
+    "round": 6,
+    "ms": 343,
+    "rows": 0,
+    "timings": {
+      "records": 340,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 0,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 0
+    }
+  },
+  {
+    "shape": "hourly-pulse",
+    "round": 6,
+    "ms": 67,
+    "rows": 500,
+    "timings": {
+      "records": 0,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 46,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 20
+    }
+  },
+  {
+    "shape": "hourly-changed",
+    "round": 6,
+    "ms": 473,
+    "rows": 500,
+    "timings": {
+      "records": 0,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 455,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 17
+    }
+  },
+  {
+    "shape": "mixed",
+    "round": 6,
+    "ms": 113,
+    "rows": 470,
+    "timings": {
+      "records": 40,
+      "meals": 24,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 16,
+      "deletes": 0,
+      "dayTotals": 1,
+      "rollup": 29
+    }
+  },
+  {
+    "shape": "resend",
+    "round": 6,
+    "ms": 24,
+    "rows": 0,
+    "timings": {
+      "records": 15,
+      "meals": 3,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 3,
+      "deletes": 0,
+      "dayTotals": 1,
+      "rollup": 0
+    }
+  },
+  {
+    "shape": "heart-rate",
+    "round": 7,
+    "ms": 370,
+    "rows": 5000,
+    "timings": {
+      "records": 326,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 0,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 39
+    }
+  },
+  {
+    "shape": "heart-rate-again",
+    "round": 7,
+    "ms": 341,
+    "rows": 0,
+    "timings": {
+      "records": 337,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 0,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 0
+    }
+  },
+  {
+    "shape": "hourly-pulse",
+    "round": 7,
+    "ms": 59,
+    "rows": 500,
+    "timings": {
+      "records": 0,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 38,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 21
+    }
+  },
+  {
+    "shape": "hourly-changed",
+    "round": 7,
+    "ms": 432,
+    "rows": 500,
+    "timings": {
+      "records": 0,
+      "meals": 0,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 416,
+      "deletes": 0,
+      "dayTotals": 0,
+      "rollup": 16
+    }
+  },
+  {
+    "shape": "mixed",
+    "round": 7,
+    "ms": 106,
+    "rows": 470,
+    "timings": {
+      "records": 30,
+      "meals": 27,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 16,
+      "deletes": 0,
+      "dayTotals": 1,
+      "rollup": 30
+    }
+  },
+  {
+    "shape": "resend",
+    "round": 7,
+    "ms": 25,
+    "rows": 0,
+    "timings": {
+      "records": 15,
+      "meals": 4,
+      "cycle": 0,
+      "workouts": 0,
+      "aggregates": 2,
+      "deletes": 0,
+      "dayTotals": 1,
+      "rollup": 0
+    }
+  }
+]

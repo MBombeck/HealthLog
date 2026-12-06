@@ -30,6 +30,8 @@ import {
   isHeavierFlow,
 } from "@/lib/import/health-connect/mapper";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
+import { collapseToTypeDayKeys } from "@/lib/rollups/measurement-rollups";
+import { StageTimer, type HcBatchStats } from "./batch-timings";
 import {
   invalidateUserHealthContext,
   invalidateUserMeasurements,
@@ -87,6 +89,7 @@ export interface HcBatchOutcome {
   rejected: number;
   /** Whether a row of a type the stall rule counts landed or was confirmed. */
   delivered: boolean;
+  stats: HcBatchStats;
 }
 
 const WANTED = new Set<string>(HC_SYNC_RECORD_TYPES);
@@ -119,6 +122,7 @@ interface BatchRun {
   results: HcItemResult[];
   touched: Array<{ type: MeasurementType; measuredAt: Date }>;
   delivered: boolean;
+  timer: StageTimer;
 }
 
 export async function ingestHealthConnectBatch(
@@ -133,31 +137,46 @@ export async function ingestHealthConnectBatch(
     results: [],
     touched: [],
     delivered: false,
+    timer: new StageTimer(),
   };
   await writeRecords(run);
-  await writeAggregates(run);
-  await writeDeletes(run, prisma);
+  await run.timer.time("aggregates", () => writeAggregates(run));
+  await run.timer.time("deletes", () => writeDeletes(run, prisma));
   // The sync sends meals, not nutrient day totals: derive those from the
   // meals (`@/lib/nutrition/meals/day-totals`).
   if (run.mealDays.size > 0) {
-    const changed = await refreshHealthConnectDayTotals(
-      prisma,
-      input.userId,
-      input.timezone,
-      run.mealDays,
+    const changed = await run.timer.time("dayTotals", () =>
+      refreshHealthConnectDayTotals(
+        prisma,
+        input.userId,
+        input.timezone,
+        run.mealDays,
+      ),
     );
     if (changed > 0) invalidateUserHealthContext(input.userId);
   }
   const { results, touched, delivered } = run;
 
   if (touched.length > 0) {
-    await afterMeasurementMutation(input.userId, touched, { source: "sync" });
+    await run.timer.time("rollup", () =>
+      afterMeasurementMutation(input.userId, touched, { source: "sync" }),
+    );
   }
 
   const order = { record: 0, aggregate: 1, delete: 2 } as const;
   results.sort((a, b) => order[a.kind] - order[b.kind] || a.index - b.index);
   const rejected = results.filter((r) => r.status === "rejected").length;
-  return { results, accepted: results.length - rejected, rejected, delivered };
+  return {
+    results,
+    accepted: results.length - rejected,
+    rejected,
+    delivered,
+    stats: {
+      timingsMs: run.timer.timings,
+      rowsWritten: touched.length,
+      typeDaysTouched: collapseToTypeDayKeys(touched).length,
+    },
+  };
 }
 
 async function writeRecords(run: BatchRun): Promise<void> {
@@ -265,19 +284,21 @@ async function writeRecords(run: BatchRun): Promise<void> {
     }
     if (outcome.status !== "skipped") run.delivered = true;
   };
-  for (const [stream, sameReadingCheck] of [
-    [spot, true],
-    [dense, false],
-  ] as const) {
-    for (let at = 0; at < stream.length; at += WRITE_BATCH) {
-      const chunk = stream.slice(at, at + WRITE_BATCH);
-      const outcomes = await run.sink.writeRows(
-        chunk.map((c) => c.row),
-        { sameReadingCheck, hourlyPulse: false },
-      );
-      chunk.forEach((c, i) => note(c.record, outcomes[i]!, c.row));
+  await run.timer.time("records", async () => {
+    for (const [stream, sameReadingCheck] of [
+      [spot, true],
+      [dense, false],
+    ] as const) {
+      for (let at = 0; at < stream.length; at += WRITE_BATCH) {
+        const chunk = stream.slice(at, at + WRITE_BATCH);
+        const outcomes = await run.sink.writeRows(
+          chunk.map((c) => c.row),
+          { sameReadingCheck, hourlyPulse: false },
+        );
+        chunk.forEach((c, i) => note(c.record, outcomes[i]!, c.row));
+      }
     }
-  }
+  });
   for (const [index, skipped] of pendingRecords) {
     run.results.push({
       kind: "record",
@@ -285,11 +306,15 @@ async function writeRecords(run: BatchRun): Promise<void> {
       ...combine(rowOutcomes.get(index) ?? [], skipped),
     });
   }
-  if (meals.length > 0) await writeMealRecords(run, meals);
-  if (cycle.length > 0) await writeCycleRecords(run, cycle);
+  if (meals.length > 0) {
+    await run.timer.time("meals", () => writeMealRecords(run, meals));
+  }
+  if (cycle.length > 0) {
+    await run.timer.time("cycle", () => writeCycleRecords(run, cycle));
+  }
   if (workouts.length > 0) {
-    const outcomes = await run.sink.writeWorkouts(
-      workouts.map((w) => w.workout),
+    const outcomes = await run.timer.time("workouts", () =>
+      run.sink.writeWorkouts(workouts.map((w) => w.workout)),
     );
     workouts.forEach((w, i) => {
       const o = outcomes[i]!;
