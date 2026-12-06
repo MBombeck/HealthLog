@@ -990,6 +990,8 @@
     "typePhysicalEffort": "Физическая нагрузка",
     "typeCyclingDistance": "Расстояние на велосипеде",
     "typeRowingDistance": "Расстояние гребли",
+    "typeWheelchairPushes": "Толчки коляски",
+    "typeWheelchairDistance": "Расстояние на коляске",
     "typeRowingSpeed": "Скорость гребли",
     "typeRunningSpeed": "Скорость бега",
     "typeRunningPower": "Мощность бега",

@@ -990,6 +990,8 @@
     "typePhysicalEffort": "Physical effort",
     "typeCyclingDistance": "Cycling distance",
     "typeRowingDistance": "Rowing distance",
+    "typeWheelchairPushes": "Wheelchair pushes",
+    "typeWheelchairDistance": "Wheelchair distance",
     "typeRowingSpeed": "Rowing speed",
     "typeRunningSpeed": "Running speed",
     "typeRunningPower": "Running power",

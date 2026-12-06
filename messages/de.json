@@ -990,6 +990,8 @@
     "typePhysicalEffort": "Körperliche Anstrengung",
     "typeCyclingDistance": "Radstrecke",
     "typeRowingDistance": "Ruderstrecke",
+    "typeWheelchairPushes": "Rollstuhlschübe",
+    "typeWheelchairDistance": "Rollstuhlstrecke",
     "typeRowingSpeed": "Rudergeschwindigkeit",
     "typeRunningSpeed": "Laufgeschwindigkeit",
     "typeRunningPower": "Laufleistung",

@@ -2017,6 +2017,13 @@ enum MeasurementType {
   // device leads the user's `sleepDebt` source ladder.
   SLEEP_DEBT // minutes — WHOOP `sleep.score.sleep_needed.need_from_sleep_debt_milli` (ms→min). The share of the night's sleep need that comes from sleep debt; main sleeps only.
 
+  // Wheelchair activity. Pushes are the wheelchair user's counterpart of
+  // steps: Health Connect `WheelchairPushesRecord` and HealthKit `pushCount`.
+  // Wheelchair distance comes from HealthKit `distanceWheelchair` only;
+  // Health Connect has no such record. Both are day totals.
+  WHEELCHAIR_PUSHES // count — HealthKit `pushCount`, Health Connect `WheelchairPushesRecord`. Pushes per day; daily SUM.
+  WHEELCHAIR_DISTANCE // m — HealthKit `distanceWheelchair`. Summed per day like walking + running distance.
+
   @@map("measurement_type")
 }
 
@@ -9391,6 +9398,13 @@ model CycleDayLog {
   /// row deleted in HealthLog is refused, one deleted in Apple Health may
   /// come back (`src/lib/sync/tombstone-repost.ts`).
   appleHealthDeletedAt DateTime? @map("apple_health_deleted_at")
+  /// The Health Connect cycle-detail records that filled a field of this
+  /// day, one `<field>:<record uuid>` each (`intermenstrualBleeding`,
+  /// `basalBodyTempC`, `ovulationTest`, `cervicalMucus`, `sexualActivity`).
+  /// A delete of such a record takes back that field alone
+  /// (`src/lib/cycle/health-connect-details.ts`).
+  /// @internal: delete bookkeeping of the Android sync; no read surface, backup or export shows it.
+  hcRecordRefs         String[]  @default([]) @map("hc_record_refs")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

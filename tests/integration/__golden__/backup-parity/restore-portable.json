@@ -1535,6 +1535,7 @@
         "syncVersion": 0,
         "deletedAt": null,
         "appleHealthDeletedAt": null,
+        "hcRecordRefs": [],
         "createdAt": "<now>",
         "updatedAt": "<now>"
       }

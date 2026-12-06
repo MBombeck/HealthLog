@@ -990,6 +990,8 @@
     "typePhysicalEffort": "Effort physique",
     "typeCyclingDistance": "Distance à vélo",
     "typeRowingDistance": "Distance d'aviron",
+    "typeWheelchairPushes": "Poussées en fauteuil roulant",
+    "typeWheelchairDistance": "Distance en fauteuil roulant",
     "typeRowingSpeed": "Vitesse d'aviron",
     "typeRunningSpeed": "Vitesse de course",
     "typeRunningPower": "Puissance de course",

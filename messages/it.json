@@ -990,6 +990,8 @@
     "typePhysicalEffort": "Sforzo fisico",
     "typeCyclingDistance": "Distanza in bicicletta",
     "typeRowingDistance": "Distanza di canottaggio",
+    "typeWheelchairPushes": "Spinte in sedia a rotelle",
+    "typeWheelchairDistance": "Distanza in sedia a rotelle",
     "typeRowingSpeed": "Velocità di canottaggio",
     "typeRunningSpeed": "Velocità di corsa",
     "typeRunningPower": "Potenza di corsa",

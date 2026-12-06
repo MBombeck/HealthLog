@@ -199,6 +199,10 @@ export const measurementTypeEnum = z.enum([
   "RUNNING_STRIDE_LENGTH",
   // The sleep debt a device reports for the night (WHOOP), in minutes.
   "SLEEP_DEBT",
+  // Wheelchair activity: pushes (HealthKit `pushCount`, Health Connect
+  // `WheelchairPushesRecord`) and distance (HealthKit `distanceWheelchair`).
+  "WHEELCHAIR_PUSHES",
+  "WHEELCHAIR_DISTANCE",
 ]);
 
 /**
