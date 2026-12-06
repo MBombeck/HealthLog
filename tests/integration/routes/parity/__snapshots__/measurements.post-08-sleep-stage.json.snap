@@ -20,6 +20,7 @@
       "sleepStage": "DEEP",
       "rhythmClassification": null,
       "deviceType": null,
+      "recordingMethod": null,
       "syncVersion": "<syncVersion>",
       "deletedAt": null,
       "createdAt": "<createdAt>",
