@@ -31,6 +31,7 @@ function build(rows: Array<{ type: string; value: number; measuredAt: Date }>) {
     additiveCutoff: () => day(400),
     recentCutoff: day(14),
     userTz: "UTC",
+    weekStart: 1,
     snapshot,
     metrics: new Set(),
     counts,

@@ -126,11 +126,21 @@ export const activityCalendarResponseSchema = z
     start: dateKey,
     end: dateKey,
     gridStart: dateKey.describe(
-      "First day drawn (the Monday on or before `start`).",
+      "First day drawn (the first day of the week on or before `start`).",
     ),
-    gridEnd: dateKey.describe("Last day drawn (the Sunday on or after `end`)."),
+    gridEnd: dateKey.describe(
+      "Last day drawn (the last day of the week on or after `end`).",
+    ),
     today: dateKey,
     timezone: z.string().describe("The IANA zone the days are cut in."),
+    weekStart: z
+      .number()
+      .int()
+      .min(1)
+      .max(7)
+      .describe(
+        "#1809 — the first day of every week in this calendar, as an ISO weekday (1 = Monday, 6 = Saturday, 7 = Sunday): the account's `weekStartDay`. Weeks, the grid and the column order start on it.",
+      ),
     loadType: z
       .enum(["DAY_STRAIN", "CARDIO_LOAD", "STRAIN_SCORE"])
       .nullable()

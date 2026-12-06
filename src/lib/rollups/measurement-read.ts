@@ -20,6 +20,12 @@
  * the v1.4.34.1 / 4.5 aggregator survives.
  */
 
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
+import {
+  type IsoWeekday,
+  sqlBucketStart,
+  weekStartOfUtcDay,
+} from "@/lib/week-start";
 import type {
   MeasurementSource,
   MeasurementType,
@@ -474,20 +480,19 @@ export function aggregateBuckets(
 const DAY_MS = 86_400_000;
 
 /**
- * Start of the UTC bucket containing `at` at the given granularity. The same
- * cut Postgres `date_trunc(<unit>, measured_at)` makes on the rollup writer's
- * UTC wall-clock `measured_at` (weeks are ISO weeks starting on Monday).
+ * Start of the UTC bucket holding `at`, cut as `date_trunc` cuts the rollup
+ * writer's UTC wall-clock `measured_at`; a week starts on `firstDay` (#1809).
  */
-export function utcBucketStart(at: Date, granularity: RollupGranularity): Date {
+export function utcBucketStart(
+  at: Date,
+  granularity: RollupGranularity,
+  firstDay: IsoWeekday = 1,
+): Date {
   switch (granularity) {
     case "DAY":
       return startOfUtcDay(at);
-    case "WEEK": {
-      const day = startOfUtcDay(at);
-      // getUTCDay(): Sunday = 0 … Saturday = 6; ISO weeks start on Monday.
-      const mondayOffset = (day.getUTCDay() + 6) % 7;
-      return new Date(day.getTime() - mondayOffset * DAY_MS);
-    }
+    case "WEEK":
+      return weekStartOfUtcDay(startOfUtcDay(at), firstDay);
     case "MONTH":
       return new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), 1));
     case "YEAR":
@@ -496,8 +501,12 @@ export function utcBucketStart(at: Date, granularity: RollupGranularity): Date {
 }
 
 /** Start of the UTC bucket after the one containing `at`. */
-export function utcBucketEnd(at: Date, granularity: RollupGranularity): Date {
-  const start = utcBucketStart(at, granularity);
+export function utcBucketEnd(
+  at: Date,
+  granularity: RollupGranularity,
+  firstDay: IsoWeekday = 1,
+): Date {
+  const start = utcBucketStart(at, granularity, firstDay);
   switch (granularity) {
     case "DAY":
       return new Date(start.getTime() + DAY_MS);
@@ -562,13 +571,6 @@ interface FoldedBucketRow {
   computed_at: Date;
 }
 
-/** SQL `date_trunc` unit per coarse granularity (a closed map, never input). */
-const COARSE_TRUNC_UNIT: Record<Exclude<RollupGranularity, "DAY">, string> = {
-  WEEK: "week",
-  MONTH: "month",
-  YEAR: "year",
-};
-
 /**
  * Compose one coarse bucket from the summed stats of its canonical days.
  * `count`, `min`, `max`, `sum` and the count-weighted `mean` are exact;
@@ -581,7 +583,8 @@ const COARSE_TRUNC_UNIT: Record<Exclude<RollupGranularity, "DAY">, string> = {
 function composeFoldedBucket(
   row: FoldedBucketRow,
   granularity: Exclude<RollupGranularity, "DAY">,
-  weighting: WindowWeighting = "count",
+  weighting: WindowWeighting,
+  firstDay: IsoWeekday,
 ): CanonicalRollupBucket {
   const count = Number(row.count);
   const sumY = Number(row.sum_y);
@@ -607,7 +610,8 @@ function composeFoldedBucket(
     : { slope: null, r2: null, sdPop: null };
   const bucketStart = new Date(row.bucket_start);
   const bucketDays = Math.round(
-    (utcBucketEnd(bucketStart, granularity).getTime() - bucketStart.getTime()) /
+    (utcBucketEnd(bucketStart, granularity, firstDay).getTime() -
+      bucketStart.getTime()) /
       DAY_MS,
   );
   const hasTrend = isTrendWindowSufficient(
@@ -673,8 +677,13 @@ export async function readCanonicalRollupBuckets(opts: {
   toInclusive?: boolean;
   /** The user's source-priority blob; `undefined` loads it on demand. */
   userPriorityJson?: unknown;
+  /** First day of a WEEK bucket (#1809); the account's own when omitted. */
+  weekStart?: IsoWeekday;
 }): Promise<CanonicalRollupBucket[]> {
   const { userId, type, granularity, from, to } = opts;
+  const firstDay =
+    opts.weekStart ??
+    (granularity === "WEEK" ? await loadUserWeekStart(userId) : 1);
   if (granularity === "DAY") {
     const dayRows = await prisma.measurementRollup.findMany({
       where: {
@@ -721,7 +730,10 @@ export async function readCanonicalRollupBuckets(opts: {
     opts.userPriorityJson !== undefined
       ? opts.userPriorityJson
       : await loadUserSourcePriority(userId);
-  const unit = Prisma.raw(`'${COARSE_TRUNC_UNIT[granularity]}'`);
+  // Closed values only (`sqlBucketStart`), never input.
+  const bucketExpr = Prisma.raw(
+    `${sqlBucketStart(granularity, `c."bucket_start" AT TIME ZONE 'UTC'`, firstDay)} AT TIME ZONE 'UTC'`,
+  );
   const rank = Prisma.raw(
     buildSourceRankCase(priority, 'r."type"', 'r."source"'),
   );
@@ -731,7 +743,7 @@ export async function readCanonicalRollupBuckets(opts: {
   const upper =
     to === null
       ? Prisma.empty
-      : Prisma.sql`AND r."bucket_start" < ${utcBucketEnd(to, granularity)}`;
+      : Prisma.sql`AND r."bucket_start" < ${utcBucketEnd(to, granularity, firstDay)}`;
   const rows = await prisma.$queryRaw<FoldedBucketRow[]>`
     WITH canon AS (
       SELECT DISTINCT ON (r."bucket_start")
@@ -747,8 +759,7 @@ export async function readCanonicalRollupBuckets(opts: {
       ORDER BY r."bucket_start", (${rank}), r."source"::text
     )
     SELECT
-      date_trunc(${unit}, c."bucket_start" AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
-                                                             AS bucket_start,
+      ${bucketExpr}                                          AS bucket_start,
       SUM(c."count")::int                                    AS count,
       COUNT(*)::int                                          AS days,
       SUM(c."mean")::double precision                        AS sum_day_mean,
@@ -779,7 +790,7 @@ export async function readCanonicalRollupBuckets(opts: {
   const toMs = to?.getTime() ?? null;
   const weighting = windowWeighting(type);
   return rows
-    .map((r) => composeFoldedBucket(r, granularity, weighting))
+    .map((r) => composeFoldedBucket(r, granularity, weighting, firstDay))
     .filter((b) => {
       const start = b.bucketStart.getTime();
       if (start < fromMs) return false;
