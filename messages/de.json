@@ -7902,7 +7902,7 @@
     "dangerZoneRestoreLimits": "Auch Zugriffe enden: was du mit anderen teilst, was andere mit dir teilen, und jede Rolle als betreuende Person. Eine Wiederherstellung bringt die Akte so zurück, wie sie jetzt ist. Was nach dem Löschen hinzukommt, wird dabei ersetzt, und Integrationsverbindungen, Freigaben, Betreuungsrollen und Freigabelinks kommen nicht zurück; sie müssen neu eingerichtet werden.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
-    "garminDescription": "Schlaf, HRV, Stress, Schritte, Gewicht und Aktivitäten.",
+    "garminDescription": "Schlaf, HRV, Stress, Puls, Schritte, Gewicht und Aktivitäten.",
     "garminSync": "Jetzt synchronisieren",
     "garminSyncResult": "{count, plural, one {# Eintrag} other {# Einträge}} synchronisiert",
     "garminSyncFailed": "Synchronisierung fehlgeschlagen",
@@ -7946,7 +7946,10 @@
       "sleep": "Schlaf",
       "hrv": "HRV",
       "weight": "Wiegungen",
-      "cycle": "Menstruationszyklus"
+      "cycle": "Menstruationszyklus",
+      "heartRate": "Puls im Tagesverlauf",
+      "spo2": "SpO2-Einzelwerte",
+      "hrvReadings": "HRV-Einzelwerte der Nacht"
     },
     "passkeyRenameFailed": "Der Passkey konnte nicht umbenannt werden.",
     "passkeyRemoveFailed": "Der Passkey konnte nicht entfernt werden.",

@@ -80,6 +80,7 @@ import {
   DENSE_INTRADAY_FOLD_TYPES_BY_SOURCE,
   SERVER_PULLED_FOLD_SOURCES,
   DENSE_INTRADAY_RETENTION_TYPES,
+  isDenseIntradaySample,
 } from "@/lib/measurements/dense-intraday-sources";
 import { userDayKey } from "@/lib/tz/format";
 
@@ -181,6 +182,8 @@ export function isFoldedWindowCandidate(
   // A collision retirement (`reconcile-external-measurement.ts`) parks the
   // losing row at the epoch under a `retired:` id. It is not a folded sample.
   if (row.externalId.startsWith("retired:")) return false;
+  // Garmin's nightly SpO2 and HRV share the dense types but are no samples.
+  if (!isDenseIntradaySample(row.source, row.externalId)) return false;
   const rule = ruleFor(row);
   return (
     rule !== null &&

@@ -78,6 +78,9 @@ const WRITE_SITES: Record<string, string> = {
   // Integration syncs: each collects the (type, day) pairs it touched and
   // runs the provider write step over them.
   "lib/google-health/sync-core.ts": PROVIDER_TAIL,
+  // Garmin's readings through the day: set-based insert, then the provider
+  // write step over the days it reached.
+  "lib/garmin/intraday.ts": PROVIDER_TAIL,
   "lib/nightscout/sync.ts": PROVIDER_TAIL,
   "lib/withings/sync.ts": PROVIDER_TAIL,
   "lib/oura/sync-heart-rate.ts":

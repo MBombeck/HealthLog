@@ -58,6 +58,12 @@ export const GARMIN_PATHS = {
    * archive Garmin Connect's "Export original" hands out.
    */
   activityFile: "/download-service/files/activity",
+  /** `?date=YYYY-MM-DD`: heart rate through one day. */
+  dailyHeartRate: "/wellness-service/wellness/dailyHeartRate",
+  /** `/{calendarDate}`: one day's SpO2 readings. */
+  spo2Day: "/wellness-service/wellness/daily/spo2acclimation",
+  /** `/{calendarDate}`: one night's HRV readings (`hrv/daily` is the summary). */
+  hrvDay: "/hrv-service/hrv",
 } as const;
 
 /**

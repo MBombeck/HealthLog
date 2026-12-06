@@ -7902,7 +7902,7 @@
     "dangerZoneRestoreLimits": "También termina el acceso: lo que compartes con otras personas, lo que ellas comparten contigo y cualquier papel de persona responsable. Una restauración devuelve el historial tal como está ahora. Lo que se añada después de la eliminación se sustituye, y las conexiones de integración, lo compartido, los papeles de persona responsable y los enlaces para compartir no vuelven; hay que configurarlos de nuevo.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
-    "garminDescription": "Sueño, VFC, estrés, pasos, peso y actividades.",
+    "garminDescription": "Sueño, VFC, estrés, frecuencia cardiaca, pasos, peso y actividades.",
     "garminSync": "Sincronizar ahora",
     "garminSyncResult": "{count, plural, one {# entrada sincronizada} other {# entradas sincronizadas}}",
     "garminSyncFailed": "Error de sincronización",
@@ -7946,7 +7946,10 @@
       "sleep": "sueño",
       "hrv": "VFC",
       "weight": "pesajes",
-      "cycle": "ciclo menstrual"
+      "cycle": "ciclo menstrual",
+      "heartRate": "frecuencia cardiaca a lo largo del día",
+      "spo2": "lecturas de SpO2",
+      "hrvReadings": "lecturas nocturnas de VFC"
     },
     "passkeyRenameFailed": "No se pudo cambiar el nombre de la clave de acceso.",
     "passkeyRemoveFailed": "No se pudo quitar la clave de acceso.",

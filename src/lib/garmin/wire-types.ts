@@ -115,3 +115,61 @@ export interface GarminCycleSummary {
   predictedCycle?: boolean | null;
   pregnancyCycle?: boolean | null;
 }
+
+/**
+ * The intraday answers. Shapes taken from real responses a self-hoster
+ * shared (one day each, identifiers removed), not only from the document:
+ * the rows are arrays whose columns a descriptor list names, timestamps in
+ * the rows are epoch milliseconds, and the window instants are GMT and
+ * local wall-clock strings without a zone.
+ */
+
+/** `GET /wellness-service/wellness/dailyHeartRate?date=YYYY-MM-DD`. */
+export interface GarminDailyHeartRate {
+  calendarDate?: string | null;
+  startTimestampGMT?: GarminInstant;
+  endTimestampGMT?: GarminInstant;
+  startTimestampLocal?: string | null;
+  endTimestampLocal?: string | null;
+  heartRateValueDescriptors?: Array<{
+    index?: number | null;
+    key?: string | null;
+  }> | null;
+  /** `[timestamp, heartrate]` rows; a gap carries a null heart rate. */
+  heartRateValues?: Array<Array<number | null> | null> | null;
+}
+
+/** `GET /wellness-service/wellness/daily/spo2acclimation/{calendarDate}`. */
+export interface GarminSpo2Day {
+  calendarDate?: string | null;
+  startTimestampGMT?: GarminInstant;
+  endTimestampGMT?: GarminInstant;
+  startTimestampLocal?: string | null;
+  endTimestampLocal?: string | null;
+  spO2SingleValuesDescriptorList?: Array<{
+    spo2ValueDescriptorIndex?: number | null;
+    spo2ValueDescriptorKey?: string | null;
+  }> | null;
+  /** Often null, even on a day with readings: the hourly averages carry them. */
+  spO2SingleValues?: Array<Array<number | boolean | null> | null> | null;
+  spO2HourlyAveragesDescriptorList?: Array<{
+    spo2ValueDescIndex?: number | null;
+    spo2ValueDescKey?: string | null;
+  }> | null;
+  /** `[timestamp, spo2Level, monitoringEnvironmentLevel]`, one per hour. */
+  spO2HourlyAverages?: Array<Array<number | null> | null> | null;
+}
+
+/** `GET /hrv-service/hrv/{calendarDate}`: one night's readings. */
+export interface GarminHrvDay {
+  hrvSummary?: { calendarDate?: string | null } | null;
+  hrvReadings?: Array<{
+    hrvValue?: number | null;
+    readingTimeGMT?: GarminInstant;
+    readingTimeLocal?: string | null;
+  } | null> | null;
+  startTimestampGMT?: GarminInstant;
+  endTimestampGMT?: GarminInstant;
+  startTimestampLocal?: string | null;
+  endTimestampLocal?: string | null;
+}

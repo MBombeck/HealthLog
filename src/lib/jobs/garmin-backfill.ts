@@ -23,6 +23,13 @@
  * A refused key ends the chain: the connection is parked at
  * `reauth_required` and a reconnect starts a new chain where this one
  * stopped.
+ *
+ * The readings through the day (heart rate, SpO2, the overnight HRV) are
+ * read one day per request, newest first, from the day the step first ran,
+ * so an account whose history was imported before these steps existed reads
+ * them back from today. Their requests are spaced
+ * (`GARMIN_INTRADAY_PACE_MS`): Garmin publishes no allowance, and a history
+ * of years is thousands of them. A rate limit stops the slice like any other.
  */
 import { ACTIVE_ACCOUNT } from "@/lib/account-deletion/active-account";
 import { prisma } from "@/lib/db";
@@ -70,6 +77,12 @@ import {
 } from "@/lib/garmin/sync";
 import { upsertGarminWorkouts } from "@/lib/garmin/sync-workouts";
 import {
+  GARMIN_INTRADAY_RESOURCES,
+  readGarminIntradayDay,
+  writeGarminIntraday,
+  type GarminIntradayResource,
+} from "@/lib/garmin/intraday";
+import {
   GARMIN_BACKFILL_STEPS,
   GARMIN_HISTORY_FLOOR,
   garminBackfillProgressJson,
@@ -99,9 +112,29 @@ const HISTORY_PROBES: readonly GarminBackfillStep[] = ["daily", "activities"];
 /** How far before the learned history start the other resources reach. */
 const HISTORY_MARGIN_DAYS = 7;
 
+/** The steps read in day-sized requests. */
+function isIntradayStep(
+  step: GarminBackfillStep,
+): step is GarminIntradayResource {
+  return (GARMIN_INTRADAY_RESOURCES as readonly string[]).includes(step);
+}
+
+/** Days per window of an intraday step: one request each. */
+const INTRADAY_WINDOW_DAYS = 7;
+
+/** The least time between two intraday requests of the backfill. */
+const GARMIN_INTRADAY_PACE_MS = 1000;
+
+/**
+ * Days in a row without a reading after which an intraday step ends: the
+ * watch of that time did not record the kind (an older model without SpO2
+ * or overnight HRV), and walking on would only spend requests.
+ */
+const GARMIN_INTRADAY_EMPTY_STOP_DAYS = 366;
+
 /** Window size of the history walk per resource (the probes read wide). */
 const BACKFILL_WINDOW_DAYS: Record<
-  Exclude<GarminBackfillStep, "cycle">,
+  Exclude<GarminBackfillStep, "cycle" | GarminIntradayResource>,
   number
 > = {
   daily: GARMIN_RESOURCE_WINDOW_DAYS.daily,
@@ -123,6 +156,8 @@ export interface GarminBackfillSliceOptions {
   sliceMs?: number;
   now?: () => number;
   transport?: GarminTransport;
+  /** The pause between intraday requests; tests pass 0. */
+  intradayPaceMs?: number;
 }
 
 type StopReason = "budget" | "lane_wanted" | "rate_limited";
@@ -157,6 +192,7 @@ function windowDaysFor(
   step: Exclude<GarminBackfillStep, "cycle">,
   state: GarminBackfillStepState,
 ): number {
+  if (isIntradayStep(step)) return INTRADAY_WINDOW_DAYS;
   return state.windowDays ?? BACKFILL_WINDOW_DAYS[step];
 }
 
@@ -205,6 +241,11 @@ interface SliceContext {
   shouldStop: () => boolean;
   now: () => number;
   deadline: number;
+  /** The account's today, where an intraday step starts. */
+  today: string;
+  intradayPaceMs: number;
+  /** When the slice last asked Garmin for a day of readings. */
+  lastIntradayAt?: number;
 }
 
 interface SliceWalk {
@@ -232,6 +273,9 @@ async function readStepWindow(
   floor: string,
 ): Promise<number | null> {
   const { userId, progress, session } = ctx;
+  if (isIntradayStep(step)) {
+    return readIntradayWindow(ctx, step, state, floor);
+  }
   if (step === "cycle") {
     const summary = await readGarminCycleSummary(session, state.before);
     const period = periodFromGarminCycleSummary(summary, progress.anchor);
@@ -264,6 +308,37 @@ async function readStepWindow(
   return written;
 }
 
+/**
+ * Read up to a window of days of an intraday step, newest first, writing each
+ * day as it comes, so a limit mid-window loses no written day. Returns rows
+ * written, or null when the step ended on a long run of empty days.
+ */
+async function readIntradayWindow(
+  ctx: SliceContext,
+  step: GarminIntradayResource,
+  state: GarminBackfillStepState,
+  floor: string,
+): Promise<number | null> {
+  let written = 0;
+  for (let i = 0; i < INTRADAY_WINDOW_DAYS && state.before >= floor; i++) {
+    const wait =
+      ctx.lastIntradayAt === undefined
+        ? 0
+        : ctx.lastIntradayAt + ctx.intradayPaceMs - Date.now();
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    ctx.lastIntradayAt = Date.now();
+    const day = state.before;
+    const rows = await readGarminIntradayDay(ctx.session, step, day);
+    written += await writeGarminIntraday(ctx.userId, rows, {
+      emitArrivals: false,
+    });
+    state.emptyDays = rows.length > 0 ? 0 : (state.emptyDays ?? 0) + 1;
+    state.before = shiftDateKey(day, -1);
+    if (state.emptyDays >= GARMIN_INTRADAY_EMPTY_STOP_DAYS) return null;
+  }
+  return written;
+}
+
 /** Walk the steps until the slice's budget, the lane, a limit or the end. */
 async function walkSlice(ctx: SliceContext): Promise<SliceWalk> {
   const { userId, progress } = ctx;
@@ -291,7 +366,12 @@ async function walkSlice(ctx: SliceContext): Promise<SliceWalk> {
   };
 
   walk: for (const step of GARMIN_BACKFILL_STEPS) {
-    const state = progress.steps[step] ?? { before: progress.anchor };
+    // An intraday step starts at today, not at the anchor: on an account
+    // whose history was imported before the step existed, the days since
+    // the anchor are history too.
+    const state = progress.steps[step] ?? {
+      before: isIntradayStep(step) ? ctx.today : progress.anchor,
+    };
     progress.steps[step] = state;
     if (state.done) continue;
     const edge = floorFor(step, progress);
@@ -359,6 +439,8 @@ async function walkSlice(ctx: SliceContext): Promise<SliceWalk> {
         if (isGarminRateLimit(err)) {
           out.stopReason = "rate_limited";
           out.retryAfterMs = err.retryAfterMs;
+          // An intraday step wrote the days before the refused one.
+          if (isIntradayStep(step)) await save();
           break walk;
         }
         const narrower =
@@ -452,6 +534,8 @@ export async function runGarminBackfillForUser(
     shouldStop,
     now,
     deadline: now() + (options.sliceMs ?? GARMIN_BACKFILL_SLICE_MS),
+    today: userDayKey(new Date(now()), tz),
+    intradayPaceMs: options.intradayPaceMs ?? GARMIN_INTRADAY_PACE_MS,
   });
   const { imported, windowsWritten, newlySettled, narrowed } = walked;
   const { stopReason, failures } = walked;

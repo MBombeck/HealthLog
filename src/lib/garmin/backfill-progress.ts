@@ -17,6 +17,11 @@
  * probes have seen so far and wait there (`learnedHistoryFloor`), so a probe
  * that keeps failing does not hold their history back.
  *
+ * The readings through the day (`heartRate`, `spo2`, `hrvReadings`) cost one
+ * request per day each, so they are walked last and stop early: a year of
+ * days in a row with no reading at all (`emptyDays`) means the watch of that
+ * time did not record the kind, and the walk ends there.
+ *
  * Read leniently: a malformed entry is dropped and that resource starts over
  * from the anchor, which is safe because every write is keyed.
  */
@@ -32,6 +37,9 @@ export const GARMIN_BACKFILL_STEPS = [
   "hrv",
   "weight",
   "cycle",
+  "heartRate",
+  "spo2",
+  "hrvReadings",
 ] as const;
 
 export type GarminBackfillStep = (typeof GARMIN_BACKFILL_STEPS)[number];
@@ -47,6 +55,11 @@ export interface GarminBackfillStepState {
    * (`narrowedBackfillWindowDays`). Absent: the default width.
    */
   windowDays?: number;
+  /**
+   * Intraday steps only: days in a row, back to `before`, that held no
+   * reading. Reset by a day that did.
+   */
+  emptyDays?: number;
 }
 
 export interface GarminBackfillProgress {
@@ -71,6 +84,7 @@ const stateSchema = z.object({
   done: z.boolean().optional().catch(undefined),
   windows: z.number().int().min(0).optional().catch(undefined),
   windowDays: z.number().int().min(1).max(366).optional().catch(undefined),
+  emptyDays: z.number().int().min(0).max(100_000).optional().catch(undefined),
 });
 
 export function readGarminBackfillProgress(
@@ -96,6 +110,9 @@ export function readGarminBackfillProgress(
         : {}),
       ...(parsed.data.windowDays !== undefined
         ? { windowDays: parsed.data.windowDays }
+        : {}),
+      ...(parsed.data.emptyDays !== undefined
+        ? { emptyDays: parsed.data.emptyDays }
         : {}),
     };
   }
@@ -142,6 +159,7 @@ export function garminBackfillProgressJson(progress: GarminBackfillProgress) {
           ...(s!.done ? { done: true } : {}),
           ...(s!.windows !== undefined ? { windows: s!.windows } : {}),
           ...(s!.windowDays !== undefined ? { windowDays: s!.windowDays } : {}),
+          ...(s!.emptyDays !== undefined ? { emptyDays: s!.emptyDays } : {}),
         },
       ]),
     ),

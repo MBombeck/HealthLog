@@ -404,13 +404,16 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
   // v1.17.0 — continuous optical-HR wearables (Fitbit / Polar / Oura) rank
   // above a hand-typed MANUAL pulse; the device-source order matches the
   // rhr / hrv ladders (FITBIT > OURA > POLAR). Withings BPM cuff + the
-  // HealthKit relay stay the primary point-measurement sources.
+  // HealthKit relay stay the primary point-measurement sources. Garmin's
+  // heart rate through the day ranks with the other watches, after Google
+  // Health, as on the resting-HR and SpO2 ladders.
   pulse: [
     "WITHINGS",
     "APPLE_HEALTH",
     "HEALTH_CONNECT",
     "FITBIT",
     "GOOGLE_HEALTH",
+    "GARMIN",
     "OURA",
     "POLAR",
     "MANUAL",

@@ -8,6 +8,7 @@
 import type {
   MeasurementSource,
   MeasurementType,
+  Prisma,
 } from "@/generated/prisma/client";
 
 /**
@@ -24,6 +25,9 @@ import type {
  *     Folded here to hourly-mean rows with the daily min/max preserved on
  *     the rollup tier (the lowest sample is the overnight-desaturation
  *     nadir — clinically the meaningful figure, not the mean).
+ *   - `HRV_RMSSD` — Garmin's overnight HRV readings, one every five minutes
+ *     of a night. Only Garmin folds it (`DENSE_INTRADAY_FOLD_TYPES_BY_SOURCE`):
+ *     Apple Health and Health Connect keep their RMSSD samples as before.
  *
  * Every member is deliberately EXEMPT from the destructive daily-mean drain
  * (`HIGH_FREQUENCY_MEAN_TYPES`); the disjointness from that set is the
@@ -38,6 +42,20 @@ import type {
  * split would fork the write path and the rebuild for no reader benefit.
  */
 export const DENSE_INTRADAY_RETENTION_TYPES: ReadonlySet<MeasurementType> =
+  new Set<MeasurementType>([
+    "HEART_RATE_VARIABILITY",
+    "PULSE",
+    "OXYGEN_SATURATION",
+    "HRV_RMSSD",
+  ]);
+
+/**
+ * The dense types a person's own health store writes sample by sample: the
+ * set Apple Health and Health Connect fold, and the one the fold repair and
+ * the hourly rebuild walk. Its order is load-bearing: the fold repair keys
+ * its resume position on it.
+ */
+export const HEALTH_STORE_DENSE_TYPES: ReadonlySet<MeasurementType> =
   new Set<MeasurementType>([
     "HEART_RATE_VARIABILITY",
     "PULSE",
@@ -59,6 +77,11 @@ export const DENSE_INTRADAY_RETENTION_TYPES: ReadonlySet<MeasurementType> =
  *     backfill brought tens of millions of these onto one account (#1297).
  *   - Oura: heart rate, a reading every few minutes from the `heartrate`
  *     collection (SpO2 is the nightly average).
+ *   - Garmin: heart rate through the day (`dailyHeartRate`, one reading every
+ *     two minutes), SpO2 readings (`spo2acclimation`) and the overnight HRV
+ *     readings (`hrv/{date}`). Garmin also writes one SpO2 and one HRV value
+ *     a night under the same types; those are not samples, and only rows
+ *     under its sample prefix fold (`DENSE_INTRADAY_SAMPLE_PREFIX`).
  *
  * Fitbit does not sync intraday heart rate, and WHOOP, Withings and Polar
  * write dense types only as one value per recovery, night or spot check, so
@@ -69,10 +92,11 @@ export const DENSE_INTRADAY_RETENTION_TYPES: ReadonlySet<MeasurementType> =
  * source. The walk runs in this order.
  */
 export const DENSE_INTRADAY_FOLD_TYPES_BY_SOURCE = {
-  APPLE_HEALTH: DENSE_INTRADAY_RETENTION_TYPES,
-  HEALTH_CONNECT: DENSE_INTRADAY_RETENTION_TYPES,
+  APPLE_HEALTH: HEALTH_STORE_DENSE_TYPES,
+  HEALTH_CONNECT: HEALTH_STORE_DENSE_TYPES,
   GOOGLE_HEALTH: new Set<MeasurementType>(["PULSE"]),
   OURA: new Set<MeasurementType>(["PULSE"]),
+  GARMIN: new Set<MeasurementType>(["PULSE", "OXYGEN_SATURATION", "HRV_RMSSD"]),
 } as const satisfies Partial<
   Record<MeasurementSource, ReadonlySet<MeasurementType>>
 >;
@@ -98,4 +122,58 @@ export const DENSE_INTRADAY_FOLD_SOURCES = Object.keys(
  * iOS app reads its own HealthKit store and has no feed consumer.
  */
 export const SERVER_PULLED_FOLD_SOURCES: ReadonlySet<MeasurementSource> =
-  new Set<DenseIntradayFoldSource>(["GOOGLE_HEALTH", "OURA"]);
+  new Set<DenseIntradayFoldSource>(["GOOGLE_HEALTH", "OURA", "GARMIN"]);
+
+/**
+ * For a source that also writes one value a day or a night under a dense
+ * type, the externalId prefix its intraday samples carry. Only a row under
+ * the prefix is a sample: the fold takes it, the ingest guard checks it, and
+ * a row outside it (Garmin's nightly SpO2 and HRV) is never folded. A source
+ * not named here has every row a sample, as before.
+ */
+export const DENSE_INTRADAY_SAMPLE_PREFIX: Partial<
+  Record<DenseIntradayFoldSource, string>
+> = {
+  GARMIN: "intraday:",
+};
+
+function samplePrefixOf(source: MeasurementSource): string | undefined {
+  return (DENSE_INTRADAY_SAMPLE_PREFIX as Partial<Record<string, string>>)[
+    source
+  ];
+}
+
+/** Whether a row of `source` with this externalId is an intraday sample. Pure. */
+export function isDenseIntradaySample(
+  source: MeasurementSource,
+  externalId: string | null,
+): boolean {
+  const prefix = samplePrefixOf(source);
+  if (prefix === undefined) return true;
+  return externalId !== null && externalId.startsWith(prefix);
+}
+
+/**
+ * The scan scope of `source`'s samples: the source, and for a source with a
+ * sample prefix the prefix. Spread into a fold's `where`.
+ */
+export function denseSampleScope(source: DenseIntradayFoldSource): {
+  source: DenseIntradayFoldSource;
+  externalId?: { startsWith: string };
+} {
+  const prefix = samplePrefixOf(source);
+  return prefix === undefined
+    ? { source }
+    : { source, externalId: { startsWith: prefix } };
+}
+
+/**
+ * The externalId filter a read of `source`'s samples adds: the prefix for a
+ * source that has one, else "any externalId".
+ */
+export function denseSampleExternalIdFilter(
+  source: MeasurementSource,
+): NonNullable<Prisma.MeasurementWhereInput["externalId"]> {
+  const prefix = samplePrefixOf(source);
+  return prefix === undefined ? { not: null } : { startsWith: prefix };
+}

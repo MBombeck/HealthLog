@@ -7902,7 +7902,7 @@
     "dangerZoneRestoreLimits": "访问权也会终止：你与他人共享的内容、他人与你共享的内容，以及任何监护人角色。恢复会把记录还原为当前状态。删除之后新增的任何内容都会被替换，而集成连接、共享、监护人角色与分享链接不会恢复，需要重新设置。",
     "garmin": "Garmin",
     "garminTag": "个人 API",
-    "garminDescription": "睡眠、心率变异性、压力、步数、体重与活动。",
+    "garminDescription": "睡眠、心率变异性、压力、心率、步数、体重与活动。",
     "garminSync": "立即同步",
     "garminSyncResult": "{count, plural, other {已同步 #条记录}}",
     "garminSyncFailed": "同步失败",
@@ -7946,7 +7946,10 @@
       "sleep": "睡眠",
       "hrv": "心率变异性",
       "weight": "称重记录",
-      "cycle": "月经周期"
+      "cycle": "月经周期",
+      "heartRate": "全天心率",
+      "spo2": "血氧单次读数",
+      "hrvReadings": "夜间心率变异性读数"
     },
     "passkeyRenameFailed": "无法重命名该通行密钥。",
     "passkeyRemoveFailed": "无法移除该通行密钥。",

@@ -86,6 +86,7 @@ import type {
   Prisma,
 } from "@/generated/prisma/client";
 import { TOMBSTONE_RETENTION_DAYS } from "@/lib/auth/native-client";
+import { denseSampleExternalIdFilter } from "./dense-intraday-sources";
 
 const DAY_MS = 86_400_000;
 
@@ -246,7 +247,7 @@ export function foldTombstoneWhere(input: {
     type: input.type,
     source: input.source,
     deletedAt: { not: null },
-    externalId: { not: null },
+    externalId: denseSampleExternalIdFilter(input.source),
     NOT: [
       { externalId: { startsWith: "stats:" } },
       { externalId: { startsWith: "retired:" } },
@@ -305,8 +306,9 @@ export async function hasFoldRepairRun(
 
 /**
  * The live raw samples of one `[from, to)` span of one account, type and
- * source: the rows a fold of that span would take. A `stats:` row and a
- * collision retirement are never samples.
+ * source: the rows a fold of that span would take. A `stats:` row, a
+ * collision retirement and a row outside the source's sample prefix
+ * (`DENSE_INTRADAY_SAMPLE_PREFIX`) are never samples.
  */
 export async function loadLiveSamples(
   client: Pick<Prisma.TransactionClient, "measurement">,
@@ -324,7 +326,7 @@ export async function loadLiveSamples(
       type: input.type,
       source: input.source,
       deletedAt: null,
-      externalId: { not: null },
+      externalId: denseSampleExternalIdFilter(input.source),
       NOT: [
         { externalId: { startsWith: "stats:" } },
         { externalId: { startsWith: "retired:" } },

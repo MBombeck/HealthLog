@@ -7902,7 +7902,7 @@
     "dangerZoneRestoreLimits": "Kończy się też dostęp: to, co udostępniasz innym, to, co inni udostępniają tobie, i każda rola opiekuna. Przywrócenie odtwarza dokumentację taką, jaka jest teraz. To, co dojdzie po usunięciu, zostaje zastąpione, a połączenia integracji, udostępnienia, role opiekunów i linki udostępniania nie wracają; trzeba je skonfigurować od nowa.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
-    "garminDescription": "Sen, HRV, stres, kroki, waga i aktywności.",
+    "garminDescription": "Sen, HRV, stres, tętno, kroki, waga i aktywności.",
     "garminSync": "Synchronizuj teraz",
     "garminSyncResult": "Zsynchronizowano {count, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}",
     "garminSyncFailed": "Synchronizacja nie powiodła się",
@@ -7946,7 +7946,10 @@
       "sleep": "sen",
       "hrv": "HRV",
       "weight": "pomiary wagi",
-      "cycle": "cykl menstruacyjny"
+      "cycle": "cykl menstruacyjny",
+      "heartRate": "tętno w ciągu dnia",
+      "spo2": "pomiary SpO2",
+      "hrvReadings": "nocne pomiary HRV"
     },
     "passkeyRenameFailed": "Nie udało się zmienić nazwy klucza dostępu.",
     "passkeyRemoveFailed": "Nie udało się usunąć klucza dostępu.",

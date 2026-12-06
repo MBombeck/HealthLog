@@ -7902,7 +7902,7 @@
     "dangerZoneRestoreLimits": "접근 권한도 끝나요: 다른 사람과 공유한 것, 다른 사람이 나와 공유한 것, 보호자 역할 모두요. 복원하면 기록이 지금 상태로 돌아와요. 삭제 후에 추가된 것은 대체되고, 연동 연결, 공유, 보호자 역할, 공유 링크는 돌아오지 않아서 다시 설정해야 해요.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
-    "garminDescription": "수면, HRV, 스트레스, 걸음 수, 체중, 활동.",
+    "garminDescription": "수면, HRV, 스트레스, 심박수, 걸음 수, 체중, 활동.",
     "garminSync": "지금 동기화",
     "garminSyncResult": "{count, plural, other {#개}} 항목 동기화됨",
     "garminSyncFailed": "동기화 실패",
@@ -7946,7 +7946,10 @@
       "sleep": "수면",
       "hrv": "HRV",
       "weight": "체중 측정",
-      "cycle": "생리 주기"
+      "cycle": "생리 주기",
+      "heartRate": "하루 동안의 심박수",
+      "spo2": "SpO2 측정값",
+      "hrvReadings": "야간 HRV 측정값"
     },
     "passkeyRenameFailed": "패스키 이름을 변경하지 못했어요.",
     "passkeyRemoveFailed": "패스키를 삭제하지 못했어요.",

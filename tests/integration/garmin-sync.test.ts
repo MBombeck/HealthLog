@@ -27,8 +27,16 @@
  *     the history still completes; a 500 that never passes gives up after
  *     the bounded attempts, on the card's ledger and in the job's error;
  *   - connect validates and stores the key sealed, disconnect purges it and
- *     everything stored about it, while the imported history stays.
+ *     everything stored about it, while the imported history stays;
+ *   - the readings through the day (heart rate, SpO2, overnight HRV), served
+ *     from real answers shifted to the requested day
+ *     (`tests/fixtures/garmin/`): the hourly sync keeps them current, the
+ *     backfill reads their history once, also for an account whose import
+ *     finished before they existed, and overlapping reads write nothing
+ *     twice. Without `fake.intraday` Garmin refuses them (404), as it does a
+ *     resource an account does not have.
  */
+import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 
@@ -119,6 +127,8 @@ const fake = vi.hoisted(() => ({
   dailyMaxDays: null as number | null,
   /** The original file of activity 777 (a ZIP), or null for a 404. */
   activityFile: null as Buffer | null,
+  /** Serve the readings through the day; otherwise they are refused (404). */
+  intraday: false,
 }));
 
 vi.mock("@/lib/jobs/boss-instance", () => ({
@@ -204,9 +214,62 @@ function weighIn(day: string) {
       };
 }
 
+/** The day the intraday fixtures were recorded on. */
+const FIXTURE_DAY = "2026-12-03";
+
+function intradayFixture(name: string): unknown {
+  return JSON.parse(
+    readFileSync(`${process.cwd()}/tests/fixtures/garmin/${name}`, "utf8"),
+  );
+}
+
+const INTRADAY_FIXTURES = {
+  heartRate: intradayFixture("daily-heart-rate.json"),
+  spo2: intradayFixture("spo2-day.json"),
+  hrv: intradayFixture("hrv-day.json"),
+};
+
+/**
+ * A fixture moved to `day`: every epoch-ms instant and every date or
+ * wall-clock string shifts by the same number of days.
+ */
+function shiftedTo(fixture: unknown, day: string): unknown {
+  const deltaMs =
+    Date.parse(`${day}T00:00:00Z`) - Date.parse(`${FIXTURE_DAY}T00:00:00Z`);
+  const walk = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(walk);
+    if (v && typeof v === "object") {
+      return Object.fromEntries(
+        Object.entries(v).map(([k, x]) => [k, walk(x)]),
+      );
+    }
+    if (typeof v === "number" && v > 1.5e12 && v < 2.5e12) return v + deltaMs;
+    if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v)) {
+      const date = v.slice(0, 10);
+      if (Number.isNaN(Date.parse(`${date}T00:00:00Z`))) return v;
+      return addDays(date, Math.round(deltaMs / DAY_MS)) + v.slice(10);
+    }
+    return v;
+  };
+  return walk(fixture);
+}
+
 /** The made-up history, generated per request. */
 function answer(path: string, q: URLSearchParams): unknown {
   const inHistory = (d: string) => d >= fake.historyFrom && d <= fake.today;
+  const intraday =
+    path === "/wellness-service/wellness/dailyHeartRate"
+      ? { day: q.get("date")!, fixture: INTRADAY_FIXTURES.heartRate }
+      : path.startsWith("/wellness-service/wellness/daily/spo2acclimation/")
+        ? { day: path.split("/").pop()!, fixture: INTRADAY_FIXTURES.spo2 }
+        : /^\/hrv-service\/hrv\/\d{4}-\d{2}-\d{2}$/.test(path)
+          ? { day: path.split("/").pop()!, fixture: INTRADAY_FIXTURES.hrv }
+          : null;
+  if (intraday) {
+    if (!fake.intraday) return { status: 404 };
+    if (!inHistory(intraday.day)) return { status: 204 };
+    return shiftedTo(intraday.fixture, intraday.day);
+  }
   if (path === "/usersummary-service/v2/dailysummaries") {
     if (fake.dailyStatus !== 200) return { status: fake.dailyStatus };
     if (
@@ -430,6 +493,7 @@ beforeEach(async () => {
   fake.hosts.length = 0;
   fake.onData = null;
   fake.activityFile = null;
+  fake.intraday = false;
   const { clearGarminTokenCache } = await import("@/lib/garmin/client");
   clearGarminTokenCache();
   const { clearGarminActivityFileMemory } =
@@ -1099,7 +1163,13 @@ describe("Garmin resources the account does not have", () => {
     expect(user?.garminBackfillCompletedAt).not.toBeNull();
     expect(
       (user?.garminBackfillProgress as { unavailable?: unknown }).unavailable,
-    ).toEqual({ cycle: "http_404" });
+    ).toEqual({
+      cycle: "http_404",
+      // The fake serves no readings through the day unless asked to.
+      heartRate: "http_404",
+      spo2: "http_404",
+      hrvReadings: "http_404",
+    });
 
     // The hourly sync skips it and stays green.
     const { syncUserGarmin } = await import("@/lib/garmin/sync");
@@ -1126,7 +1196,12 @@ describe("Garmin resources the account does not have", () => {
     });
     expect(
       (user?.garminBackfillProgress as { unavailable?: unknown }).unavailable,
-    ).toEqual({ hrv: "http_404" });
+    ).toEqual({
+      hrv: "http_404",
+      heartRate: "http_404",
+      spo2: "http_404",
+      hrvReadings: "http_404",
+    });
     fake.requests.length = 0;
     await syncUserGarmin(USER_ID, { lookbackDays: 1 });
     expect(fake.requests.some((r) => r.includes("/hrv-service/"))).toBe(false);
@@ -1590,5 +1665,275 @@ describe("Garmin history backfill when a wide window keeps failing", () => {
         r.includes("/activitylist-service/activities/search/activities"),
       ),
     ).toHaveLength(0);
+  });
+});
+
+describe("Garmin readings through the day", () => {
+  /** Live Garmin readings (the `intraday:` rows) per type. */
+  async function intradayCounts() {
+    const rows = await getPrismaClient().measurement.groupBy({
+      by: ["type"],
+      where: {
+        userId: USER_ID,
+        source: "GARMIN",
+        deletedAt: null,
+        externalId: { startsWith: "intraday:" },
+      },
+      _count: { _all: true },
+    });
+    return Object.fromEntries(rows.map((r) => [r.type, r._count._all]));
+  }
+
+  /** Rows sharing a type, instant and sleep stage: none may exist. */
+  async function duplicateInstants() {
+    const rows = await getPrismaClient().measurement.groupBy({
+      by: ["type", "measuredAt", "sleepStage"],
+      where: { userId: USER_ID, source: "GARMIN", deletedAt: null },
+      _count: { _all: true },
+      having: { id: { _count: { gt: 1 } } },
+    });
+    return rows.length;
+  }
+
+  async function backfillToEnd() {
+    const { runGarminBackfillForUser } =
+      await import("@/lib/jobs/garmin-backfill");
+    for (let slice = 0; slice < 30; slice++) {
+      const u = await getPrismaClient().user.findUnique({
+        where: { id: USER_ID },
+        select: { garminBackfillCompletedAt: true },
+      });
+      if (u?.garminBackfillCompletedAt) return;
+      await runGarminBackfillForUser(USER_ID, () => false, slice, {
+        intradayPaceMs: 0,
+      });
+    }
+    throw new Error("backfill did not finish");
+  }
+
+  // One recorded day: 706 heart-rate readings (one row of 707 is a gap), 20
+  // hourly SpO2 levels (four hours are empty, single readings null), and 83
+  // HRV readings of the night.
+  const PER_DAY = { PULSE: 706, OXYGEN_SATURATION: 20, HRV_RMSSD: 83 };
+
+  it("keeps yesterday and today current from the hourly sync, and a re-sync adds nothing", async () => {
+    fake.intraday = true;
+    await connectUser();
+    const { syncUserGarmin } = await import("@/lib/garmin/sync");
+    const first = await syncUserGarmin(USER_ID, { lookbackDays: 2 });
+    expect(first.failed).toBe(false);
+    expect(await intradayCounts()).toEqual({
+      PULSE: PER_DAY.PULSE * 2,
+      OXYGEN_SATURATION: PER_DAY.OXYGEN_SATURATION * 2,
+      HRV_RMSSD: PER_DAY.HRV_RMSSD * 2,
+    });
+    expect(
+      fake.requests
+        .filter((r) => r.includes("/dailyHeartRate"))
+        .map((r) => r.split("date=")[1])
+        .sort(),
+    ).toEqual([addDays(fake.today, -1), fake.today]);
+
+    // The nightly SpO2 and HRV values stay rows of their own beside them.
+    const prisma = getPrismaClient();
+    const summaries = await prisma.measurement.groupBy({
+      by: ["type"],
+      where: {
+        userId: USER_ID,
+        source: "GARMIN",
+        type: { in: ["OXYGEN_SATURATION", "HRV_RMSSD", "RESTING_HEART_RATE"] },
+        NOT: { externalId: { startsWith: "intraday:" } },
+      },
+      _count: { _all: true },
+    });
+    expect(
+      Object.fromEntries(summaries.map((r) => [r.type, r._count._all])),
+    ).toEqual({ OXYGEN_SATURATION: 3, HRV_RMSSD: 3, RESTING_HEART_RATE: 3 });
+
+    const before = await prisma.measurement.count({
+      where: { userId: USER_ID },
+    });
+    const second = await syncUserGarmin(USER_ID, { lookbackDays: 2 });
+    expect(second.failed).toBe(false);
+    expect(await prisma.measurement.count({ where: { userId: USER_ID } })).toBe(
+      before,
+    );
+    expect(await duplicateInstants()).toBe(0);
+    const ledger = await prisma.integrationStatus.findFirst({
+      where: { userId: USER_ID, integration: "garmin" },
+    });
+    expect(ledger?.state).toBe("connected");
+  });
+
+  it("reads the history once in the backfill, overlapping the hourly sync without a duplicate", async () => {
+    fake.intraday = true;
+    fake.historyFrom = addDays(fake.today, -20);
+    await connectUser();
+    const { syncUserGarmin } = await import("@/lib/garmin/sync");
+    await syncUserGarmin(USER_ID, { lookbackDays: 2 });
+    await backfillToEnd();
+
+    const days = 21;
+    expect(await intradayCounts()).toEqual({
+      PULSE: PER_DAY.PULSE * days,
+      OXYGEN_SATURATION: PER_DAY.OXYGEN_SATURATION * days,
+      HRV_RMSSD: PER_DAY.HRV_RMSSD * days,
+    });
+    expect(await duplicateInstants()).toBe(0);
+    const progress = (
+      await getPrismaClient().user.findUniqueOrThrow({
+        where: { id: USER_ID },
+        select: { garminBackfillProgress: true },
+      })
+    ).garminBackfillProgress as {
+      steps: Record<string, { done?: boolean }>;
+      unavailable?: unknown;
+    };
+    expect(progress.steps.heartRate?.done).toBe(true);
+    expect(progress.steps.spo2?.done).toBe(true);
+    expect(progress.steps.hrvReadings?.done).toBe(true);
+    expect(progress.unavailable).toBeUndefined();
+
+    // A second sync on top of the history writes nothing.
+    const before = await getPrismaClient().measurement.count({
+      where: { userId: USER_ID },
+    });
+    await syncUserGarmin(USER_ID, { lookbackDays: 2 });
+    expect(
+      await getPrismaClient().measurement.count({ where: { userId: USER_ID } }),
+    ).toBe(before);
+  });
+
+  it("reads the readings back for an import that finished before they existed", async () => {
+    fake.intraday = true;
+    fake.historyFrom = addDays(fake.today, -20);
+    await connectUser();
+    const prisma = getPrismaClient();
+    // An import an earlier version finished ten days ago: every step it knew
+    // is done and the stamp is set.
+    const anchor = addDays(fake.today, -10);
+    const done = { before: "2008-01-01", done: true };
+    await prisma.user.update({
+      where: { id: USER_ID },
+      data: {
+        garminBackfillProgress: {
+          anchor,
+          oldestSeen: fake.historyFrom,
+          historyStart: fake.historyFrom,
+          steps: {
+            daily: done,
+            activities: done,
+            sleep: done,
+            hrv: done,
+            weight: done,
+            cycle: done,
+          },
+        },
+        garminBackfillCompletedAt: new Date(Date.now() - 10 * DAY_MS),
+      },
+    });
+    // A connection without a key keeps its stamp.
+    await prisma.user.create({
+      data: {
+        id: "user-garmin-gone",
+        username: "garmin-gone",
+        email: "garmin-gone@example.test",
+        garminBackfillCompletedAt: new Date(),
+      },
+    });
+
+    // The migration that ships with the steps reopens the finished import.
+    const sql = readFileSync(
+      `${process.cwd()}/prisma/migrations/0610_garmin_intraday_backfill/migration.sql`,
+      "utf8",
+    );
+    await prisma.$executeRawUnsafe(sql);
+    const stamps = await prisma.user.findMany({
+      select: { id: true, garminBackfillCompletedAt: true },
+      orderBy: { id: "asc" },
+    });
+    expect(
+      stamps.map((u) => [u.id, u.garminBackfillCompletedAt === null]),
+    ).toEqual([
+      [USER_ID, true],
+      ["user-garmin-gone", false],
+    ]);
+
+    const { enqueueBootTimeGarminBackfill } =
+      await import("@/lib/jobs/garmin-backfill");
+    expect(await enqueueBootTimeGarminBackfill()).toMatchObject({
+      enqueued: 1,
+    });
+    await backfillToEnd();
+
+    // From today, past the old anchor, to the start of the history.
+    expect(await intradayCounts()).toEqual({
+      PULSE: PER_DAY.PULSE * 21,
+      OXYGEN_SATURATION: PER_DAY.OXYGEN_SATURATION * 21,
+      HRV_RMSSD: PER_DAY.HRV_RMSSD * 21,
+    });
+    // The finished steps were not read again.
+    expect(
+      fake.requests.filter(
+        (r) =>
+          r.includes("/dailysummaries") ||
+          r.includes("/dailySleepSummariesByDate") ||
+          r.includes("/hrv-service/hrv/daily/") ||
+          r.includes("/weight-service/") ||
+          r.includes("/activitylist-service/"),
+      ),
+    ).toHaveLength(0);
+    expect(
+      (
+        await prisma.user.findUniqueOrThrow({
+          where: { id: USER_ID },
+          select: { garminBackfillCompletedAt: true },
+        })
+      ).garminBackfillCompletedAt,
+    ).not.toBeNull();
+  });
+
+  it("stops at a rate limit between two days and resumes at the refused day", async () => {
+    fake.intraday = true;
+    fake.historyFrom = addDays(fake.today, -20);
+    await connectUser();
+    const prisma = getPrismaClient();
+    const done = { before: "2008-01-01", done: true };
+    await prisma.user.update({
+      where: { id: USER_ID },
+      data: {
+        garminBackfillProgress: {
+          anchor: fake.today,
+          historyStart: fake.historyFrom,
+          steps: {
+            daily: done,
+            activities: done,
+            sleep: done,
+            hrv: done,
+            weight: done,
+            cycle: done,
+          },
+        },
+      },
+    });
+    // The fourth day of heart rate is refused with a 429.
+    fake.rateLimitAt = 3;
+    const { runGarminBackfillForUser } =
+      await import("@/lib/jobs/garmin-backfill");
+    const first = await runGarminBackfillForUser(USER_ID, () => false, 0, {
+      intradayPaceMs: 0,
+    });
+    expect(first.continued).toBe(true);
+    expect(fake.sends.at(-1)?.options).toMatchObject({ startAfter: 900 });
+    expect((await intradayCounts()).PULSE).toBe(PER_DAY.PULSE * 3);
+    await backfillToEnd();
+    expect((await intradayCounts()).PULSE).toBe(PER_DAY.PULSE * 21);
+    expect(await duplicateInstants()).toBe(0);
+    // Each day was asked for once, the refused one twice.
+    const asked = fake.requests
+      .filter((r) => r.includes("/dailyHeartRate"))
+      .map((r) => r.split("date=")[1]!);
+    const twice = asked.filter((d, i) => asked.indexOf(d) !== i);
+    expect(twice).toEqual([addDays(fake.today, -3)]);
   });
 });
