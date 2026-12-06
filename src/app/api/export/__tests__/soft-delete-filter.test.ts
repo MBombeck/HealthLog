@@ -75,6 +75,7 @@ vi.mock("@/lib/db", () => ({
     allergy: { findMany: vi.fn() },
     familyHistoryEntry: { findMany: vi.fn() },
     workout: { findMany: vi.fn() },
+    workoutTombstone: { findMany: vi.fn().mockResolvedValue([]) },
     inboundDocument: { findMany: vi.fn() },
     // What a document was filed against, and what was read out of it.
     documentConditionLink: { findMany: vi.fn() },

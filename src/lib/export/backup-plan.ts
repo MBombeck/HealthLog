@@ -140,17 +140,16 @@ export const BACKED_UP_MODELS = [
   "CustomMetric",
   "CustomMetricEntry",
   "CorrelationPattern",
-  // Reads like a derived tier and is not one. The live computation always
-  // answers for today from today's rows, so once the readings behind a past
-  // day have been corrected, re-synced or simply grown, nothing can reproduce
-  // what that day said. The row is the only copy of the number the account
-  // actually saw, which is exactly the test for BACKED_UP rather than DERIVED.
+  // Reads like a derived tier and is not one: once a past day's readings are
+  // corrected, re-synced or grown, nothing reproduces what that day said. The
+  // row is the only copy of the number the account saw, so BACKED_UP.
   "HealthScoreRecord",
 
   // ── Activity and nutrition ────────────────────────────────────────────────
   "Workout",
   "WorkoutRoute",
   "WorkoutSamples",
+  "WorkoutTombstone", // Deleted workouts' keys: `workouts-backup.ts`.
   "NutrientIntakeDay",
   "MealEntry",
   "PersonalRecord",
@@ -409,6 +408,7 @@ export const TWO_ENDED_MODELS = [
   "CorrelationPattern",
   "HealthScoreRecord",
   "Workout",
+  "WorkoutTombstone",
   "NutrientIntakeDay",
   "MealEntry",
   "InboundDocument",

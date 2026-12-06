@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- A synced workout can be deleted, whichever app or service it came from: Apple Health, Health Connect, Garmin, Google Health, Oura, Polar, Strava, WHOOP, a bridge token or a file import. HealthLog remembers the deletion, so the next sync does not write the workout back; an Apple Health workout is also held out when an Apple Health export brings the same session under another id. A deletion made in Apple Health or Health Connect itself is not remembered, so a workout restored there comes back. Until now only a workout entered by hand could be deleted, because a synced one would have returned with the next sync. The workout batch routes and the Android sync answer a resend of a deleted workout `skipped` with reason `deleted_in_healthlog`, and backups carry the deleted workouts. Thanks to @VocAddict for the report (#1815).
+
 ### Fixed
 
 - A medication that is not marked as needed and has no schedule is no longer described as taken as needed. A medication from Apple Health arrives that way, because HealthKit shares the medication and its doses with other apps but not the schedule. The Coach now reads which of the two it is: one taken as needed, or one whose schedule was never set up in HealthLog, for which it says that adherence cannot be measured until a schedule is added. On the web, the plan card of a medication from Apple Health without a schedule says that Apple Health does not share schedules and opens the editor to add one, since adherence needs it, and the page header of a medication without a schedule says so instead of showing a default "Daily, at 08:00". Thanks to @stahusta for the report (#1865).

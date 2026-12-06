@@ -207,6 +207,17 @@ function sourceClient() {
         },
       ]),
     },
+    workoutTombstone: {
+      findMany: vi.fn().mockResolvedValue([
+        {
+          userId: OWNER,
+          source: "APPLE_HEALTH",
+          externalId: "hk-deleted-1",
+          sessionKey: "APPLE_HEALTH:running:1784448000000:1800",
+          createdAt: new Date("2026-07-20T10:00:00.000Z"),
+        },
+      ]),
+    },
     inboundDocument: empty,
     // The two domains this stream adds.
     userHealthProfile: {
@@ -698,6 +709,23 @@ describe("backup round trip — export, wire schema, restore", () => {
         fitbitActivityTypeId: 9002,
       },
     });
+  });
+
+  it("writes the workouts the person deleted back, so no sync returns them", async () => {
+    const { written } = await roundTrip();
+    const write = written.find(
+      (entry) =>
+        entry.model === "workoutTombstone" && entry.op === "createMany",
+    );
+    expect(write?.data).toEqual([
+      {
+        userId: OWNER,
+        source: "APPLE_HEALTH",
+        externalId: "hk-deleted-1",
+        sessionKey: "APPLE_HEALTH:running:1784448000000:1800",
+        createdAt: new Date("2026-07-20T10:00:00.000Z"),
+      },
+    ]);
   });
 
   it("writes the day's cumulative shape back, every hour of it", async () => {

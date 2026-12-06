@@ -2,16 +2,16 @@
  * Remove the Apple Health workouts the iPhone app reports as deleted
  * (`DELETE /api/workouts/by-external-ids`).
  *
- * The same delete `deleteManualWorkout` performs for one hand-entered
- * workout, for the app's own rows: the workout table carries no tombstone, so
- * the rows go outright (route, samples and insight rows cascade), and the
- * personal records keyed on them go in the same transaction under the record
- * lock, after which a silent detection pass re-derives the honest best.
+ * The same delete `deleteWorkout` performs for one workout the person
+ * removes, for the app's own rows: the rows go outright (route, samples and
+ * insight rows cascade), and the personal records keyed on them go in the
+ * same transaction under the record lock, after which a silent detection pass
+ * re-derives the honest best.
  *
- * Nothing remembers the ids: a person cannot delete an Apple Health workout
- * in HealthLog, so every deletion of one is Apple Health's, and a later
- * re-post of the same sample (it came back in HealthKit) writes it again
- * (`src/lib/sync/tombstone-repost.ts`).
+ * A deletion at the source writes no tombstone (`src/lib/workouts/tombstones.ts`):
+ * a later re-post of the same sample (it came back in HealthKit or Health
+ * Connect) writes it again. Only the person's delete in HealthLog is
+ * remembered (`src/lib/sync/tombstone-repost.ts`).
  */
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";

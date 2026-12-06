@@ -4198,7 +4198,7 @@
         "saveError": "无法保存该运动",
         "deleteLabel": "删除运动",
         "deleteConfirmTitle": "删除这次运动？",
-        "deleteConfirmDescription": "你手动录入的这次运动将被永久移除。",
+        "deleteConfirmDescription": "这次运动将被永久移除，之后的同步也不会再把它带回来。",
         "deleted": "运动已删除",
         "deleteError": "无法删除该运动",
         "errors": {

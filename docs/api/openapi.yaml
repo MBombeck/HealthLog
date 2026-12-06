@@ -6503,11 +6503,13 @@ paths:
     delete:
       tags:
         - Measurements
-      summary: Delete a workout entered by hand
-      description: "Removes a `MANUAL` workout outright, with its child rows, and any personal record that workout set; a
-        silent detection pass then re-derives the previous best. A workout from any other source answers 409
-        (`workout.delete.synced_source`), because the next sync would write it back. Own record only: a cookie session
-        or a wildcard token. Another user's row answers 404."
+      summary: Delete a workout
+      description: "Removes a workout from any source outright, with its child rows, and any personal record that workout set;
+        a silent detection pass then re-derives the previous best. A workout with an `externalId` is remembered by
+        `(source, externalId)`, so a later sync or batch of the same workout is dropped instead of written back: the
+        batch routes answer such an entry `skipped` with `reason: \"deleted_in_healthlog\"`. A deletion at the source
+        (`DELETE /api/workouts/by-external-ids`) is not remembered. Own record only: a cookie session or a wildcard
+        token. Another user's row answers 404."
       parameters:
         - in: path
           name: id
@@ -6525,12 +6527,6 @@ paths:
         "403": *a9
         "404":
           description: Workout not found (or owned by another user).
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
-        "409":
-          description: The workout was synced from a device or service, not entered by hand.
           content:
             application/json:
               schema:
@@ -6554,8 +6550,9 @@ paths:
         holds for a `route` while the account keeps tracks (`storeWorkoutRoutes`): a stored workout without a track gets
         the one the entry carries, sealed like any other, and the entry reports `enriched`; a workout that already has a
         track keeps it. An entry that attaches both reports one `enriched`. An entry whose `samples` array fails
-        validation is refused on its own with `reason: "invalid_samples"` — the rest of the batch still lands. The
-        request body ceiling is 5 MB enforced at the HTTP layer — clients above the ceiling receive a 413 with
+        validation is refused on its own with `reason: "invalid_samples"`, and one whose workout the person deleted in
+        HealthLog with `reason: "deleted_in_healthlog"` — the rest of the batch still lands. The request body ceiling is
+        5 MB enforced at the HTTP layer — clients above the ceiling receive a 413 with
         `workout.batch.payload_too_large`.
 
 
@@ -48687,8 +48684,8 @@ components:
                 vaccination.custom.not-found, vaccination.encounter-not-found, vaccination.identity-required,
                 vaccination.invalid, vaccination.link.invalid, vaccination.not-found,
                 vaccination.practitioner-not-found; workout — workout.batch.invalid, workout.batch.payload_too_large,
-                workout.batch.source_not_permitted, workout.batch.too_large, workout.delete.synced_source; (unprefixed)
-                — about_me_conflict, ai_response_truncated, coach_prefs_conflict, dashboard_layout_conflict, empty_file,
+                workout.batch.source_not_permitted, workout.batch.too_large; (unprefixed) — about_me_conflict,
+                ai_response_truncated, coach_prefs_conflict, dashboard_layout_conflict, empty_file,
                 health_score_config_conflict, insights_layout_conflict, invalid_base_updated_at,
                 json_carries_no_intake_time, json_not_an_array, medication_layout_conflict, missing_required_columns,
                 modules_conflict, mood_tag_layout_conflict, not_configured, notification_prefs_conflict, oidc_only,
@@ -56596,6 +56593,48 @@ components:
               - durationSec
               - source
             additionalProperties: {}
+        workoutTombstones:
+          default: []
+          type: array
+          items:
+            type: object
+            properties:
+              source:
+                type: string
+                enum:
+                  - MANUAL
+                  - WITHINGS
+                  - IMPORT
+                  - APPLE_HEALTH
+                  - COMPUTED
+                  - WHOOP
+                  - FITBIT
+                  - NIGHTSCOUT
+                  - POLAR
+                  - OURA
+                  - TELEGRAM
+                  - MCP
+                  - GOOGLE_HEALTH
+                  - STRAVA
+                  - EXTERNAL
+                  - HEALTH_CONNECT
+                  - GARMIN
+              externalId:
+                type: string
+                minLength: 1
+              sessionKey:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
+              deletedAt:
+                type: string
+                minLength: 1
+            required:
+              - source
+              - externalId
+              - deletedAt
+            additionalProperties: false
         documents:
           default: []
           type: array
@@ -59629,6 +59668,7 @@ components:
         - allergies
         - familyHistory
         - workouts
+        - workoutTombstones
         - documents
         - documentConditionLinks
         - extractedFacts
@@ -65465,7 +65505,8 @@ components:
             entry, see `reason`."
         reason:
           description: "Why a `skipped` entry was refused: `unstable_external_id` for an id that does not survive a client
-            restart, `invalid_samples` for a heart-rate series that failed validation."
+            restart, `invalid_samples` for a heart-rate series that failed validation, `deleted_in_healthlog` for a
+            workout the person deleted in HealthLog (a resend of it is dropped for good)."
           type: string
       required:
         - index

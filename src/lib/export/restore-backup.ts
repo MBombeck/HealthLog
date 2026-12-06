@@ -452,6 +452,7 @@ function restoredCounts(summary: BackupSummary) {
     allergies: summary.allergies,
     familyHistory: summary.familyHistory,
     workouts: summary.workouts,
+    workoutTombstones: summary.workoutTombstones,
     documents: summary.documents,
     healthProfile: summary.healthProfile,
     healthProfileFactRevisions: summary.healthProfileFactRevisions,

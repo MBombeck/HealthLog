@@ -4198,7 +4198,7 @@
         "saveError": "Não foi possível salvar o treino",
         "deleteLabel": "Excluir treino",
         "deleteConfirmTitle": "Excluir este treino?",
-        "deleteConfirmDescription": "Este treino que você inseriu manualmente será removido para sempre.",
+        "deleteConfirmDescription": "Este treino será removido para sempre, e uma sincronização posterior não o trará de volta.",
         "deleted": "Treino excluído",
         "deleteError": "Não foi possível excluir o treino",
         "errors": {

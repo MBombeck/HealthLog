@@ -167,6 +167,7 @@ const SUMMARY_COUNTS = [
   "allergies",
   "familyHistory",
   "workouts",
+  "workoutTombstones",
   "documents",
   "documentConditionLinks",
   "extractedFacts",

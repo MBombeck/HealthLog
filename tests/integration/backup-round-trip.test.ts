@@ -241,6 +241,8 @@ const COUNT_BACK: Record<
   HealthScoreRecord: (p, userId) =>
     p.healthScoreRecord.count({ where: { userId } }),
   Workout: (p, userId) => p.workout.count({ where: { userId } }),
+  WorkoutTombstone: (p, userId) =>
+    p.workoutTombstone.count({ where: { userId } }),
   NutrientIntakeDay: (p, userId) =>
     p.nutrientIntakeDay.count({ where: { userId } }),
   MealEntry: (p, userId) => p.mealEntry.count({ where: { userId } }),

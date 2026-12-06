@@ -4198,7 +4198,7 @@
         "saveError": "De training kon niet worden opgeslagen",
         "deleteLabel": "Training verwijderen",
         "deleteConfirmTitle": "Deze training verwijderen?",
-        "deleteConfirmDescription": "Deze training die je handmatig hebt ingevoerd, wordt definitief verwijderd.",
+        "deleteConfirmDescription": "Deze training wordt definitief verwijderd, en een latere synchronisatie brengt hem niet terug.",
         "deleted": "Training verwijderd",
         "deleteError": "De training kon niet worden verwijderd",
         "errors": {

@@ -4198,7 +4198,7 @@
         "saveError": "운동을 저장하지 못했습니다",
         "deleteLabel": "운동 삭제",
         "deleteConfirmTitle": "이 운동을 삭제할까요?",
-        "deleteConfirmDescription": "직접 입력한 이 운동이 영구적으로 삭제됩니다.",
+        "deleteConfirmDescription": "이 운동이 영구적으로 삭제되며, 이후 동기화로도 다시 돌아오지 않습니다.",
         "deleted": "운동을 삭제했습니다",
         "deleteError": "운동을 삭제하지 못했습니다",
         "errors": {

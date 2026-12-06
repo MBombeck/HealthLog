@@ -185,8 +185,8 @@ describe("DELETE /api/workouts/by-external-ids", () => {
       ),
     ).toBe(1);
 
-    // The sample is in HealthKit again: only the phone can delete an Apple
-    // Health workout, so nothing holds it out.
+    // The sample is in HealthKit again: a deletion at the source leaves no
+    // tombstone, so nothing holds it out.
     expect(
       await statuses(
         await POST(post("/api/workouts/batch", { workouts: [run("WK-2")] })),
@@ -195,8 +195,22 @@ describe("DELETE /api/workouts/by-external-ids", () => {
     expect(await prisma.workout.count({ where: { userId: OWNER } })).toBe(1);
   });
 
-  it("refuses the person's own delete of an Apple Health workout", async () => {
+  it("keeps a workout the person deleted out of every later batch, by id and by session", async () => {
     const prisma = getPrismaClient();
+    const { POST } = await import("@/app/api/workouts/batch/route");
+    const run = (externalId: string) => ({
+      sportType: "running",
+      startedAt: at.toISOString(),
+      endedAt: new Date(at.getTime() + 1_800_000).toISOString(),
+      externalId,
+      source: "APPLE_HEALTH",
+    });
+    const statuses = async (res: Response) =>
+      (
+        (await res.json()) as {
+          data: { entries: Array<{ status: string; reason?: string }> };
+        }
+      ).data.entries.map((e) => [e.status, e.reason]);
     const row = await prisma.workout.create({
       data: {
         userId: OWNER,
@@ -215,11 +229,24 @@ describe("DELETE /api/workouts/by-external-ids", () => {
       }),
       { params: Promise.resolve({ id: row.id }) },
     );
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(200);
+    expect(await prisma.workout.count({ where: { id: row.id } })).toBe(0);
+
+    // The same sample again, and the same session under another id (an
+    // Apple Health export's key): both are refused, nothing is written.
     expect(
-      ((await res.json()) as { meta: { errorCode: string } }).meta.errorCode,
-    ).toBe("workout.delete.synced_source");
-    expect(await prisma.workout.count({ where: { id: row.id } })).toBe(1);
+      await statuses(
+        await POST(
+          post("/api/workouts/batch", {
+            workouts: [run("WK-3"), run("workout:export-key")],
+          }),
+        ),
+      ),
+    ).toEqual([
+      ["skipped", "deleted_in_healthlog"],
+      ["skipped", "deleted_in_healthlog"],
+    ]);
+    expect(await prisma.workout.count({ where: { userId: OWNER } })).toBe(0);
   });
 
   it("refuses more than 500 ids and a malformed body", async () => {

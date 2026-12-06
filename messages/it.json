@@ -4198,7 +4198,7 @@
         "saveError": "Non è stato possibile salvare l’allenamento",
         "deleteLabel": "Elimina allenamento",
         "deleteConfirmTitle": "Eliminare questo allenamento?",
-        "deleteConfirmDescription": "Questo allenamento inserito a mano verrà rimosso definitivamente.",
+        "deleteConfirmDescription": "Questo allenamento verrà rimosso definitivamente e una sincronizzazione successiva non lo riporterà.",
         "deleted": "Allenamento eliminato",
         "deleteError": "Non è stato possibile eliminare l’allenamento",
         "errors": {
