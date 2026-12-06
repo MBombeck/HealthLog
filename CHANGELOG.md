@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- The eye test templates cover the whole spectacle prescription. Beside acuity, sphere and cylinder, a marker can now start from the axis of each eye (0 to 180 degrees), the near addition (ADD) of each eye in dioptres, and the pupillary distance (PD), either as one value for both eyes or one per eye, in millimetres. They are templates like the others, so a prescription is entered as lab values and trends the same way. A value the prescription cannot hold is refused when typed in or edited: an axis outside 0 to 180, an ADD outside +0.25 to +4.00, a PD outside 40 to 80 mm for both eyes or 20 to 40 mm for one; the refusal carries `labs.value.outOfRange` with the range. Thanks to @VocAddict for reading out a real prescription line by line (#1786).
+
 ### Fixed
 
 - A medication that is not marked as needed and has no schedule is no longer described as taken as needed. A medication from Apple Health arrives that way, because HealthKit shares the medication and its doses with other apps but not the schedule. The Coach now reads which of the two it is: one taken as needed, or one whose schedule was never set up in HealthLog, for which it says that adherence cannot be measured until a schedule is added. On the web, the plan card of a medication from Apple Health without a schedule says that Apple Health does not share schedules and opens the editor to add one, since adherence needs it, and the page header of a medication without a schedule says so instead of showing a default "Daily, at 08:00". Thanks to @stahusta for the report (#1865).

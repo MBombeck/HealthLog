@@ -130,6 +130,9 @@
       },
       "unit": {
         "unset": "该标志物存在未带单位保存的数值。请先设置该标志物的单位，再添加读数。"
+      },
+      "value": {
+        "outOfRange": "此数值超出该指标可接受的范围。请对照处方或报告核对。"
       }
     },
     "onboarding": {
@@ -11032,6 +11035,13 @@
       "sphere-left": "球镜度数，左眼",
       "cylinder-right": "柱镜度数，右眼",
       "cylinder-left": "柱镜度数，左眼",
+      "axis-right": "轴位，右眼",
+      "axis-left": "轴位，左眼",
+      "add-right": "近用附加度数 (ADD)，右眼",
+      "add-left": "近用附加度数 (ADD)，左眼",
+      "pd": "瞳距 (PD)，双眼",
+      "pd-right": "瞳距 (PD)，右眼",
+      "pd-left": "瞳距 (PD)，左眼",
       "hearing-250-right": "听阈 250 Hz，右耳",
       "hearing-250-left": "听阈 250 Hz，左耳",
       "hearing-500-right": "听阈 500 Hz，右耳",

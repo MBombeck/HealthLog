@@ -130,6 +130,9 @@
       },
       "unit": {
         "unset": "Dieser Marker hat Werte ohne Einheit. Lege zuerst die Einheit des Markers fest und trage den Wert dann ein."
+      },
+      "value": {
+        "outOfRange": "Dieser Wert liegt außerhalb dessen, was dieser Marker aufnehmen kann. Prüfe ihn anhand des Rezepts oder Befunds."
       }
     },
     "onboarding": {
@@ -11032,6 +11035,13 @@
       "sphere-left": "Sphäre, linkes Auge",
       "cylinder-right": "Zylinder, rechtes Auge",
       "cylinder-left": "Zylinder, linkes Auge",
+      "axis-right": "Achse, rechtes Auge",
+      "axis-left": "Achse, linkes Auge",
+      "add-right": "Nahzusatz (ADD), rechtes Auge",
+      "add-left": "Nahzusatz (ADD), linkes Auge",
+      "pd": "Pupillendistanz (PD), beide Augen",
+      "pd-right": "Pupillendistanz (PD), rechtes Auge",
+      "pd-left": "Pupillendistanz (PD), linkes Auge",
       "hearing-250-right": "Hörschwelle 250 Hz, rechtes Ohr",
       "hearing-250-left": "Hörschwelle 250 Hz, linkes Ohr",
       "hearing-500-right": "Hörschwelle 500 Hz, rechtes Ohr",
