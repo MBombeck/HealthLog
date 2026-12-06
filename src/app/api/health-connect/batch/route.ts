@@ -19,7 +19,6 @@ import { apiHandler } from "@/lib/api-handler";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { annotate } from "@/lib/logging/context";
-import { ownRecord } from "@/lib/own-key";
 import { prisma } from "@/lib/db";
 import { markNotReplayable, withIdempotency } from "@/lib/idempotency";
 import { withIngestAdmission } from "@/lib/ingest/admission";
@@ -27,6 +26,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { requirePairedDevice } from "@/lib/health-connect/device-auth";
 import { extendTokenOnUse } from "@/lib/health-connect/pairing";
 import { ingestHealthConnectBatch } from "@/lib/health-connect/batch";
+import { countBatchResults } from "@/lib/health-connect/batch-log";
 import { HC_BATCHES_PER_MINUTE } from "@/lib/health-connect/state";
 import {
   connectedDirectIntegrations,
@@ -142,15 +142,9 @@ async function postBatch(request: NextRequest): Promise<Response> {
     });
   }
 
-  // A skipped item counts as accepted (the phone moves on), so without the
-  // reasons a batch that stored nothing reads in the log like one that stored
-  // everything. The reasons are the batch's own closed codes.
-  const skippedByReason = ownRecord<number>();
-  for (const r of outcome.results) {
-    if (r.status !== "skipped") continue;
-    const reason = r.reason ?? "unknown";
-    skippedByReason[reason] = (skippedByReason[reason] ?? 0) + 1;
-  }
+  // `accepted` is "not rejected": a skipped or already stored item counts too
+  // (the phone moves on), so the line also names what each item came to.
+  const counts = countBatchResults(outcome.results);
   annotate({
     action: { name: "health_connect.batch" },
     meta: {
@@ -160,8 +154,13 @@ async function postBatch(request: NextRequest): Promise<Response> {
       deletes: body.deletes.length,
       accepted: outcome.accepted,
       rejected: outcome.rejected,
-      skipped: Object.values(skippedByReason).reduce((a, b) => a + b, 0),
-      skipped_by_reason: skippedByReason,
+      inserted: counts.byStatus.inserted,
+      updated: counts.byStatus.updated,
+      unchanged: counts.byStatus.unchanged,
+      skipped: counts.byStatus.skipped,
+      deleted: counts.byStatus.deleted,
+      not_found: counts.byStatus.not_found,
+      skipped_by_reason: counts.skippedByReason,
     },
   });
 
