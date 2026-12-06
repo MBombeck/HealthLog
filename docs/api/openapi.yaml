@@ -6608,12 +6608,13 @@ paths:
         - Measurements
       summary: Delete Apple Health workouts by external ID
       description: "Removes the workouts whose externalId is listed, with the personal records they set; the records are
-        re-derived afterwards. The rows go outright. Since v1.49.0 nothing remembers the ids: a person cannot delete an
-        Apple Health workout in HealthLog, so every deletion is the phone's, and a later re-post of the same externalId
-        to `POST /api/workouts/batch` writes the workout again (it is back in Apple Health). From v1.48.2 to v1.48.x
-        such a re-post answered `duplicate`. Only the caller's own rows with `source = APPLE_HEALTH` are matched; an id
-        naming anything else is a no-op, never an error. Idempotent. Cookie session or a wildcard Bearer token (the
-        native login); a narrow-scope token is refused 403. Metered by the shared per-account write bucket."
+        re-derived afterwards. The rows go outright. A deletion here is the phone's and is not remembered: a later
+        re-post of the same externalId to `POST /api/workouts/batch` writes the workout again (it is back in Apple
+        Health). Since v1.51.0 a workout the person deleted in HealthLog (`DELETE /api/workouts/{id}`) is remembered
+        instead, and its re-post answers `skipped` with `reason: \"deleted_in_healthlog\"`. From v1.48.2 to v1.48.x a
+        re-post after this delete answered `duplicate`. Only the caller's own rows with `source = APPLE_HEALTH` are
+        matched; an id naming anything else is a no-op, never an error. Idempotent. Cookie session or a wildcard Bearer
+        token (the native login); a narrow-scope token is refused 403. Metered by the shared per-account write bucket."
       requestBody:
         required: true
         content:
@@ -56627,13 +56628,13 @@ components:
                   - type: string
                     minLength: 1
                   - type: "null"
-              deletedAt:
+              createdAt:
                 type: string
                 minLength: 1
             required:
               - source
               - externalId
-              - deletedAt
+              - createdAt
             additionalProperties: false
         documents:
           default: []
@@ -65491,18 +65492,19 @@ components:
             - enriched
             - updated
             - skipped
-          description: "`inserted`: a new workout row. `duplicate`: the workout was already stored and nothing was written. From
+          description: '`inserted`: a new workout row. `duplicate`: the workout was already stored and nothing was written. From
             v1.48.2 to v1.48.x also an `APPLE_HEALTH` workout whose externalId was deleted through `DELETE
-            /api/workouts/by-external-ids`; since v1.49.0 such a re-post is written again (`inserted`): only the phone
-            can delete an Apple Health workout, so one it posts again is back in Apple Health. `enriched`: the workout
-            was already stored and the heart-rate series or GPS track this entry carried (or both) was attached because
-            the stored workout had none; no workout row was inserted, and the entry also counts towards the top-level
+            /api/workouts/by-external-ids`; since v1.49.0 such a re-post is written again (`inserted`): one the phone
+            posts again is back in Apple Health. A workout the person deleted in HealthLog is the other case: since
+            v1.51.0 its re-post answers `skipped` with `reason: "deleted_in_healthlog"`. `enriched`: the workout was
+            already stored and the heart-rate series or GPS track this entry carried (or both) was attached because the
+            stored workout had none; no workout row was inserted, and the entry also counts towards the top-level
             `duplicates`. A track is attached only while the account keeps tracks (`storeWorkoutRoutes`), and when the
             stored workout had no elevation, the climb derived from the attached track fills `elevationM`; no other
             column of the workout row is written. `updated` (since v1.40.0): a workout entered by hand (`source:
             MANUAL`, `externalId` starting `manual:`) was sent again with different values and the stored row now
             carries them; no row was inserted, so it also counts towards `duplicates`. `skipped`: the server refused the
-            entry, see `reason`."
+            entry, see `reason`.'
         reason:
           description: "Why a `skipped` entry was refused: `unstable_external_id` for an id that does not survive a client
             restart, `invalid_samples` for a heart-rate series that failed validation, `deleted_in_healthlog` for a
