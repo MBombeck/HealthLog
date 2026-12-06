@@ -180,7 +180,9 @@ const BUDGET = {
   dayView: 47,
   // 60 → 59: one coverage probe per GET request (see the digest).
   // 59 → 51: one read of the source order per GET request (see the summary).
-  healthStatus: 51,
+  // 51 → 52: the account's first day of the week, read once per GET request
+  // (`loadUserWeekStart`) for the weekly buckets of every series.
+  healthStatus: 52,
   correlations: 43,
   batchIngest500: 28,
   // The Apple Health card and the phone's sync read (1.49.0). The newest and

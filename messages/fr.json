@@ -990,6 +990,8 @@
     "typePhysicalEffort": "Effort physique",
     "typeCyclingDistance": "Distance à vélo",
     "typeRowingDistance": "Distance d'aviron",
+    "typeWheelchairPushes": "Poussées en fauteuil roulant",
+    "typeWheelchairDistance": "Distance en fauteuil roulant",
     "typeRowingSpeed": "Vitesse d'aviron",
     "typeRunningSpeed": "Vitesse de course",
     "typeRunningPower": "Puissance de course",
@@ -6439,6 +6441,12 @@
       "ymd": "AAAA-MM-JJ",
       "saved": "Format de date enregistré",
       "saveError": "Échec de l’enregistrement du format de date."
+    },
+    "weekStart": {
+      "title": "Début de semaine",
+      "auto": "Automatique (région)",
+      "saved": "Premier jour de la semaine enregistré",
+      "saveError": "Échec de l’enregistrement du premier jour de la semaine."
     },
     "username": "Nom d'utilisateur",
     "height": "Taille (cm)",

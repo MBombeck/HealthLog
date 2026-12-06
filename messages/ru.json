@@ -990,6 +990,8 @@
     "typePhysicalEffort": "Физическая нагрузка",
     "typeCyclingDistance": "Расстояние на велосипеде",
     "typeRowingDistance": "Расстояние гребли",
+    "typeWheelchairPushes": "Толчки коляски",
+    "typeWheelchairDistance": "Расстояние на коляске",
     "typeRowingSpeed": "Скорость гребли",
     "typeRunningSpeed": "Скорость бега",
     "typeRunningPower": "Мощность бега",
@@ -6439,6 +6441,12 @@
       "ymd": "ГГГГ-ММ-ДД",
       "saved": "Формат даты сохранён",
       "saveError": "Не удалось сохранить формат даты."
+    },
+    "weekStart": {
+      "title": "Начало недели",
+      "auto": "Автоматически (по региону)",
+      "saved": "Первый день недели сохранён",
+      "saveError": "Не удалось сохранить первый день недели."
     },
     "username": "Имя пользователя",
     "height": "Рост (см)",

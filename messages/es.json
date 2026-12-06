@@ -990,6 +990,8 @@
     "typePhysicalEffort": "Esfuerzo físico",
     "typeCyclingDistance": "Distancia en bicicleta",
     "typeRowingDistance": "Distancia de remo",
+    "typeWheelchairPushes": "Impulsos en silla de ruedas",
+    "typeWheelchairDistance": "Distancia en silla de ruedas",
     "typeRowingSpeed": "Velocidad de remo",
     "typeRunningSpeed": "Velocidad de carrera",
     "typeRunningPower": "Potencia de carrera",
@@ -6439,6 +6441,12 @@
       "ymd": "AAAA-MM-DD",
       "saved": "Formato de fecha guardado",
       "saveError": "No se pudo guardar el formato de fecha."
+    },
+    "weekStart": {
+      "title": "Inicio de semana",
+      "auto": "Automático (región)",
+      "saved": "Primer día de la semana guardado",
+      "saveError": "No se pudo guardar el primer día de la semana."
     },
     "username": "Nombre de usuario",
     "height": "Altura (cm)",

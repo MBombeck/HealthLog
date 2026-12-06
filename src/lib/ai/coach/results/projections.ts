@@ -10,9 +10,14 @@
  * shown only to them. They never reach a step label, the method line or any
  * plaintext column.
  */
+import {
+  type IsoWeekday,
+  weekStartOfDateKey,
+  weekStartOfWeekKey,
+} from "@/lib/week-start";
 import type { Locale } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
-import { shiftDateKey, userDayKey, weekdayOfDateKey } from "@/lib/tz/format";
+import { userDayKey } from "@/lib/tz/format";
 import type {
   CoachResultCell,
   CoachResultColumn,
@@ -186,22 +191,6 @@ export function projectLabs(
   };
 }
 
-/** Monday (`YYYY-MM-DD`) of an ISO week key (`YYYY-Www`). */
-function mondayOfIsoWeek(weekIso: string): string | null {
-  const match = /^(\d{4})-W(\d{2})$/.exec(weekIso);
-  if (!match) return null;
-  const year = Number(match[1]);
-  const week = Number(match[2]);
-  // Week 1 holds January 4th; its Monday is the ISO year's first Monday.
-  const jan4 = `${String(year).padStart(4, "0")}-01-04`;
-  return shiftDateKey(mondayOfDay(jan4), (week - 1) * 7);
-}
-
-/** Monday (`YYYY-MM-DD`) of the ISO week a day key falls in. */
-function mondayOfDay(dayKey: string): string {
-  return shiftDateKey(dayKey, -((weekdayOfDateKey(dayKey) + 6) % 7));
-}
-
 /**
  * `get_medication_compliance` → adherence per week over the window. The
  * snapshot keeps the last fortnight by day and older weeks folded; both
@@ -211,6 +200,8 @@ function mondayOfDay(dayKey: string): string {
 export function projectCompliance(
   data: unknown,
   ctx: ProjectionContext,
+  /** The account's first day of the week, the one the snapshot keyed by. */
+  weekStart: IsoWeekday,
 ): CoachResultTable | null {
   const compliance = isRecord(data) ? data.compliance : undefined;
   const timeline = isRecord(compliance) ? compliance.timeline : undefined;
@@ -227,12 +218,12 @@ export function projectCompliance(
   };
   for (const row of Array.isArray(timeline.weekly) ? timeline.weekly : []) {
     if (!isRecord(row) || typeof row.weekISO !== "string") continue;
-    add(mondayOfIsoWeek(row.weekISO), row.taken, row.total);
+    add(weekStartOfWeekKey(row.weekISO, weekStart), row.taken, row.total);
   }
   for (const row of Array.isArray(timeline.recent) ? timeline.recent : []) {
     if (!isRecord(row) || typeof row.date !== "string") continue;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(row.date)) continue;
-    add(mondayOfDay(row.date), row.taken, row.total);
+    add(weekStartOfDateKey(row.date, weekStart), row.taken, row.total);
   }
   if (weeks.size === 0) return null;
   const { t } = getServerTranslator(ctx.locale);

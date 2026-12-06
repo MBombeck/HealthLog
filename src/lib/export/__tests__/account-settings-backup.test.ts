@@ -154,6 +154,17 @@ describe("admitAccountSettings", () => {
     });
   });
 
+  it("carries the first day of the week and refuses one it does not know (#1809)", () => {
+    expect(admitAccountSettings({ weekStart: "SUNDAY" }, ctx)).toEqual({
+      data: { weekStart: "SUNDAY" },
+      refused: [],
+    });
+    expect(admitAccountSettings({ weekStart: "TUESDAY" }, ctx)).toEqual({
+      data: {},
+      refused: ["weekStart"],
+    });
+  });
+
   it("refuses an AI endpoint on a private address this host has not allowed", () => {
     vi.stubEnv("AI_PRIVATE_ORIGINS", "");
     const { data, refused } = admitAccountSettings(
