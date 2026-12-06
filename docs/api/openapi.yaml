@@ -93491,11 +93491,16 @@ components:
           type: array
           items:
             type: string
-          description: Record types the server takes. A record of any other type is answered `skipped`, reason `type_not_wanted`.
+          description: Record types the server takes now. A record of any other type is answered `skipped`, reason
+            `type_not_wanted`. `NutritionRecord` is listed only while the account's nutrients module is on and the
+            menstruation types only while its cycle module is on, so the list grows when a module is turned on; the app
+            reads a newly listed type's history from its start.
         wantedAggregates:
           type: array
           items:
             type: string
+          description: Day-total metrics the server takes now. `HYDRATION_VOLUME_TOTAL` is listed only while the account's
+            nutrients module is on.
         skipPackages:
           type: array
           items:
