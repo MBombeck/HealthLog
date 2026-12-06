@@ -6441,7 +6441,7 @@
       "saveError": "Nie udało się zapisać formatu daty."
     },
     "weekStart": {
-      "title": "Pierwszy dzień tygodnia",
+      "title": "Początek tygodnia",
       "auto": "Automatycznie (region)",
       "saved": "Zapisano pierwszy dzień tygodnia",
       "saveError": "Nie udało się zapisać pierwszego dnia tygodnia."

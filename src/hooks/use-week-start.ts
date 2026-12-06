@@ -63,11 +63,6 @@ function browserWeekStart(): IsoWeekday {
   );
 }
 
-/** The stored choice, for the setting itself. AUTO on the server. */
-export function useWeekStartPreference(): WeekStartPreference {
-  return useSyncExternalStore(subscribe, readStoredWeekStart, () => "AUTO");
-}
-
 /**
  * The first day of the week for every client surface: calendars, heatmaps,
  * date pickers, weekday pickers and the week buckets charts fold. A pinned

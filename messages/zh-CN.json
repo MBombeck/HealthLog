@@ -6441,7 +6441,7 @@
       "saveError": "无法保存日期格式。"
     },
     "weekStart": {
-      "title": "每周第一天",
+      "title": "每周起始日",
       "auto": "自动（跟随地区）",
       "saved": "每周第一天已保存",
       "saveError": "无法保存每周第一天。"

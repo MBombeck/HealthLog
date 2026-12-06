@@ -6441,7 +6441,7 @@
       "saveError": "Speichern des Datumsformats fehlgeschlagen."
     },
     "weekStart": {
-      "title": "Erster Wochentag",
+      "title": "Wochenbeginn",
       "auto": "Automatisch (Region)",
       "saved": "Erster Wochentag gespeichert",
       "saveError": "Speichern des ersten Wochentags fehlgeschlagen."

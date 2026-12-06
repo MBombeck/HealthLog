@@ -6441,7 +6441,7 @@
       "saveError": "Het opslaan van de datumnotatie is mislukt."
     },
     "weekStart": {
-      "title": "Eerste dag van de week",
+      "title": "Week begint op",
       "auto": "Automatisch (regio)",
       "saved": "Eerste dag van de week opgeslagen",
       "saveError": "Het opslaan van de eerste dag van de week is mislukt."

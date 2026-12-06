@@ -6441,7 +6441,7 @@
       "saveError": "Saving the date format failed."
     },
     "weekStart": {
-      "title": "First day of the week",
+      "title": "Week starts on",
       "auto": "Automatic (region)",
       "saved": "First day of the week saved",
       "saveError": "Saving the first day of the week failed."
