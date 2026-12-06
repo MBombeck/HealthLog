@@ -38,6 +38,7 @@ import {
   recordRangeRejections,
   type MeasurementRangeRejection,
 } from "@/lib/measurements/plausibility-gate";
+import { noteRefusedValues } from "./refused-values";
 import { completedHealthConnectOrigin } from "@/lib/measurements/reading-origin";
 
 import {
@@ -124,19 +125,22 @@ export class HealthConnectSink {
   ): Promise<RowOutcome[]> {
     const outcomes: RowOutcome[] = new Array(rows.length);
     let batch: number[] = [];
-    // A refused reading is tallied on the request's log line by type and by
-    // the edge it broke, so a skip names what it was without the value.
+    // A refused reading is tallied on the request's log line by type, with
+    // the lowest and highest refused value, so a skip says what came in.
     const refused: MeasurementRangeRejection[] = [];
+    const refusedValues: Array<{ type: string; value: number }> = [];
     rows.forEach((row, i) => {
       const rejection = classifyRangeRejection(row.type, row.value);
       if (rejection) {
         refused.push(rejection);
+        refusedValues.push({ type: row.type, value: row.value });
         outcomes[i] = { status: "skipped", reason: "out_of_range" };
       } else {
         batch.push(i);
       }
     });
     recordRangeRejections(HC_SOURCE, refused);
+    noteRefusedValues(refusedValues);
     if (opts.sameReadingCheck) {
       batch = await this.withoutOtherSourceTwins(rows, batch, outcomes);
     }
@@ -435,11 +439,13 @@ export class HealthConnectSink {
     const writes: ExternalMeasurementWrite[] = [];
     const writeIndex: number[] = [];
     const refused: MeasurementRangeRejection[] = [];
+    const refusedValues: Array<{ type: string; value: number }> = [];
     for (let i = 0; i < days.length; i++) {
       const { value, computedAt } = days[i]!;
       const rejection = classifyRangeRejection(type, value);
       if (rejection) {
         refused.push(rejection);
+        refusedValues.push({ type, value });
         outcomes[i] = { status: "skipped", reason: "out_of_range" };
         continue;
       }
@@ -468,6 +474,7 @@ export class HealthConnectSink {
       writeIndex.push(i);
     }
     recordRangeRejections(HC_SOURCE, refused);
+    noteRefusedValues(refusedValues);
     const verdicts = await reconcileExternalMeasurementsInChunks(
       this.prisma,
       writes,

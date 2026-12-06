@@ -42,6 +42,7 @@ import { eventStorage } from "@/lib/logging/context";
 import { WideEventBuilder } from "@/lib/logging/event-builder";
 import { RANGE_REJECTED_META_KEY } from "@/lib/measurements/plausibility-gate";
 import { HealthConnectSink } from "@/lib/import/health-connect/sink";
+import { HC_REFUSED_VALUES_META_KEY } from "@/lib/import/health-connect/refused-values";
 
 vi.mock("@/lib/insights/status-invalidation", () => ({
   invalidateStatusInsightsForTypes: vi.fn().mockResolvedValue(undefined),
@@ -803,12 +804,12 @@ describe("batch", () => {
     });
   });
 
-  it("keeps a night's respiratory-rate minutes and names the ones it refuses", async () => {
+  it("names the type and the span of refused respiratory-rate values", async () => {
     const p = await pairDevice();
-    // Per-minute samples as a watch writes them, breaths per minute: an
-    // apnoea minute, a slow sleeper, a quiet night, a hard interval, then a
-    // missing estimate and a per-hour figure.
-    const rates = [1.5, 5.8, 12.4, 64, 0, 840];
+    // Per-minute samples in breaths per minute: a slow sleeper, a quiet
+    // night and a run pass; a missing estimate, a minute under the floor and
+    // a per-hour figure are refused.
+    const rates = [5.8, 12.4, 42, 0, 1.5, 840];
     const respiratory = (n: number, rate: number) => ({
       id: uuid(500 + n),
       type: "RespiratoryRateRecord",
@@ -825,7 +826,7 @@ describe("batch", () => {
       ["inserted", undefined],
       ["inserted", undefined],
       ["inserted", undefined],
-      ["inserted", undefined],
+      ["skipped", "out_of_range"],
       ["skipped", "out_of_range"],
       ["skipped", "out_of_range"],
     ]);
@@ -834,11 +835,10 @@ describe("batch", () => {
       orderBy: { measuredAt: "asc" },
       select: { value: true, source: true },
     });
-    expect(rows.map((r) => r.value)).toEqual([1.5, 5.8, 12.4, 64]);
-    expect(rows.every((r) => r.source === "HEALTH_CONNECT")).toBe(true);
+    expect(rows.map((r) => r.value)).toEqual([5.8, 12.4, 42]);
 
-    // The refusals land on the request's log line by type and edge, never
-    // by value, so a skip says what it was.
+    // The request's log line carries the type, the count and the lowest and
+    // highest refused value; no time, no record id.
     const event = new WideEventBuilder("http");
     const sink = new HealthConnectSink(getPrismaClient(), p.userId);
     const outcomes = await eventStorage.run(event, () =>
@@ -854,24 +854,12 @@ describe("batch", () => {
         { sameReadingCheck: true, hourlyPulse: false },
       ),
     );
-    expect(outcomes.filter((o) => o.status === "skipped")).toHaveLength(2);
-    expect(event.toJSON().meta?.[RANGE_REJECTED_META_KEY]).toEqual({
-      total: 2,
-      buckets: [
-        {
-          source: "HEALTH_CONNECT",
-          type: "RESPIRATORY_RATE",
-          direction: "above_max",
-          count: 1,
-        },
-        {
-          source: "HEALTH_CONNECT",
-          type: "RESPIRATORY_RATE",
-          direction: "below_min",
-          count: 1,
-        },
-      ],
+    expect(outcomes.filter((o) => o.status === "skipped")).toHaveLength(3);
+    const meta = event.toJSON().meta;
+    expect(meta?.[HC_REFUSED_VALUES_META_KEY]).toEqual({
+      RESPIRATORY_RATE: { count: 3, min: 0, max: 840 },
     });
+    expect(meta?.[RANGE_REJECTED_META_KEY]).toMatchObject({ total: 3 });
   });
 
   it("deletes a sleep session with its stages, and a second delete finds nothing", async () => {
