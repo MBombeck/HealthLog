@@ -377,6 +377,10 @@ export const SUB_PAGE_TABS: Record<
     labelKey: "insights.navTimeInDaylight",
     metric: "TIME_IN_DAYLIGHT",
   },
+  "screen-time": {
+    labelKey: "insights.navScreenTime",
+    metric: "SCREEN_TIME",
+  },
   // ── metabolic ──
   "blood-glucose": {
     labelKey: "insights.navBloodGlucose",

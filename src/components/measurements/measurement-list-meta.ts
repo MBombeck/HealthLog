@@ -38,6 +38,7 @@ import {
   Waves,
   Bike,
   Zap,
+  Smartphone,
   type LucideIcon,
 } from "lucide-react";
 
@@ -137,6 +138,9 @@ export const MEASUREMENT_TYPE_LABEL_KEYS: Record<string, string> = {
   SLEEP_CONSISTENCY: "measurements.typeSleepConsistency",
   SLEEP_NEED: "measurements.typeSleepNeed",
   SLEEP_DEBT: "measurements.typeSleepDebt",
+  SCREEN_TIME: "measurements.typeScreenTime",
+  SCREEN_TIME_EVENING: "measurements.typeScreenTimeEvening",
+  PHONE_UNLOCKS: "measurements.typePhoneUnlocks",
   ENERGY_EXPENDITURE_KJ: "measurements.typeEnergyExpenditureKj",
   // ── v1.12.8 — WHOOP cycle + sleep coverage completion ──
   AVERAGE_HEART_RATE: "measurements.typeAverageHeartRate",
@@ -304,6 +308,9 @@ export const MEASUREMENT_TYPE_ICONS: Record<string, LucideIcon> = {
   SLEEP_CONSISTENCY: Moon,
   SLEEP_NEED: Moon,
   SLEEP_DEBT: Moon,
+  SCREEN_TIME: Smartphone,
+  SCREEN_TIME_EVENING: Smartphone,
+  PHONE_UNLOCKS: Smartphone,
   ENERGY_EXPENDITURE_KJ: Flame,
   // ── v1.12.8 — WHOOP cycle + sleep coverage completion ──
   // HeartPulse + Heart carry the daily-aggregate cardiac pair (same family

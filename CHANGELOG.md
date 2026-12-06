@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Screen time from an Android phone. HealthLog Sync, with usage access granted on the phone, sends one figure set per local day: the screen time, its share after 21:00 and the number of unlocks, plus the minutes per app category (social, video, games and the others Android knows). The running day is sent again on every sync and overwritten in place, so today reads "so far" until it is complete. The new page under Insights shows the daily total with the week's evening share, unlocks and categories beneath it; evening and total screen time join the correlations, so "more screen time in the evening, shorter sleep the night after" can surface as an association, and the Coach reads both series. Names of single apps are sent only when the app's own switch for them is on, which it is not by default; they are stored encrypted, shown only to the account's owner and never to someone reading a shared record, and turning the switch off deletes every app name the server holds. The figures come from Android's usage data and can differ slightly from what Digital Wellbeing shows. `GET /api/screen-time` serves the days; the phone sends them as `SCREEN_TIME_DAY` aggregates, which `GET /api/health-connect/state` lists in `wantedAggregates`.
+
 ### Fixed
 
 - A medication that is not marked as needed and has no schedule is no longer described as taken as needed. A medication from Apple Health arrives that way, because HealthKit shares the medication and its doses with other apps but not the schedule. The Coach now reads which of the two it is: one taken as needed, or one whose schedule was never set up in HealthLog, for which it says that adherence cannot be measured until a schedule is added. On the web, the plan card of a medication from Apple Health without a schedule says that Apple Health does not share schedules and opens the editor to add one, since adherence needs it, and the page header of a medication without a schedule says so instead of showing a default "Daily, at 08:00". Thanks to @stahusta for the report (#1865).

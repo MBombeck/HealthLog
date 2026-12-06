@@ -199,6 +199,11 @@ export const measurementTypeEnum = z.enum([
   "RUNNING_STRIDE_LENGTH",
   // The sleep debt a device reports for the night (WHOOP), in minutes.
   "SLEEP_DEBT",
+  // Phone usage from the Android sync: screen time and its evening share in
+  // minutes, unlocks as a count, one row a local day.
+  "SCREEN_TIME",
+  "SCREEN_TIME_EVENING",
+  "PHONE_UNLOCKS",
 ]);
 
 /**

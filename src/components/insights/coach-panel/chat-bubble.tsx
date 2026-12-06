@@ -122,6 +122,8 @@ const CHART_TOKEN_PROVENANCE: Partial<
   "metric:AUDIO_EXPOSURE_HEADPHONE": "audio_headphone",
   "metric:AUDIO_EXPOSURE_EVENT": "audio_event",
   "metric:TIME_IN_DAYLIGHT": "daylight",
+  "metric:SCREEN_TIME": "screen_time",
+  "metric:SCREEN_TIME_EVENING": "screen_time_evening",
 };
 
 /** Max charts rendered under a single Coach turn (keeps the reply scannable). */

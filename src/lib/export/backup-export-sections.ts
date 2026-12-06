@@ -53,6 +53,7 @@ import { buildMeasurementsBackupPart } from "@/lib/export/measurements-backup";
 import { buildMedicationsBackupPart } from "@/lib/export/medications-backup";
 import { buildMoodBackupPart } from "@/lib/export/mood-backup";
 import { buildNutrientsBackupPart } from "@/lib/export/nutrients-backup";
+import { buildScreenTimeBackupPart } from "@/lib/export/screen-time-backup";
 import {
   buildOnboardingBackupSection,
   countOnboardingBackupSection,
@@ -425,6 +426,8 @@ export const BACKUP_EXPORT_SECTIONS: readonly BackupExportSection[] = [
     },
   },
   { name: "nutrients", build: buildNutrientsBackupPart },
+  // What a screen-time day's minutes went to.
+  { name: "screenTime", build: buildScreenTimeBackupPart },
 ];
 
 /**
@@ -458,4 +461,5 @@ export const BACKUP_EXPORT_COUNT_ORDER: readonly string[] = [
   "relationLinks",
   "seizures",
   "imaging",
+  "screenTime",
 ];

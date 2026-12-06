@@ -93,6 +93,9 @@ function catalogueLabel(
   if (catalogue === "mealCiphertext") {
     return t("admin.section.backups.restoreSkippedMealCiphertext");
   }
+  if (catalogue === "screenTimeCiphertext") {
+    return t("admin.section.backups.restoreSkippedScreenTimeCiphertext");
+  }
   if (catalogue === "imagingCiphertext") {
     return t("admin.section.backups.restoreSkippedImagingCiphertext");
   }

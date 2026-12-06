@@ -51,6 +51,8 @@
             "audio_event",
             "daylight",
             "skin_temp",
+            "screen_time",
+            "screen_time_evening",
             "workouts"
           ],
           "description": "The metric to fetch."
@@ -254,6 +256,8 @@
             "audio_event",
             "daylight",
             "skin_temp",
+            "screen_time",
+            "screen_time_evening",
             "workouts"
           ],
           "description": "The metric to tabulate."
@@ -414,6 +418,8 @@
             "audio_event",
             "daylight",
             "skin_temp",
+            "screen_time",
+            "screen_time_evening",
             "workouts"
           ],
           "description": "The metric, or the first of two."
@@ -460,6 +466,8 @@
             "audio_event",
             "daylight",
             "skin_temp",
+            "screen_time",
+            "screen_time_evening",
             "workouts"
           ],
           "description": "mode=metrics only: the second metric."

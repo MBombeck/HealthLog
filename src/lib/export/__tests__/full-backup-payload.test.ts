@@ -395,6 +395,7 @@ function makePrisma() {
       ]),
     },
     mealEntry: { findMany: vi.fn().mockResolvedValue([]) },
+    screenTimeDay: { findMany: vi.fn().mockResolvedValue([]) },
     nutrientIntakeDay: {
       findMany: vi.fn().mockResolvedValue([
         {

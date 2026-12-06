@@ -1228,7 +1228,10 @@
     "shortTypeSciScore": "SCI 점수",
     "shortTypeHrvRmssd": "심박변이도 (RMSSD)",
     "shortTypeBodyMassIndex": "BMI",
-    "shortTypeHeartRateVariability": "심박변이도 (SDNN)"
+    "shortTypeHeartRateVariability": "심박변이도 (SDNN)",
+    "typeScreenTime": "스크린 타임",
+    "typeScreenTimeEvening": "21시 이후 스크린 타임",
+    "typePhoneUnlocks": "휴대폰 잠금 해제"
   },
   "metricCatalog": {
     "title": "HealthLog가 기록할 수 있는 것",
@@ -3415,7 +3418,9 @@
         "audio_event": "큰 소리 노출",
         "daylight": "햇빛 노출 시간",
         "skin_temp": "피부 온도",
-        "workouts": "운동"
+        "workouts": "운동",
+        "screen_time": "스크린 타임",
+        "screen_time_evening": "21시 이후 스크린 타임"
       },
       "settingsAriaLabel": "코치 설정",
       "settingsTitle": "코치 설정",
@@ -5374,6 +5379,36 @@
         "lastNightAgainst": "지난밤과 {days, plural, other {# 박}} 비교",
         "days": "{count, plural, other {# 일}}",
         "nights": "{count, plural, other {# 박}}"
+      }
+    },
+    "navScreenTime": "스크린 타임",
+    "screenTime": {
+      "title": "스크린 타임",
+      "description": "하루 동안 휴대폰을 사용한 시간(분)입니다.",
+      "chartTitle": "일별 스크린 타임",
+      "emptyState": {
+        "title": "아직 스크린 타임이 없습니다",
+        "description": "Android 동기화 앱에 사용 정보 접근 권한이 있으면 스크린 타임이 여기에 표시됩니다."
+      },
+      "breakdown": {
+        "title": "최근 7일",
+        "source": "Android 사용 데이터 기준입니다. 디지털 웰빙과 약간 다르게 집계될 수 있습니다.",
+        "evening": "21시 이후, 하루 평균",
+        "unlocks": "하루 잠금 해제 횟수",
+        "categories": "카테고리별",
+        "apps": "앱별"
+      },
+      "category": {
+        "social": "소셜",
+        "video": "동영상",
+        "game": "게임",
+        "audio": "오디오",
+        "news": "뉴스",
+        "productivity": "생산성",
+        "maps": "지도",
+        "image": "사진",
+        "accessibility": "접근성",
+        "other": "기타"
       }
     }
   },
@@ -8751,7 +8786,8 @@
         "restoreSkippedSeizureTypeReference": "파일에 없는 발작 유형에 연결된 발작 (유형 없이 보존)",
         "restoreSkippedSeizureIntakeReference": "파일에 없는 복용 기록에 연결된 발작 응급약 투여 (연결 없이 보존)",
         "restoreSkippedMealCiphertext": "이 서버에 없는 키로 봉인된 식사 이름 (이름 없이 식사 유지)",
-        "restoreSkippedImagingCiphertext": "이 서버에 없는 키로 봉인된 영상 검사 텍스트 (텍스트 없이 검사 유지)"
+        "restoreSkippedImagingCiphertext": "이 서버에 없는 키로 봉인된 영상 검사 텍스트 (텍스트 없이 검사 유지)",
+        "restoreSkippedScreenTimeCiphertext": "이 서버에 없는 키로 봉인된 스크린 타임 앱 목록(해당 날짜는 목록 없이 유지됨)"
       },
       "danger-zone": {
         "title": "위험 구역"

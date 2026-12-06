@@ -139,6 +139,10 @@ export const WIPE_MODELS = [
   // ── Meal entries ────────────────────────────────────────────────────────
   "MealEntry",
 
+  // ── Screen time ─────────────────────────────────────────────────────────
+  // The day breakdown beside the SCREEN_TIME measurements, app names sealed.
+  "ScreenTimeDay",
+
   // ── Imaging exams ───────────────────────────────────────────────────────
   // The document link cascades from the exam and from the stored document,
   // so it goes first for a truthful count.

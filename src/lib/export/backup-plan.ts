@@ -153,6 +153,10 @@ export const BACKED_UP_MODELS = [
   "WorkoutSamples",
   "NutrientIntakeDay",
   "MealEntry",
+  // What a screen-time day's minutes went to. The day figures are
+  // measurements; nothing rebuilds the category split once the phone has
+  // dropped its usage events (about a week).
+  "ScreenTimeDay",
   "PersonalRecord",
   "UserAchievement",
 
@@ -252,6 +256,7 @@ export const BACKUP_WRITER_FILES: readonly string[] = [
   "src/lib/export/family-history-backup.ts",
   "src/lib/export/workouts-backup.ts",
   "src/lib/export/nutrients-backup.ts",
+  "src/lib/export/screen-time-backup.ts",
   "src/lib/export/documents-backup.ts",
   "src/lib/export/medications-backup.ts",
   "src/lib/export/mood-backup.ts",
@@ -411,6 +416,7 @@ export const TWO_ENDED_MODELS = [
   "Workout",
   "NutrientIntakeDay",
   "MealEntry",
+  "ScreenTimeDay",
   "InboundDocument",
   // Visits travel both ways from the release that introduces them. A
   // COVERAGE_PENDING neighbour already says what the alternative costs — the

@@ -77,6 +77,7 @@ const DECISIONS: Record<string, Decision> = {
     reason: CAME_WITH_TABLE,
   },
   meal_entries_user_id_source_external_id_key: { reason: CAME_WITH_TABLE },
+  screen_time_days_user_id_day_key: { reason: CAME_WITH_TABLE },
 };
 
 const UNIQUE_INDEX =

@@ -1195,6 +1195,7 @@ model User {
   // by default; the ingest route refuses while the module is off.
   nutrientIntakeDays                        NutrientIntakeDay[]
   mealEntries                               MealEntry[]
+  screenTimeDays                            ScreenTimeDay[]
   // v1.25 (W-DOCS-IN) — inbound clinical documents (doctor reports /
   // discharge letters) the user uploads. The raw document is encrypted at
   // rest; extracted facts land in a review-then-confirm staging area
@@ -2010,6 +2011,11 @@ enum MeasurementType {
   // balance HealthLog computes itself. Read by the sleep-debt card when the
   // device leads the user's `sleepDebt` source ladder.
   SLEEP_DEBT // minutes — WHOOP `sleep.score.sleep_needed.need_from_sleep_debt_milli` (ms→min). The share of the night's sleep need that comes from sleep debt; main sleeps only.
+  // Phone usage from the Android sync (usage access on the phone), one row a
+  // local day, `stats:` overwrite while the day runs. Never sleep figures.
+  SCREEN_TIME // minutes — foreground time of every app, launcher and system UI left out
+  SCREEN_TIME_EVENING // minutes — the same from 21:00 local to midnight
+  PHONE_UNLOCKS // count — keyguard dismissals in the local day
 
   @@map("measurement_type")
 }
@@ -12393,4 +12399,36 @@ model ImagingExamDocumentLink {
   @@index([documentId])
   @@index([userId])
   @@map("imaging_exam_document_links")
+}
+
+/// One local day of phone usage from the Android sync, beside the day's
+/// SCREEN_TIME, SCREEN_TIME_EVENING and PHONE_UNLOCKS measurements: what the
+/// day's minutes went to. Written by `@/lib/screen-time/write`, read by the
+/// screen-time breakdown (`GET /api/screen-time`). The Coach reads the day
+/// figures only, never this row.
+model ScreenTimeDay {
+  id            String   @id @default(cuid())
+  userId        String   @map("user_id")
+  /// The phone's local calendar day.
+  day           DateTime @db.Date
+  /// True while the day is still running on the phone; the next send
+  /// overwrites it. The breakdown leaves a partial day out of its averages.
+  partial       Boolean  @default(false)
+  /// When the phone computed the day. An older computation never overwrites
+  /// a newer one.
+  computedAt    DateTime @map("computed_at")
+  /// `{ "<category>": minutes }` over the closed set in
+  /// `@/lib/screen-time/categories`. Zero categories are left out.
+  categories    Json
+  /// The per-app minutes (`[{ package, label, category, minutes }]`) as
+  /// sealed JSON. Stored only while the phone's app switch is on; a send with
+  /// the switch off clears it on every day.
+  appsEncrypted Bytes?   @map("apps_encrypted")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day])
+  @@map("screen_time_days")
 }

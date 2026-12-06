@@ -157,6 +157,10 @@ const EXPECTED_TYPES = [
   "RUNNING_VERTICAL_OSCILLATION",
   "RUNNING_STRIDE_LENGTH",
   "SLEEP_DEBT",
+  // Phone usage from the Android sync.
+  "SCREEN_TIME",
+  "SCREEN_TIME_EVENING",
+  "PHONE_UNLOCKS",
 ] as const;
 
 describe("measurementTypeEnum coverage", () => {

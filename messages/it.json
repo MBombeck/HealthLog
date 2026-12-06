@@ -1228,7 +1228,10 @@
     "shortTypeSciScore": "Punteggio SCI",
     "shortTypeHrvRmssd": "HRV (RMSSD)",
     "shortTypeBodyMassIndex": "IMC",
-    "shortTypeHeartRateVariability": "HRV (SDNN)"
+    "shortTypeHeartRateVariability": "HRV (SDNN)",
+    "typeScreenTime": "Tempo schermo",
+    "typeScreenTimeEvening": "Tempo schermo dopo le 21:00",
+    "typePhoneUnlocks": "Sblocchi del telefono"
   },
   "metricCatalog": {
     "title": "Cosa può monitorare HealthLog",
@@ -3415,7 +3418,9 @@
         "audio_event": "Eventi sonori forti",
         "daylight": "Tempo alla luce del giorno",
         "skin_temp": "Temperatura cutanea",
-        "workouts": "Allenamenti"
+        "workouts": "Allenamenti",
+        "screen_time": "Tempo schermo",
+        "screen_time_evening": "Tempo schermo dopo le 21:00"
       },
       "settingsAriaLabel": "Impostazioni del coach",
       "settingsTitle": "Impostazioni del coach",
@@ -5374,6 +5379,36 @@
         "lastNightAgainst": "Ultima notte rispetto a {days, plural, one {# notte} other {# notti}}",
         "days": "{count, plural, one {# giorno} other {# giorni}}",
         "nights": "{count, plural, one {# notte} other {# notti}}"
+      }
+    },
+    "navScreenTime": "Tempo schermo",
+    "screenTime": {
+      "title": "Tempo schermo",
+      "description": "Minuti al telefono ogni giorno.",
+      "chartTitle": "Tempo schermo al giorno",
+      "emptyState": {
+        "title": "Ancora nessun tempo schermo",
+        "description": "Il tempo schermo compare qui quando l'app di sincronizzazione Android ha accesso ai dati di utilizzo."
+      },
+      "breakdown": {
+        "title": "Ultimi 7 giorni",
+        "source": "Dai dati di utilizzo di Android. Benessere digitale può contare in modo leggermente diverso.",
+        "evening": "Dopo le 21:00, al giorno",
+        "unlocks": "Sblocchi al giorno",
+        "categories": "Per categoria",
+        "apps": "Per app"
+      },
+      "category": {
+        "social": "Social",
+        "video": "Video",
+        "game": "Giochi",
+        "audio": "Audio",
+        "news": "Notizie",
+        "productivity": "Produttività",
+        "maps": "Mappe",
+        "image": "Foto",
+        "accessibility": "Accessibilità",
+        "other": "Altro"
       }
     }
   },
@@ -8776,7 +8811,8 @@
         "restoreSkippedSeizureTypeReference": "Crisi collegata a un tipo di crisi non presente nel file (mantenuta senza il tipo)",
         "restoreSkippedSeizureIntakeReference": "Dose di soccorso di una crisi collegata a un'assunzione non presente nel file (mantenuta senza il collegamento)",
         "restoreSkippedMealCiphertext": "Nome del pasto sigillato con una chiave che questo server non ha (pasto conservato senza)",
-        "restoreSkippedImagingCiphertext": "Testo di un esame sigillato con una chiave che questo server non ha (esame mantenuto senza)"
+        "restoreSkippedImagingCiphertext": "Testo di un esame sigillato con una chiave che questo server non ha (esame mantenuto senza)",
+        "restoreSkippedScreenTimeCiphertext": "Elenco app del tempo schermo sigillato con una chiave che questo server non possiede (giorno mantenuto senza)"
       },
       "danger-zone": {
         "title": "Zona pericolosa"

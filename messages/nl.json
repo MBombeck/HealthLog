@@ -1228,7 +1228,10 @@
     "shortTypeSciScore": "SCI-score",
     "shortTypeHrvRmssd": "HRV (RMSSD)",
     "shortTypeBodyMassIndex": "BMI",
-    "shortTypeHeartRateVariability": "HRV (SDNN)"
+    "shortTypeHeartRateVariability": "HRV (SDNN)",
+    "typeScreenTime": "Schermtijd",
+    "typeScreenTimeEvening": "Schermtijd na 21:00",
+    "typePhoneUnlocks": "Telefoon ontgrendeld"
   },
   "metricCatalog": {
     "title": "Wat HealthLog kan bijhouden",
@@ -3415,7 +3418,9 @@
         "audio_event": "Momenten met hard geluid",
         "daylight": "Tijd in daglicht",
         "skin_temp": "Huidtemperatuur",
-        "workouts": "Trainingen"
+        "workouts": "Trainingen",
+        "screen_time": "Schermtijd",
+        "screen_time_evening": "Schermtijd na 21:00"
       },
       "settingsAriaLabel": "Coach-instellingen",
       "settingsTitle": "Coach-instellingen",
@@ -5374,6 +5379,36 @@
         "lastNightAgainst": "Afgelopen nacht tegen {days, plural, one {# nacht} other {# nachten}}",
         "days": "{count, plural, one {# dag} other {# dagen}}",
         "nights": "{count, plural, one {# nacht} other {# nachten}}"
+      }
+    },
+    "navScreenTime": "Schermtijd",
+    "screenTime": {
+      "title": "Schermtijd",
+      "description": "Minuten op de telefoon per dag.",
+      "chartTitle": "Schermtijd per dag",
+      "emptyState": {
+        "title": "Nog geen schermtijd",
+        "description": "Schermtijd verschijnt hier zodra de Android-sync-app toegang heeft tot gebruiksgegevens."
+      },
+      "breakdown": {
+        "title": "Laatste 7 dagen",
+        "source": "Volgens de gebruiksgegevens van Android. Digitaal welzijn kan iets anders tellen.",
+        "evening": "Na 21:00, per dag",
+        "unlocks": "Ontgrendelingen per dag",
+        "categories": "Per categorie",
+        "apps": "Per app"
+      },
+      "category": {
+        "social": "Sociaal",
+        "video": "Video",
+        "game": "Games",
+        "audio": "Audio",
+        "news": "Nieuws",
+        "productivity": "Productiviteit",
+        "maps": "Kaarten",
+        "image": "Foto's",
+        "accessibility": "Toegankelijkheid",
+        "other": "Overig"
       }
     }
   },
@@ -8776,7 +8811,8 @@
         "restoreSkippedSeizureTypeReference": "Aanval gekoppeld aan een aanvalstype dat niet in het bestand staat (bewaard zonder het type)",
         "restoreSkippedSeizureIntakeReference": "Nooddosis van een aanval gekoppeld aan een inname die niet in het bestand staat (bewaard zonder de koppeling)",
         "restoreSkippedMealCiphertext": "Naam van een maaltijd, verzegeld met een sleutel die deze server niet heeft (maaltijd zonder naam behouden)",
-        "restoreSkippedImagingCiphertext": "Tekst van een beeldvormingsonderzoek, verzegeld met een sleutel die deze server niet heeft (onderzoek zonder tekst behouden)"
+        "restoreSkippedImagingCiphertext": "Tekst van een beeldvormingsonderzoek, verzegeld met een sleutel die deze server niet heeft (onderzoek zonder tekst behouden)",
+        "restoreSkippedScreenTimeCiphertext": "App-lijst van de schermtijd verzegeld met een sleutel die deze server niet heeft (dag zonder lijst behouden)"
       },
       "danger-zone": {
         "title": "Gevarenzone"

@@ -71,6 +71,8 @@ export const COACH_SOURCE_MEASUREMENT_TYPES: Readonly<
   audio_event: ["AUDIO_EXPOSURE_EVENT"],
   daylight: ["TIME_IN_DAYLIGHT"],
   skin_temp: ["SKIN_TEMPERATURE"],
+  screen_time: ["SCREEN_TIME"],
+  screen_time_evening: ["SCREEN_TIME_EVENING"],
   // ── workouts — read from the Workout model, not Measurement ──
   workouts: [],
 };
