@@ -2,6 +2,8 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import healthlogPlugin from "./eslint-plugins/healthlog/index.js";
+import nodeSecurity from "eslint-plugin-node-security";
+import secureCoding from "eslint-plugin-secure-coding";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -420,6 +422,51 @@ const eslintConfig = defineConfig([
           ],
         },
       ],
+    },
+  },
+  // Security rules from eslint-plugin-node-security and
+  // eslint-plugin-secure-coding. A listed set, not a preset: each rule below
+  // reports nothing on the tree today, so a new finding is a new change. Rules
+  // that did report here (regexes on bounded input, the SHA-1 range query the
+  // HIBP API requires, the pinned-certificate probe, decompression of data this
+  // app encrypted itself) are left out until someone wants them on.
+  {
+    files: ["src/**/*.{ts,tsx}", "scripts/**/*.{js,mjs,ts}"],
+    plugins: {
+      "node-security": nodeSecurity,
+      "secure-coding": secureCoding,
+    },
+    rules: {
+      // Shell and process: no string-built commands, no eval, no dynamic require.
+      "node-security/detect-child-process": "error",
+      "node-security/no-shell-injection": "error",
+      "node-security/no-env-injection": "error",
+      "node-security/no-unsafe-dynamic-require": "error",
+      // Files: zip-slip on extracted archive entries, check-then-use races.
+      "node-security/no-zip-slip": "error",
+      "node-security/no-toctou-vulnerability": "error",
+      "node-security/no-data-in-temp-storage": "error",
+      // Crypto: weak ciphers, ECB, a fixed IV, a caller-chosen algorithm, a
+      // GCM decrypt without an auth-tag check.
+      "node-security/no-weak-cipher-algorithm": "error",
+      "node-security/no-weak-dh-parameters": "error",
+      "node-security/no-static-iv": "error",
+      "node-security/no-ecb-mode": "error",
+      "node-security/no-dynamic-algorithm-selection": "error",
+      "node-security/require-aead-tag-verification": "error",
+      "node-security/no-cryptojs": "error",
+      "node-security/no-deprecated-buffer": "error",
+      "node-security/no-insecure-http-parser": "error",
+      // A stream that is piped without an error handler throws uncaught.
+      "node-security/require-stream-error-handler": "error",
+      // Injection and authorisation.
+      "secure-coding/no-sql-injection": "error",
+      "secure-coding/no-log-injection": "error",
+      "secure-coding/no-template-injection": "error",
+      "secure-coding/no-xpath-injection": "error",
+      "secure-coding/no-ldap-injection": "error",
+      "secure-coding/no-fail-open-auth": "error",
+      "secure-coding/no-unsafe-deserialization": "error",
     },
   },
 ]);

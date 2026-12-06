@@ -292,6 +292,12 @@ importers:
       eslint-config-next:
         specifier: 16.4.6
         version: 16.4.6(@typescript-eslint/parser@8.71.0(eslint@9.39.3(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@9.39.3(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+      eslint-plugin-node-security:
+        specifier: 6.4.0
+        version: 6.4.0(eslint@9.39.3(jiti@2.7.0)(supports-color@7.2.0))(oxc-resolver@11.24.2)(typescript@6.0.3)
+      eslint-plugin-secure-coding:
+        specifier: 6.5.10
+        version: 6.5.10(eslint@9.39.3(jiti@2.7.0)(supports-color@7.2.0))(oxc-resolver@11.24.2)(typescript@6.0.3)
       fast-check:
         specifier: 4.11.0
         version: 4.11.0
@@ -1226,6 +1232,21 @@ packages:
       '@types/node': '>=18'
     peerDependenciesMeta:
       '@types/node':
+        optional: true
+
+  '@interlace/eslint-devkit@2.5.3':
+    resolution: {integrity: sha512-4Pnf7PxZSve3Gc1tD8E9KKzTrZ07TgjZM/jmjMJwDJTYVZ5FUW1pYxYqMOQeDbH0Ruuga/aZFMvz3kI7P/LICg==}
+    engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+    peerDependencies:
+      eslint: ^8.40.0 || ^9.0.0 || ^10.0.0
+      oxc-resolver: ^11.24.2
+      typescript: '>=4.8.4'
+    peerDependenciesMeta:
+      eslint:
+        optional: true
+      oxc-resolver:
+        optional: true
+      typescript:
         optional: true
 
   '@isaacs/nonrecursive-glob-match@1.1.0':
@@ -4415,6 +4436,15 @@ packages:
     peerDependencies:
       eslint: ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9
 
+  eslint-plugin-node-security@6.4.0:
+    resolution: {integrity: sha512-qrNr9CkQbTGg8FpwxoEkQyuW8tC8aROLxp4+b4wZeD7/mjoRooYeAIJ3dfMyyVVhx1UpevjJRh8D5A3YEW8yQw==}
+    engines: {node: '>=22.13.0'}
+    peerDependencies:
+      eslint: ^8.40.0 || ^9.0.0 || ^10.0.0
+    peerDependenciesMeta:
+      eslint:
+        optional: true
+
   eslint-plugin-react-hooks@7.1.1:
     resolution: {integrity: sha512-f2I7Gw6JbvCexzIInuSbZpfdQ44D7iqdWX01FKLvrPgqxoE7oMj8clOfto8U6vYiz4yd5oKu39rRSVOe1zRu0g==}
     engines: {node: '>=18'}
@@ -4426,6 +4456,18 @@ packages:
     engines: {node: '>=4'}
     peerDependencies:
       eslint: ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7
+
+  eslint-plugin-secure-coding@6.5.10:
+    resolution: {integrity: sha512-a0q3K4LrLX1Swv6QMcOA+IsNsrXYoVLXhfi/RjuyZbwZJk3mTRLLoULlsEcOHgjpOYpUQjLQV/GZ+j8sgjO/pw==}
+    engines: {node: '>=22.13.0'}
+    peerDependencies:
+      eslint: ^8.40.0 || ^9.0.0 || ^10.0.0
+      recheck: ^4.6.2
+    peerDependenciesMeta:
+      eslint:
+        optional: true
+      recheck:
+        optional: true
 
   eslint-scope@8.4.0:
     resolution: {integrity: sha512-sNXOfKCn74rt8RICKMvJS7XKV/Xk9kA7DyJr8mJik3S7Cwgy3qlkkmyS2uQB3jiJg6VNdZd/pDBJu0nvG2NlTg==}
@@ -8332,6 +8374,12 @@ snapshots:
     optionalDependencies:
       '@types/node': 26.6.11
 
+  '@interlace/eslint-devkit@2.5.3(eslint@9.39.3(jiti@2.7.0)(supports-color@7.2.0))(oxc-resolver@11.24.2)(typescript@6.0.3)':
+    optionalDependencies:
+      eslint: 9.39.3(jiti@2.7.0)(supports-color@7.2.0)
+      oxc-resolver: 11.24.2
+      typescript: 6.0.3
+
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
   '@jridgewell/gen-mapping@0.3.13':
@@ -11656,6 +11704,15 @@ snapshots:
       safe-regex-test: 1.1.0
       string.prototype.includes: 2.0.1
 
+  eslint-plugin-node-security@6.4.0(eslint@9.39.3(jiti@2.7.0)(supports-color@7.2.0))(oxc-resolver@11.24.2)(typescript@6.0.3):
+    dependencies:
+      '@interlace/eslint-devkit': 2.5.3(eslint@9.39.3(jiti@2.7.0)(supports-color@7.2.0))(oxc-resolver@11.24.2)(typescript@6.0.3)
+    optionalDependencies:
+      eslint: 9.39.3(jiti@2.7.0)(supports-color@7.2.0)
+    transitivePeerDependencies:
+      - oxc-resolver
+      - typescript
+
   eslint-plugin-react-hooks@7.1.1(eslint@9.39.3(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0):
     dependencies:
       '@babel/core': 7.29.13(supports-color@7.2.0)
@@ -11688,6 +11745,15 @@ snapshots:
       semver: 6.3.1
       string.prototype.matchall: 4.1.0
       string.prototype.repeat: 1.0.0
+
+  eslint-plugin-secure-coding@6.5.10(eslint@9.39.3(jiti@2.7.0)(supports-color@7.2.0))(oxc-resolver@11.24.2)(typescript@6.0.3):
+    dependencies:
+      '@interlace/eslint-devkit': 2.5.3(eslint@9.39.3(jiti@2.7.0)(supports-color@7.2.0))(oxc-resolver@11.24.2)(typescript@6.0.3)
+    optionalDependencies:
+      eslint: 9.39.3(jiti@2.7.0)(supports-color@7.2.0)
+    transitivePeerDependencies:
+      - oxc-resolver
+      - typescript
 
   eslint-scope@8.4.0:
     dependencies:
