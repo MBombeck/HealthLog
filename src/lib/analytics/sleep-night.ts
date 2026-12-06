@@ -147,6 +147,7 @@ import {
 } from "@/lib/validations/source-priority";
 import { hasStageTimeline } from "@/lib/sleep/stage-timeline";
 import { clusterSleepSessions } from "@/lib/sleep/session-cluster";
+import { sessionOrigin } from "@/lib/sleep/session-origin";
 
 /**
  * The GRANULAR asleep stages (iOS 16+ `asleepCore` / `asleepDeep` /
@@ -314,6 +315,8 @@ export interface SleepStageRow {
    * not select it cuts every session by proximity.
    */
   externalId?: string | null;
+  /** The row's app and device (`@/lib/measurements/reading-origin`). */
+  externalSourceVersion?: string | null;
 }
 
 /** One reconstructed night: the asleep total + the per-stage breakdown. */
@@ -843,6 +846,8 @@ export interface SleepSession {
    * score and every list read the same answer.
    */
   daytimeNap: boolean;
+  /** The winning writer's app and device (`sessionOrigin`), or null. */
+  origin: string | null;
 }
 
 /** A session's recorded order from a writer other than the one that won it. */
@@ -1184,6 +1189,7 @@ export function reconstructSleepSessions(
       daytimeNap:
         markedNap ||
         isDaytimeNap(asleep, asleepMidpointMinutes(latest, asleep, zone)),
+      origin: sessionOrigin(pool),
     });
   }
   return sessions.sort((a, b) => a.start.getTime() - b.start.getTime());

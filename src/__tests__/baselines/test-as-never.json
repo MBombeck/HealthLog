@@ -459,7 +459,6 @@
     "lib/life-events/__tests__/service.test.ts": 1,
     "lib/mcp/__tests__/admin-boundary.test.ts": 1,
     "lib/mcp/__tests__/auth.test.ts": 1,
-    "lib/mcp/__tests__/nutrients-read.test.ts": 6,
     "lib/mcp/__tests__/prompts.test.ts": 16,
     "lib/mcp/__tests__/resource-templates.test.ts": 17,
     "lib/mcp/__tests__/resources.test.ts": 8,
