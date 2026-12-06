@@ -11,7 +11,13 @@
  */
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ExternalLink, Loader2, Trash2 } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Loader2,
+  Trash2,
+} from "lucide-react";
 
 import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/components/measurements/measurement-list-meta";
 import { dayBoundaryIso } from "@/components/measurements/list/list-model";
@@ -22,7 +28,6 @@ import { InlineAction } from "@/components/ui/inline-action";
 import { Label } from "@/components/ui/label";
 import { ListGroup, ListItem } from "@/components/ui/list-row";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
-import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SwitchRow } from "@/components/ui/switch-row";
@@ -90,10 +95,18 @@ function useTypeLabel() {
       : type;
 }
 
-/** The link row in the integration's sheet, and the sheet it opens. */
-export function SyncExclusionsRow({ source }: { source: string }) {
+/**
+ * The row in the integration's sheet: what is kept out, at a glance. It opens
+ * {@link SyncExclusionsPanel} in the same sheet, never a sheet of its own.
+ */
+export function SyncExclusionsRow({
+  source,
+  onOpen,
+}: {
+  source: string;
+  onOpen: () => void;
+}) {
   const { t } = useTranslations();
-  const [open, setOpen] = useState(false);
   const list = useExclusions(source, true);
   const off = (list.data?.rules ?? []).filter((r) => !r.from).length;
   const ranges = (list.data?.rules ?? []).filter((r) => r.from).length;
@@ -109,26 +122,71 @@ export function SyncExclusionsRow({ source }: { source: string }) {
     .join(", ");
   if (list.isSuccess && list.data.types.length === 0) return null;
   return (
-    <>
-      <ListGroup data-slot="sync-exclusions-row">
-        <ListItem
-          title={t("settings.syncExclusions.title")}
-          meta={meta || t("settings.syncExclusions.allSynced")}
-          onSelect={() => setOpen(true)}
-        />
-      </ListGroup>
-      <ResponsiveSheet
-        open={open}
-        onOpenChange={setOpen}
-        title={t("settings.syncExclusions.title")}
-      >
-        {open ? <SyncExclusionsBody source={source} /> : null}
-      </ResponsiveSheet>
-    </>
+    <button
+      type="button"
+      onClick={onOpen}
+      data-slot="sync-exclusions-row"
+      className="hover:bg-muted/40 focus-visible:ring-ring/50 -mt-4 flex min-h-14 w-full items-center gap-3 border-b py-2 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium">
+          {t("settings.syncExclusions.title")}
+        </span>
+        <span className="text-muted-foreground block truncate text-xs">
+          {meta || t("settings.syncExclusions.allSynced")}
+        </span>
+      </span>
+      <ChevronRight
+        className="text-muted-foreground size-4 shrink-0"
+        aria-hidden="true"
+      />
+    </button>
   );
 }
 
-function SyncExclusionsBody({ source }: { source: string }) {
+/**
+ * The metrics and their rules as a page of the integration's sheet: a back
+ * arrow returns to the integration, a metric drills in one level further.
+ */
+export function SyncExclusionsPanel({
+  source,
+  onBack,
+}: {
+  source: string;
+  onBack: () => void;
+}) {
+  return <SyncExclusionsBody source={source} onBack={onBack} />;
+}
+
+function BackButton({
+  label,
+  onClick,
+}: {
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      className="-ms-2 self-start"
+      onClick={onClick}
+      data-slot="sync-exclusions-back"
+    >
+      <ChevronLeft className="size-4" aria-hidden="true" />
+      {label}
+    </Button>
+  );
+}
+
+function SyncExclusionsBody({
+  source,
+  onBack,
+}: {
+  source: string;
+  onBack: () => void;
+}) {
   const { t } = useTranslations();
   const typeLabel = useTypeLabel();
   const list = useExclusions(source, true);
@@ -159,7 +217,8 @@ function SyncExclusionsBody({ source }: { source: string }) {
     );
   }
   return (
-    <div className="space-y-4" data-slot="sync-exclusions">
+    <div className="flex flex-col gap-4" data-slot="sync-exclusions">
+      <BackButton label={t("settings.syncExclusions.title")} onClick={onBack} />
       <ListGroup>
         {data.types.map((each) => {
           const own = data.rules.filter((r) => r.type === each);
@@ -269,16 +328,7 @@ function SyncExclusionType({
 
   return (
     <div className="space-y-4" data-slot="sync-exclusion-type" data-type={type}>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="-ms-2"
-        onClick={onBack}
-      >
-        <ChevronLeft className="size-4" aria-hidden="true" />
-        {typeLabel(type)}
-      </Button>
+      <BackButton label={typeLabel(type)} onClick={onBack} />
       <div className="divide-border/70 divide-y border-y">
         <SwitchRow
           id={`sync-exclusion-${type}`}
