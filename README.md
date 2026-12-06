@@ -23,10 +23,11 @@
   <a href="https://demo.healthlog.dev">Live Demo</a> |
   <a href="https://docs.healthlog.dev">Documentation</a> |
   <a href="https://apps.apple.com/app/id6769501341">iOS App Store</a> |
-  <a href="https://testflight.apple.com/join/bucuTBpa">iOS TestFlight</a>
+  <a href="https://testflight.apple.com/join/bucuTBpa">iOS TestFlight</a> |
+  <a href="https://github.com/MBombeck/healthlog-android-sync/releases/latest">Android Sync App</a>
 </p>
 
-HealthLog is a health record you run yourself. It collects weight, blood pressure, pulse, glucose, sleep, mood, cycle, labs and medications from the devices and apps you already use, puts them on one timeline, and keeps them in a Postgres database on a NAS, homelab or small VPS of yours. It is a web app you can install on any phone or desktop, with a native iPhone and iPad app beside it.
+HealthLog is a health record you run yourself. It collects weight, blood pressure, pulse, glucose, sleep, mood, cycle, labs and medications from the devices and apps you already use, puts them on one timeline, and keeps them in a Postgres database on a NAS, homelab or small VPS of yours. It is a web app you can install on any phone or desktop, with a native iPhone and iPad app and an Android sync app beside it.
 
 It is for people who track their health over years, often with a condition and several devices, and who would rather not hand that history to a vendor cloud. One `docker compose up` starts it, there is no subscription, and you can export everything.
 
@@ -70,7 +71,7 @@ HealthLog is not a medical device. It records, charts and exports what you give 
 
 ## How it works
 
-Two containers: the Next.js app, which also runs the background jobs, and Postgres 18. Notes, documents, questionnaire answers, AI texts and every stored credential are encrypted with AES-256-GCM before they reach the database. AI is off until someone configures a provider, and a local endpoint keeps those requests on your network. The iOS app talks to the same API as the browser, and your server stays the only database. The [diagrams](docs/diagrams/README.md) show the data flow, the self-hosting topology and the security model.
+Two containers: the Next.js app, which also runs the background jobs, and Postgres 18. Notes, documents, questionnaire answers, AI texts and every stored credential are encrypted with AES-256-GCM before they reach the database. AI is off until someone configures a provider, and a local endpoint keeps those requests on your network. The iOS app and the Android sync app talk to the same API as the browser, and your server stays the only database. The [diagrams](docs/diagrams/README.md) show the data flow, the self-hosting topology and the security model.
 
 ## Quick start (Docker Compose)
 
@@ -118,13 +119,15 @@ Measurement values, lab values, medication names and mood scores are stored unen
 - Build provenance: the [push relay](https://github.com/MBombeck/healthlog-push) is built at [SLSA Build Level 3](https://slsa.dev/spec/v1.0/levels#build-l3); HealthLog release images reach it from v1.49.1.
 - Checking a release image's signature, provenance and SBOM: [SECURITY.md](SECURITY.md#verifying-a-release). Third-party licences and the policy for new dependencies: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-## iPhone and iPad
+## iPhone, iPad and Android
 
 The [HealthLog Companion App](https://apps.apple.com/app/id6769501341) is on the App Store, built on the same API as the web app: two-way Apple Health sync, medication reminders you can answer from the lock screen, and an on-device coach on iPhones with Apple Intelligence. The source is at [MBombeck/healthlog-iOS](https://github.com/MBombeck/healthlog-iOS).
 
 App 1.7 adds an iPad layout with a sidebar, a timeline with a lane each for medications, symptoms, seizures, labs and measurements, and Spanish. New builds go to [TestFlight](https://testflight.apple.com/join/bucuTBpa) first and to the App Store once they have been tested against the current server release. The app also works with the optional push relay. Apple only delivers pushes to the App Store app when they are signed with the publisher's key, which a self-hosted server does not have. The relay fills that gap: your server seals each notification for one device, the relay passes it to Apple and cannot read it. It is run by the project on donations, free for private and household use, off until an admin turns it on, and open source at [MBombeck/healthlog-push](https://github.com/MBombeck/healthlog-push). The [push relay guide](https://docs.healthlog.dev/guides/push-relay/) and the relay's [privacy notice](https://push.healthlog.dev/privacy) list what it sees.
 
 The App Store price is there to cover Apple's yearly developer fee. TestFlight is free and gets new builds first, and you can build the app from source.
+
+On Android, [HealthLog Sync](https://github.com/MBombeck/healthlog-android-sync) reads what you allow in Health Connect and sends it to your own HealthLog server in the background. It is an early preview, installed as an APK from its [GitHub releases](https://github.com/MBombeck/healthlog-android-sync/releases/latest), and needs Android 9 or later and a server from 1.50.0 on. It syncs weight, blood pressure, heart rate and HRV, oxygen saturation, glucose, sleep with its stages, workouts, steps, hydration, cycle days and meals with their nutrients. To pair, you open Settings, Integrations in HealthLog on the web and scan the QR code it shows; the app gets a token that can only send Health Connect data and read the sync settings. It has no charts of its own, so you look at your data in the web app.
 
 ## Help and contributing
 
