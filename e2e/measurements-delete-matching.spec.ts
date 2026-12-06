@@ -1,6 +1,7 @@
 import type { APIRequestContext } from "@playwright/test";
 
 import { expect, test } from "./setup/test";
+import { STORAGE_STATE_PATH } from "./setup/global-setup";
 
 /**
  * "Delete all matching" on the measurement list (#1815), against the real
@@ -65,6 +66,7 @@ async function stored(
 
 test.describe("delete all matching", () => {
   test.describe.configure({ mode: "serial" });
+  test.use({ storageState: STORAGE_STATE_PATH });
 
   test("deletes exactly what the filters match, after naming it", async ({
     page,
