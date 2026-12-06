@@ -8,15 +8,11 @@
  * the batch and the sink, the `skipped` lists of the record mapper, the sleep
  * stage skips, the meal write's reasons and the folded-window constant.
  */
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { readSource } from "@/__tests__/helpers/source-files";
 import { HC_SKIP_REASONS } from "@/lib/validations/health-connect-sync";
 import { MEAL_SKIP_REASONS } from "@/lib/validations/nutrition-meals";
 import { FOLDED_WINDOW_REASON } from "@/lib/measurements/folded-window";
-
-const root = path.resolve(__dirname, "../../../..");
-const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 
 function all(text: string, pattern: RegExp): string[] {
   return [...text.matchAll(pattern)].map((m) => m[1]!);
@@ -30,10 +26,16 @@ function reasonLiterals(text: string): string[] {
 }
 
 function emittedReasons(): Set<string> {
-  const batch = read("src/lib/health-connect/batch.ts");
-  const sink = read("src/lib/import/health-connect/sink.ts");
-  const records = read("src/lib/import/health-connect/records.ts");
-  const stages = read("src/lib/import/health-connect/sleep-stage-map.ts");
+  const batch = readSource("src/lib/health-connect/batch.ts", "reason:");
+  const sink = readSource("src/lib/import/health-connect/sink.ts", "reason:");
+  const records = readSource(
+    "src/lib/import/health-connect/records.ts",
+    "skipped",
+  );
+  const stages = readSource(
+    "src/lib/import/health-connect/sleep-stage-map.ts",
+    "type SleepStageSkip",
+  );
   const stageType = /type SleepStageSkip\s*=([^;]+);/.exec(stages)?.[1] ?? "";
   return new Set([
     ...reasonLiterals(batch),
