@@ -1585,6 +1585,48 @@
           "slope30": null,
           "avg30LastMonth": null,
           "avg30LastYear": null
+        },
+        "SCREEN_TIME": {
+          "count": 0,
+          "latest": null,
+          "min": null,
+          "max": null,
+          "mean": null,
+          "median": null,
+          "avg7": null,
+          "avg30": null,
+          "slope7": null,
+          "slope30": null,
+          "avg30LastMonth": null,
+          "avg30LastYear": null
+        },
+        "SCREEN_TIME_EVENING": {
+          "count": 0,
+          "latest": null,
+          "min": null,
+          "max": null,
+          "mean": null,
+          "median": null,
+          "avg7": null,
+          "avg30": null,
+          "slope7": null,
+          "slope30": null,
+          "avg30LastMonth": null,
+          "avg30LastYear": null
+        },
+        "PHONE_UNLOCKS": {
+          "count": 0,
+          "latest": null,
+          "min": null,
+          "max": null,
+          "mean": null,
+          "median": null,
+          "avg7": null,
+          "avg30": null,
+          "slope7": null,
+          "slope30": null,
+          "avg30LastMonth": null,
+          "avg30LastYear": null
         }
       },
       "bmi": null,
@@ -1978,7 +2020,10 @@
         "RUNNING_GROUND_CONTACT_TIME": null,
         "RUNNING_VERTICAL_OSCILLATION": null,
         "RUNNING_STRIDE_LENGTH": null,
-        "SLEEP_DEBT": null
+        "SLEEP_DEBT": null,
+        "SCREEN_TIME": null,
+        "SCREEN_TIME_EVENING": null,
+        "PHONE_UNLOCKS": null
       }
     },
     "error": null
