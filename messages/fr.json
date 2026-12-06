@@ -13122,7 +13122,7 @@
       "moduleOffCta": "Activer les nutriments",
       "emptyTitle": "Aucune donnée nutritionnelle ces 30 derniers jours",
       "emptyDescription": "Les données proviennent de la synchronisation de l'appli santé de votre téléphone, d'une appli de suivi alimentaire munie d'un jeton de mesures ou d'une saisie manuelle d'eau.",
-      "emptyAndroidHint": "Les repas et l'eau arrivent avec la prochaine synchronisation de HealthLog Sync sur votre téléphone Android.",
+      "emptyAndroidHint": "Les nouveaux repas et l'eau arrivent avec la prochaine synchronisation. Pour les plus anciens, associez à nouveau votre téléphone dans HealthLog Sync.",
       "emptyTokenAction": "Créer un jeton de mesures",
       "loadError": "Vos données de nutriments n'ont pas pu être chargées",
       "lastAttemptTitle": "Une synchronisation est arrivée, mais rien n'a pu être enregistré",
