@@ -2096,3 +2096,372 @@ describe("batch: body water, bone mass, mindfulness and floors", () => {
     ).toBe(0);
   });
 });
+
+describe("batch: skin temperature, height, resting energy and wheelchair pushes", () => {
+  const uuid = (n: number) =>
+    `${n.toString(16).padStart(8, "0")}-abab-4cdc-8efe-${n.toString(16).padStart(12, "0")}`;
+  const t0 = Date.now() - 2 * DAY;
+
+  it("lists them in state", async () => {
+    const p = await pairDevice();
+    const state = await callRoute<{
+      wantedTypes: string[];
+      wantedAggregates: string[];
+      types: Record<string, { newestAt: string | null }>;
+    }>(readState, {
+      method: "GET",
+      route: "/api/health-connect/state",
+      auth: p.auth,
+    });
+    expect(state.data.wantedTypes).toEqual(
+      expect.arrayContaining(["SkinTemperatureRecord", "HeightRecord"]),
+    );
+    expect(state.data.types.SkinTemperatureRecord).toEqual({ newestAt: null });
+    expect(state.data.types.HeightRecord).toEqual({ newestAt: null });
+    expect(state.data.wantedAggregates).toEqual(
+      expect.arrayContaining([
+        "BASAL_CALORIES_TOTAL",
+        "WHEELCHAIR_PUSHES_COUNT_TOTAL",
+      ]),
+    );
+  });
+
+  it("writes each onto its type, and the night's deviation goes on delete", async () => {
+    const p = await pairDevice();
+    const prisma = getPrismaClient();
+    const nightEnd = t0 + 7 * 3_600_000;
+    const res = await send(p, {
+      phase: "live",
+      records: [
+        {
+          id: uuid(1),
+          type: "SkinTemperatureRecord",
+          package: "com.ouraring.oura",
+          deviceType: 4,
+          start: new Date(t0).toISOString(),
+          end: new Date(nightEnd).toISOString(),
+          deltas: [
+            { time: new Date(t0 + 3_600_000).toISOString(), delta: 0.2 },
+            { time: new Date(t0 + 2 * 3_600_000).toISOString(), delta: 0.4 },
+            { time: new Date(t0 + 3 * 3_600_000).toISOString(), delta: -0.3 },
+          ],
+        },
+        // A night without deltas holds no value.
+        {
+          id: uuid(2),
+          type: "SkinTemperatureRecord",
+          start: new Date(t0).toISOString(),
+          end: new Date(nightEnd).toISOString(),
+          deltas: [],
+        },
+      ],
+      aggregates: [
+        {
+          metric: "BASAL_CALORIES_TOTAL",
+          day: "2026-11-27",
+          value: 1_612_400,
+          computedAt: new Date().toISOString(),
+        },
+        {
+          metric: "WHEELCHAIR_PUSHES_COUNT_TOTAL",
+          day: "2026-11-27",
+          value: 2140,
+          computedAt: new Date().toISOString(),
+        },
+      ],
+    });
+    expect(res.status).toBe(200);
+    expect(res.data.results).toEqual([
+      { kind: "record", index: 0, status: "inserted" },
+      { kind: "record", index: 1, status: "skipped", reason: "no_value" },
+      { kind: "aggregate", index: 0, status: "inserted" },
+      { kind: "aggregate", index: 1, status: "inserted" },
+    ]);
+    const rows = await prisma.measurement.findMany({
+      where: { userId: p.userId, source: "HEALTH_CONNECT", deletedAt: null },
+      select: {
+        type: true,
+        value: true,
+        unit: true,
+        externalId: true,
+        measuredAt: true,
+        deviceType: true,
+      },
+    });
+    const of = (type: string) => rows.find((r) => r.type === type)!;
+    expect(of("BODY_TEMPERATURE_DEVIATION")).toMatchObject({
+      value: 0.1,
+      unit: "celsius",
+      externalId: `hc:${uuid(1)}`,
+      measuredAt: new Date(nightEnd),
+      deviceType: "ring",
+    });
+    expect(of("BASAL_ENERGY_BURNED")).toMatchObject({
+      value: 1612.4,
+      unit: "kcal",
+      externalId: "stats:HKQuantityTypeIdentifierBasalEnergyBurned:2026-11-27",
+    });
+    expect(of("WHEELCHAIR_PUSHES")).toMatchObject({
+      value: 2140,
+      unit: "count",
+      externalId: "stats:HKQuantityTypeIdentifierPushCount:2026-11-27",
+    });
+
+    const gone = await send(p, { phase: "live", deletes: [uuid(1)] });
+    expect(gone.data.results[0]!.status).toBe("deleted");
+    expect(
+      await prisma.measurement.count({
+        where: {
+          userId: p.userId,
+          type: "BODY_TEMPERATURE_DEVIATION",
+          deletedAt: null,
+        },
+      }),
+    ).toBe(0);
+  });
+
+  it("fills an empty profile height and never overwrites one", async () => {
+    const p = await pairDevice();
+    const prisma = getPrismaClient();
+    const height = (n: number, at: number, metres: number) => ({
+      id: uuid(n),
+      type: "HeightRecord",
+      time: new Date(at).toISOString(),
+      height: metres,
+    });
+    const first = await send(p, {
+      phase: "backfill",
+      records: [height(10, t0 - DAY, 1.79), height(11, t0, 1.8)],
+    });
+    expect(first.data.results).toEqual([
+      {
+        kind: "record",
+        index: 0,
+        status: "skipped",
+        reason: "profile_height_set",
+      },
+      { kind: "record", index: 1, status: "inserted" },
+    ]);
+    expect(
+      (await prisma.user.findUniqueOrThrow({ where: { id: p.userId } }))
+        .heightCm,
+    ).toBe(180);
+
+    await prisma.user.update({
+      where: { id: p.userId },
+      data: { heightCm: 176 },
+    });
+    const later = await send(p, {
+      phase: "live",
+      records: [height(12, t0 + DAY, 1.81), height(13, t0 + DAY, 0.2)],
+    });
+    expect(later.data.results).toEqual([
+      {
+        kind: "record",
+        index: 0,
+        status: "skipped",
+        reason: "profile_height_set",
+      },
+      { kind: "record", index: 1, status: "skipped", reason: "out_of_range" },
+    ]);
+    expect(
+      (await prisma.user.findUniqueOrThrow({ where: { id: p.userId } }))
+        .heightCm,
+    ).toBe(176);
+  });
+});
+
+describe("batch: cycle details", () => {
+  const uuid = (n: number) =>
+    `${n.toString(16).padStart(8, "0")}-cdcd-4aba-8bcb-${n.toString(16).padStart(12, "0")}`;
+  const at = (day: string) => `${day}T07:30:00.000Z`;
+  const detail = (
+    n: number,
+    type: string,
+    day: string,
+    extra: Record<string, unknown> = {},
+  ) => ({
+    id: uuid(n),
+    type,
+    time: at(day),
+    zoneOffsetSeconds: 3600,
+    ...extra,
+  });
+  const day = (userId: string, date: string) =>
+    getPrismaClient().cycleDayLog.findUnique({
+      where: { userId_date: { userId, date } },
+      select: {
+        flow: true,
+        intermenstrualBleeding: true,
+        basalBodyTempC: true,
+        ovulationTest: true,
+        cervicalMucus: true,
+        sexualActivity: true,
+        protectedSex: true,
+        sensitiveEncrypted: true,
+        externalId: true,
+        source: true,
+        deletedAt: true,
+      },
+    });
+
+  it("asks for them only while the cycle module is on", async () => {
+    const p = await pairDevice();
+    const read = () =>
+      callRoute<{ wantedTypes: string[] }>(readState, {
+        method: "GET",
+        route: "/api/health-connect/state",
+        auth: p.auth,
+      });
+    const types = [
+      "IntermenstrualBleedingRecord",
+      "BasalBodyTemperatureRecord",
+      "OvulationTestRecord",
+      "CervicalMucusRecord",
+      "SexualActivityRecord",
+    ];
+    gates.cycle = false;
+    const off = await read();
+    for (const type of types) expect(off.data.wantedTypes).not.toContain(type);
+    gates.cycle = true;
+    const on = await read();
+    expect(on.data.wantedTypes).toEqual(expect.arrayContaining(types));
+
+    gates.cycle = false;
+    const skipped = await send(p, {
+      phase: "live",
+      records: [detail(1, "IntermenstrualBleedingRecord", "2026-11-20")],
+    });
+    expect(skipped.data.results[0]).toMatchObject({
+      status: "skipped",
+      reason: "cycle_module_off",
+    });
+  });
+
+  it("fills each field of the day, and a delete takes back its own field alone", async () => {
+    const p = await pairDevice();
+    await getPrismaClient().cycleProfile.create({
+      data: { userId: p.userId, sensitiveCategoryEncryption: false },
+    });
+    const res = await send(p, {
+      phase: "live",
+      records: [
+        {
+          id: uuid(20),
+          type: "MenstruationFlowRecord",
+          time: at("2026-11-20"),
+          zoneOffsetSeconds: 3600,
+          flow: 2,
+        },
+        detail(21, "BasalBodyTemperatureRecord", "2026-11-20", {
+          temperature: 36.42,
+        }),
+        detail(22, "OvulationTestRecord", "2026-11-20", { result: 1 }),
+        detail(23, "CervicalMucusRecord", "2026-11-20", { appearance: 5 }),
+        detail(24, "SexualActivityRecord", "2026-11-20", { protectionUsed: 2 }),
+        detail(25, "IntermenstrualBleedingRecord", "2026-11-22"),
+        // Unusual mucus has no counterpart.
+        detail(26, "CervicalMucusRecord", "2026-11-23", { appearance: 6 }),
+      ],
+    });
+    expect(res.status).toBe(200);
+    expect(res.data.results.map((r) => r.status)).toEqual([
+      "inserted",
+      "updated",
+      "updated",
+      "updated",
+      "updated",
+      "inserted",
+      "skipped",
+    ]);
+    expect(await day(p.userId, "2026-11-20")).toMatchObject({
+      flow: "MEDIUM",
+      basalBodyTempC: 36.42,
+      ovulationTest: "POSITIVE_LH_SURGE",
+      cervicalMucus: "EGG_WHITE",
+      sexualActivity: true,
+      protectedSex: false,
+      externalId: `hc:${uuid(20)}`,
+      source: "HEALTH_CONNECT",
+    });
+    expect(await day(p.userId, "2026-11-22")).toMatchObject({
+      flow: null,
+      intermenstrualBleeding: true,
+      externalId: null,
+    });
+    expect(await day(p.userId, "2026-11-23")).toBeNull();
+
+    // Sent again, nothing changes.
+    const again = await send(p, {
+      phase: "live",
+      records: [
+        detail(21, "BasalBodyTemperatureRecord", "2026-11-20", {
+          temperature: 36.42,
+        }),
+      ],
+    });
+    expect(again.data.results[0]!.status).toBe("unchanged");
+
+    // The temperature record goes: only the temperature goes with it.
+    const gone = await send(p, { phase: "live", deletes: [uuid(21)] });
+    expect(gone.data.results[0]!.status).toBe("deleted");
+    expect(await day(p.userId, "2026-11-20")).toMatchObject({
+      flow: "MEDIUM",
+      basalBodyTempC: null,
+      ovulationTest: "POSITIVE_LH_SURGE",
+      cervicalMucus: "EGG_WHITE",
+      sexualActivity: true,
+      deletedAt: null,
+    });
+
+    // The flow record goes: the day keeps its details and loses the flow.
+    await send(p, { phase: "live", deletes: [uuid(20)] });
+    expect(await day(p.userId, "2026-11-20")).toMatchObject({
+      flow: null,
+      ovulationTest: "POSITIVE_LH_SURGE",
+      externalId: null,
+      deletedAt: null,
+    });
+
+    // The only record behind a day goes: the day goes.
+    await send(p, { phase: "live", deletes: [uuid(25)] });
+    expect((await day(p.userId, "2026-11-22"))?.deletedAt).not.toBeNull();
+  });
+
+  it("moves a field with its record and never writes over a day logged by hand", async () => {
+    const p = await pairDevice();
+    const prisma = getPrismaClient();
+    await prisma.cycleDayLog.create({
+      data: { userId: p.userId, date: "2026-11-10", flow: "LIGHT" },
+    });
+    const first = await send(p, {
+      phase: "live",
+      records: [
+        detail(30, "OvulationTestRecord", "2026-11-12", { result: 2 }),
+        detail(31, "OvulationTestRecord", "2026-11-10", { result: 1 }),
+      ],
+    });
+    expect(first.data.results.map((r) => r.reason ?? r.status)).toEqual([
+      "inserted",
+      "day_logged_elsewhere",
+    ]);
+    expect(await day(p.userId, "2026-11-12")).toMatchObject({
+      ovulationTest: "ESTROGEN_SURGE",
+    });
+    // The record is edited to the next day: its result moves with it.
+    await send(p, {
+      phase: "live",
+      records: [detail(30, "OvulationTestRecord", "2026-11-13", { result: 2 })],
+    });
+    expect((await day(p.userId, "2026-11-12"))?.deletedAt).not.toBeNull();
+    expect(await day(p.userId, "2026-11-13")).toMatchObject({
+      ovulationTest: "ESTROGEN_SURGE",
+      deletedAt: null,
+    });
+    expect(await day(p.userId, "2026-11-10")).toMatchObject({
+      flow: "LIGHT",
+      ovulationTest: null,
+      source: "MANUAL",
+    });
+  });
+});

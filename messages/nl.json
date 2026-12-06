@@ -990,6 +990,8 @@
     "typePhysicalEffort": "Fysieke inspanning",
     "typeCyclingDistance": "Fietsafstand",
     "typeRowingDistance": "Roeiafstand",
+    "typeWheelchairPushes": "Rolstoelduwbewegingen",
+    "typeWheelchairDistance": "Rolstoelafstand",
     "typeRowingSpeed": "Roeisnelheid",
     "typeRunningSpeed": "Hardloopsnelheid",
     "typeRunningPower": "Hardloopvermogen",

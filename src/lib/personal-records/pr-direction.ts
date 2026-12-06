@@ -97,6 +97,8 @@ export function getPRDirection(
     case "ACTIVE_ENERGY_BURNED":
     case "FLIGHTS_CLIMBED":
     case "WALKING_RUNNING_DISTANCE":
+    case "WHEELCHAIR_PUSHES":
+    case "WHEELCHAIR_DISTANCE":
     case "VO2_MAX":
     case "HEART_RATE_VARIABILITY":
     case "TOTAL_BODY_WATER":
@@ -229,12 +231,9 @@ export function getPRDirection(
     case "RECOVERY_SCORE":
     case "STRESS_SCORE":
     case "STRAIN_SCORE":
-    // v1.11.0 — WHOOP-native score classes. These are device-derived daily
-    // composites (recovery/strain/sleep-quality indices) and bounded /
-    // homeostatic metrics, not a goal axis: a higher day-strain is neither
-    // good nor bad, sleep-need is a recommendation rather than an achievement,
-    // and RMSSD HRV is one nightly composite — they stay null like the other
-    // derived scores rather than minting a duplicate HRV "record".
+    // v1.11.0 — WHOOP-native score classes: device-derived composites, not a
+    // goal axis (day-strain is neither good nor bad, sleep need a
+    // recommendation, RMSSD one nightly composite, never a second HRV record).
     case "HRV_RMSSD":
     case "DAY_STRAIN":
     case "WORKOUT_STRAIN":
