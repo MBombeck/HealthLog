@@ -37,7 +37,8 @@ import { runDeviceStallPass } from "@/lib/sync-stall/devices";
 import { writeNutrientDayTotals } from "@/lib/nutrients/day-total-write";
 import { loadIntradayPulse } from "@/lib/analytics/intraday-pulse-io";
 import { userDayKey } from "@/lib/tz/format";
-import { readNote } from "@/lib/crypto/note-cipher";
+import { encryptNote, readNote } from "@/lib/crypto/note-cipher";
+import { MEASUREMENT_NOTES_MAX_LENGTH } from "@/lib/measurements/notes-limit";
 import { readWorkoutDetail } from "@/lib/workouts/detail";
 
 vi.mock("@/lib/insights/status-invalidation", () => ({
@@ -2540,17 +2541,16 @@ describe("batch: record detail (recording method, titles, notes, nutrients)", ()
     );
   });
 
-  it("keeps a session's title and note, sealed, and takes a changed one", async () => {
+  it("keeps a session's title and note, sealed, and never over the person's own note", async () => {
     const p = await pairDevice();
     const prisma = getPrismaClient();
     const end = t0 + 3_600_000;
-    const mindful = (notes: string) => ({
-      id: uuid(10),
+    const mindful = (n: number, notes?: string) => ({
+      id: uuid(n),
       type: "MindfulnessSessionRecord",
-      start: new Date(end - 10 * 60_000).toISOString(),
-      end: new Date(end).toISOString(),
-      title: "Body scan",
-      notes,
+      start: new Date(end + n * 3_600_000 - 10 * 60_000).toISOString(),
+      end: new Date(end + n * 3_600_000).toISOString(),
+      ...(notes === undefined ? {} : { title: "Body scan", notes }),
     });
     const run = (title: string | null, notes?: string) => ({
       id: uuid(11),
@@ -2563,19 +2563,27 @@ describe("batch: record detail (recording method, titles, notes, nutrients)", ()
     });
     const first = await send(p, {
       phase: "live",
-      records: [mindful("Calm"), run("Morning run", "Easy pace")],
+      records: [
+        mindful(10, "Calm"),
+        run("Morning run", "Easy pace"),
+        mindful(12),
+      ],
     });
     expect(first.data.results.map((r) => r.status)).toEqual([
       "inserted",
       "inserted",
+      "inserted",
     ]);
-    const row = await prisma.measurement.findFirstOrThrow({
-      where: { userId: p.userId, type: "MINDFUL_MINUTES" },
-      select: { notes: true, notesEncrypted: true },
-    });
-    expect(row.notes).toBeNull();
-    expect(row.notesEncrypted).not.toBeNull();
-    expect(readNote(row.notesEncrypted, null)).toBe("Body scan\nCalm");
+    const note = async (n: number) => {
+      const row = await prisma.measurement.findFirstOrThrow({
+        where: { userId: p.userId, externalId: `hc:${uuid(n)}` },
+        select: { notes: true, notesEncrypted: true },
+      });
+      expect(row.notes).toBeNull();
+      return readNote(row.notesEncrypted, null);
+    };
+    expect(await note(10)).toBe("Body scan\nCalm");
+    expect(await note(12)).toBeNull();
     const workout = await prisma.workout.findFirstOrThrow({
       where: { userId: p.userId },
     });
@@ -2585,28 +2593,41 @@ describe("batch: record detail (recording method, titles, notes, nutrients)", ()
     expect(readNote(workout.titleEncrypted, null)).toBe("Morning run");
     expect(readNote(workout.notesEncrypted, null)).toBe("Easy pace");
 
-    // The same text again changes nothing; a changed one is taken.
-    const same = await send(p, {
-      phase: "live",
-      records: [mindful("Calm"), run("Morning run", "Easy pace")],
+    // The person writes their own note on the first session in HealthLog.
+    await prisma.measurement.updateMany({
+      where: { userId: p.userId, externalId: `hc:${uuid(10)}` },
+      data: { notesEncrypted: encryptNote("my own words") },
     });
-    expect(same.data.results.map((r) => r.status)).toEqual([
+    // The same text again changes nothing; a changed text never replaces a
+    // note, it only fills a row that has none.
+    const again = await send(p, {
+      phase: "live",
+      records: [
+        mindful(10, "Calmer"),
+        run("Morning run", "Easy pace"),
+        mindful(12, "x".repeat(300)),
+      ],
+    });
+    expect(again.data.results.map((r) => r.status)).toEqual([
       "unchanged",
       "unchanged",
+      "updated",
     ]);
+    expect(await note(10)).toBe("my own words");
+    // Cut to what the entry form allows, so the row stays editable.
+    expect((await note(12))!.length).toBe(MEASUREMENT_NOTES_MAX_LENGTH);
+
+    // A workout's text is the app's alone: a changed title is taken.
     const changed = await send(p, {
       phase: "live",
-      records: [mindful("Calmer"), run(null)],
+      records: [run("t".repeat(400))],
     });
-    expect(changed.data.results.map((r) => r.status)).toEqual([
-      "updated",
-      "updated",
-    ]);
+    expect(changed.data.results[0]!.status).toBe("updated");
     const after = await prisma.workout.findFirstOrThrow({
       where: { userId: p.userId },
     });
-    // The title went; the note the app did not send this time stays.
-    expect(after.titleEncrypted).toBeNull();
+    expect(readNote(after.titleEncrypted, null)).toBe("t".repeat(400));
+    // The note the app did not send this time stays.
     expect(readNote(after.notesEncrypted, null)).toBe("Easy pace");
     const detail = await readWorkoutDetail({
       userId: p.userId,
@@ -2614,7 +2635,10 @@ describe("batch: record detail (recording method, titles, notes, nutrients)", ()
       compact: true,
       ai: { available: false } as never,
     });
-    expect(detail).toMatchObject({ title: null, notes: "Easy pace" });
+    expect(detail).toMatchObject({
+      title: "t".repeat(400),
+      notes: "Easy pace",
+    });
   });
 
   it("takes every nutrient a Health Connect meal can carry", async () => {

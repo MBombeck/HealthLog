@@ -233,6 +233,7 @@ export class HealthConnectSink {
     // they are.
     const completions = new OriginCompletions();
     const methods: Array<{ id: string; method: RecordingMethod }> = [];
+    const notes = new Map<string, string>();
     for (const i of indexes) {
       const row = rows[i]!;
       const prior = byKey.get(`${row.type}|${row.externalId}`);
@@ -250,16 +251,19 @@ export class HealthConnectSink {
       if (row.recordingMethod && prior.recordingMethod === null) {
         methods.push({ id: prior.id, method: row.recordingMethod });
       }
-      const noteChanged =
-        row.note !== undefined &&
-        (row.note || null) !==
-          (readNote(prior.notesEncrypted, prior.notes) || null);
+      // A session's text fills a row without a note and never replaces
+      // one: the row's note may be the person's own, written in HealthLog.
+      const fillNote =
+        Boolean(row.note) &&
+        prior.notesEncrypted === null &&
+        prior.notes === null;
+      if (fillNote) notes.set(prior.id, row.note!);
       const same =
         valuesMatch(prior.value, row.value) &&
         (prior.valueMin ?? null) === (row.valueMin ?? null) &&
         (prior.valueMax ?? null) === (row.valueMax ?? null);
-      if (same && !noteChanged) {
-        outcomes[i] = { status: "unchanged" };
+      if (same) {
+        outcomes[i] = { status: fillNote ? "updated" : "unchanged" };
         continue;
       }
       await this.prisma.measurement.update({
@@ -268,13 +272,21 @@ export class HealthConnectSink {
           value: row.value,
           valueMin: row.valueMin ?? null,
           valueMax: row.valueMax ?? null,
-          ...(noteChanged
-            ? { notes: null, notesEncrypted: encryptNote(row.note) }
-            : {}),
           syncVersion: { increment: 1 },
         },
       });
       outcomes[i] = { status: "updated" };
+    }
+    // The notes, in their own statement beside the values, and only onto a
+    // row that still has none.
+    for (const [id, note] of notes) {
+      await this.prisma.measurement.updateMany({
+        where: { id, notes: null, notesEncrypted: null },
+        data: {
+          notesEncrypted: encryptNote(note),
+          syncVersion: { increment: 1 },
+        },
+      });
     }
     for (const [origin, { ids, from }] of completions) {
       await this.prisma.measurement.updateMany({
@@ -547,8 +559,8 @@ export class HealthConnectSink {
       externalId: s.externalId,
       externalSourceVersion: s.origin ?? null,
       metadata: { healthConnectExerciseType: s.exerciseType },
-      titleEncrypted: encryptNote(s.title),
-      notesEncrypted: encryptNote(s.notes),
+      titleEncrypted: encryptNote(clipText(s.title, WORKOUT_TITLE_MAX)),
+      notesEncrypted: encryptNote(clipText(s.notes, WORKOUT_NOTES_MAX)),
     }));
     const created = await this.prisma.workout.createManyAndReturn({
       data,
@@ -636,18 +648,31 @@ export class HealthConnectSink {
       const prior = byId.get(s.externalId);
       if (!prior) continue;
       const data: Prisma.WorkoutUpdateInput = {};
-      const text = (v: Uint8Array | null) => readNote(v, null) || null;
+      const text = (v: Uint8Array | null) => {
+        try {
+          return readNote(v, null) || null;
+        } catch {
+          // An unreadable stored text is left as it is, not overwritten.
+          return undefined;
+        }
+      };
+      const title = clipText(s.title, WORKOUT_TITLE_MAX);
+      const notes = clipText(s.notes, WORKOUT_NOTES_MAX);
+      const storedTitle = text(prior.titleEncrypted);
+      const storedNotes = text(prior.notesEncrypted);
       if (
-        s.title !== undefined &&
-        (s.title || null) !== text(prior.titleEncrypted)
+        title !== undefined &&
+        storedTitle !== undefined &&
+        (title || null) !== storedTitle
       ) {
-        data.titleEncrypted = encryptNote(s.title);
+        data.titleEncrypted = encryptNote(title);
       }
       if (
-        s.notes !== undefined &&
-        (s.notes || null) !== text(prior.notesEncrypted)
+        notes !== undefined &&
+        storedNotes !== undefined &&
+        (notes || null) !== storedNotes
       ) {
-        data.notesEncrypted = encryptNote(s.notes);
+        data.notesEncrypted = encryptNote(notes);
       }
       if (Object.keys(data).length === 0) continue;
       await this.prisma.workout.update({ where: { id: prior.id }, data });
@@ -655,6 +680,24 @@ export class HealthConnectSink {
     }
     return out;
   }
+}
+
+/** A workout's title and note caps, the sync's and the backup's. */
+export const WORKOUT_TITLE_MAX = 400;
+export const WORKOUT_NOTES_MAX = 4000;
+
+/**
+ * Free text cut to `max` UTF-16 units, the way the schemas count it, never
+ * through a surrogate pair. `undefined` and `null` pass through.
+ */
+export function clipText<T extends string | null | undefined>(
+  text: T,
+  max: number,
+): T {
+  if (typeof text !== "string" || text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const last = cut.charCodeAt(cut.length - 1);
+  return (last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut) as T;
 }
 
 /**

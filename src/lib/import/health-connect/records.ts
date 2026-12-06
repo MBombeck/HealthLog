@@ -316,10 +316,19 @@ function mapSleepSession(
       }),
     );
   }
-  // The night's title and note ride on its first stage, so the night
-  // carries them once.
+  // The night's title and note ride on its earliest stage, so the night
+  // carries them once and on the same row each time it is sent.
   const note = hcSessionNote(record);
-  if (note !== undefined && rows[0]) rows[0].note = note;
+  const first = rows.reduce<PendingRow | undefined>(
+    (best, r) =>
+      best === undefined ||
+      r.measuredAt.getTime() - r.value * 60_000 <
+        best.measuredAt.getTime() - best.value * 60_000
+        ? r
+        : best,
+    undefined,
+  );
+  if (note !== undefined && first) first.note = note;
   return { kind: "rows", sameReadingCheck: false, skipped, rows };
 }
 

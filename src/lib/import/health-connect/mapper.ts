@@ -29,6 +29,7 @@ import { mmolToMgdl } from "@/lib/glucose";
 import { dailyStatsExternalId } from "@/lib/measurements/apple-health-mapping";
 import { hourlyStatsExternalId } from "@/lib/measurements/dense-intraday-retention";
 import { getUnitForType } from "@/lib/validations/measurement";
+import { MEASUREMENT_NOTES_MAX_LENGTH } from "@/lib/measurements/notes-limit";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 import { isStableExternalId } from "@/lib/validations/external-id";
 import { NUTRIENT_CATALOG, type NutrientCode } from "@/lib/nutrients/catalog";
@@ -523,7 +524,7 @@ export function hcRecordingMethod(
 
 /**
  * A session's title and note as one free-text note on its row: the title on
- * the first line, the note under it. `undefined` when the app sent neither
+ * the first line, the note under it, cut to the measurement note limit. `undefined` when the app sent neither
  * field (an app before `record-detail`), so a stored note stays.
  */
 export function hcSessionNote(record: {
@@ -535,7 +536,13 @@ export function hcSessionNote(record: {
   const parts = [record.title, record.notes]
     .map((v) => v?.trim())
     .filter((v): v is string => Boolean(v));
-  return parts.length === 0 ? null : parts.join("\n");
+  if (parts.length === 0) return null;
+  // A reading's note holds what the entry form allows.
+  const note = parts.join("\n");
+  if (note.length <= MEASUREMENT_NOTES_MAX_LENGTH) return note;
+  const cut = note.slice(0, MEASUREMENT_NOTES_MAX_LENGTH);
+  const last = cut.charCodeAt(cut.length - 1);
+  return last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut;
 }
 
 /** Whether `a` is a heavier flow than `b` (a missing `b` is lighter). */

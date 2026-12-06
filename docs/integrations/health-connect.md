@@ -311,10 +311,13 @@ Records carry how they came about (`recordingMethod`), and sleep, exercise
 and mindfulness sessions their title and note, once `state` lists the
 `record-detail` capability. The recording method is stored on the reading and
 shown beside its origin; a reading stored before the app sent it learns it
-when the record comes again. A workout keeps its title and note encrypted and
-shows them on its detail page; a mindfulness session or a night keeps them as
-the reading's note, also encrypted. A changed title or note on a record sent
-again updates it. The export import reads an exercise session's title and
+when the record comes again. A workout keeps its title and note encrypted (cut to 400 and 4,000
+characters) and shows them on its detail page; a changed title or note on a
+session sent again updates it, while a title removed in Health Connect stays.
+A mindfulness session or a night keeps them as the reading's note, also
+encrypted and cut to the 200 characters a note holds. That note only fills a
+reading without one: a note you wrote in HealthLog is never replaced.
+The export import reads an exercise session's title and
 note too. A meal keeps every nutrient Health Connect has, chloride, folic
 acid, trans and unsaturated fat and the energy from fat included.
 
