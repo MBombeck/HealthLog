@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { countStatements } from "./query-counter";
 import { getPrismaClient, truncateAllTables } from "./setup";
 import { buildHealthConnectFixture } from "../fixtures/health-connect/build-fixture";
 import { callRoute, anonymous } from "../kit/call-route";
@@ -672,6 +673,96 @@ describe("batch", () => {
     time: new Date(t0 + n * 60_000).toISOString(),
     zoneOffsetSeconds: 3600,
     fields: { weight: grams },
+  });
+
+  it("moves re-sent values in one statement, not one a row", async () => {
+    const p = await pairDevice();
+    const db = getPrismaClient();
+    // 400 hourly means from a fixed past stretch and 50 readings.
+    const hourly = (h: number, avg: number) => {
+      const at = new Date(Date.UTC(2026, 5, 1) + h * 3_600_000);
+      return {
+        metric: "HEART_RATE_BPM",
+        hour: at.toISOString().slice(0, 13),
+        zoneOffsetSeconds: 7200,
+        avg,
+        min: avg - 10,
+        max: avg + 10,
+      };
+    };
+    const first = await send(p, {
+      phase: "backfill",
+      records: Array.from({ length: 50 }, (_, i) => weight(100 + i, 80_000)),
+      aggregates: Array.from({ length: 400 }, (_, h) => hourly(h, 60)),
+    });
+    expect(first.data.accepted).toBe(450);
+    const before = await db.measurement.findMany({
+      where: { userId: p.userId },
+      select: { id: true, syncVersion: true, updatedAt: true },
+    });
+    expect(before).toHaveLength(450);
+    expect(before.every((r) => r.syncVersion === 1)).toBe(true);
+
+    // Every mean moves, the first 49 readings move, one stays, and a reading
+    // sent twice ends at its later value.
+    const { result: again, statements } = await countStatements(() =>
+      send(p, {
+        phase: "backfill",
+        records: [
+          ...Array.from({ length: 49 }, (_, i) => weight(100 + i, 81_000)),
+          weight(149, 80_000),
+          weight(100, 82_000),
+        ],
+        aggregates: Array.from({ length: 400 }, (_, h) => hourly(h, 61)),
+      }),
+    );
+    expect(again.status).toBe(200);
+    const statuses = again.data.results.map((r) => r.status);
+    expect(statuses.filter((s) => s === "updated")).toHaveLength(450);
+    expect(statuses.filter((s) => s === "unchanged")).toEqual(["unchanged"]);
+
+    const valueUpdates = statements.filter((s) =>
+      /^UPDATE (measurements AS m|"public"\."measurements") SET "?value"? =/.test(
+        s,
+      ),
+    );
+    // One statement for the readings, one for the means; per row it was 449.
+    expect(valueUpdates).toHaveLength(2);
+
+    const after = await db.measurement.findMany({
+      where: { userId: p.userId },
+      select: {
+        id: true,
+        type: true,
+        externalId: true,
+        value: true,
+        valueMin: true,
+        valueMax: true,
+        syncVersion: true,
+        updatedAt: true,
+      },
+    });
+    const stamp = new Map(before.map((r) => [r.id, r.updatedAt.getTime()]));
+    const weights = after.filter((r) => r.type === "WEIGHT");
+    const pulses = after.filter((r) => r.type === "PULSE");
+    expect(pulses).toHaveLength(400);
+    for (const r of pulses) {
+      expect([r.value, r.valueMin, r.valueMax]).toEqual([61, 51, 71]);
+      expect(r.syncVersion).toBe(2);
+      expect(r.updatedAt.getTime()).toBeGreaterThan(stamp.get(r.id)!);
+    }
+    const byId = new Map(weights.map((r) => [r.externalId, r]));
+    expect(byId.get(`hc:${uuid(100)}`)).toMatchObject({
+      value: 82,
+      syncVersion: 2,
+    });
+    expect(byId.get(`hc:${uuid(120)}`)).toMatchObject({
+      value: 81,
+      syncVersion: 2,
+    });
+    const kept = byId.get(`hc:${uuid(149)}`)!;
+    expect(kept).toMatchObject({ value: 80, syncVersion: 1 });
+    expect(kept.updatedAt.getTime()).toBe(stamp.get(kept.id));
   });
 
   it("answers per item: written, malformed, unwanted, unmappable", async () => {
