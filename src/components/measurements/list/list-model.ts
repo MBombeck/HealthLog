@@ -29,7 +29,9 @@ export interface Measurement {
   source: string;
   /**
    * The app and device behind a relayed reading, as the relay named it
-   * (`@/lib/measurements/reading-origin`). Absent on grouped rows.
+   * (`@/lib/measurements/reading-origin`). Absent on grouped rows, except a
+   * sleep night: after the writer collapse a night is one writer's, so it
+   * carries that writer's origin, as do its stage rows.
    */
   externalSourceVersion?: string | null;
   measuredAt: string;

@@ -193,7 +193,14 @@ async function readOverview(
 
 /**
  * One nutrient's per-day series + reference — the same read as
- * `GET /api/nutrients/daily` (`readNutrientDaily`).
+ * `GET /api/nutrients/daily` (`readNutrientDaily`), with one difference:
+ * the REST series is dense and carries `amount: 0` on a day without data,
+ * while this one keeps only the days that have data. A client model
+ * averaging the series would otherwise count every gap as zero intake. A
+ * logged zero (a row whose amount is 0) still has its source in `bySource`,
+ * so it stays in the series; only a day with no row at all drops out. This
+ * matches the other MCP reads, whose timelines carry no entry for a day
+ * without data.
  */
 async function readDaily(
   userId: string,
@@ -217,7 +224,9 @@ async function readDaily(
     label: NUTRIENT_LABELS[nutrient],
     unit: definition.unit,
     windowDays: days,
-    days: daySeries,
+    days: daySeries.filter(
+      (entry) => entry.amount !== 0 || Object.keys(entry.bySource).length > 0,
+    ),
     reference,
     personalTarget,
     upperLimit: definition.upperLimit,
