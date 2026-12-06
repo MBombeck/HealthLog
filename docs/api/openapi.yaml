@@ -55408,6 +55408,12 @@ components:
                   - type: string
                     minLength: 1
                   - type: "null"
+              hcRecordRefs:
+                maxItems: 16
+                type: array
+                items:
+                  type: string
+                  maxLength: 80
               createdAt:
                 type: string
                 minLength: 1
