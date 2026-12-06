@@ -27,6 +27,7 @@ import { foldNutrientDays } from "@/lib/nutrients/day-total";
 import { POST as mintPairing } from "@/app/api/health-connect/pairing/route";
 import { POST as pair } from "@/app/api/health-connect/pair/route";
 import { GET as readState } from "@/app/api/health-connect/state/route";
+import { GET as readNutrients } from "@/app/api/nutrients/route";
 import { POST as postBatch } from "@/app/api/health-connect/batch/route";
 import { DELETE as deleteDevice } from "@/app/api/auth/me/devices/[id]/route";
 import { DELETE as revokeToken } from "@/app/api/tokens/[id]/route";
@@ -951,6 +952,62 @@ describe("batch", () => {
     ).toEqual(["com.mirror", "com.tracker", "com.tracker"]);
   });
 
+  it("shows a synced day's meals as that day's totals on the nutrients read", async () => {
+    const p = await pairDevice();
+    const db = getPrismaClient();
+    await db.user.update({
+      where: { id: p.userId },
+      data: { modulePreferencesJson: { nutrients: true } },
+    });
+    // Midday in Europe/Berlin, so both meals sit on one local day.
+    const noon = new Date(Date.now() - DAY);
+    noon.setUTCHours(11, 0, 0, 0);
+    const at = (m: number) =>
+      new Date(noon.getTime() + m * 60_000).toISOString();
+    const meal = (n: number, m: number, kcal: number, protein: number) => ({
+      id: uuid(60 + n),
+      type: "NutritionRecord",
+      package: "com.tracker",
+      start: at(m),
+      end: at(m),
+      fields: { energy: kcal * 1000, protein },
+    });
+    const res = await send(p, {
+      phase: "backfill",
+      records: [meal(1, 0, 450, 20), meal(2, 90, 300, 15)],
+    });
+    expect(res.data.results.map((r) => r.status)).toEqual([
+      "inserted",
+      "inserted",
+    ]);
+
+    const user = await db.user.findUniqueOrThrow({ where: { id: p.userId } });
+    const read = await callRoute<{
+      nutrients: Array<{
+        nutrient: string;
+        latestDay: string;
+        latestAmount: number;
+      }>;
+      lastAttempt: unknown;
+    }>(readNutrients, {
+      method: "GET",
+      route: "/api/nutrients",
+      auth: await makeSession(user),
+      query: { days: "30" },
+    });
+    expect(read.status).toBe(200);
+    const day = userDayKey(noon, "Europe/Berlin");
+    const byCode = new Map(read.data.nutrients.map((n) => [n.nutrient, n]));
+    expect(byCode.get("energy")).toMatchObject({
+      latestDay: day,
+      latestAmount: 750,
+    });
+    expect(byCode.get("protein")).toMatchObject({
+      latestDay: day,
+      latestAmount: 35,
+    });
+  });
+
   it("requires an Idempotency-Key and replays a retry", async () => {
     const p = await pairDevice();
     const none = await callRoute(postBatch, {
@@ -1038,6 +1095,10 @@ describe("batch: hydration and menstruation", () => {
 
   it("lists the new types in state", async () => {
     const p = await pairDevice();
+    await getPrismaClient().user.update({
+      where: { id: p.userId },
+      data: { modulePreferencesJson: { nutrients: true } },
+    });
     const state = await callRoute<{
       wantedTypes: string[];
       wantedAggregates: string[];
@@ -1055,6 +1116,41 @@ describe("batch: hydration and menstruation", () => {
     );
     expect(state.data.wantedAggregates).toContain("HYDRATION_VOLUME_TOTAL");
     expect(state.data.types.MenstruationFlowRecord).toEqual({ newestAt: null });
+  });
+
+  it("asks for meals, water and menstruation only while their module is on", async () => {
+    const p = await pairDevice();
+    const read = () =>
+      callRoute<{ wantedTypes: string[]; wantedAggregates: string[] }>(
+        readState,
+        { method: "GET", route: "/api/health-connect/state", auth: p.auth },
+      );
+    // Nutrients is opt-in and the cycle module is off: the phone is not asked
+    // for what the batch would answer `skipped`, so its first import does not
+    // read those types and mark them done with nothing stored.
+    gates.cycle = false;
+    const off = await read();
+    expect(off.data.wantedTypes).not.toContain("NutritionRecord");
+    expect(off.data.wantedTypes).not.toContain("MenstruationFlowRecord");
+    expect(off.data.wantedTypes).not.toContain("MenstruationPeriodRecord");
+    expect(off.data.wantedTypes).toContain("WeightRecord");
+    expect(off.data.wantedAggregates).not.toContain("HYDRATION_VOLUME_TOTAL");
+    expect(off.data.wantedAggregates).toContain("STEPS_COUNT_TOTAL");
+
+    gates.cycle = true;
+    await getPrismaClient().user.update({
+      where: { id: p.userId },
+      data: { modulePreferencesJson: { nutrients: true } },
+    });
+    const on = await read();
+    expect(on.data.wantedTypes).toEqual(
+      expect.arrayContaining([
+        "NutritionRecord",
+        "MenstruationFlowRecord",
+        "MenstruationPeriodRecord",
+      ]),
+    );
+    expect(on.data.wantedAggregates).toContain("HYDRATION_VOLUME_TOTAL");
   });
 
   it("writes hydration as the day's Health Connect water total", async () => {

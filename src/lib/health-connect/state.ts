@@ -7,7 +7,9 @@
  * batch is held to, so the app reads them here instead of carrying them.
  */
 import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
+import { isCycleAvailableForUser } from "@/lib/cycle/gate";
 import { foldBoundary } from "@/lib/measurements/consolidation-tz";
+import { isModuleEnabled } from "@/lib/modules/gate";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import { loadFoldTimezone } from "@/lib/measurements/folded-window";
 import { HC_RAW_PULSE_WINDOW_MS } from "@/lib/import/health-connect/mapper";
@@ -62,14 +64,47 @@ const NEWEST_TYPE: Record<
   MindfulnessSessionRecord: "MINDFUL_MINUTES",
 };
 
+/**
+ * The record types and day totals the batch takes right now. Meals and water
+ * sit behind the opt-in nutrients module, menstruation behind the cycle
+ * module, with the batch's own checks: a type the batch would answer
+ * `skipped` while its module is off is not asked for. The phone marks a
+ * type's history read once its batches are answered, so a type it read while
+ * the module was off came back empty for good; a type listed only once the
+ * module is on is read from its beginning on the next run.
+ */
+async function wantedNow(userId: string) {
+  const [nutrients, cycle] = await Promise.all([
+    isModuleEnabled(userId, "nutrients"),
+    isCycleAvailableForUser(userId),
+  ]);
+  const cycleTypes: ReadonlySet<string> = new Set(HC_CYCLE_RECORD_TYPES);
+  return {
+    types: HC_SYNC_RECORD_TYPES.filter((type) =>
+      type === "NutritionRecord"
+        ? nutrients
+        : cycleTypes.has(type)
+          ? cycle
+          : true,
+    ),
+    aggregates: [
+      ...HC_DAILY_METRICS.filter(
+        (metric) => metric !== "HYDRATION_VOLUME_TOTAL" || nutrients,
+      ),
+      "HEART_RATE_BPM",
+    ],
+  };
+}
+
 export async function buildHealthConnectState(
   prisma: PrismaClient,
   input: { userId: string; tokenExpiresAt: Date | null; now?: Date },
 ) {
   const now = input.now ?? new Date();
   const types = Object.values(NEWEST_TYPE);
-  const [integrations, tz, newest, workout, meal, cycleDay] = await Promise.all(
-    [
+  const [wanted, integrations, tz, newest, workout, meal, cycleDay] =
+    await Promise.all([
+      wantedNow(input.userId),
       connectedDirectIntegrations(prisma, input.userId),
       loadFoldTimezone(prisma, input.userId),
       // One indexed probe per type: the newest live Health Connect row.
@@ -104,8 +139,7 @@ export async function buildHealthConnectState(
         orderBy: { date: "desc" },
         select: { date: true },
       }),
-    ],
-  );
+    ]);
   // A cycle day is a calendar date; its newest is that day's local start.
   const cycleAt = cycleDay ? startOfLocalDayKey(cycleDay.date, tz) : null;
   const cycleTypes: ReadonlySet<string> = new Set(HC_CYCLE_RECORD_TYPES);
@@ -128,8 +162,8 @@ export async function buildHealthConnectState(
   return {
     serverNow: now.toISOString(),
     tokenExpiresAt: input.tokenExpiresAt?.toISOString() ?? null,
-    wantedTypes: [...HC_SYNC_RECORD_TYPES],
-    wantedAggregates: [...HC_DAILY_METRICS, "HEART_RATE_BPM"],
+    wantedTypes: wanted.types,
+    wantedAggregates: wanted.aggregates,
     skipPackages: [...packagesToSkip(integrations)].sort(),
     rawHeartRateDays: Math.round(HC_RAW_PULSE_WINDOW_MS / 86_400_000),
     // The instant the export import and the nightly fold split heart rate
