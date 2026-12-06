@@ -124,9 +124,9 @@ See [Data import](./data-import.md#4-activity-files-fit).
 Besides the summaries, HealthLog reads three series Garmin keeps per day:
 heart rate through the day (a reading every two minutes), the SpO₂ readings
 and the HRV readings of the night (one every five minutes). They land as
-ordinary readings: heart rate on the pulse chart's day view, HRV and SpO₂ in
-their views and as lines over the night on the sleep page, where the night
-has a timeline. The summaries stay as they were: resting heart rate, the
+ordinary readings: each has a chart of the day on its page (Pulse, SpO₂,
+HRV) that pages back day by day, and HRV and SpO₂ also show as lines over the
+night on the sleep page, where the night has a timeline. The summaries stay as they were: resting heart rate, the
 night's average SpO₂ and the night's HRV average are still their own values,
 and the heart rate of a workout still comes from the activity file.
 
@@ -164,7 +164,7 @@ beside Body Battery.
 - Garmin sets how many requests a key may make. HealthLog reads one resource
   at a time and stops the hour's run at Garmin's first rate-limit answer; the
   history backfill waits as long as Garmin asks before it goes on, and spaces
-  the day-by-day reads of the readings through the day by a second each.
+  the day-by-day reads of the readings through the day two seconds apart.
 - Disconnecting removes the key from HealthLog. It stays valid at Garmin until
   you revoke it there.
 

@@ -5280,6 +5280,18 @@
       },
       "emptyOutsideWorkouts": "Poza treningami jest za mało pomiarów tętna, by pokazać przebieg tego dnia."
     },
+    "intradayVital": {
+      "spo2": {
+        "title": "SpO₂ w ciągu dnia",
+        "empty": "Za mało pomiarów SpO₂ z tego dnia, by pokazać przebieg.",
+        "label": "SpO₂"
+      },
+      "hrv": {
+        "title": "HRV w ciągu dnia",
+        "empty": "Za mało pomiarów HRV z tego dnia, by pokazać przebieg.",
+        "label": "HRV"
+      }
+    },
     "navEcg": "EKG",
     "sectionLoadError": "Nie udało się wczytać tej sekcji.",
     "aiSetupHint": {

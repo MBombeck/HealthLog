@@ -5280,6 +5280,18 @@
       },
       "emptyOutsideWorkouts": "Não há leituras de frequência cardíaca suficientes fora dos treinos para mostrar o padrão deste dia."
     },
+    "intradayVital": {
+      "spo2": {
+        "title": "SpO₂ ao longo do dia",
+        "empty": "Ainda não há leituras de SpO₂ suficientes neste dia para mostrar o curso.",
+        "label": "SpO₂"
+      },
+      "hrv": {
+        "title": "VFC ao longo do dia",
+        "empty": "Ainda não há leituras de VFC suficientes neste dia para mostrar o curso.",
+        "label": "VFC"
+      }
+    },
     "navEcg": "ECG",
     "sectionLoadError": "Não foi possível carregar esta seção.",
     "aiSetupHint": {

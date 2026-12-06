@@ -5280,6 +5280,18 @@
       },
       "emptyOutsideWorkouts": "Not enough heart-rate readings outside workouts for this day to show its shape."
     },
+    "intradayVital": {
+      "spo2": {
+        "title": "SpO₂ through the day",
+        "empty": "Not enough SpO₂ readings for this day to show its shape yet.",
+        "label": "SpO₂"
+      },
+      "hrv": {
+        "title": "HRV through the day",
+        "empty": "Not enough HRV readings for this day to show its shape yet.",
+        "label": "HRV"
+      }
+    },
     "navEcg": "ECG",
     "sectionLoadError": "This section could not be loaded.",
     "aiSetupHint": {

@@ -92,6 +92,10 @@ const DELIBERATELY_OPEN: Record<string, { count: number; reason: string }> = {
     count: 1,
     reason: "hand-built query object",
   },
+  "insights/intraday/route.ts": {
+    count: 1,
+    reason: "hand-built query object",
+  },
   "medications/[id]/cadence/route.ts": {
     count: 1,
     reason: "hand-built query object",

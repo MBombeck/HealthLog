@@ -34,6 +34,7 @@ import { isValidTimezone } from "@/lib/tz/format";
 import { localDayWindow } from "@/lib/tz/local-day";
 import { READING_ZONE_SLACK_MS } from "@/lib/tz/reading-zone";
 import { readingWallSql } from "@/lib/tz/reading-zone-sql";
+import { DENSE_INTRADAY_SAMPLE_PREFIX } from "./dense-intraday-sources";
 
 type RawDb = Pick<PrismaClient, "$queryRaw">;
 
@@ -83,6 +84,12 @@ export async function readLocalDayMinuteBuckets(opts: {
    * holding the whole day.
    */
   sources?: readonly MeasurementSource[];
+  /**
+   * Leave out a source's rows outside its sample prefix
+   * (`DENSE_INTRADAY_SAMPLE_PREFIX`): Garmin's nightly SpO2 and HRV values
+   * are one value a night, not a reading of the hour they are stamped on.
+   */
+  samplesOnly?: boolean;
   db?: RawDb;
 }): Promise<LocalMinuteBucket[]> {
   const rows = await (opts.db ?? prisma).$queryRaw<
@@ -114,8 +121,18 @@ export function localDayMinuteBucketsSql(opts: {
   timeZone: string;
   bucketMinutes: number;
   sources?: readonly MeasurementSource[];
+  samplesOnly?: boolean;
 }): Prisma.Sql {
   const bucketMinutes = Math.trunc(opts.bucketMinutes);
+  const sampleScope = opts.samplesOnly
+    ? Prisma.join(
+        Object.entries(DENSE_INTRADAY_SAMPLE_PREFIX).map(
+          ([source, prefix]) =>
+            Prisma.sql`AND NOT (m."source" = ${source}::measurement_source AND (m."external_id" IS NULL OR m."external_id" NOT LIKE ${`${prefix}%`}))`,
+        ),
+        " ",
+      )
+    : Prisma.empty;
   if (opts.sources && opts.sources.length === 0) {
     throw new RangeError("sources must name at least one source");
   }
@@ -150,6 +167,7 @@ export function localDayMinuteBucketsSql(opts: {
         )
         AND (m."external_id" IS NULL OR m."external_id" NOT LIKE 'stats:%')
         ${sourceScope}
+        ${sampleScope}
     ),
     placed AS (
       SELECT

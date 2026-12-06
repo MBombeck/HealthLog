@@ -129,6 +129,8 @@ const fake = vi.hoisted(() => ({
   activityFile: null as Buffer | null,
   /** Serve the readings through the day; otherwise they are refused (404). */
   intraday: false,
+  /** When each intraday request arrived (ms). */
+  intradayAt: [] as number[],
 }));
 
 vi.mock("@/lib/jobs/boss-instance", () => ({
@@ -266,6 +268,7 @@ function answer(path: string, q: URLSearchParams): unknown {
           ? { day: path.split("/").pop()!, fixture: INTRADAY_FIXTURES.hrv }
           : null;
   if (intraday) {
+    fake.intradayAt.push(Date.now());
     if (!fake.intraday) return { status: 404 };
     if (!inHistory(intraday.day)) return { status: 204 };
     return shiftedTo(intraday.fixture, intraday.day);
@@ -494,6 +497,7 @@ beforeEach(async () => {
   fake.onData = null;
   fake.activityFile = null;
   fake.intraday = false;
+  fake.intradayAt.length = 0;
   const { clearGarminTokenCache } = await import("@/lib/garmin/client");
   clearGarminTokenCache();
   const { clearGarminActivityFileMemory } =
@@ -1891,6 +1895,41 @@ describe("Garmin readings through the day", () => {
         })
       ).garminBackfillCompletedAt,
     ).not.toBeNull();
+  });
+
+  it("spaces the backfill's day requests", async () => {
+    fake.intraday = true;
+    fake.historyFrom = addDays(fake.today, -4);
+    await connectUser();
+    const done = { before: "2008-01-01", done: true };
+    await getPrismaClient().user.update({
+      where: { id: USER_ID },
+      data: {
+        garminBackfillProgress: {
+          anchor: fake.today,
+          historyStart: fake.historyFrom,
+          steps: {
+            daily: done,
+            activities: done,
+            sleep: done,
+            hrv: done,
+            weight: done,
+            cycle: done,
+          },
+        },
+      },
+    });
+    const { runGarminBackfillForUser } =
+      await import("@/lib/jobs/garmin-backfill");
+    await runGarminBackfillForUser(USER_ID, () => false, 0, {
+      intradayPaceMs: 150,
+    });
+    // Every day back to a week before the history start, per kind.
+    expect(fake.intradayAt.length).toBeGreaterThan(20);
+    const gaps = fake.intradayAt
+      .slice(1)
+      .map((t, i) => t - fake.intradayAt[i]!);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(140);
   });
 
   it("stops at a rate limit between two days and resumes at the refused day", async () => {

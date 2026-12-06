@@ -123,7 +123,7 @@ function isIntradayStep(
 const INTRADAY_WINDOW_DAYS = 7;
 
 /** The least time between two intraday requests of the backfill. */
-const GARMIN_INTRADAY_PACE_MS = 1000;
+const GARMIN_INTRADAY_PACE_MS = 2000;
 
 /**
  * Days in a row without a reading after which an intraday step ends: the

@@ -5280,6 +5280,18 @@
       },
       "emptyOutsideWorkouts": "这一天运动之外的心率读数还不足以显示其走势。"
     },
+    "intradayVital": {
+      "spo2": {
+        "title": "全天血氧",
+        "empty": "这一天的血氧读数还不足以显示变化。",
+        "label": "血氧"
+      },
+      "hrv": {
+        "title": "全天心率变异性",
+        "empty": "这一天的心率变异性读数还不足以显示变化。",
+        "label": "心率变异性"
+      }
+    },
     "navEcg": "心电图",
     "sectionLoadError": "该小节无法加载。",
     "aiSetupHint": {

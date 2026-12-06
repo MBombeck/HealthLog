@@ -1735,6 +1735,10 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
     domain: "record",
     why: "Dismissing one pattern. Reached only through this module's MANAGE arm; the argument for admitting it is the manage literal's reason line, and the entry here is what leg (a) freezes and leg (f) checks the section against.",
   },
+  "app/api/insights/intraday/route.ts": {
+    domain: "record",
+    why: "The intraday SpO2 and HRV series. Reached only through this module's MANAGE arm; the argument for admitting it is the manage literal's reason line, and the entry here is what leg (a) freezes and leg (f) checks the section against.",
+  },
   "app/api/insights/pulse/intraday/route.ts": {
     domain: "record",
     why: "The intraday pulse series. Reached only through this module's MANAGE arm; the argument for admitting it is the manage literal's reason line, and the entry here is what leg (a) freezes and leg (f) checks the section against.",
@@ -2343,6 +2347,11 @@ const DELEGABLE_MANAGE_ROUTES: Record<string, ManageEntry> = {
     conditions: [],
     why: "Dismissing one pattern. The dismissal stores its own evidence hash and effect size, so it reverses and reads back.",
   },
+  "app/api/insights/intraday/route.ts": {
+    domain: "record",
+    conditions: [],
+    why: "The intraday SpO2 and HRV series.",
+  },
   "app/api/insights/pulse/intraday/route.ts": {
     domain: "record",
     conditions: [],
@@ -2703,8 +2712,11 @@ const ACTOR_ROUTES: Record<string, string> = {
  *
  * Imaging exams (#1672) join the record, write and manage lists: the list and
  * detail routes, the create arm, and the edit and delete. 360 -> 364.
+ *
+ * The SpO2 and HRV day read (`insights/intraday`) joins the record list and
+ * the manage literal, beside the pulse day read. 366 -> 368.
  */
-const FROZEN_ENTRY_COUNT = 366;
+const FROZEN_ENTRY_COUNT = 368;
 
 /**
  * The two surfaces that authenticate a Bearer token outside `requireAuth` —

@@ -119,6 +119,8 @@ const ALLOWED: Record<string, string> = {
     "Thirty days of weight, blood pressure, resting heart rate, body fat and steps (drained to one row per day). PULSE is filtered out of `recentTypes` and folds in SQL.",
   "lib/import/health-connect/sink.ts::{ in: spotTypes":
     "The Health Connect import's same-reading check: the spot types of one 500-row batch (weight, blood pressure, vitals) in that batch's time window, ±2 s. Heart rate and sleep never take the check.",
+  "lib/analytics/intraday-vital-io.ts::(shorthand)":
+    "One local day of one source's hourly `stats:` rows of SpO2 or HRV: at most 24. The day's raw readings fold in SQL (`readLocalDayMinuteBuckets`); the source probe is a groupBy, one row per source.",
   'lib/analytics/intraday-pulse-io.ts::"PULSE"':
     "One local day of PULSE `stats:` rows only (`externalId` starts with `stats:`): uploaded ten-minute buckets and folded hours, at most 144 + 24 a day per source. The day's raw readings fold in SQL (`readLocalDayMinuteBuckets`).",
   "lib/insights/recent-readings.ts::(shorthand)":

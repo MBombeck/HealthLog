@@ -5280,6 +5280,18 @@
       },
       "emptyOutsideWorkouts": "Außerhalb von Trainings gibt es für diesen Tag zu wenige Pulswerte, um seinen Verlauf zu zeigen."
     },
+    "intradayVital": {
+      "spo2": {
+        "title": "SpO₂ im Tagesverlauf",
+        "empty": "Für diesen Tag gibt es noch zu wenige SpO₂-Werte für einen Verlauf.",
+        "label": "SpO₂"
+      },
+      "hrv": {
+        "title": "HRV im Tagesverlauf",
+        "empty": "Für diesen Tag gibt es noch zu wenige HRV-Werte für einen Verlauf.",
+        "label": "HRV"
+      }
+    },
     "navEcg": "EKG",
     "sectionLoadError": "Dieser Bereich konnte nicht geladen werden.",
     "aiSetupHint": {

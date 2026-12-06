@@ -71,6 +71,8 @@ import {
   glp1TimelineResponse,
   intradayPulseQuery,
   intradayPulseResponse,
+  intradayVitalQuery,
+  intradayVitalResponse,
   scoreHistoryQuery,
   scoreHistoryResponse,
 } from "./schemas";
@@ -533,6 +535,31 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
               schema: dataEnvelope(
                 glp1TimelineResponse,
                 "Glp1TimelineEnvelope",
+              ),
+            },
+          },
+        },
+        ...stdResponses,
+      },
+    },
+  },
+  "/api/insights/intraday": {
+    get: {
+      tags: ["Insights"],
+      summary: "One day's intraday SpO2 or HRV readings",
+      description:
+        "The day's SpO2 or HRV readings in ten-minute buckets, the read behind the intraday chart on the SpO2 and HRV pages: the pulse day read without its baseline and tension window. A day outside the dense-retention window reads back at the hourly grain; `resolution` says which. HRV charts SDNN when the day has it, else RMSSD, never a mix, and `type` names the one read. RMSSD belongs to the recovery module and is not read while that module is off, so the answer is then an empty day. `date` is strict: anything but a `YYYY-MM-DD` literal, or an unknown `kind`, is a 422. No AI on the path. Delegable at MANAGE level over the whole record. Cookie or Bearer auth.",
+      requestParams: { query: intradayVitalQuery },
+      responses: {
+        ...recordRefusal(),
+        "200": {
+          description:
+            "The day's series. `Cache-Control: private, no-store`, like every API answer.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                intradayVitalResponse,
+                "IntradayVitalEnvelope",
               ),
             },
           },

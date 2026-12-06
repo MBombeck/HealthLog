@@ -95,6 +95,9 @@ export const insightsKeys = {
    */
   insightsPulseIntraday: (dateKey: string) =>
     ["insights", "pulse-intraday", dateKey] as const,
+  /** One day of SpO2 or HRV readings (`/api/insights/intraday`). */
+  insightsVitalIntraday: (kind: "spo2" | "hrv", dateKey: string) =>
+    ["insights", "vital-intraday", kind, dateKey] as const,
   /**
    * v1.10.0 — derived-wellness metrics. One generic route
    * (`/api/insights/derived?metric=…[&type=…]`) backs the vitals

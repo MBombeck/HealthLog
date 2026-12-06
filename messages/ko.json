@@ -5280,6 +5280,18 @@
       },
       "emptyOutsideWorkouts": "운동 외 시간의 심박수 기록이 부족해 이날의 흐름을 보여 줄 수 없어요."
     },
+    "intradayVital": {
+      "spo2": {
+        "title": "하루 동안의 SpO₂",
+        "empty": "이 날의 SpO₂ 측정값이 아직 부족해 흐름을 보여줄 수 없습니다.",
+        "label": "SpO₂"
+      },
+      "hrv": {
+        "title": "하루 동안의 HRV",
+        "empty": "이 날의 HRV 측정값이 아직 부족해 흐름을 보여줄 수 없습니다.",
+        "label": "HRV"
+      }
+    },
     "navEcg": "심전도",
     "sectionLoadError": "이 섹션을 불러오지 못했습니다.",
     "aiSetupHint": {

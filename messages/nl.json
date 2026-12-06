@@ -5280,6 +5280,18 @@
       },
       "emptyOutsideWorkouts": "Buiten trainingen zijn er te weinig hartslagmetingen om het verloop van deze dag te tonen."
     },
+    "intradayVital": {
+      "spo2": {
+        "title": "SpO₂ door de dag",
+        "empty": "Nog te weinig SpO₂-metingen op deze dag om een verloop te tonen.",
+        "label": "SpO₂"
+      },
+      "hrv": {
+        "title": "HRV door de dag",
+        "empty": "Nog te weinig HRV-metingen op deze dag om een verloop te tonen.",
+        "label": "HRV"
+      }
+    },
     "navEcg": "ECG",
     "sectionLoadError": "Deze sectie kon niet worden geladen.",
     "aiSetupHint": {

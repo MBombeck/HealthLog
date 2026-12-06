@@ -29,6 +29,7 @@ import { buildFullBackupPayload } from "@/lib/export/full-backup-payload";
 import { parseBackupPayload } from "@/lib/validations/backup";
 import { runDenseIntradayRetention } from "@/lib/measurements/dense-intraday-retention";
 import { loadIntradayPulse } from "@/lib/analytics/intraday-pulse-io";
+import { loadIntradayVital } from "@/lib/analytics/intraday-vital-io";
 import { readNightOverlays } from "@/lib/sleep/night-overlays";
 import {
   garminIntradayExternalId,
@@ -288,6 +289,128 @@ describe("Garmin readings in the views", () => {
       (r) => r.measuredAt.toISOString().slice(0, 10) === day,
     );
     expect(n).toBe(onDay.length);
+  });
+
+  it("shows the SpO2 and HRV readings on their pages' day chart, without the nightly values", async () => {
+    const user = await makeUser({ timezone: "UTC" });
+    const day = dayKeyAgo(3);
+    const readings = readingsOn(day);
+    await writeGarminIntraday(user.id, all(readings), { emitArrivals: false });
+    await nightSummaries(user.id, day);
+    const visible = new Set<MeasurementType>([
+      "OXYGEN_SATURATION",
+      "HEART_RATE_VARIABILITY",
+      "HRV_RMSSD",
+    ]);
+    const onDay = (rows: GarminMappedMeasurement[]) =>
+      rows.filter((r) => r.measuredAt.toISOString().slice(0, 10) === day);
+
+    const spo2 = await loadIntradayVital(
+      user.id,
+      "UTC",
+      day,
+      "spo2",
+      visible,
+      null,
+    );
+    expect(spo2).toMatchObject({
+      type: "OXYGEN_SATURATION",
+      source: "GARMIN",
+      unit: "%",
+      resolution: "tenMin",
+    });
+    // One bucket per hourly level; the night's 94 % average is not one.
+    expect(spo2.series.reduce((n, b) => n + b.count, 0)).toBe(
+      onDay(readings.spo2).length,
+    );
+
+    const hrv = await loadIntradayVital(
+      user.id,
+      "UTC",
+      day,
+      "hrv",
+      visible,
+      null,
+    );
+    expect(hrv).toMatchObject({ type: "HRV_RMSSD", unit: "ms" });
+    expect(hrv.series.reduce((n, b) => n + b.count, 0)).toBe(
+      onDay(readings.hrv).length,
+    );
+    // The night's average sits on local noon and is no reading of noon.
+    expect(hrv.series.some((b) => b.startMinute === 720)).toBe(false);
+
+    // RMSSD is the recovery module's: left out of the read when it is off.
+    const withoutRecovery = await loadIntradayVital(
+      user.id,
+      "UTC",
+      day,
+      "hrv",
+      new Set<MeasurementType>(["OXYGEN_SATURATION", "HEART_RATE_VARIABILITY"]),
+      null,
+    );
+    expect(withoutRecovery).toMatchObject({ type: null, series: [] });
+  });
+
+  it("charts one source a day, the one the source order ranks first", async () => {
+    const user = await makeUser({ timezone: "UTC" });
+    const day = dayKeyAgo(3);
+    const garmin = readingsOn(day).spo2;
+    await writeGarminIntraday(user.id, garmin, { emitArrivals: false });
+    // A watch writing to Apple Health the same day, at other minutes.
+    await prisma.measurement.createMany({
+      data: garmin.map((r, i) => ({
+        userId: user.id,
+        type: "OXYGEN_SATURATION" as const,
+        value: 88,
+        unit: "%",
+        source: "APPLE_HEALTH" as const,
+        measuredAt: new Date(r.measuredAt.getTime() + 25 * 60_000),
+        externalId: `uuid-spo2-${i}`,
+      })),
+    });
+    const visible = new Set<MeasurementType>(["OXYGEN_SATURATION"]);
+    // The default order ranks Garmin above Apple Health for SpO2.
+    const byDefault = await loadIntradayVital(
+      user.id,
+      "UTC",
+      day,
+      "spo2",
+      visible,
+      null,
+    );
+    expect(byDefault.source).toBe("GARMIN");
+    expect(byDefault.series.every((b) => b.mean !== 88)).toBe(true);
+    const reordered = await loadIntradayVital(
+      user.id,
+      "UTC",
+      day,
+      "spo2",
+      visible,
+      {
+        spo2: ["APPLE_HEALTH", "GARMIN"],
+      },
+    );
+    expect(reordered.source).toBe("APPLE_HEALTH");
+    expect(reordered.series.every((b) => b.mean === 88)).toBe(true);
+  });
+
+  it("reads an older SpO2 day back from the hourly means", async () => {
+    const user = await makeUser({ timezone: "UTC" });
+    const day = dayKeyAgo(120);
+    await writeGarminIntraday(user.id, readingsOn(day).spo2, {
+      emitArrivals: false,
+    });
+    await runDenseIntradayRetention(prisma, { userId: user.id, log: () => {} });
+    const spo2 = await loadIntradayVital(
+      user.id,
+      "UTC",
+      day,
+      "spo2",
+      new Set<MeasurementType>(["OXYGEN_SATURATION"]),
+      null,
+    );
+    expect(spo2.resolution).toBe("hourly");
+    expect(spo2.series.length).toBeGreaterThan(10);
   });
 
   it("draws the night's HRV, SpO2 and pulse readings over the sleep timeline", async () => {

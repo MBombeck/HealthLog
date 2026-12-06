@@ -35,16 +35,50 @@ import {
 import { ChartEmptyState } from "@/components/charts/chart-empty-state";
 import { richTooltipContent } from "@/components/charts/chart-tooltip";
 
-/** Slim DTO the intraday route returns (type-only — no server code bundled). */
+/**
+ * Slim DTO the intraday routes return (type-only — no server code bundled).
+ * The SpO2 / HRV read (`/api/insights/intraday`) carries no baseline or
+ * tension and names the type it charted.
+ */
 interface IntradayPulseDto {
   dateKey: string;
   bucketMinutes: number;
   series: IntradayHrBucket[];
-  baseline: number | null;
-  baselineSource: "resting" | "proxy" | "none";
-  tension: TensionWindow | null;
+  baseline?: number | null;
+  tension?: TensionWindow | null;
   resolution: IntradayResolution;
+  type?: string | null;
 }
+
+/** Which readings the chart draws. */
+export type IntradayChartMetric = "pulse" | "spo2" | "hrv";
+
+const METRIC_VIEW: Record<
+  IntradayChartMetric,
+  { unit: string; padding: number; title: string; empty: string; label: string }
+> = {
+  pulse: {
+    unit: "bpm",
+    padding: 10,
+    title: "insights.intradayPulse.title",
+    empty: "insights.intradayPulse.empty",
+    label: "charts.pulse",
+  },
+  spo2: {
+    unit: "%",
+    padding: 2,
+    title: "insights.intradayVital.spo2.title",
+    empty: "insights.intradayVital.spo2.empty",
+    label: "insights.intradayVital.spo2.label",
+  },
+  hrv: {
+    unit: "ms",
+    padding: 5,
+    title: "insights.intradayVital.hrv.title",
+    empty: "insights.intradayVital.hrv.empty",
+    label: "insights.intradayVital.hrv.label",
+  },
+};
 
 /** Minutes-since-midnight → "HH:mm" wall-clock label. */
 function minuteLabel(minute: number): string {
@@ -93,6 +127,40 @@ const AXIS_TICKS = [0, 360, 720, 1080, 1440];
  * on the workout, not in this series, so the generic sentence sat under a
  * full heart-rate curve from the same day and read as a contradiction.
  */
+/**
+ * The day's series for `metric`, from its route, and how a value of it is
+ * labelled. HRV names the measure it drew: SDNN and RMSSD are not one number.
+ */
+function useIntradayDay(
+  metric: IntradayChartMetric,
+  dateKey: string,
+  enabled: boolean,
+) {
+  const { t } = useTranslations();
+  const view = METRIC_VIEW[metric];
+  const query = useQuery({
+    queryKey:
+      metric === "pulse"
+        ? queryKeys.insightsPulseIntraday(dateKey)
+        : queryKeys.insightsVitalIntraday(metric, dateKey),
+    queryFn: () =>
+      apiGet<IntradayPulseDto>(
+        metric === "pulse"
+          ? `/api/insights/pulse/intraday?date=${dateKey}`
+          : `/api/insights/intraday?kind=${metric}&date=${dateKey}`,
+      ),
+    enabled,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
+  const type = query.data?.type;
+  const valueLabel =
+    metric === "hrv" && type
+      ? `${t(view.label)} (${type === "HRV_RMSSD" ? "RMSSD" : "SDNN"})`
+      : t(view.label);
+  return { ...query, view, valueLabel };
+}
+
 /** Fewest present buckets that make a course worth drawing across 24 h. */
 const MIN_BUCKETS_FOR_COURSE = 3;
 
@@ -100,12 +168,19 @@ interface IntradayPulseChartProps {
   userTimezone?: string;
   initialDateKey?: string;
   emptyMessage?: string;
+  /**
+   * The readings drawn: heart rate (the default, with its resting baseline
+   * and tension read), or the SpO2 and HRV readings of the day on their
+   * pages, read through `/api/insights/intraday`.
+   */
+  metric?: IntradayChartMetric;
 }
 
 export function IntradayPulseChart({
   userTimezone,
   initialDateKey,
   emptyMessage,
+  metric = "pulse",
 }: IntradayPulseChartProps) {
   const { isAuthenticated } = useAuth();
   const { t } = useTranslations();
@@ -131,14 +206,8 @@ export function IntradayPulseChart({
     setSelectedDateKey(next === todayKey ? null : next);
   };
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: queryKeys.insightsPulseIntraday(dateKey),
-    queryFn: () =>
-      apiGet<IntradayPulseDto>(`/api/insights/pulse/intraday?date=${dateKey}`),
-    enabled: isAuthenticated,
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-  });
+  const { view, valueLabel, data, isLoading, isError, error, refetch } =
+    useIntradayDay(metric, dateKey, isAuthenticated);
 
   const bucketMinutes = data?.bucketMinutes ?? BUCKET_MINUTES;
 
@@ -207,7 +276,9 @@ export function IntradayPulseChart({
 
   return (
     <div
-      data-slot="intraday-pulse-chart"
+      data-slot={
+        metric === "pulse" ? "intraday-pulse-chart" : `intraday-${metric}-chart`
+      }
       // A plain card, like every other chart card and the day view it
       // opens into. The coloured identity edge it used to carry read as a
       // warning stripe beside a workout.
@@ -215,7 +286,7 @@ export function IntradayPulseChart({
     >
       <TileHeader
         icon={Activity}
-        title={t("insights.intradayPulse.title")}
+        title={t(view.title)}
         right={
           <div
             data-slot="intraday-pulse-day-nav"
@@ -275,17 +346,14 @@ export function IntradayPulseChart({
         // A lone reading or two on a 24-hour axis drew a dot in an empty
         // field and called it the course of the day. Below a handful of
         // buckets the card says there is not enough for a course.
-        <ChartEmptyState
-          title={emptyMessage ?? t("insights.intradayPulse.empty")}
-          height={176}
-        />
+        <ChartEmptyState title={emptyMessage ?? t(view.empty)} height={176} />
       ) : (
         <div className="touch-pan-y">
           <ResponsiveContainer width="100%" height={180}>
             <AreaChart data={chartData}>
               <defs>
                 <linearGradient
-                  id="intradayPulseFill"
+                  id={`intraday-${metric}-fill`}
                   x1="0"
                   y1="0"
                   x2="0"
@@ -319,19 +387,22 @@ export function IntradayPulseChart({
                 axisLine={false}
               />
               <YAxis
-                domain={["dataMin - 10", "dataMax + 10"]}
+                domain={[
+                  `dataMin - ${view.padding}`,
+                  `dataMax + ${view.padding}`,
+                ]}
                 tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
                 tickLine={false}
                 axisLine={false}
-                unit={axisUnitSuffix("bpm")}
+                unit={axisUnitSuffix(view.unit)}
                 width={52}
               />
               <Tooltip
                 content={richTooltipContent({
                   label: (minute) => minuteLabel(Number(minute)),
                   formatter: (value) => [
-                    `${value}\u00a0bpm`,
-                    t("charts.pulse"),
+                    `${value}\u00a0${view.unit}`,
+                    valueLabel,
                   ],
                 })}
               />
@@ -370,7 +441,7 @@ export function IntradayPulseChart({
                 dataKey="bpm"
                 stroke="var(--chart-1)"
                 strokeWidth={2}
-                fill="url(#intradayPulseFill)"
+                fill={`url(#intraday-${metric}-fill)`}
                 dot={{ r: 2, fill: "var(--chart-1)", strokeWidth: 0 }}
                 activeDot={{ r: 4 }}
                 connectNulls={false}

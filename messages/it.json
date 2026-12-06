@@ -5280,6 +5280,18 @@
       },
       "emptyOutsideWorkouts": "Fuori dagli allenamenti non ci sono abbastanza rilevazioni della frequenza cardiaca per mostrare l'andamento di questa giornata."
     },
+    "intradayVital": {
+      "spo2": {
+        "title": "SpO₂ durante il giorno",
+        "empty": "Non ci sono ancora abbastanza letture di SpO₂ per questo giorno per mostrarne l’andamento.",
+        "label": "SpO₂"
+      },
+      "hrv": {
+        "title": "HRV durante il giorno",
+        "empty": "Non ci sono ancora abbastanza letture di HRV per questo giorno per mostrarne l’andamento.",
+        "label": "HRV"
+      }
+    },
     "navEcg": "ECG",
     "sectionLoadError": "Non è stato possibile caricare questa sezione.",
     "aiSetupHint": {

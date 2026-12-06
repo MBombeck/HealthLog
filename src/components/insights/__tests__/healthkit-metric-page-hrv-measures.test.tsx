@@ -27,9 +27,10 @@ vi.mock("next/dynamic", () => ({
       types?: string[];
       title?: string;
       onVisibleStats?: unknown;
+      metric?: string;
     }) => (
       <div
-        data-slot="chart-stub"
+        data-slot={props.metric ? "intraday-stub" : "chart-stub"}
         data-types={(props.types ?? []).join(",")}
         data-title={props.title ?? ""}
         data-reports-stats={props.onVisibleStats ? "yes" : "no"}
@@ -69,10 +70,13 @@ function render() {
   );
 }
 
+/** The metric charts; the day's intraday chart below them is not one. */
 function charts(html: string): Array<{ types: string; title: string }> {
-  return [...html.matchAll(/data-types="([^"]*)" data-title="([^"]*)"/g)].map(
-    (m) => ({ types: m[1]!, title: m[2]! }),
-  );
+  return [
+    ...html.matchAll(
+      /data-slot="chart-stub" data-types="([^"]*)" data-title="([^"]*)"/g,
+    ),
+  ].map((m) => ({ types: m[1]!, title: m[2]! }));
 }
 
 beforeEach(() => {
@@ -110,9 +114,11 @@ describe("/insights/hrv — SDNN and RMSSD kept apart (#1110)", () => {
       },
       isEmpty: false,
     });
-    const flags = [...render().matchAll(/data-reports-stats="(yes|no)"/g)].map(
-      (m) => m[1],
-    );
+    const flags = [
+      ...render().matchAll(
+        /data-slot="chart-stub"[^>]*data-reports-stats="(yes|no)"/g,
+      ),
+    ].map((m) => m[1]);
     expect(flags).toEqual(["yes", "no"]);
   });
 
