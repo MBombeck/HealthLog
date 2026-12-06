@@ -162,6 +162,9 @@ async function postBatch(request: NextRequest): Promise<Response> {
       rejected: outcome.rejected,
       skipped: Object.values(skippedByReason).reduce((a, b) => a + b, 0),
       skipped_by_reason: skippedByReason,
+      rows_written: outcome.stats.rowsWritten,
+      type_days_touched: outcome.stats.typeDaysTouched,
+      timings_ms: outcome.stats.timingsMs,
     },
   });
 
