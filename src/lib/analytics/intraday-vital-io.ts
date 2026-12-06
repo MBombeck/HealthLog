@@ -13,8 +13,9 @@
  *
  * One source per day, never a mix: of the sources holding readings that
  * day, the one the person's source order ranks first for the type, as a day
- * value would pick it (`getSourceLadder`). HRV has two types: SDNN is read
- * first, then RMSSD, and the first that holds readings is charted. The answer
+ * value would pick it (`getSourceLadder`). HRV has two types, and the day
+ * charts the one with more readings, SDNN on a tie: a watch that writes a
+ * few SDNN samples a day beside a dense RMSSD night would otherwise hide it. The answer
  * names the type and the source. A type owned by a module the account
  * switched off (RMSSD under recovery) is not read, as on the sleep page's
  * night lines.
@@ -163,6 +164,9 @@ export async function loadIntradayVital(
   priorityJson: unknown,
 ): Promise<IntradayVitalResult> {
   const window = localDayWindow(dateKey, timezone);
+  let best: IntradayVitalResult | null = null;
+  const readings = (r: IntradayVitalResult) =>
+    r.series.reduce((n, b) => n + b.count, 0);
   for (const type of KIND_TYPES[kind]) {
     if (!visibleTypes.has(type)) continue;
     for (const source of await rankedSources(
@@ -180,7 +184,7 @@ export async function loadIntradayVital(
         window,
       );
       if (series.length === 0) continue;
-      return {
+      const found: IntradayVitalResult = {
         dateKey,
         timezone,
         kind,
@@ -192,17 +196,23 @@ export async function loadIntradayVital(
         series,
         resolution,
       };
+      // The type's first-ranked source with readings; of HRV's two types,
+      // the one with more readings that day, SDNN on a tie.
+      if (best === null || readings(found) > readings(best)) best = found;
+      break;
     }
   }
-  return {
-    dateKey,
-    timezone,
-    kind,
-    type: null,
-    source: null,
-    unit: getUnitForType(KIND_TYPES[kind][0]!),
-    bucketMinutes: BUCKET_MINUTES,
-    series: [],
-    resolution: "tenMin",
-  };
+  return (
+    best ?? {
+      dateKey,
+      timezone,
+      kind,
+      type: null,
+      source: null,
+      unit: getUnitForType(KIND_TYPES[kind][0]!),
+      bucketMinutes: BUCKET_MINUTES,
+      series: [],
+      resolution: "tenMin",
+    }
+  );
 }

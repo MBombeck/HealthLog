@@ -548,7 +548,7 @@ export const insightsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Insights"],
       summary: "One day's intraday SpO2 or HRV readings",
       description:
-        "The day's SpO2 or HRV readings in ten-minute buckets, the read behind the intraday chart on the SpO2 and HRV pages: the pulse day read without its baseline and tension window. A day outside the dense-retention window reads back at the hourly grain; `resolution` says which. HRV charts SDNN when the day has it, else RMSSD, never a mix, and `type` names the one read. RMSSD belongs to the recovery module and is not read while that module is off, so the answer is then an empty day. `date` is strict: anything but a `YYYY-MM-DD` literal, or an unknown `kind`, is a 422. No AI on the path. Delegable at MANAGE level over the whole record. Cookie or Bearer auth.",
+        "The day's SpO2 or HRV readings in ten-minute buckets, the read behind the intraday chart on the SpO2 and HRV pages: the pulse day read without its baseline and tension window. A day outside the dense-retention window reads back at the hourly grain; `resolution` says which. HRV charts the measure with more readings that day, SDNN on a tie, never a mix, and `type` names the one read. RMSSD belongs to the recovery module and is not read while that module is off, so the answer is then an empty day. `date` is strict: anything but a `YYYY-MM-DD` literal, or an unknown `kind`, is a 422. No AI on the path. Delegable at MANAGE level over the whole record. Cookie or Bearer auth.",
       requestParams: { query: intradayVitalQuery },
       responses: {
         ...recordRefusal(),

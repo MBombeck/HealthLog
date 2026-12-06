@@ -3896,7 +3896,9 @@ export const intradayVitalQuery = z
   .object({
     kind: z
       .enum(["spo2", "hrv"])
-      .describe("Which readings: SpO2, or HRV (SDNN, else RMSSD)."),
+      .describe(
+        "Which readings: SpO2, or HRV (SDNN or RMSSD, whichever holds more that day).",
+      ),
     date: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -3915,7 +3917,7 @@ export const intradayVitalResponse = z
     type: measurementTypeEnum
       .nullable()
       .describe(
-        "The type charted: `OXYGEN_SATURATION`, or for HRV `HEART_RATE_VARIABILITY` (SDNN) when the day has it, else `HRV_RMSSD`. Null when the day holds no reading.",
+        "The type charted: `OXYGEN_SATURATION`, or for HRV `HEART_RATE_VARIABILITY` (SDNN) or `HRV_RMSSD`, whichever holds more readings that day, SDNN on a tie. Null when the day holds no reading.",
       ),
     source: measurementSourceEnum
       .nullable()

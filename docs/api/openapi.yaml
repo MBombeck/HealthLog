@@ -15843,10 +15843,11 @@ paths:
       summary: One day's intraday SpO2 or HRV readings
       description: "The day's SpO2 or HRV readings in ten-minute buckets, the read behind the intraday chart on the SpO2 and
         HRV pages: the pulse day read without its baseline and tension window. A day outside the dense-retention window
-        reads back at the hourly grain; `resolution` says which. HRV charts SDNN when the day has it, else RMSSD, never
-        a mix, and `type` names the one read. RMSSD belongs to the recovery module and is not read while that module is
-        off, so the answer is then an empty day. `date` is strict: anything but a `YYYY-MM-DD` literal, or an unknown
-        `kind`, is a 422. No AI on the path. Delegable at MANAGE level over the whole record. Cookie or Bearer auth."
+        reads back at the hourly grain; `resolution` says which. HRV charts the measure with more readings that day,
+        SDNN on a tie, never a mix, and `type` names the one read. RMSSD belongs to the recovery module and is not read
+        while that module is off, so the answer is then an empty day. `date` is strict: anything but a `YYYY-MM-DD`
+        literal, or an unknown `kind`, is a 422. No AI on the path. Delegable at MANAGE level over the whole record.
+        Cookie or Bearer auth."
       parameters:
         - in: query
           name: kind
@@ -15855,9 +15856,9 @@ paths:
             enum:
               - spo2
               - hrv
-            description: "Which readings: SpO2, or HRV (SDNN, else RMSSD)."
+            description: "Which readings: SpO2, or HRV (SDNN or RMSSD, whichever holds more that day)."
           required: true
-          description: "Which readings: SpO2, or HRV (SDNN, else RMSSD)."
+          description: "Which readings: SpO2, or HRV (SDNN or RMSSD, whichever holds more that day)."
         - in: query
           name: date
           schema:
@@ -52301,8 +52302,8 @@ components:
             on a shared record. Open a link to a seizure outside the diary's period through it.
             `insights.vital-intraday`: GET /api/insights/intraday?kind=spo2|hrv&date=YYYY-MM-DD answers one local day of
             SpO2 or HRV readings in ten-minute buckets (hourly outside the dense raw window, resolution says which),
-            from one source, the one the account's source order ranks first, with type and source named. HRV is SDNN
-            when the day has it, else RMSSD. Draw the series as given."
+            from one source, the one the account's source order ranks first, with type and source named. HRV is the
+            measure with more readings that day, SDNN on a tie. Draw the series as given."
       required:
         - version
         - buildSha
@@ -86313,8 +86314,8 @@ components:
           anyOf:
             - $ref: "#/components/schemas/MeasurementType"
             - type: "null"
-          description: "The type charted: `OXYGEN_SATURATION`, or for HRV `HEART_RATE_VARIABILITY` (SDNN) when the day has it,
-            else `HRV_RMSSD`. Null when the day holds no reading."
+          description: "The type charted: `OXYGEN_SATURATION`, or for HRV `HEART_RATE_VARIABILITY` (SDNN) or `HRV_RMSSD`,
+            whichever holds more readings that day, SDNN on a tie. Null when the day holds no reading."
         source:
           anyOf:
             - $ref: "#/components/schemas/MeasurementSource"

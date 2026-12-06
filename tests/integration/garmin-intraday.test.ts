@@ -394,6 +394,52 @@ describe("Garmin readings in the views", () => {
     expect(reordered.series.every((b) => b.mean === 88)).toBe(true);
   });
 
+  it("charts the HRV measure with more readings that day", async () => {
+    const user = await makeUser({ timezone: "UTC" });
+    const day = dayKeyAgo(3);
+    const night = readingsOn(day).hrv;
+    await writeGarminIntraday(user.id, night, { emitArrivals: false });
+    // A watch's few SDNN samples through Apple Health the same day.
+    await prisma.measurement.createMany({
+      data: [8, 13, 18].map((h) => ({
+        userId: user.id,
+        type: "HEART_RATE_VARIABILITY" as const,
+        value: 41,
+        unit: "ms",
+        source: "APPLE_HEALTH" as const,
+        measuredAt: new Date(`${day}T${String(h).padStart(2, "0")}:05:00Z`),
+        externalId: `uuid-sdnn-${h}`,
+      })),
+    });
+    const visible = new Set<MeasurementType>([
+      "HEART_RATE_VARIABILITY",
+      "HRV_RMSSD",
+    ]);
+    const hrv = await loadIntradayVital(
+      user.id,
+      "UTC",
+      day,
+      "hrv",
+      visible,
+      null,
+    );
+    expect(hrv).toMatchObject({ type: "HRV_RMSSD", source: "GARMIN" });
+    // Without the recovery module the SDNN samples are what is left.
+    const sdnn = await loadIntradayVital(
+      user.id,
+      "UTC",
+      day,
+      "hrv",
+      new Set<MeasurementType>(["HEART_RATE_VARIABILITY"]),
+      null,
+    );
+    expect(sdnn).toMatchObject({
+      type: "HEART_RATE_VARIABILITY",
+      source: "APPLE_HEALTH",
+    });
+    expect(sdnn.series).toHaveLength(3);
+  });
+
   it("reads an older SpO2 day back from the hourly means", async () => {
     const user = await makeUser({ timezone: "UTC" });
     const day = dayKeyAgo(120);
