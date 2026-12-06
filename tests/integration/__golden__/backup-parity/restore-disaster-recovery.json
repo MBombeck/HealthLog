@@ -447,12 +447,13 @@
         "sleepStage": null,
         "rhythmClassification": null,
         "deviceType": null,
+        "recordingMethod": null,
         "syncVersion": 1,
         "deletedAt": null,
         "appleHealthDeletedAt": null,
         "statsComputedAt": null,
-        "createdAt": "2026-05-01T08:23:03.000Z",
-        "updatedAt": "2026-05-01T08:24:03.000Z",
+        "createdAt": "2026-05-01T08:24:03.000Z",
+        "updatedAt": "2026-05-01T08:25:03.000Z",
         "ingestTokenId": null
       },
       {
@@ -475,12 +476,13 @@
         "sleepStage": null,
         "rhythmClassification": "IRREGULAR",
         "deviceType": null,
+        "recordingMethod": null,
         "syncVersion": 1,
         "deletedAt": null,
         "appleHealthDeletedAt": null,
         "statsComputedAt": null,
-        "createdAt": "2026-05-01T08:23:02.000Z",
-        "updatedAt": "2026-05-01T08:24:02.000Z",
+        "createdAt": "2026-05-01T08:24:02.000Z",
+        "updatedAt": "2026-05-01T08:25:02.000Z",
         "ingestTokenId": null
       },
       {
@@ -503,12 +505,13 @@
         "sleepStage": null,
         "rhythmClassification": null,
         "deviceType": null,
+        "recordingMethod": null,
         "syncVersion": 4,
         "deletedAt": "<tombstone>",
         "appleHealthDeletedAt": null,
         "statsComputedAt": null,
-        "createdAt": "2026-05-01T08:23:01.000Z",
-        "updatedAt": "2026-05-01T08:24:01.000Z",
+        "createdAt": "2026-05-01T08:24:01.000Z",
+        "updatedAt": "2026-05-01T08:25:01.000Z",
         "ingestTokenId": null
       },
       {
@@ -531,12 +534,13 @@
         "sleepStage": "DEEP",
         "rhythmClassification": null,
         "deviceType": null,
+        "recordingMethod": null,
         "syncVersion": 1,
         "deletedAt": null,
         "appleHealthDeletedAt": null,
         "statsComputedAt": null,
-        "createdAt": "2026-05-01T08:23:04.000Z",
-        "updatedAt": "2026-05-01T08:24:04.000Z",
+        "createdAt": "2026-05-01T08:24:04.000Z",
+        "updatedAt": "2026-05-01T08:25:04.000Z",
         "ingestTokenId": null
       },
       {
@@ -559,12 +563,13 @@
         "sleepStage": null,
         "rhythmClassification": null,
         "deviceType": "rt-Measurement-deviceType",
+        "recordingMethod": "ACTIVE",
         "syncVersion": 1,
         "deletedAt": null,
         "appleHealthDeletedAt": "2026-06-30T12:34:56.789Z",
         "statsComputedAt": "2026-06-30T12:34:56.789Z",
-        "createdAt": "2026-05-01T08:23:00.000Z",
-        "updatedAt": "2026-05-01T08:24:00.000Z",
+        "createdAt": "2026-05-01T08:24:00.000Z",
+        "updatedAt": "2026-05-01T08:25:00.000Z",
         "ingestTokenId": null
       }
     ],
@@ -1902,8 +1907,10 @@
         "metadata": {
           "roundTrip": "rt-Workout-metadata"
         },
-        "createdAt": "2026-05-04T11:18:00.000Z",
-        "updatedAt": "2026-05-04T11:19:00.000Z"
+        "titleEncrypted": "<sealed:v1:rt-Workout-titleEncrypted>",
+        "notesEncrypted": "<sealed:v1:rt-Workout-notesEncrypted>",
+        "createdAt": "2026-05-04T11:20:00.000Z",
+        "updatedAt": "2026-05-04T11:21:00.000Z"
       }
     ],
     "NutrientIntakeDay": [
@@ -3553,12 +3560,13 @@
         "sleepStage": null,
         "rhythmClassification": null,
         "deviceType": null,
+        "recordingMethod": null,
         "timeZone": null,
         "ingestTokenId": null,
         "syncVersion": 1,
         "deletedAt": null,
-        "createdAt": "2026-05-01T08:23:03.000Z",
-        "updatedAt": "2026-05-01T08:24:03.000Z"
+        "createdAt": "2026-05-01T08:24:03.000Z",
+        "updatedAt": "2026-05-01T08:25:03.000Z"
       },
       {
         "id": "<id:2>",
@@ -3578,12 +3586,13 @@
         "sleepStage": "DEEP",
         "rhythmClassification": null,
         "deviceType": null,
+        "recordingMethod": null,
         "timeZone": null,
         "ingestTokenId": null,
         "syncVersion": 1,
         "deletedAt": null,
-        "createdAt": "2026-05-01T08:23:04.000Z",
-        "updatedAt": "2026-05-01T08:24:04.000Z"
+        "createdAt": "2026-05-01T08:24:04.000Z",
+        "updatedAt": "2026-05-01T08:25:04.000Z"
       },
       {
         "id": "<id:3>",
@@ -3603,12 +3612,13 @@
         "sleepStage": null,
         "rhythmClassification": null,
         "deviceType": null,
+        "recordingMethod": null,
         "timeZone": "America/New_York",
         "ingestTokenId": null,
         "syncVersion": 4,
         "deletedAt": "<tombstone>",
-        "createdAt": "2026-05-01T08:23:01.000Z",
-        "updatedAt": "2026-05-01T08:24:01.000Z"
+        "createdAt": "2026-05-01T08:24:01.000Z",
+        "updatedAt": "2026-05-01T08:25:01.000Z"
       },
       {
         "id": "<id:4>",
@@ -3628,14 +3638,15 @@
         "sleepStage": null,
         "rhythmClassification": null,
         "deviceType": "rt-Measurement-deviceType",
+        "recordingMethod": "ACTIVE",
         "timeZone": null,
         "ingestTokenId": null,
         "syncVersion": 1,
         "deletedAt": null,
         "appleHealthDeletedAt": "2026-06-30T12:34:56.789Z",
         "statsComputedAt": "2026-06-30T12:34:56.789Z",
-        "createdAt": "2026-05-01T08:23:00.000Z",
-        "updatedAt": "2026-05-01T08:24:00.000Z"
+        "createdAt": "2026-05-01T08:24:00.000Z",
+        "updatedAt": "2026-05-01T08:25:00.000Z"
       },
       {
         "id": "<id:5>",
@@ -3655,12 +3666,13 @@
         "sleepStage": null,
         "rhythmClassification": "IRREGULAR",
         "deviceType": null,
+        "recordingMethod": null,
         "timeZone": null,
         "ingestTokenId": null,
         "syncVersion": 1,
         "deletedAt": null,
-        "createdAt": "2026-05-01T08:23:02.000Z",
-        "updatedAt": "2026-05-01T08:24:02.000Z"
+        "createdAt": "2026-05-01T08:24:02.000Z",
+        "updatedAt": "2026-05-01T08:25:02.000Z"
       }
     ],
     "customMedicationCategories": [
@@ -4632,12 +4644,14 @@
     "workouts": [
       {
         "id": "<id:54>",
-        "createdAt": "2026-05-04T11:18:00.000Z",
-        "updatedAt": "2026-05-04T11:19:00.000Z",
+        "createdAt": "2026-05-04T11:20:00.000Z",
+        "updatedAt": "2026-05-04T11:21:00.000Z",
         "metadata": {
           "roundTrip": "rt-Workout-metadata"
         },
         "externalSourceVersion": "rt-Workout-externalSourceVersion",
+        "titleEncrypted": "<sealed:v1:rt-Workout-titleEncrypted>",
+        "notesEncrypted": "<sealed:v1:rt-Workout-notesEncrypted>",
         "sportType": "RUNNING",
         "startedAt": "2026-06-29T06:00:00.000Z",
         "endedAt": "2026-06-29T06:30:00.000Z",
