@@ -26,6 +26,7 @@
         "allergies": 2,
         "familyHistory": 2,
         "workouts": 1,
+        "workoutTombstones": 1,
         "documents": 1,
         "documentConditionLinks": 1,
         "extractedFacts": 1,
@@ -86,6 +87,7 @@
         "allergies": 2,
         "familyHistory": 2,
         "workouts": 1,
+        "workoutTombstones": 1,
         "documents": 1,
         "documentConditionLinks": 0,
         "extractedFacts": 0,
@@ -126,7 +128,8 @@
         "seizureTypes": 1,
         "seizureEvents": 2,
         "imagingExams": 1,
-        "mealEntries": 2
+        "mealEntries": 2,
+        "syncExclusions": 2
       }
     }
   },
@@ -310,6 +313,7 @@
           "allergies": 2,
           "familyHistory": 2,
           "workouts": 1,
+          "workoutTombstones": 1,
           "documents": 1,
           "documentConditionLinks": 0,
           "extractedFacts": 0,
@@ -350,7 +354,8 @@
           "seizureTypes": 1,
           "seizureEvents": 2,
           "imagingExams": 1,
-          "mealEntries": 2
+          "mealEntries": 2,
+          "syncExclusions": 2
         },
         "accountSettingsApplied": 71,
         "skipped": {
@@ -372,6 +377,7 @@
           "allergies": 2,
           "familyHistory": 2,
           "workouts": 1,
+          "workoutTombstones": 1,
           "documents": 1,
           "healthProfile": 1,
           "healthProfileFactRevisions": 2,
