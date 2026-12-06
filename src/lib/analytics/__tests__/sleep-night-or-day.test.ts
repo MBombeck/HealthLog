@@ -100,6 +100,7 @@ describe("night or day: which sleep figure each surface reads", () => {
       sleepRows: ROWS,
       sourcePriorityJson: null,
       userTz: TZ,
+      weekStart: 1,
       recentCutoff: new Date("2026-05-01T00:00:00.000Z"),
       snapshot,
       metrics: new Set(),

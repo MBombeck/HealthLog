@@ -6440,6 +6440,12 @@
       "saved": "Datumsformat gespeichert",
       "saveError": "Speichern des Datumsformats fehlgeschlagen."
     },
+    "weekStart": {
+      "title": "Erster Wochentag",
+      "auto": "Automatisch (Region)",
+      "saved": "Erster Wochentag gespeichert",
+      "saveError": "Speichern des ersten Wochentags fehlgeschlagen."
+    },
     "username": "Nutzername",
     "height": "Körpergröße (cm)",
     "heightFtIn": "Körpergröße (ft, in)",

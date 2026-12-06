@@ -16,6 +16,7 @@
  * obligation to every write path in exchange for nothing measurable.
  */
 import { prisma } from "@/lib/db";
+import { type IsoWeekday, resolveWeekStart } from "@/lib/week-start";
 import type {
   DateFormatPreference,
   TimeFormatPreference,
@@ -47,5 +48,24 @@ export async function resolveUserFormatPreferences(
     };
   } catch {
     return { timeFormat: "AUTO", dateFormat: "AUTO" };
+  }
+}
+
+/**
+ * The first day of the week for the server's weekly numbers (#1809): the
+ * pinned choice, or Monday under AUTO (`resolveWeekStart` with no region,
+ * the server cannot see the browser). An unknown id or an unreachable
+ * database resolves to Monday, the ISO week every reader used before.
+ */
+export async function loadUserWeekStart(userId: string): Promise<IsoWeekday> {
+  if (!userId) return 1;
+  try {
+    const row = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { weekStart: true },
+    });
+    return resolveWeekStart(row?.weekStart);
+  } catch {
+    return 1;
   }
 }

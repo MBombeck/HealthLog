@@ -48,6 +48,7 @@ describe("graded series from points", () => {
       rows,
       new Date(first + 2 * DAY),
       TZ,
+      1,
       "PULSE",
     );
     const day = g.recent.find((d) => d.date === "2026-03-04")!;
@@ -63,6 +64,7 @@ describe("graded series from points", () => {
       rows,
       new Date(first + 30 * DAY),
       TZ,
+      1,
       "PULSE",
     );
     expect(g.weekly).toHaveLength(1);
@@ -75,6 +77,7 @@ describe("graded series from points", () => {
       rows,
       new Date(first + 30 * DAY),
       TZ,
+      1,
       "BLOOD_PRESSURE_SYS",
     );
     expect(g.weekly[0].mean).toBe(127.5);
@@ -83,30 +86,33 @@ describe("graded series from points", () => {
 
 describe("graded series from day aggregates", () => {
   it("takes a bucket's mean from the day weights when the rows carry them", () => {
-    const g = buildGradedSeriesFromDayAggregates([
-      {
-        day: "2026-03-04",
-        segment: 1,
-        lastAt: new Date("2026-03-04T12:00:00.000Z"),
-        n: 15,
-        sum: 12 * 150 + 3 * 60,
-        min: 60,
-        max: 150,
-        weightedSum: 82.5,
-        weightSum: 1,
-      },
-      {
-        day: "2026-03-05",
-        segment: 1,
-        lastAt: new Date("2026-03-05T12:00:00.000Z"),
-        n: 1,
-        sum: 60,
-        min: 60,
-        max: 60,
-        weightedSum: 60,
-        weightSum: 1,
-      },
-    ]);
+    const g = buildGradedSeriesFromDayAggregates(
+      [
+        {
+          day: "2026-03-04",
+          segment: 1,
+          lastAt: new Date("2026-03-04T12:00:00.000Z"),
+          n: 15,
+          sum: 12 * 150 + 3 * 60,
+          min: 60,
+          max: 150,
+          weightedSum: 82.5,
+          weightSum: 1,
+        },
+        {
+          day: "2026-03-05",
+          segment: 1,
+          lastAt: new Date("2026-03-05T12:00:00.000Z"),
+          n: 1,
+          sum: 60,
+          min: 60,
+          max: 60,
+          weightedSum: 60,
+          weightSum: 1,
+        },
+      ],
+      1,
+    );
     expect(g.weekly[0].mean).toBe(71.25);
     expect(g.weekly[0].n).toBe(16);
   });
@@ -161,9 +167,9 @@ describe("Coach snapshot timeline", () => {
   });
 
   it("gives a pulse week the mean of its days, count the readings", () => {
-    const [week] = bucketWeekly(rows, TZ, "PULSE");
+    const [week] = bucketWeekly(rows, TZ, 1, "PULSE");
     expect(week.mean).toBe(71.3);
     expect(week.count).toBe(16);
-    expect(bucketWeekly(rows, TZ)[0].mean).toBe(127.5);
+    expect(bucketWeekly(rows, TZ, 1)[0].mean).toBe(127.5);
   });
 });

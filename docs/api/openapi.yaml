@@ -34459,6 +34459,16 @@ components:
             - DMY
             - MDY
             - YMD
+        weekStart:
+          description: "First day of the week (#1809). AUTO: calendars and pickers follow the device region, weekly numbers keep
+            ISO weeks (Monday). MONDAY, SATURDAY and SUNDAY pin the first day for every week-based view and
+            aggregation."
+          type: string
+          enum:
+            - AUTO
+            - MONDAY
+            - SATURDAY
+            - SUNDAY
         moodReminderEnabled:
           type: boolean
         fullName:
@@ -34518,8 +34528,8 @@ components:
         clears any nullable field; an empty string also clears `displayName`, `dateOfBirth`, `gender`, `fullName`,
         `insurerName`, `insuranceNumber`, `insuranceNumberCountry`, `insuranceGroupNumber` and `insurerIkNumber`.
         `email` is not among them — it is validated as an address, so send null to clear it. `locale`, `timezone`,
-        `timeFormat` and `dateFormat` are not clearable. `userId` is never accepted — it is narrowed from the
-        session/token.
+        `timeFormat`, `dateFormat` and `weekStart` are not clearable. `userId` is never accepted — it is narrowed from
+        the session/token.
     PasskeyReauthRequest:
       type: object
       properties:
@@ -52996,6 +53006,8 @@ components:
                   type: string
                 dateFormat:
                   type: string
+                weekStart:
+                  type: string
                 modulePreferencesJson: {}
                 thresholdsJson: {}
                 healthScoreConfigJson: {}
@@ -65622,12 +65634,12 @@ components:
           type: string
           format: date
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
-          description: First day drawn (the Monday on or before `start`).
+          description: First day drawn (the first day of the week on or before `start`).
         gridEnd:
           type: string
           format: date
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
-          description: Last day drawn (the Sunday on or after `end`).
+          description: Last day drawn (the last day of the week on or after `end`).
         today:
           type: string
           format: date
@@ -65635,6 +65647,12 @@ components:
         timezone:
           type: string
           description: The IANA zone the days are cut in.
+        weekStart:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: "#1809 — the first day of every week in this calendar, as an ISO weekday (1 = Monday, 6 = Saturday, 7 =
+            Sunday): the account's `weekStartDay`. Weeks, the grid and the column order start on it."
         loadType:
           anyOf:
             - type: string
@@ -65884,6 +65902,7 @@ components:
         - gridEnd
         - today
         - timezone
+        - weekStart
         - loadType
         - days
         - weeks
@@ -76287,6 +76306,16 @@ components:
             - YMD
           description: Date-order display preference. AUTO follows the locale convention, DMY pins day-month-year (dd.MM.yyyy),
             MDY pins month-day-year (MM/dd/yyyy), YMD pins ISO yyyy-MM-dd.
+        weekStart:
+          type: string
+          enum:
+            - AUTO
+            - MONDAY
+            - SATURDAY
+            - SUNDAY
+          description: "First day of the week (#1809). AUTO: calendars and pickers follow the device region, weekly numbers keep
+            ISO weeks (Monday). MONDAY, SATURDAY and SUNDAY pin the first day for every week-based view and
+            aggregation."
         moodReminderEnabled:
           type: boolean
         fullName:
@@ -76339,6 +76368,7 @@ components:
         - timezone
         - timeFormat
         - dateFormat
+        - weekStart
         - moodReminderEnabled
         - fullName
         - insurerName
@@ -76425,6 +76455,16 @@ components:
             - YMD
           description: Date-order display preference. AUTO follows the locale convention, DMY pins day-month-year (dd.MM.yyyy),
             MDY pins month-day-year (MM/dd/yyyy), YMD pins ISO yyyy-MM-dd.
+        weekStart:
+          type: string
+          enum:
+            - AUTO
+            - MONDAY
+            - SATURDAY
+            - SUNDAY
+          description: "First day of the week (#1809). AUTO: calendars and pickers follow the device region, weekly numbers keep
+            ISO weeks (Monday). MONDAY, SATURDAY and SUNDAY pin the first day for every week-based view and
+            aggregation."
         moodReminderEnabled:
           type: boolean
         fullName:
@@ -76474,6 +76514,7 @@ components:
         - timezone
         - timeFormat
         - dateFormat
+        - weekStart
         - moodReminderEnabled
         - fullName
         - insurerName
@@ -108150,6 +108191,24 @@ components:
           description: "#1113 — whether the navigation shows its counts (doses due on Medications, check-ups due on Checkups).
             `true` by default. When `false`, show no count and do not call `GET /api/nav/counts`. Set it with `PATCH
             /api/auth/me/show-nav-counts`."
+        weekStart:
+          type: string
+          enum:
+            - AUTO
+            - MONDAY
+            - SATURDAY
+            - SUNDAY
+          description: "#1809 — the account's first day of the week, as stored. `AUTO`: calendars, heatmaps and date pickers
+            follow the device region, and weekly numbers keep ISO weeks (Monday). `MONDAY`, `SATURDAY`, `SUNDAY` pin the
+            first day for every week-based view and aggregation. Set it with `PATCH /api/user/profile` (`weekStart`)."
+        weekStartDay:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: "#1809 — the first day of the weeks the server's weekly numbers use, as an ISO weekday (1 = Monday, 6 =
+            Saturday, 7 = Sunday): the pinned day, or 1 under `AUTO`. Fold week buckets on this day so they match the
+            server's. With a pinned `weekStart` it is also the first column of every calendar; under `AUTO` a calendar
+            may follow the device region instead."
         dismissedHints:
           type: array
           items:
@@ -108273,6 +108332,8 @@ components:
         - glucoseUnit
         - medicineRegistry
         - showNavCounts
+        - weekStart
+        - weekStartDay
         - dismissedHints
         - features
         - push

@@ -33,6 +33,10 @@ import { annotate } from "@/lib/logging/context";
 import { z } from "zod/v4";
 import { locales } from "@/lib/i18n/config";
 import {
+  WEEK_START_PREFERENCES,
+  type WeekStartPreference,
+} from "@/lib/week-start";
+import {
   REPROOF_FAILED_CODE,
   REPROOF_REQUIRED_CODE,
   type SensitiveChangeProof,
@@ -69,6 +73,13 @@ const extendedProfileSchema = profileSchema.extend({
   dateFormat: z
     .enum(["AUTO", "DMY", "MDY", "YMD"], {
       error: "Date format must be AUTO, DMY, MDY or YMD.",
+    })
+    .optional(),
+  // First day of the week (#1809). AUTO follows the browser's region for
+  // display and keeps ISO weeks for weekly numbers; the others pin the day.
+  weekStart: z
+    .enum(WEEK_START_PREFERENCES, {
+      error: "Week start must be AUTO, MONDAY, SATURDAY or SUNDAY.",
     })
     .optional(),
 });
@@ -156,6 +167,7 @@ export interface ApplyProfileResult {
     locale: string | null;
     timeFormat: "AUTO" | "H12" | "H24";
     dateFormat: "AUTO" | "DMY" | "MDY" | "YMD";
+    weekStart: WeekStartPreference;
     moodReminderEnabled: boolean;
     // v1.7.0 — patient-identity fields. `insuranceNumber` is returned in
     // plaintext (decrypted on read by the route) so the client can render
@@ -638,6 +650,7 @@ export async function applyProfileUpdate(
   if (data.timezone !== undefined) updates.timezone = data.timezone;
   if (data.timeFormat !== undefined) updates.timeFormat = data.timeFormat;
   if (data.dateFormat !== undefined) updates.dateFormat = data.dateFormat;
+  if (data.weekStart !== undefined) updates.weekStart = data.weekStart;
   if (data.moodReminderEnabled !== undefined) {
     updates.moodReminderEnabled = data.moodReminderEnabled;
   }
@@ -709,6 +722,7 @@ export async function applyProfileUpdate(
       data.dateOfBirth !== undefined ||
       data.gender !== undefined,
     timezone: data.timezone !== undefined && data.timezone !== priorTimezone,
+    weekStart: data.weekStart !== undefined,
   });
 
   await auditLog("profile.update", {
@@ -739,6 +753,7 @@ export async function applyProfileUpdate(
       locale: updatedUser.locale,
       timeFormat: updatedUser.timeFormat ?? "AUTO",
       dateFormat: updatedUser.dateFormat ?? "AUTO",
+      weekStart: updatedUser.weekStart ?? "AUTO",
       moodReminderEnabled: updatedUser.moodReminderEnabled,
       fullName: updatedUser.fullName,
       insurerName: updatedUser.insurerName,

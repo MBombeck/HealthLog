@@ -36,7 +36,7 @@ describe("buildGradedSeriesFromPoints", () => {
   const now = new Date("2026-05-31T12:00:00Z");
 
   it("keeps the last ~14-21 days at daily granularity", () => {
-    const s = buildGradedSeriesFromPoints(dailyPoints(400, now), now, TZ);
+    const s = buildGradedSeriesFromPoints(dailyPoints(400, now), now, TZ, 1);
     expect(s.recent.length).toBeGreaterThan(0);
     expect(s.recent.length).toBeLessThanOrEqual(21);
     // Each recent bucket carries daily aggregates.
@@ -53,7 +53,7 @@ describe("buildGradedSeriesFromPoints", () => {
   });
 
   it("folds the weeks after the recent window into ~8-10 ISO-week buckets", () => {
-    const s = buildGradedSeriesFromPoints(dailyPoints(400, now), now, TZ);
+    const s = buildGradedSeriesFromPoints(dailyPoints(400, now), now, TZ, 1);
     expect(s.weekly.length).toBeGreaterThan(0);
     expect(s.weekly.length).toBeLessThanOrEqual(12);
     for (const w of s.weekly) {
@@ -66,7 +66,7 @@ describe("buildGradedSeriesFromPoints", () => {
   });
 
   it("folds older history into ~9-12 monthly buckets", () => {
-    const s = buildGradedSeriesFromPoints(dailyPoints(730, now), now, TZ);
+    const s = buildGradedSeriesFromPoints(dailyPoints(730, now), now, TZ, 1);
     expect(s.monthly.length).toBeGreaterThan(0);
     expect(s.monthly.length).toBeLessThanOrEqual(14);
     for (const m of s.monthly) {
@@ -79,7 +79,7 @@ describe("buildGradedSeriesFromPoints", () => {
 
   it("folds multi-year history into yearly buckets with a trend slope", () => {
     // 3+ years so at least one year lands in the yearly bucket.
-    const s = buildGradedSeriesFromPoints(dailyPoints(1200, now), now, TZ);
+    const s = buildGradedSeriesFromPoints(dailyPoints(1200, now), now, TZ, 1);
     expect(s.yearly.length).toBeGreaterThan(0);
     for (const y of s.yearly) {
       expect(y).toHaveProperty("year");
@@ -89,7 +89,7 @@ describe("buildGradedSeriesFromPoints", () => {
   });
 
   it("collapses a 2-year daily weigher into <= ~50 buckets, not 730", () => {
-    const s = buildGradedSeriesFromPoints(dailyPoints(730, now), now, TZ);
+    const s = buildGradedSeriesFromPoints(dailyPoints(730, now), now, TZ, 1);
     // ~21 recent + ~10 weekly + ~12 monthly + ~2-3 yearly. Worst-case
     // boundary slack lands ~46; the point is the order-of-magnitude
     // collapse from 730 daily readings, not an exact bucket count.
@@ -97,12 +97,12 @@ describe("buildGradedSeriesFromPoints", () => {
   });
 
   it("returns empty buckets for an empty input", () => {
-    const s = buildGradedSeriesFromPoints([], now, TZ);
+    const s = buildGradedSeriesFromPoints([], now, TZ, 1);
     expect(countBuckets(s)).toBe(0);
   });
 
   it("does not duplicate a day across recent and weekly", () => {
-    const s = buildGradedSeriesFromPoints(dailyPoints(120, now), now, TZ);
+    const s = buildGradedSeriesFromPoints(dailyPoints(120, now), now, TZ, 1);
     // The most recent ISO week of the recent window must not also be a
     // weekly bucket — recent days are excluded from the weekly fold.
     const recentDates = new Set(s.recent.map((r) => r.date));
@@ -117,7 +117,7 @@ describe("buildGradedSeriesFromPoints", () => {
       { measuredAt: new Date(now.getTime() - 1000), value: 90 },
       { measuredAt: new Date(now.getTime() - 2000), value: 80 },
     ];
-    const s = buildGradedSeriesFromPoints(points, now, TZ);
+    const s = buildGradedSeriesFromPoints(points, now, TZ, 1);
     expect(s.recent.length).toBe(1);
     expect(s.recent[0].min).toBe(70);
     expect(s.recent[0].max).toBe(90);
@@ -176,7 +176,7 @@ describe("buildGradedSeriesFromPoints", () => {
     const points = reconstructSleepNights(rows, "UTC")
       .filter((n) => n.asleepMinutes > 0)
       .map((n) => ({ measuredAt: n.measuredAt, value: n.asleepMinutes }));
-    const graded = buildGradedSeriesFromPoints(points, sleepNow, TZ);
+    const graded = buildGradedSeriesFromPoints(points, sleepNow, TZ, 1);
     const recentMean = graded.recent.at(-1)?.mean ?? 0;
     expect(recentMean).toBe(480); // night total, not ~1218 (stage sum)
     expect(recentMean).toBeLessThan(960); // < 16 h — never impossible
@@ -196,6 +196,7 @@ describe("buildGradedSeriesFromPoints — the user's calendar", () => {
       [{ measuredAt: new Date(iso), value: 70 }],
       now,
       tz,
+      1,
     );
     expect(s.recent.map((r) => r.date)).toEqual([day]);
   });

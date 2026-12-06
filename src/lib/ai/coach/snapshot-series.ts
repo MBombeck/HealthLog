@@ -7,6 +7,7 @@
  * builder file carries only the assembly logic; the dependency direction
  * is one-way (snapshot → series), never back.
  */
+import { type IsoWeekday, weekKeyOfDateKey } from "@/lib/week-start";
 import { userDayKey } from "@/lib/tz/format";
 import { dayValue, readingsMean } from "@/lib/measurements/day-mean";
 import { usesHourlyMeanDay } from "@/lib/measurements/day-statistic";
@@ -63,24 +64,14 @@ export function tzWeekday(date: Date, tz: string): string {
 }
 
 /**
- * ISO week key like 2026-W19. We derive the week from the user-tz
- * day-key so a Sunday-evening reading in Auckland (which is already
- * Monday UTC) labels under the Auckland week.
+ * Week key like 2026-W19 for the week `date` falls in, read on the user's
+ * calendar: the day comes from the user-tz day key, so a Sunday-evening
+ * reading in Auckland (already Monday UTC) labels under the Auckland week.
+ * The week starts on the account's first day (`weekKeyOfDateKey`, #1809);
+ * with a Monday start it is the ISO 8601 week.
  */
-export function isoWeekKey(date: Date, tz: string): string {
-  // Resolve the wall-clock date in the user's tz, then compute the ISO
-  // week from that calendar date. The Thursday-alignment math is the
-  // standard ISO 8601 algorithm.
-  const dayKey = userDayKey(date, tz);
-  const [y, m, d] = dayKey.split("-").map(Number);
-  const localMidnight = new Date(Date.UTC(y, m - 1, d));
-  const dayNum = localMidnight.getUTCDay() || 7;
-  localMidnight.setUTCDate(localMidnight.getUTCDate() + 4 - dayNum);
-  const yearStart = new Date(Date.UTC(localMidnight.getUTCFullYear(), 0, 1));
-  const weekNo = Math.ceil(
-    ((localMidnight.getTime() - yearStart.getTime()) / 86400000 + 1) / 7,
-  );
-  return `${localMidnight.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+export function weekKey(date: Date, tz: string, weekStart: IsoWeekday): string {
+  return weekKeyOfDateKey(userDayKey(date, tz), weekStart);
 }
 
 export interface DailyValueRow {
@@ -148,13 +139,14 @@ function groupRowsByDay(
 export function bucketWeekly(
   rows: Array<{ measuredAt: Date; value: number }>,
   tz: string,
+  weekStart: IsoWeekday,
   type?: string,
 ): WeeklyBucket[] {
   const hourly = type !== undefined && usesHourlyMeanDay(type);
   const grouped = new Map<string, number[]>();
   const members = new Map<string, Array<{ measuredAt: Date; value: number }>>();
   for (const r of rows) {
-    const key = isoWeekKey(r.measuredAt, tz);
+    const key = weekKey(r.measuredAt, tz, weekStart);
     const list = grouped.get(key);
     if (list) {
       list.push(r.value);

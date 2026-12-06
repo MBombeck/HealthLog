@@ -2774,6 +2774,7 @@
       "unitPreference": "imperial",
       "timeFormat": "H12",
       "dateFormat": "DMY",
+      "weekStart": "MONDAY",
       "aiProvider": "LOCAL",
       "aiModel": "rt-User-aiModel",
       "aiLocalBaseUrl": "https://llm.example.com/v1",

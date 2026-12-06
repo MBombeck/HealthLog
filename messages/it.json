@@ -6440,6 +6440,12 @@
       "saved": "Formato data salvato",
       "saveError": "Salvataggio del formato data non riuscito."
     },
+    "weekStart": {
+      "title": "Primo giorno della settimana",
+      "auto": "Automatico (regione)",
+      "saved": "Primo giorno della settimana salvato",
+      "saveError": "Salvataggio del primo giorno della settimana non riuscito."
+    },
     "username": "Nome utente",
     "height": "Altezza (cm)",
     "heightFtIn": "Altezza (ft, in)",

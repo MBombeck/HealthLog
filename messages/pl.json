@@ -6440,6 +6440,12 @@
       "saved": "Zapisano format daty",
       "saveError": "Nie udało się zapisać formatu daty."
     },
+    "weekStart": {
+      "title": "Pierwszy dzień tygodnia",
+      "auto": "Automatycznie (region)",
+      "saved": "Zapisano pierwszy dzień tygodnia",
+      "saveError": "Nie udało się zapisać pierwszego dnia tygodnia."
+    },
     "username": "Nazwa użytkownika",
     "height": "Wzrost (cm)",
     "heightFtIn": "Wzrost (ft, in)",

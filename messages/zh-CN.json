@@ -6440,6 +6440,12 @@
       "saved": "日期格式已保存",
       "saveError": "无法保存日期格式。"
     },
+    "weekStart": {
+      "title": "每周第一天",
+      "auto": "自动（跟随地区）",
+      "saved": "每周第一天已保存",
+      "saveError": "无法保存每周第一天。"
+    },
     "username": "用户名",
     "height": "身高（cm）",
     "heightFtIn": "身高（英尺、英寸）",

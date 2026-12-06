@@ -53,7 +53,7 @@ import {
 
 function calendar() {
   const today = "2026-10-21";
-  const bounds = periodBounds("month", today);
+  const bounds = periodBounds("month", today, 1);
   const input: ActivityDayInput[] = [];
   for (let i = 1; i <= 200; i++) {
     input.push({
@@ -98,6 +98,7 @@ function calendar() {
     }),
     measure: "steps" as const,
     timezone: "Europe/Berlin",
+    weekStart: 1,
     loadType: null,
   };
 }

@@ -6440,6 +6440,12 @@
       "saved": "Format de date enregistré",
       "saveError": "Échec de l’enregistrement du format de date."
     },
+    "weekStart": {
+      "title": "Premier jour de la semaine",
+      "auto": "Automatique (région)",
+      "saved": "Premier jour de la semaine enregistré",
+      "saveError": "Échec de l’enregistrement du premier jour de la semaine."
+    },
     "username": "Nom d'utilisateur",
     "height": "Taille (cm)",
     "heightFtIn": "Taille (ft, in)",

@@ -509,6 +509,12 @@ model User {
   // MDY pins month-day-year, YMD pins ISO yyyy-MM-dd. Display-time only —
   // canonical storage stays UTC instants.
   dateFormat                    DateFormatPreference @default(AUTO) @map("date_format")
+  // First day of the week. AUTO: calendars and pickers follow the region
+  // the browser names, weekly numbers keep ISO weeks (Monday). MONDAY,
+  // SATURDAY and SUNDAY pin it for every week-based view and aggregation.
+  // Resolved by `resolveWeekStart` (src/lib/week-start.ts). Display-time and
+  // read-time bucketing only — stored rows stay as they are.
+  weekStart                     WeekStartPreference  @default(AUTO) @map("week_start")
   // AI provider selection for insights. Null = OPENAI fallback.
   aiProvider                    String?              @map("ai_provider") // "OPENAI" | "ANTHROPIC" | "LOCAL" | "CHATGPT_OAUTH"
   /// The model of the OpenAI and Anthropic providers (and the gateway's
@@ -2164,6 +2170,17 @@ enum DateFormatPreference {
   YMD
 
   @@map("date_format_preference")
+}
+
+// First day of the week. AUTO defers to the browser's region for display and
+// keeps ISO (Monday) weeks for aggregation; the others pin the day.
+enum WeekStartPreference {
+  AUTO
+  MONDAY
+  SATURDAY
+  SUNDAY
+
+  @@map("week_start_preference")
 }
 
 enum MeasurementSource {

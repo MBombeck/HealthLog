@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- The first day of the week is a setting, beside the date format: automatic, Monday, Saturday or Sunday. Automatic keeps what 1.50 does: calendars, heatmaps and date pickers follow the region your browser's language names, and weekly figures keep Monday-to-Sunday weeks. A chosen day applies wherever a week appears: calendars, heatmaps, date pickers and weekday buttons, the weeks a chart folds into, weekly averages, the activity calendar, the weekly figures insights and the Coach read, and what the Coach calls "this week". Medication schedules that repeat every few weeks keep their own weeks, so no dose moves. `GET /api/auth/me` carries `weekStart` (the choice) and `weekStartDay` (the ISO weekday the server's weekly figures start on), `PATCH /api/user/profile` sets it, and the activity calendar names its `weekStart`. The choice travels with backups. Thanks to @VocAddict for asking (#1809).
+
 ### Fixed
 
 - A medication that is not marked as needed and has no schedule is no longer described as taken as needed. A medication from Apple Health arrives that way, because HealthKit shares the medication and its doses with other apps but not the schedule. The Coach now reads which of the two it is: one taken as needed, or one whose schedule was never set up in HealthLog, for which it says that adherence cannot be measured until a schedule is added. On the web, the plan card of a medication from Apple Health without a schedule says that Apple Health does not share schedules and opens the editor to add one, since adherence needs it, and the page header of a medication without a schedule says so instead of showing a default "Daily, at 08:00". Thanks to @stahusta for the report (#1865).

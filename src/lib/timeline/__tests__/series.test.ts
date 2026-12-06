@@ -14,13 +14,17 @@ import { bucketKey, foldDays, foldMonths } from "../series";
 
 describe("buckets", () => {
   it("names a bucket by its first local day, weeks from Monday", () => {
-    expect(bucketKey("2026-03-29", "month")).toBe("2026-03-01");
+    expect(bucketKey("2026-03-29", "month", 1)).toBe("2026-03-01");
     // 2026-03-29 is a Sunday; its week began on Monday the 23rd.
-    expect(bucketKey("2026-03-29", "week")).toBe("2026-03-23");
-    expect(bucketKey("2026-03-23", "week")).toBe("2026-03-23");
-    expect(bucketKey("2026-03-29", "quarter")).toBe("2026-01-01");
-    expect(bucketKey("2026-04-01", "quarter")).toBe("2026-04-01");
-    expect(bucketKey("2026-12-31", "quarter")).toBe("2026-10-01");
+    expect(bucketKey("2026-03-29", "week", 1)).toBe("2026-03-23");
+    expect(bucketKey("2026-03-23", "week", 1)).toBe("2026-03-23");
+    // A Sunday week: Sunday 29 March opens its own week.
+    expect(bucketKey("2026-03-29", "week", 7)).toBe("2026-03-29");
+    expect(bucketKey("2026-03-28", "week", 7)).toBe("2026-03-22");
+    expect(bucketKey("2026-03-28", "week", 6)).toBe("2026-03-28");
+    expect(bucketKey("2026-03-29", "quarter", 1)).toBe("2026-01-01");
+    expect(bucketKey("2026-04-01", "quarter", 1)).toBe("2026-04-01");
+    expect(bucketKey("2026-12-31", "quarter", 1)).toBe("2026-10-01");
   });
 
   it("weighs each day once in a bucket and counts the readings behind it", () => {
@@ -31,6 +35,7 @@ describe("buckets", () => {
         ["2026-04-01", { value: 90, count: 1 }],
       ]),
       "month",
+      1,
     );
     expect(points).toEqual([
       { t: "2026-03-01", mean: 105, count: 4 },
@@ -46,6 +51,7 @@ describe("buckets", () => {
         ["2026-08-10", { value: 125, count: 1 }],
       ]),
       "month",
+      1,
     );
     expect(points.map((p) => p.t)).toEqual([
       "2026-02-01",
@@ -93,7 +99,7 @@ describe("buckets", () => {
   });
 
   it("names a day bucket by the day itself", () => {
-    expect(bucketKey("2026-03-05", "day")).toBe("2026-03-05");
+    expect(bucketKey("2026-03-05", "day", 1)).toBe("2026-03-05");
   });
 });
 
