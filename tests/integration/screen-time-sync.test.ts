@@ -19,7 +19,10 @@ import { POST as pair } from "@/app/api/health-connect/pair/route";
 import { GET as readState } from "@/app/api/health-connect/state/route";
 import { POST as postBatch } from "@/app/api/health-connect/batch/route";
 import { GET as readScreenTime } from "@/app/api/screen-time/route";
-import type { ScreenTimeResponse } from "@/lib/validations/screen-time";
+import {
+  screenTimeResponseSchema,
+  type ScreenTimeResponse,
+} from "@/lib/validations/screen-time";
 import { userDayKey, shiftDateKey } from "@/lib/tz/format";
 
 vi.mock("@/lib/insights/status-invalidation", () => ({
@@ -264,6 +267,17 @@ describe("screen time over the Android sync", () => {
       },
     ]);
     expect(await getPrismaClient().screenTimeDay.count()).toBe(0);
+  });
+
+  it("reads an empty list for an account without screen time", async () => {
+    const p = await pairDevice();
+    const read = await callRoute<ScreenTimeResponse>(readScreenTime, {
+      method: "GET",
+      route: "/api/screen-time",
+      auth: p.session,
+    });
+    expect(read.status).toBe(200);
+    expect(screenTimeResponseSchema.parse(read.data)).toEqual({ days: [] });
   });
 
   it("goes with the account", async () => {
