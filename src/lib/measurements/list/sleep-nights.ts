@@ -32,6 +32,8 @@ export interface SleepRow {
   deviceType: string | null;
   /** The zone the row was taken in; null is the profile zone. */
   timeZone: string | null;
+  /** The app and device behind the row (`@/lib/measurements/reading-origin`). */
+  externalSourceVersion: string | null;
 }
 
 /** The read bounds a list request passes through, both inclusive. */
@@ -95,6 +97,8 @@ export async function readSleepRows(
       deviceType: true,
       // A night slept abroad files under its own zone's wake day.
       timeZone: true,
+      // The app and device that recorded the night, for its origin.
+      externalSourceVersion: true,
     },
   });
 }
