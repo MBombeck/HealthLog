@@ -15,6 +15,11 @@
 import { z } from "zod/v4";
 
 import { isoDateTime } from "@/lib/validations/datetime";
+import {
+  SCREEN_TIME_CATEGORIES,
+  SCREEN_TIME_DAY_METRIC,
+  SCREEN_TIME_MAX_APPS,
+} from "@/lib/screen-time/categories";
 
 /** Items per batch, over records, aggregates and deletes together. */
 export const HC_SYNC_MAX_ITEMS = 500;
@@ -341,6 +346,77 @@ export const hcHourlyHeartRateSchema = z
   .strict()
   .meta({ id: "HealthConnectHourlyHeartRate" });
 
+/**
+ * One local day of phone usage, from the phone's usage access (not from
+ * Health Connect). Sent only while `state.wantedAggregates` lists
+ * `SCREEN_TIME_DAY`. The day's figures land as SCREEN_TIME,
+ * SCREEN_TIME_EVENING and PHONE_UNLOCKS; the categories and, with the
+ * phone's app switch on, the apps land beside them.
+ */
+export const hcScreenTimeDaySchema = z
+  .object({
+    metric: z.literal(SCREEN_TIME_DAY_METRIC),
+    day: dayKey.meta({
+      description: "The phone's local calendar day, `YYYY-MM-DD`.",
+    }),
+    partial: z.boolean().meta({
+      description:
+        "True for the running day. It is sent again on every run and overwrites the stored figures; a later complete send replaces it.",
+    }),
+    computedAt: isoDateTime().meta({
+      description:
+        "When the phone computed the day. A day computed earlier than the stored one is answered `skipped`, reason `stale`.",
+    }),
+    totalMinutes: z.number().int().min(0).max(1440).meta({
+      description:
+        "Foreground minutes of every app, launcher and system UI left out.",
+    }),
+    eveningMinutes: z.number().int().min(0).max(180).meta({
+      description: "The same from 21:00 local time to midnight.",
+    }),
+    unlocks: z.number().int().min(0).max(5000).meta({
+      description: "Keyguard dismissals (`KEYGUARD_HIDDEN`) in the day.",
+    }),
+    categories: z
+      .partialRecord(
+        z.enum(SCREEN_TIME_CATEGORIES),
+        z.number().int().min(0).max(1440),
+      )
+      .meta({
+        description:
+          "Minutes per `ApplicationInfo.category`; `other` for an app that declares none. A category left out had no minutes.",
+      }),
+    appLevel: z.boolean().meta({
+      description:
+        "The phone's app switch. False: no app names are sent, and the server deletes every per-app figure it holds for the account.",
+    }),
+    apps: z
+      .array(
+        z
+          .object({
+            package: z.string().min(1).max(255),
+            label: z.string().max(128).optional(),
+            category: z.enum(SCREEN_TIME_CATEGORIES),
+            minutes: z.number().int().min(1).max(1440),
+          })
+          .strict(),
+      )
+      .max(SCREEN_TIME_MAX_APPS)
+      .optional()
+      .meta({
+        description:
+          "Per-app minutes, only with `appLevel` true. Stored sealed at rest.",
+      }),
+  })
+  .strict()
+  .refine((d) => d.appLevel || d.apps === undefined, {
+    message: "apps is only accepted with appLevel true",
+    path: ["apps"],
+  })
+  .meta({ id: "HealthConnectScreenTimeDay" });
+
+export type HcScreenTimeDay = z.infer<typeof hcScreenTimeDaySchema>;
+
 export const hcAggregateSchema = z
   .discriminatedUnion("metric", [
     hcDailyAggregateSchema.extend({ metric: z.literal("STEPS_COUNT_TOTAL") }),
@@ -355,6 +431,7 @@ export const hcAggregateSchema = z
       metric: z.literal("FLOORS_CLIMBED_TOTAL"),
     }),
     hcHourlyHeartRateSchema,
+    hcScreenTimeDaySchema,
   ])
   .meta({ id: "HealthConnectAggregate" });
 
@@ -478,7 +555,7 @@ export const hcStateResultSchema = z
     }),
     wantedAggregates: z.array(z.string()).meta({
       description:
-        "Day-total metrics the server takes now. `HYDRATION_VOLUME_TOTAL` is listed only while the account's nutrients module is on.",
+        "Day-total metrics the server takes now. `HYDRATION_VOLUME_TOTAL` is listed only while the account's nutrients module is on. `SCREEN_TIME_DAY` is listed by a server that takes phone usage.",
     }),
     skipPackages: z.array(z.string()).meta({
       description:

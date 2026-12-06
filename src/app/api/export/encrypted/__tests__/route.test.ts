@@ -20,6 +20,7 @@ vi.mock("@/lib/db", () => ({
     moodTag: { findMany: vi.fn().mockResolvedValue([]) },
     nutrientIntakeDay: { findMany: vi.fn().mockResolvedValue([]) },
     mealEntry: { findMany: vi.fn().mockResolvedValue([]) },
+    screenTimeDay: { findMany: vi.fn().mockResolvedValue([]) },
     // Durable self-context + user-defined metrics, read by
     // `buildProfileBackupSection`.
     userHealthProfile: { findUnique: vi.fn().mockResolvedValue(null) },

@@ -387,6 +387,11 @@ export const ROUTE_PATTERNS: Record<string, RouteEntry> = {
     textBudget: INSIGHTS_WORDS,
     heightBudget: HEIGHT_NOT_MEASURED,
   },
+  "/insights/screen-time": {
+    pattern: "I",
+    textBudget: INSIGHTS_WORDS,
+    heightBudget: HEIGHT_NOT_MEASURED,
+  },
   "/insights/lean-body-mass": {
     pattern: "I",
     textBudget: INSIGHTS_WORDS,

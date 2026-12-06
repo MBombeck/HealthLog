@@ -54,6 +54,7 @@
         "src/lib/export/profile-backup-schema.ts",
         "src/lib/export/relation-links-backup-schema.ts",
         "src/lib/export/reminders-backup-schema.ts",
+        "src/lib/export/screen-time-backup-schema.ts",
         "src/lib/export/sensitive-backup-schema.ts",
         "src/lib/export/seizures-backup-schema.ts",
         "src/lib/export/symptoms-backup-schema.ts",

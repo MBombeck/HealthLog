@@ -99,6 +99,7 @@ export const CHART_OVERLAY_KEYS = [
   "audioExposureEnv",
   "audioExposureHeadphone",
   "timeInDaylight",
+  "screenTime",
   "walkingSteadiness",
   "audioExposureEvent",
   "respiratoryRate",

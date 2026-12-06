@@ -112,6 +112,11 @@ const MEASUREMENT_TYPES_WITHOUT_HK_COUNTERPART = new Set<MeasurementType>([
   // Blood ketones (#1367): HealthKit has no beta-hydroxybutyrate quantity
   // type, so a ketone reading is typed by hand. No HK mapping by design.
   "BLOOD_KETONES",
+  // Phone usage from the Android sync (usage access on the phone). Apple
+  // offers no Screen Time API to HealthKit readers. No HK mapping by design.
+  "SCREEN_TIME",
+  "SCREEN_TIME_EVENING",
+  "PHONE_UNLOCKS",
 ]);
 
 describe("APPLE_HEALTH_TYPE_MAP", () => {

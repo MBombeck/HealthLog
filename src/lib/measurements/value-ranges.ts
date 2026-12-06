@@ -213,6 +213,10 @@ export const VALUE_RANGES: Record<string, { min: number; max: number }> = {
   SLEEP_NEED: { min: 0, max: 1440 },
   // Sleep debt in minutes: 0 is a settled balance, a day is the ceiling.
   SLEEP_DEBT: { min: 0, max: 1440 },
+  SCREEN_TIME: { min: 0, max: 1440 },
+  // 21:00 to midnight.
+  SCREEN_TIME_EVENING: { min: 0, max: 180 },
+  PHONE_UNLOCKS: { min: 0, max: 5000 },
   // Day energy expenditure in kJ — 50 000 kJ (~12 000 kcal) is a generous
   // ceiling over any plausible ultra-endurance day.
   ENERGY_EXPENDITURE_KJ: { min: 0, max: 50000 },

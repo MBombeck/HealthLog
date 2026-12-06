@@ -2013,6 +2013,57 @@ export const SIGNALS: Record<string, SignalDefinition> = {
       category: "activity",
     },
   },
+  // Phone usage from the Android sync's usage access. Day behaviours with no
+  // band: what a day of screen time should be is the person's call. The total
+  // has its own page; total and evening share reach the Coach and the
+  // correlations (through `EXTENDED_BEHAVIOUR_TYPES`, as the activity rings
+  // do), so "evening screen time and the night after" can surface as an
+  // association. Unlocks show on the page only.
+  SCREEN_TIME: {
+    key: "SCREEN_TIME",
+    kind: "measurement",
+    source: { measurementType: "SCREEN_TIME" },
+    displayName: "Screen time",
+    unit: "min/day",
+    direction: "lower-better",
+    archetype: "activity-fitness",
+    surfaces: {
+      detailPage: true,
+      correlationEligible: false,
+      coachSnapshot: coachScope("screen_time"),
+      mcp: true,
+    },
+  },
+  SCREEN_TIME_EVENING: {
+    key: "SCREEN_TIME_EVENING",
+    kind: "measurement",
+    source: { measurementType: "SCREEN_TIME_EVENING" },
+    displayName: "Screen time after 21:00",
+    unit: "min/day",
+    direction: "lower-better",
+    archetype: "activity-fitness",
+    surfaces: {
+      detailPage: false,
+      correlationEligible: false,
+      coachSnapshot: coachScope("screen_time_evening"),
+      mcp: true,
+    },
+  },
+  PHONE_UNLOCKS: {
+    key: "PHONE_UNLOCKS",
+    kind: "measurement",
+    source: { measurementType: "PHONE_UNLOCKS" },
+    displayName: "Phone unlocks",
+    unit: "count/day",
+    direction: "lower-better",
+    archetype: "activity-fitness",
+    surfaces: {
+      detailPage: false,
+      correlationEligible: false,
+      coachSnapshot: false,
+      mcp: false,
+    },
+  },
   STATE_OF_MIND_VALENCE: {
     key: "STATE_OF_MIND_VALENCE",
     kind: "score",

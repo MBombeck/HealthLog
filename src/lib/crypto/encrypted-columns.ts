@@ -401,6 +401,8 @@ export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [
   { model: "SeizureEvent", field: "noteEncrypted", kind: "bytes" },
   // Meal entries (#1116): the food or meal name a tracker wrote.
   { model: "MealEntry", field: "nameEncrypted", kind: "bytes" },
+  // Screen-time days: the per-app minutes, only while the phone sends them.
+  { model: "ScreenTimeDay", field: "appsEncrypted", kind: "bytes" },
   // Imaging exams (#1672): the person's own words about one exam.
   { model: "ImagingExam", field: "bodyPartEncrypted", kind: "bytes" },
   { model: "ImagingExam", field: "facilityEncrypted", kind: "bytes" },
@@ -752,6 +754,7 @@ export const UPDATED_AT_MODELS: ReadonlySet<string> = new Set([
   "PushRelayRegistration",
   "NotificationChannel",
   "Practitioner",
+  "ScreenTimeDay",
   "SeizureEvent",
   "SeizureTypeProfile",
   "SymptomDefinition",

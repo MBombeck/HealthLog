@@ -325,6 +325,40 @@ other way of logging a period.
 Cervical mucus, ovulation tests, intermenstrual bleeding and sexual activity
 are not taken, as the export import does not read them either.
 
+### Screen time
+
+Screen time does not come from Health Connect but from Android's usage data,
+which the app reads once you grant it usage access in the phone's settings
+(Settings, Apps, Special app access, Usage access). Without that grant
+everything else syncs as before. Per local day the app sends one
+`SCREEN_TIME_DAY` aggregate: the foreground minutes of every app with the
+launcher and the system UI left out (`totalMinutes`, stored as
+`SCREEN_TIME`), the minutes from 21:00 to midnight (`eveningMinutes`,
+`SCREEN_TIME_EVENING`), the unlocks (`unlocks`, `PHONE_UNLOCKS`) and the
+minutes per app category (`categories`, from Android's own category of each
+app: social, video, game, audio, news, productivity, maps, image,
+accessibility, other). The running day is sent again on every run with
+`partial: true` and overwrites the stored figures; a day computed earlier
+than the stored one answers `skipped`, reason `stale`.
+
+Single app names are sent only while the app's own switch for them is on;
+it is off by default. Then a day carries `appLevel: true` and `apps` with
+package, label, category and minutes. The server stores that list encrypted
+at rest, shows it only to the account's owner (never to someone reading a
+shared record) and keeps it out of its logs. A day sent with `appLevel:
+false` deletes every app list the server holds for the account, so turning
+the switch off cleans up on the next sync.
+
+Limits worth knowing:
+
+- Android keeps the raw usage events only for a few days, so the first sync
+  brings about the last week, not more.
+- The numbers can differ slightly from Digital Wellbeing, which has no public
+  interface and counts some things (picture-in-picture, calls) by its own
+  rules. Some manufacturers count their own system services differently.
+- The app sends screen time only to a server whose `state` lists
+  `SCREEN_TIME_DAY` in `wantedAggregates`.
+
 ### The wire
 
 The QR code holds `healthlog-sync://pair?server=<origin>&code=hcp_<32 hex>`.
@@ -418,6 +452,17 @@ seconds; instants carry `zoneOffsetSeconds`, sessions and series
       "day": "2026-11-29",
       "value": 1.75,
       "computedAt": "…Z"
+    },
+    {
+      "metric": "SCREEN_TIME_DAY",
+      "day": "2026-11-29",
+      "partial": false,
+      "computedAt": "…Z",
+      "totalMinutes": 213,
+      "eveningMinutes": 48,
+      "unlocks": 61,
+      "categories": { "social": 80, "video": 40, "other": 43 },
+      "appLevel": false
     },
     {
       "metric": "HEART_RATE_BPM",

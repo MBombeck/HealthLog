@@ -11,6 +11,7 @@ import { isCycleAvailableForUser } from "@/lib/cycle/gate";
 import { foldBoundary } from "@/lib/measurements/consolidation-tz";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
+import { SCREEN_TIME_DAY_METRIC } from "@/lib/screen-time/categories";
 import { loadFoldTimezone } from "@/lib/measurements/folded-window";
 import { HC_RAW_PULSE_WINDOW_MS } from "@/lib/import/health-connect/mapper";
 import {
@@ -92,6 +93,7 @@ async function wantedNow(userId: string) {
         (metric) => metric !== "HYDRATION_VOLUME_TOTAL" || nutrients,
       ),
       "HEART_RATE_BPM",
+      SCREEN_TIME_DAY_METRIC,
     ],
   };
 }

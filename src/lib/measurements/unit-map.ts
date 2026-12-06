@@ -141,6 +141,9 @@ const unitMap: Record<string, string> = {
   SLEEP_NEED: "minutes",
   // The share of that need a device attributes to sleep debt, in minutes.
   SLEEP_DEBT: "minutes",
+  SCREEN_TIME: "minutes",
+  SCREEN_TIME_EVENING: "minutes",
+  PHONE_UNLOCKS: "count",
   // Day energy expenditure in kilojoules (WHOOP-native; kept in kJ so the
   // device value round-trips rather than being converted to kcal).
   ENERGY_EXPENDITURE_KJ: "kJ",

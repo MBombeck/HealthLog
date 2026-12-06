@@ -180,6 +180,10 @@ export const MEASUREMENT_CATEGORIES: ReadonlyMap<
   ["SLEEP_CONSISTENCY", "sleep"],
   ["SLEEP_NEED", "sleep"],
   ["SLEEP_DEBT", "sleep"],
+  // Phone usage is a day behaviour, read beside the activity day.
+  ["SCREEN_TIME", "activity"],
+  ["SCREEN_TIME_EVENING", "activity"],
+  ["PHONE_UNLOCKS", "activity"],
   // Day energy expenditure is a cumulative activity metric (kJ analogue of
   // ACTIVE_ENERGY_BURNED).
   ["ENERGY_EXPENDITURE_KJ", "activity"],

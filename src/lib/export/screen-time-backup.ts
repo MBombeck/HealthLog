@@ -1,0 +1,95 @@
+/**
+ * The screen-time days, with both backup ends in one file. The day figures
+ * themselves are measurements and travel with them; this carries what the
+ * minutes went to.
+ */
+import type { Prisma } from "@/generated/prisma/client";
+import type {
+  BackupExportContext,
+  BackupExportPart,
+} from "@/lib/export/export-context";
+import type { RestoreContext } from "@/lib/export/restore-context";
+import {
+  encodeSealedBytes,
+  openSealedBytesForExport,
+  sealBytesForRestore,
+} from "@/lib/export/sealed-text";
+import { recordUnknownKeys } from "@/lib/export/restore-skips";
+import { dateOnlyKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+
+// ── Export ───────────────────────────────────────────────────────────────────
+
+/** The per-app list of a portable file, or null when there is none. */
+function openApps(sealed: Uint8Array | null): unknown[] | null {
+  const text = openSealedBytesForExport(sealed, "screen-time apps");
+  if (text === null) return null;
+  try {
+    const apps: unknown = JSON.parse(text);
+    return Array.isArray(apps) ? apps : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function buildScreenTimeBackupPart(
+  ctx: BackupExportContext,
+): Promise<BackupExportPart> {
+  const days = await ctx.prisma.screenTimeDay.findMany({
+    where: { userId: ctx.userId },
+    orderBy: { day: "desc" },
+  });
+  return {
+    section: {
+      screenTimeDays: days.map((d) => ({
+        day: dateOnlyKey(d.day),
+        partial: d.partial,
+        computedAt: d.computedAt.toISOString(),
+        categories: d.categories,
+        // The app level as the account holds it: sealed for disaster
+        // recovery, readable on a portable file, the meal-name rule.
+        ...(ctx.disasterRecovery
+          ? { appsEncrypted: encodeSealedBytes(d.appsEncrypted) }
+          : { apps: openApps(d.appsEncrypted) }),
+        createdAt: d.createdAt.toISOString(),
+        updatedAt: d.updatedAt.toISOString(),
+      })),
+    },
+    counts: { screenTimeDays: days.length },
+  };
+}
+
+// ── Restore ──────────────────────────────────────────────────────────────────
+
+export async function clearScreenTimeDays(ctx: RestoreContext): Promise<void> {
+  const days = await ctx.tx.screenTimeDay.deleteMany({
+    where: { userId: ctx.ownerId },
+  });
+  ctx.cleared.screenTimeDays = days.count;
+}
+
+export async function restoreScreenTimeDays(
+  ctx: RestoreContext,
+): Promise<void> {
+  const { tx, ownerId, payload, skips } = ctx;
+  if (payload.screenTimeDays.length === 0) return;
+  const unopened: string[] = [];
+  await tx.screenTimeDay.createMany({
+    data: payload.screenTimeDays.map((d) => ({
+      userId: ownerId,
+      day: dayKeyAsUtcMidnight(d.day),
+      partial: d.partial,
+      computedAt: new Date(d.computedAt),
+      categories: d.categories as Prisma.InputJsonValue,
+      appsEncrypted: sealBytesForRestore(
+        d.appsEncrypted,
+        d.apps ? JSON.stringify(d.apps) : null,
+        `screenTimeDays.${d.day}.appsEncrypted`,
+        unopened,
+      ),
+      ...(d.createdAt ? { createdAt: new Date(d.createdAt) } : {}),
+      ...(d.updatedAt ? { updatedAt: new Date(d.updatedAt) } : {}),
+    })),
+    skipDuplicates: true,
+  });
+  recordUnknownKeys(skips, "screenTimeCiphertext", unopened, unopened);
+}

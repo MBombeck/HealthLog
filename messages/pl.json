@@ -1228,7 +1228,10 @@
     "shortTypeSciScore": "Wynik SCI",
     "shortTypeHrvRmssd": "HRV (RMSSD)",
     "shortTypeBodyMassIndex": "BMI",
-    "shortTypeHeartRateVariability": "HRV (SDNN)"
+    "shortTypeHeartRateVariability": "HRV (SDNN)",
+    "typeScreenTime": "Czas przed ekranem",
+    "typeScreenTimeEvening": "Czas przed ekranem po 21:00",
+    "typePhoneUnlocks": "Odblokowania telefonu"
   },
   "metricCatalog": {
     "title": "Co HealthLog potrafi śledzić",
@@ -3415,7 +3418,9 @@
         "audio_event": "Zdarzenia głośnego dźwięku",
         "daylight": "Czas w świetle dziennym",
         "skin_temp": "Temperatura skóry",
-        "workouts": "Treningi"
+        "workouts": "Treningi",
+        "screen_time": "Czas przed ekranem",
+        "screen_time_evening": "Czas przed ekranem po 21:00"
       },
       "settingsAriaLabel": "Ustawienia coacha",
       "settingsTitle": "Ustawienia coacha",
@@ -5374,6 +5379,36 @@
         "lastNightAgainst": "Ostatnia noc wobec {days, plural, one {# nocy} few {# nocy} many {# nocy} other {# nocy}}",
         "days": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
         "nights": "{count, plural, one {# noc} few {# noce} many {# nocy} other {# nocy}}"
+      }
+    },
+    "navScreenTime": "Czas przed ekranem",
+    "screenTime": {
+      "title": "Czas przed ekranem",
+      "description": "Minuty z telefonem każdego dnia.",
+      "chartTitle": "Czas przed ekranem dziennie",
+      "emptyState": {
+        "title": "Brak czasu przed ekranem",
+        "description": "Czas przed ekranem pojawi się tutaj, gdy aplikacja synchronizacji Android uzyska dostęp do danych o użyciu."
+      },
+      "breakdown": {
+        "title": "Ostatnie 7 dni",
+        "source": "Według danych o użyciu Androida. Cyfrowa równowaga może liczyć nieco inaczej.",
+        "evening": "Po 21:00, dziennie",
+        "unlocks": "Odblokowania dziennie",
+        "categories": "Według kategorii",
+        "apps": "Według aplikacji"
+      },
+      "category": {
+        "social": "Społecznościowe",
+        "video": "Wideo",
+        "game": "Gry",
+        "audio": "Audio",
+        "news": "Wiadomości",
+        "productivity": "Produktywność",
+        "maps": "Mapy",
+        "image": "Zdjęcia",
+        "accessibility": "Ułatwienia dostępu",
+        "other": "Inne"
       }
     }
   },
@@ -8776,7 +8811,8 @@
         "restoreSkippedSeizureTypeReference": "Napad powiązany z rodzajem napadu, którego nie ma w pliku (zachowany bez rodzaju)",
         "restoreSkippedSeizureIntakeReference": "Dawka ratunkowa napadu powiązana z przyjęciem leku, którego nie ma w pliku (zachowana bez powiązania)",
         "restoreSkippedMealCiphertext": "Nazwa posiłku zapieczętowana kluczem, którego ten serwer nie ma (posiłek zachowany bez niej)",
-        "restoreSkippedImagingCiphertext": "Tekst badania obrazowego zaszyfrowany kluczem, którego ten serwer nie ma (badanie zachowane bez niego)"
+        "restoreSkippedImagingCiphertext": "Tekst badania obrazowego zaszyfrowany kluczem, którego ten serwer nie ma (badanie zachowane bez niego)",
+        "restoreSkippedScreenTimeCiphertext": "Lista aplikacji czasu przed ekranem zapieczętowana kluczem, którego ten serwer nie ma (dzień zachowany bez niej)"
       },
       "danger-zone": {
         "title": "Strefa zagrożenia"

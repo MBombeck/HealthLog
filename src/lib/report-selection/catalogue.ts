@@ -193,6 +193,10 @@ export const MEASUREMENT_LEAF_GROUP: Record<MeasurementType, ReportGroupId> = {
   EXERCISE_MINUTES: "activity",
   STAND_MINUTES: "activity",
   STAND_HOURS: "activity",
+  // Phone usage from the Android sync, a day behaviour like the above.
+  SCREEN_TIME: "activity",
+  SCREEN_TIME_EVENING: "activity",
+  PHONE_UNLOCKS: "activity",
 
   // ── mobility & gait ──
   WALKING_SPEED: "mobility",
