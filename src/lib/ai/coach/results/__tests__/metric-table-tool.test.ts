@@ -133,17 +133,17 @@ describe("resolveTableRange", () => {
 
 describe("periodKeys", () => {
   it("lists every day, every Monday, every month of the range", () => {
-    expect(periodKeys("2026-09-21", "2026-09-23", "day")).toEqual([
+    expect(periodKeys("2026-09-21", "2026-09-23", "day", 1)).toEqual([
       "2026-09-21",
       "2026-09-22",
       "2026-09-23",
     ]);
-    expect(periodKeys("2026-09-20", "2026-09-29", "week")).toEqual([
+    expect(periodKeys("2026-09-20", "2026-09-29", "week", 1)).toEqual([
       "2026-09-14",
       "2026-09-21",
       "2026-09-28",
     ]);
-    expect(periodKeys("2026-08-30", "2026-10-01", "month")).toEqual([
+    expect(periodKeys("2026-08-30", "2026-10-01", "month", 1)).toEqual([
       "2026-08",
       "2026-09",
       "2026-10",
@@ -224,7 +224,7 @@ describe("readMetricTable", () => {
         timestamp: new Date(r.measuredAt),
         values: { PULSE: r.value },
       })),
-      { bucket: "week", timeZone: TZ },
+      { bucket: "week", timeZone: TZ, weekStart: 1 },
     );
     const byWeek = new Map(
       table!.rows.map((row) => [row[0] as string, row[1]]),

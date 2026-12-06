@@ -1,5 +1,6 @@
 "use client";
 
+import { adoptWeekStart, type WeekStartFields } from "@/hooks/use-week-start";
 import {
   useQuery,
   useMutation,
@@ -69,7 +70,7 @@ export type AccountAccessStatus = "absent" | "valid" | "invalid";
  */
 export type AuthTourProgress = TourProgress;
 
-export interface AuthUser {
+export interface AuthUser extends WeekStartFields {
   id: string;
   username: string;
   /**
@@ -459,10 +460,6 @@ export function adoptMePayload(
   data: MePayload,
   { apply = true }: { apply?: boolean } = {},
 ): AuthUser {
-  // v1.16.4 — routed through the typed wrapper; a non-OK /me (401)
-  // throws `ApiError`, which `useAuth` treats as "not authenticated"
-  // exactly like the old hand-rolled throw.
-  //
   // v1.4.47 — coerce `disableCoach` against `undefined` so a stale
   // /me payload from a partial-deploy rollback (older server image
   // without the field) keeps the Coach surface visible by default.
@@ -539,6 +536,7 @@ export function adoptMePayload(
     unitPreference: data.unitPreference === "imperial" ? "imperial" : "metric",
     timeFormat,
     dateFormat,
+    ...adoptWeekStart(data.weekStart, apply),
     medicineRegistry: isMedicineRegistryChoice(data.medicineRegistry)
       ? data.medicineRegistry
       : "NONE",

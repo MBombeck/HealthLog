@@ -990,6 +990,8 @@
     "typePhysicalEffort": "Fysieke inspanning",
     "typeCyclingDistance": "Fietsafstand",
     "typeRowingDistance": "Roeiafstand",
+    "typeWheelchairPushes": "Rolstoelduwbewegingen",
+    "typeWheelchairDistance": "Rolstoelafstand",
     "typeRowingSpeed": "Roeisnelheid",
     "typeRunningSpeed": "Hardloopsnelheid",
     "typeRunningPower": "Hardloopvermogen",
@@ -6450,6 +6452,12 @@
       "ymd": "JJJJ-MM-DD",
       "saved": "Datumnotatie opgeslagen",
       "saveError": "Het opslaan van de datumnotatie is mislukt."
+    },
+    "weekStart": {
+      "title": "Week begint op",
+      "auto": "Automatisch (regio)",
+      "saved": "Eerste dag van de week opgeslagen",
+      "saveError": "Het opslaan van de eerste dag van de week is mislukt."
     },
     "username": "Gebruikersnaam",
     "height": "Lengte (cm)",

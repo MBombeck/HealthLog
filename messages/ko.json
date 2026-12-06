@@ -990,6 +990,8 @@
     "typePhysicalEffort": "신체 활동 강도",
     "typeCyclingDistance": "사이클 거리",
     "typeRowingDistance": "조정 거리",
+    "typeWheelchairPushes": "휠체어 밀기 횟수",
+    "typeWheelchairDistance": "휠체어 이동 거리",
     "typeRowingSpeed": "조정 속도",
     "typeRunningSpeed": "달리기 속도",
     "typeRunningPower": "달리기 파워",
@@ -6450,6 +6452,12 @@
       "ymd": "YYYY-MM-DD",
       "saved": "날짜 형식을 저장했어요",
       "saveError": "날짜 형식을 저장하지 못했어요."
+    },
+    "weekStart": {
+      "title": "주 시작 요일",
+      "auto": "자동 (지역 기준)",
+      "saved": "한 주의 시작 요일을 저장했어요",
+      "saveError": "한 주의 시작 요일을 저장하지 못했어요."
     },
     "username": "사용자 이름",
     "height": "키 (cm)",

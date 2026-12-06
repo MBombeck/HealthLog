@@ -990,6 +990,8 @@
     "typePhysicalEffort": "Körperliche Anstrengung",
     "typeCyclingDistance": "Radstrecke",
     "typeRowingDistance": "Ruderstrecke",
+    "typeWheelchairPushes": "Rollstuhlschübe",
+    "typeWheelchairDistance": "Rollstuhlstrecke",
     "typeRowingSpeed": "Rudergeschwindigkeit",
     "typeRunningSpeed": "Laufgeschwindigkeit",
     "typeRunningPower": "Laufleistung",
@@ -6450,6 +6452,12 @@
       "ymd": "JJJJ-MM-TT",
       "saved": "Datumsformat gespeichert",
       "saveError": "Speichern des Datumsformats fehlgeschlagen."
+    },
+    "weekStart": {
+      "title": "Wochenbeginn",
+      "auto": "Automatisch (Region)",
+      "saved": "Erster Wochentag gespeichert",
+      "saveError": "Speichern des ersten Wochentags fehlgeschlagen."
     },
     "username": "Nutzername",
     "height": "Körpergröße (cm)",

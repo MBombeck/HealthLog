@@ -32,6 +32,8 @@
  * without a point is not sent. `MOOD` is the mood score, read from the
  * entries' own dates; its count is the entries.
  */
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
+import { type IsoWeekday, weekStartOfDateKey } from "@/lib/week-start";
 import type { MeasurementType } from "@/generated/prisma/enums";
 
 import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
@@ -44,12 +46,7 @@ import { isCumulativeDaySumType } from "@/lib/measurements/cumulative-day-sum";
 import { readCanonicalRollupBuckets } from "@/lib/rollups/measurement-read";
 import { ROLLUP_FOLD_WINDOW_MS } from "@/lib/rollups/measurement-rollups";
 import { dateOnlyKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
-import {
-  daysBetweenDateKeys,
-  shiftDateKey,
-  userDayKey,
-  weekdayOfDateKey,
-} from "@/lib/tz/format";
+import { daysBetweenDateKeys, shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 
 export type SeriesPoint = TimelineSeries["points"][number];
@@ -71,7 +68,12 @@ const LIVE_WINDOW_MAX_DAYS = 366;
 export const MOOD_SERIES_KEY = "MOOD";
 
 /** The bucket a local day belongs to, named by its first day. */
-export function bucketKey(day: string, bucket: TimelineBucket): string {
+export function bucketKey(
+  day: string,
+  bucket: TimelineBucket,
+  /** The account's first day of the week (`loadUserWeekStart`, #1809). */
+  weekStart: IsoWeekday,
+): string {
   if (bucket === "day") return day;
   if (bucket === "month") return `${day.slice(0, 7)}-01`;
   if (bucket === "quarter") {
@@ -79,9 +81,7 @@ export function bucketKey(day: string, bucket: TimelineBucket): string {
     const first = month - ((month - 1) % 3);
     return `${day.slice(0, 4)}-${String(first).padStart(2, "0")}-01`;
   }
-  // Weeks start on Monday.
-  const offset = (weekdayOfDateKey(day) + 6) % 7;
-  return shiftDateKey(day, -offset);
+  return weekStartOfDateKey(day, weekStart);
 }
 
 const round2 = (v: number) => Math.round(v * 100) / 100;
@@ -93,10 +93,11 @@ const round2 = (v: number) => Math.round(v * 100) / 100;
 export function foldDays(
   days: ReadonlyMap<string, DayCell>,
   bucket: TimelineBucket,
+  weekStart: IsoWeekday,
 ): SeriesPoint[] {
   const buckets = new Map<string, { sum: number; n: number; count: number }>();
   for (const [day, cell] of days) {
-    const key = bucketKey(day, bucket);
+    const key = bucketKey(day, bucket, weekStart);
     const slot = buckets.get(key) ?? { sum: 0, n: 0, count: 0 };
     slot.sum += cell.value;
     slot.n += 1;
@@ -129,7 +130,8 @@ export function foldMonths(
     { sum: number; days: number; count: number }
   >();
   for (const m of months) {
-    const key = bucketKey(m.t, bucket);
+    // Months and quarters only: the week start does not touch them.
+    const key = bucketKey(m.t, bucket, 1);
     const slot = buckets.get(key) ?? { sum: 0, days: 0, count: 0 };
     slot.sum += m.mean * m.days;
     slot.days += m.days;
@@ -166,6 +168,7 @@ async function preFoldBuckets(args: {
   from: Date;
   boundary: Date;
   bucket: TimelineBucket;
+  weekStart: IsoWeekday;
   priorityJson: unknown;
 }): Promise<SeriesPoint[]> {
   if (args.from >= args.boundary) return [];
@@ -184,7 +187,11 @@ async function preFoldBuckets(args: {
         tz: args.tz,
         priorityJson: args.priorityJson,
       });
-      return foldDays(cells.get(args.type) ?? new Map(), args.bucket);
+      return foldDays(
+        cells.get(args.type) ?? new Map(),
+        args.bucket,
+        args.weekStart,
+      );
     },
     undefined,
     PRE_FOLD_TTL_MS,
@@ -301,13 +308,15 @@ async function sleepPoints(args: {
   to: string;
   tz: string;
   bucket: TimelineBucket;
+  weekStart: IsoWeekday;
   priorityJson: unknown;
 }): Promise<SeriesPoint[]> {
-  const read = async () => foldDays(await readNightCells(args), args.bucket);
+  const read = async () =>
+    foldDays(await readNightCells(args), args.bucket, args.weekStart);
   if (!readsRollups(args.from, args.to)) return read();
   // A long window is cached under the record's prefix: every measurement
   // write marks it stale with the rest of the analytics bucket.
-  const key = `${args.userId}|timeline-sleep|${args.bucket}|${args.tz}|${args.from}|${args.to}`;
+  const key = `${args.userId}|timeline-sleep|${args.bucket}|${args.weekStart}|${args.tz}|${args.from}|${args.to}`;
   return cached(
     caches.analytics,
     key,
@@ -324,6 +333,7 @@ async function measurementSeries(args: {
   to: string;
   tz: string;
   bucket: TimelineBucket;
+  weekStart: IsoWeekday;
   priorityJson: unknown;
   now: Date;
 }): Promise<TimelineSeries | null> {
@@ -347,6 +357,7 @@ async function measurementSeries(args: {
     const boundaryKey = bucketKey(
       shiftDateKey(userDayKey(raw, args.tz), bucket === "quarter" ? 92 : 31),
       bucket,
+      args.weekStart,
     );
     const boundary = startOfLocalDayKey(boundaryKey, args.tz);
     // The live days end at the local boundary; the rolled-up months start at
@@ -365,6 +376,7 @@ async function measurementSeries(args: {
         from: start,
         boundary: boundary < end ? boundary : end,
         bucket,
+        weekStart: args.weekStart,
         priorityJson: args.priorityJson,
       }),
       end > boundary
@@ -389,7 +401,11 @@ async function measurementSeries(args: {
       tz: args.tz,
       priorityJson: args.priorityJson,
     });
-    points = foldDays(cells.get(args.type) ?? new Map(), args.bucket);
+    points = foldDays(
+      cells.get(args.type) ?? new Map(),
+      args.bucket,
+      args.weekStart,
+    );
   }
   if (points.length === 0) return null;
   return {
@@ -404,6 +420,7 @@ async function moodSeries(args: {
   from: string;
   to: string;
   bucket: TimelineBucket;
+  weekStart: IsoWeekday;
 }): Promise<TimelineSeries | null> {
   const rows = await prisma.moodEntry.groupBy({
     by: ["date"],
@@ -421,7 +438,7 @@ async function moodSeries(args: {
       days.set(row.date, { value: row._avg.score, count: row._count.score });
     }
   }
-  const points = foldDays(days, args.bucket);
+  const points = foldDays(days, args.bucket, args.weekStart);
   if (points.length === 0) return null;
   return {
     key: MOOD_SERIES_KEY,
@@ -441,11 +458,16 @@ export async function loadTimelineSeries(args: {
   now?: Date;
 }): Promise<TimelineSeries[]> {
   const now = args.now ?? new Date();
+  const withWeek = { ...args, weekStart: await loadUserWeekStart(args.userId) };
   const out = await Promise.all(
     args.keys.map((key) =>
       key === MOOD_SERIES_KEY
-        ? moodSeries(args)
-        : measurementSeries({ ...args, type: key as MeasurementType, now }),
+        ? moodSeries(withWeek)
+        : measurementSeries({
+            ...withWeek,
+            type: key as MeasurementType,
+            now,
+          }),
     ),
   );
   return out.filter((s): s is TimelineSeries => s !== null);

@@ -990,6 +990,8 @@
     "typePhysicalEffort": "Wysiłek fizyczny",
     "typeCyclingDistance": "Dystans na rowerze",
     "typeRowingDistance": "Dystans wioślarski",
+    "typeWheelchairPushes": "Pchnięcia wózka",
+    "typeWheelchairDistance": "Dystans na wózku",
     "typeRowingSpeed": "Prędkość wiosłowania",
     "typeRunningSpeed": "Prędkość biegu",
     "typeRunningPower": "Moc biegu",
@@ -6450,6 +6452,12 @@
       "ymd": "RRRR-MM-DD",
       "saved": "Zapisano format daty",
       "saveError": "Nie udało się zapisać formatu daty."
+    },
+    "weekStart": {
+      "title": "Początek tygodnia",
+      "auto": "Automatycznie (region)",
+      "saved": "Zapisano pierwszy dzień tygodnia",
+      "saveError": "Nie udało się zapisać pierwszego dnia tygodnia."
     },
     "username": "Nazwa użytkownika",
     "height": "Wzrost (cm)",

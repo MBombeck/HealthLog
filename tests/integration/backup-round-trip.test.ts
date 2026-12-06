@@ -2938,6 +2938,8 @@ const PORTABLE_COLUMN_ONLY_DR: Readonly<Record<string, string>> = {
     "the low-stock notice's cursor on this host",
   "Workout.metadata":
     "the provider's raw payload (HealthKit events, zones, bundle id); the readable fields travel as columns",
+  "CycleDayLog.hcRecordRefs":
+    "which Health Connect record filled which field of the day, the sync's delete bookkeeping on this host",
   "UserHealthProfile.pendingQuestionsEncrypted":
     "suggestion chips this host derived after a save, derived again after the next one",
 };

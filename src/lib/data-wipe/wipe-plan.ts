@@ -652,6 +652,7 @@ export const USER_KEPT_FIELDS: Readonly<Record<string, string>> = {
   unitPreference: "an interface preference — metric or imperial rendering",
   timeFormat: "an interface preference — 12- or 24-hour rendering",
   dateFormat: "an interface preference — date-order rendering",
+  weekStart: "an interface preference — the first day of the week",
   glucoseUnit: "an interface preference — mg/dL or mmol/L rendering",
   medicineRegistry:
     "an interface preference — which official registry the leaflet search opens, not record content",

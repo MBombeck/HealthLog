@@ -89,6 +89,7 @@
       "showNavCounts": false,
       "timeFormat": "H12",
       "dateFormat": "DMY",
+      "weekStart": "MONDAY",
       "modulePreferencesJson": {
         "roundTrip": "rt-User-modulePreferencesJson"
       },
@@ -924,8 +925,11 @@
         "syncVersion": 3,
         "deletedAt": null,
         "appleHealthDeletedAt": "2026-06-30T12:34:56.789Z",
-        "createdAt": "2026-05-03T23:46:00.000Z",
-        "updatedAt": "2026-05-03T23:47:00.000Z",
+        "hcRecordRefs": [
+          "rt-CycleDayLog-hcRecordRefs"
+        ],
+        "createdAt": "2026-05-03T23:47:00.000Z",
+        "updatedAt": "2026-05-03T23:48:00.000Z",
         "date": "2026-06-02",
         "flow": "HEAVY",
         "intermenstrualBleeding": true,
@@ -973,8 +977,8 @@
         "cycleId": "<id:34>",
         "syncVersion": 0,
         "deletedAt": "<tombstone>",
-        "createdAt": "2026-05-03T23:46:01.000Z",
-        "updatedAt": "2026-05-03T23:47:01.000Z",
+        "createdAt": "2026-05-03T23:47:01.000Z",
+        "updatedAt": "2026-05-03T23:48:01.000Z",
         "date": "2026-06-03",
         "flow": "LIGHT",
         "intermenstrualBleeding": false,
@@ -2915,6 +2919,7 @@
       "showNavCounts": false,
       "timeFormat": "H12",
       "dateFormat": "DMY",
+      "weekStart": "MONDAY",
       "modulePreferencesJson": {
         "roundTrip": "rt-User-modulePreferencesJson"
       },
@@ -3737,8 +3742,11 @@
         "syncVersion": 3,
         "deletedAt": null,
         "appleHealthDeletedAt": "2026-06-30T12:34:56.789Z",
-        "createdAt": "2026-05-03T23:46:00.000Z",
-        "updatedAt": "2026-05-03T23:47:00.000Z",
+        "hcRecordRefs": [
+          "rt-CycleDayLog-hcRecordRefs"
+        ],
+        "createdAt": "2026-05-03T23:47:00.000Z",
+        "updatedAt": "2026-05-03T23:48:00.000Z",
         "symptomKeys": [
           "custom:round-trip-cramps"
         ],
@@ -3786,8 +3794,8 @@
         "tz": null,
         "syncVersion": 0,
         "deletedAt": "<tombstone>",
-        "createdAt": "2026-05-03T23:46:01.000Z",
-        "updatedAt": "2026-05-03T23:47:01.000Z",
+        "createdAt": "2026-05-03T23:47:01.000Z",
+        "updatedAt": "2026-05-03T23:48:01.000Z",
         "symptomKeys": [],
         "symptomSeverities": [],
         "symptomLinkCreatedAt": [],

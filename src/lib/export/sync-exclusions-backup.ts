@@ -17,7 +17,12 @@ export async function buildSyncExclusionsBackupPart(
 ): Promise<BackupExportPart> {
   const rules = await ctx.prisma.syncExclusion.findMany({
     where: { userId: ctx.userId },
-    orderBy: [{ source: "asc" }, { type: "asc" }, { createdAt: "asc" }],
+    orderBy: [
+      { source: "asc" },
+      { type: "asc" },
+      { createdAt: "asc" },
+      { id: "asc" },
+    ],
   });
   return {
     section: {

@@ -400,5 +400,17 @@
     "display": "Running stride length",
     "unit": "m",
     "category": "activity"
+  },
+  "WHEELCHAIR_PUSHES": {
+    "loinc": "HKQuantityTypeIdentifierPushCount",
+    "display": "Push count",
+    "unit": "{pushes}",
+    "category": "activity"
+  },
+  "WHEELCHAIR_DISTANCE": {
+    "loinc": "HKQuantityTypeIdentifierDistanceWheelchair",
+    "display": "Distance wheelchair",
+    "unit": "m",
+    "category": "activity"
   }
 }

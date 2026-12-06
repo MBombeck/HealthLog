@@ -183,7 +183,7 @@ describe("get_metric_table — the chart's numbers", () => {
         timestamp: new Date(row.measuredAt),
         values: { PULSE: row.value },
       })),
-      { bucket: "week", timeZone: TZ },
+      { bucket: "week", timeZone: TZ, weekStart: 1 },
     );
     const byWeek = new Map(table!.rows.map((row) => [row[0], row[1]]));
     expect(weeks.points.length).toBeGreaterThan(10);

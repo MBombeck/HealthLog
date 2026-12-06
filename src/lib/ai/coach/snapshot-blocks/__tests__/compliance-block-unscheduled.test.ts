@@ -47,6 +47,7 @@ function build(complianceMeds: Ctx["complianceMeds"]) {
   buildComplianceBlock({
     complianceMeds,
     userTz: "UTC",
+    weekStart: 1,
     cutoff: new Date(NOW.getTime() - 30 * DAY_MS),
     recentCutoff: new Date(NOW.getTime() - 7 * DAY_MS),
     now: NOW,
