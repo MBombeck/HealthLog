@@ -35,6 +35,8 @@ import {
   hcPeriodEpochDays,
   deviceClassFromHc,
   hcExternalId,
+  hcRecordingMethod,
+  hcSessionNote,
   hcHourlyPulseExternalId,
 } from "./mapper";
 import {
@@ -94,6 +96,16 @@ export function mapLiveRecord(
   record: HcRecord,
   timezone: string,
 ): MappedRecord {
+  const mapped = mapRecordShape(record, timezone);
+  // How the record came about holds for every row it became.
+  const method = hcRecordingMethod(record.recordingMethod);
+  if (method !== null && mapped.kind === "rows") {
+    for (const row of mapped.rows) row.recordingMethod = method;
+  }
+  return mapped;
+}
+
+function mapRecordShape(record: HcRecord, timezone: string): MappedRecord {
   const deviceType = deviceClassFromHc(record.deviceType ?? null);
   const origin = buildHealthConnectOrigin({
     package: record.package,
@@ -180,60 +192,8 @@ export function mapLiveRecord(
           });
         }),
       };
-    case "SleepSessionRecord": {
-      const start = Date.parse(record.start);
-      const end = Date.parse(record.end);
-      if (record.stages.length === 0) {
-        // A session with no stages is one stretch of sleep.
-        return {
-          kind: "rows",
-          sameReadingCheck: false,
-          skipped: end > start ? [] : ["malformed"],
-          rows:
-            end > start
-              ? [
-                  roundPendingRow({
-                    type: "SLEEP_DURATION",
-                    value: (end - start) / 60_000,
-                    measuredAt: new Date(end),
-                    externalId: hcExternalId(record.id),
-                    sleepStage: "ASLEEP",
-                    deviceType,
-                    origin,
-                  }),
-                ]
-              : [],
-        };
-      }
-      const known = record.stages.some((s) => isKnownSleepStage(s.stage));
-      const rows: PendingRow[] = [];
-      const skipped: string[] = [];
-      for (const stage of record.stages) {
-        const s = Date.parse(stage.start);
-        const e = Date.parse(stage.end);
-        if (e <= s) {
-          skipped.push("malformed");
-          continue;
-        }
-        const mapped = mapHealthConnectSleepStage(stage.stage, known);
-        if ("skip" in mapped) {
-          skipped.push(mapped.skip);
-          continue;
-        }
-        rows.push(
-          roundPendingRow({
-            type: "SLEEP_DURATION",
-            value: (e - s) / 60_000,
-            measuredAt: new Date(e),
-            externalId: hcExternalId(record.id, s),
-            sleepStage: mapped.stage,
-            deviceType,
-            origin,
-          }),
-        );
-      }
-      return { kind: "rows", sameReadingCheck: false, skipped, rows };
-    }
+    case "SleepSessionRecord":
+      return mapSleepSession(record, deviceType, origin);
     // A meal is no measurement row: the batch writes it through the meal
     // path (`@/lib/nutrition/meals/write`) before it reaches this mapper.
     case "NutritionRecord":
@@ -255,6 +215,14 @@ export function mapLiveRecord(
           exerciseType: record.exerciseType,
           externalId: hcExternalId(record.id),
           origin,
+          title:
+            record.title === undefined
+              ? undefined
+              : record.title?.trim() || null,
+          notes:
+            record.notes === undefined
+              ? undefined
+              : record.notes?.trim() || null,
         },
       };
     default: {
@@ -285,6 +253,74 @@ export function mapLiveRecord(
       };
     }
   }
+}
+
+/**
+ * A sleep session onto one row per stage (or one asleep row for a session
+ * without stages). The night's title and note ride on its first row.
+ */
+function mapSleepSession(
+  record: Extract<HcRecord, { type: "SleepSessionRecord" }>,
+  deviceType: string | null,
+  origin: string | null,
+): MappedRecord {
+  const start = Date.parse(record.start);
+  const end = Date.parse(record.end);
+  if (record.stages.length === 0) {
+    // A session with no stages is one stretch of sleep.
+    return {
+      kind: "rows",
+      sameReadingCheck: false,
+      skipped: end > start ? [] : ["malformed"],
+      rows:
+        end > start
+          ? [
+              roundPendingRow({
+                type: "SLEEP_DURATION",
+                value: (end - start) / 60_000,
+                measuredAt: new Date(end),
+                externalId: hcExternalId(record.id),
+                sleepStage: "ASLEEP",
+                deviceType,
+                origin,
+                note: hcSessionNote(record),
+              }),
+            ]
+          : [],
+    };
+  }
+  const known = record.stages.some((s) => isKnownSleepStage(s.stage));
+  const rows: PendingRow[] = [];
+  const skipped: string[] = [];
+  for (const stage of record.stages) {
+    const s = Date.parse(stage.start);
+    const e = Date.parse(stage.end);
+    if (e <= s) {
+      skipped.push("malformed");
+      continue;
+    }
+    const mapped = mapHealthConnectSleepStage(stage.stage, known);
+    if ("skip" in mapped) {
+      skipped.push(mapped.skip);
+      continue;
+    }
+    rows.push(
+      roundPendingRow({
+        type: "SLEEP_DURATION",
+        value: (e - s) / 60_000,
+        measuredAt: new Date(e),
+        externalId: hcExternalId(record.id, s),
+        sleepStage: mapped.stage,
+        deviceType,
+        origin,
+      }),
+    );
+  }
+  // The night's title and note ride on its first stage, so the night
+  // carries them once.
+  const note = hcSessionNote(record);
+  if (note !== undefined && rows[0]) rows[0].note = note;
+  return { kind: "rows", sameReadingCheck: false, skipped, rows };
 }
 
 /**
@@ -319,6 +355,7 @@ function mapMindfulnessSession(
         sleepStage: null,
         deviceType,
         origin,
+        note: hcSessionNote(record),
       }),
     ],
   };

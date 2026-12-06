@@ -23,6 +23,7 @@ import type {
   GlucoseContext,
   MeasurementType,
   OvulationTest,
+  RecordingMethod,
 } from "@/generated/prisma/client";
 import { mmolToMgdl } from "@/lib/glucose";
 import { dailyStatsExternalId } from "@/lib/measurements/apple-health-mapping";
@@ -350,6 +351,8 @@ export const NUTRITION_COLUMNS: Readonly<
     ["chromium", ug],
     ["molybdenum", ug],
     ["iodine", ug],
+    ["chloride", mg],
+    ["folic_acid", ug],
     ["caffeine", mg],
   ];
   return Object.fromEntries(
@@ -379,6 +382,9 @@ export const MEAL_NUTRITION_COLUMNS: Readonly<
   cholesterol: { column: "cholesterol", factor: 1000 },
   sodium: { column: "sodium", factor: 1000 },
   potassium: { column: "potassium", factor: 1000 },
+  trans_fat: { column: "trans_fat", factor: 1 },
+  unsaturated_fat: { column: "unsaturated_fat", factor: 1 },
+  energy_from_fat: { column: "energy_from_fat", factor: 1 / 1000 },
 };
 
 /** Health Connect `MealType.MEAL_TYPE_*` onto the meal types. */
@@ -493,6 +499,43 @@ export function hcCervicalMucus(appearance: number): CervicalMucus | null {
  */
 export function hcProtectedSex(protectionUsed: number): boolean | null {
   return protectionUsed === 1 ? true : protectionUsed === 2 ? false : null;
+}
+
+/**
+ * `metadata.recordingMethod` onto how a reading came about: 1 actively
+ * recorded (during a session the person started), 2 automatically recorded,
+ * 3 manual entry. 0 unknown, and an app that does not say, is null.
+ */
+export function hcRecordingMethod(
+  method: number | null | undefined,
+): RecordingMethod | null {
+  switch (method) {
+    case 1:
+      return "ACTIVE";
+    case 2:
+      return "AUTOMATIC";
+    case 3:
+      return "MANUAL";
+    default:
+      return null;
+  }
+}
+
+/**
+ * A session's title and note as one free-text note on its row: the title on
+ * the first line, the note under it. `undefined` when the app sent neither
+ * field (an app before `record-detail`), so a stored note stays.
+ */
+export function hcSessionNote(record: {
+  title?: string | null;
+  notes?: string | null;
+}): string | null | undefined {
+  if (record.title === undefined && record.notes === undefined)
+    return undefined;
+  const parts = [record.title, record.notes]
+    .map((v) => v?.trim())
+    .filter((v): v is string => Boolean(v));
+  return parts.length === 0 ? null : parts.join("\n");
 }
 
 /** Whether `a` is a heavier flow than `b` (a missing `b` is lighter). */

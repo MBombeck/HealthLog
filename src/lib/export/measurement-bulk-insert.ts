@@ -66,6 +66,8 @@ export interface MeasurementInsertRow {
   sleepStage: string | null;
   rhythmClassification: string | null;
   deviceType: string | null;
+  /** How the reading came about, as its writer says; null when unsaid. */
+  recordingMethod?: string | null;
   /** The token an EXTERNAL row came from (#1272); null when absent. */
   ingestTokenId?: string | null;
   /** The IANA zone the reading was taken in; null means the profile zone. */
@@ -106,6 +108,7 @@ const COLUMNS: { [K in keyof MeasurementInsertRow]-?: [string, Kind] } = {
   sleepStage: ["sleep_stage", "enum:sleep_stage"],
   rhythmClassification: ["rhythm_classification", "enum:rhythm_classification"],
   deviceType: ["device_type", "text"],
+  recordingMethod: ["recording_method", "enum:recording_method"],
   ingestTokenId: ["ingest_token_id", "text"],
   timeZone: ["time_zone", "text"],
   syncVersion: ["sync_version", "int4"],
@@ -292,6 +295,7 @@ export async function insertNewMeasurementRows(
     sleepStage: row.sleepStage,
     rhythmClassification: row.rhythmClassification ?? null,
     deviceType: row.deviceType,
+    recordingMethod: row.recordingMethod ?? null,
     timeZone: row.timeZone ?? null,
     syncVersion: 1,
     deletedAt: null,

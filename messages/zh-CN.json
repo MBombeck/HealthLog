@@ -992,6 +992,9 @@
     "typeRowingDistance": "划船距离",
     "typeWheelchairPushes": "轮椅推动次数",
     "typeWheelchairDistance": "轮椅距离",
+    "recordingMethodActive": "活动期间记录",
+    "recordingMethodAutomatic": "自动记录",
+    "recordingMethodManual": "手动输入",
     "typeRowingSpeed": "划船速度",
     "typeRunningSpeed": "跑步速度",
     "typeRunningPower": "跑步功率",
@@ -13115,7 +13118,12 @@
       "cholesterol": "胆固醇",
       "sodium": "钠",
       "potassium": "钾",
-      "alcohol": "酒精"
+      "alcohol": "酒精",
+      "chloride": "氯化物",
+      "folic_acid": "叶酸（合成）",
+      "trans_fat": "反式脂肪",
+      "unsaturated_fat": "不饱和脂肪",
+      "energy_from_fat": "脂肪供能"
     },
     "page": {
       "title": "营养素摄入",

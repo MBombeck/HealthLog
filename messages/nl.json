@@ -992,6 +992,9 @@
     "typeRowingDistance": "Roeiafstand",
     "typeWheelchairPushes": "Rolstoelduwbewegingen",
     "typeWheelchairDistance": "Rolstoelafstand",
+    "recordingMethodActive": "opgenomen tijdens een activiteit",
+    "recordingMethodAutomatic": "automatisch opgenomen",
+    "recordingMethodManual": "handmatig ingevoerd",
     "typeRowingSpeed": "Roeisnelheid",
     "typeRunningSpeed": "Hardloopsnelheid",
     "typeRunningPower": "Hardloopvermogen",
@@ -13115,7 +13118,12 @@
       "cholesterol": "Cholesterol",
       "sodium": "Natrium",
       "potassium": "Kalium",
-      "alcohol": "Alcohol"
+      "alcohol": "Alcohol",
+      "chloride": "Chloride",
+      "folic_acid": "Foliumzuur",
+      "trans_fat": "Transvet",
+      "unsaturated_fat": "Onverzadigd vet",
+      "energy_from_fat": "Energie uit vet"
     },
     "page": {
       "title": "Inname van voedingsstoffen",

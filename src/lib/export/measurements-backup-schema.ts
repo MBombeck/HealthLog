@@ -12,6 +12,7 @@ import {
   MeasurementAggregationProvenance,
   MeasurementSource,
   MeasurementType,
+  RecordingMethod,
   RhythmClassification,
   SleepStage,
 } from "@/generated/prisma/enums";
@@ -41,6 +42,7 @@ export const measurementSchema = z
     sleepStage: z.enum(SleepStage).nullable().optional(),
     rhythmClassification: z.enum(RhythmClassification).nullable().optional(),
     deviceType: z.string().nullable().optional(),
+    recordingMethod: z.enum(RecordingMethod).nullable().optional(),
     // The IANA zone the reading was taken in (iOS #181); absent in
     // backups written before the column, which restore as the profile zone.
     timeZone: z.string().max(64).nullable().optional(),

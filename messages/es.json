@@ -992,6 +992,9 @@
     "typeRowingDistance": "Distancia de remo",
     "typeWheelchairPushes": "Impulsos en silla de ruedas",
     "typeWheelchairDistance": "Distancia en silla de ruedas",
+    "recordingMethodActive": "registrado durante una actividad",
+    "recordingMethodAutomatic": "registrado automáticamente",
+    "recordingMethodManual": "introducido a mano",
     "typeRowingSpeed": "Velocidad de remo",
     "typeRunningSpeed": "Velocidad de carrera",
     "typeRunningPower": "Potencia de carrera",
@@ -13115,7 +13118,12 @@
       "cholesterol": "Colesterol",
       "sodium": "Sodio",
       "potassium": "Potasio",
-      "alcohol": "Alcohol"
+      "alcohol": "Alcohol",
+      "chloride": "Cloruro",
+      "folic_acid": "Ácido fólico",
+      "trans_fat": "Grasas trans",
+      "unsaturated_fat": "Grasas insaturadas",
+      "energy_from_fat": "Energía de las grasas"
     },
     "page": {
       "title": "Ingesta de nutrientes",

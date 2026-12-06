@@ -373,6 +373,20 @@ const workoutDetailResponse = z
     source: measurementSourceEnum,
     externalId: z.string().nullable(),
     metadata: z.unknown().nullable(),
+    title: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+        "The session's own title as the recording app named it (Health Connect `ExerciseSessionRecord.title`). Stored encrypted; null when it has none.",
+      ),
+    notes: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+        "The note written on the session in the recording app. Stored encrypted; null when it has none.",
+      ),
     performance: workoutPerformance.nullable().optional(),
     route: workoutRouteGeometry.nullable(),
     samples: workoutHrSeries.nullable(),
