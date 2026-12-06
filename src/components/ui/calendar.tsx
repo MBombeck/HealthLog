@@ -58,18 +58,22 @@ function Calendar({
           defaultClassNames.months,
         ),
         month: cn("flex w-full flex-col gap-4", defaultClassNames.month),
+        // The arrow row lies over the whole caption and comes first in the
+        // DOM, so as a positioned box it painted above the month and year
+        // selects and took every click meant for them (#1780). It passes
+        // the pointer through; only its two arrows take it back.
         nav: cn(
-          "absolute inset-x-0 top-0 flex h-(--caption-h) w-full items-center justify-between gap-1",
+          "pointer-events-none absolute inset-x-0 top-0 flex h-(--caption-h) w-full items-center justify-between gap-1",
           defaultClassNames.nav,
         ),
         button_previous: cn(
           buttonVariants({ variant: buttonVariant }),
-          "size-(--cell-size) p-0 select-none aria-disabled:opacity-50",
+          "pointer-events-auto size-(--cell-size) p-0 select-none aria-disabled:opacity-50",
           defaultClassNames.button_previous,
         ),
         button_next: cn(
           buttonVariants({ variant: buttonVariant }),
-          "size-(--cell-size) p-0 select-none aria-disabled:opacity-50",
+          "pointer-events-auto size-(--cell-size) p-0 select-none aria-disabled:opacity-50",
           defaultClassNames.button_next,
         ),
         month_caption: cn(
