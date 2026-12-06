@@ -990,6 +990,8 @@
     "typePhysicalEffort": "体力付出",
     "typeCyclingDistance": "骑行距离",
     "typeRowingDistance": "划船距离",
+    "typeWheelchairPushes": "轮椅推动次数",
+    "typeWheelchairDistance": "轮椅距离",
     "typeRowingSpeed": "划船速度",
     "typeRunningSpeed": "跑步速度",
     "typeRunningPower": "跑步功率",
@@ -6439,6 +6441,12 @@
       "ymd": "YYYY-MM-DD",
       "saved": "日期格式已保存",
       "saveError": "无法保存日期格式。"
+    },
+    "weekStart": {
+      "title": "每周起始日",
+      "auto": "自动（跟随地区）",
+      "saved": "每周第一天已保存",
+      "saveError": "无法保存每周第一天。"
     },
     "username": "用户名",
     "height": "身高（cm）",

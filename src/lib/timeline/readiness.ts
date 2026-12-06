@@ -37,9 +37,8 @@ import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
 import { measurementTypeVisible } from "@/lib/day/sections";
 import { laneVisible, type TimelineAccess } from "@/lib/timeline/lanes";
 import { dateOnlyKey } from "@/lib/tz/date-only";
-import { shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { daysBetweenDateKeys, shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
-import { bucketKey } from "@/lib/timeline/series";
 
 /** The values that make the values lane carry. */
 const CORE_VALUE_TYPES: readonly MeasurementType[] = [
@@ -67,12 +66,18 @@ function lane(
   return { status, count, since, detail: null, gaps: [], ...extra };
 }
 
-/** How many of the last {@link READINESS_WEEKS} weeks hold a day. */
+/**
+ * How many of the last {@link READINESS_WEEKS} weeks hold a day. A week here
+ * is a run of seven days ending today, not a calendar week, so the count does
+ * not depend on the day the account's week starts on.
+ */
 export function coveredWeeks(days: Iterable<string>, today: string): number {
   const first = shiftDateKey(today, -7 * READINESS_WEEKS + 1);
-  const weeks = new Set<string>();
+  const weeks = new Set<number>();
   for (const day of days) {
-    if (day >= first && day <= today) weeks.add(bucketKey(day, "week"));
+    if (day >= first && day <= today) {
+      weeks.add(Math.floor(daysBetweenDateKeys(day, today) / 7));
+    }
   }
   return weeks.size;
 }

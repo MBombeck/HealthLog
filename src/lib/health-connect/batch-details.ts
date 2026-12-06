@@ -1,0 +1,183 @@
+/**
+ * The parts of a Health Connect batch that land outside the measurement
+ * table: a cycle-detail record onto its field of the day's cycle log, and a
+ * height onto the profile. Called by `ingestHealthConnectBatch` with the
+ * batch's shared state.
+ */
+import { invalidateUserHealthContext } from "@/lib/cache/invalidate";
+import { afterIdentityFieldsChanged } from "@/lib/auth/identity-change";
+import { isCycleAvailableForUser } from "@/lib/cycle/gate";
+import {
+  claimHcCycleDetail,
+  releaseHcCycleDetails,
+} from "@/lib/cycle/health-connect-details";
+import { HcCycleWriter } from "@/lib/import/health-connect/cycle-days";
+import type { HcCycleDetail } from "@/lib/import/health-connect/records";
+import { DELETED_IN_HEALTHLOG_ENTRY } from "@/lib/sync/tombstone-repost";
+
+import type { BatchRun } from "./batch";
+
+/**
+ * Cycle-detail records (intermenstrual bleeding, basal body temperature,
+ * ovulation test, cervical mucus, sexual activity), each onto its field of
+ * the day it names, through the same write and the same rules as flow: never
+ * over a day the person or another source logged, never over a day the
+ * person deleted. The day keeps which record filled the field
+ * (`claimHcCycleDetail`), so a delete takes back that field alone; a record
+ * re-sent for another day takes its field back from the old one first.
+ * Behind the cycle module, as flow.
+ */
+export async function writeCycleDetailRecords(
+  run: BatchRun,
+  records: ReadonlyArray<{
+    index: number;
+    uuid: string;
+    detail: HcCycleDetail;
+  }>,
+): Promise<void> {
+  const { prisma, input } = run;
+  if (!(await isCycleAvailableForUser(input.userId))) {
+    for (const { index } of records) {
+      run.results.push({
+        kind: "record",
+        index,
+        status: "skipped",
+        reason: "cycle_module_off",
+      });
+    }
+    return;
+  }
+  await releaseHcCycleDetails(
+    prisma,
+    input.userId,
+    input.timezone,
+    records.map((r) => r.uuid),
+    new Map(
+      records
+        .filter((r) => r.detail.values !== null)
+        .map((r) => [r.uuid, r.detail.dayKey]),
+    ),
+  );
+  const writer = await HcCycleWriter.load(prisma, input.userId, input.timezone);
+  let wrote = false;
+  for (const { index, uuid, detail } of records) {
+    if (detail.values === null) {
+      run.results.push({
+        kind: "record",
+        index,
+        status: "skipped",
+        reason: "no_value",
+      });
+      continue;
+    }
+    const prior = await prisma.cycleDayLog.findUnique({
+      where: { userId_date: { userId: input.userId, date: detail.dayKey } },
+      select: { source: true },
+    });
+    if (prior && !HcCycleWriter.mayWrite(prior.source)) {
+      run.results.push({
+        kind: "record",
+        index,
+        status: "skipped",
+        reason: "day_logged_elsewhere",
+      });
+      continue;
+    }
+    try {
+      const written = await writer.writeFields(detail.dayKey, detail.values);
+      if (written.refused) {
+        run.results.push({
+          kind: "record",
+          index,
+          ...DELETED_IN_HEALTHLOG_ENTRY,
+        });
+        continue;
+      }
+      await claimHcCycleDetail(prisma, written.id, detail.field, uuid);
+      const status = !written.existed
+        ? "inserted"
+        : written.changed
+          ? "updated"
+          : "unchanged";
+      if (status !== "unchanged") wrote = true;
+      run.results.push({ kind: "record", index, status });
+    } catch (err: unknown) {
+      console.error("[health-connect] cycle detail write failed", err);
+      run.results.push({
+        kind: "record",
+        index,
+        status: "skipped",
+        reason: "write_failed",
+      });
+    }
+  }
+  if (wrote) invalidateUserHealthContext(input.userId);
+}
+
+/**
+ * Heights onto the profile. The profile holds one height, which BMI and the
+ * waist-to-height ratio read; Health Connect's newest height fills it when
+ * the profile has none, and a height already set is never overwritten
+ * (`skipped`, reason `profile_height_set`, or `unchanged` when it matches).
+ * No history is kept, so a delete does not take the height back.
+ */
+export async function writeHeights(
+  run: BatchRun,
+  heights: ReadonlyArray<{ index: number; heightCm: number; at: Date }>,
+): Promise<void> {
+  const { prisma, input } = run;
+  const plausible = heights.filter(
+    (h) => h.heightCm >= HEIGHT_MIN_CM && h.heightCm <= HEIGHT_MAX_CM,
+  );
+  const newest = plausible.reduce<(typeof heights)[number] | null>(
+    (best, h) => (best === null || h.at > best.at ? h : best),
+    null,
+  );
+  let filled = false;
+  if (newest) {
+    const { count } = await prisma.user.updateMany({
+      where: { id: input.userId, heightCm: null },
+      data: { heightCm: newest.heightCm },
+    });
+    filled = count > 0;
+    if (filled) {
+      await afterIdentityFieldsChanged(input.userId, {
+        anthropometrics: true,
+        timezone: false,
+      });
+    }
+  }
+  const stored = filled
+    ? newest!.heightCm
+    : (
+        await prisma.user.findUnique({
+          where: { id: input.userId },
+          select: { heightCm: true },
+        })
+      )?.heightCm;
+  for (const h of heights) {
+    if (h.heightCm < HEIGHT_MIN_CM || h.heightCm > HEIGHT_MAX_CM) {
+      run.results.push({
+        kind: "record",
+        index: h.index,
+        status: "skipped",
+        reason: "out_of_range",
+      });
+    } else if (filled && h === newest) {
+      run.results.push({ kind: "record", index: h.index, status: "inserted" });
+    } else if (stored != null && Math.abs(stored - h.heightCm) < 0.5) {
+      run.results.push({ kind: "record", index: h.index, status: "unchanged" });
+    } else {
+      run.results.push({
+        kind: "record",
+        index: h.index,
+        status: "skipped",
+        reason: "profile_height_set",
+      });
+    }
+  }
+}
+
+/** The profile's height bounds (`PUT /api/auth/profile`). */
+const HEIGHT_MIN_CM = 50;
+const HEIGHT_MAX_CM = 300;

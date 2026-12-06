@@ -8660,6 +8660,124 @@
       }
     },
     {
+      "id": "metric.wheelchairPushes",
+      "description": "The Wheelchair pushes metric (WHEELCHAIR_PUSHES).",
+      "terms": {
+        "de": {
+          "name": "Rollstuhlschübe"
+        },
+        "en": {
+          "name": "Wheelchair pushes"
+        },
+        "fr": {
+          "name": "Poussées en fauteuil roulant"
+        },
+        "es": {
+          "name": "Impulsos en silla de ruedas"
+        },
+        "it": {
+          "name": "Spinte in sedia a rotelle"
+        },
+        "pl": {
+          "name": "Pchnięcia wózka"
+        },
+        "ko": {
+          "name": "휠체어 밀기 횟수"
+        },
+        "nl": {
+          "name": "Rolstoelduwbewegingen"
+        },
+        "pt-BR": {
+          "name": "Impulsos na cadeira de rodas"
+        },
+        "ru": {
+          "name": "Толчки коляски"
+        },
+        "zh-CN": {
+          "name": "轮椅推动次数"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeWheelchairPushes",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.wheelchairDistance",
+      "description": "The Wheelchair distance metric (WHEELCHAIR_DISTANCE).",
+      "terms": {
+        "de": {
+          "name": "Rollstuhlstrecke"
+        },
+        "en": {
+          "name": "Wheelchair distance"
+        },
+        "fr": {
+          "name": "Distance en fauteuil roulant"
+        },
+        "es": {
+          "name": "Distancia en silla de ruedas"
+        },
+        "it": {
+          "name": "Distanza in sedia a rotelle"
+        },
+        "pl": {
+          "name": "Dystans na wózku"
+        },
+        "ko": {
+          "name": "휠체어 이동 거리"
+        },
+        "nl": {
+          "name": "Rolstoelafstand"
+        },
+        "pt-BR": {
+          "name": "Distância em cadeira de rodas"
+        },
+        "ru": {
+          "name": "Расстояние на коляске"
+        },
+        "zh-CN": {
+          "name": "轮椅距离"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeWheelchairDistance",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
       "id": "metric.rowingSpeed",
       "description": "The Rowing speed metric (ROWING_SPEED).",
       "terms": {

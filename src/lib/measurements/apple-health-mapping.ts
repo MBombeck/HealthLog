@@ -456,6 +456,26 @@ export const APPLE_HEALTH_TYPE_MAP: Record<string, AppleHealthMapping> = {
     convertToDbUnit: (v) => v,
     aggregation: "sum",
   },
+  // Wheelchair activity. Pushes are the wheelchair user's counterpart of
+  // steps and distance the counterpart of walking + running distance; both
+  // are day sums, so they ride the `stats:` day-total path like steps.
+  HKQuantityTypeIdentifierPushCount: {
+    hkIdentifier: "HKQuantityTypeIdentifierPushCount",
+    measurementType: "WHEELCHAIR_PUSHES",
+    hkUnit: "count",
+    unitFixedReason: UNIT_FIXED_DIMENSIONLESS_COUNT,
+    dbUnit: "count",
+    convertToDbUnit: (v) => v,
+    aggregation: "sum",
+  },
+  HKQuantityTypeIdentifierDistanceWheelchair: {
+    hkIdentifier: "HKQuantityTypeIdentifierDistanceWheelchair",
+    measurementType: "WHEELCHAIR_DISTANCE",
+    hkUnit: "m",
+    dbUnit: "m",
+    convertToDbUnit: (v) => v,
+    aggregation: "sum",
+  },
   HKQuantityTypeIdentifierDistanceRowing: {
     hkIdentifier: "HKQuantityTypeIdentifierDistanceRowing",
     measurementType: "ROWING_DISTANCE",
@@ -1161,6 +1181,9 @@ export const CUMULATIVE_HK_TYPES: ReadonlySet<MeasurementType> =
     // + running distance.
     "CYCLING_DISTANCE",
     "ROWING_DISTANCE",
+    // Wheelchair pushes and distance accrue through the day, like steps.
+    "WHEELCHAIR_PUSHES",
+    "WHEELCHAIR_DISTANCE",
   ]);
 
 /**

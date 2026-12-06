@@ -1,5 +1,7 @@
 "use client";
 
+import { useWeekStart } from "@/hooks/use-week-start";
+import { weekdayOrder } from "@/lib/i18n/weekdays";
 import { useMemo } from "react";
 import {
   Bar,
@@ -45,7 +47,12 @@ export function MoodWeekdayChart({ weekday }: { weekday: MoodWeekdayRow[] }) {
   const { t } = useTranslations();
   const nf = useFormatters();
 
-  const data = weekday.map((row) => ({
+  // Columns from the reader's first day of the week (#1809).
+  const firstDay = useWeekStart();
+  const ordered = weekdayOrder(firstDay).flatMap((iso) =>
+    weekday.filter((row) => row.weekday === iso - 1),
+  );
+  const data = ordered.map((row) => ({
     weekday: row.weekday,
     label: t(WEEKDAY_LABEL_KEYS[row.weekday]),
     value: row.avgScore ?? 0,

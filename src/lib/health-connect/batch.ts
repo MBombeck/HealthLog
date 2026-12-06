@@ -57,9 +57,16 @@ import {
 } from "@/lib/nutrition/meals/write";
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
 import { DELETED_IN_HEALTHLOG_ENTRY } from "@/lib/sync/tombstone-repost";
-import { deleteHealthConnectCycleDayLogs } from "@/lib/cycle/delete-health-connect";
 import { HcCycleWriter } from "@/lib/import/health-connect/cycle-days";
-import type { HcCycleDay } from "@/lib/import/health-connect/records";
+import type {
+  HcCycleDay,
+  HcCycleDetail,
+} from "@/lib/import/health-connect/records";
+import {
+  releaseHcCycleDetails,
+  retireHcFlowDays,
+} from "@/lib/cycle/health-connect-details";
+import { writeCycleDetailRecords, writeHeights } from "./batch-details";
 
 /** Rows per write statement batch, as the export import writes them. */
 const WRITE_BATCH = 500;
@@ -110,7 +117,7 @@ function combine(outcomes: readonly RowOutcome[], extraSkips: string[]) {
 }
 
 /** One batch's shared state while its three parts are written. */
-interface BatchRun {
+export interface BatchRun {
   prisma: PrismaClient;
   /** Local days whose Health Connect meals changed, for their day totals. */
   mealDays: Set<string>;
@@ -172,6 +179,12 @@ async function writeRecords(run: BatchRun): Promise<void> {
   }> = [];
   const meals: Array<{ index: number; meal: MealWriteEntry }> = [];
   const cycle: Array<{ index: number; uuid: string; days: HcCycleDay[] }> = [];
+  const details: Array<{
+    index: number;
+    uuid: string;
+    detail: HcCycleDetail;
+  }> = [];
+  const heights: Array<{ index: number; heightCm: number; at: Date }> = [];
   const pendingRecords = new Map<number, string[]>();
   run.input.records.forEach((raw, index) => {
     const type =
@@ -237,6 +250,14 @@ async function writeRecords(run: BatchRun): Promise<void> {
       cycle.push({ index, uuid: record.id, days: mapped.days });
       return;
     }
+    if (mapped.kind === "cycleDetail") {
+      details.push({ index, uuid: record.id, detail: mapped.detail });
+      return;
+    }
+    if (mapped.kind === "height") {
+      heights.push({ index, heightCm: mapped.heightCm, at: mapped.at });
+      return;
+    }
     if (mapped.kind === "workout") {
       if (mapped.workout.end <= mapped.workout.start) {
         run.results.push({
@@ -287,6 +308,8 @@ async function writeRecords(run: BatchRun): Promise<void> {
   }
   if (meals.length > 0) await writeMealRecords(run, meals);
   if (cycle.length > 0) await writeCycleRecords(run, cycle);
+  if (details.length > 0) await writeCycleDetailRecords(run, details);
+  if (heights.length > 0) await writeHeights(run, heights);
   if (workouts.length > 0) {
     const outcomes = await run.sink.writeWorkouts(
       workouts.map((w) => w.workout),
@@ -395,14 +418,14 @@ async function writeCycleRecords(
         { externalId: { startsWith: `${hcExternalId(uuid)}:` } },
       ]),
     },
-    select: { id: true, date: true, externalId: true },
+    select: { id: true, date: true, externalId: true, hcRecordRefs: true },
   });
   const named = new Set(
     records.flatMap((r) => r.days.map((d) => `${d.externalId}|${d.dayKey}`)),
   );
   const dropped = own.filter((r) => !named.has(`${r.externalId}|${r.date}`));
   if (dropped.length > 0) {
-    await deleteHealthConnectCycleDayLogs(input.userId, dropped, {
+    await retireHcFlowDays(prisma, input.userId, input.timezone, dropped, {
       releaseExternalId: true,
     });
   }
@@ -729,14 +752,22 @@ async function deleteRecords(
       deletedAt: null,
       OR: where.OR,
     },
-    select: { id: true, date: true, externalId: true },
+    select: { id: true, date: true, externalId: true, hcRecordRefs: true },
   });
   if (days.length > 0) {
-    await deleteHealthConnectCycleDayLogs(userId, days);
+    await retireHcFlowDays(prisma, userId, timezone, days);
     for (const d of days) {
       const uuid = d.externalId?.split(":")[1];
       if (uuid) hit.add(uuid);
     }
+  }
+  for (const uuid of await releaseHcCycleDetails(
+    prisma,
+    userId,
+    timezone,
+    unique,
+  )) {
+    hit.add(uuid);
   }
   const workouts = await deleteSourceWorkouts(
     userId,

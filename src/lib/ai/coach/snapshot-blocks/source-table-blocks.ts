@@ -4,6 +4,7 @@
  * builder read in parallel (`snapshot-reads.ts`); this only applies each
  * block's source gate and hands it its inputs.
  */
+import type { IsoWeekday } from "@/lib/week-start";
 import type { SleepStageRow } from "@/lib/analytics/sleep-night";
 import { loadNativeSleepDebt } from "@/lib/insights/derived/native-sleep-debt";
 import { loadFreeWeekdaySpansForPrompt } from "@/lib/profile/life-circumstances";
@@ -35,6 +36,8 @@ interface SourceTableBlocksContext {
   unitPreference: WorkoutInputs["unitPreference"];
   ageYears: number | null;
   userTz: string;
+  /** First day of the week (`loadUserWeekStart`). */
+  weekStart: IsoWeekday;
   recentCutoff: Date;
   now: Date;
   snapshot: Record<string, unknown>;
@@ -48,8 +51,15 @@ export async function buildSourceTableBlocks(
   ctx: Readonly<SourceTableBlocksContext>,
 ): Promise<void> {
   const { sources, sleepRows, sleepRhythmRows, workoutRows } = ctx;
-  const { userTz, recentCutoff, snapshot, metrics, counts, registerBlock } =
-    ctx;
+  const {
+    userTz,
+    weekStart,
+    recentCutoff,
+    snapshot,
+    metrics,
+    counts,
+    registerBlock,
+  } = ctx;
   // ── Sleep block (with optional per-stage enrichment) ───────
   // Assembled in `sleep-block.ts` from the dedicated stage-bearing rows read
   // in parallel.
@@ -58,6 +68,7 @@ export async function buildSourceTableBlocks(
       sleepRows: sleepRows as SleepStageRow[],
       sourcePriorityJson: ctx.sourcePriorityJson,
       userTz,
+      weekStart,
       recentCutoff,
       snapshot,
       metrics,
@@ -101,6 +112,7 @@ export async function buildSourceTableBlocks(
       glucoseUnit: ctx.glucoseUnit,
       recentCutoff,
       userTz,
+      weekStart,
       now: ctx.now,
       snapshot,
       metrics,

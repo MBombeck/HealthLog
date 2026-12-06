@@ -416,16 +416,23 @@ describe("live band fallback", () => {
   it("aggregates an empty band live, truncating to the band's unit", async () => {
     await buildTieredSeries("u1", "WEIGHT", { now: NOW, tz: BERLIN });
     expect(mocks.queryRaw).toHaveBeenCalledTimes(4);
-    const units = mocks.queryRaw.mock.calls.map((_, i) => rawCall(i).values[0]);
-    expect(units).toEqual(["day", "week", "month", "year"]);
-    const year = rawCall(3);
-    expect(year.text).toContain(
-      'date_trunc(?, m."measured_at") AS bucket_start',
+    // The bucket is a code-built fragment; a week starts on the account's
+    // first day (Monday here: the mocked account has none stored).
+    const buckets = mocks.queryRaw.mock.calls.map(
+      (_, i) => (rawCall(i).values[0] as { sql: string }).sql,
     );
+    // The week band waits for the account's week start, so it is read last.
+    expect([...buckets].sort()).toEqual([
+      `date_trunc('day', m."measured_at")`,
+      `date_trunc('month', m."measured_at")`,
+      `date_trunc('week', m."measured_at")`,
+      `date_trunc('year', m."measured_at")`,
+    ]);
+    const year = rawCall(buckets.findIndex((b) => b.includes("'year'")));
+    expect(year.text).toMatch(/\? +AS bucket_start/);
     expect(year.text).not.toContain("AT TIME ZONE");
     expect(year.text).toContain("STDDEV_POP");
-    expect(year.values).toEqual([
-      "year",
+    expect(year.values.slice(1)).toEqual([
       "u1",
       "WEIGHT",
       new Date(NOW - 1825 * DAY_MS),
@@ -503,13 +510,19 @@ describe("live band fallback", () => {
         skipRecentDaily: true,
       });
       expect(mocks.queryRaw).toHaveBeenCalledTimes(4);
-      const month = rawCall(2);
+      const month = rawCall(
+        mocks.queryRaw.mock.calls.findIndex((_, i) =>
+          String(
+            (rawCall(i).values[4] as { sql?: string } | undefined)?.sql,
+          ).includes("'month'"),
+        ),
+      );
       expect(month.text).toContain("WITH src AS");
       expect(month.text).toContain('GROUP BY 1, m."type"');
-      // The bucket expression travels as a fragment bound to the band unit.
+      // The bucket expression travels as a code-built fragment.
       const fragment = month.values[4] as { sql: string; values: unknown[] };
-      expect(fragment.sql).toContain("date_trunc(");
-      expect(fragment.values).toEqual(["month"]);
+      expect(fragment.sql).toBe(`date_trunc('month', m."measured_at")`);
+      expect(fragment.values).toEqual([]);
       expect(month.values.slice(0, 4)).toEqual([
         "u1",
         "PULSE",

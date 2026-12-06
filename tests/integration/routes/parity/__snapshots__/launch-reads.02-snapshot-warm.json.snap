@@ -2287,6 +2287,34 @@
             "slope30": null,
             "avg30LastMonth": null,
             "avg30LastYear": null
+          },
+          "WHEELCHAIR_PUSHES": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "WHEELCHAIR_DISTANCE": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
           }
         },
         "lastSeenByType": {
@@ -2435,7 +2463,9 @@
           "RUNNING_GROUND_CONTACT_TIME": null,
           "RUNNING_VERTICAL_OSCILLATION": null,
           "RUNNING_STRIDE_LENGTH": null,
-          "SLEEP_DEBT": null
+          "SLEEP_DEBT": null,
+          "WHEELCHAIR_PUSHES": null,
+          "WHEELCHAIR_DISTANCE": null
         },
         "mood": {
           "summary": {
@@ -3264,6 +3294,16 @@
             "basis": "metric_default"
           },
           "SLEEP_DEBT": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "WHEELCHAIR_PUSHES": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "WHEELCHAIR_DISTANCE": {
             "direction": "neutral",
             "targetPosition": null,
             "basis": "metric_default"
