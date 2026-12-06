@@ -145,6 +145,9 @@ export async function seedEveryTwoEndedModel(
       timeZone: "America/New_York",
       syncVersion: 4,
       deletedAt: AT(TOMBSTONE_DELETED_AT),
+      // Deleted by the person (#1815): a restore that dropped the stamp
+      // would let a provider's re-read write the reading back.
+      deletedByPersonAt: AT(TOMBSTONE_DELETED_AT),
     },
   });
   // The EVENT row an ECG strip is filed against, and the strip itself. The
@@ -938,6 +941,21 @@ export async function seedEveryTwoEndedModel(
       amount: 2100,
       unit: "ml",
       source: "MANUAL",
+    },
+  });
+  // What an integration keeps out (#1814): a metric switched off and an
+  // ignored range. A restore that dropped them would let the next sync
+  // write those readings again.
+  await prisma.syncExclusion.create({
+    data: { userId: OWNER_ID, source: "GARMIN", type: "VO2_MAX" },
+  });
+  await prisma.syncExclusion.create({
+    data: {
+      userId: OWNER_ID,
+      source: "GARMIN",
+      type: "SLEEP_DURATION",
+      fromAt: AT("2026-06-10T00:00:00.000Z"),
+      toAt: AT("2026-06-12T23:59:59.999Z"),
     },
   });
   // Meal entries (#1116): one live meal and one tombstone, so a restore that

@@ -77,3 +77,24 @@ vi.mock("@/lib/auth/write-meter", async (importOriginal) => {
     await importOriginal<typeof import("@/lib/auth/write-meter")>();
   return { ...actual, meterAccountWrite: vi.fn(async () => undefined) };
 });
+
+/**
+ * The person's sync exclusions are read by every measurement write
+ * (`src/lib/sync-exclusions/filter.ts`), a database round-trip the Prisma
+ * mocks of most writer tests do not carry. In unit tests the filter lets
+ * every row through by default, the write meter's arrangement. Its own
+ * behaviour is pinned by `src/lib/sync-exclusions/__tests__/filter.test.ts`,
+ * which loads the real module, and against Postgres by
+ * `tests/integration/sync-exclusions.test.ts`.
+ */
+vi.mock("@/lib/sync-exclusions/filter", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/sync-exclusions/filter")>();
+  return {
+    ...actual,
+    withoutExcludedReadings: vi.fn(async (_db: unknown, rows: unknown[]) => ({
+      kept: [...rows],
+      excluded: new Set<number>(),
+    })),
+  };
+});

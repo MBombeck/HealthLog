@@ -8,6 +8,10 @@
  * import folds them into its per-type counters; the batch route turns them
  * into per-item results. No outcome carries a value.
  */
+import {
+  SYNC_EXCLUDED_REASON,
+  withoutExcludedReadings,
+} from "@/lib/sync-exclusions/filter";
 import { importValue } from "@/lib/integrations/import-value";
 import type {
   GlucoseContext,
@@ -119,9 +123,23 @@ export class HealthConnectSink {
     opts: { sameReadingCheck: boolean; hourlyPulse: boolean },
   ): Promise<RowOutcome[]> {
     const outcomes: RowOutcome[] = new Array(rows.length);
+    // A reading the person keeps out of the sync is answered `excluded` and
+    // touches nothing, neither a new row nor a stored one.
+    const { excluded } = await withoutExcludedReadings(
+      this.prisma,
+      rows,
+      (row) => ({
+        userId: this.userId,
+        source: HC_SOURCE,
+        type: row.type,
+        measuredAt: row.measuredAt,
+      }),
+    );
     let batch: number[] = [];
     rows.forEach((row, i) => {
-      if (validateMeasurementRange(row.type, row.value) !== null) {
+      if (excluded.has(i)) {
+        outcomes[i] = { status: "skipped", reason: SYNC_EXCLUDED_REASON };
+      } else if (validateMeasurementRange(row.type, row.value) !== null) {
         outcomes[i] = { status: "skipped", reason: "out_of_range" };
       } else {
         batch.push(i);
@@ -157,6 +175,7 @@ export class HealthConnectSink {
           deviceType: row.deviceType,
         };
       }),
+      { exclusionsApplied: true },
     );
     const landed = new Set(inserted.map((r) => `${r.type}|${r.externalId}`));
     const rest: number[] = [];
@@ -465,6 +484,10 @@ export class HealthConnectSink {
           "stale" in verdict && verdict.stale
             ? { status: "skipped", reason: "stale" }
             : { status: "unchanged" };
+        return;
+      }
+      if (verdict.status === "excluded") {
+        outcomes[i] = { status: "skipped", reason: SYNC_EXCLUDED_REASON };
         return;
       }
       if (verdict.status === "failed" || verdict.status === "rejected_range") {

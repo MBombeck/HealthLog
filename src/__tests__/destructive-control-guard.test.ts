@@ -364,6 +364,20 @@ const REGISTRY: DestructiveEntry[] = [
     confirm: ["DeleteButton", "SelectionActionBar", "AlertDialog"],
   },
   {
+    file: "components/settings/integrations/sync-exclusions.tsx",
+    destroys:
+      "one sync exclusion rule: a metric switched off, or an ignored date range of it",
+    recovery: "permanent",
+    confirm: [],
+    unconfirmed: [
+      {
+        control: "switch a metric back on, or stop ignoring a date range",
+        reason:
+          "Removing a rule deletes no reading: it only lets the readings synced from now on through again, and the same rule is set again in one step. What a range already hid stays deleted either way, so a dialog would guard nothing.",
+      },
+    ],
+  },
+  {
     file: "components/mood/mood-list.tsx",
     destroys: "one mood entry, or every selected mood entry",
     triggers: [

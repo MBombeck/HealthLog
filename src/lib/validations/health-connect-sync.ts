@@ -417,7 +417,7 @@ export const hcBatchResultSchema = z
           status: z.enum(HC_ITEM_STATUSES),
           reason: z.string().optional().meta({
             description:
-              "Why an item was skipped or rejected: `out_of_range`, `same_reading_other_source`, `same_instant_exists`, `folded_window`, `hour_already_raw`, `deleted_in_healthlog`, `stale`, `skipped_package`, `type_not_wanted`, `cycle_module_off`, `nutrients_module_off`, `day_logged_elsewhere`, `heavier_flow_same_day`, `write_failed`, `unknown_stage`, `out_of_bed`, `unmapped_stage`, `no_value`, `malformed`.",
+              "Why an item was skipped or rejected: `out_of_range`, `same_reading_other_source`, `same_instant_exists`, `folded_window`, `hour_already_raw`, `deleted_in_healthlog`, `excluded`, `stale`, `skipped_package`, `type_not_wanted`, `cycle_module_off`, `nutrients_module_off`, `day_logged_elsewhere`, `heavier_flow_same_day`, `write_failed`, `unknown_stage`, `out_of_bed`, `unmapped_stage`, `no_value`, `malformed`.",
           }),
         })
         .strict(),

@@ -1228,7 +1228,18 @@
     "shortTypeSciScore": "Punteggio SCI",
     "shortTypeHrvRmssd": "HRV (RMSSD)",
     "shortTypeBodyMassIndex": "IMC",
-    "shortTypeHeartRateVariability": "HRV (SDNN)"
+    "shortTypeHeartRateVariability": "HRV (SDNN)",
+    "deleteMatchingAction": "Elimina tutti i risultati",
+    "deleteMatchingConsequence": "Le misurazioni eliminate restano eliminate e nessuna sincronizzazione le riporta.",
+    "deleteMatchingType": "Tipo",
+    "deleteMatchingSource": "Fonte",
+    "deleteMatchingPeriod": "Periodo",
+    "deleteMatchingPeriodValue": "dal {from} al {to}",
+    "deleteMatchingTypesMany": "{count, plural, one {# tipo} other {# tipi}}",
+    "deleteMatchingSourcesMany": "{count, plural, one {# fonte} other {# fonti}}",
+    "deleteMatchingNone": "Qui non c'è nulla da eliminare.",
+    "deleteMatchingChanged": "I risultati sono cambiati. Controlla il nuovo numero.",
+    "deleteMatchingError": "Impossibile eliminare le misurazioni"
   },
   "metricCatalog": {
     "title": "Cosa può monitorare HealthLog",
@@ -8057,6 +8068,22 @@
         "endpoints": "Endpoint",
         "openReference": "Apri riferimento"
       }
+    },
+    "syncExclusions": {
+      "title": "Metriche sincronizzate",
+      "allSynced": "Tutte sincronizzate",
+      "offCount": "{count, plural, one {# disattivata} other {# disattivate}}",
+      "rangeCount": "{count, plural, one {# periodo ignorato} other {# periodi ignorati}}",
+      "notSynced": "Non sincronizzata",
+      "sync": "Sincronizza",
+      "rangeValue": "dal {from} al {to}",
+      "removeRange": "Smetti di ignorare questo periodo",
+      "from": "Dal",
+      "to": "Al",
+      "addRange": "Ignora queste date",
+      "rangeConsequence": "Le misurazioni già salvate per queste date vengono eliminate definitivamente.",
+      "docs": "Come funziona l'esclusione dei dati",
+      "error": "Impossibile salvare la modifica"
     }
   },
   "admin": {
@@ -14035,7 +14062,8 @@
       "treatmentSeriesRestore": "{name} ha ripristinato un ciclo di trattamento",
       "imagingExamCreate": "{name} ha registrato un esame di diagnostica",
       "imagingExamUpdate": "{name} ha modificato un esame di diagnostica",
-      "imagingExamDelete": "{name} ha eliminato un esame di diagnostica"
+      "imagingExamDelete": "{name} ha eliminato un esame di diagnostica",
+      "measurementDeleteMatching": "{name} ha eliminato tutte le misurazioni di un filtro"
     },
     "section": {
       "measurements": {

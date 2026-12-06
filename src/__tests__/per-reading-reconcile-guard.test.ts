@@ -26,8 +26,6 @@ const SRC = join(process.cwd(), "src");
 const SINGLE_RECONCILE = /\breconcileExternalMeasurement\s*\(/g;
 
 const ALLOWED: Record<string, string> = {
-  "lib/measurements/reconcile-external-measurement.ts":
-    "the definition, and the batch form's fallback for the entries it cannot settle in sets",
   "lib/measurements/create/create-sleep-stage.ts":
     "one hand-entered sleep segment per request",
   "lib/measurements/batch-ingest/write-measurements.ts":

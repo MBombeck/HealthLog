@@ -1228,7 +1228,18 @@
     "shortTypeSciScore": "Puntuación SCI",
     "shortTypeHrvRmssd": "VFC (RMSSD)",
     "shortTypeBodyMassIndex": "IMC",
-    "shortTypeHeartRateVariability": "VFC (SDNN)"
+    "shortTypeHeartRateVariability": "VFC (SDNN)",
+    "deleteMatchingAction": "Eliminar todas las coincidencias",
+    "deleteMatchingConsequence": "Las mediciones eliminadas siguen eliminadas y ninguna sincronización las recupera.",
+    "deleteMatchingType": "Tipo",
+    "deleteMatchingSource": "Fuente",
+    "deleteMatchingPeriod": "Periodo",
+    "deleteMatchingPeriodValue": "{from} a {to}",
+    "deleteMatchingTypesMany": "{count, plural, one {# tipo} other {# tipos}}",
+    "deleteMatchingSourcesMany": "{count, plural, one {# fuente} other {# fuentes}}",
+    "deleteMatchingNone": "Aquí no hay nada que se pueda eliminar.",
+    "deleteMatchingChanged": "Las coincidencias han cambiado. Revisa el nuevo número.",
+    "deleteMatchingError": "No se pudieron eliminar las mediciones"
   },
   "metricCatalog": {
     "title": "Lo que HealthLog puede registrar",
@@ -8057,6 +8068,22 @@
         "endpoints": "Endpoints",
         "openReference": "Abrir referencia"
       }
+    },
+    "syncExclusions": {
+      "title": "Métricas sincronizadas",
+      "allSynced": "Todas sincronizadas",
+      "offCount": "{count, plural, one {# desactivada} other {# desactivadas}}",
+      "rangeCount": "{count, plural, one {# periodo ignorado} other {# periodos ignorados}}",
+      "notSynced": "No se sincroniza",
+      "sync": "Sincronizar",
+      "rangeValue": "{from} a {to}",
+      "removeRange": "Dejar de ignorar este periodo",
+      "from": "Desde",
+      "to": "Hasta",
+      "addRange": "Ignorar estas fechas",
+      "rangeConsequence": "Las mediciones ya guardadas de estas fechas se eliminan definitivamente.",
+      "docs": "Cómo funciona excluir datos",
+      "error": "No se pudo guardar el cambio"
     }
   },
   "admin": {
@@ -14035,7 +14062,8 @@
       "treatmentSeriesRestore": "{name} restauró una serie de tratamiento",
       "imagingExamCreate": "{name} registró un estudio de imagen",
       "imagingExamUpdate": "{name} editó un estudio de imagen",
-      "imagingExamDelete": "{name} eliminó un estudio de imagen"
+      "imagingExamDelete": "{name} eliminó un estudio de imagen",
+      "measurementDeleteMatching": "{name} eliminó todas las mediciones de un filtro"
     },
     "section": {
       "measurements": {

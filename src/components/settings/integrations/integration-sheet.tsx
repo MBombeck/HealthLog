@@ -70,6 +70,10 @@ import {
   OAuthIntegrationCard,
 } from "./oauth-integration-card";
 import { pickStatus, useIntegrationStatuses } from "./shared";
+import {
+  SYNC_EXCLUSION_SOURCE_BY_KEY,
+  SyncExclusionsRow,
+} from "./sync-exclusions";
 
 export function IntegrationSheet({
   item,
@@ -108,6 +112,9 @@ export function IntegrationSheet({
             <IntegrationController item={item} callbackUrls={callbackUrls} />
           </SheetCardContext.Provider>
         </IntegrationSheetSlotsContext.Provider>
+        {item.setUp && SYNC_EXCLUSION_SOURCE_BY_KEY[item.key] ? (
+          <SyncExclusionsRow source={SYNC_EXCLUSION_SOURCE_BY_KEY[item.key]!} />
+        ) : null}
         {/* The card's actions land here through a portal; the rule above
             them shows only once there is one. */}
         <div className="border-t pt-4 has-[>[data-slot=integration-sheet-actions]:empty]:hidden">

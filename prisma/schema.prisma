@@ -1195,6 +1195,7 @@ model User {
   // by default; the ingest route refuses while the module is off.
   nutrientIntakeDays                        NutrientIntakeDay[]
   mealEntries                               MealEntry[]
+  syncExclusions                            SyncExclusion[]
   // v1.25 (W-DOCS-IN) — inbound clinical documents (doctor reports /
   // discharge letters) the user uploads. The raw document is encrypted at
   // rest; extracted facts land in a review-then-confirm staging area
@@ -2386,6 +2387,14 @@ model Measurement {
   /// row deleted in HealthLog is refused, one deleted in Apple Health may
   /// come back (`src/lib/sync/tombstone-repost.ts`).
   appleHealthDeletedAt  DateTime?                         @map("apple_health_deleted_at")
+  /// When the person deleted this row in HealthLog: the list's delete, the
+  /// selection, "Delete all matching", an integration's ignored date range.
+  /// The deletion is the person's while this equals `deletedAt`. No sync
+  /// writes such a row back, not even a provider's re-score of it
+  /// (`deletedByPerson` in `src/lib/sync/tombstone-repost.ts`); a row the
+  /// server's own housekeeping retired leaves it null and may be written
+  /// again. Cleared with the tombstone when the person restores the row.
+  deletedByPersonAt     DateTime?                         @map("deleted_by_person_at")
   /// When the phone computed this `stats:` day total (`computedAt` on the
   /// batch entry). A write of the same row carrying an earlier `computedAt`
   /// is refused as `stale`, so an out-of-order replay never replaces a newer
@@ -12393,4 +12402,27 @@ model ImagingExamDocumentLink {
   @@index([documentId])
   @@index([userId])
   @@map("imaging_exam_document_links")
+}
+
+/// What the person keeps out of one integration's sync (#1814): a metric
+/// switched off (`fromAt` and `toAt` both null), or a date range of a metric
+/// to ignore (readings measured in `[fromAt, toAt]`). Every measurement write
+/// drops a matching reading before it is stored (`withoutExcludedReadings` in
+/// `src/lib/sync-exclusions/filter.ts`). Saving a range also deletes, for the
+/// person, the readings already stored in it, so a later correction from the
+/// provider cannot bring them back. Backed up and restored with the
+/// measurements.
+model SyncExclusion {
+  id        String            @id @default(cuid())
+  userId    String            @map("user_id")
+  source    MeasurementSource
+  type      MeasurementType
+  fromAt    DateTime?         @map("from_at")
+  toAt      DateTime?         @map("to_at")
+  createdAt DateTime          @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, source])
+  @@map("sync_exclusions")
 }

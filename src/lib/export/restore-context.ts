@@ -112,6 +112,7 @@ export const RESTORE_CLEARED_KEYS = [
   "seizureEvents",
   "imagingExams",
   "mealEntries",
+  "syncExclusions",
 ] as const;
 
 export type RestoreClearedKey = (typeof RESTORE_CLEARED_KEYS)[number];
