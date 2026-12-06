@@ -139,6 +139,9 @@ export const WIPE_MODELS = [
   // ── Meal entries ────────────────────────────────────────────────────────
   "MealEntry",
 
+  // ── Workout tombstones (deleted workouts' keys) ──────────────────────────
+  "WorkoutTombstone",
+
   // ── Sync exclusions (what an integration keeps out) ─────────────────────
   "SyncExclusion",
 

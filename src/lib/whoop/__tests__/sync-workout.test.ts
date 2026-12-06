@@ -36,6 +36,7 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     whoopConnection: { findUnique: vi.fn() },
     workout: { createManyAndReturn, update: workoutUpdate },
+    workoutTombstone: { findMany: async () => [] },
   },
 }));
 vi.mock("@/lib/arrivals/workout-emit", () => ({

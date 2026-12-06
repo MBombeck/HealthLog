@@ -4209,7 +4209,7 @@
         "saveError": "No se pudo guardar el entrenamiento",
         "deleteLabel": "Eliminar entrenamiento",
         "deleteConfirmTitle": "¿Eliminar este entrenamiento?",
-        "deleteConfirmDescription": "Este entrenamiento que introdujiste a mano se eliminará de forma definitiva.",
+        "deleteConfirmDescription": "Este entrenamiento se eliminará de forma definitiva y una sincronización posterior no lo traerá de vuelta.",
         "deleted": "Entrenamiento eliminado",
         "deleteError": "No se pudo eliminar el entrenamiento",
         "errors": {

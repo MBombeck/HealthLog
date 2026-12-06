@@ -1,0 +1,143 @@
+/**
+ * The memory of a workout the person deleted in HealthLog.
+ *
+ * A workout row is removed outright when it is deleted; its key
+ * `(source, externalId)` stays behind in `workout_tombstones`. Every workout
+ * write path runs its rows through {@link withoutDeletedWorkouts} before it
+ * stores them, so a sync from any source (a provider poll, the phone's batch,
+ * a re-imported export) drops a deleted workout instead of writing it back.
+ * `src/__tests__/workout-tombstone-guard.test.ts` holds every workout insert
+ * in `src/lib` to this helper.
+ *
+ * An Apple Health workout is also remembered by its session
+ * (`workoutSessionKey`), because the iPhone app and an Apple Health export
+ * store one session under two different ids: deleting either keeps both out.
+ * Other sources match by id alone, so a person entering the same session by
+ * hand again is never refused.
+ *
+ * Only the person's delete writes a tombstone ({@link rememberDeletedWorkout}).
+ * A deletion at the source (the phone's `DELETE /api/workouts/by-external-ids`)
+ * removes the row and writes none, so a workout restored there may come back.
+ * A workout without an external id needs no memory: nothing re-sends it.
+ */
+import type { MeasurementSource, Prisma } from "@/generated/prisma/client";
+import { prisma as defaultPrisma } from "@/lib/db";
+import { workoutSessionKey } from "@/lib/measurements/pick-canonical-workout-rows";
+import { DELETED_IN_HEALTHLOG_REASON } from "@/lib/sync/tombstone-repost";
+
+/** The per-entry `reason` of a workout dropped because it was deleted. */
+export const WORKOUT_DELETED_IN_HEALTHLOG_REASON = DELETED_IN_HEALTHLOG_REASON;
+
+type TombstoneReader = Pick<typeof defaultPrisma, "workoutTombstone">;
+type TombstoneWriter = Pick<Prisma.TransactionClient, "workoutTombstone">;
+
+/** What a write path names for each row it is about to store. */
+export interface WorkoutTombstoneKey {
+  source: MeasurementSource;
+  externalId: string;
+  /** The session columns; only an Apple Health row is matched by them. */
+  session?: { sportType: string; startedAt: Date; durationSec: number };
+}
+
+/** At most this many keys per lookup, so a large import stays one query each. */
+const LOOKUP_CHUNK = 1000;
+
+function idKey(source: string, externalId: string): string {
+  return `${source}\u0000${externalId}`;
+}
+
+/** The session key an Apple Health row is also remembered by, else null. */
+export function tombstoneSessionKey(key: WorkoutTombstoneKey): string | null {
+  if (key.source !== "APPLE_HEALTH" || !key.session) return null;
+  return workoutSessionKey({ source: key.source, ...key.session });
+}
+
+/**
+ * The rows of a write that were not deleted in HealthLog, and the ones that
+ * were. `keyFor` names a row's key; a row it answers `null` for (no external
+ * id) always passes.
+ */
+export async function withoutDeletedWorkouts<T>(
+  userId: string,
+  rows: readonly T[],
+  keyFor: (row: T) => WorkoutTombstoneKey | null,
+  client: TombstoneReader = defaultPrisma,
+): Promise<{ kept: T[]; deleted: T[] }> {
+  const keyed = rows.map((row) => {
+    const key = keyFor(row);
+    return { row, key, session: key ? tombstoneSessionKey(key) : null };
+  });
+  const wanted = keyed.filter((k) => k.key !== null);
+  if (wanted.length === 0) return { kept: [...rows], deleted: [] };
+
+  const foundIds = new Set<string>();
+  const foundSessions = new Set<string>();
+  for (let at = 0; at < wanted.length; at += LOOKUP_CHUNK) {
+    const chunk = wanted.slice(at, at + LOOKUP_CHUNK);
+    const sessions = [
+      ...new Set(chunk.flatMap((k) => (k.session ? [k.session] : []))),
+    ];
+    const hits = await client.workoutTombstone.findMany({
+      where: {
+        userId,
+        OR: [
+          {
+            source: { in: [...new Set(chunk.map((k) => k.key!.source))] },
+            externalId: {
+              in: [...new Set(chunk.map((k) => k.key!.externalId))],
+            },
+          },
+          ...(sessions.length > 0 ? [{ sessionKey: { in: sessions } }] : []),
+        ],
+      },
+      select: { source: true, externalId: true, sessionKey: true },
+    });
+    for (const hit of hits) {
+      foundIds.add(idKey(hit.source, hit.externalId));
+      if (hit.sessionKey) foundSessions.add(hit.sessionKey);
+    }
+  }
+
+  const kept: T[] = [];
+  const deleted: T[] = [];
+  for (const { row, key, session } of keyed) {
+    const gone =
+      key !== null &&
+      (foundIds.has(idKey(key.source, key.externalId)) ||
+        (session !== null && foundSessions.has(session)));
+    if (gone) deleted.push(row);
+    else kept.push(row);
+  }
+  return { kept, deleted };
+}
+
+/**
+ * Remember a workout the person deleted, inside the delete's transaction.
+ * A second delete of the same key keeps the first instant. Answers whether a
+ * tombstone was written (a workout without an external id gets none).
+ */
+export async function rememberDeletedWorkout(
+  tx: TombstoneWriter,
+  userId: string,
+  row: {
+    source: MeasurementSource;
+    externalId: string | null;
+    sportType: string;
+    startedAt: Date;
+    durationSec: number;
+  },
+): Promise<boolean> {
+  if (row.externalId === null) return false;
+  const sessionKey = tombstoneSessionKey({
+    source: row.source,
+    externalId: row.externalId,
+    session: row,
+  });
+  await tx.workoutTombstone.createMany({
+    data: [
+      { userId, source: row.source, externalId: row.externalId, sessionKey },
+    ],
+    skipDuplicates: true,
+  });
+  return true;
+}

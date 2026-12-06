@@ -100,6 +100,7 @@ vi.mock("@/lib/db", () => ({
     allergy: { findMany: vi.fn().mockResolvedValue([]) },
     familyHistoryEntry: { findMany: vi.fn().mockResolvedValue([]) },
     workout: { findMany: vi.fn().mockResolvedValue([]) },
+    workoutTombstone: { findMany: vi.fn().mockResolvedValue([]) },
     inboundDocument: { findMany: vi.fn().mockResolvedValue([]) },
     session: { findUnique: vi.fn() },
     webauthnMfaCredential: { count: vi.fn() },

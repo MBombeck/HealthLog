@@ -19,6 +19,7 @@
  * source's. Raw `sport_id` / `sport_name` still live in `Workout.metadata`
  * for traceability.
  */
+import { withoutDeletedWorkouts } from "@/lib/workouts/tombstones";
 import { fetchWorkouts, fetchWorkoutById } from "./client";
 import { KJ_TO_KCAL } from "./map";
 import { type WhoopWorkout } from "./wire-types";
@@ -118,6 +119,12 @@ export async function upsertWhoopWorkout(
   w: WhoopWorkout,
 ): Promise<number> {
   if (!w.score) return 0; // unscored workout — nothing to store yet
+  // A workout the person deleted in HealthLog is not written back.
+  const { kept } = await withoutDeletedWorkouts(userId, [w], (x) => ({
+    source: "WHOOP",
+    externalId: x.id,
+  }));
+  if (kept.length === 0) return 0;
   const startedAt = new Date(w.start);
   const endedAt = new Date(w.end);
   const durationSec = Math.max(

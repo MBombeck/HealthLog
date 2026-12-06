@@ -47,6 +47,7 @@ import {
 } from "@/lib/export/labs-backup";
 import {
   buildWorkoutsBackupSlice,
+  type WorkoutTombstoneBackupEntry,
   type WorkoutBackupEntry,
 } from "@/lib/export/workouts-backup";
 
@@ -83,6 +84,7 @@ export interface RecordsBackupSection {
   allergies: CanonicalAllergy[];
   familyHistory: FamilyHistoryEntryDTO[];
   workouts: WorkoutBackupEntry[];
+  workoutTombstones: WorkoutTombstoneBackupEntry[];
   documents: DocumentBackupEntry[];
   manifest: {
     documents: {
@@ -103,6 +105,7 @@ export interface RecordsBackupCounts {
   allergies: number;
   familyHistory: number;
   workouts: number;
+  workoutTombstones: number;
   documents: number;
 }
 
@@ -123,6 +126,7 @@ export async function buildRecordsBackupSection(
     | "allergy"
     | "familyHistoryEntry"
     | "workout"
+    | "workoutTombstone"
     | "inboundDocument"
   >,
   userId: string,
@@ -182,6 +186,7 @@ export function countRecordsBackupSection(
     allergies: section.allergies.length,
     familyHistory: section.familyHistory.length,
     workouts: section.workouts.length,
+    workoutTombstones: section.workoutTombstones.length,
     documents: section.documents.length,
   };
 }

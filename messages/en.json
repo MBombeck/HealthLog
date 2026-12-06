@@ -4209,7 +4209,7 @@
         "saveError": "The workout could not be saved",
         "deleteLabel": "Delete workout",
         "deleteConfirmTitle": "Delete this workout?",
-        "deleteConfirmDescription": "This workout you entered by hand will be removed for good.",
+        "deleteConfirmDescription": "This workout will be removed for good, and a later sync will not bring it back.",
         "deleted": "Workout deleted",
         "deleteError": "The workout could not be deleted",
         "errors": {

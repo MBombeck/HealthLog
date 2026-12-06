@@ -33,3 +33,11 @@ export const workoutBackupSchema = z
     updatedAt: isoDateTime.optional(),
   })
   .passthrough();
+
+/** A workout the person deleted, remembered so no sync writes it back. */
+export const workoutTombstoneBackupSchema = z.object({
+  source: z.enum(MeasurementSource),
+  externalId: z.string().min(1),
+  sessionKey: z.string().min(1).nullable().optional(),
+  createdAt: isoDateTime,
+});

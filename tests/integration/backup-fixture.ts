@@ -943,6 +943,17 @@ export async function seedEveryTwoEndedModel(
       source: "MANUAL",
     },
   });
+  // A workout the person deleted (#1815): a restore that dropped it would
+  // let the next sync write the workout back.
+  await prisma.workoutTombstone.create({
+    data: {
+      userId: OWNER_ID,
+      source: "APPLE_HEALTH",
+      externalId: "8a7b6c5d-4e3f-4a1b-9c8d-7e6f5a4b3c2d",
+      sessionKey: `APPLE_HEALTH:running:${AT("2026-07-03T06:00:00.000Z").getTime()}:2400`,
+      createdAt: AT("2026-07-04T09:00:00.000Z"),
+    },
+  });
   // What an integration keeps out (#1814): a metric switched off and an
   // ignored range. A restore that dropped them would let the next sync
   // write those readings again.
