@@ -38,6 +38,10 @@ import { runDeviceStallPass } from "@/lib/sync-stall/devices";
 import { writeNutrientDayTotals } from "@/lib/nutrients/day-total-write";
 import { loadIntradayPulse } from "@/lib/analytics/intraday-pulse-io";
 import { userDayKey } from "@/lib/tz/format";
+import { eventStorage } from "@/lib/logging/context";
+import { WideEventBuilder } from "@/lib/logging/event-builder";
+import { RANGE_REJECTED_META_KEY } from "@/lib/measurements/plausibility-gate";
+import { HealthConnectSink } from "@/lib/import/health-connect/sink";
 
 vi.mock("@/lib/insights/status-invalidation", () => ({
   invalidateStatusInsightsForTypes: vi.fn().mockResolvedValue(undefined),
@@ -796,6 +800,77 @@ describe("batch", () => {
       type: "WEIGHT",
       value: 81.25,
       source: "HEALTH_CONNECT",
+    });
+  });
+
+  it("keeps a night's respiratory-rate minutes and names the ones it refuses", async () => {
+    const p = await pairDevice();
+    // Per-minute samples as a watch writes them, breaths per minute: an
+    // apnoea minute, a slow sleeper, a quiet night, a hard interval, then a
+    // missing estimate and a per-hour figure.
+    const rates = [1.5, 5.8, 12.4, 64, 0, 840];
+    const respiratory = (n: number, rate: number) => ({
+      id: uuid(500 + n),
+      type: "RespiratoryRateRecord",
+      time: new Date(t0 + n * 60_000).toISOString(),
+      zoneOffsetSeconds: 3600,
+      fields: { rate },
+    });
+    const res = await send(p, {
+      phase: "backfill",
+      records: rates.map((rate, n) => respiratory(n, rate)),
+    });
+    expect(res.status).toBe(200);
+    expect(res.data.results.map((r) => [r.status, r.reason])).toEqual([
+      ["inserted", undefined],
+      ["inserted", undefined],
+      ["inserted", undefined],
+      ["inserted", undefined],
+      ["skipped", "out_of_range"],
+      ["skipped", "out_of_range"],
+    ]);
+    const rows = await getPrismaClient().measurement.findMany({
+      where: { userId: p.userId, type: "RESPIRATORY_RATE" },
+      orderBy: { measuredAt: "asc" },
+      select: { value: true, source: true },
+    });
+    expect(rows.map((r) => r.value)).toEqual([1.5, 5.8, 12.4, 64]);
+    expect(rows.every((r) => r.source === "HEALTH_CONNECT")).toBe(true);
+
+    // The refusals land on the request's log line by type and edge, never
+    // by value, so a skip says what it was.
+    const event = new WideEventBuilder("http");
+    const sink = new HealthConnectSink(getPrismaClient(), p.userId);
+    const outcomes = await eventStorage.run(event, () =>
+      sink.writeRows(
+        rates.map((value, n) => ({
+          type: "RESPIRATORY_RATE" as const,
+          value,
+          measuredAt: new Date(t0 + DAY + n * 60_000),
+          externalId: `hc:${uuid(600 + n)}`,
+          sleepStage: null,
+          deviceType: null,
+        })),
+        { sameReadingCheck: true, hourlyPulse: false },
+      ),
+    );
+    expect(outcomes.filter((o) => o.status === "skipped")).toHaveLength(2);
+    expect(event.toJSON().meta?.[RANGE_REJECTED_META_KEY]).toEqual({
+      total: 2,
+      buckets: [
+        {
+          source: "HEALTH_CONNECT",
+          type: "RESPIRATORY_RATE",
+          direction: "above_max",
+          count: 1,
+        },
+        {
+          source: "HEALTH_CONNECT",
+          type: "RESPIRATORY_RATE",
+          direction: "below_min",
+          count: 1,
+        },
+      ],
     });
   });
 

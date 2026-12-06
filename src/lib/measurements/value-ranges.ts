@@ -98,9 +98,17 @@ export const VALUE_RANGES: Record<string, { min: number; max: number }> = {
   // tops the range; sedentary indoor days sit near 0.
   TIME_IN_DAYLIGHT: { min: 0, max: 1440 },
   // ── v1.5.5 iOS-coord additions ──
-  // Respiratory rate breaths/min — adult range ~12-20 at rest; severe
-  // distress can spike past 40; bradypnea floor ~4. Generous bounds.
-  RESPIRATORY_RATE: { min: 3, max: 60 },
+  // Respiratory rate, breaths per minute. Every source writes this unit
+  // (Health Connect's `RespiratoryRateRecord.rate`, HealthKit's count/min,
+  // Withings, Oura, WHOOP, Polar), and Health Connect itself admits 0-1000,
+  // so the band is ours alone. Adults breathe 12-20 at rest and 10-18 asleep,
+  // but a wearable's per-minute sample is not a resting average: a minute
+  // that holds an apnoea reads 1 or 2, an opioid-depressed sleeper 4-6, a
+  // hard interval 60-70, and a newborn breathes 40-60 at rest and past 100
+  // when distressed. The floor refuses 0, which is a missing estimate rather
+  // than a breath rate; the ceiling refuses a per-hour figure (several
+  // hundred) that slipped into the per-minute field.
+  RESPIRATORY_RATE: { min: 1, max: 120 },
   // BMI kg/m² — sub-12 is starvation-class, 70 covers extreme obesity.
   // Outside the band is almost certainly a height-or-weight typo.
   BODY_MASS_INDEX: { min: 8, max: 70 },

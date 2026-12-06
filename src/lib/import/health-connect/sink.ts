@@ -33,7 +33,11 @@ import {
   loadFoldTimezone,
 } from "@/lib/measurements/folded-window";
 import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
-import { validateMeasurementRange } from "@/lib/validations/measurement";
+import {
+  classifyRangeRejection,
+  recordRangeRejections,
+  type MeasurementRangeRejection,
+} from "@/lib/measurements/plausibility-gate";
 import { completedHealthConnectOrigin } from "@/lib/measurements/reading-origin";
 
 import {
@@ -120,13 +124,19 @@ export class HealthConnectSink {
   ): Promise<RowOutcome[]> {
     const outcomes: RowOutcome[] = new Array(rows.length);
     let batch: number[] = [];
+    // A refused reading is tallied on the request's log line by type and by
+    // the edge it broke, so a skip names what it was without the value.
+    const refused: MeasurementRangeRejection[] = [];
     rows.forEach((row, i) => {
-      if (validateMeasurementRange(row.type, row.value) !== null) {
+      const rejection = classifyRangeRejection(row.type, row.value);
+      if (rejection) {
+        refused.push(rejection);
         outcomes[i] = { status: "skipped", reason: "out_of_range" };
       } else {
         batch.push(i);
       }
     });
+    recordRangeRejections(HC_SOURCE, refused);
     if (opts.sameReadingCheck) {
       batch = await this.withoutOtherSourceTwins(rows, batch, outcomes);
     }
@@ -424,9 +434,12 @@ export class HealthConnectSink {
     );
     const writes: ExternalMeasurementWrite[] = [];
     const writeIndex: number[] = [];
+    const refused: MeasurementRangeRejection[] = [];
     for (let i = 0; i < days.length; i++) {
       const { value, computedAt } = days[i]!;
-      if (validateMeasurementRange(type, value) !== null) {
+      const rejection = classifyRangeRejection(type, value);
+      if (rejection) {
+        refused.push(rejection);
         outcomes[i] = { status: "skipped", reason: "out_of_range" };
         continue;
       }
@@ -454,6 +467,7 @@ export class HealthConnectSink {
       });
       writeIndex.push(i);
     }
+    recordRangeRejections(HC_SOURCE, refused);
     const verdicts = await reconcileExternalMeasurementsInChunks(
       this.prisma,
       writes,
