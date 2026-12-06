@@ -606,6 +606,30 @@ export async function seedContractAccount(
     },
   });
 
+  // ── Screen time ────────────────────────────────────────────────────────
+  // One day from the Android sync: the day row the breakdown reads, with an
+  // app list so the owner's read carries one.
+  const sealApps = (await import("@/lib/ai/coach/bytes-codec")).encryptToBytes;
+  await prisma.screenTimeDay.create({
+    data: {
+      userId: CONTRACT_USER_ID,
+      day: new Date(`${daysAgo(1).toISOString().slice(0, 10)}T00:00:00.000Z`),
+      partial: false,
+      computedAt: daysAgo(0, 6),
+      categories: { social: 40, video: 25 },
+      appsEncrypted: sealApps(
+        JSON.stringify([
+          {
+            package: "org.example.chat",
+            label: "Chat",
+            category: "social",
+            minutes: 40,
+          },
+        ]),
+      ),
+    },
+  });
+
   // ── Workouts ───────────────────────────────────────────────────────────
   const workouts = await write("workouts", "POST", "api/workouts/batch", {
     workouts: [1, 3, 6].map((n) => ({
