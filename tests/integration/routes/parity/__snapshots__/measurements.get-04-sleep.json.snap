@@ -10,6 +10,7 @@
           "mainAsleepMinutes": 90,
           "unit": "minutes",
           "source": "MANUAL",
+          "externalSourceVersion": null,
           "measuredAt": "2026-10-14T02:30:00.000Z",
           "notes": null,
           "dayKey": "2026-10-14",
