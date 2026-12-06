@@ -41,8 +41,8 @@ beforeEach(() => {
   vi.mocked(user.findUnique).mockResolvedValue({
     timezone: "UTC",
     gender: null,
-  } as never);
-  vi.mocked(nutrientIntakeDay.findMany).mockResolvedValue([] as never);
+  });
+  vi.mocked(nutrientIntakeDay.findMany).mockResolvedValue([]);
 });
 
 describe("resolveNutrientCode", () => {
@@ -177,7 +177,7 @@ describe("getNutrients — overview mode (no `nutrient` arg)", () => {
         amount: 2000,
         source: "APPLE_HEALTH",
       },
-    ] as never);
+    ]);
 
     const result = overview(await getNutrients("user-1", {}));
     expect(result.present).toBe(true);
@@ -212,10 +212,10 @@ describe("getNutrients — per-nutrient mode", () => {
     vi.mocked(user.findUnique).mockResolvedValue({
       timezone: "UTC",
       gender: "FEMALE",
-    } as never);
+    });
     vi.mocked(nutrientIntakeDay.findMany).mockResolvedValue([
       { day: "2026-07-10", amount: 300 },
-    ] as never);
+    ]);
 
     const result = daily(
       await getNutrients("user-1", { nutrient: "magnesium", days: 3 }),
@@ -239,7 +239,7 @@ describe("getNutrients — per-nutrient mode", () => {
     vi.mocked(user.findUnique).mockResolvedValue({
       timezone: "UTC",
       gender: null,
-    } as never);
+    });
     const result = daily(
       await getNutrients("user-1", { nutrient: "magnesium" }),
     );
@@ -274,7 +274,7 @@ describe("getNutrients — per-nutrient mode", () => {
       vi.mocked(nutrientIntakeDay.findMany).mockResolvedValue([
         { day: "2026-07-10", amount: 80, source: "APPLE_HEALTH" },
         { day: "2026-07-12", amount: 95, source: "APPLE_HEALTH" },
-      ] as never);
+      ]);
       const result = daily(
         await getNutrients("user-1", { nutrient: "protein", days: 3 }),
       );
@@ -295,7 +295,7 @@ describe("getNutrients — per-nutrient mode", () => {
     try {
       vi.mocked(nutrientIntakeDay.findMany).mockResolvedValue([
         { day: "2026-07-11", amount: 0, source: "MANUAL" },
-      ] as never);
+      ]);
       const result = daily(
         await getNutrients("user-1", { nutrient: "caffeine", days: 3 }),
       );
