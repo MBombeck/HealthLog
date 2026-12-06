@@ -236,4 +236,48 @@ describe("plan card", () => {
     );
     expect(html).not.toMatch(/medication-detail-note"[^>]*muted/);
   });
+
+  // #1865 — HealthKit does not share a medication's schedule, so a mirrored
+  // one arrives without it and adherence never applies. The card says so in
+  // one row that adds the schedule.
+  const mirrored = {
+    ...medication,
+    externalSource: "APPLE_HEALTH",
+    schedules: [],
+  } as MedicationDetailSnapshot;
+  const addRow = 'data-slot="medication-overview-plan-add-schedule"';
+
+  it("offers to add the schedule on a medication from Apple Health that has none", () => {
+    const html = render(
+      <PlanCard
+        medication={mirrored}
+        recordOnly={false}
+        asNeeded={false}
+        onEdit={() => {}}
+      />,
+    );
+    expect(html).toContain(addRow);
+    expect(html).toContain("Add a schedule");
+    expect(html).toContain("Apple Health doesn&#x27;t share schedules");
+  });
+
+  it("offers nothing when it has a schedule, is as needed, is native, or cannot be edited", () => {
+    const cases: [MedicationDetailSnapshot, boolean, boolean][] = [
+      [{ ...mirrored, schedules: medication.schedules }, false, true],
+      [mirrored, true, true],
+      [{ ...mirrored, externalSource: null }, false, true],
+      [mirrored, false, false],
+    ];
+    for (const [med, asNeeded, editable] of cases) {
+      const html = render(
+        <PlanCard
+          medication={med}
+          recordOnly={false}
+          asNeeded={asNeeded}
+          onEdit={editable ? () => {} : undefined}
+        />,
+      );
+      expect(html).not.toContain(addRow);
+    }
+  });
 });

@@ -81,7 +81,7 @@ export function MeasurementEditSheet({
         onOpenChange={(open) => !open && closeEdit()}
         title={t("measurements.editMeasurement")}
         // The type cannot change here; it names what is being edited.
-        description={
+        note={
           editing
             ? TYPE_LABEL_KEYS[editing.type]
               ? t(TYPE_LABEL_KEYS[editing.type])

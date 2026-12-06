@@ -3,9 +3,11 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
   __resetCoachSnapshotCacheForTests,
   buildCoachSnapshot,
+  degradeToBudget,
 } from "../snapshot";
 import { coachDataClusterEnum } from "@/lib/validations/coach-prefs";
 import { coachScopeSourceSchema } from "../types";
+import type { CoachDataCluster } from "../prefs-constants";
 
 // The per-type measurement read is raw SQL; serve it from the findMany mock.
 vi.mock("@/lib/measurements/newest-per-type", async () =>
@@ -350,7 +352,7 @@ describe("buildCoachSnapshot — budgeting + progressive degradation", () => {
   });
 
   it("fires coach.snapshot.truncated when the cap is exceeded", async () => {
-    await buildCoachSnapshot("user-1", {
+    const out = await buildCoachSnapshot("user-1", {
       sources: ALL_SOURCES,
       window: "allTime",
     });
@@ -360,6 +362,57 @@ describe("buildCoachSnapshot — budgeting + progressive degradation", () => {
     expect(truncated).toBeDefined();
     expect(Array.isArray(truncated?.meta?.droppedClusters)).toBe(true);
     expect(typeof truncated?.meta?.finalChars).toBe("number");
+    // #1817 — `droppedClusters` names every cluster that lost anything; the
+    // two lists beside it split it into blocks kept with less detail and
+    // blocks replaced by the "omitted" marker.
+    const meta = truncated?.meta as Record<string, string[]>;
+    expect(new Set([...meta.trimmedClusters, ...meta.omittedClusters])).toEqual(
+      new Set(meta.droppedClusters),
+    );
+    expect(meta.omittedClusters.length).toBeGreaterThan(0);
+    expect(meta.trimmedClusters.length).toBeGreaterThan(0);
+    // Medication keeps its block, only less detail: trimmed, never omitted.
+    const built = JSON.parse(out.snapshotJson) as Record<
+      string,
+      { omitted?: string }
+    >;
+    expect(built.compliance?.omitted).toBeUndefined();
+    expect(meta.omittedClusters).not.toContain("medication");
+    // Every omitted block in the snapshot is named by its cluster.
+    const omittedKeys = Object.keys(built).filter(
+      (key) => built[key]?.omitted !== undefined,
+    );
+    expect(omittedKeys.length).toBeGreaterThan(0);
+  });
+
+  // The two lists say which happened to a cluster: one whose blocks were
+  // replaced by the marker is omitted and not trimmed, one whose block only
+  // lost detail is trimmed and not omitted.
+  it("names a cluster omitted or trimmed by what happened to its blocks", () => {
+    annotateCalls.length = 0;
+    const filler = "x".repeat(3_000);
+    const snapshot: Record<string, unknown> = {
+      // No detail to shed: both replaced by the marker.
+      audio_env: { values: filler },
+      daylight: { values: filler },
+      // Sheds its daily rows and then fits.
+      walking_speed: { timeline: { recent: filler }, mean: 1.2 },
+    };
+    const clusters = new Map<string, CoachDataCluster>([
+      ["audio_env", "environment"],
+      ["daylight", "environment"],
+      ["walking_speed", "mobility"],
+    ]);
+    degradeToBudget(snapshot, clusters, new Set(), () => undefined, 1_000);
+    expect(snapshot.audio_env).toMatchObject({ omitted: expect.any(String) });
+    expect(snapshot.walking_speed).toEqual({ timeline: {}, mean: 1.2 });
+    const meta = annotateCalls.find(
+      (c) => c.name === "coach.snapshot.truncated",
+    )?.meta as Record<string, string[]>;
+    expect(snapshot.daylight).toMatchObject({ omitted: expect.any(String) });
+    expect(meta.omittedClusters).toEqual(["environment"]);
+    expect(meta.trimmedClusters).toEqual(["mobility"]);
+    expect(meta.droppedClusters.sort()).toEqual(["environment", "mobility"]);
   });
 
   it("fires coach.clusters.resolved with the active set", async () => {

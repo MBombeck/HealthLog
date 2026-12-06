@@ -2109,7 +2109,7 @@
     "phaseRed": "Manquée",
     "phaseMinutes": "Min",
     "phasePercent": "%",
-    "phaseResetDefaults": "Rétablir les valeurs par défaut",
+    "phaseResetDefaults": "Réinitialiser",
     "phaseSaved": "Phases de rappel enregistrées",
     "sourceWeb": "Web",
     "sourceApi": "App iOS",
@@ -2168,7 +2168,8 @@
       "cadence": {
         "oneShotOn": "Dose unique le {date}.",
         "oneShotPending": "Dose unique en attente.",
-        "asNeeded": "Au besoin, pas de plan fixe."
+        "asNeeded": "Au besoin, pas de plan fixe.",
+        "noSchedule": "Aucun horaire défini."
       },
       "intake": {
         "title": "Historique des prises",
@@ -2383,7 +2384,7 @@
         "addFailed": "Le stock n'a pas pu être enregistré.",
         "adjustButton": "Ajuster",
         "adjustTitle": "Corriger le contenant",
-        "adjustDescription": "Ajustez les unités restantes et corrigez les dates de ce contenant. 0 unité le marque comme épuisé.",
+        "adjustDescription": "0 unité le marque comme épuisé.",
         "adjustQuantityLabel": "Unités restantes",
         "adjustHelper": "Capacité : {total, plural, one {# unité} other {# unités}}.",
         "adjustSubmit": "Enregistrer",
@@ -2545,7 +2546,9 @@
           "since": "depuis le {date}",
           "range": "du {start} au {end}",
           "autoRecorded": "enregistrée automatiquement",
-          "reminderOn": "activés, {minutes, plural, one {# minute} other {# minutes}}"
+          "reminderOn": "activés, {minutes, plural, one {# minute} other {# minutes}}",
+          "addSchedule": "Ajouter un horaire",
+          "appleHealthNoSchedule": "Apple Health ne partage pas les horaires"
         }
       }
     },
@@ -10806,8 +10809,8 @@
     "customize": "Personnaliser les analyses",
     "localOcr": {
       "heading": "Lire les scans sur cet appareil",
-      "description": "Lit la photo sur votre appareil et n'envoie que le texte extrait à votre fournisseur.",
-      "detail": "Utile quand votre fournisseur d'IA ne lit pas les images. Moins précis : vérifiez chaque valeur avant d'enregistrer."
+      "description": "Lit la photo sur votre appareil et n'envoie que le texte extrait à votre fournisseur d'IA, qui reste donc nécessaire.",
+      "detail": "Utile seulement si votre modèle d'IA ne lit pas les images ; un modèle qui les lit lit le scan sans ce réglage. Moins précis : vérifiez chaque valeur avant d'enregistrer."
     },
     "sort": {
       "heading": "Tri",
@@ -10831,7 +10834,7 @@
       "notePlaceholder": "Contexte facultatif pour ce résultat",
       "requiredError": "Saisissez une valeur.",
       "save": "Enregistrer",
-      "saveAndAddAnother": "Enregistrer et ajouter un autre",
+      "saveAndAddAnother": "Valeur suivante",
       "savedToast": "Résultat enregistré",
       "saveError": "Impossible d'enregistrer le résultat",
       "biomarker": "Biomarqueur",

@@ -2109,7 +2109,7 @@
     "phaseRed": "Gemist",
     "phaseMinutes": "Min",
     "phasePercent": "%",
-    "phaseResetDefaults": "Standaardwaarden herstellen",
+    "phaseResetDefaults": "Herstellen",
     "phaseSaved": "Herinneringsfasen opgeslagen",
     "sourceWeb": "Web",
     "sourceApi": "iOS-app",
@@ -2168,7 +2168,8 @@
       "cadence": {
         "oneShotOn": "Eenmalige dosis op {date}.",
         "oneShotPending": "Eenmalige dosis nog niet ingenomen.",
-        "asNeeded": "Zo nodig, geen vast schema."
+        "asNeeded": "Zo nodig, geen vast schema.",
+        "noSchedule": "Geen schema ingesteld."
       },
       "intake": {
         "title": "Innamegeschiedenis",
@@ -2383,7 +2384,7 @@
         "addFailed": "De voorraad kon niet worden geregistreerd.",
         "adjustButton": "Aanpassen",
         "adjustTitle": "Houder corrigeren",
-        "adjustDescription": "Stel het resterende aantal eenheden in en corrigeer de datums die op deze houder staan of ervoor zijn vastgelegd. Bij 0 eenheden wordt hij als op gemarkeerd.",
+        "adjustDescription": "Bij 0 eenheden wordt hij als op gemarkeerd.",
         "adjustQuantityLabel": "Resterende eenheden",
         "adjustHelper": "Capaciteit: {total, plural, one {# eenheid} other {# eenheden}}.",
         "adjustSubmit": "Opslaan",
@@ -2545,7 +2546,9 @@
           "since": "sinds {date}",
           "range": "{start} tot {end}",
           "autoRecorded": "wordt automatisch vastgelegd",
-          "reminderOn": "aan, {minutes, plural, one {# minuut} other {# minuten}}"
+          "reminderOn": "aan, {minutes, plural, one {# minuut} other {# minuten}}",
+          "addSchedule": "Schema toevoegen",
+          "appleHealthNoSchedule": "Apple Health deelt geen schema's"
         }
       }
     },
@@ -10806,8 +10809,8 @@
     "customize": "Labuitslagen aanpassen",
     "localOcr": {
       "heading": "Scans op dit apparaat lezen",
-      "description": "Leest de foto op je apparaat en stuurt alleen de herkende tekst naar je provider.",
-      "detail": "Handig als je AI-provider geen afbeeldingen kan lezen. Minder nauwkeurig: controleer elke waarde voordat je opslaat."
+      "description": "Leest de foto op je apparaat en stuurt alleen de herkende tekst naar je AI-provider, die je dus nog steeds nodig hebt.",
+      "detail": "Alleen nodig als je AI-model geen afbeeldingen kan lezen; een model dat dat wel kan, leest de scan ook zonder. Minder nauwkeurig: controleer elke waarde voordat je opslaat."
     },
     "sort": {
       "heading": "Sorteervolgorde",
@@ -10831,7 +10834,7 @@
       "notePlaceholder": "Optionele context bij deze uitslag",
       "requiredError": "Voer een waarde in.",
       "save": "Opslaan",
-      "saveAndAddAnother": "Opslaan en nog een toevoegen",
+      "saveAndAddAnother": "Volgende waarde",
       "savedToast": "Uitslag opgeslagen",
       "saveError": "De uitslag kon niet worden opgeslagen",
       "biomarker": "Biomarker",

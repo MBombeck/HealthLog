@@ -2,11 +2,13 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
 // Mocks must be hoisted before importing the route.
+const caller = vi.hoisted(() => ({ role: "USER" }));
 vi.mock("@/lib/api-handler", () => ({
   apiHandler: <T extends (...args: unknown[]) => unknown>(fn: T) => fn,
   requireAuth: vi.fn(async () => ({
-    user: { id: "u-1" },
+    user: { id: "u-1", role: caller.role },
     session: { id: "s-1" },
+    authMethod: "cookie",
   })),
 }));
 
@@ -55,10 +57,12 @@ vi.mock("@/lib/feature-flags", () => ({
 }));
 
 import { POST } from "../route";
+import type { AIProvider, CompletionResult } from "@/lib/ai/types";
 import { resolveProviderForTest } from "@/lib/ai/provider";
 import { loadAssistantSwitches } from "@/lib/feature-flags";
 
 beforeEach(() => {
+  caller.role = "USER";
   vi.resetAllMocks();
   vi.mocked(resolveProviderForTest).mockReset();
 });
@@ -236,6 +240,114 @@ describe("POST /api/ai/test — provider error leak guard + non-5xx contract", (
     const body = (await response.json()) as TestFailureEnvelope;
     expect(body.data.reasonCode).toBe("bad_request");
     expect(body.data.httpStatus).toBe(404);
+  });
+});
+
+// Gemini's OpenAI-compatible endpoint: thinking cannot be switched off on its
+// current models and spends the same output allowance as the answer, and its
+// error bodies arrive as a one-element array.
+describe("POST /api/ai/test — what real use sends, and the provider's words", () => {
+  const GEMINI_402 =
+    '[{"error":{"code":402,"message":"Your prepayment credits are depleted. Please go to AI Studio to manage your project and billing.","status":"RESOURCE_EXHAUSTED"}}]';
+
+  function asAdmin() {
+    caller.role = "ADMIN";
+  }
+
+  function operatorKey(
+    generateCompletion: AIProvider["generateCompletion"],
+  ): AIProvider {
+    return { type: "admin-key", generateCompletion };
+  }
+
+  function providerThatThrows(err: Error) {
+    vi.mocked(resolveProviderForTest).mockResolvedValue(
+      operatorKey(async () => {
+        throw err;
+      }),
+    );
+  }
+
+  it("gives the probe a Coach turn's output budget", async () => {
+    const answer: CompletionResult = {
+      content: '{"ok":true}',
+      providerType: "admin-key",
+      model: "gemini-4-hydrogen",
+      tokensUsed: 180,
+    };
+    const generateCompletion = vi.fn<AIProvider["generateCompletion"]>(
+      async () => answer,
+    );
+    vi.mocked(resolveProviderForTest).mockResolvedValue(
+      operatorKey(generateCompletion),
+    );
+    const response = await POST(new NextRequest(emptyRequest()));
+    const body = (await response.json()) as { data: { ok: boolean } };
+    expect(body.data.ok).toBe(true);
+    expect(generateCompletion.mock.calls[0][0].maxTokens).toBe(600);
+  });
+
+  it("passes a Gemini error message to an admin, sanitised", async () => {
+    asAdmin();
+    providerThatThrows(
+      Object.assign(new Error("OpenAI request failed (402)"), {
+        httpStatus: 402,
+        bodyExcerpt: GEMINI_402,
+      }),
+    );
+    const response = await POST(new NextRequest(emptyRequest()));
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      data: { reasonCode: string; providerMessage?: string };
+    };
+    expect(body.data.reasonCode).toBe("bad_request");
+    expect(body.data.providerMessage).toBe(
+      "Your prepayment credits are depleted. Please go to AI Studio to manage your project and billing.",
+    );
+  });
+
+  it("redacts a key the provider echoes", async () => {
+    asAdmin();
+    const key = ["AIza", "Sy", "A".repeat(33)].join("");
+    providerThatThrows(
+      Object.assign(new Error("OpenAI request failed (400)"), {
+        httpStatus: 400,
+        bodyExcerpt: `[{"error":{"code":400,"message":"API key not valid: ${key}"}}]`,
+      }),
+    );
+    const response = await POST(new NextRequest(emptyRequest()));
+    const body = (await response.json()) as {
+      data: { providerMessage?: string };
+    };
+    expect(body.data.providerMessage).toBe("API key not valid: [REDACTED]");
+  });
+
+  it("keeps the provider's words from a caller who is not an admin", async () => {
+    providerThatThrows(
+      Object.assign(new Error("OpenAI request failed (402)"), {
+        httpStatus: 402,
+        bodyExcerpt: GEMINI_402,
+      }),
+    );
+    const response = await POST(new NextRequest(emptyRequest()));
+    const body = (await response.json()) as {
+      data: { providerMessage?: string };
+    };
+    expect(body.data.providerMessage).toBeUndefined();
+  });
+
+  it("calls an empty answer a model matter, not an unreachable host", async () => {
+    providerThatThrows(
+      Object.assign(new Error("OpenAI returned empty content"), {
+        httpStatus: 0,
+        kind: "reasoning_only",
+      }),
+    );
+    const response = await POST(new NextRequest(emptyRequest()));
+    const body = (await response.json()) as TestFailureEnvelope;
+    expect(body.data.reasonCode).toBe("bad_request");
+    expect(body.data.reason).toMatch(/without any text/);
+    expect(body.data.httpStatus).toBeNull();
   });
 });
 

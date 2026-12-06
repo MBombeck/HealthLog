@@ -2109,7 +2109,7 @@
     "phaseRed": "Nieprzyjęte",
     "phaseMinutes": "Min",
     "phasePercent": "%",
-    "phaseResetDefaults": "Przywróć wartości domyślne",
+    "phaseResetDefaults": "Przywróć",
     "phaseSaved": "Fazy przypomnień zapisane",
     "sourceWeb": "Web",
     "sourceApi": "Aplikacja iOS",
@@ -2168,7 +2168,8 @@
       "cadence": {
         "oneShotOn": "Dawka jednorazowa w dniu {date}.",
         "oneShotPending": "Dawka jednorazowa oczekuje.",
-        "asNeeded": "W razie potrzeby, bez stałego planu."
+        "asNeeded": "W razie potrzeby, bez stałego planu.",
+        "noSchedule": "Brak ustawionego harmonogramu."
       },
       "intake": {
         "title": "Historia przyjęć",
@@ -2383,7 +2384,7 @@
         "addFailed": "Nie udało się zarejestrować zapasu.",
         "adjustButton": "Skoryguj",
         "adjustTitle": "Popraw opakowanie",
-        "adjustDescription": "Ustaw pozostałe jednostki i popraw daty tego opakowania. 0 jednostek oznacza je jako zużyte.",
+        "adjustDescription": "0 jednostek oznacza je jako zużyte.",
         "adjustQuantityLabel": "Pozostałe jednostki",
         "adjustHelper": "Pojemność: {total, plural, one {# jednostka} few {# jednostki} many {# jednostek} other {# jednostki}}.",
         "adjustSubmit": "Zapisz",
@@ -2545,7 +2546,9 @@
           "since": "od {date}",
           "range": "od {start} do {end}",
           "autoRecorded": "zapisywane automatycznie",
-          "reminderOn": "włączone, {minutes, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}}"
+          "reminderOn": "włączone, {minutes, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}}",
+          "addSchedule": "Dodaj harmonogram",
+          "appleHealthNoSchedule": "Apple Health nie udostępnia harmonogramów"
         }
       }
     },
@@ -10806,8 +10809,8 @@
     "customize": "Dostosuj wyniki badań",
     "localOcr": {
       "heading": "Odczytuj skany na tym urządzeniu",
-      "description": "Odczytuje zdjęcie na Twoim urządzeniu i wysyła do dostawcy tylko rozpoznany tekst.",
-      "detail": "Przydatne, gdy dostawca AI nie odczytuje obrazów. Mniej dokładne, więc sprawdź każdą wartość przed zapisem."
+      "description": "Odczytuje zdjęcie na Twoim urządzeniu i wysyła tylko rozpoznany tekst do dostawcy AI, więc nadal jest on potrzebny.",
+      "detail": "Potrzebne tylko wtedy, gdy Twój model AI nie odczytuje obrazów; model, który je odczytuje, poradzi sobie bez tego. Mniej dokładne, więc sprawdź każdą wartość przed zapisem."
     },
     "sort": {
       "heading": "Sortowanie",
@@ -10831,7 +10834,7 @@
       "notePlaceholder": "Opcjonalny kontekst tego wyniku",
       "requiredError": "Podaj wartość.",
       "save": "Zapisz",
-      "saveAndAddAnother": "Zapisz i dodaj kolejny",
+      "saveAndAddAnother": "Następna wartość",
       "savedToast": "Wynik zapisany",
       "saveError": "Nie udało się zapisać wyniku",
       "biomarker": "Biomarker",

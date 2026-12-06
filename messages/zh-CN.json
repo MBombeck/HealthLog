@@ -2168,7 +2168,8 @@
       "cadence": {
         "oneShotOn": "一次性剂量，{date}。",
         "oneShotPending": "一次性剂量待定。",
-        "asNeeded": "按需服用，没有固定计划。"
+        "asNeeded": "按需服用，没有固定计划。",
+        "noSchedule": "未设置服药计划。"
       },
       "intake": {
         "title": "服药历史",
@@ -2383,7 +2384,7 @@
         "addFailed": "无法登记该库存。",
         "adjustButton": "调整",
         "adjustTitle": "校正容器",
-        "adjustDescription": "设定剩余单位数，并校正印在容器上或已记录在本容器下的日期。0 单位即标记为已用完。",
+        "adjustDescription": "0 单位即标记为已用完。",
         "adjustQuantityLabel": "剩余单位",
         "adjustHelper": "容量：{total, plural, other {# 单位}}。",
         "adjustSubmit": "保存",
@@ -2545,7 +2546,9 @@
           "since": "自{date}起",
           "range": "{start}至{end}",
           "autoRecorded": "自动记录",
-          "reminderOn": "开启，提前{minutes, plural, other {#分钟}}"
+          "reminderOn": "开启，提前{minutes, plural, other {#分钟}}",
+          "addSchedule": "添加服药计划",
+          "appleHealthNoSchedule": "Apple Health 不共享服药计划"
         }
       }
     },
@@ -10806,8 +10809,8 @@
     "customize": "自定义化验",
     "localOcr": {
       "heading": "在此设备上读取扫描件",
-      "description": "在你的设备上读取照片，只把提取出的文字发送给提供商。",
-      "detail": "当 AI 提供商读不了图片时有用。准确度较低：保存前请逐项核对。"
+      "description": "在你的设备上读取照片，只把提取出的文字发送给你的 AI 提供商，所以仍然需要 AI 提供商。",
+      "detail": "仅当你的 AI 模型读不了图片时才需要；能读图片的模型无需此设置即可读取扫描件。准确度较低：保存前请逐项核对。"
     },
     "sort": {
       "heading": "排序方式",
@@ -10831,7 +10834,7 @@
       "notePlaceholder": "关于这条结果的可选说明",
       "requiredError": "请输入数值。",
       "save": "保存",
-      "saveAndAddAnother": "保存并再添一条",
+      "saveAndAddAnother": "下一个值",
       "savedToast": "结果已保存",
       "saveError": "无法保存结果",
       "biomarker": "生物标志物",

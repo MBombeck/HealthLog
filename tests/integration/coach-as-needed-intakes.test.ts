@@ -86,6 +86,7 @@ describe("the Coach on an account with only as-needed intakes", () => {
         takenWithoutSchedule: [
           {
             medication: "Magnesium",
+            plan: "as_needed",
             takes: 6,
             firstDate: day(taken[5]),
             lastDate: day(taken[0]),

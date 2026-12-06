@@ -20,7 +20,8 @@ import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { translateCodeOrNull } from "@/lib/i18n/translate-code";
 
 import {
-  localiseTestReason,
+  localiseTestFailure,
+  type ConnectionTestFailure,
   uiToLegacyProviderEnum,
   type ProviderType,
   type UserAIProvider,
@@ -130,14 +131,13 @@ export function RuntimeActionsRow({
         return;
       }
       let json: {
-        data?: {
-          ok?: boolean;
-          providerType?: string;
-          model?: string;
-          reasonCode?: string;
-          reason?: string;
-          httpStatus?: number | null;
-        } | null;
+        data?:
+          | (ConnectionTestFailure & {
+              ok?: boolean;
+              providerType?: string;
+              model?: string;
+            })
+          | null;
       };
       try {
         json = await res.json();
@@ -173,12 +173,7 @@ export function RuntimeActionsRow({
       if (json.data && json.data.ok === false) {
         setTestOk(false);
         setTestMsg(
-          localiseTestReason(
-            t,
-            json.data.reasonCode,
-            json.data.reason,
-            json.data.httpStatus,
-          ) ??
+          localiseTestFailure(t, json.data) ??
             t("settings.ai.testFailedShort", { message: `HTTP ${res.status}` }),
         );
         return;
