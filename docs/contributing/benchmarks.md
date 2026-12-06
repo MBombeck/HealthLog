@@ -134,6 +134,20 @@ The same shape locally, on the production build with a 524 MB heap: 180 MB live 
 
 `tests/integration/ingest-burst-memory.test.ts` is the CI guard: one phone's burst of 48 batches and 24 ECG strips at once through the route handlers, the live heap sampled after forced collections. Behind the gate it stays under its 48 MB budget with every row landed (23.5 MB held at most, two requests running); with the gate opened wide it does not fit the same budget (88 MB held, 72 requests running, and in one of two runs 16 batches failed to get a database transaction in time).
 
+## Health Connect batches
+
+`scripts/bench/hc-batch.ts` times the write path of `POST /api/health-connect/batch` (`ingestHealthConnectBatch`) per stage, against the seeded account, under the production heap ceiling:
+
+```sh
+NODE_OPTIONS=--max-old-space-size=524 pnpm dlx tsx scripts/bench/hc-batch.ts --rounds 8 --out scripts/bench/results/<label>-hc-batch
+```
+
+It first seeds 800,000 Health Connect heart-rate rows under random record ids (`--history`), so the indexes keyed on the external id are as large and as scattered as after a heavy first import, and keeps them for the next run. Then it sends, round after round over walking-back windows, the shapes a first import sends: 5,000 heart-rate samples five seconds apart, 500 hourly heart-rate means, 500 mixed items (oxygen saturation, HRV, resting heart rate, weight, sleep sessions with their stages, meals, day totals), and three repeats of earlier batches: the mixed batch again (a retry), the heart-rate batch again with the watch named (a re-pair), and the hourly means with every value moved. The stage columns are the ones the route writes to its log line as `timings_ms`.
+
+### What it found (v1.50.0, December 2026)
+
+A tester's first import logged ten seconds for a batch of 500 records, during a re-pair that sent records the server already held. On the bench, a fresh batch of 5,000 heart-rate samples takes about 0.4 s and a mixed one about 0.1 s; the inserts are set-based, and the inline DAY rollup is 20 to 40 ms of it. What stood out was the batch whose values had moved: every changed row was written back in a round trip of its own, 0.75 s for 500 rows on a quiet machine and 2 to 7 s under load. The changed rows are now written in one statement per 500 (`v1.50.0-hc-batch-before.md`, `v1.50.0-hc-batch-after.md`): 749 ms to 61 ms for the 500 moved means, the other shapes unchanged within noise. `tests/integration/health-connect-sync.test.ts` ("moves re-sent values in one statement") holds the statement shape.
+
 ## Statement budgets in the integration suite
 
 `tests/integration/query-budget-hot-routes.test.ts` seeds a small account (four months of the main types with overlapping sources, sleep, glucose, a medication, workouts and mood), and counts the statements of one request per hot route on a cache miss: `/api/auth/me`, the dashboard summary and snapshot, the pulse series over 30, 365 and 3650 days, the day view, insights health status, correlations, and a 500-row batch ingest.
