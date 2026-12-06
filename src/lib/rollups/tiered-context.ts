@@ -28,6 +28,8 @@
  * ~600 tokens / metric at ~4 chars/token: ≈14 raw + ≈16 DAY + ≈9 WEEK +
  * ≈12 MONTH + ≤5 YEAR + ≤5 anomalies.
  */
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
+import { sqlWeekStart } from "@/lib/week-start";
 import { prisma } from "@/lib/db";
 import type {
   MeasurementType,
@@ -336,8 +338,23 @@ async function readBandLive(
   tzKey?: string,
 ): Promise<RollupBucket[]> {
   const unit = BAND_TRUNC_UNIT[granularity];
+  // The UTC-frame bucket: a closed unit, or for a week the shifted trunc of
+  // the account's closed 1–7 week start (#1809). Never input.
+  const utcBucket = Prisma.raw(
+    unit === "week"
+      ? sqlWeekStart('m."measured_at"', await loadUserWeekStart(userId))
+      : `date_trunc('${unit}', m."measured_at")`,
+  );
   if (usesHourlyMeanDay(type)) {
-    return readHourlyMeanBandLive(userId, type, unit, from, to, tzKey);
+    return readHourlyMeanBandLive(
+      userId,
+      type,
+      unit,
+      utcBucket,
+      from,
+      to,
+      tzKey,
+    );
   }
   try {
     const rows = tzKey
@@ -378,7 +395,7 @@ async function readBandLive(
           }>
         >`
           SELECT
-            date_trunc(${unit}, m."measured_at") AS bucket_start,
+            ${utcBucket}                         AS bucket_start,
             COUNT(*)::int                        AS count,
             AVG(m."value")::double precision     AS mean,
             MIN(m."value")::double precision     AS min_value,
@@ -422,6 +439,7 @@ async function readHourlyMeanBandLive(
   userId: string,
   type: MeasurementType,
   unit: "day" | "week" | "month" | "year",
+  utcBucket: Prisma.Sql,
   from: Date,
   to: Date,
   tzKey?: string,
@@ -435,7 +453,7 @@ async function readHourlyMeanBandLive(
   );
   const bucket = tzKey
     ? Prisma.sql`date_trunc(${unit}, (m."measured_at" AT TIME ZONE 'UTC') AT TIME ZONE ${tzKey})`
-    : Prisma.sql`date_trunc(${unit}, m."measured_at")`;
+    : utcBucket;
   try {
     const rows = await prisma.$queryRaw<
       Array<{

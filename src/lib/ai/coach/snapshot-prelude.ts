@@ -7,6 +7,7 @@
  * keeping these in one place is what makes that promise hold by construction
  * instead of by two copies staying in step.
  */
+import { resolveWeekStart } from "@/lib/week-start";
 import { prisma } from "@/lib/db";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { readNewestRowsPerType } from "@/lib/measurements/newest-per-type";
@@ -134,6 +135,8 @@ export async function resolveSnapshotPrelude(
       select: {
         coachPrefsJson: true,
         timezone: true,
+        // #1809 — the weekly buckets start on the account's first day.
+        weekStart: true,
         locale: true,
         // v1.11.5 — needed to collapse a dual-source sleep night to one
         // canonical source before reconstructing per-night asleep totals.
@@ -174,6 +177,7 @@ export async function resolveSnapshotPrelude(
   );
   const window = clampWindow(requestedWindow, reach);
   const userTz = prefsRow?.timezone ?? DEFAULT_TIMEZONE;
+  const weekStart = resolveWeekStart(prefsRow?.weekStart);
   const units = resolveUnitPreferences({
     unitPreference: prefsRow?.unitPreference,
     glucoseUnit: prefsRow?.glucoseUnit,
@@ -192,6 +196,7 @@ export async function resolveSnapshotPrelude(
     coachLocale,
     window,
     userTz,
+    weekStart,
     units,
     recoveryDisabled: moduleMap.recovery === false,
     excluded,

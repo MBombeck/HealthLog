@@ -89,6 +89,7 @@
       "showNavCounts": false,
       "timeFormat": "H12",
       "dateFormat": "DMY",
+      "weekStart": "MONDAY",
       "modulePreferencesJson": {
         "roundTrip": "rt-User-modulePreferencesJson"
       },
@@ -2918,6 +2919,7 @@
       "showNavCounts": false,
       "timeFormat": "H12",
       "dateFormat": "DMY",
+      "weekStart": "MONDAY",
       "modulePreferencesJson": {
         "roundTrip": "rt-User-modulePreferencesJson"
       },

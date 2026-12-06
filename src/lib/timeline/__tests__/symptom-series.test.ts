@@ -110,6 +110,7 @@ describe("foldSymptomSeries", () => {
       ],
       BERLIN,
       "week",
+      1,
     );
     expect(points).toEqual([
       { t: "2026-10-05", mean: 5.5, count: 2 },
@@ -122,6 +123,7 @@ describe("foldSymptomSeries", () => {
       [at("2026-10-02T10:00:00.000Z", 6), at("2026-11-20T10:00:00.000Z", 3)],
       BERLIN,
       "week",
+      1,
     );
     expect(points.map((p) => p.t)).toEqual(["2026-09-28", "2026-11-16"]);
   });
@@ -133,6 +135,7 @@ describe("foldSymptomSeries", () => {
       [at("2026-10-25T22:30:00.000Z", 4), at("2026-10-25T23:30:00.000Z", 6)],
       BERLIN,
       "week",
+      1,
     );
     expect(points).toEqual([
       { t: "2026-10-19", mean: 4, count: 1 },
@@ -147,14 +150,14 @@ describe("foldSymptomSeries", () => {
       at("2026-10-06T10:00:00.000Z", 3),
       at("2026-11-02T10:00:00.000Z", 4),
     ];
-    expect(foldSymptomSeries(rows, BERLIN, "month")).toEqual([
+    expect(foldSymptomSeries(rows, BERLIN, "month", 1)).toEqual([
       { t: "2026-10-01", mean: 5.5, count: 2 },
       { t: "2026-11-01", mean: 4, count: 1 },
     ]);
-    expect(foldSymptomSeries(rows, BERLIN, "quarter")).toEqual([
+    expect(foldSymptomSeries(rows, BERLIN, "quarter", 1)).toEqual([
       { t: "2026-10-01", mean: 5, count: 3 },
     ]);
-    expect(foldSymptomSeries(rows, BERLIN, "day")).toEqual([
+    expect(foldSymptomSeries(rows, BERLIN, "day", 1)).toEqual([
       { t: "2026-10-05", mean: 8, count: 1 },
       { t: "2026-10-06", mean: 3, count: 1 },
       { t: "2026-11-02", mean: 4, count: 1 },
@@ -163,7 +166,12 @@ describe("foldSymptomSeries", () => {
 
   it("keeps a logged zero as a value", () => {
     expect(
-      foldSymptomSeries([at("2026-10-05T10:00:00.000Z", 0)], BERLIN, "month"),
+      foldSymptomSeries(
+        [at("2026-10-05T10:00:00.000Z", 0)],
+        BERLIN,
+        "month",
+        1,
+      ),
     ).toEqual([{ t: "2026-10-01", mean: 0, count: 1 }]);
   });
 });

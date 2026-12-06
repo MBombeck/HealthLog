@@ -13,6 +13,7 @@
  * read plus the shared accumulators, so the emitted shape and ordering
  * are unchanged.
  */
+import type { IsoWeekday } from "@/lib/week-start";
 import type { FreeWeekdaysSpan } from "@/lib/profile/life-derived";
 import {
   reconstructSleepNights,
@@ -40,6 +41,8 @@ interface SleepTimelineBlockContext {
   sleepRows: SleepStageRow[];
   sourcePriorityJson: unknown;
   userTz: string;
+  /** First day of the week (`loadUserWeekStart`). */
+  weekStart: IsoWeekday;
   recentCutoff: Date;
   snapshot: Record<string, unknown>;
   metrics: Set<CoachProvenanceMetric>;
@@ -67,6 +70,7 @@ export function buildSleepTimelineBlock(
     sleepRows,
     sourcePriorityJson,
     userTz,
+    weekStart,
     recentCutoff,
     snapshot,
     metrics,
@@ -127,7 +131,7 @@ export function buildSleepTimelineBlock(
     snapshot.sleep = {
       timeline: {
         recent: recentNights,
-        weekly: bucketWeekly(olderNights, userTz),
+        weekly: bucketWeekly(olderNights, userTz, weekStart),
       },
     };
     metrics.add("sleep");

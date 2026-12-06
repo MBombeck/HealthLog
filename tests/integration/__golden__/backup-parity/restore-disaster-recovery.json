@@ -352,7 +352,7 @@
           "imagingExams": 0,
           "mealEntries": 0
         },
-        "accountSettingsApplied": 70,
+        "accountSettingsApplied": 71,
         "skipped": {
           "catalogueKeys": [],
           "links": 0
@@ -3189,6 +3189,7 @@
       "unitPreference": "imperial",
       "timeFormat": "H12",
       "dateFormat": "DMY",
+      "weekStart": "MONDAY",
       "aiProvider": "LOCAL",
       "aiModel": "rt-User-aiModel",
       "aiLocalBaseUrl": "https://llm.example.com/v1",
@@ -3433,6 +3434,7 @@
       "showNavCounts": false,
       "timeFormat": "H12",
       "dateFormat": "DMY",
+      "weekStart": "MONDAY",
       "modulePreferencesJson": {
         "roundTrip": "rt-User-modulePreferencesJson"
       },

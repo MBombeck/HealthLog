@@ -27,6 +27,7 @@ describe("buildSleepTimelineBlock — night keys", () => {
       sleepRows: rows,
       sourcePriorityJson: null,
       userTz: TZ,
+      weekStart: 1,
       recentCutoff: new Date("2026-09-01T00:00:00.000Z"),
       snapshot,
       metrics: new Set(),

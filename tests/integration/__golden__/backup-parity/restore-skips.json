@@ -961,6 +961,7 @@
       "unitPreference": "metric",
       "timeFormat": "AUTO",
       "dateFormat": "AUTO",
+      "weekStart": "AUTO",
       "aiProvider": "OPENAI",
       "aiModel": null,
       "aiLocalBaseUrl": null,

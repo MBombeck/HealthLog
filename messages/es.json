@@ -6442,6 +6442,12 @@
       "saved": "Formato de fecha guardado",
       "saveError": "No se pudo guardar el formato de fecha."
     },
+    "weekStart": {
+      "title": "Inicio de semana",
+      "auto": "Automático (región)",
+      "saved": "Primer día de la semana guardado",
+      "saveError": "No se pudo guardar el primer día de la semana."
+    },
     "username": "Nombre de usuario",
     "height": "Altura (cm)",
     "heightFtIn": "Altura (ft, in)",

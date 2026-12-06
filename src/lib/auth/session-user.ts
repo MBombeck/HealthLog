@@ -83,6 +83,7 @@ export const SESSION_USER_SELECT = {
   unitPreference: true,
   timeFormat: true,
   dateFormat: true,
+  weekStart: true,
   aiProvider: true,
   aiModel: true,
   aiCompatBaseUrl: true,

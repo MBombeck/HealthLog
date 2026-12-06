@@ -172,7 +172,7 @@ describe("buildGradedSeriesFromDayAggregates — parity with the raw fold", () =
       { measuredAt: new Date(now.getTime() - 21 * dayMs), value: 99 },
       { measuredAt: new Date(now.getTime() - 91 * dayMs), value: 41 },
     ];
-    const raw = buildGradedSeriesFromPoints(rows, now, TZ);
+    const raw = buildGradedSeriesFromPoints(rows, now, TZ, 1);
     const agg = buildGradedSeriesFromDayAggregates(
       foldDayAggregates(rows, {
         since: new Date(0),
@@ -180,6 +180,7 @@ describe("buildGradedSeriesFromDayAggregates — parity with the raw fold", () =
         timeZone: "Europe/Berlin",
         segmentStarts,
       }),
+      1,
     );
     expect(agg.recent).toEqual(raw.recent);
     expect(agg.weekly).toEqual(raw.weekly);
