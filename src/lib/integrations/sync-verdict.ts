@@ -311,6 +311,9 @@ export const SPARSE_METRIC_TYPES: ReadonlySet<string> = new Set([
   "PHYSICAL_EFFORT",
   "CYCLING_DISTANCE",
   "ROWING_DISTANCE",
+  // A wheelchair user who walks some days pushes on others.
+  "WHEELCHAIR_PUSHES",
+  "WHEELCHAIR_DISTANCE",
   "ROWING_SPEED",
   "RUNNING_SPEED",
   "RUNNING_POWER",

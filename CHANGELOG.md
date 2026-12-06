@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- Wheelchair activity as measurement types of its own: `WHEELCHAIR_PUSHES`, the pushes of a day, and `WHEELCHAIR_DISTANCE`, the distance of a day in metres. Apple Health sends them as `pushCount` and `distanceWheelchair` day totals on the `stats:` overwrite path that steps use; HealthLog Sync for Android sends the day's pushes from Health Connect, and the Health Connect export import reads them too. Both appear in the measurement list, the readings page of each metric, the doctor report and over MCP, and count towards personal records like steps and distance.
+- HealthLog Sync for Android takes more of what Health Connect holds. Resting energy arrives as the day's `BASAL_ENERGY_BURNED`, integrated by Health Connect from the basal metabolic rate. A skin-temperature night becomes the night's `BODY_TEMPERATURE_DEVIATION`, the mean of its deviations from the wearable's baseline. A height fills the profile's height when the profile has none and never replaces one. With cycle tracking on, intermenstrual bleeding, basal body temperature, ovulation tests, cervical mucus and sexual activity land on the day's cycle log, each in its own field; the day remembers which record filled which field, so a record deleted in Health Connect takes back its field and nothing else. `state` lists the new types and day totals, so a phone asks for them only from a server that takes them.
+
 ### Fixed
 
 - A medication that is not marked as needed and has no schedule is no longer described as taken as needed. A medication from Apple Health arrives that way, because HealthKit shares the medication and its doses with other apps but not the schedule. The Coach now reads which of the two it is: one taken as needed, or one whose schedule was never set up in HealthLog, for which it says that adherence cannot be measured until a schedule is added. On the web, the plan card of a medication from Apple Health without a schedule says that Apple Health does not share schedules and opens the editor to add one, since adherence needs it, and the page header of a medication without a schedule says so instead of showing a default "Daily, at 08:00". Thanks to @stahusta for the report (#1865).

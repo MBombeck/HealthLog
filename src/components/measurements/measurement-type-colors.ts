@@ -106,6 +106,8 @@ export const MEASUREMENT_TYPE_COLORS: Record<string, string> = {
   // walking + running distance and walking speed.
   CYCLING_DISTANCE: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
   ROWING_DISTANCE: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
+  WHEELCHAIR_PUSHES: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
+  WHEELCHAIR_DISTANCE: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
   ROWING_SPEED: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
   RUNNING_SPEED: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
   RUNNING_POWER: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",

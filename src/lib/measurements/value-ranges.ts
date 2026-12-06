@@ -279,6 +279,11 @@ export const VALUE_RANGES: Record<string, { min: number; max: number }> = {
   // (mm for cm, cm for m) would produce.
   CYCLING_DISTANCE: { min: 0, max: 1_000_000 },
   ROWING_DISTANCE: { min: 0, max: 300_000 },
+  // Wheelchair activity, per day. Everyday use is a few thousand pushes and
+  // a few kilometres; the ceilings sit above a wheelchair marathon (about
+  // 42 km and some 30,000 pushes) with room for a long ultra day.
+  WHEELCHAIR_PUSHES: { min: 0, max: 100_000 },
+  WHEELCHAIR_DISTANCE: { min: 0, max: 300_000 },
   ROWING_SPEED: { min: 0, max: 10 },
   RUNNING_SPEED: { min: 0, max: 15 },
   RUNNING_POWER: { min: 0, max: 2000 },

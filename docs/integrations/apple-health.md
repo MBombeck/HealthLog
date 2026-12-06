@@ -162,6 +162,14 @@ mean. A record in another unit, such as kilometres in an export from a
 metric account, is converted on the way in. Cycling speed, power and
 cadence, swimming, paddling and skiing stay on the deferred list.
 
+Wheelchair activity comes in as two day totals. `PushCount` becomes
+`WHEELCHAIR_PUSHES` (unit `count`) and `DistanceWheelchair` becomes
+`WHEELCHAIR_DISTANCE` (metres). Both take the daily `stats:` overwrite like
+steps: `stats:HKQuantityTypeIdentifierPushCount:<YYYY-MM-DD>` and
+`stats:HKQuantityTypeIdentifierDistanceWheelchair:<YYYY-MM-DD>`. Health
+Connect has a pushes record and no wheelchair distance, so the distance
+comes from Apple Health only.
+
 ### Readings taken in another time zone
 
 The app can send the time zone a sample was taken in (`timeZone`, HealthKit's

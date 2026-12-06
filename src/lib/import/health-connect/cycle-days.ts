@@ -15,6 +15,7 @@ import {
   type DayLogWriteResult,
 } from "@/lib/cycle/day-log-write";
 import { isStableExternalId } from "@/lib/validations/external-id";
+import type { HcCycleDetailValues } from "./records";
 
 const SOURCE = "HEALTH_CONNECT" as const;
 
@@ -89,6 +90,32 @@ export class HcCycleWriter {
         flow,
         source: SOURCE,
         externalId,
+        loggedAt: `${dayKey}T12:00:00.000Z`,
+      } as Parameters<typeof upsertCycleDayLog>[1],
+      this.tz,
+      this.owningCycle(dayKey),
+      this.encryptSensitive,
+      { refuseDayDeletedInHealthLog: true },
+    );
+  }
+
+  /**
+   * Write fields of one day without claiming the day for a record: a
+   * cycle-detail record's field, or the cleared values a delete writes. The
+   * day is found by its date, so a day a flow or period record owns keeps
+   * that record's id; a day no record names yet starts without one. The
+   * same refusal as {@link write} holds for a day the person deleted.
+   */
+  async writeFields(
+    dayKey: string,
+    values: HcCycleDetailValues & { flow?: FlowLevel | null },
+  ): Promise<DayLogWriteResult> {
+    return upsertCycleDayLog(
+      this.userId,
+      {
+        date: dayKey,
+        ...values,
+        source: SOURCE,
         loggedAt: `${dayKey}T12:00:00.000Z`,
       } as Parameters<typeof upsertCycleDayLog>[1],
       this.tz,
