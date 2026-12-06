@@ -41,8 +41,8 @@ beforeEach(() => {
   vi.mocked(user.findUnique).mockResolvedValue({
     timezone: "UTC",
     gender: null,
-  } as never);
-  vi.mocked(nutrientIntakeDay.findMany).mockResolvedValue([] as never);
+  });
+  vi.mocked(nutrientIntakeDay.findMany).mockResolvedValue([]);
 });
 
 describe("resolveNutrientCode", () => {
@@ -177,7 +177,7 @@ describe("getNutrients — overview mode (no `nutrient` arg)", () => {
         amount: 2000,
         source: "APPLE_HEALTH",
       },
-    ] as never);
+    ]);
 
     const result = overview(await getNutrients("user-1", {}));
     expect(result.present).toBe(true);
@@ -208,14 +208,14 @@ describe("getNutrients — overview mode (no `nutrient` arg)", () => {
 });
 
 describe("getNutrients — per-nutrient mode", () => {
-  it("returns a dense day series + the resolved reference for a known-sex profile", async () => {
+  it("returns the logged days + the resolved reference for a known-sex profile", async () => {
     vi.mocked(user.findUnique).mockResolvedValue({
       timezone: "UTC",
       gender: "FEMALE",
-    } as never);
+    });
     vi.mocked(nutrientIntakeDay.findMany).mockResolvedValue([
       { day: "2026-07-10", amount: 300 },
-    ] as never);
+    ]);
 
     const result = daily(
       await getNutrients("user-1", { nutrient: "magnesium", days: 3 }),
@@ -223,7 +223,7 @@ describe("getNutrients — per-nutrient mode", () => {
     expect(result.present).toBe(true);
     expect(result.nutrient).toBe("magnesium");
     expect(result.unit).toBe("mg");
-    expect(result.days).toHaveLength(3);
+    expect(result.windowDays).toBe(3);
     // Female reference for magnesium is 300 mg (EFSA DRV 2015).
     expect(result.reference).toEqual({
       authority: "EFSA",
@@ -239,7 +239,7 @@ describe("getNutrients — per-nutrient mode", () => {
     vi.mocked(user.findUnique).mockResolvedValue({
       timezone: "UTC",
       gender: null,
-    } as never);
+    });
     const result = daily(
       await getNutrients("user-1", { nutrient: "magnesium" }),
     );
@@ -264,7 +264,52 @@ describe("getNutrients — per-nutrient mode", () => {
       await getNutrients("user-1", { nutrient: "water", days: 9000 }),
     );
     expect(result.windowDays).toBe(90);
-    expect(result.days).toHaveLength(90);
+    expect(result.days).toEqual([]);
+  });
+
+  it("leaves a day without data out of the series instead of reporting 0", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-12T12:00:00Z"));
+    try {
+      vi.mocked(nutrientIntakeDay.findMany).mockResolvedValue([
+        { day: "2026-07-10", amount: 80, source: "APPLE_HEALTH" },
+        { day: "2026-07-12", amount: 95, source: "APPLE_HEALTH" },
+      ]);
+      const result = daily(
+        await getNutrients("user-1", { nutrient: "protein", days: 3 }),
+      );
+      expect(result.windowDays).toBe(3);
+      expect(result.days?.map((d) => d.day)).toEqual([
+        "2026-07-10",
+        "2026-07-12",
+      ]);
+      expect(result.days?.some((d) => d.day === "2026-07-11")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps a day logged as zero, with its source", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-12T12:00:00Z"));
+    try {
+      vi.mocked(nutrientIntakeDay.findMany).mockResolvedValue([
+        { day: "2026-07-11", amount: 0, source: "MANUAL" },
+      ]);
+      const result = daily(
+        await getNutrients("user-1", { nutrient: "caffeine", days: 3 }),
+      );
+      expect(result.present).toBe(true);
+      expect(result.days).toEqual([
+        expect.objectContaining({
+          day: "2026-07-11",
+          amount: 0,
+          bySource: { MANUAL: 0 },
+        }),
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("resolves caffeine's reference as an upper-guidance ceiling, not a target", async () => {

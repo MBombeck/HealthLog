@@ -28,6 +28,7 @@ import { POST as mintPairing } from "@/app/api/health-connect/pairing/route";
 import { POST as pair } from "@/app/api/health-connect/pair/route";
 import { GET as readState } from "@/app/api/health-connect/state/route";
 import { GET as readNutrients } from "@/app/api/nutrients/route";
+import { GET as listMeasurements } from "@/app/api/measurements/route";
 import { POST as postBatch } from "@/app/api/health-connect/batch/route";
 import { DELETE as deleteDevice } from "@/app/api/auth/me/devices/[id]/route";
 import { DELETE as revokeToken } from "@/app/api/tokens/[id]/route";
@@ -1641,6 +1642,65 @@ describe("origin: the app and device behind a record", () => {
     expect(workout.externalSourceVersion).toBe(
       "com.sec.android.app.shealth|samsung SM-R960",
     );
+  });
+
+  it("names a synced night's app and device on the sleep list and its stages", async () => {
+    const p = await pairDevice();
+    const db = getPrismaClient();
+    // A night ending at 05:00 UTC yesterday (06:00 or 07:00 in Berlin).
+    const wake = new Date(Date.now() - DAY);
+    wake.setUTCHours(5, 0, 0, 0);
+    const at = (h: number) => new Date(wake.getTime() - h * 3_600_000);
+    const res = await send(p, {
+      phase: "live",
+      records: [
+        {
+          id: uuid(30),
+          type: "SleepSessionRecord",
+          start: at(7).toISOString(),
+          end: wake.toISOString(),
+          stages: [
+            { start: at(7).toISOString(), end: at(4).toISOString(), stage: 4 },
+            { start: at(4).toISOString(), end: at(2).toISOString(), stage: 5 },
+            { start: at(2).toISOString(), end: wake.toISOString(), stage: 6 },
+          ],
+          ...samsungWatch,
+        },
+      ],
+    });
+    expect(res.data.results[0]).toMatchObject({ status: "inserted" });
+    const origin = "com.sec.android.app.shealth|samsung SM-R960";
+    const user = await db.user.findUniqueOrThrow({ where: { id: p.userId } });
+    const session = await makeSession(user);
+    const list = await callRoute<{
+      measurements: Array<{
+        dayKey?: string;
+        externalSourceVersion?: string | null;
+      }>;
+    }>(listMeasurements, {
+      method: "GET",
+      route: "/api/measurements",
+      auth: session,
+      query: { type: "SLEEP_DURATION" },
+    });
+    expect(list.status).toBe(200);
+    expect(list.data.measurements).toHaveLength(1);
+    const night = list.data.measurements[0]!;
+    expect(night.externalSourceVersion).toBe(origin);
+
+    const stages = await callRoute<{
+      measurements: Array<{ externalSourceVersion?: string | null }>;
+    }>(listMeasurements, {
+      method: "GET",
+      route: "/api/measurements",
+      auth: session,
+      query: { type: "SLEEP_DURATION", dayKey: night.dayKey! },
+    });
+    expect(stages.status).toBe(200);
+    expect(stages.data.measurements).toHaveLength(3);
+    for (const stage of stages.data.measurements) {
+      expect(stage.externalSourceVersion).toBe(origin);
+    }
   });
 
   it("gives a row stored without an origin its origin when the record comes again", async () => {
