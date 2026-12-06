@@ -196,6 +196,9 @@ export const UNSCOPED_REVIEWED_TYPES: ReadonlySet<MeasurementType> =
     "FLIGHTS_CLIMBED",
     "ACTIVE_ENERGY_BURNED",
     "BASAL_ENERGY_BURNED",
+    // Wheelchair pushes and distance: ambient movement, as steps are.
+    "WHEELCHAIR_PUSHES",
+    "WHEELCHAIR_DISTANCE",
     "ENERGY_EXPENDITURE_KJ",
     // Intensity during activity (kcal/(hr·kg)), not a workout session and
     // not a kilocalorie total. The workouts module does not claim it.

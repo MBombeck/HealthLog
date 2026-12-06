@@ -38,6 +38,12 @@ import {
   hcHourlyPulseExternalId,
 } from "./mapper";
 import {
+  mapCycleDetail,
+  mapHeight,
+  mapSkinTemperature,
+  type HcCycleDetail,
+} from "./records-detail";
+import {
   isKnownSleepStage,
   mapHealthConnectSleepStage,
 } from "./sleep-stage-map";
@@ -56,7 +62,16 @@ export type MappedRecord =
       skipped: string[];
     }
   | { kind: "workout"; workout: PendingWorkout }
-  | { kind: "cycle"; days: HcCycleDay[] };
+  | { kind: "cycle"; days: HcCycleDay[] }
+  | { kind: "cycleDetail"; detail: HcCycleDetail }
+  | { kind: "height"; heightCm: number; at: Date };
+
+export {
+  HC_CYCLE_DETAIL_CLEARED,
+  type HcCycleDetail,
+  type HcCycleDetailField,
+  type HcCycleDetailValues,
+} from "./records-detail";
 
 /**
  * One cycle day a menstruation record names. `fromPeriod` marks a day a
@@ -86,6 +101,20 @@ export function mapLiveRecord(
     model: record.device?.model,
   });
   switch (record.type) {
+    case "IntermenstrualBleedingRecord":
+    case "BasalBodyTemperatureRecord":
+    case "OvulationTestRecord":
+    case "CervicalMucusRecord":
+    case "SexualActivityRecord":
+      return { kind: "cycleDetail", detail: mapCycleDetail(record, timezone) };
+    case "HeightRecord":
+      return { kind: "height", ...mapHeight(record) };
+    case "SkinTemperatureRecord":
+      return {
+        kind: "rows",
+        sameReadingCheck: false,
+        ...mapSkinTemperature(record, deviceType, origin),
+      };
     case "MenstruationFlowRecord": {
       const t = Date.parse(record.time);
       const dayKey =
@@ -302,6 +331,10 @@ export const DAILY_METRIC_TYPE = {
   ACTIVE_CALORIES_TOTAL: { type: "ACTIVE_ENERGY_BURNED", factor: 1 / 1000 },
   DISTANCE_TOTAL: { type: "WALKING_RUNNING_DISTANCE", factor: 1 },
   FLOORS_CLIMBED_TOTAL: { type: "FLIGHTS_CLIMBED", factor: 1 },
+  // Health Connect integrates the basal metabolic rate over the day itself
+  // (`BasalMetabolicRateRecord.BASAL_CALORIES_TOTAL`); small calories to kcal.
+  BASAL_CALORIES_TOTAL: { type: "BASAL_ENERGY_BURNED", factor: 1 / 1000 },
+  WHEELCHAIR_PUSHES_COUNT_TOTAL: { type: "WHEELCHAIR_PUSHES", factor: 1 },
 } as const satisfies Record<string, { type: MeasurementType; factor: number }>;
 
 /**
