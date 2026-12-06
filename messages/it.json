@@ -13120,7 +13120,7 @@
       "description": "Acqua, energia, macro, vitamine e minerali dall'app salute o da un'app per l'alimentazione, più l'acqua inserita a mano.",
       "moduleOffDescription": "Attiva il modulo nutrienti per vedere qui idratazione, energia, macronutrienti e apporto di vitamine/minerali. I dati sincronizzati diventano parte dei dati che il Coach può leggere.",
       "moduleOffCta": "Attiva nutrienti",
-      "emptyTitle": "Ancora nessun dato sui nutrienti",
+      "emptyTitle": "Nessun dato sui nutrienti negli ultimi 30 giorni",
       "emptyDescription": "I dati arrivano dalla sincronizzazione dell'app salute del telefono, da un'app per l'alimentazione con un token di misurazione o da una voce di acqua inserita manualmente.",
       "emptyAndroidHint": "Pasti e acqua arrivano con la prossima sincronizzazione di HealthLog Sync sul tuo telefono Android.",
       "emptyTokenAction": "Crea un token per le misurazioni",

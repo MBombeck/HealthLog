@@ -13120,7 +13120,7 @@
       "description": "Eau, énergie, macros, vitamines et minéraux depuis votre appli santé ou de suivi, plus les saisies d'eau.",
       "moduleOffDescription": "Activez le module nutriments pour voir ici l'hydratation, l'énergie, les macronutriments et les apports en vitamines/minéraux. Les données synchronisées feront partie du dossier que le Coach peut lire.",
       "moduleOffCta": "Activer les nutriments",
-      "emptyTitle": "Pas encore de données nutritionnelles",
+      "emptyTitle": "Aucune donnée nutritionnelle ces 30 derniers jours",
       "emptyDescription": "Les données proviennent de la synchronisation de l'appli santé de votre téléphone, d'une appli de suivi alimentaire munie d'un jeton de mesures ou d'une saisie manuelle d'eau.",
       "emptyAndroidHint": "Les repas et l'eau arrivent avec la prochaine synchronisation de HealthLog Sync sur votre téléphone Android.",
       "emptyTokenAction": "Créer un jeton de mesures",
