@@ -19,6 +19,7 @@ import { apiHandler } from "@/lib/api-handler";
 import { apiError, apiSuccess } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { annotate } from "@/lib/logging/context";
+import { ownRecord } from "@/lib/own-key";
 import { prisma } from "@/lib/db";
 import { markNotReplayable, withIdempotency } from "@/lib/idempotency";
 import { withIngestAdmission } from "@/lib/ingest/admission";
@@ -141,6 +142,15 @@ async function postBatch(request: NextRequest): Promise<Response> {
     });
   }
 
+  // A skipped item counts as accepted (the phone moves on), so without the
+  // reasons a batch that stored nothing reads in the log like one that stored
+  // everything. The reasons are the batch's own closed codes.
+  const skippedByReason = ownRecord<number>();
+  for (const r of outcome.results) {
+    if (r.status !== "skipped") continue;
+    const reason = r.reason ?? "unknown";
+    skippedByReason[reason] = (skippedByReason[reason] ?? 0) + 1;
+  }
   annotate({
     action: { name: "health_connect.batch" },
     meta: {
@@ -150,6 +160,8 @@ async function postBatch(request: NextRequest): Promise<Response> {
       deletes: body.deletes.length,
       accepted: outcome.accepted,
       rejected: outcome.rejected,
+      skipped: Object.values(skippedByReason).reduce((a, b) => a + b, 0),
+      skipped_by_reason: skippedByReason,
     },
   });
 

@@ -83,6 +83,10 @@ function lastAttemptReasonKey(reason: string): string {
  *     entry rejected (wrong unit, an implausible amount, a bad date, a
  *     write failure); without this branch that read the same as nothing
  *     ever syncing.
+ *   - module on, zero rows, no recorded attempt, a HealthLog Sync phone
+ *     paired → the EmptyState with a line that its next sync brings the
+ *     meals and water. A measurement token is the Shortcut route; offering
+ *     it to someone whose phone already syncs sends them the wrong way.
  *   - module on, zero rows, no recorded attempt → the generic EmptyState
  *     explaining where data comes from (a health-app sync or a manual
  *     water entry) instead of three near-empty cards.
@@ -104,6 +108,16 @@ export default function InsightsNutrientsPage() {
 
   // Meals count as data: an Android sync sends meals without day totals.
   const meals = useRecentMeals(nutrientsEnabled);
+
+  // A paired HealthLog Sync phone is this account's food source: the empty
+  // page points at its next sync, not at minting a measurement token.
+  const androidPaired = useQuery({
+    queryKey: queryKeys.authDevices(),
+    queryFn: () =>
+      apiGet<{ devices: Array<{ platform: string }> }>("/api/auth/me/devices"),
+    select: (data) => data.devices.some((d) => d.platform === "android"),
+    enabled: nutrientsEnabled,
+  });
 
   if (overview.isError) {
     return (
@@ -145,22 +159,36 @@ export default function InsightsNutrientsPage() {
               })}
             </Hint>
           </>
+        ) : androidPaired.data ? (
+          <>
+            <EmptyState
+              icon={<Leaf className="size-6" />}
+              title={t("nutrients.page.emptyTitle")}
+            />
+            <Hint reason="operation" data-slot="nutrients-empty-android">
+              {t("nutrients.page.emptyAndroidHint")}
+            </Hint>
+          </>
         ) : (
           <EmptyState
             icon={<Leaf className="size-6" />}
             title={t("nutrients.page.emptyTitle")}
             action={
               // A food tracker posts its day totals with a measurement token;
-              // the empty page names that route, so it opens it too.
-              <Button asChild>
-                <Link
-                  href="/settings/api?new-token=1"
-                  data-slot="nutrients-empty-token-link"
-                >
-                  <KeyRound aria-hidden="true" />
-                  {t("nutrients.page.emptyTokenAction")}
-                </Link>
-              </Button>
+              // the empty page names that route, so it opens it too. Not
+              // before the device read settles: a paired phone must not see
+              // the token route flash up first.
+              androidPaired.data === false || androidPaired.isError ? (
+                <Button asChild>
+                  <Link
+                    href="/settings/api?new-token=1"
+                    data-slot="nutrients-empty-token-link"
+                  >
+                    <KeyRound aria-hidden="true" />
+                    {t("nutrients.page.emptyTokenAction")}
+                  </Link>
+                </Button>
+              ) : undefined
             }
           />
         )}
