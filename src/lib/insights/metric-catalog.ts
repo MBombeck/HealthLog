@@ -43,11 +43,8 @@ export interface CatalogEntry {
   group: ManagerGroup;
   /** i18n key resolving to the display name (reused from the tab-strip pill label). */
   nameKey: string;
-  /**
-   * i18n key resolving to the one-line "what supplies this" copy; null for a
-   * row whose source the connect action already names, so it adds no line.
-   */
-  sourceKey: string | null;
+  /** i18n key resolving to the one-line "what supplies this" copy. */
+  sourceKey: string;
   kind: CatalogEntryKind;
   /** `kind === "metric"` — the gating metric `hasMetricData` reads. Absent for the ECG row, which resolves presence from its own probe. */
   metric?: InsightMetric;
@@ -170,22 +167,13 @@ function camelFromNavLabelKey(labelKey: string): string {
   return suffix.charAt(0).toLowerCase() + suffix.slice(1);
 }
 
-/**
- * Rows without a source line. Screen time comes from the Android sync app,
- * whose setup the connect action and the app itself explain; a line here
- * would only repeat that.
- */
-const NO_SOURCE_LINE: ReadonlySet<SubPageSlug> = new Set(["screen-time"]);
-
 function buildMetricEntries(): CatalogEntry[] {
   return SUB_PAGE_SLUGS.map((slug) => {
     const tab = SUB_PAGE_TABS[slug];
     const group = SUB_PAGE_MANAGER_GROUP[slug];
     const camel = camelFromNavLabelKey(tab.labelKey);
-    const sourceKey = NO_SOURCE_LINE.has(slug)
-      ? null
-      : (SOURCE_KEY_OVERRIDES[slug] ??
-        `insights.${camel}.emptyState.description`);
+    const sourceKey =
+      SOURCE_KEY_OVERRIDES[slug] ?? `insights.${camel}.emptyState.description`;
     const manual = MANUAL_CTA[slug];
     const entry: CatalogEntry = {
       id: slug,

@@ -152,11 +152,7 @@ function CatalogRow({
           <p className="text-foreground text-sm font-medium">
             {t(entry.nameKey)}
           </p>
-          {entry.sourceKey ? (
-            <p className="text-muted-foreground text-xs">
-              {t(entry.sourceKey)}
-            </p>
-          ) : null}
+          <p className="text-muted-foreground text-xs">{t(entry.sourceKey)}</p>
         </div>
       </div>
     );
@@ -178,9 +174,7 @@ function CatalogRow({
           </span>
           {unknown ? null : <StatusBadge present={isPresent} />}
         </div>
-        {entry.sourceKey ? (
-          <p className="text-muted-foreground text-xs">{t(entry.sourceKey)}</p>
-        ) : null}
+        <p className="text-muted-foreground text-xs">{t(entry.sourceKey)}</p>
       </div>
       <div className="shrink-0">
         {unknown ? null : isPresent && entry.href ? (

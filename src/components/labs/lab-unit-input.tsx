@@ -64,7 +64,6 @@ export function LabUnitInput({
 }: LabUnitInputProps) {
   const { t } = useTranslations();
   const noneId = useId();
-  const hintId = `${noneId}-hint`;
   // Set when a keystroke, not the box, left the field at "1".
   const [typedOne, setTypedOne] = useState(false);
   const none = allowNoUnit && isDimensionlessUnit(value) && !typedOne;
@@ -94,7 +93,7 @@ export function LabUnitInput({
       {input}
       <label
         htmlFor={noneId}
-        className="flex min-h-11 cursor-pointer items-start gap-2 sm:min-h-0"
+        className="flex min-h-11 cursor-pointer items-center gap-2 sm:min-h-0"
       >
         <Checkbox
           id={noneId}
@@ -109,15 +108,8 @@ export function LabUnitInput({
                   : typed.current,
             );
           }}
-          aria-describedby={hintId}
-          className="mt-0.5"
         />
-        <span className="space-y-0.5">
-          <span className="block text-sm">{t("labs.unit.none")}</span>
-          <span id={hintId} className="text-muted-foreground block text-xs">
-            {t("labs.unit.noneHint")}
-          </span>
-        </span>
+        <span className="text-sm">{t("labs.unit.none")}</span>
       </label>
     </div>
   );
