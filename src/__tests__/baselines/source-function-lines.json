@@ -100,7 +100,7 @@
     "components/insights/healthkit-metric-page.tsx :: HealthKitMetricPage": 316,
     "components/insights/insights-edit-mode.tsx :: InsightsEditMode": 268,
     "components/insights/insights-tab-strip.tsx :: InsightsTabStripImpl": 370,
-    "components/insights/intraday-pulse-chart.tsx :: IntradayPulseChart": 280,
+    "components/insights/intraday-pulse-chart.tsx :: IntradayPulseChart": 263,
     "components/insights/layout-coach-fab.tsx :: LayoutCoachFab": 221,
     "components/insights/metric-target-summary.tsx :: TargetReferencePanel": 221,
     "components/insights/mood/mood-dimension-trends.tsx :: MoodDimensionTrends": 223,

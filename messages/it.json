@@ -5281,12 +5281,12 @@
       "emptyCta": "Collega un dispositivo"
     },
     "intradayPulse": {
-      "title": "Battito nel corso della giornata",
+      "title": "Battito nella giornata",
       "caption": "Media su intervalli di 10 minuti.",
       "hourlyNote": "Media oraria per questo giorno. I giorni recenti mostrano il dettaglio completo a 10 minuti.",
       "empty": "Non ci sono ancora abbastanza misurazioni per questo giorno per mostrarne l'andamento.",
-      "coverageOne": "Basato su 1 misurazione in {hours}h.",
-      "coverageMany": "Basato su {count, plural, one {# misurazione} other {# misurazioni}} in {hours}h.",
+      "coverageOne": "Basato su 1 misurazione in {hours} h.",
+      "coverageMany": "Basato su {count, plural, one {# misurazione} other {# misurazioni}} in {hours} h.",
       "baseline": "Riposo",
       "today": "Oggi",
       "previousDay": "Giorno precedente",
@@ -5301,12 +5301,12 @@
     },
     "intradayVital": {
       "spo2": {
-        "title": "SpO₂ durante il giorno",
+        "title": "SpO₂ nella giornata",
         "empty": "Non ci sono ancora abbastanza letture di SpO₂ per questo giorno per mostrarne l’andamento.",
         "label": "SpO₂"
       },
       "hrv": {
-        "title": "HRV durante il giorno",
+        "title": "HRV nella giornata",
         "empty": "Non ci sono ancora abbastanza letture di HRV per questo giorno per mostrarne l’andamento.",
         "label": "HRV"
       }

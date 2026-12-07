@@ -191,6 +191,13 @@ function queriesFor(
       return [{ scope: "today" }, { scope: "compliance" }];
     case "/api/medications/{id}/intake/backfill":
       return [{ from: day(6), to: day(0) }];
+    case "/api/insights/intraday":
+      // A seeded day of each kind, and a day before the history (empty).
+      return [
+        { kind: "spo2", date: day(2) },
+        { kind: "hrv", date: day(2) },
+        { kind: "spo2", date: day(4000) },
+      ];
     case "/api/insights/coach-read":
       return [{ metric: "WEIGHT" }];
     case "/api/insights/narrative":

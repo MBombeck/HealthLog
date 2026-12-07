@@ -5281,12 +5281,12 @@
       "emptyCta": "Connecter un appareil"
     },
     "intradayPulse": {
-      "title": "Pouls au fil de la journée",
+      "title": "Pouls sur la journée",
       "caption": "Moyenné par tranches de 10 minutes.",
       "hourlyNote": "Moyenne horaire affichée pour cette journée. Les jours récents affichent le détail complet par tranches de 10 minutes.",
       "empty": "Pas encore assez de mesures pour cette journée pour en afficher le rythme.",
-      "coverageOne": "Basé sur {count} mesure sur {hours}h.",
-      "coverageMany": "Basé sur {count, plural, one {# mesure} other {# mesures}} sur {hours}h.",
+      "coverageOne": "Basé sur {count} mesure sur {hours} h.",
+      "coverageMany": "Basé sur {count, plural, one {# mesure} other {# mesures}} sur {hours} h.",
       "baseline": "Repos",
       "today": "Aujourd'hui",
       "previousDay": "Jour précédent",
@@ -5301,12 +5301,12 @@
     },
     "intradayVital": {
       "spo2": {
-        "title": "SpO₂ au fil de la journée",
+        "title": "SpO₂ sur la journée",
         "empty": "Pas encore assez de mesures de SpO₂ ce jour-là pour en montrer l’évolution.",
         "label": "SpO₂"
       },
       "hrv": {
-        "title": "VFC au fil de la journée",
+        "title": "VFC sur la journée",
         "empty": "Pas encore assez de mesures de VFC ce jour-là pour en montrer l’évolution.",
         "label": "VFC"
       }

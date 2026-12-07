@@ -5285,8 +5285,8 @@
       "caption": "Gemittelt in 10-Minuten-Schritten.",
       "hourlyNote": "Stündlicher Durchschnitt für diesen Tag; aktuelle Tage zeigen das volle 10-Minuten-Detail.",
       "empty": "Für diesen Tag noch nicht genug Pulswerte, um den Tagesverlauf zu zeigen.",
-      "coverageOne": "Basierend auf 1 Messung über {hours}h.",
-      "coverageMany": "Basierend auf {count, plural, one {# Messung} other {# Messungen}} über {hours}h.",
+      "coverageOne": "Basierend auf 1 Messung über {hours} h.",
+      "coverageMany": "Basierend auf {count, plural, one {# Messung} other {# Messungen}} über {hours} h.",
       "baseline": "Ruhe",
       "today": "Heute",
       "previousDay": "Vorheriger Tag",
@@ -5301,12 +5301,12 @@
     },
     "intradayVital": {
       "spo2": {
-        "title": "SpO₂ im Tagesverlauf",
+        "title": "SpO₂ über den Tag",
         "empty": "Für diesen Tag gibt es noch zu wenige SpO₂-Werte für einen Verlauf.",
         "label": "SpO₂"
       },
       "hrv": {
-        "title": "HRV im Tagesverlauf",
+        "title": "HRV über den Tag",
         "empty": "Für diesen Tag gibt es noch zu wenige HRV-Werte für einen Verlauf.",
         "label": "HRV"
       }

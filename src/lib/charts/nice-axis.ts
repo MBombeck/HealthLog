@@ -15,8 +15,12 @@ export interface NiceAxis {
   ticks: number[];
 }
 
-/** The nice step for a raw step: 1, 2, 2.5, 5 or 10 times a power of ten. */
-function niceStep(raw: number): number {
+/**
+ * The nice step for a raw step: 1, 2, 2.5, 5 or 10 times a power of ten.
+ * `integer` keeps it a whole number: at least 1, and 2.5 only from 25 up.
+ */
+function niceStep(raw: number, integer = false): number {
+  if (integer && raw <= 1) return 1;
   const exponent = Math.floor(Math.log10(raw));
   const magnitude = 10 ** exponent;
   const fraction = raw / magnitude;
@@ -25,7 +29,7 @@ function niceStep(raw: number): number {
       ? 1
       : fraction <= 2
         ? 2
-        : fraction <= 2.5
+        : fraction <= 2.5 && !(integer && exponent < 1)
           ? 2.5
           : fraction <= 5
             ? 5
@@ -48,7 +52,14 @@ function decimalsOf(step: number): number {
  */
 export function niceAxis(
   values: ReadonlyArray<number | null | undefined>,
-  options: { maxTicks?: number; zero?: boolean } = {},
+  options: {
+    maxTicks?: number;
+    zero?: boolean;
+    /** Whole-number ticks only. */
+    integer?: boolean;
+    /** A ceiling the scale never passes (100 for a percentage of a whole). */
+    max?: number;
+  } = {},
 ): NiceAxis | null {
   const finite = values.filter(
     (v): v is number => typeof v === "number" && Number.isFinite(v),
@@ -65,14 +76,21 @@ export function niceAxis(
     if (!(options.zero && min === 0)) min -= pad;
   }
 
-  let step = niceStep((max - min) / (maxTicks - 1));
+  const integer = options.integer ?? false;
+  const cap = options.max;
+  // The top tick stays at or under the ceiling: rounded down onto a tick.
+  const top = (step: number) => {
+    const up = Math.ceil(max / step) * step;
+    return cap !== undefined && up > cap ? Math.floor(cap / step) * step : up;
+  };
+  let step = niceStep((max - min) / (maxTicks - 1), integer);
   let lo = Math.floor(min / step) * step;
-  let hi = Math.ceil(max / step) * step;
+  let hi = top(step);
   // Rounding both ends out can cost a tick; widen the step until it fits.
   while (Math.round((hi - lo) / step) + 1 > maxTicks) {
-    step = niceStep(step * 1.01);
+    step = niceStep(step * 1.01, integer);
     lo = Math.floor(min / step) * step;
-    hi = Math.ceil(max / step) * step;
+    hi = top(step);
   }
 
   const decimals = decimalsOf(step);

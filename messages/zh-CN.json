@@ -5285,8 +5285,8 @@
       "caption": "按 10分钟步长平均。",
       "hourlyNote": "这一天显示每小时的均值；最近的日子会显示完整的 10分钟明细。",
       "empty": "这一天的心率读数还不足以显示其走势。",
-      "coverageOne": "依据 {hours}h 内的 1次读数。",
-      "coverageMany": "依据 {hours}h 内的 {count, plural, other {#次读数}}。",
+      "coverageOne": "依据 {hours}小时内的 1次读数。",
+      "coverageMany": "依据 {hours}小时内的 {count, plural, other {#次读数}}。",
       "baseline": "静息",
       "today": "今天",
       "previousDay": "前一天",
@@ -5301,12 +5301,12 @@
     },
     "intradayVital": {
       "spo2": {
-        "title": "全天血氧",
+        "title": "一天中的血氧",
         "empty": "这一天的血氧读数还不足以显示变化。",
         "label": "血氧"
       },
       "hrv": {
-        "title": "全天心率变异性",
+        "title": "一天中的心率变异性",
         "empty": "这一天的心率变异性读数还不足以显示变化。",
         "label": "心率变异性"
       }
