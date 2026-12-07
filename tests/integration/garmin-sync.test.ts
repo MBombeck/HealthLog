@@ -129,6 +129,8 @@ const fake = vi.hoisted(() => ({
   activityFile: null as Buffer | null,
   /** Serve the readings through the day; otherwise they are refused (404). */
   intraday: false,
+  /** The status the readings through the day answer with; 200 to serve them. */
+  intradayStatus: 200,
   /** When each intraday request arrived (ms). */
   intradayAt: [] as number[],
 }));
@@ -269,6 +271,7 @@ function answer(path: string, q: URLSearchParams): unknown {
           : null;
   if (intraday) {
     fake.intradayAt.push(Date.now());
+    if (fake.intradayStatus !== 200) return { status: fake.intradayStatus };
     if (!fake.intraday) return { status: 404 };
     if (!inHistory(intraday.day)) return { status: 204 };
     return shiftedTo(intraday.fixture, intraday.day);
@@ -497,6 +500,7 @@ beforeEach(async () => {
   fake.onData = null;
   fake.activityFile = null;
   fake.intraday = false;
+  fake.intradayStatus = 200;
   fake.intradayAt.length = 0;
   const { clearGarminTokenCache } = await import("@/lib/garmin/client");
   clearGarminTokenCache();
@@ -711,6 +715,25 @@ describe("Garmin sync", () => {
       include: { samples: true },
     });
     expect(run.samples).toBeNull();
+  });
+
+  it("keeps the connection green when the readings through the day fail", async () => {
+    await connectUser();
+    fake.intraday = true;
+    fake.intradayStatus = 503;
+    const { syncUserGarmin } = await import("@/lib/garmin/sync");
+    const result = await syncUserGarmin(USER_ID, { lookbackDays: 2 });
+    expect(result.failed).toBe(false);
+    expect(fake.intradayAt.length).toBeGreaterThan(0);
+    const ledger = await getPrismaClient().integrationStatus.findFirst({
+      where: { userId: USER_ID, integration: "garmin" },
+    });
+    expect(ledger?.state).toBe("connected");
+    // The summaries and the cycle still land.
+    expect((await garminRowCounts()).ACTIVITY_STEPS).toBe(3);
+    expect(
+      await getPrismaClient().cycleDayLog.count({ where: { userId: USER_ID } }),
+    ).toBeGreaterThan(0);
   });
 
   it("stops at a 429 and records a transient failure", async () => {
