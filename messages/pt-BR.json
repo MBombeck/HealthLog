@@ -130,6 +130,9 @@
       },
       "unit": {
         "unset": "Este marcador tem valores salvos sem unidade. Defina primeiro a unidade do marcador e depois adicione o resultado."
+      },
+      "value": {
+        "outOfRange": "Este valor está fora do que este marcador aceita. Confira com a receita ou o laudo."
       }
     },
     "onboarding": {
@@ -992,6 +995,9 @@
     "typeRowingDistance": "Distância de remo",
     "typeWheelchairPushes": "Impulsos na cadeira de rodas",
     "typeWheelchairDistance": "Distância em cadeira de rodas",
+    "recordingMethodActive": "registrado durante uma atividade",
+    "recordingMethodAutomatic": "registrado automaticamente",
+    "recordingMethodManual": "inserido manualmente",
     "typeRowingSpeed": "Velocidade de remo",
     "typeRunningSpeed": "Velocidade de corrida",
     "typeRunningPower": "Potência de corrida",
@@ -11103,6 +11109,13 @@
       "sphere-left": "Esférico, olho esquerdo",
       "cylinder-right": "Cilíndrico, olho direito",
       "cylinder-left": "Cilíndrico, olho esquerdo",
+      "axis-right": "Eixo, olho direito",
+      "axis-left": "Eixo, olho esquerdo",
+      "add-right": "Adição para perto (ADD), olho direito",
+      "add-left": "Adição para perto (ADD), olho esquerdo",
+      "pd": "Distância pupilar (DP), ambos os olhos",
+      "pd-right": "Distância pupilar (DP), olho direito",
+      "pd-left": "Distância pupilar (DP), olho esquerdo",
       "hearing-250-right": "Limiar auditivo 250 Hz, orelha direita",
       "hearing-250-left": "Limiar auditivo 250 Hz, orelha esquerda",
       "hearing-500-right": "Limiar auditivo 500 Hz, orelha direita",
@@ -13184,7 +13197,12 @@
       "cholesterol": "Colesterol",
       "sodium": "Sódio",
       "potassium": "Potássio",
-      "alcohol": "Álcool"
+      "alcohol": "Álcool",
+      "chloride": "Cloreto",
+      "folic_acid": "Ácido fólico",
+      "trans_fat": "Gordura trans",
+      "unsaturated_fat": "Gordura insaturada",
+      "energy_from_fat": "Energia de gorduras"
     },
     "page": {
       "title": "Ingestão de nutrientes",

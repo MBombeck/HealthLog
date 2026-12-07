@@ -20,6 +20,7 @@ import { enqueueReminderSatisfy } from "@/lib/jobs/reminder-satisfy";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { resolveOrMintBiomarker } from "@/lib/labs/biomarker-store";
 import { isDimensionlessUnit } from "@/lib/labs/dimensionless";
+import { valueRangeRefusal } from "@/lib/labs/value-range-refusal";
 import {
   readingInMarkerUnit,
   type ReadingRefusal,
@@ -278,6 +279,8 @@ async function postLabResult(request: NextRequest) {
       return unitRefusal(reading.reason, unit, biomarker);
     }
     storedValue = reading.value;
+    const outOfRange = valueRangeRefusal(biomarker.name, reading.value);
+    if (outOfRange) return outOfRange;
     storedSourceLow = reading.sourceReferenceLow;
     storedSourceHigh = reading.sourceReferenceHigh;
     if (reading.converted) {

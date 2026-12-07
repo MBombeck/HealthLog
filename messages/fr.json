@@ -130,6 +130,9 @@
       },
       "unit": {
         "unset": "Ce marqueur contient des valeurs enregistrées sans unité. Définissez d'abord l'unité du marqueur, puis ajoutez le résultat."
+      },
+      "value": {
+        "outOfRange": "Cette valeur sort de ce que ce marqueur peut contenir. Vérifiez-la sur l’ordonnance ou le compte rendu."
       }
     },
     "onboarding": {
@@ -992,6 +995,9 @@
     "typeRowingDistance": "Distance d'aviron",
     "typeWheelchairPushes": "Poussées en fauteuil roulant",
     "typeWheelchairDistance": "Distance en fauteuil roulant",
+    "recordingMethodActive": "enregistré pendant une activité",
+    "recordingMethodAutomatic": "enregistré automatiquement",
+    "recordingMethodManual": "saisi à la main",
     "typeRowingSpeed": "Vitesse d'aviron",
     "typeRunningSpeed": "Vitesse de course",
     "typeRunningPower": "Puissance de course",
@@ -11103,6 +11109,13 @@
       "sphere-left": "Sphère, œil gauche",
       "cylinder-right": "Cylindre, œil droit",
       "cylinder-left": "Cylindre, œil gauche",
+      "axis-right": "Axe, œil droit",
+      "axis-left": "Axe, œil gauche",
+      "add-right": "Addition de près (ADD), œil droit",
+      "add-left": "Addition de près (ADD), œil gauche",
+      "pd": "Écart pupillaire (EP), deux yeux",
+      "pd-right": "Écart pupillaire (EP), œil droit",
+      "pd-left": "Écart pupillaire (EP), œil gauche",
       "hearing-250-right": "Seuil auditif 250 Hz, oreille droite",
       "hearing-250-left": "Seuil auditif 250 Hz, oreille gauche",
       "hearing-500-right": "Seuil auditif 500 Hz, oreille droite",
@@ -13184,7 +13197,12 @@
       "cholesterol": "Cholestérol",
       "sodium": "Sodium",
       "potassium": "Potassium",
-      "alcohol": "Alcool"
+      "alcohol": "Alcool",
+      "chloride": "Chlorure",
+      "folic_acid": "Acide folique",
+      "trans_fat": "Acides gras trans",
+      "unsaturated_fat": "Acides gras insaturés",
+      "energy_from_fat": "Énergie provenant des lipides"
     },
     "page": {
       "title": "Apports en nutriments",

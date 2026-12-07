@@ -130,6 +130,9 @@
       },
       "unit": {
         "unset": "이 표지자에는 단위 없이 저장된 값이 있습니다. 먼저 표지자의 단위를 설정한 다음 결과를 추가하세요."
+      },
+      "value": {
+        "outOfRange": "이 값은 이 지표가 받을 수 있는 범위를 벗어났어요. 처방전이나 결과지를 확인해 주세요."
       }
     },
     "onboarding": {
@@ -992,6 +995,9 @@
     "typeRowingDistance": "조정 거리",
     "typeWheelchairPushes": "휠체어 밀기 횟수",
     "typeWheelchairDistance": "휠체어 이동 거리",
+    "recordingMethodActive": "활동 중 기록됨",
+    "recordingMethodAutomatic": "자동으로 기록됨",
+    "recordingMethodManual": "직접 입력함",
     "typeRowingSpeed": "조정 속도",
     "typeRunningSpeed": "달리기 속도",
     "typeRunningPower": "달리기 파워",
@@ -11103,6 +11109,13 @@
       "sphere-left": "구면 도수, 왼쪽 눈",
       "cylinder-right": "원주 도수, 오른쪽 눈",
       "cylinder-left": "원주 도수, 왼쪽 눈",
+      "axis-right": "축, 오른쪽 눈",
+      "axis-left": "축, 왼쪽 눈",
+      "add-right": "근거리 가입도 (ADD), 오른쪽 눈",
+      "add-left": "근거리 가입도 (ADD), 왼쪽 눈",
+      "pd": "동공 간 거리 (PD), 양안",
+      "pd-right": "동공 간 거리 (PD), 오른쪽 눈",
+      "pd-left": "동공 간 거리 (PD), 왼쪽 눈",
       "hearing-250-right": "청력 역치 250 Hz, 오른쪽 귀",
       "hearing-250-left": "청력 역치 250 Hz, 왼쪽 귀",
       "hearing-500-right": "청력 역치 500 Hz, 오른쪽 귀",
@@ -13184,7 +13197,12 @@
       "cholesterol": "콜레스테롤",
       "sodium": "나트륨",
       "potassium": "칼륨",
-      "alcohol": "알코올"
+      "alcohol": "알코올",
+      "chloride": "염화물",
+      "folic_acid": "엽산(합성)",
+      "trans_fat": "트랜스 지방",
+      "unsaturated_fat": "불포화 지방",
+      "energy_from_fat": "지방 유래 에너지"
     },
     "page": {
       "title": "영양소 섭취",

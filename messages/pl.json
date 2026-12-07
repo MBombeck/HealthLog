@@ -130,6 +130,9 @@
       },
       "unit": {
         "unset": "Ten marker ma wartości zapisane bez jednostki. Najpierw ustaw jednostkę markera, a potem dodaj wynik."
+      },
+      "value": {
+        "outOfRange": "Ta wartość wykracza poza zakres tego wskaźnika. Sprawdź ją z receptą lub wynikiem."
       }
     },
     "onboarding": {
@@ -992,6 +995,9 @@
     "typeRowingDistance": "Dystans wioślarski",
     "typeWheelchairPushes": "Pchnięcia wózka",
     "typeWheelchairDistance": "Dystans na wózku",
+    "recordingMethodActive": "zapisane podczas aktywności",
+    "recordingMethodAutomatic": "zapisane automatycznie",
+    "recordingMethodManual": "wpisane ręcznie",
     "typeRowingSpeed": "Prędkość wiosłowania",
     "typeRunningSpeed": "Prędkość biegu",
     "typeRunningPower": "Moc biegu",
@@ -11103,6 +11109,13 @@
       "sphere-left": "Sfera, oko lewe",
       "cylinder-right": "Cylinder, oko prawe",
       "cylinder-left": "Cylinder, oko lewe",
+      "axis-right": "Oś, oko prawe",
+      "axis-left": "Oś, oko lewe",
+      "add-right": "Addycja do bliży (ADD), oko prawe",
+      "add-left": "Addycja do bliży (ADD), oko lewe",
+      "pd": "Rozstaw źrenic (PD), oboje oczu",
+      "pd-right": "Rozstaw źrenic (PD), oko prawe",
+      "pd-left": "Rozstaw źrenic (PD), oko lewe",
       "hearing-250-right": "Próg słyszenia 250 Hz, ucho prawe",
       "hearing-250-left": "Próg słyszenia 250 Hz, ucho lewe",
       "hearing-500-right": "Próg słyszenia 500 Hz, ucho prawe",
@@ -13184,7 +13197,12 @@
       "cholesterol": "Cholesterol",
       "sodium": "Sód",
       "potassium": "Potas",
-      "alcohol": "Alkohol"
+      "alcohol": "Alkohol",
+      "chloride": "Chlorek",
+      "folic_acid": "Kwas foliowy",
+      "trans_fat": "Tłuszcze trans",
+      "unsaturated_fat": "Tłuszcze nienasycone",
+      "energy_from_fat": "Energia z tłuszczu"
     },
     "page": {
       "title": "Spożycie składników odżywczych",

@@ -2035,6 +2035,18 @@ enum MeasurementType {
   @@map("measurement_type")
 }
 
+/// How a reading came about, as its writer says. Health Connect's
+/// `RECORDING_METHOD_*`: ACTIVE for a reading taken during a session the
+/// person started (a workout), AUTOMATIC for one a device took on its own,
+/// MANUAL for one typed in by hand.
+enum RecordingMethod {
+  ACTIVE
+  AUTOMATIC
+  MANUAL
+
+  @@map("recording_method")
+}
+
 /// v1.25 — validated mental-health self-assessment instruments: PHQ-9
 /// (depression) + GAD-7 (anxiety). The discriminator on
 /// `MentalHealthAssessment`. v1.27.9 adds the WHO-5 well-being index and the
@@ -2396,6 +2408,11 @@ model Measurement {
   // include `deviceType` so two ingest paths from the same source
   // still dedup on (type, source, externalId).
   deviceType            String?                           @map("device_type")
+  /// How the reading came about, as its writer says (Health Connect
+  /// `metadata.recordingMethod`): typed in by hand, recorded during a
+  /// session the person started, or taken by a device on its own. Null when
+  /// the writer does not say. Shown beside the origin in the measurement list.
+  recordingMethod       RecordingMethod?                  @map("recording_method")
   // v1.4.30 — iOS SyncMode foundation (R-E C-2). Monotonically
   // incremented on every server-side mutation of the row. iOS uses
   // it for last-writer-wins reconciliation when two devices write
@@ -2831,6 +2848,13 @@ model Workout {
   /// JSON only — never duck-typed at runtime; consumers run their
   /// own Zod schema against the slice they care about.
   metadata              Json?
+  /// The session's own title, as the app that recorded it named it
+  /// ("Morning run"). AES-256-GCM, like every free-text note. Shown on the
+  /// workout detail.
+  titleEncrypted        Bytes?            @map("title_encrypted")
+  /// The note the person wrote on the session in the recording app.
+  /// AES-256-GCM. Shown on the workout detail.
+  notesEncrypted        Bytes?            @map("notes_encrypted")
   createdAt             DateTime          @default(now()) @map("created_at")
   updatedAt             DateTime          @updatedAt @map("updated_at")
 

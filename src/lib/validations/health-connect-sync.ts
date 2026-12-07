@@ -15,11 +15,12 @@
 import { z } from "zod/v4";
 
 import { isoDateTime } from "@/lib/validations/datetime";
-import {
-  SCREEN_TIME_CATEGORIES,
-  SCREEN_TIME_DAY_METRIC,
-  SCREEN_TIME_MAX_APPS,
-} from "@/lib/screen-time/categories";
+import { hcScreenTimeDaySchema } from "@/lib/validations/screen-time-sync";
+
+export {
+  hcScreenTimeDaySchema,
+  type HcScreenTimeDay,
+} from "@/lib/validations/screen-time-sync";
 
 /** Items per batch, over records, aggregates and deletes together. */
 export const HC_SYNC_MAX_ITEMS = 500;
@@ -145,6 +146,22 @@ const recordBase = {
         "`metadata.device`: who made the device that took the reading, and its model. Sent only when `state` lists the `record-origin` capability. Stored with the package as the row's origin.",
     }),
   lastModified: isoDateTime().optional(),
+  recordingMethod: z.number().int().min(0).max(3).optional().meta({
+    description:
+      "`metadata.recordingMethod`: 1 recorded during a session the person started, 2 taken by a device on its own, 3 typed in by hand, 0 unknown. Sent only when `state` lists the `record-detail` capability. Stored on the reading and shown beside its origin.",
+  }),
+};
+
+/** A title and a note an app wrote on a session (`record-detail`). */
+const sessionText = {
+  title: z.string().max(400).nullable().optional().meta({
+    description:
+      "The session's title. Sent only when `state` lists `record-detail`. Stored encrypted.",
+  }),
+  notes: z.string().max(4000).nullable().optional().meta({
+    description:
+      "The session's note. Sent only when `state` lists `record-detail`. Stored encrypted.",
+  }),
 };
 
 /** One export column value: a number, or a TEXT column holding an integer. */
@@ -205,6 +222,7 @@ export const hcSleepRecordSchema = z
     ...recordBase,
     type: z.literal("SleepSessionRecord"),
     ...interval,
+    ...sessionText,
     stages: z
       .array(
         z
@@ -231,6 +249,7 @@ export const hcExerciseRecordSchema = z
     ...recordBase,
     type: z.literal("ExerciseSessionRecord"),
     ...interval,
+    ...sessionText,
     exerciseType: z
       .number()
       .int()
@@ -264,7 +283,7 @@ export const hcNutritionRecordSchema = z
       })
       .meta({
         description:
-          "The record's nutrients under the Health Connect export's column names and units: `energy` in small calories (`Energy.inCalories`), every mass in grams (`protein`, `total_carbohydrate`, `total_fat`, `saturated_fat`, `monounsaturated_fat`, `polyunsaturated_fat`, `sugar`, `dietary_fiber`, `cholesterol`, `sodium`, `potassium`, `caffeine`, the vitamins and minerals by their snake_case names). Unknown fields are ignored.",
+          "The record's nutrients under the Health Connect export's column names and units: `energy` in small calories (`Energy.inCalories`), every mass in grams (`protein`, `total_carbohydrate`, `total_fat`, `saturated_fat`, `monounsaturated_fat`, `polyunsaturated_fat`, `sugar`, `dietary_fiber`, `cholesterol`, `sodium`, `potassium`, `caffeine`, `trans_fat`, `unsaturated_fat`, `chloride`, `folic_acid`, the vitamins and minerals by their snake_case names) and `energy_from_fat` in small calories. Unknown fields are ignored.",
       }),
   })
   .strict()
@@ -305,6 +324,7 @@ export const hcMindfulnessRecordSchema = z
     ...recordBase,
     type: z.literal("MindfulnessSessionRecord"),
     ...interval,
+    ...sessionText,
   })
   .strict()
   .meta({
@@ -496,73 +516,6 @@ export const hcHourlyHeartRateSchema = z
   })
   .strict()
   .meta({ id: "HealthConnectHourlyHeartRate" });
-
-/**
- * One local day of phone usage, from the phone's usage access (not from
- * Health Connect). Sent only while `state.wantedAggregates` lists
- * `SCREEN_TIME_DAY`. The day's figures land as SCREEN_TIME,
- * SCREEN_TIME_EVENING and PHONE_UNLOCKS; the categories and, with the
- * phone's app switch on, the apps land beside them.
- */
-export const hcScreenTimeDaySchema = z
-  .object({
-    metric: z.literal(SCREEN_TIME_DAY_METRIC),
-    day: dayKey.meta({
-      description: "The phone's local calendar day, `YYYY-MM-DD`.",
-    }),
-    partial: z.boolean().meta({
-      description:
-        "True for the running day. It is sent again on every run and overwrites the stored figures; a later complete send replaces it.",
-    }),
-    computedAt: isoDateTime().meta({
-      description:
-        "When the phone computed the day. A day computed earlier than the stored one is answered `skipped`, reason `stale`.",
-    }),
-    totalMinutes: z.number().int().min(0).max(1440).meta({
-      description:
-        "Foreground minutes of every app, launcher and system UI left out.",
-    }),
-    eveningMinutes: z.number().int().min(0).max(180).meta({
-      description: "The same from 21:00 local time to midnight.",
-    }),
-    unlocks: z.number().int().min(0).max(5000).meta({
-      description: "Keyguard dismissals (`KEYGUARD_HIDDEN`) in the day.",
-    }),
-    categories: z
-      .partialRecord(
-        z.enum(SCREEN_TIME_CATEGORIES),
-        z.number().int().min(0).max(1440),
-      )
-      .meta({
-        description:
-          "Minutes per `ApplicationInfo.category`; `other` for an app that declares none. A category left out had no minutes.",
-      }),
-    appLevel: z.boolean().meta({
-      description:
-        "The phone's app switch. False: any `apps` is ignored, and the server deletes every per-app figure it holds for the account. A batch with one day saying false stores no app names on any of its days.",
-    }),
-    apps: z
-      .array(
-        z
-          .object({
-            package: z.string().min(1).max(255),
-            label: z.string().max(255).optional(),
-            category: z.enum(SCREEN_TIME_CATEGORIES),
-            minutes: z.number().int().min(1).max(1440),
-          })
-          .strict(),
-      )
-      .max(SCREEN_TIME_MAX_APPS)
-      .optional()
-      .meta({
-        description:
-          "Per-app minutes, stored sealed at rest and only when `appLevel` is true on every day of the batch.",
-      }),
-  })
-  .strict()
-  .meta({ id: "HealthConnectScreenTimeDay" });
-
-export type HcScreenTimeDay = z.infer<typeof hcScreenTimeDaySchema>;
 
 export const hcAggregateSchema = z
   .discriminatedUnion("metric", [
@@ -772,7 +725,7 @@ export const hcStateResultSchema = z
     }),
     capabilities: z.array(z.string()).meta({
       description:
-        "What this server understands beyond the first contract, so an app can send a newer field without an older server refusing the batch. `record-origin`: a record may carry `device`.",
+        "What this server understands beyond the first contract, so an app can send a newer field without an older server refusing the batch. `record-origin`: a record may carry `device`. `record-detail`: a record may carry `recordingMethod`, and a sleep, exercise or mindfulness session `title` and `notes`.",
     }),
     types: z
       .record(

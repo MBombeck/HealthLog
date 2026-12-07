@@ -11,7 +11,11 @@ import type {
   PrismaClient,
 } from "@/generated/prisma/client";
 import { toJson } from "@/lib/db";
-import type { RestoreContext } from "@/lib/export/restore-context";
+import { encryptNote, readNote } from "@/lib/crypto/note-cipher";
+import {
+  decodeEncryptedBytes,
+  type RestoreContext,
+} from "@/lib/export/restore-context";
 import { workoutExternalId } from "@/lib/measurements/apple-health-export-workouts";
 import { workoutSessionKey } from "@/lib/measurements/pick-canonical-workout-rows";
 import {
@@ -45,6 +49,12 @@ export interface WorkoutBackupEntry {
   metadata?: Prisma.JsonValue;
   /** Canonical DR only, beside `metadata`: the source's own version marker. */
   externalSourceVersion?: string | null;
+  /** Canonical DR only: the session's title and note, ciphertext in base64. */
+  titleEncrypted?: string | null;
+  notesEncrypted?: string | null;
+  /** Portable only: the session's title and note, readable. */
+  title?: string | null;
+  notes?: string | null;
 }
 
 /** A workout the person deleted, by the key every sync writes it under. */
@@ -94,8 +104,17 @@ export async function buildWorkoutsBackupSlice(
           updatedAt: w.updatedAt.toISOString(),
           ...(w.metadata == null ? {} : { metadata: w.metadata }),
           externalSourceVersion: w.externalSourceVersion,
+          titleEncrypted: w.titleEncrypted
+            ? Buffer.from(w.titleEncrypted).toString("base64")
+            : null,
+          notesEncrypted: w.notesEncrypted
+            ? Buffer.from(w.notesEncrypted).toString("base64")
+            : null,
         }
-      : {}),
+      : {
+          title: readNote(w.titleEncrypted, null),
+          notes: readNote(w.notesEncrypted, null),
+        }),
     sportType: w.sportType,
     startedAt: w.startedAt.toISOString(),
     endedAt: w.endedAt.toISOString(),
@@ -322,6 +341,14 @@ export async function restoreWorkouts(ctx: RestoreContext): Promise<void> {
       source: workout.source as never,
       externalId: workout.externalId ?? null,
       externalSourceVersion: workout.externalSourceVersion ?? null,
+      titleEncrypted:
+        workout.titleEncrypted == null
+          ? encryptNote(workout.title ?? null)
+          : decodeEncryptedBytes(workout.titleEncrypted),
+      notesEncrypted:
+        workout.notesEncrypted == null
+          ? encryptNote(workout.notes ?? null)
+          : decodeEncryptedBytes(workout.notesEncrypted),
       ...(workout.metadata == null
         ? {}
         : { metadata: toJson(workout.metadata) }),

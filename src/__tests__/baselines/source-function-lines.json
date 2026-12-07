@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 296,
-  "total": 91404,
+  "total": 91408,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 275,
     "app/api/admin/notifications/reminder-check/route.ts :: apiHandler(arg)": 207,
@@ -18,9 +18,9 @@
     "app/api/ingest/medication/route.ts :: apiHandler(arg)": 251,
     "app/api/insights/cards/route.ts :: apiHandler(arg)": 203,
     "app/api/integrations/status/route.ts :: apiHandler(arg)": 420,
-    "app/api/labs/[id]/route.ts :: apiHandler(arg) #2": 243,
+    "app/api/labs/[id]/route.ts :: apiHandler(arg) #2": 245,
     "app/api/labs/ocr/commit/route.ts :: commitOcrRows": 284,
-    "app/api/labs/route.ts :: postLabResult": 236,
+    "app/api/labs/route.ts :: postLabResult": 238,
     "app/api/mcp/oauth/token/route.ts :: POST": 252,
     "app/api/mcp/oauth/token/route.ts :: POST > withBackgroundEvent(arg)": 248,
     "app/api/measurement-reminders/[id]/route.ts :: apiHandler(arg) #2": 239,

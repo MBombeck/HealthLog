@@ -312,3 +312,8 @@ export function hcNumber(value: unknown): number | null {
   }
   return null;
 }
+
+/** A TEXT column's trimmed value, or null when empty or not text. */
+export function hcText(value: unknown): string | null {
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+}

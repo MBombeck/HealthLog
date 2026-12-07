@@ -130,6 +130,9 @@
       },
       "unit": {
         "unset": "This marker has values saved without a unit. Set the marker's unit first, then add the reading."
+      },
+      "value": {
+        "outOfRange": "This value is outside what this marker can hold. Check it against the prescription or report."
       }
     },
     "onboarding": {
@@ -992,6 +995,9 @@
     "typeRowingDistance": "Rowing distance",
     "typeWheelchairPushes": "Wheelchair pushes",
     "typeWheelchairDistance": "Wheelchair distance",
+    "recordingMethodActive": "recorded during an activity",
+    "recordingMethodAutomatic": "recorded automatically",
+    "recordingMethodManual": "entered by hand",
     "typeRowingSpeed": "Rowing speed",
     "typeRunningSpeed": "Running speed",
     "typeRunningPower": "Running power",
@@ -11103,6 +11109,13 @@
       "sphere-left": "Sphere, left eye",
       "cylinder-right": "Cylinder, right eye",
       "cylinder-left": "Cylinder, left eye",
+      "axis-right": "Axis, right eye",
+      "axis-left": "Axis, left eye",
+      "add-right": "Near addition (ADD), right eye",
+      "add-left": "Near addition (ADD), left eye",
+      "pd": "Pupillary distance (PD), both eyes",
+      "pd-right": "Pupillary distance (PD), right eye",
+      "pd-left": "Pupillary distance (PD), left eye",
       "hearing-250-right": "Hearing threshold 250 Hz, right ear",
       "hearing-250-left": "Hearing threshold 250 Hz, left ear",
       "hearing-500-right": "Hearing threshold 500 Hz, right ear",
@@ -13184,7 +13197,12 @@
       "cholesterol": "Cholesterol",
       "sodium": "Sodium",
       "potassium": "Potassium",
-      "alcohol": "Alcohol"
+      "alcohol": "Alcohol",
+      "chloride": "Chloride",
+      "folic_acid": "Folic acid",
+      "trans_fat": "Trans fat",
+      "unsaturated_fat": "Unsaturated fat",
+      "energy_from_fat": "Energy from fat"
     },
     "page": {
       "title": "Nutrient intake",

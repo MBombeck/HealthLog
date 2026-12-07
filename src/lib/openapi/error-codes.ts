@@ -410,6 +410,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "labs.update.qualitativeExpected",
       "labs.update.referenceRangeInvalid",
       "labs.update.sourceReferenceRangeInvalid",
+      "labs.value.outOfRange",
     ],
     life_event: ["life_event.invalid", "life_event.not_found"],
     managed_profile: [

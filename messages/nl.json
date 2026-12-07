@@ -130,6 +130,9 @@
       },
       "unit": {
         "unset": "Deze marker heeft waarden zonder eenheid. Stel eerst de eenheid van de marker in en voeg daarna de uitslag toe."
+      },
+      "value": {
+        "outOfRange": "Deze waarde valt buiten wat deze marker kan bevatten. Controleer haar aan de hand van het recept of het verslag."
       }
     },
     "onboarding": {
@@ -992,6 +995,9 @@
     "typeRowingDistance": "Roeiafstand",
     "typeWheelchairPushes": "Rolstoelduwbewegingen",
     "typeWheelchairDistance": "Rolstoelafstand",
+    "recordingMethodActive": "opgenomen tijdens een activiteit",
+    "recordingMethodAutomatic": "automatisch opgenomen",
+    "recordingMethodManual": "handmatig ingevoerd",
     "typeRowingSpeed": "Roeisnelheid",
     "typeRunningSpeed": "Hardloopsnelheid",
     "typeRunningPower": "Hardloopvermogen",
@@ -11103,6 +11109,13 @@
       "sphere-left": "Sfeer, linkeroog",
       "cylinder-right": "Cilinder, rechteroog",
       "cylinder-left": "Cilinder, linkeroog",
+      "axis-right": "As, rechteroog",
+      "axis-left": "As, linkeroog",
+      "add-right": "Leesadditie (ADD), rechteroog",
+      "add-left": "Leesadditie (ADD), linkeroog",
+      "pd": "Pupilafstand (PD), beide ogen",
+      "pd-right": "Pupilafstand (PD), rechteroog",
+      "pd-left": "Pupilafstand (PD), linkeroog",
       "hearing-250-right": "Gehoordrempel 250 Hz, rechteroor",
       "hearing-250-left": "Gehoordrempel 250 Hz, linkeroor",
       "hearing-500-right": "Gehoordrempel 500 Hz, rechteroor",
@@ -13184,7 +13197,12 @@
       "cholesterol": "Cholesterol",
       "sodium": "Natrium",
       "potassium": "Kalium",
-      "alcohol": "Alcohol"
+      "alcohol": "Alcohol",
+      "chloride": "Chloride",
+      "folic_acid": "Foliumzuur",
+      "trans_fat": "Transvet",
+      "unsaturated_fat": "Onverzadigd vet",
+      "energy_from_fat": "Energie uit vet"
     },
     "page": {
       "title": "Inname van voedingsstoffen",
