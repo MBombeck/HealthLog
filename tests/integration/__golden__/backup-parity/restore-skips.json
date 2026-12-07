@@ -61,6 +61,8 @@
         "environmentContexts": 0,
         "environmentTravelLocations": 0,
         "dawarichDays": 0,
+        "environmentHomes": 0,
+        "environmentHomeDays": 0,
         "ecgRecordings": 0
       },
       "skipped": {
@@ -183,6 +185,8 @@
         "environmentContexts": 0,
         "environmentTravelLocations": 0,
         "dawarichDays": 0,
+        "environmentHomes": 0,
+        "environmentHomeDays": 0,
         "ecgRecordings": 0,
         "symptomDefinitions": 0,
         "lifeEvents": 0,
@@ -410,6 +414,8 @@
           "environmentContexts": 0,
           "environmentTravelLocations": 0,
           "dawarichDays": 0,
+          "environmentHomes": 0,
+          "environmentHomeDays": 0,
           "ecgRecordings": 0,
           "symptomDefinitions": 0,
           "lifeEvents": 0,
@@ -792,6 +798,8 @@
     "UserAchievement": [],
     "EnvironmentContext": [],
     "EnvironmentTravelLocation": [],
+    "EnvironmentHome": [],
+    "EnvironmentHomeDay": [],
     "DawarichDay": [],
     "MedicationScheduleRevision": [
       {
@@ -878,6 +886,7 @@
       "homeLocationEncrypted": null,
       "environmentAirQualityEnabled": true,
       "environmentAqHistoryJson": null,
+      "environmentActiveHomeId": null,
       "codexAccessTokenEncrypted": null,
       "codexRefreshTokenEncrypted": null,
       "codexTokenExpiresAt": null,
@@ -933,6 +942,7 @@
       "garminRegion": null,
       "garminBackfillProgress": null,
       "garminBackfillCompletedAt": null,
+      "screenTimeAppLevel": null,
       "clientAppSharedBy": null,
       "stravaClientIdEncrypted": null,
       "stravaClientSecretEncrypted": null,

@@ -1069,9 +1069,13 @@
     "deleteConfirmTitle": "Meting verwijderen?",
     "deleteConfirmDescription": "Deze meting wordt verwijderd. Je kunt dit daarna nog even ongedaan maken.",
     "deleteConfirmDescriptionSynced": "Deze meting wordt verwijderd. Ze komt van een gekoppelde dienst, dus de volgende synchronisatie haalt haar terug tenzij ze daar ook wordt verwijderd. Je kunt dit daarna nog even ongedaan maken.",
-    "pageInfo": "Pagina {page} van {total}",
     "previousPage": "Vorige pagina",
     "nextPage": "Volgende pagina",
+    "firstPage": "Eerste pagina",
+    "lastPage": "Laatste pagina",
+    "pageNumber": "Paginanummer",
+    "pageOfTotal": "van {total}",
+    "pagination": "Pagina's",
     "dailyTotalCaption": "({count, plural, one {# meting} other {# metingen}})",
     "openMetricInsights": "Inzichten voor {type} openen",
     "sleepNapCaption": "incl. {count, plural, one {# dutje} other {# dutjes}}",
@@ -6384,7 +6388,6 @@
         "searchPlaceholder": "Zoek een stad",
         "search": "Zoeken",
         "searchError": "Zoeken naar die plaats is mislukt.",
-        "use": "Gebruiken",
         "select": "Selecteren",
         "saveError": "Je wijziging kon niet worden opgeslagen.",
         "homeSaved": "Thuislocatie opgeslagen",
@@ -6396,11 +6399,20 @@
         "endDate": "Einddatum",
         "storedDays": "{count, plural, one {# dag} other {# dagen}} weergegevens opgeslagen.",
         "home": {
-          "title": "Thuislocatie",
+          "title": "Thuislocaties",
           "description": "Een grove locatie op stadsniveau, nooit een exact spoor. Weer en daglicht worden voor deze plaats opgehaald op dagen waarvoor geen locatieperiode geldt, vanaf de datum waarop je de locatie instelt.",
-          "current": "Huidig: {label}",
-          "none": "Nog geen thuislocatie ingesteld.",
-          "since": "Weer wordt bijgehouden vanaf {date}. Eerdere dagen blijven leeg tot je een locatieperiode toevoegt."
+          "none": "Nog geen thuislocatie opgeslagen.",
+          "since": "Weer wordt bijgehouden vanaf {date}. Eerdere dagen blijven leeg tot je een locatieperiode toevoegt.",
+          "activeSince": "Actief sinds {date}",
+          "activate": "Activeren",
+          "activated": "Actieve thuislocatie gewisseld",
+          "add": "Toevoegen",
+          "removed": "Thuislocatie verwijderd",
+          "idCopied": "ID gekopieerd",
+          "copyId": "ID voor automatiseringen kopiëren",
+          "remove": "Thuislocatie verwijderen",
+          "removeConfirmTitle": "Deze thuislocatie verwijderen?",
+          "removeConfirmBody": "Dagen waarvoor ze al gold, houden hun weer."
         },
         "travel": {
           "title": "Locatieperiodes",
@@ -8110,12 +8122,14 @@
         "mcpRead": "MCP, lezen",
         "mcpWrite": "MCP, schrijven",
         "fhir": "FHIR",
-        "profile": "Profiel"
+        "profile": "Profiel",
+        "homes": "Thuislocatie wisselen"
       },
       "scopeInfo": {
         "measurements": "Voegt meetwaarden, waarden van eigen metrieken en dagtotalen van voedingsstoffen toe aan je dossier. Het kan niets lezen, wijzigen of verwijderen.",
         "workouts": "Voegt nieuwe trainingen toe aan je dossier. Het kan niets lezen, wijzigen of verwijderen.",
-        "documents": "Voegt nieuwe documenten toe aan je kluis. Het kan niets tonen, openen, wijzigen of verwijderen."
+        "documents": "Voegt nieuwe documenten toe aan je kluis. Het kan niets tonen, openen, wijzigen of verwijderen.",
+        "homes": "Wisselt je actieve thuislocatie naar een opgeslagen locatie. Het kan je locaties en verder niets lezen."
       },
       "create": {
         "failed": "Het token kon niet worden aangemaakt. Probeer het opnieuw.",
@@ -8148,6 +8162,9 @@
       "rangeConsequence": "Metingen die al voor deze datums zijn opgeslagen, worden definitief verwijderd.",
       "docs": "Zo werkt het weglaten van gegevens",
       "error": "De wijziging kon niet worden opgeslagen"
+    },
+    "homesToken": {
+      "namePlaceholder": "Naam, bijv. Home Assistant"
     }
   },
   "admin": {

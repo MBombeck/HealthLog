@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Activity, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { Activity, Plus } from "lucide-react";
 
 import { SelectionActionBar } from "@/components/data-list";
 import { ActionMenu } from "@/components/ui/action-menu";
@@ -13,7 +13,10 @@ import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
 import { useIsMobile } from "@/hooks/use-is-mobile";
-import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
+import {
+  holdsOwnerRights,
+  useRecordCapabilities,
+} from "@/hooks/use-record-capabilities";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import {
   INSIGHTS_OVERVIEW_PATH,
@@ -29,6 +32,7 @@ import {
 import { MeasurementCardList } from "./list/measurement-card-list";
 import { MeasurementEditSheet } from "./list/measurement-edit-sheet";
 import { MeasurementFilterRail } from "./list/measurement-filter-rail";
+import { MeasurementListPagination } from "./list/measurement-list-pagination";
 import { MeasurementTable } from "./list/measurement-table";
 import type { Measurement } from "./list/list-model";
 import type { MeasurementRowContext } from "./list/row-actions";
@@ -328,48 +332,6 @@ function MeasurementListEmpty({
   );
 }
 
-function MeasurementListPagination({
-  page,
-  totalPages,
-  goToPage,
-}: {
-  page: number;
-  totalPages: number;
-  goToPage: (updater: (p: number) => number) => void;
-}) {
-  const { t } = useTranslations();
-  return (
-    <div className="flex items-center justify-between">
-      <span className="text-muted-foreground text-sm">
-        {t("measurements.pageInfo", {
-          page: String(page),
-          total: String(totalPages),
-        })}
-      </span>
-      <div className="flex gap-1">
-        <Button
-          variant="ghost"
-          size="icon-lg"
-          disabled={page <= 1}
-          onClick={() => goToPage((p) => p - 1)}
-          aria-label={t("measurements.previousPage")}
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-lg"
-          disabled={page >= totalPages}
-          onClick={() => goToPage((p) => p + 1)}
-          aria-label={t("measurements.nextPage")}
-        >
-          <ChevronRight className="h-4 w-4" />
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 /**
  * The list's "⋯": on a phone, enter or leave the selection mode; with a
  * filter set, delete everything it matches. Renders nothing when it would
@@ -390,9 +352,11 @@ function ListMoreMenu({
   onLeave: () => void;
 }) {
   const { t } = useTranslations();
+  const caps = useRecordCapabilities();
   const [deleting, setDeleting] = useState(false);
   const match = deleteMatchingFilterOf(filters);
-  const matching = canDeleteMatching(match);
+  // The server's owner rule: a delegate keeps the selection, not this.
+  const matching = canDeleteMatching(match) && holdsOwnerRights(caps);
   if (!selectable && !matching) return null;
   return (
     <>

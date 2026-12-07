@@ -5,11 +5,12 @@
  * come from `@/lib/validations/environment`, so the published contract and
  * the runtime parse are the same objects.
  *
- * The module stores one coarse home location plus any number of travel
- * overrides, and a nightly job resolves a day's weather against whichever of
- * them covers it. Everything on this surface is opt-in and module-gated: with
- * the `environment` module off, every one of the six paths answers 403
- * `module.disabled` before it does anything else.
+ * The module stores saved homes (one of them active, v1.51 #1759) plus any
+ * number of travel overrides, and a nightly job resolves a day's weather
+ * against the travel override covering it, else the home that counted for
+ * the day. Everything on this surface is opt-in and module-gated: with the
+ * `environment` module off, every path answers 403 `module.disabled` before
+ * it does anything else.
  *
  * Coordinates are rounded to 1 decimal (about 11 km) on the way in, as a
  * floor under whatever precision a client sends. That rounding is why the
@@ -20,12 +21,15 @@ import { z } from "zod/v4";
 import type { ZodOpenApiObject } from "zod-openapi";
 
 import {
+  activateHomeSchema,
   environmentBackfillSchema,
   geocodeQuerySchema,
   homeLocationSchema,
   travelLocationSchema,
 } from "@/lib/validations/environment";
 import { ENVIRONMENT_MAX_BACKFILL_DAYS } from "@/lib/environment/service";
+import { MAX_SAVED_HOMES } from "@/lib/environment/homes";
+import { ENVIRONMENT_HOME_ACTIVATE_SCOPE } from "@/lib/environment/scopes";
 import {
   dataEnvelope,
   errorEnvelope,
@@ -49,7 +53,7 @@ const travelLocationRequest = travelLocationSchema.meta({
 const backfillRequest = environmentBackfillSchema.meta({
   id: "EnvironmentBackfillRequest",
   description:
-    "The span to fetch. Both bounds are optional — omitting them asks for the conservative `[homeSince .. today]` range rather than a fixed reach into the past under the current home. Strict.",
+    "The span to fetch. Both bounds are optional — omitting them asks for the conservative range from the first day a home counted (`firstHomeDay`) to today, rather than a fixed reach into the past. Strict.",
 });
 
 const geocodeQuery = geocodeQuerySchema.meta({
@@ -72,13 +76,48 @@ const environmentHome = z
     since: isoDateTime()
       .nullable()
       .describe(
-        "Effective-from instant. Every set/update re-stamps it: a home resolves days from the moment it was set, and days before it stay un-attributed unless a travel override covers them.",
+        "The instant this home became active. It counts for the whole UTC day of that instant and onward; earlier days keep the home they had.",
       ),
   })
   .meta({
     id: "EnvironmentHome",
-    description: "The account's stored coarse home location.",
+    description:
+      "The account's active coarse home location. Kept beside `homes` for clients that know one home only.",
   });
+
+const environmentSavedHome = z
+  .object({
+    id: z
+      .string()
+      .describe(
+        "Stable id. Pass it to `PUT /api/environment/homes/active` to switch to this home.",
+      ),
+    lat: z
+      .number()
+      .describe("Coarse latitude, rounded to 1 decimal (about 11 km)."),
+    lon: z.number().describe("Coarse longitude, rounded to 1 decimal."),
+    label: z.string().nullable(),
+    timezone: z.string().describe("The place's IANA zone."),
+    createdAt: isoDateTime(),
+  })
+  .meta({
+    id: "EnvironmentSavedHome",
+    description: "v1.51 — one saved home.",
+  });
+
+const activateHomeRequest = activateHomeSchema.meta({
+  id: "EnvironmentActivateHomeRequest",
+  description: "The saved home to make active. Strict.",
+});
+
+const activeHome = z
+  .object({
+    activeHomeId: z.string(),
+    activatedAt: isoDateTime().describe(
+      "When this home became active. Unchanged when the call named the home that was already active.",
+    ),
+  })
+  .meta({ id: "EnvironmentActiveHome" });
 
 const environmentTravel = z
   .object({
@@ -99,7 +138,20 @@ const environmentOverview = z
   .object({
     home: environmentHome
       .nullable()
-      .describe("Null until a home has been set."),
+      .describe("The active home; null until a home has been set."),
+    homes: z
+      .array(environmentSavedHome)
+      .describe("v1.51 — every saved home, oldest first."),
+    activeHomeId: z
+      .string()
+      .nullable()
+      .describe("v1.51 — the id of the active saved home; null without one."),
+    firstHomeDay: z
+      .string()
+      .nullable()
+      .describe(
+        "v1.51 — the first UTC day (YYYY-MM-DD) a home counted for; the default start of a backfill. Null when no home ever did.",
+      ),
     travel: z
       .array(environmentTravel)
       .describe("Every stored override, newest start date first."),
@@ -246,7 +298,7 @@ const environmentOverview = z
   .meta({
     id: "EnvironmentOverview",
     description:
-      "The module overview: home, travel overrides, a count of stored observations, and whether the background fetch is healthy.",
+      "The module overview: the active home, the saved homes, travel overrides, a count of stored observations, and whether the background fetch is healthy.",
   });
 
 const geocodeResult = z
@@ -345,7 +397,7 @@ export const environmentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Environment"],
       summary: "Set the coarse home location",
       description:
-        "Stores the picked city and stamps the effective-from instant. Coordinates are rounded to 1 decimal (about 11 km) server-side regardless of what was sent.\n\nRe-stamping is the part worth knowing: EVERY write moves `since` to now, including one that changes only the label. Days before the new `since` stop resolving against this home, so a correction to an existing home un-attributes the history that home used to cover.\n\nOn success a lookback fetch is enqueued so recent days populate without waiting for the nightly tick. That enqueue is best-effort — it no-ops cleanly when no worker is bound and the response is a 200 either way.\n\nBody cap 4 KiB. Module-gated.",
+        "Saves the picked city as a home (or reuses the saved home for the same place, name and zone) and makes it active. Coordinates are rounded to 1 decimal (about 11 km) server-side regardless of what was sent.\n\nSince v1.51 an account keeps several homes. Activation counts for the whole current UTC day; earlier days keep the home they had, and a travel override still wins for its dates. `since` is the instant the home became active; calling this again for the active home changes nothing and returns the same `since`.\n\nOn a switch a lookback fetch is enqueued so recent days populate without waiting for the nightly tick. That enqueue is best-effort — it no-ops cleanly when no worker is bound and the response is a 200 either way.\n\nBody cap 4 KiB. Module-gated.",
       requestBody: {
         required: true,
         content: { "application/json": { schema: homeLocationRequest } },
@@ -363,6 +415,10 @@ export const environmentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           },
         },
         ...moduleDisabledResponse,
+        "409": {
+          description: `The place is new and the account already holds ${MAX_SAVED_HOMES} saved homes. \`meta.errorCode\` = \`environment.home.limit_reached\`.`,
+          content: { "application/json": { schema: errorEnvelope } },
+        },
         "413": {
           description: "Body exceeds 4 KiB.",
           content: { "application/json": { schema: errorEnvelope } },
@@ -377,6 +433,130 @@ export const environmentPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             "Validation failed; `meta.errorCode` = `environment.invalid`, with every issue listed. An out-of-range coordinate, an empty or over-long label, an unknown key, or a `timezone` the runtime IANA set does not recognise all land here.",
           content: { "application/json": { schema: errorEnvelope } },
         },
+      },
+    },
+  },
+  "/api/environment/homes": {
+    post: {
+      tags: ["Environment"],
+      summary: "Save a home",
+      description: `v1.51 — saves a home without switching to it, unless it is the account's first, which becomes active at once. Same body as \`PUT /api/environment/home\`. Saving the same place, name and zone again returns the saved home with 200 and adds nothing. At most ${MAX_SAVED_HOMES} saved homes. The list rides \`GET /api/environment\`. Body cap 4 KiB. Module-gated.`,
+      requestBody: {
+        required: true,
+        content: { "application/json": { schema: homeLocationRequest } },
+      },
+      responses: {
+        "200": {
+          description: "The same place was saved before; that home.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                z.object({ home: environmentSavedHome }),
+                "EnvironmentSavedHomeEnvelope",
+              ),
+            },
+          },
+        },
+        "201": {
+          description: "The new saved home.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                z.object({ home: environmentSavedHome }),
+                "EnvironmentSavedHomeCreatedEnvelope",
+              ),
+            },
+          },
+        },
+        ...moduleDisabledResponse,
+        "409": {
+          description: `The account already holds ${MAX_SAVED_HOMES} saved homes. \`meta.errorCode\` = \`environment.home.limit_reached\`.`,
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "413": {
+          description: "Body exceeds 4 KiB.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        ...stdResponses,
+        "422": {
+          description:
+            "Validation failed; `meta.errorCode` = `environment.invalid`.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+      },
+    },
+  },
+  "/api/environment/homes/active": {
+    put: {
+      tags: ["Environment"],
+      summary: "Switch the active home",
+      description: `v1.51 — makes a saved home the active one. The switch counts for the whole current UTC day: the last switch of a day wins, earlier days keep the home they had, and a travel override still wins for its dates. Naming the home that is already active answers the same \`activatedAt\` and records nothing, so an automation that fires twice is harmless. A switch is written to the audit log and queues a refresh of recent days.\n\n**Narrow token.** Also reachable with an \`${ENVIRONMENT_HOME_ACTIVATE_SCOPE}\` Bearer (minted at \`POST /api/tokens/environment-home\`), which reaches this route and no other. The home ids come from Settings or \`GET /api/environment\`.\n\n\`\`\`\ncurl -X PUT https://healthlog.example/api/environment/homes/active \\\n  -H "Authorization: Bearer hlk_…" \\\n  -H "Content-Type: application/json" \\\n  -d '{"homeId":"<id>"}'\n\`\`\`\n\nThirty switches an hour per account. Module-gated.`,
+      requestBody: {
+        required: true,
+        content: { "application/json": { schema: activateHomeRequest } },
+      },
+      responses: {
+        "200": {
+          description: "The active home and when it became active.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(activeHome, "EnvironmentActiveHomeEnvelope"),
+            },
+          },
+        },
+        ...moduleDisabledResponse,
+        "404": {
+          description:
+            "No saved home with that id on this account. `meta.errorCode` = `environment.home.not_found`. Also the answer for another account's id.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        ...stdResponses,
+        "422": {
+          description:
+            "Validation failed; `meta.errorCode` = `environment.invalid`.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "429": {
+          description:
+            "More than thirty switches in an hour. `meta.errorCode` = `environment.home.rate_limited`.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+      },
+    },
+  },
+  "/api/environment/homes/{id}": {
+    delete: {
+      tags: ["Environment"],
+      summary: "Remove a saved home",
+      description:
+        "v1.51 — removes a saved home that is not active. The days it counted for keep their own copy of the place, so no stored day changes. Module-gated.",
+      requestParams: {
+        path: z.object({ id: z.string().describe("Saved-home id.") }),
+      },
+      responses: {
+        "200": {
+          description: "Removed.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                z.object({ deleted: z.boolean() }),
+                "DeleteEnvironmentHomeEnvelope",
+              ),
+            },
+          },
+        },
+        ...moduleDisabledResponse,
+        "404": {
+          description:
+            "No such saved home for this account. `meta.errorCode` = `environment.home.not_found`.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        "409": {
+          description:
+            "The home is the active one. `meta.errorCode` = `environment.home.active`.",
+          content: { "application/json": { schema: errorEnvelope } },
+        },
+        ...stdResponses,
       },
     },
   },

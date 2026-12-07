@@ -113,28 +113,35 @@ model User {
   // without a home set) simply has no environment rows. `homeTimezone` anchors
   // the day-key an observation is stored under (it can differ from the display
   // `timezone` above for an account that tracks weather for another locale).
-  homeTimezone                 String?   @map("home_timezone")
+  homeTimezone                 String?          @map("home_timezone")
   // v1.25 — effective-from instant for the home location. Stamped the moment a
   // home is set/updated. Day resolution attributes a past day to home ONLY when
   // the day is on/after this instant; earlier days are skipped (never fabricated
   // from the current home). To fill the deep past the user adds an explicit
   // dated location period instead. Backfill defaults its start to this instant.
-  homeSince                    DateTime? @map("home_since")
+  homeSince                    DateTime?        @map("home_since")
   /// v1.42 — sealed home location (lat, lon, label)
   /// under AAD `healthlog/environment-location/v1`. The only copy since
   /// v1.43: migration 0409 dropped the plaintext columns it replaced.
-  homeLocationEncrypted        Bytes?    @map("home_location_encrypted")
+  homeLocationEncrypted        Bytes?           @map("home_location_encrypted")
   /// v1.42 — per-user switch for the air-quality and
   /// pollen part of the environment module. On by default; off means the
   /// nightly fetch skips the air-quality feed and the surfaces leave the
   /// fields out. The operator switch `ENVIRONMENT_AIR_QUALITY_DISABLED` wins.
-  environmentAirQualityEnabled Boolean   @default(true) @map("environment_air_quality_enabled")
+  environmentAirQualityEnabled Boolean          @default(true) @map("environment_air_quality_enabled")
   /// v1.42 — progress of the air-quality history backfill
   /// (`src/lib/environment/air-quality-history.ts`): how many past days with
   /// entries the source can cover, how many carry air quality, when it was
   /// last checked and whether it is through. Written by the job only; read by
   /// `GET /api/environment` for the settings card. Null until the first run.
-  environmentAqHistoryJson     Json?     @map("environment_aq_history_json")
+  environmentAqHistoryJson     Json?            @map("environment_aq_history_json")
+  /// The saved home that is active now. The three `home*`
+  /// columns above hold its location, zone and activation instant, written
+  /// only by `activateHome` (`src/lib/environment/homes.ts`), so every reader
+  /// of the current home keeps reading one row. Which home counted on a past
+  /// day is `EnvironmentHomeDay`, never this column.
+  environmentActiveHomeId      String?          @map("environment_active_home_id")
+  environmentActiveHome        EnvironmentHome? @relation("ActiveEnvironmentHome", fields: [environmentActiveHomeId], references: [id], onDelete: SetNull)
 
   // Codex OAuth (ChatGPT subscription)
   codexAccessTokenEncrypted   String?   @map("codex_access_token_encrypted")
@@ -344,6 +351,11 @@ model User {
   garminBackfillProgress    Json?     @map("garmin_backfill_progress")
   /// v1.47 — the Garmin history backfill finished (discovery predicate `garmin_backfill_completed_at IS NULL`). Cleared on connect.
   garminBackfillCompletedAt DateTime? @map("garmin_backfill_completed_at")
+  /// The app switch of the Android sync's screen time as its last send
+  /// stated it; null before any send. A restore drops a file's per-app names
+  /// while it is false (`src/lib/export/screen-time-backup.ts`).
+  /// @internal: the phone's switch, not the person's data; no backup carries it.
+  screenTimeAppLevel        Boolean?  @map("screen_time_app_level")
   /// v1.44 — which provider apps on this record were copied from a
   /// guardian at connect, and from whom: `{ "<provider>": "<guardianUserId>" }`.
   /// A managed profile has no settings page for its own app, so a guardian's is
@@ -1197,6 +1209,9 @@ model User {
   // that win over the home location for the days they cover.
   environmentContexts                       EnvironmentContext[]
   environmentTravelLocations                EnvironmentTravelLocation[]
+  // The saved homes and the day each one counted for.
+  environmentHomes                          EnvironmentHome[]
+  environmentHomeDays                       EnvironmentHomeDay[]
   // v1.28 — micronutrient intake daily totals synced from Apple Health
   // (vitamins, minerals, water, caffeine). Opt-in `nutrients` module, off
   // by default; the ingest route refuses while the module is off.
@@ -1358,6 +1373,7 @@ model User {
   // unique indexes ignore NULL pairs).
   @@unique([oidcIssuer, oidcSub])
   @@index([deletionPurgeAt], map: "users_deletion_purge_at_idx")
+  @@index([environmentActiveHomeId])
   @@index([ouraUserId])
   @@map("users")
 }
@@ -1520,6 +1536,61 @@ model EnvironmentTravelLocation {
 
   @@index([userId, startDate, endDate])
   @@map("environment_travel_locations")
+}
+
+/// A saved home. An account keeps several and one of them is
+/// active (`User.environmentActiveHomeId`); switching is a settings action or
+/// a call with a token that can do nothing else. Coarse location only, sealed
+/// like every other location of the module.
+model EnvironmentHome {
+  id     String @id @default(cuid())
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// Sealed coarse location (lat, lon, label), AAD
+  /// `healthlog/environment-location/v1`.
+  locationEncrypted Bytes  @map("location_encrypted")
+  /// IANA zone of the place, copied to `User.homeTimezone` on activation.
+  timezone          String
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  activeFor User[]               @relation("ActiveEnvironmentHome")
+  days      EnvironmentHomeDay[]
+
+  @@index([userId])
+  @@map("environment_homes")
+}
+
+/// The home that counted for one UTC day, written when a home
+/// is activated. The last activation of a day wins for the whole day, and a
+/// day without a row keeps the home of the latest earlier row, so a past day
+/// never changes when the active home does. The location is a sealed copy,
+/// not only a reference, so removing a saved home leaves its days as they
+/// were. A travel period still wins over this for the days it covers.
+model EnvironmentHomeDay {
+  id     String @id @default(cuid())
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// UTC `YYYY-MM-DD`, the day key the module has always used for the home.
+  date              String
+  /// The saved home activated that day; null once that home was removed.
+  homeId            String?          @map("home_id")
+  home              EnvironmentHome? @relation(fields: [homeId], references: [id], onDelete: SetNull)
+  /// Sealed copy of the home's location, AAD `healthlog/environment-location/v1`.
+  locationEncrypted Bytes            @map("location_encrypted")
+  timezone          String
+  /// The instant of the activation that decided the day.
+  activatedAt       DateTime         @map("activated_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, date])
+  @@index([homeId])
+  @@map("environment_home_days")
 }
 
 model Passkey {

@@ -53,6 +53,10 @@ const FEATURE_KEY_PATHS: Record<string, ServerFeature> = {
   "/api/treatment-series/{id}": "care.treatment-series",
   "/api/treatment-series/{id}/restore": "care.treatment-series",
   "/api/emergency-card/wallet/apple": "profile.emergency-card-apple-wallet",
+  "/api/environment/homes": "environment.homes",
+  "/api/environment/homes/active": "environment.homes",
+  "/api/environment/homes/{id}": "environment.homes",
+  "/api/tokens/environment-home": "environment.homes",
   "/api/emergency-card/wallet/apple/relay-hint":
     "profile.emergency-card-apple-wallet-state",
   "/api/emergency-card/wallet/apple/ready-push/dismiss":

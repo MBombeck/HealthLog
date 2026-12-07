@@ -83,7 +83,8 @@ describe("a reading the person deletes stays deleted", () => {
     "%s asks deletedByPerson() before it revives a row",
     (file) => {
       const source = stripComments(readSourceText(join(ROOT, file)));
-      expect(source).toMatch(/\bdeletedByPerson\s*\(/);
+      // `deletionKeepsOut` is `deletedByPerson` under the write's origin.
+      expect(source).toMatch(/\b(deletedByPerson|deletionKeepsOut)\s*\(/);
     },
   );
 

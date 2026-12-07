@@ -1069,9 +1069,13 @@
     "deleteConfirmTitle": "Excluir medição?",
     "deleteConfirmDescription": "Esta medição será excluída. Você pode desfazer isso por um curto momento depois.",
     "deleteConfirmDescriptionSynced": "Esta medição será excluída. Ela veio de um serviço conectado, então a próxima sincronização a trará de volta, a menos que também seja excluída lá. Você pode desfazer isso por um breve momento.",
-    "pageInfo": "Página {page} de {total}",
     "previousPage": "Página anterior",
     "nextPage": "Próxima página",
+    "firstPage": "Primeira página",
+    "lastPage": "Última página",
+    "pageNumber": "Número da página",
+    "pageOfTotal": "de {total}",
+    "pagination": "Páginas",
     "dailyTotalCaption": "({count, plural, one {# amostra} other {# amostras}})",
     "openMetricInsights": "Abrir insights de {type}",
     "sleepNapCaption": "incl. {count, plural, one {# soneca} other {# sonecas}}",
@@ -6384,7 +6388,6 @@
         "searchPlaceholder": "Procure uma cidade",
         "search": "Buscar",
         "searchError": "Não foi possível buscar esse lugar.",
-        "use": "Usar",
         "select": "Selecionar",
         "saveError": "Não foi possível salvar sua alteração.",
         "homeSaved": "Localização de casa salva",
@@ -6396,11 +6399,20 @@
         "endDate": "Data de fim",
         "storedDays": "{count, plural, one {# dia de clima armazenado.} other {# dias de clima armazenados.}}",
         "home": {
-          "title": "Localização de casa",
+          "title": "Localizações de casa",
           "description": "Uma localização aproximada, no nível de cidade, nunca um rastro preciso. O clima e a luz do dia são buscados para este lugar nos dias em que nenhum período de localização se aplica, a partir da data em que você o definiu.",
-          "current": "Atual: {label}",
-          "none": "Nenhuma localização de casa definida ainda.",
-          "since": "Clima acompanhado a partir de {date}. Dias anteriores permanecem vazios até você adicionar um período de localização."
+          "none": "Nenhuma localização de casa salva ainda.",
+          "since": "Clima acompanhado a partir de {date}. Dias anteriores permanecem vazios até você adicionar um período de localização.",
+          "activeSince": "Ativa desde {date}",
+          "activate": "Ativar",
+          "activated": "Localização ativa trocada",
+          "add": "Adicionar",
+          "removed": "Localização removida",
+          "idCopied": "ID copiado",
+          "copyId": "Copiar ID para automações",
+          "remove": "Remover localização",
+          "removeConfirmTitle": "Remover esta localização?",
+          "removeConfirmBody": "Os dias em que ela já valia mantêm o clima."
         },
         "travel": {
           "title": "Períodos de localização",
@@ -8110,12 +8122,14 @@
         "mcpRead": "MCP, leitura",
         "mcpWrite": "MCP, escrita",
         "fhir": "FHIR",
-        "profile": "Perfil"
+        "profile": "Perfil",
+        "homes": "Troca de localização"
       },
       "scopeInfo": {
         "measurements": "Adiciona medições, valores de métricas próprias e totais diários de nutrientes ao seu prontuário. Não pode ler, alterar nem excluir nada.",
         "workouts": "Adiciona novos treinos ao seu prontuário. Não pode ler, alterar nem excluir nada.",
-        "documents": "Adiciona novos documentos ao seu cofre. Não pode listar, abrir, alterar nem excluir nada."
+        "documents": "Adiciona novos documentos ao seu cofre. Não pode listar, abrir, alterar nem excluir nada.",
+        "homes": "Troca sua localização ativa por uma que você salvou. Não pode ler suas localizações nem mais nada."
       },
       "create": {
         "failed": "Não foi possível criar o token. Tente novamente.",
@@ -8148,6 +8162,9 @@
       "rangeConsequence": "As medições já salvas dessas datas são excluídas para sempre.",
       "docs": "Como funciona deixar dados de fora",
       "error": "Não foi possível salvar a alteração"
+    },
+    "homesToken": {
+      "namePlaceholder": "Nome, ex.: Home Assistant"
     }
   },
   "admin": {

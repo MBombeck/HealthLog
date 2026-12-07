@@ -87,6 +87,35 @@ export function personDeletion(now: Date = new Date()): {
 }
 
 /**
+ * Where a write of synced records comes from: a `sync` (a provider poll, the
+ * phone's batch, a webhook) or a `file-import` the person started on purpose
+ * (an Apple Health or Health Connect export, a FIT file).
+ */
+export type RecordWriteOrigin = "sync" | "file-import";
+
+/**
+ * Whether a deletion by the person keeps a record of this write out. The one
+ * rule for measurements and workouts: no sync ever brings a deleted record
+ * back, while a file the person imports on purpose lifts the deletion for
+ * the records that file holds. Read by the measurement reconciler and by
+ * the workout tombstones (`withoutDeletedWorkouts`), so the two cannot drift.
+ */
+export function personDeletionHolds(origin: RecordWriteOrigin): boolean {
+  return origin === "sync";
+}
+
+/**
+ * The measurement is deleted by the person and this write may not bring it
+ * back: {@link deletedByPerson} under {@link personDeletionHolds}.
+ */
+export function deletionKeepsOut(
+  row: { deletedAt: Date | null; deletedByPersonAt: Date | null },
+  origin: RecordWriteOrigin = "sync",
+): boolean {
+  return deletedByPerson(row) && personDeletionHolds(origin);
+}
+
+/**
  * The measurement is deleted and the person deleted it: no sync writes it
  * back. False for a live row, and for a row the server's own housekeeping
  * retired (a provider's re-scored night, a folded window), which a provider

@@ -969,6 +969,16 @@ async function main() {
       environmentContext: prisma.environmentContext,
     } as unknown as CorpusClient),
   );
+  results.push(
+    await rotateRegistryColumn("EnvironmentHome", "locationEncrypted", {
+      environmentHome: prisma.environmentHome,
+    } as unknown as CorpusClient),
+  );
+  results.push(
+    await rotateRegistryColumn("EnvironmentHomeDay", "locationEncrypted", {
+      environmentHomeDay: prisma.environmentHomeDay,
+    } as unknown as CorpusClient),
+  );
 
   // ───── v1.43 Dawarich context (Bytes, binary2, batched) ─────
   // The sealed connection preferences on the user row and each stored day's

@@ -28,6 +28,7 @@ import {
   measurementSourceEnum,
   measurementTypeEnum,
   recordRefusal,
+  SHARING_NOT_PERMITTED_DESCRIPTION,
   recordWriteRateLimitResponse,
   stdResponses,
 } from "./shared";
@@ -1520,7 +1521,7 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Measurements"],
       summary: "Delete every measurement a filter matches",
       description:
-        "The measurement list's \"Delete all matching\". With `preview: true` it answers how many of the caller's live readings the filter matches, of which types, from which sources, and the first and last `measuredAt`; nothing changes. With `expectedCount` it soft-deletes (tombstones) every matching reading on the server, in bounded chunks, and answers `{ deleted }`, which includes the rest of any blood-pressure reading a matched systolic or diastolic belongs to. When the match no longer holds `expectedCount` readings, nothing is deleted and the answer is 409 `measurement.delete-matching.count_changed` with the new `count` in `meta`. Computed scores are never matched. A later sync of a deleted reading is refused as `deleted_in_healthlog`. Needs the right to manage the record's measurements: a cookie session or a wildcard token; a narrow token is refused. Idempotent via the `Idempotency-Key` header; rate-limited `measurements:delete-matching:<actorId>`.",
+        "The measurement list's \"Delete all matching\". With `preview: true` it answers how many of the caller's live readings the filter matches, of which types, from which sources, and the first and last `measuredAt`; nothing changes. With `expectedCount` it soft-deletes (tombstones) every matching reading on the server, in bounded chunks, and answers `{ deleted }`, which includes the rest of any blood-pressure reading a matched systolic or diastolic belongs to. When the match no longer holds `expectedCount` readings, nothing is deleted and the answer is 409 `measurement.delete-matching.count_changed` with the new `count` in `meta`. Computed scores are never matched. A later sync of a deleted reading is refused as `deleted_in_healthlog`. The record's owner alone: a cookie session or a wildcard token on the caller's own record, or the guardian of a managed profile, who holds its owner's rights. An adult's delegate is refused at every level, MANAGE included (403 `sharing.not_permitted`, with an audit row), because every matched reading is stamped as the person's own deletion; a delegate keeps `POST /api/measurements/bulk-delete`. A narrow token is refused. Idempotent via the `Idempotency-Key` header; rate-limited `measurements:delete-matching:<actorId>`.",
       requestBody: {
         required: true,
         content: {
@@ -1529,7 +1530,10 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       },
       responses: {
         ...idempotentWrite(),
-        ...recordRefusal(),
+        "403": {
+          description: `An adult's delegate, at any level.\n\n${SHARING_NOT_PERMITTED_DESCRIPTION}`,
+          content: { "application/json": { schema: errorEnvelope } },
+        },
         "200": {
           description:
             "The preview, or `{ deleted }` once the matching readings are deleted.",

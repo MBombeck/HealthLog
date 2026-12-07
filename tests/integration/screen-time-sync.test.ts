@@ -5,7 +5,8 @@
  * and a `ScreenTimeDay` row; the running day is overwritten in place and a
  * later complete send replaces it; an older computation is answered `stale`;
  * the per-app level is sealed at rest, served to the owner only, and cleared
- * on every day by a send with the app switch off; a day whose figure was
+ * on every day by a send with the app switch off, and a restore made while
+ * the switch is off brings no app names back; a day whose figure was
  * deleted leaves the backup files with its app names; `state` lists the metric;
  * an unknown metric from a newer phone is still skipped, not refused; and
  * deleting the account takes the rows with it.
@@ -27,6 +28,9 @@ import {
 } from "@/lib/validations/screen-time";
 import { userDayKey, shiftDateKey } from "@/lib/tz/format";
 import { streamFullBackupJson } from "@/lib/export/full-backup-stream";
+import { restoreBackup } from "@/lib/export/restore-backup";
+import { STORED_BACKUP_SELECT } from "@/lib/export/stored-backup";
+import { legacyStreamedBlobFrom } from "@/__tests__/helpers/legacy-backup-blob";
 
 vi.mock("@/lib/insights/status-invalidation", () => ({
   invalidateStatusInsightsForTypes: vi.fn().mockResolvedValue(undefined),
@@ -249,6 +253,81 @@ describe("screen time over the Android sync", () => {
       where: { userId: p.userId, appsEncrypted: { not: null } },
     });
     expect(left).toBe(0);
+  });
+
+  it("restores no app names while the switch is off, and restores them while it is on", async () => {
+    const p = await pairDevice();
+    const apps = [
+      { package: "org.example.chat", category: "social", minutes: 50 },
+    ];
+    await send(p, [day(shiftDateKey(today(), -1), { appLevel: true, apps })]);
+    const backupOf = async (
+      purpose: "portable-export" | "disaster-recovery",
+    ) => {
+      let json = "";
+      await streamFullBackupJson(
+        getPrismaClient(),
+        p.userId,
+        (chunk) => {
+          json += chunk;
+        },
+        { purpose },
+      );
+      return getPrismaClient().dataBackup.create({
+        data: {
+          userId: p.userId,
+          type: `SCREEN_TIME_${purpose === "portable-export" ? "PORTABLE" : "DR"}`,
+          data: await legacyStreamedBlobFrom(async (write) => {
+            await write(json);
+          }),
+        },
+        select: STORED_BACKUP_SELECT,
+      });
+    };
+    const withApps = async () =>
+      getPrismaClient().screenTimeDay.count({
+        where: { userId: p.userId, appsEncrypted: { not: null } },
+      });
+
+    for (const purpose of ["portable-export", "disaster-recovery"] as const) {
+      const backup = await backupOf(purpose);
+      // The switch goes off on the phone: the server holds no names.
+      await send(p, [day(today(), { partial: true, appLevel: false })]);
+      expect(await withApps()).toBe(0);
+      const off = await restoreBackup({
+        backup,
+        actorUserId: p.userId,
+        ipAddress: null,
+        restoreInstanceSettings: false,
+      });
+      expect(off, purpose).toMatchObject({ ok: true });
+      expect(await withApps(), purpose).toBe(0);
+
+      // Back on: the same file brings the names back.
+      await send(p, [
+        day(shiftDateKey(today(), -1), {
+          appLevel: true,
+          apps,
+          computedAt: new Date(Date.now() + 1000).toISOString(),
+        }),
+      ]);
+      await send(p, [
+        day(today(), {
+          partial: true,
+          appLevel: true,
+          apps,
+          computedAt: new Date(Date.now() + 2000).toISOString(),
+        }),
+      ]);
+      const on = await restoreBackup({
+        backup,
+        actorUserId: p.userId,
+        ipAddress: null,
+        restoreInstanceSettings: false,
+      });
+      expect(on, purpose).toMatchObject({ ok: true });
+      expect(await withApps(), purpose).toBe(1);
+    }
   });
 
   it("ignores apps without the switch, and skips a metric it does not know", async () => {

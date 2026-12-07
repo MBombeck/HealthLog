@@ -18,6 +18,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => ({
   user: null as Record<string, unknown> | null,
   travel: [] as Array<Record<string, unknown>>,
+  homeDays: [] as Array<Record<string, unknown>>,
   days: [] as Array<Record<string, unknown>>,
   upserts: [] as Array<{
     create: Record<string, unknown>;
@@ -33,6 +34,7 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     user: { findUnique: vi.fn(async () => db.user) },
     environmentTravelLocation: { findMany: vi.fn(async () => db.travel) },
+    environmentHomeDay: { findMany: vi.fn(async () => db.homeDays) },
     environmentContext: {
       upsert: vi.fn(
         (args: {
@@ -113,16 +115,20 @@ beforeEach(() => {
   vi.stubEnv("ENCRYPTION_ACTIVE_KEY_ID", "");
   vi.stubEnv("ENCRYPTION_KEY", "d".repeat(64));
   db.user = {
-    homeLocationEncrypted: sealLocation({
-      lat: 51.48,
-      lon: 7.21,
-      label: "Bochum, Germany",
-    }),
     homeTimezone: "Europe/Berlin",
-    homeSince: new Date("2026-01-01T00:00:00Z"),
     timezone: "Europe/Berlin",
     environmentAirQualityEnabled: true,
   };
+  db.homeDays = [
+    {
+      date: "2026-01-01",
+      locationEncrypted: sealLocation({
+        lat: 51.48,
+        lon: 7.21,
+        label: "Bochum, Germany",
+      }),
+    },
+  ];
   db.travel = [];
   db.days = [];
   db.upserts = [];
