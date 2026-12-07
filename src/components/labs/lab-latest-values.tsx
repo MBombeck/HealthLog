@@ -7,7 +7,7 @@ import { TileHeader } from "@/components/insights/tile-header";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { InlineAction } from "@/components/ui/inline-action";
 import { useTranslations } from "@/lib/i18n/context";
-import { labUnitText } from "@/lib/labs/dimensionless";
+import { labUnitDisplay } from "@/lib/labs/dimensionless";
 
 import { ReferenceRangeBadge } from "./reference-range-badge";
 import type { LabResultDto } from "./types";
@@ -67,9 +67,9 @@ export function LabLatestValues({
                   {reading.value !== null
                     ? labNumber(reading.value, reading.sourceValue)
                     : (reading.valueText ?? "")}
-                  {reading.value !== null && labUnitText(reading.unit) ? (
+                  {reading.value !== null && labUnitDisplay(reading.unit) ? (
                     <span className="text-muted-foreground ml-1 text-xs font-normal">
-                      {labUnitText(reading.unit)}
+                      {labUnitDisplay(reading.unit)}
                     </span>
                   ) : null}{" "}
                   {/* Draws nothing for a reading without usable bounds. */}

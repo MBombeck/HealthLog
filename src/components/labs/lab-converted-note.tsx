@@ -2,6 +2,7 @@
 
 import { useTranslations } from "@/lib/i18n/context";
 
+import { labUnitDisplay } from "@/lib/labs/dimensionless";
 import { useLabNumber } from "./use-lab-format";
 
 /**
@@ -36,7 +37,7 @@ export function LabConvertedNote({
     >
       {t("labs.convertedFrom", {
         value: labNumber(reading.sourceValue),
-        unit: reading.sourceUnit,
+        unit: labUnitDisplay(reading.sourceUnit),
       })}
     </span>
   );

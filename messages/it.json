@@ -11204,8 +11204,6 @@
       "errorUnit": "Inserisci un'unità.",
       "errorUnitMismatch": "Questo marcatore è registrato in {markerUnit}. Cambia l’unità se il referto è stato letto male, oppure deseleziona questo valore.",
       "unitDiffersBadge": "Registrato in {markerUnit}; questo referto indica {unit}",
-      "unitConvertedBadge": "Verrà salvato come {value} {markerUnit}, convertito da {statedValue} {unit}",
-      "unitConvertedByFactorBadge": "Salvato come {value} {markerUnit}, da {statedValue} {unit} con il tuo fattore {factor}",
       "savedPartialUnitToast": "{count, plural, one {# risultato salvato.} other {# risultati salvati.}} Non salvati perché l’unità è diversa da quella del marcatore: {analytes}",
       "savedNothingUnitToast": "Nulla salvato: l’unità è diversa da quella del marcatore per {analytes}",
       "saveFailed": "Impossibile salvare i valori. Riprova.",

@@ -43,7 +43,7 @@ import type {
 } from "./types";
 import {
   labUnitLabel,
-  labUnitText,
+  labUnitDisplay,
   withLabUnit,
 } from "@/lib/labs/dimensionless";
 
@@ -348,7 +348,7 @@ export function LabForm({
           parsedSourceRange.low,
           parsedSourceRange.high,
           labNumber,
-        )} ${labUnitText(selected?.unit)}`.trim()
+        )} ${labUnitDisplay(selected?.unit)}`.trim()
     : "";
 
   // Two buttons at most (`ActionPair`): with "Save and add another" on offer,

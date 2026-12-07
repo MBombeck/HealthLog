@@ -11204,8 +11204,6 @@
       "errorUnit": "Indiquez une unité.",
       "errorUnitMismatch": "Ce marqueur est suivi en {markerUnit}. Modifiez l’unité si le compte rendu a été mal lu, ou désélectionnez cette valeur.",
       "unitDiffersBadge": "Suivi en {markerUnit} ; ce compte rendu indique {unit}",
-      "unitConvertedBadge": "Enregistré comme {value} {markerUnit}, converti depuis {statedValue} {unit}",
-      "unitConvertedByFactorBadge": "Enregistré comme {value} {markerUnit}, depuis {statedValue} {unit} avec votre facteur {factor}",
       "savedPartialUnitToast": "{count, plural, one {# résultat enregistré.} other {# résultats enregistrés.}} Non enregistrés, car l’unité diffère de celle du marqueur : {analytes}",
       "savedNothingUnitToast": "Rien n’a été enregistré : l’unité diffère de celle du marqueur pour {analytes}",
       "saveFailed": "Impossible d'enregistrer les valeurs. Veuillez réessayer.",

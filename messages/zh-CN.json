@@ -11204,8 +11204,6 @@
       "errorUnit": "请填写单位。",
       "errorUnitMismatch": "这项指标以 {markerUnit} 追踪。若化验单被读错请修改单位，否则取消选择这条读数。",
       "unitDiffersBadge": "以 {markerUnit} 追踪；这份化验单写的是 {unit}",
-      "unitConvertedBadge": "已保存为 {value} {markerUnit}，由 {statedValue} {unit} 换算",
-      "unitConvertedByFactorBadge": "已保存为 {value} {markerUnit}，由 {statedValue} {unit} 按你的系数 {factor} 换算",
       "savedPartialUnitToast": "{count, plural, other {已保存 #条化验结果。}}未保存，因为单位与该指标不符：{analytes}",
       "savedNothingUnitToast": "没有保存：{analytes} 的单位与该指标不符",
       "saveFailed": "无法保存这些读数，请重试。",

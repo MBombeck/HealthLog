@@ -49,7 +49,7 @@ function refusalText(
   const code = err instanceof ApiError ? err.meta?.errorCode : undefined;
   const unit =
     err instanceof ApiError && typeof err.meta?.unit === "string"
-      ? err.meta.unit
+      ? labUnitDisplay(err.meta.unit)
       : "";
   if (code === "biomarkers.units.same_as_marker_unit") {
     return t("labs.units.sameAsMarker", { unit });
@@ -170,7 +170,9 @@ export function BiomarkerUnits({
                     submit(units.filter((u) => u.unit !== entry.unit))
                   }
                   disabled={save.isPending}
-                  aria-label={t("labs.units.remove", { unit: entry.unit })}
+                  aria-label={t("labs.units.remove", {
+                    unit: labUnitDisplay(entry.unit),
+                  })}
                 >
                   <X className="size-4" aria-hidden />
                 </Button>
@@ -249,8 +251,8 @@ export function BiomarkerUnits({
           {clash ? (
             <p className="text-destructive text-xs">
               {sameLabUnit(unit, marker.unit)
-                ? t("labs.units.sameAsMarker", { unit })
-                : t("labs.units.duplicate", { unit })}
+                ? t("labs.units.sameAsMarker", { unit: labUnitDisplay(unit) })
+                : t("labs.units.duplicate", { unit: labUnitDisplay(unit) })}
             </p>
           ) : null}
         </form>

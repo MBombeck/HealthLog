@@ -505,34 +505,15 @@ function RowUnitBadges({
         />
       ) : null}
       {conversion ? (
-        <Badge
-          variant="outline"
-          // Wraps rather than truncates: the printed value is the end
-          // of the sentence, exactly what a cut at 390 px would hide.
-          className="h-auto max-w-full justify-start rounded-md text-left whitespace-normal"
-          data-slot="ocr-row-converted-badge"
+        <p
+          className="text-muted-foreground text-xs"
+          data-slot="ocr-row-converted"
         >
-          <Ruler aria-hidden />
-          <span className="min-w-0 break-words">
-            {/* A factor the person set is named beside the two
-              values, so one that is off by a thousand reads as
-              such before Save. */}
-            {conversion.factor !== null
-              ? t("labs.ocr.unitConvertedByFactorBadge", {
-                  value: labNumber(conversion.value, conversion.statedValue),
-                  markerUnit: labUnitDisplay(conversion.unit),
-                  statedValue: labNumber(conversion.statedValue),
-                  unit: labUnitDisplay(conversion.statedUnit),
-                  factor: labNumber(conversion.factor),
-                })
-              : t("labs.ocr.unitConvertedBadge", {
-                  value: labNumber(conversion.value, conversion.statedValue),
-                  markerUnit: labUnitDisplay(conversion.unit),
-                  statedValue: labNumber(conversion.statedValue),
-                  unit: labUnitDisplay(conversion.statedUnit),
-                })}
-          </span>
-        </Badge>
+          {"= "}
+          {labNumber(conversion.value, conversion.statedValue)}
+          {"\u00a0"}
+          {labUnitDisplay(conversion.unit)}
+        </p>
       ) : null}
     </>
   );

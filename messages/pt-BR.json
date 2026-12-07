@@ -11204,8 +11204,6 @@
       "errorUnit": "Adicione uma unidade.",
       "errorUnitMismatch": "Este marcador é acompanhado em {markerUnit}. Altere a unidade se o laudo foi lido errado, ou desmarque esta leitura.",
       "unitDiffersBadge": "Acompanhado em {markerUnit}; este laudo diz {unit}",
-      "unitConvertedBadge": "Salvo como {value} {markerUnit}, convertido de {statedValue} {unit}",
-      "unitConvertedByFactorBadge": "Salvo como {value} {markerUnit}, a partir de {statedValue} {unit} com o seu fator {factor}",
       "savedPartialUnitToast": "{count, plural, one {# resultado laboratorial salvo.} other {# resultados laboratoriais salvos.}} Não salvos, porque a unidade difere da do marcador: {analytes}",
       "savedNothingUnitToast": "Nada salvo: a unidade difere da do marcador para {analytes}",
       "saveFailed": "Não foi possível salvar as leituras. Tente novamente.",

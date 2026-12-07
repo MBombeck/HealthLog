@@ -11204,8 +11204,6 @@
       "errorUnit": "Voeg een eenheid toe.",
       "errorUnitMismatch": "Deze marker wordt bijgehouden in {markerUnit}. Wijzig de eenheid als het rapport verkeerd is gelezen, of deselecteer deze meting.",
       "unitDiffersBadge": "Bijgehouden in {markerUnit}; dit rapport vermeldt {unit}",
-      "unitConvertedBadge": "Opgeslagen als {value} {markerUnit}, omgerekend van {statedValue} {unit}",
-      "unitConvertedByFactorBadge": "Opgeslagen als {value} {markerUnit}, uit {statedValue} {unit} met jouw factor {factor}",
       "savedPartialUnitToast": "{count, plural, one {# labuitslag opgeslagen.} other {# labuitslagen opgeslagen.}} Niet opgeslagen omdat de eenheid afwijkt van die van de marker: {analytes}",
       "savedNothingUnitToast": "Niets opgeslagen: de eenheid wijkt af van die van de marker voor {analytes}",
       "saveFailed": "De metingen konden niet worden opgeslagen. Probeer het opnieuw.",

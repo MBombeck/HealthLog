@@ -11204,8 +11204,6 @@
       "errorUnit": "Add a unit.",
       "errorUnitMismatch": "This marker is tracked in {markerUnit}. Change the unit if the report was misread, or deselect this reading.",
       "unitDiffersBadge": "Tracked in {markerUnit}; this report says {unit}",
-      "unitConvertedBadge": "Saved as {value} {markerUnit}, converted from {statedValue} {unit}",
-      "unitConvertedByFactorBadge": "Saved as {value} {markerUnit}, from {statedValue} {unit} at your factor {factor}",
       "savedPartialUnitToast": "{count, plural, one {# lab result saved.} other {# lab results saved.}} Not saved, because the unit differs from the marker's: {analytes}",
       "savedNothingUnitToast": "Nothing saved: the unit differs from the marker's for {analytes}",
       "saveFailed": "Couldn't save the readings. Please try again.",

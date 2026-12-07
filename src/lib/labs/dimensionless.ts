@@ -44,7 +44,10 @@ export function markerHasNoUnit(unit: string | null | undefined): boolean {
   );
 }
 
-/** The unit as it reads beside a value: trimmed, and empty for the unity. */
+/**
+ * The unit as stored, trimmed, and empty for the unity. For an API field or a
+ * machine export; anything a person reads goes through `labUnitDisplay`.
+ */
 export function labUnitText(unit: string | null | undefined): string {
   if (typeof unit !== "string") return "";
   const trimmed = unit.trim();
@@ -56,7 +59,7 @@ export function withLabUnit(
   number: string,
   unit: string | null | undefined,
 ): string {
-  const shown = labUnitText(unit);
+  const shown = labUnitDisplay(unit);
   return shown ? `${number} ${shown}` : number;
 }
 
@@ -69,7 +72,7 @@ export function labUnitLabel(
   unit: string | null | undefined,
   t: (key: string) => string,
 ): string {
-  return isDimensionlessUnit(unit) ? t("labs.unit.none") : labUnitText(unit);
+  return isDimensionlessUnit(unit) ? t("labs.unit.none") : labUnitDisplay(unit);
 }
 
 const SUPERSCRIPT_DIGITS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
