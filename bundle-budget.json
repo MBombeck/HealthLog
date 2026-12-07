@@ -77,6 +77,7 @@
     "/insights/respiratory-rate/page": 337,
     "/insights/resting-pulse/page": 338,
     "/insights/scores/[metric]/page": 329,
+    "/insights/screen-time/page": 350,
     "/insights/six-minute-walk/page": 337,
     "/insights/skin-temperature/page": 338,
     "/insights/sleep/page": 339,
