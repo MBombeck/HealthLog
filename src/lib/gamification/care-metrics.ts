@@ -24,6 +24,7 @@
  *     boring, clinically useful habit of measuring most days of the
  *     week, week after week, without demanding a perfect daily streak.
  */
+import { type IsoWeekday, weekStartOfDateKey } from "@/lib/week-start";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
 
 export interface CareIntakeEventRecord {
@@ -74,15 +75,6 @@ function dayKeyToSerial(dayKey: string): number {
   return Date.UTC(year, month - 1, day) / 86_400_000;
 }
 
-/**
- * Monday-anchored week index for a day serial. Serial 0 is 1970-01-01
- * (a Thursday); the Monday of that week sits at serial −3, so shifting
- * by +3 aligns the integer division to Monday boundaries.
- */
-function weekSerialOf(daySerial: number): number {
-  return Math.floor((daySerial + 3) / 7);
-}
-
 export interface WeeklyConsistencyResult {
   /** Longest run of consecutive qualifying weeks. */
   longestRunWeeks: number;
@@ -98,17 +90,23 @@ export interface WeeklyConsistencyResult {
 /**
  * Fold distinct active day keys into the weekly-consistency metric: a
  * week qualifies with ≥ `minDaysPerWeek` distinct active days; runs are
- * consecutive week serials.
+ * consecutive weeks. Weeks start on the account's first day of the week
+ * (#1809). Nothing week-keyed is stored: an unlock is kept by
+ * `(userId, achievementId)` alone, so a changed week start moves the
+ * progress, never an earned badge.
  */
 export function getWeeklyConsistency(
   dayKeys: string[],
   minDaysPerWeek: number,
   targetWeeks: number,
+  weekStart: IsoWeekday,
 ): WeeklyConsistencyResult {
   const uniqueDays = [...new Set(dayKeys)].sort();
   const daysByWeek = new Map<number, string[]>();
   for (const dayKey of uniqueDays) {
-    const week = weekSerialOf(dayKeyToSerial(dayKey));
+    // Week starts lie seven days apart, so serial ÷ 7 numbers the weeks.
+    const start = dayKeyToSerial(weekStartOfDateKey(dayKey, weekStart));
+    const week = Math.floor(start / 7);
     const list = daysByWeek.get(week) ?? [];
     list.push(dayKey);
     daysByWeek.set(week, list);

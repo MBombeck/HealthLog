@@ -21,9 +21,6 @@
  *   - `src/lib/ai/coach/series-condense.ts`: names the month of a week key
  *     by its ISO Thursday; the key format does not change with the week
  *     start (`weekKeyOfDateKey`).
- *   - `src/lib/gamification/care-metrics.ts`: the weekly-consistency
- *     achievement counts Monday weeks; achievements are unlocked and stored,
- *     and moving their weeks would judge an earned achievement again.
  *
  * Out of scope by design, not by exemption: medication interval-week
  * schedules (`cadence.ts`, `recurrence.ts`) anchor dose weeks, which must not
@@ -48,7 +45,6 @@ const EXEMPT = new Set([
   "src/lib/i18n/weekdays.ts",
   "src/lib/rollups/mood-rollups.ts",
   "src/lib/ai/coach/series-condense.ts",
-  "src/lib/gamification/care-metrics.ts",
 ]);
 
 const PATTERNS: ReadonlyArray<{ name: string; re: RegExp }> = [
