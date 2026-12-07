@@ -53,6 +53,9 @@ export const measurementSchema = z
     // absent otherwise, and in every older file, which reads as deleted in
     // HealthLog.
     appleHealthDeletedAt: isoDateTime.nullable().optional(),
+    // Equal to `deletedAt` when the person deleted the reading (#1815);
+    // absent otherwise, and in every older file.
+    deletedByPersonAt: isoDateTime.nullable().optional(),
     // When the phone computed a `stats:` day total (v1.49.0).
     statsComputedAt: isoDateTime.nullable().optional(),
     createdAt: isoDateTime.optional(),

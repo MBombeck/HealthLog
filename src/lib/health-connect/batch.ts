@@ -30,6 +30,8 @@ import {
   isHeavierFlow,
 } from "@/lib/import/health-connect/mapper";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
+import { collapseToTypeDayKeys } from "@/lib/rollups/measurement-rollups";
+import { StageTimer, type HcBatchStats } from "./batch-timings";
 import {
   invalidateUserHealthContext,
   invalidateUserMeasurements,
@@ -52,14 +54,24 @@ import { ownValue } from "@/lib/own-key";
 import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
 import {
   deleteMealsByExternalId,
-  writeMeals,
   type MealWriteEntry,
 } from "@/lib/nutrition/meals/write";
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
 import { DELETED_IN_HEALTHLOG_ENTRY } from "@/lib/sync/tombstone-repost";
-import { deleteHealthConnectCycleDayLogs } from "@/lib/cycle/delete-health-connect";
 import { HcCycleWriter } from "@/lib/import/health-connect/cycle-days";
-import type { HcCycleDay } from "@/lib/import/health-connect/records";
+import type {
+  HcCycleDay,
+  HcCycleDetail,
+} from "@/lib/import/health-connect/records";
+import {
+  releaseHcCycleDetails,
+  retireHcFlowDays,
+} from "@/lib/cycle/health-connect-details";
+import {
+  writeCycleDetailRecords,
+  writeHeights,
+  writeMealRecords,
+} from "./batch-details";
 import { SCREEN_TIME_DAY_METRIC } from "@/lib/screen-time/categories";
 import { writeScreenTimeDays } from "@/lib/screen-time/write";
 import type { HcScreenTimeDay } from "@/lib/validations/health-connect-sync";
@@ -90,6 +102,7 @@ export interface HcBatchOutcome {
   rejected: number;
   /** Whether a row of a type the stall rule counts landed or was confirmed. */
   delivered: boolean;
+  stats: HcBatchStats;
 }
 
 const WANTED = new Set<string>(HC_SYNC_RECORD_TYPES);
@@ -113,7 +126,7 @@ function combine(outcomes: readonly RowOutcome[], extraSkips: string[]) {
 }
 
 /** One batch's shared state while its three parts are written. */
-interface BatchRun {
+export interface BatchRun {
   prisma: PrismaClient;
   /** Local days whose Health Connect meals changed, for their day totals. */
   mealDays: Set<string>;
@@ -122,6 +135,7 @@ interface BatchRun {
   results: HcItemResult[];
   touched: Array<{ type: MeasurementType; measuredAt: Date }>;
   delivered: boolean;
+  timer: StageTimer;
 }
 
 export async function ingestHealthConnectBatch(
@@ -136,31 +150,46 @@ export async function ingestHealthConnectBatch(
     results: [],
     touched: [],
     delivered: false,
+    timer: new StageTimer(),
   };
   await writeRecords(run);
-  await writeAggregates(run);
-  await writeDeletes(run, prisma);
+  await run.timer.time("aggregates", () => writeAggregates(run));
+  await run.timer.time("deletes", () => writeDeletes(run, prisma));
   // The sync sends meals, not nutrient day totals: derive those from the
   // meals (`@/lib/nutrition/meals/day-totals`).
   if (run.mealDays.size > 0) {
-    const changed = await refreshHealthConnectDayTotals(
-      prisma,
-      input.userId,
-      input.timezone,
-      run.mealDays,
+    const changed = await run.timer.time("dayTotals", () =>
+      refreshHealthConnectDayTotals(
+        prisma,
+        input.userId,
+        input.timezone,
+        run.mealDays,
+      ),
     );
     if (changed > 0) invalidateUserHealthContext(input.userId);
   }
   const { results, touched, delivered } = run;
 
   if (touched.length > 0) {
-    await afterMeasurementMutation(input.userId, touched, { source: "sync" });
+    await run.timer.time("rollup", () =>
+      afterMeasurementMutation(input.userId, touched, { source: "sync" }),
+    );
   }
 
   const order = { record: 0, aggregate: 1, delete: 2 } as const;
   results.sort((a, b) => order[a.kind] - order[b.kind] || a.index - b.index);
   const rejected = results.filter((r) => r.status === "rejected").length;
-  return { results, accepted: results.length - rejected, rejected, delivered };
+  return {
+    results,
+    accepted: results.length - rejected,
+    rejected,
+    delivered,
+    stats: {
+      timingsMs: run.timer.timings,
+      rowsWritten: touched.length,
+      typeDaysTouched: collapseToTypeDayKeys(touched).length,
+    },
+  };
 }
 
 async function writeRecords(run: BatchRun): Promise<void> {
@@ -175,6 +204,12 @@ async function writeRecords(run: BatchRun): Promise<void> {
   }> = [];
   const meals: Array<{ index: number; meal: MealWriteEntry }> = [];
   const cycle: Array<{ index: number; uuid: string; days: HcCycleDay[] }> = [];
+  const details: Array<{
+    index: number;
+    uuid: string;
+    detail: HcCycleDetail;
+  }> = [];
+  const heights: Array<{ index: number; heightCm: number; at: Date }> = [];
   const pendingRecords = new Map<number, string[]>();
   run.input.records.forEach((raw, index) => {
     const type =
@@ -240,6 +275,14 @@ async function writeRecords(run: BatchRun): Promise<void> {
       cycle.push({ index, uuid: record.id, days: mapped.days });
       return;
     }
+    if (mapped.kind === "cycleDetail") {
+      details.push({ index, uuid: record.id, detail: mapped.detail });
+      return;
+    }
+    if (mapped.kind === "height") {
+      heights.push({ index, heightCm: mapped.heightCm, at: mapped.at });
+      return;
+    }
     if (mapped.kind === "workout") {
       if (mapped.workout.end <= mapped.workout.start) {
         run.results.push({
@@ -268,19 +311,21 @@ async function writeRecords(run: BatchRun): Promise<void> {
     }
     if (outcome.status !== "skipped") run.delivered = true;
   };
-  for (const [stream, sameReadingCheck] of [
-    [spot, true],
-    [dense, false],
-  ] as const) {
-    for (let at = 0; at < stream.length; at += WRITE_BATCH) {
-      const chunk = stream.slice(at, at + WRITE_BATCH);
-      const outcomes = await run.sink.writeRows(
-        chunk.map((c) => c.row),
-        { sameReadingCheck, hourlyPulse: false },
-      );
-      chunk.forEach((c, i) => note(c.record, outcomes[i]!, c.row));
+  await run.timer.time("records", async () => {
+    for (const [stream, sameReadingCheck] of [
+      [spot, true],
+      [dense, false],
+    ] as const) {
+      for (let at = 0; at < stream.length; at += WRITE_BATCH) {
+        const chunk = stream.slice(at, at + WRITE_BATCH);
+        const outcomes = await run.sink.writeRows(
+          chunk.map((c) => c.row),
+          { sameReadingCheck, hourlyPulse: false },
+        );
+        chunk.forEach((c, i) => note(c.record, outcomes[i]!, c.row));
+      }
     }
-  }
+  });
   for (const [index, skipped] of pendingRecords) {
     run.results.push({
       kind: "record",
@@ -288,11 +333,23 @@ async function writeRecords(run: BatchRun): Promise<void> {
       ...combine(rowOutcomes.get(index) ?? [], skipped),
     });
   }
-  if (meals.length > 0) await writeMealRecords(run, meals);
-  if (cycle.length > 0) await writeCycleRecords(run, cycle);
+  if (meals.length > 0) {
+    await run.timer.time("meals", () => writeMealRecords(run, meals));
+  }
+  if (cycle.length > 0) {
+    await run.timer.time("cycle", () => writeCycleRecords(run, cycle));
+  }
+  if (details.length > 0) {
+    await run.timer.time("cycleDetails", () =>
+      writeCycleDetailRecords(run, details),
+    );
+  }
+  if (heights.length > 0) {
+    await run.timer.time("heights", () => writeHeights(run, heights));
+  }
   if (workouts.length > 0) {
-    const outcomes = await run.sink.writeWorkouts(
-      workouts.map((w) => w.workout),
+    const outcomes = await run.timer.time("workouts", () =>
+      run.sink.writeWorkouts(workouts.map((w) => w.workout)),
     );
     workouts.forEach((w, i) => {
       const o = outcomes[i]!;
@@ -300,6 +357,7 @@ async function writeRecords(run: BatchRun): Promise<void> {
         kind: "record",
         index: w.index,
         status: o.status as HcItemStatus,
+        ...(o.status === "skipped" ? { reason: o.reason } : {}),
       });
       if (o.status !== "skipped") run.delivered = true;
     });
@@ -307,54 +365,6 @@ async function writeRecords(run: BatchRun): Promise<void> {
       invalidateUserMeasurements(run.input.userId);
     }
   }
-}
-
-/**
- * Meals (#1116), through the one meal write path. The opt-in nutrients module
- * refuses them while off, the day-total import's rule; the item answers
- * `skipped` then, so the phone moves on.
- */
-async function writeMealRecords(
-  run: BatchRun,
-  meals: ReadonlyArray<{ index: number; meal: MealWriteEntry }>,
-): Promise<void> {
-  if (!(await isModuleEnabled(run.input.userId, "nutrients"))) {
-    for (const { index } of meals) {
-      run.results.push({
-        kind: "record",
-        index,
-        status: "skipped",
-        reason: "nutrients_module_off",
-      });
-    }
-    return;
-  }
-  const outcomes = await writeMeals(
-    run.prisma,
-    run.input.userId,
-    MEAL_SOURCE.HEALTH_CONNECT,
-    meals.map((m) => m.meal),
-  );
-  meals.forEach(({ index }, i) => {
-    const o = outcomes[i]!;
-    if (o.status === "skipped") {
-      run.results.push({
-        kind: "record",
-        index,
-        status: o.reason === "upsert_failed" ? "rejected" : "skipped",
-        reason: o.reason,
-      });
-      return;
-    }
-    run.results.push({ kind: "record", index, status: o.status });
-    if (o.status === "updated" && o.previousOccurredAt) {
-      run.mealDays.add(userDayKey(o.previousOccurredAt, run.input.timezone));
-    }
-    // Every delivered meal's day, an unchanged one included: the refresh is
-    // idempotent, so a retry of a batch whose refresh failed puts the total
-    // right instead of finding nothing changed.
-    run.mealDays.add(userDayKey(meals[i]!.meal.occurredAt, run.input.timezone));
-  });
 }
 
 /**
@@ -397,14 +407,14 @@ async function writeCycleRecords(
         { externalId: { startsWith: `${hcExternalId(uuid)}:` } },
       ]),
     },
-    select: { id: true, date: true, externalId: true },
+    select: { id: true, date: true, externalId: true, hcRecordRefs: true },
   });
   const named = new Set(
     records.flatMap((r) => r.days.map((d) => `${d.externalId}|${d.dayKey}`)),
   );
   const dropped = own.filter((r) => !named.has(`${r.externalId}|${r.date}`));
   if (dropped.length > 0) {
-    await deleteHealthConnectCycleDayLogs(input.userId, dropped, {
+    await retireHcFlowDays(prisma, input.userId, input.timezone, dropped, {
       releaseExternalId: true,
     });
   }
@@ -749,14 +759,22 @@ async function deleteRecords(
       deletedAt: null,
       OR: where.OR,
     },
-    select: { id: true, date: true, externalId: true },
+    select: { id: true, date: true, externalId: true, hcRecordRefs: true },
   });
   if (days.length > 0) {
-    await deleteHealthConnectCycleDayLogs(userId, days);
+    await retireHcFlowDays(prisma, userId, timezone, days);
     for (const d of days) {
       const uuid = d.externalId?.split(":")[1];
       if (uuid) hit.add(uuid);
     }
+  }
+  for (const uuid of await releaseHcCycleDetails(
+    prisma,
+    userId,
+    timezone,
+    unique,
+  )) {
+    hit.add(uuid);
   }
   const workouts = await deleteSourceWorkouts(
     userId,

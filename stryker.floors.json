@@ -58,6 +58,7 @@
         "src/lib/export/sensitive-backup-schema.ts",
         "src/lib/export/seizures-backup-schema.ts",
         "src/lib/export/symptoms-backup-schema.ts",
+        "src/lib/export/sync-exclusions-backup-schema.ts",
         "src/lib/export/vaccinations-backup-schema.ts",
         "src/lib/export/visits-backup-schema.ts",
         "src/lib/export/workouts-backup-schema.ts",

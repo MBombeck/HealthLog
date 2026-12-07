@@ -29,6 +29,7 @@
  * vitals success saw the workouts leg still failing and kept the connection in
  * error, however healthy the exercises read had become.
  */
+import { withoutDeletedWorkouts } from "@/lib/workouts/tombstones";
 import { prisma } from "@/lib/db";
 import { emitInsertedWorkoutArrival } from "@/lib/arrivals/workout-emit";
 import { batchDataChanges } from "@/lib/push-relay/data-changed";
@@ -149,8 +150,14 @@ export async function upsertPolarWorkouts(
 
 async function writePolarWorkouts(
   userId: string,
-  rows: readonly PolarWorkoutRow[],
+  incoming: readonly PolarWorkoutRow[],
 ): Promise<number> {
+  // A workout the person deleted in HealthLog is not written back.
+  const { kept: rows } = await withoutDeletedWorkouts(
+    userId,
+    incoming,
+    (r) => ({ source: "POLAR", externalId: r.externalId }),
+  );
   if (rows.length === 0) return 0;
 
   let imported = 0;

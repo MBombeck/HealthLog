@@ -38,6 +38,7 @@ import {
   Waves,
   Bike,
   Zap,
+  Accessibility,
   Smartphone,
   type LucideIcon,
 } from "lucide-react";
@@ -117,6 +118,9 @@ export const MEASUREMENT_TYPE_LABEL_KEYS: Record<string, string> = {
   // Apple sport quantities (#1415).
   CYCLING_DISTANCE: "measurements.typeCyclingDistance",
   ROWING_DISTANCE: "measurements.typeRowingDistance",
+  // Wheelchair activity.
+  WHEELCHAIR_PUSHES: "measurements.typeWheelchairPushes",
+  WHEELCHAIR_DISTANCE: "measurements.typeWheelchairDistance",
   ROWING_SPEED: "measurements.typeRowingSpeed",
   RUNNING_SPEED: "measurements.typeRunningSpeed",
   RUNNING_POWER: "measurements.typeRunningPower",
@@ -288,6 +292,9 @@ export const MEASUREMENT_TYPE_ICONS: Record<string, LucideIcon> = {
   RUNNING_GROUND_CONTACT_TIME: Footprints,
   RUNNING_VERTICAL_OSCILLATION: Footprints,
   RUNNING_STRIDE_LENGTH: Footprints,
+  // Wheelchair pushes and distance share the wheelchair glyph.
+  WHEELCHAIR_PUSHES: Accessibility,
+  WHEELCHAIR_DISTANCE: Accessibility,
   WALKING_STEADINESS_EVENT: Footprints,
   BREATHING_DISTURBANCE_EVENT: Wind,
   // ── v1.10.0 — computed scores (WX-C) ──

@@ -171,10 +171,35 @@ describe("projectCompliance", () => {
         },
       },
       { ref: "r1", locale: "en", window: "last30days", timeZone: "UTC" },
+      1,
     );
     expect(out?.rows).toEqual([
       ["2026-09-14", (4 / 7) * 100, 7],
       ["2026-09-21", 100, 2],
+    ]);
+  });
+
+  it("folds into Sunday weeks when the week starts on Sunday", () => {
+    const out = projectCompliance(
+      {
+        compliance: {
+          timeline: {
+            // Keyed by the snapshot with a Sunday start: W38 is the week
+            // from Sunday 13 to Saturday 19 September.
+            weekly: [{ weekISO: "2026-W38", rate: 0.5, taken: 3, total: 6 }],
+            recent: [
+              { date: "2026-09-19", rate: 1, taken: 1, total: 1 },
+              { date: "2026-09-20", rate: 1, taken: 2, total: 2 },
+            ],
+          },
+        },
+      },
+      { ref: "r1", locale: "en", window: "last30days", timeZone: "UTC" },
+      7,
+    );
+    expect(out?.rows).toEqual([
+      ["2026-09-13", (4 / 7) * 100, 7],
+      ["2026-09-20", 100, 2],
     ]);
   });
 
@@ -188,6 +213,7 @@ describe("projectCompliance", () => {
           window: "last30days",
           timeZone: "UTC",
         },
+        1,
       ),
     ).toBeNull();
   });

@@ -32,17 +32,16 @@ import {
 import { cn } from "@/lib/utils";
 
 /**
- * Whether a workout can be deleted from its detail page: one entered by hand,
- * in one's own record. A synced workout would come back with the next sync,
- * and `DELETE /api/workouts/{id}` refuses it (409). The route takes the owner
- * rule, so the owner or a managed profile's guardian is offered it (#1615) and
- * an adult's delegate never is.
+ * Whether a workout can be deleted from its detail page: any workout in one's
+ * own record, whatever its source. `DELETE /api/workouts/{id}` remembers a
+ * synced one, so the next sync does not bring it back. The route takes the
+ * owner rule, so the owner or a managed profile's guardian is offered it
+ * (#1615) and an adult's delegate never is.
  */
 export function canDeleteWorkout(
-  workout: { source: string },
   caps: Parameters<typeof holdsOwnerRights>[0],
 ): boolean {
-  return workout.source === "MANUAL" && holdsOwnerRights(caps);
+  return holdsOwnerRights(caps);
 }
 
 /**
@@ -51,7 +50,7 @@ export function canDeleteWorkout(
  * two daily reads the route evicted server-side. The detail is removed rather than invalidated, so
  * nothing refetches a row that no longer exists.
  */
-export async function deleteManualWorkout(
+export async function deleteWorkout(
   id: string,
   queryClient: QueryClient,
 ): Promise<void> {
@@ -66,11 +65,7 @@ export async function deleteManualWorkout(
  * that asks before it deletes. Renders nothing for a workout it may not
  * delete.
  */
-export function DeleteWorkoutButton({
-  workout,
-}: {
-  workout: { id: string; source: string };
-}) {
+export function DeleteWorkoutButton({ workout }: { workout: { id: string } }) {
   const { t } = useTranslations();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -78,7 +73,7 @@ export function DeleteWorkoutButton({
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  if (!canDeleteWorkout(workout, capabilities)) return null;
+  if (!canDeleteWorkout(capabilities)) return null;
 
   async function handleDelete(e: React.MouseEvent) {
     // Keep the dialog open while the request runs; it closes on success.
@@ -86,7 +81,7 @@ export function DeleteWorkoutButton({
     if (deleting) return;
     setDeleting(true);
     try {
-      await deleteManualWorkout(workout.id, queryClient);
+      await deleteWorkout(workout.id, queryClient);
       toastWrittenOutcome("success", t("insights.workouts.manual.deleted"));
       setOpen(false);
       router.replace("/insights/workouts");

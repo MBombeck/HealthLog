@@ -113,7 +113,7 @@ async function chartPoint(
       timestamp: new Date(row.measuredAt),
       values: { v: row.value },
     })),
-    { bucket, timeZone: TZ },
+    { bucket, timeZone: TZ, weekStart: 1 },
   ).points;
   const point = points.find(
     (p) => new Date(p.timestamp).toISOString().slice(0, 10) === period.from,

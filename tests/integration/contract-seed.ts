@@ -610,10 +610,23 @@ export async function seedContractAccount(
   // One day from the Android sync: the day row the breakdown reads, with an
   // app list so the owner's read carries one.
   const sealApps = (await import("@/lib/ai/coach/bytes-codec")).encryptToBytes;
+  const screenDay = daysAgo(1).toISOString().slice(0, 10);
+  // The day figure the read lists a day by; without it the day is hidden.
+  await prisma.measurement.create({
+    data: {
+      userId: CONTRACT_USER_ID,
+      type: "SCREEN_TIME",
+      value: 65,
+      unit: "minutes",
+      measuredAt: daysAgo(1, 12),
+      source: "HEALTH_CONNECT",
+      externalId: `stats:androidScreenTime:${screenDay}`,
+    },
+  });
   await prisma.screenTimeDay.create({
     data: {
       userId: CONTRACT_USER_ID,
-      day: new Date(`${daysAgo(1).toISOString().slice(0, 10)}T00:00:00.000Z`),
+      day: new Date(`${screenDay}T00:00:00.000Z`),
       partial: false,
       computedAt: daysAgo(0, 6),
       categories: { social: 40, video: 25 },

@@ -129,7 +129,7 @@ export function verdictChangedRows(
   verdict: MeasurementReconciliationVerdict,
 ): verdict is Exclude<
   MeasurementReconciliationVerdict,
-  { status: "failed" | "rejected_range" }
+  { status: "failed" | "rejected_range" | "excluded" }
 > {
   switch (verdict.status) {
     case "inserted":

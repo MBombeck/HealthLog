@@ -990,6 +990,8 @@
     "typePhysicalEffort": "Körperliche Anstrengung",
     "typeCyclingDistance": "Radstrecke",
     "typeRowingDistance": "Ruderstrecke",
+    "typeWheelchairPushes": "Rollstuhlschübe",
+    "typeWheelchairDistance": "Rollstuhlstrecke",
     "typeRowingSpeed": "Rudergeschwindigkeit",
     "typeRunningSpeed": "Laufgeschwindigkeit",
     "typeRunningPower": "Laufleistung",
@@ -1229,6 +1231,17 @@
     "shortTypeHrvRmssd": "HRV (RMSSD)",
     "shortTypeBodyMassIndex": "BMI",
     "shortTypeHeartRateVariability": "HRV (SDNN)",
+    "deleteMatchingAction": "Alle Treffer löschen",
+    "deleteMatchingConsequence": "Gelöschte Messwerte bleiben gelöscht, auch ein Sync bringt sie nicht zurück.",
+    "deleteMatchingType": "Typ",
+    "deleteMatchingSource": "Quelle",
+    "deleteMatchingPeriod": "Zeitraum",
+    "deleteMatchingPeriodValue": "{from} bis {to}",
+    "deleteMatchingTypesMany": "{count, plural, one {# Typ} other {# Typen}}",
+    "deleteMatchingSourcesMany": "{count, plural, one {# Quelle} other {# Quellen}}",
+    "deleteMatchingNone": "Hier lässt sich nichts löschen.",
+    "deleteMatchingChanged": "Die Treffer haben sich geändert. Bitte die neue Anzahl prüfen.",
+    "deleteMatchingError": "Die Messwerte konnten nicht gelöscht werden",
     "typeScreenTime": "Bildschirmzeit",
     "typeScreenTimeEvening": "Bildschirmzeit nach 21 Uhr",
     "typePhoneUnlocks": "Entsperrungen"
@@ -4203,7 +4216,7 @@
         "saveError": "Das Training konnte nicht gespeichert werden",
         "deleteLabel": "Training löschen",
         "deleteConfirmTitle": "Dieses Training löschen?",
-        "deleteConfirmDescription": "Dieses von Hand eingetragene Training wird endgültig entfernt.",
+        "deleteConfirmDescription": "Das Training wird endgültig entfernt, und auch ein späterer Sync bringt es nicht zurück.",
         "deleted": "Training gelöscht",
         "deleteError": "Das Training konnte nicht gelöscht werden",
         "errors": {
@@ -6475,6 +6488,12 @@
       "saved": "Datumsformat gespeichert",
       "saveError": "Speichern des Datumsformats fehlgeschlagen."
     },
+    "weekStart": {
+      "title": "Wochenbeginn",
+      "auto": "Automatisch (Region)",
+      "saved": "Erster Wochentag gespeichert",
+      "saveError": "Speichern des ersten Wochentags fehlgeschlagen."
+    },
     "username": "Nutzername",
     "height": "Körpergröße (cm)",
     "heightFtIn": "Körpergröße (ft, in)",
@@ -8092,6 +8111,22 @@
         "endpoints": "Endpunkte",
         "openReference": "Referenz öffnen"
       }
+    },
+    "syncExclusions": {
+      "title": "Synchronisierte Messarten",
+      "allSynced": "Alle synchronisiert",
+      "offCount": "{count, plural, one {# aus} other {# aus}}",
+      "rangeCount": "{count, plural, one {# Zeitraum ausgeschlossen} other {# Zeiträume ausgeschlossen}}",
+      "notSynced": "Wird nicht synchronisiert",
+      "sync": "Synchronisieren",
+      "rangeValue": "{from} bis {to}",
+      "removeRange": "Zeitraum nicht mehr ausschließen",
+      "from": "Von",
+      "to": "Bis",
+      "addRange": "Zeitraum ausschließen",
+      "rangeConsequence": "Schon gespeicherte Werte aus diesem Zeitraum werden endgültig gelöscht.",
+      "docs": "So funktioniert das Ausschließen",
+      "error": "Die Änderung konnte nicht gespeichert werden"
     }
   },
   "admin": {
@@ -14071,7 +14106,8 @@
       "treatmentSeriesRestore": "{name} hat eine Behandlungsserie wiederhergestellt",
       "imagingExamCreate": "{name} hat eine Bildgebung eingetragen",
       "imagingExamUpdate": "{name} hat eine Bildgebung bearbeitet",
-      "imagingExamDelete": "{name} hat eine Bildgebung gelöscht"
+      "imagingExamDelete": "{name} hat eine Bildgebung gelöscht",
+      "measurementDeleteMatching": "{name} hat alle Messwerte zu einem Filter gelöscht"
     },
     "section": {
       "measurements": {

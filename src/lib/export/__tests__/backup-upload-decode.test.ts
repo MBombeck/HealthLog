@@ -67,4 +67,27 @@ describe("decodeBackupUpload", () => {
       drain(Buffer.alloc(10_000, 0x20), { compressedLimit: 5_000 }),
     ).rejects.toMatchObject({ status: 413, reason: "file_size_exceeded" });
   });
+
+  it("refuses a gzip upload that passes the upload limit", async () => {
+    await expect(
+      drain(gzipSync(Buffer.alloc(200_000, 0x20)), { compressedLimit: 150 }),
+    ).rejects.toMatchObject({ status: 413, reason: "file_size_exceeded" });
+  });
+
+  it("surfaces a source that fails mid-gzip instead of hanging", async () => {
+    const gz = gzipSync(Buffer.alloc(200_000, 0x20));
+    async function* dying() {
+      yield gz.subarray(0, 100);
+      throw new Error("connection reset");
+    }
+    await expect(
+      (async () => {
+        for await (const _ of decodeBackupUpload(dying(), {
+          compressedLimit: 1024 * 1024,
+        })) {
+          // drain
+        }
+      })(),
+    ).rejects.toMatchObject({ status: 422, reason: "invalid_gzip" });
+  });
 });

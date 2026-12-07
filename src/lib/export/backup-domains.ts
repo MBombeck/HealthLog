@@ -76,6 +76,10 @@ import {
   restoreNutrientDays,
 } from "@/lib/export/nutrients-backup";
 import {
+  clearSyncExclusions,
+  restoreSyncExclusions,
+} from "@/lib/export/sync-exclusions-backup";
+import {
   clearScreenTimeDays,
   restoreScreenTimeDays,
 } from "@/lib/export/screen-time-backup";
@@ -125,6 +129,7 @@ export const RESTORE_CLEAR_STEPS: readonly RestoreStep[] = [
   { name: "biomarkers", run: clearBiomarkers },
   { name: "nutrient days", run: clearNutrientDays },
   { name: "meal entries", run: clearMealEntries },
+  { name: "sync exclusions", run: clearSyncExclusions },
   { name: "screen-time days", run: clearScreenTimeDays },
 ];
 
@@ -275,6 +280,7 @@ export const RESTORE_STEPS: readonly RestoreStep[] = [
   { name: "workouts", run: restoreWorkouts },
   { name: "nutrient days", run: restoreNutrientDays },
   { name: "meal entries", run: restoreMealEntries },
+  { name: "sync exclusions", run: restoreSyncExclusions },
   { name: "screen-time days", run: restoreScreenTimeDays },
   { name: "documents", run: restoreDocuments },
   {

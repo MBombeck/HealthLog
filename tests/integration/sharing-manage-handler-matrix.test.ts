@@ -280,7 +280,7 @@ const ROUTE_IMPORTS = import.meta.glob<Record<string, unknown>>(
 
 describe("the complete MANAGE handler matrix", () => {
   it("starts with a non-empty, exact handler inventory", () => {
-    expect(ADMITTED_MUTATING_HANDLERS.length).toBe(113);
+    expect(ADMITTED_MUTATING_HANDLERS.length).toBe(114);
   });
 });
 
@@ -864,6 +864,28 @@ manageContract("POST /api/measurements/bulk-delete", {
   },
   ok: 200,
   auditAction: "measurement.delete.bulk",
+  applied: async (row) =>
+    (await getPrismaClient().measurement.findUnique({ where: { id: row.id } }))
+      ?.deletedAt !== null,
+});
+
+manageContract("POST /api/measurements/delete-matching", {
+  contract: ADMITTED_MUTATING_HANDLERS.find(
+    (entry) => entry.route === "/api/measurements/delete-matching",
+  )!,
+  prepare: async (ownerId) => makeMeasurement(ownerId),
+  act: async (row) => {
+    const { POST } =
+      await import("@/app/api/measurements/delete-matching/route");
+    return call(POST as Handler, "POST", "/api/measurements/delete-matching", {
+      type: "WEIGHT",
+      from: row.measuredAt.toISOString(),
+      to: row.measuredAt.toISOString(),
+      expectedCount: 1,
+    });
+  },
+  ok: 200,
+  auditAction: "measurement.delete.matching",
   applied: async (row) =>
     (await getPrismaClient().measurement.findUnique({ where: { id: row.id } }))
       ?.deletedAt !== null,
@@ -3513,7 +3535,7 @@ describe("the conditions the admissions were granted on", () => {
 describe("the complete MANAGE handler matrix", () => {
   it("registers one strict actor-and-effect driver for every admission", () => {
     const expected = ADMITTED_MUTATING_HANDLERS.map(matrixKey).sort();
-    expect(STRICT_DRIVER_KEYS.size).toBe(113);
+    expect(STRICT_DRIVER_KEYS.size).toBe(114);
     expect([...STRICT_DRIVER_KEYS].sort()).toEqual(expected);
   });
 });
@@ -3525,6 +3547,6 @@ describe("the complete MANAGE handler matrix", () => {
 afterAll(() => {
   if (EFFECT_CASES_STARTED.size !== STRICT_DRIVER_KEYS.size) return;
   const expected = ADMITTED_MUTATING_HANDLERS.map(matrixKey).sort();
-  expect(REAL_EFFECT_KEYS.size).toBe(113);
+  expect(REAL_EFFECT_KEYS.size).toBe(114);
   expect([...REAL_EFFECT_KEYS].sort()).toEqual(expected);
 });

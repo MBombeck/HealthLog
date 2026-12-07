@@ -16,6 +16,7 @@
  * Health's (`DENSE_INTRADAY_FOLD_TYPES_BY_SOURCE`), and a re-read of a folded
  * hour writes nothing (`withoutFoldedSamples`).
  */
+import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 import { prisma } from "@/lib/db";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit";
@@ -89,9 +90,15 @@ export async function writeOuraHeartRatePage(
       value: m.value,
     })),
   );
+  // A reading the person keeps out of the sync is not written.
+  const { kept: allowed } = await withoutExcludedReadings(
+    prisma,
+    kept,
+    (m) => ({ userId, source: "OURA", type: m.type, measuredAt: m.measuredAt }),
+  );
   let inserted = 0;
-  for (let i = 0; i < kept.length; i += OURA_HEART_RATE_WRITE_CHUNK) {
-    const chunk = kept.slice(i, i + OURA_HEART_RATE_WRITE_CHUNK);
+  for (let i = 0; i < allowed.length; i += OURA_HEART_RATE_WRITE_CHUNK) {
+    const chunk = allowed.slice(i, i + OURA_HEART_RATE_WRITE_CHUNK);
     const rows = await prisma.measurement.createManyAndReturn({
       data: chunk.map((m) => ({
         userId,

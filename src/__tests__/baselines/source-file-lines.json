@@ -1,7 +1,7 @@
 {
   "$comment": "Production files over 800 lines and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
-  "count": 71,
-  "total": 76628,
+  "count": 73,
+  "total": 78334,
   "entries": {
     "components/cycle/log-day-sheet.tsx": 1641,
     "components/insights/coach-panel/chat-bubble.tsx": 823,
@@ -18,7 +18,7 @@
     "lib/ai/coach/about-me.ts": 1001,
     "lib/ai/coach/coach-prose-grounding.ts": 1074,
     "lib/ai/coach/persistence.ts": 1218,
-    "lib/ai/coach/results/metric-table-tool.ts": 1103,
+    "lib/ai/coach/results/metric-table-tool.ts": 1104,
     "lib/ai/coach/stream-events.ts": 811,
     "lib/ai/coach/types.ts": 1010,
     "lib/ai/codex-client.ts": 907,
@@ -28,6 +28,7 @@
     "lib/analytics/sleep-night.ts": 1352,
     "lib/analytics/summaries-slice.ts": 891,
     "lib/cache/server-cache.ts": 845,
+    "lib/cycle/backup.ts": 804,
     "lib/cycle/prediction.ts": 883,
     "lib/daily/asks.ts": 900,
     "lib/daily/digest.ts": 1232,
@@ -40,7 +41,7 @@
     "lib/gamification/achievements-result.ts": 1093,
     "lib/gamification/achievements.ts": 913,
     "lib/google-health/mappers.ts": 1285,
-    "lib/google-health/sync-core.ts": 1616,
+    "lib/google-health/sync-core.ts": 1645,
     "lib/idempotency.ts": 886,
     "lib/illness/correlation.ts": 1059,
     "lib/import/health-connect/import.ts": 1300,
@@ -61,6 +62,7 @@
     "lib/mcp/record-search.ts": 1351,
     "lib/mcp/rich-reads.ts": 1469,
     "lib/measurements/dense-intraday-retention.ts": 1016,
+    "lib/measurements/reconcile-external-measurement.ts": 852,
     "lib/medications/scheduling/cadence.ts": 973,
     "lib/medications/scheduling/recurrence.ts": 1078,
     "lib/notifications/senders/apns.ts": 989,
@@ -72,7 +74,7 @@
     "lib/telegram-webhook-handlers.ts": 942,
     "lib/validations/inbound-documents.ts": 987,
     "lib/withings/sync-sleep.ts": 879,
-    "lib/withings/sync.ts": 924,
+    "lib/withings/sync.ts": 944,
     "proxy.ts": 835
   }
 }

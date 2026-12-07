@@ -990,6 +990,8 @@
     "typePhysicalEffort": "Effort physique",
     "typeCyclingDistance": "Distance à vélo",
     "typeRowingDistance": "Distance d'aviron",
+    "typeWheelchairPushes": "Poussées en fauteuil roulant",
+    "typeWheelchairDistance": "Distance en fauteuil roulant",
     "typeRowingSpeed": "Vitesse d'aviron",
     "typeRunningSpeed": "Vitesse de course",
     "typeRunningPower": "Puissance de course",
@@ -1229,6 +1231,17 @@
     "shortTypeHrvRmssd": "VFC (RMSSD)",
     "shortTypeBodyMassIndex": "IMC",
     "shortTypeHeartRateVariability": "VFC (SDNN)",
+    "deleteMatchingAction": "Supprimer tous les résultats",
+    "deleteMatchingConsequence": "Les mesures supprimées le restent, aucune synchronisation ne les ramène.",
+    "deleteMatchingType": "Type",
+    "deleteMatchingSource": "Source",
+    "deleteMatchingPeriod": "Période",
+    "deleteMatchingPeriodValue": "du {from} au {to}",
+    "deleteMatchingTypesMany": "{count, plural, one {# type} other {# types}}",
+    "deleteMatchingSourcesMany": "{count, plural, one {# source} other {# sources}}",
+    "deleteMatchingNone": "Rien ici ne peut être supprimé.",
+    "deleteMatchingChanged": "Les résultats ont changé. Vérifiez le nouveau nombre.",
+    "deleteMatchingError": "Les mesures n'ont pas pu être supprimées",
     "typeScreenTime": "Temps d'écran",
     "typeScreenTimeEvening": "Temps d'écran après 21 h",
     "typePhoneUnlocks": "Déverrouillages du téléphone"
@@ -4203,7 +4216,7 @@
         "saveError": "L’entraînement n’a pas pu être enregistré",
         "deleteLabel": "Supprimer l’entraînement",
         "deleteConfirmTitle": "Supprimer cet entraînement ?",
-        "deleteConfirmDescription": "Cet entraînement saisi à la main sera supprimé définitivement.",
+        "deleteConfirmDescription": "Cet entraînement sera supprimé définitivement, et une synchronisation ultérieure ne le fera pas revenir.",
         "deleted": "Entraînement supprimé",
         "deleteError": "L’entraînement n’a pas pu être supprimé",
         "errors": {
@@ -6475,6 +6488,12 @@
       "saved": "Format de date enregistré",
       "saveError": "Échec de l’enregistrement du format de date."
     },
+    "weekStart": {
+      "title": "Début de semaine",
+      "auto": "Automatique (région)",
+      "saved": "Premier jour de la semaine enregistré",
+      "saveError": "Échec de l’enregistrement du premier jour de la semaine."
+    },
     "username": "Nom d'utilisateur",
     "height": "Taille (cm)",
     "heightFtIn": "Taille (ft, in)",
@@ -8092,6 +8111,22 @@
         "endpoints": "Points de terminaison",
         "openReference": "Ouvrir la référence"
       }
+    },
+    "syncExclusions": {
+      "title": "Mesures synchronisées",
+      "allSynced": "Toutes synchronisées",
+      "offCount": "{count, plural, one {# désactivée} other {# désactivées}}",
+      "rangeCount": "{count, plural, one {# période ignorée} other {# périodes ignorées}}",
+      "notSynced": "Non synchronisée",
+      "sync": "Synchroniser",
+      "rangeValue": "du {from} au {to}",
+      "removeRange": "Ne plus ignorer cette période",
+      "from": "Du",
+      "to": "Au",
+      "addRange": "Ignorer ces dates",
+      "rangeConsequence": "Les mesures déjà enregistrées pour ces dates sont supprimées définitivement.",
+      "docs": "Comment fonctionne l'exclusion de données",
+      "error": "La modification n'a pas pu être enregistrée"
     }
   },
   "admin": {
@@ -14071,7 +14106,8 @@
       "treatmentSeriesRestore": "{name} a restauré une série de soins",
       "imagingExamCreate": "{name} a enregistré un examen d'imagerie",
       "imagingExamUpdate": "{name} a modifié un examen d'imagerie",
-      "imagingExamDelete": "{name} a supprimé un examen d'imagerie"
+      "imagingExamDelete": "{name} a supprimé un examen d'imagerie",
+      "measurementDeleteMatching": "{name} a supprimé toutes les mesures d'un filtre"
     },
     "section": {
       "measurements": {

@@ -50,6 +50,8 @@ function buildUser(unitPreference: "metric" | "imperial"): AuthUser {
     unitPreference,
     timeFormat: "AUTO",
     dateFormat: "AUTO",
+    weekStart: "AUTO",
+    weekStartDay: 1,
     medicineRegistry: "NONE",
     showNavCounts: true,
     disableCoach: false,

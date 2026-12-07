@@ -148,6 +148,10 @@ export function recordActivityVerbLine(
     // missing while the feed reported a tidy-up.
     case "measurement.delete.bulk":
       return t("recordSharing.activityVerb.measurementDeleteBulk", { name });
+    case "measurement.delete.matching":
+      return t("recordSharing.activityVerb.measurementDeleteMatching", {
+        name,
+      });
     case "measurement.restore":
       return t("recordSharing.activityVerb.measurementRestore", { name });
     case "measurementReminder.create":

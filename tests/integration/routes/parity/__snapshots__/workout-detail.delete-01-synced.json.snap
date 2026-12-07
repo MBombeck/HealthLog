@@ -1,24 +1,24 @@
 {
-  "status": 409,
+  "status": 200,
   "body": {
-    "data": null,
-    "error": "Only a workout entered by hand can be deleted here",
-    "meta": {
-      "errorCode": "workout.delete.synced_source",
-      "requestId": "<requestId>"
-    }
+    "data": {
+      "deleted": true
+    },
+    "error": null
   },
   "events": [
     {
-      "status": 409,
+      "status": 200,
       "action": {
         "name": "workout.delete",
         "entity_type": "workout",
         "entity_id": "<id:1>"
       },
       "meta": {
-        "outcome": "synced_source",
-        "source": "APPLE_HEALTH"
+        "outcome": "deleted",
+        "source": "APPLE_HEALTH",
+        "tombstoned": true,
+        "personalRecordsRemoved": 0
       },
       "warnings": null,
       "error": null
@@ -38,12 +38,6 @@
         "source": "MANUAL",
         "externalId": "manual:walk-1",
         "sportType": "walking"
-      },
-      {
-        "id": "<id:1>",
-        "source": "APPLE_HEALTH",
-        "externalId": "hk-ride-1",
-        "sportType": "cycling"
       },
       {
         "id": "<id:4>",

@@ -157,6 +157,9 @@ const EXPECTED_TYPES = [
   "RUNNING_VERTICAL_OSCILLATION",
   "RUNNING_STRIDE_LENGTH",
   "SLEEP_DEBT",
+  // Wheelchair activity.
+  "WHEELCHAIR_PUSHES",
+  "WHEELCHAIR_DISTANCE",
   // Phone usage from the Android sync.
   "SCREEN_TIME",
   "SCREEN_TIME_EVENING",

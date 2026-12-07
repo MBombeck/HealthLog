@@ -32,15 +32,12 @@
  *                 rather than quietly corrected — and it is why the guard now
  *                 reads the source rather than trusting a list.
  *
- *                 Reading the source is still not the same as watching the data
- *                 move: a restore branch wrapped in `if (false)` reads exactly
- *                 like one that works. So the claim is settled end to end in
- *                 `tests/integration/backup-round-trip.test.ts`, which seeds a
- *                 row of every model named here, exports it, deletes the
- *                 account and counts the row back out of the real restore.
- * `DERIVED`     — recomputable from `BACKED_UP` rows. Leaving it out keeps the
- *                 file smaller and cannot lose anything; the reason names what
- *                 recomputes it.
+ *                 Reading the source is not watching the data move, so the
+ *                 claim is settled end to end in `tests/integration/
+ *                 backup-round-trip.test.ts`: it seeds, exports, deletes and
+ *                 restores a row of every model named here.
+ * `DERIVED`     — recomputable from `BACKED_UP` rows. Leaving it out loses
+ *                 nothing; the reason names what recomputes it.
  * `NOT_IN_BACKUP` — deliberately excluded. Credentials that must not travel,
  *                 provider handshake state that is meaningless on another
  *                 host, ledgers whose value is that they were written here.
@@ -140,19 +137,19 @@ export const BACKED_UP_MODELS = [
   "CustomMetric",
   "CustomMetricEntry",
   "CorrelationPattern",
-  // Reads like a derived tier and is not one. The live computation always
-  // answers for today from today's rows, so once the readings behind a past
-  // day have been corrected, re-synced or simply grown, nothing can reproduce
-  // what that day said. The row is the only copy of the number the account
-  // actually saw, which is exactly the test for BACKED_UP rather than DERIVED.
+  // Reads like a derived tier and is not one: once a past day's readings are
+  // corrected, re-synced or grown, nothing reproduces what that day said. The
+  // row is the only copy of the number the account saw, so BACKED_UP.
   "HealthScoreRecord",
 
   // ── Activity and nutrition ────────────────────────────────────────────────
   "Workout",
   "WorkoutRoute",
   "WorkoutSamples",
+  "WorkoutTombstone", // Deleted workouts' keys: `workouts-backup.ts`.
   "NutrientIntakeDay",
   "MealEntry",
+  "SyncExclusion", // What an integration keeps out: `sync-exclusions-backup.ts`.
   // What a screen-time day's minutes went to. The day figures are
   // measurements; nothing rebuilds the category split once the phone has
   // dropped its usage events (about a week).
@@ -256,6 +253,7 @@ export const BACKUP_WRITER_FILES: readonly string[] = [
   "src/lib/export/family-history-backup.ts",
   "src/lib/export/workouts-backup.ts",
   "src/lib/export/nutrients-backup.ts",
+  "src/lib/export/sync-exclusions-backup.ts",
   "src/lib/export/screen-time-backup.ts",
   "src/lib/export/documents-backup.ts",
   "src/lib/export/medications-backup.ts",
@@ -414,8 +412,10 @@ export const TWO_ENDED_MODELS = [
   "CorrelationPattern",
   "HealthScoreRecord",
   "Workout",
+  "WorkoutTombstone",
   "NutrientIntakeDay",
   "MealEntry",
+  "SyncExclusion",
   "ScreenTimeDay",
   "InboundDocument",
   // Visits travel both ways from the release that introduces them. A

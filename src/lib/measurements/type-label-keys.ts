@@ -132,6 +132,9 @@ export const MEASUREMENT_TYPE_LABEL_KEYS: Record<MeasurementType, string> = {
   // Apple sport quantities (#1415).
   CYCLING_DISTANCE: "measurements.typeCyclingDistance",
   ROWING_DISTANCE: "measurements.typeRowingDistance",
+  // Wheelchair activity.
+  WHEELCHAIR_PUSHES: "measurements.typeWheelchairPushes",
+  WHEELCHAIR_DISTANCE: "measurements.typeWheelchairDistance",
   ROWING_SPEED: "measurements.typeRowingSpeed",
   RUNNING_SPEED: "measurements.typeRunningSpeed",
   RUNNING_POWER: "measurements.typeRunningPower",

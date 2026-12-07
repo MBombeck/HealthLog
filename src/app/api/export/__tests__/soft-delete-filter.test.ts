@@ -34,6 +34,7 @@ vi.mock("@/lib/db", () => ({
     consentReceipt: { findMany: vi.fn() },
     nutrientIntakeDay: { findMany: vi.fn().mockResolvedValue([]) },
     mealEntry: { findMany: vi.fn().mockResolvedValue([]) },
+    syncExclusion: { findMany: async () => [] },
     screenTimeDay: { findMany: vi.fn().mockResolvedValue([]) },
     user: { findUnique: vi.fn() },
     passkey: { findMany: vi.fn(), count: vi.fn(async () => 0) },
@@ -76,6 +77,7 @@ vi.mock("@/lib/db", () => ({
     allergy: { findMany: vi.fn() },
     familyHistoryEntry: { findMany: vi.fn() },
     workout: { findMany: vi.fn() },
+    workoutTombstone: { findMany: vi.fn().mockResolvedValue([]) },
     inboundDocument: { findMany: vi.fn() },
     // What a document was filed against, and what was read out of it.
     documentConditionLink: { findMany: vi.fn() },

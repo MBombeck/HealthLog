@@ -28,6 +28,7 @@
  * say to wait (`retryAfterSeconds`), which the backfill waits out before its
  * next run. It used to throw out of the walk and discard everything read.
  */
+import { withoutDeletedWorkouts } from "@/lib/workouts/tombstones";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 import { emitInsertedWorkoutArrival } from "@/lib/arrivals/workout-emit";
@@ -405,8 +406,14 @@ export async function upsertStravaWorkouts(
 
 async function writeStravaWorkouts(
   userId: string,
-  rows: readonly StravaWorkoutRow[],
+  incoming: readonly StravaWorkoutRow[],
 ): Promise<number> {
+  // A workout the person deleted in HealthLog is not written back.
+  const { kept: rows } = await withoutDeletedWorkouts(
+    userId,
+    incoming,
+    (r) => ({ source: "STRAVA", externalId: r.externalId }),
+  );
   if (rows.length === 0) return 0;
 
   let imported = 0;

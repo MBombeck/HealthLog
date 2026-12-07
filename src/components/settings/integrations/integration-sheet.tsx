@@ -70,6 +70,11 @@ import {
   OAuthIntegrationCard,
 } from "./oauth-integration-card";
 import { pickStatus, useIntegrationStatuses } from "./shared";
+import {
+  SYNC_EXCLUSION_SOURCE_BY_KEY,
+  SyncExclusionsPanel,
+  SyncExclusionsRow,
+} from "./sync-exclusions";
 
 export function IntegrationSheet({
   item,
@@ -85,22 +90,44 @@ export function IntegrationSheet({
   const { t } = useTranslations();
   const [actionsEl, setActionsEl] = useState<HTMLDivElement | null>(null);
   const [menuEl, setMenuEl] = useState<HTMLSpanElement | null>(null);
+  // "Synced metrics" is a page of this sheet, not a sheet over it.
+  const [exclusions, setExclusions] = useState(false);
   const name = t(INTEGRATION_NAME_KEY[item.key]);
+  const exclusionSource = item.setUp
+    ? SYNC_EXCLUSION_SOURCE_BY_KEY[item.key]
+    : undefined;
 
   return (
     <ResponsiveSheet
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(next) => {
+        if (!next) setExclusions(false);
+        onOpenChange(next);
+      }}
       title={name}
       headerAction={<span ref={setMenuEl} className="contents" />}
       contentWidth="lg"
     >
+      {exclusions && exclusionSource ? (
+        <SyncExclusionsPanel
+          source={exclusionSource}
+          onBack={() => setExclusions(false)}
+        />
+      ) : null}
+      {/* Kept mounted while the page above shows: the controller's actions
+          and menu live in portals that must not reset. */}
       <div
-        className="flex flex-col gap-4"
+        className={exclusions ? "hidden" : "flex flex-col gap-4"}
         data-slot="integration-sheet"
         data-integration={item.key}
       >
         <IntegrationFacts item={item} />
+        {exclusionSource ? (
+          <SyncExclusionsRow
+            source={exclusionSource}
+            onOpen={() => setExclusions(true)}
+          />
+        ) : null}
         <IntegrationSheetSlotsContext.Provider
           value={{ actions: actionsEl, menu: menuEl }}
         >

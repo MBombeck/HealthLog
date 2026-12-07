@@ -2,6 +2,8 @@
 
 import { useMemo } from "react";
 
+import { useWeekBucketStart } from "@/hooks/use-week-start";
+
 import {
   bucketTimeSeries,
   type ChartBucketType,
@@ -52,8 +54,8 @@ export function useMoodChartView({
   showTrend: boolean;
   effectiveCompareBaseline: ComparisonBaseline;
 }) {
-  // The visible window at its grain, once: the points, the caption chip, the
-  // tooltip and the data table all read this one result.
+  // The visible window at its grain, once: every reader below reads it.
+  const weekStart = useWeekBucketStart();
   const visible = useMemo(() => {
     if (!entries?.length) return null;
     // A calendar-day window, not "the last N logged days":
@@ -72,6 +74,7 @@ export function useMoodChartView({
       // The logged days themselves: a week point opens the newest of them.
       daily: windowed,
       ...aggregateMoodEntries(windowed, profileTimeZone, {
+        weekStart,
         range: rangePoints,
         period: {
           firstDay: rangePoints > 0 ? firstWindowDayUtc(cutoff) : null,
@@ -81,7 +84,7 @@ export function useMoodChartView({
         },
       }),
     };
-  }, [entries, rangePoints, profileTimeZone]);
+  }, [entries, rangePoints, profileTimeZone, weekStart]);
   const activeBucket: ChartBucketType = visible?.bucket ?? "day";
 
   const chartData = useMemo((): ChartDataPoint[] | undefined => {
@@ -190,7 +193,7 @@ export function useMoodChartView({
           timestamp: row.timestamp,
           values: { score: row.score },
         })),
-        { bucket: activeBucket, timeZone: profileTimeZone },
+        { bucket: activeBucket, timeZone: profileTimeZone, weekStart },
       );
       for (const point of folded.points) {
         priorByKey.set(point.timestamp, point.values.score);
@@ -213,6 +216,7 @@ export function useMoodChartView({
     tzFmt,
     activeBucket,
     profileTimeZone,
+    weekStart,
   ]);
 
   const hasComparisonData = useMemo(() => {

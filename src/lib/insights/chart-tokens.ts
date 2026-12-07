@@ -182,6 +182,9 @@ export const ALLOWED_CHART_TOKENS = [
   // Apple sport quantities (#1415). One series per type.
   "metric:CYCLING_DISTANCE",
   "metric:ROWING_DISTANCE",
+  // Wheelchair activity. One series per type.
+  "metric:WHEELCHAIR_PUSHES",
+  "metric:WHEELCHAIR_DISTANCE",
   "metric:ROWING_SPEED",
   "metric:RUNNING_SPEED",
   "metric:RUNNING_POWER",

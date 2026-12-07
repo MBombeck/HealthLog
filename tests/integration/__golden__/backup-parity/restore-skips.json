@@ -26,6 +26,7 @@
         "allergies": 0,
         "familyHistory": 0,
         "workouts": 0,
+        "workoutTombstones": 0,
         "documents": 0,
         "documentConditionLinks": 0,
         "extractedFacts": 0,
@@ -147,6 +148,7 @@
         "allergies": 0,
         "familyHistory": 0,
         "workouts": 0,
+        "workoutTombstones": 0,
         "documents": 0,
         "documentConditionLinks": 0,
         "extractedFacts": 0,
@@ -187,7 +189,9 @@
         "seizureTypes": 0,
         "seizureEvents": 0,
         "imagingExams": 0,
-        "mealEntries": 0
+        "mealEntries": 0,
+        "syncExclusions": 0,
+        "screenTimeDays": 0
       }
     }
   },
@@ -371,6 +375,7 @@
           "allergies": 0,
           "familyHistory": 0,
           "workouts": 0,
+          "workoutTombstones": 0,
           "documents": 0,
           "documentConditionLinks": 0,
           "extractedFacts": 0,
@@ -411,7 +416,9 @@
           "seizureTypes": 0,
           "seizureEvents": 0,
           "imagingExams": 0,
-          "mealEntries": 0
+          "mealEntries": 0,
+          "syncExclusions": 0,
+          "screenTimeDays": 0
         },
         "accountSettingsApplied": 4,
         "skipped": {
@@ -494,6 +501,7 @@
           "allergies": 0,
           "familyHistory": 0,
           "workouts": 0,
+          "workoutTombstones": 0,
           "documents": 0,
           "healthProfile": 0,
           "healthProfileFactRevisions": 0,
@@ -572,6 +580,7 @@
         "syncVersion": 1,
         "deletedAt": null,
         "appleHealthDeletedAt": null,
+        "deletedByPersonAt": null,
         "statsComputedAt": null,
         "createdAt": "<now>",
         "updatedAt": "<now>",
@@ -734,8 +743,11 @@
     "CorrelationPattern": [],
     "HealthScoreRecord": [],
     "Workout": [],
+    "WorkoutTombstone": [],
     "NutrientIntakeDay": [],
     "MealEntry": [],
+    "SyncExclusion": [],
+    "ScreenTimeDay": [],
     "InboundDocument": [],
     "Practitioner": [],
     "TreatmentSeries": [],
@@ -961,6 +973,7 @@
       "unitPreference": "metric",
       "timeFormat": "AUTO",
       "dateFormat": "AUTO",
+      "weekStart": "AUTO",
       "aiProvider": "OPENAI",
       "aiModel": null,
       "aiLocalBaseUrl": null,

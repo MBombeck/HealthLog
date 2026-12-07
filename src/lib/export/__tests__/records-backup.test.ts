@@ -176,6 +176,16 @@ function buildMockPrisma() {
         },
       ]),
     },
+    workoutTombstone: {
+      findMany: vi.fn().mockResolvedValue([
+        {
+          source: "GARMIN",
+          externalId: "garmin-9",
+          sessionKey: null,
+          createdAt: new Date("2026-04-02T09:00:00.000Z"),
+        },
+      ]),
+    },
     inboundDocument: {
       findMany: vi.fn().mockResolvedValue([
         {
@@ -483,6 +493,7 @@ describe("buildRecordsBackupSection", () => {
       allergies: 1,
       familyHistory: 1,
       workouts: 1,
+      workoutTombstones: 1,
       documents: 1,
     });
   });

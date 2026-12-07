@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { personDeletion } from "@/lib/sync/tombstone-repost";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
@@ -273,7 +274,8 @@ export const DELETE = apiHandler(
     // transaction and with the same `deletedAt`, which is how the restore
     // route knows to bring them back together. Each sibling bumps its own
     // `syncVersion`, so a paired client sees every row's tombstone.
-    const deletedAt = new Date();
+    // The person's deletion: no sync writes the reading back.
+    const deletion = personDeletion();
     const siblings = await prisma.$transaction(async (tx) => {
       const found = await bloodPressureSiblings(
         tx,
@@ -283,7 +285,7 @@ export const DELETE = apiHandler(
       );
       await tx.measurement.update({
         where: { id },
-        data: { deletedAt, syncVersion: { increment: 1 } },
+        data: { ...deletion, syncVersion: { increment: 1 } },
       });
       if (found.length > 0) {
         await tx.measurement.updateMany({
@@ -292,7 +294,7 @@ export const DELETE = apiHandler(
             userId: user.id,
             deletedAt: null,
           },
-          data: { deletedAt, syncVersion: { increment: 1 } },
+          data: { ...deletion, syncVersion: { increment: 1 } },
         });
       }
       return found;

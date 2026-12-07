@@ -1,4 +1,5 @@
 import { DEFAULT_UNIT_PREFERENCES } from "@/lib/measurements/display-transform";
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { annotate } from "@/lib/logging/context";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import type { CoachResultTable, CoachScopeWindow } from "@/lib/ai/coach/types";
@@ -54,12 +55,16 @@ export async function withProjectedTable(
         });
         break;
       case "get_medication_compliance":
-        table = projectCompliance(result.data, {
-          ref: "r0",
-          locale: turn.locale,
-          window,
-          timeZone: "UTC",
-        });
+        table = projectCompliance(
+          result.data,
+          {
+            ref: "r0",
+            locale: turn.locale,
+            window,
+            timeZone: "UTC",
+          },
+          await loadUserWeekStart(userId),
+        );
         break;
       case "get_labs":
         table = projectLabs(result.data, {

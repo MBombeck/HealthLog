@@ -17,6 +17,7 @@
  * workout was recorded (`manual`, `autodetected`, ...). The person's own name
  * for the workout (`label`) is free text and is not imported.
  */
+import { withoutDeletedWorkouts } from "@/lib/workouts/tombstones";
 import { prisma } from "@/lib/db";
 import { emitInsertedWorkoutArrival } from "@/lib/arrivals/workout-emit";
 import { batchDataChanges } from "@/lib/push-relay/data-changed";
@@ -89,9 +90,15 @@ export async function upsertOuraWorkouts(
 
 async function storeOuraWorkouts(
   userId: string,
-  rows: readonly OuraWorkoutRow[],
+  incoming: readonly OuraWorkoutRow[],
   opts: { emitArrivals?: boolean } = {},
 ): Promise<number> {
+  // A workout the person deleted in HealthLog is not written back.
+  const { kept: rows } = await withoutDeletedWorkouts(
+    userId,
+    incoming,
+    (r) => ({ source: "OURA", externalId: r.externalId }),
+  );
   if (rows.length === 0) return 0;
   const emitArrivals = opts.emitArrivals ?? true;
   let imported = 0;

@@ -2418,6 +2418,49 @@ export const SIGNALS: Record<string, SignalDefinition> = {
       category: "activity",
     },
   },
+  // Wheelchair activity: the day's pushes and distance.
+  WHEELCHAIR_PUSHES: {
+    key: "WHEELCHAIR_PUSHES",
+    kind: "measurement",
+    source: { measurementType: "WHEELCHAIR_PUSHES" },
+    displayName: "Wheelchair pushes",
+    unit: "pushes/day",
+    direction: "higher-better",
+    archetype: "activity-fitness",
+    surfaces: {
+      detailPage: false,
+      correlationEligible: false,
+      coachSnapshot: false,
+      mcp: true,
+    },
+    fhir: {
+      loinc: "HKQuantityTypeIdentifierPushCount",
+      display: "Push count",
+      unit: "{pushes}",
+      category: "activity",
+    },
+  },
+  WHEELCHAIR_DISTANCE: {
+    key: "WHEELCHAIR_DISTANCE",
+    kind: "measurement",
+    source: { measurementType: "WHEELCHAIR_DISTANCE" },
+    displayName: "Wheelchair distance",
+    unit: "m/day",
+    direction: "higher-better",
+    archetype: "activity-fitness",
+    surfaces: {
+      detailPage: false,
+      correlationEligible: false,
+      coachSnapshot: false,
+      mcp: true,
+    },
+    fhir: {
+      loinc: "HKQuantityTypeIdentifierDistanceWheelchair",
+      display: "Distance wheelchair",
+      unit: "m",
+      category: "activity",
+    },
+  },
 };
 
 /** Type guard: narrow an arbitrary string to a registered signal key. */

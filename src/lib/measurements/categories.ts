@@ -267,6 +267,9 @@ export const MEASUREMENT_CATEGORIES: ReadonlyMap<
   // Apple sport quantities (#1415) sit with the other movement quantities.
   ["CYCLING_DISTANCE", "activity"],
   ["ROWING_DISTANCE", "activity"],
+  // Wheelchair pushes and distance are movement volume like steps.
+  ["WHEELCHAIR_PUSHES", "activity"],
+  ["WHEELCHAIR_DISTANCE", "activity"],
   ["ROWING_SPEED", "activity"],
   ["RUNNING_SPEED", "activity"],
   ["RUNNING_POWER", "activity"],

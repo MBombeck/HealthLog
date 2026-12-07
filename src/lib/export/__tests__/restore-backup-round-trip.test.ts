@@ -111,6 +111,19 @@ function sourceClient() {
     moodTag: empty,
     nutrientIntakeDay: empty,
     mealEntry: empty,
+    syncExclusion: {
+      findMany: vi.fn().mockResolvedValue([
+        {
+          id: "rule-1",
+          userId: OWNER,
+          source: "GARMIN",
+          type: "SLEEP_DURATION",
+          fromAt: new Date("2026-06-10T00:00:00.000Z"),
+          toAt: new Date("2026-06-12T23:59:59.999Z"),
+          createdAt: new Date("2026-06-13T08:00:00.000Z"),
+        },
+      ]),
+    },
     screenTimeDay: empty,
     // Cycle: one day-log whose symptom is one the ACCOUNT defined, which is
     // the case the payload assembly used to drop.
@@ -205,6 +218,17 @@ function sourceClient() {
           },
           createdAt: new Date("2026-07-18T08:30:00.000Z"),
           updatedAt: new Date("2026-07-18T08:30:00.000Z"),
+        },
+      ]),
+    },
+    workoutTombstone: {
+      findMany: vi.fn().mockResolvedValue([
+        {
+          userId: OWNER,
+          source: "APPLE_HEALTH",
+          externalId: "hk-deleted-1",
+          sessionKey: "APPLE_HEALTH:running:1784448000000:1800",
+          createdAt: new Date("2026-07-20T10:00:00.000Z"),
         },
       ]),
     },
@@ -699,6 +723,40 @@ describe("backup round trip — export, wire schema, restore", () => {
         fitbitActivityTypeId: 9002,
       },
     });
+  });
+
+  it("writes the workouts the person deleted back, so no sync returns them", async () => {
+    const { written } = await roundTrip();
+    const write = written.find(
+      (entry) =>
+        entry.model === "workoutTombstone" && entry.op === "createMany",
+    );
+    expect(write?.data).toEqual([
+      {
+        userId: OWNER,
+        source: "APPLE_HEALTH",
+        externalId: "hk-deleted-1",
+        sessionKey: "APPLE_HEALTH:running:1784448000000:1800",
+        createdAt: new Date("2026-07-20T10:00:00.000Z"),
+      },
+    ]);
+  });
+
+  it("writes what each integration keeps out of the sync back", async () => {
+    const { written } = await roundTrip();
+    const write = written.find(
+      (entry) => entry.model === "syncExclusion" && entry.op === "createMany",
+    );
+    expect(write?.data).toEqual([
+      {
+        userId: OWNER,
+        source: "GARMIN",
+        type: "SLEEP_DURATION",
+        fromAt: new Date("2026-06-10T00:00:00.000Z"),
+        toAt: new Date("2026-06-12T23:59:59.999Z"),
+        createdAt: new Date("2026-06-13T08:00:00.000Z"),
+      },
+    ]);
   });
 
   it("writes the day's cumulative shape back, every hour of it", async () => {

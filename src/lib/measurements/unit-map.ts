@@ -203,6 +203,9 @@ const unitMap: Record<string, string> = {
   // Apple sport quantities (#1415), in the SI units HealthKit writes.
   CYCLING_DISTANCE: "m",
   ROWING_DISTANCE: "m",
+  // Wheelchair activity: a dimensionless tally and SI metres.
+  WHEELCHAIR_PUSHES: "count",
+  WHEELCHAIR_DISTANCE: "m",
   ROWING_SPEED: "m/s",
   RUNNING_SPEED: "m/s",
   RUNNING_POWER: "W",

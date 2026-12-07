@@ -18,9 +18,11 @@
  * meet an Apple Health row of the same name.
  */
 import type {
+  CervicalMucus,
   FlowLevel,
   GlucoseContext,
   MeasurementType,
+  OvulationTest,
 } from "@/generated/prisma/client";
 import { mmolToMgdl } from "@/lib/glucose";
 import { dailyStatsExternalId } from "@/lib/measurements/apple-health-mapping";
@@ -68,6 +70,8 @@ const STATS_IDENTIFIER: Partial<Record<MeasurementType, string>> = {
   ACTIVE_ENERGY_BURNED: "HKQuantityTypeIdentifierActiveEnergyBurned",
   WALKING_RUNNING_DISTANCE: "HKQuantityTypeIdentifierDistanceWalkingRunning",
   FLIGHTS_CLIMBED: "HKQuantityTypeIdentifierFlightsClimbed",
+  BASAL_ENERGY_BURNED: "HKQuantityTypeIdentifierBasalEnergyBurned",
+  WHEELCHAIR_PUSHES: "HKQuantityTypeIdentifierPushCount",
   PULSE: "HKQuantityTypeIdentifierHeartRate",
   // Phone usage from the sync's usage access; HealthKit has no counterpart,
   // so the identifiers are the sync's own.
@@ -272,7 +276,8 @@ export interface DailySumSpec {
   table:
     | "steps_record_table"
     | "active_calories_burned_record_table"
-    | "distance_record_table";
+    | "distance_record_table"
+    | "wheelchair_pushes_record_table";
   column: string;
   type: MeasurementType;
   /** Multiplies the summed column into the type's database unit. */
@@ -305,6 +310,12 @@ export const DAILY_SUM_SPECS: readonly DailySumSpec[] = [
     table: "distance_record_table",
     column: "distance",
     type: "WALKING_RUNNING_DISTANCE",
+    factor: 1,
+  },
+  {
+    table: "wheelchair_pushes_record_table",
+    column: "count",
+    type: "WHEELCHAIR_PUSHES",
     factor: 1,
   },
 ];
@@ -440,6 +451,53 @@ const FLOW_ORDER: Readonly<Record<FlowLevel, number>> = {
  */
 export function hcFlowLevel(flow: number | null): FlowLevel {
   return flow === 3 ? "HEAVY" : flow === 2 ? "MEDIUM" : "LIGHT";
+}
+
+/**
+ * `OvulationTestRecord.result` onto the test outcomes the cycle log records:
+ * 1 positive is the LH surge, 2 high the estrogen surge that precedes it,
+ * 3 negative, 0 inconclusive.
+ */
+export function hcOvulationTest(result: number): OvulationTest {
+  switch (result) {
+    case 1:
+      return "POSITIVE_LH_SURGE";
+    case 2:
+      return "ESTROGEN_SURGE";
+    case 3:
+      return "NEGATIVE";
+    default:
+      return "INDETERMINATE";
+  }
+}
+
+/**
+ * `CervicalMucusRecord.appearance` onto the mucus qualities the cycle log
+ * records. Unknown (0) and unusual (6) have no counterpart: null.
+ */
+export function hcCervicalMucus(appearance: number): CervicalMucus | null {
+  switch (appearance) {
+    case 1:
+      return "DRY";
+    case 2:
+      return "STICKY";
+    case 3:
+      return "CREAMY";
+    case 4:
+      return "WATERY";
+    case 5:
+      return "EGG_WHITE";
+    default:
+      return null;
+  }
+}
+
+/**
+ * `SexualActivityRecord.protectionUsed` onto `protectedSex`: 1 protected,
+ * 2 unprotected, 0 unknown (null).
+ */
+export function hcProtectedSex(protectionUsed: number): boolean | null {
+  return protectionUsed === 1 ? true : protectionUsed === 2 ? false : null;
 }
 
 /** Whether `a` is a heavier flow than `b` (a missing `b` is lighter). */

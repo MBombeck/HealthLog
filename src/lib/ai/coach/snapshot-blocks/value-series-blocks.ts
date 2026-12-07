@@ -2,6 +2,7 @@ import {
   getReadingTransform,
   type UnitPreferences,
 } from "@/lib/measurements/display-transform";
+import type { IsoWeekday } from "@/lib/week-start";
 import type { ReferenceMetric } from "@/lib/reference-ranges";
 import {
   bucketWeekly,
@@ -274,6 +275,8 @@ interface ValueSeriesBlocksContext {
   additiveCutoff: (source: CoachScopeSource) => Date;
   recentCutoff: Date;
   userTz: string;
+  /** First day of the week (`loadUserWeekStart`). */
+  weekStart: IsoWeekday;
   snapshot: Record<string, unknown>;
   metrics: Set<CoachProvenanceMetric>;
   counts: NonNullable<CoachProvenance["counts"]>;
@@ -337,6 +340,7 @@ function valueTimeline(
       weekly: bucketWeekly(
         rows.filter((row) => row.measuredAt < ctx.recentCutoff),
         ctx.userTz,
+        ctx.weekStart,
       ),
     },
     transform,
@@ -399,6 +403,7 @@ function writeValueSection(
         weekly: bucketWeekly(
           rows.filter((row) => row.measuredAt < ctx.recentCutoff),
           ctx.userTz,
+          ctx.weekStart,
         ),
       },
       transform,
