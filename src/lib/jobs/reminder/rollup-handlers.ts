@@ -5,6 +5,7 @@
  * dense-retention passes on one tick. The registry binds them
  * (`registry/rollup.ts`) and loads this module on the first job.
  */
+import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import type { Job, PgBoss } from "pg-boss";
 
 import {
@@ -93,6 +94,13 @@ export async function handleRollupRecompute(
       from: new Date(payload.from),
       to: new Date(payload.to),
     });
+    // A DAY refold a request left to the queue: the readers rebuild from
+    // the new buckets.
+    if (payload.invalidate) {
+      invalidateUserMeasurements(payload.userId, {
+        touchedFrom: new Date(payload.from),
+      });
+    }
   }
   return jobDone({ buckets_recomputed: jobs.length });
 }
