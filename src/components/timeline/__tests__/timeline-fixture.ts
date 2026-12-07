@@ -260,6 +260,7 @@ export function fullTimeline(): TimelineResponse {
     ],
     standing: [],
     bucket: "month",
+    weekStart: 1,
     series: [
       {
         key: "BLOOD_PRESSURE_SYS",

@@ -16,6 +16,7 @@
  * lost — the selection bar under the chart names every entry of the selected
  * month in full.
  */
+import { type IsoWeekday, weekStartOfDateKey } from "@/lib/week-start";
 import type {
   TimelineBucket,
   TimelineItem,
@@ -461,6 +462,8 @@ export interface GridFormat {
   year: (key: string) => string;
   monthShort: (key: string) => string;
   monthYear: (key: string) => string;
+  /** First day of the timeline's weeks, where the weekly lines fall. */
+  weekStart: IsoWeekday;
 }
 
 /**
@@ -510,13 +513,12 @@ export function gridTicks(
         major: true,
       });
     }
-    // Weekly minor lines, on Mondays.
+    // Weekly minor lines, on the first day of each of the timeline's weeks.
     const fromDay = dayNumber(window.from);
     const toDay = dayNumber(window.to);
-    // 1970-01-01 was a Thursday: day numbers with (n + 3) % 7 === 0 are Mondays.
     for (let d = fromDay; d <= toDay; d++) {
-      if ((d + 3) % 7 !== 0) continue;
       const key = dayKey(d);
+      if (weekStartOfDateKey(key, fmt.weekStart) !== key) continue;
       if (key.endsWith("-01")) continue;
       ticks.push({ key, x: scale.x(d), label: null, major: false });
     }

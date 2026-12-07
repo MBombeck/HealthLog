@@ -11,6 +11,7 @@
  * `pendingUnlocks` carrier the handler persists after the cache read (the write
  * stays OUT of the cached factory — see v1.18.0 notes on the route).
  */
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { prisma } from "@/lib/db";
 import { pregnancyDayTest } from "@/lib/cycle/pregnancy-context";
 import { REST_MODE_EPISODE_WHERE } from "@/lib/illness/rest-mode";
@@ -692,8 +693,8 @@ export async function buildAchievementsResult(
 
   // v1.16.1 — care-routine series. Miss-free days and sleep-logging
   // days reuse the standard day-series plumbing; the weekly measurement
-  // consistency folds distinct active vitals days into Monday-anchored
-  // weeks (≥5 active days each, 4 consecutive weeks for the badge).
+  // consistency folds distinct active vitals days into weeks from the
+  // account's first day (≥5 active days each, 4 consecutive weeks).
   const missFreeSeries = toDaySeries(getMissFreeDayKeys(intakeEvents, tz));
   const sleepSeries = getEventDaySeries(
     sleepMeasurements.map((m) => m.measuredAt),
@@ -705,6 +706,7 @@ export async function buildAchievementsResult(
     vitalsDayKeys,
     MEASUREMENT_CONSISTENCY_MIN_DAYS_PER_WEEK,
     MEASUREMENT_CONSISTENCY_TARGET_WEEKS,
+    await loadUserWeekStart(userId),
   );
   const selfContextComplete =
     healthProfile !== null &&

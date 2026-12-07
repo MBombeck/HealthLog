@@ -169,6 +169,7 @@ function everyKind(): TimelineResponse {
     zoom: "quarter",
     range: { from: "2026-08-01", to: "2026-10-31", dataFrom: "2026-08-01" },
     bucket: "month",
+    weekStart: 1,
     lanes: [
       { key: "life", items: life },
       {
