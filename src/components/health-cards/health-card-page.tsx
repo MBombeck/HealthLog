@@ -110,10 +110,13 @@ export function HealthCardPage({ from }: { from: "labs" | "vaccinations" }) {
           title={t("healthCard.unavailable")}
         />
       ) : (
-        <CardCard
-          labsOn={user?.modules?.labs !== false}
-          vaccinationsOn={user?.modules?.vaccinations !== false}
-        />
+        // The emergency card's grid: a card takes half the width at lg.
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+          <CardCard
+            labsOn={user?.modules?.labs !== false}
+            vaccinationsOn={user?.modules?.vaccinations !== false}
+          />
+        </div>
       )}
       <PageFoot
         links={[
