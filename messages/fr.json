@@ -13308,7 +13308,8 @@
       "dayLine": "{intake} kcal mangées, {used} kcal dépensées",
       "estimated": "Sur {days} de ces jours, l'énergie au repos est une estimation à partir de votre poids, votre taille, votre âge et votre sexe (Mifflin-St Jeor), faute de mesure.",
       "needsProfile": "Votre apport est là, mais aucune énergie au repos n'est arrivée. Ajoutez votre taille, votre date de naissance et votre sexe au profil, avec une mesure de poids, et le bilan sera estimé.",
-      "needsExpenditure": "Votre apport est là, mais aucune énergie active n'est arrivée les mêmes jours, il n'y a donc pas encore de bilan."
+      "needsExpenditure": "Votre apport est là, mais aucune énergie active n'est arrivée les mêmes jours, il n'y a donc pas encore de bilan.",
+      "needsFinishedDay": "Pour l’instant, seul l’apport d’aujourd’hui est là. La journée n’est pas finie, le bilan commence une fois qu’elle sera terminée."
     },
     "meals": {
       "title": "Repas",

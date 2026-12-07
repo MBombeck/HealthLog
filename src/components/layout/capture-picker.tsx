@@ -1,6 +1,6 @@
 "use client";
 
-import { WORKOUTS_HREF } from "@/lib/links/hrefs";
+import { WORKOUTS_HREF } from "@/lib/links/pages";
 import { useState } from "react";
 import Link from "next/link";
 import {

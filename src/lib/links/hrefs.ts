@@ -43,33 +43,11 @@ import {
   subPageSlugForType,
   type SubPageSlug,
 } from "@/lib/insights/sub-page-metric";
+import { PAGES, type AppPage } from "@/lib/links/pages";
 
 /* ─── Pages ──────────────────────────────────────────────────────────────── */
 
-/** The pages a link may open without naming a record. */
-const PAGES = {
-  medications: "/medications",
-  illness: "/illness",
-  labs: "/labs",
-  imaging: "/imaging",
-  mood: "/mood",
-  seizures: "/seizures",
-  mentalWellbeing: "/mental-wellbeing",
-  vaccinations: "/vaccinations",
-  documents: "/documents",
-  insights: "/insights",
-  cycle: "/cycle",
-  profile: "/profile",
-  timeline: "/timeline",
-  measurements: "/measurements",
-} as const;
-
-export type AppPage = keyof typeof PAGES;
-
-/** A page as it is, with nothing open. */
-export function pageHref(page: AppPage): string {
-  return PAGES[page];
-}
+export { pageHref, WORKOUTS_HREF, type AppPage } from "@/lib/links/pages";
 
 /** The cycle page on its settings tab (`?tab=` is read by the cycle page). */
 export const CYCLE_SETTINGS_HREF = `${PAGES.cycle}?tab=settings`;
@@ -83,9 +61,6 @@ export const NOTIFICATIONS_PER_CHANNEL_HREF =
 
 /** The vault filtered to lab reports (`?kind=` is read by the documents page). */
 export const LAB_DOCUMENTS_HREF = `${PAGES.documents}?kind=LAB_RESULT`;
-
-/** The workouts page, a domain page the Insights shell hosts. */
-export const WORKOUTS_HREF = `${PAGES.insights}/workouts`;
 
 /** A page with the day layer open on `day` over it. */
 export function dayHref(page: AppPage, day: DateKey): string {
