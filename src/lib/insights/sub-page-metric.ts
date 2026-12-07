@@ -137,6 +137,7 @@ const SUB_PAGE_METRIC = {
   "audio-events": ["AUDIO_EXPOSURE_EVENT"],
   // ── environment (v1.7.0) ──
   daylight: ["TIME_IN_DAYLIGHT"],
+  "screen-time": ["SCREEN_TIME", "SCREEN_TIME_EVENING", "PHONE_UNLOCKS"],
   // ── metabolic (v1.7.0) ──
   "blood-glucose": ["BLOOD_GLUCOSE"],
   // #1367 — blood ketones, with the glucose-ketone index beneath the chart.
@@ -243,6 +244,7 @@ export const SUB_PAGE_GROUP: Partial<Record<SubPageSlug, SubPageGroup>> = {
   "audio-events": "hearing",
   // environment (v1.7.0)
   daylight: "environment",
+  "screen-time": "activity",
   // metabolic (v1.7.0)
   "blood-glucose": "metabolic",
   ketones: "metabolic",

@@ -6791,6 +6791,206 @@
       }
     },
     {
+      "id": "metric.screenTime",
+      "description": "The Screen time metric (SCREEN_TIME): a day's foreground minutes on the phone, from Android's usage data.",
+      "decision": "Android's usage data, named as the phone's own settings name it, one name on the page, the measurement list and the Coach.",
+      "terms": {
+        "de": {
+          "name": "Bildschirmzeit"
+        },
+        "en": {
+          "name": "Screen time"
+        },
+        "fr": {
+          "name": "Temps d'écran"
+        },
+        "es": {
+          "name": "Tiempo de pantalla"
+        },
+        "it": {
+          "name": "Tempo schermo"
+        },
+        "pl": {
+          "name": "Czas przed ekranem"
+        },
+        "ko": {
+          "name": "스크린 타임"
+        },
+        "nl": {
+          "name": "Schermtijd"
+        },
+        "pt-BR": {
+          "name": "Tempo de tela"
+        },
+        "ru": {
+          "name": "Экранное время"
+        },
+        "zh-CN": {
+          "name": "屏幕使用时间"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeScreenTime",
+          "form": "name",
+          "match": "exact"
+        },
+        {
+          "key": "insights.coach.metric.screen_time",
+          "form": "name",
+          "match": "exact"
+        },
+        {
+          "key": "insights.screenTime.title",
+          "form": "name",
+          "match": "exact"
+        },
+        {
+          "key": "insights.navScreenTime",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.screenTimeEvening",
+      "description": "The evening screen time metric (SCREEN_TIME_EVENING): the same from 21:00 to midnight.",
+      "decision": "Android's usage data, named as the phone's own settings name it, one name on the page, the measurement list and the Coach.",
+      "terms": {
+        "de": {
+          "name": "Bildschirmzeit nach 21 Uhr"
+        },
+        "en": {
+          "name": "Screen time after 21:00"
+        },
+        "fr": {
+          "name": "Temps d'écran après 21 h"
+        },
+        "es": {
+          "name": "Tiempo de pantalla después de las 21:00"
+        },
+        "it": {
+          "name": "Tempo schermo dopo le 21:00"
+        },
+        "pl": {
+          "name": "Czas przed ekranem po 21:00"
+        },
+        "ko": {
+          "name": "21시 이후 스크린 타임"
+        },
+        "nl": {
+          "name": "Schermtijd na 21:00"
+        },
+        "pt-BR": {
+          "name": "Tempo de tela após as 21h"
+        },
+        "ru": {
+          "name": "Экранное время после 21:00"
+        },
+        "zh-CN": {
+          "name": "21:00 后的屏幕使用时间"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeScreenTimeEvening",
+          "form": "name",
+          "match": "exact"
+        },
+        {
+          "key": "insights.coach.metric.screen_time_evening",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.phoneUnlocks",
+      "description": "The Phone unlocks metric (PHONE_UNLOCKS): keyguard dismissals in a day.",
+      "decision": "Android's usage data, named as the phone's own settings name it, one name on the page, the measurement list and the Coach.",
+      "terms": {
+        "de": {
+          "name": "Entsperrungen"
+        },
+        "en": {
+          "name": "Phone unlocks"
+        },
+        "fr": {
+          "name": "Déverrouillages du téléphone"
+        },
+        "es": {
+          "name": "Desbloqueos del móvil"
+        },
+        "it": {
+          "name": "Sblocchi del telefono"
+        },
+        "pl": {
+          "name": "Odblokowania telefonu"
+        },
+        "ko": {
+          "name": "휴대폰 잠금 해제"
+        },
+        "nl": {
+          "name": "Telefoon ontgrendeld"
+        },
+        "pt-BR": {
+          "name": "Desbloqueios do celular"
+        },
+        "ru": {
+          "name": "Разблокировки телефона"
+        },
+        "zh-CN": {
+          "name": "手机解锁次数"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typePhoneUnlocks",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
       "id": "metric.averageHeartRate",
       "description": "The Average heart rate metric (AVERAGE_HEART_RATE).",
       "decision": "Short forms agreed with the iOS client for one-line headings; the full name stays in running text, tooltips, accessible names and the doctor report.",

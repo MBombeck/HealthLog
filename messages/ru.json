@@ -1247,7 +1247,10 @@
     "deleteMatchingSourcesMany": "{count, plural, one {# источник} few {# источника} many {# источников} other {# источника}}",
     "deleteMatchingNone": "Здесь нечего удалять.",
     "deleteMatchingChanged": "Совпадения изменились. Проверьте новое количество.",
-    "deleteMatchingError": "Не удалось удалить измерения"
+    "deleteMatchingError": "Не удалось удалить измерения",
+    "typeScreenTime": "Экранное время",
+    "typeScreenTimeEvening": "Экранное время после 21:00",
+    "typePhoneUnlocks": "Разблокировки телефона"
   },
   "metricCatalog": {
     "title": "Что умеет отслеживать HealthLog",
@@ -3434,7 +3437,9 @@
         "audio_event": "События громкого звука",
         "daylight": "Время на дневном свете",
         "skin_temp": "Температура кожи",
-        "workouts": "Тренировки"
+        "workouts": "Тренировки",
+        "screen_time": "Экранное время",
+        "screen_time_evening": "Экранное время после 21:00"
       },
       "settingsAriaLabel": "Настройки коуча",
       "settingsTitle": "Настройки коуча",
@@ -5393,6 +5398,36 @@
         "lastNightAgainst": "Прошлая ночь против {days, plural, one {# ночи} few {# ночей} many {# ночей} other {# ночи}}",
         "days": "{count, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
         "nights": "{count, plural, one {# ночь} few {# ночи} many {# ночей} other {# ночи}}"
+      }
+    },
+    "navScreenTime": "Экранное время",
+    "screenTime": {
+      "title": "Экранное время",
+      "description": "Минуты за телефоном в день.",
+      "chartTitle": "Экранное время по дням",
+      "emptyState": {
+        "title": "Экранного времени пока нет",
+        "description": "Экранное время появится здесь, когда приложение синхронизации Android получит доступ к данным об использовании."
+      },
+      "breakdown": {
+        "title": "Последние 7 дней",
+        "source": "По данным об использовании Android. Цифровое благополучие может считать немного иначе.",
+        "evening": "После 21:00, в день",
+        "unlocks": "Разблокировок в день",
+        "categories": "По категориям",
+        "apps": "По приложениям"
+      },
+      "category": {
+        "social": "Соцсети",
+        "video": "Видео",
+        "game": "Игры",
+        "audio": "Аудио",
+        "news": "Новости",
+        "productivity": "Продуктивность",
+        "maps": "Карты",
+        "image": "Фото",
+        "accessibility": "Спец. возможности",
+        "other": "Другое"
       }
     }
   },
@@ -8817,7 +8852,8 @@
         "restoreSkippedSeizureTypeReference": "Приступ связан с типом приступа, которого нет в файле (сохранён без типа)",
         "restoreSkippedSeizureIntakeReference": "Экстренная доза при приступе связана с приёмом лекарства, которого нет в файле (сохранено без связи)",
         "restoreSkippedMealCiphertext": "Название приёма пищи, запечатанное ключом, которого нет на этом сервере (приём пищи сохранён без него)",
-        "restoreSkippedImagingCiphertext": "Текст исследования зашифрован ключом, которого нет на этом сервере (исследование сохранено без него)"
+        "restoreSkippedImagingCiphertext": "Текст исследования зашифрован ключом, которого нет на этом сервере (исследование сохранено без него)",
+        "restoreSkippedScreenTimeCiphertext": "Список приложений экранного времени запечатан ключом, которого нет на этом сервере (день сохранён без него)"
       },
       "danger-zone": {
         "title": "Опасная зона"

@@ -247,6 +247,7 @@ const COUNT_BACK: Record<
     p.nutrientIntakeDay.count({ where: { userId } }),
   MealEntry: (p, userId) => p.mealEntry.count({ where: { userId } }),
   SyncExclusion: (p, userId) => p.syncExclusion.count({ where: { userId } }),
+  ScreenTimeDay: (p, userId) => p.screenTimeDay.count({ where: { userId } }),
   InboundDocument: (p, userId) =>
     p.inboundDocument.count({ where: { userId } }),
   Practitioner: (p, userId) => p.practitioner.count({ where: { userId } }),

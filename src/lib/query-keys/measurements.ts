@@ -189,6 +189,14 @@ export const measurementKeys = {
     ["measurements", "glucose-ketone-index", days] as const,
 
   /**
+   * The screen-time days (`GET /api/screen-time?days=`). Under the
+   * `["measurements"]` prefix, so a sync that writes the day figures
+   * refreshes the breakdown with them.
+   */
+  screenTimeDays: (days: number) =>
+    ["measurements", "screen-time", days] as const,
+
+  /**
    * v1.8.5 — bounded recent-timestamp read powering the
    * measurement-diversity nudge on an insights category page. Keyed by
    * the page's `MeasurementType` so each metric caches its own window.

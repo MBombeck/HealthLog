@@ -160,6 +160,10 @@ const EXPECTED_TYPES = [
   // Wheelchair activity.
   "WHEELCHAIR_PUSHES",
   "WHEELCHAIR_DISTANCE",
+  // Phone usage from the Android sync.
+  "SCREEN_TIME",
+  "SCREEN_TIME_EVENING",
+  "PHONE_UNLOCKS",
 ] as const;
 
 describe("measurementTypeEnum coverage", () => {
