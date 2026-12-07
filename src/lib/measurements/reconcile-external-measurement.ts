@@ -20,8 +20,9 @@ import {
   WRITTEN_COLUMNS,
 } from "@/lib/measurements/reconcile-rules";
 import {
-  deletedByPerson,
   deletedInHealthLog,
+  deletionKeepsOut,
+  type RecordWriteOrigin,
 } from "@/lib/sync/tombstone-repost";
 import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 
@@ -139,6 +140,11 @@ export interface MeasurementReconciliationOptions {
    * collision merges, and tombstone resurrection always reconcile.
    */
   exactExternalMatch?: "update" | "duplicate";
+  /**
+   * `file-import` for a file the person imports on purpose: a reading they
+   * deleted is written again (`personDeletionHolds`). A sync by default.
+   */
+  origin?: RecordWriteOrigin;
 }
 
 function errorVerdict(err: unknown): MeasurementReconciliationVerdict {
@@ -382,11 +388,11 @@ async function reconcileOne(
       (options.exactExternalMatch === "duplicate" &&
         externalHit &&
         deletedInHealthLog(externalHit)) ||
-      deletedByPerson(canonical)
+      deletionKeepsOut(canonical, options.origin)
     ) {
       await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
       const kept = reconciledRow(
-        deletedByPerson(canonical) ? canonical : externalHit!,
+        deletionKeepsOut(canonical, options.origin) ? canonical : externalHit!,
       );
       return { status: "duplicate", row: kept, tombstoned: true };
     }
@@ -631,7 +637,7 @@ async function settleExactMatches(
       const keeps =
         (options.exactExternalMatch === "duplicate" &&
           (row.deletedAt === null || deletedInHealthLog(row))) ||
-        deletedByPerson(row);
+        deletionKeepsOut(row, options.origin);
       const stale = isStaleStatsWrite(row, desired);
       const weaker =
         desired.aggregationProvenance != null &&
