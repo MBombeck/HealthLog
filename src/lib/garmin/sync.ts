@@ -13,10 +13,13 @@
  *   weight      weight range (all)       weight and body composition
  *   activities  activity search (paged)  workouts
  *
- * plus the menstrual-cycle summary of today, best-effort and off the ledger
- * (`./cycle-sync.ts`). Rows are tagged `source = GARMIN`; the measurement
- * write goes through the shared reconciler, so a re-read of the same day
- * overwrites in place (Garmin finalises a night's figures after waking).
+ * plus the readings through the day (`./intraday.ts`: heart rate, SpO2,
+ * the overnight HRV), one request per resource and day for yesterday and
+ * today (more after a gap, up to a week), and the menstrual-cycle summary of
+ * today, best-effort and off the ledger (`./cycle-sync.ts`). Rows are tagged
+ * `source = GARMIN`; the summaries' write goes through the shared reconciler,
+ * so a re-read of the same day overwrites in place (Garmin finalises a
+ * night's figures after waking). The readings are first-write-wins.
  *
  * The resources are read one after another, not in parallel: the Personal
  * API is a per-person allowance, and a rate limit stops the run on the spot
@@ -88,6 +91,14 @@ import {
   upsertGarminWorkouts,
   type GarminWorkoutRow,
 } from "./sync-workouts";
+import {
+  GARMIN_INTRADAY_PREFIX,
+  GARMIN_INTRADAY_RESOURCES,
+  readGarminIntradayDay,
+  resolveGarminIntradayDays,
+  writeGarminIntraday,
+  type GarminIntradayResource,
+} from "./intraday";
 import type {
   GarminActivity,
   GarminDailySummaryEnvelope,
@@ -499,8 +510,15 @@ export async function resolveGarminLookbackDays(
   now: number = Date.now(),
 ): Promise<number> {
   const [newest, status] = await Promise.all([
+    // The newest summary row: a reading through the day is written within
+    // the hour, so it says nothing about how late the summaries arrive.
     prisma.measurement.findFirst({
-      where: { userId, source: "GARMIN", deletedAt: null },
+      where: {
+        userId,
+        source: "GARMIN",
+        deletedAt: null,
+        NOT: { externalId: { startsWith: GARMIN_INTRADAY_PREFIX } },
+      },
       orderBy: { measuredAt: "desc" },
       select: { measuredAt: true },
     }),
@@ -564,7 +582,10 @@ export async function syncUserGarmin(
   const unavailable = await readGarminUnavailable(userId);
 
   let imported = 0;
-  const failures: Array<{ resource: GarminResource; err: unknown }> = [];
+  const failures: Array<{
+    resource: GarminResource | GarminIntradayResource;
+    err: unknown;
+  }> = [];
   let insertedSleep: Date[] = [];
 
   for (const resource of GARMIN_RESOURCES) {
@@ -604,6 +625,41 @@ export async function syncUserGarmin(
       );
       // A rate limit is for the whole allowance: stop asking until next tick.
       if (isGarminRateLimit(err)) break;
+    }
+  }
+
+  // The readings through the day, after the summaries, one day per request.
+  // A failure counts like any resource's; a refusal Garmin will repeat is
+  // noted and skipped from then on.
+  const rateLimited = () => failures.some((f) => isGarminRateLimit(f.err));
+  if (!rateLimited()) {
+    const days = await resolveGarminIntradayDays(userId, today, (at) =>
+      userDayKey(at, tz),
+    );
+    intraday: for (const resource of GARMIN_INTRADAY_RESOURCES) {
+      if (unavailable.has(resource)) continue;
+      for (const day of days) {
+        try {
+          const rows = await readGarminIntradayDay(session, resource, day);
+          imported += await writeGarminIntraday(userId, rows);
+        } catch (err) {
+          if (isGarminKeyRefusal(err)) {
+            await recordGarminSyncFailure(userId, err);
+            throw markSyncFailureRecorded(err);
+          }
+          const code = garminUnavailableCode(resource, err);
+          if (code) {
+            await markGarminResourceUnavailable(userId, resource, code, today);
+            continue intraday;
+          }
+          failures.push({ resource, err });
+          getEvent()?.addWarning(
+            `garmin: ${resource} ${day} failed for ${userId}: ${err instanceof Error ? err.message : String(err)}`,
+          );
+          if (isGarminRateLimit(err)) break intraday;
+          continue intraday;
+        }
+      }
     }
   }
 

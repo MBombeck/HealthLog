@@ -80,6 +80,7 @@ export const SERVER_FEATURES = [
   "measurements.delete-matching",
   "integrations.sync-exclusions",
   "health-connect.screen-time",
+  "insights.vital-intraday",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -232,4 +233,6 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/seizures/events/{id} answers one seizure of the record, whatever its age, shaped exactly as an entry of GET /api/seizures events (SeizureEvent, rescue doses included); 404 seizures.event.notFound for an id the record does not hold, the module refusal while the diary is off, READ on a shared record. Open a link to a seizure outside the diary's period through it.",
   "dashboard.hero-item-kinds-declared":
     "PUT /api/dashboard/widgets over Bearer keeps the stored state of every ask-only category in enabledHeroItemKinds (feature_offer) unless the request names it in the X-HealthLog-Hero-Item-Kinds header (comma-separated). A client that shows the feature-offer switch sends the header; one that does not know it can write back the rail kinds it knows without switching the offers off.",
+  "insights.vital-intraday":
+    "GET /api/insights/intraday?kind=spo2|hrv&date=YYYY-MM-DD answers one local day of SpO2 or HRV readings in ten-minute buckets (hourly outside the dense raw window, resolution says which), from one source, the one the account's source order ranks first, with type and source named. HRV is the measure with more readings that day, SDNN on a tie. Draw the series as given.",
 };

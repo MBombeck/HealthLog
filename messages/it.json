@@ -5286,12 +5286,12 @@
       "emptyCta": "Collega un dispositivo"
     },
     "intradayPulse": {
-      "title": "Battito nel corso della giornata",
+      "title": "Battito del giorno",
       "caption": "Media su intervalli di 10 minuti.",
       "hourlyNote": "Media oraria per questo giorno. I giorni recenti mostrano il dettaglio completo a 10 minuti.",
       "empty": "Non ci sono ancora abbastanza misurazioni per questo giorno per mostrarne l'andamento.",
-      "coverageOne": "Basato su 1 misurazione in {hours}h.",
-      "coverageMany": "Basato su {count, plural, one {# misurazione} other {# misurazioni}} in {hours}h.",
+      "coverageOne": "Basato su 1 misurazione in {hours} h.",
+      "coverageMany": "Basato su {count, plural, one {# misurazione} other {# misurazioni}} in {hours} h.",
       "baseline": "Riposo",
       "today": "Oggi",
       "previousDay": "Giorno precedente",
@@ -5303,6 +5303,18 @@
         "night": "Un tratto elevato a riposo durante la notte, forse un po' di tensione."
       },
       "emptyOutsideWorkouts": "Fuori dagli allenamenti non ci sono abbastanza rilevazioni della frequenza cardiaca per mostrare l'andamento di questa giornata."
+    },
+    "intradayVital": {
+      "spo2": {
+        "title": "SpO₂ del giorno",
+        "empty": "Non ci sono ancora abbastanza letture di SpO₂ per questo giorno per mostrarne l’andamento.",
+        "label": "SpO₂"
+      },
+      "hrv": {
+        "title": "HRV del giorno",
+        "empty": "Non ci sono ancora abbastanza letture di HRV per questo giorno per mostrarne l’andamento.",
+        "label": "HRV"
+      }
     },
     "navEcg": "ECG",
     "sectionLoadError": "Non è stato possibile caricare questa sezione.",
@@ -7962,7 +7974,7 @@
     "dangerZoneRestoreLimits": "Finisce anche l’accesso: ciò che condividi con altri, ciò che altri condividono con te e ogni ruolo di persona responsabile. Un ripristino riporta la cartella com’è adesso. Ciò che si aggiunge dopo l’eliminazione viene sostituito, e le connessioni di integrazione, le condivisioni, i ruoli di persona responsabile e i link di condivisione non tornano; vanno configurati di nuovo.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
-    "garminDescription": "Sonno, HRV, stress, passi, peso e attività.",
+    "garminDescription": "Sonno, HRV, stress, frequenza cardiaca, passi, peso e attività.",
     "garminSync": "Sincronizza ora",
     "garminSyncResult": "{count, plural, one {# voce sincronizzata} other {# voci sincronizzate}}",
     "garminSyncFailed": "Sincronizzazione non riuscita",
@@ -8006,7 +8018,10 @@
       "sleep": "sonno",
       "hrv": "HRV",
       "weight": "pesate",
-      "cycle": "ciclo mestruale"
+      "cycle": "ciclo mestruale",
+      "heartRate": "frequenza cardiaca durante il giorno",
+      "spo2": "letture di SpO2",
+      "hrvReadings": "letture notturne di HRV"
     },
     "passkeyRenameFailed": "Impossibile rinominare la passkey.",
     "passkeyRemoveFailed": "Impossibile rimuovere la passkey.",

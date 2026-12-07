@@ -5286,7 +5286,7 @@
       "emptyCta": "Apparaat koppelen"
     },
     "intradayPulse": {
-      "title": "Hartslag gedurende de dag",
+      "title": "Hartslag die dag",
       "caption": "Gemiddeld in stappen van 10 minuten.",
       "hourlyNote": "Je ziet het uurgemiddelde van deze dag; recente dagen tonen het volledige detail per 10 minuten.",
       "empty": "Nog niet genoeg hartslagmetingen voor deze dag om het verloop te tonen.",
@@ -5303,6 +5303,18 @@
         "night": "Afgelopen nacht een aanhoudende periode met een verhoogde hartslag in rust, mogelijk wat spanning."
       },
       "emptyOutsideWorkouts": "Buiten trainingen zijn er te weinig hartslagmetingen om het verloop van deze dag te tonen."
+    },
+    "intradayVital": {
+      "spo2": {
+        "title": "SpO₂ die dag",
+        "empty": "Nog te weinig SpO₂-metingen op deze dag om een verloop te tonen.",
+        "label": "SpO₂"
+      },
+      "hrv": {
+        "title": "HRV die dag",
+        "empty": "Nog te weinig HRV-metingen op deze dag om een verloop te tonen.",
+        "label": "HRV"
+      }
     },
     "navEcg": "ECG",
     "sectionLoadError": "Deze sectie kon niet worden geladen.",
@@ -7962,7 +7974,7 @@
     "dangerZoneRestoreLimits": "Ook toegang eindigt: wat je met anderen deelt, wat anderen met jou delen en elke rol als verzorger. Terugzetten brengt het dossier terug zoals het nu is. Wat na het verwijderen is toegevoegd, wordt vervangen, en koppelingen, delen, verzorgersrollen en deellinks komen niet terug; die moeten opnieuw worden ingesteld.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
-    "garminDescription": "Slaap, HRV, stress, stappen, gewicht en activiteiten.",
+    "garminDescription": "Slaap, HRV, stress, hartslag, stappen, gewicht en activiteiten.",
     "garminSync": "Nu synchroniseren",
     "garminSyncResult": "{count, plural, one {# item gesynchroniseerd} other {# items gesynchroniseerd}}",
     "garminSyncFailed": "Synchronisatie mislukt",
@@ -8006,7 +8018,10 @@
       "sleep": "slaap",
       "hrv": "HRV",
       "weight": "wegingen",
-      "cycle": "menstruatiecyclus"
+      "cycle": "menstruatiecyclus",
+      "heartRate": "hartslag door de dag",
+      "spo2": "SpO2-metingen",
+      "hrvReadings": "nachtelijke HRV-metingen"
     },
     "passkeyRenameFailed": "De naam van de passkey kon niet worden gewijzigd.",
     "passkeyRemoveFailed": "De passkey kon niet worden verwijderd.",

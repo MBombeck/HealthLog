@@ -5286,12 +5286,12 @@
       "emptyCta": "Connect a device"
     },
     "intradayPulse": {
-      "title": "Pulse through the day",
+      "title": "Pulse over the day",
       "caption": "Averaged in 10-minute steps.",
       "hourlyNote": "Showing this day's hourly average; recent days show the full 10-minute detail.",
       "empty": "Not enough heart-rate readings for this day to show its shape yet.",
-      "coverageOne": "Based on 1 reading across {hours}h.",
-      "coverageMany": "Based on {count, plural, one {# reading} other {# readings}} across {hours}h.",
+      "coverageOne": "Based on 1 reading across {hours} h.",
+      "coverageMany": "Based on {count, plural, one {# reading} other {# readings}} across {hours} h.",
       "baseline": "Resting",
       "today": "Today",
       "previousDay": "Previous day",
@@ -5303,6 +5303,18 @@
         "night": "A sustained elevated-at-rest stretch overnight, possibly some tension."
       },
       "emptyOutsideWorkouts": "Not enough heart-rate readings outside workouts for this day to show its shape."
+    },
+    "intradayVital": {
+      "spo2": {
+        "title": "SpO₂ over the day",
+        "empty": "Not enough SpO₂ readings for this day to show its shape yet.",
+        "label": "SpO₂"
+      },
+      "hrv": {
+        "title": "HRV over the day",
+        "empty": "Not enough HRV readings for this day to show its shape yet.",
+        "label": "HRV"
+      }
     },
     "navEcg": "ECG",
     "sectionLoadError": "This section could not be loaded.",
@@ -7962,7 +7974,7 @@
     "dangerZoneRestoreLimits": "Access ends too: what you share with others, what they share with you, and any Guardian role. A restore puts the record back as it is now. Anything added after the deletion is replaced, and integration connections, sharing, Guardian roles and share links do not come back; they have to be set up again.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
-    "garminDescription": "Sleep, HRV, stress, steps, weight and activities.",
+    "garminDescription": "Sleep, HRV, stress, heart rate, steps, weight and activities.",
     "garminSync": "Sync now",
     "garminSyncResult": "{count, plural, one {# entry synchronized} other {# entries synchronized}}",
     "garminSyncFailed": "Sync failed",
@@ -8006,7 +8018,10 @@
       "sleep": "sleep",
       "hrv": "HRV",
       "weight": "weigh-ins",
-      "cycle": "menstrual cycle"
+      "cycle": "menstrual cycle",
+      "heartRate": "heart rate through the day",
+      "spo2": "SpO2 readings",
+      "hrvReadings": "overnight HRV readings"
     },
     "passkeyRenameFailed": "Could not rename the passkey.",
     "passkeyRemoveFailed": "Could not remove the passkey.",

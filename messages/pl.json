@@ -5286,12 +5286,12 @@
       "emptyCta": "Połącz urządzenie"
     },
     "intradayPulse": {
-      "title": "Tętno w ciągu dnia",
+      "title": "Tętno z dnia",
       "caption": "Uśrednione w krokach co 10 minut.",
       "hourlyNote": "Pokazano średnią godzinową dla tego dnia. Ostatnie dni pokazują pełny, 10-minutowy szczegół.",
       "empty": "Za mało pomiarów z tego dnia, aby pokazać jego przebieg.",
-      "coverageOne": "Na podstawie 1 pomiaru w ciągu {hours}h.",
-      "coverageMany": "Na podstawie {count, plural, one {# pomiaru} few {# pomiarów} many {# pomiarów} other {# pomiaru}} w ciągu {hours}h.",
+      "coverageOne": "Na podstawie 1 pomiaru w ciągu {hours} h.",
+      "coverageMany": "Na podstawie {count, plural, one {# pomiaru} few {# pomiarów} many {# pomiarów} other {# pomiaru}} w ciągu {hours} h.",
       "baseline": "Spoczynek",
       "today": "Dziś",
       "previousDay": "Poprzedni dzień",
@@ -5303,6 +5303,18 @@
         "night": "Utrzymujący się podwyższony spoczynek w nocy: możliwe napięcie."
       },
       "emptyOutsideWorkouts": "Poza treningami jest za mało pomiarów tętna, by pokazać przebieg tego dnia."
+    },
+    "intradayVital": {
+      "spo2": {
+        "title": "SpO₂ z dnia",
+        "empty": "Za mało pomiarów SpO₂ z tego dnia, by pokazać przebieg.",
+        "label": "SpO₂"
+      },
+      "hrv": {
+        "title": "HRV z dnia",
+        "empty": "Za mało pomiarów HRV z tego dnia, by pokazać przebieg.",
+        "label": "HRV"
+      }
     },
     "navEcg": "EKG",
     "sectionLoadError": "Nie udało się wczytać tej sekcji.",
@@ -7962,7 +7974,7 @@
     "dangerZoneRestoreLimits": "Kończy się też dostęp: to, co udostępniasz innym, to, co inni udostępniają tobie, i każda rola opiekuna. Przywrócenie odtwarza dokumentację taką, jaka jest teraz. To, co dojdzie po usunięciu, zostaje zastąpione, a połączenia integracji, udostępnienia, role opiekunów i linki udostępniania nie wracają; trzeba je skonfigurować od nowa.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
-    "garminDescription": "Sen, HRV, stres, kroki, waga i aktywności.",
+    "garminDescription": "Sen, HRV, stres, tętno, kroki, waga i aktywności.",
     "garminSync": "Synchronizuj teraz",
     "garminSyncResult": "Zsynchronizowano {count, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}",
     "garminSyncFailed": "Synchronizacja nie powiodła się",
@@ -8006,7 +8018,10 @@
       "sleep": "sen",
       "hrv": "HRV",
       "weight": "pomiary wagi",
-      "cycle": "cykl menstruacyjny"
+      "cycle": "cykl menstruacyjny",
+      "heartRate": "tętno w ciągu dnia",
+      "spo2": "pomiary SpO2",
+      "hrvReadings": "nocne pomiary HRV"
     },
     "passkeyRenameFailed": "Nie udało się zmienić nazwy klucza dostępu.",
     "passkeyRemoveFailed": "Nie udało się usunąć klucza dostępu.",

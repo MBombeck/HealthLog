@@ -5286,12 +5286,12 @@
       "emptyCta": "Conectar un dispositivo"
     },
     "intradayPulse": {
-      "title": "Pulso a lo largo del día",
+      "title": "Pulso del día",
       "caption": "Promediado en intervalos de 10 minutos.",
       "hourlyNote": "Mostrando el promedio por hora de este día. Los días recientes muestran el detalle completo de 10 minutos.",
       "empty": "Aún no hay suficientes lecturas para este día para mostrar su forma.",
-      "coverageOne": "Basado en 1 lectura a lo largo de {hours}h.",
-      "coverageMany": "Basado en {count, plural, one {# lectura} other {# lecturas}} a lo largo de {hours}h.",
+      "coverageOne": "Basado en 1 lectura a lo largo de {hours} h.",
+      "coverageMany": "Basado en {count, plural, one {# lectura} other {# lecturas}} a lo largo de {hours} h.",
       "baseline": "Reposo",
       "today": "Hoy",
       "previousDay": "Día anterior",
@@ -5303,6 +5303,18 @@
         "night": "Un tramo elevado en reposo por la noche; posiblemente algo de tensión."
       },
       "emptyOutsideWorkouts": "No hay suficientes lecturas de frecuencia cardíaca fuera de los entrenamientos para mostrar la forma de este día."
+    },
+    "intradayVital": {
+      "spo2": {
+        "title": "SpO₂ del día",
+        "empty": "Aún no hay suficientes lecturas de SpO₂ de este día para mostrar su curso.",
+        "label": "SpO₂"
+      },
+      "hrv": {
+        "title": "VFC del día",
+        "empty": "Aún no hay suficientes lecturas de VFC de este día para mostrar su curso.",
+        "label": "VFC"
+      }
     },
     "navEcg": "ECG",
     "sectionLoadError": "No se pudo cargar esta sección.",
@@ -7962,7 +7974,7 @@
     "dangerZoneRestoreLimits": "También termina el acceso: lo que compartes con otras personas, lo que ellas comparten contigo y cualquier papel de persona responsable. Una restauración devuelve el historial tal como está ahora. Lo que se añada después de la eliminación se sustituye, y las conexiones de integración, lo compartido, los papeles de persona responsable y los enlaces para compartir no vuelven; hay que configurarlos de nuevo.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
-    "garminDescription": "Sueño, VFC, estrés, pasos, peso y actividades.",
+    "garminDescription": "Sueño, VFC, estrés, frecuencia cardiaca, pasos, peso y actividades.",
     "garminSync": "Sincronizar ahora",
     "garminSyncResult": "{count, plural, one {# entrada sincronizada} other {# entradas sincronizadas}}",
     "garminSyncFailed": "Error de sincronización",
@@ -8006,7 +8018,10 @@
       "sleep": "sueño",
       "hrv": "VFC",
       "weight": "pesajes",
-      "cycle": "ciclo menstrual"
+      "cycle": "ciclo menstrual",
+      "heartRate": "frecuencia cardiaca a lo largo del día",
+      "spo2": "lecturas de SpO2",
+      "hrvReadings": "lecturas nocturnas de VFC"
     },
     "passkeyRenameFailed": "No se pudo cambiar el nombre de la clave de acceso.",
     "passkeyRemoveFailed": "No se pudo quitar la clave de acceso.",

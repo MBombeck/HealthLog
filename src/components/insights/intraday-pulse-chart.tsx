@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { axisUnitSuffix } from "@/lib/charts/axis-unit";
+import { niceAxis } from "@/lib/charts/nice-axis";
 import {
   BUCKET_MINUTES,
   type IntradayHrBucket,
@@ -35,16 +36,55 @@ import {
 import { ChartEmptyState } from "@/components/charts/chart-empty-state";
 import { richTooltipContent } from "@/components/charts/chart-tooltip";
 
-/** Slim DTO the intraday route returns (type-only — no server code bundled). */
+/**
+ * Slim DTO the intraday routes return (type-only — no server code bundled).
+ * The SpO2 / HRV read (`/api/insights/intraday`) carries no baseline or
+ * tension and names the type it charted.
+ */
 interface IntradayPulseDto {
   dateKey: string;
   bucketMinutes: number;
   series: IntradayHrBucket[];
-  baseline: number | null;
-  baselineSource: "resting" | "proxy" | "none";
-  tension: TensionWindow | null;
+  baseline?: number | null;
+  tension?: TensionWindow | null;
   resolution: IntradayResolution;
+  type?: string | null;
 }
+
+/** Which readings the chart draws. */
+export type IntradayChartMetric = "pulse" | "spo2" | "hrv";
+
+const METRIC_VIEW: Record<
+  IntradayChartMetric,
+  {
+    unit: string;
+    /** A ceiling the axis never passes: saturation is a share of 100. */
+    max?: number;
+    title: string;
+    empty: string;
+    label: string;
+  }
+> = {
+  pulse: {
+    unit: "bpm",
+    title: "insights.intradayPulse.title",
+    empty: "insights.intradayPulse.empty",
+    label: "charts.pulse",
+  },
+  spo2: {
+    unit: "%",
+    max: 100,
+    title: "insights.intradayVital.spo2.title",
+    empty: "insights.intradayVital.spo2.empty",
+    label: "insights.intradayVital.spo2.label",
+  },
+  hrv: {
+    unit: "ms",
+    title: "insights.intradayVital.hrv.title",
+    empty: "insights.intradayVital.hrv.empty",
+    label: "insights.intradayVital.hrv.label",
+  },
+};
 
 /** Minutes-since-midnight → "HH:mm" wall-clock label. */
 function minuteLabel(minute: number): string {
@@ -93,6 +133,102 @@ const AXIS_TICKS = [0, 360, 720, 1080, 1440];
  * on the workout, not in this series, so the generic sentence sat under a
  * full heart-rate curve from the same day and read as a contradiction.
  */
+/**
+ * The day's series for `metric`, from its route, and how a value of it is
+ * labelled. HRV names the measure it drew: SDNN and RMSSD are not one number.
+ */
+function useIntradayDay(
+  metric: IntradayChartMetric,
+  dateKey: string,
+  enabled: boolean,
+) {
+  const { t } = useTranslations();
+  const view = METRIC_VIEW[metric];
+  const query = useQuery({
+    queryKey:
+      metric === "pulse"
+        ? queryKeys.insightsPulseIntraday(dateKey)
+        : queryKeys.insightsVitalIntraday(metric, dateKey),
+    queryFn: () =>
+      apiGet<IntradayPulseDto>(
+        metric === "pulse"
+          ? `/api/insights/pulse/intraday?date=${dateKey}`
+          : `/api/insights/intraday?kind=${metric}&date=${dateKey}`,
+      ),
+    enabled,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
+  const type = query.data?.type;
+  const valueLabel =
+    metric === "hrv" && type
+      ? `${t(view.label)} (${type === "HRV_RMSSD" ? "RMSSD" : "SDNN"})`
+      : t(view.label);
+  return { ...query, view, valueLabel };
+}
+
+/**
+ * Whole-number ticks on an even step, the resting line inside the scale,
+ * never above a ceiling (SpO2 stays at or under 100 %). The label column is
+ * as wide as the longest tick with its unit, so no label is cut.
+ */
+function useValueAxis(
+  series: IntradayHrBucket[] | undefined,
+  baseline: number | null | undefined,
+  view: { unit: string; max?: number },
+) {
+  const axis = useMemo(
+    () =>
+      niceAxis([...(series ?? []).map((b) => b.mean), baseline ?? null], {
+        integer: true,
+        max: view.max,
+      }),
+    [series, baseline, view.max],
+  );
+  const axisWidth = useMemo(() => {
+    const longest = Math.max(
+      0,
+      ...(axis?.ticks ?? []).map(
+        (tick) => `${tick}${axisUnitSuffix(view.unit)}`.length,
+      ),
+    );
+    return Math.max(44, Math.ceil(longest * 7.5) + 4);
+  }, [axis, view.unit]);
+  return { axis, axisWidth };
+}
+
+/**
+ * The one line under the title: the tension or hourly note when there is
+ * one, else the coverage of a day with gaps, else how the day is averaged.
+ */
+function captionLine(
+  t: (key: string, values?: Record<string, string | number>) => string,
+  data: IntradayPulseDto | undefined,
+  coverage: { readingCount: number; hours: number } | null,
+): { text: string; coverage: boolean } {
+  if (data?.tension) {
+    return {
+      text: t(`insights.intradayPulse.tension.${data.tension.partOfDay}`),
+      coverage: false,
+    };
+  }
+  if (data?.resolution === "hourly") {
+    return { text: t("insights.intradayPulse.hourlyNote"), coverage: false };
+  }
+  if (coverage) {
+    return {
+      text: t(
+        coverage.readingCount === 1
+          ? "insights.intradayPulse.coverageOne"
+          : "insights.intradayPulse.coverageMany",
+        { count: coverage.readingCount, hours: coverage.hours },
+      ),
+      coverage: true,
+    };
+  }
+  return { text: t("insights.intradayPulse.caption"), coverage: false };
+}
+
 /** Fewest present buckets that make a course worth drawing across 24 h. */
 const MIN_BUCKETS_FOR_COURSE = 3;
 
@@ -100,12 +236,19 @@ interface IntradayPulseChartProps {
   userTimezone?: string;
   initialDateKey?: string;
   emptyMessage?: string;
+  /**
+   * The readings drawn: heart rate (the default, with its resting baseline
+   * and tension read), or the SpO2 and HRV readings of the day on their
+   * pages, read through `/api/insights/intraday`.
+   */
+  metric?: IntradayChartMetric;
 }
 
 export function IntradayPulseChart({
   userTimezone,
   initialDateKey,
   emptyMessage,
+  metric = "pulse",
 }: IntradayPulseChartProps) {
   const { isAuthenticated } = useAuth();
   const { t } = useTranslations();
@@ -131,14 +274,8 @@ export function IntradayPulseChart({
     setSelectedDateKey(next === todayKey ? null : next);
   };
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: queryKeys.insightsPulseIntraday(dateKey),
-    queryFn: () =>
-      apiGet<IntradayPulseDto>(`/api/insights/pulse/intraday?date=${dateKey}`),
-    enabled: isAuthenticated,
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-  });
+  const { view, valueLabel, data, isLoading, isError, error, refetch } =
+    useIntradayDay(metric, dateKey, isAuthenticated);
 
   const bucketMinutes = data?.bucketMinutes ?? BUCKET_MINUTES;
 
@@ -164,6 +301,8 @@ export function IntradayPulseChart({
     return points;
   }, [data?.series, bucketMinutes]);
 
+  const { axis, axisWidth } = useValueAxis(data?.series, data?.baseline, view);
+
   // The coverage disclosure only fires when the chart actually contains a
   // break — a fully contiguous day already reads honestly without it. Whole
   // hours (not fractional) keep the copy simple across locales.
@@ -186,20 +325,7 @@ export function IntradayPulseChart({
     return { readingCount, hours };
   }, [data?.series, bucketMinutes]);
 
-  const caption = data?.tension
-    ? t(`insights.intradayPulse.tension.${data.tension.partOfDay}`)
-    : data?.resolution === "hourly"
-      ? t("insights.intradayPulse.hourlyNote")
-      : t("insights.intradayPulse.caption");
-
-  const coverageNote = coverage
-    ? t(
-        coverage.readingCount === 1
-          ? "insights.intradayPulse.coverageOne"
-          : "insights.intradayPulse.coverageMany",
-        { count: coverage.readingCount, hours: coverage.hours },
-      )
-    : null;
+  const line = captionLine(t, data, coverage);
 
   const dayLabel = isToday
     ? t("insights.intradayPulse.today")
@@ -207,7 +333,9 @@ export function IntradayPulseChart({
 
   return (
     <div
-      data-slot="intraday-pulse-chart"
+      data-slot={
+        metric === "pulse" ? "intraday-pulse-chart" : `intraday-${metric}-chart`
+      }
       // A plain card, like every other chart card and the day view it
       // opens into. The coloured identity edge it used to carry read as a
       // warning stripe beside a workout.
@@ -215,7 +343,7 @@ export function IntradayPulseChart({
     >
       <TileHeader
         icon={Activity}
-        title={t("insights.intradayPulse.title")}
+        title={t(view.title)}
         right={
           <div
             data-slot="intraday-pulse-day-nav"
@@ -233,7 +361,7 @@ export function IntradayPulseChart({
             </Button>
             {/* v1.42 — the date opens the whole day this chart is one part
                 of, the one thing every date in the app does. */}
-            <span className="min-w-14 text-center text-xs">
+            <span className="min-w-12 text-center text-xs">
               <DayLink date={dateKey} size="xs">
                 {dayLabel}
               </DayLink>
@@ -252,15 +380,14 @@ export function IntradayPulseChart({
           </div>
         }
       />
-      <p className="text-muted-foreground text-xs leading-snug">{caption}</p>
-      {coverageNote ? (
-        <p
-          data-slot="intraday-pulse-coverage"
-          className="text-muted-foreground text-xs leading-snug"
-        >
-          {coverageNote}
-        </p>
-      ) : null}
+      {/* One line under the title: the tension or hourly note when there is
+          one, else the coverage of a day with gaps, else how it is averaged. */}
+      <p
+        data-slot={line.coverage ? "intraday-pulse-coverage" : undefined}
+        className="text-muted-foreground text-xs leading-snug"
+      >
+        {line.text}
+      </p>
 
       {isLoading ? (
         <Skeleton className="h-[180px] w-full rounded-lg" />
@@ -275,17 +402,14 @@ export function IntradayPulseChart({
         // A lone reading or two on a 24-hour axis drew a dot in an empty
         // field and called it the course of the day. Below a handful of
         // buckets the card says there is not enough for a course.
-        <ChartEmptyState
-          title={emptyMessage ?? t("insights.intradayPulse.empty")}
-          height={176}
-        />
+        <ChartEmptyState title={emptyMessage ?? t(view.empty)} height={176} />
       ) : (
         <div className="touch-pan-y">
           <ResponsiveContainer width="100%" height={180}>
             <AreaChart data={chartData}>
               <defs>
                 <linearGradient
-                  id="intradayPulseFill"
+                  id={`intraday-${metric}-fill`}
                   x1="0"
                   y1="0"
                   x2="0"
@@ -319,19 +443,20 @@ export function IntradayPulseChart({
                 axisLine={false}
               />
               <YAxis
-                domain={["dataMin - 10", "dataMax + 10"]}
+                domain={axis?.domain ?? ["auto", "auto"]}
+                ticks={axis?.ticks}
                 tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
                 tickLine={false}
                 axisLine={false}
-                unit={axisUnitSuffix("bpm")}
-                width={52}
+                unit={axisUnitSuffix(view.unit)}
+                width={axisWidth}
               />
               <Tooltip
                 content={richTooltipContent({
                   label: (minute) => minuteLabel(Number(minute)),
                   formatter: (value) => [
-                    `${value}\u00a0bpm`,
-                    t("charts.pulse"),
+                    `${value}\u00a0${view.unit}`,
+                    valueLabel,
                   ],
                 })}
               />
@@ -370,7 +495,7 @@ export function IntradayPulseChart({
                 dataKey="bpm"
                 stroke="var(--chart-1)"
                 strokeWidth={2}
-                fill="url(#intradayPulseFill)"
+                fill={`url(#intraday-${metric}-fill)`}
                 dot={{ r: 2, fill: "var(--chart-1)", strokeWidth: 0 }}
                 activeDot={{ r: 4 }}
                 connectNulls={false}

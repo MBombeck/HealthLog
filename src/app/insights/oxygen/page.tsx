@@ -3,9 +3,23 @@
 import { Wind } from "lucide-react";
 
 import { HealthKitMetricPage } from "@/components/insights/healthkit-metric-page";
+import dynamic from "next/dynamic";
+
+import { ChartSkeleton } from "@/components/charts/chart-skeleton";
+import { useAuth } from "@/hooks/use-auth";
 import { useTranslations } from "@/lib/i18n/context";
 import { buildOxygenSaturationBands } from "@/lib/analytics/value-bands";
 import { useOwnTargetRange } from "@/lib/queries/use-own-target-range";
+
+// The day's readings through the shared chart-runtime boundary, as the pulse
+// page loads its intraday chart (one recharts chunk).
+const IntradayChart = dynamic(
+  () =>
+    import("@/components/charts/chart-runtime").then((mod) => ({
+      default: mod.IntradayPulseChart,
+    })),
+  { ssr: false, loading: () => <ChartSkeleton /> },
+);
 
 /**
  * v1.4.32 — `/insights/oxygen`.
@@ -22,6 +36,7 @@ import { useOwnTargetRange } from "@/lib/queries/use-own-target-range";
  */
 export default function InsightsOxygenSaturationPage() {
   const { t } = useTranslations();
+  const { user } = useAuth();
   const ownRange = useOwnTargetRange("OXYGEN_SATURATION");
   return (
     <HealthKitMetricPage
@@ -39,6 +54,8 @@ export default function InsightsOxygenSaturationPage() {
       emptyStateIcon={<Wind className="size-6" />}
       emptyStateCtaType={null}
       captureType="OXYGEN_SATURATION"
+      // The day's readings, ten minutes at a time, like the pulse page.
+      afterChart={<IntradayChart metric="spo2" userTimezone={user?.timezone} />}
       coachPrefill={t("insights.oxygenSaturation.coachPrefill")}
     />
   );

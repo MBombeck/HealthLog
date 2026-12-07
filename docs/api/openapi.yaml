@@ -15889,6 +15889,47 @@ paths:
         "403": *a18
         "422": *a4
         "429": *a5
+  /api/insights/intraday:
+    get:
+      tags:
+        - Insights
+      summary: One day's intraday SpO2 or HRV readings
+      description: "The day's SpO2 or HRV readings in ten-minute buckets, the read behind the intraday chart on the SpO2 and
+        HRV pages: the pulse day read without its baseline and tension window. A day outside the dense-retention window
+        reads back at the hourly grain; `resolution` says which. HRV charts the measure with more readings that day,
+        SDNN on a tie, never a mix, and `type` names the one read. RMSSD belongs to the recovery module and is not read
+        while that module is off, so the answer is then an empty day. `date` is strict: anything but a `YYYY-MM-DD`
+        literal, or an unknown `kind`, is a 422. No AI on the path. Delegable at MANAGE level over the whole record.
+        Cookie or Bearer auth."
+      parameters:
+        - in: query
+          name: kind
+          schema:
+            type: string
+            enum:
+              - spo2
+              - hrv
+            description: "Which readings: SpO2, or HRV (SDNN or RMSSD, whichever holds more that day)."
+          required: true
+          description: "Which readings: SpO2, or HRV (SDNN or RMSSD, whichever holds more that day)."
+        - in: query
+          name: date
+          schema:
+            description: The local day to read. Defaults to the record's local today. Anything but a `YYYY-MM-DD` literal is a 422.
+            type: string
+            pattern: ^\d{4}-\d{2}-\d{2}$
+          description: The local day to read. Defaults to the record's local today. Anything but a `YYYY-MM-DD` literal is a 422.
+      responses:
+        "200":
+          description: "The day's series. `Cache-Control: private, no-store`, like every API answer."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IntradayVitalEnvelope"
+        "401": *a1
+        "403": *a18
+        "422": *a4
+        "429": *a5
   /api/insights/pulse/intraday:
     get:
       tags:
@@ -53140,6 +53181,7 @@ components:
               - measurements.delete-matching
               - integrations.sync-exclusions
               - health-connect.screen-time
+              - insights.vital-intraday
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -53414,7 +53456,10 @@ components:
             per local day (totalMinutes, eveningMinutes, unlocks, categories, partial, computedAt, appLevel, and apps
             only with appLevel true). The day figures are the measurement types SCREEN_TIME, SCREEN_TIME_EVENING and
             PHONE_UNLOCKS; GET /api/screen-time?days= serves the days with their categories and, to the record's owner
-            only, the apps."
+            only, the apps. `insights.vital-intraday`: GET /api/insights/intraday?kind=spo2|hrv&date=YYYY-MM-DD answers
+            one local day of SpO2 or HRV readings in ten-minute buckets (hourly outside the dense raw window, resolution
+            says which), from one source, the one the account's source order ranks first, with type and source named.
+            HRV is the measure with more readings that day, SDNN on a tie. Draw the series as given."
       required:
         - version
         - buildSha
@@ -87856,6 +87901,107 @@ components:
         their sites, legacy stock-ledger movements, and side-effect-tagged mood days from the trailing 90 days.
         Inventory entries come from the legacy running-sum ledger only, so a medication tracked with per-container
         inventory shows none."
+    IntradayVitalEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/IntradayVitalResponse"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    IntradayVitalResponse:
+      type: object
+      properties:
+        dateKey:
+          type: string
+          description: The local day that was read.
+        timezone:
+          type: string
+          description: The zone the day was anchored to.
+        kind:
+          type: string
+          enum:
+            - spo2
+            - hrv
+        type:
+          anyOf:
+            - $ref: "#/components/schemas/MeasurementType"
+            - type: "null"
+          description: "The type charted: `OXYGEN_SATURATION`, or for HRV `HEART_RATE_VARIABILITY` (SDNN) or `HRV_RMSSD`,
+            whichever holds more readings that day, SDNN on a tie. Null when the day holds no reading."
+        source:
+          anyOf:
+            - $ref: "#/components/schemas/MeasurementSource"
+            - type: "null"
+          description: "The one source charted: of the sources with readings that day, the one the account's source order ranks
+            first. Null with `type`."
+        unit:
+          type: string
+          description: Canonical unit of `type`.
+        bucketMinutes:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: Width of one bucket.
+        series:
+          type: array
+          items:
+            type: object
+            properties:
+              startMinute:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+                description: Minutes since local midnight at the bucket start.
+              mean:
+                type: number
+              count:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+                description: Readings behind the mean.
+              min:
+                description: Bucket low.
+                type: number
+              max:
+                description: Bucket high.
+                type: number
+            required:
+              - startMinute
+              - mean
+              - count
+            additionalProperties: false
+          description: The day's readings, ascending. A provider's one value a night (Garmin's nightly SpO2 and HRV averages) is
+            not a reading and is not in it.
+        resolution:
+          type: string
+          enum:
+            - tenMin
+            - hourly
+          description: "`tenMin` from live readings, `hourly` from the dense fold's hourly means when the day is outside the raw
+            window."
+      required:
+        - dateKey
+        - timezone
+        - kind
+        - type
+        - source
+        - unit
+        - bucketMinutes
+        - series
+        - resolution
+      additionalProperties: false
+      description: One local day of SpO2 or HRV readings in ten-minute buckets, the read behind the intraday chart on the SpO2
+        and HRV pages.
     IntradayPulseEnvelope:
       type: object
       properties:
@@ -105709,6 +105855,9 @@ components:
               - hrv
               - weight
               - cycle
+              - heartRate
+              - spo2
+              - hrvReadings
           description: Resources Garmin refuses for this account with a lasting 4xx (a menstrual-cycle summary for someone who
             tracks no cycle, say). Each is skipped by the sync and counts as done for the backfill; none turns the
             connection red. A new key clears the list.
@@ -107469,6 +107618,9 @@ components:
                   - hrv
                   - weight
                   - cycle
+                  - heartRate
+                  - spo2
+                  - hrvReadings
               description: Resources Garmin refuses for this account with a lasting 4xx (a menstrual-cycle summary for someone who
                 tracks no cycle, say). Each is skipped by the sync and counts as done for the backfill; none turns the
                 connection red. A new key clears the list.

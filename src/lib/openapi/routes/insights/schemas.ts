@@ -3890,6 +3890,70 @@ export const intradayPulseResponse = z
       "One local day's intraday heart-rate shape, plus at most one cautious elevated-at-rest window. Computed from raw samples through the read-swap pattern rather than persisted as ten-minute rollups for all history. Awareness only, never a diagnosis.",
   });
 
+// ── Intraday SpO2 / HRV (`/api/insights/intraday`) ────────────────────
+
+export const intradayVitalQuery = z
+  .object({
+    kind: z
+      .enum(["spo2", "hrv"])
+      .describe(
+        "Which readings: SpO2, or HRV (SDNN or RMSSD, whichever holds more that day).",
+      ),
+    date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional()
+      .describe(
+        "The local day to read. Defaults to the record's local today. Anything but a `YYYY-MM-DD` literal is a 422.",
+      ),
+  })
+  .meta({ id: "IntradayVitalQuery" });
+
+export const intradayVitalResponse = z
+  .object({
+    dateKey: z.string().describe("The local day that was read."),
+    timezone: z.string().describe("The zone the day was anchored to."),
+    kind: z.enum(["spo2", "hrv"]),
+    type: measurementTypeEnum
+      .nullable()
+      .describe(
+        "The type charted: `OXYGEN_SATURATION`, or for HRV `HEART_RATE_VARIABILITY` (SDNN) or `HRV_RMSSD`, whichever holds more readings that day, SDNN on a tie. Null when the day holds no reading.",
+      ),
+    source: measurementSourceEnum
+      .nullable()
+      .describe(
+        "The one source charted: of the sources with readings that day, the one the account's source order ranks first. Null with `type`.",
+      ),
+    unit: z.string().describe("Canonical unit of `type`."),
+    bucketMinutes: z.number().int().describe("Width of one bucket."),
+    series: z
+      .array(
+        z.object({
+          startMinute: z
+            .number()
+            .int()
+            .describe("Minutes since local midnight at the bucket start."),
+          mean: z.number(),
+          count: z.number().int().describe("Readings behind the mean."),
+          min: z.number().optional().describe("Bucket low."),
+          max: z.number().optional().describe("Bucket high."),
+        }),
+      )
+      .describe(
+        "The day's readings, ascending. A provider's one value a night (Garmin's nightly SpO2 and HRV averages) is not a reading and is not in it.",
+      ),
+    resolution: z
+      .enum(["tenMin", "hourly"])
+      .describe(
+        "`tenMin` from live readings, `hourly` from the dense fold's hourly means when the day is outside the raw window.",
+      ),
+  })
+  .meta({
+    id: "IntradayVitalResponse",
+    description:
+      "One local day of SpO2 or HRV readings in ten-minute buckets, the read behind the intraday chart on the SpO2 and HRV pages.",
+  });
+
 export const scoreHistoryQuery = z
   .object({
     score: z

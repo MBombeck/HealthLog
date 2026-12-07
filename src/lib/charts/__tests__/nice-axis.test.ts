@@ -66,3 +66,25 @@ describe("niceAxis", () => {
     expect(niceAxis([null, 10, 20])!.ticks).toContain(20);
   });
 });
+
+describe("niceAxis with whole-number ticks and a ceiling", () => {
+  it("steps an intraday pulse in whole beats", () => {
+    const axis = niceAxis([49.5, 106.2], { integer: true })!;
+    expect(axis.ticks.every(Number.isInteger)).toBe(true);
+    expect(axis.ticks[0]).toBeLessThanOrEqual(49.5);
+    expect(axis.ticks.at(-1)).toBeGreaterThanOrEqual(106.2);
+  });
+
+  it("never runs a saturation past 100 % and keeps the ticks round", () => {
+    const axis = niceAxis([89, 99], { integer: true, max: 100 })!;
+    expect(axis.ticks.at(-1)).toBe(100);
+    expect(axis.ticks.every(Number.isInteger)).toBe(true);
+    expect(axis.ticks[0]).toBeLessThanOrEqual(89);
+  });
+
+  it("gives a narrow range a step of one, never a fraction", () => {
+    const axis = niceAxis([95, 97], { integer: true, max: 100 })!;
+    expect(axis.ticks.every(Number.isInteger)).toBe(true);
+    expect(axis.ticks.at(-1)).toBeLessThanOrEqual(100);
+  });
+});

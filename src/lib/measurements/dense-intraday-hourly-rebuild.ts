@@ -77,7 +77,7 @@ import {
   bucketRowsByLocalHour,
   hourlyStatsExternalId,
 } from "./dense-intraday-retention";
-import { DENSE_INTRADAY_RETENTION_TYPES } from "./dense-intraday-sources";
+import { HEALTH_STORE_DENSE_TYPES } from "./dense-intraday-sources";
 import {
   bucketSpan,
   enqueueRollupRecompute,
@@ -173,7 +173,7 @@ export async function runDenseIntradayHourlyRebuild(
   walk: for (const user of users) {
     const tz = resolveUserTimezone(user.timezone);
 
-    for (const type of DENSE_INTRADAY_RETENTION_TYPES) {
+    for (const type of HEALTH_STORE_DENSE_TYPES) {
       const hkIdentifier = hkIdentifierForType(type);
       if (!hkIdentifier) continue;
 

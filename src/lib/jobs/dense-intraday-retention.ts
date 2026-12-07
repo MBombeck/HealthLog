@@ -29,6 +29,7 @@ import {
 import {
   DENSE_INTRADAY_FOLD_SOURCES,
   DENSE_INTRADAY_FOLD_TYPES_BY_SOURCE,
+  denseSampleExternalIdFilter,
 } from "@/lib/measurements/dense-intraday-sources";
 import { isRollupFullBackfillPending } from "@/lib/rollups/full-backfill";
 import { DENSE_INTRADAY_RETENTION_QUEUE } from "./dense-intraday-retention-queue";
@@ -196,6 +197,8 @@ export async function enqueueBootTimeDenseIntradayRetention(): Promise<{
             source,
             type: { in: [...DENSE_INTRADAY_FOLD_TYPES_BY_SOURCE[source]] },
             deletedAt: null,
+            // A sample, not a source's nightly value under the same type.
+            externalId: denseSampleExternalIdFilter(source),
             NOT: { externalId: { startsWith: "stats:" } },
             measuredAt: { lt: windowStart },
           },

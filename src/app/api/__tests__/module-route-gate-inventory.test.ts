@@ -380,6 +380,10 @@ const EXEMPT_ROUTES: ReadonlyArray<string> = [
   // switched-off module hides answers false and its rows are not read.
   "src/app/api/insights/presence/route.ts",
   "src/app/api/insights/pulse/intraday/route.ts",
+  // The SpO2 / HRV day read: SpO2 and SDNN are core vitals no module owns;
+  // RMSSD (recovery) is left out of the read while that module is off, so a
+  // switched-off module sends an empty day rather than the route refusing.
+  "src/app/api/insights/intraday/route.ts",
   // The context marks on metric charts: each part is the timeline lane of
   // its own module (medications, illness, cycle), read only when
   // `laneVisible` finds that module on, so a switched-off module sends an

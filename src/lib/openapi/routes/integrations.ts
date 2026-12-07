@@ -31,6 +31,7 @@
  * come from `src/lib/validations/*` so the wire contract stays single-source.
  */
 import { z } from "zod/v4";
+import { GARMIN_BACKFILL_STEPS } from "@/lib/garmin/backfill-progress";
 import {
   CONNECTION_HEALTH_ACTIONS,
   CONNECTION_HEALTH_REASONS,
@@ -679,7 +680,7 @@ const garminKeyExpiry = z
   });
 
 const garminUnavailableResources = z
-  .array(z.enum(["daily", "activities", "sleep", "hrv", "weight", "cycle"]))
+  .array(z.enum(GARMIN_BACKFILL_STEPS))
   .describe(
     "Resources Garmin refuses for this account with a lasting 4xx (a menstrual-cycle summary for someone who tracks no cycle, say). Each is skipped by the sync and counts as done for the backfill; none turns the connection red. A new key clears the list.",
   );
