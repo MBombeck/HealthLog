@@ -198,6 +198,10 @@ export const WIPE_MODELS = [
   // ── Context and engagement ──────────────────────────────────────────────
   "EnvironmentContext",
   "EnvironmentTravelLocation",
+  // The home each day counted for, then the saved homes. The days
+  // point at a home with SET NULL, so they go first for a truthful count.
+  "EnvironmentHomeDay",
+  "EnvironmentHome",
   // v1.43 — Dawarich daily movement values. Part of the environment record.
   "DawarichDay",
   "HealthProfileFactRevision",
@@ -618,6 +622,8 @@ export const USER_KEPT_FIELDS: Readonly<Record<string, string>> = {
   oidcIssuer: "a sign-in credential — the external identity binding",
   oidcSub: "a sign-in credential — the external identity binding",
   createdAt: "when the account was created; the account is preserved",
+  environmentActiveHomeId:
+    "a foreign key onto EnvironmentHome with ON DELETE SET NULL: the wipe deletes every saved home, which empties it",
   updatedAt: "row bookkeeping maintained by Prisma",
   dashboardWidgetsRevisedAt:
     "lock-token bookkeeping the database moves itself when the wipe resets the document (migration 0554)",

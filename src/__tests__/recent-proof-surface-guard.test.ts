@@ -138,6 +138,7 @@ const COOKIE_PROOF_ROUTES = [
   "app/api/auth/reproof/route.ts",
   "app/api/health-connect/pairing/route.ts",
   "app/api/tokens/documents/route.ts",
+  "app/api/tokens/environment-home/route.ts",
   "app/api/tokens/measurements/route.ts",
   "app/api/tokens/workouts/route.ts",
 ].sort();

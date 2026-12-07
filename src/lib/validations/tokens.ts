@@ -59,3 +59,12 @@ export const createWorkoutTokenSchema = z.object({
   name: z.string().min(1, "Name required").max(100),
   expiresInDays: z.number().int().min(1).max(365).optional(),
 });
+
+/**
+ * Body for `POST /api/tokens/environment-home` — a token that can switch the
+ * active home and nothing else (#1759). The same shape as the other mints.
+ */
+export const createEnvironmentHomeTokenSchema = z.object({
+  name: z.string().min(1, "Name required").max(100),
+  expiresInDays: z.number().int().min(1).max(365).optional(),
+});

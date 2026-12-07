@@ -1069,9 +1069,13 @@
     "deleteConfirmTitle": "¿Eliminar medición?",
     "deleteConfirmDescription": "Esta medición se eliminará. Justo después podrás deshacerlo durante un breve momento.",
     "deleteConfirmDescriptionSynced": "Esta medición se eliminará. Procede de un servicio conectado, así que la próxima sincronización la traerá de vuelta salvo que también se elimine allí. Podrás deshacerlo durante un momento.",
-    "pageInfo": "Página {page} de {total}",
     "previousPage": "Página anterior",
     "nextPage": "Página siguiente",
+    "firstPage": "Primera página",
+    "lastPage": "Última página",
+    "pageNumber": "Número de página",
+    "pageOfTotal": "de {total}",
+    "pagination": "Páginas",
     "dailyTotalCaption": "({count, plural, one {# muestra} other {# muestras}})",
     "openMetricInsights": "Abrir análisis de {type}",
     "sleepNapCaption": "incl. {count, plural, one {# siesta} other {# siestas}}",
@@ -6384,7 +6388,6 @@
         "searchPlaceholder": "Buscar una ciudad",
         "search": "Buscar",
         "searchError": "No se pudo buscar ese lugar.",
-        "use": "Usar",
         "select": "Seleccionar",
         "saveError": "No se pudo guardar el cambio.",
         "homeSaved": "Ubicación principal guardada",
@@ -6396,11 +6399,20 @@
         "endDate": "Fecha de fin",
         "storedDays": "{count, plural, one {# día de tiempo almacenado.} other {# días de tiempo almacenados.}}",
         "home": {
-          "title": "Ubicación principal",
+          "title": "Ubicaciones principales",
           "description": "Una ubicación aproximada a nivel de ciudad, nunca un rastro preciso. El tiempo y la luz diurna se obtienen para este lugar en los días sin un periodo de ubicación, desde la fecha en que lo configuras.",
-          "current": "Actual: {label}",
-          "none": "Aún no hay ubicación principal.",
-          "since": "Tiempo registrado desde {date}. Los días anteriores quedan vacíos hasta que añadas un periodo de ubicación."
+          "none": "Aún no hay ubicaciones guardadas.",
+          "since": "Tiempo registrado desde {date}. Los días anteriores quedan vacíos hasta que añadas un periodo de ubicación.",
+          "activeSince": "Activa desde {date}",
+          "activate": "Activar",
+          "activated": "Ubicación activa cambiada",
+          "add": "Añadir",
+          "removed": "Ubicación eliminada",
+          "idCopied": "ID copiado",
+          "copyId": "Copiar ID para automatizaciones",
+          "remove": "Eliminar ubicación",
+          "removeConfirmTitle": "¿Eliminar esta ubicación?",
+          "removeConfirmBody": "Los días en que ya contó conservan su tiempo."
         },
         "travel": {
           "title": "Periodos de ubicación",
@@ -8110,12 +8122,14 @@
         "mcpRead": "MCP, lectura",
         "mcpWrite": "MCP, escritura",
         "fhir": "FHIR",
-        "profile": "Perfil"
+        "profile": "Perfil",
+        "homes": "Cambio de ubicación"
       },
       "scopeInfo": {
         "measurements": "Añade valores medidos, valores de métricas propias y totales diarios de nutrientes a tu historial. No puede leer, cambiar ni borrar nada.",
         "workouts": "Añade entrenamientos nuevos a tu historial. No puede leer, cambiar ni borrar nada.",
-        "documents": "Añade documentos nuevos a tu archivo. No puede listar, abrir, cambiar ni borrar nada."
+        "documents": "Añade documentos nuevos a tu archivo. No puede listar, abrir, cambiar ni borrar nada.",
+        "homes": "Cambia tu ubicación activa a una que hayas guardado. No puede leer tus ubicaciones ni nada más."
       },
       "create": {
         "failed": "No se pudo crear el token. Inténtalo de nuevo.",
@@ -8148,6 +8162,9 @@
       "rangeConsequence": "Las mediciones ya guardadas de estas fechas se eliminan definitivamente.",
       "docs": "Cómo funciona excluir datos",
       "error": "No se pudo guardar el cambio"
+    },
+    "homesToken": {
+      "namePlaceholder": "Nombre, p. ej. Home Assistant"
     }
   },
   "admin": {

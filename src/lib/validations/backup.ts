@@ -58,6 +58,8 @@ import { ecgRecordingBackupSchema } from "@/lib/export/ecg-backup-schema";
 import {
   dawarichDayBackupSchema,
   environmentContextBackupSchema,
+  environmentHomeBackupSchema,
+  environmentHomeDayBackupSchema,
   environmentTravelLocationBackupSchema,
 } from "@/lib/export/environment-backup-schema";
 import { familyHistoryBackupSchema } from "@/lib/export/family-history-backup-schema";
@@ -319,6 +321,11 @@ export const backupPayloadSchema = z
     // v1.43 — the Dawarich movement days, restored with the environment
     // section. A file written before them carries no key.
     dawarichDays: z.array(dawarichDayBackupSchema).default([]),
+    // The saved homes and the home each day counted for. A file
+    // written before them carries no key; the restore then rebuilds the one
+    // home the account settings carry (`restoreEnvironmentData`).
+    environmentHomes: z.array(environmentHomeBackupSchema).default([]),
+    environmentHomeDays: z.array(environmentHomeDayBackupSchema).default([]),
     // The ECG strips. Defaulted for the same reason as the sections above: a
     // file written before the recordings travelled carries no key, and an
     // account whose watch has never taken one writes [].
