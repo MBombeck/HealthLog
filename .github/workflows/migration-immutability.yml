@@ -18,6 +18,11 @@ name: Migration immutability
 # no generator line, no session trailer, no co-author trailer for a coding
 # tool. The local commit-msg hook (lefthook.yml) refuses the same, but a
 # fork's commits never ran it.
+#
+# A released `## [X.Y.Z]` section of CHANGELOG.md stays as its tag `vX.Y.Z`
+# shipped it: a branch that merges a stale copy drops headings and lines from
+# a release nobody is reading any more. The check needs the tags, so the
+# checkout fetches full history, and it fails when it compared nothing.
 on:
   pull_request:
     branches: [main, "release/**"]
@@ -115,3 +120,20 @@ jobs:
           printf '%s\n' "$PR_BODY" > "$body_file"
           echo "Checking ${PR_BASE}..${PR_HEAD}"
           node scripts/release-policy.mjs attribution --base "$PR_BASE" --head "$PR_HEAD" --body-file "$body_file"
+
+  changelog:
+    name: Released changelog sections stay unchanged
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout full history and tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Refuse edits to released changelog sections
+        run: |
+          set -euo pipefail
+          git fetch --tags --force --quiet origin
+          node scripts/release-policy.mjs released

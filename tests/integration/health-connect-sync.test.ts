@@ -29,6 +29,7 @@ import { POST as mintPairing } from "@/app/api/health-connect/pairing/route";
 import { POST as pair } from "@/app/api/health-connect/pair/route";
 import { GET as readState } from "@/app/api/health-connect/state/route";
 import { GET as readNutrients } from "@/app/api/nutrients/route";
+import { GET as readEnergyBalance } from "@/app/api/nutrients/energy-balance/route";
 import { GET as listMeasurements } from "@/app/api/measurements/route";
 import { POST as postBatch } from "@/app/api/health-connect/batch/route";
 import { DELETE as deleteDevice } from "@/app/api/auth/me/devices/[id]/route";
@@ -38,6 +39,11 @@ import { runDeviceStallPass } from "@/lib/sync-stall/devices";
 import { writeNutrientDayTotals } from "@/lib/nutrients/day-total-write";
 import { loadIntradayPulse } from "@/lib/analytics/intraday-pulse-io";
 import { userDayKey } from "@/lib/tz/format";
+import { eventStorage } from "@/lib/logging/context";
+import { WideEventBuilder } from "@/lib/logging/event-builder";
+import { RANGE_REJECTED_META_KEY } from "@/lib/measurements/plausibility-gate";
+import { HealthConnectSink } from "@/lib/import/health-connect/sink";
+import { HC_REFUSED_VALUES_META_KEY } from "@/lib/import/health-connect/refused-values";
 
 vi.mock("@/lib/insights/status-invalidation", () => ({
   invalidateStatusInsightsForTypes: vi.fn().mockResolvedValue(undefined),
@@ -797,6 +803,64 @@ describe("batch", () => {
       value: 81.25,
       source: "HEALTH_CONNECT",
     });
+  });
+
+  it("names the type and the span of refused respiratory-rate values", async () => {
+    const p = await pairDevice();
+    // Per-minute samples in breaths per minute: a slow sleeper, a quiet
+    // night and a run pass; a missing estimate, a minute under the floor and
+    // a per-hour figure are refused.
+    const rates = [5.8, 12.4, 42, 0, 1.5, 840];
+    const respiratory = (n: number, rate: number) => ({
+      id: uuid(500 + n),
+      type: "RespiratoryRateRecord",
+      time: new Date(t0 + n * 60_000).toISOString(),
+      zoneOffsetSeconds: 3600,
+      fields: { rate },
+    });
+    const res = await send(p, {
+      phase: "backfill",
+      records: rates.map((rate, n) => respiratory(n, rate)),
+    });
+    expect(res.status).toBe(200);
+    expect(res.data.results.map((r) => [r.status, r.reason])).toEqual([
+      ["inserted", undefined],
+      ["inserted", undefined],
+      ["inserted", undefined],
+      ["skipped", "out_of_range"],
+      ["skipped", "out_of_range"],
+      ["skipped", "out_of_range"],
+    ]);
+    const rows = await getPrismaClient().measurement.findMany({
+      where: { userId: p.userId, type: "RESPIRATORY_RATE" },
+      orderBy: { measuredAt: "asc" },
+      select: { value: true, source: true },
+    });
+    expect(rows.map((r) => r.value)).toEqual([5.8, 12.4, 42]);
+
+    // The request's log line carries the type, the count and the lowest and
+    // highest refused value; no time, no record id.
+    const event = new WideEventBuilder("http");
+    const sink = new HealthConnectSink(getPrismaClient(), p.userId);
+    const outcomes = await eventStorage.run(event, () =>
+      sink.writeRows(
+        rates.map((value, n) => ({
+          type: "RESPIRATORY_RATE" as const,
+          value,
+          measuredAt: new Date(t0 + DAY + n * 60_000),
+          externalId: `hc:${uuid(600 + n)}`,
+          sleepStage: null,
+          deviceType: null,
+        })),
+        { sameReadingCheck: true, hourlyPulse: false },
+      ),
+    );
+    expect(outcomes.filter((o) => o.status === "skipped")).toHaveLength(3);
+    const meta = event.toJSON().meta;
+    expect(meta?.[HC_REFUSED_VALUES_META_KEY]).toEqual({
+      RESPIRATORY_RATE: { count: 3, min: 0, max: 840 },
+    });
+    expect(meta?.[RANGE_REJECTED_META_KEY]).toMatchObject({ total: 3 });
   });
 
   it("deletes a sleep session with its stages, and a second delete finds nothing", async () => {
@@ -2185,5 +2249,82 @@ describe("batch: body water, bone mass, mindfulness and floors", () => {
         where: { userId: p.userId, type: "MINDFUL_MINUTES", deletedAt: null },
       }),
     ).toBe(0);
+  });
+});
+
+describe("energy: the day totals the nutrients page balances", () => {
+  const uuid = (n: number) =>
+    `00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
+
+  it("balances synced meals against synced active energy on the same days", async () => {
+    const p = await pairDevice();
+    const db = getPrismaClient();
+    await db.user.update({
+      where: { id: p.userId },
+      data: {
+        modulePreferencesJson: { nutrients: true },
+        gender: "MALE",
+        heightCm: 180,
+        dateOfBirth: new Date("1986-03-01T00:00:00.000Z"),
+      },
+    });
+    const tz = "Europe/Berlin";
+    const days = [3, 2, 1].map((n) => {
+      const noon = new Date(Date.now() - n * DAY);
+      noon.setUTCHours(11, 0, 0, 0);
+      return { noon, key: userDayKey(noon, tz) };
+    });
+    await db.measurement.create({
+      data: {
+        userId: p.userId,
+        type: "WEIGHT",
+        value: 80,
+        unit: "kg",
+        measuredAt: new Date(Date.now() - 10 * DAY),
+        source: "MANUAL",
+      },
+    });
+    // As the app sends them: meals as records, active energy as Health
+    // Connect's day total, both in small calories.
+    const res = await send(p, {
+      phase: "backfill",
+      records: days.map((d, i) => ({
+        id: uuid(900 + i),
+        type: "NutritionRecord",
+        package: "com.tracker",
+        start: d.noon.toISOString(),
+        end: d.noon.toISOString(),
+        fields: { energy: 2200 * 1000 },
+      })),
+      aggregates: days.map((d) => ({
+        metric: "ACTIVE_CALORIES_TOTAL",
+        day: d.key,
+        value: 161 * 1000,
+      })),
+    });
+    expect(res.status).toBe(200);
+    expect(res.data.results.map((r) => r.status)).toEqual(
+      Array(6).fill("inserted"),
+    );
+
+    const user = await db.user.findUniqueOrThrow({ where: { id: p.userId } });
+    const read = await callRoute<
+      import("@/lib/nutrients/energy-balance").EnergyBalance
+    >(readEnergyBalance, {
+      method: "GET",
+      route: "/api/nutrients/energy-balance",
+      auth: await makeSession(user),
+      query: { days: "7" },
+    });
+    expect(read.status).toBe(200);
+    const byDay = new Map(read.data.days.map((d) => [d.day, d]));
+    for (const d of days) {
+      expect(byDay.get(d.key)).toMatchObject({
+        intakeKcal: 2200,
+        activeKcal: 161,
+      });
+      expect(byDay.get(d.key)?.balanceKcal).not.toBeNull();
+    }
+    expect(read.data.summary.daysWithBalance).toBe(3);
   });
 });

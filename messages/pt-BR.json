@@ -13204,7 +13204,8 @@
       "dayLine": "{intake} kcal ingeridas, {used} kcal gastas",
       "estimated": "Em {days} desses dias a energia em repouso é uma estimativa a partir do seu peso, altura, idade e sexo (Mifflin-St Jeor), porque nenhuma medição chegou.",
       "needsProfile": "Sua ingestão está aqui, mas nenhuma energia em repouso chegou. Adicione altura, data de nascimento e sexo ao perfil, com uma medição de peso, e o balanço será estimado.",
-      "needsExpenditure": "Sua ingestão está aqui, mas nenhuma energia ativa chegou nos mesmos dias, então ainda não há balanço."
+      "needsExpenditure": "Sua ingestão está aqui, mas nenhuma energia ativa chegou nos mesmos dias, então ainda não há balanço.",
+      "needsFinishedDay": "Por enquanto só há ingestão de hoje. O dia ainda não terminou, então o balanço começa quando ele acabar."
     },
     "meals": {
       "title": "Refeições",

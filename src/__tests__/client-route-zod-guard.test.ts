@@ -118,6 +118,36 @@ function clientZodImports(entry: string): { file: string; path: string[] }[] {
   });
 }
 
+/** Every module `entry` reaches through value-level static imports. */
+function staticClosure(entry: string): Set<string> {
+  const seen = new Set<string>();
+  const stack = [join(ROOT, entry)];
+  while (stack.length > 0) {
+    const file = stack.pop()!;
+    if (seen.has(file)) continue;
+    seen.add(file);
+    for (const spec of staticImports(readSourceText(file), file)) {
+      const next = resolve(spec, file);
+      if (next) stack.push(next);
+    }
+  }
+  return new Set([...seen].map((f) => f.slice(ROOT.length + 1)));
+}
+
+const SUB_PAGE_TABLE = "src/lib/insights/sub-page-metric.ts";
+
+describe("the app shell", () => {
+  // The shell is in the first load of every page. It reads page paths only;
+  // reaching the link registry (`hrefs.ts`) put the metric sub-page table and
+  // the Coach source map into every page, about 7 KB raw. Page paths live in
+  // the import-free `src/lib/links/pages.ts`.
+  it("does not reach the metric sub-page table", () => {
+    const closure = staticClosure("src/components/layout/auth-shell.tsx");
+    expect(closure.has("src/components/layout/full-bleed.ts")).toBe(true);
+    expect([...closure].filter((f) => f === SUB_PAGE_TABLE)).toEqual([]);
+  });
+});
+
 describe("client routes without the schema library", () => {
   for (const route of [
     "src/app/documents/page.tsx",
@@ -148,6 +178,9 @@ describe("client routes without the schema library", () => {
   }
 
   it("sees a zod import where one is", () => {
+    expect(staticClosure("src/lib/links/hrefs.ts").has(SUB_PAGE_TABLE)).toBe(
+      true,
+    );
     // The schema module is zod by definition; walked as a client entry it
     // must be reported, or the walk above proves nothing.
     const probe = join(ROOT, "src/lib/validations/inbound-documents.ts");
