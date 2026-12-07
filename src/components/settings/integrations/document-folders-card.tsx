@@ -162,19 +162,12 @@ export function DocumentFoldersCards() {
   );
 }
 
-function FolderCard({
-  kind,
-  source,
-  editable,
-  guide,
-}: {
-  kind: DocumentFolderKind;
-  source: DocumentFolderSourceDto | null;
-  /** False when only removing the stored folder is possible. */
-  editable: boolean;
-  /** The one docs link of the sheet rides on its first card. */
-  guide: boolean;
-}) {
+/** The folder form: its fields, the three writes and what the card shows. */
+function useFolderForm(
+  kind: DocumentFolderKind,
+  source: DocumentFolderSourceDto | null,
+  editable: boolean,
+) {
   const { t } = useTranslations();
   const fmt = useFormatters();
   const queryClient = useQueryClient();
@@ -248,6 +241,54 @@ function FolderCard({
         t,
       )}`
     : null;
+  return {
+    t,
+    sub,
+    isDrive,
+    folder,
+    setFolder,
+    keyName,
+    keyText,
+    error,
+    save,
+    readNow,
+    remove,
+    pickKey,
+    busy,
+    canSave,
+    last,
+  };
+}
+
+function FolderCard({
+  kind,
+  source,
+  editable,
+  guide,
+}: {
+  kind: DocumentFolderKind;
+  source: DocumentFolderSourceDto | null;
+  /** False when only removing the stored folder is possible. */
+  editable: boolean;
+  /** The one docs link of the sheet rides on its first card. */
+  guide: boolean;
+}) {
+  const {
+    t,
+    sub,
+    isDrive,
+    folder,
+    setFolder,
+    keyName,
+    error,
+    save,
+    readNow,
+    remove,
+    pickKey,
+    busy,
+    canSave,
+    last,
+  } = useFolderForm(kind, source, editable);
 
   return (
     <SettingsCard data-testid={`document-folder-card-${SLUG[kind]}`}>
