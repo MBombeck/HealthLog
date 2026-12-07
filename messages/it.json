@@ -5281,7 +5281,7 @@
       "emptyCta": "Collega un dispositivo"
     },
     "intradayPulse": {
-      "title": "Battito nella giornata",
+      "title": "Battito del giorno",
       "caption": "Media su intervalli di 10 minuti.",
       "hourlyNote": "Media oraria per questo giorno. I giorni recenti mostrano il dettaglio completo a 10 minuti.",
       "empty": "Non ci sono ancora abbastanza misurazioni per questo giorno per mostrarne l'andamento.",
@@ -5301,12 +5301,12 @@
     },
     "intradayVital": {
       "spo2": {
-        "title": "SpO₂ nella giornata",
+        "title": "SpO₂ del giorno",
         "empty": "Non ci sono ancora abbastanza letture di SpO₂ per questo giorno per mostrarne l’andamento.",
         "label": "SpO₂"
       },
       "hrv": {
-        "title": "HRV nella giornata",
+        "title": "HRV del giorno",
         "empty": "Non ci sono ancora abbastanza letture di HRV per questo giorno per mostrarne l’andamento.",
         "label": "HRV"
       }

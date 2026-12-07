@@ -59,7 +59,7 @@ const day = (type: string, buckets: number) => ({
 describe("intraday chart for SpO2 and HRV", () => {
   it("titles the SpO2 day and reads it under its own key", () => {
     const { html, client } = render("spo2", day("OXYGEN_SATURATION", 6));
-    expect(html).toContain("SpO₂ through the day");
+    expect(html).toContain("SpO₂ over the day");
     expect(html).toContain('data-slot="intraday-spo2-chart"');
     expect(html).not.toContain("Not enough SpO₂ readings");
     expect(
@@ -71,7 +71,7 @@ describe("intraday chart for SpO2 and HRV", () => {
 
   it("titles the HRV day and says so when it has too few readings", () => {
     const { html } = render("hrv", day("HRV_RMSSD", 1));
-    expect(html).toContain("HRV through the day");
+    expect(html).toContain("HRV over the day");
     expect(html).toContain(
       "Not enough HRV readings for this day to show its shape yet.",
     );
@@ -79,7 +79,7 @@ describe("intraday chart for SpO2 and HRV", () => {
 
   it("keeps the pulse chart as it was", () => {
     const { html } = render("pulse", day("PULSE", 0));
-    expect(html).toContain("Pulse through the day");
+    expect(html).toContain("Pulse over the day");
     expect(html).toContain('data-slot="intraday-pulse-chart"');
   });
 });

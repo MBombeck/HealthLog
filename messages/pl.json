@@ -5281,7 +5281,7 @@
       "emptyCta": "Połącz urządzenie"
     },
     "intradayPulse": {
-      "title": "Tętno w ciągu dnia",
+      "title": "Tętno z dnia",
       "caption": "Uśrednione w krokach co 10 minut.",
       "hourlyNote": "Pokazano średnią godzinową dla tego dnia. Ostatnie dni pokazują pełny, 10-minutowy szczegół.",
       "empty": "Za mało pomiarów z tego dnia, aby pokazać jego przebieg.",
@@ -5301,12 +5301,12 @@
     },
     "intradayVital": {
       "spo2": {
-        "title": "SpO₂ w ciągu dnia",
+        "title": "SpO₂ z dnia",
         "empty": "Za mało pomiarów SpO₂ z tego dnia, by pokazać przebieg.",
         "label": "SpO₂"
       },
       "hrv": {
-        "title": "HRV w ciągu dnia",
+        "title": "HRV z dnia",
         "empty": "Za mało pomiarów HRV z tego dnia, by pokazać przebieg.",
         "label": "HRV"
       }

@@ -5281,7 +5281,7 @@
       "emptyCta": "Conectar un dispositivo"
     },
     "intradayPulse": {
-      "title": "Pulso a lo largo del día",
+      "title": "Pulso del día",
       "caption": "Promediado en intervalos de 10 minutos.",
       "hourlyNote": "Mostrando el promedio por hora de este día. Los días recientes muestran el detalle completo de 10 minutos.",
       "empty": "Aún no hay suficientes lecturas para este día para mostrar su forma.",
@@ -5301,12 +5301,12 @@
     },
     "intradayVital": {
       "spo2": {
-        "title": "SpO₂ a lo largo del día",
+        "title": "SpO₂ del día",
         "empty": "Aún no hay suficientes lecturas de SpO₂ de este día para mostrar su curso.",
         "label": "SpO₂"
       },
       "hrv": {
-        "title": "VFC a lo largo del día",
+        "title": "VFC del día",
         "empty": "Aún no hay suficientes lecturas de VFC de este día para mostrar su curso.",
         "label": "VFC"
       }

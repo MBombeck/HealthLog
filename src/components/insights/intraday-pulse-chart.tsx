@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Activity, ChevronLeft, ChevronRight } from "lucide-react";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -342,7 +342,7 @@ export function IntradayPulseChart({
       className="bg-card space-y-1.5 rounded-xl border p-4 md:p-6"
     >
       <TileHeader
-        // No glyph: the title needs the room beside the stepper at 390 px.
+        icon={Activity}
         title={t(view.title)}
         right={
           <div

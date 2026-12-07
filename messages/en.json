@@ -5281,7 +5281,7 @@
       "emptyCta": "Connect a device"
     },
     "intradayPulse": {
-      "title": "Pulse through the day",
+      "title": "Pulse over the day",
       "caption": "Averaged in 10-minute steps.",
       "hourlyNote": "Showing this day's hourly average; recent days show the full 10-minute detail.",
       "empty": "Not enough heart-rate readings for this day to show its shape yet.",
@@ -5301,12 +5301,12 @@
     },
     "intradayVital": {
       "spo2": {
-        "title": "SpO₂ through the day",
+        "title": "SpO₂ over the day",
         "empty": "Not enough SpO₂ readings for this day to show its shape yet.",
         "label": "SpO₂"
       },
       "hrv": {
-        "title": "HRV through the day",
+        "title": "HRV over the day",
         "empty": "Not enough HRV readings for this day to show its shape yet.",
         "label": "HRV"
       }
