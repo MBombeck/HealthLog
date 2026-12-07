@@ -210,7 +210,7 @@ export function assessmentStatusFromData(
     // readings of a sibling type (the HRV page charts RMSSD while the
     // assessment reads SDNN) and the route then says so.
     return {
-      kind: "exhausted",
+      kind: "insufficient",
       text: null,
       hasProvider: true,
       updatedAt: null,

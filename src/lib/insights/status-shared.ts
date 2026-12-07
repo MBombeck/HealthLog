@@ -89,6 +89,13 @@ export type AssessmentStatus =
       retryable: true;
     }
   | {
+      kind: "insufficient";
+      text: null;
+      hasProvider: true;
+      updatedAt: null;
+      retryable: false;
+    }
+  | {
       kind: "exhausted";
       text: null;
       hasProvider: true;

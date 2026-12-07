@@ -97,7 +97,7 @@ describe("assessmentStatusFromData — nothing to assess", () => {
     // The HRV page charts RMSSD (Garmin, Oura, ...) while the assessment
     // reads SDNN; the route answers 200 with `insufficient`.
     expect(assessmentStatusFromData({ ...base, insufficient: true }).kind).toBe(
-      "exhausted",
+      "insufficient",
     );
   });
 
