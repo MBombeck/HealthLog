@@ -1,7 +1,7 @@
 {
   "$comment": "Production files over 800 lines and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 73,
-  "total": 78351,
+  "total": 78384,
   "entries": {
     "components/cycle/log-day-sheet.tsx": 1641,
     "components/insights/coach-panel/chat-bubble.tsx": 823,
@@ -67,7 +67,7 @@
     "lib/medications/scheduling/recurrence.ts": 1078,
     "lib/notifications/senders/apns.ts": 989,
     "lib/oura/sync.ts": 898,
-    "lib/rollups/measurement-rollups.ts": 1301,
+    "lib/rollups/measurement-rollups.ts": 1334,
     "lib/search/search-records.ts": 1032,
     "lib/sharing/grants.ts": 806,
     "lib/support/report.ts": 903,

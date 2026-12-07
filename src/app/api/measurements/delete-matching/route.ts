@@ -129,9 +129,13 @@ async function postDeleteMatching(request: NextRequest): Promise<Response> {
 
   if (outcome.deleted > 0) {
     invalidateUserMeasurements(user.id, { evict: true });
+    // The days are refolded on the rollup queue, not before the answer: a
+    // filter can match years of readings, and the charts catch up as the
+    // jobs run.
     await afterMeasurementMutation(user.id, outcome.touched, {
       source: "manual",
       label: "measurements delete-matching",
+      refold: "queued",
     });
   }
 
