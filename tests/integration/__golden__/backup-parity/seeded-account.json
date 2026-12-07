@@ -1,6 +1,7 @@
 {
   "unfillable": [
-    "AppSettings.pulseDayMeanMethod"
+    "AppSettings.pulseDayMeanMethod",
+    "User.environmentActiveHomeId"
   ],
   "snapshot": {
     "Measurement": [
@@ -2476,9 +2477,51 @@
         "updatedAt": "2026-05-07T02:26:00.000Z"
       }
     ],
-    "DawarichDay": [
+    "EnvironmentHome": [
       {
         "id": "<id:132>",
+        "userId": "round-trip-owner",
+        "locationEncrypted": "<sealed:v1:{\"lat\":53.6,\"lon\":10,\"label\":\"Hamburg\"}>",
+        "timezone": "Europe/Berlin",
+        "createdAt": "2026-01-01T09:00:00.000Z",
+        "updatedAt": "2026-05-07T04:05:01.000Z"
+      },
+      {
+        "id": "<id:133>",
+        "userId": "round-trip-owner",
+        "locationEncrypted": "<sealed:v1:{\"lat\":52.5,\"lon\":13.4,\"label\":\"Berlin\"}>",
+        "timezone": "Europe/Berlin",
+        "createdAt": "2026-03-01T09:00:00.000Z",
+        "updatedAt": "2026-05-07T04:05:00.000Z"
+      }
+    ],
+    "EnvironmentHomeDay": [
+      {
+        "id": "<id:134>",
+        "userId": "round-trip-owner",
+        "date": "2026-01-01",
+        "homeId": "<id:132>",
+        "locationEncrypted": "<sealed:v1:{\"lat\":53.6,\"lon\":10,\"label\":\"Hamburg\"}>",
+        "timezone": "Europe/Berlin",
+        "activatedAt": "2026-01-01T09:00:00.000Z",
+        "createdAt": "2026-05-07T05:47:00.000Z",
+        "updatedAt": "2026-05-07T05:48:00.000Z"
+      },
+      {
+        "id": "<id:135>",
+        "userId": "round-trip-owner",
+        "date": "2026-06-21",
+        "homeId": "<id:133>",
+        "locationEncrypted": "<sealed:v1:{\"lat\":52.5,\"lon\":13.4,\"label\":\"Berlin\"}>",
+        "timezone": "Europe/Berlin",
+        "activatedAt": "2026-06-21T18:30:00.000Z",
+        "createdAt": "2026-05-07T05:47:01.000Z",
+        "updatedAt": "2026-05-07T05:48:01.000Z"
+      }
+    ],
+    "DawarichDay": [
+      {
+        "id": "<id:136>",
         "userId": "round-trip-owner",
         "date": "2026-06-15",
         "totalDistanceM": 48300,
@@ -2489,13 +2532,13 @@
         "countryCodeEncrypted": "<sealed:v1:country:ES>",
         "isTravelDay": true,
         "fetchedAt": "2026-06-16T03:20:00.000Z",
-        "createdAt": "2026-05-07T04:11:00.000Z",
-        "updatedAt": "2026-05-07T04:12:00.000Z"
+        "createdAt": "2026-05-07T07:31:00.000Z",
+        "updatedAt": "2026-05-07T07:32:00.000Z"
       }
     ],
     "MedicationScheduleRevision": [
       {
-        "id": "<id:133>",
+        "id": "<id:137>",
         "medicationId": "<id:8>",
         "validFrom": "2026-01-01T00:00:00.000Z",
         "validUntil": "2026-03-01T00:00:00.000Z",
@@ -2508,10 +2551,10 @@
         ],
         "source": "ARCHIVED",
         "supersededByRevisionId": null,
-        "createdAt": "2026-05-07T05:47:00.000Z"
+        "createdAt": "2026-05-07T09:07:00.000Z"
       },
       {
-        "id": "<id:134>",
+        "id": "<id:138>",
         "medicationId": "<id:8>",
         "validFrom": "2026-02-01T00:00:00.000Z",
         "validUntil": "2026-03-01T00:00:00.000Z",
@@ -2523,11 +2566,11 @@
           }
         ],
         "source": "ARCHIVED",
-        "supersededByRevisionId": "<id:135>",
-        "createdAt": "2026-05-07T05:47:02.000Z"
+        "supersededByRevisionId": "<id:139>",
+        "createdAt": "2026-05-07T09:07:02.000Z"
       },
       {
-        "id": "<id:135>",
+        "id": "<id:139>",
         "medicationId": "<id:8>",
         "validFrom": "2026-03-01T00:00:00.000Z",
         "validUntil": "2026-05-01T00:00:00.000Z",
@@ -2540,23 +2583,23 @@
         ],
         "source": "MANUAL",
         "supersededByRevisionId": null,
-        "createdAt": "2026-05-07T05:47:01.000Z"
+        "createdAt": "2026-05-07T09:07:01.000Z"
       }
     ],
     "MedicationEfficacyTarget": [
       {
-        "id": "<id:136>",
+        "id": "<id:140>",
         "medicationId": "<id:8>",
         "measurementType": "WEIGHT",
         "biomarkerId": "<id:28>",
         "primary": false,
-        "createdAt": "2026-05-07T07:25:00.000Z",
-        "updatedAt": "2026-05-07T07:26:00.000Z"
+        "createdAt": "2026-05-07T10:45:00.000Z",
+        "updatedAt": "2026-05-07T10:46:00.000Z"
       }
     ],
     "EcgRecording": [
       {
-        "id": "<id:137>",
+        "id": "<id:141>",
         "userId": "round-trip-owner",
         "source": "MANUAL",
         "externalRecordingId": "round-trip-signal-1",
@@ -2569,13 +2612,13 @@
         "averageHeartRate": 88,
         "rhythmClassification": "IRREGULAR",
         "measurementId": "<id:2>",
-        "createdAt": "2026-05-07T09:13:00.000Z",
-        "updatedAt": "2026-05-07T09:14:00.000Z"
+        "createdAt": "2026-05-07T12:33:00.000Z",
+        "updatedAt": "2026-05-07T12:34:00.000Z"
       }
     ],
     "OnboardingRecord": [
       {
-        "id": "<id:138>",
+        "id": "<id:142>",
         "userId": "round-trip-owner",
         "needsJson": {
           "areas": [
@@ -2622,80 +2665,80 @@
           "reminders"
         ],
         "cardDismissedAt": "2026-06-30T12:34:56.789Z",
-        "createdAt": "2026-05-07T10:49:00.000Z",
-        "updatedAt": "2026-05-07T10:50:00.000Z"
+        "createdAt": "2026-05-07T14:09:00.000Z",
+        "updatedAt": "2026-05-07T14:10:00.000Z"
       }
     ],
     "BiomarkerAlias": [
       {
-        "id": "<id:139>",
+        "id": "<id:143>",
         "userId": "round-trip-owner",
         "biomarkerId": "<id:28>",
         "name": "Ferr.",
         "nameFolded": "ferr.",
         "source": "IMPORT_CHOICE",
-        "createdAt": "2026-05-07T12:26:00.000Z"
+        "createdAt": "2026-05-07T15:46:00.000Z"
       }
     ],
     "BiomarkerMerge": [
       {
-        "id": "<id:140>",
+        "id": "<id:144>",
         "userId": "round-trip-owner",
         "targetBiomarkerId": "<id:28>",
         "sourceBiomarkerId": "merged-away-marker",
         "sourceName": "Ferritin (Serum)",
         "readingCount": 3,
-        "mergedAt": "2026-05-07T14:06:00.000Z"
+        "mergedAt": "2026-05-07T17:26:00.000Z"
       }
     ],
     "LabResultDocumentLink": [
       {
-        "id": "<id:141>",
+        "id": "<id:145>",
         "labResultId": "<id:27>",
         "documentId": "<id:54>",
-        "userId": "round-trip-owner",
-        "createdAt": "2026-05-07T15:44:00.000Z"
-      }
-    ],
-    "EncounterMedicationLink": [
-      {
-        "id": "<id:142>",
-        "encounterId": "<id:88>",
-        "medicationId": "<id:8>",
-        "userId": "round-trip-owner",
-        "createdAt": "2026-05-07T17:24:00.000Z"
-      }
-    ],
-    "EncounterVaccinationLink": [
-      {
-        "id": "<id:143>",
-        "encounterId": "<id:88>",
-        "vaccinationId": "<id:94>",
         "userId": "round-trip-owner",
         "createdAt": "2026-05-07T19:04:00.000Z"
       }
     ],
-    "MedicationDocumentLink": [
+    "EncounterMedicationLink": [
       {
-        "id": "<id:144>",
+        "id": "<id:146>",
+        "encounterId": "<id:88>",
         "medicationId": "<id:8>",
-        "documentId": "<id:54>",
         "userId": "round-trip-owner",
         "createdAt": "2026-05-07T20:44:00.000Z"
       }
     ],
-    "MedicationConditionLink": [
+    "EncounterVaccinationLink": [
       {
-        "id": "<id:145>",
-        "medicationId": "<id:8>",
-        "episodeId": "<id:36>",
+        "id": "<id:147>",
+        "encounterId": "<id:88>",
+        "vaccinationId": "<id:94>",
         "userId": "round-trip-owner",
         "createdAt": "2026-05-07T22:24:00.000Z"
       }
     ],
+    "MedicationDocumentLink": [
+      {
+        "id": "<id:148>",
+        "medicationId": "<id:8>",
+        "documentId": "<id:54>",
+        "userId": "round-trip-owner",
+        "createdAt": "2026-05-08T00:04:00.000Z"
+      }
+    ],
+    "MedicationConditionLink": [
+      {
+        "id": "<id:149>",
+        "medicationId": "<id:8>",
+        "episodeId": "<id:36>",
+        "userId": "round-trip-owner",
+        "createdAt": "2026-05-08T01:44:00.000Z"
+      }
+    ],
     "AccountGrant": [
       {
-        "id": "<id:146>",
+        "id": "<id:150>",
         "grantorId": "round-trip-owner",
         "granteeId": "parity-delegate",
         "access": "WRITE",
@@ -2704,13 +2747,13 @@
             "measurements"
           ]
         },
-        "invitedAt": "2026-05-08T03:25:00.000Z",
+        "invitedAt": "2026-05-08T06:45:00.000Z",
         "acceptedAt": "2026-07-02T09:00:00.000Z",
         "revokedAt": null,
         "revokedBy": null,
         "expiresAt": null,
         "lastUsedAt": null,
-        "createdAt": "2026-05-08T03:31:00.000Z"
+        "createdAt": "2026-05-08T06:51:00.000Z"
       }
     ],
     "User": {
@@ -2722,7 +2765,7 @@
       "oidcIssuer": "rt-User-oidcIssuer",
       "oidcSub": "rt-User-oidcSub",
       "createdAt": "2026-06-30T12:34:56.789Z",
-      "updatedAt": "2026-05-08T00:08:00.000Z",
+      "updatedAt": "2026-05-08T03:28:00.000Z",
       "managedProfileAt": "2026-06-30T12:34:56.789Z",
       "deletionRequestedAt": "2026-06-30T12:34:56.789Z",
       "deletionPurgeAt": "2026-06-30T12:34:56.789Z",
@@ -2738,6 +2781,7 @@
       "environmentAqHistoryJson": {
         "roundTrip": "rt-User-environmentAqHistoryJson"
       },
+      "environmentActiveHomeId": "<id:133>",
       "codexAccessTokenEncrypted": "<sealed:v1:rt-User-codexAccessTokenEncrypted>",
       "codexRefreshTokenEncrypted": "<sealed:v1:rt-User-codexRefreshTokenEncrypted>",
       "codexTokenExpiresAt": "2026-06-30T12:34:56.789Z",
@@ -2838,10 +2882,10 @@
       "insightsLayoutRevisedAt": "2026-06-30T12:34:56.789Z",
       "medicationListLayoutRevisedAt": "2026-06-30T12:34:56.789Z",
       "moodTagLayoutRevisedAt": "2026-06-30T12:34:56.789Z",
-      "modulePreferencesRevisedAt": "2026-05-08T01:35:00.000Z",
-      "notificationPrefsRevisedAt": "2026-05-08T01:36:00.000Z",
-      "coachPrefsRevisedAt": "2026-05-08T01:37:00.000Z",
-      "healthScoreConfigRevisedAt": "2026-05-08T01:38:00.000Z",
+      "modulePreferencesRevisedAt": "2026-05-08T04:56:00.000Z",
+      "notificationPrefsRevisedAt": "2026-05-08T04:57:00.000Z",
+      "coachPrefsRevisedAt": "2026-05-08T04:58:00.000Z",
+      "healthScoreConfigRevisedAt": "2026-05-08T04:59:00.000Z",
       "moduleListLayoutJson": {
         "roundTrip": "rt-User-moduleListLayoutJson"
       },

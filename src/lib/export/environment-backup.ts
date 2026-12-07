@@ -83,6 +83,19 @@
  * disaster-recovery file. A file written before v1.43 carries no key and
  * restores none. The connection itself (URL, key, preferences) is a
  * credential and never travels.
+ *
+ * ## The saved homes (v1.51, #1759)
+ *
+ * The saved homes (`environmentHomes`) and the home each UTC day counted for
+ * (`environmentHomeDays`) ride the same section, for the reason the periods
+ * do: the resolver reads the day assignments live, so readings restored
+ * without them would resolve to no home at all, and a later activation
+ * would claim them. Locations follow the two purposes like every other one.
+ * A home carries its source `id` only so the days can name it; the restore
+ * mints new ids and maps them. A file written before v1.51 carries neither
+ * key: the restore then rebuilds the one home the account settings carried
+ * (`homeLocationEncrypted`, `homeTimezone`, `homeSince`), as the migration
+ * that introduced the homes did.
  */
 import { Buffer } from "node:buffer";
 
@@ -91,10 +104,19 @@ import type { EnvironmentLocationSource } from "@/generated/prisma/client";
 import type { AirQualityDay } from "@/lib/environment/air-quality-contract";
 import { openDayCountry, sealDayCountry } from "@/lib/dawarich/connection";
 import {
-  openLocation,
-  readLocation,
-  sealLocation,
-} from "@/lib/environment/location-cipher";
+  buildHomesBackup,
+  clearHomes,
+  restoreHomes,
+  type EnvironmentHomeBackupEntry,
+  type EnvironmentHomeDayBackupEntry,
+  type RestoredEnvironmentHome,
+  type RestoredEnvironmentHomeDay,
+} from "@/lib/export/environment-homes-backup";
+import {
+  locationFields,
+  restoredLocation,
+  toBase64,
+} from "@/lib/export/environment-location-fields";
 import {
   recordUnknownKeys,
   type RestoreSkipLog,
@@ -214,12 +236,16 @@ export interface EnvironmentBackupSection {
   environmentContexts: EnvironmentContextBackupEntry[];
   environmentTravelLocations: EnvironmentTravelLocationBackupEntry[];
   dawarichDays: DawarichDayBackupEntry[];
+  environmentHomes: EnvironmentHomeBackupEntry[];
+  environmentHomeDays: EnvironmentHomeDayBackupEntry[];
 }
 
 export interface EnvironmentBackupCounts {
   environmentContexts: number;
   environmentTravelLocations: number;
   dawarichDays: number;
+  environmentHomes: number;
+  environmentHomeDays: number;
 }
 
 /**
@@ -294,38 +320,6 @@ const DAWARICH_DAY_BACKUP_SELECT = {
   updatedAt: true,
 } as const satisfies Prisma.DawarichDaySelect;
 
-/** A sealed column as it rides a disaster-recovery file. */
-function toBase64(bytes: Uint8Array | null): string | null {
-  return bytes && bytes.byteLength > 0
-    ? Buffer.from(bytes).toString("base64")
-    : null;
-}
-
-/**
- * The location fields of one entry: opened and readable for a portable file;
- * the sealed value for a disaster-recovery file, whose readable fields stay
- * null (the database holds no readable copy since v1.43).
- */
-function locationFields(
-  sealed: Uint8Array | null,
-  disasterRecovery: boolean,
-): {
-  lat: number | null;
-  lon: number | null;
-  label: string | null;
-  locationEncrypted?: string | null;
-} {
-  if (disasterRecovery) {
-    return {
-      lat: null,
-      lon: null,
-      label: null,
-      locationEncrypted: toBase64(sealed),
-    };
-  }
-  return readLocation(sealed) ?? { lat: null, lon: null, label: null };
-}
-
 /**
  * Build the environment slice of a user's full backup.
  *
@@ -335,13 +329,18 @@ function locationFields(
 export async function buildEnvironmentBackupSection(
   prisma: Pick<
     PrismaClient,
-    "environmentContext" | "environmentTravelLocation" | "dawarichDay"
+    | "environmentContext"
+    | "environmentTravelLocation"
+    | "dawarichDay"
+    | "environmentHome"
+    | "environmentHomeDay"
+    | "user"
   >,
   userId: string,
   options: EnvironmentBackupOptions = {},
 ): Promise<EnvironmentBackupSection> {
   const disasterRecovery = options.purpose === "disaster-recovery";
-  const [contextRows, travelRows, dawarichRows] = await Promise.all([
+  const [contextRows, travelRows, dawarichRows, homes] = await Promise.all([
     prisma.environmentContext.findMany({
       where: { userId },
       orderBy: [{ date: "asc" }, { id: "asc" }],
@@ -357,6 +356,7 @@ export async function buildEnvironmentBackupSection(
       orderBy: [{ date: "asc" }, { id: "asc" }],
       select: DAWARICH_DAY_BACKUP_SELECT,
     }),
+    buildHomesBackup(prisma, userId, disasterRecovery),
   ]);
 
   return {
@@ -434,6 +434,7 @@ export async function buildEnvironmentBackupSection(
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
     })),
+    ...homes,
   };
 }
 
@@ -445,6 +446,8 @@ export function countEnvironmentBackupSection(
     environmentContexts: section.environmentContexts.length,
     environmentTravelLocations: section.environmentTravelLocations.length,
     dawarichDays: section.dawarichDays.length,
+    environmentHomes: section.environmentHomes.length,
+    environmentHomeDays: section.environmentHomeDays.length,
   };
 }
 
@@ -453,6 +456,8 @@ export interface EnvironmentRestoreCleared {
   environmentContexts: number;
   environmentTravelLocations: number;
   dawarichDays: number;
+  environmentHomes: number;
+  environmentHomeDays: number;
 }
 
 /**
@@ -504,49 +509,6 @@ export type RestoredEnvironmentTravelLocation = Pick<
     >
   >;
 
-/**
- * The sealed location a restored row is written with: the file's sealed
- * value as it came, or the file's readable location sealed under this host's
- * key (rounded to the privacy floor first, so a file written before v1.39.4
- * with two decimals comes back coarse). Null when the file carries neither.
- *
- * A sealed value is opened once to check it. One this host cannot open is
- * still written as it came, and its path is added to `unopened` so the
- * restore report names it. Writing it without a location would be worse: a
- * period without a location reads as no period at all, and the next refresh
- * would rewrite those days with the weather at home. Kept sealed, the
- * refresh skips them (`fetchAndStoreEnvironment` fails closed), and the
- * location comes back once the missing key is added.
- */
-function restoredLocation(
-  entry: {
-    locationEncrypted?: string | null;
-    lat: number | null;
-    lon: number | null;
-    label: string | null;
-  },
-  path: string,
-  unopened: string[],
-): Uint8Array<ArrayBuffer> | null {
-  if (typeof entry.locationEncrypted === "string") {
-    const buffer = Buffer.from(entry.locationEncrypted, "base64");
-    if (buffer.byteLength > 0) {
-      const bytes = new Uint8Array(new ArrayBuffer(buffer.byteLength));
-      bytes.set(buffer);
-      try {
-        openLocation(bytes);
-      } catch {
-        unopened.push(path);
-      }
-      return bytes;
-    }
-  }
-  if (entry.lat == null || entry.lon == null || entry.label == null) {
-    return null;
-  }
-  return sealLocation({ lat: entry.lat, lon: entry.lon, label: entry.label });
-}
-
 export type RestoredDawarichDay = Pick<DawarichDayBackupEntry, "date"> &
   OptionalNullable<Omit<DawarichDayBackupEntry, "date">>;
 
@@ -581,6 +543,9 @@ export interface EnvironmentRestoreInput {
   environmentTravelLocations: RestoredEnvironmentTravelLocation[];
   /** Absent in a file written before v1.43; nothing to restore then. */
   dawarichDays?: RestoredDawarichDay[];
+  /** Absent in a file written before v1.51; see `restoreHomes`. */
+  environmentHomes?: RestoredEnvironmentHome[];
+  environmentHomeDays?: RestoredEnvironmentHomeDay[];
 }
 
 /**
@@ -611,6 +576,7 @@ export async function restoreEnvironmentData(
     tx.environmentContext.deleteMany({ where: { userId: ownerId } }),
     tx.dawarichDay.deleteMany({ where: { userId: ownerId } }),
   ]);
+  const clearedHomes = await clearHomes(tx, ownerId);
 
   if (payload.environmentTravelLocations.length > 0) {
     await tx.environmentTravelLocation.createMany({
@@ -697,6 +663,8 @@ export async function restoreEnvironmentData(
     });
   }
 
+  await restoreHomes(tx, ownerId, payload, unopened);
+
   if (skips) {
     recordUnknownKeys(
       skips,
@@ -710,5 +678,6 @@ export async function restoreEnvironmentData(
     environmentContexts: clearedContexts.count,
     environmentTravelLocations: clearedTravel.count,
     dawarichDays: clearedDawarich.count,
+    ...clearedHomes,
   };
 }

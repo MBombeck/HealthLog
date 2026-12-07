@@ -61,6 +61,8 @@
         "environmentContexts": 2,
         "environmentTravelLocations": 1,
         "dawarichDays": 1,
+        "environmentHomes": 2,
+        "environmentHomeDays": 2,
         "ecgRecordings": 1
       },
       "skipped": {
@@ -158,6 +160,8 @@
         "environmentContexts": 0,
         "environmentTravelLocations": 0,
         "dawarichDays": 0,
+        "environmentHomes": 0,
+        "environmentHomeDays": 0,
         "ecgRecordings": 0,
         "symptomDefinitions": 0,
         "lifeEvents": 0,
@@ -386,6 +390,8 @@
           "environmentContexts": 0,
           "environmentTravelLocations": 0,
           "dawarichDays": 0,
+          "environmentHomes": 0,
+          "environmentHomeDays": 0,
           "ecgRecordings": 0,
           "symptomDefinitions": 0,
           "lifeEvents": 0,
@@ -2373,9 +2379,51 @@
         "updatedAt": "2026-05-07T02:26:00.000Z"
       }
     ],
-    "DawarichDay": [
+    "EnvironmentHome": [
       {
         "id": "<id:97>",
+        "userId": "round-trip-owner",
+        "locationEncrypted": "<sealed:v2:{\"lat\":53.6,\"lon\":10,\"label\":\"Hamburg\"}>",
+        "timezone": "Europe/Berlin",
+        "createdAt": "2026-01-01T09:00:00.000Z",
+        "updatedAt": "2026-05-07T04:05:01.000Z"
+      },
+      {
+        "id": "<id:98>",
+        "userId": "round-trip-owner",
+        "locationEncrypted": "<sealed:v2:{\"lat\":52.5,\"lon\":13.4,\"label\":\"Berlin\"}>",
+        "timezone": "Europe/Berlin",
+        "createdAt": "2026-03-01T09:00:00.000Z",
+        "updatedAt": "2026-05-07T04:05:00.000Z"
+      }
+    ],
+    "EnvironmentHomeDay": [
+      {
+        "id": "<id:99>",
+        "userId": "round-trip-owner",
+        "date": "2026-01-01",
+        "homeId": "<id:97>",
+        "locationEncrypted": "<sealed:v2:{\"lat\":53.6,\"lon\":10,\"label\":\"Hamburg\"}>",
+        "timezone": "Europe/Berlin",
+        "activatedAt": "2026-01-01T09:00:00.000Z",
+        "createdAt": "2026-05-07T05:47:00.000Z",
+        "updatedAt": "2026-05-07T05:48:00.000Z"
+      },
+      {
+        "id": "<id:100>",
+        "userId": "round-trip-owner",
+        "date": "2026-06-21",
+        "homeId": "<id:98>",
+        "locationEncrypted": "<sealed:v2:{\"lat\":52.5,\"lon\":13.4,\"label\":\"Berlin\"}>",
+        "timezone": "Europe/Berlin",
+        "activatedAt": "2026-06-21T18:30:00.000Z",
+        "createdAt": "2026-05-07T05:47:01.000Z",
+        "updatedAt": "2026-05-07T05:48:01.000Z"
+      }
+    ],
+    "DawarichDay": [
+      {
+        "id": "<id:101>",
         "userId": "round-trip-owner",
         "date": "2026-06-15",
         "totalDistanceM": 48300,
@@ -2386,13 +2434,13 @@
         "countryCodeEncrypted": "<sealed:v2:country:ES>",
         "isTravelDay": true,
         "fetchedAt": "2026-06-16T03:20:00.000Z",
-        "createdAt": "2026-05-07T04:11:00.000Z",
-        "updatedAt": "2026-05-07T04:12:00.000Z"
+        "createdAt": "2026-05-07T07:31:00.000Z",
+        "updatedAt": "2026-05-07T07:32:00.000Z"
       }
     ],
     "MedicationScheduleRevision": [
       {
-        "id": "<id:98>",
+        "id": "<id:102>",
         "medicationId": "<id:7>",
         "validFrom": "2026-01-01T00:00:00.000Z",
         "validUntil": "2026-03-01T00:00:00.000Z",
@@ -2405,10 +2453,10 @@
         ],
         "source": "ARCHIVED",
         "supersededByRevisionId": null,
-        "createdAt": "2026-05-07T05:47:00.000Z"
+        "createdAt": "2026-05-07T09:07:00.000Z"
       },
       {
-        "id": "<id:99>",
+        "id": "<id:103>",
         "medicationId": "<id:7>",
         "validFrom": "2026-02-01T00:00:00.000Z",
         "validUntil": "2026-03-01T00:00:00.000Z",
@@ -2420,11 +2468,11 @@
           }
         ],
         "source": "ARCHIVED",
-        "supersededByRevisionId": "<id:100>",
-        "createdAt": "2026-05-07T05:47:02.000Z"
+        "supersededByRevisionId": "<id:104>",
+        "createdAt": "2026-05-07T09:07:02.000Z"
       },
       {
-        "id": "<id:100>",
+        "id": "<id:104>",
         "medicationId": "<id:7>",
         "validFrom": "2026-03-01T00:00:00.000Z",
         "validUntil": "2026-05-01T00:00:00.000Z",
@@ -2437,12 +2485,12 @@
         ],
         "source": "MANUAL",
         "supersededByRevisionId": null,
-        "createdAt": "2026-05-07T05:47:01.000Z"
+        "createdAt": "2026-05-07T09:07:01.000Z"
       }
     ],
     "MedicationEfficacyTarget": [
       {
-        "id": "<id:101>",
+        "id": "<id:105>",
         "medicationId": "<id:7>",
         "measurementType": "WEIGHT",
         "biomarkerId": "<id:25>",
@@ -2453,7 +2501,7 @@
     ],
     "EcgRecording": [
       {
-        "id": "<id:102>",
+        "id": "<id:106>",
         "userId": "round-trip-owner",
         "source": "MANUAL",
         "externalRecordingId": "round-trip-signal-1",
@@ -2466,13 +2514,13 @@
         "averageHeartRate": 88,
         "rhythmClassification": "IRREGULAR",
         "measurementId": "<id:2>",
-        "createdAt": "2026-05-07T09:13:00.000Z",
-        "updatedAt": "2026-05-07T09:14:00.000Z"
+        "createdAt": "2026-05-07T12:33:00.000Z",
+        "updatedAt": "2026-05-07T12:34:00.000Z"
       }
     ],
     "OnboardingRecord": [
       {
-        "id": "<id:103>",
+        "id": "<id:107>",
         "userId": "round-trip-owner",
         "needsJson": {
           "areas": [
@@ -2557,7 +2605,7 @@
     ],
     "BiomarkerAlias": [
       {
-        "id": "<id:104>",
+        "id": "<id:108>",
         "userId": "round-trip-owner",
         "biomarkerId": "<id:25>",
         "name": "Ferr.",
@@ -2568,47 +2616,47 @@
     ],
     "BiomarkerMerge": [
       {
-        "id": "<id:105>",
+        "id": "<id:109>",
         "userId": "round-trip-owner",
         "targetBiomarkerId": "<id:25>",
         "sourceBiomarkerId": "merged-away-marker",
         "sourceName": "Ferritin (Serum)",
         "readingCount": 3,
-        "mergedAt": "2026-05-07T14:06:00.000Z"
+        "mergedAt": "2026-05-07T17:26:00.000Z"
       }
     ],
     "LabResultDocumentLink": [],
     "EncounterMedicationLink": [
       {
-        "id": "<id:106>",
+        "id": "<id:110>",
         "encounterId": "<id:67>",
         "medicationId": "<id:7>",
         "userId": "round-trip-owner",
-        "createdAt": "2026-05-07T17:24:00.000Z"
+        "createdAt": "2026-05-07T20:44:00.000Z"
       }
     ],
     "EncounterVaccinationLink": [
       {
-        "id": "<id:107>",
+        "id": "<id:111>",
         "encounterId": "<id:67>",
         "vaccinationId": "<id:71>",
         "userId": "round-trip-owner",
-        "createdAt": "2026-05-07T19:04:00.000Z"
+        "createdAt": "2026-05-07T22:24:00.000Z"
       }
     ],
     "MedicationDocumentLink": [],
     "MedicationConditionLink": [
       {
-        "id": "<id:108>",
+        "id": "<id:112>",
         "medicationId": "<id:7>",
         "episodeId": "<id:30>",
         "userId": "round-trip-owner",
-        "createdAt": "2026-05-07T22:24:00.000Z"
+        "createdAt": "2026-05-08T01:44:00.000Z"
       }
     ],
     "AccountGrant": [
       {
-        "id": "<id:109>",
+        "id": "<id:113>",
         "grantorId": "round-trip-owner",
         "granteeId": "parity-delegate",
         "access": "READ",
@@ -2640,11 +2688,12 @@
       "dateOfBirth": "2026-06-30T12:34:56.789Z",
       "gender": "FEMALE",
       "timezone": "America/Chicago",
-      "homeTimezone": "Asia/Tokyo",
+      "homeTimezone": "Europe/Berlin",
       "homeSince": "2026-06-30T12:34:56.789Z",
-      "homeLocationEncrypted": "<sealed:v2:{\"lat\":2.5,\"lon\":2.5,\"label\":\"round-trip home\"}>",
+      "homeLocationEncrypted": "<sealed:v2:{\"lat\":52.5,\"lon\":13.4,\"label\":\"Berlin\"}>",
       "environmentAirQualityEnabled": false,
       "environmentAqHistoryJson": null,
+      "environmentActiveHomeId": "<id:98>",
       "codexAccessTokenEncrypted": null,
       "codexRefreshTokenEncrypted": null,
       "codexTokenExpiresAt": null,
@@ -2943,11 +2992,11 @@
       "avatarBytes": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
       "avatarContentType": "image/png",
       "avatarUpdatedAt": "2026-06-30T12:34:56.789Z",
-      "homeTimezone": "Asia/Tokyo",
+      "homeTimezone": "Europe/Berlin",
       "homeSince": "2026-06-30T12:34:56.789Z",
-      "homeLat": 2.5,
-      "homeLon": 2.5,
-      "homeLabel": "round-trip home",
+      "homeLat": 52.5,
+      "homeLon": 13.4,
+      "homeLabel": "Berlin",
       "environmentAirQualityEnabled": false,
       "timezone": "America/Chicago",
       "locale": "fr",
@@ -3343,7 +3392,7 @@
             ],
             "source": "ARCHIVED",
             "supersededByIndex": null,
-            "createdAt": "2026-05-07T05:47:00.000Z"
+            "createdAt": "2026-05-07T09:07:00.000Z"
           },
           {
             "validFrom": "2026-02-01T00:00:00.000Z",
@@ -3357,7 +3406,7 @@
             ],
             "source": "ARCHIVED",
             "supersededByIndex": 2,
-            "createdAt": "2026-05-07T05:47:02.000Z"
+            "createdAt": "2026-05-07T09:07:02.000Z"
           },
           {
             "validFrom": "2026-03-01T00:00:00.000Z",
@@ -3371,7 +3420,7 @@
             ],
             "source": "MANUAL",
             "supersededByIndex": null,
-            "createdAt": "2026-05-07T05:47:01.000Z"
+            "createdAt": "2026-05-07T09:07:01.000Z"
           }
         ],
         "efficacyTargets": [
@@ -3650,7 +3699,7 @@
         "sourceBiomarkerId": "merged-away-marker",
         "sourceName": "Ferritin (Serum)",
         "readingCount": 3,
-        "mergedAt": "2026-05-07T14:06:00.000Z"
+        "mergedAt": "2026-05-07T17:26:00.000Z"
       }
     ],
     "labResultImportKeys": [
@@ -4487,8 +4536,54 @@
         "countryCode": "ES",
         "isTravelDay": true,
         "fetchedAt": "2026-06-16T03:20:00.000Z",
-        "createdAt": "2026-05-07T04:11:00.000Z",
-        "updatedAt": "2026-05-07T04:12:00.000Z"
+        "createdAt": "2026-05-07T07:31:00.000Z",
+        "updatedAt": "2026-05-07T07:32:00.000Z"
+      }
+    ],
+    "environmentHomes": [
+      {
+        "id": "<id:36>",
+        "lat": 53.6,
+        "lon": 10,
+        "label": "Hamburg",
+        "timezone": "Europe/Berlin",
+        "active": false,
+        "createdAt": "2026-01-01T09:00:00.000Z",
+        "updatedAt": "2026-05-07T04:05:01.000Z"
+      },
+      {
+        "id": "<id:37>",
+        "lat": 52.5,
+        "lon": 13.4,
+        "label": "Berlin",
+        "timezone": "Europe/Berlin",
+        "active": true,
+        "createdAt": "2026-03-01T09:00:00.000Z",
+        "updatedAt": "2026-05-07T04:05:00.000Z"
+      }
+    ],
+    "environmentHomeDays": [
+      {
+        "date": "2026-01-01",
+        "homeId": "<id:36>",
+        "lat": 53.6,
+        "lon": 10,
+        "label": "Hamburg",
+        "timezone": "Europe/Berlin",
+        "activatedAt": "2026-01-01T09:00:00.000Z",
+        "createdAt": "2026-05-07T05:47:00.000Z",
+        "updatedAt": "2026-05-07T05:48:00.000Z"
+      },
+      {
+        "date": "2026-06-21",
+        "homeId": "<id:37>",
+        "lat": 52.5,
+        "lon": 13.4,
+        "label": "Berlin",
+        "timezone": "Europe/Berlin",
+        "activatedAt": "2026-06-21T18:30:00.000Z",
+        "createdAt": "2026-05-07T05:47:01.000Z",
+        "updatedAt": "2026-05-07T05:48:01.000Z"
       }
     ],
     "ecgRecordings": [
@@ -4513,8 +4608,8 @@
         "averageHeartRate": 88,
         "rhythmClassification": "IRREGULAR",
         "measurementId": "<id:4>",
-        "createdAt": "2026-05-07T09:13:00.000Z",
-        "updatedAt": "2026-05-07T09:14:00.000Z"
+        "createdAt": "2026-05-07T12:33:00.000Z",
+        "updatedAt": "2026-05-07T12:34:00.000Z"
       }
     ],
     "symptomDefinitions": [
@@ -4576,7 +4671,7 @@
     ],
     "seizureTypes": [
       {
-        "ref": "<id:36>",
+        "ref": "<id:38>",
         "label": "The big one",
         "rescuePlan": "Midazolam after 5 minutes",
         "ilaeType": "FOCAL_TO_BILATERAL_TC",
@@ -4593,7 +4688,7 @@
     ],
     "seizureEvents": [
       {
-        "typeProfileId": "<id:36>",
+        "typeProfileId": "<id:38>",
         "ilaeType": null,
         "ilaeTypeAtLog": "FOCAL_PRESERVED",
         "onsetAt": "2026-06-22T07:00:00.000Z",
@@ -4719,14 +4814,14 @@
       {
         "encounterId": "<id:21>",
         "medicationId": "<id:5>",
-        "createdAt": "2026-05-07T17:24:00.000Z"
+        "createdAt": "2026-05-07T20:44:00.000Z"
       }
     ],
     "encounterVaccinationLinks": [
       {
         "encounterId": "<id:21>",
         "vaccinationId": "<id:24>",
-        "createdAt": "2026-05-07T19:04:00.000Z"
+        "createdAt": "2026-05-07T22:24:00.000Z"
       }
     ],
     "medicationDocumentLinks": [],
@@ -4734,12 +4829,12 @@
       {
         "medicationId": "<id:5>",
         "episodeId": "<id:14>",
-        "createdAt": "2026-05-07T22:24:00.000Z"
+        "createdAt": "2026-05-08T01:44:00.000Z"
       }
     ],
     "mealEntries": [
       {
-        "id": "<id:37>",
+        "id": "<id:39>",
         "occurredAt": "2026-07-01T19:00:00.000Z",
         "endedAt": null,
         "name": null,
@@ -4755,7 +4850,7 @@
         "updatedAt": "2026-05-04T16:12:01.000Z"
       },
       {
-        "id": "<id:38>",
+        "id": "<id:40>",
         "occurredAt": "2026-07-01T12:30:00.000Z",
         "endedAt": "2026-06-30T12:34:56.789Z",
         "name": "Lentil soup",

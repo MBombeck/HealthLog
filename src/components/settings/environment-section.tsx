@@ -3,8 +3,9 @@
 /**
  * `<EnvironmentSection>` — Settings → Environment (v1.25, W-ENV).
  *
- * The one surface for the opt-in environmental-context module: pick a coarse
- * home location (city search → rounded lat/lon, never a GPS track), declare
+ * The one surface for the opt-in environmental-context module: save coarse
+ * homes and pick the active one (city search → rounded lat/lon, never a GPS
+ * track, `EnvironmentHomesCard`), declare
  * travel overrides that win over home for their date range, and trigger a
  * backfill of past days. The nightly job keeps recent days current; the
  * correlation engine then surfaces e.g. "daylight ↔ mood" on its own.
@@ -19,8 +20,13 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
-import { CloudSun, MapPin, Plane, Trash2, Wind } from "lucide-react";
+import { CloudSun, Plane, Trash2, Wind } from "lucide-react";
 
+import {
+  EnvironmentHomesCard,
+  type GeocodeResult,
+  type SavedHomeDTO,
+} from "@/components/settings/environment-homes-card";
 import { TravelSuggestions } from "@/components/settings/environment-travel-suggestions";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
@@ -34,13 +40,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { Formatters } from "@/lib/format-locale";
-import {
-  apiDelete,
-  apiGet,
-  apiPatch,
-  apiPost,
-  apiPut,
-} from "@/lib/api/api-fetch";
+import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/api-fetch";
 import { pollenMax, type PollenByKind } from "@/lib/environment/day-flags";
 import { queryKeys } from "@/lib/query-keys";
 import {
@@ -50,13 +50,6 @@ import {
   validTimezoneOr,
 } from "@/lib/tz/format";
 import { EmptyState } from "@/components/ui/empty-state";
-
-interface GeocodeResult {
-  lat: number;
-  lon: number;
-  label: string;
-  timezone: string;
-}
 
 interface TravelDTO {
   id: string;
@@ -73,10 +66,14 @@ interface EnvironmentOverview {
     lon: number;
     label: string | null;
     timezone: string;
-    /** ISO instant the home became effective (drives the conservative backfill
-     * default + the "tracked since" label). */
+    /** ISO instant the active home was activated. */
     since: string | null;
   } | null;
+  /** Every saved home, and which one is active. */
+  homes: SavedHomeDTO[];
+  activeHomeId: string | null;
+  /** First UTC day a home counted for: the default backfill start. */
+  firstHomeDay: string | null;
   travel: TravelDTO[];
   context: {
     days: number;
@@ -161,12 +158,9 @@ export function EnvironmentSection() {
   const invalidate = () =>
     void queryClient.invalidateQueries({ queryKey: queryKeys.environment() });
 
-  // ── geocoding search (shared by home + travel pickers) ──────────────────
-  const [homeQuery, setHomeQuery] = useState("");
-  const [homeResults, setHomeResults] = useState<GeocodeResult[]>([]);
-  // Tracks whether a geocode has completed for the current query so a
-  // zero-result search can surface a "no matches" line instead of silence.
-  const [homeSearched, setHomeSearched] = useState(false);
+  // ── geocoding search for the travel picker (the homes card has its own) ──
+  // `travelSearched` tracks whether a geocode has completed for the current
+  // query so a zero-result search can surface a "no matches" line.
   const [travelQuery, setTravelQuery] = useState("");
   const [travelResults, setTravelResults] = useState<GeocodeResult[]>([]);
   const [travelSearched, setTravelSearched] = useState(false);
@@ -181,19 +175,6 @@ export function EnvironmentSection() {
       `/api/environment/geocode?q=${encodeURIComponent(query)}`,
     );
 
-  const searchHome = useMutation({
-    mutationKey: queryKeys.environmentGeocode("home"),
-    mutationFn: () => geocode(homeQuery),
-    onSuccess: (data) => {
-      setHomeResults(data.results);
-      setHomeSearched(true);
-    },
-    onError: (failure) =>
-      showErrorToast(t("settings.sections.environment.searchError"), {
-        cause: failure,
-      }),
-  });
-
   const searchTravel = useMutation({
     mutationKey: queryKeys.environmentGeocode("travel"),
     mutationFn: () => geocode(travelQuery),
@@ -203,28 +184,6 @@ export function EnvironmentSection() {
     },
     onError: (failure) =>
       showErrorToast(t("settings.sections.environment.searchError"), {
-        cause: failure,
-      }),
-  });
-
-  const setHome = useMutation({
-    mutationKey: queryKeys.environment(),
-    mutationFn: (loc: GeocodeResult) =>
-      apiPut("/api/environment/home", {
-        lat: loc.lat,
-        lon: loc.lon,
-        label: loc.label,
-        timezone: loc.timezone,
-      }),
-    onSuccess: () => {
-      setHomeResults([]);
-      setHomeQuery("");
-      setHomeSearched(false);
-      invalidate();
-      toast.success(t("settings.sections.environment.homeSaved"));
-    },
-    onError: (failure) =>
-      showErrorToast(t("settings.sections.environment.saveError"), {
         cause: failure,
       }),
   });
@@ -311,103 +270,24 @@ export function EnvironmentSection() {
 
   const data = overview.data;
   const home = data?.home ?? null;
-  // Conservative default: backfill starts at the home's effective-from date. The
+  // Conservative default: backfill starts at the first day a home counted. The
   // user can still type an earlier start, but pre-home days resolve to SKIP on
   // the server — to fill the deep past they add an explicit location period.
   const effectiveBackfillStart =
-    // `since` stays on the server's day for the home (a UTC day key in the
-    // environment module), so the default start matches what the worker
-    // compares against.
-    backfillStart || home?.since?.slice(0, 10) || "";
+    // `firstHomeDay` is the server's UTC day key, so the default start matches
+    // what the worker compares against.
+    backfillStart || data?.firstHomeDay || "";
 
   return (
     <div className="space-y-4">
-      {/* Home location */}
-      <SettingsCard>
-        <SettingsCardHeader
-          anchor="home-location"
-          icon={MapPin}
-          title={t("settings.sections.environment.home.title")}
-        />
-        <div className="space-y-3">
-          {home ? (
-            <div className="space-y-1">
-              <p className="text-sm" data-slot="environment-home-current">
-                {t("settings.sections.environment.home.current", {
-                  label: home.label ?? `${home.lat}, ${home.lon}`,
-                })}
-              </p>
-              {home.since && (
-                <p className="text-muted-foreground text-xs">
-                  {t("settings.sections.environment.home.since", {
-                    date: fmt.dateShortSmartCalendar(home.since.slice(0, 10)),
-                  })}
-                </p>
-              )}
-            </div>
-          ) : (
-            <EmptyState
-              variant="plain"
-              title={t("settings.sections.environment.home.none")}
-            />
-          )}
-          <form
-            className="flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (homeQuery.trim().length > 0 && !searchHome.isPending) {
-                searchHome.mutate();
-              }
-            }}
-          >
-            <Input
-              value={homeQuery}
-              onChange={(e) => {
-                setHomeQuery(e.target.value);
-                setHomeSearched(false);
-              }}
-              placeholder={t("settings.sections.environment.searchPlaceholder")}
-              aria-label={t("settings.sections.environment.searchPlaceholder")}
-            />
-            <Button
-              type="submit"
-              variant="outline"
-              size="sm"
-              disabled={homeQuery.trim().length === 0 || searchHome.isPending}
-            >
-              {t("settings.sections.environment.search")}
-            </Button>
-          </form>
-          {homeSearched &&
-            !searchHome.isPending &&
-            homeResults.length === 0 && (
-              <EmptyState
-                variant="plain"
-                title={t("settings.sections.environment.noResults")}
-              />
-            )}
-          {homeResults.length > 0 && (
-            <ul className="divide-border/70 divide-y">
-              {homeResults.map((r) => (
-                <li
-                  key={`${r.lat},${r.lon},${r.label}`}
-                  className="flex items-center justify-between gap-2 py-2"
-                >
-                  <span className="text-sm">{r.label}</span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={setHome.isPending}
-                    onClick={() => setHome.mutate(r)}
-                  >
-                    {t("settings.sections.environment.use")}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </SettingsCard>
+      {/* Saved homes and the active one */}
+      <EnvironmentHomesCard
+        homes={data?.homes ?? []}
+        activeHomeId={data?.activeHomeId ?? null}
+        activeSince={home?.since ?? null}
+        firstHomeDay={data?.firstHomeDay ?? null}
+        onChanged={invalidate}
+      />
 
       {/* Travel overrides */}
       <SettingsCard>

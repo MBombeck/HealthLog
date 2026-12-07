@@ -530,6 +530,20 @@ export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [
     codec: "binary2",
     aad: ENVIRONMENT_LOCATION_AAD,
   },
+  {
+    model: "EnvironmentHome",
+    field: "locationEncrypted",
+    kind: "bytes",
+    codec: "binary2",
+    aad: ENVIRONMENT_LOCATION_AAD,
+  },
+  {
+    model: "EnvironmentHomeDay",
+    field: "locationEncrypted",
+    kind: "bytes",
+    codec: "binary2",
+    aad: ENVIRONMENT_LOCATION_AAD,
+  },
 
   // ───── v1.43 Dawarich context (Bytes, binary2) ─────
   // The connection preferences (a place id on the Dawarich instance, the home
@@ -738,6 +752,8 @@ export const UPDATED_AT_MODELS: ReadonlySet<string> = new Set([
   "EcgRecording",
   "Encounter",
   "EnvironmentContext",
+  "EnvironmentHome",
+  "EnvironmentHomeDay",
   "EnvironmentTravelLocation",
   "ExtractedFact",
   "FamilyHistoryEntry",

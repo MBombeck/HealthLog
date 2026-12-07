@@ -1069,9 +1069,13 @@
     "deleteConfirmTitle": "删除这条测量？",
     "deleteConfirmDescription": "这条测量将被删除。之后短暂时间内可以撤销。",
     "deleteConfirmDescriptionSynced": "这条测量将被删除。它来自已连接的服务，除非在那里也删除，否则下次同步会把它带回来。之后短暂时间内可以撤销。",
-    "pageInfo": "第 {page}页，共 {total}页",
     "previousPage": "上一页",
     "nextPage": "下一页",
+    "firstPage": "第一页",
+    "lastPage": "最后一页",
+    "pageNumber": "页码",
+    "pageOfTotal": "共 {total}页",
+    "pagination": "分页",
     "dailyTotalCaption": "（{count, plural, other {#个采样}}）",
     "openMetricInsights": "打开{type}洞察",
     "sleepNapCaption": "含 {count, plural, other {#次小睡}}",
@@ -6384,7 +6388,6 @@
         "searchPlaceholder": "搜索城市",
         "search": "搜索",
         "searchError": "无法搜索该地点。",
-        "use": "使用",
         "select": "选择",
         "saveError": "无法保存你的更改。",
         "homeSaved": "家庭位置已保存",
@@ -6396,11 +6399,20 @@
         "endDate": "结束日期",
         "storedDays": "{count, plural, other {已存储 #天天气。}}",
         "home": {
-          "title": "家庭位置",
+          "title": "家庭位置列表",
           "description": "一个粗略到城市级的位置，绝不是精确轨迹。在没有位置时段覆盖的日子，从你设定之日起，天气与日照按该地点获取。",
-          "current": "当前：{label}",
-          "none": "还没有设置家庭位置。",
-          "since": "天气自 {date} 起追踪。此前日子保持为空，直到你添加位置时段。"
+          "none": "还没有保存家庭位置。",
+          "since": "天气自 {date} 起追踪。此前日子保持为空，直到你添加位置时段。",
+          "activeSince": "自 {date} 起使用",
+          "activate": "设为当前",
+          "activated": "已切换当前家庭位置",
+          "add": "添加",
+          "removed": "已移除家庭位置",
+          "idCopied": "已复制 ID",
+          "copyId": "复制用于自动化的 ID",
+          "remove": "移除家庭位置",
+          "removeConfirmTitle": "移除这个家庭位置？",
+          "removeConfirmBody": "它已适用的日子会保留各自的天气。"
         },
         "travel": {
           "title": "位置时段",
@@ -8170,12 +8182,14 @@
         "mcpRead": "MCP，读取",
         "mcpWrite": "MCP，写入",
         "fhir": "FHIR",
-        "profile": "档案，读取"
+        "profile": "档案，读取",
+        "homes": "切换家庭位置"
       },
       "scopeInfo": {
         "measurements": "向你的记录添加测量值、自定义指标值和每日营养素总量。它不能读取、更改或删除任何内容。",
         "workouts": "向你的记录添加新的训练。它不能读取、更改或删除任何内容。",
-        "documents": "向你的文档库添加新文档。它不能列出、打开、更改或删除任何内容。"
+        "documents": "向你的文档库添加新文档。它不能列出、打开、更改或删除任何内容。",
+        "homes": "把当前家庭位置切换为你保存的某一个。它不能读取你的家庭位置或其他任何内容。"
       },
       "create": {
         "failed": "无法创建令牌。请重试。",
@@ -8208,6 +8222,9 @@
       "rangeConsequence": "这些日期中已保存的测量值将被永久删除。",
       "docs": "了解如何排除数据",
       "error": "无法保存更改"
+    },
+    "homesToken": {
+      "namePlaceholder": "名称，例如 Home Assistant"
     }
   },
   "admin": {

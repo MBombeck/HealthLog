@@ -1069,9 +1069,13 @@
     "deleteConfirmTitle": "Supprimer la mesure ?",
     "deleteConfirmDescription": "Cette mesure sera supprimée. Vous pourrez annuler cette action pendant un court instant juste après.",
     "deleteConfirmDescriptionSynced": "Cette mesure sera supprimée. Elle provient d'un service connecté, la prochaine synchronisation la rétablira donc si elle n'y est pas supprimée aussi. Vous pourrez annuler pendant un court instant.",
-    "pageInfo": "Page {page} sur {total}",
     "previousPage": "Page précédente",
     "nextPage": "Page suivante",
+    "firstPage": "Première page",
+    "lastPage": "Dernière page",
+    "pageNumber": "Numéro de page",
+    "pageOfTotal": "sur {total}",
+    "pagination": "Pages",
     "dailyTotalCaption": "({count, plural, one {# échantillon} other {# échantillons}})",
     "openMetricInsights": "Ouvrir l'analyse {type}",
     "sleepNapCaption": "dont {count, plural, one {# sieste} other {# siestes}}",
@@ -6384,7 +6388,6 @@
         "searchPlaceholder": "Rechercher une ville",
         "search": "Rechercher",
         "searchError": "Impossible de rechercher ce lieu.",
-        "use": "Utiliser",
         "select": "Sélectionner",
         "saveError": "Impossible d'enregistrer la modification.",
         "homeSaved": "Lieu de référence enregistré",
@@ -6396,11 +6399,20 @@
         "endDate": "Date de fin",
         "storedDays": "{count, plural, one {# jour de météo enregistré.} other {# jours de météo enregistrés.}}",
         "home": {
-          "title": "Lieu de référence",
+          "title": "Lieux de référence",
           "description": "Une localisation approximative à l'échelle de la ville, jamais un tracé précis. La météo et la lumière du jour sont récupérées pour ce lieu les jours sans période de localisation, à partir de la date où vous le définissez.",
-          "current": "Actuel : {label}",
-          "none": "Aucun lieu de référence défini.",
-          "since": "Météo enregistrée à partir du {date}. Les jours antérieurs restent vides jusqu'à ce que vous ajoutiez une période de localisation."
+          "none": "Aucun lieu de référence enregistré.",
+          "since": "Météo enregistrée à partir du {date}. Les jours antérieurs restent vides jusqu'à ce que vous ajoutiez une période de localisation.",
+          "activeSince": "Actif depuis le {date}",
+          "activate": "Activer",
+          "activated": "Lieu actif changé",
+          "add": "Ajouter",
+          "removed": "Lieu supprimé",
+          "idCopied": "ID copié",
+          "copyId": "Copier l'ID pour les automatisations",
+          "remove": "Supprimer le lieu",
+          "removeConfirmTitle": "Supprimer ce lieu ?",
+          "removeConfirmBody": "Les jours pour lesquels il comptait déjà gardent leur météo."
         },
         "travel": {
           "title": "Périodes de localisation",
@@ -8170,12 +8182,14 @@
         "mcpRead": "MCP, lecture",
         "mcpWrite": "MCP, écriture",
         "fhir": "FHIR",
-        "profile": "Profil"
+        "profile": "Profil",
+        "homes": "Changement de lieu"
       },
       "scopeInfo": {
         "measurements": "Ajoute des mesures, des valeurs de métriques personnalisées et les totaux quotidiens de nutriments à votre dossier. Il ne peut rien lire, modifier ni supprimer.",
         "workouts": "Ajoute de nouveaux entraînements à votre dossier. Il ne peut rien lire, modifier ni supprimer.",
-        "documents": "Ajoute de nouveaux documents à votre coffre. Il ne peut rien lister, ouvrir, modifier ni supprimer."
+        "documents": "Ajoute de nouveaux documents à votre coffre. Il ne peut rien lister, ouvrir, modifier ni supprimer.",
+        "homes": "Change votre lieu actif pour un lieu enregistré. Il ne peut lire ni vos lieux ni rien d'autre."
       },
       "create": {
         "failed": "Le jeton n’a pas pu être créé. Veuillez réessayer.",
@@ -8208,6 +8222,9 @@
       "rangeConsequence": "Les mesures déjà enregistrées pour ces dates sont supprimées définitivement.",
       "docs": "Comment fonctionne l'exclusion de données",
       "error": "La modification n'a pas pu être enregistrée"
+    },
+    "homesToken": {
+      "namePlaceholder": "Nom, p. ex. Home Assistant"
     }
   },
   "admin": {

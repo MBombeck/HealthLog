@@ -307,6 +307,10 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     environment: [
       "environment.backfill_pending",
       "environment.backfill_rate_limited",
+      "environment.home.active",
+      "environment.home.limit_reached",
+      "environment.home.not_found",
+      "environment.home.rate_limited",
       "environment.invalid",
       "environment.no_home",
       "environment.range_too_large",
@@ -627,6 +631,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     ],
     tokens: [
       "tokens.documents.ceiling_reached",
+      "tokens.environment_home.ceiling_reached",
       "tokens.measurements.ceiling_reached",
       "tokens.mirror.not_measurement_token",
       "tokens.workouts.ceiling_reached",

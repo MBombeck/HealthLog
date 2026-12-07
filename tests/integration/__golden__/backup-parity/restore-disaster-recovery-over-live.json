@@ -61,6 +61,8 @@
         "environmentContexts": 2,
         "environmentTravelLocations": 1,
         "dawarichDays": 1,
+        "environmentHomes": 2,
+        "environmentHomeDays": 2,
         "ecgRecordings": 1
       },
       "skipped": {
@@ -122,6 +124,8 @@
         "environmentContexts": 2,
         "environmentTravelLocations": 1,
         "dawarichDays": 1,
+        "environmentHomes": 2,
+        "environmentHomeDays": 2,
         "ecgRecordings": 1,
         "symptomDefinitions": 2,
         "lifeEvents": 3,
@@ -350,6 +354,8 @@
           "environmentContexts": 2,
           "environmentTravelLocations": 1,
           "dawarichDays": 1,
+          "environmentHomes": 2,
+          "environmentHomeDays": 2,
           "ecgRecordings": 1,
           "symptomDefinitions": 2,
           "lifeEvents": 3,

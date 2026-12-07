@@ -13,6 +13,10 @@
  * quality only while the part is on), and every attribution line in
  * `attributions`, and the progress of the air-quality history backfill
  * (`airQuality.history`).
+ *
+ * The saved homes (`homes`), the active one's id
+ * (`activeHomeId`) and the first day a home counted for (`firstHomeDay`).
+ * `home` stays: it is the active home, for clients that know one home only.
  */
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { apiSuccess } from "@/lib/api-response";
@@ -25,6 +29,7 @@ import { environmentAttributionLines } from "@/lib/environment/air-quality-contr
 import { readLocation } from "@/lib/environment/location-cipher";
 import { isAirQualityActive } from "@/lib/environment/service";
 import { readAirQualityHistoryState } from "@/lib/environment/air-quality-history";
+import { readHomes } from "@/lib/environment/homes";
 import { ENVIRONMENT_FETCH_QUEUE } from "@/lib/jobs/environment-fetch";
 import { readQueueFailureForUser } from "@/lib/jobs/job-failures";
 
@@ -44,6 +49,7 @@ export const GET = apiHandler(async () => {
     airDays,
     latestAir,
     lastFetchFailure,
+    savedHomes,
   ] = await Promise.all([
     prisma.user.findUnique({
       where: { id: user.id },
@@ -107,6 +113,7 @@ export const GET = apiHandler(async () => {
     // shipped could render as "0 days recorded" and nothing else. The queue
     // knows; the overview asks it.
     readQueueFailureForUser(ENVIRONMENT_FETCH_QUEUE, user.id),
+    readHomes(user.id),
   ]);
 
   const homeLocation = profile
@@ -119,8 +126,7 @@ export const GET = apiHandler(async () => {
           lon: homeLocation.lon,
           label: homeLocation.label === "" ? null : homeLocation.label,
           timezone: profile.homeTimezone ?? profile.timezone,
-          // Effective-from instant: the settings surface uses it to label the
-          // home and to prefill the backfill start (conservative default range).
+          // The instant the active home was activated.
           since: profile.homeSince?.toISOString() ?? null,
         }
       : null;
@@ -195,6 +201,7 @@ export const GET = apiHandler(async () => {
     action: { name: "environment.overview.read" },
     meta: {
       has_home: home !== null,
+      home_count: savedHomes.homes.length,
       travel_count: travel.length,
       context_days: contextCount,
       air_quality_days: airDays,
@@ -205,6 +212,9 @@ export const GET = apiHandler(async () => {
 
   return apiSuccess({
     home,
+    homes: savedHomes.homes,
+    activeHomeId: savedHomes.activeHomeId,
+    firstHomeDay: savedHomes.firstHomeDay,
     travel,
     context: {
       days: contextCount,

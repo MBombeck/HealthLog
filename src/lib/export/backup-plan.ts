@@ -163,6 +163,8 @@ export const BACKED_UP_MODELS = [
   // ── Environment ───────────────────────────────────────────────────────────
   "EnvironmentContext",
   "EnvironmentTravelLocation",
+  "EnvironmentHome",
+  "EnvironmentHomeDay",
 
   // ── Documents ─────────────────────────────────────────────────────────────
   "InboundDocument",
@@ -305,6 +307,7 @@ export const BACKUP_WRITER_FILES: readonly string[] = [
   // the reason the visits comment gives.
   "src/lib/export/awards-backup.ts",
   "src/lib/export/environment-backup.ts",
+  "src/lib/export/environment-homes-backup.ts",
   // The needs-based setup answers, both ends beside each other for the reason
   // the visits comment gives.
   "src/lib/export/onboarding-backup.ts",
@@ -568,6 +571,11 @@ export const TWO_ENDED_MODELS = [
   // fortnight at home, days after a restore that reported success.
   "EnvironmentContext",
   "EnvironmentTravelLocation",
+  // The saved homes and the home each day counted for, in the same
+  // section: a day whose home is missing resolves to no home at all, and the
+  // next refresh would leave it, or a later activation would claim it.
+  "EnvironmentHome",
+  "EnvironmentHomeDay",
   // v1.43 — the Dawarich movement days ride the same environment section
   // (`src/lib/export/environment-backup.ts`): owned values a pruned instance
   // can no longer hand back.

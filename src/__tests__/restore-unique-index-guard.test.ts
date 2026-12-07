@@ -82,6 +82,8 @@ const DECISIONS: Record<string, Decision> = {
     reason:
       "The restore clears the account's folders first and writes one per kind, dropping a second of a kind in a hand-edited file.",
   },
+  // The restore also keeps the first entry of a day and drops a repeat.
+  environment_home_days_user_id_date_key: { reason: CAME_WITH_TABLE },
 };
 
 const UNIQUE_INDEX =
