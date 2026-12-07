@@ -7855,18 +7855,13 @@
         "folderPlaceholder": "Lien ou ID du dossier",
         "key": "Clé du compte de service",
         "keyChoose": "Choisir le fichier de clé",
-        "keySaved": "Clé enregistrée",
-        "serviceAccount": "Partagé avec",
-        "guide": "Configurer un dossier Drive"
+        "keySaved": "Clé enregistrée"
       },
       "server": {
         "title": "Dossier sur ce serveur",
         "folder": "Dossier",
-        "folderPlaceholder": "Chemin",
-        "guide": "Configurer un dossier du serveur"
+        "folderPlaceholder": "Chemin"
       },
-      "enabled": "Lire automatiquement",
-      "lastRead": "Dernière lecture",
       "readNow": "Lire maintenant",
       "readStarted": "Lecture du dossier en cours.",
       "saved": "Dossier enregistré.",
@@ -7905,8 +7900,11 @@
         "saveFailed": "Le dossier n'a pas pu être enregistré.",
         "readFailed": "Le dossier n'a pas pu être lu maintenant.",
         "removeFailed": "Le dossier n'a pas pu être retiré.",
-        "loadFailed": "Les dossiers n'ont pas pu être chargés."
-      }
+        "loadFailed": "Les dossiers n'ont pas pu être chargés.",
+        "invalidPath": "Ce dossier n'est pas dans la racine des dossiers du serveur.",
+        "serverNotFound": "Dossier introuvable."
+      },
+      "guide": "Configurer les dossiers de documents"
     },
     "emailChangePassword": "Mot de passe actuel (nécessaire pour changer l'adresse e-mail)",
     "reproof": {

@@ -7855,18 +7855,13 @@
         "folderPlaceholder": "Enlace o ID de la carpeta",
         "key": "Clave de la cuenta de servicio",
         "keyChoose": "Elegir archivo de clave",
-        "keySaved": "Clave guardada",
-        "serviceAccount": "Compartida con",
-        "guide": "Configurar una carpeta de Drive"
+        "keySaved": "Clave guardada"
       },
       "server": {
         "title": "Carpeta en este servidor",
         "folder": "Carpeta",
-        "folderPlaceholder": "Ruta",
-        "guide": "Configurar una carpeta del servidor"
+        "folderPlaceholder": "Ruta"
       },
-      "enabled": "Leer automáticamente",
-      "lastRead": "Última lectura",
       "readNow": "Leer ahora",
       "readStarted": "Leyendo la carpeta ahora.",
       "saved": "Carpeta guardada.",
@@ -7905,8 +7900,11 @@
         "saveFailed": "No se pudo guardar la carpeta.",
         "readFailed": "No se pudo leer la carpeta ahora.",
         "removeFailed": "No se pudo eliminar la carpeta.",
-        "loadFailed": "No se pudieron cargar las carpetas."
-      }
+        "loadFailed": "No se pudieron cargar las carpetas.",
+        "invalidPath": "Esta carpeta no está dentro de la raíz de carpetas del servidor.",
+        "serverNotFound": "Carpeta no encontrada."
+      },
+      "guide": "Configurar carpetas de documentos"
     },
     "emailChangePassword": "Contraseña actual (necesaria para cambiar la dirección de correo)",
     "reproof": {

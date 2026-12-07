@@ -7855,18 +7855,13 @@
         "folderPlaceholder": "폴더 링크 또는 ID",
         "key": "서비스 계정 키",
         "keyChoose": "키 파일 선택",
-        "keySaved": "키 저장됨",
-        "serviceAccount": "공유 대상",
-        "guide": "드라이브 폴더 설정"
+        "keySaved": "키 저장됨"
       },
       "server": {
         "title": "이 서버의 폴더",
         "folder": "폴더",
-        "folderPlaceholder": "경로",
-        "guide": "서버 폴더 설정"
+        "folderPlaceholder": "경로"
       },
-      "enabled": "자동으로 읽기",
-      "lastRead": "마지막 읽기",
       "readNow": "지금 읽기",
       "readStarted": "지금 폴더를 읽고 있습니다.",
       "saved": "폴더를 저장했습니다.",
@@ -7905,8 +7900,11 @@
         "saveFailed": "폴더를 저장할 수 없습니다.",
         "readFailed": "지금 폴더를 읽을 수 없습니다.",
         "removeFailed": "폴더를 제거할 수 없습니다.",
-        "loadFailed": "폴더를 불러오지 못했습니다."
-      }
+        "loadFailed": "폴더를 불러오지 못했습니다.",
+        "invalidPath": "이 폴더는 서버의 폴더 루트 안에 있지 않습니다.",
+        "serverNotFound": "폴더를 찾을 수 없습니다."
+      },
+      "guide": "문서 폴더 설정"
     },
     "emailChangePassword": "현재 비밀번호 (이메일 주소를 변경하려면 필요)",
     "reproof": {

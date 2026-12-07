@@ -30,11 +30,8 @@ import { FilePicker } from "@/components/ui/file-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
-import { RowValue } from "@/components/ui/row-value";
 import { SettingLinkRow } from "@/components/ui/setting-link-row";
-import { SettingRow, SettingRows } from "@/components/ui/setting-row";
-import { StatusChip } from "@/components/ui/status-chip";
-import { SwitchRow } from "@/components/ui/switch-row";
+import { SettingRows } from "@/components/ui/setting-row";
 import { useAuth } from "@/hooks/use-auth";
 import {
   holdsOwnerRights,
@@ -100,12 +97,24 @@ const ERROR_KEY: Record<string, string> = {
   unreachable: "unreachable",
 };
 
-function errorText(err: unknown, t: (key: string) => string): string {
+function errorText(
+  err: unknown,
+  t: (key: string) => string,
+  kind: DocumentFolderKind,
+): string {
   const code =
     err instanceof ApiError && typeof err.meta?.errorCode === "string"
       ? err.meta.errorCode.replace(/^documents\.folders\./, "")
       : "";
-  const key = Object.hasOwn(ERROR_KEY, code) ? ERROR_KEY[code] : "saveFailed";
+  const server = kind === "SERVER_FOLDER";
+  const key =
+    server && code === "invalid_folder"
+      ? "invalidPath"
+      : server && code === "folder_not_found"
+        ? "serverNotFound"
+        : Object.hasOwn(ERROR_KEY, code)
+          ? ERROR_KEY[code]
+          : "saveFailed";
   return t(`${K}.error.${key}`);
 }
 
@@ -138,6 +147,7 @@ export function DocumentFoldersCards() {
           kind="GOOGLE_DRIVE"
           source={drive}
           editable={data.driveAvailable}
+          guide
         />
       ) : null}
       {data.serverAvailable || server ? (
@@ -145,6 +155,7 @@ export function DocumentFoldersCards() {
           kind="SERVER_FOLDER"
           source={server}
           editable={data.serverAvailable}
+          guide={!(data.driveAvailable || drive)}
         />
       ) : null}
     </>
@@ -155,11 +166,14 @@ function FolderCard({
   kind,
   source,
   editable,
+  guide,
 }: {
   kind: DocumentFolderKind;
   source: DocumentFolderSourceDto | null;
   /** False when only removing the stored folder is possible. */
   editable: boolean;
+  /** The one docs link of the sheet rides on its first card. */
+  guide: boolean;
 }) {
   const { t } = useTranslations();
   const fmt = useFormatters();
@@ -169,7 +183,6 @@ function FolderCard({
   const route = `${ROUTE}/${SLUG[kind]}`;
 
   const [folder, setFolder] = useState(source?.folderRef ?? "");
-  const [enabled, setEnabled] = useState<boolean | null>(null);
   const [keyText, setKeyText] = useState<string | null>(null);
   const [keyName, setKeyName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -182,7 +195,7 @@ function FolderCard({
       apiPut<DocumentFolderSourceDto>(route, {
         folder: folder.trim(),
         ...(keyText !== null ? { serviceAccountKey: keyText } : {}),
-        enabled: enabled ?? source?.enabled ?? true,
+        enabled: true,
       }),
     onMutate: () => setError(null),
     onSuccess: () => {
@@ -191,7 +204,7 @@ function FolderCard({
       toastWrittenOutcome("success", t(`${K}.saved`));
       void refresh();
     },
-    onError: (err) => setError(errorText(err, t)),
+    onError: (err) => setError(errorText(err, t, kind)),
   });
   const readNow = useMutation({
     mutationFn: () => apiPost(`${route}/read`, {}),
@@ -224,7 +237,6 @@ function FolderCard({
   }
 
   const busy = save.isPending || readNow.isPending || remove.isPending;
-  const on = enabled ?? source?.enabled ?? true;
   const canSave =
     editable &&
     !busy &&
@@ -242,11 +254,6 @@ function FolderCard({
       <SettingsCardHeader
         icon={isDrive ? FolderSync : HardDrive}
         title={t(`${sub}.title`)}
-        status={
-          <StatusChip
-            tone={source ? (source.enabled ? "active" : "off") : "off"}
-          />
-        }
       />
       <form
         className="space-y-4"
@@ -294,49 +301,30 @@ function FolderCard({
           </>
         ) : null}
 
-        <SettingRows>
-          {source && !editable ? (
-            <SettingRow
-              label={t(`${sub}.folder`)}
-              trailing={
-                <RowValue title={source.folderRef}>{source.folderRef}</RowValue>
-              }
+        {source && !editable ? (
+          <p className="text-sm break-all">{source.folderRef}</p>
+        ) : null}
+        {isDrive && source?.serviceAccountEmail ? (
+          <p className="text-sm break-all select-all">
+            {source.serviceAccountEmail}
+          </p>
+        ) : null}
+        {last ? (
+          <p
+            className="text-muted-foreground text-xs"
+            data-testid={`document-folder-last-${SLUG[kind]}`}
+          >
+            {last}
+          </p>
+        ) : null}
+        {guide ? (
+          <SettingRows>
+            <SettingLinkRow
+              href={DOCUMENT_FOLDERS_GUIDE_URL}
+              label={t(`${K}.guide`)}
             />
-          ) : null}
-          {isDrive && source?.serviceAccountEmail ? (
-            <SettingRow
-              label={t(`${sub}.serviceAccount`)}
-              trailing={
-                <RowValue
-                  title={source.serviceAccountEmail}
-                  className="select-all"
-                >
-                  {source.serviceAccountEmail}
-                </RowValue>
-              }
-            />
-          ) : null}
-          {editable ? (
-            <SwitchRow
-              label={t(`${K}.enabled`)}
-              id={`document-folder-enabled-${SLUG[kind]}`}
-              checked={on}
-              onCheckedChange={setEnabled}
-              disabled={busy}
-            />
-          ) : null}
-          {last ? (
-            <SettingRow
-              label={t(`${K}.lastRead`)}
-              data-testid={`document-folder-last-${SLUG[kind]}`}
-              trailing={<RowValue title={last}>{last}</RowValue>}
-            />
-          ) : null}
-          <SettingLinkRow
-            href={DOCUMENT_FOLDERS_GUIDE_URL}
-            label={t(`${sub}.guide`)}
-          />
-        </SettingRows>
+          </SettingRows>
+        ) : null}
 
         {error ? (
           <WrittenOutcomeLine

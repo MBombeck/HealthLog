@@ -7855,18 +7855,13 @@
         "folderPlaceholder": "Link lub ID folderu",
         "key": "Klucz konta usługi",
         "keyChoose": "Wybierz plik klucza",
-        "keySaved": "Klucz zapisany",
-        "serviceAccount": "Udostępniony dla",
-        "guide": "Skonfiguruj folder Drive"
+        "keySaved": "Klucz zapisany"
       },
       "server": {
         "title": "Folder na tym serwerze",
         "folder": "Folder",
-        "folderPlaceholder": "Ścieżka",
-        "guide": "Skonfiguruj folder serwera"
+        "folderPlaceholder": "Ścieżka"
       },
-      "enabled": "Czytaj automatycznie",
-      "lastRead": "Ostatni odczyt",
       "readNow": "Czytaj teraz",
       "readStarted": "Folder jest teraz czytany.",
       "saved": "Folder zapisany.",
@@ -7905,8 +7900,11 @@
         "saveFailed": "Nie udało się zapisać folderu.",
         "readFailed": "Nie udało się teraz odczytać folderu.",
         "removeFailed": "Nie udało się usunąć folderu.",
-        "loadFailed": "Nie udało się wczytać folderów."
-      }
+        "loadFailed": "Nie udało się wczytać folderów.",
+        "invalidPath": "Ten folder nie znajduje się w katalogu głównym folderów serwera.",
+        "serverNotFound": "Nie znaleziono folderu."
+      },
+      "guide": "Skonfiguruj foldery dokumentów"
     },
     "emailChangePassword": "Obecne hasło (potrzebne do zmiany adresu e-mail)",
     "reproof": {

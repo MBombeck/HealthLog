@@ -7855,18 +7855,13 @@
         "folderPlaceholder": "文件夹链接或 ID",
         "key": "服务账号密钥",
         "keyChoose": "选择密钥文件",
-        "keySaved": "密钥已保存",
-        "serviceAccount": "已共享给",
-        "guide": "设置云端硬盘文件夹"
+        "keySaved": "密钥已保存"
       },
       "server": {
         "title": "此服务器上的文件夹",
         "folder": "文件夹",
-        "folderPlaceholder": "路径",
-        "guide": "设置服务器文件夹"
+        "folderPlaceholder": "路径"
       },
-      "enabled": "自动读取",
-      "lastRead": "上次读取",
       "readNow": "立即读取",
       "readStarted": "正在读取文件夹。",
       "saved": "文件夹已保存。",
@@ -7905,8 +7900,11 @@
         "saveFailed": "无法保存文件夹。",
         "readFailed": "现在无法读取文件夹。",
         "removeFailed": "无法移除文件夹。",
-        "loadFailed": "无法加载文件夹。"
-      }
+        "loadFailed": "无法加载文件夹。",
+        "invalidPath": "此文件夹不在服务器的文件夹根目录内。",
+        "serverNotFound": "未找到文件夹。"
+      },
+      "guide": "设置文档文件夹"
     },
     "emailChangePassword": "当前密码（修改邮箱地址时需要）",
     "reproof": {

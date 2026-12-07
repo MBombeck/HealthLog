@@ -7855,18 +7855,13 @@
         "folderPlaceholder": "Ordnerlink oder ID",
         "key": "Dienstkonto-Schlüssel",
         "keyChoose": "Schlüsseldatei wählen",
-        "keySaved": "Schlüssel gespeichert",
-        "serviceAccount": "Freigegeben für",
-        "guide": "Drive-Ordner einrichten"
+        "keySaved": "Schlüssel gespeichert"
       },
       "server": {
         "title": "Ordner auf diesem Server",
         "folder": "Ordner",
-        "folderPlaceholder": "Pfad",
-        "guide": "Server-Ordner einrichten"
+        "folderPlaceholder": "Pfad"
       },
-      "enabled": "Automatisch lesen",
-      "lastRead": "Zuletzt gelesen",
       "readNow": "Jetzt lesen",
       "readStarted": "Der Ordner wird jetzt gelesen.",
       "saved": "Ordner gespeichert.",
@@ -7905,8 +7900,11 @@
         "saveFailed": "Der Ordner konnte nicht gespeichert werden.",
         "readFailed": "Der Ordner konnte gerade nicht gelesen werden.",
         "removeFailed": "Der Ordner konnte nicht entfernt werden.",
-        "loadFailed": "Die Ordner konnten nicht geladen werden."
-      }
+        "loadFailed": "Die Ordner konnten nicht geladen werden.",
+        "invalidPath": "Dieser Ordner liegt nicht im Ordner-Stamm des Servers.",
+        "serverNotFound": "Ordner nicht gefunden."
+      },
+      "guide": "Dokumentordner einrichten"
     },
     "emailChangePassword": "Aktuelles Passwort (nötig, um die E-Mail-Adresse zu ändern)",
     "reproof": {

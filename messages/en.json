@@ -7855,18 +7855,13 @@
         "folderPlaceholder": "Folder link or ID",
         "key": "Service account key",
         "keyChoose": "Choose key file",
-        "keySaved": "Key saved",
-        "serviceAccount": "Shared with",
-        "guide": "Set up a Drive folder"
+        "keySaved": "Key saved"
       },
       "server": {
         "title": "Folder on this server",
         "folder": "Folder",
-        "folderPlaceholder": "Path",
-        "guide": "Set up a server folder"
+        "folderPlaceholder": "Path"
       },
-      "enabled": "Read automatically",
-      "lastRead": "Last read",
       "readNow": "Read now",
       "readStarted": "Reading the folder now.",
       "saved": "Folder saved.",
@@ -7905,8 +7900,11 @@
         "saveFailed": "The folder could not be saved.",
         "readFailed": "The folder could not be read now.",
         "removeFailed": "The folder could not be removed.",
-        "loadFailed": "The folders could not be loaded."
-      }
+        "loadFailed": "The folders could not be loaded.",
+        "invalidPath": "This folder is not inside the server's folder root.",
+        "serverNotFound": "Folder not found."
+      },
+      "guide": "Set up document folders"
     },
     "emailChangePassword": "Current password (needed to change the email address)",
     "reproof": {

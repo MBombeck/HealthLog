@@ -7855,18 +7855,13 @@
         "folderPlaceholder": "Link ou ID da pasta",
         "key": "Chave da conta de serviço",
         "keyChoose": "Escolher arquivo da chave",
-        "keySaved": "Chave salva",
-        "serviceAccount": "Compartilhada com",
-        "guide": "Configurar uma pasta do Drive"
+        "keySaved": "Chave salva"
       },
       "server": {
         "title": "Pasta neste servidor",
         "folder": "Pasta",
-        "folderPlaceholder": "Caminho",
-        "guide": "Configurar uma pasta do servidor"
+        "folderPlaceholder": "Caminho"
       },
-      "enabled": "Ler automaticamente",
-      "lastRead": "Última leitura",
       "readNow": "Ler agora",
       "readStarted": "Lendo a pasta agora.",
       "saved": "Pasta salva.",
@@ -7905,8 +7900,11 @@
         "saveFailed": "Não foi possível salvar a pasta.",
         "readFailed": "Não foi possível ler a pasta agora.",
         "removeFailed": "Não foi possível remover a pasta.",
-        "loadFailed": "Não foi possível carregar as pastas."
-      }
+        "loadFailed": "Não foi possível carregar as pastas.",
+        "invalidPath": "Esta pasta não está dentro da raiz de pastas do servidor.",
+        "serverNotFound": "Pasta não encontrada."
+      },
+      "guide": "Configurar pastas de documentos"
     },
     "emailChangePassword": "Digite sua senha atual para alterar o endereço de e-mail.",
     "reproof": {

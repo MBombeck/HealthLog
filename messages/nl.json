@@ -7855,18 +7855,13 @@
         "folderPlaceholder": "Maplink of ID",
         "key": "Sleutel van serviceaccount",
         "keyChoose": "Sleutelbestand kiezen",
-        "keySaved": "Sleutel opgeslagen",
-        "serviceAccount": "Gedeeld met",
-        "guide": "Een Drive-map instellen"
+        "keySaved": "Sleutel opgeslagen"
       },
       "server": {
         "title": "Map op deze server",
         "folder": "Map",
-        "folderPlaceholder": "Pad",
-        "guide": "Een servermap instellen"
+        "folderPlaceholder": "Pad"
       },
-      "enabled": "Automatisch lezen",
-      "lastRead": "Laatst gelezen",
       "readNow": "Nu lezen",
       "readStarted": "De map wordt nu gelezen.",
       "saved": "Map opgeslagen.",
@@ -7905,8 +7900,11 @@
         "saveFailed": "De map kon niet worden opgeslagen.",
         "readFailed": "De map kon nu niet worden gelezen.",
         "removeFailed": "De map kon niet worden verwijderd.",
-        "loadFailed": "De mappen konden niet worden geladen."
-      }
+        "loadFailed": "De mappen konden niet worden geladen.",
+        "invalidPath": "Deze map staat niet in de maproot van de server.",
+        "serverNotFound": "Map niet gevonden."
+      },
+      "guide": "Documentmappen instellen"
     },
     "emailChangePassword": "Huidig wachtwoord (nodig om het e-mailadres te wijzigen)",
     "reproof": {

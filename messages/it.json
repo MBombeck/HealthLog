@@ -7855,18 +7855,13 @@
         "folderPlaceholder": "Link o ID della cartella",
         "key": "Chiave dell'account di servizio",
         "keyChoose": "Scegli il file della chiave",
-        "keySaved": "Chiave salvata",
-        "serviceAccount": "Condivisa con",
-        "guide": "Configura una cartella Drive"
+        "keySaved": "Chiave salvata"
       },
       "server": {
         "title": "Cartella su questo server",
         "folder": "Cartella",
-        "folderPlaceholder": "Percorso",
-        "guide": "Configura una cartella del server"
+        "folderPlaceholder": "Percorso"
       },
-      "enabled": "Leggi automaticamente",
-      "lastRead": "Ultima lettura",
       "readNow": "Leggi ora",
       "readStarted": "Lettura della cartella in corso.",
       "saved": "Cartella salvata.",
@@ -7905,8 +7900,11 @@
         "saveFailed": "Impossibile salvare la cartella.",
         "readFailed": "Impossibile leggere la cartella ora.",
         "removeFailed": "Impossibile rimuovere la cartella.",
-        "loadFailed": "Impossibile caricare le cartelle."
-      }
+        "loadFailed": "Impossibile caricare le cartelle.",
+        "invalidPath": "Questa cartella non si trova nella radice delle cartelle del server.",
+        "serverNotFound": "Cartella non trovata."
+      },
+      "guide": "Configura le cartelle dei documenti"
     },
     "emailChangePassword": "Password attuale (necessaria per cambiare l'indirizzo email)",
     "reproof": {
