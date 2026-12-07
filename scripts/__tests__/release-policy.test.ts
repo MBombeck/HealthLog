@@ -756,6 +756,55 @@ describe("command line against a real repository", { timeout: 30_000 }, () => {
     expect(body.err).toContain("pull request body");
   });
 
+  it("fails when a released changelog section differs from its tag, or nothing was compared", () => {
+    const { cwd, run, commit } = repository();
+    const released = [
+      "# Changelog",
+      "",
+      "## [Unreleased]",
+      "",
+      "## [1.50.0] - 2026-12-05",
+      "",
+      "### Fixed",
+      "",
+      "- A fix.",
+      "",
+      "## [1.49.1] - 2026-11-28",
+      "",
+      "- Older.",
+      "",
+    ].join("\n");
+    commit("chore(release): v1.50.0", "2026-12-05T10:00:00+01:00", released);
+
+    // No tag yet: nothing to compare is a failure, not a pass.
+    const untagged = capture(["released"], cwd);
+    expect(untagged.code).toBe(1);
+    expect(untagged.err).toContain("No released changelog section");
+
+    run(["tag", "v1.50.0"]);
+    // 1.49.1 lies before the frozen range, so its edit is not compared.
+    commit(
+      "fix: next",
+      "2026-12-06T10:00:00+01:00",
+      released
+        .replace("## [Unreleased]\n", "## [Unreleased]\n\n- New.\n")
+        .replace("- Older.", "- Older, edited."),
+    );
+    const accepted = capture(["released"], cwd);
+    expect(accepted.code).toBe(0);
+    expect(accepted.out).toContain("1 unchanged");
+
+    commit(
+      "fix: stale merge",
+      "2026-12-07T10:00:00+01:00",
+      released.replace("### Fixed\n\n", ""),
+    );
+    const refused = capture(["released"], cwd);
+    expect(refused.code).toBe(1);
+    expect(refused.err).toContain("## [1.50.0] differs from its tag v1.50.0");
+    expect(refused.err).toContain("- ### Fixed");
+  });
+
   it("fails when the repository has no earlier tag", () => {
     const { cwd, run, commit } = repository();
     commit(

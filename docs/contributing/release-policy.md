@@ -245,6 +245,10 @@ one minor and removed no earlier than two minors later.
   on a `Removes:` line (`node scripts/release-policy.mjs deletions`). A
   branch rebuilt from a stale copy deletes whatever landed on its base after
   it was cut, and no test notices a workflow or a page that is gone.
+  The same workflow fails when a released `## [X.Y.Z]` section of
+  `CHANGELOG.md`, from 1.50.0 on, differs from the one in its tag `vX.Y.Z`
+  (`node scripts/release-policy.mjs released`); a change to a shipped release
+  goes under `## [Unreleased]`.
 - `.github/workflows/nightly-image.yml` publishes `:nightly` from the newest
   `release/vX.Y.0` every night, skips a night on which the branch did not
   move or is not green, and checks the published image's `/api/version` through
