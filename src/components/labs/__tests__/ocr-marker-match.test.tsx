@@ -28,6 +28,7 @@ const dto: OcrExtractedRowDto = {
   biomarkerMatch: "new",
   markerUnit: null,
   markerAnalyteKey: null,
+  markerUnits: [],
   duplicateOf: null,
   biomarkerId: null,
   matchKind: null,
@@ -43,9 +44,9 @@ const dto: OcrExtractedRowDto = {
 
 const lookup = (id: string) =>
   id === "bm-bili"
-    ? { name: "Bilirubin (Total)", analyteKey: "bilirubin-total" }
+    ? { name: "Bilirubin (Total)", analyteKey: "bilirubin-total", units: [] }
     : id === "bm-alp"
-      ? { name: "Alkaline Phosphatase", analyteKey: null }
+      ? { name: "Alkaline Phosphatase", analyteKey: null, units: [] }
       : null;
 
 function render(row: OcrReviewRow, locale: "en" | "de" = "en") {
@@ -110,16 +111,13 @@ describe("the scan review's marker choice (D1223)", () => {
 
   it("files a chosen row under the marker, judged in its unit", () => {
     const [row] = seedReviewRows([dto], null);
-    const chosen = chooseMarker(
-      row,
-      dto.suggestions[0],
-      (id) => lookup(id)?.analyteKey ?? null,
-    );
+    const chosen = chooseMarker(row, dto.suggestions[0], (id) => lookup(id));
     expect(chosen).toMatchObject({
       chosenBiomarkerId: "bm-bili",
       biomarkerMatch: "existing",
       markerUnit: "µmol/L",
       markerAnalyteKey: "bilirubin-total",
+      markerUnits: [],
     });
     expect(toCommitRow(chosen)).toMatchObject({ biomarkerId: "bm-bili" });
 

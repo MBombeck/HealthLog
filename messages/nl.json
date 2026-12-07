@@ -11205,6 +11205,7 @@
       "errorUnitMismatch": "Deze marker wordt bijgehouden in {markerUnit}. Wijzig de eenheid als het rapport verkeerd is gelezen, of deselecteer deze meting.",
       "unitDiffersBadge": "Bijgehouden in {markerUnit}; dit rapport vermeldt {unit}",
       "unitConvertedBadge": "Opgeslagen als {value} {markerUnit}, omgerekend van {statedValue} {unit}",
+      "unitConvertedByFactorBadge": "Opgeslagen als {value} {markerUnit}, uit {statedValue} {unit} met jouw factor {factor}",
       "savedPartialUnitToast": "{count, plural, one {# labuitslag opgeslagen.} other {# labuitslagen opgeslagen.}} Niet opgeslagen omdat de eenheid afwijkt van die van de marker: {analytes}",
       "savedNothingUnitToast": "Niets opgeslagen: de eenheid wijkt af van die van de marker voor {analytes}",
       "saveFailed": "De metingen konden niet worden opgeslagen. Probeer het opnieuw.",
@@ -11267,6 +11268,21 @@
       "addLabel": "Andere naam voor deze biomarker",
       "add": "Toevoegen",
       "alsoWritten": "Ook geschreven als {aliases}"
+    },
+    "units": {
+      "title": "Andere eenheden",
+      "unitLabel": "Eenheid",
+      "unitPlaceholder": "bijv. mil/mm3",
+      "factorLabel": "1 eenheid in {markerUnit}",
+      "factorLine": "1 {unit} = {factor} {markerUnit}",
+      "add": "Toevoegen",
+      "remove": "{unit} verwijderen",
+      "sameAsMarker": "{unit} is al de eenheid van deze biomarker.",
+      "duplicate": "{unit} staat al in de lijst.",
+      "saveError": "De eenheden konden niet worden opgeslagen. Probeer het opnieuw.",
+      "addToMarker": "{unit} toevoegen aan {name}",
+      "factorQuestion": "Hoeveel {markerUnit} is 1 {unit}?",
+      "preview": "{statedValue} {unit} wordt opgeslagen als {value} {markerUnit}"
     },
     "merge": {
       "open": "Samenvoegen",

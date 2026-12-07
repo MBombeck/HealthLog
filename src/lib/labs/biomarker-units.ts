@@ -1,0 +1,122 @@
+/**
+ * The further units a marker takes readings in, each with the factor the
+ * person set into the marker's own unit (#1785).
+ *
+ * A lab that prints a blood count as "mil/mm3" means a number the tables
+ * cannot pin down ("mil" is a thousand on some reports and a million on
+ * others), so the person who reads the report says what it means: one
+ * "mil/mm3" is so many of the marker's unit. A reading that arrives in that
+ * unit is then stored converted, with what the report printed kept beside it
+ * (`LabResult.sourceValue` / `sourceUnit`), exactly as a conversion from the
+ * tables is (`readingInMarkerUnit`). Readings already stored keep their value
+ * and unit; the set only shapes what is written from now on.
+ *
+ * The set is edited as a whole, like the aliases: what a `PUT` lists stays or
+ * is added, what it does not list is removed.
+ */
+import type { Prisma, PrismaClient } from "@/generated/prisma/client";
+
+import { markerHasNoUnit } from "./dimensionless";
+import type { MarkerUnitFactor } from "./unit-conversion/convert";
+import { normaliseLabUnit, sameLabUnit } from "./unit-normalise";
+
+/** Most units a marker can take beside its own. */
+export const MARKER_UNIT_LIMIT = 10;
+
+/** Why a set of marker units cannot be stored. */
+export type MarkerUnitRefusal =
+  /** The marker has no unit of its own for a factor to point into. */
+  | "marker_unit_unset"
+  /** A listed unit is the marker's own unit, spelling aside. */
+  | "same_as_marker_unit"
+  /** Two listed units are the same unit, spelling aside. */
+  | "duplicate";
+
+/** The set as it will be stored, or why it cannot be. */
+export function checkMarkerUnits(
+  markerUnit: string,
+  units: readonly MarkerUnitFactor[],
+):
+  | { ok: true; units: MarkerUnitFactor[] }
+  | { ok: false; reason: MarkerUnitRefusal; unit?: string } {
+  if (units.length === 0) return { ok: true, units: [] };
+  if (markerHasNoUnit(markerUnit)) {
+    return { ok: false, reason: "marker_unit_unset" };
+  }
+  const seen = new Set<string>();
+  const out: MarkerUnitFactor[] = [];
+  for (const entry of units) {
+    const unit = entry.unit.trim();
+    if (sameLabUnit(unit, markerUnit)) {
+      return { ok: false, reason: "same_as_marker_unit", unit };
+    }
+    const key = normaliseLabUnit(unit);
+    if (seen.has(key)) return { ok: false, reason: "duplicate", unit };
+    seen.add(key);
+    out.push({ unit, factor: entry.factor });
+  }
+  return { ok: true, units: out };
+}
+
+/** Each marker's units, oldest first; a marker without any is absent. */
+export async function unitsByMarker(
+  client: Pick<PrismaClient, "biomarkerUnit">,
+  userId: string,
+  biomarkerIds: readonly string[],
+): Promise<Map<string, MarkerUnitFactor[]>> {
+  const out = new Map<string, MarkerUnitFactor[]>();
+  if (biomarkerIds.length === 0) return out;
+  const rows = await client.biomarkerUnit.findMany({
+    where: { userId, biomarkerId: { in: [...biomarkerIds] } },
+    select: { biomarkerId: true, unit: true, factor: true },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  });
+  for (const row of rows) {
+    const list = out.get(row.biomarkerId) ?? [];
+    list.push({ unit: row.unit, factor: row.factor });
+    out.set(row.biomarkerId, list);
+  }
+  return out;
+}
+
+/** One marker's units, oldest first; empty when it has none. */
+export async function unitsOf(
+  client: Pick<PrismaClient, "biomarkerUnit">,
+  userId: string,
+  biomarkerId: string,
+): Promise<MarkerUnitFactor[]> {
+  return (
+    (await unitsByMarker(client, userId, [biomarkerId])).get(biomarkerId) ?? []
+  );
+}
+
+/**
+ * Store `units` as the marker's whole set. A unit already held keeps its row
+ * (and its age) and takes the new factor; one no longer listed goes. Called
+ * inside the edit's transaction, after `checkMarkerUnits`.
+ */
+export async function replaceMarkerUnits(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  biomarkerId: string,
+  units: readonly MarkerUnitFactor[],
+): Promise<void> {
+  const keys = units.map((u) => normaliseLabUnit(u.unit));
+  await tx.biomarkerUnit.deleteMany({
+    where: { userId, biomarkerId, unitNormalised: { notIn: keys } },
+  });
+  for (const [i, entry] of units.entries()) {
+    const unitNormalised = keys[i]!;
+    await tx.biomarkerUnit.upsert({
+      where: { biomarkerId_unitNormalised: { biomarkerId, unitNormalised } },
+      create: {
+        userId,
+        biomarkerId,
+        unit: entry.unit,
+        unitNormalised,
+        factor: entry.factor,
+      },
+      update: { unit: entry.unit, factor: entry.factor },
+    });
+  }
+}

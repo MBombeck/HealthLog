@@ -103,6 +103,7 @@ vi.mock("@/lib/db", () => ({
     labResult: { findMany: vi.fn() },
     biomarker: { findMany: vi.fn() },
     biomarkerAlias: { findMany: vi.fn() },
+    biomarkerUnit: { findMany: vi.fn(async () => []) },
     biomarkerMerge: { findMany: vi.fn() },
     labResultImportKey: { findMany: vi.fn(async () => []) },
     fhirImportedResource: { findMany: vi.fn(async () => []) },

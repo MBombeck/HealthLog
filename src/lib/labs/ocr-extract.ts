@@ -241,6 +241,10 @@ export async function annotateRow(
     biomarkerMatch: existingBiomarker ? "existing" : "new",
     markerUnit: existingBiomarker?.unit ?? null,
     markerAnalyteKey,
+    markerUnits: (existingBiomarker?.units ?? []).map((u) => ({
+      unit: u.unit,
+      factor: u.factor,
+    })),
     duplicateOf,
     biomarkerId: existingBiomarker?.id ?? null,
     matchKind: match?.matchKind ?? null,

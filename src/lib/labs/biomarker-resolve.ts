@@ -31,7 +31,10 @@ import {
   catalogNamesForKey,
   foldWithoutDots,
 } from "./analyte-match";
-import { convertLabValue } from "./unit-conversion/convert";
+import {
+  convertLabValue,
+  type MarkerUnitFactor,
+} from "./unit-conversion/convert";
 import { sameLabUnit } from "./unit-normalise";
 
 export type BiomarkerMatchKind = "name" | "alias" | "catalog";
@@ -50,6 +53,8 @@ export interface IndexedMarker {
   analyteKey: string | null;
   hidden: boolean;
   createdAt: Date;
+  /** The units the person added to the marker; absent on one minted mid-request. */
+  units?: readonly MarkerUnitFactor[];
 }
 
 export interface IndexedAlias {
@@ -85,6 +90,10 @@ const MARKER_SELECT = {
   analyteKey: true,
   hidden: true,
   createdAt: true,
+  units: {
+    select: { unit: true, factor: true },
+    orderBy: { createdAt: "asc" },
+  },
 } as const;
 
 /** Every marker and alias of the account, for {@link resolveInIndex}. */
@@ -151,7 +160,8 @@ function markerCatalogKeys(
 
 /**
  * Whether a reading stated in `unit` can be stored under the marker: the same
- * unit, or one the conversion moves into it. No unit (a qualitative reading,
+ * unit, one the person added to the marker with a factor, or one the
+ * conversion moves into it. No unit (a qualitative reading,
  * or none stated) always fits.
  *
  * A marker with an empty unit takes any unit: it was minted from a text
@@ -162,7 +172,7 @@ function markerCatalogKeys(
  * `marker_unit_unset`.
  */
 export function unitFitsMarker(
-  marker: Pick<IndexedMarker, "unit" | "analyteKey">,
+  marker: Pick<IndexedMarker, "unit" | "analyteKey" | "units">,
   unit: string | null | undefined,
   analyteKey: string | null,
 ): boolean {
@@ -174,6 +184,7 @@ export function unitFitsMarker(
     value: 1,
     from: unit,
     to: marker.unit,
+    markerUnits: marker.units,
   }).ok;
 }
 

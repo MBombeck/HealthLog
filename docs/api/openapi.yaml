@@ -42964,12 +42964,41 @@ components:
             type: string
             minLength: 1
             maxLength: 120
+        units:
+          description: The further units readings may arrive in, each with its factor into the marker's unit. Replaces the whole
+            set.
+          maxItems: 10
+          type: array
+          items:
+            type: object
+            properties:
+              unit:
+                type: string
+                minLength: 1
+                maxLength: 32
+                description: 'The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `"1"`, the UCUM unity, means
+                  the value has no unit: a ratio or an index such as INR or cholesterol/HDL. It is an explicit choice
+                  and a unit of its own: it matches only `"1"`, so a reading without a unit is refused under a marker
+                  kept in a real unit and the other way round. Clients show nothing beside such a value. An empty unit
+                  on a numeric value is never read as `"1"` and stays refused.'
+              factor:
+                type: number
+                exclusiveMinimum: 0
+                maximum: 1000000000000
+                description: How much of the marker's own unit one of this unit is.
+            required:
+              - unit
+              - factor
         confirmUnitStamp:
           description: Confirms that the numeric readings of a marker without a unit take the unit being set, for good.
           type: boolean
       description: Partial edit of a biomarker. An omitted key leaves the column untouched; an explicit `null` on `context` /
         `panel` / a bound clears it. Set `hidden` to drop / restore the marker in the active list + lab-entry pickers. A
-        rename that collides with another of the caller's markers is rejected 409.
+        rename that collides with another of the caller's markers is rejected 409. Since v1.51 `units` (0..10) replaces
+        the marker's set of further units, each `{ unit, factor }` with a positive factor into the marker's unit;
+        omitted leaves them, and a unit change that omits them drops them, since each factor pointed into the old unit.
+        422 `biomarkers.units.marker_unit_unset` when the marker has no unit, `biomarkers.units.same_as_marker_unit` or
+        `biomarkers.units.duplicate` (`meta.unit` names it) for a unit that is the marker's own or listed twice.
     BiomarkerMergeRequest:
       type: object
       properties:
@@ -56542,6 +56571,28 @@ components:
                   required:
                     - name
                     - source
+                  additionalProperties: {}
+              units:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      minLength: 1
+                    unit:
+                      type: string
+                      minLength: 1
+                      maxLength: 32
+                    factor:
+                      type: number
+                      exclusiveMinimum: 0
+                    createdAt:
+                      type: string
+                      minLength: 1
+                  required:
+                    - unit
+                    - factor
                   additionalProperties: {}
               createdAt:
                 type: string
@@ -97087,6 +97138,22 @@ components:
           type:
             - string
             - "null"
+        markerUnits:
+          type: array
+          items:
+            type: object
+            properties:
+              unit:
+                type: string
+              factor:
+                type: number
+            required:
+              - unit
+              - factor
+            additionalProperties: false
+          description: "v1.51 — the further units the matched marker takes readings in, each with the factor the person set: one
+            `unit` is `factor` of `markerUnit`. A row in one of them is converted by that factor on commit, before the
+            registry is asked. Empty for a new marker or a marker without any."
         duplicateOf:
           type:
             - string
@@ -97143,6 +97210,7 @@ components:
         - biomarkerMatch
         - markerUnit
         - markerAnalyteKey
+        - markerUnits
         - duplicateOf
       additionalProperties: false
       description: "One proposed reading transcribed from the upload. UNTRUSTED model output annotated server-side:
@@ -97367,6 +97435,23 @@ components:
           type: array
           items:
             type: string
+        units:
+          description: "v1.51 — further units readings may arrive in, oldest first, each with the factor the person set: one
+            `unit` is `factor` of the marker's `unit`. A reading in one of them is stored converted by that factor, with
+            the printed value and unit kept as `sourceValue` / `sourceUnit`; readings stored before keep their value.
+            Absent on older servers."
+          type: array
+          items:
+            type: object
+            properties:
+              unit:
+                type: string
+              factor:
+                type: number
+            required:
+              - unit
+              - factor
+            additionalProperties: false
         createdAt:
           type: string
         updatedAt:
@@ -97475,6 +97560,23 @@ components:
           type: array
           items:
             type: string
+        units:
+          description: "v1.51 — further units readings may arrive in, oldest first, each with the factor the person set: one
+            `unit` is `factor` of the marker's `unit`. A reading in one of them is stored converted by that factor, with
+            the printed value and unit kept as `sourceValue` / `sourceUnit`; readings stored before keep their value.
+            Absent on older servers."
+          type: array
+          items:
+            type: object
+            properties:
+              unit:
+                type: string
+              factor:
+                type: number
+            required:
+              - unit
+              - factor
+            additionalProperties: false
         createdAt:
           type: string
         updatedAt:

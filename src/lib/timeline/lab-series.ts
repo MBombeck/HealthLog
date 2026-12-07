@@ -18,7 +18,8 @@
  * group's newest reading, and a marker's unit can be edited after its
  * readings were written, so a row's own `unit` can still differ from the
  * marker's. Such a row is converted through the unit-conversion registry
- * when the pair is known (its printed window with it) and otherwise left out
+ * when the pair is known, or by the factor the person set for that unit on
+ * the marker (its printed window with it), and otherwise left out
  * and counted in `excluded`: it is never drawn on a scale it is not in.
  */
 import {
@@ -30,6 +31,7 @@ import { sameLabUnit } from "@/lib/labs/unit-normalise";
 import {
   convertLabRange,
   convertLabValue,
+  type MarkerUnitFactor,
 } from "@/lib/labs/unit-conversion/convert";
 import {
   timelineLabKey,
@@ -53,6 +55,8 @@ export interface LabLineMarker {
   upperBound: number | null;
   panel: string | null;
   analyteKey: string | null;
+  /** The further units the person gave the marker, with their factors. */
+  units?: readonly MarkerUnitFactor[];
 }
 
 /** One numeric reading of a marker, with the report it came from. */
@@ -87,6 +91,7 @@ function inMarkerUnit(
     value: row.value,
     from: row.unit,
     to: marker.unit,
+    markerUnits: marker.units,
   });
   if (!converted.ok) return null;
   // The printed window is in the row's unit; it moves with the value or is
@@ -97,6 +102,7 @@ function inMarkerUnit(
     high: row.sourceReferenceHigh,
     from: row.unit,
     to: marker.unit,
+    markerUnits: marker.units,
   });
   const effective = resolveEffectiveReferenceRange(
     marker.lowerBound,
@@ -185,6 +191,7 @@ const MARKER_SELECT = {
   upperBound: true,
   panel: true,
   analyteKey: true,
+  units: { select: { unit: true, factor: true } },
 } as const;
 
 /**

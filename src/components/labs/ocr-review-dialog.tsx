@@ -204,7 +204,7 @@ export function OcrReviewDialog({
     const byId = new Map(
       (markers.data?.biomarkers ?? []).map((m) => [
         m.id,
-        { name: m.name, analyteKey: m.analyteKey },
+        { name: m.name, analyteKey: m.analyteKey, units: m.units ?? [] },
       ]),
     );
     return (id: string) => byId.get(id) ?? null;

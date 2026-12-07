@@ -78,6 +78,11 @@ const DECISIONS: Record<string, Decision> = {
   },
   meal_entries_user_id_source_external_id_key: { reason: CAME_WITH_TABLE },
   screen_time_days_user_id_day_key: { reason: CAME_WITH_TABLE },
+  // The restore also keeps the first of two spellings of one unit
+  // (`restoreLabMarkers`), so a hand-edited file cannot trip it either.
+  biomarker_units_biomarker_id_unit_normalised_key: {
+    reason: CAME_WITH_TABLE,
+  },
 };
 
 const UNIQUE_INDEX =

@@ -74,6 +74,7 @@ function buildMockPrisma() {
       ]),
     },
     biomarkerAlias: { findMany: vi.fn().mockResolvedValue([]) },
+    biomarkerUnit: { findMany: vi.fn().mockResolvedValue([]) },
     biomarkerMerge: { findMany: vi.fn().mockResolvedValue([]) },
     labResultImportKey: { findMany: vi.fn().mockResolvedValue([]) },
     fhirImportedResource: { findMany: vi.fn().mockResolvedValue([]) },

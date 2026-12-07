@@ -119,6 +119,7 @@ export async function buildRecordsBackupSection(
     | "labResult"
     | "biomarker"
     | "biomarkerAlias"
+    | "biomarkerUnit"
     | "biomarkerMerge"
     | "labResultImportKey"
     | "fhirImportedResource"

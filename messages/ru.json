@@ -11207,6 +11207,7 @@
       "unitDiffersBadge": "Отслеживается в {markerUnit}; в этом отчёте указано {unit}",
       "unitDiffersBadgeNoUnit": "Отслеживается без единицы; в этом отчёте указано {unit}",
       "unitConvertedBadge": "Сохранено как {value} {markerUnit}, пересчитано из {statedValue} {unit}",
+      "unitConvertedByFactorBadge": "Сохраняется как {value} {markerUnit}, из {statedValue} {unit} по вашему коэффициенту {factor}",
       "savedPartialUnitToast": "{count, plural, one {Сохранён # результат анализа} few {Сохранено # результата анализа} many {Сохранено # результатов анализа} other {Сохранено # результата анализа}}. Не сохранено из-за несовпадения единицы с показателем: {analytes}",
       "savedNothingUnitToast": "Ничего не сохранено: единица не совпадает с показателем для {analytes}",
       "saveFailed": "Не удалось сохранить измерения. Попробуйте ещё раз.",
@@ -11267,6 +11268,21 @@
       "addLabel": "Другое имя для этого показателя",
       "add": "Добавить",
       "alsoWritten": "Также пишется как {aliases}"
+    },
+    "units": {
+      "title": "Другие единицы",
+      "unitLabel": "Единица",
+      "unitPlaceholder": "напр. mil/mm3",
+      "factorLabel": "1 единица в {markerUnit}",
+      "factorLine": "1 {unit} = {factor} {markerUnit}",
+      "add": "Добавить",
+      "remove": "Удалить {unit}",
+      "sameAsMarker": "{unit} уже единица этого биомаркера.",
+      "duplicate": "{unit} уже есть в списке.",
+      "saveError": "Не удалось сохранить единицы. Попробуйте ещё раз.",
+      "addToMarker": "Добавить {unit} к {name}",
+      "factorQuestion": "Сколько {markerUnit} в 1 {unit}?",
+      "preview": "{statedValue} {unit} сохранится как {value} {markerUnit}"
     },
     "merge": {
       "open": "Объединить",

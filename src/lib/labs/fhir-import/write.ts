@@ -57,7 +57,11 @@ const CHUNK = 200;
 
 type LabWriteClient = Pick<
   PrismaClient,
-  "labResult" | "biomarker" | "biomarkerAlias" | "labResultImportKey"
+  | "labResult"
+  | "biomarker"
+  | "biomarkerAlias"
+  | "biomarkerUnit"
+  | "labResultImportKey"
 >;
 
 export interface FhirLabWriteResult {

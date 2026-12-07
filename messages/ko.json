@@ -11205,6 +11205,7 @@
       "errorUnitMismatch": "이 지표는 {markerUnit} 단위로 기록됩니다. 결과지를 잘못 읽었다면 단위를 바꾸거나 이 값의 선택을 해제하세요.",
       "unitDiffersBadge": "{markerUnit} 단위로 기록 중; 이 결과지는 {unit}",
       "unitConvertedBadge": "{value} {markerUnit}(으)로 저장됩니다. {statedValue} {unit}에서 변환됨",
+      "unitConvertedByFactorBadge": "{statedValue} {unit}에서 설정한 계수 {factor}(으)로 {value} {markerUnit} 저장",
       "savedPartialUnitToast": "검사 결과 {count, plural, other {#개를}} 저장했습니다. 단위가 지표와 달라 저장하지 않은 항목: {analytes}",
       "savedNothingUnitToast": "저장된 항목이 없습니다: {analytes}의 단위가 지표와 다릅니다",
       "saveFailed": "측정값을 저장하지 못했어요. 다시 시도해 주세요.",
@@ -11267,6 +11268,21 @@
       "addLabel": "이 바이오마커의 다른 이름",
       "add": "추가",
       "alsoWritten": "다른 표기: {aliases}"
+    },
+    "units": {
+      "title": "다른 단위",
+      "unitLabel": "단위",
+      "unitPlaceholder": "예: mil/mm3",
+      "factorLabel": "1단위당 {markerUnit}",
+      "factorLine": "1 {unit} = {factor} {markerUnit}",
+      "add": "추가",
+      "remove": "{unit} 삭제",
+      "sameAsMarker": "{unit}은(는) 이미 이 바이오마커의 단위입니다.",
+      "duplicate": "{unit}은(는) 이미 목록에 있습니다.",
+      "saveError": "단위를 저장하지 못했습니다. 다시 시도하세요.",
+      "addToMarker": "{name}에 {unit} 추가",
+      "factorQuestion": "1 {unit}은(는) 몇 {markerUnit}인가요?",
+      "preview": "{statedValue} {unit}은(는) {value} {markerUnit}(으)로 저장됩니다"
     },
     "merge": {
       "open": "합치기",

@@ -42,6 +42,7 @@ import { ChartSkeleton } from "@/components/charts/chart-skeleton";
 import { importWithRetry } from "@/lib/retry-import";
 
 import { BiomarkerAliases } from "./biomarker-aliases";
+import { BiomarkerUnits } from "./biomarker-units";
 import { BiomarkerHeaderActions } from "./biomarker-header-actions";
 import { LabLatestValues } from "./lab-latest-values";
 import { BiomarkerForm } from "./biomarker-form";
@@ -502,8 +503,8 @@ export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
               onSuccess={afterEditMarker}
               onCancel={() => setEditOpen(false)}
             />
-            {/* Saves on its own, like it did on the page. */}
             <BiomarkerAliases marker={marker} canEdit />
+            <BiomarkerUnits marker={marker} canEdit />
           </div>
         ) : null}
       </ResponsiveSheet>

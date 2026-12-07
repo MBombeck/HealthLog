@@ -25,6 +25,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useTranslations } from "@/lib/i18n/context";
 import { isDimensionlessUnit, labUnitLabel } from "@/lib/labs/dimensionless";
+import type { MarkerUnitFactor } from "@/lib/labs/unit-conversion/convert";
 import {
   OCR_ANALYTE_MAX,
   OCR_UNIT_MAX,
@@ -33,6 +34,7 @@ import {
 
 import { LabUnitInput } from "./lab-unit-input";
 import { MarkerMatchField } from "./marker-match-field";
+import { AddMarkerUnit } from "./biomarker-units";
 import { chooseMarker, type OcrReviewRow } from "./ocr-review-types";
 import {
   readingConversion,
@@ -115,9 +117,11 @@ export function OcrRowEditor({
    * analyte a chosen suggestion converts with. Absent: names fall back to the
    * printed analyte.
    */
-  markerLookup?: (
-    biomarkerId: string,
-  ) => { name: string; analyteKey: string | null } | null;
+  markerLookup?: (biomarkerId: string) => {
+    name: string;
+    analyteKey: string | null;
+    units: readonly MarkerUnitFactor[];
+  } | null;
   /** The blocking fields of this row, once a save has been attempted. */
   errors?: OcrRowErrors;
 }) {
@@ -141,13 +145,6 @@ export function OcrRowEditor({
         message={t(messageKey, params)}
       />
     ) : null;
-  // Stated before Save, not only after a failed attempt. A reading in another
-  // unit than its marker's is either converted (the badge says what Save will
-  // store) or cannot be written (the person should see why the row is unticked,
-  // or will not save, while they are still reading it).
-  const unitBlocked = readingUnitBlocked(row);
-  const conversion = readingConversion(row);
-  const labNumber = useLabNumber();
 
   const isQualitative = row.valueText !== null && row.valueText !== undefined;
   const lowValueConfidence =
@@ -221,11 +218,7 @@ export function OcrRowEditor({
               chosenId={row.chosenBiomarkerId}
               onChoose={(suggestion) =>
                 onChange(
-                  chooseMarker(
-                    row,
-                    suggestion,
-                    (id) => markerLookup(id)?.analyteKey ?? null,
-                  ),
+                  chooseMarker(row, suggestion, (id) => markerLookup(id)),
                 )
               }
               slot="ocr-row-marker"
@@ -237,34 +230,11 @@ export function OcrRowEditor({
                   {t("labs.ocr.duplicateWarning")}
                 </Badge>
               ) : null}
-              {unitBlocked ? (
-                <Badge variant="secondary" className="max-w-full">
-                  <Ruler aria-hidden />
-                  <span className="truncate">{unitDiffersText(row, t)}</span>
-                </Badge>
-              ) : null}
-              {conversion ? (
-                <Badge
-                  variant="outline"
-                  // Wraps rather than truncates: the printed value is the end
-                  // of the sentence, exactly what a cut at 390 px would hide.
-                  className="h-auto max-w-full justify-start rounded-md text-left whitespace-normal"
-                  data-slot="ocr-row-converted-badge"
-                >
-                  <Ruler aria-hidden />
-                  <span className="min-w-0 break-words">
-                    {t("labs.ocr.unitConvertedBadge", {
-                      value: labNumber(
-                        conversion.value,
-                        conversion.statedValue,
-                      ),
-                      markerUnit: conversion.unit,
-                      statedValue: labNumber(conversion.statedValue),
-                      unit: conversion.statedUnit,
-                    })}
-                  </span>
-                </Badge>
-              ) : null}
+              <RowUnitBadges
+                row={row}
+                onChange={onChange}
+                markerLookup={markerLookup}
+              />
               {lowRowConfidence ? (
                 <Badge variant="secondary" className="text-muted-foreground">
                   <AlertCircle aria-hidden />
@@ -479,5 +449,87 @@ export function OcrRowEditor({
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * The row's unit against its marker's, stated before Save rather than only
+ * after a failed attempt: a reading in another unit is either converted (the
+ * badge says what Save will store, and with the person's own factor, names
+ * it) or cannot be written yet, with the offer to add the unit to the marker.
+ */
+function RowUnitBadges({
+  row,
+  onChange,
+  markerLookup,
+}: {
+  row: OcrReviewRow;
+  onChange: (next: OcrReviewRow) => void;
+  markerLookup: (biomarkerId: string) => { name: string } | null;
+}) {
+  const { t } = useTranslations();
+  const labNumber = useLabNumber();
+  const unitBlocked = readingUnitBlocked(row);
+  // The marker the row will be filed under, when it already exists.
+  const filedUnder =
+    row.biomarkerMatch === "existing"
+      ? (row.chosenBiomarkerId ?? row.biomarkerId)
+      : null;
+  const conversion = readingConversion(row);
+  return (
+    <>
+      {unitBlocked ? (
+        <Badge variant="secondary" className="max-w-full">
+          <Ruler aria-hidden />
+          <span className="truncate">{unitDiffersText(row, t)}</span>
+        </Badge>
+      ) : null}
+      {/* #1785 — the person who reads the report says what its unit
+        is in the marker's: add it with a factor, see the value it
+        gives, and the row converts. */}
+      {unitBlocked && filedUnder && row.markerUnit && row.unit ? (
+        <AddMarkerUnit
+          biomarkerId={filedUnder}
+          markerName={markerLookup(filedUnder)?.name ?? row.analyte}
+          markerUnit={row.markerUnit}
+          existing={row.markerUnits}
+          unit={row.unit.trim()}
+          value={row.value}
+          onAdded={(markerUnits) =>
+            onChange({ ...row, markerUnits, confirmed: true })
+          }
+        />
+      ) : null}
+      {conversion ? (
+        <Badge
+          variant="outline"
+          // Wraps rather than truncates: the printed value is the end
+          // of the sentence, exactly what a cut at 390 px would hide.
+          className="h-auto max-w-full justify-start rounded-md text-left whitespace-normal"
+          data-slot="ocr-row-converted-badge"
+        >
+          <Ruler aria-hidden />
+          <span className="min-w-0 break-words">
+            {/* A factor the person set is named beside the two
+              values, so one that is off by a thousand reads as
+              such before Save. */}
+            {conversion.factor !== null
+              ? t("labs.ocr.unitConvertedByFactorBadge", {
+                  value: labNumber(conversion.value, conversion.statedValue),
+                  markerUnit: conversion.unit,
+                  statedValue: labNumber(conversion.statedValue),
+                  unit: conversion.statedUnit,
+                  factor: labNumber(conversion.factor),
+                })
+              : t("labs.ocr.unitConvertedBadge", {
+                  value: labNumber(conversion.value, conversion.statedValue),
+                  markerUnit: conversion.unit,
+                  statedValue: labNumber(conversion.statedValue),
+                  unit: conversion.statedUnit,
+                })}
+          </span>
+        </Badge>
+      ) : null}
+    </>
   );
 }

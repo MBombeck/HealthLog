@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/db", () => ({
   prisma: {
     labResult: { create: vi.fn() },
+    biomarkerUnit: { findMany: vi.fn(async () => []) },
     illnessEpisode: { create: vi.fn() },
     medication: { create: vi.fn() },
   },

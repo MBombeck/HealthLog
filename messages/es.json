@@ -11205,6 +11205,7 @@
       "errorUnitMismatch": "Este marcador se registra en {markerUnit}. Cambia la unidad si el informe se leyó mal o deselecciona este valor.",
       "unitDiffersBadge": "Registrado en {markerUnit}; este informe indica {unit}",
       "unitConvertedBadge": "Se guardará como {value} {markerUnit}, convertido desde {statedValue} {unit}",
+      "unitConvertedByFactorBadge": "Se guarda como {value} {markerUnit}, a partir de {statedValue} {unit} con tu factor {factor}",
       "savedPartialUnitToast": "{count, plural, one {# resultado guardado.} other {# resultados guardados.}} No guardados porque la unidad difiere de la del marcador: {analytes}",
       "savedNothingUnitToast": "No se guardó nada: la unidad difiere de la del marcador en {analytes}",
       "saveFailed": "No se pudieron guardar los valores. Inténtalo de nuevo.",
@@ -11267,6 +11268,21 @@
       "addLabel": "Otro nombre para este biomarcador",
       "add": "Añadir",
       "alsoWritten": "También escrito como {aliases}"
+    },
+    "units": {
+      "title": "Otras unidades",
+      "unitLabel": "Unidad",
+      "unitPlaceholder": "p. ej. mil/mm3",
+      "factorLabel": "1 unidad en {markerUnit}",
+      "factorLine": "1 {unit} = {factor} {markerUnit}",
+      "add": "Añadir",
+      "remove": "Quitar {unit}",
+      "sameAsMarker": "{unit} ya es la unidad de este biomarcador.",
+      "duplicate": "{unit} ya está en la lista.",
+      "saveError": "No se pudieron guardar las unidades. Inténtalo de nuevo.",
+      "addToMarker": "Añadir {unit} a {name}",
+      "factorQuestion": "¿Cuántos {markerUnit} es 1 {unit}?",
+      "preview": "{statedValue} {unit} se guarda como {value} {markerUnit}"
     },
     "merge": {
       "open": "Combinar",

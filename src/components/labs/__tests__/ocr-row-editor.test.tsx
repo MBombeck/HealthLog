@@ -23,6 +23,7 @@ const baseRow: OcrReviewRow = {
   biomarkerMatch: "existing",
   markerUnit: "mmol/L",
   markerAnalyteKey: null,
+  markerUnits: [],
   duplicateOf: null,
   biomarkerId: "bm-ldl",
   matchKind: "name",
@@ -211,6 +212,7 @@ describe("<OcrRowEditor> unit differs but converts", () => {
     unit: "mmol/L",
     markerUnit: "mg/dL",
     markerAnalyteKey: "fasting-glucose",
+    markerUnits: [],
   };
 
   it("says what Save will store and what the report stated, not that it is blocked", () => {
@@ -250,8 +252,51 @@ describe("<OcrRowEditor> unit differs but converts", () => {
     const html = render(undefined, "en", {
       ...converts,
       markerAnalyteKey: null,
+      markerUnits: [],
     });
     expect(html).toContain("Tracked in mg/dL; this report says mmol/L");
     expect(html).not.toContain("ocr-row-converted-badge");
+  });
+});
+
+describe("<OcrRowEditor> a unit the person adds to the marker (#1785)", () => {
+  const counted: OcrReviewRow = {
+    ...baseRow,
+    analyte: "Erythrocytes",
+    value: 4.6,
+    takenAt: "2026-12-01",
+    unit: "mil/mm3",
+    markerUnit: "10^3/µL",
+    markerAnalyteKey: null,
+    markerUnits: [],
+    biomarkerId: "bm-rbc",
+  };
+
+  it("offers to add the report's unit to the marker while the row is blocked", () => {
+    const html = render(undefined, "en", counted);
+    expect(html).toContain('data-slot="ocr-row-add-unit"');
+    expect(html).toContain("Add mil/mm3 to Erythrocytes");
+  });
+
+  it("offers nothing for a new marker, which takes the row's unit", () => {
+    const html = render(undefined, "en", {
+      ...counted,
+      biomarkerMatch: "new",
+      biomarkerId: null,
+      markerUnit: null,
+    });
+    expect(html).not.toContain("ocr-row-add-unit");
+  });
+
+  it("shows the printed and the converted value side by side, with the factor", () => {
+    const html = render(undefined, "en", {
+      ...counted,
+      markerUnits: [{ unit: "mil/mm3", factor: 1000 }],
+    });
+    expect(html.replaceAll("\u00a0", " ")).toContain(
+      "Saved as 4,600 10^3/µL, from 4.6 mil/mm3 at your factor 1,000",
+    );
+    expect(html).not.toContain("ocr-row-add-unit");
+    expect(html).not.toContain("Tracked in");
   });
 });
