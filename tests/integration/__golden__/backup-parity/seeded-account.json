@@ -2826,6 +2826,7 @@
         "roundTrip": "rt-User-garminBackfillProgress"
       },
       "garminBackfillCompletedAt": "2026-06-30T12:34:56.789Z",
+      "screenTimeAppLevel": true,
       "clientAppSharedBy": {
         "roundTrip": "rt-User-clientAppSharedBy"
       },
@@ -2863,10 +2864,10 @@
       "insightsLayoutRevisedAt": "2026-06-30T12:34:56.789Z",
       "medicationListLayoutRevisedAt": "2026-06-30T12:34:56.789Z",
       "moodTagLayoutRevisedAt": "2026-06-30T12:34:56.789Z",
-      "modulePreferencesRevisedAt": "2026-05-08T03:16:00.000Z",
-      "notificationPrefsRevisedAt": "2026-05-08T03:17:00.000Z",
-      "coachPrefsRevisedAt": "2026-05-08T03:18:00.000Z",
-      "healthScoreConfigRevisedAt": "2026-05-08T03:19:00.000Z",
+      "modulePreferencesRevisedAt": "2026-05-08T03:17:00.000Z",
+      "notificationPrefsRevisedAt": "2026-05-08T03:18:00.000Z",
+      "coachPrefsRevisedAt": "2026-05-08T03:19:00.000Z",
+      "healthScoreConfigRevisedAt": "2026-05-08T03:20:00.000Z",
       "moduleListLayoutJson": {
         "roundTrip": "rt-User-moduleListLayoutJson"
       },

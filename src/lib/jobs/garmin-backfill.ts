@@ -128,9 +128,17 @@ const GARMIN_INTRADAY_PACE_MS = 2000;
 /**
  * Days in a row without a reading after which an intraday step ends: the
  * watch of that time did not record the kind (an older model without SpO2
- * or overnight HRV), and walking on would only spend requests.
+ * or overnight HRV), and walking on would only spend requests. Sixty days
+ * covers a watch left in a drawer for weeks; a year cost up to 366 requests
+ * per kind and account against an allowance Garmin does not publish.
  */
-const GARMIN_INTRADAY_EMPTY_STOP_DAYS = 366;
+export const GARMIN_INTRADAY_EMPTY_STOP_DAYS = 60;
+
+/**
+ * Seconds between the boot discovery's start of one account's import and
+ * the next, so the accounts do not all ask Garmin in the same minutes.
+ */
+export const GARMIN_BACKFILL_ACCOUNT_SPREAD_SECONDS = 300;
 
 /** Window size of the history walk per resource (the probes read wide). */
 const BACKFILL_WINDOW_DAYS: Record<
@@ -682,7 +690,7 @@ export async function enqueueBootTimeGarminBackfill(
     });
     let enqueued = 0;
     let skipped = 0;
-    for (const { id: userId } of users) {
+    for (const [index, { id: userId }] of users.entries()) {
       const payload: GarminBackfillPayload = {
         userId,
         enqueuedAt: new Date().toISOString(),
@@ -692,7 +700,7 @@ export async function enqueueBootTimeGarminBackfill(
         payload,
         integrationBackfillSourceOptions(
           `garmin-backfill|${userId}`,
-          startAfterSeconds,
+          startAfterSeconds + index * GARMIN_BACKFILL_ACCOUNT_SPREAD_SECONDS,
         ),
       );
       if (jobId) enqueued += 1;

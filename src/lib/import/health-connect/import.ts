@@ -246,7 +246,7 @@ class ImportRun {
     this.userId = options.userId;
     this.tz = options.userTimezone;
     this.now = options.now ?? new Date();
-    this.sink = new HealthConnectSink(this.prisma, this.userId);
+    this.sink = new HealthConnectSink(this.prisma, this.userId, "file-import");
   }
 
   async execute(): Promise<void> {

@@ -457,7 +457,10 @@ function makeFakePrisma(
         return row;
       },
     },
-    workoutTombstone: { findMany: async () => [] },
+    workoutTombstone: {
+      findMany: async () => [],
+      deleteMany: async () => ({ count: 0 }),
+    },
     workout: {
       createManyAndReturn: async ({ data }: { data: Row[] }) => {
         const returned: Row[] = [];
