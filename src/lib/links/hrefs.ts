@@ -62,14 +62,6 @@ export const NOTIFICATIONS_PER_CHANNEL_HREF =
 /** The vault filtered to lab reports (`?kind=` is read by the documents page). */
 export const LAB_DOCUMENTS_HREF = `${PAGES.documents}?kind=LAB_RESULT`;
 
-/**
- * The SMART Health Card page (#1437), opened from the foot of Labs or
- * Vaccinations; `?from=` names the page its back link returns to.
- */
-export function healthCardHref(from: "labs" | "vaccinations"): string {
-  return `/health-card?from=${from}`;
-}
-
 /** A page with the day layer open on `day` over it. */
 export function dayHref(page: AppPage, day: DateKey): string {
   return `${PAGES[page]}?${DAY_QUERY_PARAM}=${day}`;

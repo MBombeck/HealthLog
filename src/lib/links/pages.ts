@@ -34,3 +34,12 @@ export function pageHref(page: AppPage): string {
 
 /** The workouts page, a domain page the Insights shell hosts. */
 export const WORKOUTS_HREF = `${PAGES.insights}/workouts`;
+
+/**
+ * The SMART Health Card page (#1437), opened from the foot of Labs or
+ * Vaccinations; `?from=` names the page its back link returns to. Here, in
+ * the import-free leaf, so the two pages link it without the registry.
+ */
+export function healthCardHref(from: "labs" | "vaccinations"): string {
+  return `/health-card?from=${from}`;
+}

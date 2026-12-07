@@ -5,8 +5,9 @@
  */
 import { z } from "zod/v4";
 
-/** Items on one card. Past this a card no longer fits one QR code anyway. */
-export const HEALTH_CARD_MAX_ITEMS = 30;
+import { HEALTH_CARD_MAX_ITEMS } from "@/lib/health-cards/limits";
+
+export { HEALTH_CARD_MAX_ITEMS };
 
 const ids = z
   .array(z.string().trim().min(1).max(64))

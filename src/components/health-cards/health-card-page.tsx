@@ -26,7 +26,7 @@ import { healthCardQrSegments } from "@/lib/health-cards/qr";
 import { useTranslations } from "@/lib/i18n/context";
 import { PAGES } from "@/lib/links/pages";
 import { queryKeys } from "@/lib/query-keys";
-import { HEALTH_CARD_MAX_ITEMS } from "@/lib/validations/health-cards";
+import { HEALTH_CARD_MAX_ITEMS } from "@/lib/health-cards/limits";
 
 /**
  * The SMART Health Card page (#1437): pick lab results and vaccinations,

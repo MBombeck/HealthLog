@@ -4,7 +4,8 @@ import { PageFoot, type PageFootLink } from "@/components/layout/page-foot";
 import { useAuth } from "@/hooks/use-auth";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { useTranslations } from "@/lib/i18n/context";
-import { healthCardHref, LAB_DOCUMENTS_HREF } from "@/lib/links/hrefs";
+import { LAB_DOCUMENTS_HREF } from "@/lib/links/hrefs";
+import { healthCardHref } from "@/lib/links/pages";
 
 /**
  * The way into the report documents behind the lab values: the vault

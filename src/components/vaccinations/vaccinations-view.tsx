@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useContextLinks } from "@/components/layout/context-links";
 import { PageFoot } from "@/components/layout/page-foot";
-import { healthCardHref } from "@/lib/links/hrefs";
+import { healthCardHref } from "@/lib/links/pages";
 import { ListItem } from "@/components/ui/list-row";
 import {
   PageCustomizeButton,
