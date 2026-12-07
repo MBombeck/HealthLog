@@ -293,6 +293,8 @@ export async function purgeCompactionTombstones(
           where: {
             id: { in: ids },
             deletedAt: { not: null },
+            // A sample the person deleted is never a compaction leftover.
+            deletedByPersonAt: null,
             source: "APPLE_HEALTH",
           },
         });

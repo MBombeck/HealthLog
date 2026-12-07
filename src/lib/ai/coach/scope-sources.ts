@@ -56,6 +56,9 @@ export const COACH_SCOPE_SOURCES = [
   "audio_event",
   "daylight",
   "skin_temp",
+  // Phone usage from the Android sync.
+  "screen_time",
+  "screen_time_evening",
   // Workout model (read from the `Workout` table, not `Measurement`).
   "workouts",
 ] as const;

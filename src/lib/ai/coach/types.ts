@@ -776,6 +776,8 @@ export type CoachProvenanceMetric =
   | "audio_event"
   | "daylight"
   | "skin_temp"
+  | "screen_time"
+  | "screen_time_evening"
   | "workouts";
 
 /**

@@ -37,6 +37,7 @@ const FEATURE_KEY_PATHS: Record<string, ServerFeature> = {
   "/api/health-connect/pair": "health-connect.sync",
   "/api/health-connect/state": "health-connect.sync",
   "/api/health-connect/batch": "health-connect.sync",
+  "/api/screen-time": "health-connect.screen-time",
   "/api/auth/me/dismissed-hints": "account.dismissed-hints",
   "/api/insights/context": "insights.chart-context",
   "/api/documents/inbound/{id}/lab-values": "documents.lab-values-extract",

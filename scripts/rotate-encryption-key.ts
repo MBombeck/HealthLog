@@ -746,6 +746,14 @@ async function main() {
   results.push(
     await rotateBytesColumn("MealEntry", "nameEncrypted", prisma.mealEntry),
   );
+  // Screen-time days: the per-app minutes. NULL (switch off) is skipped.
+  results.push(
+    await rotateBytesColumn(
+      "ScreenTimeDay",
+      "appsEncrypted",
+      prisma.screenTimeDay,
+    ),
+  );
   // Imaging exams (#1672): body part, facility, requesting doctor and
   // conclusion. NULL columns are skipped by the walk.
   for (const field of [

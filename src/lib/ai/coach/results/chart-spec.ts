@@ -83,6 +83,8 @@ export const METRIC_AGGREGATION_KIND: Readonly<
   audio_event: "total",
   daylight: "total",
   skin_temp: "level",
+  screen_time: "total",
+  screen_time_evening: "total",
   workouts: "total",
 };
 

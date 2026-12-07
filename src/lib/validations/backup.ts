@@ -88,6 +88,7 @@ import {
   mealEntryBackupSchema,
   nutrientDaySchema,
 } from "@/lib/export/nutrients-backup-schema";
+import { screenTimeDayBackupSchema } from "@/lib/export/screen-time-backup-schema";
 import { onboardingRecordBackupSchema } from "@/lib/export/onboarding-backup-schema";
 import {
   correlationPatternBackupSchema,
@@ -229,6 +230,8 @@ export const backupPayloadSchema = z
     // What each integration keeps out of the sync (#1814). Defaulted: an
     // older file carries no key.
     syncExclusions: z.array(syncExclusionBackupSchema).default([]),
+    // Screen-time days. Defaulted: a file from before v1.51 carries no key.
+    screenTimeDays: z.array(screenTimeDayBackupSchema).default([]),
     // Durable self-context and user-defined series. Defaulted so files written
     // before either rode the wire still parse; an account with neither writes
     // `null` / `[]`.

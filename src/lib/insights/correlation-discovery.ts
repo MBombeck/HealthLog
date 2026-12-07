@@ -535,6 +535,10 @@ export const EXTENDED_BEHAVIOUR_TYPES = [
   "EXERCISE_MINUTES",
   "STAND_MINUTES",
   "MINDFUL_MINUTES",
+  // Phone usage from the Android sync. The evening share pairs with the
+  // night that follows (D -> D+1 sleep), the question it is collected for.
+  "SCREEN_TIME",
+  "SCREEN_TIME_EVENING",
 ] as const;
 
 /** Apple Health readings read as outcomes. */

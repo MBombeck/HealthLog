@@ -120,7 +120,13 @@ export const SENSITIVE_KEY_PATTERNS: readonly RegExp[] = [
  * Anchored so only the exact `note` / `notes` keys match — not, say, `noteId`
  * or `footnotes`.
  */
-export const EXCERPT_ONLY_KEY_PATTERNS: readonly RegExp[] = [/^notes?$/i];
+export const EXCERPT_ONLY_KEY_PATTERNS: readonly RegExp[] = [
+  /^notes?$/i,
+  // Precaution: the per-app list of a screen-time day
+  // (`POST /api/health-connect/batch`). No caller excerpts that body today;
+  // should one start to, the app names stay out.
+  /^apps$/i,
+];
 
 const REDACTED = "[redacted]";
 

@@ -236,7 +236,13 @@ describe("every surface id names a surface that exists", () => {
   });
 
   it("every extended channel has an owner or is reviewed as unowned", () => {
-    const unowned = new Set(["EXERCISE_MINUTES", "STAND_MINUTES"]);
+    // Phone usage is a day behaviour like the rings and carries no owner.
+    const unowned = new Set([
+      "EXERCISE_MINUTES",
+      "STAND_MINUTES",
+      "SCREEN_TIME",
+      "SCREEN_TIME_EVENING",
+    ]);
     for (const key of EXTENDED_CHANNEL_KEYS) {
       if (unowned.has(key)) {
         expect(surfaceModule(`correlation:${key}`), key).toBeUndefined();
