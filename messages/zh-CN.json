@@ -6405,11 +6405,10 @@
           "add": "添加",
           "removed": "已移除家庭位置",
           "idCopied": "已复制 ID",
-          "copyId": "复制 {label} 的 ID",
+          "copyId": "复制用于自动化的 ID",
           "remove": "移除家庭位置",
           "removeConfirmTitle": "移除这个家庭位置？",
-          "removeConfirmBody": "它已适用的日子会保留各自的天气。",
-          "switchHint": "切换对当天全天有效；之前的日子保留原来的家庭位置。"
+          "removeConfirmBody": "它已适用的日子会保留各自的天气。"
         },
         "travel": {
           "title": "位置时段",

@@ -6405,11 +6405,10 @@
           "add": "Adicionar",
           "removed": "Localização removida",
           "idCopied": "ID copiado",
-          "copyId": "Copiar o ID de {label}",
+          "copyId": "Copiar ID para automações",
           "remove": "Remover localização",
           "removeConfirmTitle": "Remover esta localização?",
-          "removeConfirmBody": "Os dias em que ela já valia mantêm o clima.",
-          "switchHint": "Uma troca vale para o dia inteiro; dias anteriores mantêm a localização."
+          "removeConfirmBody": "Os dias em que ela já valia mantêm o clima."
         },
         "travel": {
           "title": "Períodos de localização",

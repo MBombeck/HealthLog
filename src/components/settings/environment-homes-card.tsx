@@ -6,9 +6,8 @@
  * The saved homes, the active one marked, and the city search that adds one.
  * The first home becomes active at once; any later one is switched to with
  * "Make active", here or through the API with the home's id (copied from its
- * row). A switch counts for the whole day and earlier days keep their home,
- * so corrections to the past go into the travel card below, which the hint
- * under the list says.
+ * row, whose copy button says what the id is for). How a switch counts is
+ * the docs' job, not a hint here.
  */
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -22,6 +21,12 @@ import { ConfirmButton } from "@/components/ui/confirm-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { StatusChip } from "@/components/ui/status-chip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/api-fetch";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
@@ -167,11 +172,6 @@ export function EnvironmentHomesCard({
             })}
           </p>
         ) : null}
-        {homes.length > 1 ? (
-          <p className="text-muted-foreground text-xs">
-            {t("settings.sections.environment.home.switchHint")}
-          </p>
-        ) : null}
         <form
           className="flex gap-2"
           onSubmit={(e) => {
@@ -251,6 +251,7 @@ function SavedHomeRow({
   const label = home.label ?? `${home.lat}, ${home.lon}`;
   // Outside the button tag, so the height ratchet reads the button alone.
   const removeIcon = <Trash2 className="size-4" aria-hidden />;
+  const copyLabel = t("settings.sections.environment.home.copyId");
 
   async function copyId() {
     try {
@@ -290,15 +291,22 @@ function SavedHomeRow({
           {t("settings.sections.environment.home.activate")}
         </Button>
       )}
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label={t("settings.sections.environment.home.copyId", { label })}
-        onClick={() => void copyId()}
-      >
-        <Copy className="size-4" aria-hidden />
-      </Button>
+      <TooltipProvider delayDuration={150}>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={`${copyLabel}: ${label}`}
+              onClick={() => void copyId()}
+            >
+              <Copy className="size-4" aria-hidden />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{copyLabel}</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
       {active ? null : (
         <ConfirmButton
           slot="home-remove"

@@ -6405,11 +6405,10 @@
           "add": "Ajouter",
           "removed": "Lieu supprimé",
           "idCopied": "ID copié",
-          "copyId": "Copier l'ID de {label}",
+          "copyId": "Copier l'ID pour les automatisations",
           "remove": "Supprimer le lieu",
           "removeConfirmTitle": "Supprimer ce lieu ?",
-          "removeConfirmBody": "Les jours pour lesquels il comptait déjà gardent leur météo.",
-          "switchHint": "Un changement vaut pour toute la journée ; les jours antérieurs gardent leur lieu."
+          "removeConfirmBody": "Les jours pour lesquels il comptait déjà gardent leur météo."
         },
         "travel": {
           "title": "Périodes de localisation",

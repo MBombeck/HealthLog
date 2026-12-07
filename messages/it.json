@@ -6405,11 +6405,10 @@
           "add": "Aggiungi",
           "removed": "Posizione rimossa",
           "idCopied": "ID copiato",
-          "copyId": "Copia l'ID di {label}",
+          "copyId": "Copia ID per le automazioni",
           "remove": "Rimuovi posizione",
           "removeConfirmTitle": "Rimuovere questa posizione?",
-          "removeConfirmBody": "I giorni per cui contava già mantengono il loro meteo.",
-          "switchHint": "Un cambio vale per tutto il giorno; i giorni precedenti mantengono la loro posizione."
+          "removeConfirmBody": "I giorni per cui contava già mantengono il loro meteo."
         },
         "travel": {
           "title": "Periodi di posizione",

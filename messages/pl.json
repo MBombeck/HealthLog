@@ -6405,11 +6405,10 @@
           "add": "Dodaj",
           "removed": "Usunięto lokalizację",
           "idCopied": "Skopiowano ID",
-          "copyId": "Kopiuj ID: {label}",
+          "copyId": "Kopiuj ID dla automatyzacji",
           "remove": "Usuń lokalizację",
           "removeConfirmTitle": "Usunąć tę lokalizację?",
-          "removeConfirmBody": "Dni, dla których już obowiązywała, zachowują swoją pogodę.",
-          "switchHint": "Zmiana obowiązuje przez cały dzień; wcześniejsze dni zachowują swoją lokalizację."
+          "removeConfirmBody": "Dni, dla których już obowiązywała, zachowują swoją pogodę."
         },
         "travel": {
           "title": "Okresy lokalizacji",

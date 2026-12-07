@@ -6405,11 +6405,10 @@
           "add": "Toevoegen",
           "removed": "Thuislocatie verwijderd",
           "idCopied": "ID gekopieerd",
-          "copyId": "ID van {label} kopiëren",
+          "copyId": "ID voor automatiseringen kopiëren",
           "remove": "Thuislocatie verwijderen",
           "removeConfirmTitle": "Deze thuislocatie verwijderen?",
-          "removeConfirmBody": "Dagen waarvoor ze al gold, houden hun weer.",
-          "switchHint": "Een wissel geldt voor de hele dag; eerdere dagen houden hun thuislocatie."
+          "removeConfirmBody": "Dagen waarvoor ze al gold, houden hun weer."
         },
         "travel": {
           "title": "Locatieperiodes",

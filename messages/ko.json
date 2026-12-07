@@ -6405,11 +6405,10 @@
           "add": "추가",
           "removed": "위치를 삭제했어요",
           "idCopied": "ID를 복사했어요",
-          "copyId": "{label}의 ID 복사",
+          "copyId": "자동화용 ID 복사",
           "remove": "위치 삭제",
           "removeConfirmTitle": "이 위치를 삭제할까요?",
-          "removeConfirmBody": "이미 적용된 날짜의 날씨는 그대로 남아요.",
-          "switchHint": "전환은 그날 하루 전체에 적용되고, 이전 날짜는 원래 위치를 유지해요."
+          "removeConfirmBody": "이미 적용된 날짜의 날씨는 그대로 남아요."
         },
         "travel": {
           "title": "위치 기간",

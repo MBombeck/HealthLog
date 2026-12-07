@@ -6405,11 +6405,10 @@
           "add": "Add",
           "removed": "Home removed",
           "idCopied": "ID copied",
-          "copyId": "Copy the ID of {label}",
+          "copyId": "Copy ID for automations",
           "remove": "Remove home",
           "removeConfirmTitle": "Remove this home?",
-          "removeConfirmBody": "Days it already counted for keep their weather.",
-          "switchHint": "A switch counts for the whole day; earlier days keep their home."
+          "removeConfirmBody": "Days it already counted for keep their weather."
         },
         "travel": {
           "title": "Location periods",

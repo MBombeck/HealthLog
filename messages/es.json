@@ -6405,11 +6405,10 @@
           "add": "Añadir",
           "removed": "Ubicación eliminada",
           "idCopied": "ID copiado",
-          "copyId": "Copiar el ID de {label}",
+          "copyId": "Copiar ID para automatizaciones",
           "remove": "Eliminar ubicación",
           "removeConfirmTitle": "¿Eliminar esta ubicación?",
-          "removeConfirmBody": "Los días en que ya contó conservan su tiempo.",
-          "switchHint": "Un cambio cuenta para todo el día; los días anteriores conservan su ubicación."
+          "removeConfirmBody": "Los días en que ya contó conservan su tiempo."
         },
         "travel": {
           "title": "Periodos de ubicación",

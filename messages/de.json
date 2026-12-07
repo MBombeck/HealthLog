@@ -6405,11 +6405,10 @@
           "add": "Hinzufügen",
           "removed": "Heimatort entfernt",
           "idCopied": "ID kopiert",
-          "copyId": "ID von {label} kopieren",
+          "copyId": "ID für Automationen kopieren",
           "remove": "Heimatort entfernen",
           "removeConfirmTitle": "Diesen Heimatort entfernen?",
-          "removeConfirmBody": "Tage, für die er schon galt, behalten ihr Wetter.",
-          "switchHint": "Ein Wechsel gilt für den ganzen Tag; frühere Tage behalten ihren Heimatort."
+          "removeConfirmBody": "Tage, für die er schon galt, behalten ihr Wetter."
         },
         "travel": {
           "title": "Ortszeiträume",
