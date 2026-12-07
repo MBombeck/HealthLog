@@ -1,0 +1,502 @@
+/**
+ * One read of a folder source (#1617), and the scheduled pass over every
+ * folder that is due.
+ *
+ * What a read does, in order:
+ *
+ *   1. Lists the files directly in the folder (Drive: the folder shared with
+ *      the service account; server: the folder below `DOCUMENT_FOLDER_ROOT`).
+ *      Subfolders are not walked. A file is looked at only when its name has
+ *      an accepted extension (PDF and the image types), or when it is
+ *      Health Connect's scheduled export (`Health Connect.zip`).
+ *   2. A document is keyed by where it sits and what it holds: the Drive file
+ *      id and Drive's MD5, or a hash of its path and its SHA-256 on this
+ *      server. A key the vault already holds is skipped without a download.
+ *      A key whose document the person deleted stays deleted: the vault's
+ *      source-key ledger answers before the bytes are stored, past the
+ *      30-day purge too. The same bytes under a new key (a copy, a rename)
+ *      are answered with the document already stored.
+ *   3. A new document goes through `ingestDocument`, the upload's own path:
+ *      the per-file cap, the magic-byte check (the name only decides whether a
+ *      file is downloaded, never what it is), the quota, and the local text
+ *      index. No AI reads it on arrival (`aiDeferred`); the person reads one
+ *      deliberately, or has its lab values read by rule, from the document.
+ *   4. The Health Connect export, when its checksum differs from the last one
+ *      handed over, is streamed to a temp file and queued for the Health
+ *      Connect import, which imports each file exactly once however it came.
+ *
+ * Read only: a file deleted or changed in the folder deletes or changes
+ * nothing here. A changed file is a new document; the earlier one stays.
+ *
+ * Limits: at most {@link FOLDER_IMPORTS_PER_PASS} documents a read, and
+ * {@link FOLDER_IMPORTS_PER_HOUR} an hour per account across both kinds; a
+ * read that stops at either is `more_pending` and due again in an hour. A
+ * read that found everything is due again in six hours. A failure backs off
+ * from thirty minutes, doubling up to a day. Outcomes are closed codes;
+ * nothing from a file or an answer's body is logged or stored.
+ */
+import { createReadStream } from "node:fs";
+import { rm } from "node:fs/promises";
+import { Readable } from "node:stream";
+
+import { OWNED_BY_ACTIVE_ACCOUNT } from "@/lib/account-deletion/active-account";
+import { prisma } from "@/lib/db";
+import { ingestDocument, type IngestResult } from "@/lib/documents/ingest";
+import { findSourceKey, findSourceKeyStates } from "@/lib/documents/source-key";
+import { resolveDocumentLimits } from "@/lib/documents/upload-policy";
+import { queueStagedHealthConnectImport } from "@/lib/import/health-connect/queue-staged";
+import {
+  REMOTE_MAX_BYTES,
+  runWithinBudget,
+  streamToFile,
+} from "@/lib/import/health-connect/remote-fetch";
+import { FanOutTally } from "@/lib/jobs/fan-out-tally";
+import { readBoundedBody, BodyTooLargeError } from "@/lib/labs/ocr-upload";
+import { annotate, getEvent } from "@/lib/logging/context";
+import { isModuleEnabled } from "@/lib/modules/gate";
+import { checkRateLimit } from "@/lib/rate-limit";
+
+import {
+  DriveClient,
+  DriveError,
+  type DriveClientOptions,
+  type DriveFile,
+} from "./drive-client";
+import { openServiceAccountKey } from "./drive-key";
+import {
+  listServerFolder,
+  readServerFile,
+  resolveServerFolder,
+  serverFileKey,
+} from "./server-folder";
+import {
+  DOCUMENT_FOLDER_SUCCESS,
+  folderFileRole,
+  type DocumentFolderKind,
+  type DocumentFolderOutcome,
+} from "./types";
+
+const HOUR_MS = 3_600_000;
+export const FOLDER_SUCCESS_INTERVAL_MS = 6 * HOUR_MS;
+export const FOLDER_PENDING_INTERVAL_MS = HOUR_MS;
+const BACKOFF_BASE_MS = 30 * 60 * 1000;
+const BACKOFF_MAX_MS = 24 * HOUR_MS;
+/** Documents one read stores at most. */
+export const FOLDER_IMPORTS_PER_PASS = 25;
+/** Documents an account's folders store in an hour at most. */
+export const FOLDER_IMPORTS_PER_HOUR = 100;
+
+/** The instance half of a folder document's source key. */
+export const FOLDER_SOURCE_INSTANCE: Record<DocumentFolderKind, string> = {
+  GOOGLE_DRIVE: "drive.google.com",
+  SERVER_FOLDER: "server",
+};
+
+/** When the next read is due after `outcome`. */
+export function nextFolderAttempt(
+  outcome: DocumentFolderOutcome,
+  failures: number,
+  now: Date = new Date(),
+): Date {
+  if (outcome === "ok") {
+    return new Date(now.getTime() + FOLDER_SUCCESS_INTERVAL_MS);
+  }
+  if (outcome === "more_pending") {
+    return new Date(now.getTime() + FOLDER_PENDING_INTERVAL_MS);
+  }
+  const wait = Math.min(
+    BACKOFF_BASE_MS * 2 ** Math.max(0, failures - 1),
+    BACKOFF_MAX_MS,
+  );
+  return new Date(now.getTime() + wait);
+}
+
+export interface FolderSourceRow {
+  id: string;
+  userId: string;
+  kind: string;
+  folderRef: string;
+  serviceAccountKeyEncrypted: string | null;
+  lastExportChecksum: string | null;
+  consecutiveFailures: number;
+}
+
+export const FOLDER_SOURCE_SELECT = {
+  id: true,
+  userId: true,
+  kind: true,
+  folderRef: true,
+  serviceAccountKeyEncrypted: true,
+  lastExportChecksum: true,
+  consecutiveFailures: true,
+} as const;
+
+export interface FolderReadDeps {
+  drive?: DriveClientOptions;
+  /** The operator's root for a server folder; the environment otherwise. */
+  serverRoot?: string | null;
+}
+
+export interface FolderReadResult {
+  outcome: DocumentFolderOutcome;
+  imported: number;
+}
+
+/** Thrown inside a read to end it on a closed outcome. */
+class StopRead extends Error {
+  constructor(readonly outcome: DocumentFolderOutcome) {
+    super(outcome);
+  }
+}
+
+/** A file the read may take, whichever kind of folder it came from. */
+interface Candidate {
+  name: string;
+  role: "document" | "healthConnectExport";
+  /** The document's source key, when it is known before reading the bytes. */
+  sourceId: string | null;
+  /** Drive's MD5, or size and time of change on this server. */
+  exportChecksum: string | null;
+  size: number | null;
+  /** The bytes, with the key when it could only be known from them. */
+  bytes(
+    maxBytes: number,
+  ): Promise<
+    | { kind: "bytes"; bytes: Buffer; sourceId: string }
+    | { kind: "tooLarge" }
+    | { kind: "gone" }
+  >;
+  /** The export streamed to a temp file. */
+  stage(): Promise<{ path: string; bytes: number; sha256: string } | null>;
+}
+
+class ReadState {
+  imported = 0;
+  exportChecksum: string | null;
+  constructor(
+    readonly row: FolderSourceRow,
+    readonly kind: DocumentFolderKind,
+    readonly documentsOn: boolean,
+    readonly limits: { maxFileBytes: number; quotaBytes: number },
+  ) {
+    this.exportChecksum = row.lastExportChecksum;
+  }
+}
+
+function storedOutcome(result: IngestResult): "stored" | "skipped" | "quota" {
+  if (result.kind === "stored") return "stored";
+  if (result.kind === "quotaExceeded") return "quota";
+  return "skipped";
+}
+
+async function takeDocument(state: ReadState, file: Candidate): Promise<void> {
+  if (state.imported >= FOLDER_IMPORTS_PER_PASS) {
+    throw new StopRead("more_pending");
+  }
+  if (file.size !== null && file.size > state.limits.maxFileBytes) return;
+  const rate = await checkRateLimit(
+    `documents-folder:${state.row.userId}`,
+    FOLDER_IMPORTS_PER_HOUR,
+    HOUR_MS,
+  );
+  if (!rate.allowed) throw new StopRead("more_pending");
+  const got = await file.bytes(state.limits.maxFileBytes);
+  if (got.kind !== "bytes") return;
+  // A server file's key needs its bytes; ask before storing anything.
+  if (file.sourceId === null) {
+    const held = await findSourceKey(
+      state.row.userId,
+      state.kind,
+      got.sourceId,
+      FOLDER_SOURCE_INSTANCE[state.kind],
+    );
+    if (held) return;
+  }
+  const result = await ingestDocument({
+    userId: state.row.userId,
+    scoped: false,
+    ipAddress: null,
+    bytes: got.bytes,
+    filename: file.name,
+    title: null,
+    kind: null,
+    documentDate: null,
+    episodeIds: [],
+    encounterIds: [],
+    sourceSystem: state.kind,
+    sourceId: got.sourceId,
+    sourceInstance: FOLDER_SOURCE_INSTANCE[state.kind],
+    aiDeferred: true,
+    sourceKeyChecked: true,
+    limits: state.limits,
+    // Never asked while `aiDeferred` holds; closed all the same, so a later
+    // change to the ingest cannot open a model path for a folder read.
+    documentAi: async () => ({
+      available: false,
+      reason: "not_permitted_for_record",
+      onDeviceAllowed: false,
+    }),
+  });
+  const stored = storedOutcome(result);
+  if (stored === "quota") throw new StopRead("quota_exceeded");
+  if (stored === "stored") state.imported += 1;
+}
+
+async function takeExport(state: ReadState, file: Candidate): Promise<void> {
+  if (
+    file.exportChecksum !== null &&
+    file.exportChecksum === state.exportChecksum
+  ) {
+    return;
+  }
+  const staged = await file.stage();
+  if (!staged) return;
+  let queued: Awaited<ReturnType<typeof queueStagedHealthConnectImport>>;
+  try {
+    queued = await queueStagedHealthConnectImport({
+      userId: state.row.userId,
+      filePath: staged.path,
+      bytes: staged.bytes,
+      sha256: staged.sha256,
+    });
+  } catch (err) {
+    // Nothing took the staged file, so nothing will remove it.
+    await rm(staged.path, { force: true });
+    throw err;
+  }
+  // Remembered only once an import holds it; a busy account or a missing
+  // worker leaves it to the next read.
+  if (queued.outcome === "queued" || queued.outcome === "idempotent") {
+    state.exportChecksum = file.exportChecksum ?? staged.sha256;
+  }
+}
+
+async function takeAll(state: ReadState, files: Candidate[]): Promise<void> {
+  const documents = files.filter((f) => f.role === "document");
+  // Keys known before a download are asked about a page at a time.
+  const known = new Set<string>();
+  const keyed = documents.flatMap((f) => (f.sourceId ? [f.sourceId] : []));
+  if (keyed.length > 0) {
+    const states = await findSourceKeyStates(
+      state.row.userId,
+      state.kind,
+      keyed,
+      FOLDER_SOURCE_INSTANCE[state.kind],
+    );
+    for (const id of states.keys()) known.add(id);
+  }
+  for (const file of files) {
+    if (file.role === "healthConnectExport") {
+      await takeExport(state, file);
+    } else if (
+      state.documentsOn &&
+      !(file.sourceId && known.has(file.sourceId))
+    ) {
+      await takeDocument(state, file);
+    }
+  }
+}
+
+function driveCandidate(
+  client: DriveClient,
+  file: DriveFile,
+): Candidate | null {
+  const role = folderFileRole(file.name);
+  // Google's own formats (Docs, Sheets) have no bytes to read and no MD5.
+  if (!role || !file.md5Checksum) return null;
+  const sourceId = `${file.id}:${file.md5Checksum}`;
+  return {
+    name: file.name,
+    role,
+    sourceId: role === "document" ? sourceId : null,
+    exportChecksum: file.md5Checksum,
+    size: file.size,
+    async bytes(maxBytes) {
+      const response = await client.download(file.id);
+      const declared = Number(response.headers.get("content-length") ?? 0);
+      if (declared > maxBytes) {
+        await response.body?.cancel().catch(() => {});
+        return { kind: "tooLarge" };
+      }
+      try {
+        const bytes = await readBoundedBody(response.body, maxBytes);
+        return { kind: "bytes", bytes: Buffer.from(bytes), sourceId };
+      } catch (err) {
+        if (err instanceof BodyTooLargeError) return { kind: "tooLarge" };
+        throw new DriveError("unreachable");
+      }
+    },
+    async stage() {
+      if (file.size !== null && file.size > REMOTE_MAX_BYTES) return null;
+      const response = await client.download(file.id);
+      try {
+        return await streamToFile(response.body as ReadableStream<Uint8Array>);
+      } catch {
+        throw new DriveError("unreachable");
+      }
+    },
+  };
+}
+
+async function readDrive(
+  state: ReadState,
+  deps: FolderReadDeps,
+): Promise<void> {
+  if (!state.row.serviceAccountKeyEncrypted) throw new StopRead("key_missing");
+  const key = openServiceAccountKey(state.row.serviceAccountKeyEncrypted);
+  if (!key) throw new StopRead("key_missing");
+  const client = new DriveClient(key, deps.drive);
+  await client.checkFolder(state.row.folderRef);
+  for await (const page of client.listFolder(state.row.folderRef)) {
+    await takeAll(
+      state,
+      page.flatMap((file) => driveCandidate(client, file) ?? []),
+    );
+  }
+}
+
+async function readServer(
+  state: ReadState,
+  deps: FolderReadDeps,
+): Promise<void> {
+  const resolved = await resolveServerFolder(
+    state.row.folderRef,
+    deps.serverRoot,
+  );
+  if (!resolved.ok) throw new StopRead(resolved.reason);
+  const files = await listServerFolder(resolved);
+  const candidates = files.map((file): Candidate => ({
+    name: file.name,
+    role: file.role,
+    sourceId: null,
+    exportChecksum: `${file.size}:${Math.trunc(file.mtimeMs)}`,
+    size: file.size,
+    async bytes(maxBytes) {
+      const read = await readServerFile(file, maxBytes);
+      if (read.kind !== "bytes") return read;
+      return {
+        kind: "bytes",
+        bytes: read.bytes,
+        sourceId: `${serverFileKey(resolved.root, file.path)}:${read.sha256}`,
+      };
+    },
+    async stage() {
+      if (file.size > REMOTE_MAX_BYTES) return null;
+      return streamToFile(
+        Readable.toWeb(
+          createReadStream(file.path),
+        ) as unknown as ReadableStream<Uint8Array>,
+      ).catch(() => null);
+    },
+  }));
+  await takeAll(state, candidates);
+}
+
+/** Read one folder and stamp its row with the outcome. */
+export async function readFolderSource(
+  row: FolderSourceRow,
+  deps: FolderReadDeps = {},
+  now: Date = new Date(),
+): Promise<FolderReadResult> {
+  const kind = row.kind as DocumentFolderKind;
+  const [documentsOn, limits, owner] = await Promise.all([
+    isModuleEnabled(row.userId, "inboundDocuments"),
+    resolveDocumentLimits(row.userId),
+    prisma.user.findUnique({
+      where: { id: row.userId },
+      select: { role: true },
+    }),
+  ]);
+  const state = new ReadState(row, kind, documentsOn, limits);
+  let outcome: DocumentFolderOutcome = "ok";
+  try {
+    if (kind === "GOOGLE_DRIVE") {
+      await readDrive(state, deps);
+    } else if (kind === "SERVER_FOLDER" && owner?.role === "ADMIN") {
+      await readServer(state, deps);
+    } else {
+      // A server folder of an account that is no longer an administrator.
+      outcome = "root_missing";
+    }
+  } catch (err) {
+    if (err instanceof StopRead) outcome = err.outcome;
+    else if (err instanceof DriveError) outcome = err.outcome;
+    else throw err;
+  }
+  const failures = DOCUMENT_FOLDER_SUCCESS.has(outcome)
+    ? 0
+    : row.consecutiveFailures + 1;
+  await prisma.documentFolderSource.update({
+    where: { id: row.id },
+    data: {
+      lastAttemptAt: now,
+      lastOutcome: outcome,
+      lastImportedCount: state.imported,
+      consecutiveFailures: failures,
+      nextAttemptAt: nextFolderAttempt(outcome, failures, now),
+      lastExportChecksum: state.exportChecksum,
+    },
+  });
+  annotate({
+    action: { name: "documents.folder.read" },
+    meta: { kind, outcome, imported: state.imported, failures },
+  });
+  return { outcome, imported: state.imported };
+}
+
+/** Folders read at the same time in one pass. */
+export const FOLDER_READ_CONCURRENCY = 4;
+/** How long a pass keeps starting folders (see the Health Connect fetch). */
+export const FOLDER_READ_START_BUDGET_MS = 4 * 60 * 1000;
+
+/** Every enabled folder that is due, oldest first, a few at a time. */
+export async function readDueFolderSources(
+  now: Date = new Date(),
+  limit = 20,
+  deps: FolderReadDeps = {},
+): Promise<{
+  counts: Partial<Record<DocumentFolderOutcome, number>>;
+  imported: number;
+  tally: FanOutTally;
+}> {
+  const due = await prisma.documentFolderSource.findMany({
+    where: {
+      enabled: true,
+      nextAttemptAt: { lte: now },
+      ...OWNED_BY_ACTIVE_ACCOUNT,
+    },
+    orderBy: { nextAttemptAt: "asc" },
+    take: limit,
+    select: FOLDER_SOURCE_SELECT,
+  });
+  const tally = new FanOutTally();
+  const results = await runWithinBudget(
+    due,
+    {
+      concurrency: FOLDER_READ_CONCURRENCY,
+      deadline: Date.now() + FOLDER_READ_START_BUDGET_MS,
+    },
+    async (row): Promise<FolderReadResult | null> => {
+      try {
+        const result = await readFolderSource(row, deps, now);
+        tally.ok();
+        return result;
+      } catch (err) {
+        tally.fail();
+        getEvent()?.addWarning(
+          `document_folder_read_failed: ${err instanceof Error ? err.name : "unknown"}`,
+        );
+        return null;
+      }
+    },
+  );
+  const counts: Partial<Record<DocumentFolderOutcome, number>> = {};
+  let imported = 0;
+  for (const result of results) {
+    if (!result) continue;
+    counts[result.outcome] = (counts[result.outcome] ?? 0) + 1;
+    imported += result.imported;
+  }
+  annotate({ meta: { folders_due: due.length, folders_read: results.length } });
+  return { counts, imported, tally };
+}

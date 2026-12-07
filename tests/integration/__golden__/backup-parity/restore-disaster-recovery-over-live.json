@@ -130,7 +130,8 @@
         "imagingExams": 1,
         "mealEntries": 2,
         "syncExclusions": 2,
-        "screenTimeDays": 2
+        "screenTimeDays": 2,
+        "documentFolderSources": 1
       }
     }
   },
@@ -357,7 +358,8 @@
           "imagingExams": 1,
           "mealEntries": 2,
           "syncExclusions": 2,
-          "screenTimeDays": 2
+          "screenTimeDays": 2,
+          "documentFolderSources": 1
         },
         "accountSettingsApplied": 71,
         "skipped": {

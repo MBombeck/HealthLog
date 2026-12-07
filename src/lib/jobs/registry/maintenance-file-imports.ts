@@ -18,6 +18,11 @@ import {
   HEALTH_CONNECT_REMOTE_FETCH_QUEUE,
 } from "@/lib/jobs/health-connect-remote-queue";
 
+import {
+  DOCUMENT_FOLDER_READ_CRON,
+  DOCUMENT_FOLDER_READ_QUEUE,
+} from "@/lib/jobs/document-folder-queue";
+
 import { defineJob, type JobDefinition } from "./define-job";
 
 export const MAINTENANCE_FILE_IMPORT_JOBS: readonly JobDefinition[] = [
@@ -45,5 +50,15 @@ export const MAINTENANCE_FILE_IMPORT_JOBS: readonly JobDefinition[] = [
     load: async () =>
       (await import("@/lib/jobs/health-connect-remote-worker"))
         .handleHealthConnectRemoteFetch,
+  }),
+  // A Google Drive folder or a folder on this server, read for new
+  // documents; each pass reads only the folders that are due.
+  defineJob({
+    queue: DOCUMENT_FOLDER_READ_QUEUE,
+    cron: DOCUMENT_FOLDER_READ_CRON,
+    work: { localConcurrency: 1 },
+    load: async () =>
+      (await import("@/lib/jobs/document-folder-worker"))
+        .handleDocumentFolderRead,
   }),
 ];

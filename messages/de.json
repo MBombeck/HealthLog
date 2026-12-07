@@ -7836,6 +7836,66 @@
       "moduleOffExplainer": "Dokumente sind ausgeschaltet, die Verbindung unten wird daher nicht genutzt. Du kannst sie weiterhin entfernen.",
       "tokenNewAddress": "Für eine neue Adresse wird das API-Token erneut gebraucht."
     },
+    "documentFolders": {
+      "drive": {
+        "title": "Google-Drive-Ordner",
+        "folder": "Ordner",
+        "folderPlaceholder": "Ordnerlink oder ID",
+        "key": "Dienstkonto-Schlüssel",
+        "keyChoose": "Schlüsseldatei wählen",
+        "keySaved": "Schlüssel gespeichert",
+        "serviceAccount": "Freigegeben für",
+        "guide": "Drive-Ordner einrichten"
+      },
+      "server": {
+        "title": "Ordner auf diesem Server",
+        "folder": "Ordner",
+        "folderPlaceholder": "Pfad",
+        "guide": "Server-Ordner einrichten"
+      },
+      "enabled": "Automatisch lesen",
+      "lastRead": "Zuletzt gelesen",
+      "readNow": "Jetzt lesen",
+      "readStarted": "Der Ordner wird jetzt gelesen.",
+      "saved": "Ordner gespeichert.",
+      "removed": "Ordner entfernt.",
+      "remove": "Entfernen",
+      "removeTitle": "Diesen Ordner entfernen?",
+      "removeBody": "HealthLog liest ihn nicht mehr und vergisst den Schlüssel. Bereits importierte Dokumente bleiben.",
+      "outcome": {
+        "imported": "{count, plural, one {# neu} other {# neu}}",
+        "nothingNew": "nichts Neues",
+        "morePending": "{count, plural, one {# neu, weitere folgen} other {# neu, weitere folgen}}",
+        "authRefused": "Schlüssel abgelehnt",
+        "apiDisabled": "Drive-API ausgeschaltet",
+        "keyMissing": "Schlüssel fehlt",
+        "folderNotFound": "Ordner nicht gefunden oder nicht freigegeben",
+        "notAFolder": "kein Ordner",
+        "rateLimited": "Google bremst",
+        "upstreamError": "Drive meldet einen Fehler",
+        "unreachable": "Drive nicht erreichbar",
+        "rootMissing": "Ordner nicht verfügbar",
+        "quotaExceeded": "Dokumentenspeicher voll",
+        "unknown": "unbekannt"
+      },
+      "error": {
+        "invalidFolder": "Gib einen Drive-Ordnerlink oder eine ID ein.",
+        "invalidKey": "Das ist keine Schlüsseldatei eines Dienstkontos.",
+        "keyRequired": "Wähle die Schlüsseldatei des Dienstkontos.",
+        "authRefused": "Google hat diesen Schlüssel abgelehnt.",
+        "apiDisabled": "Die Google-Drive-API ist im Projekt des Schlüssels ausgeschaltet.",
+        "folderNotFound": "Ordner nicht gefunden. Gib ihn für das Dienstkonto frei.",
+        "notAFolder": "Das ist eine Datei, kein Ordner.",
+        "rootMissing": "Dieser Ordner ist auf dem Server nicht verfügbar.",
+        "rateLimited": "Zu viele Versuche. Versuch es später noch einmal.",
+        "upstreamError": "Google Drive meldet einen Fehler. Versuch es später noch einmal.",
+        "unreachable": "Google Drive ist nicht erreichbar.",
+        "saveFailed": "Der Ordner konnte nicht gespeichert werden.",
+        "readFailed": "Der Ordner konnte gerade nicht gelesen werden.",
+        "removeFailed": "Der Ordner konnte nicht entfernt werden.",
+        "loadFailed": "Die Ordner konnten nicht geladen werden."
+      }
+    },
     "emailChangePassword": "Aktuelles Passwort (nötig, um die E-Mail-Adresse zu ändern)",
     "reproof": {
       "description": "Damit werden deine Gesundheitsdaten weitergegeben oder exportiert. Bestätige, dass du es bist, um fortzufahren.",
@@ -8078,7 +8138,7 @@
         "nightscout": "Kontinuierliche Glukose",
         "dawarich": "Orte und Wege für den Kontext",
         "healthConnectFolder": "Health-Connect-Export aus WebDAV oder Nextcloud",
-        "documentSources": "Dokumente aus Paperless-ngx oder Papra",
+        "documentSources": "Dokumente aus Paperless-ngx, Papra, Google Drive oder einem Server-Ordner",
         "telegram": "Ein Telegram-Chat über deinen Bot",
         "ntfy": "Ein ntfy-Thema",
         "webPush": "Dieser Browser",
@@ -12826,7 +12886,8 @@
       "share": "Teilen",
       "labValuesLink": "{count, plural, one {# Laborwert} other {# Laborwerte}} ansehen",
       "saved": "Änderungen gespeichert",
-      "saving": "Wird gespeichert…"
+      "saving": "Wird gespeichert…",
+      "sourceServerFolder": "einem Ordner auf diesem Server"
     },
     "dropOverlay": {
       "title": "Zum Hochladen ablegen",

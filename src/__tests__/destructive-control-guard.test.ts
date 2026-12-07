@@ -888,6 +888,13 @@ const REGISTRY: DestructiveEntry[] = [
     recovery: "permanent",
     confirm: ["AlertDialog"],
   },
+  {
+    file: "components/settings/integrations/document-folders-card.tsx",
+    destroys:
+      "the chosen Google Drive or server folder and the stored service account key; documents already imported stay in the vault, and the key file has to be chosen again",
+    recovery: "permanent",
+    confirm: ["ConfirmButton"],
+  },
 ];
 
 // ── Detectors ─────────────────────────────────────────────────────────────

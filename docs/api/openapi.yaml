@@ -32722,6 +32722,196 @@ paths:
         "403": *a18
         "422": *a4
         "429": *a5
+  /api/documents/folders:
+    get:
+      tags:
+        - Documents
+      summary: "Folder sources: availability and the caller's folders"
+      description: Which kinds of folder the caller can set up and the folders already stored, never with a key. No request
+        leaves the server. Needs neither the Documents module nor the server's folder root, so a stored folder can
+        always be removed. Cookie session only; not delegable.
+      security: &a94
+        - cookieAuth: []
+      responses:
+        "200":
+          description: The caller's folder sources.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentFoldersStatusEnvelope"
+        "401": *a1
+        "403": &a95
+          description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
+            generic auth gate answers it before the route's own checks run. Otherwise: `documents.folders.browserOnly`
+            for a Bearer caller, `sharing.not_permitted` while acting on another person's record, `module.disabled` when
+            Documents is off, or `documents.folders.adminOnly` for a server folder saved by someone who is not an
+            administrator."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422": *a4
+        "429": *a5
+  /api/documents/folders/{kind}:
+    put:
+      tags:
+        - Documents
+      summary: Save a folder documents are read from
+      description: "`drive`: the folder id or its `https://drive.google.com/drive/folders/<id>` link, and the service
+        account's JSON key as text (required on the first save, optional afterwards, which keeps the stored key). Only
+        the key's address, key id and private key are kept, sealed with AES-256-GCM; the token endpoint is fixed,
+        whatever the key file names. The folder is checked with the key before anything is stored. `server`: the path
+        below `DOCUMENT_FOLDER_ROOT`, resolved on real paths; it must be a folder inside the root (a symlink leading out
+        of it is refused). Administrators only. Read only either way: HealthLog never writes to or deletes from the
+        folder. Ten saves an hour per person. Cookie session only; not delegable."
+      security: *a94
+      parameters:
+        - &a96
+          name: kind
+          in: path
+          required: true
+          description: "`drive` (a Google Drive folder) or `server` (a folder on this server)."
+          schema:
+            type: string
+            enum:
+              - drive
+              - server
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              anyOf:
+                - type: object
+                  properties:
+                    folder:
+                      type: string
+                      minLength: 10
+                      maxLength: 2048
+                    serviceAccountKey:
+                      type: string
+                      minLength: 2
+                      maxLength: 16384
+                    enabled:
+                      default: true
+                      type: boolean
+                  required:
+                    - folder
+                  additionalProperties: false
+                - type: object
+                  properties:
+                    folder:
+                      type: string
+                      maxLength: 1024
+                    enabled:
+                      default: true
+                      type: boolean
+                  required:
+                    - folder
+                  additionalProperties: false
+      responses:
+        "200":
+          description: Saved. The folder, without its key.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentFolderSourceEnvelope"
+        "401": *a1
+        "403": *a95
+        "404":
+          description: Unknown kind, or `documents.folders.serverUnavailable` when the operator has not set `DOCUMENT_FOLDER_ROOT`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422":
+          description: "The folder cannot be used, with the reason in `meta.errorCode`: `documents.folders.invalid_folder`,
+            `invalid_key` (not a service account key), `key_required` (first save without a key), `auth_refused` (Google
+            refused the key), `api_disabled` (the Drive API is off in the key's project), `folder_not_found` (absent, or
+            not shared with the service account), `not_a_folder`, `root_missing`; or body validation."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "429":
+          description: "`documents.folders.rate_limited`: too many saves, or Google kept answering 429 while the folder was
+            checked."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "502":
+          description: "`documents.folders.upstream_error` or `documents.folders.unreachable`: Google Drive could not answer the
+            check."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      tags:
+        - Documents
+      summary: Remove a folder documents are read from
+      description: Deletes the caller's folder of this kind, and its key with it. Documents already imported stay in the
+        vault. Works with Documents switched off. `deleted` is false when there was nothing to delete. Cookie session
+        only; not delegable.
+      security: *a94
+      parameters:
+        - *a96
+      responses:
+        "200":
+          description: Removed, or there was nothing to remove.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentFolderDeleteEnvelope"
+        "401": *a1
+        "403": *a95
+        "404":
+          description: Unknown kind.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /api/documents/folders/{kind}/read:
+    post:
+      tags:
+        - Documents
+      summary: Read a folder now
+      description: Marks the caller's folder due (and switches it back on when it was paused) and queues one run of the
+        scheduled read; no download runs in the request. Follow the outcome through `GET /api/documents/folders`. A read
+        stores at most 25 new documents, and an account's folders at most 100 an hour; past either the folder reads
+        `more_pending` and is due again in an hour. Six reads an hour per person. Cookie session only; not delegable.
+      security: *a94
+      parameters:
+        - *a96
+      responses:
+        "202":
+          description: Queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentFolderReadQueuedEnvelope"
+        "401": *a1
+        "403": *a95
+        "404":
+          description: Unknown kind, `documents.folders.notConfigured` (no folder of this kind), or
+            `documents.folders.serverUnavailable`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "429":
+          description: "`documents.folders.rate_limited`: too many reads."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "503":
+          description: The background worker is not running.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
   /api/bugreport:
     post:
       security: []
@@ -49742,7 +49932,9 @@ components:
                 data_wipe.copy_failed; dawarich — dawarich.credentials_rejected, dawarich.home_place_unknown,
                 dawarich.invalid, dawarich.not_connected, dawarich.rate_limited, dawarich.unreachable; day —
                 day.invalid; demo — demo.readOnly; documents — documents.chat.conversationNotFound,
-                documents.chat.invalid, documents.inbound.alreadyConfirmed, documents.inbound.alreadyPartlyConfirmed,
+                documents.chat.invalid, documents.folders.adminOnly, documents.folders.browserOnly,
+                documents.folders.notConfigured, documents.folders.rate_limited, documents.folders.serverUnavailable,
+                documents.inbound.alreadyConfirmed, documents.inbound.alreadyPartlyConfirmed,
                 documents.inbound.budgetExceeded, documents.inbound.decryptFailed, documents.inbound.encounterNotFound,
                 documents.inbound.episodeNotFound, documents.inbound.extractFailed, documents.inbound.factNotFound,
                 documents.inbound.factNotPending, documents.inbound.factTypeMismatch, documents.inbound.fileTooLarge,
@@ -57999,6 +58191,8 @@ components:
                       - PAPRA
                       - OTHER
                       - REPORT_SCHEDULE
+                      - GOOGLE_DRIVE
+                      - SERVER_FOLDER
                   - type: "null"
               sourceId:
                 anyOf:
@@ -58126,6 +58320,8 @@ components:
                   - PAPRA
                   - OTHER
                   - REPORT_SCHEDULE
+                  - GOOGLE_DRIVE
+                  - SERVER_FOLDER
               sourceId:
                 type: string
                 minLength: 1
@@ -58410,6 +58606,38 @@ components:
               - type
               - fromAt
               - toAt
+            additionalProperties: false
+        documentFolderSources:
+          default: []
+          type: array
+          items:
+            type: object
+            properties:
+              kind:
+                type: string
+                enum:
+                  - GOOGLE_DRIVE
+                  - SERVER_FOLDER
+              folderRef:
+                type: string
+                maxLength: 1024
+              serviceAccountEmail:
+                default: null
+                anyOf:
+                  - type: string
+                    maxLength: 320
+                  - type: "null"
+              enabled:
+                default: true
+                type: boolean
+              createdAt:
+                type: string
+                minLength: 1
+            required:
+              - kind
+              - folderRef
+              - serviceAccountEmail
+              - enabled
             additionalProperties: false
         screenTimeDays:
           default: []
@@ -61174,6 +61402,7 @@ components:
         - nutrientDays
         - mealEntries
         - syncExclusions
+        - documentFolderSources
         - screenTimeDays
         - healthProfile
         - healthProfileFacts
@@ -101421,6 +101650,8 @@ components:
                 - PAPRA
                 - OTHER
                 - REPORT_SCHEDULE
+                - GOOGLE_DRIVE
+                - SERVER_FOLDER
             - type: "null"
         sourceId:
           type:
@@ -101476,13 +101707,15 @@ components:
         been rendered in the background (fetch it from `/api/documents/inbound/{id}/thumbnail`); false means no preview
         yet or an unsupported type — show a placeholder. `sourceSystem` / `sourceId` say where an imported document came
         from and its id there (both null for a document added in HealthLog); `REPORT_SCHEDULE` marks a doctor report the
-        server filed on the owner's schedule (no `sourceUrl`); treat an unknown `sourceSystem` as OTHER when decoding.
-        `sourceUrl` is the document's page in the Paperless-ngx or Papra archive the owner has connected (http or
-        https), built by the server from that connection; it is filled on the list (`GET /api/documents/inbound`) and on
-        the detail read and edit (`GET` / `PATCH /api/documents/inbound/{id}`), only for the owner acting on their own
-        record and only while the connection, the id and the operator's origin list allow it; it is null for a delegate
-        or a guardian and in every other response. Open it in a browser; never send credentials to it. Treat an unknown
-        `kind` value as OTHER when decoding.
+        server filed on the owner's schedule (no `sourceUrl`); `GOOGLE_DRIVE` and `SERVER_FOLDER` mark a document the
+        server read from the owner's Drive folder or a folder on the server (`sourceId` is a file key and checksum,
+        nothing to look up; no `sourceUrl`); treat an unknown `sourceSystem` as OTHER when decoding. `sourceUrl` is the
+        document's page in the Paperless-ngx or Papra archive the owner has connected (http or https), built by the
+        server from that connection; it is filled on the list (`GET /api/documents/inbound`) and on the detail read and
+        edit (`GET` / `PATCH /api/documents/inbound/{id}`), only for the owner acting on their own record and only while
+        the connection, the id and the operator's origin list allow it; it is null for a delegate or a guardian and in
+        every other response. Open it in a browser; never send credentials to it. Treat an unknown `kind` value as OTHER
+        when decoding.
     DocumentConditionLink:
       type: object
       properties:
@@ -102008,6 +102241,8 @@ components:
                 - PAPRA
                 - OTHER
                 - REPORT_SCHEDULE
+                - GOOGLE_DRIVE
+                - SERVER_FOLDER
             - type: "null"
         sourceId:
           type:
@@ -102468,6 +102703,8 @@ components:
                 - PAPRA
                 - OTHER
                 - REPORT_SCHEDULE
+                - GOOGLE_DRIVE
+                - SERVER_FOLDER
             - type: "null"
           description: The system an imported document came from, or null for one added in HealthLog.
         deletedAt:
@@ -119647,6 +119884,172 @@ components:
         - label
         - category
         - minutes
+      additionalProperties: false
+    DocumentFoldersStatusEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/DocumentFoldersStatus"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    DocumentFoldersStatus:
+      type: object
+      properties:
+        driveAvailable:
+          type: boolean
+          description: A Google Drive folder can be set up (Documents is on).
+        serverAvailable:
+          type: boolean
+          description: "A folder on this server can be set up: Documents is on, the operator set `DOCUMENT_FOLDER_ROOT`, and the
+            caller is an administrator."
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentFolderSource"
+      required:
+        - driveAvailable
+        - serverAvailable
+        - sources
+      additionalProperties: false
+    DocumentFolderSource:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+            - GOOGLE_DRIVE
+            - SERVER_FOLDER
+        folderRef:
+          type: string
+          description: The Drive folder id, or the path below the server's folder root (empty for the root itself).
+        serviceAccountEmail:
+          description: The service account the Drive folder is shared with, read from its key; null for a server folder.
+          type:
+            - string
+            - "null"
+        hasKey:
+          type: boolean
+          description: A service account key is stored. False for a server folder, and for a Drive folder restored from a backup
+            until the key is entered again. The key itself is never returned.
+        enabled:
+          type: boolean
+        lastAttemptAt:
+          type:
+            - string
+            - "null"
+        lastOutcome:
+          anyOf:
+            - type: string
+              enum:
+                - ok
+                - more_pending
+                - auth_refused
+                - api_disabled
+                - key_missing
+                - folder_not_found
+                - not_a_folder
+                - rate_limited
+                - upstream_error
+                - unreachable
+                - root_missing
+                - quota_exceeded
+            - type: "null"
+          description: How the last read ended. `ok` read the whole folder; `more_pending` stopped at the per-read or per-hour cap
+            and is due again in an hour; the rest are failures with a growing backoff.
+        lastImportedCount:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        nextAttemptAt:
+          type: string
+      required:
+        - kind
+        - folderRef
+        - serviceAccountEmail
+        - hasKey
+        - enabled
+        - lastAttemptAt
+        - lastOutcome
+        - lastImportedCount
+        - nextAttemptAt
+      additionalProperties: false
+    DocumentFolderSourceEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/DocumentFolderSource"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    DocumentFolderDeleteEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/DocumentFolderDelete"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    DocumentFolderDelete:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+        - deleted
+      additionalProperties: false
+    DocumentFolderReadQueuedEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/DocumentFolderReadQueued"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    DocumentFolderReadQueued:
+      type: object
+      properties:
+        queued:
+          type: boolean
+          const: true
+      required:
+        - queued
       additionalProperties: false
     __schema0:
       anyOf:

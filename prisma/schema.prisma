@@ -1222,6 +1222,7 @@ model User {
   // v1.39.3 — the person's own connection to a Paperless-ngx or Papra
   // instance for the document picker. See DocumentSourceConnection.
   documentSourceConnections                 DocumentSourceConnection[]
+  documentFolderSources                     DocumentFolderSource[]
   documentAiRuns                            DocumentAiRun[]
   aiJobFailures                             AiJobFailure[]
   extractedFacts                            ExtractedFact[]
@@ -10767,6 +10768,51 @@ model DocumentSourceConnection {
 
   @@unique([userId, system])
   @@map("document_source_connections")
+}
+
+/// A folder documents are read from on a schedule (#1617): a Google Drive
+/// folder shared with a service account, or a folder on this server below the
+/// operator's `DOCUMENT_FOLDER_ROOT`. Read only: nothing is ever written to or
+/// deleted from the folder. At most one of each kind per account.
+model DocumentFolderSource {
+  id                         String    @id @default(cuid())
+  userId                     String    @map("user_id")
+  /// `GOOGLE_DRIVE` | `SERVER_FOLDER` (`DOCUMENT_FOLDER_KINDS` in
+  /// `src/lib/documents/folders/types.ts`).
+  kind                       String    @db.VarChar(16)
+  /// The Drive folder id, or the path below `DOCUMENT_FOLDER_ROOT` (empty for
+  /// the root itself). Plaintext: the card shows it. Not health data.
+  folderRef                  String    @map("folder_ref") @db.VarChar(1024)
+  /// The service account's address, read from its key on save, so the card can
+  /// say whom the folder is shared with. Null for a server folder.
+  serviceAccountEmail        String?   @map("service_account_email") @db.VarChar(320)
+  /// The service account's JSON key, AES-256-GCM via `encrypt()`. No route
+  /// returns it and no backup carries it. Null for a server folder, and for a
+  /// Drive folder restored from a backup until the key is entered again.
+  serviceAccountKeyEncrypted String?   @map("service_account_key_encrypted")
+  enabled                    Boolean   @default(true)
+  /// When the next read is due: six hours after a read that worked, a growing
+  /// backoff after one that failed.
+  nextAttemptAt              DateTime  @default(now()) @map("next_attempt_at")
+  lastAttemptAt              DateTime? @map("last_attempt_at")
+  /// The closed outcome of the last read (`ok`, `auth_refused`,
+  /// `folder_not_found`, `rate_limited`, ...).
+  lastOutcome                String?   @map("last_outcome") @db.VarChar(32)
+  /// Documents the last read stored.
+  lastImportedCount          Int       @default(0) @map("last_imported_count")
+  /// The checksum of the last Health Connect export found in the folder and
+  /// handed to its import (Drive's MD5, or size and time of change on this
+  /// server), so an unchanged export is not read again.
+  lastExportChecksum         String?   @map("last_export_checksum") @db.VarChar(128)
+  consecutiveFailures        Int       @default(0) @map("consecutive_failures")
+  createdAt                  DateTime  @default(now()) @map("created_at")
+  updatedAt                  DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind])
+  @@index([enabled, nextAttemptAt])
+  @@map("document_folder_sources")
 }
 
 model ExtractedFact {

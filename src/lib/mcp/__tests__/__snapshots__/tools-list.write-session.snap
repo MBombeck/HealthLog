@@ -596,7 +596,9 @@
                   "PAPERLESS",
                   "PAPRA",
                   "OTHER",
-                  "REPORT_SCHEDULE"
+                  "REPORT_SCHEDULE",
+                  "GOOGLE_DRIVE",
+                  "SERVER_FOLDER"
                 ]
               },
               "sourceId": {
@@ -3099,7 +3101,9 @@
                         "PAPERLESS",
                         "PAPRA",
                         "OTHER",
-                        "REPORT_SCHEDULE"
+                        "REPORT_SCHEDULE",
+                        "GOOGLE_DRIVE",
+                        "SERVER_FOLDER"
                       ]
                     },
                     "sourceId": {

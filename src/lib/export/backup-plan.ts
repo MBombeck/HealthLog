@@ -150,6 +150,9 @@ export const BACKED_UP_MODELS = [
   "NutrientIntakeDay",
   "MealEntry",
   "SyncExclusion", // What an integration keeps out: `sync-exclusions-backup.ts`.
+  // The folders documents are read from (#1617), without their keys:
+  // `document-folders-backup.ts`.
+  "DocumentFolderSource",
   // What a screen-time day's minutes went to. The day figures are
   // measurements; nothing rebuilds the category split once the phone has
   // dropped its usage events (about a week).
@@ -254,6 +257,7 @@ export const BACKUP_WRITER_FILES: readonly string[] = [
   "src/lib/export/workouts-backup.ts",
   "src/lib/export/nutrients-backup.ts",
   "src/lib/export/sync-exclusions-backup.ts",
+  "src/lib/export/document-folders-backup.ts",
   "src/lib/export/screen-time-backup.ts",
   "src/lib/export/documents-backup.ts",
   "src/lib/export/medications-backup.ts",
@@ -416,6 +420,7 @@ export const TWO_ENDED_MODELS = [
   "NutrientIntakeDay",
   "MealEntry",
   "SyncExclusion",
+  "DocumentFolderSource",
   "ScreenTimeDay",
   "InboundDocument",
   // Visits travel both ways from the release that introduces them. A

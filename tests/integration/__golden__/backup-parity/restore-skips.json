@@ -191,7 +191,8 @@
         "imagingExams": 0,
         "mealEntries": 0,
         "syncExclusions": 0,
-        "screenTimeDays": 0
+        "screenTimeDays": 0,
+        "documentFolderSources": 0
       }
     }
   },
@@ -418,7 +419,8 @@
           "imagingExams": 0,
           "mealEntries": 0,
           "syncExclusions": 0,
-          "screenTimeDays": 0
+          "screenTimeDays": 0,
+          "documentFolderSources": 0
         },
         "accountSettingsApplied": 4,
         "skipped": {
@@ -748,6 +750,7 @@
     "NutrientIntakeDay": [],
     "MealEntry": [],
     "SyncExclusion": [],
+    "DocumentFolderSource": [],
     "ScreenTimeDay": [],
     "InboundDocument": [],
     "Practitioner": [],

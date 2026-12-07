@@ -208,6 +208,12 @@ export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [
     field: "tokenEncrypted",
     kind: "string",
   },
+  // A Google service account key of a Drive folder source (#1617).
+  {
+    model: "DocumentFolderSource",
+    field: "serviceAccountKeyEncrypted",
+    kind: "string",
+  },
   // ───── Apple Wallet passes of the emergency card (v1.50) ─────
   // A WALLET link's raw `hlm_` token (the pass draws its QR code from it on
   // every update) and a device's pass push token.
@@ -726,6 +732,7 @@ export const UPDATED_AT_MODELS: ReadonlySet<string> = new Set([
   "CycleProfile",
   "DawarichDay",
   "DocumentContentIndex",
+  "DocumentFolderSource",
   "DocumentSourceConnection",
   "DocumentThumbnail",
   "EcgRecording",

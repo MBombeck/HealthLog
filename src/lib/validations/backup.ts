@@ -127,6 +127,7 @@ import {
   treatmentSeriesBackupSchema,
 } from "@/lib/export/visits-backup-schema";
 import { syncExclusionBackupSchema } from "@/lib/export/sync-exclusions-backup-schema";
+import { documentFolderSourceBackupSchema } from "@/lib/export/document-folders-backup-schema";
 import {
   workoutBackupSchema,
   workoutTombstoneBackupSchema,
@@ -230,6 +231,11 @@ export const backupPayloadSchema = z
     // What each integration keeps out of the sync (#1814). Defaulted: an
     // older file carries no key.
     syncExclusions: z.array(syncExclusionBackupSchema).default([]),
+    // The folders documents are read from (#1617), without their keys; a
+    // file written before them has no key.
+    documentFolderSources: z
+      .array(documentFolderSourceBackupSchema)
+      .default([]),
     // Screen-time days. Defaulted: a file from before v1.51 carries no key.
     screenTimeDays: z.array(screenTimeDayBackupSchema).default([]),
     // Durable self-context and user-defined series. Defaulted so files written

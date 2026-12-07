@@ -7836,6 +7836,66 @@
       "moduleOffExplainer": "Dokumenty są wyłączone, więc poniższe połączenie nie jest używane. Nadal możesz je usunąć.",
       "tokenNewAddress": "Nowy adres wymaga ponownego podania tokenu API."
     },
+    "documentFolders": {
+      "drive": {
+        "title": "Folder Google Drive",
+        "folder": "Folder",
+        "folderPlaceholder": "Link lub ID folderu",
+        "key": "Klucz konta usługi",
+        "keyChoose": "Wybierz plik klucza",
+        "keySaved": "Klucz zapisany",
+        "serviceAccount": "Udostępniony dla",
+        "guide": "Skonfiguruj folder Drive"
+      },
+      "server": {
+        "title": "Folder na tym serwerze",
+        "folder": "Folder",
+        "folderPlaceholder": "Ścieżka",
+        "guide": "Skonfiguruj folder serwera"
+      },
+      "enabled": "Czytaj automatycznie",
+      "lastRead": "Ostatni odczyt",
+      "readNow": "Czytaj teraz",
+      "readStarted": "Folder jest teraz czytany.",
+      "saved": "Folder zapisany.",
+      "removed": "Folder usunięty.",
+      "remove": "Usuń",
+      "removeTitle": "Usunąć ten folder?",
+      "removeBody": "HealthLog przestanie go czytać i zapomni klucz. Zaimportowane dokumenty pozostaną.",
+      "outcome": {
+        "imported": "{count, plural, one {nowe: #} few {nowe: #} many {nowe: #} other {nowe: #}}",
+        "nothingNew": "nic nowego",
+        "morePending": "{count, plural, one {nowe: #, będzie więcej} few {nowe: #, będzie więcej} many {nowe: #, będzie więcej} other {nowe: #, będzie więcej}}",
+        "authRefused": "klucz odrzucony",
+        "apiDisabled": "API Drive wyłączone",
+        "keyMissing": "brak klucza",
+        "folderNotFound": "folder nie znaleziony lub nieudostępniony",
+        "notAFolder": "to nie folder",
+        "rateLimited": "Google prosi o zwolnienie",
+        "upstreamError": "Drive zwrócił błąd",
+        "unreachable": "Drive nieosiągalny",
+        "rootMissing": "folder niedostępny",
+        "quotaExceeded": "magazyn dokumentów pełny",
+        "unknown": "nieznany"
+      },
+      "error": {
+        "invalidFolder": "Wpisz link lub ID folderu Drive.",
+        "invalidKey": "To nie jest plik klucza konta usługi.",
+        "keyRequired": "Wybierz plik klucza konta usługi.",
+        "authRefused": "Google odrzucił ten klucz.",
+        "apiDisabled": "API Google Drive jest wyłączone w projekcie klucza.",
+        "folderNotFound": "Nie znaleziono folderu. Udostępnij go kontu usługi.",
+        "notAFolder": "To jest plik, nie folder.",
+        "rootMissing": "Ten folder nie jest dostępny na serwerze.",
+        "rateLimited": "Zbyt wiele prób. Spróbuj później.",
+        "upstreamError": "Google Drive zwrócił błąd. Spróbuj później.",
+        "unreachable": "Nie można połączyć się z Google Drive.",
+        "saveFailed": "Nie udało się zapisać folderu.",
+        "readFailed": "Nie udało się teraz odczytać folderu.",
+        "removeFailed": "Nie udało się usunąć folderu.",
+        "loadFailed": "Nie udało się wczytać folderów."
+      }
+    },
     "emailChangePassword": "Obecne hasło (potrzebne do zmiany adresu e-mail)",
     "reproof": {
       "description": "Ta czynność udostępnia lub eksportuje Twoje dane zdrowotne. Potwierdź, że to Ty, aby kontynuować.",
@@ -8078,7 +8138,7 @@
         "nightscout": "Ciągły pomiar glukozy",
         "dawarich": "Miejsca i trasy jako kontekst",
         "healthConnectFolder": "Eksport Health Connect z WebDAV lub Nextcloud",
-        "documentSources": "Dokumenty z Paperless-ngx lub Papra",
+        "documentSources": "Dokumenty z Paperless-ngx, Papra, Google Drive lub folderu serwera",
         "telegram": "Czat Telegram przez twojego bota",
         "ntfy": "Temat ntfy",
         "webPush": "Ta przeglądarka",
@@ -12826,7 +12886,8 @@
       "share": "Udostępnij",
       "labValuesLink": "Zobacz {count, plural, one {# wynik badania} few {# wyniki badań} many {# wyników badań} other {# wyniku badania}}",
       "saved": "Zmiany zapisane",
-      "saving": "Zapisywanie…"
+      "saving": "Zapisywanie…",
+      "sourceServerFolder": "folder na tym serwerze"
     },
     "dropOverlay": {
       "title": "Upuść pliki, aby je przesłać",
