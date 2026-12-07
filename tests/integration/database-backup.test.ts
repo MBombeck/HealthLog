@@ -805,6 +805,7 @@ describe("two dumps in the same second", () => {
 describe("a server newer than this image's client", () => {
   const dir = join(work, "too-old");
   const target = `too_old_${process.pid}_${Date.now()}`;
+  const tooOldRunAt = new Date("2027-01-01T01:30:00Z");
   let targetUrl = "";
 
   beforeAll(async () => {
@@ -833,12 +834,18 @@ describe("a server newer than this image's client", () => {
     const admin = await connect(process.env.DATABASE_URL ?? "");
     await admin.query(`DROP DATABASE IF EXISTS ${target} WITH (FORCE)`);
     await admin.end();
+    // The failed run below is the newest row in the shared run table. Left
+    // behind, it becomes `lastFailure` for the nightly-dump cases when a
+    // shuffled run puts this block first.
+    await prisma.databaseBackupRun.deleteMany({
+      where: { startedAt: tooOldRunAt },
+    });
   });
 
   it("fails the nightly dump with both majors, writes nothing, and the readiness signal fails at once", async () => {
     const major = await testServerMajor();
     const before = readdirSync(dir).sort();
-    const now = new Date("2027-01-01T01:30:00Z");
+    const now = tooOldRunAt;
     const report = await runDatabaseBackup(prisma, {
       now,
       env: { ...process.env, DB_BACKUP_DIR: dir },
