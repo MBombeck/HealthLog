@@ -28,7 +28,9 @@ import {
   isLoneConcurrentBuild,
   lockTimeoutInReport,
   prismaEnv,
+  resolveCommand,
   retryDelays,
+  storedFailureCause,
   runsAsOneTransaction,
   utcSessionUrl,
 } from "../migrate-deploy.mjs";
@@ -472,5 +474,49 @@ describe("the invalid indexes a failed concurrent build leaves", () => {
       { index: "applied_idx", migration: "0300_applied" },
       { index: "stray_idx", migration: null },
     ]);
+  });
+});
+
+describe("a failed row found at boot", () => {
+  const row = (logs: string | null) => [
+    { migration_name: "0564_wallet_passes", logs },
+  ];
+  const decide = (logs: string | null, sql: string | null = MARKED) =>
+    decideLockRetry({
+      output: P3009,
+      failedRows: row(logs),
+      readMigration: reader(sql),
+    });
+
+  it("names the cause a stored log shows", () => {
+    expect(storedFailureCause(P3018_LOCK)).toBe("55P03");
+    expect(storedFailureCause(P3018_DEADLOCK)).toBe("40P01");
+    expect(
+      storedFailureCause("ERROR: canceling statement due to lock timeout"),
+    ).toBe("55P03");
+    expect(
+      storedFailureCause("terminating connection due to administrator command"),
+    ).toBe("connection-lost");
+    expect(storedFailureCause(null)).toBe("interrupted");
+    expect(storedFailureCause("")).toBe("interrupted");
+    expect(storedFailureCause(P3018_UNIQUE)).toBeNull();
+  });
+
+  it("retries an interrupted or connection-lost run of a marked migration", () => {
+    expect(decide(null)).toMatchObject({ retry: true, code: "interrupted" });
+    expect(decide("server closed the connection unexpectedly")).toMatchObject({
+      retry: true,
+      code: "connection-lost",
+    });
+  });
+
+  it("never retries an interrupted run of an unmarked migration", () => {
+    expect(decide(null, UNMARKED)).toMatchObject({ retry: false });
+  });
+
+  it("prints the command that clears it", () => {
+    expect(resolveCommand("0564_wallet_passes")).toContain(
+      "migrate resolve --rolled-back 0564_wallet_passes",
+    );
   });
 });
