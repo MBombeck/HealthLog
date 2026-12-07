@@ -61,6 +61,11 @@ const WRITERS: Record<string, Disposition> = {
   "lib/google-health/sync-core.ts": { kind: "gate" },
   "lib/nightscout/sync.ts": { kind: "gate" },
   "lib/oura/sync-heart-rate.ts": { kind: "gate" },
+  // The Health Connect write path, shared by the export import and the live
+  // sync. Provider-fed, so it gates like the others: a refused reading is
+  // tallied by type and edge on the log line, which is how a skip says what
+  // it was. Day totals also pass the gated reconcile seam.
+  "lib/import/health-connect/sink.ts": { kind: "gate" },
   // The shared identity seam. Polar, Oura, WHOOP, the Withings sleep leg,
   // the Apple export importer and the batch endpoint all write through it,
   // so the gate here is what makes a new provider fail closed.
@@ -88,10 +93,6 @@ const WRITERS: Record<string, Disposition> = {
   "lib/measurements/import-apple-health-export-writer.ts": {
     kind: "validator",
   },
-  // v1.42 — the Health Connect write path, shared by the export import and
-  // the live sync since v1.50. Spot rows go through the bulk insert after
-  // `validateMeasurementRange`; day totals through the gated reconcile seam.
-  "lib/import/health-connect/sink.ts": { kind: "validator" },
   "lib/import/file-import/write-measurements.ts": { kind: "validator" },
   "lib/import/csv-write.ts": {
     kind: "upstream",

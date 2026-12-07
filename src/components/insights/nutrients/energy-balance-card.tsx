@@ -12,11 +12,18 @@ import { apiGet } from "@/lib/api/api-fetch";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { formatNutrientAmount } from "@/lib/nutrients/format-amount";
 import type { EnergyBalance } from "@/lib/nutrients/energy-balance";
+import { energyBalanceGap } from "@/lib/nutrients/energy-balance-gap";
 import { queryKeys } from "@/lib/query-keys";
 
 const WINDOW_DAYS = 30;
 /** The most recent complete days listed under the headline. */
 const LISTED_DAYS = 7;
+/** The line for a window with intake but no balance, by what is missing. */
+const GAP_MESSAGE = {
+  today: "nutrients.energyBalance.needsFinishedDay",
+  profile: "nutrients.energyBalance.needsProfile",
+  active: "nutrients.energyBalance.needsExpenditure",
+} as const;
 
 /**
  * The daily energy balance on `/insights/nutrients`: what was eaten against
@@ -92,11 +99,7 @@ export function EnergyBalanceCard() {
       <CardContent className="space-y-4">
         {headline === null ? (
           <p className="text-sm" data-slot="nutrients-energy-balance-missing">
-            {t(
-              data.estimateGaps.length > 0
-                ? "nutrients.energyBalance.needsProfile"
-                : "nutrients.energyBalance.needsExpenditure",
-            )}
+            {t(GAP_MESSAGE[energyBalanceGap(data)])}
           </p>
         ) : (
           <div className="space-y-1">
