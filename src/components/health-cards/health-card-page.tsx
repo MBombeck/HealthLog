@@ -223,7 +223,12 @@ function CardCard({
     (vaccinationsOn && doses.isLoading) || (labsOn && labs.isLoading);
 
   return (
-    <Card data-slot="health-card-card">
+    // Without a card header the rows start at the card's top edge, as they
+    // start under a header elsewhere; the QR code keeps the card's padding.
+    <Card
+      data-slot="health-card-card"
+      className={issued || loading ? undefined : "pt-0 md:pt-0"}
+    >
       <CardContent className="space-y-4">
         {loading ? (
           <div className="flex h-16 items-center justify-center">
