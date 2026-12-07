@@ -24,7 +24,11 @@ import { DateField } from "@/components/ui/date-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useTranslations } from "@/lib/i18n/context";
-import { isDimensionlessUnit, labUnitLabel } from "@/lib/labs/dimensionless";
+import {
+  isDimensionlessUnit,
+  labUnitDisplay,
+  labUnitLabel,
+} from "@/lib/labs/dimensionless";
 import type { MarkerUnitFactor } from "@/lib/labs/unit-conversion/convert";
 import {
   OCR_ANALYTE_MAX,
@@ -59,11 +63,11 @@ type Translate = (key: string, params?: Record<string, string>) => string;
 
 /** The badge naming a row whose unit differs from its marker's. */
 function unitDiffersText(row: OcrReviewRow, t: Translate): string {
-  const unit = labUnitLabel(row.unit, t);
+  const unit = labUnitDisplay(labUnitLabel(row.unit, t));
   return isDimensionlessUnit(row.markerUnit)
     ? t("labs.ocr.unitDiffersBadgeNoUnit", { unit })
     : t("labs.ocr.unitDiffersBadge", {
-        markerUnit: row.markerUnit ?? "",
+        markerUnit: labUnitDisplay(row.markerUnit),
         unit,
       });
 }
@@ -516,16 +520,16 @@ function RowUnitBadges({
             {conversion.factor !== null
               ? t("labs.ocr.unitConvertedByFactorBadge", {
                   value: labNumber(conversion.value, conversion.statedValue),
-                  markerUnit: conversion.unit,
+                  markerUnit: labUnitDisplay(conversion.unit),
                   statedValue: labNumber(conversion.statedValue),
-                  unit: conversion.statedUnit,
+                  unit: labUnitDisplay(conversion.statedUnit),
                   factor: labNumber(conversion.factor),
                 })
               : t("labs.ocr.unitConvertedBadge", {
                   value: labNumber(conversion.value, conversion.statedValue),
-                  markerUnit: conversion.unit,
+                  markerUnit: labUnitDisplay(conversion.unit),
                   statedValue: labNumber(conversion.statedValue),
-                  unit: conversion.statedUnit,
+                  unit: labUnitDisplay(conversion.statedUnit),
                 })}
           </span>
         </Badge>

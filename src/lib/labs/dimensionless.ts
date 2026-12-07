@@ -72,6 +72,21 @@ export function labUnitLabel(
   return isDimensionlessUnit(unit) ? t("labs.unit.none") : labUnitText(unit);
 }
 
+const SUPERSCRIPT_DIGITS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+
+/**
+ * A unit as a reader sees it: a power of ten typed with a caret ("10^6/µL")
+ * reads raised ("10⁶/µL"). Display only; the stored and matched unit keeps
+ * the caret, and `normaliseLabUnit` reads both spellings as one unit.
+ */
+export function labUnitDisplay(unit: string | null | undefined): string {
+  return labUnitText(unit).replace(/\^(-?\d+)/g, (_, exp: string) =>
+    [...exp]
+      .map((c) => (c === "-" ? "⁻" : SUPERSCRIPT_DIGITS.charAt(Number(c))))
+      .join(""),
+  );
+}
+
 /** How the API contract describes a lab unit field. */
 export const LAB_UNIT_DESCRIPTION =
   'The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `"1"`, the UCUM unity, means the value has no unit: a ratio or an index such as INR or cholesterol/HDL. It is an explicit choice and a unit of its own: it matches only `"1"`, so a reading without a unit is refused under a marker kept in a real unit and the other way round. Clients show nothing beside such a value. An empty unit on a numeric value is never read as `"1"` and stays refused.';

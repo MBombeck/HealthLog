@@ -294,7 +294,7 @@ describe("<OcrRowEditor> a unit the person adds to the marker (#1785)", () => {
       markerUnits: [{ unit: "mil/mm3", factor: 1000 }],
     });
     expect(html.replaceAll("\u00a0", " ")).toContain(
-      "Saved as 4,600 10^3/µL, from 4.6 mil/mm3 at your factor 1,000",
+      "Saved as 4,600 10³/µL, from 4.6 mil/mm3 at your factor 1,000",
     );
     expect(html).not.toContain("ocr-row-add-unit");
     expect(html).not.toContain("Tracked in");

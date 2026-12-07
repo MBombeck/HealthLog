@@ -23,7 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError, apiPut } from "@/lib/api/api-fetch";
 import { useTranslations } from "@/lib/i18n/context";
-import { markerHasNoUnit } from "@/lib/labs/dimensionless";
+import { labUnitDisplay, markerHasNoUnit } from "@/lib/labs/dimensionless";
 import type { MarkerUnitFactor } from "@/lib/labs/unit-conversion/convert";
 import { sameLabUnit } from "@/lib/labs/unit-normalise";
 import { parseDecimalEntry } from "@/lib/measurements/entry-units";
@@ -94,9 +94,9 @@ function FactorLine({
   return (
     <>
       {t("labs.units.factorLine", {
-        unit,
+        unit: labUnitDisplay(unit),
         factor: labNumber(factor),
-        markerUnit,
+        markerUnit: labUnitDisplay(markerUnit),
       })}
     </>
   );
@@ -294,7 +294,7 @@ export function AddMarkerUnit(props: {
       >
         <Plus className="size-4" aria-hidden />
         {t("labs.units.addToMarker", {
-          unit: props.unit,
+          unit: labUnitDisplay(props.unit),
           name: props.markerName,
         })}
       </Button>
@@ -345,7 +345,10 @@ function AddMarkerUnitForm({
       }}
     >
       <Label htmlFor={`${fieldId}-factor`} className="text-xs">
-        {t("labs.units.factorQuestion", { unit, markerUnit })}
+        {t("labs.units.factorQuestion", {
+          unit: labUnitDisplay(unit),
+          markerUnit: labUnitDisplay(markerUnit),
+        })}
       </Label>
       <div className="flex items-center gap-2">
         <Input
@@ -382,9 +385,9 @@ function AddMarkerUnitForm({
         >
           {t("labs.units.preview", {
             statedValue: labNumber(value),
-            unit,
+            unit: labUnitDisplay(unit),
             value: labNumber(value * factor, value),
-            markerUnit,
+            markerUnit: labUnitDisplay(markerUnit),
           })}
         </p>
       ) : null}
