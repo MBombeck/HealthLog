@@ -13204,7 +13204,8 @@
       "dayLine": "{intake} kcal gegessen, {used} kcal verbraucht",
       "estimated": "An {days} dieser Tage ist die Ruheenergie eine Schätzung aus Gewicht, Größe, Alter und Geschlecht (Mifflin-St Jeor), weil kein Messwert ankam.",
       "needsProfile": "Deine Aufnahme ist da, aber keine Ruheenergie kam an. Trag Größe, Geburtsdatum und Geschlecht im Profil ein und erfasse ein Gewicht, dann wird die Bilanz geschätzt.",
-      "needsExpenditure": "Deine Aufnahme ist da, aber an denselben Tagen kam keine Aktivenergie an, daher gibt es noch keine Bilanz."
+      "needsExpenditure": "Deine Aufnahme ist da, aber an denselben Tagen kam keine Aktivenergie an, daher gibt es noch keine Bilanz.",
+      "needsFinishedDay": "Bisher gibt es nur für heute eine Aufnahme. Der Tag läuft noch, die Bilanz beginnt, sobald er vorbei ist."
     },
     "meals": {
       "title": "Mahlzeiten",
