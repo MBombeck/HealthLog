@@ -5,15 +5,21 @@
  * `(source, externalId)` stays behind in `workout_tombstones`. Every workout
  * write path runs its rows through {@link withoutDeletedWorkouts} before it
  * stores them, so a sync from any source (a provider poll, the phone's batch,
- * a re-imported export) drops a deleted workout instead of writing it back.
+ * a webhook) drops a deleted workout instead of writing it back.
  * `src/__tests__/workout-tombstone-guard.test.ts` holds every workout insert
  * in `src/lib` to this helper.
  *
  * An Apple Health workout is also remembered by its session
  * (`workoutSessionKey`), because the iPhone app and an Apple Health export
- * store one session under two different ids: deleting either keeps both out.
+ * store one session under two different ids: deleting either keeps the
+ * iPhone's sync of both out.
  * Other sources match by id alone, so a person entering the same session by
  * hand again is never refused.
+ *
+ * A file the person imports on purpose (an Apple Health or Health Connect
+ * export, a FIT file) lifts the tombstones of the workouts it holds and
+ * writes them again (`origin: "file-import"`, the shared rule
+ * `personDeletionHolds`, which the measurements follow too).
  *
  * Only the person's delete writes a tombstone ({@link rememberDeletedWorkout}).
  * A deletion at the source (the phone's `DELETE /api/workouts/by-external-ids`)
@@ -23,7 +29,11 @@
 import type { MeasurementSource, Prisma } from "@/generated/prisma/client";
 import { prisma as defaultPrisma } from "@/lib/db";
 import { workoutSessionKey } from "@/lib/measurements/pick-canonical-workout-rows";
-import { DELETED_IN_HEALTHLOG_REASON } from "@/lib/sync/tombstone-repost";
+import {
+  DELETED_IN_HEALTHLOG_REASON,
+  personDeletionHolds,
+  type RecordWriteOrigin,
+} from "@/lib/sync/tombstone-repost";
 
 /** The per-entry `reason` of a workout dropped because it was deleted. */
 export const WORKOUT_DELETED_IN_HEALTHLOG_REASON = DELETED_IN_HEALTHLOG_REASON;
@@ -55,13 +65,15 @@ export function tombstoneSessionKey(key: WorkoutTombstoneKey): string | null {
 /**
  * The rows of a write that were not deleted in HealthLog, and the ones that
  * were. `keyFor` names a row's key; a row it answers `null` for (no external
- * id) always passes.
+ * id) always passes. Under `origin: "file-import"` nothing is held back: the
+ * tombstones the rows meet are removed and every row is kept.
  */
 export async function withoutDeletedWorkouts<T>(
   userId: string,
   rows: readonly T[],
   keyFor: (row: T) => WorkoutTombstoneKey | null,
   client: TombstoneReader = defaultPrisma,
+  origin: RecordWriteOrigin = "sync",
 ): Promise<{ kept: T[]; deleted: T[] }> {
   const keyed = rows.map((row) => {
     const key = keyFor(row);
@@ -69,6 +81,29 @@ export async function withoutDeletedWorkouts<T>(
   });
   const wanted = keyed.filter((k) => k.key !== null);
   if (wanted.length === 0) return { kept: [...rows], deleted: [] };
+
+  if (!personDeletionHolds(origin)) {
+    // The person's own file: the deletion is lifted for what it holds.
+    for (let at = 0; at < wanted.length; at += LOOKUP_CHUNK) {
+      const chunk = wanted.slice(at, at + LOOKUP_CHUNK);
+      const sessions = [
+        ...new Set(chunk.flatMap((k) => (k.session ? [k.session] : []))),
+      ];
+      await client.workoutTombstone.deleteMany({
+        where: {
+          userId,
+          OR: [
+            ...chunk.map((k) => ({
+              source: k.key!.source,
+              externalId: k.key!.externalId,
+            })),
+            ...(sessions.length > 0 ? [{ sessionKey: { in: sessions } }] : []),
+          ],
+        },
+      });
+    }
+    return { kept: [...rows], deleted: [] };
+  }
 
   const foundIds = new Set<string>();
   const foundSessions = new Set<string>();

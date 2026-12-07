@@ -108,6 +108,13 @@ export interface RollupRecomputePayload {
   to: string;
   /** Wall-clock kick-off for debugging only. */
   enqueuedAt: string;
+  /**
+   * Mark the user's measurement read caches stale from `from` once the
+   * buckets are refolded: set on a DAY job a request left to the queue
+   * (`enqueueBucketsForKeys`), whose readers would otherwise keep what they
+   * built from the old buckets until their TTL.
+   */
+  invalidate?: true;
 }
 
 /**
@@ -379,6 +386,30 @@ export async function recomputeBucketsForKeys(
   }
 }
 
+/**
+ * The queued form of {@link recomputeBucketsForKeys}: every granularity,
+ * DAY included, goes to `rollup-recompute`, one job per run of adjacent
+ * touched buckets, and the DAY jobs invalidate the read caches when they
+ * have run. For a request that changes more days than it can refold before
+ * it answers ("Delete all matching"); the charts catch up as the jobs run.
+ */
+export async function enqueueBucketsForKeys(
+  userId: string,
+  rows: Array<{ type: MeasurementType; measuredAt: Date }>,
+): Promise<void> {
+  const keys = collapseToTypeDayKeys(rows);
+  for (const granularity of ALL_GRANULARITIES) {
+    for (const run of bucketRuns(keys, granularity)) {
+      await enqueueRollupRecompute({
+        userId,
+        granularity,
+        ...run,
+        ...(granularity === "DAY" ? { invalidate: true as const } : {}),
+      });
+    }
+  }
+}
+
 async function refoldDayBuckets(
   userId: string,
   keys: Array<{ type: MeasurementType; measuredAt: Date }>,
@@ -500,6 +531,7 @@ export async function enqueueRollupRecompute(input: {
   granularity: RollupGranularity;
   from: Date;
   to: Date;
+  invalidate?: true;
 }): Promise<void> {
   const payload: RollupRecomputePayload = {
     userId: input.userId,
@@ -508,6 +540,7 @@ export async function enqueueRollupRecompute(input: {
     from: input.from.toISOString(),
     to: input.to.toISOString(),
     enqueuedAt: new Date().toISOString(),
+    ...(input.invalidate ? { invalidate: true as const } : {}),
   };
   await enqueueWhenBossReady("rollup-recompute", (boss) =>
     boss.send(ROLLUP_RECOMPUTE_QUEUE, payload, {

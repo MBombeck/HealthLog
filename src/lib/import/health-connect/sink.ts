@@ -8,6 +8,7 @@
  * import folds them into its per-type counters; the batch route turns them
  * into per-item results. No outcome carries a value.
  */
+import type { RecordWriteOrigin } from "@/lib/sync/tombstone-repost";
 import {
   WORKOUT_DELETED_IN_HEALTHLOG_REASON,
   withoutDeletedWorkouts,
@@ -140,6 +141,12 @@ export class HealthConnectSink {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly userId: string,
+    /**
+     * `file-import` for the person's own Health Connect export: it lifts the
+     * deletions of what it holds (`personDeletionHolds`). The phone's sync
+     * by default.
+     */
+    private readonly origin: RecordWriteOrigin = "sync",
   ) {}
 
   /** The zone the nightly fold keys its hours in, read once. */
@@ -567,7 +574,7 @@ export class HealthConnectSink {
     const verdicts = await reconcileExternalMeasurementsInChunks(
       this.prisma,
       writes,
-      { exactExternalMatch: "update" },
+      { exactExternalMatch: "update", origin: this.origin },
     );
     verdicts.forEach((verdict, at) => {
       const i = writeIndex[at]!;
@@ -610,6 +617,7 @@ export class HealthConnectSink {
       all,
       (s) => ({ source: HC_SOURCE, externalId: s.externalId }),
       this.prisma,
+      this.origin,
     );
     const refused = new Set(deleted);
     const sessions = all.filter((s) => !refused.has(s));

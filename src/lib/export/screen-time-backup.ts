@@ -75,6 +75,13 @@ export async function restoreScreenTimeDays(
 ): Promise<void> {
   const { tx, ownerId, payload, skips } = ctx;
   if (payload.screenTimeDays.length === 0) return;
+  // Turning the phone's app switch off deleted every app name; a file taken
+  // before must not bring them back while it stays off.
+  const owner = await tx.user.findUnique({
+    where: { id: ownerId },
+    select: { screenTimeAppLevel: true },
+  });
+  const appsAllowed = owner?.screenTimeAppLevel !== false;
   const unopened: string[] = [];
   await tx.screenTimeDay.createMany({
     data: payload.screenTimeDays.map((d) => ({
@@ -89,12 +96,14 @@ export async function restoreScreenTimeDays(
             CATEGORY_SET.has(key) && Number.isFinite(minutes) && minutes > 0,
         ),
       ) as Prisma.InputJsonValue,
-      appsEncrypted: sealBytesForRestore(
-        d.appsEncrypted,
-        d.apps ? JSON.stringify(d.apps) : null,
-        `screenTimeDays.${d.day}.appsEncrypted`,
-        unopened,
-      ),
+      appsEncrypted: appsAllowed
+        ? sealBytesForRestore(
+            d.appsEncrypted,
+            d.apps ? JSON.stringify(d.apps) : null,
+            `screenTimeDays.${d.day}.appsEncrypted`,
+            unopened,
+          )
+        : null,
       ...(d.createdAt ? { createdAt: new Date(d.createdAt) } : {}),
       ...(d.updatedAt ? { updatedAt: new Date(d.updatedAt) } : {}),
     })),
