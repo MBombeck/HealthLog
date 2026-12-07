@@ -559,6 +559,49 @@ export const HC_ITEM_STATUSES = [
 
 export type HcItemStatus = (typeof HC_ITEM_STATUSES)[number];
 
+/**
+ * Every reason a batch result can carry on `skipped` or `rejected`. The phone
+ * counts per type what the server did not store and shows the reason, so the
+ * list is the contract it maps from; `hc-skip-reasons.test.ts` holds it
+ * against every reason the write path emits, in both directions.
+ */
+export const HC_SKIP_REASONS = [
+  // A reading HealthLog already has, from this or another source.
+  "same_reading_other_source",
+  "same_instant_exists",
+  "profile_height_set",
+  "hour_already_raw",
+  "folded_window",
+  "stale",
+  "day_logged_elsewhere",
+  "heavier_flow_same_day",
+  // Removed in HealthLog; a sync does not bring it back.
+  "deleted_in_healthlog",
+  "excluded",
+  "deleted",
+  // Switched off, or arriving through a direct integration.
+  "type_not_wanted",
+  "cycle_module_off",
+  "nutrients_module_off",
+  "skipped_package",
+  // Not usable as sent.
+  "out_of_range",
+  "malformed",
+  "no_value",
+  "unknown_stage",
+  "out_of_bed",
+  "unmapped_stage",
+  "meal_record",
+  "unit_mismatch",
+  "unknown_nutrient",
+  "value_out_of_range",
+  "time_invalid",
+  "empty",
+  // The write failed on the server.
+  "write_failed",
+  "upsert_failed",
+] as const;
+
 export const hcBatchResultSchema = z
   .object({
     accepted: z
@@ -572,10 +615,15 @@ export const hcBatchResultSchema = z
           kind: z.enum(["record", "aggregate", "delete"]),
           index: z.number().int().nonnegative(),
           status: z.enum(HC_ITEM_STATUSES),
-          reason: z.string().optional().meta({
-            description:
-              "Why an item was skipped or rejected: `out_of_range`, `same_reading_other_source`, `same_instant_exists`, `profile_height_set`, `folded_window`, `hour_already_raw`, `deleted_in_healthlog`, `excluded`, `stale`, `skipped_package`, `type_not_wanted`, `cycle_module_off`, `nutrients_module_off`, `day_logged_elsewhere`, `heavier_flow_same_day`, `write_failed`, `unknown_stage`, `out_of_bed`, `unmapped_stage`, `no_value`, `malformed`.",
-          }),
+          reason: z
+            .string()
+            .optional()
+            .meta({
+              description:
+                "Why an item was skipped or rejected: " +
+                HC_SKIP_REASONS.map((r) => `\`${r}\``).join(", ") +
+                ".",
+            }),
         })
         .strict(),
     ),

@@ -94668,11 +94668,12 @@ components:
                   - deleted
                   - not_found
               reason:
-                description: "Why an item was skipped or rejected: `out_of_range`, `same_reading_other_source`, `same_instant_exists`,
-                  `profile_height_set`, `folded_window`, `hour_already_raw`, `deleted_in_healthlog`, `excluded`,
-                  `stale`, `skipped_package`, `type_not_wanted`, `cycle_module_off`, `nutrients_module_off`,
-                  `day_logged_elsewhere`, `heavier_flow_same_day`, `write_failed`, `unknown_stage`, `out_of_bed`,
-                  `unmapped_stage`, `no_value`, `malformed`."
+                description: "Why an item was skipped or rejected: `same_reading_other_source`, `same_instant_exists`,
+                  `profile_height_set`, `hour_already_raw`, `folded_window`, `stale`, `day_logged_elsewhere`,
+                  `heavier_flow_same_day`, `deleted_in_healthlog`, `excluded`, `deleted`, `type_not_wanted`,
+                  `cycle_module_off`, `nutrients_module_off`, `skipped_package`, `out_of_range`, `malformed`,
+                  `no_value`, `unknown_stage`, `out_of_bed`, `unmapped_stage`, `meal_record`, `unit_mismatch`,
+                  `unknown_nutrient`, `value_out_of_range`, `time_invalid`, `empty`, `write_failed`, `upsert_failed`."
                 type: string
             required:
               - kind
