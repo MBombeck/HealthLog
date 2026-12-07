@@ -130,6 +130,9 @@
       },
       "unit": {
         "unset": "Este marcador tiene valores guardados sin unidad. Define primero la unidad del marcador y luego añade el resultado."
+      },
+      "value": {
+        "outOfRange": "Este valor está fuera de lo que admite este marcador. Compruébalo con la receta o el informe."
       }
     },
     "onboarding": {
@@ -11070,6 +11073,13 @@
       "sphere-left": "Esfera, ojo izquierdo",
       "cylinder-right": "Cilindro, ojo derecho",
       "cylinder-left": "Cilindro, ojo izquierdo",
+      "axis-right": "Eje, ojo derecho",
+      "axis-left": "Eje, ojo izquierdo",
+      "add-right": "Adición de cerca (ADD), ojo derecho",
+      "add-left": "Adición de cerca (ADD), ojo izquierdo",
+      "pd": "Distancia pupilar (DP), ambos ojos",
+      "pd-right": "Distancia pupilar (DP), ojo derecho",
+      "pd-left": "Distancia pupilar (DP), ojo izquierdo",
       "hearing-250-right": "Umbral auditivo 250 Hz, oído derecho",
       "hearing-250-left": "Umbral auditivo 250 Hz, oído izquierdo",
       "hearing-500-right": "Umbral auditivo 500 Hz, oído derecho",

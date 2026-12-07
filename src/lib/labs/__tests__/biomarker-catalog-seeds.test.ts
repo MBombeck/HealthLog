@@ -55,8 +55,9 @@ describe("biomarker catalog seeds", () => {
     }
     const inPanel = (panel: string) =>
       BIOMARKER_CATALOG.filter((seed) => seed.panel === panel);
-    // Acuity, sphere and cylinder for each eye.
-    expect(inPanel("vision")).toHaveLength(6);
+    // Acuity, sphere, cylinder, axis and ADD for each eye, PD for both
+    // eyes and for each.
+    expect(inPanel("vision")).toHaveLength(13);
     // Six audiogram frequencies for each ear.
     expect(inPanel("hearing")).toHaveLength(12);
     for (const seed of inPanel("hearing")) {

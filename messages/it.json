@@ -130,6 +130,9 @@
       },
       "unit": {
         "unset": "Questo marcatore ha valori salvati senza unità. Imposta prima l'unità del marcatore, poi aggiungi il risultato."
+      },
+      "value": {
+        "outOfRange": "Questo valore è fuori da ciò che questo marcatore può contenere. Controllalo sulla prescrizione o sul referto."
       }
     },
     "onboarding": {
@@ -11070,6 +11073,13 @@
       "sphere-left": "Sfera, occhio sinistro",
       "cylinder-right": "Cilindro, occhio destro",
       "cylinder-left": "Cilindro, occhio sinistro",
+      "axis-right": "Asse, occhio destro",
+      "axis-left": "Asse, occhio sinistro",
+      "add-right": "Addizione per vicino (ADD), occhio destro",
+      "add-left": "Addizione per vicino (ADD), occhio sinistro",
+      "pd": "Distanza interpupillare (DIP), entrambi gli occhi",
+      "pd-right": "Distanza interpupillare (DIP), occhio destro",
+      "pd-left": "Distanza interpupillare (DIP), occhio sinistro",
       "hearing-250-right": "Soglia uditiva 250 Hz, orecchio destro",
       "hearing-250-left": "Soglia uditiva 250 Hz, orecchio sinistro",
       "hearing-500-right": "Soglia uditiva 500 Hz, orecchio destro",

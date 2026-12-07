@@ -20535,10 +20535,13 @@ paths:
             without one (set the marker's unit first; `meta.reason` = `marker_unit_unset`), or `labs.unit.mismatch` when
             a numeric reading states a `unit` other than the one its marker is tracked in AND the pair cannot be
             converted (`meta.markerUnit`, `meta.readingUnit`, `meta.reason` = `unknown_analyte` | `unknown_unit` |
-            `not_finite`). A unit is compared only when one is sent; with a `biomarkerId` it may be omitted and the
-            marker's unit is then the stated one. Spelling is forgiven (`mmol/l`, `ug/L` for `µg/L`); a different unit
-            is converted when the marker's analyte is known and the pair is in the unit-conversion registry (the 201
-            response then carries `converted: true`), and refused otherwise, never relabelled."
+            `not_finite`), or `labs.value.outOfRange` when the marker was made from a template with a value range (an
+            eye test's axis 0 to 180 degrees, ADD +0.25 to +4.00 dpt, PD 40 to 80 mm for both eyes or 20 to 40 mm for
+            one) and the value, in the marker's unit, lies outside it (`meta.min`, `meta.max`). A unit is compared only
+            when one is sent; with a `biomarkerId` it may be omitted and the marker's unit is then the stated one.
+            Spelling is forgiven (`mmol/l`, `ug/L` for `µg/L`); a different unit is converted when the marker's analyte
+            is known and the pair is in the unit-conversion registry (the 201 response then carries `converted: true`),
+            and refused otherwise, never relabelled."
           content:
             application/json:
               schema:
@@ -20643,8 +20646,9 @@ paths:
       tags:
         - Labs
       summary: Edit a lab result
-      description: Partial edit; omitted fields are untouched, an explicit null clears `panel` / `note` / a reference bound.
-        Audits as `labResult.update`.
+      description: Partial edit; omitted fields are untouched, an explicit null clears `panel` / `note` / a reference bound. A
+        changed `value` outside the range its marker's template allows (an eye test's axis, ADD or PD) is refused with
+        422 `labs.value.outOfRange` (`meta.min`, `meta.max`). Audits as `labResult.update`.
       parameters:
         - in: path
           name: id
@@ -49590,13 +49594,14 @@ components:
                 labs.ocr.rateLimited, labs.ocr.tooLarge, labs.restore.invalid, labs.result.notFound, labs.unit.mismatch,
                 labs.unit.unset, labs.update.invalid, labs.update.linkedFieldsImmutable, labs.update.numericExpected,
                 labs.update.qualitativeExpected, labs.update.referenceRangeInvalid,
-                labs.update.sourceReferenceRangeInvalid; life_event — life_event.invalid, life_event.not_found;
-                managed_profile — managed_profile.guardian.duplicate, managed_profile.guardian.managed_invitee,
-                managed_profile.guardian.required, managed_profile.handover.no_pending,
-                managed_profile.handover.unknown_guardian, managed_profile.not_found; maintenance —
-                maintenance.pulseDayMean.busy, maintenance.pulseDayMean.dryRunRequired; measurement —
-                measurement.batch.invalid, measurement.batch.source_not_permitted, measurement.batch.too_large,
-                measurement.bulk-delete.invalid, measurement.create.invalid, measurement.create.source_not_permitted,
+                labs.update.sourceReferenceRangeInvalid, labs.value.outOfRange; life_event — life_event.invalid,
+                life_event.not_found; managed_profile — managed_profile.guardian.duplicate,
+                managed_profile.guardian.managed_invitee, managed_profile.guardian.required,
+                managed_profile.handover.no_pending, managed_profile.handover.unknown_guardian,
+                managed_profile.not_found; maintenance — maintenance.pulseDayMean.busy,
+                maintenance.pulseDayMean.dryRunRequired; measurement — measurement.batch.invalid,
+                measurement.batch.source_not_permitted, measurement.batch.too_large, measurement.bulk-delete.invalid,
+                measurement.create.invalid, measurement.create.source_not_permitted,
                 measurement.delete-matching.count_changed, measurement.delete-matching.invalid,
                 measurement.delete.too_large, measurement.deleted_in_healthlog, measurement.duplicate_timestamp,
                 measurement.excluded, measurement.restore.invalid, measurement.update.glucose_context_not_glucose,
