@@ -695,9 +695,10 @@ and the job-queue upgrade on the first boot.
   document reads answer `503 Background worker is not running`) until they
   are restarted after the worker. An old web container left running beside
   the upgraded schema loses its queue the next time it reconnects.
-- The shipped compose file gives the app `stop_grace_period: 45s`, so a
-  redeploy lets running jobs finish instead of cutting them off after
-  Docker's default ten seconds. A forked or older compose file should add the
+- The shipped compose file gives the app `stop_grace_period: 120s`, so a
+  redeploy lets running jobs, and a migration that is running when the image
+  is swapped, finish instead of being cut off after Docker's default ten
+  seconds. A forked or older compose file should add the
   same line to the app and worker services.
 
 ### Job queue schema 46 to 48 (the release after v1.49.1)

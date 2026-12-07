@@ -396,6 +396,25 @@ describe("a failed migration found at boot (P3009)", () => {
     expect(result.stdout).toContain("was interrupted before it finished");
   }, 90_000);
 
+  it("heals the row a stopped container leaves: started, never finished, empty log", async () => {
+    const dir = await migrationsDir();
+    add0412(dir, { marked: true });
+    const db = await connect();
+    await db.query(
+      `INSERT INTO ${SCHEMA}._prisma_migrations
+         (id, checksum, migration_name, started_at, finished_at, rolled_back_at, logs, applied_steps_count)
+       VALUES (gen_random_uuid()::text, 'x', $1, now(), NULL, NULL, '', 0)`,
+      [NAME],
+    );
+    await db.end();
+
+    const result = await precheck(dir);
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.stdout).toContain("was interrupted before it finished");
+    const deploy = await migrateDeploy(dir);
+    expect(deploy.code, deploy.stderr).toBe(0);
+  }, 90_000);
+
   it("stops with exit 4, the cause and the command when the migration is not marked", async () => {
     const dir = await migrationsDir();
     await failedOnRecord(dir);

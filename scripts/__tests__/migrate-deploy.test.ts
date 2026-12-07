@@ -510,6 +510,11 @@ describe("a failed row found at boot", () => {
     });
   });
 
+  it("heals the row a stopped container leaves: started, never finished, empty log", () => {
+    expect(decide("")).toMatchObject({ retry: true, code: "interrupted" });
+    expect(decide("  \n")).toMatchObject({ retry: true, code: "interrupted" });
+  });
+
   it("never retries an interrupted run of an unmarked migration", () => {
     expect(decide(null, UNMARKED)).toMatchObject({ retry: false });
   });
