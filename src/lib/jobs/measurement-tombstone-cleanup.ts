@@ -163,8 +163,21 @@ function expiredTombstones(cutoff: Date, skipUserIds: string[]) {
 }
 
 /**
+ * The measurement predicate: the shared one, minus the readings the person
+ * deleted. Such a tombstone is the only memory of the deletion; purged, the
+ * next re-read, backfill or import of the same reading writes it back, and
+ * "deleted stays deleted" (#1815) would last 75 days. It stays as long as the
+ * account does, out of every read like any tombstone. A restored reading has
+ * its stamp cleared, so only a standing deletion is kept.
+ */
+function expiredMeasurementTombstones(cutoff: Date, skipUserIds: string[]) {
+  return { ...expiredTombstones(cutoff, skipUserIds), deletedByPersonAt: null };
+}
+
+/**
  * Hard-delete soft-deleted measurement rows whose `deletedAt` is older than
- * the retention horizon.
+ * the retention horizon, except the readings the person deleted
+ * ({@link expiredMeasurementTombstones}).
  *
  * Batched. Until v1.33.0 this was one unbounded `deleteMany` over a predicate
  * that no index supported, which meant a backlog large enough to exceed the
@@ -184,12 +197,17 @@ export async function cleanupExpiredMeasurementTombstones(
     prisma,
     findRows: (take, skipUserIds) =>
       prisma.measurement.findMany({
-        where: expiredTombstones(cutoff, skipUserIds),
+        where: expiredMeasurementTombstones(cutoff, skipUserIds),
         select: { id: true, userId: true },
         take,
       }),
     deleteIds: async (tx, ids) =>
-      (await tx.measurement.deleteMany({ where: { id: { in: ids } } })).count,
+      (
+        await tx.measurement.deleteMany({
+          // Re-checked: a row the person deleted since the scan stays.
+          where: { id: { in: ids }, deletedByPersonAt: null },
+        })
+      ).count,
   });
 }
 
