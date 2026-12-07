@@ -41,7 +41,12 @@ import {
   loadFoldTimezone,
 } from "@/lib/measurements/folded-window";
 import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
-import { validateMeasurementRange } from "@/lib/validations/measurement";
+import {
+  classifyRangeRejection,
+  recordRangeRejections,
+  type MeasurementRangeRejection,
+} from "@/lib/measurements/plausibility-gate";
+import { noteRefusedValues } from "./refused-values";
 import { completedHealthConnectOrigin } from "@/lib/measurements/reading-origin";
 
 import {
@@ -140,15 +145,26 @@ export class HealthConnectSink {
       }),
     );
     let batch: number[] = [];
+    // A refused reading is tallied on the request's log line by type, with
+    // the lowest and highest refused value, so a skip says what came in.
+    const refused: MeasurementRangeRejection[] = [];
+    const refusedValues: Array<{ type: string; value: number }> = [];
     rows.forEach((row, i) => {
+      const rejection = excluded.has(i)
+        ? null
+        : classifyRangeRejection(row.type, row.value);
       if (excluded.has(i)) {
         outcomes[i] = { status: "skipped", reason: SYNC_EXCLUDED_REASON };
-      } else if (validateMeasurementRange(row.type, row.value) !== null) {
+      } else if (rejection) {
+        refused.push(rejection);
+        refusedValues.push({ type: row.type, value: row.value });
         outcomes[i] = { status: "skipped", reason: "out_of_range" };
       } else {
         batch.push(i);
       }
     });
+    recordRangeRejections(HC_SOURCE, refused);
+    noteRefusedValues(refusedValues);
     if (opts.sameReadingCheck) {
       batch = await this.withoutOtherSourceTwins(rows, batch, outcomes);
     }
@@ -447,9 +463,14 @@ export class HealthConnectSink {
     );
     const writes: ExternalMeasurementWrite[] = [];
     const writeIndex: number[] = [];
+    const refused: MeasurementRangeRejection[] = [];
+    const refusedValues: Array<{ type: string; value: number }> = [];
     for (let i = 0; i < days.length; i++) {
       const { value, computedAt } = days[i]!;
-      if (validateMeasurementRange(type, value) !== null) {
+      const rejection = classifyRangeRejection(type, value);
+      if (rejection) {
+        refused.push(rejection);
+        refusedValues.push({ type, value });
         outcomes[i] = { status: "skipped", reason: "out_of_range" };
         continue;
       }
@@ -477,6 +498,8 @@ export class HealthConnectSink {
       });
       writeIndex.push(i);
     }
+    recordRangeRejections(HC_SOURCE, refused);
+    noteRefusedValues(refusedValues);
     const verdicts = await reconcileExternalMeasurementsInChunks(
       this.prisma,
       writes,

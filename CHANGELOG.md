@@ -37,6 +37,7 @@
 - The date in "Edit reading" for a lab value, and in the entry and edit forms of a custom metric, is readable again. The value and the date shared one row, and the date and time inside the date's half squeezed the date to a sliver that could only be set through the calendar. These forms now take one field per row, as adding a lab value already did, and a date and time field that ends up in a narrow cell puts the time under the date instead of squeezing it. The time is also wide enough for a 12-hour value such as "12:00 AM" on a phone, where the "AM" ran under the clock. Thanks to @alexisschaffer for the report and the screenshot (#1780).
 - The month and year selects in a date field's calendar take a click again. The row with the previous and next arrows lies over the calendar's header, and it took every click meant for the two selects, so a date of birth could be typed but not picked from them. The row now passes the pointer through everywhere but on its arrows. Thanks to @alexisschaffer for the precise diagnosis (#1780).
 - The MCP nutrients tool no longer reports days without data as zero intake.
+- The `health_connect.batch` log line names the type and the value range of the readings it refused as out of range: `out_of_range_values` holds, per type, how many were refused and the lowest and highest refused value, numbers only, without times or record ids. `skipped_by_reason` said only that readings were refused, so a reporter had to guess which type they were and could not tell a missing estimate from a value just past the plausibility band. Thanks to @VocAddict for the report and the log line.
 
 ### Security
 
@@ -199,6 +200,9 @@
 - The recovery ring the web drew from the stored readiness. `/insights/scores/recovery` sends an account to Device scores or to Readiness.
 - The three token cards and the endpoint table under Settings > API & tokens. The tokens are one table, and the endpoint reference is in the docs.
 - The `getting-started` hint family, which only the removed checklist used: `PATCH /api/auth/me/dismissed-hints` refuses it as an unknown hint.
+
+### Fixed
+
 - A medication card no longer warns "Supply: ≈ 0 days" when the recorded packs are used up and no new one was entered. The supply line shows only while a pack with doses left is on record; the low-stock reminder itself is unchanged.
 - An installed Apple Wallet pass follows every change to what the emergency card shows. Conditions saved in About me or adopted from a Coach question, medications from a CSV import, conditions and medications from a reviewed document or a FHIR Bundle, and a backup restore reached the pass only with the six-hourly sweep. Each now asks for a refresh when it changed something on the card, and not when it did not.
 - An installed Apple Wallet pass no longer rebuilds itself every minute. Reading the emergency profile asked for a pass refresh, and the refresh reads that profile, so each run queued the next one for as long as the pass lived; opening the card, a doctor report or the emergency form did the same. Only a save of the emergency profile asks for a refresh now, and an unchanged pass is still never pushed.
