@@ -1,4 +1,4 @@
-import { pageHref } from "@/lib/links/hrefs";
+import { pageHref } from "@/lib/links/pages";
 
 /**
  * Whether the shell renders a page edge to edge.

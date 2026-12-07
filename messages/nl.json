@@ -13308,7 +13308,8 @@
       "dayLine": "{intake} kcal gegeten, {used} kcal verbruikt",
       "estimated": "Op {days} van deze dagen is de rustenergie een schatting uit gewicht, lengte, leeftijd en geslacht (Mifflin-St Jeor), omdat er geen meting binnenkwam.",
       "needsProfile": "Je inname is er, maar er kwam geen rustenergie binnen. Vul lengte, geboortedatum en geslacht in je profiel in, met een gewichtsmeting, en de balans wordt geschat.",
-      "needsExpenditure": "Je inname is er, maar op dezelfde dagen kwam geen actieve energie binnen, dus er is nog geen balans."
+      "needsExpenditure": "Je inname is er, maar op dezelfde dagen kwam geen actieve energie binnen, dus er is nog geen balans.",
+      "needsFinishedDay": "Er is tot nu toe alleen inname van vandaag. De dag loopt nog, dus de balans begint zodra hij voorbij is."
     },
     "meals": {
       "title": "Maaltijden",
