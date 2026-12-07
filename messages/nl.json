@@ -1230,7 +1230,18 @@
     "shortTypeSciScore": "SCI-score",
     "shortTypeHrvRmssd": "HRV (RMSSD)",
     "shortTypeBodyMassIndex": "BMI",
-    "shortTypeHeartRateVariability": "HRV (SDNN)"
+    "shortTypeHeartRateVariability": "HRV (SDNN)",
+    "deleteMatchingAction": "Alle resultaten verwijderen",
+    "deleteMatchingConsequence": "Verwijderde metingen blijven verwijderd, en geen synchronisatie brengt ze terug.",
+    "deleteMatchingType": "Type",
+    "deleteMatchingSource": "Bron",
+    "deleteMatchingPeriod": "Periode",
+    "deleteMatchingPeriodValue": "{from} tot {to}",
+    "deleteMatchingTypesMany": "{count, plural, one {# type} other {# typen}}",
+    "deleteMatchingSourcesMany": "{count, plural, one {# bron} other {# bronnen}}",
+    "deleteMatchingNone": "Hier valt niets te verwijderen.",
+    "deleteMatchingChanged": "De resultaten zijn veranderd. Controleer het nieuwe aantal.",
+    "deleteMatchingError": "De metingen konden niet worden verwijderd"
   },
   "metricCatalog": {
     "title": "Wat HealthLog kan bijhouden",
@@ -8065,6 +8076,22 @@
         "endpoints": "Endpoints",
         "openReference": "Referentie openen"
       }
+    },
+    "syncExclusions": {
+      "title": "Gesynchroniseerde metingen",
+      "allSynced": "Alles gesynchroniseerd",
+      "offCount": "{count, plural, one {# uit} other {# uit}}",
+      "rangeCount": "{count, plural, one {# periode genegeerd} other {# periodes genegeerd}}",
+      "notSynced": "Niet gesynchroniseerd",
+      "sync": "Synchroniseren",
+      "rangeValue": "{from} tot {to}",
+      "removeRange": "Deze periode niet meer negeren",
+      "from": "Van",
+      "to": "Tot",
+      "addRange": "Deze datums negeren",
+      "rangeConsequence": "Metingen die al voor deze datums zijn opgeslagen, worden definitief verwijderd.",
+      "docs": "Zo werkt het weglaten van gegevens",
+      "error": "De wijziging kon niet worden opgeslagen"
     }
   },
   "admin": {
@@ -14043,7 +14070,8 @@
       "treatmentSeriesRestore": "{name} heeft een behandelreeks hersteld",
       "imagingExamCreate": "{name} heeft een beeldvormingsonderzoek vastgelegd",
       "imagingExamUpdate": "{name} heeft een beeldvormingsonderzoek bewerkt",
-      "imagingExamDelete": "{name} heeft een beeldvormingsonderzoek verwijderd"
+      "imagingExamDelete": "{name} heeft een beeldvormingsonderzoek verwijderd",
+      "measurementDeleteMatching": "{name} heeft alle metingen van een filter verwijderd"
     },
     "section": {
       "measurements": {

@@ -21,6 +21,11 @@ import {
 } from "@/lib/insights/sub-page-metric";
 import { accountLabel } from "@/lib/sharing/account-access-view";
 
+import {
+  DeleteMatchingDialog,
+  canDeleteMatching,
+  deleteMatchingFilterOf,
+} from "./list/delete-matching-dialog";
 import { MeasurementCardList } from "./list/measurement-card-list";
 import { MeasurementEditSheet } from "./list/measurement-edit-sheet";
 import { MeasurementFilterRail } from "./list/measurement-filter-rail";
@@ -193,8 +198,10 @@ export function MeasurementList({
             filters={filters}
             total={data?.meta?.total}
             action={
-              isMobile && canManage && data?.measurements?.length ? (
-                <SelectModeMenu
+              canManage && data?.measurements?.length ? (
+                <ListMoreMenu
+                  filters={filters}
+                  selectable={isMobile}
                   selecting={selecting}
                   onToggle={() => setSelecting(!selecting)}
                   onLeave={clearSelection}
@@ -363,29 +370,59 @@ function MeasurementListPagination({
   );
 }
 
-/** The phone list's "⋯": enter or leave its selection mode. */
-function SelectModeMenu({
+/**
+ * The list's "⋯": on a phone, enter or leave the selection mode; with a
+ * filter set, delete everything it matches. Renders nothing when it would
+ * offer nothing.
+ */
+function ListMoreMenu({
+  filters,
+  selectable,
   selecting,
   onToggle,
   onLeave,
 }: {
+  filters: ReturnType<typeof useMeasurementListFilters>;
+  selectable: boolean;
   selecting: boolean;
   onToggle: () => void;
   /** Leaving the mode drops what it had selected. */
   onLeave: () => void;
 }) {
   const { t } = useTranslations();
+  const [deleting, setDeleting] = useState(false);
+  const match = deleteMatchingFilterOf(filters);
+  const matching = canDeleteMatching(match);
+  if (!selectable && !matching) return null;
   return (
-    <ActionMenu quiet slot="measurement-list-more">
-      <DropdownMenuItem
-        onClick={() => {
-          if (selecting) onLeave();
-          onToggle();
-        }}
-      >
-        {selecting ? t("dataList.clearSelection") : t("dataList.select")}
-      </DropdownMenuItem>
-    </ActionMenu>
+    <>
+      <ActionMenu quiet slot="measurement-list-more">
+        {selectable ? (
+          <DropdownMenuItem
+            onClick={() => {
+              if (selecting) onLeave();
+              onToggle();
+            }}
+          >
+            {selecting ? t("dataList.clearSelection") : t("dataList.select")}
+          </DropdownMenuItem>
+        ) : null}
+        {matching ? (
+          <DropdownMenuItem
+            variant="destructive"
+            data-slot="measurement-delete-matching"
+            onClick={() => setDeleting(true)}
+          >
+            {t("measurements.deleteMatchingAction")}
+          </DropdownMenuItem>
+        ) : null}
+      </ActionMenu>
+      {/* Mounted only while open: its preview read runs for the open dialog
+          alone. */}
+      {deleting ? (
+        <DeleteMatchingDialog open onOpenChange={setDeleting} filter={match} />
+      ) : null}
+    </>
   );
 }
 

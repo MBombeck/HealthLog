@@ -38,6 +38,7 @@
  * `src/lib/jobs/reminder/register-rollup.ts` or pg-boss never provisions it
  * and the boot enqueue silently never drains (the v1.4.37 dead-queue class).
  */
+import { deletedByPerson } from "@/lib/sync/tombstone-repost";
 import { dropPendingDeletion } from "@/lib/account-deletion/active-account";
 import type { MeasurementSource } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
@@ -134,10 +135,19 @@ export async function runStepConsolidationRepairForUser(
       // Within the retention horizon: older tombstones are already pruned.
       deletedAt: { not: null, gte: cutoff },
     },
-    select: { id: true, source: true, measuredAt: true, externalId: true },
+    select: {
+      id: true,
+      source: true,
+      measuredAt: true,
+      externalId: true,
+      deletedAt: true,
+      deletedByPersonAt: true,
+    },
   });
 
   for (const row of tombstoned) {
+    // The sweep's tombstones only; a total the person deleted stays deleted.
+    if (deletedByPerson(row)) continue;
     // Wedge probe: never resurrect into a slot a live row already holds —
     // the second unique index `(userId, type, measuredAt, source, sleepStage)`
     // covers tombstones, so a static collision cannot arise, but a

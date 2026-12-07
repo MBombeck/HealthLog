@@ -6302,6 +6302,46 @@ paths:
         "409": *a7
         "422": *a4
         "429": *a5
+  /api/measurements/delete-matching:
+    post:
+      tags:
+        - Measurements
+      summary: Delete every measurement a filter matches
+      description: "The measurement list's \"Delete all matching\". With `preview: true` it answers how many of the caller's
+        live readings the filter matches, of which types, from which sources, and the first and last `measuredAt`;
+        nothing changes. With `expectedCount` it soft-deletes (tombstones) every matching reading on the server, in
+        bounded chunks, and answers `{ deleted }`, which includes the rest of any blood-pressure reading a matched
+        systolic or diastolic belongs to. When the match no longer holds `expectedCount` readings, nothing is deleted
+        and the answer is 409 `measurement.delete-matching.count_changed` with the new `count` in `meta`. Computed
+        scores are never matched. A later sync of a deleted reading is refused as `deleted_in_healthlog`. Needs the
+        right to manage the record's measurements: a cookie session or a wildcard token; a narrow token is refused.
+        Idempotent via the `Idempotency-Key` header; rate-limited `measurements:delete-matching:<actorId>`."
+      parameters:
+        - *a6
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MeasurementsDeleteMatchingRequest"
+      responses:
+        "200":
+          description: The preview, or `{ deleted }` once the matching readings are deleted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeasurementsDeleteMatchingResponse"
+        "401": *a1
+        "403": *a18
+        "409":
+          description: The match changed since the preview (`measurement.delete-matching.count_changed`, new `count` in `meta`);
+            nothing was deleted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422": *a4
+        "429": *a5
   /api/measurements/restore:
     post:
       tags:
@@ -25618,6 +25658,103 @@ paths:
         "404": *a66
         "422": *a4
         "429": *a5
+  /api/integrations/sync-exclusions:
+    get:
+      tags:
+        - Integrations
+      summary: List what one integration keeps out of the sync
+      description: "The metrics the source has stored for the account, and the person's rules for it: a metric switched off
+        (`from` and `to` null) or a date range of a metric ignored. Every sync drops a matching reading before it is
+        stored; the batch routes answer such an entry `skipped` with reason `excluded`. Own record only: a cookie
+        session or a wildcard token."
+      parameters:
+        - in: query
+          name: source
+          schema:
+            type: string
+            enum:
+              - APPLE_HEALTH
+              - HEALTH_CONNECT
+              - WITHINGS
+              - WHOOP
+              - GOOGLE_HEALTH
+              - GARMIN
+              - OURA
+              - POLAR
+              - NIGHTSCOUT
+          required: true
+      responses:
+        "200":
+          description: The metrics and the rules.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncExclusionListResponse"
+        "401": *a1
+        "403": *a9
+        "422": *a4
+        "429": *a5
+    post:
+      tags:
+        - Integrations
+      summary: Switch a metric off, or ignore a date range of it
+      description: "Adds a rule for one source and metric. A date range also deletes, as the person's own deletion, the
+        readings of that metric already stored from that source in the range: they stay deleted, and no later correction
+        from the provider writes them back. Switching a metric off keeps what is stored. The same rule twice answers the
+        existing one. Own record only: a cookie session or a wildcard token."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddSyncExclusionRequest"
+      responses:
+        "200":
+          description: The rule existed already.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddSyncExclusionExisting"
+        "201":
+          description: Rule added.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddSyncExclusionResponse"
+        "401": *a1
+        "403": *a9
+        "422": *a4
+        "429": *a5
+  /api/integrations/sync-exclusions/{id}:
+    delete:
+      tags:
+        - Integrations
+      summary: Remove a sync exclusion
+      description: Switches the metric back on, or stops ignoring the range. Readings a range hid stay deleted; what syncs
+        from now on is stored again. Another account's rule answers 404.
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: Removed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteSyncExclusionResponse"
+        "401": *a1
+        "403": *a9
+        "404":
+          description: No such rule on this account.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422": *a4
+        "429": *a5
   /api/integrations/healthkit:
     get:
       tags:
@@ -35020,6 +35157,180 @@ components:
       required:
         - ids
       description: 1..200 measurement ids, scoped to the caller. Forged / foreign ids are silently skipped (no existence leak).
+    MeasurementsDeleteMatchingRequest:
+      type: object
+      properties:
+        type:
+          $ref: "#/components/schemas/MeasurementType"
+        sourceEq:
+          $ref: "#/components/schemas/MeasurementSource"
+        from:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        to:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        valueMin:
+          type: number
+        valueMax:
+          type: number
+        preview:
+          description: Answer what would be deleted; nothing changes.
+          type: boolean
+          const: true
+        expectedCount:
+          description: The count the person confirmed. Refused with 409 when the match holds a different number now.
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      description: "The measurement list's filters, at least one of `type`, `sourceEq`, `from` and `to`, and exactly one of
+        `preview: true` and `expectedCount`."
+    MeasurementType:
+      type: string
+      enum:
+        - WEIGHT
+        - BLOOD_PRESSURE_SYS
+        - BLOOD_PRESSURE_DIA
+        - PULSE
+        - BODY_FAT
+        - SLEEP_DURATION
+        - ACTIVITY_STEPS
+        - BLOOD_GLUCOSE
+        - TOTAL_BODY_WATER
+        - BONE_MASS
+        - OXYGEN_SATURATION
+        - HEART_RATE_VARIABILITY
+        - RESTING_HEART_RATE
+        - ACTIVE_ENERGY_BURNED
+        - FLIGHTS_CLIMBED
+        - WALKING_RUNNING_DISTANCE
+        - VO2_MAX
+        - BODY_TEMPERATURE
+        - FAT_FREE_MASS
+        - FAT_MASS
+        - MUSCLE_MASS
+        - SKIN_TEMPERATURE
+        - PULSE_WAVE_VELOCITY
+        - VASCULAR_AGE
+        - VISCERAL_FAT
+        - AUDIO_EXPOSURE_ENV
+        - AUDIO_EXPOSURE_HEADPHONE
+        - TIME_IN_DAYLIGHT
+        - WALKING_STEADINESS
+        - AUDIO_EXPOSURE_EVENT
+        - RESPIRATORY_RATE
+        - BODY_MASS_INDEX
+        - LEAN_BODY_MASS
+        - WALKING_HEART_RATE_AVERAGE
+        - WALKING_ASYMMETRY
+        - WALKING_DOUBLE_SUPPORT
+        - WALKING_STEP_LENGTH
+        - WALKING_SPEED
+        - CARDIO_RECOVERY
+        - WRIST_TEMPERATURE
+        - FALL_COUNT
+        - SIX_MINUTE_WALK_DISTANCE
+        - STAIR_ASCENT_SPEED
+        - STAIR_DESCENT_SPEED
+        - BREATHING_DISTURBANCES
+        - IRREGULAR_RHYTHM_NOTIFICATION
+        - HIGH_HEART_RATE_EVENT
+        - LOW_HEART_RATE_EVENT
+        - WALKING_STEADINESS_EVENT
+        - BREATHING_DISTURBANCE_EVENT
+        - HYPERTENSION_EVENT
+        - RECOVERY_SCORE
+        - STRESS_SCORE
+        - STRAIN_SCORE
+        - HRV_RMSSD
+        - DAY_STRAIN
+        - WORKOUT_STRAIN
+        - SLEEP_PERFORMANCE
+        - SLEEP_EFFICIENCY
+        - SLEEP_CONSISTENCY
+        - SLEEP_NEED
+        - ENERGY_EXPENDITURE_KJ
+        - AVERAGE_HEART_RATE
+        - MAX_HEART_RATE
+        - SLEEP_DISTURBANCE_COUNT
+        - ANS_CHARGE
+        - CARDIO_LOAD
+        - SLEEP_SCORE
+        - BODY_TEMPERATURE_DEVIATION
+        - RESILIENCE
+        - PHQ9_SCORE
+        - GAD7_SCORE
+        - GRIP_STRENGTH
+        - PAIN_NRS
+        - WAIST_CIRCUMFERENCE
+        - WAIST_TO_HEIGHT
+        - WHO5_SCORE
+        - SCI_SCORE
+        - EXERCISE_MINUTES
+        - STAND_MINUTES
+        - STAND_HOURS
+        - MINDFUL_MINUTES
+        - STATE_OF_MIND_VALENCE
+        - AFIB_BURDEN
+        - INDOOR_CO2
+        - INDOOR_TEMPERATURE
+        - INDOOR_HUMIDITY
+        - BODY_BATTERY
+        - STRESS_LEVEL
+        - TRAINING_READINESS
+        - ACUTE_TRAINING_LOAD
+        - BASAL_ENERGY_BURNED
+        - BLOOD_KETONES
+        - LOW_CARDIO_FITNESS_EVENT
+        - MENOPAUSAL_STATE
+        - BLEEDING_AFTER_MENOPAUSE
+        - INSULIN_DELIVERY
+        - INHALER_USAGE
+        - FEV1
+        - FVC
+        - PEAK_EXPIRATORY_FLOW
+        - WORKOUT_EFFORT_SCORE
+        - ESTIMATED_WORKOUT_EFFORT_SCORE
+        - PHYSICAL_EFFORT
+        - CYCLING_DISTANCE
+        - ROWING_DISTANCE
+        - ROWING_SPEED
+        - RUNNING_SPEED
+        - RUNNING_POWER
+        - RUNNING_GROUND_CONTACT_TIME
+        - RUNNING_VERTICAL_OSCILLATION
+        - RUNNING_STRIDE_LENGTH
+        - SLEEP_DEBT
+        - WHEELCHAIR_PUSHES
+        - WHEELCHAIR_DISTANCE
+      description: DB-stored measurement category. v1.4.23 added 7 Apple Health values (HRV, resting HR, active energy,
+        flights, walking/running distance, VO2 max, body temperature).
+    MeasurementSource:
+      type: string
+      enum:
+        - MANUAL
+        - WITHINGS
+        - IMPORT
+        - APPLE_HEALTH
+        - COMPUTED
+        - WHOOP
+        - FITBIT
+        - NIGHTSCOUT
+        - POLAR
+        - OURA
+        - TELEGRAM
+        - MCP
+        - GOOGLE_HEALTH
+        - STRAVA
+        - EXTERNAL
+        - HEALTH_CONNECT
+        - GARMIN
+      description: Origin of the measurement. v1.4.23 added APPLE_HEALTH for the iOS HealthKit batch ingest path. v1.38.x
+        added EXTERNAL for rows pushed in under a narrow `measurements:write` Bearer — a scale, a watch bridge, a
+        home-automation rule — and workouts pushed in under a narrow `workouts:write` Bearer carry it too. No client may
+        name that value on a write; the server resolves it from the credential.
     MeasurementsRestoreRequest:
       type: object
       properties:
@@ -38751,126 +39062,6 @@ components:
         genuinely different rating, which is the signal the aggregator wants. `providerType` and `promptVersion` are NOT
         accepted — the server fills both from the account's own attribution, so a client cannot tamper with the slice
         the quality dashboard reports on."
-    MeasurementType:
-      type: string
-      enum:
-        - WEIGHT
-        - BLOOD_PRESSURE_SYS
-        - BLOOD_PRESSURE_DIA
-        - PULSE
-        - BODY_FAT
-        - SLEEP_DURATION
-        - ACTIVITY_STEPS
-        - BLOOD_GLUCOSE
-        - TOTAL_BODY_WATER
-        - BONE_MASS
-        - OXYGEN_SATURATION
-        - HEART_RATE_VARIABILITY
-        - RESTING_HEART_RATE
-        - ACTIVE_ENERGY_BURNED
-        - FLIGHTS_CLIMBED
-        - WALKING_RUNNING_DISTANCE
-        - VO2_MAX
-        - BODY_TEMPERATURE
-        - FAT_FREE_MASS
-        - FAT_MASS
-        - MUSCLE_MASS
-        - SKIN_TEMPERATURE
-        - PULSE_WAVE_VELOCITY
-        - VASCULAR_AGE
-        - VISCERAL_FAT
-        - AUDIO_EXPOSURE_ENV
-        - AUDIO_EXPOSURE_HEADPHONE
-        - TIME_IN_DAYLIGHT
-        - WALKING_STEADINESS
-        - AUDIO_EXPOSURE_EVENT
-        - RESPIRATORY_RATE
-        - BODY_MASS_INDEX
-        - LEAN_BODY_MASS
-        - WALKING_HEART_RATE_AVERAGE
-        - WALKING_ASYMMETRY
-        - WALKING_DOUBLE_SUPPORT
-        - WALKING_STEP_LENGTH
-        - WALKING_SPEED
-        - CARDIO_RECOVERY
-        - WRIST_TEMPERATURE
-        - FALL_COUNT
-        - SIX_MINUTE_WALK_DISTANCE
-        - STAIR_ASCENT_SPEED
-        - STAIR_DESCENT_SPEED
-        - BREATHING_DISTURBANCES
-        - IRREGULAR_RHYTHM_NOTIFICATION
-        - HIGH_HEART_RATE_EVENT
-        - LOW_HEART_RATE_EVENT
-        - WALKING_STEADINESS_EVENT
-        - BREATHING_DISTURBANCE_EVENT
-        - HYPERTENSION_EVENT
-        - RECOVERY_SCORE
-        - STRESS_SCORE
-        - STRAIN_SCORE
-        - HRV_RMSSD
-        - DAY_STRAIN
-        - WORKOUT_STRAIN
-        - SLEEP_PERFORMANCE
-        - SLEEP_EFFICIENCY
-        - SLEEP_CONSISTENCY
-        - SLEEP_NEED
-        - ENERGY_EXPENDITURE_KJ
-        - AVERAGE_HEART_RATE
-        - MAX_HEART_RATE
-        - SLEEP_DISTURBANCE_COUNT
-        - ANS_CHARGE
-        - CARDIO_LOAD
-        - SLEEP_SCORE
-        - BODY_TEMPERATURE_DEVIATION
-        - RESILIENCE
-        - PHQ9_SCORE
-        - GAD7_SCORE
-        - GRIP_STRENGTH
-        - PAIN_NRS
-        - WAIST_CIRCUMFERENCE
-        - WAIST_TO_HEIGHT
-        - WHO5_SCORE
-        - SCI_SCORE
-        - EXERCISE_MINUTES
-        - STAND_MINUTES
-        - STAND_HOURS
-        - MINDFUL_MINUTES
-        - STATE_OF_MIND_VALENCE
-        - AFIB_BURDEN
-        - INDOOR_CO2
-        - INDOOR_TEMPERATURE
-        - INDOOR_HUMIDITY
-        - BODY_BATTERY
-        - STRESS_LEVEL
-        - TRAINING_READINESS
-        - ACUTE_TRAINING_LOAD
-        - BASAL_ENERGY_BURNED
-        - BLOOD_KETONES
-        - LOW_CARDIO_FITNESS_EVENT
-        - MENOPAUSAL_STATE
-        - BLEEDING_AFTER_MENOPAUSE
-        - INSULIN_DELIVERY
-        - INHALER_USAGE
-        - FEV1
-        - FVC
-        - PEAK_EXPIRATORY_FLOW
-        - WORKOUT_EFFORT_SCORE
-        - ESTIMATED_WORKOUT_EFFORT_SCORE
-        - PHYSICAL_EFFORT
-        - CYCLING_DISTANCE
-        - ROWING_DISTANCE
-        - ROWING_SPEED
-        - RUNNING_SPEED
-        - RUNNING_POWER
-        - RUNNING_GROUND_CONTACT_TIME
-        - RUNNING_VERTICAL_OSCILLATION
-        - RUNNING_STRIDE_LENGTH
-        - SLEEP_DEBT
-        - WHEELCHAIR_PUSHES
-        - WHEELCHAIR_DISTANCE
-      description: DB-stored measurement category. v1.4.23 added 7 Apple Health values (HRV, resting HR, active energy,
-        flights, walking/running distance, VO2 max, body temperature).
     InsightsSettingsPutRequest:
       type: object
       properties:
@@ -45596,6 +45787,36 @@ components:
       additionalProperties: false
       description: An amount in the catalog's canonical unit for its code (kcal, g, mg, ug, ml). Any other unit skips the meal
         `unit_mismatch`; nothing is converted.
+    AddSyncExclusionRequest:
+      type: object
+      properties:
+        source:
+          type: string
+          enum:
+            - APPLE_HEALTH
+            - HEALTH_CONNECT
+            - WITHINGS
+            - WHOOP
+            - GOOGLE_HEALTH
+            - GARMIN
+            - OURA
+            - POLAR
+            - NIGHTSCOUT
+        type:
+          $ref: "#/components/schemas/MeasurementType"
+        from:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        to:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+      required:
+        - source
+        - type
+      description: "No `from` and `to`: the metric is switched off for the source. Both: readings of the metric measured in
+        `[from, to]` are ignored."
     HealthKitConfigPatchRequest:
       type: object
       properties:
@@ -49103,8 +49324,9 @@ components:
                 import.health_connect.remote.invalid_url, import.health_connect.remote.not_configured,
                 import.health_connect.remote.origin_config_invalid, import.health_connect.remote.password_required,
                 import.health_connect.remote.private_origin_not_approved, import.rate_limited, import.write_failed;
-                ingest — ingest.idempotencyKey.reused, ingest.medication.notFound, ingest.rate_limited; insights —
-                insights.context.invalid, insights.generate.budgetExceeded, insights.generate.outboundScreened,
+                ingest — ingest.idempotencyKey.reused, ingest.medication.notFound, ingest.rate_limited; integrations —
+                integrations.sync-exclusions.invalid; insights — insights.context.invalid,
+                insights.generate.budgetExceeded, insights.generate.outboundScreened,
                 insights.generate.profileScopeChanged, insights.generate.scopeChanged; labs —
                 labs.biomarker.alias.taken, labs.biomarker.create.invalid, labs.biomarker.duplicate,
                 labs.biomarker.merge.invalid, labs.biomarker.merge.unitMismatch, labs.biomarker.notFound,
@@ -49122,8 +49344,9 @@ components:
                 maintenance.pulseDayMean.busy, maintenance.pulseDayMean.dryRunRequired; measurement —
                 measurement.batch.invalid, measurement.batch.source_not_permitted, measurement.batch.too_large,
                 measurement.bulk-delete.invalid, measurement.create.invalid, measurement.create.source_not_permitted,
+                measurement.delete-matching.count_changed, measurement.delete-matching.invalid,
                 measurement.delete.too_large, measurement.deleted_in_healthlog, measurement.duplicate_timestamp,
-                measurement.restore.invalid, measurement.update.glucose_context_not_glucose,
+                measurement.excluded, measurement.restore.invalid, measurement.update.glucose_context_not_glucose,
                 measurement.update.server_owned_source; medication — medication.intake.import.invalid_format,
                 medication.intake.notTracked, medication.link.invalid; medications — medications.category.invalid,
                 medications.category.limitReached, medications.category.unknown, medications.course.currentOpen,
@@ -52491,6 +52714,8 @@ components:
               - dashboard.hero-item-kinds-declared
               - insights.score-detail-v2
               - seizures.event-read
+              - measurements.delete-matching
+              - integrations.sync-exclusions
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -52754,7 +52979,12 @@ components:
             `seizures.event-read`: GET /api/seizures/events/{id} answers one seizure of the record, whatever its age,
             shaped exactly as an entry of GET /api/seizures events (SeizureEvent, rescue doses included); 404
             seizures.event.notFound for an id the record does not hold, the module refusal while the diary is off, READ
-            on a shared record. Open a link to a seizure outside the diary's period through it."
+            on a shared record. Open a link to a seizure outside the diary's period through it.
+            `measurements.delete-matching`: POST /api/measurements/delete-matching previews and tombstones every reading
+            a list filter matches; a reading the person deleted is never written back by a sync, a provider's re-score
+            included. `integrations.sync-exclusions`: GET/POST /api/integrations/sync-exclusions and DELETE
+            /api/integrations/sync-exclusions/{id}: per source, a metric switched off or a date range of it ignored;
+            every sync drops those readings, the batch routes answer them skipped with reason excluded."
       required:
         - version
         - buildSha
@@ -53837,6 +54067,11 @@ components:
                     minLength: 1
                   - type: "null"
               appleHealthDeletedAt:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
+              deletedByPersonAt:
                 anyOf:
                   - type: string
                     minLength: 1
@@ -57501,6 +57736,169 @@ components:
               - createdAt
               - updatedAt
             additionalProperties: {}
+        syncExclusions:
+          default: []
+          type: array
+          items:
+            type: object
+            properties:
+              source:
+                type: string
+                enum:
+                  - MANUAL
+                  - WITHINGS
+                  - IMPORT
+                  - APPLE_HEALTH
+                  - COMPUTED
+                  - WHOOP
+                  - FITBIT
+                  - NIGHTSCOUT
+                  - POLAR
+                  - OURA
+                  - TELEGRAM
+                  - MCP
+                  - GOOGLE_HEALTH
+                  - STRAVA
+                  - EXTERNAL
+                  - HEALTH_CONNECT
+                  - GARMIN
+              type:
+                type: string
+                enum:
+                  - WEIGHT
+                  - BLOOD_PRESSURE_SYS
+                  - BLOOD_PRESSURE_DIA
+                  - PULSE
+                  - BODY_FAT
+                  - SLEEP_DURATION
+                  - ACTIVITY_STEPS
+                  - BLOOD_GLUCOSE
+                  - TOTAL_BODY_WATER
+                  - BONE_MASS
+                  - OXYGEN_SATURATION
+                  - HEART_RATE_VARIABILITY
+                  - RESTING_HEART_RATE
+                  - ACTIVE_ENERGY_BURNED
+                  - FLIGHTS_CLIMBED
+                  - WALKING_RUNNING_DISTANCE
+                  - VO2_MAX
+                  - BODY_TEMPERATURE
+                  - FAT_FREE_MASS
+                  - FAT_MASS
+                  - MUSCLE_MASS
+                  - SKIN_TEMPERATURE
+                  - PULSE_WAVE_VELOCITY
+                  - VASCULAR_AGE
+                  - VISCERAL_FAT
+                  - AUDIO_EXPOSURE_ENV
+                  - AUDIO_EXPOSURE_HEADPHONE
+                  - TIME_IN_DAYLIGHT
+                  - WALKING_STEADINESS
+                  - AUDIO_EXPOSURE_EVENT
+                  - RESPIRATORY_RATE
+                  - BODY_MASS_INDEX
+                  - LEAN_BODY_MASS
+                  - WALKING_HEART_RATE_AVERAGE
+                  - WALKING_ASYMMETRY
+                  - WALKING_DOUBLE_SUPPORT
+                  - WALKING_STEP_LENGTH
+                  - WALKING_SPEED
+                  - CARDIO_RECOVERY
+                  - WRIST_TEMPERATURE
+                  - FALL_COUNT
+                  - SIX_MINUTE_WALK_DISTANCE
+                  - STAIR_ASCENT_SPEED
+                  - STAIR_DESCENT_SPEED
+                  - BREATHING_DISTURBANCES
+                  - IRREGULAR_RHYTHM_NOTIFICATION
+                  - HIGH_HEART_RATE_EVENT
+                  - LOW_HEART_RATE_EVENT
+                  - WALKING_STEADINESS_EVENT
+                  - BREATHING_DISTURBANCE_EVENT
+                  - HYPERTENSION_EVENT
+                  - RECOVERY_SCORE
+                  - STRESS_SCORE
+                  - STRAIN_SCORE
+                  - HRV_RMSSD
+                  - DAY_STRAIN
+                  - WORKOUT_STRAIN
+                  - SLEEP_PERFORMANCE
+                  - SLEEP_EFFICIENCY
+                  - SLEEP_CONSISTENCY
+                  - SLEEP_NEED
+                  - ENERGY_EXPENDITURE_KJ
+                  - AVERAGE_HEART_RATE
+                  - MAX_HEART_RATE
+                  - SLEEP_DISTURBANCE_COUNT
+                  - ANS_CHARGE
+                  - CARDIO_LOAD
+                  - SLEEP_SCORE
+                  - BODY_TEMPERATURE_DEVIATION
+                  - RESILIENCE
+                  - PHQ9_SCORE
+                  - GAD7_SCORE
+                  - GRIP_STRENGTH
+                  - PAIN_NRS
+                  - WAIST_CIRCUMFERENCE
+                  - WAIST_TO_HEIGHT
+                  - WHO5_SCORE
+                  - SCI_SCORE
+                  - EXERCISE_MINUTES
+                  - STAND_MINUTES
+                  - STAND_HOURS
+                  - MINDFUL_MINUTES
+                  - STATE_OF_MIND_VALENCE
+                  - INDOOR_CO2
+                  - INDOOR_TEMPERATURE
+                  - INDOOR_HUMIDITY
+                  - AFIB_BURDEN
+                  - BODY_BATTERY
+                  - STRESS_LEVEL
+                  - TRAINING_READINESS
+                  - ACUTE_TRAINING_LOAD
+                  - BASAL_ENERGY_BURNED
+                  - BLOOD_KETONES
+                  - LOW_CARDIO_FITNESS_EVENT
+                  - MENOPAUSAL_STATE
+                  - BLEEDING_AFTER_MENOPAUSE
+                  - INSULIN_DELIVERY
+                  - INHALER_USAGE
+                  - FEV1
+                  - FVC
+                  - PEAK_EXPIRATORY_FLOW
+                  - WORKOUT_EFFORT_SCORE
+                  - ESTIMATED_WORKOUT_EFFORT_SCORE
+                  - PHYSICAL_EFFORT
+                  - CYCLING_DISTANCE
+                  - ROWING_DISTANCE
+                  - ROWING_SPEED
+                  - RUNNING_SPEED
+                  - RUNNING_POWER
+                  - RUNNING_GROUND_CONTACT_TIME
+                  - RUNNING_VERTICAL_OSCILLATION
+                  - RUNNING_STRIDE_LENGTH
+                  - SLEEP_DEBT
+                  - WHEELCHAIR_PUSHES
+                  - WHEELCHAIR_DISTANCE
+              fromAt:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
+              toAt:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
+              createdAt:
+                type: string
+                minLength: 1
+            required:
+              - source
+              - type
+              - fromAt
+              - toAt
+            additionalProperties: false
         healthProfile:
           default: null
           anyOf:
@@ -60193,6 +60591,7 @@ components:
         - documentImportKeys
         - nutrientDays
         - mealEntries
+        - syncExclusions
         - healthProfile
         - healthProfileFacts
         - customMetrics
@@ -62766,30 +63165,6 @@ components:
         - updatedAt
         - appleHealthMirror
       additionalProperties: false
-    MeasurementSource:
-      type: string
-      enum:
-        - MANUAL
-        - WITHINGS
-        - IMPORT
-        - APPLE_HEALTH
-        - COMPUTED
-        - WHOOP
-        - FITBIT
-        - NIGHTSCOUT
-        - POLAR
-        - OURA
-        - TELEGRAM
-        - MCP
-        - GOOGLE_HEALTH
-        - STRAVA
-        - EXTERNAL
-        - HEALTH_CONNECT
-        - GARMIN
-      description: Origin of the measurement. v1.4.23 added APPLE_HEALTH for the iOS HealthKit batch ingest path. v1.38.x
-        added EXTERNAL for rows pushed in under a narrow `measurements:write` Bearer — a scale, a watch bridge, a
-        home-automation rule — and workouts pushed in under a narrow `workouts:write` Bearer carry it too. No client may
-        name that value on a write; the server resolves it from the credential.
     SyncMeasurementTombstone:
       type: object
       properties:
@@ -64264,14 +64639,16 @@ components:
             MCP); it stays deleted and nothing is written. Final: drop the entry. A sample the phone reported deleted
             through `DELETE /api/measurements/by-external-ids` is the other case: posted again, it is back in Apple
             Health, and the deleted row is written again in place (`updated`). A `stats:` aggregate is a day's total,
-            not a sample, and a re-post writes it again either way. `stale` (since v1.49.0, on a `skipped`): a `stats:`
-            entry whose `computedAt` is earlier than the one the stored row was written with; the newer total stays.
-            Final: drop the entry. `superseded_in_batch`: a later entry of the same batch carries the same `stats:` id.
-            `folded_window` (since v1.42): a raw sample of a dense or mean type whose local day lies before the fold
-            boundary and whose hour or day a live `stats:` row of the same source already covers. Nothing to retry;
-            treat it like any duplicate. `hour_bucket_misaligned`, `hour_bucket_unsupported_type`, `hour_bucket_too_old`
-            (since v1.43): an hourly `stats:<HK>:<YYYY-MM-DD>T<HH>` row the server refused, see `externalId`; permanent
-            for the row as sent."
+            not a sample, and a re-post writes it again unless the person deleted it. `excluded` (since v1.51.0, on a
+            `skipped`): the person keeps this metric, or this date range of it, out of the source's sync
+            (`/api/integrations/sync-exclusions`). Final: drop the entry. `stale` (since v1.49.0, on a `skipped`): a
+            `stats:` entry whose `computedAt` is earlier than the one the stored row was written with; the newer total
+            stays. Final: drop the entry. `superseded_in_batch`: a later entry of the same batch carries the same
+            `stats:` id. `folded_window` (since v1.42): a raw sample of a dense or mean type whose local day lies before
+            the fold boundary and whose hour or day a live `stats:` row of the same source already covers. Nothing to
+            retry; treat it like any duplicate. `hour_bucket_misaligned`, `hour_bucket_unsupported_type`,
+            `hour_bucket_too_old` (since v1.43): an hourly `stats:<HK>:<YYYY-MM-DD>T<HH>` row the server refused, see
+            `externalId`; permanent for the row as sent."
           type: string
         convertedValue:
           description: "Only on a `value_out_of_range` skip (since v1.39.1): the entry's value after conversion into the stored
@@ -64352,6 +64729,59 @@ components:
           maximum: 9007199254740991
       required:
         - deleted
+      additionalProperties: false
+    MeasurementsDeleteMatchingResponse:
+      type: object
+      properties:
+        data:
+          anyOf:
+            - $ref: "#/components/schemas/MeasurementsDeleteMatchingPreview"
+            - $ref: "#/components/schemas/MeasurementsBulkDeleteResult"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    MeasurementsDeleteMatchingPreview:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        earliest:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+        latest:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+        types:
+          type: array
+          items:
+            $ref: "#/components/schemas/MeasurementType"
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/MeasurementSource"
+      required:
+        - count
+        - earliest
+        - latest
+        - types
+        - sources
       additionalProperties: false
     MeasurementsRestoreResponse:
       type: object
@@ -94239,8 +94669,8 @@ components:
                   - not_found
               reason:
                 description: "Why an item was skipped or rejected: `out_of_range`, `same_reading_other_source`, `same_instant_exists`,
-                  `profile_height_set`, `folded_window`, `hour_already_raw`, `deleted_in_healthlog`, `stale`,
-                  `skipped_package`, `type_not_wanted`, `cycle_module_off`, `nutrients_module_off`,
+                  `profile_height_set`, `folded_window`, `hour_already_raw`, `deleted_in_healthlog`, `excluded`,
+                  `stale`, `skipped_package`, `type_not_wanted`, `cycle_module_off`, `nutrients_module_off`,
                   `day_logged_elsewhere`, `heavier_flow_same_day`, `write_failed`, `unknown_stage`, `out_of_bed`,
                   `unmapped_stage`, `no_value`, `malformed`."
                 type: string
@@ -103549,6 +103979,150 @@ components:
       description: "Readings after a meal against the 30 minutes before it. Read-only, computed on the server, no model
         involved. Observations next to a meal, never a cause: word it 'after the meal', never 'because of'. heartRate
         and glucose are null when the window holds no reading of that kind; glucose is in the reader's glucose unit."
+    SyncExclusionListResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/SyncExclusionList"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    SyncExclusionList:
+      type: object
+      properties:
+        source:
+          type: string
+          enum:
+            - APPLE_HEALTH
+            - HEALTH_CONNECT
+            - WITHINGS
+            - WHOOP
+            - GOOGLE_HEALTH
+            - GARMIN
+            - OURA
+            - POLAR
+            - NIGHTSCOUT
+        types:
+          type: array
+          items:
+            $ref: "#/components/schemas/MeasurementType"
+          description: The metrics this source has stored for the account, and any a rule names.
+        rules:
+          type: array
+          items:
+            $ref: "#/components/schemas/SyncExclusionRule"
+      required:
+        - source
+        - types
+        - rules
+      additionalProperties: false
+    SyncExclusionRule:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          $ref: "#/components/schemas/MeasurementType"
+        from:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+          description: Start of the ignored range; null with `to` when the metric is switched off.
+        to:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+      required:
+        - id
+        - type
+        - from
+        - to
+      additionalProperties: false
+    AddSyncExclusionExisting:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/AddSyncExclusionResult"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    AddSyncExclusionResult:
+      type: object
+      properties:
+        id:
+          type: string
+        hidden:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: Readings already stored in the range, now deleted for the person.
+      required:
+        - id
+        - hidden
+      additionalProperties: false
+    AddSyncExclusionResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/AddSyncExclusionResult"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    DeleteSyncExclusionResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            deleted:
+              type: boolean
+              const: true
+          required:
+            - deleted
+          additionalProperties: false
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
     HealthKitConfigEnvelope:
       type: object
       properties:

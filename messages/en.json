@@ -1230,7 +1230,18 @@
     "shortTypeSciScore": "SCI score",
     "shortTypeHrvRmssd": "HRV (RMSSD)",
     "shortTypeBodyMassIndex": "BMI",
-    "shortTypeHeartRateVariability": "HRV (SDNN)"
+    "shortTypeHeartRateVariability": "HRV (SDNN)",
+    "deleteMatchingAction": "Delete all matching",
+    "deleteMatchingConsequence": "Deleted measurements stay deleted, and no sync brings them back.",
+    "deleteMatchingType": "Type",
+    "deleteMatchingSource": "Source",
+    "deleteMatchingPeriod": "Period",
+    "deleteMatchingPeriodValue": "{from} to {to}",
+    "deleteMatchingTypesMany": "{count, plural, one {# type} other {# types}}",
+    "deleteMatchingSourcesMany": "{count, plural, one {# source} other {# sources}}",
+    "deleteMatchingNone": "Nothing here can be deleted.",
+    "deleteMatchingChanged": "The matching measurements changed. Check the new count.",
+    "deleteMatchingError": "The measurements could not be deleted"
   },
   "metricCatalog": {
     "title": "What HealthLog can track",
@@ -8065,6 +8076,22 @@
         "endpoints": "Endpoints",
         "openReference": "Open reference"
       }
+    },
+    "syncExclusions": {
+      "title": "Synced metrics",
+      "allSynced": "All synced",
+      "offCount": "{count, plural, one {# off} other {# off}}",
+      "rangeCount": "{count, plural, one {# date range ignored} other {# date ranges ignored}}",
+      "notSynced": "Not synced",
+      "sync": "Sync",
+      "rangeValue": "{from} to {to}",
+      "removeRange": "Stop ignoring this date range",
+      "from": "From",
+      "to": "To",
+      "addRange": "Ignore these dates",
+      "rangeConsequence": "Readings already stored for these dates are deleted for good.",
+      "docs": "How leaving out data works",
+      "error": "The change could not be saved"
     }
   },
   "admin": {
@@ -14043,7 +14070,8 @@
       "treatmentSeriesRestore": "{name} restored a treatment series",
       "imagingExamCreate": "{name} recorded an imaging exam",
       "imagingExamUpdate": "{name} edited an imaging exam",
-      "imagingExamDelete": "{name} deleted an imaging exam"
+      "imagingExamDelete": "{name} deleted an imaging exam",
+      "measurementDeleteMatching": "{name} removed every reading that matched a filter"
     },
     "section": {
       "measurements": {

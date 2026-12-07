@@ -41,6 +41,7 @@ const DOCS_SITE_PAGES: readonly string[] = [
   "guides/connect-strava/",
   "guides/connect-whoop/",
   "guides/connect-withings/",
+  "guides/data-cleanup/",
   "guides/document-vault/",
   "guides/encryption-key-rotation/",
   "guides/import-csv/",

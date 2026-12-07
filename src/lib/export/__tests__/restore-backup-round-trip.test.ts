@@ -111,6 +111,19 @@ function sourceClient() {
     moodTag: empty,
     nutrientIntakeDay: empty,
     mealEntry: empty,
+    syncExclusion: {
+      findMany: vi.fn().mockResolvedValue([
+        {
+          id: "rule-1",
+          userId: OWNER,
+          source: "GARMIN",
+          type: "SLEEP_DURATION",
+          fromAt: new Date("2026-06-10T00:00:00.000Z"),
+          toAt: new Date("2026-06-12T23:59:59.999Z"),
+          createdAt: new Date("2026-06-13T08:00:00.000Z"),
+        },
+      ]),
+    },
     // Cycle: one day-log whose symptom is one the ACCOUNT defined, which is
     // the case the payload assembly used to drop.
     cycleProfile: { findUnique: vi.fn().mockResolvedValue(null) },
@@ -724,6 +737,23 @@ describe("backup round trip — export, wire schema, restore", () => {
         externalId: "hk-deleted-1",
         sessionKey: "APPLE_HEALTH:running:1784448000000:1800",
         createdAt: new Date("2026-07-20T10:00:00.000Z"),
+      },
+    ]);
+  });
+
+  it("writes what each integration keeps out of the sync back", async () => {
+    const { written } = await roundTrip();
+    const write = written.find(
+      (entry) => entry.model === "syncExclusion" && entry.op === "createMany",
+    );
+    expect(write?.data).toEqual([
+      {
+        userId: OWNER,
+        source: "GARMIN",
+        type: "SLEEP_DURATION",
+        fromAt: new Date("2026-06-10T00:00:00.000Z"),
+        toAt: new Date("2026-06-12T23:59:59.999Z"),
+        createdAt: new Date("2026-06-13T08:00:00.000Z"),
       },
     ]);
   });

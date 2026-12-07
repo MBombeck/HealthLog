@@ -1230,7 +1230,18 @@
     "shortTypeSciScore": "Балл SCI",
     "shortTypeHrvRmssd": "HRV (RMSSD)",
     "shortTypeBodyMassIndex": "ИМТ",
-    "shortTypeHeartRateVariability": "HRV (SDNN)"
+    "shortTypeHeartRateVariability": "HRV (SDNN)",
+    "deleteMatchingAction": "Удалить все совпадения",
+    "deleteMatchingConsequence": "Удалённые измерения остаются удалёнными, и синхронизация их не вернёт.",
+    "deleteMatchingType": "Тип",
+    "deleteMatchingSource": "Источник",
+    "deleteMatchingPeriod": "Период",
+    "deleteMatchingPeriodValue": "с {from} по {to}",
+    "deleteMatchingTypesMany": "{count, plural, one {# тип} few {# типа} many {# типов} other {# типа}}",
+    "deleteMatchingSourcesMany": "{count, plural, one {# источник} few {# источника} many {# источников} other {# источника}}",
+    "deleteMatchingNone": "Здесь нечего удалять.",
+    "deleteMatchingChanged": "Совпадения изменились. Проверьте новое количество.",
+    "deleteMatchingError": "Не удалось удалить измерения"
   },
   "metricCatalog": {
     "title": "Что умеет отслеживать HealthLog",
@@ -8065,6 +8076,22 @@
         "endpoints": "Эндпоинты",
         "openReference": "Открыть справочник"
       }
+    },
+    "syncExclusions": {
+      "title": "Синхронизируемые показатели",
+      "allSynced": "Все синхронизируются",
+      "offCount": "{count, plural, one {# выключен} few {# выключено} many {# выключено} other {# выключено}}",
+      "rangeCount": "{count, plural, one {# период исключён} few {# периода исключено} many {# периодов исключено} other {# периода исключено}}",
+      "notSynced": "Не синхронизируется",
+      "sync": "Синхронизировать",
+      "rangeValue": "с {from} по {to}",
+      "removeRange": "Больше не исключать этот период",
+      "from": "С",
+      "to": "По",
+      "addRange": "Исключить эти даты",
+      "rangeConsequence": "Уже сохранённые измерения за эти даты будут удалены навсегда.",
+      "docs": "Как работает исключение данных",
+      "error": "Не удалось сохранить изменение"
     }
   },
   "admin": {
@@ -14043,7 +14070,8 @@
       "treatmentSeriesRestore": "{name} восстановил(а) курс лечения",
       "imagingExamCreate": "{name} добавил(а) исследование",
       "imagingExamUpdate": "{name} изменил(а) исследование",
-      "imagingExamDelete": "{name} удалил(а) исследование"
+      "imagingExamDelete": "{name} удалил(а) исследование",
+      "measurementDeleteMatching": "{name} убрал(а) все измерения по фильтру"
     },
     "section": {
       "measurements": {

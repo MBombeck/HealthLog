@@ -47,6 +47,7 @@ const MEASUREMENT_BACKUP_SELECT = {
   syncVersion: true,
   deletedAt: true,
   appleHealthDeletedAt: true,
+  deletedByPersonAt: true,
   statsComputedAt: true,
   createdAt: true,
   updatedAt: true,
@@ -101,6 +102,11 @@ function serialiseMeasurement(
           ? {
               appleHealthDeletedAt:
                 measurement.appleHealthDeletedAt.toISOString(),
+            }
+          : {}),
+        ...(measurement.deletedByPersonAt
+          ? {
+              deletedByPersonAt: measurement.deletedByPersonAt.toISOString(),
             }
           : {}),
         ...(measurement.statsComputedAt
