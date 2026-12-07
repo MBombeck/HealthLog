@@ -13,7 +13,10 @@ import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
 import { useIsMobile } from "@/hooks/use-is-mobile";
-import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
+import {
+  holdsOwnerRights,
+  useRecordCapabilities,
+} from "@/hooks/use-record-capabilities";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import {
   INSIGHTS_OVERVIEW_PATH,
@@ -390,9 +393,11 @@ function ListMoreMenu({
   onLeave: () => void;
 }) {
   const { t } = useTranslations();
+  const caps = useRecordCapabilities();
   const [deleting, setDeleting] = useState(false);
   const match = deleteMatchingFilterOf(filters);
-  const matching = canDeleteMatching(match);
+  // The server's owner rule: a delegate keeps the selection, not this.
+  const matching = canDeleteMatching(match) && holdsOwnerRights(caps);
   if (!selectable && !matching) return null;
   return (
     <>

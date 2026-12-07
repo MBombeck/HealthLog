@@ -13,15 +13,18 @@
  *     sync landed since the preview), nothing is deleted and the answer is
  *     409 `measurement.delete-matching.count_changed` with the new `count`.
  *
- * The same record rights as the selection delete (`bulk-delete`): MANAGE on
- * the measurements domain, so a narrow Bearer token is refused and a cookie
- * session or a wildcard token passes. Tombstones, so no sync writes a
- * deleted reading back, and `measurements/restore` can still return single
- * rows. Computed scores are never matched. One audit row per delete.
+ * The owner's alone (`requireAuth()`): a cookie session or a wildcard token
+ * on the caller's own record, or the guardian of a managed profile, who holds
+ * its owner's rights. An adult's delegate is refused even with MANAGE, with an
+ * audit row, because every matched reading is stamped as the person's own
+ * deletion and no sync brings it back; a delegate keeps the selection and the
+ * single-row delete. A narrow Bearer token is refused. `measurements/restore`
+ * can still return single rows. Computed scores are never matched. One audit
+ * row per delete.
  */
 import { NextRequest } from "next/server";
 
-import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
+import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
@@ -44,10 +47,12 @@ export const POST = apiHandler(
 );
 
 async function postDeleteMatching(request: NextRequest): Promise<Response> {
-  const { user, actor } = await requireRecordAuth("manage", "measurements");
+  const { user, actor } = await requireAuth(undefined, {
+    auditSessionRefusal: true,
+  });
 
-  // Keyed on the actor, like the selection delete: a manager spends their
-  // own allowance, not the owner's.
+  // Keyed on the actor, like the selection delete: a guardian spends their
+  // own allowance, not the profile's.
   const rl = await checkRateLimit(
     `measurements:delete-matching:${actor.id}`,
     RATE_LIMIT_MAX,
