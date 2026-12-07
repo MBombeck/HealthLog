@@ -19,7 +19,11 @@ import {
   sameNaturalIdentity,
   WRITTEN_COLUMNS,
 } from "@/lib/measurements/reconcile-rules";
-import { deletedInHealthLog } from "@/lib/sync/tombstone-repost";
+import {
+  deletedByPerson,
+  deletedInHealthLog,
+} from "@/lib/sync/tombstone-repost";
+import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 
 const SAVEPOINT = "measurement_identity_reconcile";
 
@@ -33,6 +37,7 @@ const rowSelect = {
   externalId: true,
   deletedAt: true,
   appleHealthDeletedAt: true,
+  deletedByPersonAt: true,
   aggregationProvenance: true,
   statsComputedAt: true,
 } satisfies PrismaTypes.MeasurementSelect;
@@ -101,6 +106,15 @@ export type MeasurementReconciliationVerdict =
        */
       status: "rejected_range";
       rejection: MeasurementRangeRejection;
+    }
+  | {
+      /**
+       * The person keeps this reading out of the integration's sync: the
+       * metric is switched off for the source, or the reading falls in a date
+       * range they ignore (`src/lib/sync-exclusions/filter.ts`). Nothing was
+       * written and no row was touched.
+       */
+      status: "excluded";
     };
 
 export type FailedMeasurementReconciliation = Extract<
@@ -259,6 +273,26 @@ export async function reconcileExternalMeasurement(
   desired: ExternalMeasurementWrite,
   options: MeasurementReconciliationOptions = {},
 ): Promise<MeasurementReconciliationVerdict> {
+  const { excluded } = await withoutExcludedReadings(tx, [desired], readingOf);
+  if (excluded.size > 0) return { status: "excluded" };
+  return reconcileOne(tx, desired, options);
+}
+
+/** The identity an exclusion rule is matched against. */
+function readingOf(desired: ExternalMeasurementWrite) {
+  return {
+    userId: desired.userId,
+    source: desired.source ?? "MANUAL",
+    type: desired.type,
+    measuredAt: desired.measuredAt,
+  };
+}
+
+async function reconcileOne(
+  tx: PrismaTypes.TransactionClient,
+  desired: ExternalMeasurementWrite,
+  options: MeasurementReconciliationOptions,
+): Promise<MeasurementReconciliationVerdict> {
   const rejection = classifyRangeRejection(desired.type, desired.value);
   if (rejection) {
     recordRangeRejections(
@@ -342,14 +376,18 @@ export async function reconcileExternalMeasurement(
     // HealthLog stays deleted, whatever else matches: a late re-post never
     // brings it back. One the phone reported deleted in Apple Health is
     // written again below (`tombstone-repost.ts`). A provider re-score
-    // (`update`) still may revive either.
+    // (`update`) may revive a row the server's own housekeeping retired, but
+    // never one the person deleted.
     if (
-      options.exactExternalMatch === "duplicate" &&
-      externalHit &&
-      deletedInHealthLog(externalHit)
+      (options.exactExternalMatch === "duplicate" &&
+        externalHit &&
+        deletedInHealthLog(externalHit)) ||
+      deletedByPerson(canonical)
     ) {
       await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
-      const kept = reconciledRow(externalHit);
+      const kept = reconciledRow(
+        deletedByPerson(canonical) ? canonical : externalHit!,
+      );
       return { status: "duplicate", row: kept, tombstoned: true };
     }
 
@@ -400,6 +438,7 @@ export async function reconcileExternalMeasurement(
         sleepStage: desired.sleepStage ?? null,
         deletedAt: null,
         appleHealthDeletedAt: null,
+        deletedByPersonAt: null,
         syncVersion: { increment: 1 },
       },
       select: rowSelect,
@@ -537,6 +576,8 @@ async function insertFresh(
             ? desired.statsComputedAt
             : null,
       })),
+      // `reconcileExternalMeasurements` dropped the excluded readings.
+      { exclusionsApplied: true },
     );
     for (const row of rows) {
       const index = byKey.get(JSON.stringify([row.type, row.externalId]));
@@ -588,8 +629,9 @@ async function settleExactMatches(
       // aggregate, a newer `stats:` total, a caller that keeps the stored row
       // (unless deleted in Apple Health), or a no-op.
       const keeps =
-        options.exactExternalMatch === "duplicate" &&
-        (row.deletedAt === null || deletedInHealthLog(row));
+        (options.exactExternalMatch === "duplicate" &&
+          (row.deletedAt === null || deletedInHealthLog(row))) ||
+        deletedByPerson(row);
       const stale = isStaleStatsWrite(row, desired);
       const weaker =
         desired.aggregationProvenance != null &&
@@ -638,6 +680,7 @@ async function settleExactMatches(
           sleepStage: desired.sleepStage ?? null,
           deletedAt: null,
           appleHealthDeletedAt: null,
+          deletedByPersonAt: null,
           syncVersion: { increment: 1 },
         },
       });
@@ -696,6 +739,26 @@ export async function reconcileExternalMeasurements(
   batch: readonly ExternalMeasurementWrite[],
   options: MeasurementReconciliationOptions = {},
 ): Promise<MeasurementReconciliationVerdict[]> {
+  // A reading the person keeps out of the integration's sync is answered
+  // `excluded` and never reaches the write below.
+  const { kept, excluded } = await withoutExcludedReadings(
+    tx,
+    batch,
+    readingOf,
+  );
+  if (excluded.size === 0) return reconcileBatch(tx, batch, options);
+  const keptVerdicts = await reconcileBatch(tx, kept, options);
+  let next = 0;
+  return batch.map((_, index) =>
+    excluded.has(index) ? { status: "excluded" } : keptVerdicts[next++]!,
+  );
+}
+
+async function reconcileBatch(
+  tx: PrismaTypes.TransactionClient,
+  batch: readonly ExternalMeasurementWrite[],
+  options: MeasurementReconciliationOptions,
+): Promise<MeasurementReconciliationVerdict[]> {
   const verdicts: Array<MeasurementReconciliationVerdict | undefined> =
     new Array(batch.length);
   const settle = (done: Array<[number, MeasurementReconciliationVerdict]>) => {
@@ -736,11 +799,7 @@ export async function reconcileExternalMeasurements(
   }
 
   for (let index = 0; index < batch.length; index++) {
-    verdicts[index] ??= await reconcileExternalMeasurement(
-      tx,
-      batch[index]!,
-      options,
-    );
+    verdicts[index] ??= await reconcileOne(tx, batch[index]!, options);
   }
   return verdicts as MeasurementReconciliationVerdict[];
 }

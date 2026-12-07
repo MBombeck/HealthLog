@@ -53,6 +53,7 @@ import { buildMeasurementsBackupPart } from "@/lib/export/measurements-backup";
 import { buildMedicationsBackupPart } from "@/lib/export/medications-backup";
 import { buildMoodBackupPart } from "@/lib/export/mood-backup";
 import { buildNutrientsBackupPart } from "@/lib/export/nutrients-backup";
+import { buildSyncExclusionsBackupPart } from "@/lib/export/sync-exclusions-backup";
 import {
   buildOnboardingBackupSection,
   countOnboardingBackupSection,
@@ -425,6 +426,7 @@ export const BACKUP_EXPORT_SECTIONS: readonly BackupExportSection[] = [
     },
   },
   { name: "nutrients", build: buildNutrientsBackupPart },
+  { name: "syncExclusions", build: buildSyncExclusionsBackupPart },
 ];
 
 /**
@@ -458,4 +460,5 @@ export const BACKUP_EXPORT_COUNT_ORDER: readonly string[] = [
   "relationLinks",
   "seizures",
   "imaging",
+  "syncExclusions",
 ];

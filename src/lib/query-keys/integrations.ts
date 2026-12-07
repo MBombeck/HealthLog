@@ -67,6 +67,13 @@ export const integrationKeys = {
   // The list rows. Nested under the status key so every invalidation of the
   // envelope (a connect, a sync, a disconnect) refreshes the list as well.
   integrationsOverview: () => ["integrations", "status", "overview"] as const,
+  /**
+   * What one integration keeps out of the sync (#1814): the source's metrics
+   * and the person's rules. Under the status key, so a sync refreshes the
+   * metric list with the rest.
+   */
+  integrationsSyncExclusions: (source: string) =>
+    ["integrations", "status", "sync-exclusions", source] as const,
   // Apple Health live-sync freshness comes from the existing HealthKit config
   // endpoint. It is intentionally separate from the OAuth integration ledger:
   // a received-data timestamp proves ingest activity, not a web connection.

@@ -748,6 +748,8 @@ export class ExportImportWriter {
           tallyReason(unknown, `${type}::aggregate_out_of_range`);
           return;
         }
+        // A reading the person keeps out of the sync counts as nothing.
+        if (verdict.status === "excluded") return;
         tally.cumulativeEstimatedDays.add(days[index]!);
         tally.cumulativeEstimatedRows += 1;
         if (verdict.status === "inserted") stat.inserted += 1;

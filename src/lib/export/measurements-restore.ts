@@ -232,6 +232,9 @@ function toRestoredMeasurementData(
     appleHealthDeletedAt: measurement.appleHealthDeletedAt
       ? new Date(measurement.appleHealthDeletedAt)
       : null,
+    deletedByPersonAt: measurement.deletedByPersonAt
+      ? new Date(measurement.deletedByPersonAt)
+      : null,
     statsComputedAt: measurement.statsComputedAt
       ? new Date(measurement.statsComputedAt)
       : null,

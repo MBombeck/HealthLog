@@ -577,6 +577,7 @@ export const HC_SKIP_REASONS = [
   "heavier_flow_same_day",
   // Removed in HealthLog; a sync does not bring it back.
   "deleted_in_healthlog",
+  "excluded",
   "deleted",
   // Switched off, or arriving through a direct integration.
   "type_not_wanted",

@@ -246,6 +246,7 @@ const COUNT_BACK: Record<
   NutrientIntakeDay: (p, userId) =>
     p.nutrientIntakeDay.count({ where: { userId } }),
   MealEntry: (p, userId) => p.mealEntry.count({ where: { userId } }),
+  SyncExclusion: (p, userId) => p.syncExclusion.count({ where: { userId } }),
   InboundDocument: (p, userId) =>
     p.inboundDocument.count({ where: { userId } }),
   Practitioner: (p, userId) => p.practitioner.count({ where: { userId } }),
@@ -2871,6 +2872,8 @@ const PORTABLE_BOOKKEEPING_COLUMNS: Readonly<Record<string, string>> = {
   syncVersion:
     "the offline-sync counter of this host; a portable restore starts every row at its first version",
   appleHealthDeletedAt:
+    "who deleted a tombstone; a portable file carries no tombstones",
+  deletedByPersonAt:
     "who deleted a tombstone; a portable file carries no tombstones",
   statsComputedAt:
     "when this host computed a statistics total; sync bookkeeping",

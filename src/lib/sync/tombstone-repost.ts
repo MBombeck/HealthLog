@@ -74,6 +74,33 @@ export function deletedInHealthLog(row: TombstoneOrigin): boolean {
 }
 
 /**
+ * The data a delete by the person writes on a measurement: the tombstone and
+ * its origin, the same instant in both. No sync writes such a row back, not
+ * even a provider's re-score ({@link deletedByPerson}); every revive path
+ * checks it (`measurement-person-deletion-guard.test.ts`).
+ */
+export function personDeletion(now: Date = new Date()): {
+  deletedAt: Date;
+  deletedByPersonAt: Date;
+} {
+  return { deletedAt: now, deletedByPersonAt: now };
+}
+
+/**
+ * The measurement is deleted and the person deleted it: no sync writes it
+ * back. False for a live row, and for a row the server's own housekeeping
+ * retired (a provider's re-scored night, a folded window), which a provider
+ * may write again.
+ */
+export function deletedByPerson(row: {
+  deletedAt: Date | null;
+  deletedByPersonAt: Date | null;
+}): boolean {
+  if (row.deletedAt == null || row.deletedByPersonAt == null) return false;
+  return row.deletedByPersonAt.getTime() === row.deletedAt.getTime();
+}
+
+/**
  * Every by-external-ids family, keyed by the route directory under
  * `src/app/api`, with how a re-post of a deleted id is answered and the files
  * that decide it.

@@ -142,6 +142,9 @@ export const WIPE_MODELS = [
   // ── Workout tombstones (deleted workouts' keys) ──────────────────────────
   "WorkoutTombstone",
 
+  // ── Sync exclusions (what an integration keeps out) ─────────────────────
+  "SyncExclusion",
+
   // ── Imaging exams ───────────────────────────────────────────────────────
   // The document link cascades from the exam and from the stored document,
   // so it goes first for a truthful count.
