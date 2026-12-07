@@ -16394,7 +16394,6 @@
   },
   "healthCard": {
     "title": "건강 카드",
-    "tileTitle": "QR 코드",
     "selected": "{total}개 중 {selected}개",
     "create": "카드 만들기",
     "download": "다운로드",

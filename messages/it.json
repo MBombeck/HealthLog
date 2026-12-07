@@ -16394,7 +16394,6 @@
   },
   "healthCard": {
     "title": "Tessera sanitaria",
-    "tileTitle": "Codice QR",
     "selected": "{selected} di {total}",
     "create": "Crea tessera",
     "download": "Scarica",

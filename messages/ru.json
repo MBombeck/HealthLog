@@ -16394,7 +16394,6 @@
   },
   "healthCard": {
     "title": "Карта здоровья",
-    "tileTitle": "QR-код",
     "selected": "{selected} из {total}",
     "create": "Создать карту",
     "download": "Скачать",

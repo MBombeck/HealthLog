@@ -16394,7 +16394,6 @@
   },
   "healthCard": {
     "title": "Tarjeta de salud",
-    "tileTitle": "Código QR",
     "selected": "{selected} de {total}",
     "create": "Crear tarjeta",
     "download": "Descargar",

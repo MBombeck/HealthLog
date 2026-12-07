@@ -16394,7 +16394,6 @@
   },
   "healthCard": {
     "title": "健康卡",
-    "tileTitle": "二维码",
     "selected": "已选 {selected}/{total}",
     "create": "创建健康卡",
     "download": "下载",

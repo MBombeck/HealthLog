@@ -16394,7 +16394,6 @@
   },
   "healthCard": {
     "title": "Gezondheidskaart",
-    "tileTitle": "QR-code",
     "selected": "{selected} van {total}",
     "create": "Kaart maken",
     "download": "Downloaden",

@@ -16394,7 +16394,6 @@
   },
   "healthCard": {
     "title": "Gesundheitskarte",
-    "tileTitle": "QR-Code",
     "selected": "{selected} von {total}",
     "create": "Karte erstellen",
     "download": "Herunterladen",

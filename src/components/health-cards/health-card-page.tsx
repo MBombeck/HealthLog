@@ -4,10 +4,9 @@ import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Loader2, QrCode } from "lucide-react";
 
-import { TileHeader } from "@/components/insights/tile-header";
 import { PageFoot } from "@/components/layout/page-foot";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Label } from "@/components/ui/label";
@@ -42,7 +41,9 @@ import { HEALTH_CARD_MAX_ITEMS } from "@/lib/validations/health-cards";
  */
 
 const DOCS_HREF = "https://docs.healthlog.dev/guides/apple-health-card/";
-const ROW = "border-t md:[&>div]:px-6";
+// Rows edge to edge, a line between them; the card's own border is the first
+// line, since the page title already names the card (no card header).
+const ROW = "border-t first:border-t-0 md:[&>div]:px-6";
 
 interface Status {
   issuer: string | null;
@@ -223,9 +224,6 @@ function CardCard({
 
   return (
     <Card data-slot="health-card-card">
-      <CardHeader>
-        <TileHeader icon={QrCode} title={t("healthCard.tileTitle")} />
-      </CardHeader>
       <CardContent className="space-y-4">
         {loading ? (
           <div className="flex h-16 items-center justify-center">
