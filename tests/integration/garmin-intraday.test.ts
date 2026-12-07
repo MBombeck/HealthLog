@@ -28,6 +28,8 @@ import { encrypt } from "@/lib/crypto";
 import { buildFullBackupPayload } from "@/lib/export/full-backup-payload";
 import { parseBackupPayload } from "@/lib/validations/backup";
 import { runDenseIntradayRetention } from "@/lib/measurements/dense-intraday-retention";
+import { cleanupExpiredMeasurementTombstones } from "@/lib/jobs/measurement-tombstone-cleanup";
+import { TOMBSTONE_RETENTION_DAYS } from "@/lib/auth/native-client";
 import { loadIntradayPulse } from "@/lib/analytics/intraday-pulse-io";
 import { loadIntradayVital } from "@/lib/analytics/intraday-vital-io";
 import { readNightOverlays } from "@/lib/sleep/night-overlays";
@@ -272,6 +274,35 @@ describe("Garmin readings in the dense fold", () => {
         where: { userId: user.id, type: "PULSE" },
       }),
     ).toBe(0);
+  });
+
+  it("keeps a reading the person deleted deleted, past the tombstone purge", async () => {
+    const user = await makeUser({ timezone: "UTC" });
+    const readings = readingsOn(dayKeyAgo(10)).heartRate;
+    await writeGarminIntraday(user.id, readings, { emitArrivals: false });
+    const old = new Date(Date.now() - (TOMBSTONE_RETENTION_DAYS + 30) * DAY_MS);
+    const [byPerson, housekeeping] = readings.map((r) => r.externalId);
+    await prisma.measurement.updateMany({
+      where: { userId: user.id, externalId: byPerson },
+      data: { deletedAt: old, deletedByPersonAt: old },
+    });
+    await prisma.measurement.updateMany({
+      where: { userId: user.id, externalId: housekeeping },
+      data: { deletedAt: old },
+    });
+
+    await cleanupExpiredMeasurementTombstones(prisma, new Date());
+
+    // The next sync over the day: the housekeeping tombstone is gone and
+    // its reading comes back; the person's deletion holds its key.
+    expect(
+      await writeGarminIntraday(user.id, readings, { emitArrivals: false }),
+    ).toBe(1);
+    const kept = await prisma.measurement.findFirstOrThrow({
+      where: { userId: user.id, externalId: byPerson },
+    });
+    expect(kept.deletedAt).not.toBeNull();
+    expect(kept.deletedByPersonAt).not.toBeNull();
   });
 
   it("leaves readings inside the window raw", async () => {

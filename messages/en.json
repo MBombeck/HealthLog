@@ -1247,7 +1247,10 @@
     "deleteMatchingSourcesMany": "{count, plural, one {# source} other {# sources}}",
     "deleteMatchingNone": "Nothing here can be deleted.",
     "deleteMatchingChanged": "The matching measurements changed. Check the new count.",
-    "deleteMatchingError": "The measurements could not be deleted"
+    "deleteMatchingError": "The measurements could not be deleted",
+    "typeScreenTime": "Screen time",
+    "typeScreenTimeEvening": "Screen time after 21:00",
+    "typePhoneUnlocks": "Phone unlocks"
   },
   "metricCatalog": {
     "title": "What HealthLog can track",
@@ -3434,7 +3437,9 @@
         "audio_event": "Loud-sound events",
         "daylight": "Time in daylight",
         "skin_temp": "Skin temperature",
-        "workouts": "Workouts"
+        "workouts": "Workouts",
+        "screen_time": "Screen time",
+        "screen_time_evening": "Screen time after 21:00"
       },
       "settingsAriaLabel": "Coach settings",
       "settingsTitle": "Coach settings",
@@ -5405,6 +5410,36 @@
         "lastNightAgainst": "Last night against {days, plural, one {# night} other {# nights}}",
         "days": "{count, plural, one {# day} other {# days}}",
         "nights": "{count, plural, one {# night} other {# nights}}"
+      }
+    },
+    "navScreenTime": "Screen time",
+    "screenTime": {
+      "title": "Screen time",
+      "description": "Minutes on the phone each day.",
+      "chartTitle": "Screen time per day",
+      "emptyState": {
+        "title": "No screen time yet",
+        "description": "Screen time appears here once the Android sync app has usage access."
+      },
+      "breakdown": {
+        "title": "Last 7 days",
+        "source": "From Android usage data. Digital Wellbeing may count slightly differently.",
+        "evening": "After 21:00, per day",
+        "unlocks": "Unlocks per day",
+        "categories": "By category",
+        "apps": "By app"
+      },
+      "category": {
+        "social": "Social",
+        "video": "Video",
+        "game": "Games",
+        "audio": "Audio",
+        "news": "News",
+        "productivity": "Productivity",
+        "maps": "Maps",
+        "image": "Photos",
+        "accessibility": "Accessibility",
+        "other": "Other"
       }
     }
   },
@@ -8832,7 +8867,8 @@
         "restoreSkippedSeizureTypeReference": "Seizure linked to a seizure type the file does not contain (kept without the type)",
         "restoreSkippedSeizureIntakeReference": "Seizure rescue dose linked to a medication intake the file does not contain (kept without the link)",
         "restoreSkippedMealCiphertext": "Meal name sealed with a key this server does not hold (meal kept without it)",
-        "restoreSkippedImagingCiphertext": "Imaging exam text sealed with a key this server does not hold (exam kept without it)"
+        "restoreSkippedImagingCiphertext": "Imaging exam text sealed with a key this server does not hold (exam kept without it)",
+        "restoreSkippedScreenTimeCiphertext": "Screen-time app list sealed with a key this server does not hold (day kept without it)"
       },
       "danger-zone": {
         "title": "Danger zone"

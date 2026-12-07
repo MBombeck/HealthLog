@@ -75,6 +75,11 @@ const STATS_IDENTIFIER: Partial<Record<MeasurementType, string>> = {
   BASAL_ENERGY_BURNED: "HKQuantityTypeIdentifierBasalEnergyBurned",
   WHEELCHAIR_PUSHES: "HKQuantityTypeIdentifierPushCount",
   PULSE: "HKQuantityTypeIdentifierHeartRate",
+  // Phone usage from the sync's usage access; HealthKit has no counterpart,
+  // so the identifiers are the sync's own.
+  SCREEN_TIME: "androidScreenTime",
+  SCREEN_TIME_EVENING: "androidScreenTimeEvening",
+  PHONE_UNLOCKS: "androidPhoneUnlocks",
 };
 
 /** `stats:<identifier>:<YYYY-MM-DD>` for a day total. */

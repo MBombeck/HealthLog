@@ -1073,6 +1073,10 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
     domain: "measurements",
     why: "The record's meals in a window, scoped by the resolved user id. The name is opened for the reader; nothing beyond the meal rows.",
   },
+  "app/api/screen-time/route.ts": {
+    domain: "measurements",
+    why: "The record's screen-time days, scoped by the resolved user id: the day figures and the minutes per app category. The per-app names are served only when the actor is the record's owner, never to someone reading a shared record.",
+  },
   "app/api/nutrition/meals/[id]/after/route.ts": {
     domain: "measurements",
     why: 'Readings after one of the record\'s meals: its pulse, its glucose while that module is on, all read for the resolved user id; its symptoms only while the illness module is on AND the grant opens the illness section (`actingDomainVisibility(…)("illness")`), else none. Arithmetic only, no generation.',
@@ -2723,9 +2727,9 @@ const ACTOR_ROUTES: Record<string, string> = {
  * detail routes, the create arm, and the edit and delete. 360 -> 364.
  *
  * The SpO2 and HRV day read (`insights/intraday`) joins the record list and
- * the manage literal, beside the pulse day read. 368 -> 370.
+ * the manage literal, beside the pulse day read. 369 -> 371.
  */
-const FROZEN_ENTRY_COUNT = 370;
+const FROZEN_ENTRY_COUNT = 371;
 
 /**
  * The two surfaces that authenticate a Bearer token outside `requireAuth` —

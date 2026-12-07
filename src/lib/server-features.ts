@@ -79,6 +79,7 @@ export const SERVER_FEATURES = [
   "seizures.event-read",
   "measurements.delete-matching",
   "integrations.sync-exclusions",
+  "health-connect.screen-time",
   "insights.vital-intraday",
 ] as const;
 
@@ -210,6 +211,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/dashboard/snapshot carries tiles.defaultTiles: while the owner has not chosen the tiles, at most six widget ids (bp, pulse, sleep, steps, weight, mood, glucose, oxygenSaturation, hrv, respiratoryRate, bodyFat, vo2Max, then the rest, among the switched-on tiles with a reading from the last 90 days, an odd count included), and the published layout switches every other tile off, so tiles.order is that set; null once the owner chose (tilesCustomized, a pinned tile, or any tile switched on or off against the default), and a chosen set shows whole. The layout carries tilesCustomized: send true with a save that changes a tile; the server marks an unmarked tile change too and keeps the stored tiles when a save sends the served set back. Show every tile in tiles.order (two to a row on a phone); there is no All values switch.",
   "health-connect.sync":
     "The Android Health Connect sync: POST /api/health-connect/pairing mints a one-time code (QR healthlog-sync://pair?server=…&code=…), POST /api/health-connect/pair exchanges it for a health-connect:write token bound to a Device, GET /api/health-connect/state answers the wanted types and limits, and POST /api/health-connect/batch takes records, aggregates and deletes with one result per item. Early preview.",
+  "health-connect.screen-time":
+    "Screen time from the Android sync: GET /api/health-connect/state lists SCREEN_TIME_DAY in wantedAggregates, and POST /api/health-connect/batch takes one SCREEN_TIME_DAY aggregate per local day (totalMinutes, eveningMinutes, unlocks, categories, partial, computedAt, appLevel, and apps only with appLevel true). The day figures are the measurement types SCREEN_TIME, SCREEN_TIME_EVENING and PHONE_UNLOCKS; GET /api/screen-time?days= serves the days with their categories and, to the record's owner only, the apps.",
   "insights.score-detail-v2":
     "GET /api/insights/derived for READINESS, SLEEP_SCORE, HEALTH_SCORE, STRESS_SCORE and STRAIN_SCORE carries detail (ScoreDetail): the day's score, band and coverage, comparison.mean30, the 30-day window's daily values (days), the day's parts (components: key, value, weight, observed { value, unit, asOf, label }, usual { value }, valuesRoute) and the method as criteria rows (method: origin, inputs with weight and window, criteria with range and band, minimum, standard); a day=YYYY-MM-DD within the window picks the day. READINESS components and SLEEP_SCORE subScores carry observed and usual too. Render only these values; the method replaces the explanation prose.",
   "daily.ask-emergency-wallet":

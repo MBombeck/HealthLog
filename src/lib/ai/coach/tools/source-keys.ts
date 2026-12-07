@@ -69,6 +69,8 @@ export const COACH_SOURCE_SNAPSHOT_KEY: Readonly<
   audio_event: "audioExposureEvent",
   daylight: "timeInDaylight",
   skin_temp: "skinTemperature",
+  screen_time: "screenTime",
+  screen_time_evening: "screenTimeEvening",
   // ── sleep (also has the dedicated get_sleep tool, but the raw duration
   //    series is reachable here too) ──
   sleep: "sleep",
@@ -120,6 +122,8 @@ export const COACH_SOURCE_DOMAIN_LABEL: Readonly<
   audio_event: "audio exposure events",
   daylight: "time in daylight",
   skin_temp: "skin temperature",
+  screen_time: "phone screen time",
+  screen_time_evening: "phone screen time after 21:00",
   sleep: "sleep",
   body_temp: "body temperature",
 };

@@ -224,6 +224,18 @@ const VALUE_BLOCKS: readonly ValueBlock[] = [
     type: "TIME_IN_DAYLIGHT",
   },
   {
+    metric: "screen_time",
+    source: "screen_time",
+    snapshotKey: "screenTime",
+    type: "SCREEN_TIME",
+  },
+  {
+    metric: "screen_time_evening",
+    source: "screen_time_evening",
+    snapshotKey: "screenTimeEvening",
+    type: "SCREEN_TIME_EVENING",
+  },
+  {
     metric: "skin_temp",
     source: "skin_temp",
     snapshotKey: "skinTemperature",

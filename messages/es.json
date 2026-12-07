@@ -1247,7 +1247,10 @@
     "deleteMatchingSourcesMany": "{count, plural, one {# fuente} other {# fuentes}}",
     "deleteMatchingNone": "Aquí no hay nada que se pueda eliminar.",
     "deleteMatchingChanged": "Las coincidencias han cambiado. Revisa el nuevo número.",
-    "deleteMatchingError": "No se pudieron eliminar las mediciones"
+    "deleteMatchingError": "No se pudieron eliminar las mediciones",
+    "typeScreenTime": "Tiempo de pantalla",
+    "typeScreenTimeEvening": "Tiempo de pantalla después de las 21:00",
+    "typePhoneUnlocks": "Desbloqueos del móvil"
   },
   "metricCatalog": {
     "title": "Lo que HealthLog puede registrar",
@@ -3434,7 +3437,9 @@
         "audio_event": "Eventos de sonido fuerte",
         "daylight": "Tiempo a la luz del día",
         "skin_temp": "Temperatura de la piel",
-        "workouts": "Entrenamientos"
+        "workouts": "Entrenamientos",
+        "screen_time": "Tiempo de pantalla",
+        "screen_time_evening": "Tiempo de pantalla después de las 21:00"
       },
       "settingsAriaLabel": "Ajustes del coach",
       "settingsTitle": "Ajustes del coach",
@@ -5405,6 +5410,36 @@
         "lastNightAgainst": "Última noche frente a {days, plural, one {# noche} other {# noches}}",
         "days": "{count, plural, one {# día} other {# días}}",
         "nights": "{count, plural, one {# noche} other {# noches}}"
+      }
+    },
+    "navScreenTime": "Tiempo de pantalla",
+    "screenTime": {
+      "title": "Tiempo de pantalla",
+      "description": "Minutos con el móvil cada día.",
+      "chartTitle": "Tiempo de pantalla por día",
+      "emptyState": {
+        "title": "Aún no hay tiempo de pantalla",
+        "description": "El tiempo de pantalla aparece aquí cuando la app de sincronización de Android tiene acceso a los datos de uso."
+      },
+      "breakdown": {
+        "title": "Últimos 7 días",
+        "source": "Según los datos de uso de Android. Bienestar digital puede contar algo distinto.",
+        "evening": "Después de las 21:00, por día",
+        "unlocks": "Desbloqueos por día",
+        "categories": "Por categoría",
+        "apps": "Por app"
+      },
+      "category": {
+        "social": "Redes sociales",
+        "video": "Vídeo",
+        "game": "Juegos",
+        "audio": "Audio",
+        "news": "Noticias",
+        "productivity": "Productividad",
+        "maps": "Mapas",
+        "image": "Fotos",
+        "accessibility": "Accesibilidad",
+        "other": "Otras"
       }
     }
   },
@@ -8832,7 +8867,8 @@
         "restoreSkippedSeizureTypeReference": "Crisis vinculada a un tipo de crisis que no está en el archivo (se conserva sin el tipo)",
         "restoreSkippedSeizureIntakeReference": "Dosis de rescate de una crisis vinculada a una toma que no está en el archivo (se conserva sin el vínculo)",
         "restoreSkippedMealCiphertext": "Nombre de comida sellado con una clave que este servidor no tiene (comida conservada sin él)",
-        "restoreSkippedImagingCiphertext": "Texto de un estudio de imagen sellado con una clave que este servidor no tiene (estudio conservado sin él)"
+        "restoreSkippedImagingCiphertext": "Texto de un estudio de imagen sellado con una clave que este servidor no tiene (estudio conservado sin él)",
+        "restoreSkippedScreenTimeCiphertext": "Lista de apps del tiempo de pantalla sellada con una clave que este servidor no tiene (día conservado sin ella)"
       },
       "danger-zone": {
         "title": "Zona de peligro"

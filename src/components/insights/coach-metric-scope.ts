@@ -305,6 +305,8 @@ const SCOPE_SOURCE_METRIC_LABEL_KEY: Partial<Record<CoachScopeSource, string>> =
     audio_event: "measurements.typeAudioExposureEvent",
     daylight: "measurements.typeTimeInDaylight",
     skin_temp: "measurements.typeSkinTemperature",
+    screen_time: "measurements.typeScreenTime",
+    screen_time_evening: "measurements.typeScreenTimeEvening",
   };
 
 export function scopeSourceMetricLabelKey(

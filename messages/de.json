@@ -1247,7 +1247,10 @@
     "deleteMatchingSourcesMany": "{count, plural, one {# Quelle} other {# Quellen}}",
     "deleteMatchingNone": "Hier lässt sich nichts löschen.",
     "deleteMatchingChanged": "Die Treffer haben sich geändert. Bitte die neue Anzahl prüfen.",
-    "deleteMatchingError": "Die Messwerte konnten nicht gelöscht werden"
+    "deleteMatchingError": "Die Messwerte konnten nicht gelöscht werden",
+    "typeScreenTime": "Bildschirmzeit",
+    "typeScreenTimeEvening": "Bildschirmzeit nach 21 Uhr",
+    "typePhoneUnlocks": "Entsperrungen"
   },
   "metricCatalog": {
     "title": "Was HealthLog erfassen kann",
@@ -3434,7 +3437,9 @@
         "audio_event": "Lärm-Ereignisse",
         "daylight": "Zeit im Tageslicht",
         "skin_temp": "Hauttemperatur",
-        "workouts": "Trainings"
+        "workouts": "Trainings",
+        "screen_time": "Bildschirmzeit",
+        "screen_time_evening": "Bildschirmzeit nach 21 Uhr"
       },
       "settingsAriaLabel": "Coach-Einstellungen",
       "settingsTitle": "Coach-Einstellungen",
@@ -5405,6 +5410,36 @@
         "lastNightAgainst": "Letzte Nacht gegen {days, plural, one {# Nacht} other {# Nächte}}",
         "days": "{count, plural, one {# Tag} other {# Tage}}",
         "nights": "{count, plural, one {# Nacht} other {# Nächte}}"
+      }
+    },
+    "navScreenTime": "Bildschirmzeit",
+    "screenTime": {
+      "title": "Bildschirmzeit",
+      "description": "Minuten am Handy pro Tag.",
+      "chartTitle": "Bildschirmzeit pro Tag",
+      "emptyState": {
+        "title": "Noch keine Bildschirmzeit",
+        "description": "Die Bildschirmzeit erscheint hier, sobald die Android-Sync-App auf die Nutzungsdaten zugreifen darf."
+      },
+      "breakdown": {
+        "title": "Letzte 7 Tage",
+        "source": "Nach Android-Nutzungsdaten. Digital Wellbeing zählt teils etwas anders.",
+        "evening": "Nach 21 Uhr, pro Tag",
+        "unlocks": "Entsperrungen pro Tag",
+        "categories": "Nach Kategorie",
+        "apps": "Nach App"
+      },
+      "category": {
+        "social": "Soziale Netzwerke",
+        "video": "Video",
+        "game": "Spiele",
+        "audio": "Audio",
+        "news": "Nachrichten",
+        "productivity": "Produktivität",
+        "maps": "Karten",
+        "image": "Fotos",
+        "accessibility": "Bedienungshilfen",
+        "other": "Sonstiges"
       }
     }
   },
@@ -8832,7 +8867,8 @@
         "restoreSkippedSeizureTypeReference": "Anfall verweist auf eine Anfallsart, die nicht in der Datei enthalten ist (ohne Anfallsart übernommen)",
         "restoreSkippedSeizureIntakeReference": "Notfalldosis eines Anfalls verweist auf eine Einnahme, die nicht in der Datei enthalten ist (ohne Verknüpfung übernommen)",
         "restoreSkippedMealCiphertext": "Name einer Mahlzeit, versiegelt mit einem Schlüssel, den dieser Server nicht hat (Mahlzeit ohne ihn übernommen)",
-        "restoreSkippedImagingCiphertext": "Text einer Bildgebung, versiegelt mit einem Schlüssel, den dieser Server nicht hat (Untersuchung ohne ihn übernommen)"
+        "restoreSkippedImagingCiphertext": "Text einer Bildgebung, versiegelt mit einem Schlüssel, den dieser Server nicht hat (Untersuchung ohne ihn übernommen)",
+        "restoreSkippedScreenTimeCiphertext": "App-Liste der Bildschirmzeit, versiegelt mit einem Schlüssel, den dieser Server nicht hat (Tag ohne sie übernommen)"
       },
       "danger-zone": {
         "title": "Gefahrenzone"

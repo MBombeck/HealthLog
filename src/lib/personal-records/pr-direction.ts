@@ -255,6 +255,10 @@ export function getPRDirection(
     case "SLEEP_CONSISTENCY":
     case "SLEEP_NEED":
     case "SLEEP_DEBT":
+    // Phone usage: neither direction is a personal best.
+    case "SCREEN_TIME":
+    case "SCREEN_TIME_EVENING":
+    case "PHONE_UNLOCKS":
     case "ENERGY_EXPENDITURE_KJ":
     // v1.12.8 — the daily average / max heart rate are whole-cycle
     // aggregates without a clean goal axis: a higher value can mean either

@@ -341,6 +341,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "illness.insights.invalid",
     ],
     imaging: ["imaging.invalid", "imaging.notFound"],
+    screen_time: ["screen_time.list.invalid"],
     nutrition: [
       "nutrition.meals.after.invalid",
       "nutrition.meals.batch.invalid",

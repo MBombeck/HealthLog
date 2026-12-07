@@ -1247,7 +1247,10 @@
     "deleteMatchingSourcesMany": "{count, plural, one {# fonte} other {# fontes}}",
     "deleteMatchingNone": "Não há nada aqui que possa ser excluído.",
     "deleteMatchingChanged": "Os resultados mudaram. Confira o novo número.",
-    "deleteMatchingError": "Não foi possível excluir as medições"
+    "deleteMatchingError": "Não foi possível excluir as medições",
+    "typeScreenTime": "Tempo de tela",
+    "typeScreenTimeEvening": "Tempo de tela após as 21h",
+    "typePhoneUnlocks": "Desbloqueios do celular"
   },
   "metricCatalog": {
     "title": "O que o HealthLog pode acompanhar",
@@ -3434,7 +3437,9 @@
         "audio_event": "Eventos de som alto",
         "daylight": "Tempo sob luz do dia",
         "skin_temp": "Temperatura da pele",
-        "workouts": "Treinos"
+        "workouts": "Treinos",
+        "screen_time": "Tempo de tela",
+        "screen_time_evening": "Tempo de tela após as 21h"
       },
       "settingsAriaLabel": "Configurações do Coach",
       "settingsTitle": "Configurações do Coach",
@@ -5405,6 +5410,36 @@
         "lastNightAgainst": "Última noite em relação a {days, plural, one {# noite} other {# noites}}",
         "days": "{count, plural, one {# dia} other {# dias}}",
         "nights": "{count, plural, one {# noite} other {# noites}}"
+      }
+    },
+    "navScreenTime": "Tempo de tela",
+    "screenTime": {
+      "title": "Tempo de tela",
+      "description": "Minutos no celular por dia.",
+      "chartTitle": "Tempo de tela por dia",
+      "emptyState": {
+        "title": "Ainda sem tempo de tela",
+        "description": "O tempo de tela aparece aqui quando o app de sincronização Android tiver acesso aos dados de uso."
+      },
+      "breakdown": {
+        "title": "Últimos 7 dias",
+        "source": "Pelos dados de uso do Android. O Bem-estar digital pode contar um pouco diferente.",
+        "evening": "Após as 21h, por dia",
+        "unlocks": "Desbloqueios por dia",
+        "categories": "Por categoria",
+        "apps": "Por app"
+      },
+      "category": {
+        "social": "Social",
+        "video": "Vídeo",
+        "game": "Jogos",
+        "audio": "Áudio",
+        "news": "Notícias",
+        "productivity": "Produtividade",
+        "maps": "Mapas",
+        "image": "Fotos",
+        "accessibility": "Acessibilidade",
+        "other": "Outros"
       }
     }
   },
@@ -8832,7 +8867,8 @@
         "restoreSkippedSeizureTypeReference": "Crise vinculada a um tipo de crise que não está no arquivo (mantida sem o tipo)",
         "restoreSkippedSeizureIntakeReference": "Dose de resgate de uma crise vinculada a uma tomada que não está no arquivo (mantida sem o vínculo)",
         "restoreSkippedMealCiphertext": "Nome da refeição selado com uma chave que este servidor não tem (refeição mantida sem ele)",
-        "restoreSkippedImagingCiphertext": "Texto de exame de imagem selado com uma chave que este servidor não tem (exame mantido sem ele)"
+        "restoreSkippedImagingCiphertext": "Texto de exame de imagem selado com uma chave que este servidor não tem (exame mantido sem ele)",
+        "restoreSkippedScreenTimeCiphertext": "Lista de apps do tempo de tela selada com uma chave que este servidor não tem (dia mantido sem ela)"
       },
       "danger-zone": {
         "title": "Zona de perigo"

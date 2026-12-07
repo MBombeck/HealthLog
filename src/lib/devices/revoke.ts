@@ -100,6 +100,13 @@ export async function revokeDeviceCascade(
         where: { id: device.apiTokenId, revoked: false },
         data: { revoked: true },
       }),
+      // The per-app screen-time names it sent go with it: without the phone
+      // no later send could switch them off. The day figures and categories
+      // stay, as every reading a removed device sent does.
+      prisma.screenTimeDay.updateMany({
+        where: { userId, appsEncrypted: { not: null } },
+        data: { appsEncrypted: null },
+      }),
     );
   }
   // A revoked device leaves the push relay too, so its token is not bound to

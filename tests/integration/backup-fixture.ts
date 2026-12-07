@@ -993,6 +993,36 @@ export async function seedEveryTwoEndedModel(
       deletedAt: AT("2026-07-02T08:00:00.000Z"),
     },
   });
+  // Screen time: one day with a sealed app level, one without, so a restore
+  // that dropped the apps or invented them on the second day shows.
+  await prisma.screenTimeDay.create({
+    data: {
+      userId: OWNER_ID,
+      day: AT("2026-07-01T00:00:00.000Z"),
+      partial: false,
+      computedAt: AT("2026-07-02T06:00:00.000Z"),
+      categories: { social: 42, video: 30, other: 8 },
+      appsEncrypted: encryptToBytes(
+        JSON.stringify([
+          {
+            package: "org.example.chat",
+            label: "Chat",
+            category: "social",
+            minutes: 42,
+          },
+        ]),
+      ),
+    },
+  });
+  await prisma.screenTimeDay.create({
+    data: {
+      userId: OWNER_ID,
+      day: AT("2026-07-02T00:00:00.000Z"),
+      partial: true,
+      computedAt: AT("2026-07-02T18:00:00.000Z"),
+      categories: { productivity: 15 },
+    },
+  });
 
   const documentBytes = encryptBytes(Buffer.from("round-trip document bytes"));
   const contentEncrypted = new Uint8Array(

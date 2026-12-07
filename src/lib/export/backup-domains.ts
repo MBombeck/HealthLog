@@ -79,6 +79,10 @@ import {
   clearSyncExclusions,
   restoreSyncExclusions,
 } from "@/lib/export/sync-exclusions-backup";
+import {
+  clearScreenTimeDays,
+  restoreScreenTimeDays,
+} from "@/lib/export/screen-time-backup";
 import { restoreOnboardingData } from "@/lib/export/onboarding-backup";
 import { restoreProfileData } from "@/lib/export/profile-backup";
 import { restoreRelationLinksData } from "@/lib/export/relation-links-backup";
@@ -126,6 +130,7 @@ export const RESTORE_CLEAR_STEPS: readonly RestoreStep[] = [
   { name: "nutrient days", run: clearNutrientDays },
   { name: "meal entries", run: clearMealEntries },
   { name: "sync exclusions", run: clearSyncExclusions },
+  { name: "screen-time days", run: clearScreenTimeDays },
 ];
 
 /** The ids of the documents the file carries, every one of which is written. */
@@ -276,6 +281,7 @@ export const RESTORE_STEPS: readonly RestoreStep[] = [
   { name: "nutrient days", run: restoreNutrientDays },
   { name: "meal entries", run: restoreMealEntries },
   { name: "sync exclusions", run: restoreSyncExclusions },
+  { name: "screen-time days", run: restoreScreenTimeDays },
   { name: "documents", run: restoreDocuments },
   {
     // What the vault was filed against, and what was read out of it. After
