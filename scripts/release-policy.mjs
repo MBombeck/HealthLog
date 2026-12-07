@@ -10,6 +10,7 @@
 //   node scripts/release-policy.mjs deletions --base <rev> --head <rev> [--body-file <file>]
 //   node scripts/release-policy.mjs attribution --base <rev> --head <rev> [--body-file <file>]
 //   node scripts/release-policy.mjs released [--changelog <file>]
+//   node scripts/release-policy.mjs baselines --base <rev> --head <rev>
 //
 // `check` runs in the release-policy job of docker-publish.yml. It exits 1 on
 // a hard error and writes `off_schedule=true|false` to the GitHub output. An
@@ -586,6 +587,51 @@ export function unnamedDeletions(nameStatus, removals, onBase = () => true) {
     .filter((path) => !named(path));
 }
 
+// ── Size baselines only go down ─────────────────────────────────────────
+
+/**
+ * The size ratchet's baselines (src/__tests__/source-size-ratchet.test.ts)
+ * and the cap each one records excess over. Keys are paths under `src/`; a
+ * function key is `file :: name`.
+ */
+export const SIZE_BASELINES = [
+  { path: "src/__tests__/baselines/source-file-lines.json", cap: 800 },
+  { path: "src/__tests__/baselines/source-function-lines.json", cap: 200 },
+];
+
+/**
+ * Entries of a size baseline that the head raised, or added for a file the
+ * base already has. A new file may start with an entry only at or below the
+ * cap. Lowering or removing an entry is the point of the ratchet.
+ *
+ * @param {Record<string, number>} base  `entries` on the base
+ * @param {Record<string, number>} head  `entries` on the head
+ * @param {number} cap
+ * @param {(file: string) => boolean} fileOnBase  whether `src/<file>` exists on the base
+ * @returns {{ compared: number, raised: string[] }} `compared` counts the
+ *   entries present on both sides; zero means the base was not read.
+ */
+export function baselineRaises(base, head, cap, fileOnBase) {
+  const raised = [];
+  let compared = 0;
+  for (const [key, value] of Object.entries(head)) {
+    if (key in base) {
+      compared += 1;
+      if (value > base[key])
+        raised.push(`${key}: ${base[key]} -> ${value} (raised)`);
+      continue;
+    }
+    const file = key.split(" :: ")[0];
+    if (fileOnBase(file))
+      raised.push(`${key}: new entry ${value} for a file the base already has`);
+    else if (value > cap)
+      raised.push(
+        `${key}: new file starts at ${value}, over the cap of ${cap}`,
+      );
+  }
+  return { compared, raised };
+}
+
 // ── CLI ─────────────────────────────────────────────────────────────────
 
 export function parseNow(value) {
@@ -932,8 +978,64 @@ export function main(
     return 0;
   }
 
+  if (command === "baselines") {
+    if (!flags.base || !flags.head) {
+      error("Usage: release-policy.mjs baselines --base <rev> --head <rev>");
+      return 2;
+    }
+    // A baseline the base does not have, or that does not parse, is an
+    // error: comparing against nothing would pass everything.
+    const entries = (rev, path) => {
+      try {
+        return JSON.parse(git(["show", `${rev}:${path}`], cwd)).entries;
+      } catch {
+        return undefined;
+      }
+    };
+    const fileOnBase = (file) => {
+      try {
+        git(["cat-file", "-e", `${flags.base}:src/${file}`], cwd);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    let compared = 0;
+    let raised = 0;
+    for (const { path, cap } of SIZE_BASELINES) {
+      const base = entries(flags.base, path);
+      if (!base) {
+        error(
+          `::error::Cannot read ${path} at ${flags.base}. Fetch the base ref; a check that compares nothing proves nothing.`,
+        );
+        return 1;
+      }
+      const result = baselineRaises(
+        base,
+        entries(flags.head, path) ?? {},
+        cap,
+        fileOnBase,
+      );
+      compared += result.compared;
+      raised += result.raised.length;
+      for (const line of result.raised)
+        error(
+          `::error::${path}: ${line}. A size baseline only goes down; split the file or function instead of raising its number.`,
+        );
+    }
+    if (compared === 0) {
+      error(
+        "::error::No size baseline entry was compared. Fetch the base ref; a check that compares nothing proves nothing.",
+      );
+      return 1;
+    }
+    if (raised > 0) return 1;
+    log(`Size baselines: ${compared} entries compared, none raised.`);
+    return 0;
+  }
+
   error(
-    "Usage: release-policy.mjs <check|next|pr|migrations|deletions|attribution|released> ...",
+    "Usage: release-policy.mjs <check|next|pr|migrations|deletions|attribution|released|baselines> ...",
   );
   return 2;
 }
