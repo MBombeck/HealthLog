@@ -16391,5 +16391,19 @@
       "RIGHT": "справа",
       "BOTH": "с обеих сторон"
     }
+  },
+  "healthCard": {
+    "title": "Карта здоровья",
+    "tileTitle": "QR-код",
+    "selected": "{selected} из {total}",
+    "create": "Создать карту",
+    "download": "Скачать",
+    "again": "Новая карта",
+    "qrAlt": "QR-код для Apple Здоровье",
+    "error": "Не удалось создать карту.",
+    "nameMissing": "Сначала укажите имя в профиле.",
+    "unavailable": "У этого сервера нет публичного адреса https",
+    "docsLink": "Импорт в Apple Здоровье",
+    "footLink": "Карта здоровья для Apple Здоровье"
   }
 }

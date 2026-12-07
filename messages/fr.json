@@ -16391,5 +16391,19 @@
       "RIGHT": "côté droit",
       "BOTH": "des deux côtés"
     }
+  },
+  "healthCard": {
+    "title": "Carte santé",
+    "tileTitle": "Code QR",
+    "selected": "{selected} sur {total}",
+    "create": "Créer la carte",
+    "download": "Télécharger",
+    "again": "Nouvelle carte",
+    "qrAlt": "Code QR pour Apple Santé",
+    "error": "La carte n’a pas pu être créée.",
+    "nameMissing": "Ajoutez d’abord votre nom dans le profil.",
+    "unavailable": "Ce serveur n’a pas d’adresse https publique",
+    "docsLink": "Importer dans Apple Santé",
+    "footLink": "Carte santé pour Apple Santé"
   }
 }

@@ -58,6 +58,7 @@ import { cyclePaths } from "./cycle";
 import { cycleFeedPaths } from "./cycle-feed";
 import { careFeedPaths } from "./care-feed";
 import { emergencyCardPaths } from "./emergency-card";
+import { healthCardPaths } from "./health-cards";
 import { walletWebServicePaths } from "./wallet-web-service";
 import { reportSchedulePaths } from "./report-schedule";
 import { dashboardWidgetPaths } from "./dashboard";
@@ -128,6 +129,7 @@ const registeredPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   ...cycleFeedPaths,
   ...careFeedPaths,
   ...emergencyCardPaths,
+  ...healthCardPaths,
   ...walletWebServicePaths,
   ...navigationPaths,
   ...reportSchedulePaths,

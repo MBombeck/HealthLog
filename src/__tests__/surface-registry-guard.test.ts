@@ -150,6 +150,8 @@ const NOT_DESTINATIONS = [
  * always a child of its list and needs no line here.
  */
 const CHILD_PAGES: Readonly<Record<string, string>> = {
+  // Linked from the foot of Labs as well; one parent is enough.
+  "/health-card": "/vaccinations",
   "/care/practitioners": "/care",
   "/coach/conversations": "/coach",
   "/coach/plans": "/coach",

@@ -12617,3 +12617,29 @@ model ScreenTimeDay {
   @@unique([userId, day])
   @@map("screen_time_days")
 }
+
+/// #1437: the instance's SMART Health Card signing keys (ES256, P-256). The
+/// issuer is the instance, not a person, so the keys are instance-wide and
+/// belong to no user. One row is active (`retiredAt` NULL, held unique by the
+/// partial index `health_card_signing_keys_one_active` in migration 0650);
+/// every other row is a retired key whose public half stays in
+/// `/.well-known/jwks.json` so the cards it signed keep verifying. Written and
+/// read only by `src/lib/health-cards/signing-key.ts`.
+model HealthCardSigningKey {
+  id                  String    @id @default(cuid())
+  /// RFC 7638 JWK thumbprint (base64url SHA-256), the JWS `kid`.
+  kid                 String    @unique
+  /// The public JWK (`kty`, `crv`, `x`, `y`). Public by definition: it is
+  /// served to anyone at `/.well-known/jwks.json`.
+  publicJwk           Json      @map("public_jwk")
+  /// The PKCS#8 DER private key, sealed with `encryptBytes` under
+  /// `HEALTH_CARD_SIGNING_KEY_AAD`. NULL once the key is retired: the
+  /// specification says a retired private key is destroyed, and a NULL is the
+  /// destruction.
+  privateKeyEncrypted Bytes?    @map("private_key_encrypted")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  /// When the key stopped signing. NULL on the one active key.
+  retiredAt           DateTime? @map("retired_at")
+
+  @@map("health_card_signing_keys")
+}

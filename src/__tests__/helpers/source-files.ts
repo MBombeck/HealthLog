@@ -50,7 +50,7 @@
  * worktrees, each a full second copy of the tree that would double every
  * match. Every caller roots at `src/`, `e2e/` or a subtree of one.
  */
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, type Dirent } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 
 // ── The shared source index ────────────────────────────────────────────────
@@ -83,18 +83,31 @@ function indexedRootOf(path: string): string | null {
 const listingCache = new Map<string, string[]>();
 
 /** Every entry under `root`, posix-separated, sorted; memoised when indexed. */
+/**
+ * An entry's path relative to `root`, posix-separated. Files only: a folder
+ * can carry a file's name (the route `src/app/.well-known/jwks.json/`), and a
+ * walker that kept it would hand a directory to every reader.
+ */
+function fileEntryPath(root: string, entry: Dirent): string {
+  return relative(root, join(entry.parentPath, entry.name))
+    .split(sep)
+    .join("/");
+}
+
 function listTree(root: string): string[] {
   const absolute = resolve(root);
   const anchor = indexedRootOf(absolute);
   if (anchor === null) {
-    return readdirSync(absolute, { recursive: true })
-      .map((entry) => String(entry).split(sep).join("/"))
+    return readdirSync(absolute, { recursive: true, withFileTypes: true })
+      .filter((entry) => !entry.isDirectory())
+      .map((entry) => fileEntryPath(absolute, entry))
       .sort();
   }
   let all = listingCache.get(anchor);
   if (all === undefined) {
-    all = readdirSync(anchor, { recursive: true })
-      .map((entry) => String(entry).split(sep).join("/"))
+    all = readdirSync(anchor, { recursive: true, withFileTypes: true })
+      .filter((entry) => !entry.isDirectory())
+      .map((entry) => fileEntryPath(anchor, entry))
       .sort();
     listingCache.set(anchor, all);
   }

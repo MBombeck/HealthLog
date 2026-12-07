@@ -405,9 +405,8 @@ export const WIPE_EXEMPT: Readonly<Record<string, string>> = {
  * Models that carry no `userId` and belong to the instance rather than to any
  * account, so no wipe of a single account may touch them.
  *
- * Everything else without a `userId` reaches a wiped or exempt model through a
- * chain of `onDelete: Cascade` relations and needs no entry here; the
- * completeness test proves that reachability rather than assuming it.
+ * Anything else without a `userId` reaches a wiped or exempt model through a
+ * chain of `onDelete: Cascade` relations; the completeness test proves it.
  */
 export const INSTANCE_SCOPED: Readonly<Record<string, string>> = {
   AppSettings: "instance-wide configuration singleton",
@@ -420,6 +419,7 @@ export const INSTANCE_SCOPED: Readonly<Record<string, string>> = {
   EncryptionKeyCanary:
     "one known value per configured encryption key id, checked at boot; belongs to the instance's keys, not to any account",
   RateLimit: "instance-wide rate-limit buckets, keyed by string, self-expiring",
+  HealthCardSigningKey: "the instance's health card signing keys (#1437)",
   OAuthCallbackClaim:
     "single-use claims on in-flight OAuth callbacks, keyed on a hash of the state, minutes-lived and swept by expiry; no user id",
   HostMetric: "instance-wide host telemetry, not attributable to an account",

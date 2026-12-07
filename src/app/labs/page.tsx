@@ -245,7 +245,7 @@ export default function LabsPage() {
         onEmptyChange={setListEmpty}
       />
 
-      <LabDocumentsFoot slot="labs-documents-link" />
+      <LabDocumentsFoot slot="labs-documents-link" healthCard={!listEmpty} />
     </div>
   );
 }

@@ -117,6 +117,11 @@ export const PUBLIC_PATHS = [
   "/robots.txt",
 ];
 
+/** The health card key set (#1437): the one route other origins may read. */
+const HEALTH_CARD_JWKS_PATH = "/.well-known/jwks.json";
+const corpFor = (pathname: string) =>
+  pathname === HEALTH_CARD_JWKS_PATH ? "cross-origin" : "same-origin";
+
 /**
  * Exact-match allowlist for IETF-registered discovery endpoints
  * (RFC 8615). Apple reads `/.well-known/apple-app-site-association`
@@ -136,6 +141,8 @@ const WELL_KNOWN_PUBLIC_PATHS = new Set<string>([
   // public, deterministic, secret-free discovery documents.
   "/.well-known/oauth-protected-resource",
   "/.well-known/oauth-authorization-server",
+  // Health card verifiers fetch the key set without credentials (#1437).
+  HEALTH_CARD_JWKS_PATH,
 ]);
 
 /**
@@ -693,7 +700,7 @@ export function proxy(request: NextRequest) {
   // The legacy `X-Permitted-Cross-Domain-Policies` line shuts the
   // Flash/PDF crossdomain.xml channel that some scanners still flag.
   response.headers.set("Cross-Origin-Opener-Policy", "same-origin");
-  response.headers.set("Cross-Origin-Resource-Policy", "same-origin");
+  response.headers.set("Cross-Origin-Resource-Policy", corpFor(pathname));
   // COEP `credentialless` completes the cross-origin-isolation triad
   // without the operational hazard of `require-corp`: cross-origin
   // no-CORS subresources load with credentials stripped instead of

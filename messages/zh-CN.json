@@ -16391,5 +16391,19 @@
       "RIGHT": "右侧",
       "BOTH": "双侧"
     }
+  },
+  "healthCard": {
+    "title": "健康卡",
+    "tileTitle": "二维码",
+    "selected": "已选 {selected}/{total}",
+    "create": "创建健康卡",
+    "download": "下载",
+    "again": "新建健康卡",
+    "qrAlt": "用于 Apple 健康的二维码",
+    "error": "无法创建健康卡。",
+    "nameMissing": "请先在个人资料中填写姓名。",
+    "unavailable": "此服务器没有公开的 https 地址",
+    "docsLink": "导入 Apple 健康",
+    "footLink": "用于 Apple 健康的健康卡"
   }
 }

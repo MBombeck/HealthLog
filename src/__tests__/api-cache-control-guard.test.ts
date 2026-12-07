@@ -30,6 +30,8 @@ const SRC = join(process.cwd(), "src");
 const PUBLIC_ROUTES_OUTSIDE_THE_WRAPPER: Record<string, string> = {
   "app/.well-known/apple-app-site-association/route.ts":
     "the universal-links file every iOS device fetches; public, the same for everyone",
+  "app/.well-known/jwks.json/route.ts":
+    "the SMART Health Card public key set (#1437); public, the same for everyone",
   "app/.well-known/oauth-authorization-server/route.ts":
     "OAuth server metadata (RFC 8414); public, sets no-store itself",
   "app/.well-known/oauth-protected-resource/route.ts":
@@ -44,6 +46,10 @@ const WEAKER_POSTURES: Record<string, { values: string[]; why: string }> = {
   "app/.well-known/apple-app-site-association/route.ts": {
     values: ["public, max-age=3600"],
     why: "public file, no account data",
+  },
+  "app/.well-known/jwks.json/route.ts": {
+    values: ["public, max-age=300"],
+    why: "the public key set health card verifiers fetch; no account data",
   },
   "app/api/monitoring/umami-script/route.ts": {
     values: ["public, max-age=60", "public, max-age=1800"],

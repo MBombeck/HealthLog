@@ -16391,5 +16391,19 @@
       "RIGHT": "오른쪽",
       "BOTH": "양쪽"
     }
+  },
+  "healthCard": {
+    "title": "건강 카드",
+    "tileTitle": "QR 코드",
+    "selected": "{total}개 중 {selected}개",
+    "create": "카드 만들기",
+    "download": "다운로드",
+    "again": "새 카드",
+    "qrAlt": "Apple 건강용 QR 코드",
+    "error": "카드를 만들 수 없습니다.",
+    "nameMissing": "먼저 프로필에 이름을 입력하세요.",
+    "unavailable": "이 서버에는 공개 https 주소가 없습니다",
+    "docsLink": "Apple 건강으로 가져오기",
+    "footLink": "Apple 건강용 건강 카드"
   }
 }

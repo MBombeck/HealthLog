@@ -1003,6 +1003,14 @@ async function main() {
     } as unknown as CorpusClient),
   );
 
+  // ───── SMART Health Card signing key (Bytes, binary2) ─────
+  // The instance's private key. NULL on a retired key; skipped.
+  results.push(
+    await rotateRegistryColumn("HealthCardSigningKey", "privateKeyEncrypted", {
+      healthCardSigningKey: prisma.healthCardSigningKey,
+    } as unknown as CorpusClient),
+  );
+
   // ───── v1.39.3 custom-metric reading note (Bytes column) ─────
   // NULL on a reading without a note, and on a row the free-text backfill has
   // not reached yet; `rotateBytesColumn` skips both.

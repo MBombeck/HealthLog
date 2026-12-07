@@ -46,6 +46,12 @@ interface Allowed {
 
 const ALLOWLIST: readonly Allowed[] = [
   {
+    file: "components/health-cards/health-card-page.tsx",
+    limit: 500,
+    reason:
+      "The health card picker offers the newest 500 lab readings, the most the list route returns. A card holds at most 30 items and is made for current results; an older reading is not lost, only not offered for a card.",
+  },
+  {
     file: "app/labs/page.tsx",
     limit: 1,
     reason:

@@ -17,6 +17,8 @@ import { Plus, Syringe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useContextLinks } from "@/components/layout/context-links";
+import { PageFoot } from "@/components/layout/page-foot";
+import { healthCardHref } from "@/lib/links/hrefs";
 import { ListItem } from "@/components/ui/list-row";
 import {
   PageCustomizeButton,
@@ -43,7 +45,8 @@ import {
 
 export function VaccinationsView() {
   const { t } = useTranslations();
-  const { canWriteDomain, canManageDomain } = useRecordCapabilities();
+  const { canWriteDomain, canManageDomain, inSharedRecord } =
+    useRecordCapabilities();
   // `POST /api/vaccinations` answers at WRITE; the edit, the delete and the
   // restore behind it are all MANAGE. The page is presentable to every
   // `profile`-scoped grant, so without this a READ delegate was shown add,
@@ -204,6 +207,19 @@ export function VaccinationsView() {
         canAdd={canAddDose}
         canManage={canManageProfile}
       />
+
+      {/* #1437: a card for Apple Health, issued by the owner only. */}
+      {!inSharedRecord && records.length > 0 ? (
+        <PageFoot
+          links={[
+            {
+              href: healthCardHref("vaccinations"),
+              label: t("healthCard.footLink"),
+              slot: "vaccinations-health-card-link",
+            },
+          ]}
+        />
+      ) : null}
     </div>
   );
 }
