@@ -46,6 +46,11 @@ export interface InsightStatusData {
    * card upgrades to the fresh text in the same session.
    */
   revalidating?: boolean;
+  /**
+   * The route found nothing to assess for this metric (no readings of the
+   * type the assessment reads). A terminal "no assessment", not a failure.
+   */
+  insufficient?: boolean;
   /** Explicit terminal/pending state consumed by every assessment wrapper. */
   assessment?: AssessmentStatus;
   /** True only after this query identity reaches the bounded poll ceiling. */
@@ -143,7 +148,12 @@ export function nextStatusPollInterval(
 export function assessmentStatusFromData(
   data: Pick<
     InsightStatusData,
-    "hasProvider" | "text" | "updatedAt" | "preparing" | "revalidating"
+    | "hasProvider"
+    | "text"
+    | "updatedAt"
+    | "preparing"
+    | "revalidating"
+    | "insufficient"
   >,
 ): AssessmentStatus {
   if (data.text) {
@@ -191,6 +201,18 @@ export function assessmentStatusFromData(
       kind: "no-provider",
       text: null,
       hasProvider: false,
+      updatedAt: null,
+      retryable: false,
+    };
+  }
+  if (data.insufficient) {
+    // Nothing to assess is an answer, not a failed load. A page can hold
+    // readings of a sibling type (the HRV page charts RMSSD while the
+    // assessment reads SDNN) and the route then says so.
+    return {
+      kind: "exhausted",
+      text: null,
+      hasProvider: true,
       updatedAt: null,
       retryable: false,
     };

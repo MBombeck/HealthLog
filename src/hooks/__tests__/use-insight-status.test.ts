@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
+  assessmentStatusFromData,
   nextStatusPollInterval,
   STATUS_POLL_MAX_ATTEMPTS,
 } from "../use-insight-status";
@@ -80,5 +81,37 @@ describe("nextStatusPollInterval — v1.8.4 poll ceiling", () => {
     // skeleton forever.
     expect(source).toContain("pollExhausted");
     expect(source).toMatch(/preparing:\s*false/);
+  });
+});
+
+describe("assessmentStatusFromData — nothing to assess", () => {
+  const base = {
+    hasProvider: true,
+    text: null,
+    updatedAt: null,
+    preparing: false,
+    revalidating: false,
+  };
+
+  it("is a terminal no-assessment, not a failed load", () => {
+    // The HRV page charts RMSSD (Garmin, Oura, ...) while the assessment
+    // reads SDNN; the route answers 200 with `insufficient`.
+    expect(assessmentStatusFromData({ ...base, insufficient: true }).kind).toBe(
+      "exhausted",
+    );
+  });
+
+  it("still reports an empty answer without the flag as an error", () => {
+    expect(assessmentStatusFromData(base).kind).toBe("error");
+  });
+
+  it("keeps the provider call to action when there is no provider", () => {
+    expect(
+      assessmentStatusFromData({
+        ...base,
+        hasProvider: false,
+        insufficient: true,
+      }).kind,
+    ).toBe("no-provider");
   });
 });
