@@ -675,7 +675,11 @@ describe("the dump before migrating", () => {
   it("writes a checked dump with its manifest, and keeps the last two", async () => {
     for (let i = 0; i < 3; i++) {
       if (i > 0) await new Promise((r) => setTimeout(r, 1100));
-      const { code, errors } = await preMigration({ DB_BACKUP_DIR: preDir });
+      // Another image each round: the same image and state reuse the dump.
+      const { code, errors } = await preMigration({
+        DB_BACKUP_DIR: preDir,
+        NEXT_PUBLIC_APP_VERSION: `0.0.${i}`,
+      });
       // One shuffled nightly run saw a 1 here with the reason swallowed by
       // the console spy; the message carries it next time.
       expect(code, errors).toBe(0);
@@ -690,6 +694,16 @@ describe("the dump before migrating", () => {
     );
     expect(manifest.kind).toBe("pre-migration");
     expect(manifest.rowCounts["public.users"]).toBe(await prisma.user.count());
+  });
+
+  it("writes no second dump for the same image and state", async () => {
+    const before = readdirSync(preDir).sort();
+    const { code, errors } = await preMigration({
+      DB_BACKUP_DIR: preDir,
+      NEXT_PUBLIC_APP_VERSION: "0.0.2",
+    });
+    expect(code, errors).toBe(0);
+    expect(readdirSync(preDir).sort()).toEqual(before);
   });
 
   it("does nothing when switched off", async () => {
@@ -747,7 +761,10 @@ describe("the dump before migrating", () => {
     await new Promise((r) => setTimeout(r, 1100));
     const before = readdirSync(preDir).sort();
     process.env.PATH = `${failing}:${originalPath}`;
-    const { code, errors } = await preMigration({ DB_BACKUP_DIR: preDir });
+    const { code, errors } = await preMigration({
+      DB_BACKUP_DIR: preDir,
+      NEXT_PUBLIC_APP_VERSION: "0.0.fail",
+    });
     process.env.PATH = `${shims}:${originalPath}`;
     expect(code).toBe(1);
     expect(errors).toMatch(
@@ -761,7 +778,10 @@ describe("the dump before migrating", () => {
     const before = readdirSync(preDir).sort();
     const major = await testServerMajor();
     process.env.PATH = `${tooOldBin}:${originalPath}`;
-    const { code, errors } = await preMigration({ DB_BACKUP_DIR: preDir });
+    const { code, errors } = await preMigration({
+      DB_BACKUP_DIR: preDir,
+      NEXT_PUBLIC_APP_VERSION: "0.0.old",
+    });
     process.env.PATH = `${shims}:${originalPath}`;
     expect(code, errors).toBe(3);
     expect(errors).toContain(
