@@ -16,6 +16,7 @@ import {
   ExtractedFactStatus,
   ExtractedFactType,
   IllnessLifecycle,
+  ImagingModality,
   IllnessType,
   InboundDocumentKind,
   InboundDocumentStatus,
@@ -50,6 +51,10 @@ import {
 import { documentBackupSchema } from "@/lib/export/documents-backup-schema";
 import { ecgRecordingBackupSchema } from "@/lib/export/ecg-backup-schema";
 import {
+  imagingExamBackupSchema,
+  imagingExamLinkBackupSchema,
+} from "@/lib/export/imaging-backup-schema";
+import {
   illnessDayLogBackupSchema,
   illnessEpisodeBackupSchema,
   illnessSymptomBackupSchema,
@@ -67,7 +72,10 @@ import {
   hiddenMoodTagSchema,
   moodEntrySchema,
 } from "@/lib/export/mood-backup-schema";
-import { nutrientDaySchema } from "@/lib/export/nutrients-backup-schema";
+import {
+  mealEntryBackupSchema,
+  nutrientDaySchema,
+} from "@/lib/export/nutrients-backup-schema";
 import { onboardingRecordBackupSchema } from "@/lib/export/onboarding-backup-schema";
 import { relationLinkBackupSchema } from "@/lib/export/relation-links-backup-schema";
 import {
@@ -93,6 +101,7 @@ import {
   encounterBackupSchema,
   encounterLinkBackupSchema,
   practitionerBackupSchema,
+  treatmentSeriesBackupSchema,
 } from "@/lib/export/visits-backup-schema";
 import { REMINDER_EVENT_SOURCES } from "@/lib/measurement-reminders/satisfy";
 import { ASSESSMENT_WORDINGS } from "@/lib/mental-health/wording/types";
@@ -631,6 +640,52 @@ describe("visits", () => {
     required: ["encounterId", "targetId", "createdAt"],
     nonEmpty: ["encounterId", "targetId"],
   });
+
+  describeSlice("a treatment series", {
+    schema: treatmentSeriesBackupSchema,
+    valid: {
+      id: "ser-1",
+      kind: first(EncounterKind),
+      plannedSessions: 6,
+      startsOn: "2026-07-01",
+      validUntil: "2026-09-30",
+      endedOn: "2026-08-15",
+      ...STAMPS,
+    },
+    required: ["id", "kind", "startsOn", "createdAt", "updatedAt"],
+    nonEmpty: ["id"],
+    wrongType: { plannedSessions: 1.5 },
+    refuses: [
+      ["startsOn", "x2026-07-01"],
+      ["startsOn", "2026-07-01T00:00"],
+      ["validUntil", "x2026-09-30"],
+      ["validUntil", "2026-09-30T00:00"],
+      ["endedOn", "x2026-08-15"],
+      ["endedOn", "2026-08-15T00:00"],
+    ],
+  });
+});
+
+describe("imaging", () => {
+  describeSlice("an imaging exam", {
+    schema: imagingExamBackupSchema,
+    valid: {
+      id: "img-1",
+      modality: first(ImagingModality),
+      performedAt: AT,
+      bodyPartEncrypted: SEALED,
+      ...STAMPS,
+    },
+    required: ["id", "modality", "performedAt", "createdAt", "updatedAt"],
+    nonEmpty: ["id"],
+  });
+
+  describeSlice("an imaging exam link", {
+    schema: imagingExamLinkBackupSchema,
+    valid: { examId: "img-1", targetId: "doc-1", createdAt: AT },
+    required: ["examId", "targetId", "createdAt"],
+    nonEmpty: ["examId", "targetId"],
+  });
 });
 
 describe("measurements and nutrients", () => {
@@ -668,6 +723,33 @@ describe("measurements and nutrients", () => {
     },
     required: ["day", "nutrient", "amount", "unit", "source"],
     nonEmpty: ["day", "nutrient", "unit", "source"],
+  });
+
+  describeSlice("a meal entry", {
+    schema: mealEntryBackupSchema,
+    valid: {
+      id: "meal-1",
+      occurredAt: AT,
+      nameEncrypted: SEALED,
+      mealType: "LUNCH",
+      source: "HEALTH_CONNECT",
+      externalId: "hc-meal-1",
+      nutrients: { protein: 32, energy: 640 },
+      ...STAMPS,
+    },
+    required: [
+      "id",
+      "occurredAt",
+      "mealType",
+      "source",
+      "externalId",
+      "nutrients",
+      "createdAt",
+      "updatedAt",
+    ],
+    nonEmpty: ["id", "mealType", "source", "externalId"],
+    wrongType: { nutrients: [32] },
+    refuses: [["nutrients", { protein: "32" }]],
   });
 });
 

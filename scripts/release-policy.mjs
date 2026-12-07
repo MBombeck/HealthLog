@@ -9,6 +9,7 @@
 //   node scripts/release-policy.mjs migrations --base <rev> --head <rev>
 //   node scripts/release-policy.mjs deletions --base <rev> --head <rev> [--body-file <file>]
 //   node scripts/release-policy.mjs attribution --base <rev> --head <rev> [--body-file <file>]
+//   node scripts/release-policy.mjs released [--changelog <file>]
 //
 // `check` runs in the release-policy job of docker-publish.yml. It exits 1 on
 // a hard error and writes `off_schedule=true|false` to the GitHub output. An
@@ -192,6 +193,54 @@ export function unreleasedEntries(text) {
   const section = changelogSection(text, "Unreleased");
   if (section === null) return 0;
   return section.split("\n").filter((line) => /^- /.test(line)).length;
+}
+
+/**
+ * A released section is compared with its tag from this version on. Older
+ * sections were edited after their tag (1.49.1 among them), before anything
+ * held them still; freezing them now would only enshrine that drift.
+ */
+export const FROZEN_CHANGELOG_FROM = "1.50.0";
+
+/** `## [<version>]` heading line plus its body, or null. */
+export function releasedSection(text, version) {
+  const body = changelogSection(text, version);
+  if (body === null) return null;
+  const heading = text
+    .split(/\r?\n/)
+    .find((line) => line.startsWith(`## [${version}]`));
+  return `${heading}\n${body}`;
+}
+
+/** Versions of `## [X.Y.Z]` sections at or after FROZEN_CHANGELOG_FROM. */
+export function frozenVersions(text) {
+  const floor = parseTag(`v${FROZEN_CHANGELOG_FROM}`);
+  return [...text.matchAll(/^## \[(\d+\.\d+\.\d+)\]/gm)]
+    .map((m) => parseTag(`v${m[1]}`))
+    .filter((v) => v !== null && compareVersions(v, floor) >= 0)
+    .map((v) => v.version);
+}
+
+/** Lines the tagged section has and the current one lacks (`-`), and the reverse (`+`). */
+export function sectionDrift(tagged, current) {
+  const count = (text) => {
+    const counts = new Map();
+    for (const line of text.split("\n")) {
+      counts.set(line, (counts.get(line) ?? 0) + 1);
+    }
+    return counts;
+  };
+  const a = count(tagged);
+  const b = count(current);
+  const drift = [];
+  for (const [line, n] of a) {
+    for (let i = b.get(line) ?? 0; i < n; i++) drift.push(`- ${line}`);
+  }
+  for (const [line, n] of b) {
+    for (let i = a.get(line) ?? 0; i < n; i++) drift.push(`+ ${line}`);
+  }
+  if (drift.length === 0 && tagged !== current) drift.push("~ line order");
+  return drift;
 }
 
 export function isFeatSubject(subject) {
@@ -850,8 +899,41 @@ export function main(
     return 0;
   }
 
+  if (command === "released") {
+    const text = readFileSync(resolve(cwd, changelogPath), "utf8");
+    const tags = new Set(readTags(cwd).map((t) => t.name));
+    let compared = 0;
+    let edited = 0;
+    for (const version of frozenVersions(text)) {
+      if (!tags.has(`v${version}`)) continue;
+      const tagged = releasedSection(
+        git(["show", `v${version}:CHANGELOG.md`], cwd),
+        version,
+      );
+      if (tagged === null) continue;
+      compared += 1;
+      const drift = sectionDrift(tagged, releasedSection(text, version));
+      if (drift.length === 0) continue;
+      edited += 1;
+      error(
+        `::error::## [${version}] differs from its tag v${version}. A released section stays as it shipped; put the change under ## [Unreleased].`,
+      );
+      for (const line of drift.slice(0, 20)) error(`  ${line.slice(0, 160)}`);
+      if (drift.length > 20) error(`  ... ${drift.length - 20} more`);
+    }
+    if (compared === 0) {
+      error(
+        "::error::No released changelog section was compared. Fetch the tags (fetch-depth: 0); a check that compares nothing proves nothing.",
+      );
+      return 1;
+    }
+    if (edited > 0) return 1;
+    log(`Released changelog sections: ${compared} unchanged since their tags.`);
+    return 0;
+  }
+
   error(
-    "Usage: release-policy.mjs <check|next|pr|migrations|deletions|attribution> ...",
+    "Usage: release-policy.mjs <check|next|pr|migrations|deletions|attribution|released> ...",
   );
   return 2;
 }

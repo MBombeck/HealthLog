@@ -24,6 +24,7 @@ type WorkflowStep = {
   name?: string;
   run?: string;
   env?: Record<string, string>;
+  uses?: string;
   with?: Record<string, string | boolean>;
   "continue-on-error"?: boolean;
 };
@@ -706,6 +707,23 @@ describe("migration immutability", () => {
     );
     expect(script).toContain("node scripts/release-policy.mjs migrations");
     expect(script).toContain('base="origin/main"');
+  });
+
+  it("compares released changelog sections with their tags on a full clone", () => {
+    const workflow = loadWorkflow("migration-immutability.yml");
+    const job = workflow.jobs.changelog;
+    expect(job?.if).toBeUndefined();
+    const checkout = job?.steps?.find((s) =>
+      s.uses?.startsWith("actions/checkout@"),
+    );
+    expect(checkout?.with?.["fetch-depth"]).toBe(0);
+    expect(
+      stepScript(
+        workflow,
+        "changelog",
+        "Refuse edits to released changelog sections",
+      ),
+    ).toContain("node scripts/release-policy.mjs released");
   });
 
   it("refuses unnamed deletions of base files on every pull request, body edits included", () => {

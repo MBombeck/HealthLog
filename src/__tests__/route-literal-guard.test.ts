@@ -45,7 +45,9 @@ import { runRatchet, writeBackHint } from "./helpers/ratchet";
 
 const SRC = join(__dirname, "..");
 const GUARD = "src/__tests__/route-literal-guard.test.ts";
-const REGISTRY = "lib/links/hrefs.ts";
+/** The registry; the page paths themselves sit in its import-free leaf. */
+const REGISTRY = ["lib/links/hrefs.ts", "lib/links/pages.ts"];
+const PAGE_PATHS = "lib/links/pages.ts";
 
 /** The pages the registry owns, as their first path segment. */
 const REGISTERED_PAGES = [
@@ -122,8 +124,8 @@ describe("route literals for registered pages", () => {
   });
 
   it("the registry itself spells the pages, or the matcher proves nothing", () => {
-    expect(existsSync(join(SRC, REGISTRY)), REGISTRY).toBe(true);
-    expect(count(code(REGISTRY))).toBeGreaterThan(10);
+    expect(existsSync(join(SRC, PAGE_PATHS)), PAGE_PATHS).toBe(true);
+    expect(count(code(PAGE_PATHS))).toBeGreaterThan(10);
   });
 
   it("the link producers carry no route literal for a registered page", () => {
@@ -144,7 +146,7 @@ describe("route literals for registered pages", () => {
     () => {
       const files = walkSourceFiles(SRC, { floor: 2500 }).filter(
         (p) =>
-          p !== REGISTRY &&
+          !REGISTRY.includes(p) &&
           !p.includes("__tests__/") &&
           !/\.test\.tsx?$/.test(p) &&
           !p.startsWith("generated/"),
