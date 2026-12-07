@@ -35,7 +35,6 @@
     "lib/daily/digest.ts": 1232,
     "lib/daily/load-digest.ts": 1008,
     "lib/dashboard/snapshot.ts": 1391,
-    "lib/data-wipe/wipe-plan.ts": 803,
     "lib/day/records.ts": 1154,
     "lib/export/backup-plan.ts": 819,
     "lib/export/coach-backup.ts": 1070,
