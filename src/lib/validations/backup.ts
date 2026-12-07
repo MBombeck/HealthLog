@@ -125,7 +125,11 @@ import {
   practitionerBackupSchema,
   treatmentSeriesBackupSchema,
 } from "@/lib/export/visits-backup-schema";
-import { workoutBackupSchema } from "@/lib/export/workouts-backup-schema";
+import { syncExclusionBackupSchema } from "@/lib/export/sync-exclusions-backup-schema";
+import {
+  workoutBackupSchema,
+  workoutTombstoneBackupSchema,
+} from "@/lib/export/workouts-backup-schema";
 import {
   BACKUP_SCHEMA_VERSION,
   LEGACY_BACKUP_SCHEMA_VERSION,
@@ -205,6 +209,9 @@ export const backupPayloadSchema = z
     allergies: z.array(allergyBackupSchema).default([]),
     familyHistory: z.array(familyHistoryBackupSchema).default([]),
     workouts: z.array(workoutBackupSchema).default([]),
+    // Workouts the person deleted (#1815). Defaulted: an older file carries
+    // no key.
+    workoutTombstones: z.array(workoutTombstoneBackupSchema).default([]),
     documents: z.array(documentBackupSchema).default([]),
     // What a document was filed against, and what was read out of it. Defaulted
     // for the same reason as the sections below: a file written before the
@@ -219,6 +226,9 @@ export const backupPayloadSchema = z
     nutrientDays: z.array(nutrientDaySchema).default([]),
     // Meal entries (#1116). Defaulted: a file from before v1.50 carries no key.
     mealEntries: z.array(mealEntryBackupSchema).default([]),
+    // What each integration keeps out of the sync (#1814). Defaulted: an
+    // older file carries no key.
+    syncExclusions: z.array(syncExclusionBackupSchema).default([]),
     // Durable self-context and user-defined series. Defaulted so files written
     // before either rode the wire still parse; an account with neither writes
     // `null` / `[]`.

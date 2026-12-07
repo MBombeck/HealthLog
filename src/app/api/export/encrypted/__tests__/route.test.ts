@@ -20,6 +20,7 @@ vi.mock("@/lib/db", () => ({
     moodTag: { findMany: vi.fn().mockResolvedValue([]) },
     nutrientIntakeDay: { findMany: vi.fn().mockResolvedValue([]) },
     mealEntry: { findMany: vi.fn().mockResolvedValue([]) },
+    syncExclusion: { findMany: async () => [] },
     // Durable self-context + user-defined metrics, read by
     // `buildProfileBackupSection`.
     userHealthProfile: { findUnique: vi.fn().mockResolvedValue(null) },
@@ -99,6 +100,7 @@ vi.mock("@/lib/db", () => ({
     allergy: { findMany: vi.fn().mockResolvedValue([]) },
     familyHistoryEntry: { findMany: vi.fn().mockResolvedValue([]) },
     workout: { findMany: vi.fn().mockResolvedValue([]) },
+    workoutTombstone: { findMany: vi.fn().mockResolvedValue([]) },
     inboundDocument: { findMany: vi.fn().mockResolvedValue([]) },
     session: { findUnique: vi.fn() },
     webauthnMfaCredential: { count: vi.fn() },

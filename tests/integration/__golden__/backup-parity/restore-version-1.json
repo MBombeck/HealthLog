@@ -26,6 +26,7 @@
         "allergies": 1,
         "familyHistory": 1,
         "workouts": 1,
+        "workoutTombstones": 0,
         "documents": 0,
         "documentConditionLinks": 0,
         "extractedFacts": 0,
@@ -86,6 +87,7 @@
         "allergies": 0,
         "familyHistory": 0,
         "workouts": 0,
+        "workoutTombstones": 0,
         "documents": 0,
         "documentConditionLinks": 0,
         "extractedFacts": 0,
@@ -126,7 +128,8 @@
         "seizureTypes": 0,
         "seizureEvents": 0,
         "imagingExams": 0,
-        "mealEntries": 0
+        "mealEntries": 0,
+        "syncExclusions": 0
       }
     }
   },
@@ -310,6 +313,7 @@
           "allergies": 0,
           "familyHistory": 0,
           "workouts": 0,
+          "workoutTombstones": 0,
           "documents": 0,
           "documentConditionLinks": 0,
           "extractedFacts": 0,
@@ -350,7 +354,8 @@
           "seizureTypes": 0,
           "seizureEvents": 0,
           "imagingExams": 0,
-          "mealEntries": 0
+          "mealEntries": 0,
+          "syncExclusions": 0
         },
         "accountSettingsApplied": 0,
         "skipped": {
@@ -372,6 +377,7 @@
           "allergies": 1,
           "familyHistory": 1,
           "workouts": 1,
+          "workoutTombstones": 0,
           "documents": 0,
           "healthProfile": 0,
           "healthProfileFactRevisions": 0,
@@ -445,9 +451,11 @@
         "sleepStage": null,
         "rhythmClassification": null,
         "deviceType": null,
+        "recordingMethod": null,
         "syncVersion": 1,
         "deletedAt": null,
         "appleHealthDeletedAt": null,
+        "deletedByPersonAt": null,
         "statsComputedAt": null,
         "createdAt": "<now>",
         "updatedAt": "<now>",
@@ -473,9 +481,11 @@
         "sleepStage": null,
         "rhythmClassification": null,
         "deviceType": null,
+        "recordingMethod": null,
         "syncVersion": 1,
         "deletedAt": null,
         "appleHealthDeletedAt": null,
+        "deletedByPersonAt": null,
         "statsComputedAt": null,
         "createdAt": "<now>",
         "updatedAt": "<now>",
@@ -501,9 +511,11 @@
         "sleepStage": null,
         "rhythmClassification": null,
         "deviceType": null,
+        "recordingMethod": null,
         "syncVersion": 1,
         "deletedAt": null,
         "appleHealthDeletedAt": null,
+        "deletedByPersonAt": null,
         "statsComputedAt": null,
         "createdAt": "<now>",
         "updatedAt": "<now>",
@@ -529,9 +541,11 @@
         "sleepStage": null,
         "rhythmClassification": null,
         "deviceType": null,
+        "recordingMethod": null,
         "syncVersion": 1,
         "deletedAt": null,
         "appleHealthDeletedAt": null,
+        "deletedByPersonAt": null,
         "statsComputedAt": null,
         "createdAt": "<now>",
         "updatedAt": "<now>",
@@ -921,10 +935,13 @@
         "externalId": null,
         "externalSourceVersion": null,
         "metadata": null,
+        "titleEncrypted": null,
+        "notesEncrypted": null,
         "createdAt": "<now>",
         "updatedAt": "<now>"
       }
     ],
+    "WorkoutTombstone": [],
     "NutrientIntakeDay": [
       {
         "userId": "round-trip-owner",
@@ -939,6 +956,7 @@
       }
     ],
     "MealEntry": [],
+    "SyncExclusion": [],
     "InboundDocument": [],
     "Practitioner": [],
     "TreatmentSeries": [],
@@ -1111,6 +1129,7 @@
       "unitPreference": null,
       "timeFormat": "AUTO",
       "dateFormat": "AUTO",
+      "weekStart": "AUTO",
       "aiProvider": null,
       "aiModel": null,
       "aiLocalBaseUrl": null,
@@ -1327,6 +1346,7 @@
       "showNavCounts": true,
       "timeFormat": "AUTO",
       "dateFormat": "AUTO",
+      "weekStart": "AUTO",
       "modulePreferencesJson": null,
       "thresholdsJson": null,
       "healthScoreConfigJson": null,
@@ -1390,6 +1410,7 @@
         "sleepStage": null,
         "rhythmClassification": null,
         "deviceType": null,
+        "recordingMethod": null,
         "timeZone": null,
         "ingestTokenId": null,
         "syncVersion": 1,
@@ -1415,6 +1436,7 @@
         "sleepStage": null,
         "rhythmClassification": null,
         "deviceType": null,
+        "recordingMethod": null,
         "timeZone": null,
         "ingestTokenId": null,
         "syncVersion": 1,
@@ -1440,6 +1462,7 @@
         "sleepStage": null,
         "rhythmClassification": null,
         "deviceType": null,
+        "recordingMethod": null,
         "timeZone": null,
         "ingestTokenId": null,
         "syncVersion": 1,
@@ -1465,6 +1488,7 @@
         "sleepStage": null,
         "rhythmClassification": null,
         "deviceType": null,
+        "recordingMethod": null,
         "timeZone": null,
         "ingestTokenId": null,
         "syncVersion": 1,
@@ -1846,6 +1870,8 @@
         "createdAt": "<now>",
         "updatedAt": "<now>",
         "externalSourceVersion": null,
+        "titleEncrypted": null,
+        "notesEncrypted": null,
         "sportType": "RUNNING",
         "startedAt": "2026-07-04T06:00:00.000Z",
         "endedAt": "2026-07-04T06:40:00.000Z",
@@ -1862,6 +1888,7 @@
         "externalId": null
       }
     ],
+    "workoutTombstones": [],
     "documents": [],
     "manifest": {
       "documents": {
@@ -1939,6 +1966,7 @@
         "createdAt": "<now>",
         "updatedAt": "<now>"
       }
-    ]
+    ],
+    "syncExclusions": []
   }
 }

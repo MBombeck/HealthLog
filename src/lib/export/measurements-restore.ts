@@ -210,6 +210,7 @@ function toRestoredMeasurementData(
     sleepStage: (measurement.sleepStage ?? null) as never,
     rhythmClassification: (measurement.rhythmClassification ?? null) as never,
     deviceType: measurement.deviceType ?? null,
+    recordingMethod: (measurement.recordingMethod ?? null) as never,
     // A zone the runtime or the database cannot read is restored as the
     // profile zone, as the batch route stores it: every SQL day reader hands
     // the zone to `AT TIME ZONE`, and one Postgres does not know (a host with
@@ -231,6 +232,9 @@ function toRestoredMeasurementData(
     deletedAt: measurement.deletedAt ? new Date(measurement.deletedAt) : null,
     appleHealthDeletedAt: measurement.appleHealthDeletedAt
       ? new Date(measurement.appleHealthDeletedAt)
+      : null,
+    deletedByPersonAt: measurement.deletedByPersonAt
+      ? new Date(measurement.deletedByPersonAt)
       : null,
     statsComputedAt: measurement.statsComputedAt
       ? new Date(measurement.statsComputedAt)

@@ -20,6 +20,7 @@
       "sleepStage": "DEEP",
       "rhythmClassification": null,
       "deviceType": null,
+      "recordingMethod": null,
       "syncVersion": "<syncVersion>",
       "deletedAt": null,
       "createdAt": "<createdAt>",
@@ -68,6 +69,7 @@
             "externalId": "bridge-sleep-1",
             "deletedAt": null,
             "appleHealthDeletedAt": null,
+            "deletedByPersonAt": null,
             "aggregationProvenance": null,
             "statsComputedAt": null
           }

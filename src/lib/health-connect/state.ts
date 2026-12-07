@@ -31,7 +31,7 @@ import {
  * Request fields added after the first contract. The batch parses strictly,
  * so the app sends such a field only to a server that lists it here.
  */
-export const HC_SYNC_CAPABILITIES = ["record-origin"] as const;
+export const HC_SYNC_CAPABILITIES = ["record-origin", "record-detail"] as const;
 
 /** Batches per account per minute, the bucket the batch route enforces. */
 export const HC_BATCHES_PER_MINUTE = 60;
@@ -42,6 +42,7 @@ const NEWEST_TYPE: Record<
     HcSyncRecordType,
     | "ExerciseSessionRecord"
     | "NutritionRecord"
+    | "HeightRecord"
     | (typeof HC_CYCLE_RECORD_TYPES)[number]
   >,
   MeasurementType
@@ -62,6 +63,7 @@ const NEWEST_TYPE: Record<
   BodyWaterMassRecord: "TOTAL_BODY_WATER",
   BoneMassRecord: "BONE_MASS",
   MindfulnessSessionRecord: "MINDFUL_MINUTES",
+  SkinTemperatureRecord: "BODY_TEMPERATURE_DEVIATION",
 };
 
 /**
@@ -151,11 +153,14 @@ export async function buildHealthConnectState(
         ? (workout?.startedAt ?? null)
         : recordType === "NutritionRecord"
           ? (meal?.occurredAt ?? null)
-          : cycleTypes.has(recordType)
-            ? cycleAt
-            : (byType.get(
-                NEWEST_TYPE[recordType as keyof typeof NEWEST_TYPE],
-              ) ?? null);
+          : // A height lands on the profile, which keeps no history.
+            recordType === "HeightRecord"
+            ? null
+            : cycleTypes.has(recordType)
+              ? cycleAt
+              : (byType.get(
+                  NEWEST_TYPE[recordType as keyof typeof NEWEST_TYPE],
+                ) ?? null);
     typesOut[recordType] = { newestAt: at ? at.toISOString() : null };
   }
 

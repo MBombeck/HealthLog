@@ -27,6 +27,9 @@ import { SERVER_FEATURES, type ServerFeature } from "@/lib/server-features";
 
 /** Paths added since v1.49.0, by the key that tells a client they exist. */
 const FEATURE_KEY_PATHS: Record<string, ServerFeature> = {
+  "/api/measurements/delete-matching": "measurements.delete-matching",
+  "/api/integrations/sync-exclusions": "integrations.sync-exclusions",
+  "/api/integrations/sync-exclusions/{id}": "integrations.sync-exclusions",
   "/api/daily/morning": "daily.morning",
   "/api/integrations/overview": "integrations.overview",
   "/api/setup": "setup.resolved-state",

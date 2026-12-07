@@ -15,6 +15,8 @@
  *   - `syncUserGoogleHealth` drives the hourly poll, the manual trigger, and the
  *     boot-time backfill across every resource.
  */
+import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
+import { deletedByPerson } from "@/lib/sync/tombstone-repost";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { prisma } from "@/lib/db";
 import type { MeasurementType } from "@/generated/prisma/client";
@@ -1139,11 +1141,22 @@ export async function upsertGoogleHealthMeasurements(
     annotate({ meta: { "googleHealth.naturalKeyTwins": naturalKeyTwins } });
   }
   // A sample of an hour the dense fold already took is not written again.
-  const { kept: readings } = await withoutFoldedSamples(
+  const { kept: unfolded } = await withoutFoldedSamples(
     prisma,
     userId,
     "GOOGLE_HEALTH",
     collapsed,
+  );
+  // A reading the person keeps out of the sync is not written.
+  const { kept: readings } = await withoutExcludedReadings(
+    prisma,
+    unfolded,
+    (r) => ({
+      userId,
+      source: "GOOGLE_HEALTH",
+      type: r.type,
+      measuredAt: r.measuredAt,
+    }),
   );
   if (readings.length === 0) return { imported: 0, touched: [], inserted: [] };
 
@@ -1158,6 +1171,7 @@ export async function upsertGoogleHealthMeasurements(
     measuredAt: Date;
     sleepStage: GoogleHealthMeasurementUpsert["sleepStage"];
     deletedAt: Date | null;
+    deletedByPersonAt: Date | null;
   }
   let rowByKey = new Map<string, ProbedRow>();
   try {
@@ -1178,6 +1192,7 @@ export async function upsertGoogleHealthMeasurements(
         measuredAt: true,
         sleepStage: true,
         deletedAt: true,
+        deletedByPersonAt: true,
       },
     });
     rowByKey = new Map(
@@ -1192,6 +1207,7 @@ export async function upsertGoogleHealthMeasurements(
             measuredAt: e.measuredAt,
             sleepStage: e.sleepStage,
             deletedAt: e.deletedAt,
+            deletedByPersonAt: e.deletedByPersonAt,
           },
         ]),
     );
@@ -1226,6 +1242,10 @@ export async function upsertGoogleHealthMeasurements(
     const type = r.type as MeasurementType;
     const key = `${type} ${r.externalId}`;
     const existingRow = rowByKey.get(key);
+    if (existingRow && deletedByPerson(existingRow)) {
+      // A reading the person deleted stays deleted.
+      continue;
+    }
     if (existingRow) {
       // Skip the no-op overwrite of a LIVE row whose payload matches exactly
       // (it would churn `syncVersion` and every iOS delta pull). A TOMBSTONED
@@ -1317,6 +1337,8 @@ export async function upsertGoogleHealthMeasurements(
             type: true,
             measuredAt: true,
             sleepStage: true,
+            deletedAt: true,
+            deletedByPersonAt: true,
           },
         });
         const byNaturalKey = new Map(
@@ -1326,14 +1348,21 @@ export async function upsertGoogleHealthMeasurements(
               row.measuredAt,
               row.sleepStage as GoogleHealthMeasurementUpsert["sleepStage"],
             ),
-            row.id,
+            row,
           ]),
         );
         for (let j = 0; j < chunk.length; j++) {
           const c = chunk[j];
-          const id = byNaturalKey.get(
+          const slot = byNaturalKey.get(
             naturalKeyOf(c.type, c.measuredAt, c.sleepStage),
           );
+          const id = slot?.id;
+          if (slot && deletedByPerson(slot)) {
+            // The person deleted the reading in this slot: nothing is
+            // written, and the insert would only collide with it.
+            rescued.add(i + j);
+            continue;
+          }
           if (id && !claimedIds.has(id)) {
             rescued.add(i + j);
             toUpdate.push({

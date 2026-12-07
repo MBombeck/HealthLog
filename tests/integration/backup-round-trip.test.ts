@@ -241,9 +241,12 @@ const COUNT_BACK: Record<
   HealthScoreRecord: (p, userId) =>
     p.healthScoreRecord.count({ where: { userId } }),
   Workout: (p, userId) => p.workout.count({ where: { userId } }),
+  WorkoutTombstone: (p, userId) =>
+    p.workoutTombstone.count({ where: { userId } }),
   NutrientIntakeDay: (p, userId) =>
     p.nutrientIntakeDay.count({ where: { userId } }),
   MealEntry: (p, userId) => p.mealEntry.count({ where: { userId } }),
+  SyncExclusion: (p, userId) => p.syncExclusion.count({ where: { userId } }),
   InboundDocument: (p, userId) =>
     p.inboundDocument.count({ where: { userId } }),
   Practitioner: (p, userId) => p.practitioner.count({ where: { userId } }),
@@ -2870,6 +2873,8 @@ const PORTABLE_BOOKKEEPING_COLUMNS: Readonly<Record<string, string>> = {
     "the offline-sync counter of this host; a portable restore starts every row at its first version",
   appleHealthDeletedAt:
     "who deleted a tombstone; a portable file carries no tombstones",
+  deletedByPersonAt:
+    "who deleted a tombstone; a portable file carries no tombstones",
   statsComputedAt:
     "when this host computed a statistics total; sync bookkeeping",
   externalSourceVersion:
@@ -2933,6 +2938,8 @@ const PORTABLE_COLUMN_ONLY_DR: Readonly<Record<string, string>> = {
     "the low-stock notice's cursor on this host",
   "Workout.metadata":
     "the provider's raw payload (HealthKit events, zones, bundle id); the readable fields travel as columns",
+  "CycleDayLog.hcRecordRefs":
+    "which Health Connect record filled which field of the day, the sync's delete bookkeeping on this host",
   "UserHealthProfile.pendingQuestionsEncrypted":
     "suggestion chips this host derived after a save, derived again after the next one",
 };

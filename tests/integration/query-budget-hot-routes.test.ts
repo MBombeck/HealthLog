@@ -180,9 +180,13 @@ const BUDGET = {
   dayView: 47,
   // 60 → 59: one coverage probe per GET request (see the digest).
   // 59 → 51: one read of the source order per GET request (see the summary).
-  healthStatus: 51,
+  // 51 → 52: the account's first day of the week, read once per GET request
+  // (`loadUserWeekStart`) for the weekly buckets of every series.
+  healthStatus: 52,
   correlations: 43,
-  batchIngest500: 28,
+  // 28 → 29: the person's sync exclusions, read once per batch before the
+  // write (`withoutExcludedReadings`, #1814).
+  batchIngest500: 29,
   // The Apple Health card and the phone's sync read (1.49.0). The newest and
   // the oldest reading of each type are two index probes per type in ONE
   // statement, so `oldestSeenAt` costs no statement of its own. One more for
@@ -789,5 +793,50 @@ describe("statement budgets on the hot routes (real Postgres)", () => {
       m,
       BUDGET.batchIngest500,
     );
+    expect(exclusionReads(m.statements), "sync exclusions read per batch").toBe(
+      1,
+    );
+  });
+
+  it("POST /api/measurements/batch reads the sync exclusions once, whatever the items and types", async () => {
+    const { POST } = await import("@/app/api/measurements/batch/route");
+    const start = daysAgo(4).getTime() + 30_000;
+    const kinds = [
+      ["HKQuantityTypeIdentifierHeartRate", 60, "count/min"],
+      ["HKQuantityTypeIdentifierBodyMass", 80, "kg"],
+      ["HKQuantityTypeIdentifierOxygenSaturation", 0.97, "%"],
+    ] as const;
+    const entries = Array.from({ length: 150 }, (_, i) => {
+      const [hkIdentifier, value, unit] = kinds[i % kinds.length]!;
+      const at = new Date(start + i * 60_000).toISOString();
+      return {
+        hkIdentifier,
+        value,
+        unit,
+        startDate: at,
+        endDate: at,
+        externalId: `budget-mixed-${i}`,
+      };
+    });
+    const m = await countStatements(async () => {
+      const res = await (POST as unknown as Handler)(
+        new NextRequest("http://localhost/api/measurements/batch", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ entries }),
+        }),
+        { params: Promise.resolve({}) },
+      );
+      return { status: res.status };
+    });
+    expect(m.result.status).toBe(200);
+    // One read for the batch: a lookup per item or per type would make this
+    // 150 or 3.
+    expect(exclusionReads(m.statements)).toBe(1);
   });
 });
+
+/** The statements that read the person's sync exclusions. */
+function exclusionReads(statements: readonly string[]): number {
+  return statements.filter((s) => /FROM\s+"sync_exclusions"/.test(s)).length;
+}

@@ -199,6 +199,10 @@ export const measurementTypeEnum = z.enum([
   "RUNNING_STRIDE_LENGTH",
   // The sleep debt a device reports for the night (WHOOP), in minutes.
   "SLEEP_DEBT",
+  // Wheelchair activity: pushes (HealthKit `pushCount`, Health Connect
+  // `WheelchairPushesRecord`) and distance (HealthKit `distanceWheelchair`).
+  "WHEELCHAIR_PUSHES",
+  "WHEELCHAIR_DISTANCE",
 ]);
 
 /**
@@ -613,3 +617,46 @@ export type CreateBatchMeasurementInput = z.infer<
 >;
 export type UpdateMeasurementInput = z.infer<typeof updateMeasurementSchema>;
 export type ListMeasurementsInput = z.infer<typeof listMeasurementsSchema>;
+
+/**
+ * `POST /api/measurements/delete-matching` (#1815): the measurement list's
+ * filters, and either `preview: true` or the count the person confirmed. At
+ * least one of type, source and date bound is required; deleting every
+ * reading is the account's "Delete all data", not a list filter.
+ */
+export const deleteMatchingMeasurementsSchema = z
+  .object({
+    type: measurementTypeEnum.optional(),
+    sourceEq: measurementSourceEnum.optional(),
+    from: isoDateTime()
+      .transform((s) => new Date(s))
+      .optional(),
+    to: isoDateTime()
+      .transform((s) => new Date(s))
+      .optional(),
+    valueMin: z.number().finite().optional(),
+    valueMax: z.number().finite().optional(),
+    preview: z.literal(true).optional(),
+    expectedCount: z.number().int().min(1).optional(),
+  })
+  .strict()
+  .refine(
+    (b) =>
+      b.type !== undefined ||
+      b.sourceEq !== undefined ||
+      b.from !== undefined ||
+      b.to !== undefined,
+    { message: "Set at least one of type, sourceEq, from, to", path: ["type"] },
+  )
+  .refine((b) => !b.from || !b.to || b.from <= b.to, {
+    message: "from must be <= to",
+    path: ["from"],
+  })
+  .refine(
+    (b) => b.valueMin == null || b.valueMax == null || b.valueMin <= b.valueMax,
+    { message: "valueMin must be <= valueMax", path: ["valueMin"] },
+  )
+  .refine((b) => (b.preview === true) !== (b.expectedCount !== undefined), {
+    message: "Send either preview: true or expectedCount",
+    path: ["expectedCount"],
+  });

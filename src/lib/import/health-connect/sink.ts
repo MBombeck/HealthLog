@@ -8,14 +8,24 @@
  * import folds them into its per-type counters; the batch route turns them
  * into per-item results. No outcome carries a value.
  */
+import {
+  WORKOUT_DELETED_IN_HEALTHLOG_REASON,
+  withoutDeletedWorkouts,
+} from "@/lib/workouts/tombstones";
+import {
+  SYNC_EXCLUDED_REASON,
+  withoutExcludedReadings,
+} from "@/lib/sync-exclusions/filter";
 import { importValue } from "@/lib/integrations/import-value";
 import type {
   GlucoseContext,
   MeasurementType,
   Prisma,
   PrismaClient,
+  RecordingMethod,
   SleepStage,
 } from "@/generated/prisma/client";
+import { encryptNote } from "@/lib/crypto/note-cipher";
 import { insertNewMeasurementRows } from "@/lib/export/measurement-bulk-insert";
 import {
   measuredAtMatch,
@@ -33,9 +43,20 @@ import {
   loadFoldTimezone,
 } from "@/lib/measurements/folded-window";
 import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
-import { validateMeasurementRange } from "@/lib/validations/measurement";
+import {
+  classifyRangeRejection,
+  recordRangeRejections,
+  type MeasurementRangeRejection,
+} from "@/lib/measurements/plausibility-gate";
+import { noteRefusedValues } from "./refused-values";
 import { completedHealthConnectOrigin } from "@/lib/measurements/reading-origin";
 
+import {
+  WORKOUT_NOTES_MAX,
+  WORKOUT_TITLE_MAX,
+  clipText,
+  updateWorkoutText,
+} from "./workout-text";
 import {
   hcDailyStatsExternalId,
   hcUnit,
@@ -62,6 +83,17 @@ export interface PendingRow {
    * Connect folds from several apps.
    */
   origin?: string | null;
+  /**
+   * How the record came about (`hcRecordingMethod`). Absent when the app
+   * did not say; a row stored without one learns it when its record comes
+   * again.
+   */
+  recordingMethod?: RecordingMethod | null;
+  /**
+   * The free text a session carried (its title and note), stored encrypted
+   * on the row. Absent when the app sent none; a changed text updates it.
+   */
+  note?: string | null;
 }
 
 /** What became of one row. */
@@ -92,6 +124,13 @@ export interface PendingWorkout {
   externalId: string;
   /** The app and device behind the session, as on {@link PendingRow}. */
   origin?: string | null;
+  /**
+   * The session's title and note, stored encrypted. `undefined` when the app
+   * did not send them (an app before `record-detail`), so nothing stored is
+   * cleared; `null` when the session has none.
+   */
+  title?: string | null;
+  notes?: string | null;
 }
 
 /** One account's writer. Holds the fold zone once it was needed. */
@@ -119,14 +158,39 @@ export class HealthConnectSink {
     opts: { sameReadingCheck: boolean; hourlyPulse: boolean },
   ): Promise<RowOutcome[]> {
     const outcomes: RowOutcome[] = new Array(rows.length);
+    // A reading the person keeps out of the sync is answered `excluded` and
+    // touches nothing, neither a new row nor a stored one.
+    const { excluded } = await withoutExcludedReadings(
+      this.prisma,
+      rows,
+      (row) => ({
+        userId: this.userId,
+        source: HC_SOURCE,
+        type: row.type,
+        measuredAt: row.measuredAt,
+      }),
+    );
     let batch: number[] = [];
+    // A refused reading is tallied on the request's log line by type, with
+    // the lowest and highest refused value, so a skip says what came in.
+    const refused: MeasurementRangeRejection[] = [];
+    const refusedValues: Array<{ type: string; value: number }> = [];
     rows.forEach((row, i) => {
-      if (validateMeasurementRange(row.type, row.value) !== null) {
+      const rejection = excluded.has(i)
+        ? null
+        : classifyRangeRejection(row.type, row.value);
+      if (excluded.has(i)) {
+        outcomes[i] = { status: "skipped", reason: SYNC_EXCLUDED_REASON };
+      } else if (rejection) {
+        refused.push(rejection);
+        refusedValues.push({ type: row.type, value: row.value });
         outcomes[i] = { status: "skipped", reason: "out_of_range" };
       } else {
         batch.push(i);
       }
     });
+    recordRangeRejections(HC_SOURCE, refused);
+    noteRefusedValues(refusedValues);
     if (opts.sameReadingCheck) {
       batch = await this.withoutOtherSourceTwins(rows, batch, outcomes);
     }
@@ -155,8 +219,11 @@ export class HealthConnectSink {
           glucoseContext: row.glucoseContext ?? null,
           sleepStage: row.sleepStage,
           deviceType: row.deviceType,
+          recordingMethod: row.recordingMethod ?? null,
+          notesEncrypted: encryptNote(row.note),
         };
       }),
+      { exclusionsApplied: true },
     );
     const landed = new Set(inserted.map((r) => `${r.type}|${r.externalId}`));
     const rest: number[] = [];
@@ -199,6 +266,9 @@ export class HealthConnectSink {
         valueMax: true,
         deletedAt: true,
         externalSourceVersion: true,
+        recordingMethod: true,
+        notes: true,
+        notesEncrypted: true,
       },
     });
     const byKey = new Map(found.map((r) => [`${r.type}|${r.externalId}`, r]));
@@ -207,6 +277,11 @@ export class HealthConnectSink {
     // about the reading, so the row's verdict and its sync version stay as
     // they are.
     const completions = new OriginCompletions();
+    const methods: Array<{ id: string; method: RecordingMethod }> = [];
+    const notes = new Map<string, string>();
+    // Changed values, by row id: a record sent twice in one batch updates
+    // its row once, with the later value, as two updates in turn would.
+    const changes = new Map<string, ValueChange>();
     for (const i of indexes) {
       const row = rows[i]!;
       const prior = byKey.get(`${row.type}|${row.externalId}`);
@@ -219,25 +294,46 @@ export class HealthConnectSink {
         continue;
       }
       completions.add(prior.id, prior.externalSourceVersion, row.origin);
+      // How the reading came about says nothing new about its value: a row
+      // stored before the app sent it learns it, like the origin above.
+      if (row.recordingMethod && prior.recordingMethod === null) {
+        methods.push({ id: prior.id, method: row.recordingMethod });
+      }
+      // A session's text fills a row without a note and never replaces
+      // one: the row's note may be the person's own, written in HealthLog.
+      const fillNote =
+        Boolean(row.note) &&
+        prior.notesEncrypted === null &&
+        prior.notes === null;
+      if (fillNote) notes.set(prior.id, row.note!);
       const same =
         valuesMatch(prior.value, row.value) &&
         (prior.valueMin ?? null) === (row.valueMin ?? null) &&
         (prior.valueMax ?? null) === (row.valueMax ?? null);
       if (same) {
-        outcomes[i] = { status: "unchanged" };
+        outcomes[i] = { status: fillNote ? "updated" : "unchanged" };
         continue;
       }
-      await this.prisma.measurement.update({
-        where: { id: prior.id },
-        data: {
-          value: row.value,
-          valueMin: row.valueMin ?? null,
-          valueMax: row.valueMax ?? null,
-          syncVersion: { increment: 1 },
-        },
+      changes.set(prior.id, {
+        id: prior.id,
+        value: row.value,
+        valueMin: row.valueMin ?? null,
+        valueMax: row.valueMax ?? null,
       });
       outcomes[i] = { status: "updated" };
     }
+    // The notes, in their own statement beside the values, and only onto a
+    // row that still has none.
+    for (const [id, note] of notes) {
+      await this.prisma.measurement.updateMany({
+        where: { id, notes: null, notesEncrypted: null },
+        data: {
+          notesEncrypted: encryptNote(note),
+          syncVersion: { increment: 1 },
+        },
+      });
+    }
+    await updateValues(this.prisma, this.userId, [...changes.values()]);
     for (const [origin, { ids, from }] of completions) {
       await this.prisma.measurement.updateMany({
         where: {
@@ -248,6 +344,14 @@ export class HealthConnectSink {
           ],
         },
         data: { externalSourceVersion: origin },
+      });
+    }
+    for (const method of ["ACTIVE", "AUTOMATIC", "MANUAL"] as const) {
+      const ids = methods.filter((m) => m.method === method).map((m) => m.id);
+      if (ids.length === 0) continue;
+      await this.prisma.measurement.updateMany({
+        where: { id: { in: ids }, recordingMethod: null },
+        data: { recordingMethod: method },
       });
     }
   }
@@ -423,9 +527,14 @@ export class HealthConnectSink {
     );
     const writes: ExternalMeasurementWrite[] = [];
     const writeIndex: number[] = [];
+    const refused: MeasurementRangeRejection[] = [];
+    const refusedValues: Array<{ type: string; value: number }> = [];
     for (let i = 0; i < days.length; i++) {
       const { value, computedAt } = days[i]!;
-      if (validateMeasurementRange(type, value) !== null) {
+      const rejection = classifyRangeRejection(type, value);
+      if (rejection) {
+        refused.push(rejection);
+        refusedValues.push({ type, value });
         outcomes[i] = { status: "skipped", reason: "out_of_range" };
         continue;
       }
@@ -453,6 +562,8 @@ export class HealthConnectSink {
       });
       writeIndex.push(i);
     }
+    recordRangeRejections(HC_SOURCE, refused);
+    noteRefusedValues(refusedValues);
     const verdicts = await reconcileExternalMeasurementsInChunks(
       this.prisma,
       writes,
@@ -465,6 +576,10 @@ export class HealthConnectSink {
           "stale" in verdict && verdict.stale
             ? { status: "skipped", reason: "stale" }
             : { status: "unchanged" };
+        return;
+      }
+      if (verdict.status === "excluded") {
+        outcomes[i] = { status: "skipped", reason: SYNC_EXCLUDED_REASON };
         return;
       }
       if (verdict.status === "failed" || verdict.status === "rejected_range") {
@@ -485,9 +600,31 @@ export class HealthConnectSink {
   /**
    * Workouts, first write wins: a session written before is `unchanged`.
    * The raw Health Connect type rides the metadata, so the sport mapping
-   * stays reversible.
+   * stays reversible. A session the person deleted in HealthLog is
+   * `skipped` with `deleted_in_healthlog` and never written again.
    */
-  async writeWorkouts(
+  async writeWorkouts(all: readonly PendingWorkout[]): Promise<RowOutcome[]> {
+    if (all.length === 0) return [];
+    const { deleted } = await withoutDeletedWorkouts(
+      this.userId,
+      all,
+      (s) => ({ source: HC_SOURCE, externalId: s.externalId }),
+      this.prisma,
+    );
+    const refused = new Set(deleted);
+    const sessions = all.filter((s) => !refused.has(s));
+    const written = await this.writeLiveWorkouts(sessions);
+    const outcomeOf = new Map(sessions.map((s, i) => [s, written[i]!]));
+    return all.map(
+      (s) =>
+        outcomeOf.get(s) ?? {
+          status: "skipped" as const,
+          reason: WORKOUT_DELETED_IN_HEALTHLOG_REASON,
+        },
+    );
+  }
+
+  private async writeLiveWorkouts(
     sessions: readonly PendingWorkout[],
   ): Promise<RowOutcome[]> {
     if (sessions.length === 0) return [];
@@ -501,6 +638,8 @@ export class HealthConnectSink {
       externalId: s.externalId,
       externalSourceVersion: s.origin ?? null,
       metadata: { healthConnectExerciseType: s.exerciseType },
+      titleEncrypted: encryptNote(clipText(s.title, WORKOUT_TITLE_MAX)),
+      notesEncrypted: encryptNote(clipText(s.notes, WORKOUT_NOTES_MAX)),
     }));
     const created = await this.prisma.workout.createManyAndReturn({
       data,
@@ -508,6 +647,11 @@ export class HealthConnectSink {
       select: { externalId: true },
     });
     const landed = new Set(created.map((w) => w.externalId));
+    const retitled = await updateWorkoutText(
+      this.prisma,
+      this.userId,
+      sessions.filter((s) => !landed.has(s.externalId)),
+    );
     // A session stored before the origin was kept, or before the app sent
     // the device, learns it now.
     const again = sessions.filter((s) => s.origin && !landed.has(s.externalId));
@@ -547,7 +691,60 @@ export class HealthConnectSink {
     return sessions.map((s) =>
       landed.has(s.externalId)
         ? { status: "inserted" as const }
-        : { status: "unchanged" as const },
+        : retitled.has(s.externalId)
+          ? { status: "updated" as const }
+          : { status: "unchanged" as const },
+    );
+  }
+}
+
+/** A stored row's new value, for {@link updateValues}. */
+interface ValueChange {
+  id: string;
+  value: number;
+  valueMin: number | null;
+  valueMax: number | null;
+}
+
+/** Rows per value-update statement. */
+const VALUE_UPDATE_ROWS = 500;
+
+/**
+ * Move every changed row to its new value in one statement per
+ * {@link VALUE_UPDATE_ROWS}, as column arrays, rather than one round trip per
+ * row: a re-sent week of hourly means whose values moved took about four
+ * milliseconds a row that way, seconds for one batch. Each row's
+ * `sync_version` moves by one, and `updated_at` is stamped from the client
+ * clock as Prisma's `@updatedAt` stamps it (raw SQL bypasses it), since the
+ * phone's delta feed pages on both. Every value travels as a bound parameter;
+ * the statement text is fixed.
+ */
+async function updateValues(
+  prisma: PrismaClient,
+  userId: string,
+  changes: readonly ValueChange[],
+): Promise<void> {
+  if (changes.length === 0) return;
+  const now = new Date().toISOString();
+  for (let at = 0; at < changes.length; at += VALUE_UPDATE_ROWS) {
+    const chunk = changes.slice(at, at + VALUE_UPDATE_ROWS);
+    await prisma.$executeRawUnsafe(
+      `UPDATE measurements AS m
+          SET value = u.value,
+              value_min = u.value_min,
+              value_max = u.value_max,
+              sync_version = m.sync_version + 1,
+              updated_at = $6::timestamp(3)
+         FROM unnest($2::text[], $3::float8[], $4::float8[], $5::float8[])
+              AS u(id, value, value_min, value_max)
+        WHERE m.id = u.id
+          AND m.user_id = $1`,
+      userId,
+      chunk.map((c) => c.id),
+      chunk.map((c) => c.value),
+      chunk.map((c) => c.valueMin),
+      chunk.map((c) => c.valueMax),
+      now,
     );
   }
 }
@@ -584,3 +781,5 @@ class OriginCompletions implements Iterable<
     return this.byOrigin[Symbol.iterator]();
   }
 }
+
+export { WORKOUT_NOTES_MAX, WORKOUT_TITLE_MAX, clipText };

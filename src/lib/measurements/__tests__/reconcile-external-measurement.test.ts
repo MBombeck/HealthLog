@@ -546,6 +546,28 @@ describe("reconcileExternalMeasurement — plausibility gate", () => {
       }
     });
 
+    it("never revives a row the person deleted, re-scored or not", async () => {
+      const at = new Date("2026-07-21T00:00:00.000Z");
+      for (const change of [{}, { value: 99 }]) {
+        const { tx, measurement } = transaction([
+          row({ ...held(), deletedAt: at, deletedByPersonAt: at }),
+        ]);
+
+        const verdict = await reconcileExternalMeasurement(
+          tx,
+          desired(change),
+          { exactExternalMatch: "update" },
+        );
+
+        expect(verdict).toMatchObject({
+          status: "duplicate",
+          tombstoned: true,
+        });
+        expect(verdictChangedRows(verdict)).toBe(false);
+        expect(measurement.update).not.toHaveBeenCalled();
+      }
+    });
+
     it("still resurrects a tombstoned row holding the same values", async () => {
       for (const tombstone of [
         { deletedAt: new Date("2026-07-21T00:00:00.000Z") },

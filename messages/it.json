@@ -130,6 +130,9 @@
       },
       "unit": {
         "unset": "Questo marcatore ha valori salvati senza unità. Imposta prima l'unità del marcatore, poi aggiungi il risultato."
+      },
+      "value": {
+        "outOfRange": "Questo valore è fuori da ciò che questo marcatore può contenere. Controllalo sulla prescrizione o sul referto."
       }
     },
     "onboarding": {
@@ -990,6 +993,11 @@
     "typePhysicalEffort": "Sforzo fisico",
     "typeCyclingDistance": "Distanza in bicicletta",
     "typeRowingDistance": "Distanza di canottaggio",
+    "typeWheelchairPushes": "Spinte in sedia a rotelle",
+    "typeWheelchairDistance": "Distanza in sedia a rotelle",
+    "recordingMethodActive": "registrato durante un'attività",
+    "recordingMethodAutomatic": "registrato automaticamente",
+    "recordingMethodManual": "inserito a mano",
     "typeRowingSpeed": "Velocità di canottaggio",
     "typeRunningSpeed": "Velocità di corsa",
     "typeRunningPower": "Potenza di corsa",
@@ -1228,7 +1236,18 @@
     "shortTypeSciScore": "Punteggio SCI",
     "shortTypeHrvRmssd": "HRV (RMSSD)",
     "shortTypeBodyMassIndex": "IMC",
-    "shortTypeHeartRateVariability": "HRV (SDNN)"
+    "shortTypeHeartRateVariability": "HRV (SDNN)",
+    "deleteMatchingAction": "Elimina tutti i risultati",
+    "deleteMatchingConsequence": "Le misurazioni eliminate restano eliminate e nessuna sincronizzazione le riporta.",
+    "deleteMatchingType": "Tipo",
+    "deleteMatchingSource": "Fonte",
+    "deleteMatchingPeriod": "Periodo",
+    "deleteMatchingPeriodValue": "dal {from} al {to}",
+    "deleteMatchingTypesMany": "{count, plural, one {# tipo} other {# tipi}}",
+    "deleteMatchingSourcesMany": "{count, plural, one {# fonte} other {# fonti}}",
+    "deleteMatchingNone": "Qui non c'è nulla da eliminare.",
+    "deleteMatchingChanged": "I risultati sono cambiati. Controlla il nuovo numero.",
+    "deleteMatchingError": "Impossibile eliminare le misurazioni"
   },
   "metricCatalog": {
     "title": "Cosa può monitorare HealthLog",
@@ -4198,7 +4217,7 @@
         "saveError": "Non è stato possibile salvare l’allenamento",
         "deleteLabel": "Elimina allenamento",
         "deleteConfirmTitle": "Eliminare questo allenamento?",
-        "deleteConfirmDescription": "Questo allenamento inserito a mano verrà rimosso definitivamente.",
+        "deleteConfirmDescription": "Questo allenamento verrà rimosso definitivamente e una sincronizzazione successiva non lo riporterà.",
         "deleted": "Allenamento eliminato",
         "deleteError": "Non è stato possibile eliminare l’allenamento",
         "errors": {
@@ -6452,6 +6471,12 @@
       "saved": "Formato data salvato",
       "saveError": "Salvataggio del formato data non riuscito."
     },
+    "weekStart": {
+      "title": "Inizio settimana",
+      "auto": "Automatico (regione)",
+      "saved": "Primo giorno della settimana salvato",
+      "saveError": "Salvataggio del primo giorno della settimana non riuscito."
+    },
     "username": "Nome utente",
     "height": "Altezza (cm)",
     "heightFtIn": "Altezza (ft, in)",
@@ -8072,6 +8097,22 @@
         "endpoints": "Endpoint",
         "openReference": "Apri riferimento"
       }
+    },
+    "syncExclusions": {
+      "title": "Metriche sincronizzate",
+      "allSynced": "Tutte sincronizzate",
+      "offCount": "{count, plural, one {# disattivata} other {# disattivate}}",
+      "rangeCount": "{count, plural, one {# periodo ignorato} other {# periodi ignorati}}",
+      "notSynced": "Non sincronizzata",
+      "sync": "Sincronizza",
+      "rangeValue": "dal {from} al {to}",
+      "removeRange": "Smetti di ignorare questo periodo",
+      "from": "Dal",
+      "to": "Al",
+      "addRange": "Ignora queste date",
+      "rangeConsequence": "Le misurazioni già salvate per queste date vengono eliminate definitivamente.",
+      "docs": "Come funziona l'esclusione dei dati",
+      "error": "Impossibile salvare la modifica"
     }
   },
   "admin": {
@@ -11047,6 +11088,13 @@
       "sphere-left": "Sfera, occhio sinistro",
       "cylinder-right": "Cilindro, occhio destro",
       "cylinder-left": "Cilindro, occhio sinistro",
+      "axis-right": "Asse, occhio destro",
+      "axis-left": "Asse, occhio sinistro",
+      "add-right": "Addizione per vicino (ADD), occhio destro",
+      "add-left": "Addizione per vicino (ADD), occhio sinistro",
+      "pd": "Distanza interpupillare (DIP), entrambi gli occhi",
+      "pd-right": "Distanza interpupillare (DIP), occhio destro",
+      "pd-left": "Distanza interpupillare (DIP), occhio sinistro",
       "hearing-250-right": "Soglia uditiva 250 Hz, orecchio destro",
       "hearing-250-left": "Soglia uditiva 250 Hz, orecchio sinistro",
       "hearing-500-right": "Soglia uditiva 500 Hz, orecchio destro",
@@ -13128,7 +13176,12 @@
       "cholesterol": "Colesterolo",
       "sodium": "Sodio",
       "potassium": "Potassio",
-      "alcohol": "Alcol"
+      "alcohol": "Alcol",
+      "chloride": "Cloruro",
+      "folic_acid": "Acido folico",
+      "trans_fat": "Grassi trans",
+      "unsaturated_fat": "Grassi insaturi",
+      "energy_from_fat": "Energia dai grassi"
     },
     "page": {
       "title": "Apporto di nutrienti",
@@ -14050,7 +14103,8 @@
       "treatmentSeriesRestore": "{name} ha ripristinato un ciclo di trattamento",
       "imagingExamCreate": "{name} ha registrato un esame di diagnostica",
       "imagingExamUpdate": "{name} ha modificato un esame di diagnostica",
-      "imagingExamDelete": "{name} ha eliminato un esame di diagnostica"
+      "imagingExamDelete": "{name} ha eliminato un esame di diagnostica",
+      "measurementDeleteMatching": "{name} ha eliminato tutte le misurazioni di un filtro"
     },
     "section": {
       "measurements": {

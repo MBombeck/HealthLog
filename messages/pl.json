@@ -130,6 +130,9 @@
       },
       "unit": {
         "unset": "Ten marker ma wartości zapisane bez jednostki. Najpierw ustaw jednostkę markera, a potem dodaj wynik."
+      },
+      "value": {
+        "outOfRange": "Ta wartość wykracza poza zakres tego wskaźnika. Sprawdź ją z receptą lub wynikiem."
       }
     },
     "onboarding": {
@@ -990,6 +993,11 @@
     "typePhysicalEffort": "Wysiłek fizyczny",
     "typeCyclingDistance": "Dystans na rowerze",
     "typeRowingDistance": "Dystans wioślarski",
+    "typeWheelchairPushes": "Pchnięcia wózka",
+    "typeWheelchairDistance": "Dystans na wózku",
+    "recordingMethodActive": "zapisane podczas aktywności",
+    "recordingMethodAutomatic": "zapisane automatycznie",
+    "recordingMethodManual": "wpisane ręcznie",
     "typeRowingSpeed": "Prędkość wiosłowania",
     "typeRunningSpeed": "Prędkość biegu",
     "typeRunningPower": "Moc biegu",
@@ -1228,7 +1236,18 @@
     "shortTypeSciScore": "Wynik SCI",
     "shortTypeHrvRmssd": "HRV (RMSSD)",
     "shortTypeBodyMassIndex": "BMI",
-    "shortTypeHeartRateVariability": "HRV (SDNN)"
+    "shortTypeHeartRateVariability": "HRV (SDNN)",
+    "deleteMatchingAction": "Usuń wszystkie wyniki",
+    "deleteMatchingConsequence": "Usunięte pomiary pozostają usunięte i żadna synchronizacja ich nie przywróci.",
+    "deleteMatchingType": "Typ",
+    "deleteMatchingSource": "Źródło",
+    "deleteMatchingPeriod": "Okres",
+    "deleteMatchingPeriodValue": "od {from} do {to}",
+    "deleteMatchingTypesMany": "{count, plural, one {# typ} few {# typy} many {# typów} other {# typu}}",
+    "deleteMatchingSourcesMany": "{count, plural, one {# źródło} few {# źródła} many {# źródeł} other {# źródła}}",
+    "deleteMatchingNone": "Nie ma tu nic do usunięcia.",
+    "deleteMatchingChanged": "Wyniki się zmieniły. Sprawdź nową liczbę.",
+    "deleteMatchingError": "Nie udało się usunąć pomiarów"
   },
   "metricCatalog": {
     "title": "Co HealthLog potrafi śledzić",
@@ -4198,7 +4217,7 @@
         "saveError": "Nie udało się zapisać treningu",
         "deleteLabel": "Usuń trening",
         "deleteConfirmTitle": "Usunąć ten trening?",
-        "deleteConfirmDescription": "Ten ręcznie wpisany trening zostanie trwale usunięty.",
+        "deleteConfirmDescription": "Ten trening zostanie trwale usunięty i późniejsza synchronizacja go nie przywróci.",
         "deleted": "Trening usunięty",
         "deleteError": "Nie udało się usunąć treningu",
         "errors": {
@@ -6452,6 +6471,12 @@
       "saved": "Zapisano format daty",
       "saveError": "Nie udało się zapisać formatu daty."
     },
+    "weekStart": {
+      "title": "Początek tygodnia",
+      "auto": "Automatycznie (region)",
+      "saved": "Zapisano pierwszy dzień tygodnia",
+      "saveError": "Nie udało się zapisać pierwszego dnia tygodnia."
+    },
     "username": "Nazwa użytkownika",
     "height": "Wzrost (cm)",
     "heightFtIn": "Wzrost (ft, in)",
@@ -8072,6 +8097,22 @@
         "endpoints": "Punkty końcowe",
         "openReference": "Otwórz dokumentację"
       }
+    },
+    "syncExclusions": {
+      "title": "Synchronizowane pomiary",
+      "allSynced": "Wszystkie synchronizowane",
+      "offCount": "{count, plural, one {# wyłączony} few {# wyłączone} many {# wyłączonych} other {# wyłączonego}}",
+      "rangeCount": "{count, plural, one {# pominięty okres} few {# pominięte okresy} many {# pominiętych okresów} other {# pominiętego okresu}}",
+      "notSynced": "Nie jest synchronizowany",
+      "sync": "Synchronizuj",
+      "rangeValue": "od {from} do {to}",
+      "removeRange": "Przestań pomijać ten okres",
+      "from": "Od",
+      "to": "Do",
+      "addRange": "Pomiń te daty",
+      "rangeConsequence": "Pomiary już zapisane z tych dat zostaną trwale usunięte.",
+      "docs": "Jak działa pomijanie danych",
+      "error": "Nie udało się zapisać zmiany"
     }
   },
   "admin": {
@@ -11047,6 +11088,13 @@
       "sphere-left": "Sfera, oko lewe",
       "cylinder-right": "Cylinder, oko prawe",
       "cylinder-left": "Cylinder, oko lewe",
+      "axis-right": "Oś, oko prawe",
+      "axis-left": "Oś, oko lewe",
+      "add-right": "Addycja do bliży (ADD), oko prawe",
+      "add-left": "Addycja do bliży (ADD), oko lewe",
+      "pd": "Rozstaw źrenic (PD), oboje oczu",
+      "pd-right": "Rozstaw źrenic (PD), oko prawe",
+      "pd-left": "Rozstaw źrenic (PD), oko lewe",
       "hearing-250-right": "Próg słyszenia 250 Hz, ucho prawe",
       "hearing-250-left": "Próg słyszenia 250 Hz, ucho lewe",
       "hearing-500-right": "Próg słyszenia 500 Hz, ucho prawe",
@@ -13128,7 +13176,12 @@
       "cholesterol": "Cholesterol",
       "sodium": "Sód",
       "potassium": "Potas",
-      "alcohol": "Alkohol"
+      "alcohol": "Alkohol",
+      "chloride": "Chlorek",
+      "folic_acid": "Kwas foliowy",
+      "trans_fat": "Tłuszcze trans",
+      "unsaturated_fat": "Tłuszcze nienasycone",
+      "energy_from_fat": "Energia z tłuszczu"
     },
     "page": {
       "title": "Spożycie składników odżywczych",
@@ -14050,7 +14103,8 @@
       "treatmentSeriesRestore": "{name} przywrócił(a) serię zabiegów",
       "imagingExamCreate": "{name} dodał badanie obrazowe",
       "imagingExamUpdate": "{name} edytował badanie obrazowe",
-      "imagingExamDelete": "{name} usunął badanie obrazowe"
+      "imagingExamDelete": "{name} usunął badanie obrazowe",
+      "measurementDeleteMatching": "{name} usunął wszystkie pomiary pasujące do filtra"
     },
     "section": {
       "measurements": {

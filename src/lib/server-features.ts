@@ -77,6 +77,8 @@ export const SERVER_FEATURES = [
   "dashboard.hero-item-kinds-declared",
   "insights.score-detail-v2",
   "seizures.event-read",
+  "measurements.delete-matching",
+  "integrations.sync-exclusions",
   "insights.vital-intraday",
 ] as const;
 
@@ -84,6 +86,10 @@ export type ServerFeature = (typeof SERVER_FEATURES)[number];
 
 /** What each key promises, one line, kept beside the key. */
 export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
+  "measurements.delete-matching":
+    "POST /api/measurements/delete-matching previews and tombstones every reading a list filter matches; a reading the person deleted is never written back by a sync, a provider's re-score included.",
+  "integrations.sync-exclusions":
+    "GET/POST /api/integrations/sync-exclusions and DELETE /api/integrations/sync-exclusions/{id}: per source, a metric switched off or a date range of it ignored; every sync drops those readings, the batch routes answer them skipped with reason excluded.",
   "medication.intake-recorded-push":
     "A take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since v1.49.0 so does its undo (outcome reopened), and every one carries asOf.",
   "medication.already-taken":

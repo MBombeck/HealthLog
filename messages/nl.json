@@ -130,6 +130,9 @@
       },
       "unit": {
         "unset": "Deze marker heeft waarden zonder eenheid. Stel eerst de eenheid van de marker in en voeg daarna de uitslag toe."
+      },
+      "value": {
+        "outOfRange": "Deze waarde valt buiten wat deze marker kan bevatten. Controleer haar aan de hand van het recept of het verslag."
       }
     },
     "onboarding": {
@@ -990,6 +993,11 @@
     "typePhysicalEffort": "Fysieke inspanning",
     "typeCyclingDistance": "Fietsafstand",
     "typeRowingDistance": "Roeiafstand",
+    "typeWheelchairPushes": "Rolstoelduwbewegingen",
+    "typeWheelchairDistance": "Rolstoelafstand",
+    "recordingMethodActive": "opgenomen tijdens een activiteit",
+    "recordingMethodAutomatic": "automatisch opgenomen",
+    "recordingMethodManual": "handmatig ingevoerd",
     "typeRowingSpeed": "Roeisnelheid",
     "typeRunningSpeed": "Hardloopsnelheid",
     "typeRunningPower": "Hardloopvermogen",
@@ -1228,7 +1236,18 @@
     "shortTypeSciScore": "SCI-score",
     "shortTypeHrvRmssd": "HRV (RMSSD)",
     "shortTypeBodyMassIndex": "BMI",
-    "shortTypeHeartRateVariability": "HRV (SDNN)"
+    "shortTypeHeartRateVariability": "HRV (SDNN)",
+    "deleteMatchingAction": "Alle resultaten verwijderen",
+    "deleteMatchingConsequence": "Verwijderde metingen blijven verwijderd, en geen synchronisatie brengt ze terug.",
+    "deleteMatchingType": "Type",
+    "deleteMatchingSource": "Bron",
+    "deleteMatchingPeriod": "Periode",
+    "deleteMatchingPeriodValue": "{from} tot {to}",
+    "deleteMatchingTypesMany": "{count, plural, one {# type} other {# typen}}",
+    "deleteMatchingSourcesMany": "{count, plural, one {# bron} other {# bronnen}}",
+    "deleteMatchingNone": "Hier valt niets te verwijderen.",
+    "deleteMatchingChanged": "De resultaten zijn veranderd. Controleer het nieuwe aantal.",
+    "deleteMatchingError": "De metingen konden niet worden verwijderd"
   },
   "metricCatalog": {
     "title": "Wat HealthLog kan bijhouden",
@@ -4198,7 +4217,7 @@
         "saveError": "De training kon niet worden opgeslagen",
         "deleteLabel": "Training verwijderen",
         "deleteConfirmTitle": "Deze training verwijderen?",
-        "deleteConfirmDescription": "Deze training die je handmatig hebt ingevoerd, wordt definitief verwijderd.",
+        "deleteConfirmDescription": "Deze training wordt definitief verwijderd, en een latere synchronisatie brengt hem niet terug.",
         "deleted": "Training verwijderd",
         "deleteError": "De training kon niet worden verwijderd",
         "errors": {
@@ -6452,6 +6471,12 @@
       "saved": "Datumnotatie opgeslagen",
       "saveError": "Het opslaan van de datumnotatie is mislukt."
     },
+    "weekStart": {
+      "title": "Week begint op",
+      "auto": "Automatisch (regio)",
+      "saved": "Eerste dag van de week opgeslagen",
+      "saveError": "Het opslaan van de eerste dag van de week is mislukt."
+    },
     "username": "Gebruikersnaam",
     "height": "Lengte (cm)",
     "heightFtIn": "Lengte (ft, in)",
@@ -8072,6 +8097,22 @@
         "endpoints": "Endpoints",
         "openReference": "Referentie openen"
       }
+    },
+    "syncExclusions": {
+      "title": "Gesynchroniseerde metingen",
+      "allSynced": "Alles gesynchroniseerd",
+      "offCount": "{count, plural, one {# uit} other {# uit}}",
+      "rangeCount": "{count, plural, one {# periode genegeerd} other {# periodes genegeerd}}",
+      "notSynced": "Niet gesynchroniseerd",
+      "sync": "Synchroniseren",
+      "rangeValue": "{from} tot {to}",
+      "removeRange": "Deze periode niet meer negeren",
+      "from": "Van",
+      "to": "Tot",
+      "addRange": "Deze datums negeren",
+      "rangeConsequence": "Metingen die al voor deze datums zijn opgeslagen, worden definitief verwijderd.",
+      "docs": "Zo werkt het weglaten van gegevens",
+      "error": "De wijziging kon niet worden opgeslagen"
     }
   },
   "admin": {
@@ -11047,6 +11088,13 @@
       "sphere-left": "Sfeer, linkeroog",
       "cylinder-right": "Cilinder, rechteroog",
       "cylinder-left": "Cilinder, linkeroog",
+      "axis-right": "As, rechteroog",
+      "axis-left": "As, linkeroog",
+      "add-right": "Leesadditie (ADD), rechteroog",
+      "add-left": "Leesadditie (ADD), linkeroog",
+      "pd": "Pupilafstand (PD), beide ogen",
+      "pd-right": "Pupilafstand (PD), rechteroog",
+      "pd-left": "Pupilafstand (PD), linkeroog",
       "hearing-250-right": "Gehoordrempel 250 Hz, rechteroor",
       "hearing-250-left": "Gehoordrempel 250 Hz, linkeroor",
       "hearing-500-right": "Gehoordrempel 500 Hz, rechteroor",
@@ -13128,7 +13176,12 @@
       "cholesterol": "Cholesterol",
       "sodium": "Natrium",
       "potassium": "Kalium",
-      "alcohol": "Alcohol"
+      "alcohol": "Alcohol",
+      "chloride": "Chloride",
+      "folic_acid": "Foliumzuur",
+      "trans_fat": "Transvet",
+      "unsaturated_fat": "Onverzadigd vet",
+      "energy_from_fat": "Energie uit vet"
     },
     "page": {
       "title": "Inname van voedingsstoffen",
@@ -14050,7 +14103,8 @@
       "treatmentSeriesRestore": "{name} heeft een behandelreeks hersteld",
       "imagingExamCreate": "{name} heeft een beeldvormingsonderzoek vastgelegd",
       "imagingExamUpdate": "{name} heeft een beeldvormingsonderzoek bewerkt",
-      "imagingExamDelete": "{name} heeft een beeldvormingsonderzoek verwijderd"
+      "imagingExamDelete": "{name} heeft een beeldvormingsonderzoek verwijderd",
+      "measurementDeleteMatching": "{name} heeft alle metingen van een filter verwijderd"
     },
     "section": {
       "measurements": {

@@ -368,6 +368,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "ingest.medication.notFound",
       "ingest.rate_limited",
     ],
+    integrations: ["integrations.sync-exclusions.invalid"],
     insights: [
       "insights.context.invalid",
       "insights.generate.budgetExceeded",
@@ -408,6 +409,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "labs.update.qualitativeExpected",
       "labs.update.referenceRangeInvalid",
       "labs.update.sourceReferenceRangeInvalid",
+      "labs.value.outOfRange",
     ],
     life_event: ["life_event.invalid", "life_event.not_found"],
     managed_profile: [
@@ -429,9 +431,12 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "measurement.bulk-delete.invalid",
       "measurement.create.invalid",
       "measurement.create.source_not_permitted",
+      "measurement.delete-matching.count_changed",
+      "measurement.delete-matching.invalid",
       "measurement.delete.too_large",
       "measurement.deleted_in_healthlog",
       "measurement.duplicate_timestamp",
+      "measurement.excluded",
       "measurement.restore.invalid",
       "measurement.update.glucose_context_not_glucose",
       "measurement.update.server_owned_source",
@@ -640,7 +645,6 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "workout.batch.payload_too_large",
       "workout.batch.source_not_permitted",
       "workout.batch.too_large",
-      "workout.delete.synced_source",
     ],
     "(unprefixed)": [
       "about_me_conflict",

@@ -37,6 +37,7 @@
  * builds its rows as `MeasurementInsertRow`, so a field it starts writing has
  * to be added to the row first.
  */
+import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 import { randomInt } from "node:crypto";
 import { hostname } from "node:os";
 
@@ -66,6 +67,8 @@ export interface MeasurementInsertRow {
   sleepStage: string | null;
   rhythmClassification: string | null;
   deviceType: string | null;
+  /** How the reading came about, as its writer says; null when unsaid. */
+  recordingMethod?: string | null;
   /** The token an EXTERNAL row came from (#1272); null when absent. */
   ingestTokenId?: string | null;
   /** The IANA zone the reading was taken in; null means the profile zone. */
@@ -74,6 +77,8 @@ export interface MeasurementInsertRow {
   deletedAt: Date | null;
   /** Equal to `deletedAt` when the phone reported the deletion. */
   appleHealthDeletedAt?: Date | null;
+  /** Equal to `deletedAt` when the person deleted the reading. */
+  deletedByPersonAt?: Date | null;
   /** When the phone computed a `stats:` day total. */
   statsComputedAt?: Date | null;
   createdAt?: Date;
@@ -106,11 +111,13 @@ const COLUMNS: { [K in keyof MeasurementInsertRow]-?: [string, Kind] } = {
   sleepStage: ["sleep_stage", "enum:sleep_stage"],
   rhythmClassification: ["rhythm_classification", "enum:rhythm_classification"],
   deviceType: ["device_type", "text"],
+  recordingMethod: ["recording_method", "enum:recording_method"],
   ingestTokenId: ["ingest_token_id", "text"],
   timeZone: ["time_zone", "text"],
   syncVersion: ["sync_version", "int4"],
   deletedAt: ["deleted_at", "timestamp"],
   appleHealthDeletedAt: ["apple_health_deleted_at", "timestamp"],
+  deletedByPersonAt: ["deleted_by_person_at", "timestamp"],
   statsComputedAt: ["stats_computed_at", "timestamp"],
   createdAt: ["created_at", "timestamp"],
   updatedAt: ["updated_at", "timestamp"],
@@ -238,6 +245,7 @@ export type NewMeasurementRow = Omit<
   | "syncVersion"
   | "deletedAt"
   | "appleHealthDeletedAt"
+  | "deletedByPersonAt"
   | "statsComputedAt"
   | "createdAt"
   | "updatedAt"
@@ -260,6 +268,10 @@ export type NewMeasurementRow = Omit<
  * rows that landed. The replacement for
  * `measurement.createManyAndReturn({ data, skipDuplicates: true })`.
  *
+ * A reading the person keeps out of its integration's sync
+ * (`src/lib/sync-exclusions/filter.ts`) is dropped first, unless the caller
+ * says it already did.
+ *
  * Every column the schema defaults is written with that default: a fresh
  * cuid-shaped id, `sync_version` 1, not deleted, created and updated at the
  * moment of the call, and null for every optional column the row does not
@@ -267,8 +279,17 @@ export type NewMeasurementRow = Omit<
  */
 export async function insertNewMeasurementRows(
   db: Pick<PrismaClient, "$queryRawUnsafe"> | Prisma.TransactionClient,
-  rows: readonly NewMeasurementRow[],
+  incoming: readonly NewMeasurementRow[],
+  options: {
+    /** The caller already dropped the readings the person keeps out. */
+    exclusionsApplied?: true;
+  } = {},
 ): Promise<InsertedMeasurementRow[]> {
+  if (incoming.length === 0) return [];
+  // A reading the person keeps out of the integration's sync is not stored.
+  const rows = options.exclusionsApplied
+    ? incoming
+    : (await withoutExcludedReadings(db, incoming, (row) => row)).kept;
   if (rows.length === 0) return [];
   // Stamped here, as the Prisma client stamps `@default(now())` and
   // `@updatedAt`, rather than left to the database clock.
@@ -292,10 +313,12 @@ export async function insertNewMeasurementRows(
     sleepStage: row.sleepStage,
     rhythmClassification: row.rhythmClassification ?? null,
     deviceType: row.deviceType,
+    recordingMethod: row.recordingMethod ?? null,
     timeZone: row.timeZone ?? null,
     syncVersion: 1,
     deletedAt: null,
     appleHealthDeletedAt: null,
+    deletedByPersonAt: null,
     statsComputedAt: row.statsComputedAt ?? null,
     createdAt: now,
     updatedAt: now,

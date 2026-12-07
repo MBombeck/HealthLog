@@ -71,6 +71,7 @@ export const RESTORE_CLEARED_KEYS = [
   "allergies",
   "familyHistory",
   "workouts",
+  "workoutTombstones",
   "documents",
   "documentConditionLinks",
   "extractedFacts",
@@ -112,6 +113,7 @@ export const RESTORE_CLEARED_KEYS = [
   "seizureEvents",
   "imagingExams",
   "mealEntries",
+  "syncExclusions",
 ] as const;
 
 export type RestoreClearedKey = (typeof RESTORE_CLEARED_KEYS)[number];

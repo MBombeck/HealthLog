@@ -256,6 +256,24 @@ describe("Garmin readings in the dense fold", () => {
     expect(await liveGarmin(user.id)).toEqual(live);
   });
 
+  it("drops the readings of a metric the person switched off for Garmin", async () => {
+    const user = await makeUser({ timezone: "UTC" });
+    await prisma.syncExclusion.create({
+      data: { userId: user.id, source: "GARMIN", type: "PULSE" },
+    });
+    const readings = readingsOn(dayKeyAgo(5));
+    expect(
+      await writeGarminIntraday(user.id, all(readings), {
+        emitArrivals: false,
+      }),
+    ).toBe(20 + 83);
+    expect(
+      await prisma.measurement.count({
+        where: { userId: user.id, type: "PULSE" },
+      }),
+    ).toBe(0);
+  });
+
   it("leaves readings inside the window raw", async () => {
     const user = await makeUser({ timezone: "UTC" });
     const readings = readingsOn(dayKeyAgo(10));

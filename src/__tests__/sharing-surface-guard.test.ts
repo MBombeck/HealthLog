@@ -1515,6 +1515,10 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
     domain: "measurements",
     why: "Tombstoning a selection. Reached only through this module's MANAGE arm; the argument for admitting it is the manage literal's reason line, and the entry here is what leg (a) freezes and leg (f) checks the section against.",
   },
+  "app/api/measurements/delete-matching/route.ts": {
+    domain: "measurements",
+    why: "Tombstoning every reading a list filter matches, the selection delete's server-side form. Reached only through this module's MANAGE arm; the argument for admitting it is the manage literal's reason line, and the entry here is what leg (a) freezes and leg (f) checks the section against.",
+  },
   "app/api/measurements/restore/route.ts": {
     domain: "measurements",
     why: "Undoing a deletion, which is a management act once the manager holds the delete. Reached only through this module's MANAGE arm; the argument for admitting it is the manage literal's reason line, and the entry here is what leg (a) freezes and leg (f) checks the section against.",
@@ -1886,6 +1890,11 @@ const DELEGABLE_MANAGE_ROUTES: Record<string, ManageEntry> = {
     domain: "measurements",
     conditions: ["C1"],
     why: "Tombstoning a selection. Reconstruction rides the rows, not the details; C1 so a manager burns their own bucket.",
+  },
+  "app/api/measurements/delete-matching/route.ts": {
+    domain: "measurements",
+    conditions: ["C1"],
+    why: "Tombstoning every reading a list filter matches, after a preview of the count; the selection delete's server-side form. Reconstruction rides the rows; C1 so a manager burns their own bucket.",
   },
   "app/api/measurements/restore/route.ts": {
     domain: "measurements",
@@ -2714,9 +2723,9 @@ const ACTOR_ROUTES: Record<string, string> = {
  * detail routes, the create arm, and the edit and delete. 360 -> 364.
  *
  * The SpO2 and HRV day read (`insights/intraday`) joins the record list and
- * the manage literal, beside the pulse day read. 366 -> 368.
+ * the manage literal, beside the pulse day read. 368 -> 370.
  */
-const FROZEN_ENTRY_COUNT = 368;
+const FROZEN_ENTRY_COUNT = 370;
 
 /**
  * The two surfaces that authenticate a Bearer token outside `requireAuth` —
@@ -3495,7 +3504,7 @@ describe("(g) the MANAGE route set is frozen", () => {
 
   it("keeps the admitted mutation inventory complete and discoverable", () => {
     expect(ADMITTED_MUTATING_HANDLERS.length).toBeGreaterThan(0);
-    expect(ADMITTED_MUTATING_HANDLERS.length).toBe(113);
+    expect(ADMITTED_MUTATING_HANDLERS.length).toBe(114);
 
     const expected = ADMITTED_MUTATING_HANDLERS.map(
       ({ handlerModule, action, level }) =>

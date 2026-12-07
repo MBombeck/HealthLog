@@ -40,14 +40,15 @@ export function weekdayName(
 }
 
 /**
- * The seven weekdays, Monday first, as picker options whose value is the
- * ISO number as a string ("1" … "7").
+ * The seven weekdays from `firstDay` (the reader's week start, `useWeekStart`)
+ * as picker options whose value is the ISO number as a string ("1" … "7").
  */
 export function weekdayOptions(
   locale: Locale,
   width: WeekdayWidth,
+  firstDay: IsoWeekday,
 ): { value: `${IsoWeekday}`; label: string }[] {
-  return ISO_WEEKDAYS.map((day) => ({
+  return weekdayOrder(firstDay).map((day) => ({
     value: `${day}`,
     label: weekdayName(locale, day, width),
   }));
@@ -83,8 +84,9 @@ function regionOf(tag: string): string | undefined {
  * ("en-US" Sunday, "en-GB" Monday). A tag without a region ("en", "de")
  * says nothing about the week, since a language is spoken where weeks
  * start on different days, so it keeps Monday, the app's week everywhere
- * before. Region-bearing tags come from the browser (`useWeekStart`);
- * HealthLog stores no region for an account.
+ * before. Region-bearing tags come from the browser (`useWeekStart`).
+ * An account's own choice wins over the region: `resolveWeekStart` in
+ * `src/lib/week-start.ts`.
  */
 export function weekStartFor(tag: string | null | undefined): IsoWeekday {
   const region = tag ? regionOf(tag) : undefined;

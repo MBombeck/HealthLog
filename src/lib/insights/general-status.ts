@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { readRecentMoodScores } from "@/lib/mood/recent-scores";
 import { readLatestReadingsPerType } from "@/lib/insights/recent-readings";
 import { readSleepNightPoints } from "@/lib/measurements/list/sleep-nights";
@@ -125,6 +126,7 @@ async function buildGeneralSnapshot(
     (typeof MEASUREMENT_TYPES)[number],
     ReturnType<typeof applyPayloadBudget>
   >();
+  const weekStart = await loadUserWeekStart(userId);
   const measurementSeries = Object.fromEntries(
     MEASUREMENT_TYPES.flatMap((type) => {
       const records =
@@ -142,7 +144,13 @@ async function buildGeneralSnapshot(
       // window the mean of its days (`day-mean.ts`); other types unchanged.
       const series = applyPayloadBudget(records, { now, tz: userTz, type });
       dailyByType.set(type, series);
-      const graded = buildGradedSeriesFromPoints(records, now, userTz, type);
+      const graded = buildGradedSeriesFromPoints(
+        records,
+        now,
+        userTz,
+        weekStart,
+        type,
+      );
 
       return [
         [
@@ -173,7 +181,12 @@ async function buildGeneralSnapshot(
     value: entry.score,
   }));
   const moodSeries = applyPayloadBudget(moodRecords, { now, tz: userTz });
-  const moodGraded = buildGradedSeriesFromPoints(moodRecords, now, userTz);
+  const moodGraded = buildGradedSeriesFromPoints(
+    moodRecords,
+    now,
+    userTz,
+    await loadUserWeekStart(userId),
+  );
   const moodSummary = summarizeSeries(
     moodSeries.daily.map((bucket) => ({ value: bucket.value })),
   );
@@ -337,6 +350,7 @@ async function readAdherenceSeries(userId: string, now: Date, userTz: string) {
     adherenceRecords,
     now,
     userTz,
+    await loadUserWeekStart(userId),
   );
 
   return { adherenceSeries, adherenceGraded };

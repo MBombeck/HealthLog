@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 
+import { valueRangeRefusal } from "@/lib/labs/value-range-refusal";
 import { resolveStoredTimezone } from "@/lib/tz/resolver";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import {
@@ -200,6 +201,8 @@ export const PUT = apiHandler(
     // in the report's unit (see below).
     let dropPrintedText = false;
     if (d.value !== undefined) {
+      const refused = valueRangeRefusal(existing.analyte, d.value, existing);
+      if (refused) return refused;
       data.value = d.value;
       // A number the person typed is no longer the conversion of what the
       // report printed, so the "converted from" record would now be wrong. Only

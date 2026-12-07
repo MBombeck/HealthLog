@@ -130,6 +130,9 @@
       },
       "unit": {
         "unset": "该标志物存在未带单位保存的数值。请先设置该标志物的单位，再添加读数。"
+      },
+      "value": {
+        "outOfRange": "此数值超出该指标可接受的范围。请对照处方或报告核对。"
       }
     },
     "onboarding": {
@@ -990,6 +993,11 @@
     "typePhysicalEffort": "体力付出",
     "typeCyclingDistance": "骑行距离",
     "typeRowingDistance": "划船距离",
+    "typeWheelchairPushes": "轮椅推动次数",
+    "typeWheelchairDistance": "轮椅距离",
+    "recordingMethodActive": "活动期间记录",
+    "recordingMethodAutomatic": "自动记录",
+    "recordingMethodManual": "手动输入",
     "typeRowingSpeed": "划船速度",
     "typeRunningSpeed": "跑步速度",
     "typeRunningPower": "跑步功率",
@@ -1228,7 +1236,18 @@
     "shortTypeSciScore": "SCI 评分",
     "shortTypeHrvRmssd": "HRV（RMSSD）",
     "shortTypeBodyMassIndex": "BMI",
-    "shortTypeHeartRateVariability": "HRV（SDNN）"
+    "shortTypeHeartRateVariability": "HRV（SDNN）",
+    "deleteMatchingAction": "删除所有匹配项",
+    "deleteMatchingConsequence": "已删除的测量值会保持删除，同步也不会把它们带回来。",
+    "deleteMatchingType": "类型",
+    "deleteMatchingSource": "来源",
+    "deleteMatchingPeriod": "时间段",
+    "deleteMatchingPeriodValue": "{from} 至 {to}",
+    "deleteMatchingTypesMany": "{count, plural, other {#种类型}}",
+    "deleteMatchingSourcesMany": "{count, plural, other {#个来源}}",
+    "deleteMatchingNone": "这里没有可以删除的内容。",
+    "deleteMatchingChanged": "匹配项已变化，请查看新的数量。",
+    "deleteMatchingError": "无法删除这些测量值"
   },
   "metricCatalog": {
     "title": "HealthLog 可以追踪什么",
@@ -4198,7 +4217,7 @@
         "saveError": "无法保存该运动",
         "deleteLabel": "删除运动",
         "deleteConfirmTitle": "删除这次运动？",
-        "deleteConfirmDescription": "你手动录入的这次运动将被永久移除。",
+        "deleteConfirmDescription": "这次运动将被永久移除，之后的同步也不会再把它带回来。",
         "deleted": "运动已删除",
         "deleteError": "无法删除该运动",
         "errors": {
@@ -6452,6 +6471,12 @@
       "saved": "日期格式已保存",
       "saveError": "无法保存日期格式。"
     },
+    "weekStart": {
+      "title": "每周起始日",
+      "auto": "自动（跟随地区）",
+      "saved": "每周第一天已保存",
+      "saveError": "无法保存每周第一天。"
+    },
     "username": "用户名",
     "height": "身高（cm）",
     "heightFtIn": "身高（英尺、英寸）",
@@ -8072,6 +8097,22 @@
         "endpoints": "端点",
         "openReference": "打开参考文档"
       }
+    },
+    "syncExclusions": {
+      "title": "同步的指标",
+      "allSynced": "全部同步",
+      "offCount": "{count, plural, other {#项已关闭}}",
+      "rangeCount": "{count, plural, other {已忽略#个时间段}}",
+      "notSynced": "不同步",
+      "sync": "同步",
+      "rangeValue": "{from} 至 {to}",
+      "removeRange": "不再忽略这个时间段",
+      "from": "从",
+      "to": "到",
+      "addRange": "忽略这些日期",
+      "rangeConsequence": "这些日期中已保存的测量值将被永久删除。",
+      "docs": "了解如何排除数据",
+      "error": "无法保存更改"
     }
   },
   "admin": {
@@ -11047,6 +11088,13 @@
       "sphere-left": "球镜度数，左眼",
       "cylinder-right": "柱镜度数，右眼",
       "cylinder-left": "柱镜度数，左眼",
+      "axis-right": "轴位，右眼",
+      "axis-left": "轴位，左眼",
+      "add-right": "近用附加度数 (ADD)，右眼",
+      "add-left": "近用附加度数 (ADD)，左眼",
+      "pd": "瞳距 (PD)，双眼",
+      "pd-right": "瞳距 (PD)，右眼",
+      "pd-left": "瞳距 (PD)，左眼",
       "hearing-250-right": "听阈 250 Hz，右耳",
       "hearing-250-left": "听阈 250 Hz，左耳",
       "hearing-500-right": "听阈 500 Hz，右耳",
@@ -13128,7 +13176,12 @@
       "cholesterol": "胆固醇",
       "sodium": "钠",
       "potassium": "钾",
-      "alcohol": "酒精"
+      "alcohol": "酒精",
+      "chloride": "氯化物",
+      "folic_acid": "叶酸（合成）",
+      "trans_fat": "反式脂肪",
+      "unsaturated_fat": "不饱和脂肪",
+      "energy_from_fat": "脂肪供能"
     },
     "page": {
       "title": "营养素摄入",
@@ -14050,7 +14103,8 @@
       "treatmentSeriesRestore": "{name} 恢复了一个治疗序列",
       "imagingExamCreate": "{name} 记录了一项影像检查",
       "imagingExamUpdate": "{name} 编辑了一项影像检查",
-      "imagingExamDelete": "{name} 删除了一项影像检查"
+      "imagingExamDelete": "{name} 删除了一项影像检查",
+      "measurementDeleteMatching": "{name} 删除了与筛选条件匹配的所有读数"
     },
     "section": {
       "measurements": {

@@ -15,6 +15,7 @@
  * The activity's name and description are the person's own free text and are
  * not imported; neither are its start coordinates.
  */
+import { withoutDeletedWorkouts } from "@/lib/workouts/tombstones";
 import { prisma } from "@/lib/db";
 import { emitInsertedWorkoutArrival } from "@/lib/arrivals/workout-emit";
 import { batchDataChanges } from "@/lib/push-relay/data-changed";
@@ -118,9 +119,15 @@ export async function upsertGarminWorkouts(
 
 async function writeGarminWorkouts(
   userId: string,
-  rows: readonly GarminWorkoutRow[],
+  incoming: readonly GarminWorkoutRow[],
   opts: { emitArrivals?: boolean } = {},
 ): Promise<number> {
+  // A workout the person deleted in HealthLog is not written back.
+  const { kept: rows } = await withoutDeletedWorkouts(
+    userId,
+    incoming,
+    (r) => ({ source: "GARMIN", externalId: r.externalId }),
+  );
   if (rows.length === 0) return 0;
   const emitArrivals = opts.emitArrivals ?? true;
   let imported = 0;

@@ -6,6 +6,7 @@
  * fold) and flushes them. The parser in
  * `import-apple-health-export.ts` owns the order the flushes run in.
  */
+import { withoutDeletedWorkouts } from "@/lib/workouts/tombstones";
 import { Prisma } from "@/generated/prisma/client";
 import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
 import {
@@ -51,7 +52,12 @@ import { ownRecord, type OwnRecord } from "@/lib/own-key";
 /** The Prisma surface the import writes through. */
 export type ExportImportPrisma = Pick<
   PrismaClient,
-  "measurement" | "workout" | "cycleDayLog" | "$transaction" | "$queryRawUnsafe"
+  | "measurement"
+  | "workout"
+  | "workoutTombstone"
+  | "cycleDayLog"
+  | "$transaction"
+  | "$queryRawUnsafe"
 >;
 
 /** Flush row written to the `Measurement` table. */
@@ -565,7 +571,20 @@ export class ExportImportWriter {
     const { prisma, userId, tally } = this;
     const workouts = tally.workouts;
     if (this.workoutBatch.length === 0) return;
-    const all = this.workoutBatch.splice(0, this.workoutBatch.length);
+    const pending = this.workoutBatch.splice(0, this.workoutBatch.length);
+    // A workout the person deleted in HealthLog, under its export key or as
+    // the iPhone app's row of the same session, is not written back.
+    const { kept: all } = await withoutDeletedWorkouts(
+      userId,
+      pending,
+      (row) => ({
+        source: "APPLE_HEALTH",
+        externalId: row.externalId,
+        session: row,
+      }),
+      prisma,
+    );
+    if (all.length === 0) return;
     // #1414: a session the iPhone app already stored under its HealthKit
     // UUID is that row. The export fills what it leaves empty, any export
     // copy of it stored earlier folds into it, and nothing new is stored.
@@ -729,6 +748,8 @@ export class ExportImportWriter {
           tallyReason(unknown, `${type}::aggregate_out_of_range`);
           return;
         }
+        // A reading the person keeps out of the sync counts as nothing.
+        if (verdict.status === "excluded") return;
         tally.cumulativeEstimatedDays.add(days[index]!);
         tally.cumulativeEstimatedRows += 1;
         if (verdict.status === "inserted") stat.inserted += 1;

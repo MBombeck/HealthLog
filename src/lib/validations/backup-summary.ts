@@ -57,6 +57,8 @@ export interface BackupSummary {
   familyHistory: number;
   /** Workout summary records in the backup. */
   workouts: number;
+  /** Workouts the person deleted, kept so no sync writes them back. */
+  workoutTombstones: number;
   /** Document records (ciphertext included in canonical DR payloads). */
   documents: number;
   /** Which documents were filed against which condition. */
@@ -163,6 +165,7 @@ export function summarizeBackup(payload: BackupPayload): BackupSummary {
     allergies: payload.allergies.length,
     familyHistory: payload.familyHistory.length,
     workouts: payload.workouts.length,
+    workoutTombstones: payload.workoutTombstones.length,
     documents: payload.documents.length,
     // Counted from the release that carries them, so the admin's "what did I
     // just restore" answer never under-counts a filed vault the way it once

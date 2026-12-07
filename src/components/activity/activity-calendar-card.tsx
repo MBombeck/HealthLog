@@ -12,7 +12,12 @@ import { useActivityCalendar } from "@/hooks/use-activity-calendar";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { Locale } from "@/lib/i18n/config";
 import { translateOrNull } from "@/lib/i18n/translate-code";
-import { ISO_WEEKDAYS, weekdayName } from "@/lib/i18n/weekdays";
+import {
+  type IsoWeekday,
+  weekdayName,
+  weekdayOrder,
+} from "@/lib/i18n/weekdays";
+import { useWeekBucketStart } from "@/hooks/use-week-start";
 import type { ModuleSummaryMeasure } from "@/lib/settings/module-list-layout";
 import { cn } from "@/lib/utils";
 import { CALENDAR_MEASURES } from "@/lib/activity/calendar-math";
@@ -48,12 +53,19 @@ const LEGEND_LEVELS: DayLevel[] = ["low", "below", "usual", "above", "high"];
 const FIGURES: readonly Figure[] = ["steps", "activeMinutes", "workouts"];
 
 /**
- * The week's column names, Monday first: the server's weeks are ISO weeks
- * (`periodBounds`), so the columns follow them. Short names, not narrow
- * letters, which repeat (T/T, S/S) in English.
+ * The week's column names, from the first day of the server's weeks
+ * (`weekStart` on the response, the account's week start), so the columns
+ * follow the grid; before the first answer, the account's own week start.
+ * Short names, not narrow letters, which repeat (T/T, S/S) in English.
  */
-function weekdayLabels(locale: Locale): string[] {
-  return ISO_WEEKDAYS.map((day) => weekdayName(locale, day, "short"));
+function useWeekdayLabels(locale: Locale, served: number | undefined) {
+  const fallback = useWeekBucketStart();
+  const firstDay = (served ?? fallback) as IsoWeekday;
+  return useMemo(
+    () =>
+      weekdayOrder(firstDay).map((day) => weekdayName(locale, day, "short")),
+    [locale, firstDay],
+  );
 }
 
 function dateOfKey(key: string): Date {
@@ -88,7 +100,7 @@ export function ActivityCalendarCard({
   const [anchor, setAnchor] = useState<string | null>(null);
   const query = useActivityCalendar("month", anchor);
   const data = query.data;
-  const weekdays = useMemo(() => weekdayLabels(locale), [locale]);
+  const weekdays = useWeekdayLabels(locale, data?.weekStart);
   // A calendar day key names the same date everywhere: read it in UTC, where
   // its noon anchor sits, never in the viewer's zone.
   const dayNameFormat = useMemo(

@@ -44,6 +44,7 @@ import type { MeasurementType } from "@/generated/prisma/client";
 import { annotate } from "@/lib/logging/context";
 import { dropImplausibleMeasurements } from "@/lib/measurements/plausibility-gate";
 import { withoutFoldedSamples } from "@/lib/measurements/folded-window";
+import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 import { DENSE_INTRADAY_SAMPLE_PREFIX } from "@/lib/measurements/dense-intraday-sources";
 import { lockMeasurementUser } from "@/lib/measurements/reconcile-external-measurement";
 import { afterProviderWrite } from "@/lib/integrations/sync-kit/after-write";
@@ -363,13 +364,25 @@ export async function writeGarminIntraday(
     type: r.type,
     value: r.value,
   }));
+  // A metric the person switched off for Garmin, or a range they ignore, is
+  // dropped before anything is stored (`sync-exclusions/filter.ts`).
+  const { kept: allowed } = await withoutExcludedReadings(
+    prisma,
+    plausible,
+    (r) => ({
+      userId,
+      source: "GARMIN",
+      type: r.type as MeasurementType,
+      measuredAt: r.measuredAt,
+    }),
+  );
   // A reading of an hour the fold already took was deleted with the fold,
   // so the conflict clause would not stop it.
   const { kept } = await withoutFoldedSamples(
     prisma,
     userId,
     "GARMIN",
-    plausible,
+    allowed,
   );
   const inserted: Array<{
     id: string;

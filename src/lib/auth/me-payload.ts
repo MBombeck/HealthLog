@@ -12,6 +12,7 @@
  * The scoping rules for every field are on the route's docblock
  * (`src/app/api/auth/me/route.ts`).
  */
+import { resolveWeekStart } from "@/lib/week-start";
 import {
   INSURANCE_IDENTITY_SELECT,
   readInsuranceIdentity,
@@ -330,6 +331,13 @@ function displayPreferences(
     // DMY / MDY / YMD pin the field order). Clients mirror this into their
     // formatters and the <DateField> primitive.
     dateFormat: user.dateFormat ?? "AUTO",
+    // #1809 — first day of the week. `weekStart` is the stored choice;
+    // `weekStartDay` is the ISO weekday (1 = Monday … 7 = Sunday) the
+    // server's weekly numbers use: the pinned day, or Monday under AUTO.
+    // Under AUTO a client draws its calendars from the device's own region;
+    // with a pinned day it uses `weekStartDay` everywhere.
+    weekStart: user.weekStart ?? "AUTO",
+    weekStartDay: resolveWeekStart(user.weekStart),
     // #1430 — which official medicine registry "Find leaflet" opens: an ISO
     // 3166 alpha-2 code, `EU`, or `NONE`. Independent of the language. The
     // medication list and detail reads build the link (`leafletSearch`), so a

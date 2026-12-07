@@ -181,7 +181,7 @@ const batchEntryResult = z
       .string()
       .optional()
       .describe(
-        "Why a row was `skipped` or a `duplicate`. On a `skipped`: `deleted_in_healthlog` (since v1.49.0), an immutable sample whose `(type, source, externalId)` names a row the person deleted in HealthLog (web, app or MCP); it stays deleted and nothing is written. Final: drop the entry. A sample the phone reported deleted through `DELETE /api/measurements/by-external-ids` is the other case: posted again, it is back in Apple Health, and the deleted row is written again in place (`updated`). A `stats:` aggregate is a day's total, not a sample, and a re-post writes it again either way. `stale` (since v1.49.0, on a `skipped`): a `stats:` entry whose `computedAt` is earlier than the one the stored row was written with; the newer total stays. Final: drop the entry. `superseded_in_batch`: a later entry of the same batch carries the same `stats:` id. `folded_window` (since v1.42): a raw sample of a dense or mean type whose local day lies before the fold boundary and whose hour or day a live `stats:` row of the same source already covers. Nothing to retry; treat it like any duplicate. `hour_bucket_misaligned`, `hour_bucket_unsupported_type`, `hour_bucket_too_old` (since v1.43): an hourly `stats:<HK>:<YYYY-MM-DD>T<HH>` row the server refused, see `externalId`; permanent for the row as sent.",
+        "Why a row was `skipped` or a `duplicate`. On a `skipped`: `deleted_in_healthlog` (since v1.49.0), an immutable sample whose `(type, source, externalId)` names a row the person deleted in HealthLog (web, app or MCP); it stays deleted and nothing is written. Final: drop the entry. A sample the phone reported deleted through `DELETE /api/measurements/by-external-ids` is the other case: posted again, it is back in Apple Health, and the deleted row is written again in place (`updated`). A `stats:` aggregate is a day's total, not a sample, and a re-post writes it again unless the person deleted it. `excluded` (since v1.51.0, on a `skipped`): the person keeps this metric, or this date range of it, out of the source's sync (`/api/integrations/sync-exclusions`). Final: drop the entry. `stale` (since v1.49.0, on a `skipped`): a `stats:` entry whose `computedAt` is earlier than the one the stored row was written with; the newer total stays. Final: drop the entry. `superseded_in_batch`: a later entry of the same batch carries the same `stats:` id. `folded_window` (since v1.42): a raw sample of a dense or mean type whose local day lies before the fold boundary and whose hour or day a live `stats:` row of the same source already covers. Nothing to retry; treat it like any duplicate. `hour_bucket_misaligned`, `hour_bucket_unsupported_type`, `hour_bucket_too_old` (since v1.43): an hourly `stats:<HK>:<YYYY-MM-DD>T<HH>` row the server refused, see `externalId`; permanent for the row as sent.",
       ),
     convertedValue: z
       .number()
@@ -254,6 +254,43 @@ const bulkDeleteMeasurementsResponse = z
     deleted: z.number().int().nonnegative(),
   })
   .meta({ id: "MeasurementsBulkDeleteResult" });
+
+const deleteMatchingMeasurementsRequest = z
+  .object({
+    type: measurementTypeEnum.optional(),
+    sourceEq: measurementSourceEnum.optional(),
+    from: isoDateTime().optional(),
+    to: isoDateTime().optional(),
+    valueMin: z.number().optional(),
+    valueMax: z.number().optional(),
+    preview: z
+      .literal(true)
+      .optional()
+      .describe("Answer what would be deleted; nothing changes."),
+    expectedCount: z
+      .number()
+      .int()
+      .min(1)
+      .optional()
+      .describe(
+        "The count the person confirmed. Refused with 409 when the match holds a different number now.",
+      ),
+  })
+  .meta({
+    id: "MeasurementsDeleteMatchingRequest",
+    description:
+      "The measurement list's filters, at least one of `type`, `sourceEq`, `from` and `to`, and exactly one of `preview: true` and `expectedCount`.",
+  });
+
+const deleteMatchingMeasurementsPreview = z
+  .object({
+    count: z.number().int().nonnegative(),
+    earliest: isoDateTime().nullable(),
+    latest: isoDateTime().nullable(),
+    types: z.array(measurementTypeEnum),
+    sources: z.array(measurementSourceEnum),
+  })
+  .meta({ id: "MeasurementsDeleteMatchingPreview" });
 
 // v1.16.4 — un-tombstone for the management list's delete-Undo
 // affordance. Same id-scoping rules as the bulk delete: forged /
@@ -342,6 +379,13 @@ export const measurementResource = z
       .nullable()
       .optional()
       .describe("`watch | band | ring | phone | scale | other | unknown`."),
+    recordingMethod: z
+      .enum(["ACTIVE", "AUTOMATIC", "MANUAL"])
+      .nullable()
+      .optional()
+      .describe(
+        "How the reading came about, as its writer said: recorded during an activity the person started, recorded automatically, or entered by hand. Null when the writer did not say. Decode unknown values leniently.",
+      ),
     timeZone: z
       .string()
       .nullable()
@@ -1462,6 +1506,46 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
               ),
             },
           },
+        },
+        ...stdResponses,
+      },
+    },
+  },
+  "/api/measurements/delete-matching": {
+    post: {
+      parameters: [idempotencyKeyParameter],
+      tags: ["Measurements"],
+      summary: "Delete every measurement a filter matches",
+      description:
+        "The measurement list's \"Delete all matching\". With `preview: true` it answers how many of the caller's live readings the filter matches, of which types, from which sources, and the first and last `measuredAt`; nothing changes. With `expectedCount` it soft-deletes (tombstones) every matching reading on the server, in bounded chunks, and answers `{ deleted }`, which includes the rest of any blood-pressure reading a matched systolic or diastolic belongs to. When the match no longer holds `expectedCount` readings, nothing is deleted and the answer is 409 `measurement.delete-matching.count_changed` with the new `count` in `meta`. Computed scores are never matched. A later sync of a deleted reading is refused as `deleted_in_healthlog`. Needs the right to manage the record's measurements: a cookie session or a wildcard token; a narrow token is refused. Idempotent via the `Idempotency-Key` header; rate-limited `measurements:delete-matching:<actorId>`.",
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": { schema: deleteMatchingMeasurementsRequest },
+        },
+      },
+      responses: {
+        ...idempotentWrite(),
+        ...recordRefusal(),
+        "200": {
+          description:
+            "The preview, or `{ deleted }` once the matching readings are deleted.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                z.union([
+                  deleteMatchingMeasurementsPreview,
+                  bulkDeleteMeasurementsResponse,
+                ]),
+                "MeasurementsDeleteMatchingResponse",
+              ),
+            },
+          },
+        },
+        "409": {
+          description:
+            "The match changed since the preview (`measurement.delete-matching.count_changed`, new `count` in `meta`); nothing was deleted.",
+          content: { "application/json": { schema: errorEnvelope } },
         },
         ...stdResponses,
       },

@@ -130,6 +130,9 @@
       },
       "unit": {
         "unset": "Dieser Marker hat Werte ohne Einheit. Lege zuerst die Einheit des Markers fest und trage den Wert dann ein."
+      },
+      "value": {
+        "outOfRange": "Dieser Wert liegt außerhalb dessen, was dieser Marker aufnehmen kann. Prüfe ihn anhand des Rezepts oder Befunds."
       }
     },
     "onboarding": {
@@ -990,6 +993,11 @@
     "typePhysicalEffort": "Körperliche Anstrengung",
     "typeCyclingDistance": "Radstrecke",
     "typeRowingDistance": "Ruderstrecke",
+    "typeWheelchairPushes": "Rollstuhlschübe",
+    "typeWheelchairDistance": "Rollstuhlstrecke",
+    "recordingMethodActive": "während einer Aktivität aufgezeichnet",
+    "recordingMethodAutomatic": "automatisch aufgezeichnet",
+    "recordingMethodManual": "von Hand eingetragen",
     "typeRowingSpeed": "Rudergeschwindigkeit",
     "typeRunningSpeed": "Laufgeschwindigkeit",
     "typeRunningPower": "Laufleistung",
@@ -1228,7 +1236,18 @@
     "shortTypeSciScore": "SCI-Wert",
     "shortTypeHrvRmssd": "HRV (RMSSD)",
     "shortTypeBodyMassIndex": "BMI",
-    "shortTypeHeartRateVariability": "HRV (SDNN)"
+    "shortTypeHeartRateVariability": "HRV (SDNN)",
+    "deleteMatchingAction": "Alle Treffer löschen",
+    "deleteMatchingConsequence": "Gelöschte Messwerte bleiben gelöscht, auch ein Sync bringt sie nicht zurück.",
+    "deleteMatchingType": "Typ",
+    "deleteMatchingSource": "Quelle",
+    "deleteMatchingPeriod": "Zeitraum",
+    "deleteMatchingPeriodValue": "{from} bis {to}",
+    "deleteMatchingTypesMany": "{count, plural, one {# Typ} other {# Typen}}",
+    "deleteMatchingSourcesMany": "{count, plural, one {# Quelle} other {# Quellen}}",
+    "deleteMatchingNone": "Hier lässt sich nichts löschen.",
+    "deleteMatchingChanged": "Die Treffer haben sich geändert. Bitte die neue Anzahl prüfen.",
+    "deleteMatchingError": "Die Messwerte konnten nicht gelöscht werden"
   },
   "metricCatalog": {
     "title": "Was HealthLog erfassen kann",
@@ -4198,7 +4217,7 @@
         "saveError": "Das Training konnte nicht gespeichert werden",
         "deleteLabel": "Training löschen",
         "deleteConfirmTitle": "Dieses Training löschen?",
-        "deleteConfirmDescription": "Dieses von Hand eingetragene Training wird endgültig entfernt.",
+        "deleteConfirmDescription": "Das Training wird endgültig entfernt, und auch ein späterer Sync bringt es nicht zurück.",
         "deleted": "Training gelöscht",
         "deleteError": "Das Training konnte nicht gelöscht werden",
         "errors": {
@@ -6452,6 +6471,12 @@
       "saved": "Datumsformat gespeichert",
       "saveError": "Speichern des Datumsformats fehlgeschlagen."
     },
+    "weekStart": {
+      "title": "Wochenbeginn",
+      "auto": "Automatisch (Region)",
+      "saved": "Erster Wochentag gespeichert",
+      "saveError": "Speichern des ersten Wochentags fehlgeschlagen."
+    },
     "username": "Nutzername",
     "height": "Körpergröße (cm)",
     "heightFtIn": "Körpergröße (ft, in)",
@@ -8072,6 +8097,22 @@
         "endpoints": "Endpunkte",
         "openReference": "Referenz öffnen"
       }
+    },
+    "syncExclusions": {
+      "title": "Synchronisierte Messarten",
+      "allSynced": "Alle synchronisiert",
+      "offCount": "{count, plural, one {# aus} other {# aus}}",
+      "rangeCount": "{count, plural, one {# Zeitraum ausgeschlossen} other {# Zeiträume ausgeschlossen}}",
+      "notSynced": "Wird nicht synchronisiert",
+      "sync": "Synchronisieren",
+      "rangeValue": "{from} bis {to}",
+      "removeRange": "Zeitraum nicht mehr ausschließen",
+      "from": "Von",
+      "to": "Bis",
+      "addRange": "Zeitraum ausschließen",
+      "rangeConsequence": "Schon gespeicherte Werte aus diesem Zeitraum werden endgültig gelöscht.",
+      "docs": "So funktioniert das Ausschließen",
+      "error": "Die Änderung konnte nicht gespeichert werden"
     }
   },
   "admin": {
@@ -11047,6 +11088,13 @@
       "sphere-left": "Sphäre, linkes Auge",
       "cylinder-right": "Zylinder, rechtes Auge",
       "cylinder-left": "Zylinder, linkes Auge",
+      "axis-right": "Achse, rechtes Auge",
+      "axis-left": "Achse, linkes Auge",
+      "add-right": "Nahzusatz (ADD), rechtes Auge",
+      "add-left": "Nahzusatz (ADD), linkes Auge",
+      "pd": "Pupillendistanz (PD), beide Augen",
+      "pd-right": "Pupillendistanz (PD), rechtes Auge",
+      "pd-left": "Pupillendistanz (PD), linkes Auge",
       "hearing-250-right": "Hörschwelle 250 Hz, rechtes Ohr",
       "hearing-250-left": "Hörschwelle 250 Hz, linkes Ohr",
       "hearing-500-right": "Hörschwelle 500 Hz, rechtes Ohr",
@@ -13128,7 +13176,12 @@
       "cholesterol": "Cholesterin",
       "sodium": "Natrium",
       "potassium": "Kalium",
-      "alcohol": "Alkohol"
+      "alcohol": "Alkohol",
+      "chloride": "Chlorid",
+      "folic_acid": "Folsäure",
+      "trans_fat": "Transfette",
+      "unsaturated_fat": "Ungesättigte Fette",
+      "energy_from_fat": "Energie aus Fett"
     },
     "page": {
       "title": "Nährstoffaufnahme",
@@ -14050,7 +14103,8 @@
       "treatmentSeriesRestore": "{name} hat eine Behandlungsserie wiederhergestellt",
       "imagingExamCreate": "{name} hat eine Bildgebung eingetragen",
       "imagingExamUpdate": "{name} hat eine Bildgebung bearbeitet",
-      "imagingExamDelete": "{name} hat eine Bildgebung gelöscht"
+      "imagingExamDelete": "{name} hat eine Bildgebung gelöscht",
+      "measurementDeleteMatching": "{name} hat alle Messwerte zu einem Filter gelöscht"
     },
     "section": {
       "measurements": {

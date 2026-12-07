@@ -19,6 +19,9 @@ vi.mock("@/lib/db", () => ({
       findFirst: vi.fn(),
       createManyAndReturn: vi.fn(),
     },
+    workoutTombstone: {
+      findMany: vi.fn(),
+    },
     workoutRoute: {
       createManyAndReturn: vi.fn(),
     },
@@ -174,6 +177,7 @@ beforeEach(() => {
     resetAt: Date.now() + 60_000,
   });
   vi.mocked(prisma.workout.findMany).mockResolvedValue([]);
+  vi.mocked(prisma.workoutTombstone.findMany).mockResolvedValue([]);
   vi.mocked(prisma.workout.createMany).mockResolvedValue({ count: 0 });
   vi.mocked(prisma.workout.createManyAndReturn).mockImplementation(
     (async (args: {
@@ -355,6 +359,49 @@ describe("POST /api/workouts/batch — per-entry status envelope", () => {
     expect(body.data.inserted).toBe(2);
     expect(body.data.duplicates).toBe(0);
     expect(body.data.entries.every((e) => e.status === "inserted")).toBe(true);
+  });
+
+  it("skips an entry whose workout the person deleted, and writes the rest", async () => {
+    vi.mocked(prisma.workoutTombstone.findMany).mockResolvedValue([
+      {
+        userId: "user-1",
+        source: "APPLE_HEALTH",
+        externalId: "uuid-deleted",
+        sessionKey: null,
+        createdAt: new Date("2026-05-15T00:00:00.000Z"),
+      },
+    ]);
+    vi.mocked(prisma.workout.createMany).mockResolvedValue({ count: 1 });
+    const res = await POST(
+      makeRequest({
+        workouts: [
+          validWorkout("uuid-deleted"),
+          validWorkout("uuid-fresh", {
+            startedAt: "2026-05-14T08:30:00.000Z",
+            endedAt: "2026-05-14T09:15:00.000Z",
+          }),
+        ],
+      }),
+    );
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      data: {
+        inserted: number;
+        skipped: Array<{ index: number; reason: string }>;
+        entries: Array<{ status: string; reason?: string }>;
+      };
+    };
+    expect(body.data.entries[0]).toMatchObject({
+      status: "skipped",
+      reason: "deleted_in_healthlog",
+    });
+    expect(body.data.entries[1]?.status).toBe("inserted");
+    expect(body.data.skipped).toEqual([
+      { index: 0, reason: "deleted_in_healthlog" },
+    ]);
+    const written = vi.mocked(prisma.workout.createMany).mock.calls[0]?.[0] as
+      { data: Array<{ externalId: string }> } | undefined;
+    expect(written?.data.map((row) => row.externalId)).toEqual(["uuid-fresh"]);
   });
 
   it("flags entries already in the DB as duplicate without re-inserting", async () => {

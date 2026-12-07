@@ -207,3 +207,17 @@ export function catalogNamesForKey(key: string): readonly string[] {
   }
   return catalogNamesCache.get(key) ?? [];
 }
+
+/**
+ * The range a reading of a marker can take at all, when the marker was made
+ * from a template that names one (`BiomarkerSeed.valueRange`: the axis, ADD
+ * and PD of an eye test). Found by the marker's name, the way the analyte is
+ * found; a renamed marker no longer matches and keeps no limit.
+ */
+export function seedValueRange(
+  markerName: string,
+): { min: number; max: number } | null {
+  const key = catalogKeyForName(markerName);
+  if (!key) return null;
+  return BIOMARKER_CATALOG.find((s) => s.slug === key)?.valueRange ?? null;
+}

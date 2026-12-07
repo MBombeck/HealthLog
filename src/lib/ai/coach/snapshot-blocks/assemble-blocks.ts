@@ -4,6 +4,10 @@
  * block. The reads it consumes come from `snapshot-reads.ts`; `snapshot.ts`
  * compacts, degrades and grounds the result.
  */
+import { weekdayName } from "@/lib/i18n/weekdays";
+import { userDayKey } from "@/lib/tz/format";
+import { type IsoWeekday, weekStartOfDateKey } from "@/lib/week-start";
+
 import type { extractFeatures } from "@/lib/insights/features";
 import type { UnitPreferences } from "@/lib/measurements/display-transform";
 import {
@@ -48,6 +52,8 @@ export interface SnapshotAssemblyInput {
   >;
   now: Date;
   userTz: string;
+  /** First day of the week (#1809), resolved in the prelude. */
+  weekStart: IsoWeekday;
   features: Awaited<ReturnType<typeof extractFeatures>>;
   measurementRows: Awaited<ReturnType<typeof readSnapshotMeasurementRows>>;
   coarseTails: Awaited<ReturnType<typeof readCoreCoarseTails>>;
@@ -65,6 +71,7 @@ export async function assembleSnapshotBlocks(
 ): Promise<void> {
   const { userId, scope, reach, window, sources, units, bounded } = input;
   const { excludesMedications, excludesAnthropometrics, now, userTz } = input;
+  const { weekStart } = input;
   const { features, measurementRows, coarseTails, reads } = input;
   const { cutoff, recentCutoff, additiveCutoff } = input.cutoffs;
   const { derivedProfile, derivedActive } = input.derived;
@@ -79,6 +86,7 @@ export async function assembleSnapshotBlocks(
     moodRows: reads.moodRows,
     recentCutoff,
     userTz,
+    weekStart,
     coarseTails,
     windows,
     ...accumulators,
@@ -92,6 +100,7 @@ export async function assembleSnapshotBlocks(
     buildComplianceBlock({
       complianceMeds: reads.complianceMeds,
       userTz,
+      weekStart,
       cutoff,
       recentCutoff,
       now,
@@ -105,6 +114,7 @@ export async function assembleSnapshotBlocks(
     additiveCutoff,
     recentCutoff,
     userTz,
+    weekStart,
     ...accumulators,
     groundingValues,
     units,
@@ -124,6 +134,7 @@ export async function assembleSnapshotBlocks(
     unitPreference: units.system,
     ageYears: derivedProfile.ageYears,
     userTz,
+    weekStart,
     recentCutoff,
     now,
     ...accumulators,
@@ -188,6 +199,10 @@ export async function assembleSnapshotBlocks(
     window,
     sources: Array.from(sources),
     timelineRecentDays: DAILY_TIMELINE_DAYS,
+    // #1809 — what "this week" means for this person: the calendar week
+    // from its first day to today. The weekly buckets above start on it.
+    weekStartsOn: weekdayName("en", weekStart, "long"),
+    thisWeekFrom: weekStartOfDateKey(userDayKey(now, userTz), weekStart),
     // Named only under a limit, so an unlimited snapshot stays as it was.
     ...(bounded ? { lookbackLimit: reach.window } : {}),
   };

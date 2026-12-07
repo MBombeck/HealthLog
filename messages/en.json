@@ -130,6 +130,9 @@
       },
       "unit": {
         "unset": "This marker has values saved without a unit. Set the marker's unit first, then add the reading."
+      },
+      "value": {
+        "outOfRange": "This value is outside what this marker can hold. Check it against the prescription or report."
       }
     },
     "onboarding": {
@@ -990,6 +993,11 @@
     "typePhysicalEffort": "Physical effort",
     "typeCyclingDistance": "Cycling distance",
     "typeRowingDistance": "Rowing distance",
+    "typeWheelchairPushes": "Wheelchair pushes",
+    "typeWheelchairDistance": "Wheelchair distance",
+    "recordingMethodActive": "recorded during an activity",
+    "recordingMethodAutomatic": "recorded automatically",
+    "recordingMethodManual": "entered by hand",
     "typeRowingSpeed": "Rowing speed",
     "typeRunningSpeed": "Running speed",
     "typeRunningPower": "Running power",
@@ -1228,7 +1236,18 @@
     "shortTypeSciScore": "SCI score",
     "shortTypeHrvRmssd": "HRV (RMSSD)",
     "shortTypeBodyMassIndex": "BMI",
-    "shortTypeHeartRateVariability": "HRV (SDNN)"
+    "shortTypeHeartRateVariability": "HRV (SDNN)",
+    "deleteMatchingAction": "Delete all matching",
+    "deleteMatchingConsequence": "Deleted measurements stay deleted, and no sync brings them back.",
+    "deleteMatchingType": "Type",
+    "deleteMatchingSource": "Source",
+    "deleteMatchingPeriod": "Period",
+    "deleteMatchingPeriodValue": "{from} to {to}",
+    "deleteMatchingTypesMany": "{count, plural, one {# type} other {# types}}",
+    "deleteMatchingSourcesMany": "{count, plural, one {# source} other {# sources}}",
+    "deleteMatchingNone": "Nothing here can be deleted.",
+    "deleteMatchingChanged": "The matching measurements changed. Check the new count.",
+    "deleteMatchingError": "The measurements could not be deleted"
   },
   "metricCatalog": {
     "title": "What HealthLog can track",
@@ -4198,7 +4217,7 @@
         "saveError": "The workout could not be saved",
         "deleteLabel": "Delete workout",
         "deleteConfirmTitle": "Delete this workout?",
-        "deleteConfirmDescription": "This workout you entered by hand will be removed for good.",
+        "deleteConfirmDescription": "This workout will be removed for good, and a later sync will not bring it back.",
         "deleted": "Workout deleted",
         "deleteError": "The workout could not be deleted",
         "errors": {
@@ -6452,6 +6471,12 @@
       "saved": "Date format saved",
       "saveError": "Saving the date format failed."
     },
+    "weekStart": {
+      "title": "Week starts on",
+      "auto": "Automatic (region)",
+      "saved": "First day of the week saved",
+      "saveError": "Saving the first day of the week failed."
+    },
     "username": "Username",
     "height": "Height (cm)",
     "heightFtIn": "Height (ft, in)",
@@ -8072,6 +8097,22 @@
         "endpoints": "Endpoints",
         "openReference": "Open reference"
       }
+    },
+    "syncExclusions": {
+      "title": "Synced metrics",
+      "allSynced": "All synced",
+      "offCount": "{count, plural, one {# off} other {# off}}",
+      "rangeCount": "{count, plural, one {# date range ignored} other {# date ranges ignored}}",
+      "notSynced": "Not synced",
+      "sync": "Sync",
+      "rangeValue": "{from} to {to}",
+      "removeRange": "Stop ignoring this date range",
+      "from": "From",
+      "to": "To",
+      "addRange": "Ignore these dates",
+      "rangeConsequence": "Readings already stored for these dates are deleted for good.",
+      "docs": "How leaving out data works",
+      "error": "The change could not be saved"
     }
   },
   "admin": {
@@ -11047,6 +11088,13 @@
       "sphere-left": "Sphere, left eye",
       "cylinder-right": "Cylinder, right eye",
       "cylinder-left": "Cylinder, left eye",
+      "axis-right": "Axis, right eye",
+      "axis-left": "Axis, left eye",
+      "add-right": "Near addition (ADD), right eye",
+      "add-left": "Near addition (ADD), left eye",
+      "pd": "Pupillary distance (PD), both eyes",
+      "pd-right": "Pupillary distance (PD), right eye",
+      "pd-left": "Pupillary distance (PD), left eye",
       "hearing-250-right": "Hearing threshold 250 Hz, right ear",
       "hearing-250-left": "Hearing threshold 250 Hz, left ear",
       "hearing-500-right": "Hearing threshold 500 Hz, right ear",
@@ -13128,7 +13176,12 @@
       "cholesterol": "Cholesterol",
       "sodium": "Sodium",
       "potassium": "Potassium",
-      "alcohol": "Alcohol"
+      "alcohol": "Alcohol",
+      "chloride": "Chloride",
+      "folic_acid": "Folic acid",
+      "trans_fat": "Trans fat",
+      "unsaturated_fat": "Unsaturated fat",
+      "energy_from_fat": "Energy from fat"
     },
     "page": {
       "title": "Nutrient intake",
@@ -14050,7 +14103,8 @@
       "treatmentSeriesRestore": "{name} restored a treatment series",
       "imagingExamCreate": "{name} recorded an imaging exam",
       "imagingExamUpdate": "{name} edited an imaging exam",
-      "imagingExamDelete": "{name} deleted an imaging exam"
+      "imagingExamDelete": "{name} deleted an imaging exam",
+      "measurementDeleteMatching": "{name} removed every reading that matched a filter"
     },
     "section": {
       "measurements": {
