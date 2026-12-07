@@ -6384,7 +6384,6 @@
         "searchPlaceholder": "Szukaj miasta",
         "search": "Szukaj",
         "searchError": "Nie udało się wyszukać tego miejsca.",
-        "use": "Użyj",
         "select": "Wybierz",
         "saveError": "Nie udało się zapisać zmiany.",
         "homeSaved": "Zapisano lokalizację domową",
@@ -6396,11 +6395,21 @@
         "endDate": "Data końcowa",
         "storedDays": "Zapisano pogodę z {count, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}.",
         "home": {
-          "title": "Lokalizacja domowa",
+          "title": "Lokalizacje domowe",
           "description": "Przybliżona lokalizacja na poziomie miasta, nigdy dokładny ślad. Pogoda i światło dzienne są pobierane dla tego miejsca w dni bez okresu lokalizacji, od dnia jego ustawienia.",
-          "current": "Obecnie: {label}",
-          "none": "Nie ustawiono jeszcze lokalizacji domowej.",
-          "since": "Pogoda zapisywana od {date}. Wcześniejsze dni pozostają puste, dopóki nie dodasz okresu lokalizacji."
+          "none": "Nie zapisano jeszcze lokalizacji domowej.",
+          "since": "Pogoda zapisywana od {date}. Wcześniejsze dni pozostają puste, dopóki nie dodasz okresu lokalizacji.",
+          "activeSince": "Aktywna od {date}",
+          "activate": "Ustaw jako aktywną",
+          "activated": "Zmieniono aktywną lokalizację",
+          "add": "Dodaj",
+          "removed": "Usunięto lokalizację",
+          "idCopied": "Skopiowano ID",
+          "copyId": "Kopiuj ID: {label}",
+          "remove": "Usuń lokalizację",
+          "removeConfirmTitle": "Usunąć tę lokalizację?",
+          "removeConfirmBody": "Dni, dla których już obowiązywała, zachowują swoją pogodę.",
+          "switchHint": "Zmiana obowiązuje przez cały dzień; wcześniejsze dni zachowują swoją lokalizację."
         },
         "travel": {
           "title": "Okresy lokalizacji",
@@ -8110,12 +8119,14 @@
         "mcpRead": "MCP, odczyt",
         "mcpWrite": "MCP, zapis",
         "fhir": "FHIR",
-        "profile": "Profil"
+        "profile": "Profil",
+        "homes": "Zmiana lokalizacji"
       },
       "scopeInfo": {
         "measurements": "Dodaje pomiary, wartości własnych metryk i dzienne sumy składników do twojej dokumentacji. Nie może niczego odczytać, zmienić ani usunąć.",
         "workouts": "Dodaje nowe treningi do twojej dokumentacji. Nie może niczego odczytać, zmienić ani usunąć.",
-        "documents": "Dodaje nowe dokumenty do twojego archiwum. Nie może niczego wyświetlić, otworzyć, zmienić ani usunąć."
+        "documents": "Dodaje nowe dokumenty do twojego archiwum. Nie może niczego wyświetlić, otworzyć, zmienić ani usunąć.",
+        "homes": "Zmienia aktywną lokalizację domową na jedną z zapisanych. Nie może odczytać twoich lokalizacji ani niczego innego."
       },
       "create": {
         "failed": "Nie udało się utworzyć tokena. Spróbuj ponownie.",
@@ -8148,6 +8159,9 @@
       "rangeConsequence": "Pomiary już zapisane z tych dat zostaną trwale usunięte.",
       "docs": "Jak działa pomijanie danych",
       "error": "Nie udało się zapisać zmiany"
+    },
+    "homesToken": {
+      "namePlaceholder": "Nazwa, np. Home Assistant"
     }
   },
   "admin": {

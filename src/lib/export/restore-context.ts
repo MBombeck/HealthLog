@@ -106,6 +106,8 @@ export const RESTORE_CLEARED_KEYS = [
   "environmentContexts",
   "environmentTravelLocations",
   "dawarichDays",
+  "environmentHomes",
+  "environmentHomeDays",
   "ecgRecordings",
   "symptomDefinitions",
   "lifeEvents",

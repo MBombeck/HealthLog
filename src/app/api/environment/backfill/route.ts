@@ -51,10 +51,17 @@ export const POST = apiHandler(async (request: NextRequest) => {
   });
   if (!parsed.ok) return parsed.error;
 
-  const profile = await prisma.user.findUnique({
-    where: { id: user.id },
-    select: { homeLocationEncrypted: true, homeSince: true },
-  });
+  const [profile, firstHomeDay] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: user.id },
+      select: { homeLocationEncrypted: true },
+    }),
+    prisma.environmentHomeDay.findFirst({
+      where: { userId: user.id },
+      orderBy: { date: "asc" },
+      select: { date: true },
+    }),
+  ]);
   if (profile?.homeLocationEncrypted == null) {
     return apiError("Set a home location before backfilling.", 409, {
       errorCode: "environment.no_home",
@@ -62,11 +69,11 @@ export const POST = apiHandler(async (request: NextRequest) => {
   }
 
   // Resolve the effective span. An omitted bound defaults to the conservative
-  // [homeSince .. today] range — never a fixed reach into the past onto the
-  // current home. Days before homeSince still resolve to SKIP in the worker, so
+  // range from the first day a home counted to today — never a fixed reach
+  // into the past. Days before that still resolve to SKIP in the worker, so
   // even an explicit wider start cannot fabricate weather for the pre-home past.
   const today = utcDayKey(new Date());
-  const fallback = defaultBackfillRange(profile.homeSince) ?? {
+  const fallback = defaultBackfillRange(firstHomeDay?.date ?? null) ?? {
     startDate: today,
     endDate: today,
   };

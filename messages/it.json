@@ -6384,7 +6384,6 @@
         "searchPlaceholder": "Cerca una città",
         "search": "Cerca",
         "searchError": "Impossibile cercare quel luogo.",
-        "use": "Usa",
         "select": "Seleziona",
         "saveError": "Impossibile salvare la modifica.",
         "homeSaved": "Posizione principale salvata",
@@ -6396,11 +6395,21 @@
         "endDate": "Data di fine",
         "storedDays": "{count, plural, one {# giorno di meteo salvato.} other {# giorni di meteo salvati.}}",
         "home": {
-          "title": "Posizione principale",
+          "title": "Posizioni principali",
           "description": "Una posizione approssimativa a livello di città, mai un tracciato preciso. Meteo e luce diurna vengono recuperati per questo luogo nei giorni senza un periodo di posizione, a partire dalla data in cui lo imposti.",
-          "current": "Attuale: {label}",
-          "none": "Nessuna posizione principale impostata.",
-          "since": "Meteo registrato dal {date}. I giorni precedenti restano vuoti finché non aggiungi un periodo di posizione."
+          "none": "Nessuna posizione salvata.",
+          "since": "Meteo registrato dal {date}. I giorni precedenti restano vuoti finché non aggiungi un periodo di posizione.",
+          "activeSince": "Attiva dal {date}",
+          "activate": "Attiva",
+          "activated": "Posizione attiva cambiata",
+          "add": "Aggiungi",
+          "removed": "Posizione rimossa",
+          "idCopied": "ID copiato",
+          "copyId": "Copia l'ID di {label}",
+          "remove": "Rimuovi posizione",
+          "removeConfirmTitle": "Rimuovere questa posizione?",
+          "removeConfirmBody": "I giorni per cui contava già mantengono il loro meteo.",
+          "switchHint": "Un cambio vale per tutto il giorno; i giorni precedenti mantengono la loro posizione."
         },
         "travel": {
           "title": "Periodi di posizione",
@@ -8110,12 +8119,14 @@
         "mcpRead": "MCP, lettura",
         "mcpWrite": "MCP, scrittura",
         "fhir": "FHIR",
-        "profile": "Profilo"
+        "profile": "Profilo",
+        "homes": "Cambio posizione"
       },
       "scopeInfo": {
         "measurements": "Aggiunge valori misurati, valori di metriche personalizzate e totali giornalieri dei nutrienti alla tua cartella. Non può leggere, modificare né eliminare nulla.",
         "workouts": "Aggiunge nuovi allenamenti alla tua cartella. Non può leggere, modificare né eliminare nulla.",
-        "documents": "Aggiunge nuovi documenti al tuo archivio. Non può elencare, aprire, modificare né eliminare nulla."
+        "documents": "Aggiunge nuovi documenti al tuo archivio. Non può elencare, aprire, modificare né eliminare nulla.",
+        "homes": "Cambia la tua posizione attiva con una salvata. Non può leggere le tue posizioni né altro."
       },
       "create": {
         "failed": "Impossibile creare il token. Riprova.",
@@ -8148,6 +8159,9 @@
       "rangeConsequence": "Le misurazioni già salvate per queste date vengono eliminate definitivamente.",
       "docs": "Come funziona l'esclusione dei dati",
       "error": "Impossibile salvare la modifica"
+    },
+    "homesToken": {
+      "namePlaceholder": "Nome, ad es. Home Assistant"
     }
   },
   "admin": {

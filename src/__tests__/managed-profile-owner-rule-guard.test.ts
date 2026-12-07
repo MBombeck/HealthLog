@@ -127,6 +127,10 @@ const SELF_ROUTES: Record<string, Reason> = {
     kind: "identity",
     why: "Minting a documents token, a credential.",
   },
+  "tokens/environment-home": {
+    kind: "identity",
+    why: "Minting a home-switch token, a credential.",
+  },
   "mcp/tokens": { kind: "identity", why: "MCP tokens sign in as the account." },
   "mcp/tokens/[id]": { kind: "identity", why: "Revoking an MCP token." },
   "mcp/connections": {
