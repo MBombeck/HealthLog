@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Most pages load less code. The frame around each page needed only a few page addresses, but it took them from the module that also holds the table of metric pages and the Coach's data sources, so both were part of every page's first load. Pages that do not use them now load up to 2.6 KB (compressed) less.
 - A gzip backup upload that goes over the upload limit, or whose connection drops partway, is refused with its own error again instead of ending the server process. The gunzip stream was fed with `.pipe()`, which does not pass the source's error on, so the error surfaced as an uncaught exception.
 - The Health Connect batch answer documents every reason it can give for a skipped or refused item. Meal reasons such as `unit_mismatch` or `deleted`, `meal_record` and `upsert_failed` reached the phone but were missing from the list in the API description, so the Android app could not name them. The list is now one constant, and a test holds it against every reason the write path emits, in both directions.
 - The `health_connect.batch` log line now counts what each item of an Android sync batch came to: `inserted`, `updated`, `unchanged`, `skipped`, `deleted` and `not_found`, beside `accepted` and `rejected`. `accepted` only means the item was not refused, so it also counted items that were skipped or already stored, and a batch that wrote nothing read like one that wrote everything.
