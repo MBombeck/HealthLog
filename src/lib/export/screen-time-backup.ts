@@ -39,7 +39,7 @@ export async function buildScreenTimeBackupPart(
 ): Promise<BackupExportPart> {
   const days = await ctx.prisma.screenTimeDay.findMany({
     where: { userId: ctx.userId },
-    orderBy: { day: "desc" },
+    orderBy: [{ day: "desc" }, { id: "asc" }],
   });
   return {
     section: {
