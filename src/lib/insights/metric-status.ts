@@ -21,6 +21,7 @@
  * provider chain — no LLM call, no cache write. The route maps that onto
  * the card's insufficient-data state.
  */
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { prisma } from "@/lib/db";
 import { readRecentReadings } from "@/lib/insights/recent-readings";
 import { countLiveReadingsPerType } from "@/lib/measurements/newest-per-type";
@@ -379,7 +380,12 @@ async function buildMetricSnapshot(
   // straight from the deduped per-night TIME-ASLEEP `points` instead, so every
   // recent/weekly/monthly/yearly bucket is a night total, not a stage sum.
   const graded = isSleep
-    ? buildGradedSeriesFromPoints(points, now, userTz)
+    ? buildGradedSeriesFromPoints(
+        points,
+        now,
+        userTz,
+        await loadUserWeekStart(userId),
+      )
     : reading.convertGraded(
         await buildGradedSeriesWithRollups(
           userId,

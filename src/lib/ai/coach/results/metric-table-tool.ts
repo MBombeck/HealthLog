@@ -29,12 +29,14 @@
  * Those summary figures, not the table, are what the reply's numbers are
  * checked against.
  */
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
+import { type IsoWeekday, weekStartOfDateKey } from "@/lib/week-start";
 import { COACH_ALL_TIME_TABLE_DAYS } from "@/lib/ai/coach/history-reach";
 import { prisma } from "@/lib/db";
 import type { MeasurementType } from "@/generated/prisma/client";
 import type { Locale } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
-import { shiftDateKey, userDayKey, weekdayOfDateKey } from "@/lib/tz/format";
+import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import {
   readDailySeries,
@@ -181,11 +183,6 @@ function dayKeyOfUtc(ms: number): string {
   return dateOnlyKey(new Date(ms));
 }
 
-/** Monday (`YYYY-MM-DD`) of the ISO week `dayKey` falls in. */
-function weekKeyOf(dayKey: string): string {
-  return shiftDateKey(dayKey, -((weekdayOfDateKey(dayKey) + 6) % 7));
-}
-
 function monthKeyOf(dayKey: string): string {
   return dayKey.slice(0, 7);
 }
@@ -193,8 +190,9 @@ function monthKeyOf(dayKey: string): string {
 function periodKeyOf(
   dayKey: string,
   granularity: CoachResultGranularity,
+  weekStart: IsoWeekday,
 ): string {
-  if (granularity === "week") return weekKeyOf(dayKey);
+  if (granularity === "week") return weekStartOfDateKey(dayKey, weekStart);
   if (granularity === "month") return monthKeyOf(dayKey);
   return dayKey;
 }
@@ -204,11 +202,12 @@ export function periodKeys(
   fromKey: string,
   toKey: string,
   granularity: CoachResultGranularity,
+  weekStart: IsoWeekday,
 ): string[] {
   const out: string[] = [];
   let cursor = fromKey;
   while (cursor <= toKey) {
-    const key = periodKeyOf(cursor, granularity);
+    const key = periodKeyOf(cursor, granularity, weekStart);
     if (out[out.length - 1] !== key) out.push(key);
     cursor = shiftDateKey(cursor, 1);
   }
@@ -673,12 +672,13 @@ function foldIntoPeriods(args: {
   days: MetricDays;
   granularity: CoachResultGranularity;
   timeZone: string;
+  weekStart: IsoWeekday;
 }): PeriodValues {
-  const { days, granularity, timeZone } = args;
+  const { days, granularity, timeZone, weekStart } = args;
   const values = new Map<string, Array<number | undefined>>();
   const counts = new Map<string, number>();
   for (const [day, count] of days.counts) {
-    const key = periodKeyOf(day, granularity);
+    const key = periodKeyOf(day, granularity, weekStart);
     counts.set(key, (counts.get(key) ?? 0) + count);
   }
   if (granularity === "day") {
@@ -698,7 +698,7 @@ function foldIntoPeriods(args: {
   days.series.forEach((s, index) => {
     if (s.fold === "sum") {
       for (const [day, value] of s.byDay) {
-        const key = periodKeyOf(day, granularity);
+        const key = periodKeyOf(day, granularity, weekStart);
         const slot = sums.get(key) ?? new Map<number, number>();
         slot.set(index, (slot.get(index) ?? 0) + value);
         sums.set(key, slot);
@@ -716,7 +716,7 @@ function foldIntoPeriods(args: {
       timestamp: startOfLocalDayKey(day, timeZone),
       values: pointValues,
     })),
-    { bucket: granularity, timeZone },
+    { bucket: granularity, timeZone, weekStart },
   );
   const levels = new Map<string, Record<string, number>>();
   for (const point of bucketed.points) {
@@ -783,6 +783,7 @@ export async function readMetricTable(args: {
   const period = window === "allTime" ? "current" : args.period;
   const granularity = effectiveGranularity(window, args.granularity);
   const range = resolveTableRange({ window, period, timeZone, now });
+  const weekStart = await loadUserWeekStart(userId);
 
   let suffixes = new Map<string, string>();
   let series: DaySeries[];
@@ -796,7 +797,7 @@ export async function readMetricTable(args: {
         ? await readMoodDays({ userId, range })
         : await readSleepDays({ userId, range, timeZone });
     series = days.series;
-    folded = foldIntoPeriods({ days, granularity, timeZone });
+    folded = foldIntoPeriods({ days, granularity, timeZone, weekStart });
   } else if (window === "allTime") {
     const read = await readMeasurementMonths({ userId, metric, range, units });
     series = read.series;
@@ -813,7 +814,7 @@ export async function readMetricTable(args: {
       units,
     });
     series = read.series;
-    folded = foldIntoPeriods({ days: read, granularity, timeZone });
+    folded = foldIntoPeriods({ days: read, granularity, timeZone, weekStart });
     suffixes = read.suffixes;
   }
 
@@ -822,7 +823,7 @@ export async function readMetricTable(args: {
 
   // All time starts at the first period that holds a reading, not ten
   // years of empty months before it.
-  const keys = periodKeys(keyRange[0], keyRange[1], granularity);
+  const keys = periodKeys(keyRange[0], keyRange[1], granularity, weekStart);
   const firstWithData =
     window === "allTime" ? keys.findIndex((key) => values.has(key)) : 0;
   const periods = keys.slice(Math.max(0, firstWithData));

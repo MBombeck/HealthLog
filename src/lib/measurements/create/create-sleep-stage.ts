@@ -15,6 +15,7 @@
  * `410` (`measurement.deleted_in_healthlog`) and stays deleted; one the
  * phone reported deleted in Apple Health is written again.
  */
+import { SYNC_EXCLUDED_REASON } from "@/lib/sync-exclusions/filter";
 import type { z } from "zod/v4";
 
 import { prisma } from "@/lib/db";
@@ -138,6 +139,14 @@ export async function createNamedSleepStage(
   // route's answer to the refusal the batch route gives per entry.
   if (verdict.status === "duplicate" && verdict.tombstoned === true) {
     return deletedInHealthLogRefusal("measurement", verdict.row.id);
+  }
+  // A stage the person keeps out of the source's sync: final, like a
+  // reading deleted in HealthLog (410), so the app stops sending it.
+  if (verdict.status === "excluded") {
+    return apiError("This reading is kept out of the sync", 410, {
+      errorCode: "measurement.excluded",
+      reason: SYNC_EXCLUDED_REASON,
+    });
   }
   if (verdict.status === "rejected_range") {
     // The schema applies the same band, so this is the two gates disagreeing.

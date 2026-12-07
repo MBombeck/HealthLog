@@ -56,6 +56,12 @@ const WRITE_SITES: Record<string, string> = {
   "lib/import/json/measurements.ts": TAIL_VIA("lib/import/json/run.ts"),
   "app/api/measurements/[id]/route.ts": TAIL,
   "app/api/measurements/bulk-delete/route.ts": TAIL,
+  "lib/measurements/delete-matching.ts": TAIL_VIA(
+    "app/api/measurements/delete-matching/route.ts",
+  ),
+  "lib/sync-exclusions/service.ts": TAIL_VIA(
+    "app/api/integrations/sync-exclusions/route.ts",
+  ),
   "app/api/measurements/by-external-ids/route.ts": TAIL,
   "app/api/measurements/restore/route.ts": TAIL,
   "lib/measurements/batch-ingest/write-measurements.ts": TAIL_VIA(

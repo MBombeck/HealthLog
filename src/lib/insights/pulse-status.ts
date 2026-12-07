@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { readRecentMoodScores } from "@/lib/mood/recent-scores";
 import { readRecentReadings } from "@/lib/insights/recent-readings";
 import {
@@ -141,7 +142,12 @@ async function buildPulseSnapshot(
     value: entry.score,
   }));
   const moodSeries = applyPayloadBudget(moodPoints, { now, tz: userTz });
-  const moodGraded = buildGradedSeriesFromPoints(moodPoints, now, userTz);
+  const moodGraded = buildGradedSeriesFromPoints(
+    moodPoints,
+    now,
+    userTz,
+    await loadUserWeekStart(userId),
+  );
   const moodSummary = summarizeSeries(
     moodSeries.daily.map((bucket) => ({ value: bucket.value })),
   );

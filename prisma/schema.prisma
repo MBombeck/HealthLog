@@ -509,6 +509,12 @@ model User {
   // MDY pins month-day-year, YMD pins ISO yyyy-MM-dd. Display-time only —
   // canonical storage stays UTC instants.
   dateFormat                    DateFormatPreference @default(AUTO) @map("date_format")
+  // First day of the week. AUTO: calendars and pickers follow the region
+  // the browser names, weekly numbers keep ISO weeks (Monday). MONDAY,
+  // SATURDAY and SUNDAY pin it for every week-based view and aggregation.
+  // Resolved by `resolveWeekStart` (src/lib/week-start.ts). Display-time and
+  // read-time bucketing only — stored rows stay as they are.
+  weekStart                     WeekStartPreference  @default(AUTO) @map("week_start")
   // AI provider selection for insights. Null = OPENAI fallback.
   aiProvider                    String?              @map("ai_provider") // "OPENAI" | "ANTHROPIC" | "LOCAL" | "CHATGPT_OAUTH"
   /// The model of the OpenAI and Anthropic providers (and the gateway's
@@ -1038,6 +1044,7 @@ model User {
   // (1:1), not User — the User → WorkoutRoute path is two hops by
   // design.
   workouts                                  Workout[]
+  workoutTombstones                         WorkoutTombstone[]
   // v1.4.25 — personal records (schema only; detection worker
   // lands in a later release). The GET /api/personal-records route
   // ships with v1.4.25 so the iOS app can build its query path
@@ -1195,6 +1202,7 @@ model User {
   // by default; the ingest route refuses while the module is off.
   nutrientIntakeDays                        NutrientIntakeDay[]
   mealEntries                               MealEntry[]
+  syncExclusions                            SyncExclusion[]
   // v1.25 (W-DOCS-IN) — inbound clinical documents (doctor reports /
   // discharge letters) the user uploads. The raw document is encrypted at
   // rest; extracted facts land in a review-then-confirm staging area
@@ -2011,6 +2019,13 @@ enum MeasurementType {
   // device leads the user's `sleepDebt` source ladder.
   SLEEP_DEBT // minutes — WHOOP `sleep.score.sleep_needed.need_from_sleep_debt_milli` (ms→min). The share of the night's sleep need that comes from sleep debt; main sleeps only.
 
+  // Wheelchair activity. Pushes are the wheelchair user's counterpart of
+  // steps: Health Connect `WheelchairPushesRecord` and HealthKit `pushCount`.
+  // Wheelchair distance comes from HealthKit `distanceWheelchair` only;
+  // Health Connect has no such record. Both are day totals.
+  WHEELCHAIR_PUSHES // count — HealthKit `pushCount`, Health Connect `WheelchairPushesRecord`. Pushes per day; daily SUM.
+  WHEELCHAIR_DISTANCE // m — HealthKit `distanceWheelchair`. Summed per day like walking + running distance.
+
   @@map("measurement_type")
 }
 
@@ -2164,6 +2179,17 @@ enum DateFormatPreference {
   YMD
 
   @@map("date_format_preference")
+}
+
+// First day of the week. AUTO defers to the browser's region for display and
+// keeps ISO (Monday) weeks for aggregation; the others pin the day.
+enum WeekStartPreference {
+  AUTO
+  MONDAY
+  SATURDAY
+  SUNDAY
+
+  @@map("week_start_preference")
 }
 
 enum MeasurementSource {
@@ -2386,6 +2412,14 @@ model Measurement {
   /// row deleted in HealthLog is refused, one deleted in Apple Health may
   /// come back (`src/lib/sync/tombstone-repost.ts`).
   appleHealthDeletedAt  DateTime?                         @map("apple_health_deleted_at")
+  /// When the person deleted this row in HealthLog: the list's delete, the
+  /// selection, "Delete all matching", an integration's ignored date range.
+  /// The deletion is the person's while this equals `deletedAt`. No sync
+  /// writes such a row back, not even a provider's re-score of it
+  /// (`deletedByPerson` in `src/lib/sync/tombstone-repost.ts`); a row the
+  /// server's own housekeeping retired leaves it null and may be written
+  /// again. Cleared with the tombstone when the person restores the row.
+  deletedByPersonAt     DateTime?                         @map("deleted_by_person_at")
   /// When the phone computed this `stats:` day total (`computedAt` on the
   /// batch entry). A write of the same row carrying an earlier `computedAt`
   /// is refused as `stale`, so an out-of-order replay never replaces a newer
@@ -2822,14 +2856,45 @@ model Workout {
   /// Both pickers resolve the user's `sourcePriorityJson` ladder.
   /// Note (v1.12.1): unlike Measurement / MedicationIntakeEvent, Workout
   /// has no `deletedAt` (workout deletes are hard deletes), so this stays
-  /// a full unique — there is no tombstone to collide with and no
-  /// resurrection gap to close.
+  /// a full unique. A workout the person deleted is remembered beside the
+  /// table instead, in `WorkoutTombstone` (v1.51.0), so the row itself never
+  /// lingers and no read has to filter it.
   @@unique([userId, source, externalId], map: "workouts_user_source_external_key")
   /// Dashboard "recent workouts" query path.
   @@index([userId, startedAt], map: "workouts_user_started_idx")
   /// "Show me my last 10 runs" — per-sport history.
   @@index([userId, sportType, startedAt], map: "workouts_user_sport_started_idx")
   @@map("workouts")
+}
+
+/// A workout the person deleted in HealthLog, by the key every sync writes it
+/// under. Each workout write path consults it (`withoutDeletedWorkouts` in
+/// `src/lib/workouts/tombstones.ts`) and drops a tombstoned workout before it
+/// is stored, so no sync brings it back; the batch routes answer such an entry
+/// `skipped` with reason `deleted_in_healthlog`. Only the person's delete
+/// writes one: a deletion at the source (Apple Health or Health Connect,
+/// `DELETE /api/workouts/by-external-ids`) removes the workout and leaves no
+/// tombstone, so a sample restored there may come back. Backed up and
+/// restored with the workouts.
+model WorkoutTombstone {
+  userId     String            @map("user_id")
+  source     MeasurementSource
+  externalId String            @map("external_id")
+  /// An Apple Health workout's session (`workoutSessionKey`: source, sport,
+  /// start, duration). The iPhone app and an Apple Health export store one
+  /// session under two different ids, so a deleted one is also matched by
+  /// its session, and the export cannot bring back what the app's row was.
+  /// Null for every other source.
+  sessionKey String?           @map("session_key")
+  /// When the person deleted the workout. Not a soft delete: the row is the
+  /// memory itself and is kept for as long as the account is.
+  createdAt  DateTime          @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, source, externalId])
+  @@index([userId, sessionKey])
+  @@map("workout_tombstones")
 }
 
 model WorkoutRoute {
@@ -9374,6 +9439,13 @@ model CycleDayLog {
   /// row deleted in HealthLog is refused, one deleted in Apple Health may
   /// come back (`src/lib/sync/tombstone-repost.ts`).
   appleHealthDeletedAt DateTime? @map("apple_health_deleted_at")
+  /// The Health Connect cycle-detail records that filled a field of this
+  /// day, one `<field>:<record uuid>` each (`intermenstrualBleeding`,
+  /// `basalBodyTempC`, `ovulationTest`, `cervicalMucus`, `sexualActivity`).
+  /// A delete of such a record takes back that field alone
+  /// (`src/lib/cycle/health-connect-details.ts`).
+  /// @internal: delete bookkeeping of the Android sync; no read surface, backup or export shows it.
+  hcRecordRefs         String[]  @default([]) @map("hc_record_refs")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -12393,4 +12465,27 @@ model ImagingExamDocumentLink {
   @@index([documentId])
   @@index([userId])
   @@map("imaging_exam_document_links")
+}
+
+/// What the person keeps out of one integration's sync (#1814): a metric
+/// switched off (`fromAt` and `toAt` both null), or a date range of a metric
+/// to ignore (readings measured in `[fromAt, toAt]`). Every measurement write
+/// drops a matching reading before it is stored (`withoutExcludedReadings` in
+/// `src/lib/sync-exclusions/filter.ts`). Saving a range also deletes, for the
+/// person, the readings already stored in it, so a later correction from the
+/// provider cannot bring them back. Backed up and restored with the
+/// measurements.
+model SyncExclusion {
+  id        String            @id @default(cuid())
+  userId    String            @map("user_id")
+  source    MeasurementSource
+  type      MeasurementType
+  fromAt    DateTime?         @map("from_at")
+  toAt      DateTime?         @map("to_at")
+  createdAt DateTime          @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, source])
+  @@map("sync_exclusions")
 }

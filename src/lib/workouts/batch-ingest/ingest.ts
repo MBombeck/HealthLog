@@ -14,6 +14,10 @@ import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { unstableExternalIdMeta } from "@/lib/validations/external-id";
 import { batchWorkoutIndicesToKeep } from "@/lib/workouts/batch-dedup";
+import {
+  WORKOUT_DELETED_IN_HEALTHLOG_REASON,
+  withoutDeletedWorkouts,
+} from "@/lib/workouts/tombstones";
 
 import {
   prepareWorkouts,
@@ -90,7 +94,11 @@ export async function ingestWorkoutBatch(
   input: WorkoutBatchInput,
 ): Promise<WorkoutBatchResult> {
   const { userId, workouts, keepRoutes } = input;
-  const { prepared, results, unstableShapes } = prepareWorkouts(input);
+  const {
+    prepared: preparedAll,
+    results,
+    unstableShapes,
+  } = prepareWorkouts(input);
   const auditAction = input.auditAction ?? "workout.batch.ingest";
 
   if (unstableShapes.length > 0) {
@@ -99,10 +107,33 @@ export async function ingestWorkoutBatch(
     });
   }
 
-  // No tombstone to consult: a person cannot delete an Apple Health workout
-  // in HealthLog (409 `workout.delete.synced_source`), so every deleted one
-  // was reported deleted by the phone, and such a sample may come back
-  // (`tombstone-repost.ts`).
+  // A workout the person deleted in HealthLog stays deleted: its entry is
+  // refused before anything else looks at it. One deleted at the source
+  // left no tombstone and may come back (`tombstone-repost.ts`).
+  const { kept: live, deleted } = await withoutDeletedWorkouts(
+    userId,
+    preparedAll,
+    (p) =>
+      p.dedupKey
+        ? {
+            source: p.dedupKey.source as MeasurementSource,
+            externalId: p.dedupKey.externalId,
+            session: {
+              sportType: p.row.sportType,
+              startedAt: new Date(p.row.startedAt),
+              durationSec: p.row.durationSec,
+            },
+          }
+        : null,
+  );
+  for (const p of deleted) {
+    results[p.index] = {
+      index: p.index,
+      status: "skipped",
+      reason: WORKOUT_DELETED_IN_HEALTHLOG_REASON,
+    };
+  }
+  const prepared = live;
   let duplicateCount = 0;
 
   // Write-time cross-source dedup through the one workout clustering the

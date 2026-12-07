@@ -97,6 +97,11 @@ read-only. The file is treated as untrusted input:
 | Steps, active calories, distance                               | one total per day                                                                                                                         |
 | Floors climbed (Android sync only)                             | `FLIGHTS_CLIMBED`, one total per day                                                                                                      |
 | Mindfulness sessions (Android sync only)                       | `MINDFUL_MINUTES`, one row per session with its length                                                                                    |
+| Wheelchair pushes                                              | `WHEELCHAIR_PUSHES`, one total per day                                                                                                    |
+| Resting energy (Android sync only)                             | `BASAL_ENERGY_BURNED`, one total per day as Health Connect integrates the basal metabolic rate                                            |
+| Skin temperature (Android sync only)                           | `BODY_TEMPERATURE_DEVIATION`, the night's mean deviation from the wearable's own baseline                                                 |
+| Height (Android sync only)                                     | the profile's height, only while the profile has none                                                                                     |
+| Cycle details (Android sync only)                              | intermenstrual bleeding, basal body temperature, ovulation test, cervical mucus and sexual activity on the day's cycle log                |
 | Sleep sessions and stages                                      | one row per stage; light sleep becomes core sleep, both awake stages awake time; a session without stages counts as asleep                |
 | Exercise sessions                                              | workouts, with the Health Connect exercise type kept on the workout                                                                       |
 | Menstruation flow and periods                                  | cycle day logs (needs cycle tracking switched on)                                                                                         |
@@ -287,7 +292,9 @@ Spot readings (weight, body fat, lean mass, body water mass, bone mass, blood
 pressure, resting heart rate, RMSSD, SpO2, respiratory rate, glucose, body
 temperature, VO2 max), heart-rate series, sleep with its stages, mindfulness
 sessions, and exercise sessions as records; steps, active energy, distance
-and floors climbed (`FLOORS_CLIMBED_TOTAL`) as day totals computed by Health Connect,
+floors climbed (`FLOORS_CLIMBED_TOTAL`), resting energy
+(`BASAL_CALORIES_TOTAL`) and wheelchair pushes
+(`WHEELCHAIR_PUSHES_COUNT_TOTAL`) as day totals computed by Health Connect,
 so its own app priority already removed doubles; heart rate older than 90
 days as hourly means; nutrition records as meals (`NutritionRecord` with
 `name`, `mealType` and its nutrients in `fields` under the export's column
@@ -322,8 +329,22 @@ HealthLog stays deleted when its record is sent again (`deleted_in_healthlog`);
 a day the record's own deletion in Health Connect removed comes back if the
 record does. The first bleeding day opens its cycle, as it does for every
 other way of logging a period.
-Cervical mucus, ovulation tests, intermenstrual bleeding and sexual activity
-are not taken, as the export import does not read them either.
+Intermenstrual bleeding, basal body temperature, ovulation tests, cervical
+mucus and sexual activity each fill their own field of the cycle day they
+fall on, under the same rules: never over a day logged elsewhere, never over
+a day you deleted. The day remembers which record filled which field, so
+deleting the record takes back that field alone; a day only such records
+created goes with its last one, and deleting a flow record keeps the details
+of its day. A record moved to another day takes its field along. Sexual
+activity is stored under the cycle module's sensitive-category encryption.
+Unknown and unusual mucus have no counterpart and answer `no_value`. The
+export import does not read these five yet.
+
+A skin-temperature session becomes the night's `BODY_TEMPERATURE_DEVIATION`:
+the mean of its deltas from the wearable's baseline, at the session's end.
+A height fills the profile's height when it has none and never replaces one
+(`profile_height_set`); BMI and the waist-to-height ratio read it from
+there. Deleting a height record leaves the profile as it is.
 
 ### The wire
 

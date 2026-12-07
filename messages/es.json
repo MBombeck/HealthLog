@@ -993,6 +993,8 @@
     "typePhysicalEffort": "Esfuerzo físico",
     "typeCyclingDistance": "Distancia en bicicleta",
     "typeRowingDistance": "Distancia de remo",
+    "typeWheelchairPushes": "Impulsos en silla de ruedas",
+    "typeWheelchairDistance": "Distancia en silla de ruedas",
     "typeRowingSpeed": "Velocidad de remo",
     "typeRunningSpeed": "Velocidad de carrera",
     "typeRunningPower": "Potencia de carrera",
@@ -1231,7 +1233,18 @@
     "shortTypeSciScore": "Puntuación SCI",
     "shortTypeHrvRmssd": "VFC (RMSSD)",
     "shortTypeBodyMassIndex": "IMC",
-    "shortTypeHeartRateVariability": "VFC (SDNN)"
+    "shortTypeHeartRateVariability": "VFC (SDNN)",
+    "deleteMatchingAction": "Eliminar todas las coincidencias",
+    "deleteMatchingConsequence": "Las mediciones eliminadas siguen eliminadas y ninguna sincronización las recupera.",
+    "deleteMatchingType": "Tipo",
+    "deleteMatchingSource": "Fuente",
+    "deleteMatchingPeriod": "Periodo",
+    "deleteMatchingPeriodValue": "{from} a {to}",
+    "deleteMatchingTypesMany": "{count, plural, one {# tipo} other {# tipos}}",
+    "deleteMatchingSourcesMany": "{count, plural, one {# fuente} other {# fuentes}}",
+    "deleteMatchingNone": "Aquí no hay nada que se pueda eliminar.",
+    "deleteMatchingChanged": "Las coincidencias han cambiado. Revisa el nuevo número.",
+    "deleteMatchingError": "No se pudieron eliminar las mediciones"
   },
   "metricCatalog": {
     "title": "Lo que HealthLog puede registrar",
@@ -4201,7 +4214,7 @@
         "saveError": "No se pudo guardar el entrenamiento",
         "deleteLabel": "Eliminar entrenamiento",
         "deleteConfirmTitle": "¿Eliminar este entrenamiento?",
-        "deleteConfirmDescription": "Este entrenamiento que introdujiste a mano se eliminará de forma definitiva.",
+        "deleteConfirmDescription": "Este entrenamiento se eliminará de forma definitiva y una sincronización posterior no lo traerá de vuelta.",
         "deleted": "Entrenamiento eliminado",
         "deleteError": "No se pudo eliminar el entrenamiento",
         "errors": {
@@ -6443,6 +6456,12 @@
       "saved": "Formato de fecha guardado",
       "saveError": "No se pudo guardar el formato de fecha."
     },
+    "weekStart": {
+      "title": "Inicio de semana",
+      "auto": "Automático (región)",
+      "saved": "Primer día de la semana guardado",
+      "saveError": "No se pudo guardar el primer día de la semana."
+    },
     "username": "Nombre de usuario",
     "height": "Altura (cm)",
     "heightFtIn": "Altura (ft, in)",
@@ -8060,6 +8079,22 @@
         "endpoints": "Endpoints",
         "openReference": "Abrir referencia"
       }
+    },
+    "syncExclusions": {
+      "title": "Métricas sincronizadas",
+      "allSynced": "Todas sincronizadas",
+      "offCount": "{count, plural, one {# desactivada} other {# desactivadas}}",
+      "rangeCount": "{count, plural, one {# periodo ignorado} other {# periodos ignorados}}",
+      "notSynced": "No se sincroniza",
+      "sync": "Sincronizar",
+      "rangeValue": "{from} a {to}",
+      "removeRange": "Dejar de ignorar este periodo",
+      "from": "Desde",
+      "to": "Hasta",
+      "addRange": "Ignorar estas fechas",
+      "rangeConsequence": "Las mediciones ya guardadas de estas fechas se eliminan definitivamente.",
+      "docs": "Cómo funciona excluir datos",
+      "error": "No se pudo guardar el cambio"
     }
   },
   "admin": {
@@ -14045,7 +14080,8 @@
       "treatmentSeriesRestore": "{name} restauró una serie de tratamiento",
       "imagingExamCreate": "{name} registró un estudio de imagen",
       "imagingExamUpdate": "{name} editó un estudio de imagen",
-      "imagingExamDelete": "{name} eliminó un estudio de imagen"
+      "imagingExamDelete": "{name} eliminó un estudio de imagen",
+      "measurementDeleteMatching": "{name} eliminó todas las mediciones de un filtro"
     },
     "section": {
       "measurements": {

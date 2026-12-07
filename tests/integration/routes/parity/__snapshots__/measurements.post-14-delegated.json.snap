@@ -76,6 +76,7 @@
             "syncVersion": "<syncVersion>",
             "deletedAt": null,
             "appleHealthDeletedAt": null,
+            "deletedByPersonAt": null,
             "statsComputedAt": null,
             "createdAt": "<createdAt>",
             "updatedAt": "<updatedAt>",

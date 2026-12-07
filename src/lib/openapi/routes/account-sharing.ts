@@ -569,6 +569,20 @@ const accountPayload = z
       .describe(
         "#1113 — whether the navigation shows its counts (doses due on Medications, check-ups due on Checkups). `true` by default. When `false`, show no count and do not call `GET /api/nav/counts`. Set it with `PATCH /api/auth/me/show-nav-counts`.",
       ),
+    // #1809 — enumerated because a client decides its week grid on it.
+    weekStart: z
+      .enum(["AUTO", "MONDAY", "SATURDAY", "SUNDAY"])
+      .describe(
+        "#1809 — the account's first day of the week, as stored. `AUTO`: calendars, heatmaps and date pickers follow the device region, and weekly numbers keep ISO weeks (Monday). `MONDAY`, `SATURDAY`, `SUNDAY` pin the first day for every week-based view and aggregation. Set it with `PATCH /api/user/profile` (`weekStart`).",
+      ),
+    weekStartDay: z
+      .number()
+      .int()
+      .min(1)
+      .max(7)
+      .describe(
+        "#1809 — the first day of the weeks the server's weekly numbers use, as an ISO weekday (1 = Monday, 6 = Saturday, 7 = Sunday): the pinned day, or 1 under `AUTO`. Fold week buckets on this day so they match the server's. With a pinned `weekStart` it is also the first column of every calendar; under `AUTO` a calendar may follow the device region instead.",
+      ),
     dismissedHints: z
       .array(z.string())
       .describe(

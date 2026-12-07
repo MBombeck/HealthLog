@@ -399,7 +399,11 @@ describe("batch reconciliation gives the per-reading verdicts", () => {
   }
 
   function shape(verdict: MeasurementReconciliationVerdict) {
-    if (verdict.status === "failed" || verdict.status === "rejected_range") {
+    if (
+      verdict.status === "failed" ||
+      verdict.status === "rejected_range" ||
+      verdict.status === "excluded"
+    ) {
       return { status: verdict.status };
     }
     return {
@@ -503,21 +507,22 @@ describe("batch reconciliation gives the per-reading verdicts", () => {
 
     // Reading by reading this was about eight statements each, and every
     // candidate read walked the account's rows when the planner did not know
-    // the account yet.
+    // the account yet. One more for the batch since 1.51: the read of the
+    // person's sync exclusions.
     const first = await write();
     expect(first.result.every((v) => v.status === "inserted")).toBe(true);
-    expect(first.count).toBeLessThanOrEqual(10);
+    expect(first.count).toBeLessThanOrEqual(11);
 
     // An unchanged re-read is one read for the batch and no write at all.
     const same = await write();
     expect(same.result.every((v) => v.status === "duplicate")).toBe(true);
-    expect(same.count).toBeLessThanOrEqual(10);
+    expect(same.count).toBeLessThanOrEqual(11);
 
     // A changed re-read is that read and the reconciler's overwrite per
     // reading.
     const again = await write(readings.map((r) => ({ ...r, value: 43 })));
     expect(again.result.every((v) => v.status === "updated")).toBe(true);
-    expect(again.count).toBeLessThanOrEqual(readings.length + 10);
+    expect(again.count).toBeLessThanOrEqual(readings.length + 11);
     expect(await prisma.measurement.count({ where: { userId: user.id } })).toBe(
       readings.length,
     );

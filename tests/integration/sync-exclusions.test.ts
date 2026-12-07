@@ -1,0 +1,266 @@
+/**
+ * What an integration keeps out of the sync (#1814), against a real Postgres:
+ *
+ *   - an ignored date range deletes, as the person's deletion, what the range
+ *     already holds from that source and metric, and nothing else;
+ *   - a provider write (the reconciler, Garmin's mode) drops a reading in the
+ *     range and a metric switched off, re-scored or not, and writes the rest;
+ *   - the bulk insert under the imports and the Health Connect write drop
+ *     them too, Health Connect answering `skipped` / `excluded`;
+ *   - removing a rule lets new readings through again; what the range hid
+ *     stays deleted;
+ *   - the list answers the source's metrics with the rules, and another
+ *     account's rule is 404.
+ */
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { GET, POST } from "@/app/api/integrations/sync-exclusions/route";
+import { DELETE } from "@/app/api/integrations/sync-exclusions/[id]/route";
+import { insertNewMeasurementRows } from "@/lib/export/measurement-bulk-insert";
+import { HealthConnectSink } from "@/lib/import/health-connect/sink";
+import { reconcileExternalMeasurementsInChunks } from "@/lib/measurements/reconcile-external-measurement";
+
+import { callRoute, type RouteAuth } from "../kit/call-route";
+import { makeMeasurement, makeSession, makeUser } from "../kit/factories";
+import { getPrismaClient, truncateAllTables } from "./setup";
+
+const prisma = getPrismaClient();
+const ROUTE = "/api/integrations/sync-exclusions";
+const FROM = "2026-06-10T00:00:00.000Z";
+const TO = "2026-06-12T23:59:59.999Z";
+const INSIDE = new Date("2026-06-11T03:00:00.000Z");
+const OUTSIDE = new Date("2026-06-14T03:00:00.000Z");
+
+beforeEach(() => truncateAllTables(prisma));
+
+function add<T>(body: unknown, auth: RouteAuth) {
+  return callRoute<T>(POST, { method: "POST", route: ROUTE, body, auth });
+}
+
+function garmin(
+  userId: string,
+  type: "SLEEP_DURATION" | "VO2_MAX",
+  measuredAt: Date,
+  value: number,
+) {
+  return reconcileExternalMeasurementsInChunks(
+    prisma,
+    [
+      {
+        userId,
+        type,
+        value,
+        unit: type === "VO2_MAX" ? "mL/kg/min" : "minutes",
+        source: "GARMIN",
+        measuredAt,
+        externalId: `garmin:${type}:${measuredAt.toISOString()}`,
+        externalSourceVersion: null,
+        sleepStage: null,
+        deviceType: null,
+      },
+    ],
+    { exactExternalMatch: "update" },
+  );
+}
+
+describe("sync exclusions", () => {
+  it("hides what an ignored range holds and keeps every later write of it out", async () => {
+    const user = await makeUser();
+    const session = await makeSession(user);
+    const inRange = await makeMeasurement(user, {
+      type: "SLEEP_DURATION",
+      value: 300,
+      unit: "minutes",
+      source: "GARMIN",
+      externalId: `garmin:SLEEP_DURATION:${INSIDE.toISOString()}`,
+      measuredAt: INSIDE,
+    });
+    const otherSource = await makeMeasurement(user, {
+      type: "SLEEP_DURATION",
+      value: 420,
+      unit: "minutes",
+      source: "OURA",
+      measuredAt: INSIDE,
+    });
+    const outside = await makeMeasurement(user, {
+      type: "SLEEP_DURATION",
+      value: 410,
+      unit: "minutes",
+      source: "GARMIN",
+      measuredAt: OUTSIDE,
+    });
+
+    const res = await add<{ id: string; hidden: number }>(
+      { source: "GARMIN", type: "SLEEP_DURATION", from: FROM, to: TO },
+      session,
+    );
+    expect(res.status).toBe(201);
+    expect(res.data.hidden).toBe(1);
+
+    const hidden = await prisma.measurement.findUniqueOrThrow({
+      where: { id: inRange.id },
+    });
+    expect(hidden.deletedAt).not.toBeNull();
+    expect(hidden.deletedByPersonAt?.getTime()).toBe(
+      hidden.deletedAt?.getTime(),
+    );
+    for (const id of [otherSource.id, outside.id]) {
+      expect(
+        (await prisma.measurement.findUniqueOrThrow({ where: { id } }))
+          .deletedAt,
+      ).toBeNull();
+    }
+
+    // Garmin sends the night again, then corrects it: neither lands.
+    for (const value of [300, 290]) {
+      const [verdict] = await garmin(user.id, "SLEEP_DURATION", INSIDE, value);
+      expect(verdict?.status).toBe("excluded");
+    }
+    // A new night in the range is dropped too; one after it is written.
+    const later = new Date("2026-06-12T02:00:00.000Z");
+    expect(
+      (await garmin(user.id, "SLEEP_DURATION", later, 380))[0]?.status,
+    ).toBe("excluded");
+    const after = new Date("2026-06-15T02:00:00.000Z");
+    expect(
+      (await garmin(user.id, "SLEEP_DURATION", after, 380))[0]?.status,
+    ).toBe("inserted");
+
+    // Removing the rule lets new readings through; the hidden one stays.
+    const removed = await callRoute(DELETE, {
+      method: "DELETE",
+      route: `${ROUTE}/{id}`,
+      params: { id: res.data.id },
+      auth: session,
+    });
+    expect(removed.status).toBe(200);
+    expect(
+      (await garmin(user.id, "SLEEP_DURATION", later, 380))[0]?.status,
+    ).toBe("inserted");
+    const [again] = await garmin(user.id, "SLEEP_DURATION", INSIDE, 290);
+    expect(again).toMatchObject({ status: "duplicate", tombstoned: true });
+  });
+
+  it("drops a metric switched off from every write path, keeping what is stored", async () => {
+    const user = await makeUser();
+    const session = await makeSession(user);
+    const stored = await makeMeasurement(user, {
+      type: "VO2_MAX",
+      value: 44,
+      unit: "mL/kg/min",
+      source: "HEALTH_CONNECT",
+      externalId: "hc:vo2-old",
+      measuredAt: OUTSIDE,
+    });
+    const res = await add<{ id: string; hidden: number }>(
+      { source: "HEALTH_CONNECT", type: "VO2_MAX" },
+      session,
+    );
+    expect(res.status).toBe(201);
+    expect(res.data.hidden).toBe(0);
+    expect(
+      (await prisma.measurement.findUniqueOrThrow({ where: { id: stored.id } }))
+        .deletedAt,
+    ).toBeNull();
+
+    // The bulk insert under the imports.
+    const inserted = await insertNewMeasurementRows(prisma, [
+      {
+        userId: user.id,
+        type: "VO2_MAX",
+        value: 45,
+        unit: "mL/kg/min",
+        source: "HEALTH_CONNECT",
+        measuredAt: INSIDE,
+        externalId: "hc:vo2-new",
+        externalSourceVersion: null,
+        sleepStage: null,
+        deviceType: null,
+      },
+      {
+        userId: user.id,
+        type: "VO2_MAX",
+        value: 45,
+        unit: "mL/kg/min",
+        source: "GARMIN",
+        measuredAt: INSIDE,
+        externalId: "garmin:vo2-new",
+        externalSourceVersion: null,
+        sleepStage: null,
+        deviceType: null,
+      },
+    ]);
+    expect(inserted.map((row) => row.externalId)).toEqual(["garmin:vo2-new"]);
+
+    // The Health Connect write answers it.
+    const sink = new HealthConnectSink(prisma, user.id);
+    const outcomes = await sink.writeRows(
+      [
+        {
+          type: "VO2_MAX",
+          value: 46,
+          measuredAt: INSIDE,
+          externalId: "hc:vo2-old",
+          sleepStage: null,
+          deviceType: null,
+        },
+      ],
+      { sameReadingCheck: false, hourlyPulse: false },
+    );
+    expect(outcomes[0]).toEqual({ status: "skipped", reason: "excluded" });
+    // The stored reading with that id is not touched either.
+    expect(
+      (await prisma.measurement.findUniqueOrThrow({ where: { id: stored.id } }))
+        .value,
+    ).toBe(44);
+
+    // Switching it off twice keeps one rule.
+    const twice = await add<{ id: string }>(
+      { source: "HEALTH_CONNECT", type: "VO2_MAX" },
+      session,
+    );
+    expect(twice.status).toBe(200);
+    expect(twice.data.id).toBe(res.data.id);
+  });
+
+  it("lists the source's metrics with the rules, and keeps other accounts out", async () => {
+    const user = await makeUser();
+    const session = await makeSession(user);
+    await makeMeasurement(user, {
+      type: "PULSE",
+      value: 61,
+      unit: "bpm",
+      source: "GARMIN",
+      measuredAt: OUTSIDE,
+    });
+    const rule = await add<{ id: string }>(
+      { source: "GARMIN", type: "VO2_MAX" },
+      session,
+    );
+
+    const list = await callRoute<{
+      types: string[];
+      rules: Array<{ id: string; type: string; from: null; to: null }>;
+    }>(GET, {
+      method: "GET",
+      route: ROUTE,
+      query: { source: "GARMIN" },
+      auth: session,
+    });
+    expect(list.status).toBe(200);
+    expect(list.data.types).toEqual(["PULSE", "VO2_MAX"]);
+    expect(list.data.rules).toEqual([
+      { id: rule.data.id, type: "VO2_MAX", from: null, to: null },
+    ]);
+
+    const stranger = await makeSession(await makeUser());
+    const foreign = await callRoute(DELETE, {
+      method: "DELETE",
+      route: `${ROUTE}/{id}`,
+      params: { id: rule.data.id },
+      auth: stranger,
+    });
+    expect(foreign.status).toBe(404);
+    expect(await prisma.syncExclusion.count()).toBe(1);
+  });
+});
