@@ -3511,14 +3511,14 @@ paths:
       description: >-
         Stamps the calling browser session as recently re-proved, so for the next five minutes it may run the actions
         that ask for a fresh proof: GET /api/export/full-backup, POST /api/export/encrypted, POST /api/share-links, POST
-        /api/mcp/tokens, POST /api/tokens/measurements, POST /api/tokens/workouts, POST /api/tokens/documents, and the
-        admin backup download, upload and restore, the admin data wipe and the admin password reset. Those answer 401
-        `auth.reproof.required` with `meta.methods` (the proofs this account can give) when the session signed in or
-        re-proved more than five minutes ago. A `totp`, `webauthn` or `passkey` proof here also clears the routes that
-        ask for a fresh second factor (the managed-profile acts, the second-factor and passkey changes, the password
-        change, account deletion, the data wipe and key rotation): on a browser session those answer 401
-        `auth.stepup.required` with `meta.methods` naming the possession proofs the account holds, and the web re-proves
-        here and retries.
+        /api/mcp/tokens, POST /api/tokens/measurements, POST /api/tokens/workouts, POST /api/tokens/documents, POST
+        /api/tokens/environment-home, and the admin backup download, upload and restore, the admin data wipe and the
+        admin password reset. Those answer 401 `auth.reproof.required` with `meta.methods` (the proofs this account can
+        give) when the session signed in or re-proved more than five minutes ago. A `totp`, `webauthn` or `passkey`
+        proof here also clears the routes that ask for a fresh second factor (the managed-profile acts, the
+        second-factor and passkey changes, the password change, account deletion, the data wipe and key rotation): on a
+        browser session those answer 401 `auth.stepup.required` with `meta.methods` naming the possession proofs the
+        account holds, and the web re-proves here and retries.
 
 
         The body takes the same shapes as POST /api/auth/step-up. On an account with a second factor only `totp`,
@@ -4436,10 +4436,11 @@ paths:
         because that scope reached no ingest route while the pre-fail-closed default let it reach everything else. The
         credentials that work are minted where they are scoped: the per-medication API-endpoint toggle, `POST
         /api/mcp/tokens` for a connector, the sibling `POST /api/tokens/measurements` for third-party measurement
-        ingest, `POST /api/tokens/workouts` for workout ingest from a bridge, and `POST /api/tokens/documents` for
-        document upload from another system. And unlike the revoke, this read is NOT gated on the operator's
-        instance-wide API switch: that switch governs the surfaces a token is for, not a token's ability to
-        authenticate, so tokens stay live while it is off and their owner has to be able to see them.
+        ingest, `POST /api/tokens/workouts` for workout ingest from a bridge, `POST /api/tokens/documents` for document
+        upload from another system, and `POST /api/tokens/environment-home` for switching the active home from an
+        automation. And unlike the revoke, this read is NOT gated on the operator's instance-wide API switch: that
+        switch governs the surfaces a token is for, not a token's ability to authenticate, so tokens stay live while it
+        is off and their owner has to be able to see them.
       responses:
         "200":
           description: The caller's tokens, newest first.
@@ -4635,6 +4636,87 @@ paths:
           description: The account already holds 10 live workout tokens (`meta.errorCode` = `tokens.workouts.ceiling_reached`).
             Nothing was minted. Revoke one at `DELETE /api/tokens/{id}`; only live tokens carrying `workouts:write`
             count.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "413":
+          description: Body exceeds 16 KiB.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "415":
+          description: Content-Type is not `application/json`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422":
+          description: Validation failed. The envelope carries every offending issue.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "429":
+          description: More than 10 mints from this account in a minute. Nothing was minted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /api/tokens/environment-home:
+    post:
+      tags:
+        - Auth
+      summary: Mint a home-switch token
+      description: >-
+        v1.51 — mints a Bearer scoped to exactly `environment:home:activate` and audits the mint. THE RESPONSE CARRIES
+        THE RAW TOKEN, once; it is stored as an HMAC and no path re-reveals it.
+
+
+        **What it can do.** `PUT /api/environment/homes/active`, on its owner's own account, and nothing else. It is the
+        door a home automation calls when the person arrives somewhere: switch to a saved home by its id.
+
+
+        **What it cannot do.** List the saved homes, read a location, save or remove a home, reach any other route, act
+        on a shared record, or mint another token. Every other route names no scope and refuses it 403.
+
+
+        Minting requires a COOKIE SESSION with a fresh proof, as for the measurement mint, for the reason it gives: a
+        day-lived native access token must not be able to leave behind a year-lived credential. Gated by the operator's
+        instance-wide API switch. Body capped at 16 KiB; 10 mints per user per minute, and at most 10 live home-switch
+        tokens held at once. Tokens appear in `GET /api/tokens` and are revoked at `DELETE /api/tokens/{id}`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEnvironmentHomeTokenRequest"
+      responses:
+        "201":
+          description: Token minted. The `token` field is the only copy of the secret.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateEnvironmentHomeTokenEnvelope"
+        "400":
+          description: Body is not parseable JSON.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401": *a1
+        "403":
+          description: "`meta.errorCode` = `auth.scope.insufficient` when a Bearer token's scope does not reach this route; the
+            generic auth gate answers it before the route's own checks run. Otherwise: The operator has switched the API
+            off instance-wide. Nothing was minted. A Bearer caller is refused 401 before the switch is read."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: The account already holds 10 live home-switch tokens (`meta.errorCode` =
+            `tokens.environment_home.ceiling_reached`). Nothing was minted. Revoke one at `DELETE /api/tokens/{id}`.
           content:
             application/json:
               schema:
@@ -29558,16 +29640,16 @@ paths:
         - Environment
       summary: Set the coarse home location
       description: >-
-        Stores the picked city and stamps the effective-from instant. Coordinates are rounded to 1 decimal (about 11 km)
-        server-side regardless of what was sent.
+        Saves the picked city as a home (or reuses the saved home for the same place, name and zone) and makes it
+        active. Coordinates are rounded to 1 decimal (about 11 km) server-side regardless of what was sent.
 
 
-        Re-stamping is the part worth knowing: EVERY write moves `since` to now, including one that changes only the
-        label. Days before the new `since` stop resolving against this home, so a correction to an existing home
-        un-attributes the history that home used to cover.
+        Since v1.51 an account keeps several homes. Activation counts for the whole current UTC day; earlier days keep
+        the home they had, and a travel override still wins for its dates. `since` is the instant the home became
+        active; calling this again for the active home changes nothing and returns the same `since`.
 
 
-        On success a lookback fetch is enqueued so recent days populate without waiting for the nightly tick. That
+        On a switch a lookback fetch is enqueued so recent days populate without waiting for the nightly tick. That
         enqueue is best-effort — it no-ops cleanly when no worker is bound and the response is a 200 either way.
 
 
@@ -29587,6 +29669,13 @@ paths:
                 $ref: "#/components/schemas/EnvironmentHomeEnvelope"
         "401": *a1
         "403": *a23
+        "409":
+          description: The place is new and the account already holds 20 saved homes. `meta.errorCode` =
+            `environment.home.limit_reached`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "413":
           description: Body exceeds 4 KiB.
           content:
@@ -29607,6 +29696,154 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
+        "429": *a5
+  /api/environment/homes:
+    post:
+      tags:
+        - Environment
+      summary: Save a home
+      description: v1.51 — saves a home without switching to it, unless it is the account's first, which becomes active at
+        once. Same body as `PUT /api/environment/home`. Saving the same place, name and zone again returns the saved
+        home with 200 and adds nothing. At most 20 saved homes. The list rides `GET /api/environment`. Body cap 4 KiB.
+        Module-gated.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EnvironmentHomeRequest"
+      responses:
+        "200":
+          description: The same place was saved before; that home.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnvironmentSavedHomeEnvelope"
+        "201":
+          description: The new saved home.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnvironmentSavedHomeCreatedEnvelope"
+        "401": *a1
+        "403": *a23
+        "409":
+          description: The account already holds 20 saved homes. `meta.errorCode` = `environment.home.limit_reached`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "413":
+          description: Body exceeds 4 KiB.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422":
+          description: Validation failed; `meta.errorCode` = `environment.invalid`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "429": *a5
+  /api/environment/homes/active:
+    put:
+      tags:
+        - Environment
+      summary: Switch the active home
+      description: >-
+        v1.51 — makes a saved home the active one. The switch counts for the whole current UTC day: the last switch of a
+        day wins, earlier days keep the home they had, and a travel override still wins for its dates. Naming the home
+        that is already active answers the same `activatedAt` and records nothing, so an automation that fires twice is
+        harmless. A switch is written to the audit log and queues a refresh of recent days.
+
+
+        **Narrow token.** Also reachable with an `environment:home:activate` Bearer (minted at `POST
+        /api/tokens/environment-home`), which reaches this route and no other. The home ids come from Settings or `GET
+        /api/environment`.
+
+
+        ```
+
+        curl -X PUT https://healthlog.example/api/environment/homes/active \
+          -H "Authorization: Bearer hlk_…" \
+          -H "Content-Type: application/json" \
+          -d '{"homeId":"<id>"}'
+        ```
+
+
+        Thirty switches an hour per account. Module-gated.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EnvironmentActivateHomeRequest"
+      responses:
+        "200":
+          description: The active home and when it became active.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnvironmentActiveHomeEnvelope"
+        "401": *a1
+        "403": *a23
+        "404":
+          description: No saved home with that id on this account. `meta.errorCode` = `environment.home.not_found`. Also the
+            answer for another account's id.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422":
+          description: Validation failed; `meta.errorCode` = `environment.invalid`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "429":
+          description: More than thirty switches in an hour. `meta.errorCode` = `environment.home.rate_limited`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /api/environment/homes/{id}:
+    delete:
+      tags:
+        - Environment
+      summary: Remove a saved home
+      description: v1.51 — removes a saved home that is not active. The days it counted for keep their own copy of the place,
+        so no stored day changes. Module-gated.
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            description: Saved-home id.
+          required: true
+          description: Saved-home id.
+      responses:
+        "200":
+          description: Removed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteEnvironmentHomeEnvelope"
+        "401": *a1
+        "403": *a23
+        "404":
+          description: No such saved home for this account. `meta.errorCode` = `environment.home.not_found`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: The home is the active one. `meta.errorCode` = `environment.home.active`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422": *a4
         "429": *a5
   /api/environment/backfill:
     post:
@@ -34519,6 +34756,21 @@ components:
         - name
       description: "Mint a workout-ingest Bearer. No `scope` field: the endpoint mints one shape. `name` is what the token is
         listed under; name it after the bridge it is pasted into. `expiresInDays` defaults to 365."
+    CreateEnvironmentHomeTokenRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        expiresInDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+      required:
+        - name
+      description: "Mint a home-switch Bearer. No `scope` field: the endpoint mints one shape. `name` is what the token is
+        listed under; name it after the automation it is pasted into. `expiresInDays` defaults to 365."
     CreateDocumentTokenRequest:
       type: object
       properties:
@@ -47966,6 +48218,17 @@ components:
       description: "The coarse home location to store. `timezone` is checked against the runtime IANA set rather than accepted
         as free text — a bogus zone would mis-key every stored environment day for the account. Strict: an unknown key
         is a 422."
+    EnvironmentActivateHomeRequest:
+      type: object
+      properties:
+        homeId:
+          type: string
+          minLength: 1
+          maxLength: 64
+      required:
+        - homeId
+      additionalProperties: false
+      description: The saved home to make active. Strict.
     EnvironmentBackfillRequest:
       type: object
       properties:
@@ -47976,8 +48239,8 @@ components:
           type: string
           pattern: ^\d{4}-\d{2}-\d{2}$
       additionalProperties: false
-      description: The span to fetch. Both bounds are optional — omitting them asks for the conservative `[homeSince ..
-        today]` range rather than a fixed reach into the past under the current home. Strict.
+      description: The span to fetch. Both bounds are optional — omitting them asks for the conservative range from the first
+        day a home counted (`firstHomeDay`) to today, rather than a fixed reach into the past. Strict.
     EnvironmentTravelRequest:
       type: object
       properties:
@@ -49764,8 +50027,9 @@ components:
                 emergency-card.exists, emergency-card.none, emergency-card.rateLimited, emergency-card.wallet.consent,
                 emergency-card.wallet.exists, emergency-card.wallet.none, emergency-card.wallet.signer_unavailable,
                 emergency-card.wallet.token, emergency-card.wallet.unavailable; encryption — encryption.key_mismatch;
-                environment — environment.backfill_pending, environment.backfill_rate_limited, environment.invalid,
-                environment.no_home, environment.range_too_large, environment.travel.not_found,
+                environment — environment.backfill_pending, environment.backfill_rate_limited, environment.home.active,
+                environment.home.limit_reached, environment.home.not_found, environment.home.rate_limited,
+                environment.invalid, environment.no_home, environment.range_too_large, environment.travel.not_found,
                 environment.travel_suggestion.not_found; export — export.selection.empty, export.selection.unknown_leaf;
                 familyHistory — familyHistory.invalid; feedback — feedback.body.invalid; garmin — garmin.key_refused,
                 garmin.rate_limited, garmin.unreachable; glp1 — glp1.doseChange.deleted; health_score_config —
@@ -49864,20 +50128,21 @@ components:
                 symptoms.definition.notFound, symptoms.episode.notOpen, symptoms.event.notFound, symptoms.invalid;
                 timeline — timeline.invalid; treatment_series — treatment_series.condition-not-found,
                 treatment_series.invalid, treatment_series.practitioner-not-found; tokens —
-                tokens.documents.ceiling_reached, tokens.measurements.ceiling_reached,
-                tokens.mirror.not_measurement_token, tokens.workouts.ceiling_reached; vaccination —
-                vaccination.booster-invalid, vaccination.booster-no-antigen, vaccination.booster-out-of-scope,
-                vaccination.custom-vaccine-not-found, vaccination.custom.invalid, vaccination.custom.name-taken,
-                vaccination.custom.not-found, vaccination.encounter-not-found, vaccination.identity-required,
-                vaccination.invalid, vaccination.link.invalid, vaccination.not-found,
-                vaccination.practitioner-not-found; workout — workout.batch.invalid, workout.batch.payload_too_large,
-                workout.batch.source_not_permitted, workout.batch.too_large; (unprefixed) — about_me_conflict,
-                ai_response_truncated, coach_prefs_conflict, dashboard_layout_conflict, empty_file,
-                health_score_config_conflict, insights_layout_conflict, invalid_base_updated_at,
-                json_carries_no_intake_time, json_not_an_array, medication_layout_conflict, missing_required_columns,
-                modules_conflict, mood_tag_layout_conflict, not_configured, notification_prefs_conflict, oidc_only,
-                private_origin_not_approved, private_origin_not_grantable, rate_limited_self, sync_in_progress,
-                too_many_rows, unreadable_json, upstream_invalid_json, vapid_not_configured"
+                tokens.documents.ceiling_reached, tokens.environment_home.ceiling_reached,
+                tokens.measurements.ceiling_reached, tokens.mirror.not_measurement_token,
+                tokens.workouts.ceiling_reached; vaccination — vaccination.booster-invalid,
+                vaccination.booster-no-antigen, vaccination.booster-out-of-scope, vaccination.custom-vaccine-not-found,
+                vaccination.custom.invalid, vaccination.custom.name-taken, vaccination.custom.not-found,
+                vaccination.encounter-not-found, vaccination.identity-required, vaccination.invalid,
+                vaccination.link.invalid, vaccination.not-found, vaccination.practitioner-not-found; workout —
+                workout.batch.invalid, workout.batch.payload_too_large, workout.batch.source_not_permitted,
+                workout.batch.too_large; (unprefixed) — about_me_conflict, ai_response_truncated, coach_prefs_conflict,
+                dashboard_layout_conflict, empty_file, health_score_config_conflict, insights_layout_conflict,
+                invalid_base_updated_at, json_carries_no_intake_time, json_not_an_array, medication_layout_conflict,
+                missing_required_columns, modules_conflict, mood_tag_layout_conflict, not_configured,
+                notification_prefs_conflict, oidc_only, private_origin_not_approved, private_origin_not_grantable,
+                rate_limited_self, sync_in_progress, too_many_rows, unreadable_json, upstream_invalid_json,
+                vapid_not_configured"
               type: string
             capability:
               description: "On an AI refusal: the capability that is unavailable, one of the keys of `AiCapabilities` (`coach`,
@@ -53182,6 +53447,7 @@ components:
               - integrations.sync-exclusions
               - health-connect.screen-time
               - insights.vital-intraday
+              - environment.homes
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -53459,7 +53725,11 @@ components:
             only, the apps. `insights.vital-intraday`: GET /api/insights/intraday?kind=spo2|hrv&date=YYYY-MM-DD answers
             one local day of SpO2 or HRV readings in ten-minute buckets (hourly outside the dense raw window, resolution
             says which), from one source, the one the account's source order ranks first, with type and source named.
-            HRV is the measure with more readings that day, SDNN on a tie. Draw the series as given."
+            HRV is the measure with more readings that day, SDNN on a tie. Draw the series as given.
+            `environment.homes`: Several saved homes, one active: GET /api/environment carries homes, activeHomeId and
+            firstHomeDay; POST /api/environment/homes saves one, DELETE /api/environment/homes/{id} removes an inactive
+            one, PUT /api/environment/homes/active switches (for the whole UTC day; earlier days keep theirs); POST
+            /api/tokens/environment-home mints a token that can only switch."
       required:
         - version
         - buildSha
@@ -60995,6 +61265,107 @@ components:
             required:
               - date
             additionalProperties: {}
+        environmentHomes:
+          default: []
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                minLength: 1
+                maxLength: 64
+              lat:
+                type:
+                  - number
+                  - "null"
+              lon:
+                type:
+                  - number
+                  - "null"
+              label:
+                type:
+                  - string
+                  - "null"
+              locationEncrypted:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
+              timezone:
+                type: string
+                minLength: 1
+                maxLength: 64
+              active:
+                type: boolean
+              createdAt:
+                type: string
+                minLength: 1
+              updatedAt:
+                type: string
+                minLength: 1
+            required:
+              - id
+              - lat
+              - lon
+              - label
+              - timezone
+              - active
+            additionalProperties: {}
+        environmentHomeDays:
+          default: []
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+                pattern: ^\d{4}-\d{2}-\d{2}$
+              homeId:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                    maxLength: 64
+                  - type: "null"
+              lat:
+                type:
+                  - number
+                  - "null"
+              lon:
+                type:
+                  - number
+                  - "null"
+              label:
+                type:
+                  - string
+                  - "null"
+              locationEncrypted:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
+              timezone:
+                type: string
+                minLength: 1
+                maxLength: 64
+              activatedAt:
+                type: string
+                minLength: 1
+              createdAt:
+                type: string
+                minLength: 1
+              updatedAt:
+                type: string
+                minLength: 1
+            required:
+              - date
+              - homeId
+              - lat
+              - lon
+              - label
+              - timezone
+              - activatedAt
+            additionalProperties: {}
         ecgRecordings:
           default: []
           type: array
@@ -61209,6 +61580,8 @@ components:
         - environmentContexts
         - environmentTravelLocations
         - dawarichDays
+        - environmentHomes
+        - environmentHomeDays
         - ecgRecordings
         - manifest
         - decryptFailures
@@ -62745,6 +63118,42 @@ components:
         - expiresAt
       additionalProperties: false
       description: The one response that carries a usable workout-ingest Bearer value.
+    CreateEnvironmentHomeTokenEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/CreateEnvironmentHomeTokenResponse"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    CreateEnvironmentHomeTokenResponse:
+      type: object
+      properties:
+        token:
+          type: string
+          description: The raw `hlk_` Bearer, RETURNED EXACTLY ONCE. It is stored only as an HMAC-SHA256 hash and cannot be
+            retrieved later. Treat it as a secret.
+        name:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+      required:
+        - token
+        - name
+        - expiresAt
+      additionalProperties: false
+      description: The one response that carries a usable home-switch Bearer value.
     CreateDocumentTokenEnvelope:
       type: object
       properties:
@@ -113775,7 +114184,23 @@ components:
           anyOf:
             - $ref: "#/components/schemas/EnvironmentHome"
             - type: "null"
-          description: Null until a home has been set.
+          description: The active home; null until a home has been set.
+        homes:
+          type: array
+          items:
+            $ref: "#/components/schemas/EnvironmentSavedHome"
+          description: v1.51 — every saved home, oldest first.
+        activeHomeId:
+          description: v1.51 — the id of the active saved home; null without one.
+          type:
+            - string
+            - "null"
+        firstHomeDay:
+          description: v1.51 — the first UTC day (YYYY-MM-DD) a home counted for; the default start of a backfill. Null when no
+            home ever did.
+          type:
+            - string
+            - "null"
         travel:
           type: array
           items:
@@ -114019,6 +114444,9 @@ components:
             quality is on. Display them wherever the values are shown.
       required:
         - home
+        - homes
+        - activeHomeId
+        - firstHomeDay
         - travel
         - context
         - lastFetchFailure
@@ -114027,8 +114455,8 @@ components:
         - latestDay
         - attributions
       additionalProperties: false
-      description: "The module overview: home, travel overrides, a count of stored observations, and whether the background
-        fetch is healthy."
+      description: "The module overview: the active home, the saved homes, travel overrides, a count of stored observations,
+        and whether the background fetch is healthy."
     EnvironmentHome:
       type: object
       properties:
@@ -114051,8 +114479,8 @@ components:
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             - type: "null"
-          description: "Effective-from instant. Every set/update re-stamps it: a home resolves days from the moment it was set,
-            and days before it stay un-attributed unless a travel override covers them."
+          description: The instant this home became active. It counts for the whole UTC day of that instant and onward; earlier
+            days keep the home they had.
       required:
         - lat
         - lon
@@ -114060,7 +114488,39 @@ components:
         - timezone
         - since
       additionalProperties: false
-      description: The account's stored coarse home location.
+      description: The account's active coarse home location. Kept beside `homes` for clients that know one home only.
+    EnvironmentSavedHome:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Stable id. Pass it to `PUT /api/environment/homes/active` to switch to this home.
+        lat:
+          type: number
+          description: Coarse latitude, rounded to 1 decimal (about 11 km).
+        lon:
+          type: number
+          description: Coarse longitude, rounded to 1 decimal.
+        label:
+          type:
+            - string
+            - "null"
+        timezone:
+          type: string
+          description: The place's IANA zone.
+        createdAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+      required:
+        - id
+        - lat
+        - lon
+        - label
+        - timezone
+        - createdAt
+      additionalProperties: false
+      description: v1.51 — one saved home.
     EnvironmentTravelLocation:
       type: object
       properties:
@@ -114097,6 +114557,106 @@ components:
               $ref: "#/components/schemas/EnvironmentHome"
           required:
             - home
+          additionalProperties: false
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    EnvironmentSavedHomeEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            home:
+              $ref: "#/components/schemas/EnvironmentSavedHome"
+          required:
+            - home
+          additionalProperties: false
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    EnvironmentSavedHomeCreatedEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            home:
+              $ref: "#/components/schemas/EnvironmentSavedHome"
+          required:
+            - home
+          additionalProperties: false
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    EnvironmentActiveHomeEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/EnvironmentActiveHome"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    EnvironmentActiveHome:
+      type: object
+      properties:
+        activeHomeId:
+          type: string
+        activatedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          description: When this home became active. Unchanged when the call named the home that was already active.
+      required:
+        - activeHomeId
+        - activatedAt
+      additionalProperties: false
+    DeleteEnvironmentHomeEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            deleted:
+              type: boolean
+          required:
+            - deleted
           additionalProperties: false
         error:
           type: "null"

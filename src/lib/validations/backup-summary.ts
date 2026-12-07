@@ -125,6 +125,10 @@ export interface BackupSummary {
   environmentTravelLocations: number;
   /** Local days of Dawarich movement values. */
   dawarichDays: number;
+  /** Saved homes. */
+  environmentHomes: number;
+  /** UTC days a home was activated on. */
+  environmentHomeDays: number;
   /** ECG strips, with their rhythm verdict and their trace. */
   ecgRecordings: number;
 }
@@ -227,6 +231,8 @@ export function summarizeBackup(payload: BackupPayload): BackupSummary {
     environmentContexts: payload.environmentContexts.length,
     environmentTravelLocations: payload.environmentTravelLocations.length,
     dawarichDays: payload.dawarichDays.length,
+    environmentHomes: payload.environmentHomes.length,
+    environmentHomeDays: payload.environmentHomeDays.length,
     ecgRecordings: payload.ecgRecordings.length,
   };
 }

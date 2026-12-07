@@ -6388,7 +6388,6 @@
         "searchPlaceholder": "도시 검색",
         "search": "검색",
         "searchError": "그 장소를 검색하지 못했어요.",
-        "use": "사용",
         "select": "선택",
         "saveError": "변경 내용을 저장하지 못했어요.",
         "homeSaved": "기본 위치를 저장했어요",
@@ -6400,11 +6399,20 @@
         "endDate": "종료일",
         "storedDays": "날씨 {count, plural, other {#일치를}} 저장했어요.",
         "home": {
-          "title": "기본 위치",
+          "title": "기본 위치 목록",
           "description": "도시 단위의 대략적인 위치예요. 정밀한 이동 경로는 저장하지 않아요. 설정한 날짜부터, 위치 기간이 적용되지 않는 날에는 이곳의 날씨와 일조 시간을 가져와요.",
-          "current": "현재: {label}",
-          "none": "아직 설정한 기본 위치가 없어요.",
-          "since": "{date}부터 날씨를 기록해요. 그 이전 날짜는 위치 기간을 추가하기 전까지 비어 있어요."
+          "none": "아직 저장한 기본 위치가 없어요.",
+          "since": "{date}부터 날씨를 기록해요. 그 이전 날짜는 위치 기간을 추가하기 전까지 비어 있어요.",
+          "activeSince": "{date}부터 사용 중",
+          "activate": "사용하기",
+          "activated": "사용 중인 위치를 바꿨어요",
+          "add": "추가",
+          "removed": "위치를 삭제했어요",
+          "idCopied": "ID를 복사했어요",
+          "copyId": "자동화용 ID 복사",
+          "remove": "위치 삭제",
+          "removeConfirmTitle": "이 위치를 삭제할까요?",
+          "removeConfirmBody": "이미 적용된 날짜의 날씨는 그대로 남아요."
         },
         "travel": {
           "title": "위치 기간",
@@ -8114,12 +8122,14 @@
         "mcpRead": "MCP, 읽기",
         "mcpWrite": "MCP, 쓰기",
         "fhir": "FHIR",
-        "profile": "프로필"
+        "profile": "프로필",
+        "homes": "위치 전환"
       },
       "scopeInfo": {
         "measurements": "측정값, 사용자 지표 값, 일일 영양소 합계를 기록에 추가합니다. 읽기, 변경, 삭제는 할 수 없습니다.",
         "workouts": "새 운동을 기록에 추가합니다. 읽기, 변경, 삭제는 할 수 없습니다.",
-        "documents": "새 문서를 보관함에 추가합니다. 목록 보기, 열기, 변경, 삭제는 할 수 없습니다."
+        "documents": "새 문서를 보관함에 추가합니다. 목록 보기, 열기, 변경, 삭제는 할 수 없습니다.",
+        "homes": "저장한 위치 중 하나로 사용 중인 위치를 바꿉니다. 위치 목록이나 다른 것은 읽을 수 없습니다."
       },
       "create": {
         "failed": "토큰을 만들지 못했습니다. 다시 시도하세요.",
@@ -8152,6 +8162,9 @@
       "rangeConsequence": "이 날짜에 이미 저장된 측정값은 영구적으로 삭제됩니다.",
       "docs": "데이터 제외 방법 알아보기",
       "error": "변경 사항을 저장하지 못했습니다"
+    },
+    "homesToken": {
+      "namePlaceholder": "이름 (예: Home Assistant)"
     }
   },
   "admin": {

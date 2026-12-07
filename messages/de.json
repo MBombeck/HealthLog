@@ -6388,7 +6388,6 @@
         "searchPlaceholder": "Stadt suchen",
         "search": "Suchen",
         "searchError": "Ort konnte nicht gesucht werden.",
-        "use": "Verwenden",
         "select": "Auswählen",
         "saveError": "Änderung konnte nicht gespeichert werden.",
         "homeSaved": "Heimatort gespeichert",
@@ -6400,11 +6399,20 @@
         "endDate": "Enddatum",
         "storedDays": "{count, plural, one {# Tag} other {# Tage}} Wetter gespeichert.",
         "home": {
-          "title": "Heimatort",
+          "title": "Heimatorte",
           "description": "Ein grober Standort auf Stadtebene, niemals eine genaue Spur. Wetter und Tageslicht werden für diesen Ort an Tagen ohne Ortszeitraum abgerufen, ab dem Tag der Festlegung.",
-          "current": "Aktuell: {label}",
-          "none": "Noch kein Heimatort festgelegt.",
-          "since": "Wetter wird ab {date} erfasst. Frühere Tage bleiben leer, bis du einen Ortszeitraum hinzufügst."
+          "none": "Noch kein Heimatort gespeichert.",
+          "since": "Wetter wird ab {date} erfasst. Frühere Tage bleiben leer, bis du einen Ortszeitraum hinzufügst.",
+          "activeSince": "Aktiv seit {date}",
+          "activate": "Aktivieren",
+          "activated": "Aktiver Heimatort gewechselt",
+          "add": "Hinzufügen",
+          "removed": "Heimatort entfernt",
+          "idCopied": "ID kopiert",
+          "copyId": "ID für Automationen kopieren",
+          "remove": "Heimatort entfernen",
+          "removeConfirmTitle": "Diesen Heimatort entfernen?",
+          "removeConfirmBody": "Tage, für die er schon galt, behalten ihr Wetter."
         },
         "travel": {
           "title": "Ortszeiträume",
@@ -8114,12 +8122,14 @@
         "mcpRead": "MCP, lesen",
         "mcpWrite": "MCP, schreiben",
         "fhir": "FHIR",
-        "profile": "Profil"
+        "profile": "Profil",
+        "homes": "Heimatort wechseln"
       },
       "scopeInfo": {
         "measurements": "Trägt Messwerte, Werte eigener Metriken und tägliche Nährstoffsummen in deine Akte ein. Lesen, ändern oder löschen kann es nichts.",
         "workouts": "Trägt neue Trainings in deine Akte ein. Lesen, ändern oder löschen kann es nichts.",
-        "documents": "Legt neue Dokumente in deine Ablage. Auflisten, öffnen, ändern oder löschen kann es nichts."
+        "documents": "Legt neue Dokumente in deine Ablage. Auflisten, öffnen, ändern oder löschen kann es nichts.",
+        "homes": "Wechselt deinen aktiven Heimatort zu einem gespeicherten. Deine Heimatorte oder sonst etwas lesen kann es nicht."
       },
       "create": {
         "failed": "Das Token konnte nicht erstellt werden. Bitte versuche es erneut.",
@@ -8152,6 +8162,9 @@
       "rangeConsequence": "Schon gespeicherte Werte aus diesem Zeitraum werden endgültig gelöscht.",
       "docs": "So funktioniert das Ausschließen",
       "error": "Die Änderung konnte nicht gespeichert werden"
+    },
+    "homesToken": {
+      "namePlaceholder": "Name, z. B. Home Assistant"
     }
   },
   "admin": {

@@ -6388,7 +6388,6 @@
         "searchPlaceholder": "Search for a city",
         "search": "Search",
         "searchError": "Could not search for that place.",
-        "use": "Use",
         "select": "Select",
         "saveError": "Could not save your change.",
         "homeSaved": "Home location saved",
@@ -6400,11 +6399,20 @@
         "endDate": "End date",
         "storedDays": "{count, plural, one {# day of weather stored.} other {# days of weather stored.}}",
         "home": {
-          "title": "Home location",
+          "title": "Homes",
           "description": "A coarse, city-level location, never a precise track. Weather and daylight are fetched for this place on days no location period applies, from the date you set it onward.",
-          "current": "Current: {label}",
-          "none": "No home location set yet.",
-          "since": "Weather tracked from {date} onward. Earlier days stay empty until you add a location period."
+          "none": "No home saved yet.",
+          "since": "Weather tracked from {date} onward. Earlier days stay empty until you add a location period.",
+          "activeSince": "Active since {date}",
+          "activate": "Make active",
+          "activated": "Active home switched",
+          "add": "Add",
+          "removed": "Home removed",
+          "idCopied": "ID copied",
+          "copyId": "Copy ID for automations",
+          "remove": "Remove home",
+          "removeConfirmTitle": "Remove this home?",
+          "removeConfirmBody": "Days it already counted for keep their weather."
         },
         "travel": {
           "title": "Location periods",
@@ -8114,12 +8122,14 @@
         "mcpRead": "MCP, read",
         "mcpWrite": "MCP, write",
         "fhir": "FHIR",
-        "profile": "Profile"
+        "profile": "Profile",
+        "homes": "Home switch"
       },
       "scopeInfo": {
         "measurements": "Adds readings, custom metric values and daily nutrient totals to your record. It cannot read, change or delete anything.",
         "workouts": "Adds new workouts to your record. It cannot read, change or delete anything.",
-        "documents": "Adds new documents to your vault. It cannot list, open, change or delete anything."
+        "documents": "Adds new documents to your vault. It cannot list, open, change or delete anything.",
+        "homes": "Switches your active home to one you saved. It cannot read your homes or anything else."
       },
       "create": {
         "failed": "The token could not be created. Please try again.",
@@ -8152,6 +8162,9 @@
       "rangeConsequence": "Readings already stored for these dates are deleted for good.",
       "docs": "How leaving out data works",
       "error": "The change could not be saved"
+    },
+    "homesToken": {
+      "namePlaceholder": "Name, e.g. Home Assistant"
     }
   },
   "admin": {

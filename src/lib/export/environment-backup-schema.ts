@@ -91,6 +91,43 @@ export const environmentTravelLocationBackupSchema = z
   })
   .passthrough();
 /**
+ * One saved home. `id` is the source id, only so the day
+ * entries can name the home they counted for; the restore mints new ids.
+ * `active` marks the active one (at most one, checked on restore).
+ */
+export const environmentHomeBackupSchema = z
+  .object({
+    id: z.string().min(1).max(64),
+    lat: z.number().nullable(),
+    lon: z.number().nullable(),
+    label: z.string().nullable(),
+    locationEncrypted: base64BytesSchema.nullable().optional(),
+    timezone: z.string().min(1).max(64),
+    active: z.boolean(),
+    createdAt: isoDateTime.optional(),
+    updatedAt: isoDateTime.optional(),
+  })
+  .passthrough();
+/**
+ * The home that counted for one UTC day. Carries its own
+ * copy of the place, as the table does, so a day whose home was removed
+ * still restores where it was.
+ */
+export const environmentHomeDayBackupSchema = z
+  .object({
+    date: environmentDayKey,
+    homeId: z.string().min(1).max(64).nullable(),
+    lat: z.number().nullable(),
+    lon: z.number().nullable(),
+    label: z.string().nullable(),
+    locationEncrypted: base64BytesSchema.nullable().optional(),
+    timezone: z.string().min(1).max(64),
+    activatedAt: isoDateTime,
+    createdAt: isoDateTime.optional(),
+    updatedAt: isoDateTime.optional(),
+  })
+  .passthrough();
+/**
  * One local day of Dawarich movement values. Daily values only; the
  * country rides readable (portable) or sealed (disaster recovery).
  */
