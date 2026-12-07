@@ -324,9 +324,19 @@ function escalate(need: GrantNeed): GrantNeed {
  * The write meter is charged to the ACTING account after admission, so a
  * refused request costs what it always cost.
  */
+export interface RequireAuthOptions extends WriteMeterOptions {
+  /**
+   * Write the audit row for a refused switched session too. A session
+   * refusal is ambient browser state and writes none by default (see
+   * `refuseUndeclaredMode`); a route whose refusal only a deliberate act
+   * reaches, such as a mass delete, records it as `owner_only`.
+   */
+  auditSessionRefusal?: true;
+}
+
 export async function requireAuth(
   requiredPermission?: string,
-  options?: WriteMeterOptions,
+  options?: RequireAuthOptions,
 ): Promise<RecordAuthContext> {
   const auth = await authenticateCaller(requiredPermission);
   // Before the carrier, for the reason `requireRecordAuth` gives. A tab that
@@ -354,7 +364,12 @@ export async function requireAuth(
     admitManagedProfileOwnerRights,
     // The refusal a non-guardian always got from this resolver: the same
     // bytes, the same wide event and the same audit rule as before the rule.
-    () => refuseUndeclaredMode(auth, carrier),
+    () => {
+      if (options?.auditSessionRefusal && carrier.kind === "session") {
+        auditRefusal(auth, carrier, "owner_only");
+      }
+      return refuseUndeclaredMode(auth, carrier);
+    },
   );
   await meterAccountWrite(auth.user.id, options);
   return resolved;

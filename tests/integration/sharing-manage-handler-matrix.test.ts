@@ -280,7 +280,7 @@ const ROUTE_IMPORTS = import.meta.glob<Record<string, unknown>>(
 
 describe("the complete MANAGE handler matrix", () => {
   it("starts with a non-empty, exact handler inventory", () => {
-    expect(ADMITTED_MUTATING_HANDLERS.length).toBe(114);
+    expect(ADMITTED_MUTATING_HANDLERS.length).toBe(113);
   });
 });
 
@@ -869,26 +869,73 @@ manageContract("POST /api/measurements/bulk-delete", {
       ?.deletedAt !== null,
 });
 
-manageContract("POST /api/measurements/delete-matching", {
-  contract: ADMITTED_MUTATING_HANDLERS.find(
-    (entry) => entry.route === "/api/measurements/delete-matching",
-  )!,
-  prepare: async (ownerId) => makeMeasurement(ownerId),
-  act: async (row) => {
+describe("POST /api/measurements/delete-matching is the owner's alone", () => {
+  // Deleting everything a filter matches stamps every row as the person's
+  // own deletion, which no sync brings back. A delegate keeps the selection
+  // and the single-row delete; this one is the owner's (or a managed
+  // profile's guardian's), and a refused delegate leaves an audit row.
+  const body = (row: { measuredAt: Date }) => ({
+    type: "WEIGHT",
+    from: row.measuredAt.toISOString(),
+    to: row.measuredAt.toISOString(),
+    expectedCount: 1,
+  });
+
+  it("refuses a delegate holding MANAGE, writes the refusal row, deletes nothing", async () => {
+    const owner = await makeUser("dm-owner");
+    const manager = await makeUser("dm-manager");
+    const row = await makeMeasurement(owner.id);
+    await switchInto(owner.id, manager.id, "MANAGE");
     const { POST } =
       await import("@/app/api/measurements/delete-matching/route");
-    return call(POST as Handler, "POST", "/api/measurements/delete-matching", {
-      type: "WEIGHT",
-      from: row.measuredAt.toISOString(),
-      to: row.measuredAt.toISOString(),
-      expectedCount: 1,
-    });
-  },
-  ok: 200,
-  auditAction: "measurement.delete.matching",
-  applied: async (row) =>
-    (await getPrismaClient().measurement.findUnique({ where: { id: row.id } }))
-      ?.deletedAt !== null,
+    const res = await call(
+      POST as Handler,
+      "POST",
+      "/api/measurements/delete-matching",
+      body(row),
+    );
+    expect(res.status).toBe(403);
+    expect((await payload(res)).meta?.errorCode).toBe("sharing.not_permitted");
+    // The refusal row is written off the response path.
+    await expect
+      .poll(() =>
+        getPrismaClient().auditLog.count({
+          where: { action: "sharing.access.denied", userId: manager.id },
+        }),
+      )
+      .toBe(1);
+    const { details } = await auditRow("sharing.access.denied");
+    expect(details).toMatchObject({ reason: "owner_only", carrier: "session" });
+    expect(
+      (
+        await getPrismaClient().measurement.findUnique({
+          where: { id: row.id },
+        })
+      )?.deletedAt,
+    ).toBeNull();
+  });
+
+  it("serves the owner", async () => {
+    const owner = await makeUser("dm-self");
+    const row = await makeMeasurement(owner.id);
+    await signIn(owner.id);
+    const { POST } =
+      await import("@/app/api/measurements/delete-matching/route");
+    const res = await call(
+      POST as Handler,
+      "POST",
+      "/api/measurements/delete-matching",
+      body(row),
+    );
+    expect(res.status).toBe(200);
+    expect(
+      (
+        await getPrismaClient().measurement.findUnique({
+          where: { id: row.id },
+        })
+      )?.deletedAt,
+    ).not.toBeNull();
+  });
 });
 
 manageContract("POST /api/measurements/restore", {
@@ -3535,7 +3582,7 @@ describe("the conditions the admissions were granted on", () => {
 describe("the complete MANAGE handler matrix", () => {
   it("registers one strict actor-and-effect driver for every admission", () => {
     const expected = ADMITTED_MUTATING_HANDLERS.map(matrixKey).sort();
-    expect(STRICT_DRIVER_KEYS.size).toBe(114);
+    expect(STRICT_DRIVER_KEYS.size).toBe(113);
     expect([...STRICT_DRIVER_KEYS].sort()).toEqual(expected);
   });
 });
@@ -3547,6 +3594,6 @@ describe("the complete MANAGE handler matrix", () => {
 afterAll(() => {
   if (EFFECT_CASES_STARTED.size !== STRICT_DRIVER_KEYS.size) return;
   const expected = ADMITTED_MUTATING_HANDLERS.map(matrixKey).sort();
-  expect(REAL_EFFECT_KEYS.size).toBe(114);
+  expect(REAL_EFFECT_KEYS.size).toBe(113);
   expect([...REAL_EFFECT_KEYS].sort()).toEqual(expected);
 });
