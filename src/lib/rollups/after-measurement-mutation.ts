@@ -30,6 +30,7 @@
  */
 import {
   collapseToTypeDayKeys,
+  enqueueBucketsForKeys,
   recomputeBucketsForKeys,
 } from "@/lib/rollups/measurement-rollups";
 import {
@@ -59,6 +60,12 @@ export async function afterMeasurementMutation(
      * chunks and invalidates once at the end passes false.
      */
     invalidateStatus?: boolean;
+    /**
+     * `queued` hands every granularity to the rollup queue instead of
+     * refolding the DAY buckets before returning (`enqueueBucketsForKeys`),
+     * for a request that touched more days than it can refold in time.
+     */
+    refold?: "inline" | "queued";
   },
 ): Promise<{ rollupFailed: boolean }> {
   const label = options.label ?? "measurements";
@@ -69,7 +76,11 @@ export async function afterMeasurementMutation(
   const keys = collapseToTypeDayKeys(rows);
   let rollupFailed = false;
   try {
-    await recomputeBucketsForKeys(userId, keys);
+    if (options.refold === "queued") {
+      await enqueueBucketsForKeys(userId, keys);
+    } else {
+      await recomputeBucketsForKeys(userId, keys);
+    }
   } catch (err) {
     rollupFailed = true;
     console.warn(`[${label}] rollup recompute failed`, err);

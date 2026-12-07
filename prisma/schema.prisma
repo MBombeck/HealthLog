@@ -351,6 +351,11 @@ model User {
   garminBackfillProgress    Json?     @map("garmin_backfill_progress")
   /// v1.47 — the Garmin history backfill finished (discovery predicate `garmin_backfill_completed_at IS NULL`). Cleared on connect.
   garminBackfillCompletedAt DateTime? @map("garmin_backfill_completed_at")
+  /// The app switch of the Android sync's screen time as its last send
+  /// stated it; null before any send. A restore drops a file's per-app names
+  /// while it is false (`src/lib/export/screen-time-backup.ts`).
+  /// @internal: the phone's switch, not the person's data; no backup carries it.
+  screenTimeAppLevel        Boolean?  @map("screen_time_app_level")
   /// v1.44 — which provider apps on this record were copied from a
   /// guardian at connect, and from whom: `{ "<provider>": "<guardianUserId>" }`.
   /// A managed profile has no settings page for its own app, so a guardian's is

@@ -572,8 +572,9 @@ export class ExportImportWriter {
     const workouts = tally.workouts;
     if (this.workoutBatch.length === 0) return;
     const pending = this.workoutBatch.splice(0, this.workoutBatch.length);
-    // A workout the person deleted in HealthLog, under its export key or as
-    // the iPhone app's row of the same session, is not written back.
+    // The person's own export: a workout they deleted in HealthLog, under
+    // its export key or as the iPhone app's row of the same session, is
+    // written again, and its tombstone goes (`personDeletionHolds`).
     const { kept: all } = await withoutDeletedWorkouts(
       userId,
       pending,
@@ -583,6 +584,7 @@ export class ExportImportWriter {
         session: row,
       }),
       prisma,
+      "file-import",
     );
     if (all.length === 0) return;
     // #1414: a session the iPhone app already stored under its HealthKit

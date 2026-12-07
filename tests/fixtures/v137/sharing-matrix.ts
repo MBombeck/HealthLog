@@ -217,14 +217,6 @@ export const ADMITTED_MUTATING_HANDLERS = [
     "delete",
   ),
   handler(
-    "app/api/measurements/delete-matching/route.ts",
-    "/api/measurements/delete-matching",
-    "POST",
-    "measurements",
-    "manage",
-    "delete",
-  ),
-  handler(
     "app/api/measurements/restore/route.ts",
     "/api/measurements/restore",
     "POST",

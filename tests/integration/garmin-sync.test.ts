@@ -131,6 +131,8 @@ const fake = vi.hoisted(() => ({
   intraday: false,
   /** When each intraday request arrived (ms). */
   intradayAt: [] as number[],
+  /** The first day the watch recorded readings through the day; null: all of the history. */
+  intradayFrom: null as string | null,
 }));
 
 vi.mock("@/lib/jobs/boss-instance", () => ({
@@ -271,6 +273,9 @@ function answer(path: string, q: URLSearchParams): unknown {
     fake.intradayAt.push(Date.now());
     if (!fake.intraday) return { status: 404 };
     if (!inHistory(intraday.day)) return { status: 204 };
+    if (fake.intradayFrom && intraday.day < fake.intradayFrom) {
+      return { status: 204 };
+    }
     return shiftedTo(intraday.fixture, intraday.day);
   }
   if (path === "/usersummary-service/v2/dailysummaries") {
@@ -498,6 +503,7 @@ beforeEach(async () => {
   fake.activityFile = null;
   fake.intraday = false;
   fake.intradayAt.length = 0;
+  fake.intradayFrom = null;
   const { clearGarminTokenCache } = await import("@/lib/garmin/client");
   clearGarminTokenCache();
   const { clearGarminActivityFileMemory } =
@@ -1806,6 +1812,56 @@ describe("Garmin readings through the day", () => {
     expect(
       await getPrismaClient().measurement.count({ where: { userId: USER_ID } }),
     ).toBe(before);
+  });
+
+  it("stops a kind of readings after 60 days without one, not a year", async () => {
+    fake.intraday = true;
+    fake.historyFrom = addDays(fake.today, -400);
+    // A watch that records the readings through the day for 20 days only.
+    fake.intradayFrom = addDays(fake.today, -19);
+    await connectUser();
+    await backfillToEnd();
+    const asked = fake.requests.filter((r) => r.includes("/dailyHeartRate"));
+    // The 20 days with readings, then 60 empty ones, then the step ends.
+    expect(asked.length).toBe(20 + 60);
+  });
+
+  it("spreads the boot discovery of several accounts over time", async () => {
+    await connectUser();
+    const prisma = getPrismaClient();
+    const key = (
+      await prisma.user.findUniqueOrThrow({
+        where: { id: USER_ID },
+        select: { garminApiKeyEncrypted: true },
+      })
+    ).garminApiKeyEncrypted;
+    for (const n of [1, 2]) {
+      await prisma.user.create({
+        data: {
+          id: `${USER_ID}-${n}`,
+          username: `garmin-user-${n}`,
+          email: `garmin-${n}@example.test`,
+          timezone: "UTC",
+          garminApiKeyEncrypted: key,
+        },
+      });
+    }
+    const {
+      enqueueBootTimeGarminBackfill,
+      GARMIN_BACKFILL_ACCOUNT_SPREAD_SECONDS,
+    } = await import("@/lib/jobs/garmin-backfill");
+    const result = await enqueueBootTimeGarminBackfill(240);
+    expect(result.enqueued).toBe(3);
+    const starts = fake.sends
+      .filter((s) => s.queue === "garmin-backfill")
+      .map((s) => s.options?.startAfter)
+      .sort((a, b) => Number(a) - Number(b));
+    expect(GARMIN_BACKFILL_ACCOUNT_SPREAD_SECONDS).toBeGreaterThan(0);
+    expect(starts).toEqual([
+      240,
+      240 + GARMIN_BACKFILL_ACCOUNT_SPREAD_SECONDS,
+      240 + 2 * GARMIN_BACKFILL_ACCOUNT_SPREAD_SECONDS,
+    ]);
   });
 
   it("reads the readings back for an import that finished before they existed", async () => {

@@ -2751,6 +2751,7 @@
       "garminRegion": null,
       "garminBackfillProgress": null,
       "garminBackfillCompletedAt": null,
+      "screenTimeAppLevel": null,
       "clientAppSharedBy": null,
       "stravaClientIdEncrypted": null,
       "stravaClientSecretEncrypted": null,
