@@ -77,7 +77,7 @@ export async function resolveServerFolder(
   if (!root) return { ok: false, reason: "root_missing" };
   let realRoot: string;
   try {
-    realRoot = await realpath(root);
+    realRoot = await realpath(/*turbopackIgnore: true*/ root);
   } catch {
     return { ok: false, reason: "root_missing" };
   }
@@ -85,7 +85,7 @@ export async function resolveServerFolder(
   if (ref === null) return { ok: false, reason: "folder_not_found" };
   let folder: string;
   try {
-    folder = await realpath(join(realRoot, ref));
+    folder = await realpath(/*turbopackIgnore: true*/ join(realRoot, ref));
   } catch {
     return { ok: false, reason: "folder_not_found" };
   }
