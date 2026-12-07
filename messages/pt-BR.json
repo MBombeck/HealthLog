@@ -11273,7 +11273,7 @@
       "title": "Outras unidades",
       "unitLabel": "Unidade",
       "unitPlaceholder": "ex.: mil/mm3",
-      "factorLabel": "1 unidade em {markerUnit}",
+      "factorLabel": "Fator",
       "factorLine": "1 {unit} = {factor} {markerUnit}",
       "add": "Adicionar",
       "remove": "Remover {unit}",

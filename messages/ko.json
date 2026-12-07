@@ -11273,7 +11273,7 @@
       "title": "다른 단위",
       "unitLabel": "단위",
       "unitPlaceholder": "예: mil/mm3",
-      "factorLabel": "1단위당 {markerUnit}",
+      "factorLabel": "계수",
       "factorLine": "1 {unit} = {factor} {markerUnit}",
       "add": "추가",
       "remove": "{unit} 삭제",

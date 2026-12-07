@@ -188,7 +188,7 @@ export function BiomarkerUnits({
             submit([...units, { unit, factor }]);
           }}
         >
-          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <div className="min-w-0 space-y-1">
               <Label htmlFor={`${fieldId}-unit`} className="text-xs">
                 {t("labs.units.unitLabel")}
@@ -204,7 +204,7 @@ export function BiomarkerUnits({
             </div>
             <div className="min-w-0 space-y-1">
               <Label htmlFor={`${fieldId}-factor`} className="text-xs">
-                {t("labs.units.factorLabel", { markerUnit: marker.unit })}
+                {t("labs.units.factorLabel")}
               </Label>
               <Input
                 id={`${fieldId}-factor`}
@@ -213,6 +213,20 @@ export function BiomarkerUnits({
                 onChange={(event) => setFactorDraft(event.target.value)}
               />
             </div>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <p
+              className="text-muted-foreground min-w-0 text-xs tabular-nums"
+              data-slot="biomarker-unit-preview"
+            >
+              {unit !== "" && factor !== null && !clash ? (
+                <FactorLine
+                  unit={unit}
+                  factor={factor}
+                  markerUnit={marker.unit}
+                />
+              ) : null}
+            </p>
             <Button
               type="submit"
               variant="outline"
@@ -232,18 +246,6 @@ export function BiomarkerUnits({
               {t("labs.units.add")}
             </Button>
           </div>
-          {unit !== "" && factor !== null && !clash ? (
-            <p
-              className="text-muted-foreground text-xs tabular-nums"
-              data-slot="biomarker-unit-preview"
-            >
-              <FactorLine
-                unit={unit}
-                factor={factor}
-                markerUnit={marker.unit}
-              />
-            </p>
-          ) : null}
           {clash ? (
             <p className="text-destructive text-xs">
               {sameLabUnit(unit, marker.unit)
@@ -332,7 +334,7 @@ function AddMarkerUnitForm({
 
   return (
     <form
-      className="w-full space-y-2"
+      className="basis-full space-y-2"
       data-slot="ocr-row-add-unit-form"
       onSubmit={(event) => {
         event.preventDefault();
@@ -342,19 +344,18 @@ function AddMarkerUnitForm({
         });
       }}
     >
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="min-w-0 flex-1 space-y-1">
-          <Label htmlFor={`${fieldId}-factor`} className="text-xs">
-            {t("labs.units.factorQuestion", { unit, markerUnit })}
-          </Label>
-          <Input
-            id={`${fieldId}-factor`}
-            inputMode="decimal"
-            value={factorDraft}
-            autoFocus
-            onChange={(event) => setFactorDraft(event.target.value)}
-          />
-        </div>
+      <Label htmlFor={`${fieldId}-factor`} className="text-xs">
+        {t("labs.units.factorQuestion", { unit, markerUnit })}
+      </Label>
+      <div className="flex items-center gap-2">
+        <Input
+          id={`${fieldId}-factor`}
+          inputMode="decimal"
+          value={factorDraft}
+          autoFocus
+          className="min-w-0 flex-1"
+          onChange={(event) => setFactorDraft(event.target.value)}
+        />
         <Button type="button" variant="ghost" onClick={onClose}>
           {t("common.cancel")}
         </Button>

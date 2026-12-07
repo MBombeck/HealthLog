@@ -11273,7 +11273,7 @@
       "title": "Inne jednostki",
       "unitLabel": "Jednostka",
       "unitPlaceholder": "np. mil/mm3",
-      "factorLabel": "1 jednostka w {markerUnit}",
+      "factorLabel": "Współczynnik",
       "factorLine": "1 {unit} = {factor} {markerUnit}",
       "add": "Dodaj",
       "remove": "Usuń {unit}",

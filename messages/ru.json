@@ -11273,7 +11273,7 @@
       "title": "Другие единицы",
       "unitLabel": "Единица",
       "unitPlaceholder": "напр. mil/mm3",
-      "factorLabel": "1 единица в {markerUnit}",
+      "factorLabel": "Коэффициент",
       "factorLine": "1 {unit} = {factor} {markerUnit}",
       "add": "Добавить",
       "remove": "Удалить {unit}",
