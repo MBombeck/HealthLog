@@ -995,6 +995,9 @@
     "typeRowingDistance": "Dystans wioślarski",
     "typeWheelchairPushes": "Pchnięcia wózka",
     "typeWheelchairDistance": "Dystans na wózku",
+    "recordingMethodActive": "zapisane podczas aktywności",
+    "recordingMethodAutomatic": "zapisane automatycznie",
+    "recordingMethodManual": "wpisane ręcznie",
     "typeRowingSpeed": "Prędkość wiosłowania",
     "typeRunningSpeed": "Prędkość biegu",
     "typeRunningPower": "Moc biegu",
@@ -13158,7 +13161,12 @@
       "cholesterol": "Cholesterol",
       "sodium": "Sód",
       "potassium": "Potas",
-      "alcohol": "Alkohol"
+      "alcohol": "Alkohol",
+      "chloride": "Chlorek",
+      "folic_acid": "Kwas foliowy",
+      "trans_fat": "Tłuszcze trans",
+      "unsaturated_fat": "Tłuszcze nienasycone",
+      "energy_from_fat": "Energia z tłuszczu"
     },
     "page": {
       "title": "Spożycie składników odżywczych",

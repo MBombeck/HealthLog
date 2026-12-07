@@ -18,7 +18,10 @@
  */
 import { z } from "zod/v4";
 
-import { RhythmClassification } from "@/generated/prisma/enums";
+import {
+  RecordingMethod,
+  RhythmClassification,
+} from "@/generated/prisma/enums";
 import { decodeKeyList } from "@/lib/mood/context-vocabulary";
 import { isValidTimezone } from "@/lib/tz/format";
 import { isoDateTime } from "@/lib/validations/datetime";
@@ -67,6 +70,9 @@ export const jsonImportMeasurementSchema = z
     // Which device wrote the reading (watch, phone). The per-night sleep
     // collapse picks between writers by it.
     deviceType: z.string().min(1).max(32).optional(),
+    // How the reading came about (typed in by hand, recorded during an
+    // activity, recorded automatically): part of what the reading says.
+    recordingMethod: z.enum(RecordingMethod).nullable().optional(),
     // The IANA zone the reading was taken in, as the batch route stores it.
     // A name the server cannot read is stored as null (the profile zone),
     // never a refusal of the file.

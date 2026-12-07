@@ -995,6 +995,9 @@
     "typeRowingDistance": "Расстояние гребли",
     "typeWheelchairPushes": "Толчки коляски",
     "typeWheelchairDistance": "Расстояние на коляске",
+    "recordingMethodActive": "записано во время активности",
+    "recordingMethodAutomatic": "записано автоматически",
+    "recordingMethodManual": "введено вручную",
     "typeRowingSpeed": "Скорость гребли",
     "typeRunningSpeed": "Скорость бега",
     "typeRunningPower": "Мощность бега",
@@ -13158,7 +13161,12 @@
       "cholesterol": "Холестерин",
       "sodium": "Натрий",
       "potassium": "Калий",
-      "alcohol": "Алкоголь"
+      "alcohol": "Алкоголь",
+      "chloride": "Хлорид",
+      "folic_acid": "Фолиевая кислота",
+      "trans_fat": "Трансжиры",
+      "unsaturated_fat": "Ненасыщенные жиры",
+      "energy_from_fat": "Энергия из жиров"
     },
     "page": {
       "title": "Приём нутриентов",

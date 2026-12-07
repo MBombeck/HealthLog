@@ -66,6 +66,7 @@ const MEASUREMENT_WIRE_SELECT = {
   sleepStage: true,
   rhythmClassification: true,
   deviceType: true,
+  recordingMethod: true,
   timeZone: true,
   syncVersion: true,
   deletedAt: true,

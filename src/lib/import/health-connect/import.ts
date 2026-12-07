@@ -56,6 +56,7 @@ import { isModuleEnabled } from "@/lib/modules/gate";
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
 import {
   hcInt,
+  hcText,
   hcNumber,
   hcUuid,
   openHealthConnectDb,
@@ -81,6 +82,7 @@ import {
   HealthConnectSink,
   roundPendingRow,
   type PendingRow,
+  type PendingWorkout,
   type RowOutcome,
 } from "./sink";
 import {
@@ -122,6 +124,8 @@ export interface HealthConnectImportResult {
   workouts: {
     read: number;
     inserted: number;
+    /** Sessions whose title or note changed since the last import. */
+    updated: number;
     unchanged: number;
     overlapping: number;
   };
@@ -208,6 +212,7 @@ class ImportRun {
   private readonly workouts = {
     read: 0,
     inserted: 0,
+    updated: 0,
     unchanged: 0,
     overlapping: 0,
   };
@@ -806,16 +811,14 @@ class ImportRun {
     ) {
       return;
     }
-    const sessions: Array<{
-      uuid: string;
-      app: number | null;
-      start: number;
-      end: number;
-      exerciseType: number | null;
-      origin: string | null;
-    }> = [];
+    // The session's own title and note, where the export has the columns.
+    const columns = this.hc.columns("exercise_session_record_table")!;
+    const text = ["title", "notes"].filter((c) => columns.has(c));
+    const sessions: Array<
+      Omit<PendingWorkout, "externalId"> & { app: number | null }
+    > = [];
     for await (const batch of this.hc.batches(
-      `SELECT uuid, app_info_id, start_time, end_time, exercise_type${HcDeviceLookup.column(this.hc, "exercise_session_record_table")} FROM exercise_session_record_table ORDER BY start_time`,
+      `SELECT uuid, app_info_id, start_time, end_time, exercise_type${text.map((c) => `, ${c}`).join("")}${HcDeviceLookup.column(this.hc, "exercise_session_record_table")} FROM exercise_session_record_table ORDER BY start_time`,
     )) {
       for (const row of batch) {
         const app = hcInt(row.app_info_id);
@@ -835,6 +838,8 @@ class ImportRun {
           end,
           exerciseType: hcInt(row.exercise_type),
           origin: this.origin(app, row.device_info_id),
+          ...(text.includes("title") ? { title: hcText(row.title) } : {}),
+          ...(text.includes("notes") ? { notes: hcText(row.notes) } : {}),
         });
       }
     }
@@ -848,8 +853,10 @@ class ImportRun {
         chunk.map((s) => ({ ...s, externalId: hcExternalId(s.uuid) })),
       );
       const created = outcomes.filter((o) => o.status === "inserted").length;
+      const updated = outcomes.filter((o) => o.status === "updated").length;
       this.workouts.inserted += created;
-      this.workouts.unchanged += chunk.length - created;
+      this.workouts.updated += updated;
+      this.workouts.unchanged += chunk.length - created - updated;
       this.rowsUpserted += created;
       for (const s of chunk) {
         this.widen(new Date(s.start));

@@ -151,6 +151,7 @@
         "sleepStage": null,
         "rhythmClassification": null,
         "deviceType": null,
+        "recordingMethod": null,
         "timeZone": null,
         "deletedAt": null
       },
@@ -168,6 +169,7 @@
         "sleepStage": "DEEP",
         "rhythmClassification": null,
         "deviceType": null,
+        "recordingMethod": null,
         "timeZone": null,
         "deletedAt": null
       },
@@ -185,6 +187,7 @@
         "sleepStage": null,
         "rhythmClassification": null,
         "deviceType": "rt-Measurement-deviceType",
+        "recordingMethod": "ACTIVE",
         "timeZone": null,
         "deletedAt": null
       },
@@ -202,6 +205,7 @@
         "sleepStage": null,
         "rhythmClassification": "IRREGULAR",
         "deviceType": null,
+        "recordingMethod": null,
         "timeZone": null,
         "deletedAt": null
       }
@@ -833,6 +837,8 @@
     ],
     "workouts": [
       {
+        "title": "rt-Workout-titleEncrypted",
+        "notes": "rt-Workout-notesEncrypted",
         "sportType": "RUNNING",
         "startedAt": "2026-06-29T06:00:00.000Z",
         "endedAt": "2026-06-29T06:30:00.000Z",
@@ -2256,6 +2262,7 @@
         "sleepStage": null,
         "rhythmClassification": null,
         "deviceType": null,
+        "recordingMethod": null,
         "timeZone": null,
         "deletedAt": null
       },
@@ -2273,6 +2280,7 @@
         "sleepStage": "DEEP",
         "rhythmClassification": null,
         "deviceType": null,
+        "recordingMethod": null,
         "timeZone": null,
         "deletedAt": null
       },
@@ -2290,6 +2298,7 @@
         "sleepStage": null,
         "rhythmClassification": null,
         "deviceType": "rt-Measurement-deviceType",
+        "recordingMethod": "ACTIVE",
         "timeZone": null,
         "deletedAt": null
       },
@@ -2307,6 +2316,7 @@
         "sleepStage": null,
         "rhythmClassification": "IRREGULAR",
         "deviceType": null,
+        "recordingMethod": null,
         "timeZone": null,
         "deletedAt": null
       }
@@ -3163,7 +3173,9 @@
         "elevationM": 2.5,
         "pauseDurationSec": 3,
         "source": "WITHINGS",
-        "externalId": "rt-Workout-externalId"
+        "externalId": "rt-Workout-externalId",
+        "title": "rt-Workout-titleEncrypted",
+        "notes": "rt-Workout-notesEncrypted"
       }
     ],
     "workoutTombstones": [

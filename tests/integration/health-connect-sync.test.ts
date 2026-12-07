@@ -38,6 +38,13 @@ import { runDeviceStallPass } from "@/lib/sync-stall/devices";
 import { writeNutrientDayTotals } from "@/lib/nutrients/day-total-write";
 import { loadIntradayPulse } from "@/lib/analytics/intraday-pulse-io";
 import { userDayKey } from "@/lib/tz/format";
+import { encryptNote, readNote } from "@/lib/crypto/note-cipher";
+import { MEASUREMENT_NOTES_MAX_LENGTH } from "@/lib/measurements/notes-limit";
+import { readWorkoutDetail } from "@/lib/workouts/detail";
+import {
+  rememberDeletedWorkout,
+  WORKOUT_DELETED_IN_HEALTHLOG_REASON,
+} from "@/lib/workouts/tombstones";
 import { eventStorage } from "@/lib/logging/context";
 import { WideEventBuilder } from "@/lib/logging/event-builder";
 import { RANGE_REJECTED_META_KEY } from "@/lib/measurements/plausibility-gate";
@@ -2616,6 +2623,259 @@ describe("batch: cycle details", () => {
       flow: "LIGHT",
       ovulationTest: null,
       source: "MANUAL",
+    });
+  });
+});
+
+describe("batch: record detail (recording method, titles, notes, nutrients)", () => {
+  const uuid = (n: number) =>
+    `${n.toString(16).padStart(8, "0")}-efef-4aaa-8ddd-${n.toString(16).padStart(12, "0")}`;
+  const t0 = Date.now() - 3 * DAY;
+
+  it("announces that records may carry how they came about and their text", async () => {
+    const p = await pairDevice();
+    const state = await callRoute<{ capabilities: string[] }>(readState, {
+      method: "GET",
+      route: "/api/health-connect/state",
+      auth: p.auth,
+    });
+    expect(state.data.capabilities).toEqual(
+      expect.arrayContaining(["record-origin", "record-detail"]),
+    );
+  });
+
+  it("stores how a reading came about and shows it in the list", async () => {
+    const p = await pairDevice();
+    const prisma = getPrismaClient();
+    const weight = (n: number, method?: number) => ({
+      id: uuid(n),
+      type: "WeightRecord",
+      time: new Date(t0 + n * 60_000).toISOString(),
+      fields: { weight: 80_100 + n },
+      ...(method === undefined ? {} : { recordingMethod: method }),
+    });
+    const res = await send(p, {
+      phase: "live",
+      records: [weight(1, 3), weight(2, 2), weight(3, 0), weight(4)],
+    });
+    expect(res.data.results.map((r) => r.status)).toEqual([
+      "inserted",
+      "inserted",
+      "inserted",
+      "inserted",
+    ]);
+    const methods = async () =>
+      (
+        await prisma.measurement.findMany({
+          where: { userId: p.userId, type: "WEIGHT" },
+          orderBy: { measuredAt: "asc" },
+          select: { recordingMethod: true },
+        })
+      ).map((r) => r.recordingMethod);
+    expect(await methods()).toEqual(["MANUAL", "AUTOMATIC", null, null]);
+
+    // A row stored before the app said learns it when its record comes again.
+    const again = await send(p, {
+      phase: "live",
+      records: [weight(4, 1)],
+    });
+    expect(again.data.results[0]!.status).toBe("unchanged");
+    expect((await methods())[3]).toBe("ACTIVE");
+
+    const session = await makeSession(
+      await prisma.user.findUniqueOrThrow({ where: { id: p.userId } }),
+    );
+    const list = await callRoute<{
+      measurements: Array<{ recordingMethod?: string | null }>;
+    }>(listMeasurements, {
+      method: "GET",
+      route: "/api/measurements",
+      auth: session,
+      query: { type: "WEIGHT" },
+    });
+    expect(list.status).toBe(200);
+    expect(list.data.measurements.map((m) => m.recordingMethod).sort()).toEqual(
+      ["ACTIVE", "AUTOMATIC", "MANUAL", null].sort(),
+    );
+  });
+
+  it("keeps a session's title and note, sealed, and never over the person's own note", async () => {
+    const p = await pairDevice();
+    const prisma = getPrismaClient();
+    const end = t0 + 3_600_000;
+    const mindful = (n: number, notes?: string) => ({
+      id: uuid(n),
+      type: "MindfulnessSessionRecord",
+      start: new Date(end + n * 3_600_000 - 10 * 60_000).toISOString(),
+      end: new Date(end + n * 3_600_000).toISOString(),
+      ...(notes === undefined ? {} : { title: "Body scan", notes }),
+    });
+    const run = (title: string | null, notes?: string) => ({
+      id: uuid(11),
+      type: "ExerciseSessionRecord",
+      start: new Date(t0).toISOString(),
+      end: new Date(t0 + 1_800_000).toISOString(),
+      exerciseType: 56,
+      title,
+      ...(notes === undefined ? {} : { notes }),
+    });
+    const first = await send(p, {
+      phase: "live",
+      records: [
+        mindful(10, "Calm"),
+        run("Morning run", "Easy pace"),
+        mindful(12),
+      ],
+    });
+    expect(first.data.results.map((r) => r.status)).toEqual([
+      "inserted",
+      "inserted",
+      "inserted",
+    ]);
+    const note = async (n: number) => {
+      const row = await prisma.measurement.findFirstOrThrow({
+        where: { userId: p.userId, externalId: `hc:${uuid(n)}` },
+        select: { notes: true, notesEncrypted: true },
+      });
+      expect(row.notes).toBeNull();
+      return readNote(row.notesEncrypted, null);
+    };
+    expect(await note(10)).toBe("Body scan\nCalm");
+    expect(await note(12)).toBeNull();
+    const workout = await prisma.workout.findFirstOrThrow({
+      where: { userId: p.userId },
+    });
+    expect(Buffer.from(workout.titleEncrypted!).toString("utf8")).not.toContain(
+      "Morning",
+    );
+    expect(readNote(workout.titleEncrypted, null)).toBe("Morning run");
+    expect(readNote(workout.notesEncrypted, null)).toBe("Easy pace");
+
+    // The person writes their own note on the first session in HealthLog.
+    await prisma.measurement.updateMany({
+      where: { userId: p.userId, externalId: `hc:${uuid(10)}` },
+      data: { notesEncrypted: encryptNote("my own words") },
+    });
+    // The same text again changes nothing; a changed text never replaces a
+    // note, it only fills a row that has none.
+    const again = await send(p, {
+      phase: "live",
+      records: [
+        mindful(10, "Calmer"),
+        run("Morning run", "Easy pace"),
+        mindful(12, "x".repeat(300)),
+      ],
+    });
+    expect(again.data.results.map((r) => r.status)).toEqual([
+      "unchanged",
+      "unchanged",
+      "updated",
+    ]);
+    expect(await note(10)).toBe("my own words");
+    // Cut to what the entry form allows, so the row stays editable.
+    expect((await note(12))!.length).toBe(MEASUREMENT_NOTES_MAX_LENGTH);
+
+    // A workout's text is the app's alone: a changed title is taken.
+    const changed = await send(p, {
+      phase: "live",
+      records: [run("t".repeat(400))],
+    });
+    expect(changed.data.results[0]!.status).toBe("updated");
+    const after = await prisma.workout.findFirstOrThrow({
+      where: { userId: p.userId },
+    });
+    expect(readNote(after.titleEncrypted, null)).toBe("t".repeat(400));
+    // The note the app did not send this time stays.
+    expect(readNote(after.notesEncrypted, null)).toBe("Easy pace");
+    const detail = await readWorkoutDetail({
+      userId: p.userId,
+      id: after.id,
+      compact: true,
+      ai: { available: false } as never,
+    });
+    expect(detail).toMatchObject({
+      title: "t".repeat(400),
+      notes: "Easy pace",
+    });
+  });
+
+  it("keeps a workout's text through a re-send and never brings a deleted one back", async () => {
+    const p = await pairDevice();
+    const prisma = getPrismaClient();
+    const run = {
+      id: uuid(30),
+      type: "ExerciseSessionRecord",
+      start: new Date(t0).toISOString(),
+      end: new Date(t0 + 1_800_000).toISOString(),
+      exerciseType: 56,
+      title: "Hill repeats",
+      notes: "Legs heavy",
+    };
+    expect(
+      (await send(p, { phase: "live", records: [run] })).data.results[0]!
+        .status,
+    ).toBe("inserted");
+    const stored = await prisma.workout.findFirstOrThrow({
+      where: { userId: p.userId },
+    });
+    // The person deletes it in HealthLog; the delete leaves a tombstone.
+    await prisma.$transaction(async (tx) => {
+      await rememberDeletedWorkout(tx, p.userId, stored);
+      await tx.workout.delete({ where: { id: stored.id } });
+    });
+    const again = await send(p, {
+      phase: "live",
+      records: [{ ...run, title: "Hill repeats, renamed" }],
+    });
+    expect(again.data.results[0]).toMatchObject({
+      status: "skipped",
+      reason: WORKOUT_DELETED_IN_HEALTHLOG_REASON,
+    });
+    expect(await prisma.workout.count({ where: { userId: p.userId } })).toBe(0);
+  });
+
+  it("takes every nutrient a Health Connect meal can carry", async () => {
+    const p = await pairDevice();
+    const prisma = getPrismaClient();
+    await prisma.user.update({
+      where: { id: p.userId },
+      data: { modulePreferencesJson: { nutrients: true } },
+    });
+    const res = await send(p, {
+      phase: "live",
+      records: [
+        {
+          id: uuid(20),
+          type: "NutritionRecord",
+          start: new Date(t0).toISOString(),
+          end: new Date(t0 + 600_000).toISOString(),
+          name: "Fries",
+          fields: {
+            energy: 420_000,
+            energy_from_fat: 190_000,
+            total_fat: 21,
+            trans_fat: 0.4,
+            unsaturated_fat: 15.2,
+            chloride: 0.9,
+            folic_acid: 0.00004,
+            folate: 0.00003,
+          },
+        },
+      ],
+    });
+    expect(res.data.results[0]!.status).toBe("inserted");
+    const meal = await prisma.mealEntry.findFirstOrThrow({
+      where: { userId: p.userId },
+    });
+    expect(meal.nutrients).toMatchObject({
+      energy: 420,
+      energy_from_fat: 190,
+      fat: 21,
+      trans_fat: 0.4,
+      unsaturated_fat: 15.2,
+      chloride: 900,
+      folic_acid: 40,
+      folate: 30,
     });
   });
 });

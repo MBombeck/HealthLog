@@ -995,6 +995,9 @@
     "typeRowingDistance": "Distanza di canottaggio",
     "typeWheelchairPushes": "Spinte in sedia a rotelle",
     "typeWheelchairDistance": "Distanza in sedia a rotelle",
+    "recordingMethodActive": "registrato durante un'attività",
+    "recordingMethodAutomatic": "registrato automaticamente",
+    "recordingMethodManual": "inserito a mano",
     "typeRowingSpeed": "Velocità di canottaggio",
     "typeRunningSpeed": "Velocità di corsa",
     "typeRunningPower": "Potenza di corsa",
@@ -13158,7 +13161,12 @@
       "cholesterol": "Colesterolo",
       "sodium": "Sodio",
       "potassium": "Potassio",
-      "alcohol": "Alcol"
+      "alcohol": "Alcol",
+      "chloride": "Cloruro",
+      "folic_acid": "Acido folico",
+      "trans_fat": "Grassi trans",
+      "unsaturated_fat": "Grassi insaturi",
+      "energy_from_fat": "Energia dai grassi"
     },
     "page": {
       "title": "Apporto di nutrienti",

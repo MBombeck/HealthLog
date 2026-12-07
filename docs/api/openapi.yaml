@@ -25287,6 +25287,8 @@ paths:
         | fiber | HKQuantityTypeIdentifierDietaryFiber | g |
 
         | cholesterol | HKQuantityTypeIdentifierDietaryCholesterol | mg |
+
+        | chloride | HKQuantityTypeIdentifierDietaryChloride | mg |
       parameters:
         - *a6
       requestBody:
@@ -40414,6 +40416,15 @@ components:
           type: string
           minLength: 1
           maxLength: 32
+        recordingMethod:
+          description: "How the reading came about: recorded during an activity, recorded automatically, or entered by hand."
+          anyOf:
+            - type: string
+              enum:
+                - ACTIVE
+                - AUTOMATIC
+                - MANUAL
+            - type: "null"
         timeZone:
           description: The IANA zone the reading was taken in, as `POST /api/measurements/batch` stores it. A name the server
             cannot read is stored as null (the profile zone), never a refusal.
@@ -40924,6 +40935,13 @@ components:
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        recordingMethod:
+          description: "`metadata.recordingMethod`: 1 recorded during a session the person started, 2 taken by a device on its
+            own, 3 typed in by hand, 0 unknown. Sent only when `state` lists the `record-detail` capability. Stored on
+            the reading and shown beside its origin."
+          type: integer
+          minimum: 0
+          maximum: 3
         type:
           type: string
           enum:
@@ -41004,6 +41022,13 @@ components:
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        recordingMethod:
+          description: "`metadata.recordingMethod`: 1 recorded during a session the person started, 2 taken by a device on its
+            own, 3 typed in by hand, 0 unknown. Sent only when `state` lists the `record-detail` capability. Stored on
+            the reading and shown beside its origin."
+          type: integer
+          minimum: 0
+          maximum: 3
         type:
           type: string
           const: HeartRateRecord
@@ -41081,6 +41106,13 @@ components:
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        recordingMethod:
+          description: "`metadata.recordingMethod`: 1 recorded during a session the person started, 2 taken by a device on its
+            own, 3 typed in by hand, 0 unknown. Sent only when `state` lists the `record-detail` capability. Stored on
+            the reading and shown beside its origin."
+          type: integer
+          minimum: 0
+          maximum: 3
         type:
           type: string
           const: SleepSessionRecord
@@ -41100,6 +41132,18 @@ components:
           type: integer
           minimum: -64800
           maximum: 64800
+        title:
+          description: The session's title. Sent only when `state` lists `record-detail`. Stored encrypted.
+          anyOf:
+            - type: string
+              maxLength: 400
+            - type: "null"
+        notes:
+          description: The session's note. Sent only when `state` lists `record-detail`. Stored encrypted.
+          anyOf:
+            - type: string
+              maxLength: 4000
+            - type: "null"
         stages:
           default: []
           maxItems: 500
@@ -41164,6 +41208,13 @@ components:
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        recordingMethod:
+          description: "`metadata.recordingMethod`: 1 recorded during a session the person started, 2 taken by a device on its
+            own, 3 typed in by hand, 0 unknown. Sent only when `state` lists the `record-detail` capability. Stored on
+            the reading and shown beside its origin."
+          type: integer
+          minimum: 0
+          maximum: 3
         type:
           type: string
           const: ExerciseSessionRecord
@@ -41183,6 +41234,18 @@ components:
           type: integer
           minimum: -64800
           maximum: 64800
+        title:
+          description: The session's title. Sent only when `state` lists `record-detail`. Stored encrypted.
+          anyOf:
+            - type: string
+              maxLength: 400
+            - type: "null"
+        notes:
+          description: The session's note. Sent only when `state` lists `record-detail`. Stored encrypted.
+          anyOf:
+            - type: string
+              maxLength: 4000
+            - type: "null"
         exerciseType:
           type: integer
           minimum: 0
@@ -41228,6 +41291,13 @@ components:
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        recordingMethod:
+          description: "`metadata.recordingMethod`: 1 recorded during a session the person started, 2 taken by a device on its
+            own, 3 typed in by hand, 0 unknown. Sent only when `state` lists the `record-detail` capability. Stored on
+            the reading and shown beside its origin."
+          type: integer
+          minimum: 0
+          maximum: 3
         type:
           type: string
           const: NutritionRecord
@@ -41273,7 +41343,8 @@ components:
           description: "The record's nutrients under the Health Connect export's column names and units: `energy` in small
             calories (`Energy.inCalories`), every mass in grams (`protein`, `total_carbohydrate`, `total_fat`,
             `saturated_fat`, `monounsaturated_fat`, `polyunsaturated_fat`, `sugar`, `dietary_fiber`, `cholesterol`,
-            `sodium`, `potassium`, `caffeine`, the vitamins and minerals by their snake_case names). Unknown fields are
+            `sodium`, `potassium`, `caffeine`, `trans_fat`, `unsaturated_fat`, `chloride`, `folic_acid`, the vitamins
+            and minerals by their snake_case names) and `energy_from_fat` in small calories. Unknown fields are
             ignored."
       required:
         - id
@@ -41315,6 +41386,13 @@ components:
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        recordingMethod:
+          description: "`metadata.recordingMethod`: 1 recorded during a session the person started, 2 taken by a device on its
+            own, 3 typed in by hand, 0 unknown. Sent only when `state` lists the `record-detail` capability. Stored on
+            the reading and shown beside its origin."
+          type: integer
+          minimum: 0
+          maximum: 3
         type:
           type: string
           const: MenstruationFlowRecord
@@ -41371,6 +41449,13 @@ components:
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        recordingMethod:
+          description: "`metadata.recordingMethod`: 1 recorded during a session the person started, 2 taken by a device on its
+            own, 3 typed in by hand, 0 unknown. Sent only when `state` lists the `record-detail` capability. Stored on
+            the reading and shown beside its origin."
+          type: integer
+          minimum: 0
+          maximum: 3
         type:
           type: string
           const: MenstruationPeriodRecord
@@ -41430,6 +41515,13 @@ components:
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        recordingMethod:
+          description: "`metadata.recordingMethod`: 1 recorded during a session the person started, 2 taken by a device on its
+            own, 3 typed in by hand, 0 unknown. Sent only when `state` lists the `record-detail` capability. Stored on
+            the reading and shown beside its origin."
+          type: integer
+          minimum: 0
+          maximum: 3
         type:
           type: string
           const: MindfulnessSessionRecord
@@ -41449,6 +41541,18 @@ components:
           type: integer
           minimum: -64800
           maximum: 64800
+        title:
+          description: The session's title. Sent only when `state` lists `record-detail`. Stored encrypted.
+          anyOf:
+            - type: string
+              maxLength: 400
+            - type: "null"
+        notes:
+          description: The session's note. Sent only when `state` lists `record-detail`. Stored encrypted.
+          anyOf:
+            - type: string
+              maxLength: 4000
+            - type: "null"
       required:
         - id
         - type
@@ -41489,6 +41593,13 @@ components:
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        recordingMethod:
+          description: "`metadata.recordingMethod`: 1 recorded during a session the person started, 2 taken by a device on its
+            own, 3 typed in by hand, 0 unknown. Sent only when `state` lists the `record-detail` capability. Stored on
+            the reading and shown beside its origin."
+          type: integer
+          minimum: 0
+          maximum: 3
         type:
           type: string
           const: IntermenstrualBleedingRecord
@@ -41540,6 +41651,13 @@ components:
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        recordingMethod:
+          description: "`metadata.recordingMethod`: 1 recorded during a session the person started, 2 taken by a device on its
+            own, 3 typed in by hand, 0 unknown. Sent only when `state` lists the `record-detail` capability. Stored on
+            the reading and shown beside its origin."
+          type: integer
+          minimum: 0
+          maximum: 3
         type:
           type: string
           const: BasalBodyTemperatureRecord
@@ -41596,6 +41714,13 @@ components:
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        recordingMethod:
+          description: "`metadata.recordingMethod`: 1 recorded during a session the person started, 2 taken by a device on its
+            own, 3 typed in by hand, 0 unknown. Sent only when `state` lists the `record-detail` capability. Stored on
+            the reading and shown beside its origin."
+          type: integer
+          minimum: 0
+          maximum: 3
         type:
           type: string
           const: OvulationTestRecord
@@ -41652,6 +41777,13 @@ components:
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        recordingMethod:
+          description: "`metadata.recordingMethod`: 1 recorded during a session the person started, 2 taken by a device on its
+            own, 3 typed in by hand, 0 unknown. Sent only when `state` lists the `record-detail` capability. Stored on
+            the reading and shown beside its origin."
+          type: integer
+          minimum: 0
+          maximum: 3
         type:
           type: string
           const: CervicalMucusRecord
@@ -41709,6 +41841,13 @@ components:
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        recordingMethod:
+          description: "`metadata.recordingMethod`: 1 recorded during a session the person started, 2 taken by a device on its
+            own, 3 typed in by hand, 0 unknown. Sent only when `state` lists the `record-detail` capability. Stored on
+            the reading and shown beside its origin."
+          type: integer
+          minimum: 0
+          maximum: 3
         type:
           type: string
           const: SexualActivityRecord
@@ -41766,6 +41905,13 @@ components:
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        recordingMethod:
+          description: "`metadata.recordingMethod`: 1 recorded during a session the person started, 2 taken by a device on its
+            own, 3 typed in by hand, 0 unknown. Sent only when `state` lists the `record-detail` capability. Stored on
+            the reading and shown beside its origin."
+          type: integer
+          minimum: 0
+          maximum: 3
         type:
           type: string
           const: SkinTemperatureRecord
@@ -41844,6 +41990,13 @@ components:
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        recordingMethod:
+          description: "`metadata.recordingMethod`: 1 recorded during a session the person started, 2 taken by a device on its
+            own, 3 typed in by hand, 0 unknown. Sent only when `state` lists the `record-detail` capability. Stored on
+            the reading and shown beside its origin."
+          type: integer
+          minimum: 0
+          maximum: 3
         type:
           type: string
           const: HeightRecord
@@ -44876,6 +45029,11 @@ components:
         - fiber
         - cholesterol
         - alcohol
+        - chloride
+        - folic_acid
+        - trans_fat
+        - unsaturated_fat
+        - energy_from_fat
       description: "A nutrient code the batch accepts: the HealthKit Dietary vitamin, mineral, energy and macronutrient types,
         water and caffeine, plus `alcohol` (no HealthKit type; a bridge token posts it). Never `dha` or `epa`."
     NutrientCode:
@@ -44920,6 +45078,11 @@ components:
         - fiber
         - cholesterol
         - alcohol
+        - chloride
+        - folic_acid
+        - trans_fat
+        - unsaturated_fat
+        - energy_from_fat
         - dha
         - epa
       description: "Closed nutrient catalog code: the vitamins and minerals (sodium and potassium included), water, caffeine,
@@ -45645,6 +45808,96 @@ components:
                       type: number
                       exclusiveMinimum: 0
                       maximum: 1000
+                    direction:
+                      type: string
+                      enum:
+                        - target
+                        - limit
+                  required:
+                    - value
+                    - direction
+                  additionalProperties: false
+                - type: "null"
+            chloride:
+              anyOf:
+                - type: object
+                  properties:
+                    value:
+                      type: number
+                      exclusiveMinimum: 0
+                      maximum: 50000
+                    direction:
+                      type: string
+                      enum:
+                        - target
+                        - limit
+                  required:
+                    - value
+                    - direction
+                  additionalProperties: false
+                - type: "null"
+            folic_acid:
+              anyOf:
+                - type: object
+                  properties:
+                    value:
+                      type: number
+                      exclusiveMinimum: 0
+                      maximum: 5000
+                    direction:
+                      type: string
+                      enum:
+                        - target
+                        - limit
+                  required:
+                    - value
+                    - direction
+                  additionalProperties: false
+                - type: "null"
+            trans_fat:
+              anyOf:
+                - type: object
+                  properties:
+                    value:
+                      type: number
+                      exclusiveMinimum: 0
+                      maximum: 200
+                    direction:
+                      type: string
+                      enum:
+                        - target
+                        - limit
+                  required:
+                    - value
+                    - direction
+                  additionalProperties: false
+                - type: "null"
+            unsaturated_fat:
+              anyOf:
+                - type: object
+                  properties:
+                    value:
+                      type: number
+                      exclusiveMinimum: 0
+                      maximum: 1000
+                    direction:
+                      type: string
+                      enum:
+                        - target
+                        - limit
+                  required:
+                    - value
+                    - direction
+                  additionalProperties: false
+                - type: "null"
+            energy_from_fat:
+              anyOf:
+                - type: object
+                  properties:
+                    value:
+                      type: number
+                      exclusiveMinimum: 0
+                      maximum: 10000
                     direction:
                       type: string
                       enum:
@@ -54052,6 +54305,14 @@ components:
                 type:
                   - string
                   - "null"
+              recordingMethod:
+                anyOf:
+                  - type: string
+                    enum:
+                      - ACTIVE
+                      - AUTOMATIC
+                      - MANUAL
+                  - type: "null"
               timeZone:
                 anyOf:
                   - type: string
@@ -57330,6 +57591,26 @@ components:
                 type:
                   - string
                   - "null"
+              titleEncrypted:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
+              notesEncrypted:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
+              title:
+                anyOf:
+                  - type: string
+                    maxLength: 400
+                  - type: "null"
+              notes:
+                anyOf:
+                  - type: string
+                    maxLength: 4000
+                  - type: "null"
               metadata:
                 $ref: "#/components/schemas/__schema0"
               createdAt:
@@ -63078,6 +63359,16 @@ components:
           type:
             - string
             - "null"
+        recordingMethod:
+          description: "How the reading came about, as its writer said: recorded during an activity the person started, recorded
+            automatically, or entered by hand. Null when the writer did not say. Decode unknown values leniently."
+          anyOf:
+            - type: string
+              enum:
+                - ACTIVE
+                - AUTOMATIC
+                - MANUAL
+            - type: "null"
         timeZone:
           description: IANA zone the reading was taken in, when its writer sent one; null means the profile zone. The reading's
             local day is read in it.
@@ -64112,6 +64403,16 @@ components:
           type:
             - string
             - "null"
+        recordingMethod:
+          description: "How the reading came about, as its writer said: recorded during an activity the person started, recorded
+            automatically, or entered by hand. Null when the writer did not say. Decode unknown values leniently."
+          anyOf:
+            - type: string
+              enum:
+                - ACTIVE
+                - AUTOMATIC
+                - MANUAL
+            - type: "null"
         timeZone:
           description: IANA zone the reading was taken in, when its writer sent one; null means the profile zone. The reading's
             local day is read in it.
@@ -64372,6 +64673,16 @@ components:
           type:
             - string
             - "null"
+        recordingMethod:
+          description: "How the reading came about, as its writer said: recorded during an activity the person started, recorded
+            automatically, or entered by hand. Null when the writer did not say. Decode unknown values leniently."
+          anyOf:
+            - type: string
+              enum:
+                - ACTIVE
+                - AUTOMATIC
+                - MANUAL
+            - type: "null"
         timeZone:
           description: IANA zone the reading was taken in, when its writer sent one; null means the profile zone. The reading's
             local day is read in it.
@@ -65955,6 +66266,17 @@ components:
           anyOf:
             - {}
             - type: "null"
+        title:
+          description: The session's own title as the recording app named it (Health Connect `ExerciseSessionRecord.title`).
+            Stored encrypted; null when it has none.
+          type:
+            - string
+            - "null"
+        notes:
+          description: The note written on the session in the recording app. Stored encrypted; null when it has none.
+          type:
+            - string
+            - "null"
         performance:
           anyOf:
             - $ref: "#/components/schemas/WorkoutPerformance"
@@ -94556,7 +94878,8 @@ components:
           items:
             type: string
           description: "What this server understands beyond the first contract, so an app can send a newer field without an older
-            server refusing the batch. `record-origin`: a record may carry `device`."
+            server refusing the batch. `record-origin`: a record may carry `device`. `record-detail`: a record may carry
+            `recordingMethod`, and a sleep, exercise or mindfulness session `title` and `notes`."
         types:
           type: object
           propertyNames:

@@ -140,6 +140,22 @@ const recordBase = {
         "`metadata.device`: who made the device that took the reading, and its model. Sent only when `state` lists the `record-origin` capability. Stored with the package as the row's origin.",
     }),
   lastModified: isoDateTime().optional(),
+  recordingMethod: z.number().int().min(0).max(3).optional().meta({
+    description:
+      "`metadata.recordingMethod`: 1 recorded during a session the person started, 2 taken by a device on its own, 3 typed in by hand, 0 unknown. Sent only when `state` lists the `record-detail` capability. Stored on the reading and shown beside its origin.",
+  }),
+};
+
+/** A title and a note an app wrote on a session (`record-detail`). */
+const sessionText = {
+  title: z.string().max(400).nullable().optional().meta({
+    description:
+      "The session's title. Sent only when `state` lists `record-detail`. Stored encrypted.",
+  }),
+  notes: z.string().max(4000).nullable().optional().meta({
+    description:
+      "The session's note. Sent only when `state` lists `record-detail`. Stored encrypted.",
+  }),
 };
 
 /** One export column value: a number, or a TEXT column holding an integer. */
@@ -200,6 +216,7 @@ export const hcSleepRecordSchema = z
     ...recordBase,
     type: z.literal("SleepSessionRecord"),
     ...interval,
+    ...sessionText,
     stages: z
       .array(
         z
@@ -226,6 +243,7 @@ export const hcExerciseRecordSchema = z
     ...recordBase,
     type: z.literal("ExerciseSessionRecord"),
     ...interval,
+    ...sessionText,
     exerciseType: z
       .number()
       .int()
@@ -259,7 +277,7 @@ export const hcNutritionRecordSchema = z
       })
       .meta({
         description:
-          "The record's nutrients under the Health Connect export's column names and units: `energy` in small calories (`Energy.inCalories`), every mass in grams (`protein`, `total_carbohydrate`, `total_fat`, `saturated_fat`, `monounsaturated_fat`, `polyunsaturated_fat`, `sugar`, `dietary_fiber`, `cholesterol`, `sodium`, `potassium`, `caffeine`, the vitamins and minerals by their snake_case names). Unknown fields are ignored.",
+          "The record's nutrients under the Health Connect export's column names and units: `energy` in small calories (`Energy.inCalories`), every mass in grams (`protein`, `total_carbohydrate`, `total_fat`, `saturated_fat`, `monounsaturated_fat`, `polyunsaturated_fat`, `sugar`, `dietary_fiber`, `cholesterol`, `sodium`, `potassium`, `caffeine`, `trans_fat`, `unsaturated_fat`, `chloride`, `folic_acid`, the vitamins and minerals by their snake_case names) and `energy_from_fat` in small calories. Unknown fields are ignored.",
       }),
   })
   .strict()
@@ -300,6 +318,7 @@ export const hcMindfulnessRecordSchema = z
     ...recordBase,
     type: z.literal("MindfulnessSessionRecord"),
     ...interval,
+    ...sessionText,
   })
   .strict()
   .meta({
@@ -699,7 +718,7 @@ export const hcStateResultSchema = z
     }),
     capabilities: z.array(z.string()).meta({
       description:
-        "What this server understands beyond the first contract, so an app can send a newer field without an older server refusing the batch. `record-origin`: a record may carry `device`.",
+        "What this server understands beyond the first contract, so an app can send a newer field without an older server refusing the batch. `record-origin`: a record may carry `device`. `record-detail`: a record may carry `recordingMethod`, and a sleep, exercise or mindfulness session `title` and `notes`.",
     }),
     types: z
       .record(

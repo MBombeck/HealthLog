@@ -995,6 +995,9 @@
     "typeRowingDistance": "Distance d'aviron",
     "typeWheelchairPushes": "Poussées en fauteuil roulant",
     "typeWheelchairDistance": "Distance en fauteuil roulant",
+    "recordingMethodActive": "enregistré pendant une activité",
+    "recordingMethodAutomatic": "enregistré automatiquement",
+    "recordingMethodManual": "saisi à la main",
     "typeRowingSpeed": "Vitesse d'aviron",
     "typeRunningSpeed": "Vitesse de course",
     "typeRunningPower": "Puissance de course",
@@ -13158,7 +13161,12 @@
       "cholesterol": "Cholestérol",
       "sodium": "Sodium",
       "potassium": "Potassium",
-      "alcohol": "Alcool"
+      "alcohol": "Alcool",
+      "chloride": "Chlorure",
+      "folic_acid": "Acide folique",
+      "trans_fat": "Acides gras trans",
+      "unsaturated_fat": "Acides gras insaturés",
+      "energy_from_fat": "Énergie provenant des lipides"
     },
     "page": {
       "title": "Apports en nutriments",

@@ -24,13 +24,14 @@
         "sleepStage": null,
         "rhythmClassification": null,
         "deviceType": null,
+        "recordingMethod": null,
         "syncVersion": 1,
         "deletedAt": null,
         "appleHealthDeletedAt": null,
         "deletedByPersonAt": null,
         "statsComputedAt": null,
-        "createdAt": "2026-05-01T08:24:03.000Z",
-        "updatedAt": "2026-05-01T08:25:03.000Z",
+        "createdAt": "2026-05-01T08:25:03.000Z",
+        "updatedAt": "2026-05-01T08:26:03.000Z",
         "ingestTokenId": null
       },
       {
@@ -53,13 +54,14 @@
         "sleepStage": null,
         "rhythmClassification": "IRREGULAR",
         "deviceType": null,
+        "recordingMethod": null,
         "syncVersion": 1,
         "deletedAt": null,
         "appleHealthDeletedAt": null,
         "deletedByPersonAt": null,
         "statsComputedAt": null,
-        "createdAt": "2026-05-01T08:24:02.000Z",
-        "updatedAt": "2026-05-01T08:25:02.000Z",
+        "createdAt": "2026-05-01T08:25:02.000Z",
+        "updatedAt": "2026-05-01T08:26:02.000Z",
         "ingestTokenId": null
       },
       {
@@ -82,13 +84,14 @@
         "sleepStage": null,
         "rhythmClassification": null,
         "deviceType": null,
+        "recordingMethod": null,
         "syncVersion": 4,
         "deletedAt": "<tombstone>",
         "appleHealthDeletedAt": null,
         "deletedByPersonAt": "<tombstone>",
         "statsComputedAt": null,
-        "createdAt": "2026-05-01T08:24:01.000Z",
-        "updatedAt": "2026-05-01T08:25:01.000Z",
+        "createdAt": "2026-05-01T08:25:01.000Z",
+        "updatedAt": "2026-05-01T08:26:01.000Z",
         "ingestTokenId": null
       },
       {
@@ -111,13 +114,14 @@
         "sleepStage": "DEEP",
         "rhythmClassification": null,
         "deviceType": null,
+        "recordingMethod": null,
         "syncVersion": 1,
         "deletedAt": null,
         "appleHealthDeletedAt": null,
         "deletedByPersonAt": null,
         "statsComputedAt": null,
-        "createdAt": "2026-05-01T08:24:04.000Z",
-        "updatedAt": "2026-05-01T08:25:04.000Z",
+        "createdAt": "2026-05-01T08:25:04.000Z",
+        "updatedAt": "2026-05-01T08:26:04.000Z",
         "ingestTokenId": null
       },
       {
@@ -140,13 +144,14 @@
         "sleepStage": null,
         "rhythmClassification": null,
         "deviceType": "rt-Measurement-deviceType",
+        "recordingMethod": "ACTIVE",
         "syncVersion": 1,
         "deletedAt": null,
         "appleHealthDeletedAt": "2026-06-30T12:34:56.789Z",
         "deletedByPersonAt": null,
         "statsComputedAt": "2026-06-30T12:34:56.789Z",
-        "createdAt": "2026-05-01T08:24:00.000Z",
-        "updatedAt": "2026-05-01T08:25:00.000Z",
+        "createdAt": "2026-05-01T08:25:00.000Z",
+        "updatedAt": "2026-05-01T08:26:00.000Z",
         "ingestTokenId": null
       }
     ],
@@ -1484,8 +1489,10 @@
         "metadata": {
           "roundTrip": "rt-Workout-metadata"
         },
-        "createdAt": "2026-05-04T11:18:00.000Z",
-        "updatedAt": "2026-05-04T11:19:00.000Z"
+        "titleEncrypted": "<sealed:v1:rt-Workout-titleEncrypted>",
+        "notesEncrypted": "<sealed:v1:rt-Workout-notesEncrypted>",
+        "createdAt": "2026-05-04T11:20:00.000Z",
+        "updatedAt": "2026-05-04T11:21:00.000Z"
       }
     ],
     "WorkoutTombstone": [

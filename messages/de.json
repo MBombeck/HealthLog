@@ -995,6 +995,9 @@
     "typeRowingDistance": "Ruderstrecke",
     "typeWheelchairPushes": "Rollstuhlschübe",
     "typeWheelchairDistance": "Rollstuhlstrecke",
+    "recordingMethodActive": "während einer Aktivität aufgezeichnet",
+    "recordingMethodAutomatic": "automatisch aufgezeichnet",
+    "recordingMethodManual": "von Hand eingetragen",
     "typeRowingSpeed": "Rudergeschwindigkeit",
     "typeRunningSpeed": "Laufgeschwindigkeit",
     "typeRunningPower": "Laufleistung",
@@ -13158,7 +13161,12 @@
       "cholesterol": "Cholesterin",
       "sodium": "Natrium",
       "potassium": "Kalium",
-      "alcohol": "Alkohol"
+      "alcohol": "Alkohol",
+      "chloride": "Chlorid",
+      "folic_acid": "Folsäure",
+      "trans_fat": "Transfette",
+      "unsaturated_fat": "Ungesättigte Fette",
+      "energy_from_fat": "Energie aus Fett"
     },
     "page": {
       "title": "Nährstoffaufnahme",
