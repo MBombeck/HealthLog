@@ -44,6 +44,7 @@ function readingColumns(
     sleepStage: m.sleepStage ?? null,
     rhythmClassification: m.rhythmClassification ?? null,
     deviceType: m.deviceType ?? null,
+    recordingMethod: m.recordingMethod ?? null,
     timeZone:
       m.timeZone !== undefined && storableZones.has(m.timeZone)
         ? m.timeZone

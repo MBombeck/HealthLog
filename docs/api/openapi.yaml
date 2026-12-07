@@ -40412,6 +40412,15 @@ components:
           type: string
           minLength: 1
           maxLength: 32
+        recordingMethod:
+          description: "How the reading came about: recorded during an activity, recorded automatically, or entered by hand."
+          anyOf:
+            - type: string
+              enum:
+                - ACTIVE
+                - AUTOMATIC
+                - MANUAL
+            - type: "null"
         timeZone:
           description: The IANA zone the reading was taken in, as `POST /api/measurements/batch` stores it. A name the server
             cannot read is stored as null (the profile zone), never a refusal.

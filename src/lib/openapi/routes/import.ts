@@ -146,6 +146,13 @@ const jsonImportMeasurement = z
       .max(32)
       .optional()
       .describe("The writer of the reading (watch, phone)."),
+    recordingMethod: z
+      .enum(["ACTIVE", "AUTOMATIC", "MANUAL"])
+      .nullable()
+      .optional()
+      .describe(
+        "How the reading came about: recorded during an activity, recorded automatically, or entered by hand.",
+      ),
     timeZone: z
       .string()
       .min(1)
