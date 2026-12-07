@@ -25,7 +25,7 @@ import type {
   RecordingMethod,
   SleepStage,
 } from "@/generated/prisma/client";
-import { encryptNote, readNote } from "@/lib/crypto/note-cipher";
+import { encryptNote } from "@/lib/crypto/note-cipher";
 import { insertNewMeasurementRows } from "@/lib/export/measurement-bulk-insert";
 import {
   measuredAtMatch,
@@ -51,6 +51,12 @@ import {
 import { noteRefusedValues } from "./refused-values";
 import { completedHealthConnectOrigin } from "@/lib/measurements/reading-origin";
 
+import {
+  WORKOUT_NOTES_MAX,
+  WORKOUT_TITLE_MAX,
+  clipText,
+  updateWorkoutText,
+} from "./workout-text";
 import {
   hcDailyStatsExternalId,
   hcUnit,
@@ -641,7 +647,9 @@ export class HealthConnectSink {
       select: { externalId: true },
     });
     const landed = new Set(created.map((w) => w.externalId));
-    const retitled = await this.updateWorkoutText(
+    const retitled = await updateWorkoutText(
+      this.prisma,
+      this.userId,
       sessions.filter((s) => !landed.has(s.externalId)),
     );
     // A session stored before the origin was kept, or before the app sent
@@ -688,89 +696,6 @@ export class HealthConnectSink {
           : { status: "unchanged" as const },
     );
   }
-
-  /**
-   * Stored sessions whose title or note the app changed: the text is
-   * rewritten, and the session answers `updated`. A session the app sent
-   * without text (`undefined`, an app before `record-detail`) keeps what is
-   * stored. Answers the external ids it rewrote.
-   */
-  private async updateWorkoutText(
-    sessions: readonly PendingWorkout[],
-  ): Promise<Set<string>> {
-    const out = new Set<string>();
-    const sent = sessions.filter(
-      (s) => s.title !== undefined || s.notes !== undefined,
-    );
-    if (sent.length === 0) return out;
-    const stored = await this.prisma.workout.findMany({
-      where: {
-        userId: this.userId,
-        source: HC_SOURCE,
-        externalId: { in: sent.map((s) => s.externalId) },
-      },
-      select: {
-        id: true,
-        externalId: true,
-        titleEncrypted: true,
-        notesEncrypted: true,
-      },
-    });
-    const byId = new Map(stored.map((w) => [w.externalId, w]));
-    for (const s of sent) {
-      const prior = byId.get(s.externalId);
-      if (!prior) continue;
-      const data: Prisma.WorkoutUpdateInput = {};
-      const text = (v: Uint8Array | null) => {
-        try {
-          return readNote(v, null) || null;
-        } catch {
-          // An unreadable stored text is left as it is, not overwritten.
-          return undefined;
-        }
-      };
-      const title = clipText(s.title, WORKOUT_TITLE_MAX);
-      const notes = clipText(s.notes, WORKOUT_NOTES_MAX);
-      const storedTitle = text(prior.titleEncrypted);
-      const storedNotes = text(prior.notesEncrypted);
-      if (
-        title !== undefined &&
-        storedTitle !== undefined &&
-        (title || null) !== storedTitle
-      ) {
-        data.titleEncrypted = encryptNote(title);
-      }
-      if (
-        notes !== undefined &&
-        storedNotes !== undefined &&
-        (notes || null) !== storedNotes
-      ) {
-        data.notesEncrypted = encryptNote(notes);
-      }
-      if (Object.keys(data).length === 0) continue;
-      await this.prisma.workout.update({ where: { id: prior.id }, data });
-      out.add(s.externalId);
-    }
-    return out;
-  }
-}
-
-/** A workout's title and note caps, the sync's and the backup's. */
-export const WORKOUT_TITLE_MAX = 400;
-export const WORKOUT_NOTES_MAX = 4000;
-
-/**
- * Free text cut to `max` UTF-16 units, the way the schemas count it, never
- * through a surrogate pair. `undefined` and `null` pass through.
- */
-export function clipText<T extends string | null | undefined>(
-  text: T,
-  max: number,
-): T {
-  if (typeof text !== "string" || text.length <= max) return text;
-  const cut = text.slice(0, max);
-  const last = cut.charCodeAt(cut.length - 1);
-  return (last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut) as T;
 }
 
 /** A stored row's new value, for {@link updateValues}. */
@@ -856,3 +781,5 @@ class OriginCompletions implements Iterable<
     return this.byOrigin[Symbol.iterator]();
   }
 }
+
+export { WORKOUT_NOTES_MAX, WORKOUT_TITLE_MAX, clipText };
