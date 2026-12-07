@@ -6,6 +6,7 @@
  * arrivals. The route owns authentication, the rate limit, the body caps and
  * the response envelope.
  */
+import type { RecordWriteOrigin } from "@/lib/sync/tombstone-repost";
 import type { MeasurementSource, Prisma } from "@/generated/prisma/client";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
@@ -37,6 +38,11 @@ const PR_DETECTION_SILENT_THRESHOLD = 50;
 
 export interface WorkoutBatchInput {
   userId: string;
+  /**
+   * `file-import` for a file the person imports on purpose (a FIT file):
+   * it lifts the deletions of the workouts it holds. A sync by default.
+   */
+  origin?: RecordWriteOrigin;
   scoped: boolean;
   /** The account's opt-in: a GPS track is kept only when it is on. */
   keepRoutes: boolean;
@@ -109,7 +115,8 @@ export async function ingestWorkoutBatch(
 
   // A workout the person deleted in HealthLog stays deleted: its entry is
   // refused before anything else looks at it. One deleted at the source
-  // left no tombstone and may come back (`tombstone-repost.ts`).
+  // left no tombstone and may come back, and a file the person imports
+  // lifts the deletion (`tombstone-repost.ts`).
   const { kept: live, deleted } = await withoutDeletedWorkouts(
     userId,
     preparedAll,
@@ -125,6 +132,8 @@ export async function ingestWorkoutBatch(
             },
           }
         : null,
+    undefined,
+    input.origin ?? "sync",
   );
   for (const p of deleted) {
     results[p.index] = {
