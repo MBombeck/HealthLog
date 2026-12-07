@@ -82,6 +82,11 @@ export async function writeScreenTimeDays(
   // app level on every day and seals nothing, so a later day in the same
   // batch cannot bring the names back.
   const appsAllowed = days.every((d) => d.day.appLevel);
+  // The switch as this send states it, for a later restore.
+  await prisma.user.update({
+    where: { id: input.userId },
+    data: { screenTimeAppLevel: appsAllowed },
+  });
   if (!appsAllowed) {
     await prisma.screenTimeDay.updateMany({
       where: { userId: input.userId, appsEncrypted: { not: null } },

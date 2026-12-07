@@ -181,6 +181,9 @@ export const USER_COLUMNS_OUTSIDE_SETTINGS = {
   // Same for Garmin: a restored account reads its Garmin history again.
   garminBackfillProgress: "OPERATIONAL",
   garminBackfillCompletedAt: "OPERATIONAL",
+  // The phone's screen-time app switch as it last stated it; the phone
+  // states it again with its next send on any host.
+  screenTimeAppLevel: "OPERATIONAL",
   // A note about this host's removal of a Fitbit connection; another host
   // never held one, so the note does not travel.
   fitbitRemovalNoticeAt: "OPERATIONAL",

@@ -548,6 +548,7 @@ export const USER_RESET = {
   garminKeyExpiresAt: null,
   garminBackfillProgress: Prisma.DbNull,
   garminBackfillCompletedAt: null,
+  screenTimeAppLevel: null,
   polarAccessTokenEncrypted: null,
   polarUserIdEncrypted: null,
   polarClientIdEncrypted: null,
