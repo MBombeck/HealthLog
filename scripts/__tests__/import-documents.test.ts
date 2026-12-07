@@ -3,7 +3,8 @@
  * source APIs and a stand-in HealthLog, all on local HTTP servers.
  *
  * The fixtures are the shapes the script depends on (Paperless-ngx API v10
- * pagination, tag and document-type lookups, `?original=true` downloads;
+ * pagination, tag and document-type lookups, the archived download with its
+ * `?original=true` fallback;
  * Papra's organization-scoped document list, tags and `/file`), so a change
  * on either side shows up here as a fixture to refresh rather than as a user
  * report. The HealthLog stand-in answers the upload contract the real route
@@ -262,6 +263,7 @@ async function paperless() {
                 tags: [9],
                 document_type: null,
                 original_file_name: "car.pdf",
+                archived_file_name: "2024-05-01 Car insurance.pdf",
               },
             ],
           },
@@ -283,7 +285,9 @@ async function paperless() {
               added: "2024-03-06T08:00:00Z",
               tags: [7],
               document_type: 3,
-              original_file_name: "blutbild.pdf",
+              // A photo Paperless archived as a PDF/A.
+              original_file_name: "blutbild.jpg",
+              archived_file_name: "2024-03-05 Blutbild März.pdf",
             },
             {
               id: 2,
@@ -294,6 +298,8 @@ async function paperless() {
               tags: [7],
               document_type: null,
               original_file_name: "brief.pdf",
+              // Paperless made no archived version of this one.
+              archived_file_name: null,
             },
           ],
         },
@@ -312,7 +318,10 @@ async function paperless() {
     }
     const metadata = /^\/api\/documents\/(\d+)\/metadata\/$/.exec(url.pathname);
     if (metadata) {
-      return { status: 200, json: { original_size: 1_048_576 } };
+      return {
+        status: 200,
+        json: { original_size: 1_048_576, archive_size: 3_145_728 },
+      };
     }
     return { status: 404, json: { detail: "Not found." } };
   });
@@ -456,9 +465,15 @@ describe("import-documents.mjs — Paperless-ngx", () => {
     expect(
       pl.seen.filter((s) => s.path.includes("/download/")).map((s) => s.path),
     ).toEqual([
-      "/api/documents/1/download/?original=true",
+      // The archived PDF/A by default; the original where there is none,
+      // and the run says so.
+      "/api/documents/1/download/",
       "/api/documents/2/download/?original=true",
     ]);
+    expect(first.stdout).toMatch(
+      /original {2}Paperless-ngx 2 "brief": Paperless-ngx has no archived PDF\/A of it, so the original is taken/,
+    );
+    expect(first.stdout).not.toMatch(/original {2}Paperless-ngx 1 /);
 
     // A second run changes nothing: HealthLog already holds both, and the
     // lookup says so before anything is downloaded or uploaded again.
@@ -522,9 +537,28 @@ describe("import-documents.mjs — Paperless-ngx", () => {
     );
     expect(res.code).toBe(0);
     expect(res.stdout).toMatch(
-      /2 document\(s\) would be imported, about 2\.0 MB/,
+      // The archived size for the archived one, the original's for the other.
+      /2 document\(s\) would be imported, about 4\.0 MB/,
     );
     expect(pl.seen.some((s) => s.path.includes("/download/"))).toBe(false);
+  });
+
+  it("refuses a --paperless-version it does not know", async () => {
+    const res = await runScript(
+      [
+        "paperless",
+        "--paperless-url",
+        "http://x",
+        "--dry-run",
+        "--paperless-version",
+        "pdfa",
+      ],
+      { PAPERLESS_TOKEN: "pl_test" },
+    );
+    expect(res.code).toBe(2);
+    expect(res.stderr).toMatch(
+      /--paperless-version is "archived" or "original"/,
+    );
   });
 
   it("refuses to start without a HealthLog token", async () => {
@@ -554,6 +588,38 @@ describe("import-documents.mjs — Paperless-ngx", () => {
 
 describe("import-documents.mjs — edges", () => {
   const env = { HEALTHLOG_TOKEN: "hlk_test", PAPERLESS_TOKEN: "pl_test" };
+
+  it("takes the original upload with --paperless-version original", async () => {
+    const hl = await healthlog();
+    const pl = await paperless();
+    const res = await runScript(
+      [
+        "paperless",
+        "--paperless-url",
+        pl.url,
+        "--healthlog-url",
+        hl.url,
+        "--tag",
+        "HealthLog",
+        "--paperless-version",
+        "original",
+      ],
+      env,
+    );
+    expect(res.code).toBe(0);
+    expect(
+      pl.seen.filter((s) => s.path.includes("/download/")).map((s) => s.path),
+    ).toEqual([
+      "/api/documents/1/download/?original=true",
+      "/api/documents/2/download/?original=true",
+    ]);
+    expect(hl.received.map((r) => r.filename)).toEqual([
+      "blutbild.jpg",
+      "brief.pdf",
+    ]);
+    // Asked for, so not a fallback worth a line.
+    expect(res.stdout).not.toMatch(/no archived PDF\/A/);
+  });
 
   it("still imports against a HealthLog without the lookup", async () => {
     const hl = await healthlog({ noLookup: true });
