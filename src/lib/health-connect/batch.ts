@@ -74,7 +74,7 @@ import {
 } from "./batch-details";
 import { SCREEN_TIME_DAY_METRIC } from "@/lib/screen-time/categories";
 import { writeScreenTimeDays } from "@/lib/screen-time/write";
-import type { HcScreenTimeDay } from "@/lib/validations/health-connect-sync";
+import type { HcScreenTimeDay } from "@/lib/validations/screen-time-sync";
 
 /** Rows per write statement batch, as the export import writes them. */
 const WRITE_BATCH = 500;

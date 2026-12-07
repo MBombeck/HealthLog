@@ -18,10 +18,8 @@ import type {
 import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import type { HealthConnectSink } from "@/lib/import/health-connect/sink";
 import { dateOnlyKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
-import type {
-  HcItemStatus,
-  HcScreenTimeDay,
-} from "@/lib/validations/health-connect-sync";
+import type { HcItemStatus } from "@/lib/validations/health-connect-sync";
+import type { HcScreenTimeDay } from "@/lib/validations/screen-time-sync";
 
 /** The measurement each day figure lands as. */
 const DAY_FIGURES = [

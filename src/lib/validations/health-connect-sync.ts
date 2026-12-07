@@ -17,11 +17,6 @@ import { z } from "zod/v4";
 import { isoDateTime } from "@/lib/validations/datetime";
 import { hcScreenTimeDaySchema } from "@/lib/validations/screen-time-sync";
 
-export {
-  hcScreenTimeDaySchema,
-  type HcScreenTimeDay,
-} from "@/lib/validations/screen-time-sync";
-
 /** Items per batch, over records, aggregates and deletes together. */
 export const HC_SYNC_MAX_ITEMS = 500;
 /** Heart-rate samples per batch, over every record in it. */
