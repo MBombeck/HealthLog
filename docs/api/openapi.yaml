@@ -116052,6 +116052,12 @@ components:
           description: "The span every series point averages: `quarter` for a multi-year `all`, `month` for `year` and an `all`
             under two years, `week` for `quarter`, and for a `range` by its length: `quarter` from two years, `month`
             from 120 days, `week` from 42 days, `day` below."
+        weekStart:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: "#1809 — the first day of every week in this answer, as an ISO weekday (1 = Monday, 6 = Saturday, 7 =
+            Sunday): the record's `weekStartDay`. Fold, select and label weeks on the same day."
         series:
           type: array
           items:
@@ -116113,6 +116119,7 @@ components:
         - lanes
         - standing
         - bucket
+        - weekStart
         - series
         - availableSeries
         - labSeries

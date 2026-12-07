@@ -6,6 +6,7 @@
  * Both are visually hidden; the phone chronicle is the visible list form.
  * The lab lines' table sits with the lab lines (`lab-lines.tsx`).
  */
+import type { IsoWeekday } from "@/lib/week-start";
 import type {
   TimelineBucket,
   TimelineLaneKey,
@@ -129,7 +130,11 @@ export function SeriesTable({
   if (starts.length === 0) return null;
   const rows: string[] = [];
   for (
-    let start = bucketStart(starts[0], bucket);
+    let start = bucketStart(
+      starts[0],
+      bucket,
+      timeline.weekStart as IsoWeekday,
+    );
     start <= starts[starts.length - 1];
     start = bucketAfter(start, bucket)
   ) {

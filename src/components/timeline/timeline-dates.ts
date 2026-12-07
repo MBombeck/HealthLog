@@ -10,6 +10,7 @@
  * Formatting reads the same UTC instant back with `timeZone: "UTC"`, so a
  * date never moves by a day for a reader east or west of Greenwich.
  */
+import { type IsoWeekday, weekStartOfDateKey } from "@/lib/week-start";
 import type { TimelineBucket } from "@/lib/day/contract";
 
 const MS_PER_DAY = 86_400_000;
@@ -54,8 +55,16 @@ export function addMonths(key: string, months: number): string {
 
 /* ─── Series buckets ──────────────────────────────────────────────────────── */
 
-/** The first day of the bucket `key` falls in. Weeks start on Monday. */
-export function bucketStart(key: string, bucket: TimelineBucket): string {
+/**
+ * The first day of the bucket `key` falls in. A week starts on `weekStart`,
+ * the timeline's own (`TimelineResponse.weekStart`), the day the server
+ * folded its weekly points on.
+ */
+export function bucketStart(
+  key: string,
+  bucket: TimelineBucket,
+  weekStart: IsoWeekday,
+): string {
   if (bucket === "day") return key;
   if (bucket === "month") return startOfMonth(key);
   if (bucket === "quarter") {
@@ -63,9 +72,7 @@ export function bucketStart(key: string, bucket: TimelineBucket): string {
     const first = month - ((month - 1) % 3);
     return `${key.slice(0, 4)}-${String(first).padStart(2, "0")}-01`;
   }
-  const day = dayNumber(key);
-  // 1970-01-01 was a Thursday: day 4 is the first Monday.
-  return dayKey(day - ((((day - 4) % 7) + 7) % 7));
+  return weekStartOfDateKey(key, weekStart);
 }
 
 /** The first day after the bucket that starts on `start`. */
@@ -78,11 +85,13 @@ export function bucketAfter(start: string, bucket: TimelineBucket): string {
 
 /**
  * A running number for the bucket that starts on `start`: neighbouring
- * buckets differ by one, so a difference counts the buckets between.
+ * buckets differ by one, so a difference counts the buckets between. Week
+ * starts lie seven days apart whatever weekday they fall on, so a week's
+ * number needs no first day.
  */
 export function bucketIndex(start: string, bucket: TimelineBucket): number {
   if (bucket === "day") return dayNumber(start);
-  if (bucket === "week") return Math.floor((dayNumber(start) - 4) / 7);
+  if (bucket === "week") return Math.floor(dayNumber(start) / 7);
   const months = Number(start.slice(0, 4)) * 12 + Number(start.slice(5, 7)) - 1;
   return bucket === "quarter" ? Math.floor(months / 3) : months;
 }

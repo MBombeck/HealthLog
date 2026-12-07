@@ -14,6 +14,7 @@
  * history is what the comparison reads, not what it marks. A run of
  * extremes (a value that keeps falling) is sent once, at its peak.
  */
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { MeasurementType as MeasurementTypes } from "@/generated/prisma/enums";
 import type { MeasurementType } from "@/generated/prisma/enums";
 
@@ -368,6 +369,9 @@ export async function loadTimeline(args: {
     lanes,
     standing,
     bucket,
+    // #1809 — the first day of the weeks the series fold into, so a client
+    // draws, selects and tabulates the same weeks.
+    weekStart: await loadUserWeekStart(recordId),
     series,
     availableSeries,
     labSeries,

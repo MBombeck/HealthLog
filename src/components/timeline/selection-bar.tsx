@@ -25,6 +25,7 @@
  * longer than one, a word where it lies outside its range, and a link to the
  * report it was read from (#1299).
  */
+import type { IsoWeekday } from "@/lib/week-start";
 import type { TimelineResponse } from "@/lib/day/contract";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import { useTranslations } from "@/lib/i18n/context";
@@ -84,10 +85,11 @@ export function SelectionBar({
   const words = useItemWords();
   const intl = resolveIntlLocale(locale);
   const bucket = timeline.bucket;
-  const periodFrom = bucketStart(selected, bucket);
+  const weekStart = timeline.weekStart as IsoWeekday;
+  const periodFrom = bucketStart(selected, bucket, weekStart);
   const periodTo = dayKey(dayNumber(bucketAfter(periodFrom, bucket)) - 1);
   const entries = itemsInPeriod(timeline.lanes, periodFrom, periodTo, today);
-  const means = bucketValues(timeline.series, timeline.bucket, selected);
+  const means = bucketValues(timeline.series, bucket, selected, weekStart);
   const labReadings = labReadingsIn(timeline.labSeries, periodFrom, periodTo);
   const labValueText = useLabValueText();
   // A bucket with a value but no entry is not empty: the means below say
