@@ -34,7 +34,7 @@ export async function buildDocumentFoldersBackupPart(
       enabled: true,
       createdAt: true,
     },
-    orderBy: { kind: "asc" },
+    orderBy: [{ kind: "asc" }, { id: "asc" }],
   });
   return {
     section: {

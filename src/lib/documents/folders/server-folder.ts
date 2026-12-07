@@ -22,14 +22,18 @@
  */
 import { createHash } from "node:crypto";
 import { constants as fsConstants } from "node:fs";
-import { open, readdir, realpath, stat } from "node:fs/promises";
+import { open, opendir, realpath, stat } from "node:fs/promises";
 import { isAbsolute, join, normalize, relative, sep } from "node:path";
 
 import { folderFileRole, type FolderFileRole } from "./types";
 
 /** Longest folder path a source may store. */
 export const SERVER_FOLDER_REF_MAX = 1024;
-/** Files looked at in one read; a folder with more is read over several. */
+/**
+ * Files a read looks at, in name order, after the names a read takes are
+ * picked out: a folder with more holds the later ones back until earlier
+ * files leave the folder.
+ */
 export const SERVER_FOLDER_MAX_ENTRIES = 2000;
 
 /** The operator's root, or null when the source is switched off. */
@@ -124,12 +128,20 @@ export async function listServerFolder(resolved: {
   root: string;
   folder: string;
 }): Promise<ServerFolderFile[]> {
-  const entries = await readdir(resolved.folder, { withFileTypes: true });
-  const files: ServerFolderFile[] = [];
-  for (const entry of entries.slice(0, SERVER_FOLDER_MAX_ENTRIES)) {
+  // Filter first, on names alone, then cap: entries a read would never take
+  // do not use up the cap.
+  const picked: Array<{ name: string; role: FolderFileRole }> = [];
+  const dir = await opendir(/*turbopackIgnore: true*/ resolved.folder);
+  for await (const entry of dir) {
     if (!entry.isFile() && !entry.isSymbolicLink()) continue;
     const role = folderFileRole(entry.name);
     if (!role) continue;
+    picked.push({ name: entry.name, role });
+  }
+  picked.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const files: ServerFolderFile[] = [];
+  for (const entry of picked.slice(0, SERVER_FOLDER_MAX_ENTRIES)) {
+    const role = entry.role;
     let real: string;
     try {
       real = await realpath(join(resolved.folder, entry.name));
@@ -151,7 +163,7 @@ export async function listServerFolder(resolved: {
       continue;
     }
   }
-  return files.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  return files;
 }
 
 export type ServerFileRead =
@@ -191,6 +203,21 @@ export async function readServerFile(
   } finally {
     await handle.close();
   }
+}
+
+/**
+ * A key for a file as it sits in the folder: its place, size and time of
+ * change. It changes when the file does, and it is known without reading it.
+ */
+export function serverPreKey(
+  root: string,
+  file: Pick<ServerFolderFile, "path" | "size" | "mtimeMs">,
+): string {
+  return `p:${createHash("sha256")
+    .update(
+      `${serverFileKey(root, file.path)}:${file.size}:${Math.trunc(file.mtimeMs)}`,
+    )
+    .digest("hex")}`;
 }
 
 /** A stable, short id for a file's place in the folder. */

@@ -583,6 +583,38 @@ describe("a folder on this server", () => {
     expect(hc.queued).toHaveLength(1);
   });
 
+  it("reaches a new file after a hundred known ones, and never reopens a refused one", async () => {
+    await seedUser("ADMIN");
+    const many = join(base, "root", "many");
+    await mkdir(many, { recursive: true });
+    for (let i = 0; i < 100; i++) {
+      await writeFile(
+        join(many, `a${String(i).padStart(3, "0")}.pdf`),
+        PDF(`known ${i}`),
+      );
+    }
+    await writeFile(join(many, "b-refused.pdf"), "not a document at all");
+    expect((await save("server", { folder: "many" })).status).toBe(200);
+    // Four passes of 25 bring the hundred in; the hourly allowance is spent.
+    let stored = 0;
+    for (let pass = 0; pass < 6 && stored < 100; pass++) {
+      stored += (await read("SERVER_FOLDER")).imported;
+    }
+    expect(stored).toBe(100);
+
+    // An hour later: the allowance is fresh, the hundred are still known.
+    await getPrismaClient()
+      .$executeRaw`DELETE FROM rate_limits WHERE key LIKE 'documents-folder:%'`;
+    await writeFile(join(many, "z-new.pdf"), PDF("the new one"));
+    expect(await read("SERVER_FOLDER")).toEqual({ outcome: "ok", imported: 1 });
+    expect((await vault()).map((d) => d.filename)).toContain("z-new.pdf");
+    // Known and refused files are skipped on their key, with no new rows.
+    const keys = () => getPrismaClient().documentImportKey.count();
+    const before = await keys();
+    expect(await read("SERVER_FOLDER")).toEqual({ outcome: "ok", imported: 0 });
+    expect(await keys()).toBe(before);
+  }, 240_000);
+
   it("is off without the root", async () => {
     await seedUser("ADMIN");
     delete process.env.DOCUMENT_FOLDER_ROOT;

@@ -67,6 +67,7 @@ import {
   listServerFolder,
   readServerFile,
   resolveServerFolder,
+  serverPreKey,
   serverFileKey,
 } from "./server-folder";
 import {
@@ -155,6 +156,12 @@ interface Candidate {
   role: "document" | "healthConnectExport";
   /** The document's source key, when it is known before reading the bytes. */
   sourceId: string | null;
+  /**
+   * A key for the file as it sits in the folder (its place, size and time of
+   * change), known without reading it. A file that was seen once under it is
+   * not read again until it changes.
+   */
+  preKey: string | null;
   /** Drive's MD5, or size and time of change on this server. */
   exportChecksum: string | null;
   size: number | null;
@@ -189,18 +196,48 @@ function storedOutcome(result: IngestResult): "stored" | "skipped" | "quota" {
   return "skipped";
 }
 
+/** Outcomes of an ingest that will come out the same on every later read. */
+const FINAL_KINDS: ReadonlySet<IngestResult["kind"]> = new Set([
+  "stored",
+  "duplicate",
+  "sourceKey",
+  "tooLarge",
+  "empty",
+  "unsupportedType",
+]);
+
+/** Remember that a key was dealt with, so no later read opens the file. */
+async function rememberSeen(
+  state: ReadState,
+  sourceId: string | null,
+): Promise<void> {
+  if (!sourceId) return;
+  await prisma.documentImportKey.createMany({
+    data: [
+      {
+        userId: state.row.userId,
+        sourceSystem: state.kind,
+        sourceInstance: FOLDER_SOURCE_INSTANCE[state.kind],
+        sourceId,
+      },
+    ],
+    skipDuplicates: true,
+  });
+}
+
 async function takeDocument(state: ReadState, file: Candidate): Promise<void> {
   if (state.imported >= FOLDER_IMPORTS_PER_PASS) {
     throw new StopRead("more_pending");
   }
-  if (file.size !== null && file.size > state.limits.maxFileBytes) return;
-  const rate = await checkRateLimit(
-    `documents-folder:${state.row.userId}`,
-    FOLDER_IMPORTS_PER_HOUR,
-    HOUR_MS,
-  );
-  if (!rate.allowed) throw new StopRead("more_pending");
+  // A file that no read will take is remembered, not looked at again.
+  if (file.size !== null && file.size > state.limits.maxFileBytes) {
+    await rememberSeen(state, file.preKey ?? file.sourceId);
+    return;
+  }
   const got = await file.bytes(state.limits.maxFileBytes);
+  if (got.kind === "tooLarge") {
+    await rememberSeen(state, file.preKey ?? file.sourceId);
+  }
   if (got.kind !== "bytes") return;
   // A server file's key needs its bytes; ask before storing anything.
   if (file.sourceId === null) {
@@ -210,8 +247,18 @@ async function takeDocument(state: ReadState, file: Candidate): Promise<void> {
       got.sourceId,
       FOLDER_SOURCE_INSTANCE[state.kind],
     );
-    if (held) return;
+    if (held) {
+      await rememberSeen(state, file.preKey);
+      return;
+    }
   }
+  // Only a file that is about to be stored counts against the hour.
+  const rate = await checkRateLimit(
+    `documents-folder:${state.row.userId}`,
+    FOLDER_IMPORTS_PER_HOUR,
+    HOUR_MS,
+  );
+  if (!rate.allowed) throw new StopRead("more_pending");
   const result = await ingestDocument({
     userId: state.row.userId,
     scoped: false,
@@ -240,6 +287,12 @@ async function takeDocument(state: ReadState, file: Candidate): Promise<void> {
   const stored = storedOutcome(result);
   if (stored === "quota") throw new StopRead("quota_exceeded");
   if (stored === "stored") state.imported += 1;
+  if (FINAL_KINDS.has(result.kind)) {
+    // The document keeps its own key; a refused file has none, so its key is
+    // the ledger entry that stops the next read from opening it again.
+    const refused = !["stored", "duplicate", "sourceKey"].includes(result.kind);
+    await rememberSeen(state, file.preKey ?? (refused ? file.sourceId : null));
+  }
 }
 
 async function takeExport(state: ReadState, file: Candidate): Promise<void> {
@@ -275,7 +328,9 @@ async function takeAll(state: ReadState, files: Candidate[]): Promise<void> {
   const documents = files.filter((f) => f.role === "document");
   // Keys known before a download are asked about a page at a time.
   const known = new Set<string>();
-  const keyed = documents.flatMap((f) => (f.sourceId ? [f.sourceId] : []));
+  const keyed = documents.flatMap((f) =>
+    [f.sourceId, f.preKey].filter((id): id is string => id !== null),
+  );
   if (keyed.length > 0) {
     const states = await findSourceKeyStates(
       state.row.userId,
@@ -290,7 +345,8 @@ async function takeAll(state: ReadState, files: Candidate[]): Promise<void> {
       await takeExport(state, file);
     } else if (
       state.documentsOn &&
-      !(file.sourceId && known.has(file.sourceId))
+      !(file.sourceId && known.has(file.sourceId)) &&
+      !(file.preKey && known.has(file.preKey))
     ) {
       await takeDocument(state, file);
     }
@@ -309,6 +365,7 @@ function driveCandidate(
     name: file.name,
     role,
     sourceId: role === "document" ? sourceId : null,
+    preKey: null,
     exportChecksum: file.md5Checksum,
     size: file.size,
     async bytes(maxBytes) {
@@ -369,6 +426,7 @@ async function readServer(
     name: file.name,
     role: file.role,
     sourceId: null,
+    preKey: serverPreKey(resolved.root, file),
     exportChecksum: `${file.size}:${Math.trunc(file.mtimeMs)}`,
     size: file.size,
     async bytes(maxBytes) {

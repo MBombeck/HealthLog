@@ -16,7 +16,7 @@ import {
   folderKindParam,
 } from "@/lib/documents/folders/route-support";
 import { getGlobalBoss } from "@/lib/jobs/boss-instance";
-import { DOCUMENT_FOLDER_READ_QUEUE } from "@/lib/jobs/document-folder-queue";
+import { DOCUMENT_FOLDER_READ_QUEUE } from "@/lib/jobs/registry/maintenance-file-imports";
 import { annotate } from "@/lib/logging/context";
 import { checkRateLimit } from "@/lib/rate-limit";
 
