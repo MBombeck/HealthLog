@@ -992,6 +992,9 @@
     "typeRowingDistance": "Rowing distance",
     "typeWheelchairPushes": "Wheelchair pushes",
     "typeWheelchairDistance": "Wheelchair distance",
+    "recordingMethodActive": "recorded during an activity",
+    "recordingMethodAutomatic": "recorded automatically",
+    "recordingMethodManual": "entered by hand",
     "typeRowingSpeed": "Rowing speed",
     "typeRunningSpeed": "Running speed",
     "typeRunningPower": "Running power",
@@ -13148,7 +13151,12 @@
       "cholesterol": "Cholesterol",
       "sodium": "Sodium",
       "potassium": "Potassium",
-      "alcohol": "Alcohol"
+      "alcohol": "Alcohol",
+      "chloride": "Chloride",
+      "folic_acid": "Folic acid",
+      "trans_fat": "Trans fat",
+      "unsaturated_fat": "Unsaturated fat",
+      "energy_from_fat": "Energy from fat"
     },
     "page": {
       "title": "Nutrient intake",

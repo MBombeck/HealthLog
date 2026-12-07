@@ -379,6 +379,13 @@ export const measurementResource = z
       .nullable()
       .optional()
       .describe("`watch | band | ring | phone | scale | other | unknown`."),
+    recordingMethod: z
+      .enum(["ACTIVE", "AUTOMATIC", "MANUAL"])
+      .nullable()
+      .optional()
+      .describe(
+        "How the reading came about, as its writer said: recorded during an activity the person started, recorded automatically, or entered by hand. Null when the writer did not say. Decode unknown values leniently.",
+      ),
     timeZone: z
       .string()
       .nullable()

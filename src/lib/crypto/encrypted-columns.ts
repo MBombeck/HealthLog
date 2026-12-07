@@ -379,6 +379,10 @@ export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [
   // NOT nullable: a row exists only once a paragraph was actually generated,
   // so every row here carries ciphertext and every one must rotate.
   { model: "WorkoutInsight", field: "paragraphEncrypted", kind: "bytes" },
+  // The recording app's own title and note on a workout (Health Connect
+  // sync). Nullable; same note codec as a measurement's note.
+  { model: "Workout", field: "titleEncrypted", kind: "bytes" },
+  { model: "Workout", field: "notesEncrypted", kind: "bytes" },
 
   // ───── v1.18.1 clinical-spine notes (Bytes columns) ─────
   { model: "LabResult", field: "noteEncrypted", kind: "bytes" },
@@ -763,6 +767,7 @@ export const UPDATED_AT_MODELS: ReadonlySet<string> = new Set([
   "WalletPassRegistration",
   "WhoopConnection",
   "WithingsConnection",
+  "Workout",
 ]);
 
 /**

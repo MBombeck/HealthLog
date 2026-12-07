@@ -109,7 +109,9 @@ read-only. The file is treated as untrusted input:
 | Nutrition records (meals)                                      | one meal each, with its name, meal type, time and nutrients; the day's nutrient totals are derived from them (needs the Nutrients module) |
 
 Each reading keeps where it came from: the app that wrote it into Health
-Connect and the device that took it. The measurement list shows it beside the
+Connect and the device that took it, and, from the Android sync, how it came
+about (entered by hand, recorded during an activity, or recorded
+automatically). The measurement list shows it beside the
 source, for example "Health Connect" with "Samsung Health · Galaxy Watch6"
 under it. Day totals and the hourly heart-rate means carry no origin, because
 Health Connect folds them from several apps.
@@ -304,6 +306,20 @@ by Health Connect (`HYDRATION_VOLUME_TOTAL`, litres), written as the day's
 Health Connect water figure through the same day-total write as the meal
 totals; menstruation flow and period records as cycle day logs; and the ids
 Health Connect reports deleted. `state` lists what is taken.
+
+Records carry how they came about (`recordingMethod`), and sleep, exercise
+and mindfulness sessions their title and note, once `state` lists the
+`record-detail` capability. The recording method is stored on the reading and
+shown beside its origin; a reading stored before the app sent it learns it
+when the record comes again. A workout keeps its title and note encrypted (cut to 400 and 4,000
+characters) and shows them on its detail page; a changed title or note on a
+session sent again updates it, while a title removed in Health Connect stays.
+A mindfulness session or a night keeps them as the reading's note, also
+encrypted and cut to the 200 characters a note holds. That note only fills a
+reading without one: a note you wrote in HealthLog is never replaced.
+The export import reads an exercise session's title and
+note too. A meal keeps every nutrient Health Connect has, chloride, folic
+acid, trans and unsaturated fat and the energy from fat included.
 
 Meals and hydration need the Nutrients module and cycle records need cycle
 tracking. While either is off, `state` leaves its types out of `wantedTypes`

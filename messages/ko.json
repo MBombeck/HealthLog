@@ -992,6 +992,9 @@
     "typeRowingDistance": "조정 거리",
     "typeWheelchairPushes": "휠체어 밀기 횟수",
     "typeWheelchairDistance": "휠체어 이동 거리",
+    "recordingMethodActive": "활동 중 기록됨",
+    "recordingMethodAutomatic": "자동으로 기록됨",
+    "recordingMethodManual": "직접 입력함",
     "typeRowingSpeed": "조정 속도",
     "typeRunningSpeed": "달리기 속도",
     "typeRunningPower": "달리기 파워",
@@ -13148,7 +13151,12 @@
       "cholesterol": "콜레스테롤",
       "sodium": "나트륨",
       "potassium": "칼륨",
-      "alcohol": "알코올"
+      "alcohol": "알코올",
+      "chloride": "염화물",
+      "folic_acid": "엽산(합성)",
+      "trans_fat": "트랜스 지방",
+      "unsaturated_fat": "불포화 지방",
+      "energy_from_fat": "지방 유래 에너지"
     },
     "page": {
       "title": "영양소 섭취",

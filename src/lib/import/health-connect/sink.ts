@@ -22,8 +22,10 @@ import type {
   MeasurementType,
   Prisma,
   PrismaClient,
+  RecordingMethod,
   SleepStage,
 } from "@/generated/prisma/client";
+import { encryptNote } from "@/lib/crypto/note-cipher";
 import { insertNewMeasurementRows } from "@/lib/export/measurement-bulk-insert";
 import {
   measuredAtMatch,
@@ -50,6 +52,12 @@ import { noteRefusedValues } from "./refused-values";
 import { completedHealthConnectOrigin } from "@/lib/measurements/reading-origin";
 
 import {
+  WORKOUT_NOTES_MAX,
+  WORKOUT_TITLE_MAX,
+  clipText,
+  updateWorkoutText,
+} from "./workout-text";
+import {
   hcDailyStatsExternalId,
   hcUnit,
   mapHealthConnectSportType,
@@ -75,6 +83,17 @@ export interface PendingRow {
    * Connect folds from several apps.
    */
   origin?: string | null;
+  /**
+   * How the record came about (`hcRecordingMethod`). Absent when the app
+   * did not say; a row stored without one learns it when its record comes
+   * again.
+   */
+  recordingMethod?: RecordingMethod | null;
+  /**
+   * The free text a session carried (its title and note), stored encrypted
+   * on the row. Absent when the app sent none; a changed text updates it.
+   */
+  note?: string | null;
 }
 
 /** What became of one row. */
@@ -105,6 +124,13 @@ export interface PendingWorkout {
   externalId: string;
   /** The app and device behind the session, as on {@link PendingRow}. */
   origin?: string | null;
+  /**
+   * The session's title and note, stored encrypted. `undefined` when the app
+   * did not send them (an app before `record-detail`), so nothing stored is
+   * cleared; `null` when the session has none.
+   */
+  title?: string | null;
+  notes?: string | null;
 }
 
 /** One account's writer. Holds the fold zone once it was needed. */
@@ -193,6 +219,8 @@ export class HealthConnectSink {
           glucoseContext: row.glucoseContext ?? null,
           sleepStage: row.sleepStage,
           deviceType: row.deviceType,
+          recordingMethod: row.recordingMethod ?? null,
+          notesEncrypted: encryptNote(row.note),
         };
       }),
       { exclusionsApplied: true },
@@ -238,6 +266,9 @@ export class HealthConnectSink {
         valueMax: true,
         deletedAt: true,
         externalSourceVersion: true,
+        recordingMethod: true,
+        notes: true,
+        notesEncrypted: true,
       },
     });
     const byKey = new Map(found.map((r) => [`${r.type}|${r.externalId}`, r]));
@@ -246,6 +277,8 @@ export class HealthConnectSink {
     // about the reading, so the row's verdict and its sync version stay as
     // they are.
     const completions = new OriginCompletions();
+    const methods: Array<{ id: string; method: RecordingMethod }> = [];
+    const notes = new Map<string, string>();
     // Changed values, by row id: a record sent twice in one batch updates
     // its row once, with the later value, as two updates in turn would.
     const changes = new Map<string, ValueChange>();
@@ -261,12 +294,24 @@ export class HealthConnectSink {
         continue;
       }
       completions.add(prior.id, prior.externalSourceVersion, row.origin);
+      // How the reading came about says nothing new about its value: a row
+      // stored before the app sent it learns it, like the origin above.
+      if (row.recordingMethod && prior.recordingMethod === null) {
+        methods.push({ id: prior.id, method: row.recordingMethod });
+      }
+      // A session's text fills a row without a note and never replaces
+      // one: the row's note may be the person's own, written in HealthLog.
+      const fillNote =
+        Boolean(row.note) &&
+        prior.notesEncrypted === null &&
+        prior.notes === null;
+      if (fillNote) notes.set(prior.id, row.note!);
       const same =
         valuesMatch(prior.value, row.value) &&
         (prior.valueMin ?? null) === (row.valueMin ?? null) &&
         (prior.valueMax ?? null) === (row.valueMax ?? null);
       if (same) {
-        outcomes[i] = { status: "unchanged" };
+        outcomes[i] = { status: fillNote ? "updated" : "unchanged" };
         continue;
       }
       changes.set(prior.id, {
@@ -276,6 +321,17 @@ export class HealthConnectSink {
         valueMax: row.valueMax ?? null,
       });
       outcomes[i] = { status: "updated" };
+    }
+    // The notes, in their own statement beside the values, and only onto a
+    // row that still has none.
+    for (const [id, note] of notes) {
+      await this.prisma.measurement.updateMany({
+        where: { id, notes: null, notesEncrypted: null },
+        data: {
+          notesEncrypted: encryptNote(note),
+          syncVersion: { increment: 1 },
+        },
+      });
     }
     await updateValues(this.prisma, this.userId, [...changes.values()]);
     for (const [origin, { ids, from }] of completions) {
@@ -288,6 +344,14 @@ export class HealthConnectSink {
           ],
         },
         data: { externalSourceVersion: origin },
+      });
+    }
+    for (const method of ["ACTIVE", "AUTOMATIC", "MANUAL"] as const) {
+      const ids = methods.filter((m) => m.method === method).map((m) => m.id);
+      if (ids.length === 0) continue;
+      await this.prisma.measurement.updateMany({
+        where: { id: { in: ids }, recordingMethod: null },
+        data: { recordingMethod: method },
       });
     }
   }
@@ -574,6 +638,8 @@ export class HealthConnectSink {
       externalId: s.externalId,
       externalSourceVersion: s.origin ?? null,
       metadata: { healthConnectExerciseType: s.exerciseType },
+      titleEncrypted: encryptNote(clipText(s.title, WORKOUT_TITLE_MAX)),
+      notesEncrypted: encryptNote(clipText(s.notes, WORKOUT_NOTES_MAX)),
     }));
     const created = await this.prisma.workout.createManyAndReturn({
       data,
@@ -581,6 +647,11 @@ export class HealthConnectSink {
       select: { externalId: true },
     });
     const landed = new Set(created.map((w) => w.externalId));
+    const retitled = await updateWorkoutText(
+      this.prisma,
+      this.userId,
+      sessions.filter((s) => !landed.has(s.externalId)),
+    );
     // A session stored before the origin was kept, or before the app sent
     // the device, learns it now.
     const again = sessions.filter((s) => s.origin && !landed.has(s.externalId));
@@ -620,7 +691,9 @@ export class HealthConnectSink {
     return sessions.map((s) =>
       landed.has(s.externalId)
         ? { status: "inserted" as const }
-        : { status: "unchanged" as const },
+        : retitled.has(s.externalId)
+          ? { status: "updated" as const }
+          : { status: "unchanged" as const },
     );
   }
 }
@@ -708,3 +781,5 @@ class OriginCompletions implements Iterable<
     return this.byOrigin[Symbol.iterator]();
   }
 }
+
+export { WORKOUT_NOTES_MAX, WORKOUT_TITLE_MAX, clipText };

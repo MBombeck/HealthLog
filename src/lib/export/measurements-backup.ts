@@ -42,6 +42,7 @@ const MEASUREMENT_BACKUP_SELECT = {
   sleepStage: true,
   rhythmClassification: true,
   deviceType: true,
+  recordingMethod: true,
   timeZone: true,
   ingestTokenId: true,
   syncVersion: true,
@@ -91,6 +92,7 @@ function serialiseMeasurement(
         sleepStage: measurement.sleepStage,
         rhythmClassification: measurement.rhythmClassification,
         deviceType: measurement.deviceType,
+        recordingMethod: measurement.recordingMethod,
         timeZone: measurement.timeZone,
         ingestTokenId: measurement.ingestTokenId,
         syncVersion: measurement.syncVersion,
@@ -135,6 +137,8 @@ function serialiseMeasurement(
         sleepStage: measurement.sleepStage,
         rhythmClassification: measurement.rhythmClassification,
         deviceType: measurement.deviceType,
+        // Whether a reading was typed in by hand is part of what it says.
+        recordingMethod: measurement.recordingMethod,
         // The zone is part of what the reading says: without it a night
         // slept abroad files under another day once it is imported.
         timeZone: measurement.timeZone,
