@@ -1,7 +1,7 @@
 {
   "$comment": "Production files over 800 lines and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 73,
-  "total": 78341,
+  "total": 78351,
   "entries": {
     "components/cycle/log-day-sheet.tsx": 1641,
     "components/insights/coach-panel/chat-bubble.tsx": 823,
@@ -12,8 +12,8 @@
     "components/medications/wizard/wizard-payload.ts": 1347,
     "components/mood/mood-list.tsx": 1104,
     "components/records/life-circumstances-manager.tsx": 816,
-    "components/timeline/timeline-chart.tsx": 1074,
-    "components/timeline/timeline-geometry.ts": 1236,
+    "components/timeline/timeline-chart.tsx": 1080,
+    "components/timeline/timeline-geometry.ts": 1238,
     "lib/ai/anthropic-client.ts": 808,
     "lib/ai/coach/about-me.ts": 1001,
     "lib/ai/coach/coach-prose-grounding.ts": 1074,
@@ -38,7 +38,7 @@
     "lib/export/backup-plan.ts": 806,
     "lib/export/coach-backup.ts": 1070,
     "lib/export/profile-backup.ts": 1019,
-    "lib/gamification/achievements-result.ts": 1093,
+    "lib/gamification/achievements-result.ts": 1095,
     "lib/gamification/achievements.ts": 913,
     "lib/google-health/mappers.ts": 1285,
     "lib/google-health/sync-core.ts": 1645,

@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 296,
-  "total": 91408,
+  "total": 91411,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 275,
     "app/api/admin/notifications/reminder-check/route.ts :: apiHandler(arg)": 207,
@@ -190,7 +190,7 @@
     "components/targets/range-bar.tsx :: RangeBar": 215,
     "components/targets/target-edit-sheet.tsx :: TargetEditSheetBody": 485,
     "components/timeline/life-event-form.tsx :: LifeEventForm": 279,
-    "components/timeline/timeline-chart.tsx :: ChartBody": 235,
+    "components/timeline/timeline-chart.tsx :: ChartBody": 237,
     "components/timeline/timeline-chronicle.tsx :: TimelineChronicle": 246,
     "components/timeline/timeline-view.tsx :: TimelineView": 467,
     "components/ui/responsive-sheet.tsx :: ResponsiveSheet": 237,
@@ -235,7 +235,7 @@
     "lib/export/profile-backup.ts :: restoreProfileData": 291,
     "lib/export/vaccinations-backup.ts :: restoreVaccinationsData": 216,
     "lib/fhir/build-bundle.ts :: buildFhirDocumentBundle": 379,
-    "lib/gamification/achievements-result.ts :: buildAchievementsResult": 583,
+    "lib/gamification/achievements-result.ts :: buildAchievementsResult": 584,
     "lib/google-health/data-points.ts :: forEachDataPointPage": 289,
     "lib/google-health/data-points.ts :: forEachDataPointPage > walk": 224,
     "lib/google-health/sync-core.ts :: upsertGoogleHealthMeasurements": 474,

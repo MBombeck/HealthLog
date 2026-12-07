@@ -7,6 +7,7 @@
  * Server and OpenAPI side only: client code imports the types from
  * `./contract.ts`, never this file, so no validator lands in the browser.
  */
+import { weekStartDaySchema } from "@/lib/validations/week-start";
 import { z } from "zod/v4";
 import { dayDoseOffsetField } from "./dose-offset-schema";
 
@@ -635,6 +636,7 @@ export const timelineResponseSchema = z
       .describe(
         "The span every series point averages: `quarter` for a multi-year `all`, `month` for `year` and an `all` under two years, `week` for `quarter`, and for a `range` by its length: `quarter` from two years, `month` from 120 days, `week` from 42 days, `day` below.",
       ),
+    weekStart: weekStartDaySchema,
     series: z.array(timelineSeries),
     availableSeries: z
       .array(z.string())

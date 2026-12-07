@@ -52,6 +52,9 @@ const PATTERNS: ReadonlyArray<{ name: string; re: RegExp }> = [
   { name: "monday-offset", re: /\+\s*6\s*\)\s*%\s*7/ },
   // Postgres' week is always ISO (Monday); use `sqlWeekStart`.
   { name: "sql-week-trunc", re: /date_trunc\(\s*'week'/ },
+  // Weekday arithmetic on days since the epoch: 1970-01-01 was a Thursday,
+  // so `(day - 4) % 7`, `(d + 3) % 7` or `(n + 3) / 7` pins a Monday week.
+  { name: "epoch-weekday", re: /[-+]\s*[0-5]\s*\)\s*[%/]\s*7\b/ },
   // The ISO week-number algorithm: Sunday as day 7.
   { name: "iso-week-number", re: /get(?:UTC)?Day\(\)\s*\|\|\s*7/ },
   // date-fns week helpers default to a fixed day.
@@ -122,6 +125,20 @@ describe("no hard-coded first day of the week", () => {
     expect(matches("ISO_WEEKDAYS.map((d) => name(d))")).toEqual([
       "monday-first-grid",
     ]);
+    // The timeline's week cut before #1809's follow-up, verbatim.
+    expect(
+      matches("return dayKey(day - ((((day - 4) % 7) + 7) % 7));"),
+    ).toEqual(["epoch-weekday"]);
+    expect(matches("if ((d + 3) % 7 !== 0) continue;")).toEqual([
+      "epoch-weekday",
+    ]);
+    expect(matches("Math.floor((dayNumber(start) - 4) / 7)")).toEqual([
+      "epoch-weekday",
+    ]);
+    // Normalising a difference to the first day is not a hard-coded week.
+    expect(matches("(isoWeekdayOf(d.getDay()) - firstDay + 7) % 7")).toEqual(
+      [],
+    );
     // The resolved forms pass.
     expect(matches("weekStartsOn={dayPickerWeekStart(firstDay)}")).toEqual([]);
     expect(matches("isoWeekdayOf(d.getUTCDay())")).toEqual([]);

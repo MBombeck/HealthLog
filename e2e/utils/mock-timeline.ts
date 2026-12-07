@@ -510,6 +510,7 @@ export function fullTimeline(today: string) {
     ],
     standing: [],
     bucket: "quarter" as Bucket,
+    weekStart: 1,
     series: series("2019-01-01", today, "quarter"),
     availableSeries: FULL_AVAILABLE,
     labSeries: [],
@@ -773,6 +774,7 @@ export function readyTimeline(today: string) {
     ],
     standing: [],
     bucket: "quarter" as Bucket,
+    weekStart: 1,
     series: series("2024-05-01", today, "quarter").filter(
       (s) => s.key !== "RESTING_HEART_RATE",
     ),

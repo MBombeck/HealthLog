@@ -22,6 +22,7 @@
  * the card re-runs the layout: labels that no longer fit are left out, never
  * overlapped.
  */
+import type { IsoWeekday } from "@/lib/week-start";
 import { metricHref } from "@/lib/links/hrefs";
 import Link from "next/link";
 import { SeriesPointTips } from "./series-point-tips";
@@ -69,6 +70,7 @@ import {
   formatAtPrecision,
   formatMonthShort,
   formatMonthYear,
+  timelineWeekStart,
 } from "./timeline-dates";
 import {
   AXIS_HEIGHT,
@@ -277,6 +279,7 @@ export function TimelineChart({
               selected={selected}
               dataFrom={timeline.range.dataFrom}
               bucket={timeline.bucket}
+              weekStart={timelineWeekStart(timeline)}
               seriesLabel={seriesLabel}
               seriesColor={seriesColor}
               intl={intl}
@@ -400,6 +403,7 @@ interface ChartBodyProps {
   selected: string | null;
   dataFrom: string | null;
   bucket: TimelineBucket;
+  weekStart: IsoWeekday;
   seriesLabel: (key: string) => string;
   seriesColor: (key: string) => string;
   intl: string;
@@ -416,6 +420,7 @@ function ChartBody({
   selected,
   dataFrom,
   bucket,
+  weekStart,
   seriesLabel,
   seriesColor,
   intl,
@@ -432,6 +437,7 @@ function ChartBody({
     year: (k) => k.slice(0, 4),
     monthShort: (k) => formatMonthShort(k, intl),
     monthYear: (k) => formatMonthYear(k, intl),
+    weekStart,
   });
   const showTodayLabel =
     todayInWindow && todayLabelFits(ticks, todayX, todayLabelWidth, scale.x0);
@@ -443,7 +449,7 @@ function ChartBody({
   // ringed in the line's colour, so the selection reads on each scale.
   const selectedBucket =
     selected && selected >= window.from && selected <= window.to
-      ? bucketStart(selected, bucket)
+      ? bucketStart(selected, bucket, weekStart)
       : null;
 
   return (

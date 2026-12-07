@@ -5,6 +5,7 @@
  * applied here, through the same formatter the day view uses
  * (`useSeriesValueFormat`), so a night reads "9 h 16 min" on both pages.
  */
+import type { IsoWeekday } from "@/lib/week-start";
 import type { TimelineBucket, TimelineResponse } from "@/lib/day/contract";
 import type { Formatters } from "@/lib/format-locale";
 
@@ -59,8 +60,9 @@ export function bucketValues(
   series: TimelineResponse["series"],
   bucket: TimelineBucket,
   date: string,
+  weekStart: IsoWeekday,
 ): { start: string; values: BucketValue[] } {
-  const start = bucketStart(date, bucket);
+  const start = bucketStart(date, bucket, weekStart);
   return {
     start,
     values: series.map((s) => {

@@ -79,6 +79,7 @@ function twoMedications(): TimelineResponse {
     zoom: "year",
     range: { from: "2025-01-01", to: TODAY, dataFrom: "2024-02-01" },
     bucket: "month",
+    weekStart: 1,
     lanes: [
       {
         key: "medications",
