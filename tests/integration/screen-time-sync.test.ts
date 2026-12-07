@@ -5,7 +5,8 @@
  * and a `ScreenTimeDay` row; the running day is overwritten in place and a
  * later complete send replaces it; an older computation is answered `stale`;
  * the per-app level is sealed at rest, served to the owner only, and cleared
- * on every day by a send with the app switch off; `state` lists the metric;
+ * on every day by a send with the app switch off; a day whose figure was
+ * deleted leaves the backup files with its app names; `state` lists the metric;
  * an unknown metric from a newer phone is still skipped, not refused; and
  * deleting the account takes the rows with it.
  */
@@ -25,6 +26,7 @@ import {
   type ScreenTimeResponse,
 } from "@/lib/validations/screen-time";
 import { userDayKey, shiftDateKey } from "@/lib/tz/format";
+import { streamFullBackupJson } from "@/lib/export/full-backup-stream";
 
 vi.mock("@/lib/insights/status-invalidation", () => ({
   invalidateStatusInsightsForTypes: vi.fn().mockResolvedValue(undefined),
@@ -346,6 +348,48 @@ describe("screen time over the Android sync", () => {
       auth: p.session,
     });
     expect(read.data.days).toEqual([]);
+  });
+
+  it("leaves a day whose screen time was deleted out of both backup files", async () => {
+    const p = await pairDevice();
+    const yesterday = shiftDateKey(today(), -1);
+    const earlier = shiftDateKey(today(), -2);
+    const apps = [
+      { package: "org.example.gone", category: "social", minutes: 50 },
+    ];
+    await send(p, [
+      day(earlier, { appLevel: true, apps }),
+      day(yesterday, { appLevel: true, apps: [] }),
+    ]);
+    // The person deletes the earlier day's screen time.
+    await getPrismaClient().measurement.updateMany({
+      where: {
+        userId: p.userId,
+        type: "SCREEN_TIME",
+        externalId: { endsWith: earlier },
+      },
+      data: { deletedAt: new Date() },
+    });
+
+    for (const purpose of ["portable-export", "disaster-recovery"] as const) {
+      let json = "";
+      await streamFullBackupJson(
+        getPrismaClient(),
+        p.userId,
+        (chunk) => {
+          json += chunk;
+        },
+        { purpose },
+      );
+      const file = JSON.parse(json) as {
+        screenTimeDays: Array<{ day: string }>;
+      };
+      expect(
+        file.screenTimeDays.map((d) => d.day),
+        purpose,
+      ).toEqual([yesterday]);
+      expect(json, purpose).not.toContain("org.example.gone");
+    }
   });
 
   it("reads an empty list for an account without screen time", async () => {

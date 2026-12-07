@@ -37,10 +37,29 @@ function openApps(sealed: Uint8Array | null): unknown[] | null {
 export async function buildScreenTimeBackupPart(
   ctx: BackupExportContext,
 ): Promise<BackupExportPart> {
-  const days = await ctx.prisma.screenTimeDay.findMany({
+  const rows = await ctx.prisma.screenTimeDay.findMany({
     where: { userId: ctx.userId },
     orderBy: [{ day: "desc" }, { id: "asc" }],
   });
+  // A day whose screen time the person deleted leaves the file too, as it
+  // leaves `GET /api/screen-time`: its categories and app names travel only
+  // beside a live day figure, keyed on the phone's own day in the id
+  // (`stats:<identifier>:<YYYY-MM-DD>`).
+  const figures =
+    rows.length === 0
+      ? []
+      : await ctx.prisma.measurement.findMany({
+          where: {
+            userId: ctx.userId,
+            type: "SCREEN_TIME",
+            source: "HEALTH_CONNECT",
+            externalId: { startsWith: "stats:" },
+            deletedAt: null,
+          },
+          select: { externalId: true },
+        });
+  const live = new Set(figures.map((m) => m.externalId?.slice(-10)));
+  const days = rows.filter((d) => live.has(dateOnlyKey(d.day)));
   return {
     section: {
       screenTimeDays: days.map((d) => ({
