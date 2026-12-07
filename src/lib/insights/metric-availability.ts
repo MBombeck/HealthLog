@@ -97,6 +97,8 @@ export type InsightMetric =
   | "AUDIO_EXPOSURE_ENV"
   | "AUDIO_EXPOSURE_HEADPHONE"
   | "TIME_IN_DAYLIGHT"
+  // Phone usage from the Android sync, keyed on its MeasurementType.
+  | "SCREEN_TIME"
   | "WALKING_STEADINESS"
   | "AUDIO_EXPOSURE_EVENT"
   | "RESPIRATORY_RATE"

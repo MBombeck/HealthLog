@@ -74,6 +74,8 @@ export const CLUSTER_SOURCES: Record<
     "audio_event",
     "daylight",
     "skin_temp",
+    "screen_time",
+    "screen_time_evening",
   ],
 };
 

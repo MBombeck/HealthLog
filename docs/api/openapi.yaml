@@ -5847,6 +5847,9 @@ paths:
               - SLEEP_DEBT
               - WHEELCHAIR_PUSHES
               - WHEELCHAIR_DISTANCE
+              - SCREEN_TIME
+              - SCREEN_TIME_EVENING
+              - PHONE_UNLOCKS
         - in: query
           name: from
           schema:
@@ -7069,6 +7072,9 @@ paths:
               - SLEEP_DEBT
               - WHEELCHAIR_PUSHES
               - WHEELCHAIR_DISTANCE
+              - SCREEN_TIME
+              - SCREEN_TIME_EVENING
+              - PHONE_UNLOCKS
             description: The metric.
           required: true
           description: The metric.
@@ -7223,6 +7229,9 @@ paths:
               - SLEEP_DEBT
               - WHEELCHAIR_PUSHES
               - WHEELCHAIR_DISTANCE
+              - SCREEN_TIME
+              - SCREEN_TIME_EVENING
+              - PHONE_UNLOCKS
             description: The metric.
           required: true
           description: The metric.
@@ -32640,6 +32649,38 @@ paths:
         "404": *a93
         "422": *a4
         "429": *a5
+  /api/screen-time:
+    get:
+      tags:
+        - Measurements
+      summary: Screen-time days (v1.51)
+      description: "The screen-time days of the last `days` local days, oldest first: total, evening (21:00 to midnight) and
+        unlocks from the SCREEN_TIME, SCREEN_TIME_EVENING and PHONE_UNLOCKS measurements, the minutes per app category,
+        and the per-app minutes while the phone's app switch is on. Figures come from Android's usage data and can
+        differ slightly from Digital Wellbeing. Read on the measurements section of a shared record; someone reading a
+        shared record never receives app names (`apps` is null). A query outside the bounds answers 422
+        `screen_time.list.invalid`."
+      parameters:
+        - in: query
+          name: days
+          schema:
+            default: 7
+            description: How many local days back from today, today included. Default 7.
+            type: integer
+            minimum: 1
+            maximum: 90
+          description: How many local days back from today, today included. Default 7.
+      responses:
+        "200":
+          description: The screen-time days.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScreenTimeResponseEnvelope"
+        "401": *a1
+        "403": *a18
+        "422": *a4
+        "429": *a5
   /api/bugreport:
     post:
       security: []
@@ -33818,7 +33859,7 @@ components:
               type: number
               const: 2
             leaves:
-              maxItems: 137
+              maxItems: 140
               type: array
               items:
                 type: string
@@ -33881,7 +33922,7 @@ components:
               type: number
               const: 2
             leaves:
-              maxItems: 137
+              maxItems: 140
               type: array
               items:
                 type: string
@@ -34842,6 +34883,9 @@ components:
             - SLEEP_DEBT
             - WHEELCHAIR_PUSHES
             - WHEELCHAIR_DISTANCE
+            - SCREEN_TIME
+            - SCREEN_TIME_EVENING
+            - PHONE_UNLOCKS
         value:
           type: number
         measuredAt:
@@ -35311,6 +35355,9 @@ components:
         - SLEEP_DEBT
         - WHEELCHAIR_PUSHES
         - WHEELCHAIR_DISTANCE
+        - SCREEN_TIME
+        - SCREEN_TIME_EVENING
+        - PHONE_UNLOCKS
       description: DB-stored measurement category. v1.4.23 added 7 Apple Health values (HRV, resting HR, active energy,
         flights, walking/running distance, VO2 max, body temperature).
     MeasurementSource:
@@ -37271,6 +37318,9 @@ components:
             - SLEEP_DEBT
             - WHEELCHAIR_PUSHES
             - WHEELCHAIR_DISTANCE
+            - SCREEN_TIME
+            - SCREEN_TIME_EVENING
+            - PHONE_UNLOCKS
         biomarkerId:
           type: string
           minLength: 1
@@ -37853,7 +37903,7 @@ components:
           type: number
           const: 2
         leaves:
-          maxItems: 137
+          maxItems: 140
           type: array
           items:
             type: string
@@ -38343,6 +38393,8 @@ components:
                   - audio_event
                   - daylight
                   - skin_temp
+                  - screen_time
+                  - screen_time_evening
                   - workouts
             window:
               type: string
@@ -38531,7 +38583,7 @@ components:
               - order
         tiles:
           minItems: 1
-          maxItems: 64
+          maxItems: 65
           type: array
           items:
             type: object
@@ -38586,6 +38638,7 @@ components:
                   - headphone-audio
                   - audio-events
                   - daylight
+                  - screen-time
                   - blood-glucose
                   - ketones
                   - skin-temperature
@@ -42204,6 +42257,7 @@ components:
             - value
           additionalProperties: false
         - $ref: "#/components/schemas/HealthConnectHourlyHeartRate"
+        - $ref: "#/components/schemas/HealthConnectScreenTimeDay"
       type: object
     HealthConnectHourlyHeartRate:
       type: object
@@ -42238,6 +42292,113 @@ components:
         - avg
         - min
         - max
+      additionalProperties: false
+    HealthConnectScreenTimeDay:
+      type: object
+      properties:
+        metric:
+          type: string
+          const: SCREEN_TIME_DAY
+        day:
+          type: string
+          pattern: ^\d{4}-\d{2}-\d{2}$
+          description: The phone's local calendar day, `YYYY-MM-DD`.
+        partial:
+          type: boolean
+          description: True for the running day. It is sent again on every run and overwrites the stored figures; a later complete
+            send replaces it.
+        computedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          description: When the phone computed the day. A day computed earlier than the stored one is answered `skipped`, reason
+            `stale`.
+        totalMinutes:
+          type: integer
+          minimum: 0
+          maximum: 1440
+          description: Foreground minutes of every app, launcher and system UI left out.
+        eveningMinutes:
+          type: integer
+          minimum: 0
+          maximum: 180
+          description: The same from 21:00 local time to midnight.
+        unlocks:
+          type: integer
+          minimum: 0
+          maximum: 5000
+          description: Keyguard dismissals (`KEYGUARD_HIDDEN`) in the day.
+        categories:
+          type: object
+          propertyNames:
+            type: string
+            enum:
+              - social
+              - video
+              - game
+              - audio
+              - news
+              - productivity
+              - maps
+              - image
+              - accessibility
+              - other
+          additionalProperties:
+            type: integer
+            minimum: 0
+            maximum: 1440
+          description: Minutes per `ApplicationInfo.category`; `other` for an app that declares none. A category left out had no
+            minutes.
+        appLevel:
+          type: boolean
+          description: "The phone's app switch. False: any `apps` is ignored, and the server deletes every per-app figure it holds
+            for the account. A batch with one day saying false stores no app names on any of its days."
+        apps:
+          description: Per-app minutes, stored sealed at rest and only when `appLevel` is true on every day of the batch.
+          maxItems: 200
+          type: array
+          items:
+            type: object
+            properties:
+              package:
+                type: string
+                minLength: 1
+                maxLength: 255
+              label:
+                type: string
+                maxLength: 255
+              category:
+                type: string
+                enum:
+                  - social
+                  - video
+                  - game
+                  - audio
+                  - news
+                  - productivity
+                  - maps
+                  - image
+                  - accessibility
+                  - other
+              minutes:
+                type: integer
+                minimum: 1
+                maximum: 1440
+            required:
+              - package
+              - category
+              - minutes
+            additionalProperties: false
+      required:
+        - metric
+        - day
+        - partial
+        - computedAt
+        - totalMinutes
+        - eveningMinutes
+        - unlocks
+        - categories
+        - appLevel
       additionalProperties: false
     MeasurementReminderCreate:
       type: object
@@ -46338,6 +46499,7 @@ components:
             - audioExposureEnv
             - audioExposureHeadphone
             - timeInDaylight
+            - screenTime
             - walkingSteadiness
             - audioExposureEvent
             - respiratoryRate
@@ -46548,6 +46710,7 @@ components:
               - audioExposureEnv
               - audioExposureHeadphone
               - timeInDaylight
+              - screenTime
               - walkingSteadiness
               - audioExposureEvent
               - respiratoryRate
@@ -47601,7 +47764,7 @@ components:
                 additionalProperties: false
             tiles:
               minItems: 1
-              maxItems: 64
+              maxItems: 65
               type: array
               items:
                 type: object
@@ -47656,6 +47819,7 @@ components:
                       - headphone-audio
                       - audio-events
                       - daylight
+                      - screen-time
                       - blood-glucose
                       - ketones
                       - skin-temperature
@@ -49574,12 +49738,13 @@ components:
                 http.unauthenticated, http.unavailable, http.unsupported_media_type; illness — illness.day-log.invalid,
                 illness.disabled, illness.episode.chronic-no-resolve, illness.episode.invalid,
                 illness.episode.invalid-window, illness.episode.parent-not-found, illness.insights.invalid; imaging —
-                imaging.invalid, imaging.notFound; nutrition — nutrition.meals.after.invalid,
-                nutrition.meals.batch.invalid, nutrition.meals.batch.too_large, nutrition.meals.list.invalid,
-                nutrition.meals.notFound; import — import.apple_health.busy, import.csv.content_type, import.csv.empty,
-                import.csv.too_large, import.file.too_large, import.health_connect.remote.https_required,
-                import.health_connect.remote.invalid_url, import.health_connect.remote.not_configured,
-                import.health_connect.remote.origin_config_invalid, import.health_connect.remote.password_required,
+                imaging.invalid, imaging.notFound; screen_time — screen_time.list.invalid; nutrition —
+                nutrition.meals.after.invalid, nutrition.meals.batch.invalid, nutrition.meals.batch.too_large,
+                nutrition.meals.list.invalid, nutrition.meals.notFound; import — import.apple_health.busy,
+                import.csv.content_type, import.csv.empty, import.csv.too_large, import.file.too_large,
+                import.health_connect.remote.https_required, import.health_connect.remote.invalid_url,
+                import.health_connect.remote.not_configured, import.health_connect.remote.origin_config_invalid,
+                import.health_connect.remote.password_required,
                 import.health_connect.remote.private_origin_not_approved, import.rate_limited, import.write_failed;
                 ingest — ingest.idempotencyKey.reused, ingest.medication.notFound, ingest.rate_limited; integrations —
                 integrations.sync-exclusions.invalid; insights — insights.context.invalid,
@@ -52974,6 +53139,7 @@ components:
               - seizures.event-read
               - measurements.delete-matching
               - integrations.sync-exclusions
+              - health-connect.screen-time
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
@@ -53242,7 +53408,13 @@ components:
             a list filter matches; a reading the person deleted is never written back by a sync, a provider's re-score
             included. `integrations.sync-exclusions`: GET/POST /api/integrations/sync-exclusions and DELETE
             /api/integrations/sync-exclusions/{id}: per source, a metric switched off or a date range of it ignored;
-            every sync drops those readings, the batch routes answer them skipped with reason excluded."
+            every sync drops those readings, the batch routes answer them skipped with reason excluded.
+            `health-connect.screen-time`: Screen time from the Android sync: GET /api/health-connect/state lists
+            SCREEN_TIME_DAY in wantedAggregates, and POST /api/health-connect/batch takes one SCREEN_TIME_DAY aggregate
+            per local day (totalMinutes, eveningMinutes, unlocks, categories, partial, computedAt, appLevel, and apps
+            only with appLevel true). The day figures are the measurement types SCREEN_TIME, SCREEN_TIME_EVENING and
+            PHONE_UNLOCKS; GET /api/screen-time?days= serves the days with their categories and, to the record's owner
+            only, the apps."
       required:
         - version
         - buildSha
@@ -54206,6 +54378,9 @@ components:
                   - RUNNING_VERTICAL_OSCILLATION
                   - RUNNING_STRIDE_LENGTH
                   - SLEEP_DEBT
+                  - SCREEN_TIME
+                  - SCREEN_TIME_EVENING
+                  - PHONE_UNLOCKS
                   - WHEELCHAIR_PUSHES
                   - WHEELCHAIR_DISTANCE
               value:
@@ -55048,6 +55223,9 @@ components:
                             - RUNNING_VERTICAL_OSCILLATION
                             - RUNNING_STRIDE_LENGTH
                             - SLEEP_DEBT
+                            - SCREEN_TIME
+                            - SCREEN_TIME_EVENING
+                            - PHONE_UNLOCKS
                             - WHEELCHAIR_PUSHES
                             - WHEELCHAIR_DISTANCE
                         - type: "null"
@@ -58164,6 +58342,9 @@ components:
                   - RUNNING_VERTICAL_OSCILLATION
                   - RUNNING_STRIDE_LENGTH
                   - SLEEP_DEBT
+                  - SCREEN_TIME
+                  - SCREEN_TIME_EVENING
+                  - PHONE_UNLOCKS
                   - WHEELCHAIR_PUSHES
                   - WHEELCHAIR_DISTANCE
               fromAt:
@@ -58185,6 +58366,67 @@ components:
               - fromAt
               - toAt
             additionalProperties: false
+        screenTimeDays:
+          default: []
+          type: array
+          items:
+            type: object
+            properties:
+              day:
+                type: string
+                pattern: ^\d{4}-\d{2}-\d{2}$
+              partial:
+                type: boolean
+              computedAt:
+                type: string
+                minLength: 1
+              categories:
+                type: object
+                propertyNames:
+                  type: string
+                additionalProperties:
+                  type: number
+              apps:
+                anyOf:
+                  - type: array
+                    items:
+                      type: object
+                      properties:
+                        package:
+                          type: string
+                          minLength: 1
+                        label:
+                          type:
+                            - string
+                            - "null"
+                        category:
+                          type: string
+                          minLength: 1
+                        minutes:
+                          type: number
+                      required:
+                        - package
+                        - category
+                        - minutes
+                      additionalProperties: {}
+                  - type: "null"
+              appsEncrypted:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
+              createdAt:
+                type: string
+                minLength: 1
+              updatedAt:
+                type: string
+                minLength: 1
+            required:
+              - day
+              - partial
+              - computedAt
+              - categories
+            additionalProperties: {}
         healthProfile:
           default: null
           anyOf:
@@ -58742,6 +58984,9 @@ components:
                   - RUNNING_VERTICAL_OSCILLATION
                   - RUNNING_STRIDE_LENGTH
                   - SLEEP_DEBT
+                  - SCREEN_TIME
+                  - SCREEN_TIME_EVENING
+                  - PHONE_UNLOCKS
                   - WHEELCHAIR_PUSHES
                   - WHEELCHAIR_DISTANCE
               dateKey:
@@ -60073,6 +60318,9 @@ components:
                       - RUNNING_VERTICAL_OSCILLATION
                       - RUNNING_STRIDE_LENGTH
                       - SLEEP_DEBT
+                      - SCREEN_TIME
+                      - SCREEN_TIME_EVENING
+                      - PHONE_UNLOCKS
                       - WHEELCHAIR_PUSHES
                       - WHEELCHAIR_DISTANCE
                   - type: "null"
@@ -60323,6 +60571,9 @@ components:
                   - RUNNING_VERTICAL_OSCILLATION
                   - RUNNING_STRIDE_LENGTH
                   - SLEEP_DEBT
+                  - SCREEN_TIME
+                  - SCREEN_TIME_EVENING
+                  - PHONE_UNLOCKS
                   - WHEELCHAIR_PUSHES
                   - WHEELCHAIR_DISTANCE
               metricSlot:
@@ -60878,6 +61129,7 @@ components:
         - nutrientDays
         - mealEntries
         - syncExclusions
+        - screenTimeDays
         - healthProfile
         - healthProfileFacts
         - customMetrics
@@ -67534,6 +67786,9 @@ components:
             - SLEEP_DEBT
             - WHEELCHAIR_PUSHES
             - WHEELCHAIR_DISTANCE
+            - SCREEN_TIME
+            - SCREEN_TIME_EVENING
+            - PHONE_UNLOCKS
         date:
           type: string
           format: date
@@ -67838,6 +68093,9 @@ components:
             - SLEEP_DEBT
             - WHEELCHAIR_PUSHES
             - WHEELCHAIR_DISTANCE
+            - SCREEN_TIME
+            - SCREEN_TIME_EVENING
+            - PHONE_UNLOCKS
         from:
           type: string
           format: date
@@ -79142,6 +79400,8 @@ components:
               - audio_event
               - daylight
               - skin_temp
+              - screen_time
+              - screen_time_evening
               - workouts
               - general
         counts:
@@ -79189,6 +79449,8 @@ components:
               - audio_event
               - daylight
               - skin_temp
+              - screen_time
+              - screen_time_evening
               - workouts
               - general
           additionalProperties:
@@ -79515,6 +79777,8 @@ components:
         - audio_event
         - daylight
         - skin_temp
+        - screen_time
+        - screen_time_evening
         - workouts
         - labs
         - illness
@@ -79816,6 +80080,8 @@ components:
                     - audio_event
                     - daylight
                     - skin_temp
+                    - screen_time
+                    - screen_time_evening
                     - workouts
                 window:
                   type: string
@@ -79926,6 +80192,8 @@ components:
                       - audio_event
                       - daylight
                       - skin_temp
+                      - screen_time
+                      - screen_time_evening
                       - workouts
                   window:
                     type: string
@@ -80131,6 +80399,8 @@ components:
                     - audio_event
                     - daylight
                     - skin_temp
+                    - screen_time
+                    - screen_time_evening
                     - workouts
                 window:
                   type: string
@@ -80216,6 +80486,8 @@ components:
                       - audio_event
                       - daylight
                       - skin_temp
+                      - screen_time
+                      - screen_time_evening
                       - workouts
                   window:
                     type: string
@@ -81166,7 +81438,7 @@ components:
             additionalProperties: false
         tiles:
           minItems: 1
-          maxItems: 64
+          maxItems: 65
           type: array
           items:
             type: object
@@ -81221,6 +81493,7 @@ components:
                   - headphone-audio
                   - audio-events
                   - daylight
+                  - screen-time
                   - blood-glucose
                   - ketones
                   - skin-temperature
@@ -94850,7 +95123,7 @@ components:
           items:
             type: string
           description: Day-total metrics the server takes now. `HYDRATION_VOLUME_TOTAL` is listed only while the account's
-            nutrients module is on.
+            nutrients module is on. `SCREEN_TIME_DAY` is listed by a server that takes phone usage.
         skipPackages:
           type: array
           items:
@@ -108818,6 +109091,7 @@ components:
               - audioExposureEnv
               - audioExposureHeadphone
               - timeInDaylight
+              - screenTime
               - walkingSteadiness
               - audioExposureEvent
               - respiratoryRate
@@ -109121,6 +109395,7 @@ components:
               - audioExposureEnv
               - audioExposureHeadphone
               - timeInDaylight
+              - screenTime
               - walkingSteadiness
               - audioExposureEvent
               - respiratoryRate
@@ -119089,6 +119364,130 @@ components:
       required:
         - data
         - error
+      additionalProperties: false
+    ScreenTimeResponseEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/ScreenTimeResponse"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    ScreenTimeResponse:
+      type: object
+      properties:
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScreenTimeDay"
+          description: Days with screen time, oldest first.
+      required:
+        - days
+      additionalProperties: false
+    ScreenTimeDay:
+      type: object
+      properties:
+        day:
+          type: string
+          description: The local day, `YYYY-MM-DD`.
+        partial:
+          type: boolean
+          description: True while the day is still running on the phone.
+        totalMinutes:
+          anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            - type: "null"
+        eveningMinutes:
+          anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            - type: "null"
+          description: Minutes from 21:00 local time to midnight.
+        unlocks:
+          anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            - type: "null"
+        categories:
+          type: object
+          propertyNames:
+            type: string
+            enum:
+              - social
+              - video
+              - game
+              - audio
+              - news
+              - productivity
+              - maps
+              - image
+              - accessibility
+              - other
+          additionalProperties:
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+        apps:
+          anyOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/ScreenTimeApp"
+            - type: "null"
+          description: Per-app minutes, largest first. Null when the phone's app switch is off, and always null for someone
+            reading a shared record.
+      required:
+        - day
+        - partial
+        - totalMinutes
+        - eveningMinutes
+        - unlocks
+        - categories
+        - apps
+      additionalProperties: false
+    ScreenTimeApp:
+      type: object
+      properties:
+        package:
+          type: string
+        label:
+          type:
+            - string
+            - "null"
+        category:
+          type: string
+          enum:
+            - social
+            - video
+            - game
+            - audio
+            - news
+            - productivity
+            - maps
+            - image
+            - accessibility
+            - other
+        minutes:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - package
+        - label
+        - category
+        - minutes
       additionalProperties: false
     __schema0:
       anyOf:

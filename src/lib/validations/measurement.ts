@@ -203,6 +203,11 @@ export const measurementTypeEnum = z.enum([
   // `WheelchairPushesRecord`) and distance (HealthKit `distanceWheelchair`).
   "WHEELCHAIR_PUSHES",
   "WHEELCHAIR_DISTANCE",
+  // Phone usage from the Android sync: screen time and its evening share in
+  // minutes, unlocks as a count, one row a local day.
+  "SCREEN_TIME",
+  "SCREEN_TIME_EVENING",
+  "PHONE_UNLOCKS",
 ]);
 
 /**

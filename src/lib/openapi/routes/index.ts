@@ -109,6 +109,7 @@ import { notificationTransportPaths } from "./notifications-transport";
 import { notificationChannelPaths } from "./notifications";
 import { nutrientPaths } from "./nutrients";
 import { nutritionMealPaths } from "./nutrition-meals";
+import { screenTimePaths } from "./screen-time";
 import { onboardingPaths } from "./onboarding";
 import { profilePaths } from "./profile";
 import { recordSettingsPaths } from "./record-settings";
@@ -253,6 +254,9 @@ const registeredPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   ...seizurePaths,
   // Imaging exams (appended, spread order is load-bearing).
   ...imagingPaths,
+  // Screen-time days from the Android sync (appended, spread order is
+  // load-bearing).
+  ...screenTimePaths,
   // The environmental-context overview. Its own module because nothing else
   // owns the surface (appended, spread order is load-bearing).
   //

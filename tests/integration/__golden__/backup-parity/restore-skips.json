@@ -190,7 +190,8 @@
         "seizureEvents": 0,
         "imagingExams": 0,
         "mealEntries": 0,
-        "syncExclusions": 0
+        "syncExclusions": 0,
+        "screenTimeDays": 0
       }
     }
   },
@@ -416,7 +417,8 @@
           "seizureEvents": 0,
           "imagingExams": 0,
           "mealEntries": 0,
-          "syncExclusions": 0
+          "syncExclusions": 0,
+          "screenTimeDays": 0
         },
         "accountSettingsApplied": 4,
         "skipped": {
@@ -746,6 +748,7 @@
     "NutrientIntakeDay": [],
     "MealEntry": [],
     "SyncExclusion": [],
+    "ScreenTimeDay": [],
     "InboundDocument": [],
     "Practitioner": [],
     "TreatmentSeries": [],

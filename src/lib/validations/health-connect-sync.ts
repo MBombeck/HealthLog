@@ -15,6 +15,7 @@
 import { z } from "zod/v4";
 
 import { isoDateTime } from "@/lib/validations/datetime";
+import { hcScreenTimeDaySchema } from "@/lib/validations/screen-time-sync";
 
 /** Items per batch, over records, aggregates and deletes together. */
 export const HC_SYNC_MAX_ITEMS = 500;
@@ -531,6 +532,7 @@ export const hcAggregateSchema = z
       metric: z.literal("WHEELCHAIR_PUSHES_COUNT_TOTAL"),
     }),
     hcHourlyHeartRateSchema,
+    hcScreenTimeDaySchema,
   ])
   .meta({ id: "HealthConnectAggregate" });
 
@@ -702,7 +704,7 @@ export const hcStateResultSchema = z
     }),
     wantedAggregates: z.array(z.string()).meta({
       description:
-        "Day-total metrics the server takes now. `HYDRATION_VOLUME_TOTAL` is listed only while the account's nutrients module is on.",
+        "Day-total metrics the server takes now. `HYDRATION_VOLUME_TOTAL` is listed only while the account's nutrients module is on. `SCREEN_TIME_DAY` is listed by a server that takes phone usage.",
     }),
     skipPackages: z.array(z.string()).meta({
       description:

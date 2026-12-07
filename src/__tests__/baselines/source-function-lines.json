@@ -286,7 +286,7 @@
     "lib/notifications/senders/web-push.ts :: sendViaWebPush": 251,
     "lib/onboarding/confirm.ts :: completeNeedsFlow": 207,
     "lib/personal-records/pr-detection-worker.ts :: detectPersonalRecordsForUser": 237,
-    "lib/personal-records/pr-direction.ts :: getPRDirection": 217,
+    "lib/personal-records/pr-direction.ts :: getPRDirection": 220,
     "lib/record-activity/activity-verb.ts :: recordActivityVerbLine": 258,
     "lib/strava/sync.ts :: runStravaSync": 219,
     "lib/support/report.ts :: collectSupportReportFacts": 332,

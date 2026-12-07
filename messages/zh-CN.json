@@ -1247,7 +1247,10 @@
     "deleteMatchingSourcesMany": "{count, plural, other {#个来源}}",
     "deleteMatchingNone": "这里没有可以删除的内容。",
     "deleteMatchingChanged": "匹配项已变化，请查看新的数量。",
-    "deleteMatchingError": "无法删除这些测量值"
+    "deleteMatchingError": "无法删除这些测量值",
+    "typeScreenTime": "屏幕使用时间",
+    "typeScreenTimeEvening": "21:00 后的屏幕使用时间",
+    "typePhoneUnlocks": "手机解锁次数"
   },
   "metricCatalog": {
     "title": "HealthLog 可以追踪什么",
@@ -3434,7 +3437,9 @@
         "audio_event": "高音量事件",
         "daylight": "日照时长",
         "skin_temp": "皮肤温度",
-        "workouts": "运动"
+        "workouts": "运动",
+        "screen_time": "屏幕使用时间",
+        "screen_time_evening": "21:00 后的屏幕使用时间"
       },
       "settingsAriaLabel": "教练设置",
       "settingsTitle": "教练设置",
@@ -5393,6 +5398,36 @@
         "lastNightAgainst": "昨晚对比 {days, plural, other {#晚}}",
         "days": "{count, plural, other {#天}}",
         "nights": "{count, plural, other {#晚}}"
+      }
+    },
+    "navScreenTime": "屏幕使用时间",
+    "screenTime": {
+      "title": "屏幕使用时间",
+      "description": "每天使用手机的分钟数。",
+      "chartTitle": "每日屏幕使用时间",
+      "emptyState": {
+        "title": "暂无屏幕使用时间",
+        "description": "Android 同步应用获得使用情况访问权限后，屏幕使用时间会显示在这里。"
+      },
+      "breakdown": {
+        "title": "最近7天",
+        "source": "依据 Android 使用情况数据。数字健康的统计可能略有不同。",
+        "evening": "21:00 后，每天",
+        "unlocks": "每天解锁次数",
+        "categories": "按类别",
+        "apps": "按应用"
+      },
+      "category": {
+        "social": "社交",
+        "video": "视频",
+        "game": "游戏",
+        "audio": "音频",
+        "news": "新闻",
+        "productivity": "效率",
+        "maps": "地图",
+        "image": "照片",
+        "accessibility": "无障碍",
+        "other": "其他"
       }
     }
   },
@@ -8817,7 +8852,8 @@
         "restoreSkippedSeizureTypeReference": "癫痫发作关联到文件中不存在的发作类型（已保留，但去掉类型）",
         "restoreSkippedSeizureIntakeReference": "癫痫应急剂量关联到文件中不存在的服药记录（已保留，但去掉关联）",
         "restoreSkippedMealCiphertext": "餐食名称使用本服务器没有的密钥加密（餐食已保留，但不含名称）",
-        "restoreSkippedImagingCiphertext": "影像检查文本使用本服务器没有的密钥加密（检查已保留，不含该文本）"
+        "restoreSkippedImagingCiphertext": "影像检查文本使用本服务器没有的密钥加密（检查已保留，不含该文本）",
+        "restoreSkippedScreenTimeCiphertext": "屏幕使用时间的应用列表使用本服务器没有的密钥加密（该日已保留，但不含列表）"
       },
       "danger-zone": {
         "title": "危险区"

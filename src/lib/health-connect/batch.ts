@@ -72,6 +72,9 @@ import {
   writeHeights,
   writeMealRecords,
 } from "./batch-details";
+import { SCREEN_TIME_DAY_METRIC } from "@/lib/screen-time/categories";
+import { writeScreenTimeDays } from "@/lib/screen-time/write";
+import type { HcScreenTimeDay } from "@/lib/validations/screen-time-sync";
 
 /** Rows per write statement batch, as the export import writes them. */
 const WRITE_BATCH = 500;
@@ -561,6 +564,7 @@ async function writeAggregates(run: BatchRun): Promise<void> {
   const hourly: Array<{ index: number; row: PendingRow }> = [];
   const hydration: Array<{ index: number; dayKey: string; litres: number }> =
     [];
+  const screenTime: Array<{ index: number; day: HcScreenTimeDay }> = [];
   run.input.aggregates.forEach((raw, index) => {
     const parsed = hcAggregateSchema.safeParse(raw);
     if (!parsed.success) {
@@ -571,6 +575,7 @@ async function writeAggregates(run: BatchRun): Promise<void> {
       const known =
         metric === "HEART_RATE_BPM" ||
         metric === "HYDRATION_VOLUME_TOTAL" ||
+        metric === SCREEN_TIME_DAY_METRIC ||
         (typeof metric === "string" && metric in DAILY_METRIC_TYPE);
       run.results.push(
         typeof metric === "string" && !known
@@ -596,6 +601,10 @@ async function writeAggregates(run: BatchRun): Promise<void> {
     }
     if (agg.metric === "HYDRATION_VOLUME_TOTAL") {
       hydration.push({ index, dayKey: agg.day, litres: agg.value });
+      return;
+    }
+    if (agg.metric === SCREEN_TIME_DAY_METRIC) {
+      screenTime.push({ index, day: agg });
       return;
     }
     const { type, factor } = DAILY_METRIC_TYPE[agg.metric];
@@ -627,6 +636,18 @@ async function writeAggregates(run: BatchRun): Promise<void> {
     }
   }
   await writeHydration(run, hydration);
+  const phone = await writeScreenTimeDays(
+    run.prisma,
+    run.sink,
+    { userId: run.input.userId, timezone: run.input.timezone },
+    screenTime,
+  );
+  // Not a delivery stamp: screen time comes from the phone's usage access,
+  // and a phone whose Health Connect source died must still read as stalled.
+  for (const r of phone.results) {
+    run.results.push({ kind: "aggregate", ...r });
+  }
+  run.touched.push(...phone.touched);
   for (let at = 0; at < hourly.length; at += WRITE_BATCH) {
     const chunk = hourly.slice(at, at + WRITE_BATCH);
     const outcomes = await run.sink.writeRows(

@@ -129,7 +129,8 @@
         "seizureEvents": 0,
         "imagingExams": 0,
         "mealEntries": 0,
-        "syncExclusions": 0
+        "syncExclusions": 0,
+        "screenTimeDays": 0
       }
     }
   },
@@ -355,7 +356,8 @@
           "seizureEvents": 0,
           "imagingExams": 0,
           "mealEntries": 0,
-          "syncExclusions": 0
+          "syncExclusions": 0,
+          "screenTimeDays": 0
         },
         "accountSettingsApplied": 0,
         "skipped": {
@@ -957,6 +959,7 @@
     ],
     "MealEntry": [],
     "SyncExclusion": [],
+    "ScreenTimeDay": [],
     "InboundDocument": [],
     "Practitioner": [],
     "TreatmentSeries": [],
@@ -1967,6 +1970,7 @@
         "updatedAt": "<now>"
       }
     ],
-    "syncExclusions": []
+    "syncExclusions": [],
+    "screenTimeDays": []
   }
 }
