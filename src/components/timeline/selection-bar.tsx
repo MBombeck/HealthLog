@@ -25,7 +25,6 @@
  * longer than one, a word where it lies outside its range, and a link to the
  * report it was read from (#1299).
  */
-import type { IsoWeekday } from "@/lib/week-start";
 import type { TimelineResponse } from "@/lib/day/contract";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import { useTranslations } from "@/lib/i18n/context";
@@ -40,6 +39,7 @@ import {
   formatDayMonthYearLong,
   formatMonthLong,
   formatMonthYear,
+  timelineWeekStart,
 } from "./timeline-dates";
 import { useItemWords } from "./item-words";
 import { LabReadingsLine, labReadingsIn, useLabValueText } from "./lab-lines";
@@ -85,7 +85,7 @@ export function SelectionBar({
   const words = useItemWords();
   const intl = resolveIntlLocale(locale);
   const bucket = timeline.bucket;
-  const weekStart = timeline.weekStart as IsoWeekday;
+  const weekStart = timelineWeekStart(timeline);
   const periodFrom = bucketStart(selected, bucket, weekStart);
   const periodTo = dayKey(dayNumber(bucketAfter(periodFrom, bucket)) - 1);
   const entries = itemsInPeriod(timeline.lanes, periodFrom, periodTo, today);

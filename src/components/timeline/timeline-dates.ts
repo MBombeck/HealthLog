@@ -56,6 +56,23 @@ export function addMonths(key: string, months: number): string {
 /* ─── Series buckets ──────────────────────────────────────────────────────── */
 
 /**
+ * The first day of the timeline's weeks, from its answer
+ * (`TimelineResponse.weekStart`). An answer without one, from a server
+ * before the field, reads as Monday, the weeks every server cut before.
+ */
+export function timelineWeekStart(timeline: {
+  weekStart?: number | null;
+}): IsoWeekday {
+  const day = timeline.weekStart;
+  return typeof day === "number" &&
+    Number.isInteger(day) &&
+    day >= 1 &&
+    day <= 7
+    ? (day as IsoWeekday)
+    : 1;
+}
+
+/**
  * The first day of the bucket `key` falls in. A week starts on `weekStart`,
  * the timeline's own (`TimelineResponse.weekStart`), the day the server
  * folded its weekly points on.

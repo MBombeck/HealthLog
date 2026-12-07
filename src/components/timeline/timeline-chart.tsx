@@ -70,6 +70,7 @@ import {
   formatAtPrecision,
   formatMonthShort,
   formatMonthYear,
+  timelineWeekStart,
 } from "./timeline-dates";
 import {
   AXIS_HEIGHT,
@@ -278,7 +279,7 @@ export function TimelineChart({
               selected={selected}
               dataFrom={timeline.range.dataFrom}
               bucket={timeline.bucket}
-              weekStart={timeline.weekStart as IsoWeekday}
+              weekStart={timelineWeekStart(timeline)}
               seriesLabel={seriesLabel}
               seriesColor={seriesColor}
               intl={intl}
