@@ -315,6 +315,10 @@ const COUNT_BACK: Record<
     p.environmentContext.count({ where: { userId } }),
   EnvironmentTravelLocation: (p, userId) =>
     p.environmentTravelLocation.count({ where: { userId } }),
+  EnvironmentHome: (p, userId) =>
+    p.environmentHome.count({ where: { userId } }),
+  EnvironmentHomeDay: (p, userId) =>
+    p.environmentHomeDay.count({ where: { userId } }),
   DawarichDay: (p, userId) => p.dawarichDay.count({ where: { userId } }),
   EcgRecording: (p, userId) => p.ecgRecording.count({ where: { userId } }),
   // No own `userId` column — reached through the drug, like the schedules.
@@ -3346,6 +3350,8 @@ const USER_ROW_STAMPED: Readonly<Record<string, string>> = {
   notificationPrefsRevisedAt: REVISION_MOVES,
   coachPrefsRevisedAt: REVISION_MOVES,
   healthScoreConfigRevisedAt: REVISION_MOVES,
+  environmentActiveHomeId:
+    "re-pointed by the environment section at the saved home it restored",
 };
 
 describe("the account's own settings survive a real restore", () => {
@@ -3369,7 +3375,10 @@ describe("the account's own settings survive a real restore", () => {
         !column.isId &&
         !column.isUpdatedAt &&
         column.name !== "username" &&
-        column.name !== "role",
+        column.name !== "role" &&
+        // A reference to another row (the active saved home) has no value
+        // to invent; the environment section carries and re-points it.
+        !column.isForeignKey,
     );
     const unfillable: string[] = [];
     for (const column of fillable) {

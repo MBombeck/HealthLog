@@ -2,7 +2,7 @@
 
 /**
  * "New token" on Settings → API & tokens: one flow for every kind this page
- * mints (readings, workouts, documents). Name, access, how long it is valid,
+ * mints (readings, workouts, documents, home switch). Name, access, how long it is valid,
  * then the token, shown once with a copy button.
  */
 
@@ -48,6 +48,11 @@ const MINT_KINDS = {
     infoKey: "settings.tokenList.scopeInfo.documents",
     placeholderKey: "settings.documentsToken.namePlaceholder",
   },
+  homes: {
+    labelKey: "settings.tokenList.scope.homes",
+    infoKey: "settings.tokenList.scopeInfo.homes",
+    placeholderKey: "settings.homesToken.namePlaceholder",
+  },
 } as const;
 type MintKind = keyof typeof MINT_KINDS;
 
@@ -78,6 +83,14 @@ async function mint(kind: MintKind, body: string): Promise<Response> {
     case "documents":
       return throwIfReproofRequired(
         await apiFetchRaw("/api/tokens/documents", {
+          method: "POST",
+          headers,
+          body,
+        }),
+      );
+    case "homes":
+      return throwIfReproofRequired(
+        await apiFetchRaw("/api/tokens/environment-home", {
           method: "POST",
           headers,
           body,

@@ -79,6 +79,11 @@ export const USER_COLUMNS_OUTSIDE_SETTINGS = {
   deletionPurgeAt: "OPERATIONAL",
   deletionRequestedById: "OPERATIONAL",
 
+  // The id of a saved home row on this host. Not carried as a setting: the
+  // environment section carries the saved homes with an `active` flag and
+  // names the active one again on the restored rows (`restoreHomes`).
+  environmentActiveHomeId: "OPERATIONAL",
+
   // ── Credentials ───────────────────────────────────────────────────────────
   passwordHash: "CREDENTIAL",
   oidcIssuer: "CREDENTIAL",

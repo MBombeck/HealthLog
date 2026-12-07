@@ -78,6 +78,8 @@ const DECISIONS: Record<string, Decision> = {
   },
   meal_entries_user_id_source_external_id_key: { reason: CAME_WITH_TABLE },
   screen_time_days_user_id_day_key: { reason: CAME_WITH_TABLE },
+  // The restore also keeps the first entry of a day and drops a repeat.
+  environment_home_days_user_id_date_key: { reason: CAME_WITH_TABLE },
 };
 
 const UNIQUE_INDEX =

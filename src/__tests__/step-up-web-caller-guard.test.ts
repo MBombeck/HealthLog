@@ -156,6 +156,7 @@ const GATED_ROUTES: Record<string, string> = {
   "POST /api/mcp/tokens": "web",
   "POST /api/share-links": "web",
   "POST /api/tokens/documents": "web",
+  "POST /api/tokens/environment-home": "web",
   "POST /api/tokens/measurements": "web",
   "POST /api/tokens/workouts": "web",
   "PUT /api/import/health-connect-remote": "web",
