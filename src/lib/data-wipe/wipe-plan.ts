@@ -139,6 +139,12 @@ export const WIPE_MODELS = [
   // ── Meal entries ────────────────────────────────────────────────────────
   "MealEntry",
 
+  // ── Workout tombstones (deleted workouts' keys) ──────────────────────────
+  "WorkoutTombstone",
+
+  // ── Sync exclusions (what an integration keeps out) ─────────────────────
+  "SyncExclusion",
+
   // ── Imaging exams ───────────────────────────────────────────────────────
   // The document link cascades from the exam and from the stored document,
   // so it goes first for a truthful count.
@@ -646,6 +652,7 @@ export const USER_KEPT_FIELDS: Readonly<Record<string, string>> = {
   unitPreference: "an interface preference — metric or imperial rendering",
   timeFormat: "an interface preference — 12- or 24-hour rendering",
   dateFormat: "an interface preference — date-order rendering",
+  weekStart: "an interface preference — the first day of the week",
   glucoseUnit: "an interface preference — mg/dL or mmol/L rendering",
   medicineRegistry:
     "an interface preference — which official registry the leaflet search opens, not record content",

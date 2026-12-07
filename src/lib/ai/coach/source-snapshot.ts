@@ -137,7 +137,7 @@ export async function buildCoachSourceSnapshot(
   }
 
   const prelude = await resolveSnapshotPrelude(userId, scope);
-  const { prefsRow, userTz, units, sources } = prelude;
+  const { prefsRow, userTz, weekStart, units, sources } = prelude;
   const now = new Date();
   const { windowDays, cutoff, recentCutoff, additiveCutoff } =
     resolveSnapshotCutoffs(sources, prelude.window, now);
@@ -195,6 +195,7 @@ export async function buildCoachSourceSnapshot(
     moodRows,
     recentCutoff,
     userTz,
+    weekStart,
     coarseTails: coarseType ? { [source]: coarseTail } : {},
     snapshot,
     windows,
@@ -210,6 +211,7 @@ export async function buildCoachSourceSnapshot(
     additiveCutoff,
     recentCutoff,
     userTz,
+    weekStart,
     snapshot,
     metrics,
     counts,
@@ -223,6 +225,7 @@ export async function buildCoachSourceSnapshot(
       sleepRows: sleepRows as SleepStageRow[],
       sourcePriorityJson: prefsRow?.sourcePriorityJson ?? null,
       userTz,
+      weekStart,
       recentCutoff,
       snapshot,
       metrics,

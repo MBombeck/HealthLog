@@ -10,7 +10,7 @@
  * backup compresses about tenfold), never less than
  * {@link MIN_INFLATED_ALLOWANCE}, and never more than {@link MAX_INFLATED_BYTES}.
  */
-import { Readable } from "node:stream";
+import { pipeline, Readable } from "node:stream";
 import { createGunzip } from "node:zlib";
 
 /** How far an uploaded gzip may expand, measured on the bytes read so far. */
@@ -85,7 +85,12 @@ export async function* decodeBackupUpload(
     yield* rest;
     return;
   }
-  const gunzip = Readable.from(rest).pipe(createGunzip());
+  // `.pipe()` forwards data but not errors: a source that throws (the size
+  // limit above, a dropped connection) would be an unhandled 'error' event on
+  // the Readable and the app would exit. `pipeline` destroys `gunzip` with the
+  // error, so the loop below sees it.
+  const gunzip = createGunzip();
+  pipeline(Readable.from(rest), gunzip, () => {});
   let inflated = 0;
   try {
     for await (const chunk of gunzip) {

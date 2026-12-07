@@ -69,6 +69,7 @@
             "externalId": "bridge-sleep-1",
             "deletedAt": null,
             "appleHealthDeletedAt": null,
+            "deletedByPersonAt": null,
             "aggregationProvenance": null,
             "statsComputedAt": null
           }

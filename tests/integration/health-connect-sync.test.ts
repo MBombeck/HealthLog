@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { countStatements } from "./query-counter";
 import { getPrismaClient, truncateAllTables } from "./setup";
 import { buildHealthConnectFixture } from "../fixtures/health-connect/build-fixture";
 import { callRoute, anonymous } from "../kit/call-route";
@@ -40,6 +41,11 @@ import { userDayKey } from "@/lib/tz/format";
 import { encryptNote, readNote } from "@/lib/crypto/note-cipher";
 import { MEASUREMENT_NOTES_MAX_LENGTH } from "@/lib/measurements/notes-limit";
 import { readWorkoutDetail } from "@/lib/workouts/detail";
+import { eventStorage } from "@/lib/logging/context";
+import { WideEventBuilder } from "@/lib/logging/event-builder";
+import { RANGE_REJECTED_META_KEY } from "@/lib/measurements/plausibility-gate";
+import { HealthConnectSink } from "@/lib/import/health-connect/sink";
+import { HC_REFUSED_VALUES_META_KEY } from "@/lib/import/health-connect/refused-values";
 
 vi.mock("@/lib/insights/status-invalidation", () => ({
   invalidateStatusInsightsForTypes: vi.fn().mockResolvedValue(undefined),
@@ -677,6 +683,96 @@ describe("batch", () => {
     fields: { weight: grams },
   });
 
+  it("moves re-sent values in one statement, not one a row", async () => {
+    const p = await pairDevice();
+    const db = getPrismaClient();
+    // 400 hourly means from a fixed past stretch and 50 readings.
+    const hourly = (h: number, avg: number) => {
+      const at = new Date(Date.UTC(2026, 5, 1) + h * 3_600_000);
+      return {
+        metric: "HEART_RATE_BPM",
+        hour: at.toISOString().slice(0, 13),
+        zoneOffsetSeconds: 7200,
+        avg,
+        min: avg - 10,
+        max: avg + 10,
+      };
+    };
+    const first = await send(p, {
+      phase: "backfill",
+      records: Array.from({ length: 50 }, (_, i) => weight(100 + i, 80_000)),
+      aggregates: Array.from({ length: 400 }, (_, h) => hourly(h, 60)),
+    });
+    expect(first.data.accepted).toBe(450);
+    const before = await db.measurement.findMany({
+      where: { userId: p.userId },
+      select: { id: true, syncVersion: true, updatedAt: true },
+    });
+    expect(before).toHaveLength(450);
+    expect(before.every((r) => r.syncVersion === 1)).toBe(true);
+
+    // Every mean moves, the first 49 readings move, one stays, and a reading
+    // sent twice ends at its later value.
+    const { result: again, statements } = await countStatements(() =>
+      send(p, {
+        phase: "backfill",
+        records: [
+          ...Array.from({ length: 49 }, (_, i) => weight(100 + i, 81_000)),
+          weight(149, 80_000),
+          weight(100, 82_000),
+        ],
+        aggregates: Array.from({ length: 400 }, (_, h) => hourly(h, 61)),
+      }),
+    );
+    expect(again.status).toBe(200);
+    const statuses = again.data.results.map((r) => r.status);
+    expect(statuses.filter((s) => s === "updated")).toHaveLength(450);
+    expect(statuses.filter((s) => s === "unchanged")).toEqual(["unchanged"]);
+
+    const valueUpdates = statements.filter((s) =>
+      /^UPDATE (measurements AS m|"public"\."measurements") SET "?value"? =/.test(
+        s,
+      ),
+    );
+    // One statement for the readings, one for the means; per row it was 449.
+    expect(valueUpdates).toHaveLength(2);
+
+    const after = await db.measurement.findMany({
+      where: { userId: p.userId },
+      select: {
+        id: true,
+        type: true,
+        externalId: true,
+        value: true,
+        valueMin: true,
+        valueMax: true,
+        syncVersion: true,
+        updatedAt: true,
+      },
+    });
+    const stamp = new Map(before.map((r) => [r.id, r.updatedAt.getTime()]));
+    const weights = after.filter((r) => r.type === "WEIGHT");
+    const pulses = after.filter((r) => r.type === "PULSE");
+    expect(pulses).toHaveLength(400);
+    for (const r of pulses) {
+      expect([r.value, r.valueMin, r.valueMax]).toEqual([61, 51, 71]);
+      expect(r.syncVersion).toBe(2);
+      expect(r.updatedAt.getTime()).toBeGreaterThan(stamp.get(r.id)!);
+    }
+    const byId = new Map(weights.map((r) => [r.externalId, r]));
+    expect(byId.get(`hc:${uuid(100)}`)).toMatchObject({
+      value: 82,
+      syncVersion: 2,
+    });
+    expect(byId.get(`hc:${uuid(120)}`)).toMatchObject({
+      value: 81,
+      syncVersion: 2,
+    });
+    const kept = byId.get(`hc:${uuid(149)}`)!;
+    expect(kept).toMatchObject({ value: 80, syncVersion: 1 });
+    expect(kept.updatedAt.getTime()).toBe(stamp.get(kept.id));
+  });
+
   it("answers per item: written, malformed, unwanted, unmappable", async () => {
     const p = await pairDevice();
     const res = await send(p, {
@@ -709,6 +805,64 @@ describe("batch", () => {
       value: 81.25,
       source: "HEALTH_CONNECT",
     });
+  });
+
+  it("names the type and the span of refused respiratory-rate values", async () => {
+    const p = await pairDevice();
+    // Per-minute samples in breaths per minute: a slow sleeper, a quiet
+    // night and a run pass; a missing estimate, a minute under the floor and
+    // a per-hour figure are refused.
+    const rates = [5.8, 12.4, 42, 0, 1.5, 840];
+    const respiratory = (n: number, rate: number) => ({
+      id: uuid(500 + n),
+      type: "RespiratoryRateRecord",
+      time: new Date(t0 + n * 60_000).toISOString(),
+      zoneOffsetSeconds: 3600,
+      fields: { rate },
+    });
+    const res = await send(p, {
+      phase: "backfill",
+      records: rates.map((rate, n) => respiratory(n, rate)),
+    });
+    expect(res.status).toBe(200);
+    expect(res.data.results.map((r) => [r.status, r.reason])).toEqual([
+      ["inserted", undefined],
+      ["inserted", undefined],
+      ["inserted", undefined],
+      ["skipped", "out_of_range"],
+      ["skipped", "out_of_range"],
+      ["skipped", "out_of_range"],
+    ]);
+    const rows = await getPrismaClient().measurement.findMany({
+      where: { userId: p.userId, type: "RESPIRATORY_RATE" },
+      orderBy: { measuredAt: "asc" },
+      select: { value: true, source: true },
+    });
+    expect(rows.map((r) => r.value)).toEqual([5.8, 12.4, 42]);
+
+    // The request's log line carries the type, the count and the lowest and
+    // highest refused value; no time, no record id.
+    const event = new WideEventBuilder("http");
+    const sink = new HealthConnectSink(getPrismaClient(), p.userId);
+    const outcomes = await eventStorage.run(event, () =>
+      sink.writeRows(
+        rates.map((value, n) => ({
+          type: "RESPIRATORY_RATE" as const,
+          value,
+          measuredAt: new Date(t0 + DAY + n * 60_000),
+          externalId: `hc:${uuid(600 + n)}`,
+          sleepStage: null,
+          deviceType: null,
+        })),
+        { sameReadingCheck: true, hourlyPulse: false },
+      ),
+    );
+    expect(outcomes.filter((o) => o.status === "skipped")).toHaveLength(3);
+    const meta = event.toJSON().meta;
+    expect(meta?.[HC_REFUSED_VALUES_META_KEY]).toEqual({
+      RESPIRATORY_RATE: { count: 3, min: 0, max: 840 },
+    });
+    expect(meta?.[RANGE_REJECTED_META_KEY]).toMatchObject({ total: 3 });
   });
 
   it("deletes a sleep session with its stages, and a second delete finds nothing", async () => {

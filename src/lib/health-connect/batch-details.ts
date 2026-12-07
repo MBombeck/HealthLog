@@ -1,7 +1,7 @@
 /**
  * The parts of a Health Connect batch that land outside the measurement
- * table: a cycle-detail record onto its field of the day's cycle log, and a
- * height onto the profile. Called by `ingestHealthConnectBatch` with the
+ * table: a meal through the meal write path, a cycle-detail record onto its
+ * field of the day's cycle log, and a height onto the profile. Called by `ingestHealthConnectBatch` with the
  * batch's shared state.
  */
 import { invalidateUserHealthContext } from "@/lib/cache/invalidate";
@@ -13,9 +13,61 @@ import {
 } from "@/lib/cycle/health-connect-details";
 import { HcCycleWriter } from "@/lib/import/health-connect/cycle-days";
 import type { HcCycleDetail } from "@/lib/import/health-connect/records";
+import { isModuleEnabled } from "@/lib/modules/gate";
+import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
+import { writeMeals, type MealWriteEntry } from "@/lib/nutrition/meals/write";
 import { DELETED_IN_HEALTHLOG_ENTRY } from "@/lib/sync/tombstone-repost";
+import { userDayKey } from "@/lib/tz/format";
 
 import type { BatchRun } from "./batch";
+
+/**
+ * Meals (#1116), through the one meal write path. The opt-in nutrients module
+ * refuses them while off, the day-total import's rule; the item answers
+ * `skipped` then, so the phone moves on.
+ */
+export async function writeMealRecords(
+  run: BatchRun,
+  meals: ReadonlyArray<{ index: number; meal: MealWriteEntry }>,
+): Promise<void> {
+  if (!(await isModuleEnabled(run.input.userId, "nutrients"))) {
+    for (const { index } of meals) {
+      run.results.push({
+        kind: "record",
+        index,
+        status: "skipped",
+        reason: "nutrients_module_off",
+      });
+    }
+    return;
+  }
+  const outcomes = await writeMeals(
+    run.prisma,
+    run.input.userId,
+    MEAL_SOURCE.HEALTH_CONNECT,
+    meals.map((m) => m.meal),
+  );
+  meals.forEach(({ index }, i) => {
+    const o = outcomes[i]!;
+    if (o.status === "skipped") {
+      run.results.push({
+        kind: "record",
+        index,
+        status: o.reason === "upsert_failed" ? "rejected" : "skipped",
+        reason: o.reason,
+      });
+      return;
+    }
+    run.results.push({ kind: "record", index, status: o.status });
+    if (o.status === "updated" && o.previousOccurredAt) {
+      run.mealDays.add(userDayKey(o.previousOccurredAt, run.input.timezone));
+    }
+    // Every delivered meal's day, an unchanged one included: the refresh is
+    // idempotent, so a retry of a batch whose refresh failed puts the total
+    // right instead of finding nothing changed.
+    run.mealDays.add(userDayKey(meals[i]!.meal.occurredAt, run.input.timezone));
+  });
+}
 
 /**
  * Cycle-detail records (intermenstrual bleeding, basal body temperature,

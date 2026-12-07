@@ -1233,7 +1233,18 @@
     "shortTypeSciScore": "SCI 점수",
     "shortTypeHrvRmssd": "심박변이도 (RMSSD)",
     "shortTypeBodyMassIndex": "BMI",
-    "shortTypeHeartRateVariability": "심박변이도 (SDNN)"
+    "shortTypeHeartRateVariability": "심박변이도 (SDNN)",
+    "deleteMatchingAction": "일치하는 항목 모두 삭제",
+    "deleteMatchingConsequence": "삭제한 측정값은 그대로 삭제되며, 동기화로도 다시 돌아오지 않습니다.",
+    "deleteMatchingType": "유형",
+    "deleteMatchingSource": "출처",
+    "deleteMatchingPeriod": "기간",
+    "deleteMatchingPeriodValue": "{from}~{to}",
+    "deleteMatchingTypesMany": "{count, plural, other {#개 유형}}",
+    "deleteMatchingSourcesMany": "{count, plural, other {#개 출처}}",
+    "deleteMatchingNone": "여기에는 삭제할 수 있는 항목이 없습니다.",
+    "deleteMatchingChanged": "일치하는 항목이 바뀌었습니다. 새 개수를 확인하세요.",
+    "deleteMatchingError": "측정값을 삭제하지 못했습니다"
   },
   "metricCatalog": {
     "title": "HealthLog가 기록할 수 있는 것",
@@ -4203,7 +4214,7 @@
         "saveError": "운동을 저장하지 못했습니다",
         "deleteLabel": "운동 삭제",
         "deleteConfirmTitle": "이 운동을 삭제할까요?",
-        "deleteConfirmDescription": "직접 입력한 이 운동이 영구적으로 삭제됩니다.",
+        "deleteConfirmDescription": "이 운동이 영구적으로 삭제되며, 이후 동기화로도 다시 돌아오지 않습니다.",
         "deleted": "운동을 삭제했습니다",
         "deleteError": "운동을 삭제하지 못했습니다",
         "errors": {
@@ -6445,6 +6456,12 @@
       "saved": "날짜 형식을 저장했어요",
       "saveError": "날짜 형식을 저장하지 못했어요."
     },
+    "weekStart": {
+      "title": "주 시작 요일",
+      "auto": "자동 (지역 기준)",
+      "saved": "한 주의 시작 요일을 저장했어요",
+      "saveError": "한 주의 시작 요일을 저장하지 못했어요."
+    },
     "username": "사용자 이름",
     "height": "키 (cm)",
     "heightFtIn": "키 (ft, in)",
@@ -8062,6 +8079,22 @@
         "endpoints": "엔드포인트",
         "openReference": "참조 열기"
       }
+    },
+    "syncExclusions": {
+      "title": "동기화되는 항목",
+      "allSynced": "모두 동기화됨",
+      "offCount": "{count, plural, other {#개 꺼짐}}",
+      "rangeCount": "{count, plural, other {#개 기간 제외됨}}",
+      "notSynced": "동기화 안 함",
+      "sync": "동기화",
+      "rangeValue": "{from}~{to}",
+      "removeRange": "이 기간 제외 해제",
+      "from": "시작",
+      "to": "끝",
+      "addRange": "이 날짜 제외",
+      "rangeConsequence": "이 날짜에 이미 저장된 측정값은 영구적으로 삭제됩니다.",
+      "docs": "데이터 제외 방법 알아보기",
+      "error": "변경 사항을 저장하지 못했습니다"
     }
   },
   "admin": {
@@ -14045,7 +14078,8 @@
       "treatmentSeriesRestore": "{name}님이 치료 과정을 복원했습니다",
       "imagingExamCreate": "{name}님이 영상 검사를 기록했어요",
       "imagingExamUpdate": "{name}님이 영상 검사를 수정했어요",
-      "imagingExamDelete": "{name}님이 영상 검사를 삭제했어요"
+      "imagingExamDelete": "{name}님이 영상 검사를 삭제했어요",
+      "measurementDeleteMatching": "{name} 님이 필터에 맞는 측정값을 모두 삭제했어요"
     },
     "section": {
       "measurements": {

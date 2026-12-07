@@ -12,6 +12,7 @@
  * read plus the shared accumulators, so the emitted shape and ordering
  * are unchanged.
  */
+import type { IsoWeekday } from "@/lib/week-start";
 import {
   convertGlucose,
   glucoseContextBucket,
@@ -49,6 +50,8 @@ interface GlucoseBlockContext {
   glucoseUnit: GlucoseUnit;
   recentCutoff: Date;
   userTz: string;
+  /** First day of the week (`loadUserWeekStart`). */
+  weekStart: IsoWeekday;
   now: Date;
   snapshot: Record<string, unknown>;
   metrics: Set<CoachProvenanceMetric>;
@@ -65,6 +68,7 @@ export function buildGlucoseBlock(ctx: Readonly<GlucoseBlockContext>): void {
     glucoseUnit,
     recentCutoff,
     userTz,
+    weekStart,
     now,
     snapshot,
     metrics,
@@ -112,6 +116,7 @@ export function buildGlucoseBlock(ctx: Readonly<GlucoseBlockContext>): void {
       const weekly = bucketWeekly(
         rows.filter((r) => r.measuredAt < recentCutoff),
         userTz,
+        weekStart,
       ).map((w) =>
         glucoseUnit === "mmol/L"
           ? { ...w, mean: convertGlucose(w.mean, glucoseUnit) }

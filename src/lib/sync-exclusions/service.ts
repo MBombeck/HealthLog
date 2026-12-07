@@ -1,0 +1,171 @@
+/**
+ * The person's sync exclusions (#1814): list, add and remove them.
+ *
+ * Adding a date range also deletes, as the person's own deletion
+ * (`personDeletion`), the readings of that metric already stored from that
+ * source in the range: they are hidden for good, and no later correction from
+ * the provider writes them back. Switching a metric off keeps what is stored
+ * and only stops what comes next; "Delete all matching" on the measurement
+ * list removes the rest when wanted.
+ */
+import type {
+  MeasurementSource,
+  MeasurementType,
+} from "@/generated/prisma/client";
+import { prisma } from "@/lib/db";
+import { listLiveMeasurementTypes } from "@/lib/measurements/live-types";
+import { collapseToTypeDayKeys } from "@/lib/rollups/measurement-rollups";
+import { personDeletion } from "@/lib/sync/tombstone-repost";
+
+/** The sources the settings offer exclusions for: the measurement syncs. */
+export const SYNC_EXCLUSION_SOURCES = [
+  "APPLE_HEALTH",
+  "HEALTH_CONNECT",
+  "WITHINGS",
+  "WHOOP",
+  "GOOGLE_HEALTH",
+  "GARMIN",
+  "OURA",
+  "POLAR",
+  "NIGHTSCOUT",
+] as const satisfies readonly MeasurementSource[];
+export type SyncExclusionSource = (typeof SYNC_EXCLUSION_SOURCES)[number];
+
+/** Readings tombstoned per transaction when a range is saved. */
+const HIDE_CHUNK = 1000;
+
+export interface SyncExclusionView {
+  source: SyncExclusionSource;
+  /** The metrics this source wrote or a rule names, in enum order. */
+  types: MeasurementType[];
+  rules: Array<{
+    id: string;
+    type: MeasurementType;
+    fromAt: Date | null;
+    toAt: Date | null;
+  }>;
+}
+
+export async function listSyncExclusions(
+  userId: string,
+  source: SyncExclusionSource,
+): Promise<SyncExclusionView> {
+  const [live, rules] = await Promise.all([
+    listLiveMeasurementTypes(userId, { source }),
+    prisma.syncExclusion.findMany({
+      where: { userId, source },
+      orderBy: [{ type: "asc" }, { fromAt: "asc" }, { createdAt: "asc" }],
+      select: { id: true, type: true, fromAt: true, toAt: true },
+    }),
+  ]);
+  const types = [...new Set([...live, ...rules.map((r) => r.type)])].sort();
+  return { source, types, rules };
+}
+
+export type AddSyncExclusionOutcome =
+  | { kind: "exists"; id: string }
+  | {
+      kind: "added";
+      id: string;
+      hidden: number;
+      /** The distinct `(type, day)` keys the hidden readings dirtied. */
+      touched: Array<{ type: MeasurementType; measuredAt: Date }>;
+    };
+
+/**
+ * Switch a metric off (`fromAt` and `toAt` both absent), or ignore a range of
+ * it. A metric switched off twice keeps its one rule.
+ */
+export async function addSyncExclusion(
+  userId: string,
+  rule: {
+    source: SyncExclusionSource;
+    type: MeasurementType;
+    fromAt?: Date;
+    toAt?: Date;
+  },
+): Promise<AddSyncExclusionOutcome> {
+  const fromAt = rule.fromAt ?? null;
+  const toAt = rule.toAt ?? null;
+  const existing = await prisma.syncExclusion.findFirst({
+    where: { userId, source: rule.source, type: rule.type, fromAt, toAt },
+    select: { id: true },
+  });
+  if (existing) return { kind: "exists", id: existing.id };
+
+  const created = await prisma.syncExclusion.create({
+    data: { userId, source: rule.source, type: rule.type, fromAt, toAt },
+    select: { id: true },
+  });
+  const { hidden, touched } =
+    fromAt || toAt
+      ? await hideStoredReadings(userId, rule.source, rule.type, fromAt, toAt)
+      : { hidden: 0, touched: [] };
+  return { kind: "added", id: created.id, hidden, touched };
+}
+
+/** Tombstone, as the person's deletion, what the range already holds. */
+async function hideStoredReadings(
+  userId: string,
+  source: SyncExclusionSource,
+  type: MeasurementType,
+  fromAt: Date | null,
+  toAt: Date | null,
+): Promise<{
+  hidden: number;
+  touched: Array<{ type: MeasurementType; measuredAt: Date }>;
+}> {
+  const where = {
+    userId,
+    source,
+    type,
+    deletedAt: null,
+    measuredAt: {
+      ...(fromAt && { gte: fromAt }),
+      ...(toAt && { lte: toAt }),
+    },
+  };
+  const deletion = personDeletion();
+  const touched = new Map<
+    string,
+    { type: MeasurementType; measuredAt: Date }
+  >();
+  let hidden = 0;
+  for (;;) {
+    const batch = await prisma.measurement.findMany({
+      where,
+      select: { id: true, measuredAt: true },
+      orderBy: { id: "asc" },
+      // dense-take: one chunk of the delete; each pass tombstones what it
+      // read, and the loop reads the next chunk until none is left.
+      take: HIDE_CHUNK,
+    });
+    if (batch.length === 0) break;
+    for (const key of collapseToTypeDayKeys(
+      batch.map((r) => ({ type, measuredAt: r.measuredAt })),
+    )) {
+      touched.set(key.measuredAt.toISOString(), key);
+    }
+    const { count } = await prisma.measurement.updateMany({
+      where: { id: { in: batch.map((r) => r.id) }, userId, deletedAt: null },
+      data: { ...deletion, syncVersion: { increment: 1 } },
+    });
+    hidden += count;
+    if (count === 0) break;
+  }
+  return { hidden, touched: [...touched.values()] };
+}
+
+/** The rule's own source and type, or null when it is not the caller's. */
+export async function removeSyncExclusion(
+  userId: string,
+  id: string,
+): Promise<{ source: MeasurementSource; type: MeasurementType } | null> {
+  const rule = await prisma.syncExclusion.findFirst({
+    where: { id, userId },
+    select: { id: true, source: true, type: true },
+  });
+  if (!rule) return null;
+  await prisma.syncExclusion.delete({ where: { id: rule.id } });
+  return { source: rule.source, type: rule.type };
+}

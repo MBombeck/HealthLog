@@ -174,6 +174,8 @@ function queriesFor(
   switch (path) {
     case "/api/cycle/day-logs":
       return [{ date: day(3) }];
+    case "/api/integrations/sync-exclusions":
+      return [{ source: "APPLE_HEALTH" }];
     case "/api/measurements":
       return [{}, { groupBy: "day", type: "WEIGHT" }, { dayKey: day(2) }];
     case "/api/measurements/series-batch":

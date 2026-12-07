@@ -37,6 +37,7 @@ vi.mock("@/lib/db", () => ({
     whoopConnection: {
       findUnique: (...a: unknown[]) => whoopConnectionFindUnique(...a),
     },
+    workoutTombstone: { findMany: async () => [] },
     workout: {
       createManyAndReturn: (...a: unknown[]) =>
         workoutCreateManyAndReturn(...a),

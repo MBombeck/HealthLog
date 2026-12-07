@@ -240,6 +240,7 @@ function entries(user: Pick<User, "id">): Entry[] {
         "timezone",
         "timeFormat",
         "dateFormat",
+        "weekStart",
         "moodReminderEnabled",
       ],
       write: {
@@ -262,6 +263,7 @@ function entries(user: Pick<User, "id">): Entry[] {
           timezone: "America/New_York",
           timeFormat: "H12",
           dateFormat: "YMD",
+          weekStart: "SUNDAY",
           moodReminderEnabled: true,
         },
       },
@@ -288,6 +290,7 @@ function entries(user: Pick<User, "id">): Entry[] {
             timezone: d.timezone,
             timeFormat: d.timeFormat,
             dateFormat: d.dateFormat,
+            weekStart: d.weekStart,
             moodReminderEnabled: d.moodReminderEnabled,
           };
         },
@@ -307,6 +310,7 @@ function entries(user: Pick<User, "id">): Entry[] {
         timezone: "America/New_York",
         timeFormat: "H12",
         dateFormat: "YMD",
+        weekStart: "SUNDAY",
         moodReminderEnabled: true,
       },
       me: {
@@ -320,6 +324,8 @@ function entries(user: Pick<User, "id">): Entry[] {
           timezone: at(me, "timezone"),
           timeFormat: at(me, "timeFormat"),
           dateFormat: at(me, "dateFormat"),
+          weekStart: at(me, "weekStart"),
+          weekStartDay: at(me, "weekStartDay"),
         }),
         expected: {
           heightCm: 182,
@@ -331,6 +337,8 @@ function entries(user: Pick<User, "id">): Entry[] {
           timezone: "America/New_York",
           timeFormat: "H12",
           dateFormat: "YMD",
+          weekStart: "SUNDAY",
+          weekStartDay: 7,
         },
       },
     },

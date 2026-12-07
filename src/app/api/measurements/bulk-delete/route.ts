@@ -15,6 +15,7 @@
  * Response (200):
  *   { deleted: <number of rows tombstoned> }
  */
+import { personDeletion } from "@/lib/sync/tombstone-repost";
 import { NextRequest } from "next/server";
 import { z } from "zod/v4";
 
@@ -69,7 +70,8 @@ async function postBulkDelete(request: NextRequest): Promise<Response> {
   if (!parsed.ok) return parsed.error;
 
   const { ids } = parsed.data;
-  const now = new Date();
+  // The person's deletion: no sync writes the readings back.
+  const deletion = personDeletion();
 
   // Read the soon-to-be-tombstoned rows first so we know which
   // `(type, day)` buckets need a rollup recompute and which types need
@@ -102,7 +104,7 @@ async function postBulkDelete(request: NextRequest): Promise<Response> {
     // keeps the count honest (an already-tombstoned id doesn't re-count).
     const { count } = await tx.measurement.updateMany({
       where: { id: { in: rowIds }, userId: user.id, deletedAt: null },
-      data: { deletedAt: now, syncVersion: { increment: 1 } },
+      data: { ...deletion, syncVersion: { increment: 1 } },
     });
     return { affected: [...selected, ...siblings], count };
   });

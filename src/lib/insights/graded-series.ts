@@ -46,6 +46,8 @@
  * independently testable.
  */
 
+import { loadUserWeekStart } from "@/lib/user-format-preferences";
+import { type IsoWeekday, weekKeyOfDateKey } from "@/lib/week-start";
 import type { MeasurementType } from "@/generated/prisma/client";
 import {
   readBestGranularityRollups,
@@ -152,20 +154,6 @@ function localYmd(
   return { year, month, day };
 }
 
-/** ISO week key of a calendar date given as `YYYY`, `MM`, `DD`. */
-function isoWeekKeyOfYmd(year: string, month: string, day: string): string {
-  const localMidnight = new Date(
-    Date.UTC(Number(year), Number(month) - 1, Number(day)),
-  );
-  const dayNum = localMidnight.getUTCDay() || 7;
-  localMidnight.setUTCDate(localMidnight.getUTCDate() + 4 - dayNum);
-  const yearStart = new Date(Date.UTC(localMidnight.getUTCFullYear(), 0, 1));
-  const weekNo = Math.ceil(
-    ((localMidnight.getTime() - yearStart.getTime()) / MS_PER_DAY + 1) / 7,
-  );
-  return `${localMidnight.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
-}
-
 interface Agg {
   sum: number;
   min: number;
@@ -220,6 +208,8 @@ export function buildGradedSeriesFromPoints(
   points: Point[],
   now: Date,
   timeZone: string,
+  /** First day of a weekly bucket (`loadUserWeekStart`, #1809). */
+  weekStart: IsoWeekday,
   /**
    * The measurement type, when known. For a type whose day is the mean of its
    * hours' means (pulse, `day-mean.ts`) every bucket's mean is the mean of its
@@ -255,7 +245,11 @@ export function buildGradedSeriesFromPoints(
     if (ageMs < RECENT_WINDOW_MS) {
       foldPoint(recentAgg, `${year}-${month}-${day}`, p);
     } else if (ageMs < WEEKLY_WINDOW_MS) {
-      foldPoint(weeklyAgg, isoWeekKeyOfYmd(year, month, day), p);
+      foldPoint(
+        weeklyAgg,
+        weekKeyOfDateKey(`${year}-${month}-${day}`, weekStart),
+        p,
+      );
     } else if (ageMs < MONTHLY_WINDOW_MS) {
       foldPoint(monthlyAgg, `${year}-${month}`, p);
     } else {
@@ -408,6 +402,8 @@ async function readGradedDayAggregates(
  */
 export function buildGradedSeriesFromDayAggregates(
   rows: readonly DayAggregateRow[],
+  /** First day of a weekly bucket (`loadUserWeekStart`, #1809). */
+  weekStart: IsoWeekday,
 ): GradedSeries {
   const recentAgg = new Map<string, Agg>();
   const weeklyAgg = new Map<string, Agg>();
@@ -419,11 +415,11 @@ export function buildGradedSeriesFromDayAggregates(
     a.day < b.day ? -1 : a.day > b.day ? 1 : b.segment - a.segment,
   );
   for (const row of ordered) {
-    const [year, month, day] = row.day.split("-");
+    const [year, month] = row.day.split("-");
     if (row.segment === 0) {
       mergeInto(recentAgg, row.day, row);
     } else if (row.segment === 1) {
-      mergeInto(weeklyAgg, isoWeekKeyOfYmd(year, month, day), row);
+      mergeInto(weeklyAgg, weekKeyOfDateKey(row.day, weekStart), row);
     } else if (row.segment === 2) {
       mergeInto(monthlyAgg, `${year}-${month}`, row);
     } else {
@@ -525,8 +521,10 @@ export async function buildGradedSeriesWithRollups(
   timeZone: string,
 ): Promise<GradedSeries> {
   const since = new Date(now.getTime() - WEEKLY_WINDOW_MS);
+  const weekStart = await loadUserWeekStart(userId);
   const recentGraded = buildGradedSeriesFromDayAggregates(
     await readGradedDayAggregates(userId, type, since, now, timeZone),
+    weekStart,
   );
 
   // v1.11.2 — load the source-priority blob once and thread it into both
@@ -589,6 +587,7 @@ export async function buildGradedSeriesWithRollups(
     );
     const fullGraded = buildGradedSeriesFromDayAggregates(
       await readGradedDayAggregates(userId, type, fallbackSince, now, timeZone),
+      weekStart,
     );
     if (!monthlyCovered) monthly = fullGraded.monthly;
     if (!yearlyCovered) yearly = fullGraded.yearly;

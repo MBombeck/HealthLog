@@ -321,7 +321,7 @@ the "aggregate" block. "timeline.recent" is an ordered list of
 day-rows for the last 14 days; each row carries a "date"
 (YYYY-MM-DD), a "weekday" label (Mon/Tue/Wed/...), and the metric's
 value(s) for that day. "timeline.weekly" buckets older days into
-ISO-week means.
+weekly means; a week starts on scope.weekStartsOn.
 - When the user asks about a specific day or weekday ("why was BP
   higher last Monday?", "how did Tuesday compare?"), answer from
   "timeline.recent" — cite the actual reading on that day with the
@@ -341,6 +341,10 @@ ISO-week means.
 - The "scope" object names the user-selected window + sources. When
   the user asks about a metric that isn't listed in scope.sources,
   say it isn't part of this conversation's scope.
+- "This week" is the calendar week in "scope": it starts on
+  scope.weekStartsOn, so it runs from scope.thisWeekFrom to today.
+  The "weekly" buckets start on the same day. "Last week" is the seven
+  days before scope.thisWeekFrom.
 - The SNAPSHOT is ADDITIVE. Beyond blood pressure, weight, pulse,
   mood, and medication, it MAY carry body-composition, activity,
   workouts, sleep (with per-stage minutes), glucose (split by
@@ -921,7 +925,7 @@ Jede Metrik im SNAPSHOT trägt neben dem "aggregate"-Block ein
 Tageszeilen der letzten 14 Tage; jede Zeile hat ein "date"
 (YYYY-MM-DD), ein "weekday"-Label (Mon/Di/Mi/...) und den Messwert
 für diesen Tag. "timeline.weekly" fasst ältere Tage in
-ISO-Wochenmittel zusammen.
+Wochenmittel zusammen; eine Woche beginnt am Tag scope.weekStartsOn.
 - Bei Fragen zu einem konkreten Tag oder Wochentag ("Warum war der
   Blutdruck Montag höher?", "Wie war es am Dienstag?") antworte aus
   "timeline.recent" — nenne den tatsächlichen Messwert mit Datum
@@ -936,6 +940,10 @@ ISO-Wochenmittel zusammen.
   Quellen. Fragt der Nutzer nach einer Metrik, die nicht in
   scope.sources steht, sag, dass sie nicht zum Scope dieses
   Gesprächs gehört.
+- "Diese Woche" ist die Kalenderwoche aus "scope": Sie beginnt am
+  Tag scope.weekStartsOn, reicht also von scope.thisWeekFrom bis
+  heute. Die "weekly"-Buckets beginnen am selben Tag. "Letzte Woche"
+  sind die sieben Tage vor scope.thisWeekFrom.
 - Der SNAPSHOT ist ADDITIV. Neben Blutdruck, Gewicht, Puls, Stimmung
   und Medikation kann er Blöcke zu Körperzusammensetzung, Aktivität,
   Workouts, Schlaf (mit Minuten je Schlafphase), Glukose (getrennt

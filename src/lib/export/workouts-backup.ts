@@ -57,16 +57,44 @@ export interface WorkoutBackupEntry {
   notes?: string | null;
 }
 
-/** The workout slice of the records section. */
+/** A workout the person deleted, by the key every sync writes it under. */
+export interface WorkoutTombstoneBackupEntry {
+  source: string;
+  externalId: string;
+  sessionKey: string | null;
+  /** When the person deleted the workout. */
+  createdAt: string;
+}
+
+/**
+ * The workout slice of the records section, with the workouts the person
+ * deleted: without them a restore would let the next sync write each one
+ * back.
+ */
 export async function buildWorkoutsBackupSlice(
-  prisma: Pick<PrismaClient, "workout">,
+  prisma: Pick<PrismaClient, "workout" | "workoutTombstone">,
   userId: string,
   disasterRecovery: boolean,
-): Promise<{ workouts: WorkoutBackupEntry[] }> {
-  const workoutRows = await prisma.workout.findMany({
-    where: { userId },
-    orderBy: [{ startedAt: "desc" }, { id: "asc" }],
-  });
+): Promise<{
+  workouts: WorkoutBackupEntry[];
+  workoutTombstones: WorkoutTombstoneBackupEntry[];
+}> {
+  const [workoutRows, tombstoneRows] = await Promise.all([
+    prisma.workout.findMany({
+      where: { userId },
+      orderBy: [{ startedAt: "desc" }, { id: "asc" }],
+    }),
+    prisma.workoutTombstone.findMany({
+      where: { userId },
+      orderBy: [{ createdAt: "asc" }, { source: "asc" }, { externalId: "asc" }],
+    }),
+  ]);
+  const workoutTombstones = tombstoneRows.map((t) => ({
+    source: t.source,
+    externalId: t.externalId,
+    sessionKey: t.sessionKey,
+    createdAt: t.createdAt.toISOString(),
+  }));
 
   const workouts: WorkoutBackupEntry[] = workoutRows.map((w) => ({
     ...(disasterRecovery
@@ -102,7 +130,7 @@ export async function buildWorkoutsBackupSlice(
     source: w.source,
     externalId: w.externalId,
   }));
-  return { workouts };
+  return { workouts, workoutTombstones };
 }
 
 // ── Restore ──────────────────────────────────────────────────────────────────
@@ -112,6 +140,10 @@ export async function clearWorkouts(ctx: RestoreContext): Promise<void> {
     where: { userId: ctx.ownerId },
   });
   ctx.cleared.workouts = workouts.count;
+  const tombstones = await ctx.tx.workoutTombstone.deleteMany({
+    where: { userId: ctx.ownerId },
+  });
+  ctx.cleared.workoutTombstones = tombstones.count;
 }
 
 type RestorableWorkout = RestoreContext["payload"]["workouts"][number];
@@ -267,6 +299,19 @@ function oldestFirst(a: RestorableWorkout, b: RestorableWorkout): number {
 
 export async function restoreWorkouts(ctx: RestoreContext): Promise<void> {
   const { tx, ownerId, payload } = ctx;
+  if (payload.workoutTombstones.length > 0) {
+    await tx.workoutTombstone.createMany({
+      data: payload.workoutTombstones.map((t) => ({
+        userId: ownerId,
+        source: t.source,
+        externalId: t.externalId,
+        sessionKey: t.sessionKey ?? null,
+        createdAt: new Date(t.createdAt),
+      })),
+      // A hand-edited file may name one key twice; the first one stands.
+      skipDuplicates: true,
+    });
+  }
   if (payload.workouts.length === 0) return;
   const collapsed = collapseExportWorkoutCopies(payload.workouts);
   const { keyByLegacyKey } = collapsed;

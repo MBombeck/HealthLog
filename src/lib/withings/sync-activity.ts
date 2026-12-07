@@ -33,6 +33,8 @@
  * 2026-05-13 reading in Tokyo, off-by-one for every dashboard tile that
  * reads the row in user-local time.
  */
+import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
+import { deletedByPerson } from "@/lib/sync/tombstone-repost";
 import type { MeasurementType } from "@/generated/prisma/client";
 
 import { prisma } from "@/lib/db";
@@ -417,10 +419,20 @@ export async function syncUserActivity(
   // past 200 000, a negative distance) is a provider artefact, not a day. Drop
   // it before the plan is read against the table, so it can neither insert a
   // fresh impossible slot nor overwrite a good stored one.
-  const planned = dropImplausibleMeasurements("withings", collected, (p) => ({
-    type: p.type,
-    value: p.value,
-  }));
+  // A day the person keeps out of the sync is not written either.
+  const { kept: planned } = await withoutExcludedReadings(
+    prisma,
+    dropImplausibleMeasurements("withings", collected, (p) => ({
+      type: p.type,
+      value: p.value,
+    })),
+    (p) => ({
+      userId,
+      source: "WITHINGS",
+      type: p.type,
+      measuredAt: p.measuredAt,
+    }),
+  );
 
   if (planned.length > 0) {
     const slotKey = (type: MeasurementType, measuredAt: Date) =>
@@ -463,6 +475,7 @@ export async function syncUserActivity(
           externalId: true,
           value: true,
           deletedAt: true,
+          deletedByPersonAt: true,
         },
       });
       type Existing = (typeof existingRows)[number];
@@ -480,6 +493,10 @@ export async function syncUserActivity(
           byExternalId.get(p.externalId) ??
           bySlot.get(slotKey(p.type, p.measuredAt)) ??
           bySlot.get(slotKey(p.type, p.legacyMeasuredAt));
+        if (existing && deletedByPerson(existing)) {
+          // A day the person deleted stays deleted.
+          continue;
+        }
         if (existing) {
           // Only write when something moved: an unchanged LIVE day is a pure
           // no-op, nothing to refold or count. A TOMBSTONED row always writes,

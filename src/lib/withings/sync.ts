@@ -2,6 +2,8 @@
  * Withings sync service — handles fetching and storing measurements,
  * token refresh, and webhook subscription management.
  */
+import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
+import { deletedByPerson } from "@/lib/sync/tombstone-repost";
 import { prisma } from "@/lib/db";
 import type { MeasurementType, Prisma } from "@/generated/prisma/client";
 import { getUnitForType } from "@/lib/validations/measurement";
@@ -310,10 +312,25 @@ export async function syncUserMeasurements(
   for (const m of measures) {
     latest.set(`${m.type}|${m.measuredAt.getTime()}`, m);
   }
-  const incoming = [...latest.values()];
+  // A reading the person keeps out of the sync is not written.
+  const { kept: incoming } = await withoutExcludedReadings(
+    prisma,
+    [...latest.values()],
+    (m) => ({
+      userId,
+      source: "WITHINGS",
+      type: m.type,
+      measuredAt: m.measuredAt,
+    }),
+  );
   const existingByKey = new Map<
     string,
-    { id: string; value: number; deletedAt: Date | null }
+    {
+      id: string;
+      value: number;
+      deletedAt: Date | null;
+      deletedByPersonAt: Date | null;
+    }
   >();
   if (incoming.length > 0) {
     let first = incoming[0]!.measuredAt;
@@ -338,6 +355,7 @@ export async function syncUserMeasurements(
         measuredAt: true,
         value: true,
         deletedAt: true,
+        deletedByPersonAt: true,
       },
     });
     for (const row of stored) {
@@ -353,8 +371,10 @@ export async function syncUserMeasurements(
       toCreate.push(m);
       continue;
     }
-    // Unchanged and live: nothing written, nothing counted.
+    // Unchanged and live: nothing written, nothing counted. A reading the
+    // person deleted stays deleted, whatever Withings sends for it.
     if (existing.value === m.value && existing.deletedAt === null) continue;
+    if (deletedByPerson(existing)) continue;
     try {
       await prisma.measurement.update({
         where: { id: existing.id },

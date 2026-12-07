@@ -43,6 +43,30 @@ export const measurementKeys = {
     ] as const,
 
   /**
+   * What "Delete all matching" would delete under the list's filters
+   * (`POST /api/measurements/delete-matching` with `preview: true`). Under
+   * the `["measurements"]` prefix, so any measurement write re-reads it.
+   */
+  measurementsDeleteMatchingPreview: (params: {
+    type: string | undefined;
+    sourceEq: string | undefined;
+    from: string | undefined;
+    to: string | undefined;
+    valueMin: number | undefined;
+    valueMax: number | undefined;
+  }) =>
+    [
+      "measurements",
+      "delete-matching-preview",
+      params.type ?? null,
+      params.sourceEq ?? null,
+      params.from ?? null,
+      params.to ?? null,
+      params.valueMin ?? null,
+      params.valueMax ?? null,
+    ] as const,
+
+  /**
    * The person's latest manual readings (`GET /api/measurements?sourceEq=
    * MANUAL`), from which the add form and the capture picker read which
    * types they log by hand. Under the `["measurements"]` prefix, so a save

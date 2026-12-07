@@ -22,9 +22,8 @@
  *   - Ownership-gated: a row owned by another user resolves as 404 so
  *     the existence channel never leaks.
  *
- * `DELETE /api/workouts/{id}` removes a workout entered by hand. Only a
- * `MANUAL` row: a synced workout would come back with the next sync, so
- * deleting it here would be a promise the record cannot keep. See the
+ * `DELETE /api/workouts/{id}` removes a workout from any source and
+ * remembers a synced one, so the next sync does not write it back. See the
  * handler below.
  */
 import { NextRequest } from "next/server";
@@ -35,7 +34,7 @@ import { annotate } from "@/lib/logging/context";
 import { requireModuleEnabled } from "@/lib/modules/gate";
 import { aiCapabilityToServe } from "@/lib/ai/capabilities/gate";
 import { readWorkoutDetail } from "@/lib/workouts/detail";
-import { deleteManualWorkout } from "@/lib/workouts/delete-manual-workout";
+import { deleteWorkout } from "@/lib/workouts/delete-workout";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -76,45 +75,34 @@ export const GET = apiHandler(
 );
 
 /**
- * `DELETE /api/workouts/{id}` — remove a workout that was entered by hand.
+ * `DELETE /api/workouts/{id}` — remove a workout, whatever its source.
  *
  * - Own record only: `requireAuth()` with no scope admits a cookie session or
  *   a wildcard token and refuses an acting-account carrier, the same arm the
  *   detail read above uses. A narrow token is refused.
  * - Ownership: another user's row answers 404, like the read.
- * - `MANUAL` only. Every other source is a sync, and the next sync would
- *   write the row back, so it answers 409 instead of pretending.
+ * - A synced workout leaves a tombstone, so no later sync of it from its
+ *   source writes it back (`src/lib/workouts/tombstones.ts`).
  * - Not module-gated: deleting is cleanup of the person's own rows, which
  *   the data layer allows whatever the module says
  *   (`module-route-gate-inventory.test.ts`).
  *
- * The workout table carries no tombstone, so the row is removed outright;
- * route, samples and insight rows cascade with it. The insight's generation
- * claim stays behind with a null workout id: it is the day's cap ledger, and
- * a delete must not hand the slot back. A personal record
- * the workout set would otherwise outlive it (the detector only ever raises
- * a stored best), so the records keyed on this workout go in the same
- * transaction and a silent detection pass re-derives the honest best.
+ * The row is removed outright; route, samples and insight rows cascade with
+ * it, and the personal records keyed on it go in the same transaction
+ * (`src/lib/workouts/delete-workout.ts`).
  */
 export const DELETE = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
     const { user } = await requireAuth();
     const { id } = await params;
 
-    const outcome = await deleteManualWorkout({
+    const outcome = await deleteWorkout({
       userId: user.id,
       id,
       ipAddress: getClientIp(request),
     });
     if (outcome.kind === "not_found") {
       return apiError("Workout not found", 404);
-    }
-    if (outcome.kind === "synced_source") {
-      return apiError(
-        "Only a workout entered by hand can be deleted here",
-        409,
-        { errorCode: "workout.delete.synced_source" },
-      );
     }
     return apiSuccess({ deleted: true });
   },

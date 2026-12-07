@@ -578,6 +578,12 @@ export const profileUpdateRequest = z
       .describe(
         "Date-order display preference. AUTO follows the locale convention, DMY pins day-month-year (dd.MM.yyyy), MDY pins month-day-year (MM/dd/yyyy), YMD pins ISO yyyy-MM-dd.",
       ),
+    weekStart: z
+      .enum(["AUTO", "MONDAY", "SATURDAY", "SUNDAY"])
+      .optional()
+      .describe(
+        "First day of the week (#1809). AUTO: calendars and pickers follow the device region, weekly numbers keep ISO weeks (Monday). MONDAY, SATURDAY and SUNDAY pin the first day for every week-based view and aggregation.",
+      ),
     moodReminderEnabled: z.boolean().optional(),
     fullName: z.string().max(120).nullable().optional(),
     insurerName: z.string().max(120).nullable().optional(),
@@ -620,7 +626,7 @@ export const profileUpdateRequest = z
   .meta({
     id: "ProfileUpdateRequest",
     description:
-      "Partial profile update. Every field is optional and an omitted field is left untouched. An explicit null clears any nullable field; an empty string also clears `displayName`, `dateOfBirth`, `gender`, `fullName`, `insurerName`, `insuranceNumber`, `insuranceNumberCountry`, `insuranceGroupNumber` and `insurerIkNumber`. `email` is not among them — it is validated as an address, so send null to clear it. `locale`, `timezone`, `timeFormat` and `dateFormat` are not clearable. `userId` is never accepted — it is narrowed from the session/token.",
+      "Partial profile update. Every field is optional and an omitted field is left untouched. An explicit null clears any nullable field; an empty string also clears `displayName`, `dateOfBirth`, `gender`, `fullName`, `insurerName`, `insuranceNumber`, `insuranceNumberCountry`, `insuranceGroupNumber` and `insurerIkNumber`. `email` is not among them — it is validated as an address, so send null to clear it. `locale`, `timezone`, `timeFormat`, `dateFormat` and `weekStart` are not clearable. `userId` is never accepted — it is narrowed from the session/token.",
   });
 
 const profileResponse = z
@@ -646,6 +652,11 @@ const profileResponse = z
       .enum(["AUTO", "DMY", "MDY", "YMD"])
       .describe(
         "Date-order display preference. AUTO follows the locale convention, DMY pins day-month-year (dd.MM.yyyy), MDY pins month-day-year (MM/dd/yyyy), YMD pins ISO yyyy-MM-dd.",
+      ),
+    weekStart: z
+      .enum(["AUTO", "MONDAY", "SATURDAY", "SUNDAY"])
+      .describe(
+        "First day of the week (#1809). AUTO: calendars and pickers follow the device region, weekly numbers keep ISO weeks (Monday). MONDAY, SATURDAY and SUNDAY pin the first day for every week-based view and aggregation.",
       ),
     moodReminderEnabled: z.boolean(),
     fullName: z.string().nullable(),
@@ -714,6 +725,11 @@ const profileUpdateResponse = z
       .enum(["AUTO", "DMY", "MDY", "YMD"])
       .describe(
         "Date-order display preference. AUTO follows the locale convention, DMY pins day-month-year (dd.MM.yyyy), MDY pins month-day-year (MM/dd/yyyy), YMD pins ISO yyyy-MM-dd.",
+      ),
+    weekStart: z
+      .enum(["AUTO", "MONDAY", "SATURDAY", "SUNDAY"])
+      .describe(
+        "First day of the week (#1809). AUTO: calendars and pickers follow the device region, weekly numbers keep ISO weeks (Monday). MONDAY, SATURDAY and SUNDAY pin the first day for every week-based view and aggregation.",
       ),
     moodReminderEnabled: z.boolean(),
     fullName: z.string().nullable(),

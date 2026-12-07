@@ -8,6 +8,14 @@
  * import folds them into its per-type counters; the batch route turns them
  * into per-item results. No outcome carries a value.
  */
+import {
+  WORKOUT_DELETED_IN_HEALTHLOG_REASON,
+  withoutDeletedWorkouts,
+} from "@/lib/workouts/tombstones";
+import {
+  SYNC_EXCLUDED_REASON,
+  withoutExcludedReadings,
+} from "@/lib/sync-exclusions/filter";
 import { importValue } from "@/lib/integrations/import-value";
 import type {
   GlucoseContext,
@@ -35,7 +43,12 @@ import {
   loadFoldTimezone,
 } from "@/lib/measurements/folded-window";
 import { canonicalDailyTimestamp } from "@/lib/measurements/consolidation-tz";
-import { validateMeasurementRange } from "@/lib/validations/measurement";
+import {
+  classifyRangeRejection,
+  recordRangeRejections,
+  type MeasurementRangeRejection,
+} from "@/lib/measurements/plausibility-gate";
+import { noteRefusedValues } from "./refused-values";
 import { completedHealthConnectOrigin } from "@/lib/measurements/reading-origin";
 
 import {
@@ -139,14 +152,39 @@ export class HealthConnectSink {
     opts: { sameReadingCheck: boolean; hourlyPulse: boolean },
   ): Promise<RowOutcome[]> {
     const outcomes: RowOutcome[] = new Array(rows.length);
+    // A reading the person keeps out of the sync is answered `excluded` and
+    // touches nothing, neither a new row nor a stored one.
+    const { excluded } = await withoutExcludedReadings(
+      this.prisma,
+      rows,
+      (row) => ({
+        userId: this.userId,
+        source: HC_SOURCE,
+        type: row.type,
+        measuredAt: row.measuredAt,
+      }),
+    );
     let batch: number[] = [];
+    // A refused reading is tallied on the request's log line by type, with
+    // the lowest and highest refused value, so a skip says what came in.
+    const refused: MeasurementRangeRejection[] = [];
+    const refusedValues: Array<{ type: string; value: number }> = [];
     rows.forEach((row, i) => {
-      if (validateMeasurementRange(row.type, row.value) !== null) {
+      const rejection = excluded.has(i)
+        ? null
+        : classifyRangeRejection(row.type, row.value);
+      if (excluded.has(i)) {
+        outcomes[i] = { status: "skipped", reason: SYNC_EXCLUDED_REASON };
+      } else if (rejection) {
+        refused.push(rejection);
+        refusedValues.push({ type: row.type, value: row.value });
         outcomes[i] = { status: "skipped", reason: "out_of_range" };
       } else {
         batch.push(i);
       }
     });
+    recordRangeRejections(HC_SOURCE, refused);
+    noteRefusedValues(refusedValues);
     if (opts.sameReadingCheck) {
       batch = await this.withoutOtherSourceTwins(rows, batch, outcomes);
     }
@@ -179,6 +217,7 @@ export class HealthConnectSink {
           notesEncrypted: encryptNote(row.note),
         };
       }),
+      { exclusionsApplied: true },
     );
     const landed = new Set(inserted.map((r) => `${r.type}|${r.externalId}`));
     const rest: number[] = [];
@@ -234,6 +273,9 @@ export class HealthConnectSink {
     const completions = new OriginCompletions();
     const methods: Array<{ id: string; method: RecordingMethod }> = [];
     const notes = new Map<string, string>();
+    // Changed values, by row id: a record sent twice in one batch updates
+    // its row once, with the later value, as two updates in turn would.
+    const changes = new Map<string, ValueChange>();
     for (const i of indexes) {
       const row = rows[i]!;
       const prior = byKey.get(`${row.type}|${row.externalId}`);
@@ -266,14 +308,11 @@ export class HealthConnectSink {
         outcomes[i] = { status: fillNote ? "updated" : "unchanged" };
         continue;
       }
-      await this.prisma.measurement.update({
-        where: { id: prior.id },
-        data: {
-          value: row.value,
-          valueMin: row.valueMin ?? null,
-          valueMax: row.valueMax ?? null,
-          syncVersion: { increment: 1 },
-        },
+      changes.set(prior.id, {
+        id: prior.id,
+        value: row.value,
+        valueMin: row.valueMin ?? null,
+        valueMax: row.valueMax ?? null,
       });
       outcomes[i] = { status: "updated" };
     }
@@ -288,6 +327,7 @@ export class HealthConnectSink {
         },
       });
     }
+    await updateValues(this.prisma, this.userId, [...changes.values()]);
     for (const [origin, { ids, from }] of completions) {
       await this.prisma.measurement.updateMany({
         where: {
@@ -481,9 +521,14 @@ export class HealthConnectSink {
     );
     const writes: ExternalMeasurementWrite[] = [];
     const writeIndex: number[] = [];
+    const refused: MeasurementRangeRejection[] = [];
+    const refusedValues: Array<{ type: string; value: number }> = [];
     for (let i = 0; i < days.length; i++) {
       const { value, computedAt } = days[i]!;
-      if (validateMeasurementRange(type, value) !== null) {
+      const rejection = classifyRangeRejection(type, value);
+      if (rejection) {
+        refused.push(rejection);
+        refusedValues.push({ type, value });
         outcomes[i] = { status: "skipped", reason: "out_of_range" };
         continue;
       }
@@ -511,6 +556,8 @@ export class HealthConnectSink {
       });
       writeIndex.push(i);
     }
+    recordRangeRejections(HC_SOURCE, refused);
+    noteRefusedValues(refusedValues);
     const verdicts = await reconcileExternalMeasurementsInChunks(
       this.prisma,
       writes,
@@ -523,6 +570,10 @@ export class HealthConnectSink {
           "stale" in verdict && verdict.stale
             ? { status: "skipped", reason: "stale" }
             : { status: "unchanged" };
+        return;
+      }
+      if (verdict.status === "excluded") {
+        outcomes[i] = { status: "skipped", reason: SYNC_EXCLUDED_REASON };
         return;
       }
       if (verdict.status === "failed" || verdict.status === "rejected_range") {
@@ -543,9 +594,31 @@ export class HealthConnectSink {
   /**
    * Workouts, first write wins: a session written before is `unchanged`.
    * The raw Health Connect type rides the metadata, so the sport mapping
-   * stays reversible.
+   * stays reversible. A session the person deleted in HealthLog is
+   * `skipped` with `deleted_in_healthlog` and never written again.
    */
-  async writeWorkouts(
+  async writeWorkouts(all: readonly PendingWorkout[]): Promise<RowOutcome[]> {
+    if (all.length === 0) return [];
+    const { deleted } = await withoutDeletedWorkouts(
+      this.userId,
+      all,
+      (s) => ({ source: HC_SOURCE, externalId: s.externalId }),
+      this.prisma,
+    );
+    const refused = new Set(deleted);
+    const sessions = all.filter((s) => !refused.has(s));
+    const written = await this.writeLiveWorkouts(sessions);
+    const outcomeOf = new Map(sessions.map((s, i) => [s, written[i]!]));
+    return all.map(
+      (s) =>
+        outcomeOf.get(s) ?? {
+          status: "skipped" as const,
+          reason: WORKOUT_DELETED_IN_HEALTHLOG_REASON,
+        },
+    );
+  }
+
+  private async writeLiveWorkouts(
     sessions: readonly PendingWorkout[],
   ): Promise<RowOutcome[]> {
     if (sessions.length === 0) return [];
@@ -698,6 +771,57 @@ export function clipText<T extends string | null | undefined>(
   const cut = text.slice(0, max);
   const last = cut.charCodeAt(cut.length - 1);
   return (last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut) as T;
+}
+
+/** A stored row's new value, for {@link updateValues}. */
+interface ValueChange {
+  id: string;
+  value: number;
+  valueMin: number | null;
+  valueMax: number | null;
+}
+
+/** Rows per value-update statement. */
+const VALUE_UPDATE_ROWS = 500;
+
+/**
+ * Move every changed row to its new value in one statement per
+ * {@link VALUE_UPDATE_ROWS}, as column arrays, rather than one round trip per
+ * row: a re-sent week of hourly means whose values moved took about four
+ * milliseconds a row that way, seconds for one batch. Each row's
+ * `sync_version` moves by one, and `updated_at` is stamped from the client
+ * clock as Prisma's `@updatedAt` stamps it (raw SQL bypasses it), since the
+ * phone's delta feed pages on both. Every value travels as a bound parameter;
+ * the statement text is fixed.
+ */
+async function updateValues(
+  prisma: PrismaClient,
+  userId: string,
+  changes: readonly ValueChange[],
+): Promise<void> {
+  if (changes.length === 0) return;
+  const now = new Date().toISOString();
+  for (let at = 0; at < changes.length; at += VALUE_UPDATE_ROWS) {
+    const chunk = changes.slice(at, at + VALUE_UPDATE_ROWS);
+    await prisma.$executeRawUnsafe(
+      `UPDATE measurements AS m
+          SET value = u.value,
+              value_min = u.value_min,
+              value_max = u.value_max,
+              sync_version = m.sync_version + 1,
+              updated_at = $6::timestamp(3)
+         FROM unnest($2::text[], $3::float8[], $4::float8[], $5::float8[])
+              AS u(id, value, value_min, value_max)
+        WHERE m.id = u.id
+          AND m.user_id = $1`,
+      userId,
+      chunk.map((c) => c.id),
+      chunk.map((c) => c.value),
+      chunk.map((c) => c.valueMin),
+      chunk.map((c) => c.valueMax),
+      now,
+    );
+  }
 }
 
 /**

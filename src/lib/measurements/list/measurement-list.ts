@@ -32,6 +32,7 @@ import {
 } from "@/lib/measurements/daily-series-read";
 import { dayGroupedListResponse } from "@/lib/measurements/list/day-grouped";
 import { sleepListResponse } from "@/lib/measurements/list/sleep-list";
+import { measurementFilterWhere } from "@/lib/measurements/list/filter-where";
 import { resolveStoredTimezone, resolveUserTimezone } from "@/lib/tz/resolver";
 import type {
   MeasurementSource,
@@ -322,38 +323,17 @@ async function plainPageResponse(
   const { type, from, to, limit, offset, sortBy, sortDir } = query;
   const { sourceEq, valueMin, valueMax, appleHealthMirror } = query;
   const where = {
-    userId,
-    // Soft-deleted readings are invisible to every list / count / aggregate
-    // read. The dedicated `sync/state` route keeps surfacing them via its
-    // own filter so iOS can reconcile tombstones; every other consumer (list
-    // view, analytics fan-out, dashboard read paths) must never include them.
-    deletedAt: null,
-    ...(type && { type: type as MeasurementType }),
-    // Management-list source filter. Distinct from the `source=rollup`
-    // opt-in (which selects the rollup read tier); `sourceEq` narrows the
-    // plain list to one ingest source.
-    ...(sourceEq && { source: sourceEq }),
+    ...measurementFilterWhere(userId, {
+      type: type as MeasurementType | undefined,
+      sourceEq,
+      from,
+      to,
+      valueMin,
+      valueMax,
+    }),
     // The rows the app mirrors into Apple Health, by the same rule the
     // field is resolved with (`apple-health-mirror.ts`).
     ...(appleHealthMirror === "true" && { AND: [APPLE_HEALTH_MIRROR_WHERE] }),
-    // Value-range filter. Open-ended on either side; the validator has
-    // already rejected an inverted `valueMin > valueMax`.
-    ...(valueMin != null || valueMax != null
-      ? {
-          value: {
-            ...(valueMin != null && { gte: valueMin }),
-            ...(valueMax != null && { lte: valueMax }),
-          },
-        }
-      : {}),
-    ...(from || to
-      ? {
-          measuredAt: {
-            ...(from && { gte: from }),
-            ...(to && { lte: to }),
-          },
-        }
-      : {}),
   };
 
   const [measurements, total] = await Promise.all([
