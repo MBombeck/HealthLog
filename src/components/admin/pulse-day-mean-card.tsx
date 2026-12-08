@@ -45,6 +45,7 @@ import { queryKeys } from "@/lib/query-keys";
 import {
   hasFreshDryRun,
   type PulseDayMeanActionInput,
+  type PulseDayMeanDryRunResult,
   type PulseDayMeanStatus,
 } from "@/lib/validations/pulse-day-mean";
 
@@ -52,6 +53,66 @@ const ENDPOINT = "/api/admin/maintenance/pulse-day-mean";
 
 /** How often the card asks while a dry run is waiting or working. */
 const POLL_MS = 10_000;
+
+/** The dry run's findings: totals, the spread, and the same per account. */
+function DryRunResult({ result }: { result: PulseDayMeanDryRunResult }) {
+  const { t } = useTranslations();
+  const fmt = useFormatters();
+  return (
+    <div className="space-y-3" data-slot="pulse-day-mean-result">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <StatTile
+          label={t("admin.section.pulseDayMean.result.days")}
+          value={fmt.number(result.daysCompared)}
+        />
+        <StatTile
+          label={t("admin.section.pulseDayMean.result.changed")}
+          value={fmt.number(result.daysChangedOver1Bpm)}
+        />
+        <StatTile
+          label={t("admin.section.pulseDayMean.result.max")}
+          value={t("admin.section.pulseDayMean.result.maxValue", {
+            value: fmt.number(result.maxChangeBpm, 1),
+          })}
+        />
+      </div>
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm sm:grid-cols-4">
+        {result.distribution.map((d) => (
+          <div key={d.bucket}>
+            <dt className="text-muted-foreground text-xs">
+              {t("admin.section.pulseDayMean.result.bucket", {
+                range: d.bucket,
+              })}
+            </dt>
+            <dd className="tabular-nums">{fmt.number(d.days)}</dd>
+          </div>
+        ))}
+      </dl>
+      {result.perAccount.length > 0 ? (
+        <ul className="space-y-1 text-sm">
+          {result.perAccount.map((a) => (
+            <li
+              key={a.account}
+              className="flex items-center justify-between gap-3"
+            >
+              <span>
+                {t("admin.section.pulseDayMean.result.account", {
+                  account: a.account,
+                })}
+              </span>
+              <span className="text-muted-foreground tabular-nums">
+                {t("admin.section.pulseDayMean.result.accountDays", {
+                  changed: fmt.number(a.changedOver1Bpm),
+                  days: fmt.number(a.days),
+                })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
 
 export function PulseDayMeanCard() {
   const { t } = useTranslations();
@@ -204,60 +265,7 @@ export function PulseDayMeanCard() {
         ) : null}
       </div>
 
-      {result ? (
-        <div className="space-y-3" data-slot="pulse-day-mean-result">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <StatTile
-              label={t("admin.section.pulseDayMean.result.days")}
-              value={fmt.number(result.daysCompared)}
-            />
-            <StatTile
-              label={t("admin.section.pulseDayMean.result.changed")}
-              value={fmt.number(result.daysChangedOver1Bpm)}
-            />
-            <StatTile
-              label={t("admin.section.pulseDayMean.result.max")}
-              value={t("admin.section.pulseDayMean.result.maxValue", {
-                value: fmt.number(result.maxChangeBpm, 1),
-              })}
-            />
-          </div>
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm sm:grid-cols-4">
-            {result.distribution.map((d) => (
-              <div key={d.bucket}>
-                <dt className="text-muted-foreground text-xs">
-                  {t("admin.section.pulseDayMean.result.bucket", {
-                    range: d.bucket,
-                  })}
-                </dt>
-                <dd className="tabular-nums">{fmt.number(d.days)}</dd>
-              </div>
-            ))}
-          </dl>
-          {result.perAccount.length > 0 ? (
-            <ul className="space-y-1 text-sm">
-              {result.perAccount.map((a) => (
-                <li
-                  key={a.account}
-                  className="flex items-center justify-between gap-3"
-                >
-                  <span>
-                    {t("admin.section.pulseDayMean.result.account", {
-                      account: a.account,
-                    })}
-                  </span>
-                  <span className="text-muted-foreground tabular-nums">
-                    {t("admin.section.pulseDayMean.result.accountDays", {
-                      changed: fmt.number(a.changedOver1Bpm),
-                      days: fmt.number(a.days),
-                    })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      ) : null}
+      {result ? <DryRunResult result={result} /> : null}
 
       {s?.appliedAt ? (
         <p className="text-muted-foreground text-xs">
