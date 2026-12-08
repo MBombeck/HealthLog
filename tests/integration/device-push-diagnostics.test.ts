@@ -466,7 +466,7 @@ describe("GET /api/devices/me/push-diagnostics", () => {
       status,
       confirmed,
     });
-    const intakeRecorded = (status: "dropped" | "failed" = "failed") => ({
+    const intakeRecorded = (status: "dropped" | "failed" = "dropped") => ({
       pushClass: "alert" as const,
       eventType: "MEDICATION_INTAKE_RECORDED",
       status,
@@ -515,7 +515,7 @@ describe("GET /api/devices/me/push-diagnostics", () => {
       expect((await sync(session)).state).toBe("ok");
     });
 
-    it("degrades on a failed dose confirmation until an alert after it is opened", async () => {
+    it("degrades on a dropped dose confirmation until an alert after it is opened", async () => {
       const { session, deviceId } = await remindedDevice();
       await delivery(deviceId, 3 * HOUR, alert("accepted", true));
       await delivery(deviceId, 2 * HOUR, intakeRecorded());
@@ -568,25 +568,31 @@ describe("GET /api/devices/me/push-diagnostics", () => {
       ).toBe("ok");
     });
 
-    it("never counts skipped pushes", async () => {
-      const { session, deviceId } = await remindedDevice();
+    it("reads ok for an account without reminders whose pushes were skipped or dropped", async () => {
+      // The reported case: no medication that reminds, and a confirmation
+      // the relay never took.
+      const { session, deviceId } = await boundDevice();
       await delivery(deviceId, 3 * HOUR, intakeRecorded("dropped"));
-      await delivery(deviceId, 2 * HOUR, alert("dropped"));
-      await delivery(deviceId, 2 * HOUR, {
+      await delivery(deviceId, 2 * HOUR, alert("accepted"));
+      await reportedNow(deviceId);
+      expect(await sync(session)).toEqual({ state: "ok", reason: null });
+    });
+
+    it("ignores silent pushes a budget held back, and still degrades on one delivered alert never opened", async () => {
+      const { session, deviceId } = await remindedDevice();
+      await delivery(deviceId, 3 * HOUR, {
         pushClass: "silent",
         eventType: "MEDICATION_INTAKE_SYNC",
         status: "dropped",
       });
       await reportedNow(deviceId);
       expect(await sync(session)).toEqual({ state: "ok", reason: null });
-    });
-
-    it("still degrades on one delivered alert never opened among skipped pushes", async () => {
-      const { session, deviceId } = await remindedDevice();
-      await delivery(deviceId, 3 * HOUR, intakeRecorded("dropped"));
       await delivery(deviceId, 2 * HOUR, alert("accepted"));
-      await delivery(deviceId, HOUR, alert("dropped"));
-      await reportedNow(deviceId);
+      await delivery(deviceId, HOUR, {
+        pushClass: "silent",
+        eventType: "MEDICATION_INTAKE_SYNC",
+        status: "dropped",
+      });
       expect(await sync(session)).toEqual({
         state: "degraded",
         reason: "alert_unconfirmed",

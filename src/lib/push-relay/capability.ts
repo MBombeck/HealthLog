@@ -262,8 +262,8 @@ const INTAKE_SYNC_WINDOW_MS = 24 * 3600 * 1000;
  * Why `intakeSync` reads `degraded`; null while it reads `ok`. Shown in the
  * device's push diagnostics.
  * - `relay`: the relay is not healthy.
- * - `intake_recorded_dropped`: the last dose confirmation to the device
- *   failed, and no alert after it was opened.
+ * - `intake_recorded_dropped`: the last dose confirmation to the device was
+ *   dropped or failed, and no alert after it was opened.
  * - `alert_unconfirmed`: the newest alert the relay accepted was never opened
  *   although the device reported receipts well after it.
  */
@@ -310,10 +310,10 @@ export interface IntakeSyncEvidence {
  *   says nothing about the sync.
  * - Only the newest accepted alert counts. Receipts confirm every push up to
  *   the newest one opened, so a later opened alert covers an older one.
- * - A failed dose confirmation counts until an alert after it was opened. A
- *   dropped one does not: it never left this server (its deadline passed
- *   while it waited, or a budget held it), so it is a skipped push, not a
- *   lost one, and the relay's own health already speaks for an outage.
+ * - A dropped or failed dose confirmation counts until an alert after it was
+ *   opened. An alert is dropped only at its deadline, after waiting out an
+ *   outage or a quota: a delivery failure. A push held back on purpose (no
+ *   reminder due, reminders kept by the app) leaves no ledger row at all.
  * - Nothing older than a day counts.
  */
 export function judgeIntakeSync(e: IntakeSyncEvidence): IntakeSyncState {
@@ -321,7 +321,8 @@ export function judgeIntakeSync(e: IntakeSyncEvidence): IntakeSyncState {
   if (!e.relayOk) return { state: "degraded", reason: "relay" };
   const recorded = e.lastRecorded;
   if (
-    recorded?.status === "failed" &&
+    recorded &&
+    (recorded.status === "dropped" || recorded.status === "failed") &&
     !(e.lastConfirmedAlertAt && e.lastConfirmedAlertAt > recorded.createdAt)
   ) {
     return { state: "degraded", reason: "intake_recorded_dropped" };
@@ -428,9 +429,10 @@ async function ledgerEvidence(
     }),
   ]);
   // The newest opened alert: the newest accepted one when that was opened;
-  // else read only when a failed dose confirmation asks whether one after
+  // else read only when a dropped dose confirmation asks whether one after
   // it was opened.
-  const recordedLost = lastRecorded?.status === "failed";
+  const recordedLost =
+    lastRecorded?.status === "dropped" || lastRecorded?.status === "failed";
   const lastConfirmedAlertAt = lastAcceptedAlert?.confirmedAt
     ? lastAcceptedAlert.createdAt
     : recordedLost
