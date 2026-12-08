@@ -156,6 +156,11 @@ entrypoint reads that record (`scripts/migrate-deploy.mjs --precheck`):
   dump is written, nothing is migrated, and the container waits ten minutes
   before it exits, so a restart policy does not spin.
 
+The check holds Prisma's migration lock while it reads and clears. A web and
+a worker container that start together would otherwise each see the other's
+running migration as interrupted; the second one now waits until the first
+has finished migrating and clears nothing.
+
 Read the cause in the log, fix it, then clear the record and start again:
 
 ```sh
