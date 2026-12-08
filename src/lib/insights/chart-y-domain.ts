@@ -24,6 +24,36 @@
  */
 import { areAllNonNegativeMetrics } from "@/lib/measurements/value-domain";
 
+/**
+ * Every finite value the y axis has to hold: the drawn series under
+ * `keys`, plus both ends of each `[min, max]` band under `bandKeys`.
+ *
+ * One rule for every metric chart: the domain includes the visible band.
+ * A chart passes its band keys only while it draws the band, so switching
+ * the range on can widen the axis and switching it off gives the line its
+ * tighter scale back. Before, the band was left out and drew past the
+ * highest tick, unlabelled, wherever the spread of a period's readings
+ * reached beyond its averages.
+ */
+export function collectDomainValues(
+  points: readonly Record<string, unknown>[],
+  keys: readonly string[],
+  bandKeys: readonly string[] = [],
+): number[] {
+  const out: number[] = [];
+  const take = (value: unknown) => {
+    if (typeof value === "number" && Number.isFinite(value)) out.push(value);
+  };
+  for (const point of points) {
+    for (const key of keys) take(point[key]);
+    for (const key of bandKeys) {
+      const band = point[key];
+      if (Array.isArray(band)) band.forEach(take);
+    }
+  }
+  return out;
+}
+
 export function computePaddedYDomain(
   values: readonly number[],
   types: readonly (string | null | undefined)[] = [],
