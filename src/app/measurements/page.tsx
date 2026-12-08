@@ -6,7 +6,16 @@ import { useAuth } from "@/hooks/use-auth";
 import { useMounted } from "@/hooks/use-mounted";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
-import { MeasurementForm } from "@/components/measurements/measurement-form";
+// The form is a dialog body: bundling it into the first load made every visit
+// to the list pay for a control most of them never open, so it is fetched when
+// the dialog opens instead.
+const MeasurementForm = dynamic(
+  () =>
+    import("@/components/measurements/measurement-form").then(
+      (mod) => mod.MeasurementForm,
+    ),
+  { ssr: false },
+);
 import { resolveAddToken } from "@/components/measurements/measurement-form-types";
 import { MeasurementList } from "@/components/measurements/measurement-list";
 import { CustomMetricList } from "@/components/custom-metrics/custom-metric-list";
@@ -22,6 +31,7 @@ import { RevealWhenSettled } from "@/components/ui/reveal-when-settled";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
+import dynamic from "next/dynamic";
 import { useTranslations } from "@/lib/i18n/context";
 import { SUB_PAGE_SLUGS } from "@/lib/insights/sub-page-metric";
 import { dropParams, writeUrlState } from "@/lib/url-state";
