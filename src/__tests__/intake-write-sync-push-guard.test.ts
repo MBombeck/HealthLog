@@ -175,6 +175,8 @@ const CONFIRMS: readonly string[] = [
   "lib/medications/update-intake-status/update-intake-status.ts",
   "lib/medications/intake-bulk/ingest.ts",
   "lib/telegram-dose-writes.ts",
+  "lib/telegram-digest.ts",
+  "lib/telegram-webhook-handlers.ts",
   "app/api/ingest/medication/route.ts",
 ];
 

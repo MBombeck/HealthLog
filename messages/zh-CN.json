@@ -4276,7 +4276,8 @@
         "energy": "能量",
         "pulse": "脉搏",
         "duration": "时长"
-      }
+      },
+      "downloadFit": "下载 FIT"
     },
     "bloodGlucose": {
       "title": "血糖",
@@ -10243,8 +10244,8 @@
     "medsSchedule": "   🕘 {times}",
     "medsAsNeeded": "按需服用",
     "adherenceTitle": "服药依从性",
-    "adherence7": "最近 7 天：<b>{percent}%</b>（{taken}/{total}）",
-    "adherence30": "最近 30 天：<b>{percent}%</b>（{taken}/{total}）",
+    "adherence7": "最近7天：<b>{percent}%</b>（{taken}/{total}）",
+    "adherence30": "最近30天：<b>{percent}%</b>（{taken}/{total}）",
     "adherenceEmpty": "数据还不足，尚未记录任何服药。",
     "labsTitle": "化验结果, {date}",
     "labsEmpty": "暂无化验结果。",

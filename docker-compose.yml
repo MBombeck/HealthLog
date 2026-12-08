@@ -122,10 +122,14 @@ x-healthlog-env: &healthlog_env
   # cannot install the webhook and inbound updates are refused.
   TELEGRAM_WEBHOOK_SECRET: "${TELEGRAM_WEBHOOK_SECRET:-}"
   TELEGRAM_WEBHOOK_SECRET_FILE: "${TELEGRAM_WEBHOOK_SECRET_FILE:-}"
+  # Optional bootstrap token: when the bot token is set here, the fork's
+  # evening digest and reminder phases run without a row in the database.
+  # Left empty, the token comes from the settings row as upstream does.
+  TELEGRAM_BOT_TOKEN: "${TELEGRAM_BOT_TOKEN:-}"
   # Local fork — Telegram client surface and start-anchored reminders. Each
   # one has a built-in default in the code; forwarded so an operator value in
   # .env reaches the process (defaults: digest 23:00, dead 01:00, cleanup
-  # 01:00, agent turn 600 s, escalation 30/120/240 min, anchor "start").
+  # 01:00, agent turn 600 s, escalation 30/120/240 min, anchor "end" as upstream).
   TELEGRAM_DIGEST_HOUR: "${TELEGRAM_DIGEST_HOUR:-}"
   TELEGRAM_DIGEST_DEAD_HOUR: "${TELEGRAM_DIGEST_DEAD_HOUR:-}"
   TELEGRAM_CLEANUP_HOUR: "${TELEGRAM_CLEANUP_HOUR:-}"

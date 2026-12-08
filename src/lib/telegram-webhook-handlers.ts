@@ -1,6 +1,7 @@
 import { textEquals } from "@/lib/db-like";
 import { activeAccount } from "@/lib/account-deletion/active-account";
 import { prisma } from "@/lib/db";
+import { afterDoseChange } from "@/lib/medications/after-dose-change";
 import { isP2025 } from "@/lib/prisma-errors";
 import { decrypt } from "@/lib/crypto";
 import {
@@ -431,6 +432,18 @@ export async function handleCallback(update: TelegramUpdate) {
         client: prisma,
         userId: user.id,
         eventId: event.id,
+      });
+      afterDoseChange({
+        userId: user.id,
+        scope: "intakes",
+        recorded: {
+          medicationId: event.medicationId,
+          intakeId: event.id,
+          slotInstant: event.scheduledFor,
+          outcome: "skipped",
+          takenAt: null,
+          takenVia: "TELEGRAM",
+        },
       });
       invalidateUserMedications(user.id, { evict: true });
       await refreshDoseSlot({

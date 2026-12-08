@@ -45,6 +45,8 @@ const NOT_A_DAY_CLAIM: Record<string, string> = {
     "general education about the cycle phase, not about the reader's day",
   "labs.groups.allInRange":
     "a lab group's own results, shown beside those results",
+  "telegram.labsAllNormal":
+    "the bot's lab screen: the reader's own results, shown beside those results",
 };
 
 function leaves(node: unknown, prefix = ""): [string, string][] {

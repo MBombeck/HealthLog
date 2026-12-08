@@ -4276,7 +4276,8 @@
         "energy": "Energia",
         "pulse": "Tętno",
         "duration": "Czas"
-      }
+      },
+      "downloadFit": "Pobierz FIT"
     },
     "bloodGlucose": {
       "title": "Glikemia",

@@ -19,8 +19,10 @@ import { getEvent } from "@/lib/logging/context";
 import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
 import { consumeForIntake } from "@/lib/medications/inventory/consumption";
 import { applyCanonicalSlotWrite } from "@/lib/medications/scheduling/slot-upsert";
+import { afterDoseChange } from "@/lib/medications/after-dose-change";
 import { claimNotificationEvent } from "@/lib/notifications/reminder-dedup";
 import { deleteMessage, sendTelegramMessage } from "@/lib/telegram";
+import { userDayKey } from "@/lib/tz/format";
 import {
   nextCleanupInstant,
   scheduleTelegramAutoDeleteAt,
@@ -56,16 +58,9 @@ function localHour(now: Date, tz: string): number {
 
 /** `YYYY-MM-DD` of `now` in `tz`. */
 export function localDateString(now: Date, tz: string): string {
-  const { start } = getUserTodayBounds(now, tz);
-  // `start` is the local day's first instant; its wall clock in `tz` is that
-  // very date, so formatting it back is stable.
-  const parts = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: tz,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(start.getTime() + 60 * 60 * 1000));
-  return parts.slice(0, 10);
+  // The shared day-key formatter owns the numeric spelling; the digest only
+  // asks it for the account-local day of an instant.
+  return userDayKey(now, tz);
 }
 
 function ddmm(dateStr: string): string {
@@ -303,6 +298,18 @@ export async function markDosesTaken(input: {
         return applied;
       });
 
+      afterDoseChange({
+        userId: input.userId,
+        scope: "intakes",
+        recorded: {
+          medicationId: dose.medicationId,
+          intakeId: written.row.id,
+          slotInstant: written.row.scheduledFor,
+          outcome: "taken",
+          takenAt,
+          takenVia: "TELEGRAM",
+        },
+      });
       if (written.consumedTransition) {
         await consumeForIntake({
           client: prisma,

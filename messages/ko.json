@@ -4276,7 +4276,8 @@
         "energy": "에너지",
         "pulse": "맥박",
         "duration": "시간"
-      }
+      },
+      "downloadFit": "FIT 내려받기"
     },
     "bloodGlucose": {
       "title": "혈당",
