@@ -47,6 +47,7 @@ import {
   buildAuditLogCsvRecords,
   carrierShortLabel,
   iconForAuthProvider,
+  isFailedAuthAction,
   providerForAction,
   useAuthActionLabels,
   useAuthProviderLabels,
@@ -552,7 +553,7 @@ function LoginOverviewTable({
         </thead>
         <tbody className="divide-border divide-y">
           {entries.map((entry, i) => {
-            const isFailed = entry.action === "auth.login.failed";
+            const isFailed = isFailedAuthAction(entry.action);
             const provider = providerForAction(entry.action);
             const ProviderIcon = iconForAuthProvider(provider);
             return (
