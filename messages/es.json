@@ -15934,7 +15934,10 @@
       "status": "Estado",
       "voidFooter": "Código QR anulado, sin datos",
       "pregnancyShort": "Semana",
-      "weekShort": "{weeks}+{days}"
+      "weekShort": "{weeks}+{days}",
+      "medications": "Medicamentos",
+      "contact": "Contacto urgente",
+      "noteNoCode": "Introducida por su titular, no es un documento médico."
     },
     "fields": {
       "NAME": "Nombre",
@@ -15962,6 +15965,7 @@
       "withdrawBody": "Su código QR deja de funcionar al instante, y el pase en Wallet lo indica.",
       "fieldsLabel": "Qué muestra el pase",
       "expiryLabel": "El pase termina",
+      "qrCode": "Código QR a la tarjeta completa",
       "otherDevice": "Para añadir esta tarjeta a Wallet, abre esta página en tu iPhone o Mac.",
       "error": "No se pudo cambiar el pase. Inténtalo de nuevo.",
       "consentTitle": "Firmado por el proyecto HealthLog",

@@ -14,6 +14,7 @@ import {
   emergencyCardFieldSchema,
   emergencyCardLinkCreateSchema,
   emergencyWalletAppleCreateSchema,
+  emergencyWalletAppleUpdateSchema,
   emergencyWalletBodySchema,
 } from "@/lib/emergency-card/fields";
 import {
@@ -171,6 +172,11 @@ const walletPassSummary = z
     lastFetchedAt: isoDateTime()
       .nullable()
       .describe("The last download by a device, Wallet or the app."),
+    qrCode: z
+      .boolean()
+      .describe(
+        "v1.51. The pass carries the QR code to the full card. Without it, the front shows the allergies, the medications and the emergency contact instead. Changed with `PATCH /api/emergency-card/wallet/apple`.",
+      ),
     downloadPath: z.literal(WALLET_DOWNLOAD_PATH),
   })
   .meta({
@@ -219,6 +225,11 @@ export const emergencyWalletAppleSchema = z
       .nullable()
       .describe(
         "The signing-service notice the owner accepts on creation; null when the operator signs with their own Pass Type ID.",
+      ),
+    qrCodeDefault: z
+      .boolean()
+      .describe(
+        "v1.51. Whether a new pass starts with the QR code: true when the operator configured a public https URL for the instance. The owner chooses; `qrCode` on creation overrides it.",
       ),
     pass: walletPassSummary.nullable(),
   })
@@ -458,6 +469,42 @@ export const emergencyCardPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         ...walletErrors({
           "422":
             "The body is invalid, or `consentTextVersion` is not the current signing notice (`emergency-card.wallet.consent`).",
+        }),
+        ...COOKIE_ONLY,
+        ...malformedJsonResponse,
+        ...stdResponses,
+      },
+    },
+    patch: {
+      tags: ["Records"],
+      summary: "Change the Apple Wallet pass",
+      description:
+        "v1.51. Whether the live pass carries the QR code to the full card. The pass is rebuilt at once and its devices are pushed, so the pass already in Wallet updates. 10 changes per account and hour (429 `emergency-card.rateLimited`). Cookie only.",
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": {
+            schema: emergencyWalletAppleUpdateSchema.meta({
+              id: "EmergencyWalletAppleUpdate",
+            }),
+          },
+        },
+      },
+      responses: {
+        "200": {
+          description: "The pass as it is now.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                z.object({ pass: walletPassSummary }),
+                "EmergencyWalletAppleUpdated",
+              ),
+            },
+          },
+        },
+        ...walletErrors({
+          "404": "No live pass (`emergency-card.wallet.none`).",
+          "422": "The body is invalid.",
         }),
         ...COOKIE_ONLY,
         ...malformedJsonResponse,

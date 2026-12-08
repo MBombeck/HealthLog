@@ -15934,7 +15934,10 @@
       "status": "Stato",
       "voidFooter": "Codice QR annullato, nessun dato",
       "pregnancyShort": "Settimana",
-      "weekShort": "{weeks}+{days}"
+      "weekShort": "{weeks}+{days}",
+      "medications": "Farmaci",
+      "contact": "Contatto urgente",
+      "noteNoCode": "Compilata dal titolare, non è un documento medico."
     },
     "fields": {
       "NAME": "Nome",
@@ -15962,6 +15965,7 @@
       "withdrawBody": "Il suo codice QR smette subito di funzionare e il pass in Wallet lo indica.",
       "fieldsLabel": "Cosa mostra il pass",
       "expiryLabel": "Il pass scade",
+      "qrCode": "Codice QR per la tessera completa",
       "otherDevice": "Per aggiungere questa tessera a Wallet, apri questa pagina su iPhone o Mac.",
       "error": "Non è stato possibile modificare il pass. Riprova.",
       "consentTitle": "Firmato dal progetto HealthLog",

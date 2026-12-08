@@ -9371,6 +9371,11 @@ model WalletPass {
   /// When "ready for Wallet" was pushed for this pass; the send's claim, set
   /// by a conditional update. Reader: the ready push (`ready-push.ts`).
   readyPushSentAt    DateTime?             @map("ready_push_sent_at")
+  /// Whether the pass carries the QR code to the full card; without it the
+  /// front shows allergies, medications and the emergency contact. Chosen at
+  /// creation, changed on the card page. Reader: the pass builder
+  /// (`content.ts`) and the pass summary on `/api/auth/me`.
+  qrCode             Boolean               @default(true) @map("qr_code")
 
   user          User                     @relation("WalletPassSubject", fields: [userId], references: [id], onDelete: Cascade)
   createdBy     User                     @relation("WalletPassCreator", fields: [createdById], references: [id], onDelete: Cascade)

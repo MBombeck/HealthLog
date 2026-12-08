@@ -15934,7 +15934,10 @@
       "status": "상태",
       "voidFooter": "QR 코드 무효, 건강 정보 없음",
       "pregnancyShort": "임신",
-      "weekShort": "{weeks}주 {days}일"
+      "weekShort": "{weeks}주 {days}일",
+      "medications": "복용 약",
+      "contact": "비상 연락처",
+      "noteNoCode": "소유자가 직접 입력한 정보이며 의료 문서가 아닙니다."
     },
     "fields": {
       "NAME": "이름",
@@ -15962,6 +15965,7 @@
       "withdrawBody": "QR 코드가 즉시 작동을 멈추고, 지갑의 패스에도 그렇게 표시됩니다.",
       "fieldsLabel": "패스에 표시할 항목",
       "expiryLabel": "패스 종료",
+      "qrCode": "전체 카드로 연결되는 QR 코드",
       "otherDevice": "이 카드를 지갑에 추가하려면 iPhone이나 Mac에서 이 페이지를 여세요.",
       "error": "패스를 변경하지 못했습니다. 다시 시도하세요.",
       "consentTitle": "HealthLog 프로젝트가 서명",

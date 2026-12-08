@@ -130,6 +130,7 @@ async function askKinds(
 const CREATE = {
   fields: ["NAME", "BLOOD_TYPE", "ALLERGIES", "CONTACTS"],
   consentTextVersion: WALLET_RELAY_CONSENT_TEXT_VERSION,
+  qrCode: true,
 };
 
 async function create(
@@ -199,7 +200,7 @@ function passJson(bytes: Uint8Array) {
       voided: boolean;
       passTypeIdentifier: string;
       barcodes?: Array<{ message: string }>;
-      posterGeneric: { primaryFields: Array<{ value: string }> };
+      posterGeneric: { primaryFields: Array<{ key: string; value: string }> };
     },
   };
 }
@@ -427,6 +428,116 @@ describe("with the operator's own Pass Type ID", () => {
       "emergency-card.wallet.create",
       "emergency-card.wallet.revoke",
     ]);
+  });
+
+  it("makes a pass without the QR code, the default from the public URL", async () => {
+    const owner = await makeUser();
+    await seedCard(owner.id);
+    await prisma.medication.create({
+      data: { userId: owner.id, name: "Ramipril", dose: "5 mg", active: true },
+    });
+    const session = await makeSession(owner);
+    const body = {
+      fields: ["NAME", "ALLERGIES", "MEDICATIONS", "CONTACTS"],
+      consentTextVersion: WALLET_RELAY_CONSENT_TEXT_VERSION,
+    };
+
+    // No public https URL configured: a new pass starts without the code.
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
+    vi.stubEnv("APP_URL", "https://192.168.1.20");
+    expect((await walletStatus(session)).data.apple).toMatchObject({
+      qrCodeDefault: false,
+    });
+    const made = await create(session, body);
+    expect(made.status).toBe(201);
+    expect(made.data.pass).toMatchObject({ qrCode: false });
+    const { json, files } = passJson((await download(session)).bytes);
+    expect(json.barcodes).toBeUndefined();
+    const text = Object.values(files)
+      .map((f) => new TextDecoder().decode(f))
+      .join("\n");
+    expect(text).not.toContain("/e/hlm_");
+    const front = json.posterGeneric.primaryFields;
+    expect(front.map((f) => f.key)).toEqual(["name", "medications", "contact"]);
+    expect(front.find((f) => f.key === "medications")?.value).toBe("Ramipril");
+    // The contact's line is too long for the front: its number stays.
+    expect(front.find((f) => f.key === "contact")?.value).toBe(
+      "+49 170 0000000",
+    );
+
+    // A public https URL: the code is on by default, and an explicit choice wins.
+    expect((await revoke(session)).status).toBe(200);
+    vi.stubEnv("APP_URL", "https://health.example.test");
+    expect((await walletStatus(session)).data.apple).toMatchObject({
+      qrCodeDefault: true,
+    });
+    const withCode = await create(session, body);
+    expect(withCode.data.pass).toMatchObject({ qrCode: true });
+    expect(
+      passJson((await download(session)).bytes).json.barcodes,
+    ).toHaveLength(1);
+    expect((await revoke(session)).status).toBe(200);
+    const chosen = await create(session, { ...body, qrCode: false });
+    expect(chosen.data.pass).toMatchObject({ qrCode: false });
+  });
+
+  it("switches the code on a live pass in place, cookie only", async () => {
+    const owner = await makeUser();
+    await seedCard(owner.id);
+    const session = await makeSession(owner);
+    const made = await create(session);
+    expect(made.data.pass).toMatchObject({ qrCode: true });
+    const before = await prisma.walletPass.findFirstOrThrow({
+      where: { userId: owner.id },
+    });
+    const { status } = await routes();
+    const patch = (auth: RouteAuth, body: unknown) =>
+      callRoute<{ pass: { qrCode: boolean; serialNumber: string } }>(
+        status.PATCH,
+        { method: "PATCH", route: ROUTE, auth, body, headers: HTTPS },
+      );
+
+    const off = await patch(session, { qrCode: false });
+    expect(off.status).toBe(200);
+    expect(off.data.pass).toMatchObject({
+      qrCode: false,
+      serialNumber: made.data.pass.serialNumber,
+    });
+    const after = await prisma.walletPass.findFirstOrThrow({
+      where: { userId: owner.id },
+    });
+    // Same pass, new content: Wallet's next fetch is the pass without code.
+    expect(after.id).toBe(before.id);
+    expect(after.contentHash).not.toBe(before.contentHash);
+    expect(after.contentChangedAt.getTime()).toBeGreaterThan(
+      before.contentChangedAt.getTime(),
+    );
+    expect(
+      passJson((await download(session)).bytes).json.barcodes,
+    ).toBeUndefined();
+    // The same answer again changes nothing.
+    expect((await patch(session, { qrCode: false })).status).toBe(200);
+    expect(
+      (
+        await prisma.walletPass.findFirstOrThrow({
+          where: { userId: owner.id },
+        })
+      ).contentHash,
+    ).toBe(after.contentHash);
+    expect((await patch(session, { qrCode: true })).data.pass.qrCode).toBe(
+      true,
+    );
+    expect(
+      passJson((await download(session)).bytes).json.barcodes,
+    ).toHaveLength(1);
+
+    expect((await patch(session, { qrCode: "no" })).status).toBe(422);
+    const token = await makeToken(owner);
+    expect((await patch(token, { qrCode: false })).status).toBe(403);
+    expect((await revoke(session)).status).toBe(200);
+    expect((await patch(session, { qrCode: false })).meta?.errorCode).toBe(
+      "emergency-card.wallet.none",
+    );
   });
 
   it("is made on the web only, with a fresh proof; the app downloads it", async () => {

@@ -15934,7 +15934,10 @@
       "status": "状态",
       "voidFooter": "二维码作废，无健康数据",
       "pregnancyShort": "第",
-      "weekShort": "{weeks}+{days}"
+      "weekShort": "{weeks}+{days}",
+      "medications": "用药",
+      "contact": "紧急联系人",
+      "noteNoCode": "由本人录入，不是医疗文书。"
     },
     "fields": {
       "NAME": "姓名",
@@ -15962,6 +15965,7 @@
       "withdrawBody": "其二维码会立即失效，钱包中的通行证也会注明这一点。",
       "fieldsLabel": "通行证显示的内容",
       "expiryLabel": "通行证到期",
+      "qrCode": "链接到完整卡片的二维码",
       "otherDevice": "要把此卡片加入钱包，请在你的 iPhone 或 Mac 上打开此页面。",
       "error": "无法更改该通行证，请重试。",
       "consentTitle": "由 HealthLog 项目签署",

@@ -15934,7 +15934,10 @@
       "status": "Статус",
       "voidFooter": "QR-код недействителен, данных нет",
       "pregnancyShort": "Срок",
-      "weekShort": "{weeks}+{days} нед."
+      "weekShort": "{weeks}+{days} нед.",
+      "medications": "Лекарства",
+      "contact": "Экстренный контакт",
+      "noteNoCode": "Заполнена владельцем, не является медицинским документом."
     },
     "fields": {
       "NAME": "Имя",
@@ -15962,6 +15965,7 @@
       "withdrawBody": "Её QR-код сразу перестаёт работать, и карта в Wallet показывает это.",
       "fieldsLabel": "Что показывает карта",
       "expiryLabel": "Срок карты",
+      "qrCode": "QR-код на полную карту",
       "otherDevice": "Чтобы добавить эту карту в Wallet, откройте эту страницу на iPhone или Mac.",
       "error": "Не удалось изменить карту. Попробуйте ещё раз.",
       "consentTitle": "Подписано проектом HealthLog",

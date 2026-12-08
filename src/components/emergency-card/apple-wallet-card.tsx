@@ -22,8 +22,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { ConfirmButton, ConfirmDialog } from "@/components/ui/confirm-button";
 import { Disclosure } from "@/components/ui/disclosure";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { useAuth } from "@/hooks/use-auth";
-import { apiDelete, apiPost } from "@/lib/api/api-fetch";
+import { apiDelete, apiPatch, apiPost } from "@/lib/api/api-fetch";
 import {
   DEFAULT_WALLET_FIELDS,
   EMERGENCY_CARD_FIELDS,
@@ -34,7 +35,12 @@ import { useTranslations } from "@/lib/i18n/context";
 import { formatRelativeTime } from "@/lib/i18n/relative-time";
 import { queryKeys } from "@/lib/query-keys";
 
-import { CardFieldRows, type ExpiryChoice } from "./card-field-rows";
+import {
+  CARD_ROW,
+  CARD_ROWS,
+  CardFieldRows,
+  type ExpiryChoice,
+} from "./card-field-rows";
 
 /**
  * The emergency card in Apple Wallet (v1.50): add it, see whether it is
@@ -56,6 +62,11 @@ import { CardFieldRows, type ExpiryChoice } from "./card-field-rows";
  * (`state: relay_off`) keeps the action: a tap explains, and an admin
  * switches the relay on right there (`wallet-relay-gate.tsx`, loaded only
  * then). Once it is on, the card goes on to the pass by itself.
+ *
+ * The QR code is a choice (v1.51): it links to this server, which may not be
+ * reachable from outside. One switch row, under the two rows a pass is made
+ * with, and the same row on a live pass, where a change rebuilds the pass and
+ * Wallet follows. It starts as the server says (`qrCodeDefault`).
  */
 
 const WalletRelayGate = lazy(() =>
@@ -159,6 +170,7 @@ function WalletBody({ apple }: { apple: EmergencyWalletApple }) {
     mutationFn: (body: {
       fields: EmergencyCardField[];
       expiresInDays: number | null;
+      qrCode: boolean;
     }) =>
       proof.run(() =>
         apiPost<{ downloadPath: string }>("/api/emergency-card/wallet/apple", {
@@ -177,6 +189,7 @@ function WalletBody({ apple }: { apple: EmergencyWalletApple }) {
   async function make(body: {
     fields: EmergencyCardField[];
     expiresInDays: number | null;
+    qrCode: boolean;
   }) {
     setError(null);
     setWaiting(false);
@@ -213,6 +226,7 @@ function WalletBody({ apple }: { apple: EmergencyWalletApple }) {
       <>
         <PassFacts pass={pass} />
         <LearnMore apple={apple} />
+        <LiveQrCode pass={pass} />
         {otherDevice}
         {errorLine}
         {proof.dialog}
@@ -317,6 +331,66 @@ function WalletBody({ apple }: { apple: EmergencyWalletApple }) {
   );
 }
 
+/**
+ * Whether the pass carries the QR code: one switch row of the card's list,
+ * at the height and inset of the rows above it.
+ */
+function QrCodeRow({
+  checked,
+  disabled,
+  onChange,
+}: {
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  const { t } = useTranslations();
+  return (
+    <li className={CARD_ROW} data-slot="wallet-qr-row">
+      <SwitchRow
+        className="px-4"
+        id="wallet-qr-code"
+        label={t("emergencyCard.appleWallet.qrCode")}
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={onChange}
+      />
+    </li>
+  );
+}
+
+/** The live pass's QR code: a change rebuilds the pass and Wallet follows. */
+function LiveQrCode({ pass }: { pass: Pass }) {
+  const { t } = useTranslations();
+  const qc = useQueryClient();
+  const setQrCode = useMutation({
+    mutationKey: queryKeys.emergencyCardWallet(),
+    mutationFn: (qrCode: boolean) =>
+      apiPatch("/api/emergency-card/wallet/apple", { qrCode }),
+    onSettled: () => qc.invalidateQueries({ queryKey: queryKeys.authMe() }),
+  });
+  return (
+    <>
+      <ul className={CARD_ROWS} data-slot="wallet-rows">
+        <QrCodeRow
+          checked={
+            setQrCode.isPending
+              ? (setQrCode.variables ?? pass.qrCode)
+              : pass.qrCode
+          }
+          disabled={setQrCode.isPending}
+          onChange={(v) => setQrCode.mutate(v)}
+        />
+      </ul>
+      {setQrCode.isError ? (
+        <p className="text-destructive text-sm" role="alert">
+          {t("emergencyCard.appleWallet.error")}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 /** What the pass shows, and its one line of state. */
 function PassFacts({ pass }: { pass: Pass }) {
   const { t, locale } = useTranslations();
@@ -389,6 +463,7 @@ function PassForm({
   onCreate: (body: {
     fields: EmergencyCardField[];
     expiresInDays: number | null;
+    qrCode: boolean;
   }) => void;
 }) {
   const { t } = useTranslations();
@@ -397,9 +472,11 @@ function PassForm({
   );
   const [expiry, setExpiry] = useState<ExpiryChoice>("none");
   const [consent, setConsent] = useState(false);
+  const [qrCode, setQrCode] = useState(apple.qrCodeDefault);
   const body = () => ({
     fields: EMERGENCY_CARD_FIELDS.filter((f) => fields.has(f)),
     expiresInDays: expiry === "none" ? null : Number(expiry),
+    qrCode,
   });
   // The project signs: the person reads, once per pass, what its signing
   // service sees. A server that signs with its own certificate asks nothing.
@@ -422,7 +499,9 @@ function PassForm({
         onFieldsChange={setFields}
         expiry={expiry}
         onExpiryChange={setExpiry}
-      />
+      >
+        <QrCodeRow checked={qrCode} onChange={setQrCode} />
+      </CardFieldRows>
       {note}
       {error}
       <ConfirmDialog
