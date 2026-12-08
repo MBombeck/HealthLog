@@ -37,12 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { LogDetailSheet } from "./log-detail-sheet";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
@@ -386,30 +381,20 @@ export function AppLogPreviewSection() {
         </>
       )}
 
-      <Dialog
-        open={selected !== null}
-        onOpenChange={(open) => !open && setSelected(null)}
-      >
-        <DialogContent className="max-h-[80vh] max-w-2xl overflow-hidden">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              {selected && levelIcon(selected.level)}
-              <span className="font-mono text-sm">
-                {selected?.action?.name ??
-                  selected?.http?.path ??
-                  t("admin.section.app-logs.eventDetails")}
-              </span>
-            </DialogTitle>
-          </DialogHeader>
-          <div className="overflow-y-auto">
-            {selected && (
-              <pre className="bg-muted text-foreground rounded-md p-3 font-mono text-xs break-words whitespace-pre-wrap">
-                {JSON.stringify(selected, null, 2)}
-              </pre>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <LogDetailSheet
+        value={selected}
+        onClose={() => setSelected(null)}
+        title={
+          <span className="flex items-center gap-2">
+            {selected && levelIcon(selected.level)}
+            <span className="font-mono text-sm">
+              {selected?.action?.name ??
+                selected?.http?.path ??
+                t("admin.section.app-logs.eventDetails")}
+            </span>
+          </span>
+        }
+      />
     </SettingsCard>
   );
 }
