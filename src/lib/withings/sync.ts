@@ -1,11 +1,11 @@
 /**
- * Withings sync service — handles fetching and storing measurements,
- * token refresh, and webhook subscription management.
+ * Withings sync service: fetching, storing, token refresh, subscriptions.
  */
 import { withoutExcludedReadings } from "@/lib/sync-exclusions/filter";
 import { deletedByPerson } from "@/lib/sync/tombstone-repost";
 import { prisma } from "@/lib/db";
 import type { MeasurementType, Prisma } from "@/generated/prisma/client";
+import { rhythmField } from "./rhythm-field";
 import { getUnitForType } from "@/lib/validations/measurement";
 import {
   fetchMeasurements,
@@ -352,10 +352,9 @@ export async function syncUserMeasurements(
     }
   }
 
-  // New readings in one statement per chunk. `skipDuplicates` absorbs the
-  // idempotent-write race the unique index serialises (a concurrent webhook
-  // run inserting the same reading): that row is present and nothing is lost,
-  // exactly the P2002 the per-row path caught and ignored.
+  // New readings in one statement per chunk; `skipDuplicates` absorbs the
+  // idempotent-write race the unique index serialises (the P2002 that the
+  // per-row path caught and ignored).
   for (let i = 0; i < toCreate.length; i += 1_000) {
     const chunk = toCreate.slice(i, i + 1_000);
     try {
@@ -367,9 +366,7 @@ export async function syncUserMeasurements(
           unit: getUnitForType(m.type),
           measuredAt: m.measuredAt,
           source: "WITHINGS" as const,
-          ...(m.rhythmClassification
-            ? { rhythmClassification: m.rhythmClassification }
-            : {}),
+          ...rhythmField(m),
         })),
         skipDuplicates: true,
         select: { id: true, type: true, measuredAt: true },

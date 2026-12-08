@@ -466,10 +466,8 @@ export async function syncUserActivity(
     const externalDuplicateDay =
       entry.brand === WITHINGS_EXTERNAL_BRAND && duplicateDays.has(entry.date);
     if (externalDuplicateDay) external++;
-    // Local noon of the date in the user's zone: the instant reads the same
-    // calendar day there. Noon UTC read as the next day from UTC+13 on
-    // (Auckland in summer, Tonga, Samoa), so every daily total landed a day
-    // late for those users.
+    // Local noon of the date in the user's zone; noon UTC read as the next
+    // day from UTC+13 on, so every daily total landed a day late there.
     const measuredAt = canonicalDailyTimestamp(entry.date, timeZone);
     for (const { field, type, scale } of ACTIVITY_FIELD_MAP) {
       const raw = entry[field];

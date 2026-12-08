@@ -6,7 +6,6 @@
  */
 import {
   nextSlotHeldBySnooze,
-  SNOOZE_ANCHOR_INCLUDE,
   snoozeAnchor,
   snoozeHoldsSlot,
 } from "@/lib/medications/snooze-scope";
@@ -43,20 +42,16 @@ import {
   REMINDER_DEDUP_LOOKBACK_MS,
 } from "@/lib/notifications/reminder-dedup";
 import { getUserTodayBounds as getUserTodayBoundsUtil } from "@/lib/tz/local-day";
+import { loadRemindableMedications } from "./remindable-medications";
 import { getWorkerPrisma, parseTimeToMinutes } from "./shared";
 import { cleanupScheduledTelegramDeletions } from "./telegram-deletion-cleanup";
-import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import { sendsMedicationReminders } from "@/lib/medications/auto-mark-taken";
 import {
-  LIVE_ERA_REVISION_ARGS,
   liveEraStart as liveEraStartOf,
   predatesMedication,
 } from "@/lib/medications/scheduling/live-era";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
-import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 import { resolveSnoozeMinutes } from "@/lib/validations/notification-prefs";
-import { isModuleEnabled } from "@/lib/modules/gate";
-import { getEvent } from "@/lib/logging/context";
 import {
   makeFormatters,
   type DateFormatPreference,
@@ -79,66 +74,6 @@ export interface ReminderCheckPayload {
 }
 
 const getUserTodayBounds = getUserTodayBoundsUtil;
-
-/**
- * Every medication the tick may remind about, with its schedules, phase
- * config, live-era revisions and the owner's timezone and locale.
- *
- * Active only. As-needed (PRN) medications never remind: they carry zero
- * schedules anyway (the per-schedule loop would be a no-op), but the explicit
- * predicate keeps them out of the tick's per-medication intake reads
- * entirely. A medication with intake tracking off keeps its schedule rows as
- * a record, so it is excluded explicitly: no reminder on any channel and no
- * missed-dose placeholder (#1033). And none whose account is pending
- * deletion: that record is frozen until it is erased or given back.
- *
- * Nor any of a person who switched the Medications module off: no reminder
- * and no missed-dose placeholder while it is off, as the mood reminder does
- * for the Mood module. One module read per owner per tick.
- */
-async function loadRemindableMedications(
-  prisma: ReturnType<typeof getWorkerPrisma>,
-) {
-  const medications = await prisma.medication.findMany({
-    where: {
-      active: true,
-      asNeeded: false,
-      ...TRACKED_INTAKE_WHERE,
-      ...OWNED_BY_ACTIVE_ACCOUNT,
-    },
-    include: {
-      schedules: { orderBy: MEDICATION_SCHEDULE_ORDER },
-      phaseConfig: true,
-      scheduleRevisions: LIVE_ERA_REVISION_ARGS,
-      ...SNOOZE_ANCHOR_INCLUDE,
-      user: {
-        select: {
-          id: true,
-          timezone: true,
-          // Used to localise the reminder title / message / keyboard
-          // labels per user. Null falls back to the app default.
-          locale: true,
-          // How the slot time is spelled (`slotClock`).
-          timeFormat: true,
-          dateFormat: true,
-          // The snooze length the Telegram "Remind me later" button offers.
-          notificationPrefs: true,
-        },
-      },
-    },
-  });
-  const moduleOff = new Set<string>();
-  for (const userId of new Set(medications.map((med) => med.user.id))) {
-    if (!(await isModuleEnabled(userId, "medications"))) moduleOff.add(userId);
-  }
-  if (moduleOff.size > 0) {
-    getEvent()?.addMeta(
-      "medication_reminder.skipped_module_disabled",
-      moduleOff.size,
-    );
-  }
-  return medications.filter((med) => !moduleOff.has(med.user.id));
-}
 
 /**
  * The slot's clock time as the person reads it everywhere else in the app:

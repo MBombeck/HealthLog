@@ -11,11 +11,7 @@ import { resolveSnoozeMinutes } from "@/lib/validations/notification-prefs";
 import type { ReminderPhase } from "@/generated/prisma/client";
 import { getEvent } from "@/lib/logging/context";
 import { recordPushAttemptForPayload } from "@/lib/notifications/senders/push-attempt-record";
-import {
-  nextCleanupInstant,
-  scheduleTelegramAutoDelete,
-  scheduleTelegramAutoDeleteAt,
-} from "@/lib/telegram-cleanup";
+import { scheduleTelegramAutoDelete } from "@/lib/telegram-cleanup";
 import {
   buildMoodKeyboard,
   buildMeasurementKeyboard,
@@ -59,23 +55,6 @@ async function resolveSenderLocale(userId: string): Promise<Locale> {
 }
 
 /**
- * Local fork — the recipient's timezone, for the overnight sweep the reminder
- * bubbles are scheduled against. Falls back to UTC when the account has none.
- */
-async function resolveSenderTimezone(userId: string): Promise<string> {
-  try {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { timezone: true },
-    });
-    if (user?.timezone && user.timezone.trim() !== "") return user.timezone;
-  } catch {
-    // Fall through to UTC on any read failure.
-  }
-  return "UTC";
-}
-
-/**
  * Telegram sender result. Inherits from `SendOutcome` so the dispatcher
  * can classify hard vs soft rejects, and tacks on `messageId` for the
  * reminder-tracking flow that wants to delete the message later.
@@ -104,37 +83,27 @@ async function deleteExistingReminders(
   phase: ReminderPhase,
   timeOfDay: string,
 ): Promise<void> {
-  void phase;
   try {
-    // Local fork — SLOT scope, not phase scope. Upstream deleted only the
-    // message of the SAME phase, so one dose left GREEN + YELLOW + ORANGE
-    // bubbles in the chat at once (and yesterday's leftovers forever). One
-    // slot now owns exactly one live message: every escalation removes the
-    // previous bubble of the slot before sending its own.
-    const existing = await prisma.telegramReminderMessage.findMany({
+    const existing = await prisma.telegramReminderMessage.findUnique({
       where: {
-        recipientUserId,
-        medicationId,
-        scheduleId,
-        date,
-        timeOfDay,
+        recipientUserId_medicationId_scheduleId_date_phase_timeOfDay: {
+          recipientUserId,
+          medicationId,
+          scheduleId,
+          date,
+          phase,
+          timeOfDay,
+        },
       },
-      select: { id: true, chatId: true, messageId: true, phase: true },
     });
 
-    if (existing.length === 0) return;
+    if (!existing) return;
 
-    for (const row of existing) {
-      try {
-        await deleteMessage(botToken, row.chatId, row.messageId);
-      } catch {
-        // Best-effort: message may already be deleted
-      }
+    try {
+      await deleteMessage(botToken, existing.chatId, existing.messageId);
+    } catch {
+      // Best-effort: message may already be deleted
     }
-    // Retire the superseded rows so the ledger names only the live bubble.
-    await prisma.telegramReminderMessage.deleteMany({
-      where: { id: { in: existing.map((row) => row.id) } },
-    });
   } catch (err) {
     getEvent()?.addWarning(`Failed to delete existing reminders: ${err}`);
   }
@@ -307,31 +276,6 @@ export async function sendViaTelegram(
       });
     } catch (err) {
       getEvent()?.addWarning(`Failed to track reminder message: ${err}`);
-    }
-  }
-
-  // Local fork — a reminder bubble is not meant to outlive the night. Every
-  // reminder the worker sends is swept at 01:00 local (TELEGRAM_CLEANUP_HOUR),
-  // together with whatever the evening digest left behind, so the chat is
-  // empty in the morning whether or not the dose was answered.
-  if (
-    result.ok &&
-    result.messageId &&
-    medicationId &&
-    scheduleId &&
-    phase &&
-    date
-  ) {
-    try {
-      const tz = await resolveSenderTimezone(userId);
-      await scheduleTelegramAutoDeleteAt(
-        userId,
-        config.chatId,
-        [result.messageId],
-        nextCleanupInstant(tz),
-      );
-    } catch {
-      // Best-effort: a missing cleanup row only leaves the bubble in place.
     }
   }
 
