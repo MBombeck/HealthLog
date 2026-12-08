@@ -306,3 +306,154 @@ describe("migration 0412 under a held lock", () => {
     });
   }, 90_000);
 });
+
+/** `migrate-deploy.mjs --precheck`, the step the entrypoint runs before the dump. */
+function precheck(
+  dir: string,
+): Promise<{ code: number; stdout: string; stderr: string }> {
+  return new Promise((resolve) => {
+    const child = spawn(
+      process.execPath,
+      [
+        join(ROOT, "scripts", "migrate-deploy.mjs"),
+        "--precheck",
+        "--schema",
+        join(dir, "schema.prisma"),
+      ],
+      {
+        cwd: ROOT,
+        env: {
+          ...process.env,
+          DATABASE_URL: probeUrl(),
+          HEALTHLOG_PRISMA_CLI: join(
+            ROOT,
+            "node_modules",
+            "prisma",
+            "build",
+            "index.js",
+          ),
+          HEALTHLOG_MIGRATIONS_DIR: join(dir, "migrations"),
+        },
+      },
+    );
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (chunk) => (stdout += chunk));
+    child.stderr.on("data", (chunk) => (stderr += chunk));
+    child.on("close", (code) => resolve({ code: code ?? 1, stdout, stderr }));
+  });
+}
+
+/** A failed 0412 on record: unmarked, it timed out on a held lock. */
+async function failedOnRecord(dir: string): Promise<void> {
+  add0412(dir, { marked: false });
+  const holder = await holdLock();
+  try {
+    const failed = await migrateDeploy(dir);
+    expect(failed.code).not.toBe(0);
+  } finally {
+    await holder.query("ROLLBACK").catch(() => {});
+    await holder.end();
+  }
+}
+
+describe("a failed migration found at boot (P3009)", () => {
+  it("is marked rolled back once before the dump when it is marked safe and its log shows a lock timeout", async () => {
+    const dir = await migrationsDir();
+    await failedOnRecord(dir);
+    add0412(dir, { marked: true });
+
+    const result = await precheck(dir);
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.stdout).toContain("marking it rolled back, once");
+
+    const db = await connect();
+    const after = await state(db);
+    await db.end();
+    expect(after.migrations.at(-1)).toMatchObject({
+      migration_name: NAME,
+      rolled_back: true,
+    });
+    // Nothing failed is left on record, so the deploy that follows applies it.
+    const deploy = await migrateDeploy(dir);
+    expect(deploy.code, deploy.stderr).toBe(0);
+    expect(deploy.stderr).not.toContain("P3009");
+  }, 90_000);
+
+  it("heals a run that was interrupted and left no log", async () => {
+    const dir = await migrationsDir();
+    await failedOnRecord(dir);
+    const db = await connect();
+    await db.query(
+      `UPDATE ${SCHEMA}._prisma_migrations SET logs = NULL WHERE migration_name = $1`,
+      [NAME],
+    );
+    await db.end();
+    add0412(dir, { marked: true });
+
+    const result = await precheck(dir);
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.stdout).toContain("was interrupted before it finished");
+  }, 90_000);
+
+  it("heals the row a stopped container leaves: started, never finished, empty log", async () => {
+    const dir = await migrationsDir();
+    add0412(dir, { marked: true });
+    const db = await connect();
+    await db.query(
+      `INSERT INTO ${SCHEMA}._prisma_migrations
+         (id, checksum, migration_name, started_at, finished_at, rolled_back_at, logs, applied_steps_count)
+       VALUES (gen_random_uuid()::text, 'x', $1, now(), NULL, NULL, '', 0)`,
+      [NAME],
+    );
+    await db.end();
+
+    const result = await precheck(dir);
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.stdout).toContain("was interrupted before it finished");
+    const deploy = await migrateDeploy(dir);
+    expect(deploy.code, deploy.stderr).toBe(0);
+  }, 90_000);
+
+  it("stops with exit 4, the cause and the command when the migration is not marked", async () => {
+    const dir = await migrationsDir();
+    await failedOnRecord(dir);
+
+    const result = await precheck(dir);
+    expect(result.code).toBe(4);
+    expect(result.stderr).toContain(`migration ${NAME} failed`);
+    expect(result.stderr).toContain("55P03");
+    expect(result.stderr).toContain(`migrate resolve --rolled-back ${NAME}`);
+    expect(result.stderr).toContain("docs/ops/deploy.md");
+
+    const db = await connect();
+    const after = await state(db);
+    await db.end();
+    expect(after.migrations.at(-1)).toMatchObject({ rolled_back: false });
+  }, 90_000);
+
+  it("does not mark it a second time", async () => {
+    const dir = await migrationsDir();
+    await failedOnRecord(dir);
+    const db = await connect();
+    await db.query(
+      `INSERT INTO ${SCHEMA}._prisma_migrations
+         (id, checksum, migration_name, started_at, rolled_back_at, applied_steps_count)
+       VALUES (gen_random_uuid()::text, 'x', $1, now(), now(), 0)`,
+      [NAME],
+    );
+    await db.end();
+    add0412(dir, { marked: true });
+
+    const result = await precheck(dir);
+    expect(result.code).toBe(4);
+    expect(result.stderr).toContain("already marked rolled back");
+  }, 90_000);
+
+  it("does nothing when no migration failed", async () => {
+    const dir = await migrationsDir();
+    const result = await precheck(dir);
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.stdout).toBe("");
+  }, 90_000);
+});
