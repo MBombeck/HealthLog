@@ -1,5 +1,10 @@
 import { textEquals } from "@/lib/db-like";
 import {
+  handleDigestCommand,
+  handleGreeting,
+  handleIntakeText,
+} from "./telegram-text-flows";
+import {
   handleAddCallback,
   handleMoodCallback,
   handleMeasureCallback,
@@ -196,14 +201,10 @@ async function findTelegramUser(chatId: string) {
   });
 }
 
-// ── Button menu ─────────────────────────────────────────────────────────────
-//
-// One screen at a time: a section arrives as its own message and the buttons
-// inside it rewrite that message in place (`editMessageText`), so navigating
-// never fills the chat with dead menus. The reply keyboard under the input
-// field is the discovery surface — its labels are localized copies of the same
-// sections, matched on the folded text, so tapping a button and typing the
-// slash command reach the same renderer.
+// One screen at a time: a section arrives as its own message and its buttons
+// rewrite it in place, so navigating never fills the chat with dead menus. The
+// reply keyboard is the discovery surface — its labels are the same sections,
+// matched on folded text, so a tap and a slash command reach one renderer.
 
 type MenuSection =
   "main" | "today" | "meds" | "adherence" | "labs" | "mood" | "help";
@@ -629,44 +630,25 @@ export async function handleTextMessage(update: TelegramUpdate) {
   const locale = resolveBotLocale(user.locale);
   const { t } = getServerTranslator(locale);
 
-  // ── Button menu: slash commands and reply-keyboard labels ─────────────
-  // Both surfaces land in the same renderer, so the menu is reachable by
-  // tapping a label or typing `/today`. A section reply is a NEW message (the
-  // buttons inside it then edit that message); `/start` additionally installs
-  // the persistent reply keyboard, which is the only surface that can put it
-  // under the input field.
+  // A label and a slash command reach the same renderer; a section reply is a
+  // new message, `/start` also installs the persistent reply keyboard.
   const slash = /^\/[a-z]+/i.exec(text)?.[0].toLowerCase();
   const commandMsgId = message?.message_id;
 
-  // Local fork — `/digest` posts the evening digest on demand (the same
-  // message the 23:00 tick sends), so the household can test it or ask for
-  // the day's leftovers early.
-  if (slash === "/digest") {
-    const outcome = await sendEveningDigest(
-      {
-        id: user.id,
-        telegramChatId: chatId,
-        telegramBotToken: user.telegramBotToken,
-        timezone: user.timezone,
-        locale: user.locale,
-      },
-      { force: true },
-    );
-    const note =
-      outcome.status === "no-pending"
-        ? "✅ На сегодня всё отмечено."
-        : outcome.status === "sent"
-          ? `🌙 Отправил итог дня (не отмечено: ${outcome.pending}).`
-          : "Не смог собрать итог дня.";
-    const resp = await sendTelegramMessage(botToken, chatId, note);
-    const toDelete = [commandMsgId, resp.messageId].filter(
-      (id): id is number => id != null,
-    );
-    if (toDelete.length > 0) {
-      await scheduleAutoDelete(user.id, chatId, toDelete);
-    }
-    return;
-  }
+  // `/digest` answers the 23:00 digest on demand, to test it or see the day.
+  const flowText = {
+    text,
+    user,
+    locale,
+    t,
+    botToken,
+    chatId,
+    message,
+    updateId: update.update_id,
+  };
+
+  // Local fork — `/digest` answers the evening digest on demand.
+  if (await handleDigestCommand(flowText)) return;
 
   const menuSection =
     (slash ? SLASH_MENU[slash.slice(SLASH_PREFIX.length)] : undefined) ??
@@ -936,18 +918,7 @@ export async function handleTextMessage(update: TelegramUpdate) {
   }
 
   // Greeting responses (kept locale-independent)
-  if (isBareCommandWord(text, GREETING_WORDS)) {
-    const userMsgId = message?.message_id;
-    const reply = text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
-    const resp = await sendTelegramMessage(botToken, chatId, `${reply}! 👋`);
-    const toDelete = [userMsgId, resp.messageId].filter(
-      (id): id is number => id != null,
-    );
-    if (toDelete.length > 0) {
-      await scheduleAutoDelete(user.id, chatId, toDelete);
-    }
-    return;
-  }
+  if (await handleGreeting(flowText)) return;
 
   // Accept "genommen <name>" (DE), "taken <name>" (EN) and the Russian the
   // household actually types ("принял метформин", "выпила таблетку") —
@@ -966,89 +937,5 @@ export async function handleTextMessage(update: TelegramUpdate) {
     });
     return;
   }
-
-  const userMsgId = message?.message_id;
-  const nameInput = text.replace(intakeKeyword, "").trim();
-
-  let medicationId: string | null = null;
-  if (nameInput) {
-    // An exact name resolves through the same module-gated resolver every
-    // button path uses; anything else ("принял метформин" for "Метформин",
-    // "триттико" for "Триттико (тразодон)") falls back to a folded
-    // containment match over the tracked list.
-    const exactName = await findTelegramDoseMedication(user.id, user.timezone, {
-      name: textEquals(nameInput),
-    });
-    if (exactName) {
-      medicationId = exactName.id;
-    }
-    const candidates = exactName
-      ? []
-      : await listTelegramDoseMedications(user.id, user.timezone);
-    const folded = foldForMatch(nameInput);
-    const partial =
-      folded === ""
-        ? undefined
-        : candidates.find((med) => {
-            const name = foldForMatch(med.name);
-            return name.includes(folded) || folded.includes(name);
-          });
-    medicationId = medicationId ?? partial?.id ?? null;
-  } else {
-    const meds = await listTelegramDoseMedications(user.id, user.timezone);
-    if (meds.length === 1) {
-      medicationId = meds[0].id;
-    } else {
-      const resp = await sendTelegramMessage(
-        botToken,
-        chatId,
-        t("telegram.askMedicationName"),
-      );
-      const toDelete = [userMsgId, resp.messageId].filter(
-        (id): id is number => id != null,
-      );
-      if (toDelete.length > 0) {
-        await scheduleAutoDelete(user.id, chatId, toDelete);
-      }
-      return;
-    }
-  }
-
-  if (!medicationId) {
-    const resp = await sendTelegramMessage(
-      botToken,
-      chatId,
-      t("telegram.medicationNotFoundExact"),
-    );
-    const toDelete = [userMsgId, resp.messageId].filter(
-      (id): id is number => id != null,
-    );
-    if (toDelete.length > 0) {
-      await scheduleAutoDelete(user.id, chatId, toDelete);
-    }
-    return;
-  }
-
-  const idempotencyKey =
-    `telegram:text:${update.update_id}:${medicationId}`.slice(0, 128);
-  const result = await markMedicationTaken(
-    user.id,
-    medicationId,
-    idempotencyKey,
-    locale,
-    user.timezone,
-  );
-  const resp = await sendTelegramMessage(
-    botToken,
-    chatId,
-    result.ok
-      ? `✅ ${escapeHtml(result.message)}`
-      : `⚠️ ${escapeHtml(result.message)}`,
-  );
-  const toDelete = [userMsgId, resp.messageId].filter(
-    (id): id is number => id != null,
-  );
-  if (toDelete.length > 0) {
-    await scheduleAutoDelete(user.id, chatId, toDelete);
-  }
+  await handleIntakeText(flowText);
 }
