@@ -255,14 +255,15 @@ export function SleepNightCard({ enabled }: { enabled: boolean }) {
             overlay={overlayState.chartOverlay}
           />
         ) : (
-          <p
-            className="text-muted-foreground py-6 text-center text-xs"
+          <EmptyState
+            variant="plain"
             data-slot="sleep-hypnogram-estimate-note"
-          >
-            {session.reconstructed
-              ? t("insights.sleep.hypnogram.estimateNote")
-              : t("insights.sleep.hypnogram.noStages")}
-          </p>
+            title={
+              session.reconstructed
+                ? t("insights.sleep.hypnogram.estimateNote")
+                : t("insights.sleep.hypnogram.noStages")
+            }
+          />
         )}
         {track && !query.isError ? (
           <div className="mt-3 flex flex-col gap-3 empty:hidden">

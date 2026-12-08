@@ -32,6 +32,7 @@ import { Compass } from "lucide-react";
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { TileHeader } from "@/components/insights/tile-header";
+import { LearningGate } from "@/components/ui/learning-gate";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { useAuth } from "@/hooks/use-auth";
 import { apiGet } from "@/lib/api/api-fetch";
@@ -112,19 +113,19 @@ export function MoodPrognosisView({ reading }: { reading: PrognosisReading }) {
       </CardHeader>
       <CardContent className="space-y-3">
         {!data.present ? (
-          <p
-            className="text-muted-foreground text-sm"
-            data-slot="mood-prognosis-absent"
-          >
-            {data.reason === "learning-phase"
-              ? t("insights.mood.prognosis.learning", {
-                  entries: String(data.entries),
-                  threshold: String(data.nextThreshold ?? 0),
-                })
-              : t("insights.mood.prognosis.noPattern", {
-                  entries: String(data.entries),
-                })}
-          </p>
+          <LearningGate
+            bodySlot="mood-prognosis-absent"
+            message={
+              data.reason === "learning-phase"
+                ? t("insights.mood.prognosis.learning", {
+                    entries: String(data.entries),
+                    threshold: String(data.nextThreshold ?? 0),
+                  })
+                : t("insights.mood.prognosis.noPattern", {
+                    entries: String(data.entries),
+                  })
+            }
+          />
         ) : (
           <>
             <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
@@ -177,15 +178,6 @@ export function MoodPrognosisView({ reading }: { reading: PrognosisReading }) {
                 data-slot="mood-prognosis-provisional"
               >
                 {t("insights.mood.prognosis.provisional")}
-              </p>
-            ) : null}
-
-            {!data.current ? (
-              <p
-                className="text-muted-foreground text-xs"
-                data-slot="mood-prognosis-age"
-              >
-                {t("insights.mood.prognosis.notToday", { date: day })}
               </p>
             ) : null}
 

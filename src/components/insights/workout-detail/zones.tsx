@@ -3,6 +3,7 @@
 import { Gauge } from "lucide-react";
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { InfoPopover } from "@/components/ui/info-popover";
 import { TileHeader } from "@/components/insights/tile-header";
 import { useTranslations } from "@/lib/i18n/context";
 import type { WorkoutDetailPayload } from "@/hooks/use-workouts";
@@ -42,17 +43,21 @@ export function WorkoutDetailZones({ workout }: WorkoutDetailZonesProps) {
 
   return (
     <Card data-slot="workout-detail-zones">
-      <CardHeader className="gap-1">
+      <CardHeader>
+        {/* The device's own zones say so behind the (i); the computed ones
+            need no caption under a title that already names them. */}
         <TileHeader
           icon={Gauge}
           title={t("insights.workouts.detail.zonesTitle")}
           titleAs="h2"
+          right={
+            zones.model === "whoop" ? (
+              <InfoPopover
+                content={t("insights.workouts.detail.zonesCaptionDevice")}
+              />
+            ) : undefined
+          }
         />
-        <p className="text-muted-foreground text-xs">
-          {zones.model === "whoop"
-            ? t("insights.workouts.detail.zonesCaptionDevice")
-            : t("insights.workouts.detail.zonesCaption")}
-        </p>
       </CardHeader>
       <CardContent className="space-y-3">
         <div

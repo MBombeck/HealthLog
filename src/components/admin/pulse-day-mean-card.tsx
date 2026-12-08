@@ -199,11 +199,7 @@ export function PulseDayMeanCard() {
           <span className="text-destructive">
             {t("admin.section.pulseDayMean.state.failed")}
           </span>
-        ) : (
-          <span className="text-muted-foreground">
-            {t("admin.section.pulseDayMean.state.idle")}
-          </span>
-        )}
+        ) : null}
       </div>
 
       {result ? (

@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2758,
-  "total": 8481,
+  "total": 8479,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -365,7 +365,7 @@
     "app/api/labs/ocr/extract/__tests__/route.test.ts": 2,
     "app/api/labs/ocr/extract/route.ts": 4,
     "app/api/labs/restore/route.ts": 2,
-    "app/api/labs/route.ts": 10,
+    "app/api/labs/route.ts": 9,
     "app/api/mcp/oauth/__tests__/authorize.test.ts": 1,
     "app/api/measurement-reminders/[id]/__tests__/route.test.ts": 3,
     "app/api/measurement-reminders/[id]/__tests__/skip-snooze-history.test.ts": 1,
@@ -1785,7 +1785,7 @@
     "lib/auth/oidc-native-handoff.ts": 1,
     "lib/auth/oidc.ts": 1,
     "lib/auth/passkey.ts": 4,
-    "lib/auth/profile-update.ts": 4,
+    "lib/auth/profile-update.ts": 3,
     "lib/auth/security-activity.ts": 1,
     "lib/auth/session.ts": 10,
     "lib/avatar.ts": 1,

@@ -18,7 +18,6 @@ import { binaryReferenceSex } from "@/lib/profile/sex";
 import {
   NUTRIENT_CATALOG,
   isNutrientCode,
-  nutrientCodesInGroup,
   resolveNutrientReference,
   type NutrientCode,
   type NutrientGroup,
@@ -42,7 +41,6 @@ const MICRONUTRIENT_GROUPS: ReadonlyArray<NutrientGroup> = [
   "mineral",
   "omega3",
 ];
-const MICRONUTRIENT_CODES = nutrientCodesInGroup(...MICRONUTRIENT_GROUPS);
 
 /** The sources in the order the split reads, each with its bar colour. */
 const SOURCES = [
@@ -305,12 +303,6 @@ export function MicronutrientsCard() {
                 </section>
               );
             })}
-            <p className="text-muted-foreground text-xs">
-              {t("nutrients.micronutrients.footer", {
-                tracked: rows.length,
-                total: MICRONUTRIENT_CODES.length,
-              })}
-            </p>
           </>
         )}
       </CardContent>
