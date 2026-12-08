@@ -31,6 +31,7 @@ import { isSurfaceVisible } from "@/lib/modules/surface";
 import { useTranslations } from "@/lib/i18n/context";
 import { apiGet } from "@/lib/api/api-fetch";
 import { queryKeys } from "@/lib/query-keys";
+import { cn } from "@/lib/utils";
 import { useAnalyticsQuery } from "@/lib/queries/use-analytics-query";
 import {
   hasMetricData,
@@ -169,7 +170,12 @@ function CatalogRow({
     <div
       data-slot="catalog-row"
       data-metric-id={entry.id}
-      className="flex items-start justify-between gap-3 py-2"
+      // A row without a source line is one line high: its action centres on
+      // the name instead of hanging below it.
+      className={cn(
+        "flex justify-between gap-3 py-2",
+        entry.sourceKey ? "items-start" : "items-center",
+      )}
     >
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">

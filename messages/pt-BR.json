@@ -78,7 +78,16 @@
       "running": "Em andamento",
       "done": "Concluído"
     },
-    "optionalMark": "(opcional)"
+    "optionalMark": "(opcional)",
+    "pagination": {
+      "label": "Páginas",
+      "pageNumber": "Número da página",
+      "pageOfTotal": "de {total}",
+      "first": "Primeira página",
+      "previous": "Página anterior",
+      "next": "Próxima página",
+      "last": "Última página"
+    }
   },
   "apiErrors": {
     "measurement": {
@@ -1069,13 +1078,6 @@
     "deleteConfirmTitle": "Excluir medição?",
     "deleteConfirmDescription": "Esta medição será excluída. Você pode desfazer isso por um curto momento depois.",
     "deleteConfirmDescriptionSynced": "Esta medição será excluída. Ela veio de um serviço conectado, então a próxima sincronização a trará de volta, a menos que também seja excluída lá. Você pode desfazer isso por um breve momento.",
-    "previousPage": "Página anterior",
-    "nextPage": "Próxima página",
-    "firstPage": "Primeira página",
-    "lastPage": "Última página",
-    "pageNumber": "Número da página",
-    "pageOfTotal": "de {total}",
-    "pagination": "Páginas",
     "dailyTotalCaption": "({count, plural, one {# amostra} other {# amostras}})",
     "openMetricInsights": "Abrir insights de {type}",
     "sleepNapCaption": "incl. {count, plural, one {# soneca} other {# sonecas}}",
@@ -1243,12 +1245,6 @@
     "shortTypeHeartRateVariability": "VFC (SDNN)",
     "deleteMatchingAction": "Excluir todos os resultados",
     "deleteMatchingConsequence": "Medições excluídas continuam excluídas, e nenhuma sincronização as traz de volta.",
-    "deleteMatchingType": "Tipo",
-    "deleteMatchingSource": "Fonte",
-    "deleteMatchingPeriod": "Período",
-    "deleteMatchingPeriodValue": "{from} a {to}",
-    "deleteMatchingTypesMany": "{count, plural, one {# tipo} other {# tipos}}",
-    "deleteMatchingSourcesMany": "{count, plural, one {# fonte} other {# fontes}}",
     "deleteMatchingNone": "Não há nada aqui que possa ser excluído.",
     "deleteMatchingChanged": "Os resultados mudaram. Confira o novo número.",
     "deleteMatchingError": "Não foi possível excluir as medições",
@@ -1316,9 +1312,6 @@
     "invalidTimestamp": "Selecione um horário válido.",
     "deleteConfirmTitle": "Excluir entrada?",
     "deleteConfirmDescription": "Esta entrada de humor será excluída. Você pode desfazer isso por um curto momento depois.",
-    "pageInfo": "Página {page} de {total}",
-    "previousPage": "Página anterior",
-    "nextPage": "Próxima página",
     "loginRequired": "Entre para ver as entradas de humor.",
     "noteCollapse": "Recolher nota",
     "noteExpand": "Mostrar nota completa",
@@ -5291,7 +5284,6 @@
     },
     "intradayPulse": {
       "title": "Pulso do dia",
-      "caption": "Média em intervalos de 10 minutos.",
       "hourlyNote": "Mostrando a média horária deste dia; dias recentes mostram o detalhe completo de 10 minutos.",
       "empty": "Não há leituras de frequência cardíaca suficientes para este dia mostrar sua forma ainda.",
       "coverageOne": "Com base em {count} leitura ao longo de {hours} h.",
@@ -5427,7 +5419,6 @@
       },
       "breakdown": {
         "title": "Últimos 7 dias",
-        "source": "Pelos dados de uso do Android. O Bem-estar digital pode contar um pouco diferente.",
         "evening": "Após as 21h, por dia",
         "unlocks": "Desbloqueios por dia",
         "categories": "Por categoria",
@@ -6402,7 +6393,6 @@
           "title": "Localizações de casa",
           "description": "Uma localização aproximada, no nível de cidade, nunca um rastro preciso. O clima e a luz do dia são buscados para este lugar nos dias em que nenhum período de localização se aplica, a partir da data em que você o definiu.",
           "none": "Nenhuma localização de casa salva ainda.",
-          "since": "Clima acompanhado a partir de {date}. Dias anteriores permanecem vazios até você adicionar um período de localização.",
           "activeSince": "Ativa desde {date}",
           "activate": "Ativar",
           "activated": "Localização ativa trocada",
@@ -11266,13 +11256,9 @@
       "printed": "como informado em {unit}: {range}"
     },
     "match": {
-      "viaAlias": "por um nome que você escolheu antes",
-      "viaCatalog": "reconhecido como uma abreviação comum",
       "chooseLabel": "Pertence a",
       "suggestionOption": "{name} ({unit})",
-      "newMarkerOption": "Um novo biomarcador",
-      "rememberHint": "Este nome será lembrado no próximo laudo.",
-      "chooseHint": "Escolha um biomarcador se este for um que você já acompanha."
+      "newMarkerOption": "Um novo biomarcador"
     },
     "aliases": {
       "title": "Também escrito como",
@@ -11336,8 +11322,7 @@
       "interval": "Intervalo de 95% da mudança anual: {lo} a {hi} {unit}."
     },
     "unit": {
-      "none": "Sem unidade",
-      "noneHint": "Para uma razão ou um índice como INR ou colesterol/HDL."
+      "none": "Sem unidade"
     },
     "filter": {
       "searchPlaceholder": "Buscar biomarcadores…",

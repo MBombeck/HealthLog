@@ -6,17 +6,17 @@ import { STORAGE_STATE_PATH } from "./setup/global-setup";
 /**
  * "Delete all matching" on the measurement list (#1815), against the real
  * server: with the list filtered to one type and three days, the list's menu
- * offers the action, the confirmation names how many readings of which type
- * and source for which dates, and confirming deletes exactly those, leaving a
- * reading outside the filter alone.
+ * offers the action, the confirmation names how many readings it deletes,
+ * and confirming deletes exactly those, leaving a reading outside the filter
+ * alone.
  *
  * The readings are body temperatures from a March long past, one year per
  * project, so nothing a fixture seeds or another spec writes matches the
  * filter, and the spec deletes what is left of its own afterwards.
  *
  * Stable data attributes only: `measurement-list-more`,
- * `measurement-delete-matching`, `delete-matching-dialog`,
- * `delete-matching-facts` and `delete-matching-confirm`.
+ * `measurement-delete-matching`, `delete-matching-dialog` and
+ * `delete-matching-confirm`.
  */
 
 const TYPE = "BODY_TEMPERATURE";
@@ -108,10 +108,7 @@ test.describe("delete all matching", () => {
 
     const dialog = page.locator('[data-slot="delete-matching-dialog"]');
     await expect(dialog).toBeVisible();
-    const facts = dialog.locator('[data-slot="delete-matching-facts"]');
-    await expect(facts).toBeVisible();
     await expect(dialog.getByRole("heading")).toContainText("3");
-    await expect(facts).toContainText(/temperature/i);
 
     await dialog.getByTestId("delete-matching-confirm").click();
     await expect(dialog).toBeHidden();
