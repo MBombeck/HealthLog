@@ -211,7 +211,7 @@ export function BiomarkerUnits({
               type="submit"
               variant="outline"
               size="sm"
-              className="min-h-11 shrink-0 sm:min-h-9"
+              className="shrink-0"
               disabled={
                 save.isPending || unit === "" || factor === null || clash
               }

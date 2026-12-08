@@ -93,7 +93,7 @@ test.describe("first unit of a marker that holds numbers", () => {
     await page.getByRole("button", { name: "Save biomarker" }).click();
 
     const dialog = page.getByRole("alertdialog");
-    await expect(dialog).toContainText("10^3/µL");
+    await expect(dialog).toContainText("10³/µL");
     await expect(dialog).toContainText("All 12 values");
     expect(puts).toHaveLength(1);
     expect(puts[0].confirmUnitStamp).toBeUndefined();
