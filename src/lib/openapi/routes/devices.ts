@@ -277,7 +277,7 @@ const devicePushDiagnostics = z
           .enum(["relay", "intake_recorded_dropped", "alert_unconfirmed"])
           .nullable()
           .describe(
-            "Why it reads `degraded`, null while `ok`: the relay is not healthy (`relay`); the last dose confirmation to this device was dropped and no alert opened since (`intake_recorded_dropped`); the newest alert the relay accepted in the last 24 hours was never opened although the device reported receipts well after it (`alert_unconfirmed`). Silent and Live Activity pushes never count (v1.49.0).",
+            "Why it reads `degraded`, null while `ok`: the relay is not healthy (`relay`); the last dose confirmation to this device failed and no alert opened since (`intake_recorded_dropped`); the newest alert the relay accepted in the last 24 hours was never opened although the device reported receipts well after it (`alert_unconfirmed`). Silent and Live Activity pushes never count (v1.49.0), nor does a push that was skipped rather than sent; an account reminded of no dose always reads `ok`.",
           ),
       })
       .describe(

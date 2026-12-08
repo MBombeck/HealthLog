@@ -63,6 +63,10 @@ import {
   type RegistrationRow,
 } from "@/lib/push-relay/registration";
 import { laStartTokenUsable } from "@/lib/push-relay/live-activity-start-token";
+import { sendsMedicationReminders } from "@/lib/medications/auto-mark-taken";
+import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
+import { isModuleEnabled } from "@/lib/modules/gate";
+import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import {
   ROUTABLE_DEVICE_SELECT,
   routeFor,
@@ -258,8 +262,8 @@ const INTAKE_SYNC_WINDOW_MS = 24 * 3600 * 1000;
  * Why `intakeSync` reads `degraded`; null while it reads `ok`. Shown in the
  * device's push diagnostics.
  * - `relay`: the relay is not healthy.
- * - `intake_recorded_dropped`: the last dose confirmation to the device was
- *   dropped or failed, and no alert after it was opened.
+ * - `intake_recorded_dropped`: the last dose confirmation to the device
+ *   failed, and no alert after it was opened.
  * - `alert_unconfirmed`: the newest alert the relay accepted was never opened
  *   although the device reported receipts well after it.
  */
@@ -273,6 +277,11 @@ export interface IntakeSyncState {
 
 /** The ledger evidence `judgeIntakeSync` reads, all inside the window. */
 export interface IntakeSyncEvidence {
+  /**
+   * The account is reminded of at least one dose (`remindsDoses`). Without a
+   * reminder there is no alert for a lost sync to leave standing.
+   */
+  remindersActive: boolean;
   relayOk: boolean;
   envelopeReportedAt: Date | null;
   /** The newest `MEDICATION_INTAKE_RECORDED` delivery to the device. */
@@ -291,6 +300,8 @@ export interface IntakeSyncEvidence {
  * reach this device. Only current evidence counts, so the state clears itself
  * once the problem is gone:
  *
+ * - An account reminded of no dose reads `ok`: nothing on the device waits
+ *   on a dose recorded elsewhere, so there is nothing to fall out of sync.
  * - Only alert-class pushes are judged by their receipts. Every relay alert
  *   carries `mutable-content` (`templateFor`), so the notification service
  *   extension opens it on arrival and the next receipt confirms it. Silent
@@ -299,15 +310,18 @@ export interface IntakeSyncEvidence {
  *   says nothing about the sync.
  * - Only the newest accepted alert counts. Receipts confirm every push up to
  *   the newest one opened, so a later opened alert covers an older one.
- * - A dropped dose confirmation counts until an alert after it was opened.
+ * - A failed dose confirmation counts until an alert after it was opened. A
+ *   dropped one does not: it never left this server (its deadline passed
+ *   while it waited, or a budget held it), so it is a skipped push, not a
+ *   lost one, and the relay's own health already speaks for an outage.
  * - Nothing older than a day counts.
  */
 export function judgeIntakeSync(e: IntakeSyncEvidence): IntakeSyncState {
+  if (!e.remindersActive) return { state: "ok", reason: null };
   if (!e.relayOk) return { state: "degraded", reason: "relay" };
   const recorded = e.lastRecorded;
   if (
-    recorded &&
-    (recorded.status === "dropped" || recorded.status === "failed") &&
+    recorded?.status === "failed" &&
     !(e.lastConfirmedAlertAt && e.lastConfirmedAlertAt > recorded.createdAt)
   ) {
     return { state: "degraded", reason: "intake_recorded_dropped" };
@@ -325,14 +339,75 @@ export function judgeIntakeSync(e: IntakeSyncEvidence): IntakeSyncState {
   return { state: "ok", reason: null };
 }
 
-/** `judgeIntakeSync` over the device's relay ledger. */
+/**
+ * Whether the account is reminded of any dose: a medication with a schedule
+ * that the reminder worker would remind (`sendsMedicationReminders`, the
+ * medications module on). The app arms its local reminders from the same
+ * decision (`remindersActive`), so it covers both ways a reminder arrives.
+ */
+async function remindsDoses(userId: string, now: Date): Promise<boolean> {
+  const medications = await prisma.medication.findMany({
+    where: {
+      userId,
+      active: true,
+      asNeeded: false,
+      notificationsEnabled: true,
+      autoMarkTaken: false,
+      ...TRACKED_INTAKE_WHERE,
+      schedules: { some: {} },
+    },
+    select: {
+      notificationsEnabled: true,
+      autoMarkTaken: true,
+      active: true,
+      trackIntake: true,
+      asNeeded: true,
+      endsOn: true,
+      endedAt: true,
+      user: { select: { timezone: true } },
+    },
+  });
+  const reminding = medications.some((m) =>
+    sendsMedicationReminders(m, {
+      now,
+      timeZone: m.user.timezone || DEFAULT_TIMEZONE,
+    }),
+  );
+  return reminding && (await isModuleEnabled(userId, "medications"));
+}
+
+/**
+ * `judgeIntakeSync` over the device's relay ledger. The account's reminders
+ * are read only when the ledger alone would read `degraded`, so a healthy
+ * device costs no extra read.
+ */
 export async function intakeSyncOf(
-  device: { id: string; envelopeReportedAt: Date | null },
+  device: { id: string; userId: string; envelopeReportedAt: Date | null },
   row: RegistrationRow | null,
   now: Date = new Date(),
 ): Promise<IntakeSyncState> {
+  const ledger = await ledgerEvidence(device, row, now);
+  const judged = judgeIntakeSync({ ...ledger, remindersActive: true });
+  if (judged.state === "ok") return judged;
+  return judgeIntakeSync({
+    ...ledger,
+    remindersActive: await remindsDoses(device.userId, now),
+  });
+}
+
+async function ledgerEvidence(
+  device: { id: string; envelopeReportedAt: Date | null },
+  row: RegistrationRow | null,
+  now: Date,
+): Promise<Omit<IntakeSyncEvidence, "remindersActive">> {
   if (relayHealth(row).state !== "ok") {
-    return { state: "degraded", reason: "relay" };
+    return {
+      relayOk: false,
+      envelopeReportedAt: device.envelopeReportedAt,
+      lastRecorded: null,
+      lastAcceptedAlert: null,
+      lastConfirmedAlertAt: null,
+    };
   }
   const since = new Date(now.getTime() - INTAKE_SYNC_WINDOW_MS);
   const alerts = { deviceId: device.id, pushClass: "alert" } as const;
@@ -353,10 +428,9 @@ export async function intakeSyncOf(
     }),
   ]);
   // The newest opened alert: the newest accepted one when that was opened;
-  // else read only when a dropped dose confirmation asks whether one after
+  // else read only when a failed dose confirmation asks whether one after
   // it was opened.
-  const recordedLost =
-    lastRecorded?.status === "dropped" || lastRecorded?.status === "failed";
+  const recordedLost = lastRecorded?.status === "failed";
   const lastConfirmedAlertAt = lastAcceptedAlert?.confirmedAt
     ? lastAcceptedAlert.createdAt
     : recordedLost
@@ -372,13 +446,13 @@ export async function intakeSyncOf(
           })
         )?.createdAt ?? null)
       : null;
-  return judgeIntakeSync({
+  return {
     relayOk: true,
     envelopeReportedAt: device.envelopeReportedAt,
     lastRecorded,
     lastAcceptedAlert,
     lastConfirmedAlertAt,
-  });
+  };
 }
 
 /** What the `push.device` block reads of the device row. */

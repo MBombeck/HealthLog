@@ -32,6 +32,7 @@
 - The month and year selects in a date field's calendar take a click again. The row with the previous and next arrows lies over the calendar's header, and it took every click meant for the two selects, so a date of birth could be typed but not picked from them. The row now passes the pointer through everywhere but on its arrows. Thanks to @alexisschaffer for the precise diagnosis (#1780).
 - The MCP nutrients tool no longer reports days without data as zero intake.
 - The `health_connect.batch` log line names the type and the value range of the readings it refused as out of range: `out_of_range_values` holds, per type, how many were refused and the lowest and highest refused value, numbers only, without times or record ids. `skipped_by_reason` said only that readings were refused, so a reporter had to guess which type they were and could not tell a missing estimate from a value just past the plausibility band. Thanks to @VocAddict for the report and the log line.
+- The iPhone app no longer reports that dose confirmations may not reach it on an account without medication reminders. The server judged that from pushes such a phone never has a reason to open, and it also counted a dose confirmation that was skipped, never sent, as lost. An account with no medication that reminds now always reads as in sync, and only an alert that reached the phone and was never opened, or a dose confirmation that failed, counts against it. Thanks to @mills1975 for the report (MBombeck/healthlog-ios#50).
 
 ### Security
 

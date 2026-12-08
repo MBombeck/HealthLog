@@ -11,6 +11,7 @@ const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
 
 function evidence(extra: Partial<IntakeSyncEvidence> = {}): IntakeSyncEvidence {
   return {
+    remindersActive: true,
     relayOk: true,
     envelopeReportedAt: now,
     lastRecorded: null,
@@ -79,24 +80,22 @@ describe("judgeIntakeSync", () => {
     ).toEqual({ state: "ok", reason: null });
   });
 
-  it("degrades on a dropped or failed dose confirmation with no alert opened after it", () => {
-    for (const status of ["dropped", "failed"]) {
-      expect(
-        judgeIntakeSync(
-          evidence({
-            lastRecorded: { status, createdAt: ago(60) },
-            lastConfirmedAlertAt: ago(90),
-          }),
-        ),
-      ).toEqual({ state: "degraded", reason: "intake_recorded_dropped" });
-    }
-  });
-
-  it("clears a dropped dose confirmation once a later alert is opened", () => {
+  it("degrades on a failed dose confirmation with no alert opened after it", () => {
     expect(
       judgeIntakeSync(
         evidence({
-          lastRecorded: { status: "dropped", createdAt: ago(60) },
+          lastRecorded: { status: "failed", createdAt: ago(60) },
+          lastConfirmedAlertAt: ago(90),
+        }),
+      ),
+    ).toEqual({ state: "degraded", reason: "intake_recorded_dropped" });
+  });
+
+  it("clears a failed dose confirmation once a later alert is opened", () => {
+    expect(
+      judgeIntakeSync(
+        evidence({
+          lastRecorded: { status: "failed", createdAt: ago(60) },
           lastAcceptedAlert: { acceptedAt: ago(30), confirmedAt: ago(29) },
           lastConfirmedAlertAt: ago(30),
         }),
@@ -110,5 +109,42 @@ describe("judgeIntakeSync", () => {
         evidence({ lastRecorded: { status: "accepted", createdAt: ago(60) } }),
       ).state,
     ).toBe("ok");
+  });
+
+  it("reads ok for an account that is reminded of no dose, whatever the ledger holds", () => {
+    expect(
+      judgeIntakeSync(
+        evidence({
+          remindersActive: false,
+          relayOk: false,
+          lastRecorded: { status: "failed", createdAt: ago(60) },
+          lastAcceptedAlert: { acceptedAt: ago(60), confirmedAt: null },
+        }),
+      ),
+    ).toEqual({ state: "ok", reason: null });
+  });
+
+  it("never counts a dose confirmation that was skipped rather than sent", () => {
+    // `dropped` is a push that never left: its deadline passed while it
+    // waited, or a budget held it. Nothing reached the device to be opened.
+    expect(
+      judgeIntakeSync(
+        evidence({
+          lastRecorded: { status: "dropped", createdAt: ago(60) },
+          lastConfirmedAlertAt: ago(90),
+        }),
+      ),
+    ).toEqual({ state: "ok", reason: null });
+  });
+
+  it("still degrades on a delivered alert never opened next to skipped pushes", () => {
+    expect(
+      judgeIntakeSync(
+        evidence({
+          lastRecorded: { status: "dropped", createdAt: ago(90) },
+          lastAcceptedAlert: { acceptedAt: ago(60), confirmedAt: null },
+        }),
+      ),
+    ).toEqual({ state: "degraded", reason: "alert_unconfirmed" });
   });
 });

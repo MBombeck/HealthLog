@@ -41,11 +41,13 @@ vi.mock("@/lib/safe-fetch", async (importOriginal) => {
 });
 
 import { GET } from "@/app/api/devices/me/push-diagnostics/route";
+import { GET as ME_GET } from "@/app/api/auth/me/route";
 import type { DevicePushDiagnostics } from "@/lib/push-relay/diagnostics";
 import { sendWake } from "@/lib/push-relay/wakes";
 import { loadPushContext } from "@/lib/push-relay/route-device";
 import { callRoute, type RouteAuth } from "../kit/call-route";
 import {
+  makeMedication,
   makeSession,
   makeToken,
   makeUser,
@@ -432,7 +434,7 @@ describe("GET /api/devices/me/push-diagnostics", () => {
       fields: {
         pushClass: "alert" | "silent" | "liveactivity";
         eventType: string;
-        status: "accepted" | "dropped";
+        status: "accepted" | "dropped" | "failed";
         confirmed?: boolean;
       },
     ) {
@@ -464,13 +466,19 @@ describe("GET /api/devices/me/push-diagnostics", () => {
       status,
       confirmed,
     });
-    const intakeRecorded = {
+    const intakeRecorded = (status: "dropped" | "failed" = "failed") => ({
       pushClass: "alert" as const,
       eventType: "MEDICATION_INTAKE_RECORDED",
-      status: "dropped" as const,
-    };
+      status,
+    });
     const sync = async (session: RouteAuth) =>
       (await read(session, DEVICE_ID_HEADER)).data.intakeSync;
+    /** A bound device whose account is reminded of a dose. */
+    async function remindedDevice() {
+      const bound = await boundDevice();
+      await makeMedication({ id: bound.session.userId });
+      return bound;
+    }
 
     it("ignores an unconfirmed silent push and an unopened Live Activity push", async () => {
       const { session, deviceId } = await boundDevice();
@@ -489,7 +497,7 @@ describe("GET /api/devices/me/push-diagnostics", () => {
     });
 
     it("degrades on an unconfirmed newest alert, and a later opened alert clears it", async () => {
-      const { session, deviceId } = await boundDevice();
+      const { session, deviceId } = await remindedDevice();
       await delivery(deviceId, 2 * HOUR, alert("accepted"));
       await reportedNow(deviceId);
       expect(await sync(session)).toEqual({
@@ -501,16 +509,16 @@ describe("GET /api/devices/me/push-diagnostics", () => {
     });
 
     it("waits for a receipt reported well after the alert", async () => {
-      const { session, deviceId } = await boundDevice();
+      const { session, deviceId } = await remindedDevice();
       await delivery(deviceId, 2 * MIN, alert("accepted"));
       await reportedNow(deviceId);
       expect((await sync(session)).state).toBe("ok");
     });
 
-    it("degrades on a dropped dose confirmation until an alert after it is opened", async () => {
-      const { session, deviceId } = await boundDevice();
+    it("degrades on a failed dose confirmation until an alert after it is opened", async () => {
+      const { session, deviceId } = await remindedDevice();
       await delivery(deviceId, 3 * HOUR, alert("accepted", true));
-      await delivery(deviceId, 2 * HOUR, intakeRecorded);
+      await delivery(deviceId, 2 * HOUR, intakeRecorded());
       expect(await sync(session)).toEqual({
         state: "degraded",
         reason: "intake_recorded_dropped",
@@ -521,15 +529,68 @@ describe("GET /api/devices/me/push-diagnostics", () => {
     });
 
     it("forgets an old unconfirmed alert followed by opened ones, and anything older than a day", async () => {
-      const { session, deviceId } = await boundDevice();
+      const { session, deviceId } = await remindedDevice();
       await delivery(deviceId, 30 * HOUR, alert("accepted"));
-      await delivery(deviceId, 26 * HOUR, intakeRecorded);
+      await delivery(deviceId, 26 * HOUR, intakeRecorded());
       await reportedNow(deviceId);
       expect((await sync(session)).state).toBe("ok");
       await delivery(deviceId, 5 * HOUR, alert("accepted"));
       await delivery(deviceId, 3 * HOUR, alert("accepted", true));
       await delivery(deviceId, 2 * HOUR, alert("accepted", true));
       expect(await sync(session)).toEqual({ state: "ok", reason: null });
+    });
+
+    it("reads ok for an account reminded of no dose, whatever the ledger holds", async () => {
+      const { session, deviceId } = await boundDevice();
+      // A medication without a reminder: as-needed, and one with reminders
+      // switched off.
+      await makeMedication({ id: session.userId }, { asNeeded: true });
+      await makeMedication(
+        { id: session.userId },
+        { notificationsEnabled: false },
+      );
+      await delivery(deviceId, 3 * HOUR, intakeRecorded());
+      await delivery(deviceId, 2 * HOUR, alert("accepted"));
+      await reportedNow(deviceId);
+      expect(await sync(session)).toEqual({ state: "ok", reason: null });
+      expect(
+        (
+          await callRoute<{ push: { device: { intakeSync: string } } }>(
+            ME_GET,
+            {
+              method: "GET",
+              route: "/api/auth/me",
+              auth: session,
+              headers: { "x-device-id": DEVICE_ID_HEADER },
+            },
+          )
+        ).data.push.device.intakeSync,
+      ).toBe("ok");
+    });
+
+    it("never counts skipped pushes", async () => {
+      const { session, deviceId } = await remindedDevice();
+      await delivery(deviceId, 3 * HOUR, intakeRecorded("dropped"));
+      await delivery(deviceId, 2 * HOUR, alert("dropped"));
+      await delivery(deviceId, 2 * HOUR, {
+        pushClass: "silent",
+        eventType: "MEDICATION_INTAKE_SYNC",
+        status: "dropped",
+      });
+      await reportedNow(deviceId);
+      expect(await sync(session)).toEqual({ state: "ok", reason: null });
+    });
+
+    it("still degrades on one delivered alert never opened among skipped pushes", async () => {
+      const { session, deviceId } = await remindedDevice();
+      await delivery(deviceId, 3 * HOUR, intakeRecorded("dropped"));
+      await delivery(deviceId, 2 * HOUR, alert("accepted"));
+      await delivery(deviceId, HOUR, alert("dropped"));
+      await reportedNow(deviceId);
+      expect(await sync(session)).toEqual({
+        state: "degraded",
+        reason: "alert_unconfirmed",
+      });
     });
   });
 
