@@ -1,4 +1,9 @@
 import { textEquals } from "@/lib/db-like";
+import {
+  handleAddCallback,
+  handleMoodCallback,
+  handleMeasureCallback,
+} from "./telegram-bot-flow-callbacks";
 import { activeAccount } from "@/lib/account-deletion/active-account";
 import { prisma } from "@/lib/db";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
@@ -24,21 +29,13 @@ import {
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { locales, type Locale } from "@/lib/i18n/config";
 import { foldForMatch } from "@/lib/i18n/fold-for-match";
-import { wallClockInTz } from "@/lib/tz/wall-clock";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
-import {
-  logTelegramMood,
-  attachTelegramMoodNote,
-} from "@/lib/mood/create-from-telegram";
+import { attachTelegramMoodNote } from "@/lib/mood/create-from-telegram";
 import { scheduleTelegramAutoDelete } from "@/lib/telegram-cleanup";
 import { restoreForIntake } from "@/lib/medications/inventory/consumption";
 import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { envValue } from "@/lib/env";
 import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
-import {
-  SATISFIABLE_REMINDER_SELECT,
-  satisfyReminder,
-} from "@/lib/measurement-reminders/satisfy";
 import { replyWithAgent } from "@/lib/telegram-agent";
 import {
   deleteDigestMessage,
@@ -496,6 +493,7 @@ export async function handleCallback(update: TelegramUpdate) {
       await deleteMessage(botToken, chatId, messageId);
     }
     await cleanupReminderTracking(user.id, medicationId);
+    return;
   } else if (data.startsWith("snooze:")) {
     await answerDoseSnooze({
       data,
@@ -507,6 +505,7 @@ export async function handleCallback(update: TelegramUpdate) {
         await cleanupReminderTracking(user.id, medicationId);
       },
     });
+    return;
   } else if (data.startsWith("skip:")) {
     const medicationId = data.slice("skip:".length).trim();
     if (!medicationId) {
@@ -549,6 +548,7 @@ export async function handleCallback(update: TelegramUpdate) {
     );
     if (messageId) await deleteMessage(botToken, chatId, messageId);
     await cleanupReminderTracking(user.id, medicationId);
+    return;
   } else if (data.startsWith("ack:")) {
     const medicationId = data.slice("ack:".length).trim();
     if (!medicationId) {
@@ -576,305 +576,44 @@ export async function handleCallback(update: TelegramUpdate) {
       await deleteMessage(botToken, chatId, messageId);
     }
     await cleanupReminderTracking(user.id, medicationId);
-  } else if (data.startsWith("add:")) {
-    // Format: "add:{medicationId}" or "add:{medicationId}:umid:{userMsgId}"
-    const withoutPrefix = data.slice("add:".length);
-    const umidIdx = withoutPrefix.indexOf(":umid:");
-    const medicationId =
-      umidIdx >= 0 ? withoutPrefix.slice(0, umidIdx) : withoutPrefix.trim();
-    if (!medicationId) {
-      await answerTelegramCallbackQuery(
-        botToken,
-        callback.id,
-        t("telegram.errorInvalidAction"),
-      );
-      return;
-    }
+    return;
+  }
 
-    const msgId = messageId ?? "na";
-    const idempotencyKey =
-      `telegram:add:${chatId}:${msgId}:${medicationId}`.slice(0, 128);
-
-    const result = await markMedicationTaken(
-      user.id,
-      medicationId,
-      idempotencyKey,
-      locale,
-      user.timezone,
-    );
-    await answerTelegramCallbackQuery(botToken, callback.id, result.message);
-    if (messageId) {
-      await deleteMessage(botToken, chatId, messageId);
-    }
-    // Also delete the user's /add command message if encoded
-    const userMsgMatch = data.match(/:umid:(\d+)$/);
-    if (userMsgMatch) {
-      const userMsgId = parseInt(userMsgMatch[1], 10);
-      if (Number.isFinite(userMsgId)) {
-        await deleteMessage(botToken, chatId, userMsgId).catch(() => {});
-      }
-    }
-  } else if (data.startsWith("cancel_add")) {
-    // Delete the bot's selection message
-    if (messageId) {
-      await deleteMessage(botToken, chatId, messageId);
-    }
-    // Delete the user's original /add command message if encoded
-    const userMsgMatch = data.match(/:umid:(\d+)$/);
-    if (userMsgMatch) {
-      const userMsgId = parseInt(userMsgMatch[1], 10);
-      if (Number.isFinite(userMsgId)) {
-        await deleteMessage(botToken, chatId, userMsgId).catch(() => {});
-      }
-    }
-    await answerTelegramCallbackQuery(
-      botToken,
-      callback.id,
-      t("telegram.cancelled"),
-    );
-  } else if (data.startsWith("mood:")) {
-    // v1.19.0 — log a mood entry 1–5 from a MOOD_REMINDER prompt tap.
-    // The score is the ONLY accepted value; the userId is resolved from
-    // the linked chat above, never from the payload. Confirmation is a
-    // calm callback toast — no chat echo (restraint).
-    const score = parseInt(data.slice("mood:".length).trim(), 10);
-    if (!Number.isInteger(score) || score < 1 || score > 5) {
-      await answerTelegramCallbackQuery(
-        botToken,
-        callback.id,
-        t("telegram.errorInvalidAction"),
-      );
-      return;
-    }
-
-    const msgId = messageId ?? "na";
-    // Stable per-tap dedup id (Telegram redelivers non-200 updates). The
-    // mood-create helper upserts on `(userId, source, externalId)`.
-    const externalId = `telegram:mood:${chatId}:${msgId}:${score}`.slice(
-      0,
-      120,
-    );
-
-    const moodResult = await logTelegramMood({
-      userId: user.id,
-      score,
-      tz: user.timezone,
-      externalId,
-    });
-
-    await answerTelegramCallbackQuery(
-      botToken,
-      callback.id,
-      t("telegram.moodLogged", { score: String(score) }),
-    );
-    // Delete the prompt immediately on a tap; the unanswered-prompt
-    // scheduled deletion (written at send time) is then a harmless no-op.
-    if (messageId) {
-      await deleteMessage(botToken, chatId, messageId);
-    }
-
-    // Offer an optional note via force_reply. The reply (when it arrives)
-    // is correlated back to this mood entry through TelegramPromptContext.
-    const notePrompt = await sendTelegramMessage(
-      botToken,
-      chatId,
-      t("telegram.moodNotePrompt"),
-      {
-        replyMarkup: {
-          force_reply: true,
-          input_field_placeholder: t("telegram.buttonMoodNote"),
-        },
-      },
-    );
-    if (notePrompt.ok && notePrompt.messageId) {
-      try {
-        await prisma.telegramPromptContext.create({
-          data: {
-            userId: user.id,
-            chatId,
-            promptMsgId: notePrompt.messageId,
-            kind: "mood_note",
-            refId: moodResult.moodEntryId,
-            // Force-reply context lifespan: the same ~30-min window as the
-            // deletion sweep. A reply after this is treated as expired.
-            expiresAt: new Date(Date.now() + 30 * 60 * 1000),
-          },
-        });
-      } catch {
-        // Best-effort — without the context row the note simply can't bind.
-      }
-      // The note prompt itself self-cleans on the ~30-min sweep whether or
-      // not the user replies.
-      await scheduleAutoDelete(user.id, chatId, [notePrompt.messageId]);
-    }
-  } else if (data.startsWith("mood_later")) {
-    // v1.19.0 — restrained "remind me later" for the mood nudge. Clears
-    // today's dispatch ledger so the next cron tick (inside the user's
-    // reminder-hour window) re-fires the prompt, mirroring how the
-    // medication snooze lets the tick re-remind. The prompt is deleted now.
-    const tz = user.timezone || DEFAULT_TIMEZONE;
-    const parts = wallClockInTz(new Date(), tz);
-    const localDate = `${parts.year.toString().padStart(4, "0")}-${parts.month
-      .toString()
-      .padStart(2, "0")}-${parts.day.toString().padStart(2, "0")}`;
-    try {
-      await prisma.moodReminderDispatch.deleteMany({
-        where: { userId: user.id, date: localDate },
-      });
-    } catch {
-      // Best-effort — a failure just means the day's nudge isn't re-armed.
-    }
-    await answerTelegramCallbackQuery(
-      botToken,
-      callback.id,
-      t("telegram.remindLater", { duration: t("telegram.snoozeOneHour") }),
-    );
-    if (messageId) {
-      await deleteMessage(botToken, chatId, messageId);
-    }
-  } else if (data.startsWith("measure_done:")) {
-    // v1.19.0 — mark a Vorsorge/measurement reminder done; satisfy the
-    // cadence via the shared primitive.
-    const reminderId = data.slice("measure_done:".length).trim();
-    // An appointment reminder is not addressable here, the same refusal the
-    // by-id HTTP family makes: it belongs to a visit, is managed through the
-    // visit routes, and sits in a different sharing domain. The lookup answers
-    // "not found" rather than acting on it — satisfying one would mark an
-    // appointment attended from a chat button, and postponing one would move a
-    // date the visit record still believes it owns.
-    const reminder = await prisma.measurementReminder.findFirst({
-      where: {
-        id: reminderId,
-        userId: user.id,
-        deletedAt: null,
-        origin: { not: "ENCOUNTER" },
-      },
-      select: {
-        ...SATISFIABLE_REMINDER_SELECT,
-        // v1.19.2 — the target metric; drives the optional numeric capture.
-        measurementType: true,
-      },
-    });
-    if (!reminder) {
-      await answerTelegramCallbackQuery(
-        botToken,
-        callback.id,
-        t("telegram.measurementNotFound"),
-      );
-      return;
-    }
-    const tz = user.timezone || DEFAULT_TIMEZONE;
-    await satisfyReminder(prisma, reminder, tz, new Date(), "telegram");
-    await answerTelegramCallbackQuery(
-      botToken,
-      callback.id,
-      t("telegram.measurementDone"),
-    );
-    if (messageId) {
-      await deleteMessage(botToken, chatId, messageId);
-    }
-
-    // v1.19.2 — optional numeric value capture. When the reminder names a
-    // single-value metric (BP and free-text Vorsorge are excluded), offer a
-    // force-reply prompt; a numeric reply is captured as a Measurement
-    // (source=TELEGRAM) in `handleTextMessage`. The reply binds to THIS
-    // reminder + user through a TelegramPromptContext keyed on the prompt
-    // message id, the SAME strict chat/message binding the mood-note path
-    // uses — the userId is never read from the inbound payload. Optional and
-    // self-cleaning: ignoring the prompt leaves the cadence already
-    // satisfied, and the prompt is swept on the ~30-min auto-delete.
-    if (isTelegramCapturableType(reminder.measurementType)) {
-      const valuePrompt = await sendTelegramMessage(
-        botToken,
-        chatId,
-        t("telegram.measureValuePrompt"),
-        {
-          replyMarkup: {
-            force_reply: true,
-            input_field_placeholder: t("telegram.buttonMeasureValue"),
-          },
-        },
-      );
-      if (valuePrompt.ok && valuePrompt.messageId) {
-        try {
-          await prisma.telegramPromptContext.create({
-            data: {
-              userId: user.id,
-              chatId,
-              promptMsgId: valuePrompt.messageId,
-              kind: "measure_value",
-              refId: reminder.id,
-              // Same ~30-min window as the deletion sweep; a later reply is
-              // treated as expired.
-              expiresAt: new Date(Date.now() + 30 * 60 * 1000),
-            },
-          });
-        } catch {
-          // Best-effort — without the context row the value simply can't bind.
-        }
-        await scheduleAutoDelete(user.id, chatId, [valuePrompt.messageId]);
-      }
-    }
-  } else if (data.startsWith("measure_later:")) {
-    // v1.19.0 — postpone a measurement reminder by N minutes (one-shot
-    // nudge). Pushes `nextDueAt` forward; the cron re-fires once due AND in
-    // the user's notify-hour window. Mirrors the medication snooze.
-    const parts = data.split(":");
-    const reminderId = parts[1];
-    const minutes = parseInt(parts[2] ?? "180", 10);
-    if (!reminderId || !Number.isFinite(minutes)) {
-      await answerTelegramCallbackQuery(
-        botToken,
-        callback.id,
-        t("telegram.errorInvalidAction"),
-      );
-      return;
-    }
-    // An appointment reminder is not addressable here, the same refusal the
-    // by-id HTTP family makes: it belongs to a visit, is managed through the
-    // visit routes, and sits in a different sharing domain. The lookup answers
-    // "not found" rather than acting on it — satisfying one would mark an
-    // appointment attended from a chat button, and postponing one would move a
-    // date the visit record still believes it owns.
-    const reminder = await prisma.measurementReminder.findFirst({
-      where: {
-        id: reminderId,
-        userId: user.id,
-        deletedAt: null,
-        origin: { not: "ENCOUNTER" },
-      },
-      select: { id: true },
-    });
-    if (!reminder) {
-      await answerTelegramCallbackQuery(
-        botToken,
-        callback.id,
-        t("telegram.measurementNotFound"),
-      );
-      return;
-    }
-    await prisma.measurementReminder.update({
-      where: { id: reminder.id },
-      data: { nextDueAt: new Date(Date.now() + minutes * 60000) },
-    });
-    const duration =
-      minutes <= 60
-        ? t("telegram.snoozeOneHour")
-        : t("telegram.snoozeThreeHours");
-    await answerTelegramCallbackQuery(
-      botToken,
-      callback.id,
-      t("telegram.remindLater", { duration }),
-    );
-    if (messageId) {
-      await deleteMessage(botToken, chatId, messageId);
-    }
-  } else {
+  // Flows that live in their own module: the answer is the same toast for
+  // anything else that reaches this point, exactly as the branch chain said.
+  const isBotFlow =
+    data.startsWith("add:") ||
+    data.startsWith("cancel_add") ||
+    data.startsWith("mood:") ||
+    data.startsWith("mood_later") ||
+    data.startsWith("measure_done:") ||
+    data.startsWith("measure_later:");
+  if (!isBotFlow) {
     await answerTelegramCallbackQuery(
       botToken,
       callback.id,
       t("telegram.errorUnknownAction"),
     );
+    return;
+  }
+
+  const flowCtx = {
+    data,
+    callbackId: callback.id,
+    botToken,
+    chatId,
+    messageId,
+    userId: user.id,
+    timezone: user.timezone,
+    locale,
+    t,
+  };
+  if (data.startsWith("add:") || data.startsWith("cancel_add")) {
+    await handleAddCallback(flowCtx);
+  } else if (data.startsWith("mood:") || data.startsWith("mood_later")) {
+    await handleMoodCallback(flowCtx);
+  } else {
+    await handleMeasureCallback(flowCtx);
   }
 }
 
