@@ -69,26 +69,38 @@ function hashMatches(botToken: string, params: URLSearchParams): boolean {
 
 export const POST = apiHandler(async (request: NextRequest) => {
   const ip = getClientIp(request) ?? "unknown";
-  const rl = await checkRateLimit(`auth:telegram-webapp:${ip}`, 30, 60 * 60 * 1000);
+  const rl = await checkRateLimit(
+    `auth:telegram-webapp:${ip}`,
+    30,
+    60 * 60 * 1000,
+  );
   if (!rl.allowed) {
     return apiError("Too many attempts", 429, { errorCode: "rate_limited" });
   }
 
-  const { data: body, error } = await safeJson(request, { maxBytes: 16 * 1024 });
+  const { data: body, error } = await safeJson(request, {
+    maxBytes: 16 * 1024,
+  });
   if (error) return error;
 
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) {
-    return apiError("Invalid initData", 422, { errorCode: "invalid_init_data" });
+    return apiError("Invalid initData", 422, {
+      errorCode: "invalid_init_data",
+    });
   }
 
   const params = new URLSearchParams(parsed.data.initData);
   const authDate = Number(params.get("auth_date") ?? 0);
   if (!Number.isFinite(authDate) || authDate <= 0) {
-    return apiError("Missing auth_date", 422, { errorCode: "invalid_init_data" });
+    return apiError("Missing auth_date", 422, {
+      errorCode: "invalid_init_data",
+    });
   }
   if (Date.now() / 1000 - authDate > MAX_AUTH_AGE_SECONDS) {
-    return apiError("initData has expired", 401, { errorCode: "stale_init_data" });
+    return apiError("initData has expired", 401, {
+      errorCode: "stale_init_data",
+    });
   }
 
   let telegramUser: TelegramInitUser;
@@ -100,7 +112,9 @@ export const POST = apiHandler(async (request: NextRequest) => {
     });
   }
   if (telegramUser.id === undefined) {
-    return apiError("No user in initData", 422, { errorCode: "invalid_init_data" });
+    return apiError("No user in initData", 422, {
+      errorCode: "invalid_init_data",
+    });
   }
   const chatId = String(telegramUser.id);
 

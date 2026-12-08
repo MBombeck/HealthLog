@@ -557,8 +557,9 @@ export function mapGarminFoodLog(
   if (entries.length === 0) return [];
   const measuredAt = dayAnchor(day, tz);
   if (!measuredAt) return [];
-  const sum = (pick: (e: GarminFoodEntry) => number | null | undefined): number =>
-    entries.reduce((acc, e) => acc + (num(pick(e)) ?? 0), 0);
+  const sum = (
+    pick: (e: GarminFoodEntry) => number | null | undefined,
+  ): number => entries.reduce((acc, e) => acc + (num(pick(e)) ?? 0), 0);
   const fields: Array<
     [GarminMappedMeasurement["type"], number, "kcal" | "g", string]
   > = [

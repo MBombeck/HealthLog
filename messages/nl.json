@@ -1249,21 +1249,14 @@
     "typeScreenTime": "Schermtijd",
     "typeScreenTimeEvening": "Schermtijd na 21:00",
     "typePhoneUnlocks": "Telefoon ontgrendeld",
-    "pageInfo": null,
-    "previousPage": null,
-    "nextPage": null,
-    "typeExtracellularWater": "Extracellular water",
-    "typeIntracellularWater": "Intracellular water",
-    "typeBasalMetabolicRate": "Basal metabolic rate",
-    "typeMetabolicAge": "Metabolic age",
-    "typeNerveResponseScore": "Nerve response score",
-    "typeLightActivityMinutes": "Light activity",
-    "typeModerateActivityMinutes": "Moderate activity",
-    "typeVigorousActivityMinutes": "Vigorous activity",
-    "subtitle": "Leg meetwaarden vast en bekijk de volledige geschiedenis.",
-    "timestampBackdateHint": "Pas datum en tijd aan om een eerdere meting vast te leggen.",
-    "emptyFilteredDescription": "Probeer een ander type of wis het filter om alle metingen te zien.",
-    "lastValue": "Laatst {value}, {when}",
+    "typeExtracellularWater": "Extracellulair water",
+    "typeIntracellularWater": "Intracellulair water",
+    "typeBasalMetabolicRate": "Basaalmetabolisme",
+    "typeMetabolicAge": "Metabolische leeftijd",
+    "typeNerveResponseScore": "Zenuwresponsscore",
+    "typeLightActivityMinutes": "Lichte activiteit",
+    "typeModerateActivityMinutes": "Matige activiteit",
+    "typeVigorousActivityMinutes": "Intensieve activiteit",
     "typeStressLevelMax": "Stressniveau (piek)",
     "typeSleepStress": "Slaapstress",
     "typeBodyBatteryLow": "Body Battery (laag)",
@@ -1632,10 +1625,7 @@
     },
     "sourceNotification": "Melding",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "De tags konden niet worden geladen.",
-    "pageInfo": null,
-    "previousPage": null,
-    "nextPage": null
+    "tagCatalogLoadError": "De tags konden niet worden geladen."
   },
   "medications": {
     "title": "Medicatie",
@@ -5326,8 +5316,7 @@
         "evening": "Vanavond een aanhoudende periode met een verhoogde hartslag in rust, mogelijk wat spanning.",
         "night": "Afgelopen nacht een aanhoudende periode met een verhoogde hartslag in rust, mogelijk wat spanning."
       },
-      "emptyOutsideWorkouts": "Buiten trainingen zijn er te weinig hartslagmetingen om het verloop van deze dag te tonen.",
-      "caption": null
+      "emptyOutsideWorkouts": "Buiten trainingen zijn er te weinig hartslagmetingen om het verloop van deze dag te tonen."
     },
     "intradayVital": {
       "spo2": {
@@ -6431,9 +6420,7 @@
           "copyId": "ID voor automatiseringen kopiëren",
           "remove": "Thuislocatie verwijderen",
           "removeConfirmTitle": "Deze thuislocatie verwijderen?",
-          "removeConfirmBody": "Dagen waarvoor ze al gold, houden hun weer.",
-          "current": null,
-          "since": null
+          "removeConfirmBody": "Dagen waarvoor ze al gold, houden hun weer."
         },
         "travel": {
           "title": "Locatieperiodes",
@@ -6469,8 +6456,7 @@
           "attribution": "Gegevensbronnen en licenties",
           "saveError": "De instelling kon niet worden opgeslagen.",
           "latest": "Nieuwste dag ({date})"
-        },
-        "use": null
+        }
       },
       "score": {
         "title": "Gezondheidsscore",
@@ -10233,40 +10219,40 @@
     "measureValueOutOfRange": "Die waarde ligt buiten het aannemelijke bereik.",
     "measureValueExpired": "Dit verzoek is verlopen.",
     "snoozeMinutes": "{minutes} min",
-    "menuTitle": "💊 <b>HealthLog</b>\nPick a section, it opens in this same message.",
+    "menuTitle": "💊 <b>HealthLog</b>\nKies een sectie, die opent in dit bericht.",
     "menuToday": "📅 Today",
     "menuMeds": "💊 Medications",
     "menuAdherence": "📈 Adherence",
     "menuLabs": "🧪 Labs",
     "menuMood": "😊 Mood",
-    "menuApp": "🌐 Open the app",
+    "menuApp": "🌐 App openen",
     "menuHelp": "❓ Help",
     "menuBack": "‹ Menu",
-    "startIntro": "<b>HealthLog here.</b>\nThe buttons below are your shortcuts.",
-    "todayTitle": "📅 <b>Today</b>, {date}",
-    "todayEmpty": "Nothing scheduled for today.",
+    "startIntro": "<b>HealthLog hier.</b>\nDe knoppen hieronder zijn je snelkoppelingen.",
+    "todayTitle": "📅 <b>Vandaag</b>, {date}",
+    "todayEmpty": "Niets gepland voor vandaag.",
     "todayLineTaken": "✅ {time}, {name} {dose}",
     "todayLineSkipped": "⏭ {time}, {name} {dose}",
     "todayLineMissed": "⚠️ {time}, {name} {dose}",
     "todayLinePending": "⏳ {time}, {name} {dose}",
     "todayTake": "✅ {name}",
-    "todaySummary": "Taken {taken} of {total}.",
-    "medsTitle": "💊 <b>Active medications</b>",
-    "medsEmpty": "No active medications.",
+    "todaySummary": "{taken} van {total} ingenomen.",
+    "medsTitle": "💊 <b>Actieve medicatie</b>",
+    "medsEmpty": "Geen actieve medicatie.",
     "medsLine": "• <b>{name}</b>, {dose}",
     "medsSchedule": "   🕘 {times}",
-    "medsAsNeeded": "as needed",
-    "adherenceTitle": "📈 <b>Adherence</b>",
-    "adherence7": "Last 7 days: <b>{percent}%</b> ({taken} of {total})",
-    "adherence30": "Last 30 days: <b>{percent}%</b> ({taken} of {total})",
-    "adherenceEmpty": "Not enough data yet, no doses have been logged.",
-    "labsTitle": "🧪 <b>Labs</b>, {date}",
-    "labsEmpty": "No lab results yet.",
-    "labsAllNormal": "Every marker is within range.",
-    "labsLine": "• {name}: <b>{value}</b> {unit} (range {range})",
-    "moodTitle": "😊 <b>Mood</b>\nHow do you feel?",
-    "helpHint": "The buttons below open sections; all data lives in the app.",
-    "skipNoPending": "No open doses.",
+    "medsAsNeeded": "zo nodig",
+    "adherenceTitle": "📈 <b>Therapietrouw</b>",
+    "adherence7": "Laatste 7 dagen: <b>{percent} %</b> ({taken} van {total})",
+    "adherence30": "Laatste 30 dagen: <b>{percent} %</b> ({taken} van {total})",
+    "adherenceEmpty": "Nog te weinig gegevens, er is geen dosis vastgelegd.",
+    "labsTitle": "🧪 <b>Lab</b>, {date}",
+    "labsEmpty": "Nog geen laboratoriumuitslagen.",
+    "labsAllNormal": "Alle waarden liggen binnen de referentie.",
+    "labsLine": "• {name}: <b>{value}</b> {unit} (bereik {range})",
+    "moodTitle": "😊 <b>Stemming</b>\nHoe voel je je?",
+    "helpHint": "De knoppen hieronder openen de secties, alle gegevens staan in de app.",
+    "skipNoPending": "Geen openstaande doses.",
     "skippedSlot": "⏭ {name}, skipped."
   },
   "medicationReminders": {
@@ -11352,8 +11338,7 @@
       "refTextPlaceholder": "bijv. 3,5 - 5,0",
       "aiUnavailable": "Een rapport scannen met AI is hier op dit moment niet beschikbaar.",
       "errorUnitMismatchNoUnit": "Deze marker wordt zonder eenheid bijgehouden. Vink Geen eenheid aan als het rapport verkeerd is gelezen, of deselecteer deze meting.",
-      "unitDiffersBadgeNoUnit": "Zonder eenheid bijgehouden; dit rapport vermeldt {unit}",
-      "unitConvertedBadge": null
+      "unitDiffersBadgeNoUnit": "Zonder eenheid bijgehouden; dit rapport vermeldt {unit}"
     },
     "loadMoreReadings": "Meer metingen laden",
     "documentsLink": "Documenten met labrapporten",
@@ -11384,11 +11369,7 @@
     "match": {
       "chooseLabel": "Hoort bij",
       "suggestionOption": "{name} ({unit})",
-      "newMarkerOption": "Een nieuwe biomarker",
-      "viaAlias": null,
-      "viaCatalog": null,
-      "rememberHint": null,
-      "chooseHint": null
+      "newMarkerOption": "Een nieuwe biomarker"
     },
     "aliases": {
       "title": "Ook geschreven als",
@@ -11463,8 +11444,7 @@
       "interval": "95%-interval van de jaarlijkse verandering: {lo} tot {hi} {unit}."
     },
     "unit": {
-      "none": "Geen eenheid",
-      "noneHint": null
+      "none": "Geen eenheid"
     },
     "filter": {
       "searchPlaceholder": "Biomarkers zoeken…",

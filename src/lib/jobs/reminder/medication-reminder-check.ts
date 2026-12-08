@@ -491,11 +491,7 @@ export async function handleReminderCheck(
                 const elapsedMinutes = minutesFromStart;
                 const currentPhase = startAnchored
                   ? determineStartPhase(elapsedMinutes)
-                  : determinePhase(
-                      minutesToEnd,
-                      minutesFromStart,
-                      thresholds,
-                    );
+                  : determinePhase(minutesToEnd, minutesFromStart, thresholds);
                 return currentPhase
                   ? {
                       slotScheduledFor: occurrence.at,
@@ -729,8 +725,7 @@ export async function handleReminderCheck(
                       locale,
                     );
               const { title, message } = phaseCopy(recipientLocale);
-              const renderForRecipient = (locale: Locale) =>
-                phaseCopy(locale);
+              const renderForRecipient = (locale: Locale) => phaseCopy(locale);
 
               const keyboard = getPhaseKeyboard(
                 currentPhase,

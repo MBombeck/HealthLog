@@ -322,6 +322,11 @@ const RECORD_AXIS: Record<MeasurementType, RecordAxis> = {
   SPO2_DAY_AVERAGE: "none",
   SPO2_LOWEST: "none",
   HRV_WEEKLY_AVERAGE: "none",
+  ENERGY_CONSUMED: "none",
+  PROTEIN: "none",
+  CARBOHYDRATES: "none",
+  DIETARY_FAT: "none",
+  DIETARY_FIBER: "none",
 };
 
 export function getPRDirection(

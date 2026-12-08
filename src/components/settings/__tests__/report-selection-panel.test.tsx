@@ -200,7 +200,7 @@ describe("<HealthRecordExportPanel> — the first run", () => {
     // IMMUNIZATIONS.
     expect(groupChip(html, "history")).toBe("0/6");
     expect(groupChip(html, "cardio")).toBe("0/19");
-    expect(groupChip(html, "activity")).toBe("0/27");
+    expect(groupChip(html, "activity")).toBe("0/32");
     expect(groupChip(html, "sleepRecovery")).toBe("0/26");
     expect(groupChip(html, "mobility")).toBe("0/11");
     expect(groupChip(html, "environment")).toBe("0/7");

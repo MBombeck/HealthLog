@@ -1249,9 +1249,6 @@
     "typeScreenTime": "Screen time",
     "typeScreenTimeEvening": "Screen time after 21:00",
     "typePhoneUnlocks": "Phone unlocks",
-    "pageInfo": null,
-    "previousPage": null,
-    "nextPage": null,
     "typeExtracellularWater": "Extracellular water",
     "typeIntracellularWater": "Intracellular water",
     "typeBasalMetabolicRate": "Basal metabolic rate",
@@ -1274,11 +1271,7 @@
     "typeProtein": "Protein",
     "typeCarbohydrates": "Carbohydrates",
     "typeDietaryFat": "Fat",
-    "typeDietaryFiber": "Fiber",
-    "subtitle": "Log readings and browse the full history.",
-    "timestampBackdateHint": "Adjust the date and time to log a past reading.",
-    "emptyFilteredDescription": "Try a different type or clear the filter to see all measurements.",
-    "lastValue": "Last {value}, {when}"
+    "typeDietaryFiber": "Fiber"
   },
   "metricCatalog": {
     "title": "What HealthLog can track",
@@ -1632,10 +1625,7 @@
     },
     "sourceNotification": "Notification",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "Could not load the tags.",
-    "pageInfo": null,
-    "previousPage": null,
-    "nextPage": null
+    "tagCatalogLoadError": "Could not load the tags."
   },
   "medications": {
     "title": "Medications",
@@ -5326,8 +5316,7 @@
         "evening": "A sustained elevated-at-rest stretch this evening, possibly some tension.",
         "night": "A sustained elevated-at-rest stretch overnight, possibly some tension."
       },
-      "emptyOutsideWorkouts": "Not enough heart-rate readings outside workouts for this day to show its shape.",
-      "caption": null
+      "emptyOutsideWorkouts": "Not enough heart-rate readings outside workouts for this day to show its shape."
     },
     "intradayVital": {
       "spo2": {
@@ -6431,9 +6420,7 @@
           "copyId": "Copy ID for automations",
           "remove": "Remove home",
           "removeConfirmTitle": "Remove this home?",
-          "removeConfirmBody": "Days it already counted for keep their weather.",
-          "current": null,
-          "since": null
+          "removeConfirmBody": "Days it already counted for keep their weather."
         },
         "travel": {
           "title": "Location periods",
@@ -6469,8 +6456,7 @@
           "attribution": "Data sources and licenses",
           "saveError": "The setting could not be saved.",
           "latest": "Newest day ({date})"
-        },
-        "use": null
+        }
       },
       "score": {
         "title": "Health score",
@@ -11352,8 +11338,7 @@
       "refTextPlaceholder": "e.g. 3.5 - 5.0",
       "aiUnavailable": "Scanning a report with AI is not available here right now.",
       "errorUnitMismatchNoUnit": "This marker is tracked without a unit. Tick No unit if the report was misread, or deselect this reading.",
-      "unitDiffersBadgeNoUnit": "Tracked without a unit; this report says {unit}",
-      "unitConvertedBadge": null
+      "unitDiffersBadgeNoUnit": "Tracked without a unit; this report says {unit}"
     },
     "loadMoreReadings": "Load more readings",
     "documentsLink": "Lab report documents",
@@ -11384,11 +11369,7 @@
     "match": {
       "chooseLabel": "Belongs to",
       "suggestionOption": "{name} ({unit})",
-      "newMarkerOption": "A new biomarker",
-      "viaAlias": null,
-      "viaCatalog": null,
-      "rememberHint": null,
-      "chooseHint": null
+      "newMarkerOption": "A new biomarker"
     },
     "aliases": {
       "title": "Also written as",
@@ -11463,8 +11444,7 @@
       "interval": "95% interval of the yearly change: {lo} to {hi} {unit}."
     },
     "unit": {
-      "none": "No unit",
-      "noneHint": null
+      "none": "No unit"
     },
     "filter": {
       "searchPlaceholder": "Search biomarkers…",

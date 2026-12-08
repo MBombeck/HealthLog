@@ -50,7 +50,9 @@ function ddmm(at: Date, tz: string | null): string {
 
 /** The "‹ Меню" row every sub-screen ends with. */
 function backRow(locale: Locale): { text: string; callback_data: string }[] {
-  return [{ text: api(locale)("telegram.menuBack"), callback_data: "menu:main" }];
+  return [
+    { text: api(locale)("telegram.menuBack"), callback_data: "menu:main" },
+  ];
 }
 
 /**
@@ -58,10 +60,7 @@ function backRow(locale: Locale): { text: string; callback_data: string }[] {
  * usable by Telegram (plain http, localhost) — the button then falls back to a
  * plain link row so the section still exists, just outside the messenger.
  */
-export function mainMenu(
-  locale: Locale,
-  webAppUrl: string | null,
-): MenuView {
+export function mainMenu(locale: Locale, webAppUrl: string | null): MenuView {
   const t = api(locale);
   const rows: TelegramInlineKeyboard["inline_keyboard"] = [
     [
@@ -75,9 +74,7 @@ export function mainMenu(
     [{ text: t("telegram.menuMood"), callback_data: "menu:mood" }],
   ];
   if (webAppUrl) {
-    rows.push([
-      { text: t("telegram.menuApp"), web_app: { url: webAppUrl } },
-    ]);
+    rows.push([{ text: t("telegram.menuApp"), web_app: { url: webAppUrl } }]);
   }
   rows.push([{ text: t("telegram.menuHelp"), callback_data: "menu:help" }]);
   return {
@@ -86,10 +83,7 @@ export function mainMenu(
   };
 }
 
-export function helpView(
-  locale: Locale,
-  webAppUrl: string | null,
-): MenuView {
+export function helpView(locale: Locale, webAppUrl: string | null): MenuView {
   const t = api(locale);
   const rows: TelegramInlineKeyboard["inline_keyboard"] = [];
   if (webAppUrl) {
@@ -164,7 +158,8 @@ function scheduleRunsOn(
   // Weekly on/off cycles: an "off" week is a week the dose is not taken.
   const cycle = (schedule.cyclicOnWeeks ?? 0) + (schedule.cyclicOffWeeks ?? 0);
   if (cycle > 0 && schedule.cyclicOnWeeks) {
-    if (Math.floor(dayIndex / 7) % cycle >= schedule.cyclicOnWeeks) return false;
+    if (Math.floor(dayIndex / 7) % cycle >= schedule.cyclicOnWeeks)
+      return false;
   }
   return true;
 }
@@ -307,7 +302,8 @@ export async function todaySlots(
           3 * 60 * 60 * 1000,
     );
     if (near) {
-      if (scheduledKeys.has(`${near.medicationId}|${near.at.getTime()}`)) continue;
+      if (scheduledKeys.has(`${near.medicationId}|${near.at.getTime()}`))
+        continue;
     }
     const med = meds.find((candidate) => candidate.id === event.medicationId);
     if (!med) continue;
@@ -343,7 +339,11 @@ export async function todayView(
 
   const lines = slots.map((slot) => {
     const time = hhmm(slot.at, tz);
-    const params = { time, name: escapeHtml(slot.name), dose: escapeHtml(slot.dose) };
+    const params = {
+      time,
+      name: escapeHtml(slot.name),
+      dose: escapeHtml(slot.dose),
+    };
     switch (slot.status) {
       case "TAKEN":
         return t("telegram.todayLineTaken", params);
@@ -355,7 +355,6 @@ export async function todayView(
         return t("telegram.todayLinePending", params);
     }
   });
-
 
   const taken = slots.filter((slot) => slot.status === "TAKEN").length;
   const header = `${t("telegram.todayTitle", { date: ddmm(now, tz) })}\n`;
@@ -639,4 +638,3 @@ export async function labsView(
     keyboard: { inline_keyboard: [backRow(locale)] },
   };
 }
-

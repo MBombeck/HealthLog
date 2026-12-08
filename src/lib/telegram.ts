@@ -53,7 +53,8 @@ interface TelegramForceReply {
 
 interface SendMessageOptions {
   parseMode?: "HTML" | "MarkdownV2";
-  replyMarkup?: TelegramReplyMarkup | TelegramReplyKeyboard | TelegramForceReply;
+  replyMarkup?:
+    TelegramReplyMarkup | TelegramReplyKeyboard | TelegramForceReply;
 }
 
 async function telegramApiRequest(
@@ -156,7 +157,9 @@ export async function editMessageText(
   if (!json.ok) {
     const description = json.description ?? "edit_failed";
     if (!description.includes("message is not modified")) {
-      getEvent()?.addWarning(`[telegram] editMessageText failed: ${description}`);
+      getEvent()?.addWarning(
+        `[telegram] editMessageText failed: ${description}`,
+      );
     }
     return { ok: false, errorDescription: description };
   }

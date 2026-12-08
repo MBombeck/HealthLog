@@ -1249,21 +1249,14 @@
     "typeScreenTime": "Tempo schermo",
     "typeScreenTimeEvening": "Tempo schermo dopo le 21:00",
     "typePhoneUnlocks": "Sblocchi del telefono",
-    "pageInfo": null,
-    "previousPage": null,
-    "nextPage": null,
-    "typeExtracellularWater": "Extracellular water",
-    "typeIntracellularWater": "Intracellular water",
-    "typeBasalMetabolicRate": "Basal metabolic rate",
-    "typeMetabolicAge": "Metabolic age",
-    "typeNerveResponseScore": "Nerve response score",
-    "typeLightActivityMinutes": "Light activity",
-    "typeModerateActivityMinutes": "Moderate activity",
-    "typeVigorousActivityMinutes": "Vigorous activity",
-    "subtitle": "Registra le misurazioni e consulta lo storico completo.",
-    "timestampBackdateHint": "Regola data e ora per registrare una lettura passata.",
-    "emptyFilteredDescription": "Scegli un altro tipo o rimuovi il filtro per vedere tutte le misurazioni.",
-    "lastValue": "Ultimo: {value}, {when}",
+    "typeExtracellularWater": "Acqua extracellulare",
+    "typeIntracellularWater": "Acqua intracellulare",
+    "typeBasalMetabolicRate": "Metabolismo basale",
+    "typeMetabolicAge": "Età metabolica",
+    "typeNerveResponseScore": "Punteggio di risposta nervosa",
+    "typeLightActivityMinutes": "Attività leggera",
+    "typeModerateActivityMinutes": "Attività moderata",
+    "typeVigorousActivityMinutes": "Attività intensa",
     "typeStressLevelMax": "Livello di stress (picco)",
     "typeSleepStress": "Stress durante il sonno",
     "typeBodyBatteryLow": "Body Battery (minimo)",
@@ -1632,10 +1625,7 @@
     },
     "sourceNotification": "Notifica",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "Impossibile caricare le etichette.",
-    "pageInfo": null,
-    "previousPage": null,
-    "nextPage": null
+    "tagCatalogLoadError": "Impossibile caricare le etichette."
   },
   "medications": {
     "title": "Farmaci",
@@ -5326,8 +5316,7 @@
         "evening": "Un tratto elevato a riposo stasera, forse un po' di tensione.",
         "night": "Un tratto elevato a riposo durante la notte, forse un po' di tensione."
       },
-      "emptyOutsideWorkouts": "Fuori dagli allenamenti non ci sono abbastanza rilevazioni della frequenza cardiaca per mostrare l'andamento di questa giornata.",
-      "caption": null
+      "emptyOutsideWorkouts": "Fuori dagli allenamenti non ci sono abbastanza rilevazioni della frequenza cardiaca per mostrare l'andamento di questa giornata."
     },
     "intradayVital": {
       "spo2": {
@@ -6431,9 +6420,7 @@
           "copyId": "Copia ID per le automazioni",
           "remove": "Rimuovi posizione",
           "removeConfirmTitle": "Rimuovere questa posizione?",
-          "removeConfirmBody": "I giorni per cui contava già mantengono il loro meteo.",
-          "current": null,
-          "since": null
+          "removeConfirmBody": "I giorni per cui contava già mantengono il loro meteo."
         },
         "travel": {
           "title": "Periodi di posizione",
@@ -6469,8 +6456,7 @@
           "attribution": "Fonti dei dati e licenze",
           "saveError": "Impossibile salvare l’impostazione.",
           "latest": "Giorno più recente ({date})"
-        },
-        "use": null
+        }
       },
       "score": {
         "title": "Punteggio di salute",
@@ -10233,40 +10219,40 @@
     "measureValueOutOfRange": "Questo valore è fuori dall’intervallo plausibile.",
     "measureValueExpired": "Questo messaggio è scaduto.",
     "snoozeMinutes": "{minutes} min",
-    "menuTitle": "💊 <b>HealthLog</b>\nPick a section, it opens in this same message.",
+    "menuTitle": "💊 <b>HealthLog</b>\nScegli una sezione, si apre in questo messaggio.",
     "menuToday": "📅 Today",
     "menuMeds": "💊 Medications",
     "menuAdherence": "📈 Adherence",
     "menuLabs": "🧪 Labs",
     "menuMood": "😊 Mood",
-    "menuApp": "🌐 Open the app",
+    "menuApp": "🌐 Apri l'app",
     "menuHelp": "❓ Help",
     "menuBack": "‹ Menu",
-    "startIntro": "<b>HealthLog here.</b>\nThe buttons below are your shortcuts.",
-    "todayTitle": "📅 <b>Today</b>, {date}",
-    "todayEmpty": "Nothing scheduled for today.",
+    "startIntro": "<b>HealthLog è qui.</b>\nI pulsanti sotto sono le tue scorciatoie.",
+    "todayTitle": "📅 <b>Oggi</b>, {date}",
+    "todayEmpty": "Niente in programma per oggi.",
     "todayLineTaken": "✅ {time}, {name} {dose}",
     "todayLineSkipped": "⏭ {time}, {name} {dose}",
     "todayLineMissed": "⚠️ {time}, {name} {dose}",
     "todayLinePending": "⏳ {time}, {name} {dose}",
     "todayTake": "✅ {name}",
-    "todaySummary": "Taken {taken} of {total}.",
-    "medsTitle": "💊 <b>Active medications</b>",
-    "medsEmpty": "No active medications.",
+    "todaySummary": "Prese {taken} su {total}.",
+    "medsTitle": "💊 <b>Farmaci attivi</b>",
+    "medsEmpty": "Nessun farmaco attivo.",
     "medsLine": "• <b>{name}</b>, {dose}",
     "medsSchedule": "   🕘 {times}",
-    "medsAsNeeded": "as needed",
-    "adherenceTitle": "📈 <b>Adherence</b>",
-    "adherence7": "Last 7 days: <b>{percent}%</b> ({taken} of {total})",
-    "adherence30": "Last 30 days: <b>{percent}%</b> ({taken} of {total})",
-    "adherenceEmpty": "Not enough data yet, no doses have been logged.",
-    "labsTitle": "🧪 <b>Labs</b>, {date}",
-    "labsEmpty": "No lab results yet.",
-    "labsAllNormal": "Every marker is within range.",
-    "labsLine": "• {name}: <b>{value}</b> {unit} (range {range})",
-    "moodTitle": "😊 <b>Mood</b>\nHow do you feel?",
-    "helpHint": "The buttons below open sections; all data lives in the app.",
-    "skipNoPending": "No open doses.",
+    "medsAsNeeded": "al bisogno",
+    "adherenceTitle": "📈 <b>Aderenza</b>",
+    "adherence7": "Ultimi 7 giorni: <b>{percent} %</b> ({taken} su {total})",
+    "adherence30": "Ultimi 30 giorni: <b>{percent} %</b> ({taken} su {total})",
+    "adherenceEmpty": "Dati ancora insufficienti, nessuna dose registrata.",
+    "labsTitle": "🧪 <b>Laboratorio</b>, {date}",
+    "labsEmpty": "Ancora nessun risultato di laboratorio.",
+    "labsAllNormal": "Tutti i marcatori sono nella norma.",
+    "labsLine": "• {name}: <b>{value}</b> {unit} (intervallo {range})",
+    "moodTitle": "😊 <b>Umore</b>\nCome ti senti?",
+    "helpHint": "I pulsanti sotto aprono le sezioni, tutti i dati restano nell'app.",
+    "skipNoPending": "Nessuna dose in sospeso.",
     "skippedSlot": "⏭ {name}, skipped."
   },
   "medicationReminders": {
@@ -11352,8 +11338,7 @@
       "refTextPlaceholder": "es. 3,5 - 5,0",
       "aiUnavailable": "La scansione di un referto con IA non è disponibile qui al momento.",
       "errorUnitMismatchNoUnit": "Questo marcatore è registrato senza unità. Spunta Nessuna unità se il referto è stato letto male, oppure deseleziona questo valore.",
-      "unitDiffersBadgeNoUnit": "Registrato senza unità; questo referto indica {unit}",
-      "unitConvertedBadge": null
+      "unitDiffersBadgeNoUnit": "Registrato senza unità; questo referto indica {unit}"
     },
     "loadMoreReadings": "Carica altre misurazioni",
     "documentsLink": "Documenti dei referti",
@@ -11384,11 +11369,7 @@
     "match": {
       "chooseLabel": "Appartiene a",
       "suggestionOption": "{name} ({unit})",
-      "newMarkerOption": "Un nuovo biomarcatore",
-      "viaAlias": null,
-      "viaCatalog": null,
-      "rememberHint": null,
-      "chooseHint": null
+      "newMarkerOption": "Un nuovo biomarcatore"
     },
     "aliases": {
       "title": "Scritto anche come",
@@ -11463,8 +11444,7 @@
       "interval": "Intervallo al 95% della variazione annua: da {lo} a {hi} {unit}."
     },
     "unit": {
-      "none": "Nessuna unità",
-      "noneHint": null
+      "none": "Nessuna unità"
     },
     "filter": {
       "searchPlaceholder": "Cerca biomarcatori…",

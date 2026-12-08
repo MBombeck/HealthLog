@@ -1249,9 +1249,6 @@
     "typeScreenTime": "Экранное время",
     "typeScreenTimeEvening": "Экранное время после 21:00",
     "typePhoneUnlocks": "Разблокировки телефона",
-    "pageInfo": null,
-    "previousPage": null,
-    "nextPage": null,
     "typeExtracellularWater": "Внеклеточная вода",
     "typeIntracellularWater": "Внутриклеточная вода",
     "typeBasalMetabolicRate": "Базальный метаболизм",
@@ -1274,11 +1271,7 @@
     "typeProtein": "Белки",
     "typeCarbohydrates": "Углеводы",
     "typeDietaryFat": "Жиры",
-    "typeDietaryFiber": "Клетчатка",
-    "subtitle": "Записывайте измерения и просматривайте всю историю.",
-    "timestampBackdateHint": "Измените дату и время, чтобы записать прошлое измерение.",
-    "emptyFilteredDescription": "Попробуйте другой тип или очистите фильтр, чтобы увидеть все измерения.",
-    "lastValue": "Последнее: {value}, {when}"
+    "typeDietaryFiber": "Клетчатка"
   },
   "metricCatalog": {
     "title": "Что умеет отслеживать HealthLog",
@@ -1632,10 +1625,7 @@
     },
     "sourceNotification": "Уведомление",
     "sourceAppleHealth": "Apple Health",
-    "tagCatalogLoadError": "Не удалось загрузить теги.",
-    "pageInfo": null,
-    "previousPage": null,
-    "nextPage": null
+    "tagCatalogLoadError": "Не удалось загрузить теги."
   },
   "medications": {
     "title": "Лекарства",
@@ -5326,8 +5316,7 @@
         "evening": "Устойчивый период повышенной ЧСС в покое вечером, возможно, некоторое напряжение.",
         "night": "Устойчивый период повышенной ЧСС в покое ночью, возможно, некоторое напряжение."
       },
-      "emptyOutsideWorkouts": "Вне тренировок за этот день слишком мало измерений пульса, чтобы показать его ход.",
-      "caption": null
+      "emptyOutsideWorkouts": "Вне тренировок за этот день слишком мало измерений пульса, чтобы показать его ход."
     },
     "intradayVital": {
       "spo2": {
@@ -6431,9 +6420,7 @@
           "copyId": "Скопировать ID для автоматизаций",
           "remove": "Удалить место",
           "removeConfirmTitle": "Удалить это место?",
-          "removeConfirmBody": "Дни, для которых оно уже действовало, сохранят свою погоду.",
-          "current": null,
-          "since": null
+          "removeConfirmBody": "Дни, для которых оно уже действовало, сохранят свою погоду."
         },
         "travel": {
           "title": "Периоды местоположения",
@@ -6469,8 +6456,7 @@
           "attribution": "Источники данных и лицензии",
           "saveError": "Не удалось сохранить настройку.",
           "latest": "Самый новый день ({date})"
-        },
-        "use": null
+        }
       },
       "score": {
         "title": "Балл здоровья",
@@ -11352,8 +11338,7 @@
       "pdfRendererUnavailable": "Процессор этого сервера не поддерживает отрисовку страниц PDF, поэтому отсканированный бланк анализов может прочитать только провайдер ИИ, который принимает PDF-файлы напрямую. Загрузите вместо этого фото.",
       "refTextLabel": "Диапазон как напечатано",
       "refTextPlaceholder": "например 3.5 - 5.0",
-      "aiUnavailable": "Сканирование отчёта с помощью ИИ здесь сейчас недоступно.",
-      "unitConvertedBadge": null
+      "aiUnavailable": "Сканирование отчёта с помощью ИИ здесь сейчас недоступно."
     },
     "loadMoreReadings": "Загрузить больше измерений",
     "documentsLink": "Документы анализов",
@@ -11384,11 +11369,7 @@
     "match": {
       "chooseLabel": "Относится к",
       "suggestionOption": "{name} ({unit})",
-      "newMarkerOption": "Новый показатель",
-      "viaAlias": null,
-      "viaCatalog": null,
-      "rememberHint": null,
-      "chooseHint": null
+      "newMarkerOption": "Новый показатель"
     },
     "aliases": {
       "title": "Также пишется как",
@@ -11463,8 +11444,7 @@
       "interval": "95 % интервал годового изменения: от {lo} до {hi} {unit}."
     },
     "unit": {
-      "none": "Без единицы",
-      "noneHint": null
+      "none": "Без единицы"
     },
     "filter": {
       "searchPlaceholder": "Поиск биомаркеров…",
