@@ -369,3 +369,51 @@ describe("a blood count printed per cubic millimetre", () => {
     ).toEqual({ ok: false, reason: "unknown_unit" });
   });
 });
+
+describe("a unit the person added to the marker (#1785)", () => {
+  const units = [{ unit: "mil/mm3", factor: 1000 }];
+
+  it("converts by its factor into the marker's unit", () => {
+    expect(
+      convertLabValue({
+        analyteKey: null,
+        value: 4.6,
+        from: "mil/mm3",
+        to: "10^3/µL",
+        markerUnits: units,
+      }),
+    ).toEqual({ ok: true, value: 4600, via: "marker" });
+  });
+
+  it("is refused without it", () => {
+    expect(convert(null, 4.6, "mil/mm3", "10^3/µL")).toEqual({
+      ok: false,
+      reason: "unknown_unit",
+    });
+  });
+
+  it("moves a window by the same factor, an open bound staying open", () => {
+    expect(
+      convertLabRange({
+        analyteKey: null,
+        low: 4.3,
+        high: null,
+        from: "mil/mm3",
+        to: "10^3/µL",
+        markerUnits: units,
+      }),
+    ).toEqual({ ok: true, low: 4300, high: null, via: "marker" });
+  });
+
+  it("ignores a factor that is not a positive number", () => {
+    expect(
+      convertLabValue({
+        analyteKey: null,
+        value: 1,
+        from: "mil/mm3",
+        to: "10^3/µL",
+        markerUnits: [{ unit: "mil/mm3", factor: 0 }],
+      }).ok,
+    ).toBe(false);
+  });
+});

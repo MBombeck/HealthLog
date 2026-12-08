@@ -1010,6 +1010,7 @@
     "OnboardingRecord": [],
     "BiomarkerAlias": [],
     "BiomarkerMerge": [],
+    "BiomarkerUnit": [],
     "LabResultDocumentLink": [],
     "EncounterMedicationLink": [],
     "EncounterVaccinationLink": [],
@@ -1790,7 +1791,8 @@
         "context": null,
         "contextEncrypted": "<sealed:v2:fasted>",
         "analyteKey": null,
-        "aliases": []
+        "aliases": [],
+        "units": []
       }
     ],
     "biomarkerMerges": [],

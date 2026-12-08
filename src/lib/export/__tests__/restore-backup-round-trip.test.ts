@@ -188,6 +188,7 @@ function sourceClient() {
     labResult: empty,
     biomarker: empty,
     biomarkerAlias: empty,
+    biomarkerUnit: empty,
     biomarkerMerge: empty,
     labResultImportKey: empty,
     fhirImportedResource: empty,

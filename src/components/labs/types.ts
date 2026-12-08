@@ -119,6 +119,12 @@ export interface BiomarkerDto {
    * own name. Absent from an older server.
    */
   aliases?: string[];
+  /**
+   * Further units the marker takes readings in, each with the factor
+   * the person set: one `unit` is `factor` of the marker's unit. Absent from
+   * an older server.
+   */
+  units?: { unit: string; factor: number }[];
   /** v1.22 — a hidden marker drops from the active list + lab-entry pickers. */
   hidden: boolean;
   createdAt: string;

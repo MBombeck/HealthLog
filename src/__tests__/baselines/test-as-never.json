@@ -1,7 +1,7 @@
 {
   "$comment": "as never casts in tests, per test file under src/. Maintained by src/__tests__/test-realism-ratchet.test.ts.",
   "count": 516,
-  "total": 5288,
+  "total": 5282,
   "entries": {
     "__tests__/api/auth/login/mfa-branch.test.ts": 10,
     "__tests__/api/auth/mfa/verify.test.ts": 9,
@@ -61,7 +61,7 @@
     "app/api/auth/register/__tests__/route.test.ts": 25,
     "app/api/biomarkers/__tests__/error-contract.test.ts": 3,
     "app/api/biomarkers/[id]/__tests__/delete-record-auth.test.ts": 3,
-    "app/api/biomarkers/[id]/__tests__/route.test.ts": 18,
+    "app/api/biomarkers/[id]/__tests__/route.test.ts": 12,
     "app/api/coach/plans/__tests__/route.test.ts": 23,
     "app/api/coach/reminders/__tests__/route.test.ts": 15,
     "app/api/coach/suggested-actions/__tests__/route.test.ts": 7,

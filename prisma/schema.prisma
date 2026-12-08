@@ -1286,6 +1286,7 @@ model User {
   // composition, Dawarich daily values, and the relation links that close
   // the remaining pairs of the relation matrix.
   biomarkerAliases                          BiomarkerAlias[]
+  biomarkerUnits                            BiomarkerUnit[]
   biomarkerMerges                           BiomarkerMerge[]
   medicationIngredients                     MedicationIngredient[]
   dawarichDays                              DawarichDay[]
@@ -7428,6 +7429,9 @@ model Biomarker {
   /// folded other markers into it.
   aliases         BiomarkerAlias[]
   mergesInto      BiomarkerMerge[]
+  /// Further units this marker's readings may arrive in,
+  /// each with the factor the person set into `unit`.
+  units           BiomarkerUnit[]
 
   @@unique([userId, name])
   @@map("biomarkers")
@@ -11981,6 +11985,36 @@ model MeasurementFoldRepair {
 }
 
 // ─── v1.43 contract tables ───────────────────────────────────
+
+/// A unit the person added to a marker, with the factor that
+/// takes a reading in it into the marker's own unit: one `unit` is `factor`
+/// of `Biomarker.unit`. A reading that arrives in it is stored converted, with
+/// what the report printed kept in `LabResult.sourceValue` / `sourceUnit`, the
+/// same way a conversion from the unit tables is. Read by `convertLabValue`
+/// (`markerUnits`) on every write path, the scan review and the read-time
+/// conversions; carried by the labs backup. Plaintext like `Biomarker.unit`.
+/// Adding or correcting a factor writes the marker's stored readings in
+/// that unit again (`src/lib/labs/marker-unit-reconvert.ts`).
+model BiomarkerUnit {
+  id             String   @id @default(cuid())
+  userId         String   @map("user_id")
+  biomarkerId    String   @map("biomarker_id")
+  /// The unit as the person wrote it.
+  unit           String   @db.VarChar(32)
+  /// `normaliseLabUnit(unit)`, the match key; unique per marker.
+  unitNormalised String   @map("unit_normalised") @db.VarChar(64)
+  /// One `unit` in the marker's unit. Positive (CHECK in migration 0660).
+  factor         Float
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  biomarker Biomarker @relation(fields: [biomarkerId], references: [id], onDelete: Cascade)
+
+  @@unique([biomarkerId, unitNormalised])
+  @@index([userId])
+  @@map("biomarker_units")
+}
 
 /// v1.43 — another spelling of a biomarker on one account: a name a
 /// merge folded in, a name chosen at import, or one typed on the marker. The

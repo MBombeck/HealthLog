@@ -11269,7 +11269,6 @@
       "errorUnit": "Indiquez une unité.",
       "errorUnitMismatch": "Ce marqueur est suivi en {markerUnit}. Modifiez l’unité si le compte rendu a été mal lu, ou désélectionnez cette valeur.",
       "unitDiffersBadge": "Suivi en {markerUnit} ; ce compte rendu indique {unit}",
-      "unitConvertedBadge": "Enregistré comme {value} {markerUnit}, converti depuis {statedValue} {unit}",
       "savedPartialUnitToast": "{count, plural, one {# résultat enregistré.} other {# résultats enregistrés.}} Non enregistrés, car l’unité diffère de celle du marqueur : {analytes}",
       "savedNothingUnitToast": "Rien n’a été enregistré : l’unité diffère de celle du marqueur pour {analytes}",
       "saveFailed": "Impossible d'enregistrer les valeurs. Veuillez réessayer.",
@@ -11328,6 +11327,17 @@
       "addLabel": "Autre nom pour ce biomarqueur",
       "add": "Ajouter",
       "alsoWritten": "Aussi écrit {aliases}"
+    },
+    "units": {
+      "title": "Autres unités",
+      "unitLabel": "Unité",
+      "factorLabel": "Facteur",
+      "factorLine": "1 {unit} = {factor} {markerUnit}",
+      "add": "Ajouter",
+      "remove": "Retirer {unit}",
+      "sameAsMarker": "{unit} est déjà l’unité de ce biomarqueur.",
+      "duplicate": "{unit} figure déjà dans la liste.",
+      "saveError": "Les unités n’ont pas pu être enregistrées. Réessayez."
     },
     "merge": {
       "open": "Fusionner",

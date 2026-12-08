@@ -726,6 +726,24 @@ describe("migration immutability", () => {
     ).toContain("node scripts/release-policy.mjs released");
   });
 
+  it("compares the ratchet baselines with the pull request base", () => {
+    const workflow = loadWorkflow("migration-immutability.yml");
+    expect(workflow.jobs.baselines?.if).toBe(
+      "github.event_name == 'pull_request'",
+    );
+    const script = stepScript(
+      workflow,
+      "baselines",
+      "Refuse raised ratchet baselines",
+    );
+    expect(script).toContain(
+      'git fetch --no-tags --quiet --depth=1 origin "$PR_BASE" "$PR_HEAD"',
+    );
+    expect(script).toContain(
+      'node scripts/release-policy.mjs baselines --base "$PR_BASE" --head "$PR_HEAD"',
+    );
+  });
+
   it("refuses unnamed deletions of base files on every pull request, body edits included", () => {
     const workflow = loadWorkflow("migration-immutability.yml");
     expect(workflow.on?.pull_request?.types).toEqual([

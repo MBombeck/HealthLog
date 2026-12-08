@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
-import type { Biomarker } from "@/generated/prisma/client";
+import type { Biomarker, BiomarkerUnit } from "@/generated/prisma/client";
 
 vi.mock("@/lib/db", () => {
   const prisma = {
@@ -15,6 +15,12 @@ vi.mock("@/lib/db", () => {
       findMany: vi.fn(async () => []),
       deleteMany: vi.fn(),
       createMany: vi.fn(),
+    },
+    // The marker's further units, read and replaced with it.
+    biomarkerUnit: {
+      findMany: vi.fn(async () => []),
+      deleteMany: vi.fn(),
+      upsert: vi.fn(),
     },
     biomarkerMerge: { findFirst: vi.fn(async () => null) },
     labResult: {
@@ -77,6 +83,11 @@ const EXISTING = {
   updatedAt: new Date("2026-06-01T00:00:00.000Z"),
 };
 
+/** The caller's session, the one cast the route's session type needs. */
+function signIn() {
+  vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
+}
+
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
 
 function putReq(body: unknown): NextRequest {
@@ -105,6 +116,7 @@ beforeEach(() => {
       : Promise.all(arg as Promise<unknown>[])) as never);
   vi.mocked(prisma.biomarkerAlias.findMany).mockResolvedValue([]);
   vi.mocked(prisma.biomarker.findMany).mockResolvedValue([]);
+  vi.mocked(prisma.biomarkerUnit.findMany).mockResolvedValue([]);
   vi.mocked(prisma.biomarkerMerge.findFirst).mockResolvedValue(null);
   vi.mocked(prisma.labResult.updateMany).mockResolvedValue({ count: 0 });
 });
@@ -115,13 +127,13 @@ describe("GET /api/biomarkers/[id] — trend (v1.44)", () => {
     new NextRequest("http://localhost/api/biomarkers/bm-1", { method: "GET" });
 
   it("carries the marker's slope over every stored reading", async () => {
-    vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
+    signIn();
     vi.mocked(prisma.biomarker.findFirst).mockResolvedValue(EXISTING as never);
     const t0 = Date.now() - 2 * YEAR_MS;
     vi.mocked(prisma.labResult.findMany).mockResolvedValue([
-      { takenAt: new Date(t0), value: 60 },
-      { takenAt: new Date(t0 + YEAR_MS), value: 70 },
-      { takenAt: new Date(t0 + 2 * YEAR_MS), value: 80 },
+      { takenAt: new Date(t0), value: 60, unit: EXISTING.unit },
+      { takenAt: new Date(t0 + YEAR_MS), value: 70, unit: EXISTING.unit },
+      { takenAt: new Date(t0 + 2 * YEAR_MS), value: 80, unit: EXISTING.unit },
     ] as never);
     const res = await GET(getReq(), params("bm-1"));
     expect(res.status).toBe(200);
@@ -146,7 +158,7 @@ describe("GET /api/biomarkers/[id] — trend (v1.44)", () => {
   });
 
   it("answers insufficient below three readings", async () => {
-    vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
+    signIn();
     vi.mocked(prisma.biomarker.findFirst).mockResolvedValue(EXISTING as never);
     vi.mocked(prisma.labResult.findMany).mockResolvedValue([]);
     const body = await (await GET(getReq(), params("bm-1"))).json();
@@ -161,7 +173,7 @@ describe("GET /api/biomarkers/[id] — trend (v1.44)", () => {
 
 describe("DELETE /api/biomarkers/[id]", () => {
   it("drops the marker and its readings in one userId-narrowed transaction", async () => {
-    vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
+    signIn();
     vi.mocked(prisma.biomarker.findFirst).mockResolvedValue(EXISTING as never);
     vi.mocked(prisma.labResult.deleteMany).mockResolvedValue({ count: 3 });
     vi.mocked(prisma.labResultImportKey.createMany).mockResolvedValue({
@@ -184,7 +196,7 @@ describe("DELETE /api/biomarkers/[id]", () => {
   });
 
   it("404s a cross-user marker without deleting anything", async () => {
-    vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
+    signIn();
     vi.mocked(prisma.biomarker.findFirst).mockResolvedValue({
       ...EXISTING,
       userId: "other-user",
@@ -199,7 +211,7 @@ describe("DELETE /api/biomarkers/[id]", () => {
 
 describe("PUT /api/biomarkers/[id] — target range", () => {
   it("persists an updated reference window", async () => {
-    vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
+    signIn();
     vi.mocked(prisma.biomarker.findFirst).mockResolvedValue(EXISTING as never);
     vi.mocked(prisma.biomarker.update).mockResolvedValue({
       ...EXISTING,
@@ -226,7 +238,7 @@ describe("PUT /api/biomarkers/[id] — target range", () => {
   });
 
   it("422s an inverted target range without updating", async () => {
-    vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
+    signIn();
     vi.mocked(prisma.biomarker.findFirst).mockResolvedValue(EXISTING as never);
 
     const res = await PUT(
@@ -252,7 +264,7 @@ describe("PUT /api/biomarkers/[id] — a no-unit marker given a unit", () => {
   };
 
   function setUp() {
-    vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
+    signIn();
     vi.mocked(prisma.biomarker.findFirst).mockResolvedValue(TEXT_MARKER);
     vi.mocked(prisma.biomarker.update).mockResolvedValue(TEXT_MARKER);
   }
@@ -349,5 +361,101 @@ describe("PUT /api/biomarkers/[id] — a no-unit marker given a unit", () => {
     await PUT(putReq({ unit: "1" }), params("bm-1"));
     expect(updateData()).not.toHaveProperty("lowerBound");
     expect(updateData()).not.toHaveProperty("upperBound");
+  });
+});
+
+describe("PUT /api/biomarkers/[id] — further units (#1785)", () => {
+  const MARKER: Biomarker = { ...EXISTING, analyteKey: null };
+  const UNIT_ROW: BiomarkerUnit = {
+    id: "bu-1",
+    userId: "user-1",
+    biomarkerId: "bm-1",
+    unit: "mmol/L",
+    unitNormalised: "mmol/L",
+    factor: 38.67,
+    createdAt: new Date("2026-12-01T00:00:00.000Z"),
+    updatedAt: new Date("2026-12-01T00:00:00.000Z"),
+  };
+
+  beforeEach(() => {
+    signIn();
+    vi.mocked(prisma.biomarker.findFirst).mockResolvedValue(MARKER);
+    vi.mocked(prisma.biomarker.update).mockResolvedValue(MARKER);
+  });
+
+  it("stores the set and answers with it", async () => {
+    vi.mocked(prisma.biomarkerUnit.findMany)
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([UNIT_ROW]);
+    const res = await PUT(
+      putReq({ units: [{ unit: " mmol/L ", factor: 38.67 }] }),
+      params("bm-1"),
+    );
+    expect(res.status).toBe(200);
+    expect(prisma.biomarkerUnit.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({
+          userId: "user-1",
+          biomarkerId: "bm-1",
+          unit: "mmol/L",
+          factor: 38.67,
+        }),
+      }),
+    );
+    expect(prisma.biomarkerUnit.deleteMany).toHaveBeenCalledWith({
+      where: {
+        userId: "user-1",
+        biomarkerId: "bm-1",
+        unitNormalised: { notIn: ["mmol/L"] },
+      },
+    });
+    const body = await res.json();
+    expect(body.data.units).toEqual([{ unit: "mmol/L", factor: 38.67 }]);
+  });
+
+  it("refuses the marker's own unit, naming it", async () => {
+    const res = await PUT(
+      putReq({ units: [{ unit: "mg/dl", factor: 1 }] }),
+      params("bm-1"),
+    );
+    expect(res.status).toBe(422);
+    const body = await res.json();
+    expect(body.meta).toMatchObject({
+      errorCode: "biomarkers.units.same_as_marker_unit",
+      unit: "mg/dl",
+    });
+    expect(prisma.biomarkerUnit.upsert).not.toHaveBeenCalled();
+  });
+
+  it("refuses a factor that is not above zero", async () => {
+    const res = await PUT(
+      putReq({ units: [{ unit: "mmol/L", factor: 0 }] }),
+      params("bm-1"),
+    );
+    expect(res.status).toBe(422);
+    expect(prisma.biomarkerUnit.upsert).not.toHaveBeenCalled();
+  });
+
+  it("drops the units when the marker's unit changes without them", async () => {
+    vi.mocked(prisma.biomarker.update).mockResolvedValue({
+      ...MARKER,
+      unit: "mmol/L",
+    });
+    const res = await PUT(putReq({ unit: "mmol/L" }), params("bm-1"));
+    expect(res.status).toBe(200);
+    expect(prisma.biomarkerUnit.deleteMany).toHaveBeenCalledWith({
+      where: {
+        userId: "user-1",
+        biomarkerId: "bm-1",
+        unitNormalised: { notIn: [] },
+      },
+    });
+  });
+
+  it("leaves the units alone on an edit that does not name them", async () => {
+    const res = await PUT(putReq({ lowerBound: 10 }), params("bm-1"));
+    expect(res.status).toBe(200);
+    expect(prisma.biomarkerUnit.deleteMany).not.toHaveBeenCalled();
+    expect(prisma.biomarkerUnit.upsert).not.toHaveBeenCalled();
   });
 });

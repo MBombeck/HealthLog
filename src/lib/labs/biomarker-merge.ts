@@ -44,7 +44,8 @@ import {
   convertLabValue,
   type ConversionRefusal,
 } from "./unit-conversion/convert";
-import { sameLabUnit } from "./unit-normalise";
+import { unitsByMarker, unitsOf } from "./biomarker-units";
+import { normaliseLabUnit, sameLabUnit } from "./unit-normalise";
 
 export type MergeConversion = "none" | "converted" | "refused";
 
@@ -119,6 +120,45 @@ export async function mergeBiomarkers(input: {
   }
 }
 
+/**
+ * A source kept in the target's unit brings the further units the person gave
+ * it, factor and all, when the target has no such unit yet: the factors point
+ * into the same unit, so they still hold. Others go with the source.
+ */
+async function carrySourceUnits(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  target: { id: string; unit: string },
+  sources: ReadonlyArray<{ id: string; unit: string }>,
+  targetUnits: ReadonlyArray<{ unit: string }>,
+): Promise<void> {
+  const carried = await unitsByMarker(
+    tx,
+    userId,
+    sources.map((s) => s.id),
+  );
+  const held = new Set(targetUnits.map((u) => normaliseLabUnit(u.unit)));
+  for (const source of sources) {
+    if (!sameLabUnit(source.unit, target.unit)) continue;
+    for (const entry of carried.get(source.id) ?? []) {
+      const unitNormalised = normaliseLabUnit(entry.unit);
+      if (held.has(unitNormalised) || sameLabUnit(entry.unit, target.unit)) {
+        continue;
+      }
+      held.add(unitNormalised);
+      await tx.biomarkerUnit.create({
+        data: {
+          userId,
+          biomarkerId: target.id,
+          unit: entry.unit,
+          unitNormalised,
+          factor: entry.factor,
+        },
+      });
+    }
+  }
+}
+
 async function runMerge(
   tx: Prisma.TransactionClient,
   input: {
@@ -142,6 +182,7 @@ async function runMerge(
   // The target's analyte, derived the way every write path derives it, so a
   // stale stored key cannot pick the wrong factor.
   const analyteKey = matchAnalyteKey({ name: target.name, unit: target.unit });
+  const targetUnits = await unitsOf(tx, userId, targetId);
 
   const readings = await tx.labResult.findMany({
     where: { userId, biomarkerId: { in: [...sourceIds] } },
@@ -176,25 +217,22 @@ async function runMerge(
       if (reading.value === null || sameLabUnit(reading.unit, target.unit)) {
         continue;
       }
-      const value = convertLabValue({
+      const way = {
         analyteKey,
-        value: reading.value,
         from: reading.unit,
         to: target.unit,
-      });
+        markerUnits: targetUnits,
+      };
+      const value = convertLabValue({ ...way, value: reading.value });
       const stamped = convertLabRange({
-        analyteKey,
+        ...way,
         low: reading.referenceLow,
         high: reading.referenceHigh,
-        from: reading.unit,
-        to: target.unit,
       });
       const printed = convertLabRange({
-        analyteKey,
+        ...way,
         low: reading.sourceReferenceLow,
         high: reading.sourceReferenceHigh,
-        from: reading.unit,
-        to: target.unit,
       });
       if (!value.ok || !stamped.ok || !printed.ok) {
         refusal ??= !value.ok
@@ -302,6 +340,7 @@ async function runMerge(
         })),
       });
     }
+    await carrySourceUnits(tx, userId, target, sources, targetUnits);
     await tx.biomarkerMerge.updateMany({
       where: { userId, targetBiomarkerId: { in: [...sourceIds] } },
       data: { targetBiomarkerId: targetId },
@@ -336,12 +375,13 @@ async function runMerge(
     ? target
     : await tx.biomarker.findUniqueOrThrow({ where: { id: targetId } });
   const aliases = await aliasNamesByMarker(tx, userId, [after]);
+  const units = await unitsOf(tx, userId, targetId);
 
   return {
     kind: "ok",
     result: {
       dryRun,
-      target: serialiseBiomarker(after, aliases.get(after.id) ?? []),
+      target: serialiseBiomarker(after, aliases.get(after.id) ?? [], units),
       sources: summaries,
       movedReadings,
       convertedReadings,

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 /**
@@ -73,6 +73,13 @@ function render(locale: "en" | "de" = "en") {
 }
 
 describe("MeasurementList — APPLE_HEALTH badge", () => {
+  // The layout test below flips the breakpoint mock to mobile. Reset it
+  // before every test so the chip assertions always see the desktop
+  // table, whatever order the tests run in.
+  beforeEach(() => {
+    vi.mocked(useIsMobile).mockReturnValue(false);
+  });
+
   it("renders the localised Apple Health label, never the raw enum", () => {
     const html = render("en");
     expect(html).toContain("Apple Health");

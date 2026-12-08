@@ -136,15 +136,29 @@ function chunkInfo(file) {
   return fileCache.get(file);
 }
 
+/**
+ * The client chunks one page's client-reference manifest names. The manifest
+ * is a script that assigns `globalThis.__RSC_MANIFEST[page]`; since Next 16.5
+ * its object literal is built from helper calls and shared arrays rather than
+ * written out as JSON, so it is evaluated the way Next's own `evalManifest`
+ * does it: as a function body with `globalThis` and `process` shadowed.
+ */
 function routeChunks(manifestFile) {
   const src = readFileSync(manifestFile, "utf8");
-  const idx = src.indexOf("= {");
-  const json = JSON.parse(src.slice(idx + 2).replace(/;\s*$/, ""));
+  const manifestGlobal = {};
+  vm.compileFunction(src, ["globalThis", "process"], {
+    filename: manifestFile,
+  })(manifestGlobal, { env: {} });
   const files = new Set();
-  for (const key of Object.keys(json.clientModules ?? {})) {
-    for (const chunk of json.clientModules[key].chunks ?? []) {
-      if (chunk.endsWith(".js")) files.add(chunk.replace(/^\/_next\//, ""));
+  for (const manifest of Object.values(manifestGlobal.__RSC_MANIFEST ?? {})) {
+    for (const mod of Object.values(manifest?.clientModules ?? {})) {
+      for (const chunk of mod?.chunks ?? []) {
+        if (chunk.endsWith(".js")) files.add(chunk.replace(/^\/_next\//, ""));
+      }
     }
+  }
+  if (files.size === 0) {
+    throw new Error(`check-bundle-budget: no client chunks in ${manifestFile}`);
   }
   return files;
 }

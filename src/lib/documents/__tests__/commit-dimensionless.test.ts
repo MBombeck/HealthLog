@@ -12,6 +12,7 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     labResult: { create: vi.fn() },
     biomarker: { updateMany: vi.fn(), findUnique: vi.fn() },
+    biomarkerUnit: { findMany: vi.fn(async () => []) },
   },
 }));
 

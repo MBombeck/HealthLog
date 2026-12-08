@@ -7,6 +7,7 @@
  * comes back, and `backup-parity.test.ts`, which pins the whole file and the
  * restored account against a golden copy.
  */
+import { hcDailyStatsExternalId } from "@/lib/import/health-connect/mapper";
 import { createHash } from "node:crypto";
 
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -17,6 +18,7 @@ import { sealLocation } from "@/lib/environment/location-cipher";
 import { encryptFactData, encryptFactProvenance } from "@/lib/documents/store";
 import { encryptWaveformToBytes } from "@/lib/withings/ecg-waveform-codec";
 import { encryptContextToBytes } from "@/lib/labs/biomarker-store";
+import { normaliseLabUnit } from "@/lib/labs/unit-normalise";
 import type { AuditColumn, AuditModel } from "./backup-column-audit";
 import { cookieJar } from "./mock-next-headers";
 
@@ -542,6 +544,16 @@ export async function seedEveryTwoEndedModel(
       source: "IMPORT_CHOICE",
     },
   });
+  // A further unit the marker takes, with the factor the person set.
+  await prisma.biomarkerUnit.create({
+    data: {
+      userId: OWNER_ID,
+      biomarkerId: biomarker.id,
+      unit: "µg/L",
+      unitNormalised: normaliseLabUnit("µg/L"),
+      factor: 1,
+    },
+  });
   await prisma.biomarkerMerge.create({
     data: {
       userId: OWNER_ID,
@@ -1034,6 +1046,24 @@ export async function seedEveryTwoEndedModel(
       categories: { productivity: 15 },
     },
   });
+  // The day figures the two days hang off, as the phone's sync writes them.
+  // A day travels only beside a live figure.
+  for (const [day, minutes] of [
+    ["2026-07-01", 80],
+    ["2026-07-02", 15],
+  ] as const) {
+    await prisma.measurement.create({
+      data: {
+        userId: OWNER_ID,
+        type: "SCREEN_TIME",
+        value: minutes,
+        unit: "min",
+        measuredAt: AT(`${day}T12:00:00.000Z`),
+        source: "HEALTH_CONNECT",
+        externalId: hcDailyStatsExternalId("SCREEN_TIME", day),
+      },
+    });
+  }
 
   const documentBytes = encryptBytes(Buffer.from("round-trip document bytes"));
   const contentEncrypted = new Uint8Array(

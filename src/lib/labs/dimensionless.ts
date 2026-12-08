@@ -44,7 +44,10 @@ export function markerHasNoUnit(unit: string | null | undefined): boolean {
   );
 }
 
-/** The unit as it reads beside a value: trimmed, and empty for the unity. */
+/**
+ * The unit as stored, trimmed, and empty for the unity. For an API field or a
+ * machine export; anything a person reads goes through `labUnitDisplay`.
+ */
 export function labUnitText(unit: string | null | undefined): string {
   if (typeof unit !== "string") return "";
   const trimmed = unit.trim();
@@ -56,7 +59,7 @@ export function withLabUnit(
   number: string,
   unit: string | null | undefined,
 ): string {
-  const shown = labUnitText(unit);
+  const shown = labUnitDisplay(unit);
   return shown ? `${number} ${shown}` : number;
 }
 
@@ -69,7 +72,22 @@ export function labUnitLabel(
   unit: string | null | undefined,
   t: (key: string) => string,
 ): string {
-  return isDimensionlessUnit(unit) ? t("labs.unit.none") : labUnitText(unit);
+  return isDimensionlessUnit(unit) ? t("labs.unit.none") : labUnitDisplay(unit);
+}
+
+const SUPERSCRIPT_DIGITS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+
+/**
+ * A unit as a reader sees it: a power of ten typed with a caret ("10^6/µL")
+ * reads raised ("10⁶/µL"). Display only; the stored and matched unit keeps
+ * the caret, and `normaliseLabUnit` reads both spellings as one unit.
+ */
+export function labUnitDisplay(unit: string | null | undefined): string {
+  return labUnitText(unit).replace(/\^(-?\d+)/g, (_, exp: string) =>
+    [...exp]
+      .map((c) => (c === "-" ? "⁻" : SUPERSCRIPT_DIGITS.charAt(Number(c))))
+      .join(""),
+  );
 }
 
 /** How the API contract describes a lab unit field. */

@@ -91,7 +91,11 @@ export async function importAppleHealthClinicalLabs(input: {
   overflow?: number;
   prisma?: Pick<
     PrismaClient,
-    "labResult" | "biomarker" | "biomarkerAlias" | "labResultImportKey"
+    | "labResult"
+    | "biomarker"
+    | "biomarkerAlias"
+    | "biomarkerUnit"
+    | "labResultImportKey"
   >;
   limits?: AppleHealthClinicalArchiveLimits;
 }): Promise<FhirLabCounts> {

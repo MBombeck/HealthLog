@@ -42,6 +42,7 @@ import { ChartSkeleton } from "@/components/charts/chart-skeleton";
 import { importWithRetry } from "@/lib/retry-import";
 
 import { BiomarkerAliases } from "./biomarker-aliases";
+import { BiomarkerUnits } from "./biomarker-units";
 import { BiomarkerHeaderActions } from "./biomarker-header-actions";
 import { LabLatestValues } from "./lab-latest-values";
 import { BiomarkerForm } from "./biomarker-form";
@@ -52,7 +53,7 @@ import type {
   LabResultDto,
   LabResultListResponse,
 } from "./types";
-import { labUnitLabel, labUnitText } from "@/lib/labs/dimensionless";
+import { labUnitLabel, labUnitDisplay } from "@/lib/labs/dimensionless";
 
 // v1.18.11 — defer the recharts biomarker chart through
 // `next/dynamic` so recharts is off `/labs/[biomarkerId]`'s first-load JS.
@@ -416,7 +417,7 @@ export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
             <>
               <MetricStatStrip
                 summary={summary}
-                unit={labUnitText(marker?.unit ?? latest?.unit)}
+                unit={labUnitDisplay(marker?.unit ?? latest?.unit)}
                 seriesLabel={marker?.name}
                 icon={FlaskConical}
               />
@@ -424,7 +425,7 @@ export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
                 <CardContent>
                   <LabBiomarkerChart
                     readings={readings}
-                    unit={labUnitText(marker?.unit ?? latest?.unit)}
+                    unit={labUnitDisplay(marker?.unit ?? latest?.unit)}
                     lowerBound={marker?.lowerBound ?? null}
                     upperBound={marker?.upperBound ?? null}
                   />
@@ -435,7 +436,7 @@ export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
           <LabLatestValues readings={readings} biomarkerId={biomarkerId} />
           <LabTrendCard
             trend={marker?.trend}
-            unit={labUnitText(marker?.unit ?? latest?.unit)}
+            unit={labUnitDisplay(marker?.unit ?? latest?.unit)}
           />
         </>
       )}
@@ -502,8 +503,8 @@ export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
               onSuccess={afterEditMarker}
               onCancel={() => setEditOpen(false)}
             />
-            {/* Saves on its own, like it did on the page. */}
             <BiomarkerAliases marker={marker} canEdit />
+            <BiomarkerUnits marker={marker} canEdit />
           </div>
         ) : null}
       </ResponsiveSheet>

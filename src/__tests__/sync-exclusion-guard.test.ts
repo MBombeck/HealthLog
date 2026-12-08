@@ -37,8 +37,6 @@ const EXEMPT: Readonly<Record<string, string>> = {
   "src/lib/mcp/writes.ts": "the person's own entry through the assistant",
   "src/lib/measurements/create-from-telegram.ts":
     "the person's own reply to a reminder",
-  "src/lib/measurements/create/create-readings.ts":
-    "a reading entered by hand or posted singly; the rules cover the sync paths",
   "src/lib/import/csv-write.ts":
     "the person's own file import, not an integration",
   "src/lib/import/json/measurements.ts":

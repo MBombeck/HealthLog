@@ -1,5 +1,6 @@
 import { expect, test } from "./setup/test";
 import { MOBILE_ROUTES_STORAGE_STATE_PATH } from "./setup/global-setup";
+import { settleLocaleSync } from "./setup/locale-sync";
 
 /**
  * Giving a marker without a unit its first unit while numbers are linked.
@@ -80,20 +81,34 @@ test.describe("first unit of a marker that holds numbers", () => {
           });
     });
 
-    await page.goto("/settings/modules/labs", {
-      waitUntil: "domcontentloaded",
-    });
+    // Settle the page before the first click. On `domcontentloaded` the
+    // click on "Edit" fell into hydration's wake (the locale write and the
+    // RSC prefetch rounds still in flight), and the sheet opened in the DOM
+    // while the page drew no further frame, so the checkbox never became
+    // "stable". Wait for the load, the tab's locale write, and the sheet to
+    // be open and at rest.
+    await page.goto("/settings/modules/labs", { waitUntil: "load" });
+    await settleLocaleSync(page);
     await page
       .getByRole("listitem")
       .filter({ hasText: MARKER.name })
       .getByRole("button", { name: "Edit" })
       .click();
-    await page.getByRole("checkbox", { name: /No unit/ }).click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet).toHaveAttribute("data-state", "open");
+    await sheet.evaluate((el) =>
+      Promise.all(
+        el
+          .getAnimations({ subtree: true })
+          .map((a) => a.finished.catch(() => undefined)),
+      ).then(() => undefined),
+    );
+    await page.getByRole("checkbox", { name: /No unit/ }).uncheck();
     await page.locator("#biomarker-unit").fill("10^3/µL");
     await page.getByRole("button", { name: "Save biomarker" }).click();
 
     const dialog = page.getByRole("alertdialog");
-    await expect(dialog).toContainText("10^3/µL");
+    await expect(dialog).toContainText("10³/µL");
     await expect(dialog).toContainText("All 12 values");
     expect(puts).toHaveLength(1);
     expect(puts[0].confirmUnitStamp).toBeUndefined();

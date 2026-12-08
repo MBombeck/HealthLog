@@ -36,7 +36,10 @@
  *      anyway, for an operator who knows the key is lost);
  *   4. the target database must hold no table at all. This never overwrites;
  *   5. the target server's major must not be newer than this image's
- *      `pg_restore` (#1431): the refusal names both majors and the way out.
+ *      newest `pg_restore` (#1431): the refusal names both majors and the
+ *      way out. Of the clients the image carries, the oldest one that reads
+ *      the archive and is not older than the server runs (a newer one opens
+ *      with settings an older server rejects).
  * Then `pg_restore` in one transaction, `ANALYZE`, and a count of every table
  * against the manifest. A count that differs empties the database again and
  * fails, so the app is never started on a restore that does not match.
@@ -51,6 +54,7 @@ import { pathToFileURL } from "node:url";
 
 import {
   assertClientServesServer,
+  clientMajorFromVersionLine,
   ClientTooOldError,
   compareKeyFingerprints,
   compareRowCounts,
@@ -59,6 +63,7 @@ import {
   decryptOffhostFile,
   emptyDatabase,
   hashFile,
+  installedClients,
   isGoodSet,
   isWritableDirectory,
   keyFingerprints,
@@ -441,14 +446,15 @@ async function restoreCommand(arg, flags, env) {
         );
       }
 
-      // 5. The image's client can work with this server.
+      // 5. The image's client can work with this server, and the copy that
+      // runs is the oldest one that reads the archive and is not older than
+      // the server: its own major where the image has it, because a newer
+      // `pg_restore` opens with settings an older server rejects.
+      let pgRestore;
       try {
-        await assertClientServesServer(client, "pg_restore", {
-          versionLine: () =>
-            runTool("pg_restore", ["--version"], { capture: true }).then(
-              (line) => line.trim(),
-              () => null,
-            ),
+        pgRestore = await assertClientServesServer(client, "pg_restore", {
+          clients: () => installedClients("pg_restore", env),
+          atLeast: clientMajorFromVersionLine(manifest.postgres.pgDump),
         });
       } catch (error) {
         if (error instanceof ClientTooOldError) {
@@ -456,11 +462,22 @@ async function restoreCommand(arg, flags, env) {
         }
         throw error;
       }
+      if (
+        pgRestore.clientMajor !== null &&
+        pgRestore.serverMajor !== null &&
+        pgRestore.clientMajor > pgRestore.serverMajor
+      ) {
+        say(
+          `warning: pg_restore ${pgRestore.clientMajor} restores into Postgres ${pgRestore.serverMajor}; ` +
+            `the dump was written by ${manifest.postgres.pgDump ?? "an unknown pg_dump"}. ` +
+            `If the restore stops at a setting the server does not know, restore into a Postgres ${pgRestore.clientMajor} server instead.`,
+        );
+      }
 
       say("restoring (one transaction)...");
       const started = Date.now();
       await runTool(
-        "pg_restore",
+        pgRestore.path,
         [
           "--no-owner",
           "--no-privileges",
