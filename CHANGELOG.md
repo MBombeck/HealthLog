@@ -32,6 +32,7 @@
 - The month and year selects in a date field's calendar take a click again. The row with the previous and next arrows lies over the calendar's header, and it took every click meant for the two selects, so a date of birth could be typed but not picked from them. The row now passes the pointer through everywhere but on its arrows. Thanks to @alexisschaffer for the precise diagnosis (#1780).
 - The MCP nutrients tool no longer reports days without data as zero intake.
 - The `health_connect.batch` log line names the type and the value range of the readings it refused as out of range: `out_of_range_values` holds, per type, how many were refused and the lowest and highest refused value, numbers only, without times or record ids. `skipped_by_reason` said only that readings were refused, so a reporter had to guess which type they were and could not tell a missing estimate from a value just past the plausibility band. Thanks to @VocAddict for the report and the log line.
+- Readings sent through a measurement token ("External device") can be ranked on every source-priority list where they have data, sleep included. The sleep, HRV, resting heart rate, respiratory rate and skin temperature lists did not name hand-entered or bridged readings, so the settings could not show them and a bridged night only won when no other source had one. They now sit at the end of those lists, where they already ranked, and can be moved up like any other source. Thanks to @VocAddict for the report and the screenshots (#1940).
 
 ### Security
 
