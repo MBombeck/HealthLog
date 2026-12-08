@@ -306,6 +306,7 @@ export const SCHEDULED_AND_SENT_QUEUES: ReadonlySet<string> = new Set([
   "data-backup",
   "dawarich-sync",
   "demo-refresh",
+  "document-folder-read",
   "drain-per-sample-cumulative",
   "environment-aq-history",
   "environment-fetch",

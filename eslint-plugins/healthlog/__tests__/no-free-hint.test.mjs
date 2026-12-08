@@ -41,6 +41,16 @@ ruleTester.run("no-free-hint", rule, {
       code: '<CardContent><p className="text-sm">{t("a.body")}</p></CardContent>',
       filename: FILE,
     },
+    // A chosen value that is not a sentence.
+    {
+      code: '<Card><p className="text-muted-foreground">{a ? count : null}</p></Card>',
+      filename: FILE,
+    },
+    // A hand-rolled shell is not counted (sign-in and error screens).
+    {
+      code: '<div className="bg-card rounded-xl border p-4"><p className="text-muted-foreground">{t("a")}</p></div>',
+      filename: FILE,
+    },
     // A div is not flagged.
     {
       code: '<Card><div className="text-muted-foreground">{t("a.hint")}</div></Card>',
@@ -81,6 +91,17 @@ ruleTester.run("no-free-hint", rule, {
     },
   ],
   invalid: [
+    // A chosen sentence: both branches, or one, translated.
+    {
+      code: '<Card><p className="text-muted-foreground">{a ? t("x") : t("y")}</p></Card>',
+      filename: FILE,
+      errors: [{ messageId: "freeHint" }],
+    },
+    {
+      code: '<Card><span className="text-muted-foreground">{a && t("x")}</span></Card>',
+      filename: FILE,
+      errors: [{ messageId: "freeHint" }],
+    },
     {
       code: '<Card><CardContent><p className="text-muted-foreground text-sm">{t("a.hint")}</p></CardContent></Card>',
       filename: FILE,

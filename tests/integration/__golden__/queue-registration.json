@@ -1,5 +1,5 @@
 {
-  "registeredQueueCount": 140,
+  "registeredQueueCount": 141,
   "registeredQueues": [
     "account-deletion-purge",
     "achievement-unlock-sweep",
@@ -31,6 +31,7 @@
     "document-ai-run",
     "document-ai-run-reaper",
     "document-content-index-backfill",
+    "document-folder-read",
     "document-index",
     "document-summary",
     "document-summary-catchup",
@@ -587,6 +588,21 @@
       "notify": false,
       "partition": false,
       "policy": "exclusive",
+      "retention_seconds": 1209600,
+      "retry_backoff": false,
+      "retry_delay": 0,
+      "retry_delay_max": null,
+      "retry_limit": 2
+    },
+    {
+      "dead_letter": null,
+      "deletion_seconds": 604800,
+      "expire_seconds": 900,
+      "heartbeat_seconds": null,
+      "name": "document-folder-read",
+      "notify": false,
+      "partition": false,
+      "policy": "standard",
       "retention_seconds": 1209600,
       "retry_backoff": false,
       "retry_delay": 0,
@@ -2476,6 +2492,17 @@
       "timezone": "Europe/Berlin"
     },
     {
+      "cron": "41 * * * *",
+      "data": {},
+      "key": "",
+      "kind": "cron",
+      "name": "document-folder-read",
+      "options": {
+        "tz": "Europe/Berlin"
+      },
+      "timezone": "Europe/Berlin"
+    },
+    {
       "cron": "50 * * * *",
       "data": {},
       "key": "",
@@ -3510,6 +3537,12 @@
     },
     {
       "queue": "document-content-index-backfill",
+      "options": {
+        "localConcurrency": 1
+      }
+    },
+    {
+      "queue": "document-folder-read",
       "options": {
         "localConcurrency": 1
       }

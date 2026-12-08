@@ -259,7 +259,7 @@ class DownloadTooLarge extends Error {}
  * flight when the read side failed, and its late callback surfaced as an
  * uncaught `ERR_STREAM_DESTROYED`, which takes the worker process down.
  */
-async function streamToFile(
+export async function streamToFile(
   body: ReadableStream<Uint8Array>,
 ): Promise<{ path: string; bytes: number; sha256: string } | null> {
   const path = join(

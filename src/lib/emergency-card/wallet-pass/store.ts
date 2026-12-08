@@ -33,6 +33,8 @@ export interface NewWalletPass {
   contentHash: string;
   contentChangedAt: Date;
   consentTextVersion: string;
+  /** The pass carries the QR code to the full card. */
+  qrCode: boolean;
 }
 
 const UUID_V4 =
@@ -74,6 +76,7 @@ export async function createWalletPass(
       contentHash: input.contentHash,
       contentChangedAt: input.contentChangedAt,
       consentTextVersion: input.consentTextVersion,
+      qrCode: input.qrCode,
     },
     select: { id: true },
   });

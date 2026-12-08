@@ -245,6 +245,15 @@ export async function seedContractAccount(
       },
     );
   }
+  // A Drive folder the account reads documents from (`GET /api/documents/folders`).
+  await prisma.documentFolderSource.create({
+    data: {
+      userId: CONTRACT_USER_ID,
+      kind: "GOOGLE_DRIVE",
+      folderRef: "1AbCdEfGhIjKlMnOpQrStUv",
+      serviceAccountEmail: "reader@example-project.iam.gserviceaccount.com",
+    },
+  });
   await prisma.measurement.createMany({
     data: rows.map((row, i) => ({
       userId: CONTRACT_USER_ID,
@@ -1230,6 +1239,7 @@ export async function seedContractAccount(
       contentHash: "0".repeat(64),
       contentChangedAt: new Date(),
       consentTextVersion: "1",
+      qrCode: true,
     }),
   );
   await prisma.walletPassRegistration.create({

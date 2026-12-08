@@ -78,7 +78,16 @@
       "running": "En cours",
       "done": "Terminé"
     },
-    "optionalMark": "(facultatif)"
+    "optionalMark": "(facultatif)",
+    "pagination": {
+      "label": "Pages",
+      "pageNumber": "Numéro de page",
+      "pageOfTotal": "sur {total}",
+      "first": "Première page",
+      "previous": "Page précédente",
+      "next": "Page suivante",
+      "last": "Dernière page"
+    }
   },
   "apiErrors": {
     "measurement": {
@@ -1069,13 +1078,6 @@
     "deleteConfirmTitle": "Supprimer la mesure ?",
     "deleteConfirmDescription": "Cette mesure sera supprimée. Vous pourrez annuler cette action pendant un court instant juste après.",
     "deleteConfirmDescriptionSynced": "Cette mesure sera supprimée. Elle provient d'un service connecté, la prochaine synchronisation la rétablira donc si elle n'y est pas supprimée aussi. Vous pourrez annuler pendant un court instant.",
-    "previousPage": "Page précédente",
-    "nextPage": "Page suivante",
-    "firstPage": "Première page",
-    "lastPage": "Dernière page",
-    "pageNumber": "Numéro de page",
-    "pageOfTotal": "sur {total}",
-    "pagination": "Pages",
     "dailyTotalCaption": "({count, plural, one {# échantillon} other {# échantillons}})",
     "openMetricInsights": "Ouvrir l'analyse {type}",
     "sleepNapCaption": "dont {count, plural, one {# sieste} other {# siestes}}",
@@ -1243,12 +1245,6 @@
     "shortTypeHeartRateVariability": "VFC (SDNN)",
     "deleteMatchingAction": "Supprimer tous les résultats",
     "deleteMatchingConsequence": "Les mesures supprimées le restent, aucune synchronisation ne les ramène.",
-    "deleteMatchingType": "Type",
-    "deleteMatchingSource": "Source",
-    "deleteMatchingPeriod": "Période",
-    "deleteMatchingPeriodValue": "du {from} au {to}",
-    "deleteMatchingTypesMany": "{count, plural, one {# type} other {# types}}",
-    "deleteMatchingSourcesMany": "{count, plural, one {# source} other {# sources}}",
     "deleteMatchingNone": "Rien ici ne peut être supprimé.",
     "deleteMatchingChanged": "Les résultats ont changé. Vérifiez le nouveau nombre.",
     "deleteMatchingError": "Les mesures n'ont pas pu être supprimées",
@@ -1316,9 +1312,6 @@
     "invalidTimestamp": "Choisissez une date et une heure valides.",
     "deleteConfirmTitle": "Supprimer l’entrée ?",
     "deleteConfirmDescription": "Cette entrée d’humeur sera supprimée. Vous pourrez annuler cette action pendant un court instant juste après.",
-    "pageInfo": "Page {page} sur {total}",
-    "previousPage": "Page précédente",
-    "nextPage": "Page suivante",
     "loginRequired": "Connectez-vous pour voir vos entrées d’humeur.",
     "noteCollapse": "Réduire la note",
     "noteExpand": "Afficher la note complète",
@@ -5291,7 +5284,6 @@
     },
     "intradayPulse": {
       "title": "Pouls du jour",
-      "caption": "Moyenné par tranches de 10 minutes.",
       "hourlyNote": "Moyenne horaire affichée pour cette journée. Les jours récents affichent le détail complet par tranches de 10 minutes.",
       "empty": "Pas encore assez de mesures pour cette journée pour en afficher le rythme.",
       "coverageOne": "Basé sur {count} mesure sur {hours} h.",
@@ -5427,7 +5419,6 @@
       },
       "breakdown": {
         "title": "7 derniers jours",
-        "source": "D'après les données d'utilisation d'Android. Bien-être numérique peut compter un peu différemment.",
         "evening": "Après 21 h, par jour",
         "unlocks": "Déverrouillages par jour",
         "categories": "Par catégorie",
@@ -6402,7 +6393,6 @@
           "title": "Lieux de référence",
           "description": "Une localisation approximative à l'échelle de la ville, jamais un tracé précis. La météo et la lumière du jour sont récupérées pour ce lieu les jours sans période de localisation, à partir de la date où vous le définissez.",
           "none": "Aucun lieu de référence enregistré.",
-          "since": "Météo enregistrée à partir du {date}. Les jours antérieurs restent vides jusqu'à ce que vous ajoutiez une période de localisation.",
           "activeSince": "Actif depuis le {date}",
           "activate": "Activer",
           "activated": "Lieu actif changé",
@@ -7848,6 +7838,64 @@
       "moduleOffExplainer": "Les documents sont désactivés ; la connexion ci-dessous n'est donc pas utilisée. Vous pouvez toujours la supprimer.",
       "tokenNewAddress": "Une nouvelle adresse demande de saisir à nouveau le jeton d'API."
     },
+    "documentFolders": {
+      "drive": {
+        "title": "Dossier Google Drive",
+        "folder": "Dossier",
+        "folderPlaceholder": "Lien ou ID du dossier",
+        "key": "Clé du compte de service",
+        "keyChoose": "Choisir le fichier de clé",
+        "keySaved": "Clé enregistrée"
+      },
+      "server": {
+        "title": "Dossier sur ce serveur",
+        "folder": "Dossier",
+        "folderPlaceholder": "Chemin"
+      },
+      "readNow": "Lire maintenant",
+      "readStarted": "Lecture du dossier en cours.",
+      "saved": "Dossier enregistré.",
+      "removed": "Dossier retiré.",
+      "remove": "Retirer",
+      "removeTitle": "Retirer ce dossier ?",
+      "removeBody": "HealthLog cesse de le lire et oublie la clé. Les documents déjà importés restent.",
+      "outcome": {
+        "imported": "{count, plural, one {# nouveaux} other {# nouveaux}}",
+        "nothingNew": "rien de nouveau",
+        "morePending": "{count, plural, one {# nouveaux, la suite arrive} other {# nouveaux, la suite arrive}}",
+        "authRefused": "clé refusée",
+        "apiDisabled": "API Drive désactivée",
+        "keyMissing": "clé manquante",
+        "folderNotFound": "dossier introuvable ou non partagé",
+        "notAFolder": "pas un dossier",
+        "rateLimited": "Google demande de ralentir",
+        "upstreamError": "Drive a répondu par une erreur",
+        "unreachable": "Drive injoignable",
+        "rootMissing": "dossier indisponible",
+        "quotaExceeded": "stockage des documents plein",
+        "unknown": "inconnu"
+      },
+      "error": {
+        "invalidFolder": "Saisis un lien ou un ID de dossier Drive.",
+        "invalidKey": "Ce n'est pas un fichier de clé de compte de service.",
+        "keyRequired": "Choisis le fichier de clé du compte de service.",
+        "authRefused": "Google a refusé cette clé.",
+        "apiDisabled": "L'API Google Drive est désactivée dans le projet de la clé.",
+        "folderNotFound": "Dossier introuvable. Partage-le avec le compte de service.",
+        "notAFolder": "C'est un fichier, pas un dossier.",
+        "rootMissing": "Ce dossier n'est pas disponible sur le serveur.",
+        "rateLimited": "Trop de tentatives. Réessaie plus tard.",
+        "upstreamError": "Google Drive a répondu par une erreur. Réessaie plus tard.",
+        "unreachable": "Google Drive est injoignable.",
+        "saveFailed": "Le dossier n'a pas pu être enregistré.",
+        "readFailed": "Le dossier n'a pas pu être lu maintenant.",
+        "removeFailed": "Le dossier n'a pas pu être retiré.",
+        "loadFailed": "Les dossiers n'ont pas pu être chargés.",
+        "invalidPath": "Ce dossier n'est pas dans la racine des dossiers du serveur.",
+        "serverNotFound": "Dossier introuvable."
+      },
+      "guide": "Configurer les dossiers de documents"
+    },
     "emailChangePassword": "Mot de passe actuel (nécessaire pour changer l'adresse e-mail)",
     "reproof": {
       "description": "Cette action partage ou exporte vos données de santé. Confirmez qu'il s'agit bien de vous pour continuer.",
@@ -8090,7 +8138,7 @@
         "nightscout": "Glucose en continu",
         "dawarich": "Lieux et trajets pour le contexte",
         "healthConnectFolder": "Export Health Connect depuis WebDAV ou Nextcloud",
-        "documentSources": "Documents depuis Paperless-ngx ou Papra",
+        "documentSources": "Documents depuis Paperless-ngx, Papra, Google Drive ou un dossier du serveur",
         "telegram": "Un chat Telegram via votre bot",
         "ntfy": "Un sujet ntfy",
         "webPush": "Ce navigateur",
@@ -11266,13 +11314,9 @@
       "printed": "indiqué en {unit} : {range}"
     },
     "match": {
-      "viaAlias": "par un nom que vous avez choisi auparavant",
-      "viaCatalog": "reconnu comme une abréviation courante",
       "chooseLabel": "Correspond à",
       "suggestionOption": "{name} ({unit})",
-      "newMarkerOption": "Un nouveau biomarqueur",
-      "rememberHint": "Ce nom sera retenu pour le prochain compte rendu.",
-      "chooseHint": "Choisissez un biomarqueur si vous le suivez déjà."
+      "newMarkerOption": "Un nouveau biomarqueur"
     },
     "aliases": {
       "title": "Aussi écrit",
@@ -11336,8 +11380,7 @@
       "interval": "Intervalle à 95 % de la variation annuelle : de {lo} à {hi} {unit}."
     },
     "unit": {
-      "none": "Sans unité",
-      "noneHint": "Pour un rapport ou un indice comme l'INR ou cholestérol/HDL."
+      "none": "Sans unité"
     },
     "filter": {
       "searchPlaceholder": "Rechercher des biomarqueurs…",
@@ -12843,7 +12886,8 @@
       "share": "Partager",
       "labValuesLink": "Voir {count, plural, one {# résultat de laboratoire} other {# résultats de laboratoire}}",
       "saved": "Modifications enregistrées",
-      "saving": "Enregistrement…"
+      "saving": "Enregistrement…",
+      "sourceServerFolder": "un dossier de ce serveur"
     },
     "dropOverlay": {
       "title": "Déposez les fichiers pour les téléverser",
@@ -15890,7 +15934,10 @@
       "status": "Statut",
       "voidFooter": "QR code invalide, plus de données",
       "pregnancyShort": "SA",
-      "weekShort": "{weeks}+{days}"
+      "weekShort": "{weeks}+{days}",
+      "medications": "Médicaments",
+      "contact": "Contact d'urgence",
+      "noteNoCode": "Saisie par son titulaire, ce n'est pas un document médical."
     },
     "fields": {
       "NAME": "Nom",
@@ -15918,6 +15965,7 @@
       "withdrawBody": "Son code QR cesse aussitôt de fonctionner, et le pass dans Wallet l'indique.",
       "fieldsLabel": "Ce que montre le pass",
       "expiryLabel": "Fin du pass",
+      "qrCode": "Code QR vers la carte complète",
       "otherDevice": "Pour ajouter cette carte à Wallet, ouvrez cette page sur votre iPhone ou votre Mac.",
       "error": "Le pass n'a pas pu être modifié. Réessayez.",
       "consentTitle": "Signé par le projet HealthLog",

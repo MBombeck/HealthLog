@@ -11,13 +11,7 @@
  */
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ChevronLeft,
-  ChevronRight,
-  ExternalLink,
-  Loader2,
-  Trash2,
-} from "lucide-react";
+import { ChevronLeft, ExternalLink, Loader2, Trash2 } from "lucide-react";
 
 import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/components/measurements/measurement-list-meta";
 import { dayBoundaryIso } from "@/components/measurements/list/list-model";
@@ -26,8 +20,8 @@ import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
 import { InlineAction } from "@/components/ui/inline-action";
 import { Label } from "@/components/ui/label";
-import { ListGroup, ListItem } from "@/components/ui/list-row";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
+import { SettingLinkRow } from "@/components/ui/setting-link-row";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SwitchRow } from "@/components/ui/switch-row";
@@ -122,25 +116,13 @@ export function SyncExclusionsRow({
     .join(", ");
   if (list.isSuccess && list.data.types.length === 0) return null;
   return (
-    <button
-      type="button"
-      onClick={onOpen}
+    <SettingLinkRow
+      onSelect={onOpen}
       data-slot="sync-exclusions-row"
-      className="hover:bg-muted/40 focus-visible:ring-ring/50 -mt-4 flex min-h-14 w-full items-center gap-3 border-b py-2 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">
-          {t("settings.syncExclusions.title")}
-        </span>
-        <span className="text-muted-foreground block truncate text-xs">
-          {meta || t("settings.syncExclusions.allSynced")}
-        </span>
-      </span>
-      <ChevronRight
-        className="text-muted-foreground size-4 shrink-0"
-        aria-hidden="true"
-      />
-    </button>
+      className="-mt-4 border-b"
+      label={t("settings.syncExclusions.title")}
+      value={meta || t("settings.syncExclusions.allSynced")}
+    />
   );
 }
 
@@ -219,17 +201,17 @@ function SyncExclusionsBody({
   return (
     <div className="flex flex-col gap-4" data-slot="sync-exclusions">
       <BackButton label={t("settings.syncExclusions.title")} onClick={onBack} />
-      <ListGroup>
+      <div className="divide-border/70 divide-y border-y">
         {data.types.map((each) => {
           const own = data.rules.filter((r) => r.type === each);
           const off = own.some((r) => !r.from);
           const ranges = own.filter((r) => r.from).length;
           return (
-            <ListItem
+            <SettingLinkRow
               key={each}
               data-type={each}
-              title={typeLabel(each)}
-              meta={
+              label={typeLabel(each)}
+              value={
                 off
                   ? t("settings.syncExclusions.notSynced")
                   : ranges > 0
@@ -242,7 +224,7 @@ function SyncExclusionsBody({
             />
           );
         })}
-      </ListGroup>
+      </div>
       <DocsLink />
     </div>
   );

@@ -79,6 +79,7 @@ import {
   clearSyncExclusions,
   restoreSyncExclusions,
 } from "@/lib/export/sync-exclusions-backup";
+import { restoreDocumentFolders } from "@/lib/export/document-folders-backup";
 import {
   clearScreenTimeDays,
   restoreScreenTimeDays,
@@ -281,6 +282,9 @@ export const RESTORE_STEPS: readonly RestoreStep[] = [
   { name: "nutrient days", run: restoreNutrientDays },
   { name: "meal entries", run: restoreMealEntries },
   { name: "sync exclusions", run: restoreSyncExclusions },
+  // The folders documents are read from, without their keys (a stored key
+  // for the same folder stays).
+  { name: "document folders", run: restoreDocumentFolders },
   { name: "screen-time days", run: restoreScreenTimeDays },
   { name: "documents", run: restoreDocuments },
   {

@@ -52,6 +52,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { AppleHealthCard } from "./apple-health-card";
 import { HealthConnectAppConnection } from "./health-connect-app-connection";
 import { DawarichCard } from "./dawarich-card";
+import { DocumentFoldersCards } from "./document-folders-card";
 import { DocumentSourcesCard } from "./document-sources-card";
 import { GarminCard } from "./garmin-card";
 import { GoogleHealthCard } from "./google-health-card";
@@ -456,7 +457,14 @@ function IntegrationController({
     case "health-connect-app":
       return <HealthConnectAppConnection />;
     case "document-sources":
-      return <DocumentSourcesCard />;
+      return (
+        <>
+          <DocumentSourcesCard />
+          <SheetCardContext.Provider value="subheading">
+            <DocumentFoldersCards />
+          </SheetCardContext.Provider>
+        </>
+      );
     case "telegram":
       return (
         <ChannelBody item={item}>

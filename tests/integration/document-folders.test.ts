@@ -1,0 +1,691 @@
+/**
+ * The folder sources (#1617) against a real Postgres, the real auth resolver,
+ * the real routes and the real ingest path. Only the network is replaced:
+ * `safeFetch` answers from the in-memory Drive in
+ * `src/lib/documents/folders/__tests__/fake-drive.ts`, which verifies the
+ * signed assertion and the bearer token the way Google does. The server
+ * folder reads a real temp directory.
+ *
+ *   1. Saving a Drive folder checks it with the key first, stores the key
+ *      sealed and never returns it; a browser session alone reaches the routes.
+ *   2. A read imports new PDFs and images through the vault's own ingest, with
+ *      their origin, skips other files, and downloads nothing it already holds.
+ *   3. It survives a token that expires mid-read, a paginated folder and a
+ *      429; a folder Google keeps refusing backs off.
+ *   4. A file deleted at the source deletes nothing here; a document deleted
+ *      here stays deleted; changed content is a new document.
+ *   5. A read stops at the per-pass cap and is due again in an hour.
+ *   6. A server folder is an administrator's, held inside the root.
+ *   7. A Health Connect export goes to its import once per version.
+ *   8. A backup carries the folder without the key, and a restore onto the
+ *      same host keeps the stored key for the same folder.
+ */
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { NextRequest } from "next/server";
+
+process.env.ENCRYPTION_KEY ??=
+  "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+process.env.API_TOKEN_HMAC_KEY ??=
+  "test-hmac-key-document-folders-32-bytes-min-0987654321abcd";
+
+import { cookieJar, headerJar } from "./mock-next-headers";
+import { getPrismaClient, truncateAllTables } from "./setup";
+
+vi.mock("next/headers", async () => {
+  const { cookieJar, headerJar } = await import("./mock-next-headers");
+  return {
+    headers: vi.fn(async () => ({
+      get: (name: string) => headerJar.get(name.toLowerCase()) ?? null,
+    })),
+    cookies: vi.fn(async () => ({
+      get: (name: string) => {
+        const value = cookieJar.get(name);
+        return value ? { name, value } : undefined;
+      },
+      set: (name: string, value: string) => {
+        cookieJar.set(name, value);
+      },
+      delete: (name: string) => {
+        cookieJar.delete(name);
+      },
+    })),
+  };
+});
+
+const net = vi.hoisted(() => ({
+  transport: null as
+    null | ((url: string, init: RequestInit) => Promise<Response>),
+  calls: [] as Array<Record<string, unknown>>,
+}));
+
+vi.mock("@/lib/safe-fetch", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/safe-fetch")>();
+  return {
+    ...actual,
+    safeFetch: vi.fn(
+      async (
+        target: string,
+        init: RequestInit,
+        opts: Record<string, unknown>,
+      ) => {
+        net.calls.push(opts);
+        if (!net.transport) throw new Error("no fake network");
+        return net.transport(String(target), init);
+      },
+    ),
+  };
+});
+
+const hc = vi.hoisted(() => ({
+  queued: [] as Array<{ bytes: number; sha256: string }>,
+}));
+
+vi.mock("@/lib/import/health-connect/queue-staged", async () => {
+  const { unlink } = await import("node:fs/promises");
+  return {
+    queueStagedHealthConnectImport: vi.fn(
+      async (input: { filePath: string; bytes: number; sha256: string }) => {
+        hc.queued.push({ bytes: input.bytes, sha256: input.sha256 });
+        await unlink(input.filePath).catch(() => {});
+        return {
+          outcome: "queued",
+          jobId: `job-${hc.queued.length}`,
+          bossJobId: "b",
+        };
+      },
+    ),
+  };
+});
+
+// No real wait between retries: every queued 429 says `Retry-After: 0`.
+
+import { decrypt } from "@/lib/crypto";
+import {
+  createFakeDrive,
+  FAKE_FOLDER_ID,
+  FAKE_SA_EMAIL,
+  makeServiceAccount,
+  PDF,
+} from "@/lib/documents/folders/__tests__/fake-drive";
+import {
+  FOLDER_IMPORTS_PER_PASS,
+  FOLDER_SOURCE_SELECT,
+  readFolderSource,
+} from "@/lib/documents/folders/read-folder";
+import { sealServiceAccountKey } from "@/lib/documents/folders/drive-key";
+import {
+  buildDocumentFoldersBackupPart,
+  restoreDocumentFolders,
+} from "@/lib/export/document-folders-backup";
+
+const account = makeServiceAccount();
+let drive: ReturnType<typeof createFakeDrive>;
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+
+let userId = "";
+
+async function seedUser(role: "USER" | "ADMIN" = "USER") {
+  const prisma = getPrismaClient();
+  const user = await prisma.user.create({
+    data: {
+      username: `owner-${role.toLowerCase()}`,
+      email: `owner-${role.toLowerCase()}@example.test`,
+      role,
+      timezone: "UTC",
+      modulePreferencesJson: { inboundDocuments: true },
+    },
+  });
+  const session = await prisma.session.create({
+    data: { userId: user.id, expiresAt: new Date(Date.now() + 600_000) },
+  });
+  userId = user.id;
+  headerJar.clear();
+  cookieJar.set("healthlog_session", session.id);
+}
+
+type Params = { params: Promise<{ kind: string }> };
+type Handler = (r: NextRequest, c: Params) => Promise<Response>;
+const params = (kind: string): Params => ({
+  params: Promise.resolve({ kind }),
+});
+
+function jsonRequest(url: string, method: string, body?: unknown) {
+  const headers: Record<string, string> = {};
+  const auth = headerJar.get("authorization");
+  if (auth) headers.authorization = auth;
+  if (body !== undefined) headers["content-type"] = "application/json";
+  return new NextRequest(`https://health.example${url}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  } as never);
+}
+
+async function status(): Promise<Response> {
+  const { GET } = await import("@/app/api/documents/folders/route");
+  return (GET as unknown as (r: NextRequest) => Promise<Response>)(
+    jsonRequest("/api/documents/folders", "GET"),
+  );
+}
+
+async function save(kind: string, body: unknown): Promise<Response> {
+  const { PUT } = await import("@/app/api/documents/folders/[kind]/route");
+  return (PUT as unknown as Handler)(
+    jsonRequest(`/api/documents/folders/${kind}`, "PUT", body),
+    params(kind),
+  );
+}
+
+async function remove(kind: string): Promise<Response> {
+  const { DELETE } = await import("@/app/api/documents/folders/[kind]/route");
+  return (DELETE as unknown as Handler)(
+    jsonRequest(`/api/documents/folders/${kind}`, "DELETE"),
+    params(kind),
+  );
+}
+
+async function row(kind = "GOOGLE_DRIVE") {
+  return getPrismaClient().documentFolderSource.findUniqueOrThrow({
+    where: { userId_kind: { userId, kind } },
+    select: {
+      ...FOLDER_SOURCE_SELECT,
+      lastOutcome: true,
+      nextAttemptAt: true,
+      lastImportedCount: true,
+    },
+  });
+}
+
+async function read(kind = "GOOGLE_DRIVE") {
+  return readFolderSource(await row(kind));
+}
+
+async function vault() {
+  return getPrismaClient().inboundDocument.findMany({
+    where: { userId },
+    select: {
+      id: true,
+      filename: true,
+      sourceSystem: true,
+      sourceId: true,
+      deletedAt: true,
+      aiReadDeferred: true,
+    },
+    orderBy: { createdAt: "asc" },
+  });
+}
+
+/** A Drive folder stored directly, so a read can run without a save. */
+async function storeDrive() {
+  await getPrismaClient().documentFolderSource.create({
+    data: {
+      userId,
+      kind: "GOOGLE_DRIVE",
+      folderRef: FAKE_FOLDER_ID,
+      serviceAccountEmail: FAKE_SA_EMAIL,
+      serviceAccountKeyEncrypted: sealServiceAccountKey(account.key),
+    },
+  });
+}
+
+const PNG = Buffer.concat([
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  Buffer.alloc(32),
+]);
+
+function pdfFile(n: number | string, bytes = PDF(String(n))) {
+  return {
+    id: `file${String(n).padStart(10, "0")}`,
+    name: `report-${n}.pdf`,
+    mimeType: "application/pdf",
+    bytes,
+  };
+}
+
+beforeEach(async () => {
+  await truncateAllTables(getPrismaClient());
+  cookieJar.clear();
+  headerJar.clear();
+  drive = createFakeDrive(account.publicKeyPem);
+  net.transport = drive.transport;
+  net.calls.length = 0;
+  hc.queued.length = 0;
+});
+
+// ── 1. Saving ──────────────────────────────────────────────────────────────
+
+describe("saving a Drive folder", () => {
+  it("checks the folder with the key, stores the key sealed and never returns it", async () => {
+    await seedUser();
+    const off = await status();
+    expect((await off.json()).data).toEqual({
+      driveAvailable: true,
+      serverAvailable: false,
+      sources: [],
+    });
+
+    const res = await save("drive", {
+      folder: `https://drive.google.com/drive/folders/${FAKE_FOLDER_ID}?usp=sharing`,
+      serviceAccountKey: account.json,
+    });
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(text).not.toContain("PRIVATE KEY");
+    const dto = JSON.parse(text).data;
+    expect(dto).toMatchObject({
+      kind: "GOOGLE_DRIVE",
+      folderRef: FAKE_FOLDER_ID,
+      serviceAccountEmail: FAKE_SA_EMAIL,
+      hasKey: true,
+    });
+    // Every call went through safeFetch pinned to a public host.
+    expect(net.calls.every((c) => c.requirePublicHost === true)).toBe(true);
+
+    const stored =
+      await getPrismaClient().documentFolderSource.findFirstOrThrow({
+        where: { userId },
+      });
+    expect(stored.serviceAccountKeyEncrypted).not.toContain("PRIVATE KEY");
+    expect(decrypt(stored.serviceAccountKeyEncrypted!)).toContain(
+      FAKE_SA_EMAIL,
+    );
+    expect(await (await status()).text()).not.toContain("PRIVATE KEY");
+  });
+
+  it("refuses a key that is not one, a folder not shared, and stores nothing", async () => {
+    await seedUser();
+    const bad = await save("drive", {
+      folder: FAKE_FOLDER_ID,
+      serviceAccountKey: JSON.stringify({ type: "authorized_user" }),
+    });
+    expect(bad.status).toBe(422);
+    expect((await bad.json()).meta.errorCode).toBe(
+      "documents.folders.invalid_key",
+    );
+
+    drive.state.shared = false;
+    const unshared = await save("drive", {
+      folder: FAKE_FOLDER_ID,
+      serviceAccountKey: account.json,
+    });
+    expect(unshared.status).toBe(422);
+    expect((await unshared.json()).meta.errorCode).toBe(
+      "documents.folders.folder_not_found",
+    );
+
+    const missing = await save("drive", { folder: FAKE_FOLDER_ID });
+    expect((await missing.json()).meta.errorCode).toBe(
+      "documents.folders.key_required",
+    );
+    expect(await getPrismaClient().documentFolderSource.count()).toBe(0);
+  });
+
+  it("keeps the stored key on a save without one, and forgets it on removal", async () => {
+    await seedUser();
+    expect(
+      (
+        await save("drive", {
+          folder: FAKE_FOLDER_ID,
+          serviceAccountKey: account.json,
+        })
+      ).status,
+    ).toBe(200);
+    const again = await save("drive", {
+      folder: FAKE_FOLDER_ID,
+      enabled: false,
+    });
+    expect(again.status).toBe(200);
+    expect((await again.json()).data).toMatchObject({
+      hasKey: true,
+      enabled: false,
+    });
+    expect((await (await remove("drive")).json()).data).toEqual({
+      deleted: true,
+    });
+    expect(await getPrismaClient().documentFolderSource.count()).toBe(0);
+  });
+
+  it("refuses a Bearer caller", async () => {
+    await seedUser();
+    cookieJar.clear();
+    headerJar.set("authorization", "Bearer hlk_" + "0".repeat(64));
+    const res = await status();
+    expect([401, 403]).toContain(res.status);
+  });
+});
+
+// ── 2. Reading ─────────────────────────────────────────────────────────────
+
+describe("reading a Drive folder", () => {
+  it("imports new PDFs and images with their origin and skips everything else", async () => {
+    await seedUser();
+    await storeDrive();
+    drive.state.files = [
+      pdfFile(1),
+      {
+        id: "imageAAAAAAAAA",
+        name: "scan.png",
+        mimeType: "image/png",
+        bytes: PNG,
+      },
+      {
+        id: "docxAAAAAAAAAA",
+        name: "notes.docx",
+        mimeType: "application/msword",
+        bytes: PDF("x"),
+      },
+      // A Google Doc: no bytes to read, no checksum.
+      {
+        id: "gdocAAAAAAAAAA",
+        name: "letter.pdf",
+        mimeType: "application/vnd.google-apps.document",
+        bytes: PDF("g"),
+        md5Checksum: null,
+      },
+    ];
+    expect(await read()).toEqual({ outcome: "ok", imported: 2 });
+    const docs = await vault();
+    expect(docs.map((d) => [d.filename, d.sourceSystem])).toEqual([
+      ["report-1.pdf", "GOOGLE_DRIVE"],
+      ["scan.png", "GOOGLE_DRIVE"],
+    ]);
+    expect(docs.every((d) => d.aiReadDeferred)).toBe(true);
+    expect(drive.downloads()).toBe(2);
+
+    // Nothing new: nothing downloaded.
+    expect(await read()).toEqual({ outcome: "ok", imported: 0 });
+    expect(drive.downloads()).toBe(2);
+    const stamped = await row();
+    expect(stamped.lastOutcome).toBe("ok");
+    expect(stamped.nextAttemptAt.getTime() - Date.now()).toBeGreaterThan(
+      5.9 * 3600_000,
+    );
+  });
+
+  it("survives a token that expires mid-read, pagination and a 429", async () => {
+    await seedUser();
+    await storeDrive();
+    drive.state.pageSize = 2;
+    drive.state.files = [1, 2, 3, 4, 5].map((n) => pdfFile(n));
+    drive.state.failNext = [{ status: 429, retryAfter: "0" }];
+    const original = drive.transport;
+    let listed = 0;
+    net.transport = async (url, init) => {
+      const res = await original(url, init);
+      if (url.includes("/drive/v3/files?") && ++listed === 1)
+        drive.expireTokens();
+      return res;
+    };
+    expect(await read()).toEqual({ outcome: "ok", imported: 5 });
+    expect(drive.state.tokensIssued).toBeGreaterThanOrEqual(2);
+  });
+
+  it("backs off when Google keeps answering 429", async () => {
+    await seedUser();
+    await storeDrive();
+    drive.state.failNext = Array.from({ length: 4 }, () => ({
+      status: 429,
+      retryAfter: "0",
+    }));
+    expect(await read()).toEqual({ outcome: "rate_limited", imported: 0 });
+    const stamped = await row();
+    expect(stamped.consecutiveFailures).toBe(1);
+    const wait = stamped.nextAttemptAt.getTime() - Date.now();
+    expect(wait).toBeGreaterThan(25 * 60_000);
+    expect(wait).toBeLessThan(35 * 60_000);
+  });
+
+  it("names a key that is gone after a restore", async () => {
+    await seedUser();
+    await getPrismaClient().documentFolderSource.create({
+      data: { userId, kind: "GOOGLE_DRIVE", folderRef: FAKE_FOLDER_ID },
+    });
+    expect(await read()).toEqual({ outcome: "key_missing", imported: 0 });
+    expect(drive.state.requests).toHaveLength(0);
+  });
+});
+
+// ── 4. Deletions and changes ───────────────────────────────────────────────
+
+describe("deletions and changes", () => {
+  it("keeps a document whose file was deleted at the source", async () => {
+    await seedUser();
+    await storeDrive();
+    drive.state.files = [pdfFile(1), pdfFile(2)];
+    await read();
+    drive.state.files = [pdfFile(2)];
+    expect(await read()).toEqual({ outcome: "ok", imported: 0 });
+    expect((await vault()).filter((d) => !d.deletedAt)).toHaveLength(2);
+  });
+
+  it("does not bring back a document deleted here, and imports changed content as new", async () => {
+    await seedUser();
+    await storeDrive();
+    drive.state.files = [pdfFile(1)];
+    await read();
+    const [doc] = await vault();
+    await getPrismaClient().inboundDocument.update({
+      where: { id: doc.id },
+      data: { deletedAt: new Date() },
+    });
+    expect(await read()).toEqual({ outcome: "ok", imported: 0 });
+    expect(drive.downloads()).toBe(1);
+
+    // The same file id with new content is a new document.
+    drive.state.files = [pdfFile(1, PDF("1, revised"))];
+    expect(await read()).toEqual({ outcome: "ok", imported: 1 });
+    expect((await vault()).filter((d) => !d.deletedAt)).toHaveLength(1);
+  });
+
+  it("answers a copy of a stored file with the stored document", async () => {
+    await seedUser();
+    await storeDrive();
+    drive.state.files = [pdfFile(1), { ...pdfFile(9), bytes: PDF("1") }];
+    expect(await read()).toEqual({ outcome: "ok", imported: 1 });
+    expect(await vault()).toHaveLength(1);
+  });
+});
+
+// ── 5. Limits ──────────────────────────────────────────────────────────────
+
+describe("limits", () => {
+  it("stops at the per-read cap and is due again in an hour", async () => {
+    await seedUser();
+    await storeDrive();
+    drive.state.files = Array.from(
+      { length: FOLDER_IMPORTS_PER_PASS + 3 },
+      (_, i) => pdfFile(i),
+    );
+    expect(await read()).toEqual({
+      outcome: "more_pending",
+      imported: FOLDER_IMPORTS_PER_PASS,
+    });
+    const wait = (await row()).nextAttemptAt.getTime() - Date.now();
+    expect(wait).toBeLessThan(61 * 60_000);
+    expect(await read()).toEqual({ outcome: "ok", imported: 3 });
+  });
+});
+
+// ── 6. The server folder ───────────────────────────────────────────────────
+
+describe("a folder on this server", () => {
+  let base = "";
+  beforeAll(async () => {
+    base = await mkdtemp(join(tmpdir(), "healthlog-folders-it-"));
+    await mkdir(join(base, "root", "inbox"), { recursive: true });
+    await mkdir(join(base, "elsewhere"), { recursive: true });
+    await writeFile(join(base, "root", "inbox", "lab.pdf"), PDF("lab"));
+    await writeFile(
+      join(base, "root", "inbox", "Health Connect.zip"),
+      "PK zip",
+    );
+    await writeFile(join(base, "elsewhere", "secret.pdf"), PDF("secret"));
+    await symlink(
+      join(base, "elsewhere", "secret.pdf"),
+      join(base, "root", "inbox", "link.pdf"),
+    );
+    await symlink(join(base, "elsewhere"), join(base, "root", "away"));
+  });
+  afterAll(async () => {
+    await rm(base, { recursive: true, force: true });
+  });
+  beforeEach(() => {
+    process.env.DOCUMENT_FOLDER_ROOT = join(base, "root");
+  });
+  afterEach(() => {
+    delete process.env.DOCUMENT_FOLDER_ROOT;
+  });
+
+  it("is an administrator's only", async () => {
+    await seedUser("USER");
+    expect((await (await status()).json()).data.serverAvailable).toBe(false);
+    const res = await save("server", { folder: "inbox" });
+    expect(res.status).toBe(403);
+    expect((await res.json()).meta.errorCode).toBe(
+      "documents.folders.adminOnly",
+    );
+  });
+
+  it("is held inside the root and reads only what lies inside it", async () => {
+    await seedUser("ADMIN");
+    expect((await (await status()).json()).data.serverAvailable).toBe(true);
+    const climb = await save("server", { folder: "../elsewhere" });
+    expect((await climb.json()).meta.errorCode).toBe(
+      "documents.folders.invalid_folder",
+    );
+    const away = await save("server", { folder: "away" });
+    expect((await away.json()).meta.errorCode).toBe(
+      "documents.folders.folder_not_found",
+    );
+    expect((await save("server", { folder: "inbox" })).status).toBe(200);
+
+    expect(await read("SERVER_FOLDER")).toEqual({ outcome: "ok", imported: 1 });
+    const docs = await vault();
+    expect(docs.map((d) => [d.filename, d.sourceSystem])).toEqual([
+      ["lab.pdf", "SERVER_FOLDER"],
+    ]);
+    // The export went to the Health Connect import, once per version.
+    expect(hc.queued).toHaveLength(1);
+    expect(await read("SERVER_FOLDER")).toEqual({ outcome: "ok", imported: 0 });
+    expect(hc.queued).toHaveLength(1);
+  });
+
+  it("reaches a new file after a hundred known ones, and never reopens a refused one", async () => {
+    await seedUser("ADMIN");
+    const many = join(base, "root", "many");
+    await mkdir(many, { recursive: true });
+    for (let i = 0; i < 100; i++) {
+      await writeFile(
+        join(many, `a${String(i).padStart(3, "0")}.pdf`),
+        PDF(`known ${i}`),
+      );
+    }
+    await writeFile(join(many, "b-refused.pdf"), "not a document at all");
+    expect((await save("server", { folder: "many" })).status).toBe(200);
+    // Four passes of 25 bring the hundred in; the hourly allowance is spent.
+    let stored = 0;
+    for (let pass = 0; pass < 6 && stored < 100; pass++) {
+      stored += (await read("SERVER_FOLDER")).imported;
+    }
+    expect(stored).toBe(100);
+
+    // An hour later: the allowance is fresh, the hundred are still known.
+    await getPrismaClient()
+      .$executeRaw`DELETE FROM rate_limits WHERE key LIKE 'documents-folder:%'`;
+    await writeFile(join(many, "z-new.pdf"), PDF("the new one"));
+    expect(await read("SERVER_FOLDER")).toEqual({ outcome: "ok", imported: 1 });
+    expect((await vault()).map((d) => d.filename)).toContain("z-new.pdf");
+    // Known and refused files are skipped on their key, with no new rows.
+    const keys = () => getPrismaClient().documentImportKey.count();
+    const before = await keys();
+    expect(await read("SERVER_FOLDER")).toEqual({ outcome: "ok", imported: 0 });
+    expect(await keys()).toBe(before);
+  }, 240_000);
+
+  it("is off without the root", async () => {
+    await seedUser("ADMIN");
+    delete process.env.DOCUMENT_FOLDER_ROOT;
+    const res = await save("server", { folder: "inbox" });
+    expect(res.status).toBe(404);
+  });
+});
+
+// ── 7. Health Connect export in Drive ─────────────────────────────────────
+
+describe("a Health Connect export in a Drive folder", () => {
+  it("goes to the Health Connect import, again only when it changed", async () => {
+    await seedUser();
+    await storeDrive();
+    const exportFile = {
+      id: "exportAAAAAAAA",
+      name: "Health Connect.zip",
+      mimeType: "application/zip",
+      bytes: Buffer.from("PK export v1"),
+    };
+    drive.state.files = [exportFile];
+    await read();
+    expect(hc.queued).toHaveLength(1);
+    await read();
+    expect(hc.queued).toHaveLength(1);
+    drive.state.files = [{ ...exportFile, bytes: Buffer.from("PK export v2") }];
+    await read();
+    expect(hc.queued).toHaveLength(2);
+    expect(await vault()).toHaveLength(0);
+  });
+});
+
+// ── 8. Backup ──────────────────────────────────────────────────────────────
+
+describe("backup", () => {
+  it("carries the folder without the key, and keeps a stored key for the same folder", async () => {
+    await seedUser();
+    await storeDrive();
+    const prisma = getPrismaClient();
+    const part = await buildDocumentFoldersBackupPart({
+      prisma,
+      userId,
+      purpose: "disaster-recovery",
+    } as never);
+    const text = JSON.stringify(part.section);
+    expect(text).not.toContain("PRIVATE KEY");
+    expect(text).not.toContain("serviceAccountKey");
+    const section = part.section as {
+      documentFolderSources: Array<Record<string, unknown>>;
+    };
+
+    const restoreInto = async () =>
+      prisma.$transaction(async (tx) => {
+        const cleared = {} as Record<string, number>;
+        await restoreDocumentFolders({
+          tx,
+          ownerId: userId,
+          payload: section,
+          cleared,
+        } as never);
+      });
+
+    // Same host, same folder: the key stays.
+    await restoreInto();
+    expect((await row()).serviceAccountKeyEncrypted).not.toBeNull();
+
+    // Another host (no stored key): the folder comes back without one.
+    await prisma.documentFolderSource.deleteMany({ where: { userId } });
+    await restoreInto();
+    const restored = await row();
+    expect(restored.folderRef).toBe(FAKE_FOLDER_ID);
+    expect(restored.serviceAccountKeyEncrypted).toBeNull();
+  });
+});
