@@ -17,6 +17,10 @@ import {
 import { recordUnknownKeys } from "@/lib/export/restore-skips";
 import { dateOnlyKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { SCREEN_TIME_CATEGORIES } from "@/lib/screen-time/categories";
+import {
+  foldScreenTimeFigures,
+  screenTimeDayCounts,
+} from "@/lib/screen-time/day-rule";
 
 const CATEGORY_SET: ReadonlySet<string> = new Set(SCREEN_TIME_CATEGORIES);
 
@@ -41,11 +45,10 @@ export async function buildScreenTimeBackupPart(
     where: { userId: ctx.userId },
     orderBy: [{ day: "desc" }, { id: "asc" }],
   });
-  // A day whose screen time the person deleted leaves the file too, with
-  // its categories and app names: its day figure (`stats:<identifier>:
-  // <YYYY-MM-DD>`) is a tombstone and no live one replaced it. Decided by the
-  // deletion, not by the presence of a figure, so a day whose figure lost its
-  // id in a portable restore still travels.
+  // One rule with `GET /api/screen-time` (`day-rule.ts`): a day whose
+  // screen time the person deleted leaves the file too, with its categories
+  // and app names; a day whose figure lost its id in a portable restore
+  // still travels.
   const figures =
     rows.length === 0
       ? []
@@ -54,22 +57,29 @@ export async function buildScreenTimeBackupPart(
             userId: ctx.userId,
             type: "SCREEN_TIME",
             source: "HEALTH_CONNECT",
-            externalId: { startsWith: "stats:" },
           },
-          select: { externalId: true, deletedAt: true },
+          select: {
+            type: true,
+            value: true,
+            externalId: true,
+            measuredAt: true,
+            timeZone: true,
+            deletedAt: true,
+          },
         });
-  const live = new Set(
-    figures
-      .filter((m) => m.deletedAt === null)
-      .map((m) => m.externalId?.slice(-10)),
+  const timezone =
+    rows.length === 0
+      ? "UTC"
+      : ((
+          await ctx.prisma.user.findUnique({
+            where: { id: ctx.userId },
+            select: { timezone: true },
+          })
+        )?.timezone ?? "UTC");
+  const byDay = foldScreenTimeFigures(figures, timezone);
+  const days = rows.filter((d) =>
+    screenTimeDayCounts(dateOnlyKey(d.day), byDay),
   );
-  const deleted = new Set(
-    figures
-      .filter((m) => m.deletedAt !== null)
-      .map((m) => m.externalId?.slice(-10))
-      .filter((day) => !live.has(day)),
-  );
-  const days = rows.filter((d) => !deleted.has(dateOnlyKey(d.day)));
   return {
     section: {
       screenTimeDays: days.map((d) => ({

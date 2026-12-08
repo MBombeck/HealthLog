@@ -471,6 +471,61 @@ describe("screen time over the Android sync", () => {
     }
   });
 
+  it("keeps the days after a portable restore drops the figures' ids, in the view and the next export", async () => {
+    const p = await pairDevice();
+    const yesterday = shiftDateKey(today(), -1);
+    await send(p, [day(yesterday)]);
+    const exportOf = async () => {
+      let json = "";
+      await streamFullBackupJson(
+        getPrismaClient(),
+        p.userId,
+        (chunk) => {
+          json += chunk;
+        },
+        { purpose: "portable-export" },
+      );
+      return json;
+    };
+    const json = await exportOf();
+    const backup = await getPrismaClient().dataBackup.create({
+      data: {
+        userId: p.userId,
+        type: "SCREEN_TIME_PORTABLE_IDS",
+        data: await legacyStreamedBlobFrom(async (write) => {
+          await write(json);
+        }),
+      },
+      select: STORED_BACKUP_SELECT,
+    });
+    const restored = await restoreBackup({
+      backup,
+      actorUserId: p.userId,
+      ipAddress: null,
+      restoreInstanceSettings: false,
+    });
+    expect(restored).toMatchObject({ ok: true });
+    // The portable file carries no external ids: the figures come back bare.
+    const total = await getPrismaClient().measurement.findFirstOrThrow({
+      where: { userId: p.userId, type: "SCREEN_TIME", deletedAt: null },
+      select: { externalId: true },
+    });
+    expect(total.externalId).toBeNull();
+
+    const read = await callRoute<ScreenTimeResponse>(readScreenTime, {
+      method: "GET",
+      route: "/api/screen-time",
+      auth: p.session,
+    });
+    expect(read.data.days.map((d) => [d.day, d.totalMinutes])).toEqual([
+      [yesterday, 180],
+    ]);
+    const again = JSON.parse(await exportOf()) as {
+      screenTimeDays: Array<{ day: string }>;
+    };
+    expect(again.screenTimeDays.map((d) => d.day)).toEqual([yesterday]);
+  });
+
   it("reads an empty list for an account without screen time", async () => {
     const p = await pairDevice();
     const read = await callRoute<ScreenTimeResponse>(readScreenTime, {
