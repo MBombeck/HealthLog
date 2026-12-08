@@ -58,6 +58,8 @@ export async function buildScreenTimeBackupPart(
             type: "SCREEN_TIME",
             source: "HEALTH_CONNECT",
           },
+          // Totally ordered, like every read of the export.
+          orderBy: [{ measuredAt: "asc" }, { id: "asc" }],
           select: {
             type: true,
             value: true,
