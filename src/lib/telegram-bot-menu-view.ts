@@ -2,17 +2,14 @@ import { envValue } from "@/lib/env";
 import { foldForMatch } from "@/lib/i18n/fold-for-match";
 import type { Locale } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
-import type { TelegramInlineKeyboard, TelegramReplyKeyboard } from "@/lib/telegram";
+import type {
+  TelegramInlineKeyboard,
+  TelegramReplyKeyboard,
+} from "@/lib/telegram";
 import type { MenuView } from "@/lib/telegram-bot-menu";
 /** The menu sections a reply-keyboard label or slash command can open. */
 export type MenuSection =
-  | "main"
-  | "today"
-  | "meds"
-  | "adherence"
-  | "labs"
-  | "mood"
-  | "help";
+  "main" | "today" | "meds" | "adherence" | "labs" | "mood" | "help";
 
 import {
   adherenceView,
@@ -80,7 +77,10 @@ export function replyKeyboardFor(locale: Locale): TelegramReplyKeyboard {
 }
 
 /** A tapped reply-keyboard label, folded like every other bare-word match. */
-export function resolveMenuText(text: string, locale: Locale): MenuSection | null {
+export function resolveMenuText(
+  text: string,
+  locale: Locale,
+): MenuSection | null {
   const folded = foldForMatch(text);
   if (!folded) return null;
   const { t } = getServerTranslator(locale);
