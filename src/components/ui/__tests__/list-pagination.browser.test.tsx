@@ -1,5 +1,5 @@
 /**
- * The measurement list's pager, driven by clicking and typing. A long import
+ * A paged list's pager, driven by clicking and typing. A long import
  * leaves thousands of pages; the pager has to reach either end in one press
  * and any page by typing its number, not only one step at a time.
  */
@@ -9,10 +9,7 @@ import { useState } from "react";
 
 import { renderWithApp } from "../../../../tests/browser/render";
 
-import {
-  MeasurementListPagination,
-  parsePageInput,
-} from "../list/measurement-list-pagination";
+import { ListPagination, parsePageInput } from "../list-pagination";
 
 /** The pager over a real page state, the way the list holds it. */
 function Harness({ start, total }: { start: number; total: number }) {
@@ -20,7 +17,7 @@ function Harness({ start, total }: { start: number; total: number }) {
   return (
     <>
       <output data-testid="page">{page}</output>
-      <MeasurementListPagination
+      <ListPagination
         page={page}
         totalPages={total}
         goToPage={(updater) => setPage(updater)}
@@ -36,7 +33,7 @@ async function mount(start: number, total: number) {
   return screen;
 }
 
-describe("MeasurementListPagination", () => {
+describe("ListPagination", () => {
   it("jumps to the last and the first page in one press", async () => {
     const screen = await mount(3, 15660);
     await screen.getByRole("button", { name: "Last page" }).click();

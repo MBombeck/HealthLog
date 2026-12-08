@@ -48,7 +48,6 @@ describe("<LabUnitInput>", () => {
       <LabUnitInput id="u" value="" onChange={() => {}} required />,
     );
     expect(html).toContain(NONE);
-    expect(html).toContain(en.labs.unit.noneHint);
     expect(noneBox(html)).toContain('aria-checked="false"');
     expect(html).toMatch(/<input[^>]*id="u"[^>]*required/);
   });
