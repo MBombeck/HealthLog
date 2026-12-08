@@ -269,6 +269,50 @@ describe("a marker's further units (#1785)", () => {
       },
     ]);
 
+    // Changed twice more, the printed figures stay as they were and the
+    // stored numbers follow each factor exactly.
+    const converted = () =>
+      prisma.labResult.findMany({
+        where: { biomarkerId: marker.id, sourceUnit: { not: null } },
+        orderBy: { takenAt: "asc" },
+        select: {
+          value: true,
+          sourceValue: true,
+          sourceUnit: true,
+          sourceReferenceLow: true,
+          sourceReferenceHigh: true,
+        },
+      });
+    for (const [factor, pl, mil, low, high] of [
+      [10, 5000, 46, 43, 59],
+      [1000, 5000, 4600, 4300, 5900],
+    ] as const) {
+      expect(
+        (
+          await putUnits([
+            { unit: "mil/mm3", factor },
+            { unit: "/pL", factor: 1000 },
+          ])
+        ).status,
+      ).toBe(200);
+      expect(await converted()).toEqual([
+        {
+          value: pl,
+          sourceValue: 5,
+          sourceUnit: "/pL",
+          sourceReferenceLow: null,
+          sourceReferenceHigh: null,
+        },
+        {
+          value: mil,
+          sourceValue: 4.6,
+          sourceUnit: "mil/mm3",
+          sourceReferenceLow: low,
+          sourceReferenceHigh: high,
+        },
+      ]);
+    }
+
     // The trend reads the same series as the chart: three readings, not four.
     const detail = await (
       await GET(
