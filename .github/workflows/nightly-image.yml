@@ -121,8 +121,9 @@ jobs:
           # The newest push run of each gate on exactly this commit. A gate
           # still queued or running (a merge minutes before the schedule) is
           # waited for, up to 45 minutes, polled once a minute; a gate that
-          # ended red or never ran ends the wait at once.
-          deadline=$(( $(date +%s) + 45 * 60 ))
+          # ended red or never ran ends the wait at once. GATE_WAIT_SECONDS
+          # shortens the wait for the workflow's own tests.
+          deadline=$(( $(date +%s) + ${GATE_WAIT_SECONDS:-2700} ))
           while :; do
             runs="$(
               gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${sha}&event=push&per_page=100" \
@@ -146,7 +147,9 @@ jobs:
             echo "Waiting for ${sha::12}: $(printf '%s; ' "${pending[@]}")"
             sleep 60
           done
-          red+=("${pending[@]}")
+          if [ "${#pending[@]}" -gt 0 ]; then
+            red+=("${pending[@]}")
+          fi
           if [ "${#red[@]}" -gt 0 ]; then
             reason="$(printf '%s; ' "${red[@]}")"
             echo "::warning::$branch at ${sha::12} is not green (${reason%; }). The previous :nightly stays."
