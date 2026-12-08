@@ -63,7 +63,7 @@ import {
   EXTENDED_CHANNEL_KEYS,
   NUTRIENT_CHANNEL_PREFIX,
   FACTOR_CHANNEL_PREFIX,
-} from "@/lib/insights/correlation-discovery";
+} from "@/lib/insights/correlation-channels";
 import { DERIVED_METRIC_IDS } from "@/lib/insights/derived/registry";
 import { INSIGHTS_SECTION_IDS } from "@/lib/insights-layout";
 import {

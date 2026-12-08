@@ -19,12 +19,8 @@ import { ReadinessInventory, VerdictMeter } from "../readiness-inventory";
 import { SelectionBar, bucketTitle } from "../selection-bar";
 import { assignSeriesColors } from "../series-colors";
 import type { SeriesValueFormat } from "../series-format";
-import {
-  MeanPartsLine,
-  SeriesLines,
-  SeriesNameLinks,
-  TimelineChart,
-} from "../timeline-chart";
+import { MeanPartsLine } from "../mean-parts-line";
+import { SeriesLines, SeriesNameLinks, TimelineChart } from "../timeline-chart";
 import { SeriesPointTips, releaseCard, tipLeft } from "../series-point-tips";
 import { TimelineChronicle } from "../timeline-chronicle";
 import { layoutTimeline } from "../timeline-geometry";

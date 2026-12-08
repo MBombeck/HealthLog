@@ -28,10 +28,8 @@ import { classifyAgainstEffectiveRange } from "@/lib/labs/reference-range";
 import { calendarDaysUntil } from "@/lib/measurement-reminders/due-day";
 import { resolveLabFields } from "@/lib/labs/serialise";
 import { isModuleEnabled } from "@/lib/modules/gate";
-import {
-  readRollupBuckets,
-  ROLLUP_FOLD_WINDOW_MS,
-} from "@/lib/rollups/measurement-rollups";
+import { ROLLUP_FOLD_WINDOW_MS } from "@/lib/rollups/measurement-rollups";
+import { readRollupBuckets } from "@/lib/rollups/measurement-rollup-reads";
 import {
   canonicalWorkoutsInRange,
   readWorkoutsAroundRange,

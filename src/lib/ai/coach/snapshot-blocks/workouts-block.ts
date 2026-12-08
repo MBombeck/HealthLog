@@ -31,11 +31,8 @@ import {
 } from "@/lib/workouts/canonical-read";
 import type { MeasurementSource } from "@/generated/prisma/client";
 import { tzWeekday } from "../snapshot-series";
-import type {
-  CoachProvenance,
-  CoachProvenanceMetric,
-  CoachScopeSource,
-} from "../types";
+import type { CoachProvenance, CoachScopeSource } from "../types";
+import type { CoachProvenanceMetric } from "../provenance-metric";
 import { userDayKey } from "@/lib/tz/format";
 
 /**

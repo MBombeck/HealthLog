@@ -39,10 +39,8 @@ import {
 } from "@/lib/integrations/sync-kit/after-write";
 import type { InsertedMeasurementArrivalRow } from "@/lib/arrivals/measurement-emit";
 import { obtainAccessToken } from "@/lib/integrations/oauth-kit/token";
-import {
-  MeasurementReconciliationError,
-  reconcileExternalMeasurements,
-} from "@/lib/measurements/reconcile-external-measurement";
+import { reconcileExternalMeasurements } from "@/lib/measurements/reconcile-external-measurement";
+import { MeasurementReconciliationError } from "@/lib/measurements/reconcile-contract";
 import { verdictChangedRows } from "@/lib/measurements/reconcile-rules";
 import { whoopTokenDescriptor } from "./oauth-descriptor";
 import {

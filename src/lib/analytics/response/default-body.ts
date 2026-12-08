@@ -11,7 +11,7 @@ import { annotate } from "@/lib/logging/context";
 import type { Locale } from "@/lib/i18n/config";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/resolver";
 import { readSummariesSlice } from "@/lib/analytics/summaries-slice";
-import { ensureUserRollupsFresh } from "@/lib/rollups/measurement-rollups";
+import { ensureUserRollupsFresh } from "@/lib/rollups/measurement-rollup-reads";
 import { probeRollupCoverage } from "@/lib/rollups/measurement-coverage";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { gateSummariesByModules } from "@/lib/dashboard/widget-modules";

@@ -143,7 +143,7 @@ describe("discoverCorrelations", () => {
 
 // ── F3 — MOOD as a discoverable OUTCOME channel ─────────────────────
 
-import { DISCOVERY_OUTCOMES } from "../correlation-discovery";
+import { DISCOVERY_OUTCOMES } from "../correlation-channels";
 
 describe("MOOD as outcome (F3)", () => {
   it("registers MOOD in the outcome matrix", () => {
@@ -441,7 +441,7 @@ import {
   DISCOVERY_BEHAVIOURS,
   MEDICATION_COMPLIANCE_CHANNEL_KEY,
   SYMPTOM_SEVERITY_CHANNEL_KEY,
-} from "../correlation-discovery";
+} from "../correlation-channels";
 
 describe("compliance + symptom channels (FDREXTEND)", () => {
   it("registers compliance as a behaviour and symptom in both roles", () => {
@@ -604,14 +604,16 @@ describe("compliance + symptom channels (FDREXTEND)", () => {
 // ─── v1.22 — new linkages + early detection + labs ────────────────────────
 
 import {
-  DISCOVERY_BEHAVIOURS as MATRIX_BEHAVIOURS,
-  DISCOVERY_OUTCOMES as MATRIX_OUTCOMES,
   discoverEmergingCorrelations,
   discoverLabOutcomeCorrelations,
   filterSeriesToWindow,
   EARLY_WINDOW_DAYS,
   type LabDrawPoint,
 } from "../correlation-discovery";
+import {
+  DISCOVERY_BEHAVIOURS as MATRIX_BEHAVIOURS,
+  DISCOVERY_OUTCOMES as MATRIX_OUTCOMES,
+} from "../correlation-channels";
 
 /** Contiguous daily series starting `startISO` (YYYY-MM-DD). */
 function seriesFrom(startISO: string, values: number[]): DailySeriesPoint[] {

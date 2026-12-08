@@ -55,10 +55,8 @@ import {
   sweepStaleSleepSegments,
   type SleepSegmentSweep,
 } from "@/lib/sleep/sweep-stale-segments";
-import {
-  MeasurementReconciliationError,
-  reconcileExternalMeasurements,
-} from "@/lib/measurements/reconcile-external-measurement";
+import { reconcileExternalMeasurements } from "@/lib/measurements/reconcile-external-measurement";
+import { MeasurementReconciliationError } from "@/lib/measurements/reconcile-contract";
 import { verdictChangedRows } from "@/lib/measurements/reconcile-rules";
 import {
   fetchCardiovascularAge,

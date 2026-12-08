@@ -10,10 +10,8 @@
  *
  * This module owns FETCHING one channel at a time. It does NOT decide which
  * channels a surface gets: that is `discovery-matrix.ts`, the one assembler
- * every consumer of the matrix calls. Fetch discipline was hoisted here in
- * v1.30.3 and the assembly was left behind at four call sites, which is how the
- * Coach tool spent v1.25 onward scanning a matrix with no weather in it. Add a
- * channel here, admit it there, and every surface has it.
+ * every consumer of the matrix calls. Add a channel here, admit it there, and
+ * every surface has it.
  *
  * Each helper degrades to an EMPTY series when the user has no data, so the
  * channel drops out of discovery (it cannot clear the n ≥ 20 floor) rather than
@@ -29,6 +27,11 @@ import {
   lastNonSkippedTakenAt,
   SCHEDULE_COMPLIANCE_SELECT,
 } from "@/lib/analytics/compliance";
+import type {
+  DailySeriesPoint,
+  LabDrawPoint,
+  NamedSeries,
+} from "@/lib/insights/correlation-discovery";
 import {
   FACTOR_CHANNEL_PREFIX,
   INDOOR_CLIMATE_TARGETS,
@@ -37,10 +40,7 @@ import {
   MOVEMENT_AWAY_CHANNEL_KEY,
   MOVEMENT_DISTANCE_CHANNEL_KEY,
   SYMPTOM_SEVERITY_CHANNEL_KEY,
-  type DailySeriesPoint,
-  type LabDrawPoint,
-  type NamedSeries,
-} from "@/lib/insights/correlation-discovery";
+} from "@/lib/insights/correlation-channels";
 import { resolveLabFields } from "@/lib/labs/serialise";
 import {
   ENVIRONMENT_FIELDS,
