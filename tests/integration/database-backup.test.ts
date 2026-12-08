@@ -674,7 +674,9 @@ describe("the dump before migrating", () => {
 
   it("writes a checked dump with its manifest, and keeps the last two", async () => {
     for (let i = 0; i < 3; i++) {
-      if (i > 0) await new Promise((r) => setTimeout(r, 1100));
+      // A second of its own for every dump, the first included: a case that
+      // ran just before may have dumped within this second.
+      await new Promise((r) => setTimeout(r, 1100));
       // Another image each round: the same image and state reuse the dump.
       const { code, errors } = await preMigration({
         DB_BACKUP_DIR: preDir,
@@ -697,11 +699,16 @@ describe("the dump before migrating", () => {
   });
 
   it("writes no second dump for the same image and state", async () => {
+    // An image of its own, dumped here first: the case must not lean on the
+    // dumps another case left behind, since a shuffled run may put it first.
+    // A second of its own, so the name cannot meet the last dump's.
+    await new Promise((r) => setTimeout(r, 1100));
+    const env = { DB_BACKUP_DIR: preDir, NEXT_PUBLIC_APP_VERSION: "0.0.same" };
+    const first = await preMigration(env);
+    expect(first.code, first.errors).toBe(0);
     const before = readdirSync(preDir).sort();
-    const { code, errors } = await preMigration({
-      DB_BACKUP_DIR: preDir,
-      NEXT_PUBLIC_APP_VERSION: "0.0.2",
-    });
+    expect(before.some((n) => n.endsWith("-pre-migration.dump"))).toBe(true);
+    const { code, errors } = await preMigration(env);
     expect(code, errors).toBe(0);
     expect(readdirSync(preDir).sort()).toEqual(before);
   });
