@@ -428,7 +428,7 @@ describe("edge image and fix-line check", () => {
     );
 
     expect(workflow.on?.pull_request?.branches).toEqual(["main"]);
-    expect(step?.run).toContain("node scripts/release-policy.mjs pr");
+    expect(step?.run).toContain('node "$policy" pr');
     expect(step?.env?.SOURCE_BRANCH).toBe("${{ github.head_ref }}");
   });
 
@@ -440,7 +440,7 @@ describe("edge image and fix-line check", () => {
     expect(workflow.on?.pull_request?.branches).toEqual(["main", "release/**"]);
     expect(workflow.on?.pull_request?.types).toContain("edited");
     expect(job?.if).toBe("github.event_name == 'pull_request'");
-    expect(step?.run).toContain("node scripts/release-policy.mjs attribution");
+    expect(step?.run).toContain('node "$policy" attribution');
     expect(step?.env?.PR_BODY).toBe("${{ github.event.pull_request.body }}");
   });
 });
@@ -705,7 +705,9 @@ describe("migration immutability", () => {
       "migrations",
       "Refuse edits to merged migrations",
     );
-    expect(script).toContain("node scripts/release-policy.mjs migrations");
+    expect(script).toContain(
+      'node "$policy" migrations --base "$base" --head "$head"',
+    );
     expect(script).toContain('base="origin/main"');
   });
 
@@ -740,7 +742,7 @@ describe("migration immutability", () => {
       'git fetch --no-tags --quiet --depth=1 origin "$PR_BASE" "$PR_HEAD"',
     );
     expect(script).toContain(
-      'node scripts/release-policy.mjs baselines --base "$PR_BASE" --head "$PR_HEAD"',
+      'node "$policy" baselines --base "$PR_BASE" --head "$PR_HEAD"',
     );
   });
 
@@ -760,8 +762,182 @@ describe("migration immutability", () => {
     expect(step?.env?.PR_BODY).toBe("${{ github.event.pull_request.body }}");
     expect(step?.run).not.toContain("github.event");
     expect(step?.run).toContain(
-      'node scripts/release-policy.mjs deletions --base "$PR_BASE" --head "$PR_HEAD" --body-file',
+      'node "$policy" deletions --base "$PR_BASE" --head "$PR_HEAD" --body-file',
     );
+  });
+});
+
+/**
+ * Runs the baselines step of migration-immutability.yml in a scratch
+ * repository: a base commit with the policy script and one size baseline,
+ * a head commit that raises the baseline and also loosens its own copy of
+ * the script so that it no longer refuses a raise. `git fetch` is stubbed;
+ * the commits are already local.
+ */
+function runBaselinesStep(): {
+  step: SpawnSyncReturns<string>;
+  headScript: SpawnSyncReturns<string>;
+} {
+  const directory = mkdtempSync(join(tmpdir(), "healthlog-ratchet-base-"));
+  temporaryDirectories.push(directory);
+  const repo = join(directory, "repo");
+  const bin = join(directory, "bin");
+  const runnerTemp = join(directory, "runner");
+  for (const dir of [repo, bin, runnerTemp]) mkdirSync(dir);
+
+  const realGit = spawnSync("sh", ["-c", "command -v git"], {
+    encoding: "utf8",
+  }).stdout.trim();
+  writeFileSync(
+    join(bin, "git"),
+    `#!/bin/sh
+if [ "$1" = "fetch" ]; then exit 0; fi
+exec "${realGit}" "$@"
+`,
+  );
+  chmodSync(join(bin, "git"), 0o755);
+
+  const git = (...args: string[]) => {
+    const result = spawnSync(
+      realGit,
+      [
+        "-c",
+        "user.name=fixture",
+        "-c",
+        "user.email=fixture@example.invalid",
+        "-c",
+        "commit.gpgsign=false",
+        "-c",
+        "core.hooksPath=/dev/null",
+        ...args,
+      ],
+      { cwd: repo, encoding: "utf8" },
+    );
+    if (result.status !== 0) throw new Error(result.stderr);
+    return result.stdout.trim();
+  };
+  const write = (path: string, content: unknown) => {
+    mkdirSync(dirname(join(repo, path)), { recursive: true });
+    writeFileSync(
+      join(repo, path),
+      typeof content === "string" ? content : JSON.stringify(content),
+    );
+  };
+
+  const script = readRepoFile("scripts/release-policy.mjs");
+  git("init", "--quiet");
+  write("scripts/release-policy.mjs", script);
+  write("src/lib/big.ts", "export {};\n");
+  write("src/__tests__/baselines/source-file-lines.json", {
+    entries: { "lib/big.ts": 900 },
+  });
+  write("bundle-budget.json", {
+    $comment: "Budgets.",
+    routeBaselineKbGz: {},
+  });
+  write("e2e/text-budgets.json", {
+    about: "Budgets.",
+    pages: {},
+    aboutExplainers: "Budgets.",
+    explainers: {},
+  });
+  git("add", "-A");
+  git("commit", "--quiet", "-m", "base");
+  const base = git("rev-parse", "HEAD");
+
+  const marker =
+    "export function baselineRaises(base, head, cap, fileOnBase) {";
+  expect(script).toContain(marker);
+  write(
+    "scripts/release-policy.mjs",
+    script.replace(
+      marker,
+      `${marker}\n  return { compared: Object.keys(head).length, raised: [] };`,
+    ),
+  );
+  write("src/__tests__/baselines/source-file-lines.json", {
+    entries: { "lib/big.ts": 950 },
+  });
+  git("commit", "--quiet", "-am", "head");
+  const head = git("rev-parse", "HEAD");
+
+  const env = {
+    ...process.env,
+    PATH: `${bin}:${process.env.PATH ?? ""}`,
+    RUNNER_TEMP: runnerTemp,
+    PR_BASE: base,
+    PR_HEAD: head,
+  };
+  const workflow = loadWorkflow("migration-immutability.yml");
+  const step = spawnSync(
+    "bash",
+    [
+      "-euo",
+      "pipefail",
+      "-c",
+      stepScript(workflow, "baselines", "Refuse raised ratchet baselines"),
+    ],
+    { cwd: repo, encoding: "utf8", env },
+  );
+  const headScript = spawnSync(
+    "node",
+    ["scripts/release-policy.mjs", "baselines", "--base", base, "--head", head],
+    { cwd: repo, encoding: "utf8", env },
+  );
+  return { step, headScript };
+}
+
+describe("policy checks judge a pull request by the base's rules", () => {
+  const checks: [string, string, string, string][] = [
+    [
+      "migration-immutability.yml",
+      "migrations",
+      "Refuse edits to merged migrations",
+      "${base}",
+    ],
+    [
+      "migration-immutability.yml",
+      "deletions",
+      "Refuse unnamed deletions of base files",
+      "${PR_BASE}",
+    ],
+    [
+      "migration-immutability.yml",
+      "attribution",
+      "Refuse tooling attribution in commits and body",
+      "${PR_BASE}",
+    ],
+    [
+      "migration-immutability.yml",
+      "baselines",
+      "Refuse raised ratchet baselines",
+      "${PR_BASE}",
+    ],
+    [
+      "release-branch-policy.yml",
+      "fix-line",
+      "Check commits and changelog",
+      "${BASE_SHA}",
+    ],
+  ];
+
+  it.each(checks)(
+    "%s %s runs the policy script the base has",
+    (file, job, stepName, base) => {
+      const script = stepScript(loadWorkflow(file), job, stepName);
+      expect(script).toContain(
+        `git show "${base}:scripts/release-policy.mjs" > "$policy"`,
+      );
+      expect(script).not.toContain("node scripts/release-policy.mjs");
+    },
+  );
+
+  it("refuses a raised baseline even when the change loosens its own copy of the rule", () => {
+    const { step, headScript } = runBaselinesStep();
+    // The loosened copy would pass the change: the check must not run it.
+    expect(headScript.status).toBe(0);
+    expect(step.status).toBe(1);
+    expect(step.stderr).toContain("lib/big.ts: 900 -> 950 (raised)");
   });
 });
 
