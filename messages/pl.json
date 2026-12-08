@@ -1004,6 +1004,11 @@
     "typeRowingDistance": "Dystans wioślarski",
     "typeWheelchairPushes": "Pchnięcia wózka",
     "typeWheelchairDistance": "Dystans na wózku",
+    "typeExtracellularWater": "Woda zewnątrzkomórkowa",
+    "typeIntracellularWater": "Woda wewnątrzkomórkowa",
+    "typeNerveResponseScore": "Ocena reakcji nerwowej",
+    "typeModerateActivityMinutes": "Aktywność umiarkowana",
+    "typeVigorousActivityMinutes": "Aktywność intensywna",
     "recordingMethodActive": "zapisane podczas aktywności",
     "recordingMethodAutomatic": "zapisane automatycznie",
     "recordingMethodManual": "wpisane ręcznie",
@@ -4257,7 +4262,8 @@
         "energy": "Energia",
         "pulse": "Tętno",
         "duration": "Czas"
-      }
+      },
+      "downloadFit": "Pobierz FIT"
     },
     "bloodGlucose": {
       "title": "Glikemia",

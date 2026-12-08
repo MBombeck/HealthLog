@@ -1004,6 +1004,11 @@
     "typeRowingDistance": "划船距离",
     "typeWheelchairPushes": "轮椅推动次数",
     "typeWheelchairDistance": "轮椅距离",
+    "typeExtracellularWater": "细胞外水分",
+    "typeIntracellularWater": "细胞内水分",
+    "typeNerveResponseScore": "神经反应评分",
+    "typeModerateActivityMinutes": "中度活动",
+    "typeVigorousActivityMinutes": "剧烈活动",
     "recordingMethodActive": "活动期间记录",
     "recordingMethodAutomatic": "自动记录",
     "recordingMethodManual": "手动输入",
@@ -4257,7 +4262,8 @@
         "energy": "能量",
         "pulse": "脉搏",
         "duration": "时长"
-      }
+      },
+      "downloadFit": "下载 FIT"
     },
     "bloodGlucose": {
       "title": "血糖",

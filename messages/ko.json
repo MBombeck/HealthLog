@@ -1004,6 +1004,11 @@
     "typeRowingDistance": "조정 거리",
     "typeWheelchairPushes": "휠체어 밀기 횟수",
     "typeWheelchairDistance": "휠체어 이동 거리",
+    "typeExtracellularWater": "세포외 수분",
+    "typeIntracellularWater": "세포내 수분",
+    "typeNerveResponseScore": "신경 반응 점수",
+    "typeModerateActivityMinutes": "보통 활동",
+    "typeVigorousActivityMinutes": "격렬한 활동",
     "recordingMethodActive": "활동 중 기록됨",
     "recordingMethodAutomatic": "자동으로 기록됨",
     "recordingMethodManual": "직접 입력함",
@@ -4257,7 +4262,8 @@
         "energy": "에너지",
         "pulse": "맥박",
         "duration": "시간"
-      }
+      },
+      "downloadFit": "FIT 내려받기"
     },
     "bloodGlucose": {
       "title": "혈당",

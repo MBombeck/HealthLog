@@ -1004,6 +1004,11 @@
     "typeRowingDistance": "Distanza di canottaggio",
     "typeWheelchairPushes": "Spinte in sedia a rotelle",
     "typeWheelchairDistance": "Distanza in sedia a rotelle",
+    "typeExtracellularWater": "Acqua extracellulare",
+    "typeIntracellularWater": "Acqua intracellulare",
+    "typeNerveResponseScore": "Punteggio di risposta nervosa",
+    "typeModerateActivityMinutes": "Attività moderata",
+    "typeVigorousActivityMinutes": "Attività intensa",
     "recordingMethodActive": "registrato durante un'attività",
     "recordingMethodAutomatic": "registrato automaticamente",
     "recordingMethodManual": "inserito a mano",
@@ -4257,7 +4262,8 @@
         "energy": "Energia",
         "pulse": "Polso",
         "duration": "Durata"
-      }
+      },
+      "downloadFit": "Scarica il FIT"
     },
     "bloodGlucose": {
       "title": "Glicemia",

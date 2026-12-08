@@ -206,6 +206,11 @@ const unitMap: Record<string, string> = {
   // Wheelchair activity: a dimensionless tally and SI metres.
   WHEELCHAIR_PUSHES: "count",
   WHEELCHAIR_DISTANCE: "m",
+  EXTRACELLULAR_WATER: "kg",
+  INTRACELLULAR_WATER: "kg",
+  NERVE_RESPONSE_SCORE: "score",
+  MODERATE_ACTIVITY_MINUTES: "minutes",
+  VIGOROUS_ACTIVITY_MINUTES: "minutes",
   ROWING_SPEED: "m/s",
   RUNNING_SPEED: "m/s",
   RUNNING_POWER: "W",

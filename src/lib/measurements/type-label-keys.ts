@@ -135,6 +135,11 @@ export const MEASUREMENT_TYPE_LABEL_KEYS: Record<MeasurementType, string> = {
   // Wheelchair activity.
   WHEELCHAIR_PUSHES: "measurements.typeWheelchairPushes",
   WHEELCHAIR_DISTANCE: "measurements.typeWheelchairDistance",
+  EXTRACELLULAR_WATER: "measurements.typeExtracellularWater",
+  INTRACELLULAR_WATER: "measurements.typeIntracellularWater",
+  NERVE_RESPONSE_SCORE: "measurements.typeNerveResponseScore",
+  MODERATE_ACTIVITY_MINUTES: "measurements.typeModerateActivityMinutes",
+  VIGOROUS_ACTIVITY_MINUTES: "measurements.typeVigorousActivityMinutes",
   ROWING_SPEED: "measurements.typeRowingSpeed",
   RUNNING_SPEED: "measurements.typeRunningSpeed",
   RUNNING_POWER: "measurements.typeRunningPower",

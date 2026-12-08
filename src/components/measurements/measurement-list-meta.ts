@@ -121,6 +121,11 @@ export const MEASUREMENT_TYPE_LABEL_KEYS: Record<string, string> = {
   // Wheelchair activity.
   WHEELCHAIR_PUSHES: "measurements.typeWheelchairPushes",
   WHEELCHAIR_DISTANCE: "measurements.typeWheelchairDistance",
+  EXTRACELLULAR_WATER: "measurements.typeExtracellularWater",
+  INTRACELLULAR_WATER: "measurements.typeIntracellularWater",
+  NERVE_RESPONSE_SCORE: "measurements.typeNerveResponseScore",
+  MODERATE_ACTIVITY_MINUTES: "measurements.typeModerateActivityMinutes",
+  VIGOROUS_ACTIVITY_MINUTES: "measurements.typeVigorousActivityMinutes",
   ROWING_SPEED: "measurements.typeRowingSpeed",
   RUNNING_SPEED: "measurements.typeRunningSpeed",
   RUNNING_POWER: "measurements.typeRunningPower",
@@ -295,6 +300,11 @@ export const MEASUREMENT_TYPE_ICONS: Record<string, LucideIcon> = {
   // Wheelchair pushes and distance share the wheelchair glyph.
   WHEELCHAIR_PUSHES: Accessibility,
   WHEELCHAIR_DISTANCE: Accessibility,
+  EXTRACELLULAR_WATER: Droplet,
+  INTRACELLULAR_WATER: Droplet,
+  NERVE_RESPONSE_SCORE: Activity,
+  MODERATE_ACTIVITY_MINUTES: Dumbbell,
+  VIGOROUS_ACTIVITY_MINUTES: Dumbbell,
   WALKING_STEADINESS_EVENT: Footprints,
   BREATHING_DISTURBANCE_EVENT: Wind,
   // ── v1.10.0 — computed scores (WX-C) ──

@@ -1004,6 +1004,11 @@
     "typeRowingDistance": "Roeiafstand",
     "typeWheelchairPushes": "Rolstoelduwbewegingen",
     "typeWheelchairDistance": "Rolstoelafstand",
+    "typeExtracellularWater": "Extracellulair water",
+    "typeIntracellularWater": "Intracellulair water",
+    "typeNerveResponseScore": "Zenuwresponsscore",
+    "typeModerateActivityMinutes": "Matige activiteit",
+    "typeVigorousActivityMinutes": "Intensieve activiteit",
     "recordingMethodActive": "opgenomen tijdens een activiteit",
     "recordingMethodAutomatic": "automatisch opgenomen",
     "recordingMethodManual": "handmatig ingevoerd",
@@ -4257,7 +4262,8 @@
         "energy": "Energie",
         "pulse": "Hartslag",
         "duration": "Duur"
-      }
+      },
+      "downloadFit": "FIT downloaden"
     },
     "bloodGlucose": {
       "title": "Bloedglucose",

@@ -158,6 +158,20 @@ export function mapGarminDailySummary(
     "score",
     "body_battery",
   );
+  const moderate = num(d.intensityMinutes?.moderate);
+  push(
+    "MODERATE_ACTIVITY_MINUTES",
+    moderate !== null && moderate >= 0 ? importValue(moderate, 0) : null,
+    "minutes",
+    "intensity_moderate",
+  );
+  const vigorous = num(d.intensityMinutes?.vigorous);
+  push(
+    "VIGOROUS_ACTIVITY_MINUTES",
+    vigorous !== null && vigorous >= 0 ? importValue(vigorous, 0) : null,
+    "minutes",
+    "intensity_vigorous",
+  );
   return out;
 }
 
@@ -234,6 +248,17 @@ export function mapGarminSleep(
       unit: "breaths/min",
       measuredAt,
       externalId: `sleep:${day}:resp_rate`,
+      deviceType: "watch",
+    });
+  }
+  const need = num(s.sleepNeed?.actual);
+  if (need !== null && need > 0) {
+    out.push({
+      type: "SLEEP_NEED",
+      value: importValue(need),
+      unit: "minutes",
+      measuredAt,
+      externalId: `sleep:${day}:sleep_need`,
       deviceType: "watch",
     });
   }

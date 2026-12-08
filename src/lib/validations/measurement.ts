@@ -203,6 +203,13 @@ export const measurementTypeEnum = z.enum([
   // `WheelchairPushesRecord`) and distance (HealthKit `distanceWheelchair`).
   "WHEELCHAIR_PUSHES",
   "WHEELCHAIR_DISTANCE",
+  // Garmin and Withings: the body-water split, the Body Scan nerve reading and
+  // the day's intensity minutes.
+  "EXTRACELLULAR_WATER",
+  "INTRACELLULAR_WATER",
+  "NERVE_RESPONSE_SCORE",
+  "MODERATE_ACTIVITY_MINUTES",
+  "VIGOROUS_ACTIVITY_MINUTES",
   // Phone usage from the Android sync: screen time and its evening share in
   // minutes, unlocks as a count, one row a local day.
   "SCREEN_TIME",

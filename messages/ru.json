@@ -1004,6 +1004,11 @@
     "typeRowingDistance": "Расстояние гребли",
     "typeWheelchairPushes": "Толчки коляски",
     "typeWheelchairDistance": "Расстояние на коляске",
+    "typeExtracellularWater": "Внеклеточная вода",
+    "typeIntracellularWater": "Внутриклеточная вода",
+    "typeNerveResponseScore": "Нервный отклик",
+    "typeModerateActivityMinutes": "Умеренная активность",
+    "typeVigorousActivityMinutes": "Интенсивная активность",
     "recordingMethodActive": "записано во время активности",
     "recordingMethodAutomatic": "записано автоматически",
     "recordingMethodManual": "введено вручную",
@@ -4257,7 +4262,8 @@
         "energy": "Энергия",
         "pulse": "Пульс",
         "duration": "Длительность"
-      }
+      },
+      "downloadFit": "Скачать FIT"
     },
     "bloodGlucose": {
       "title": "Глюкоза крови",

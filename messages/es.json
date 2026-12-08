@@ -1004,6 +1004,11 @@
     "typeRowingDistance": "Distancia de remo",
     "typeWheelchairPushes": "Impulsos en silla de ruedas",
     "typeWheelchairDistance": "Distancia en silla de ruedas",
+    "typeExtracellularWater": "Agua extracelular",
+    "typeIntracellularWater": "Agua intracelular",
+    "typeNerveResponseScore": "Puntuación de respuesta nerviosa",
+    "typeModerateActivityMinutes": "Actividad moderada",
+    "typeVigorousActivityMinutes": "Actividad intensa",
     "recordingMethodActive": "registrado durante una actividad",
     "recordingMethodAutomatic": "registrado automáticamente",
     "recordingMethodManual": "introducido a mano",
@@ -4257,7 +4262,8 @@
         "energy": "Energía",
         "pulse": "Pulso",
         "duration": "Duración"
-      }
+      },
+      "downloadFit": "Descargar FIT"
     },
     "bloodGlucose": {
       "title": "Glucemia",

@@ -112,6 +112,9 @@ const RECORD_AXIS: Record<MeasurementType, RecordAxis> = {
   // v1.44 — the activity rings: more exercise, standing and mindful
   // minutes (and more stood hours) are the goal, as Apple frames them.
   EXERCISE_MINUTES: "max",
+  // Intensity minutes from Garmin and Withings, the WHO activity measure.
+  MODERATE_ACTIVITY_MINUTES: "max",
+  VIGOROUS_ACTIVITY_MINUTES: "max",
   STAND_MINUTES: "max",
   STAND_HOURS: "max",
   MINDFUL_MINUTES: "max",
@@ -303,6 +306,11 @@ const RECORD_AXIS: Record<MeasurementType, RecordAxis> = {
   PAIN_NRS: "none",
   WAIST_CIRCUMFERENCE: "none",
   WAIST_TO_HEIGHT: "none",
+  // The body-water split has no better end: more water outside the cells can
+  // be retained fluid. The nerve reading is a screening value, not a record.
+  EXTRACELLULAR_WATER: "none",
+  INTRACELLULAR_WATER: "none",
+  NERVE_RESPONSE_SCORE: "none",
 };
 
 export function getPRDirection(

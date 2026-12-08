@@ -1004,6 +1004,11 @@
     "typeRowingDistance": "Ruderstrecke",
     "typeWheelchairPushes": "Rollstuhlschübe",
     "typeWheelchairDistance": "Rollstuhlstrecke",
+    "typeExtracellularWater": "Extrazelluläres Wasser",
+    "typeIntracellularWater": "Intrazelluläres Wasser",
+    "typeNerveResponseScore": "Nervenreaktion",
+    "typeModerateActivityMinutes": "Mäßige Aktivität",
+    "typeVigorousActivityMinutes": "Intensive Aktivität",
     "recordingMethodActive": "während einer Aktivität aufgezeichnet",
     "recordingMethodAutomatic": "automatisch aufgezeichnet",
     "recordingMethodManual": "von Hand eingetragen",
@@ -4257,7 +4262,8 @@
         "energy": "Energie",
         "pulse": "Puls",
         "duration": "Dauer"
-      }
+      },
+      "downloadFit": "FIT herunterladen"
     },
     "bloodGlucose": {
       "title": "Blutzucker",

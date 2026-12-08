@@ -1004,6 +1004,11 @@
     "typeRowingDistance": "Distance d'aviron",
     "typeWheelchairPushes": "Poussées en fauteuil roulant",
     "typeWheelchairDistance": "Distance en fauteuil roulant",
+    "typeExtracellularWater": "Eau extracellulaire",
+    "typeIntracellularWater": "Eau intracellulaire",
+    "typeNerveResponseScore": "Score de réponse nerveuse",
+    "typeModerateActivityMinutes": "Activité modérée",
+    "typeVigorousActivityMinutes": "Activité intense",
     "recordingMethodActive": "enregistré pendant une activité",
     "recordingMethodAutomatic": "enregistré automatiquement",
     "recordingMethodManual": "saisi à la main",
@@ -4257,7 +4262,8 @@
         "energy": "Énergie",
         "pulse": "Pouls",
         "duration": "Durée"
-      }
+      },
+      "downloadFit": "Télécharger le FIT"
     },
     "bloodGlucose": {
       "title": "Glycémie",

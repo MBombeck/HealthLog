@@ -23,6 +23,11 @@ export interface GarminDailySummary {
   heartRate?: { restingValue?: number | null } | null;
   stress?: { avgLevel?: number | null } | null;
   bodyBattery?: { maxValue?: number | null } | null;
+  /** The day's intensity minutes, by intensity. */
+  intensityMinutes?: {
+    moderate?: number | null;
+    vigorous?: number | null;
+  } | null;
 }
 
 export interface GarminDailySummaryEnvelope {
@@ -41,6 +46,8 @@ export interface GarminSleepSummary {
   awakeSleepSeconds?: number | null;
   averageSpO2Value?: number | null;
   averageRespirationValue?: number | null;
+  /** The night's sleep need, minutes in `actual`. */
+  sleepNeed?: { actual?: number | null } | null;
   sleepScores?: Record<
     string,
     { value?: number | null; qualifierKey?: string | null } | null

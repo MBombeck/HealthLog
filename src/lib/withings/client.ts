@@ -61,6 +61,11 @@ export const MEASURE_TYPE_MAP: Record<
   // Visceral fat rating (Withings 1–12 scale). Stored under the
   // canonical VISCERAL_FAT enum with `rating` as the unit string.
   170: { type: "VISCERAL_FAT" },
+  // Body Scan: the split of total body water and the Nerve Response Score
+  // its feet electrodes take.
+  168: { type: "EXTRACELLULAR_WATER" }, // Extracellular water (kg)
+  169: { type: "INTRACELLULAR_WATER" }, // Intracellular water (kg)
+  196: { type: "NERVE_RESPONSE_SCORE" }, // Nerve Response Score
 };
 
 export interface WithingsMeasure {

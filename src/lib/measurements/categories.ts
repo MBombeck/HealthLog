@@ -270,6 +270,11 @@ export const MEASUREMENT_CATEGORIES: ReadonlyMap<
   // Wheelchair pushes and distance are movement volume like steps.
   ["WHEELCHAIR_PUSHES", "activity"],
   ["WHEELCHAIR_DISTANCE", "activity"],
+  ["EXTRACELLULAR_WATER", "body"],
+  ["INTRACELLULAR_WATER", "body"],
+  ["NERVE_RESPONSE_SCORE", "body"],
+  ["MODERATE_ACTIVITY_MINUTES", "activity"],
+  ["VIGOROUS_ACTIVITY_MINUTES", "activity"],
   ["ROWING_SPEED", "activity"],
   ["RUNNING_SPEED", "activity"],
   ["RUNNING_POWER", "activity"],

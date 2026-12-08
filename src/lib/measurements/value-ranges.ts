@@ -288,6 +288,13 @@ export const VALUE_RANGES: Record<string, { min: number; max: number }> = {
   // 42 km and some 30,000 pushes) with room for a long ultra day.
   WHEELCHAIR_PUSHES: { min: 0, max: 100_000 },
   WHEELCHAIR_DISTANCE: { min: 0, max: 300_000 },
+  // The body-water split, kg: each part a share of TOTAL_BODY_WATER's band.
+  EXTRACELLULAR_WATER: { min: 1, max: 60 },
+  INTRACELLULAR_WATER: { min: 1, max: 70 },
+  // Withings' Nerve Response Score, 0 to 100.
+  NERVE_RESPONSE_SCORE: { min: 0, max: 100 },
+  MODERATE_ACTIVITY_MINUTES: { min: 0, max: 1440 },
+  VIGOROUS_ACTIVITY_MINUTES: { min: 0, max: 1440 },
   ROWING_SPEED: { min: 0, max: 10 },
   RUNNING_SPEED: { min: 0, max: 15 },
   RUNNING_POWER: { min: 0, max: 2000 },
