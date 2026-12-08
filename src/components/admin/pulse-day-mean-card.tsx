@@ -165,7 +165,9 @@ export function PulseDayMeanCard() {
         }
       />
       <div
-        className="text-sm"
+        // Empty before the first dry run: hidden, so it takes no slot in the
+        // card's gap, while the live region stays in place to announce one.
+        className="text-sm empty:hidden"
         role="status"
         aria-live="polite"
         data-slot="pulse-day-mean-state"
