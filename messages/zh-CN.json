@@ -10220,7 +10220,7 @@
     "measureValueOutOfRange": "该数值超出合理范围。",
     "measureValueExpired": "该提示已过期。",
     "snoozeMinutes": "{minutes}分钟",
-    "menuTitle": "💊 <b>HealthLog</b>",
+    "menuTitle": "💊 <b>HealthLog</b>，菜单",
     "menuToday": "📅 今天",
     "menuMeds": "💊 药物",
     "menuAdherence": "📈 依从性",

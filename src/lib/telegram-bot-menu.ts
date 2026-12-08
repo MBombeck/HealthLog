@@ -231,7 +231,7 @@ export async function todaySlots(
       autoMissed: true,
       deletedAt: true,
     },
-    orderBy: { scheduledFor: "asc" },
+    orderBy: [{ scheduledFor: "asc" }, { id: "asc" }],
   });
 
   const slots: TodaySlot[] = [];
@@ -408,7 +408,7 @@ export async function activeMedications(
       asNeeded: true,
       schedules: {
         select: { timesOfDay: true, windowStart: true, rrule: true },
-        orderBy: { windowStart: "asc" },
+        orderBy: [{ windowStart: "asc" }, { id: "asc" }],
       },
     },
     orderBy: [{ name: "asc" }, { id: "asc" }],

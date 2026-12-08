@@ -10220,7 +10220,7 @@
     "measureValueOutOfRange": "그 값은 가능한 범위를 벗어났어요.",
     "measureValueExpired": "그 요청은 만료됐어요.",
     "snoozeMinutes": "{minutes}분",
-    "menuTitle": "💊 <b>HealthLog</b>",
+    "menuTitle": "💊 <b>HealthLog</b>, 메뉴",
     "menuToday": "📅 Today",
     "menuMeds": "💊 Medications",
     "menuAdherence": "📈 Adherence",

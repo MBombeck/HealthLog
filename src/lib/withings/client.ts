@@ -27,7 +27,7 @@ export const MEASURE_TYPE_MAP: Record<
   10: { type: "BLOOD_PRESSURE_SYS" }, // Systolic BP
   11: { type: "PULSE" }, // Heart rate
   6: { type: "BODY_FAT" }, // Body fat %
-  // v1.4.25 — first-gen Thermo (WBT01) reports temperature as meastype 12;
+  // first-gen Thermo (WBT01) reports temperature as meastype 12;
   // current-gen Thermo ships meastype 71. Both canonical °C, both into
   // the BODY_TEMPERATURE bucket. Skin temperature (73, ScanWatch) stays
   // out until v1.4.26 ships a SKIN_TEMPERATURE enum — surface temps
@@ -37,11 +37,11 @@ export const MEASURE_TYPE_MAP: Record<
   77: { type: "TOTAL_BODY_WATER" }, // Hydration / water mass (kg)
   88: { type: "BONE_MASS" }, // Bone mass (kg)
   54: { type: "OXYGEN_SATURATION" }, // SpO2 (% — only ScanWatch / pulse-ox products)
-  // v1.4.25 — older Withings firmware (and some SDK examples) report
+  // older Withings firmware (and some SDK examples) report
   // SpO2 under meastype 35 instead of 54. Both target OXYGEN_SATURATION
   // in percent; the exponent decode handles 0.97 vs 97 transparently.
   35: { type: "OXYGEN_SATURATION" },
-  // v1.4.25 — VO2 max from the ScanWatch family. Withings reports
+  // VO2 max from the ScanWatch family. Withings reports
   // mL/(kg·min) directly, matching the canonical DB unit.
   123: { type: "VO2_MAX" },
   // ── v1.4.25 — Withings full coverage ──
@@ -61,7 +61,7 @@ export const MEASURE_TYPE_MAP: Record<
   // Visceral fat rating (Withings 1–12 scale). Stored under the
   // canonical VISCERAL_FAT enum with `rating` as the unit string.
   170: { type: "VISCERAL_FAT" },
-  // v1.47.0+ru — BodyScan 2 extras: the water split, resting energy,
+  // BodyScan 2 extras: the water split, resting energy,
   // metabolic age and the feet nerve reading.
   168: { type: "EXTRACELLULAR_WATER" }, // Extracellular water (kg)
   169: { type: "INTRACELLULAR_WATER" }, // Intracellular water (kg)

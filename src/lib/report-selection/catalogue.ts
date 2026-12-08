@@ -255,7 +255,7 @@ export const MEASUREMENT_LEAF_GROUP: Record<MeasurementType, ReportGroupId> = {
   GAD7_SCORE: "sensitive",
   WHO5_SCORE: "sensitive",
   SCI_SCORE: "sensitive",
-  // v1.47.0+ru — Withings BodyScan 2 extras.
+  // Withings BodyScan 2 extras.
   EXTRACELLULAR_WATER: "body",
   INTRACELLULAR_WATER: "body",
   BASAL_METABOLIC_RATE: "body",

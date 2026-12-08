@@ -42,6 +42,10 @@ import {
   REMINDER_DEDUP_LOOKBACK_MS,
 } from "@/lib/notifications/reminder-dedup";
 import { getUserTodayBounds as getUserTodayBoundsUtil } from "@/lib/tz/local-day";
+import {
+  TRACKED_INTAKE_EVENT_WHERE,
+  TRACKED_INTAKE_WHERE,
+} from "@/lib/medications/intake-tracking";
 import { loadRemindableMedications } from "./remindable-medications";
 import { getWorkerPrisma, parseTimeToMinutes } from "./shared";
 import { cleanupScheduledTelegramDeletions } from "./telegram-deletion-cleanup";
@@ -127,6 +131,7 @@ async function rollingAnchors(
     where: {
       userId: med.user.id,
       medicationId: med.id,
+      ...TRACKED_INTAKE_EVENT_WHERE,
       // A tombstoned intake no longer anchors the next-due computation.
       deletedAt: null,
       takenAt: { not: null },
@@ -190,11 +195,14 @@ export async function handleReminderCheck(
       await cleanupScheduledTelegramDeletions();
       // Clean up expired snoozes
       await prisma.medication.updateMany({
-        where: { snoozedUntil: { lt: now }, ...OWNED_BY_ACTIVE_ACCOUNT },
+        where: {
+          snoozedUntil: { lt: now },
+          ...TRACKED_INTAKE_WHERE,
+          ...OWNED_BY_ACTIVE_ACCOUNT,
+        },
         data: { snoozedUntil: null },
       });
       const medications = await loadRemindableMedications(prisma);
-
       // The per-slot facts the tick already emits as wide-event meta, counted
       // so the run's outcome carries them as scalars.
       let missedDosesMinted = 0;
@@ -213,7 +221,6 @@ export async function handleReminderCheck(
         const reminderOccurrenceStart = new Date(
           todayStart.getTime() - 48 * 60 * 60 * 1000,
         );
-
         // v1.7.0 code-correctness M4 — fetch today's intake events so a
         // logged dose suppresses the reminder for the SLOT it belongs to,
         // not a positional running counter. The pre-v1.7 code suppressed
@@ -281,7 +288,6 @@ export async function handleReminderCheck(
             : [],
         );
         const phaseConfig = med.phaseConfig ?? DEFAULT_PHASE_CONFIG;
-
         // Each anchored or attributed action can suppress only one schedule
         // row, including when separate rows emit at the same instant.
         const claimedAnchoredActionIndexes = new Set<number>();
@@ -289,7 +295,6 @@ export async function handleReminderCheck(
         const sortedSchedules = [...med.schedules].sort((a, b) =>
           a.windowStart.localeCompare(b.windowStart),
         );
-
         // The latest `takenAt` for this medication, once per tick and only
         // when a schedule on it is rolling: the recurrence engine needs
         // `lastIntakeAt` for a rolling cadence, a calendar one ignores it.

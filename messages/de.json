@@ -10220,7 +10220,7 @@
     "measureValueOutOfRange": "Dieser Wert liegt außerhalb des plausiblen Bereichs.",
     "measureValueExpired": "Diese Aufforderung ist abgelaufen.",
     "snoozeMinutes": "{minutes} Min.",
-    "menuTitle": "💊 <b>HealthLog</b>",
+    "menuTitle": "💊 <b>HealthLog</b>, Menü",
     "menuToday": "📅 Today",
     "menuMeds": "💊 Medications",
     "menuAdherence": "📈 Adherence",

@@ -131,7 +131,7 @@ export async function handleMoodCallback(
     t,
   } = ctx;
   if (data.startsWith("mood:")) {
-    // v1.19.0 — log a mood entry 1–5 from a MOOD_REMINDER prompt tap.
+    // log a mood entry 1–5 from a MOOD_REMINDER prompt tap.
     // The score is the ONLY accepted value; the userId is resolved from
     // the linked chat above, never from the payload. Confirmation is a
     // calm callback toast — no chat echo (restraint).
@@ -206,7 +206,7 @@ export async function handleMoodCallback(
       await scheduleTelegramAutoDelete(userId, chatId, [notePrompt.messageId]);
     }
   } else if (data.startsWith("mood_later")) {
-    // v1.19.0 — restrained "remind me later" for the mood nudge. Clears
+    // restrained "remind me later" for the mood nudge. Clears
     // today's dispatch ledger so the next cron tick (inside the user's
     // reminder-hour window) re-fires the prompt, mirroring how the
     // medication snooze lets the tick re-remind. The prompt is deleted now.
@@ -249,7 +249,7 @@ export async function handleMeasureCallback(
     t,
   } = ctx;
   if (data.startsWith("measure_done:")) {
-    // v1.19.0 — mark a Vorsorge/measurement reminder done; satisfy the
+    // mark a Vorsorge/measurement reminder done; satisfy the
     // cadence via the shared primitive.
     const reminderId = data.slice("measure_done:".length).trim();
     // An appointment reminder is not addressable here, the same refusal the
@@ -267,7 +267,7 @@ export async function handleMeasureCallback(
       },
       select: {
         ...SATISFIABLE_REMINDER_SELECT,
-        // v1.19.2 — the target metric; drives the optional numeric capture.
+        // the target metric; drives the optional numeric capture.
         measurementType: true,
       },
     });
@@ -290,7 +290,7 @@ export async function handleMeasureCallback(
       await deleteMessage(botToken, chatId, messageId);
     }
 
-    // v1.19.2 — optional numeric value capture. When the reminder names a
+    // optional numeric value capture. When the reminder names a
     // single-value metric (BP and free-text Vorsorge are excluded), offer a
     // force-reply prompt; a numeric reply is captured as a Measurement
     // (source=TELEGRAM) in `handleTextMessage`. The reply binds to THIS
@@ -334,7 +334,7 @@ export async function handleMeasureCallback(
       }
     }
   } else if (data.startsWith("measure_later:")) {
-    // v1.19.0 — postpone a measurement reminder by N minutes (one-shot
+    // postpone a measurement reminder by N minutes (one-shot
     // nudge). Pushes `nextDueAt` forward; the cron re-fires once due AND in
     // the user's notify-hour window. Mirrors the medication snooze.
     const parts = data.split(":");

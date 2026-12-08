@@ -3,7 +3,8 @@ import type { NextRequest } from "next/server";
 import { z } from "zod/v4";
 import { prisma } from "@/lib/db";
 import { decrypt } from "@/lib/crypto";
-import { apiError, getClientIp, safeJson } from "@/lib/api-response";
+import { apiError, getClientIp } from "@/lib/api-response";
+import { parseJsonBody } from "@/lib/api/body";
 import { apiHandler } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -78,17 +79,12 @@ export const POST = apiHandler(async (request: NextRequest) => {
     return apiError("Too many attempts", 429, { errorCode: "rate_limited" });
   }
 
-  const { data: body, error } = await safeJson(request, {
+  const parsed = await parseJsonBody(request, bodySchema, {
     maxBytes: 16 * 1024,
+    errorCode: "invalid_init_data",
+    message: "Invalid initData",
   });
-  if (error) return error;
-
-  const parsed = bodySchema.safeParse(body);
-  if (!parsed.success) {
-    return apiError("Invalid initData", 422, {
-      errorCode: "invalid_init_data",
-    });
-  }
+  if (!parsed.ok) return parsed.error;
 
   const params = new URLSearchParams(parsed.data.initData);
   const authDate = Number(params.get("auth_date") ?? 0);

@@ -129,7 +129,7 @@ const ACTIVITY_FIELD_MAP: ReadonlyArray<{
   { field: "steps", type: "ACTIVITY_STEPS" },
   { field: "distance", type: "WALKING_RUNNING_DISTANCE" },
   { field: "calories", type: "ACTIVE_ENERGY_BURNED" },
-  // v1.47.0+ru — the intensity split Withings always returned and HealthLog
+  // the intensity split Withings always returned and HealthLog
   // dropped. Stored in minutes.
   { field: "soft", type: "LIGHT_ACTIVITY_MINUTES", scale: 1 / 60 },
   { field: "moderate", type: "MODERATE_ACTIVITY_MINUTES", scale: 1 / 60 },
@@ -312,7 +312,7 @@ export async function syncUserActivity(
   const tokenInfo = await getValidToken(userId);
   if (!tokenInfo) return 0;
 
-  // v1.4.26 — scope-skip guard. The W17b activity endpoint is gated on
+  // scope-skip guard. The W17b activity endpoint is gated on
   // `user.activity`; legacy v1.4.24-and-earlier connections sit on
   // `user.metrics` only and Withings returns HTTP 200 / status 403 for
   // every request. Without this short-circuit the call fires, the
@@ -335,7 +335,7 @@ export async function syncUserActivity(
     getEvent()?.addWarning(
       `withings activity sync skipped for ${userId}: missing user.activity scope (legacy connection — reconnect required)`,
     );
-    // v1.4.27 — silent park. The scope-skip is a deliberate no-op, not
+    // silent park. The scope-skip is a deliberate no-op, not
     // a failure burst, so the 3-strike admin alert must NOT fire from
     // this branch. `parkIntegrationAtReauth` sets the row to
     // `error_reauth` without incrementing the failure counter and
@@ -372,7 +372,7 @@ export async function syncUserActivity(
       today,
     );
   } catch (err) {
-    // v1.4.43 — typed-classification path. The thrown
+    // typed-classification path. The thrown
     // `WithingsApiError` from `fetchWithingsActivity` carries the
     // verdict + `withingsStatus` directly; `recordWithingsSyncFailure`
     // routes it through `classifyError`, which falls back to the regex
@@ -432,7 +432,7 @@ export async function syncUserActivity(
   // `source=rollup` fast-path otherwise misses Withings activity days.
   const touched: Array<{ type: MeasurementType; measuredAt: Date }> = [];
 
-  // v1.20.2 — flatten (entry × field) into the concrete rows the sync
+  // flatten (entry × field) into the concrete rows the sync
   // wants to land, then batch the reads + writes. The pre-v1.20.2 shape
   // ran a per-(entry, field) `findFirst` + `update`/`create`, i.e.
   // ~entries × 3 × 2 round-trips (≈ 2,190 on a 365-day backfill). The
