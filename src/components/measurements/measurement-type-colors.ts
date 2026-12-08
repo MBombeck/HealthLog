@@ -188,6 +188,32 @@ export const MEASUREMENT_TYPE_COLORS: Record<string, string> = {
   STRESS_LEVEL: "bg-chart-1/10 text-chart-1 dark:bg-chart-1/20",
   TRAINING_READINESS: "bg-chart-1/10 text-chart-1 dark:bg-chart-1/20",
   ACUTE_TRAINING_LOAD: "bg-chart-1/10 text-chart-1 dark:bg-chart-1/20",
+  // Local fork — Garmin/Withings extras: device scores keep the score family
+  // (chart-1), the water split the body-composition family (chart-4), the food
+  // diary the energy family (chart-4) and the activity minutes chart-5.
+  STRESS_LEVEL_MAX: "bg-chart-1/10 text-chart-1 dark:bg-chart-1/20",
+  SLEEP_STRESS: "bg-chart-1/10 text-chart-1 dark:bg-chart-1/20",
+  NERVE_RESPONSE_SCORE: "bg-chart-1/10 text-chart-1 dark:bg-chart-1/20",
+  BODY_BATTERY_LOW: "bg-chart-1/10 text-chart-1 dark:bg-chart-1/20",
+  BODY_BATTERY_CHARGED: "bg-chart-1/10 text-chart-1 dark:bg-chart-1/20",
+  BODY_BATTERY_DRAINED: "bg-chart-1/10 text-chart-1 dark:bg-chart-1/20",
+  HRV_WEEKLY_AVERAGE: "bg-chart-1/10 text-chart-1 dark:bg-chart-1/20",
+  FITNESS_AGE: "bg-chart-1/10 text-chart-1 dark:bg-chart-1/20",
+  METABOLIC_AGE: "bg-chart-1/10 text-chart-1 dark:bg-chart-1/20",
+  BASAL_METABOLIC_RATE: "bg-chart-1/10 text-chart-1 dark:bg-chart-1/20",
+  EXTRACELLULAR_WATER: "bg-chart-4/10 text-chart-4 dark:bg-chart-4/20",
+  INTRACELLULAR_WATER: "bg-chart-4/10 text-chart-4 dark:bg-chart-4/20",
+  SPO2_DAY_AVERAGE: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
+  SPO2_LOWEST: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
+  SLEEP_NAP: "bg-chart-5/10 text-chart-5 dark:bg-chart-5/20",
+  LIGHT_ACTIVITY_MINUTES: "bg-chart-5/10 text-chart-5 dark:bg-chart-5/20",
+  MODERATE_ACTIVITY_MINUTES: "bg-chart-5/10 text-chart-5 dark:bg-chart-5/20",
+  VIGOROUS_ACTIVITY_MINUTES: "bg-chart-5/10 text-chart-5 dark:bg-chart-5/20",
+  ENERGY_CONSUMED: "bg-chart-4/10 text-chart-4 dark:bg-chart-4/20",
+  PROTEIN: "bg-chart-3/10 text-chart-3 dark:bg-chart-3/20",
+  CARBOHYDRATES: "bg-chart-3/10 text-chart-3 dark:bg-chart-3/20",
+  DIETARY_FAT: "bg-chart-3/10 text-chart-3 dark:bg-chart-3/20",
+  DIETARY_FIBER: "bg-chart-3/10 text-chart-3 dark:bg-chart-3/20",
 };
 
 /** The series ink: a type without a family, and a repeated family's second line. */

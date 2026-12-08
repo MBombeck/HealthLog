@@ -37,6 +37,28 @@ const NOT_HAND_ENTERED: Readonly<Record<string, string>> = {
     "A HealthKit category state stored as its codepoint (1 menopause, 2 perimenopause, 3 none). A number field would ask the person to type a code, not a reading.",
   BLEEDING_AFTER_MENOPAUSE:
     "A HealthKit category stored as its bleeding codepoint (1 unspecified to 5 none). A number field would ask the person to type a code, not a reading.",
+  // Local fork — the Garmin/Withings extras. Each is computed by the device or
+  // arrives with a bridged feed; a typed copy would be a second number that
+  // disagrees with the one the watch measured.
+  BASAL_METABOLIC_RATE:
+    "Derived by the Withings scale from its own readings; not a value anyone types.",
+  METABOLIC_AGE:
+    "A Withings estimate computed from the same readings; not a reading.",
+  FITNESS_AGE:
+    "A Garmin estimate from HRV, resting heart rate and activity; not a reading.",
+  NERVE_RESPONSE_SCORE:
+    "A Garmin nerve-response estimate, computed on the watch.",
+  EXTRACELLULAR_WATER: "Segmental body analysis output of the Withings scale.",
+  INTRACELLULAR_WATER: "Segmental body analysis output of the Withings scale.",
+  ENERGY_CONSUMED:
+    "Read from the Garmin food log; the diary is where it is entered.",
+  PROTEIN: "Read from the Garmin food log; the diary is where it is entered.",
+  CARBOHYDRATES:
+    "Read from the Garmin food log; the diary is where it is entered.",
+  DIETARY_FAT:
+    "Read from the Garmin food log; the diary is where it is entered.",
+  DIETARY_FIBER:
+    "Read from the Garmin food log; the diary is where it is entered.",
 };
 
 const BODY_COMPOSITION = [...MEASUREMENT_CATEGORIES.entries()]
