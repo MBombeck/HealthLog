@@ -30,7 +30,7 @@
  * Fast on purpose: one snapshot, `pg_dump`, a count per table for the
  * manifest, `pg_restore --list` to prove the file reads. Nothing else.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -63,6 +63,52 @@ function imageVersion(env) {
   } catch {
     return null;
   }
+}
+
+/** Hours a pre-migration dump stands for the same pending migrations. */
+const REUSE_HOURS_DEFAULT = 24;
+
+/**
+ * The pre-migration dump already written for this very state, or null: same
+ * newest applied migration, same image, written within `hours`. A boot that
+ * restarts into a refusal (or a crash) finds the pending set unchanged, and
+ * a second identical dump only fills the disk.
+ *
+ * @param {string} dir
+ * @param {{ latestMigration: string | null, appVersion: string | null, buildSha: string | null, hours: number, now?: Date }} want
+ * @returns {string | null} the dump's file name
+ */
+export function recentPreMigrationDump(dir, want) {
+  const now = (want.now ?? new Date()).getTime();
+  let names;
+  try {
+    names = readdirSync(dir);
+  } catch {
+    return null;
+  }
+  for (const name of names.filter((n) =>
+    n.endsWith("-pre-migration.manifest.json"),
+  )) {
+    try {
+      const m = JSON.parse(readFileSync(join(dir, name), "utf8"));
+      const age = now - Date.parse(m.createdAt);
+      if (
+        m.kind === "pre-migration" &&
+        typeof m.file === "string" &&
+        existsSync(join(dir, m.file)) &&
+        (m.latestMigration ?? null) === want.latestMigration &&
+        (m.appVersion ?? null) === want.appVersion &&
+        (m.buildSha ?? null) === want.buildSha &&
+        age >= 0 &&
+        age < want.hours * 3_600_000
+      ) {
+        return m.file;
+      }
+    } catch {
+      // an unreadable manifest is no proof of a dump
+    }
+  }
+  return null;
 }
 
 /** The exit code for a server newer than this image's `pg_dump`. */
@@ -165,6 +211,19 @@ export async function preMigrationDump(env = process.env, options = {}) {
         "Mount the backups volume (docker-compose.yml) to keep a way back; continuing.",
     );
     await warnIfClientTooOld(databaseUrl);
+    return 0;
+  }
+
+  const reuse = recentPreMigrationDump(dir, {
+    latestMigration: applied,
+    appVersion: imageVersion(env),
+    buildSha: (env.NEXT_PUBLIC_APP_BUILD_SHA ?? "").trim() || null,
+    hours: REUSE_HOURS_DEFAULT,
+  });
+  if (reuse !== null) {
+    log(
+      `${reuse} already holds the state before ${migrations} (same image, written within the last day); no second dump.`,
+    );
     return 0;
   }
 

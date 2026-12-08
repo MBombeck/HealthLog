@@ -10,9 +10,10 @@
  * `baselines/` with its current length. From here:
  *
  *   - a new file or function over the cap fails;
- *   - a baselined one that grows past its recorded length fails. If the
- *     growth is deliberate, raising the number is a hand edit of the JSON in
- *     a reviewed change, with the reason in the PR;
+ *   - a baselined one that grows past its recorded length fails. The number
+ *     is never raised to let it through: a pull request that raises an entry,
+ *     or adds one for a file its base already has, fails the `baselines` job
+ *     in .github/workflows/migration-immutability.yml. Split the file instead;
  *   - a baselined one that shrank by more than the slack (or fell under the
  *     cap) fails until the lower number is written back with
  *     `RATCHET_WRITE=1 pnpm vitest run src/__tests__/source-size-ratchet.test.ts`.

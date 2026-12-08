@@ -113,6 +113,25 @@ node scripts/pending-migrations.mjs || true
 # the same error every few seconds. So the reason is said once, and the
 # entrypoint waits ten minutes (inside the healthcheck's start period) before
 # it exits; `docker stop` ends the wait at once.
+# Before the dump: a migration that failed on an earlier start and is still on
+# record makes `migrate deploy` refuse (P3009), so a dump taken now is written
+# for nothing, on every restart. A failed migration written to be re-run, whose
+# log shows a lock timeout, a deadlock or a lost connection, is marked rolled
+# back here, once. Any other is named with the command that clears it (exit 4),
+# and the boot waits as below instead of restarting into the same refusal.
+precheck_status=0
+NODE_PATH=/opt/prisma-cli/node_modules \
+  node scripts/migrate-deploy.mjs --precheck || precheck_status=$?
+if [ "$precheck_status" -eq 4 ]; then
+  echo "HealthLog: waiting 10 minutes before exiting, so a restart policy does not restart into the same refusal. docker stop ends the wait." >&2
+  trap 'kill "$wait_pid" 2>/dev/null; exit 4' TERM INT
+  sleep 600 &
+  wait_pid=$!
+  wait "$wait_pid" || true
+  exit 4
+elif [ "$precheck_status" -ne 0 ]; then
+  exit "$precheck_status"
+fi
 dump_status=0
 node scripts/db-dump.mjs pre-migration || dump_status=$?
 if [ "$dump_status" -eq 3 ]; then
