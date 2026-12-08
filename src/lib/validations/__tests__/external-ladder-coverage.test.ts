@@ -9,14 +9,12 @@ import {
 } from "@/lib/validations/source-priority";
 
 /**
- * The sources a person writes through: a hand entry, an ingest token
- * (EXTERNAL), an assistant over MCP, a reply to a Telegram reminder. Each can
- * write any measurement type, so each belongs on every ladder a measurement
- * type resolves to. A source a ladder does not name ranks below every source
- * it does and is missing from the settings editor: a bridge's sleep stages
- * could not be ranked above Health Connect that way.
+ * A measurement token (source EXTERNAL) can write any measurement type, so
+ * EXTERNAL belongs on every ladder a measurement type resolves to. A source a
+ * ladder does not name ranks below every source it does and is missing from
+ * the settings editor: a bridge's sleep stages could not be ranked above
+ * Health Connect that way (#1940).
  */
-const HAND_ENTERED = ["MANUAL", "EXTERNAL", "MCP", "TELEGRAM"] as const;
 
 /**
  * Native-versus-computed scores. Their readers pick between a device's own
@@ -29,8 +27,8 @@ const SCORE_LADDERS: ReadonlySet<SourcePriorityMetricKey> = new Set([
   "sleepDebt",
 ]);
 
-describe("hand-entered sources on the source ladders", () => {
-  it("are ranked on the ladder of every type a write can reach", () => {
+describe("EXTERNAL on the source ladders", () => {
+  it("is ranked on the ladder of every type a measurement token can write", () => {
     const keys = new Set<SourcePriorityMetricKey>();
     for (const type of measurementTypeEnum.options) {
       const key = metricKeyForType(type as MeasurementType);
@@ -41,14 +39,9 @@ describe("hand-entered sources on the source ladders", () => {
     expect(keys).toContain("restingHeartRate");
     expect(keys.size).toBeGreaterThanOrEqual(20);
 
-    const unranked: string[] = [];
-    for (const key of keys) {
-      for (const source of HAND_ENTERED) {
-        if (!DEFAULT_SOURCE_PRIORITY[key].includes(source)) {
-          unranked.push(`${key}: ${source}`);
-        }
-      }
-    }
+    const unranked = [...keys].filter(
+      (key) => !DEFAULT_SOURCE_PRIORITY[key].includes("EXTERNAL"),
+    );
     expect(unranked).toEqual([]);
   });
 });

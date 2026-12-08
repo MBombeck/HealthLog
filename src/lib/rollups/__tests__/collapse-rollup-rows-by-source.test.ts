@@ -125,16 +125,16 @@ describe("collapseRollupRowsBySource", () => {
   });
 
   it("falls back to the alphabetically-smallest source when none is on the ladder", () => {
-    // Neither IMPORT nor STRAVA is on the restingHeartRate ladder; keep one
+    // Neither IMPORT nor MANUAL is on the restingHeartRate ladder; keep one
     // row deterministically by source name, matching the live-SQL paths'
     // `ORDER BY … source` tiebreak (live/rollup parity).
     const out = collapseRollupRowsBySource(
-      [row(DAY1, "STRAVA", 58, 5), row(DAY1, "IMPORT", 60, 2)],
+      [row(DAY1, "MANUAL", 58, 5), row(DAY1, "IMPORT", 60, 2)],
       "RESTING_HEART_RATE",
       null,
     );
     expect(out).toHaveLength(1);
-    // "IMPORT" < "STRAVA" alphabetically.
+    // "IMPORT" < "MANUAL" alphabetically.
     expect(out[0].source).toBe("IMPORT");
   });
 

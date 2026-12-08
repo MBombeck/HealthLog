@@ -347,11 +347,11 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
   // and pulse were missing): a source a ladder does not name ranks below
   // every source it does, and the settings editor cannot list it.
   // `health-connect-ladder-coverage.test.ts` derives the set from the mapper.
-  // The hand-entered and bridged sources close these ladders too (#1940):
-  // unnamed, a bridge's sleep could not be ranked above a device's and only
-  // won the nights nobody else recorded. At the end they keep the place they
-  // had while unnamed. `hand-entered-ladder-coverage.test.ts` holds every
-  // ladder a write can reach to them.
+  // EXTERNAL (a measurement token: a bridge, an uploader) closes these
+  // ladders too (#1940): unnamed, a bridge's sleep could not be ranked above a
+  // device's and only won the nights nobody else recorded. At the end it keeps
+  // the place it had while unnamed. `external-ladder-coverage.test.ts` holds
+  // every ladder a measurement type reaches to it.
   sleep: [
     "WHOOP",
     "FITBIT",
@@ -362,10 +362,7 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
     "APPLE_HEALTH",
     "HEALTH_CONNECT",
     "WITHINGS",
-    "MANUAL",
     "EXTERNAL",
-    "MCP",
-    "TELEGRAM",
   ],
   hrv: [
     "WHOOP",
@@ -375,10 +372,7 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
     "POLAR",
     "APPLE_HEALTH",
     "WITHINGS",
-    "MANUAL",
     "EXTERNAL",
-    "MCP",
-    "TELEGRAM",
   ],
   restingHeartRate: [
     "WHOOP",
@@ -390,10 +384,7 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
     "APPLE_HEALTH",
     "HEALTH_CONNECT",
     "WITHINGS",
-    "MANUAL",
     "EXTERNAL",
-    "MCP",
-    "TELEGRAM",
   ],
   // A real scale beats a strap's body-measurement estimate for weight.
   weight: [
@@ -499,10 +490,7 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
     "FITBIT",
     "OURA",
     "APPLE_HEALTH",
-    "MANUAL",
     "EXTERNAL",
-    "MCP",
-    "TELEGRAM",
   ],
   respiratoryRate: [
     "WHOOP",
@@ -514,10 +502,7 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
     "APPLE_HEALTH",
     "HEALTH_CONNECT",
     "WITHINGS",
-    "MANUAL",
     "EXTERNAL",
-    "MCP",
-    "TELEGRAM",
   ],
   // v1.11.0 — native-vs-derived recovery. WHOOP's device-native Recovery
   // outranks HealthLog's COMPUTED proxy when both exist; the proxy is the
@@ -547,10 +532,7 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
     "POLAR",
     "APPLE_HEALTH",
     "HEALTH_CONNECT",
-    "MANUAL",
     "EXTERNAL",
-    "MCP",
-    "TELEGRAM",
   ],
   // The device's own figure leads; what a person types, bridges or has an
   // assistant write is the fallback, in the order the hand-entered sources
