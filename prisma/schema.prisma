@@ -2104,6 +2104,11 @@ enum MeasurementType {
   // Health Connect has no such record. Both are day totals.
   WHEELCHAIR_PUSHES // count — HealthKit `pushCount`, Health Connect `WheelchairPushesRecord`. Pushes per day; daily SUM.
   WHEELCHAIR_DISTANCE // m — HealthKit `distanceWheelchair`. Summed per day like walking + running distance.
+  EXTRACELLULAR_WATER // kg — Withings meastype 168 (Body Scan). The water outside the cells; with INTRACELLULAR_WATER it splits TOTAL_BODY_WATER.
+  INTRACELLULAR_WATER // kg — Withings meastype 169 (Body Scan). The water inside the cells.
+  NERVE_RESPONSE_SCORE // score — Withings meastype 196, the Nerve Response Score of the Body Scan's feet electrodes.
+  MODERATE_ACTIVITY_MINUTES // minutes — the day's moderate-intensity minutes: Garmin `intensityMinutes.moderate`, Withings `getactivity` moderate. One row per day and source, never summed across sources.
+  VIGOROUS_ACTIVITY_MINUTES // minutes — the day's vigorous-intensity minutes: Garmin `intensityMinutes.vigorous`, Withings `getactivity` intense. One row per day and source.
 
   @@map("measurement_type")
 }

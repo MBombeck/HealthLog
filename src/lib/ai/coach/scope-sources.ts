@@ -40,6 +40,9 @@ export const COACH_SCOPE_SOURCES = [
   "lean_body_mass",
   "bone_mass",
   "total_body_water",
+  "extracellular_water",
+  "intracellular_water",
+  "nerve_response_score",
   "bmi",
   "visceral_fat",
   // Metabolic.

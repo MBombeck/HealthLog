@@ -808,6 +808,54 @@ export const SIGNALS: Record<string, SignalDefinition> = {
       category: "vital-signs",
     },
   },
+  // The Withings Body Scan's split of total body water. No LOINC code names
+  // either part as a body measurement, so neither carries a FHIR coding.
+  EXTRACELLULAR_WATER: {
+    key: "EXTRACELLULAR_WATER",
+    kind: "measurement",
+    source: { measurementType: "EXTRACELLULAR_WATER" },
+    displayName: "Extracellular water",
+    unit: "kg",
+    direction: "target-band",
+    archetype: "body-composition",
+    surfaces: {
+      detailPage: true,
+      correlationEligible: false,
+      coachSnapshot: coachScope("extracellular_water"),
+      mcp: true,
+    },
+  },
+  INTRACELLULAR_WATER: {
+    key: "INTRACELLULAR_WATER",
+    kind: "measurement",
+    source: { measurementType: "INTRACELLULAR_WATER" },
+    displayName: "Intracellular water",
+    unit: "kg",
+    direction: "target-band",
+    archetype: "body-composition",
+    surfaces: {
+      detailPage: true,
+      correlationEligible: false,
+      coachSnapshot: coachScope("intracellular_water"),
+      mcp: true,
+    },
+  },
+  // Withings' Nerve Response Score from the Body Scan's foot electrodes.
+  NERVE_RESPONSE_SCORE: {
+    key: "NERVE_RESPONSE_SCORE",
+    kind: "measurement",
+    source: { measurementType: "NERVE_RESPONSE_SCORE" },
+    displayName: "Nerve response score",
+    unit: "score",
+    direction: "target-band",
+    archetype: "body-composition",
+    surfaces: {
+      detailPage: true,
+      correlationEligible: false,
+      coachSnapshot: coachScope("nerve_response_score"),
+      mcp: true,
+    },
+  },
   BONE_MASS: {
     key: "BONE_MASS",
     kind: "measurement",
@@ -1946,6 +1994,38 @@ export const SIGNALS: Record<string, SignalDefinition> = {
       display: "Exercise time",
       unit: "min",
       category: "activity",
+    },
+  },
+  // The day's intensity minutes from Garmin and Withings: the WHO measure of
+  // moderate and vigorous physical activity, per day.
+  MODERATE_ACTIVITY_MINUTES: {
+    key: "MODERATE_ACTIVITY_MINUTES",
+    kind: "measurement",
+    source: { measurementType: "MODERATE_ACTIVITY_MINUTES" },
+    displayName: "Moderate activity",
+    unit: "min/day",
+    direction: "higher-better",
+    archetype: "activity-fitness",
+    surfaces: {
+      detailPage: false,
+      correlationEligible: false,
+      coachSnapshot: false,
+      mcp: true,
+    },
+  },
+  VIGOROUS_ACTIVITY_MINUTES: {
+    key: "VIGOROUS_ACTIVITY_MINUTES",
+    kind: "measurement",
+    source: { measurementType: "VIGOROUS_ACTIVITY_MINUTES" },
+    displayName: "Vigorous activity",
+    unit: "min/day",
+    direction: "higher-better",
+    archetype: "activity-fitness",
+    surfaces: {
+      detailPage: false,
+      correlationEligible: false,
+      coachSnapshot: false,
+      mcp: true,
     },
   },
   STAND_MINUTES: {

@@ -21,9 +21,18 @@ metric types into `Measurement` rows tagged `source = WITHINGS`:
 | 54, 35                                                                                                                                         | `OXYGEN_SATURATION` (ScanWatch / pulse-ox products) |
 | Plus the body-composition family (fat ratio, muscle mass, bone mass, hydration) and sleep / heart-rate variability via the heart-list endpoint |
 
+A Body Scan adds the split of body water into extracellular water (168,
+`EXTRACELLULAR_WATER`) and intracellular water (169, `INTRACELLULAR_WATER`),
+both in kg, and the Nerve Response Score of its foot electrodes (196,
+`NERVE_RESPONSE_SCORE`). Each has a page of its own under Insights.
+
 Activity data (steps, active energy, distance, floors climbed) lands
-via the `user.activity` OAuth scope shipped in v1.4.25. Sleep stages
-arrive via the sleep series endpoint.
+via the `user.activity` OAuth scope shipped in v1.4.25, together with the
+day's minutes at moderate and at high intensity
+(`MODERATE_ACTIVITY_MINUTES`, `VIGOROUS_ACTIVITY_MINUTES`). On a day Health
+Mate holds from another app that syncs its own steps, the day's totals are
+skipped as before, and the intensity minutes, which no other source sends,
+are still written. Sleep stages arrive via the sleep series endpoint.
 
 ## Withings API plans (October 2026)
 

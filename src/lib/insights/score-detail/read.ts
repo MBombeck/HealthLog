@@ -42,7 +42,8 @@ import {
 import type { WellnessScoreValue } from "@/lib/insights/derived/wellness-scores";
 import { readScoreHistory } from "@/lib/insights/score-history";
 import { shownScoreFor } from "@/lib/insights/score-history-shown";
-import { measurementTypeHref, metricHref, pageHref } from "@/lib/links/hrefs";
+import { pageHref } from "@/lib/links/hrefs";
+import { measurementTypeHref, metricHref } from "@/lib/links/metric-hrefs";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";

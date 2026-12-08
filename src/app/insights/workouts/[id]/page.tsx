@@ -12,6 +12,7 @@ import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { canonicalWorkoutDetailHref } from "@/lib/workouts/canonical-detail-route";
 import { DeleteWorkoutButton } from "@/components/workouts/delete-workout-button";
 import { EditWorkoutButton } from "@/components/workouts/edit-workout-button";
+import { DownloadFitButton } from "@/components/workouts/download-fit-button";
 import {
   WorkoutDetailHeader,
   WorkoutDetailStats,
@@ -68,9 +69,11 @@ export default function InsightsWorkoutDetailPage({
       // this is not — a detail page must not claim to be the list.
       // A workout entered by hand can be edited (#1162); any workout can be
       // deleted here, a synced one is remembered so its next sync is dropped.
+      // A Garmin workout hands out its original FIT file.
       headerAction={
         data && !canonicalHref ? (
           <div className="flex items-center gap-1">
+            <DownloadFitButton workout={data} />
             <EditWorkoutButton
               workout={{
                 ...data,

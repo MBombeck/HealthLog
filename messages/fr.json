@@ -1002,6 +1002,11 @@
     "typeRowingDistance": "Distance d'aviron",
     "typeWheelchairPushes": "Poussées en fauteuil roulant",
     "typeWheelchairDistance": "Distance en fauteuil roulant",
+    "typeExtracellularWater": "Eau extracellulaire",
+    "typeIntracellularWater": "Eau intracellulaire",
+    "typeNerveResponseScore": "Score de réponse nerveuse",
+    "typeModerateActivityMinutes": "Activité modérée",
+    "typeVigorousActivityMinutes": "Activité intense",
     "recordingMethodActive": "enregistré pendant une activité",
     "recordingMethodAutomatic": "enregistré automatiquement",
     "recordingMethodManual": "saisi à la main",
@@ -3418,6 +3423,9 @@
         "lean_body_mass": "Masse maigre",
         "bone_mass": "Masse osseuse",
         "total_body_water": "Eau corporelle",
+        "extracellular_water": "Eau extracellulaire",
+        "intracellular_water": "Eau intracellulaire",
+        "nerve_response_score": "Score de réponse nerveuse",
         "bmi": "IMC",
         "visceral_fat": "Graisse viscérale",
         "glucose": "Glycémie",
@@ -3870,6 +3878,9 @@
         "workoutsBody": "Les entraînements sont les séances d'exercice structurées que vos appareils enregistrent, avec le type, la durée et l'énergie. Les suivre montre comment un entraînement régulier s'accumule au fil des semaines et comment il se relie à vos autres signaux de santé.",
         "respiratoryRateBody": "La fréquence respiratoire est le nombre de respirations que vous prenez par minute. Au repos, la plupart des adultes respirent environ douze à vingt fois par minute ; une hausse durable peut accompagner une maladie, un effort ou du stress.",
         "bodyWaterBody": "L'eau corporelle totale est la part de votre poids constituée de liquide, à l'intérieur et autour des cellules. Elle varie avec l'hydratation, l'alimentation et l'activité, si bien que la tendance sur plusieurs semaines en dit plus qu'une seule mesure.",
+        "extracellularWaterBody": "L’eau extracellulaire est la part de votre eau corporelle située hors des cellules, dans le plasma sanguin et le liquide entre les cellules. Avec l’eau intracellulaire, elle forme votre eau corporelle totale. Sa part augmente quand le corps retient de l’eau, si bien que la tendance sur plusieurs semaines en dit plus qu’un relevé isolé.",
+        "intracellularWaterBody": "L’eau intracellulaire est la part de votre eau corporelle retenue à l’intérieur des cellules. Elle suit votre masse maigre, surtout les muscles, et forme avec l’eau extracellulaire votre eau corporelle totale. La tendance sur plusieurs semaines en dit plus qu’un relevé isolé.",
+        "nerveResponseScoreBody": "Le score de réponse nerveuse provient des électrodes pour les pieds de la Withings Body Scan. Il mesure la réponse des petits nerfs de vos pieds à un léger signal électrique. L’évolution en dit plus qu’un relevé isolé.",
         "boneMassBody": "La masse osseuse est le poids estimé des minéraux de votre squelette. Les estimations sur balance sont approximatives, mais une tendance stable ou en hausse soutient la solidité osseuse à long terme.",
         "fatFreeMassBody": "La masse non grasse est tout ce qui, dans votre corps, n'est pas de la graisse : muscle, os, organes et eau. La maintenir ou la développer tout en perdant du poids signale en général une composition corporelle plus saine.",
         "fatMassBody": "La masse grasse est le poids total de la graisse de votre corps. Une part de graisse est indispensable aux hormones et au stockage d'énergie, mais un excès, surtout au niveau de l'abdomen, augmente le risque pour la santé à long terme (WHO 2024).",
@@ -4253,7 +4264,8 @@
         "energy": "Énergie",
         "pulse": "Pouls",
         "duration": "Durée"
-      }
+      },
+      "downloadFit": "Télécharger le FIT"
     },
     "bloodGlucose": {
       "title": "Glycémie",
@@ -4359,7 +4371,34 @@
         "description": "Les relevés d’eau corporelle apparaissent ici dès qu’une balance à impédance se synchronise."
       }
     },
+    "extracellularWater": {
+      "title": "Eau extracellulaire",
+      "description": "Votre eau extracellulaire au fil du temps, en kilogrammes.",
+      "chartTitle": "Eau extracellulaire",
+      "emptyState": {
+        "title": "Aucune donnée"
+      }
+    },
+    "intracellularWater": {
+      "title": "Eau intracellulaire",
+      "description": "Votre eau intracellulaire au fil du temps, en kilogrammes.",
+      "chartTitle": "Eau intracellulaire",
+      "emptyState": {
+        "title": "Aucune donnée"
+      }
+    },
+    "nerveResponseScore": {
+      "title": "Score de réponse nerveuse",
+      "description": "Votre score de réponse nerveuse au fil du temps.",
+      "chartTitle": "Score de réponse nerveuse",
+      "emptyState": {
+        "title": "Aucune donnée"
+      }
+    },
     "navTotalBodyWater": "Eau corporelle",
+    "navExtracellularWater": "Eau extracellulaire",
+    "navIntracellularWater": "Eau intracellulaire",
+    "navNerveResponseScore": "Score de réponse nerveuse",
     "boneMass": {
       "title": "Masse osseuse",
       "description": "Votre masse osseuse au fil du temps, en kilogrammes.",

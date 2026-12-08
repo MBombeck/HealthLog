@@ -298,6 +298,16 @@ export const ROUTE_PATTERNS: Record<string, RouteEntry> = {
     textBudget: INSIGHTS_WORDS,
     heightBudget: HEIGHT_NOT_MEASURED,
   },
+  "/insights/extracellular-water": {
+    pattern: "I",
+    textBudget: INSIGHTS_WORDS,
+    heightBudget: HEIGHT_NOT_MEASURED,
+  },
+  "/insights/intracellular-water": {
+    pattern: "I",
+    textBudget: INSIGHTS_WORDS,
+    heightBudget: HEIGHT_NOT_MEASURED,
+  },
   "/insights/bone-mass": {
     pattern: "I",
     textBudget: INSIGHTS_WORDS,
@@ -433,6 +443,11 @@ export const ROUTE_PATTERNS: Record<string, RouteEntry> = {
     heightBudget: HEIGHT_NOT_MEASURED,
   },
   "/insights/pulse": {
+    pattern: "I",
+    textBudget: INSIGHTS_WORDS,
+    heightBudget: HEIGHT_NOT_MEASURED,
+  },
+  "/insights/nerve-response": {
     pattern: "I",
     textBudget: INSIGHTS_WORDS,
     heightBudget: HEIGHT_NOT_MEASURED,

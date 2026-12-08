@@ -46,7 +46,11 @@ import { runRatchet, writeBackHint } from "./helpers/ratchet";
 const SRC = join(__dirname, "..");
 const GUARD = "src/__tests__/route-literal-guard.test.ts";
 /** The registry; the page paths themselves sit in its import-free leaf. */
-const REGISTRY = ["lib/links/hrefs.ts", "lib/links/pages.ts"];
+const REGISTRY = [
+  "lib/links/hrefs.ts",
+  "lib/links/metric-hrefs.ts",
+  "lib/links/pages.ts",
+];
 const PAGE_PATHS = "lib/links/pages.ts";
 
 /** The pages the registry owns, as their first path segment. */

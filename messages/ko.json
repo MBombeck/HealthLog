@@ -1002,6 +1002,11 @@
     "typeRowingDistance": "조정 거리",
     "typeWheelchairPushes": "휠체어 밀기 횟수",
     "typeWheelchairDistance": "휠체어 이동 거리",
+    "typeExtracellularWater": "세포외 수분",
+    "typeIntracellularWater": "세포내 수분",
+    "typeNerveResponseScore": "신경 반응 점수",
+    "typeModerateActivityMinutes": "보통 활동",
+    "typeVigorousActivityMinutes": "격렬한 활동",
     "recordingMethodActive": "활동 중 기록됨",
     "recordingMethodAutomatic": "자동으로 기록됨",
     "recordingMethodManual": "직접 입력함",
@@ -3418,6 +3423,9 @@
         "lean_body_mass": "제지방 체중",
         "bone_mass": "골량",
         "total_body_water": "체수분",
+        "extracellular_water": "세포외 수분",
+        "intracellular_water": "세포내 수분",
+        "nerve_response_score": "신경 반응 점수",
         "bmi": "BMI",
         "visceral_fat": "내장지방",
         "glucose": "혈당",
@@ -3870,6 +3878,9 @@
         "workoutsBody": "운동은 기기가 기록한 구조화된 운동 세션으로, 종류·시간·에너지가 함께 남아요. 기록해 두면 꾸준한 훈련이 몇 주에 걸쳐 어떻게 쌓이는지, 다른 건강 신호와 어떻게 연결되는지 보여요.",
         "respiratoryRateBody": "호흡수는 1분에 숨을 몇 번 쉬는지예요. 일반적인 기준으로 안정 시 대부분의 성인은 분당 12~20회 호흡해요(American Lung Association). 정말 쉬고 있거나 잠든 상태에서만 의미가 있어요. 본인의 밤사이 기준값보다 +3 정도 지속해서 올라가면 질병의 초기 신호일 수 있어요. 임상 경보 기준치는 병원용 도구이지 자가 경보용이 아니에요.",
         "bodyWaterBody": "체수분 총량은 세포 안팎의 수분이 체중에서 차지하는 비율이에요. 수분 섭취·음식·활동에 따라 움직이니 한 번의 측정값보다 몇 주 추이가 더 많은 걸 알려줘요.",
+        "extracellularWaterBody": "세포외 수분은 세포 밖, 즉 혈장과 세포 사이 액체에 있는 체수분이에요. 세포내 수분과 합쳐 총 체수분이 돼요. 몸에 수분이 고이면 비율이 올라가니 한 번의 측정값보다 몇 주 추이가 더 많은 걸 알려줘요.",
+        "intracellularWaterBody": "세포내 수분은 세포 안에 담긴 체수분이에요. 제지방량, 특히 근육을 따라 움직이고 세포외 수분과 합쳐 총 체수분이 돼요. 한 번의 측정값보다 몇 주 추이가 더 많은 걸 알려줘요.",
+        "nerveResponseScoreBody": "신경 반응 점수는 Withings Body Scan의 발 전극에서 나와요. 발의 작은 신경이 약한 전기 신호에 어떻게 반응하는지 측정해요. 한 번의 측정값보다 추이가 더 많은 걸 알려줘요.",
         "boneMassBody": "골량은 뼈에 들어 있는 무기질의 추정 무게예요. 체중계 기반 추정은 대략적이지만, 유지되거나 올라가는 추이는 장기적인 뼈 건강에 도움이 돼요.",
         "fatFreeMassBody": "제지방량은 몸에서 지방이 아닌 전부(근육·뼈·장기·수분)예요. 체중을 줄이면서도 이걸 유지하거나 늘리면 대체로 더 건강한 체성분을 뜻해요.",
         "fatMassBody": "체지방량은 몸속 지방의 총 무게예요. 지방은 호르몬과 에너지 저장에 어느 정도 꼭 필요하지만, 특히 복부에 너무 많으면 장기적인 건강 위험이 올라가요(WHO 2024).",
@@ -4253,7 +4264,8 @@
         "energy": "에너지",
         "pulse": "맥박",
         "duration": "시간"
-      }
+      },
+      "downloadFit": "FIT 내려받기"
     },
     "bloodGlucose": {
       "title": "혈당",
@@ -4359,7 +4371,34 @@
         "description": "연결된 체성분 체중계가 동기화되면 체수분 측정값이 여기에 나타나요."
       }
     },
+    "extracellularWater": {
+      "title": "세포외 수분",
+      "description": "시간에 따른 세포외 수분이에요(kg).",
+      "chartTitle": "세포외 수분",
+      "emptyState": {
+        "title": "아직 세포외 수분 데이터가 없어요"
+      }
+    },
+    "intracellularWater": {
+      "title": "세포내 수분",
+      "description": "시간에 따른 세포내 수분이에요(kg).",
+      "chartTitle": "세포내 수분",
+      "emptyState": {
+        "title": "아직 세포내 수분 데이터가 없어요"
+      }
+    },
+    "nerveResponseScore": {
+      "title": "신경 반응 점수",
+      "description": "시간에 따른 신경 반응 점수예요.",
+      "chartTitle": "신경 반응 점수",
+      "emptyState": {
+        "title": "아직 신경 반응 점수 데이터가 없어요"
+      }
+    },
     "navTotalBodyWater": "체수분",
+    "navExtracellularWater": "세포외 수분",
+    "navIntracellularWater": "세포내 수분",
+    "navNerveResponseScore": "신경 반응 점수",
     "boneMass": {
       "title": "골량",
       "description": "시간에 따른 골량이에요(kg).",

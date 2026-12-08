@@ -86,6 +86,9 @@ export const CHART_OVERLAY_KEYS = [
   // convention; one per new chart surface.
   "bloodGlucose",
   "totalBodyWater",
+  "extracellularWater",
+  "intracellularWater",
+  "nerveResponseScore",
   "boneMass",
   "flightsClimbed",
   "walkingRunningDistance",

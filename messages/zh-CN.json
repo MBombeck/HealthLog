@@ -1002,6 +1002,11 @@
     "typeRowingDistance": "划船距离",
     "typeWheelchairPushes": "轮椅推动次数",
     "typeWheelchairDistance": "轮椅距离",
+    "typeExtracellularWater": "细胞外水分",
+    "typeIntracellularWater": "细胞内水分",
+    "typeNerveResponseScore": "神经反应评分",
+    "typeModerateActivityMinutes": "中度活动",
+    "typeVigorousActivityMinutes": "剧烈活动",
     "recordingMethodActive": "活动期间记录",
     "recordingMethodAutomatic": "自动记录",
     "recordingMethodManual": "手动输入",
@@ -3418,6 +3423,9 @@
         "lean_body_mass": "瘦体重",
         "bone_mass": "骨量",
         "total_body_water": "总体水分",
+        "extracellular_water": "细胞外水分",
+        "intracellular_water": "细胞内水分",
+        "nerve_response_score": "神经反应评分",
         "bmi": "BMI",
         "visceral_fat": "内脏脂肪",
         "glucose": "血糖",
@@ -3870,6 +3878,9 @@
         "workoutsBody": "运动是设备记录的有结构训练场次，包含类型、时长与能量。追踪它们可以看出训练如何在数周内积累，以及与你其他健康信号的关系。",
         "respiratoryRateBody": "呼吸频率是你每分钟呼吸的次数。作为一般参考，静息时多数成年人每分钟呼吸 12–20次（American Lung Association）；它只在真正静息或睡眠时才有意义。比你自己夜间基线持续高出约 +3 可能是疾病的早期信号；临床升级切点是医院工具，不是给自己用的警报。",
         "bodyWaterBody": "总体水分是你的体重中由液体构成的比例，包括细胞内与细胞周围的液体。它会随补水、进食与活动变化，因此数周的趋势比任何单次读数更有信息量。",
+        "extracellularWaterBody": "细胞外水分是你体内位于细胞之外的水分，存在于血浆和细胞之间的液体中。它与细胞内水分一起构成你的总体水分。身体潴留液体时它的占比会上升，因此数周的趋势比任何单次读数更有信息量。",
+        "intracellularWaterBody": "细胞内水分是你体内保存在细胞之中的水分。它随去脂体重变化，尤其是肌肉，并与细胞外水分一起构成你的总体水分。数周的趋势比任何单次读数更有信息量。",
+        "nerveResponseScoreBody": "神经反应评分来自 Withings Body Scan 的足部电极。它测量你脚部的细小神经对微弱电信号的反应。变化趋势比任何单次读数更有信息量。",
         "boneMassBody": "骨量是估计的骨骼矿物质重量。基于体重秤的估算只是近似，但稳定或上升的趋势支持长期骨强度。",
         "fatFreeMassBody": "去脂体重是身体中除脂肪以外的一切：肌肉、骨骼、器官与水分。在减重的同时保持或增加它，通常意味着更健康的身体成分。",
         "fatMassBody": "脂肪量是身体中脂肪的总重量。一定量的脂肪对激素与能量储存是必需的，但过多（尤其是腹部）会提高长期健康风险（WHO 2024）。",
@@ -4253,7 +4264,8 @@
         "energy": "能量",
         "pulse": "脉搏",
         "duration": "时长"
-      }
+      },
+      "downloadFit": "下载 FIT"
     },
     "bloodGlucose": {
       "title": "血糖",
@@ -4359,7 +4371,34 @@
         "description": "已连接的体成分秤同步后，体水分读数就会出现在这里。"
       }
     },
+    "extracellularWater": {
+      "title": "细胞外水分",
+      "description": "你的细胞外水分随时间的变化，单位为千克。",
+      "chartTitle": "细胞外水分",
+      "emptyState": {
+        "title": "还没有细胞外水分数据"
+      }
+    },
+    "intracellularWater": {
+      "title": "细胞内水分",
+      "description": "你的细胞内水分随时间的变化，单位为千克。",
+      "chartTitle": "细胞内水分",
+      "emptyState": {
+        "title": "还没有细胞内水分数据"
+      }
+    },
+    "nerveResponseScore": {
+      "title": "神经反应评分",
+      "description": "你的神经反应评分随时间的变化。",
+      "chartTitle": "神经反应评分",
+      "emptyState": {
+        "title": "还没有神经反应评分数据"
+      }
+    },
     "navTotalBodyWater": "总体水分",
+    "navExtracellularWater": "细胞外水分",
+    "navIntracellularWater": "细胞内水分",
+    "navNerveResponseScore": "神经反应评分",
     "boneMass": {
       "title": "骨量",
       "description": "你的骨量随时间的变化，单位为千克。",

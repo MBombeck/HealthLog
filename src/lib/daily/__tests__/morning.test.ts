@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import { getServerTranslator } from "@/lib/i18n/server-translator";
-import { metricHref } from "@/lib/links/hrefs";
+import { metricHref } from "@/lib/links/metric-hrefs";
 import type { TodayVital } from "@/lib/daily/today-overview";
 import {
   buildDailyMorning,

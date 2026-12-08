@@ -1002,6 +1002,11 @@
     "typeRowingDistance": "Distância de remo",
     "typeWheelchairPushes": "Impulsos na cadeira de rodas",
     "typeWheelchairDistance": "Distância em cadeira de rodas",
+    "typeExtracellularWater": "Água extracelular",
+    "typeIntracellularWater": "Água intracelular",
+    "typeNerveResponseScore": "Pontuação de resposta nervosa",
+    "typeModerateActivityMinutes": "Atividade moderada",
+    "typeVigorousActivityMinutes": "Atividade intensa",
     "recordingMethodActive": "registrado durante uma atividade",
     "recordingMethodAutomatic": "registrado automaticamente",
     "recordingMethodManual": "inserido manualmente",
@@ -3418,6 +3423,9 @@
         "lean_body_mass": "Massa corporal magra",
         "bone_mass": "Massa óssea",
         "total_body_water": "Água corporal",
+        "extracellular_water": "Água extracelular",
+        "intracellular_water": "Água intracelular",
+        "nerve_response_score": "Pontuação de resposta nervosa",
         "bmi": "IMC",
         "visceral_fat": "Gordura visceral",
         "glucose": "Glicose",
@@ -3870,6 +3878,9 @@
         "workoutsBody": "Os treinos são as sessões de exercício estruturadas que seus dispositivos registram, com tipo, duração e energia. Acompanhá-los mostra como o treinamento regular se acumula ao longo das semanas e como se relaciona com seus outros sinais de saúde.",
         "respiratoryRateBody": "A frequência respiratória é o número de respirações que você faz por minuto. Como orientação geral, em repouso a maioria dos adultos respira 12–20 vezes por minuto (American Lung Association); só é significativa verdadeiramente em repouso ou dormindo. Um aumento sustentado de cerca de +3 acima da sua própria base noturna pode ser um sinal precoce de doença; os cortes de escalada clínica são ferramentas hospitalares, não autoalarmes.",
         "bodyWaterBody": "A água corporal total é a parcela do seu peso corporal composta por fluido, dentro e ao redor das suas células. Ela muda com hidratação, alimentação e atividade, então a tendência ao longo de semanas diz mais do que qualquer leitura isolada.",
+        "extracellularWaterBody": "A água extracelular é a parte da sua água corporal que fica fora das células, no plasma sanguíneo e no líquido entre as células. Junto com a água intracelular, ela forma sua água corporal total. A participação dela sobe quando o corpo retém líquido, então a tendência ao longo de semanas diz mais do que uma leitura isolada.",
+        "intracellularWaterBody": "A água intracelular é a parte da sua água corporal guardada dentro das células. Ela acompanha sua massa magra, principalmente os músculos, e junto com a água extracelular forma sua água corporal total. A tendência ao longo de semanas diz mais do que uma leitura isolada.",
+        "nerveResponseScoreBody": "A pontuação de resposta nervosa vem dos eletrodos para os pés da Withings Body Scan. Ela mede como os pequenos nervos dos seus pés respondem a um sinal elétrico leve. A evolução diz mais do que uma leitura isolada.",
         "boneMassBody": "A massa óssea é o peso estimado do mineral no seu esqueleto. As estimativas baseadas em balança são aproximadas, mas uma tendência estável ou crescente apoia a força óssea de longo prazo.",
         "fatFreeMassBody": "A massa livre de gordura é tudo no seu corpo que não é gordura: músculo, osso, órgãos e água. Mantê-la ou construí-la enquanto perde peso geralmente sinaliza uma composição corporal mais saudável.",
         "fatMassBody": "A massa de gordura é o peso total de gordura no seu corpo. Alguma gordura é essencial para hormônios e armazenamento de energia, mas demais, especialmente ao redor do abdômen, eleva o risco de saúde de longo prazo (WHO 2024).",
@@ -4253,7 +4264,8 @@
         "energy": "Energia",
         "pulse": "Pulso",
         "duration": "Duração"
-      }
+      },
+      "downloadFit": "Baixar FIT"
     },
     "bloodGlucose": {
       "title": "Glicemia",
@@ -4359,7 +4371,34 @@
         "description": "As leituras de água corporal aparecem aqui assim que uma balança de composição corporal conectada sincroniza."
       }
     },
+    "extracellularWater": {
+      "title": "Água extracelular",
+      "description": "Sua água extracelular ao longo do tempo, em quilogramas.",
+      "chartTitle": "Água extracelular",
+      "emptyState": {
+        "title": "Ainda não há dados de água extracelular"
+      }
+    },
+    "intracellularWater": {
+      "title": "Água intracelular",
+      "description": "Sua água intracelular ao longo do tempo, em quilogramas.",
+      "chartTitle": "Água intracelular",
+      "emptyState": {
+        "title": "Ainda não há dados de água intracelular"
+      }
+    },
+    "nerveResponseScore": {
+      "title": "Pontuação de resposta nervosa",
+      "description": "Sua pontuação de resposta nervosa ao longo do tempo.",
+      "chartTitle": "Pontuação de resposta nervosa",
+      "emptyState": {
+        "title": "Ainda não há dados de resposta nervosa"
+      }
+    },
     "navTotalBodyWater": "Água corporal",
+    "navExtracellularWater": "Água extracelular",
+    "navIntracellularWater": "Água intracelular",
+    "navNerveResponseScore": "Pontuação de resposta nervosa",
     "boneMass": {
       "title": "Massa óssea",
       "description": "Sua massa óssea ao longo do tempo, em quilogramas.",

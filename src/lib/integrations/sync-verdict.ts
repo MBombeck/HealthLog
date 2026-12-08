@@ -283,6 +283,8 @@ export const SPARSE_METRIC_TYPES: ReadonlySet<string> = new Set([
   "VO2_MAX",
   "VASCULAR_AGE",
   "PULSE_WAVE_VELOCITY",
+  // Body Scan only, and only from a session that takes the feet reading.
+  "NERVE_RESPONSE_SCORE",
   "SIX_MINUTE_WALK_DISTANCE",
   "FALL_COUNT",
   // Event types: fired by the device only when something happens. Silence is
