@@ -1,0 +1,20 @@
+{
+ "locale": "ko",
+ "items": {
+  "typeStressLevelMax": "Stress level (peak)",
+  "typeBodyBatteryCharged": "Body Battery charged",
+  "typeDietaryFat": "Fat",
+  "typeHrvWeeklyAverage": "HRV weekly average",
+  "typeSleepStress": "Sleep stress",
+  "typeSpo2Lowest": "SpO2 (lowest)",
+  "typeProtein": "Protein",
+  "typeCarbohydrates": "Carbohydrates",
+  "typeSleepNap": "Nap",
+  "typeSpo2DayAverage": "SpO2 (day average)",
+  "typeFitnessAge": "Fitness age",
+  "typeBodyBatteryDrained": "Body Battery drained",
+  "typeBodyBatteryLow": "Body Battery (low)",
+  "typeEnergyConsumed": "Calories eaten",
+  "typeDietaryFiber": "Fiber"
+ }
+}

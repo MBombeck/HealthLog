@@ -45,13 +45,14 @@ export const GET = apiHandler(
     });
 
     try {
-      const bytes = await session.getBytes(
+      const bytes = await session.getFile(
         "activityDownload",
         `/download-service/files/activity/${workout.externalId}`,
-      );
+        32 * 1024 * 1024,
+        );
       if (!bytes) return apiError("Garmin returned no file", 502);
       annotate({ action: { name: "workout.fit_download" } });
-      return new Response(bytes, {
+      return new Response(bytes.slice().buffer as ArrayBuffer, {
         headers: {
           "Content-Type": "application/zip",
           "Content-Disposition": `attachment; filename="garmin-${workout.externalId}.zip"`,

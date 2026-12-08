@@ -62,11 +62,17 @@ import {
   type DateFormatPreference,
   type TimeFormatPreference,
 } from "@/lib/format-locale";
+import {
   determineStartPhase,
   getStartPhaseMessage,
   reminderPhaseAnchor,
 } from "./reminder-start-phases";
 import { maybeSendEveningDigest } from "@/lib/telegram-digest";
+
+/** `YYYY-MM-DD` of an instant in the user's zone (local-day comparison). */
+function localDayKey(at: Date, timeZone: string): string {
+  return at.toLocaleDateString("sv-SE", { timeZone });
+}
 
 export interface ReminderCheckPayload {
   triggeredAt: string;
@@ -710,7 +716,7 @@ export async function handleReminderCheck(
                       currentPhase,
                       med.name,
                       doseInfo,
-                      timeWindow,
+                      timeWindow(locale),
                       elapsedMinutes,
                       locale,
                     )
@@ -718,7 +724,7 @@ export async function handleReminderCheck(
                       currentPhase,
                       med.name,
                       doseInfo,
-                      timeWindow,
+                      timeWindow(locale),
                       Math.ceil(minutesToEnd),
                       locale,
                     );

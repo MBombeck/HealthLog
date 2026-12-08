@@ -31,16 +31,26 @@ import {
 } from "@/lib/mood/create-from-telegram";
 import { scheduleTelegramAutoDelete } from "@/lib/telegram-cleanup";
 import {
+  applyCanonicalSlotWrite,
+  resolveForcedSlotForWrite,
+  resolveSlotForWriteByBand,
+} from "@/lib/medications/scheduling/slot-upsert";
+import { localHmAsUtc } from "@/lib/tz/local-day";
+import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
+import { consumeForIntake, restoreForIntake } from "@/lib/medications/inventory/consumption";
+import { invalidateUserMedications } from "@/lib/cache/invalidate";
+import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
+import {
   SATISFIABLE_REMINDER_SELECT,
   satisfyReminder,
 } from "@/lib/measurement-reminders/satisfy";
 import { replyWithAgent } from "@/lib/telegram-agent";
+import {
   deleteDigestMessage,
   dosesNaggedOn,
   markDosesTaken,
   sendEveningDigest,
 } from "@/lib/telegram-digest";
-import { satisfyReminder } from "@/lib/measurement-reminders/satisfy";
 import {
   isTelegramCapturableType,
   logTelegramMeasurement,
@@ -53,10 +63,7 @@ import {
 } from "@/lib/telegram-dose-medications";
 import { answerDoseSnooze } from "@/lib/telegram-dose-snooze";
 import { GREETING_WORDS, HELP_WORDS } from "@/lib/telegram-bare-words";
-import {
-  markMedicationSkipped,
-  markMedicationTaken,
-} from "@/lib/telegram-dose-writes";
+import { markMedicationSkipped } from "@/lib/telegram-dose-writes";
 
 /**
  * Telegram webhook update handlers, split out of
