@@ -78,7 +78,16 @@
       "running": "In corso",
       "done": "Fatto"
     },
-    "optionalMark": "(facoltativo)"
+    "optionalMark": "(facoltativo)",
+    "pagination": {
+      "label": "Pagine",
+      "pageNumber": "Numero di pagina",
+      "pageOfTotal": "di {total}",
+      "first": "Prima pagina",
+      "previous": "Pagina precedente",
+      "next": "Pagina successiva",
+      "last": "Ultima pagina"
+    }
   },
   "apiErrors": {
     "measurement": {
@@ -1069,13 +1078,6 @@
     "deleteConfirmTitle": "Eliminare la misurazione?",
     "deleteConfirmDescription": "Questa misurazione sarà eliminata. Subito dopo potrai annullare l’operazione per un breve momento.",
     "deleteConfirmDescriptionSynced": "Questa misurazione verrà eliminata. Proviene da un servizio collegato, quindi la prossima sincronizzazione la riporterà se non viene eliminata anche lì. Potrai annullare per un breve momento.",
-    "previousPage": "Pagina precedente",
-    "nextPage": "Pagina successiva",
-    "firstPage": "Prima pagina",
-    "lastPage": "Ultima pagina",
-    "pageNumber": "Numero di pagina",
-    "pageOfTotal": "di {total}",
-    "pagination": "Pagine",
     "dailyTotalCaption": "({count, plural, one {# campione} other {# campioni}})",
     "openMetricInsights": "Apri l'analisi {type}",
     "sleepNapCaption": "incl. {count, plural, one {# pisolino} other {# pisolini}}",
@@ -1243,12 +1245,6 @@
     "shortTypeHeartRateVariability": "HRV (SDNN)",
     "deleteMatchingAction": "Elimina tutti i risultati",
     "deleteMatchingConsequence": "Le misurazioni eliminate restano eliminate e nessuna sincronizzazione le riporta.",
-    "deleteMatchingType": "Tipo",
-    "deleteMatchingSource": "Fonte",
-    "deleteMatchingPeriod": "Periodo",
-    "deleteMatchingPeriodValue": "dal {from} al {to}",
-    "deleteMatchingTypesMany": "{count, plural, one {# tipo} other {# tipi}}",
-    "deleteMatchingSourcesMany": "{count, plural, one {# fonte} other {# fonti}}",
     "deleteMatchingNone": "Qui non c'è nulla da eliminare.",
     "deleteMatchingChanged": "I risultati sono cambiati. Controlla il nuovo numero.",
     "deleteMatchingError": "Impossibile eliminare le misurazioni",
@@ -1316,9 +1312,6 @@
     "invalidTimestamp": "Scegli una data e un’ora valide.",
     "deleteConfirmTitle": "Eliminare la voce?",
     "deleteConfirmDescription": "Questa voce dell’umore sarà eliminata. Subito dopo potrai annullare l’operazione per un breve momento.",
-    "pageInfo": "Pagina {page} di {total}",
-    "previousPage": "Pagina precedente",
-    "nextPage": "Pagina successiva",
     "loginRequired": "Accedi per vedere le voci dell’umore.",
     "noteCollapse": "Comprimi nota",
     "noteExpand": "Mostra nota completa",
@@ -5291,7 +5284,6 @@
     },
     "intradayPulse": {
       "title": "Battito del giorno",
-      "caption": "Media su intervalli di 10 minuti.",
       "hourlyNote": "Media oraria per questo giorno. I giorni recenti mostrano il dettaglio completo a 10 minuti.",
       "empty": "Non ci sono ancora abbastanza misurazioni per questo giorno per mostrarne l'andamento.",
       "coverageOne": "Basato su 1 misurazione in {hours} h.",
@@ -5427,7 +5419,6 @@
       },
       "breakdown": {
         "title": "Ultimi 7 giorni",
-        "source": "Dai dati di utilizzo di Android. Benessere digitale può contare in modo leggermente diverso.",
         "evening": "Dopo le 21:00, al giorno",
         "unlocks": "Sblocchi al giorno",
         "categories": "Per categoria",
@@ -6402,7 +6393,6 @@
           "title": "Posizioni principali",
           "description": "Una posizione approssimativa a livello di città, mai un tracciato preciso. Meteo e luce diurna vengono recuperati per questo luogo nei giorni senza un periodo di posizione, a partire dalla data in cui lo imposti.",
           "none": "Nessuna posizione salvata.",
-          "since": "Meteo registrato dal {date}. I giorni precedenti restano vuoti finché non aggiungi un periodo di posizione.",
           "activeSince": "Attiva dal {date}",
           "activate": "Attiva",
           "activated": "Posizione attiva cambiata",
@@ -11324,13 +11314,9 @@
       "printed": "indicato in {unit}: {range}"
     },
     "match": {
-      "viaAlias": "tramite un nome che hai scelto in precedenza",
-      "viaCatalog": "riconosciuto come abbreviazione comune",
       "chooseLabel": "Appartiene a",
       "suggestionOption": "{name} ({unit})",
-      "newMarkerOption": "Un nuovo biomarcatore",
-      "rememberHint": "Questo nome verrà ricordato per il prossimo referto.",
-      "chooseHint": "Scegli un biomarcatore se lo registri già."
+      "newMarkerOption": "Un nuovo biomarcatore"
     },
     "aliases": {
       "title": "Scritto anche come",
@@ -11394,8 +11380,7 @@
       "interval": "Intervallo al 95% della variazione annua: da {lo} a {hi} {unit}."
     },
     "unit": {
-      "none": "Nessuna unità",
-      "noneHint": "Per un rapporto o un indice come l'INR o colesterolo/HDL."
+      "none": "Nessuna unità"
     },
     "filter": {
       "searchPlaceholder": "Cerca biomarcatori…",

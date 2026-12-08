@@ -78,7 +78,16 @@
       "running": "Running",
       "done": "Done"
     },
-    "optionalMark": "(optional)"
+    "optionalMark": "(optional)",
+    "pagination": {
+      "label": "Pages",
+      "pageNumber": "Page number",
+      "pageOfTotal": "of {total}",
+      "first": "First page",
+      "previous": "Previous page",
+      "next": "Next page",
+      "last": "Last page"
+    }
   },
   "apiErrors": {
     "measurement": {
@@ -1069,13 +1078,6 @@
     "deleteConfirmTitle": "Delete measurement?",
     "deleteConfirmDescription": "This measurement will be deleted. You can undo this for a short moment afterwards.",
     "deleteConfirmDescriptionSynced": "This measurement will be deleted. It came from a connected service, so the next sync brings it back unless it is deleted there too. You can undo this for a short moment afterwards.",
-    "previousPage": "Previous page",
-    "nextPage": "Next page",
-    "firstPage": "First page",
-    "lastPage": "Last page",
-    "pageNumber": "Page number",
-    "pageOfTotal": "of {total}",
-    "pagination": "Pages",
     "dailyTotalCaption": "({count, plural, one {# sample} other {# samples}})",
     "openMetricInsights": "Open {type} insights",
     "sleepNapCaption": "incl. {count, plural, one {# nap} other {# naps}}",
@@ -1243,12 +1245,6 @@
     "shortTypeHeartRateVariability": "HRV (SDNN)",
     "deleteMatchingAction": "Delete all matching",
     "deleteMatchingConsequence": "Deleted measurements stay deleted, and no sync brings them back.",
-    "deleteMatchingType": "Type",
-    "deleteMatchingSource": "Source",
-    "deleteMatchingPeriod": "Period",
-    "deleteMatchingPeriodValue": "{from} to {to}",
-    "deleteMatchingTypesMany": "{count, plural, one {# type} other {# types}}",
-    "deleteMatchingSourcesMany": "{count, plural, one {# source} other {# sources}}",
     "deleteMatchingNone": "Nothing here can be deleted.",
     "deleteMatchingChanged": "The matching measurements changed. Check the new count.",
     "deleteMatchingError": "The measurements could not be deleted",
@@ -1316,9 +1312,6 @@
     "invalidTimestamp": "Please select a valid time.",
     "deleteConfirmTitle": "Delete entry?",
     "deleteConfirmDescription": "This mood entry will be deleted. You can undo this for a short moment afterwards.",
-    "pageInfo": "Page {page} of {total}",
-    "previousPage": "Previous page",
-    "nextPage": "Next page",
     "loginRequired": "Please sign in to view mood entries.",
     "noteCollapse": "Collapse note",
     "noteExpand": "Show full note",
@@ -4226,7 +4219,7 @@
         "saveError": "The workout could not be saved",
         "deleteLabel": "Delete workout",
         "deleteConfirmTitle": "Delete this workout?",
-        "deleteConfirmDescription": "This workout will be removed for good, and a later sync will not bring it back.",
+        "deleteConfirmDescription": "This workout stays deleted, and no sync brings it back.",
         "deleted": "Workout deleted",
         "deleteError": "The workout could not be deleted",
         "errors": {
@@ -5291,7 +5284,6 @@
     },
     "intradayPulse": {
       "title": "Pulse over the day",
-      "caption": "Averaged in 10-minute steps.",
       "hourlyNote": "Showing this day's hourly average; recent days show the full 10-minute detail.",
       "empty": "Not enough heart-rate readings for this day to show its shape yet.",
       "coverageOne": "Based on 1 reading across {hours} h.",
@@ -5427,7 +5419,6 @@
       },
       "breakdown": {
         "title": "Last 7 days",
-        "source": "From Android usage data. Digital Wellbeing may count slightly differently.",
         "evening": "After 21:00, per day",
         "unlocks": "Unlocks per day",
         "categories": "By category",
@@ -6402,7 +6393,6 @@
           "title": "Homes",
           "description": "A coarse, city-level location, never a precise track. Weather and daylight are fetched for this place on days no location period applies, from the date you set it onward.",
           "none": "No home saved yet.",
-          "since": "Weather tracked from {date} onward. Earlier days stay empty until you add a location period.",
           "activeSince": "Active since {date}",
           "activate": "Make active",
           "activated": "Active home switched",
@@ -6519,7 +6509,7 @@
       "saveError": "Saving the date format failed."
     },
     "weekStart": {
-      "title": "Week starts on",
+      "title": "Week start",
       "auto": "Automatic (region)",
       "saved": "First day of the week saved",
       "saveError": "Saving the first day of the week failed."
@@ -11324,13 +11314,9 @@
       "printed": "as given in {unit}: {range}"
     },
     "match": {
-      "viaAlias": "by a name you chose before",
-      "viaCatalog": "recognized as a common abbreviation",
       "chooseLabel": "Belongs to",
       "suggestionOption": "{name} ({unit})",
-      "newMarkerOption": "A new biomarker",
-      "rememberHint": "This name will be remembered for the next report.",
-      "chooseHint": "Pick a biomarker if this is one you already track."
+      "newMarkerOption": "A new biomarker"
     },
     "aliases": {
       "title": "Also written as",
@@ -11394,8 +11380,7 @@
       "interval": "95% interval of the yearly change: {lo} to {hi} {unit}."
     },
     "unit": {
-      "none": "No unit",
-      "noneHint": "For a ratio or an index such as INR or cholesterol/HDL."
+      "none": "No unit"
     },
     "filter": {
       "searchPlaceholder": "Search biomarkers…",

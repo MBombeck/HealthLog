@@ -78,7 +78,16 @@
       "running": "진행 중",
       "done": "완료"
     },
-    "optionalMark": "(선택)"
+    "optionalMark": "(선택)",
+    "pagination": {
+      "label": "쪽 이동",
+      "pageNumber": "쪽 번호",
+      "pageOfTotal": "/ {total}쪽",
+      "first": "첫 쪽",
+      "previous": "이전 쪽",
+      "next": "다음 쪽",
+      "last": "마지막 쪽"
+    }
   },
   "apiErrors": {
     "measurement": {
@@ -1069,13 +1078,6 @@
     "deleteConfirmTitle": "측정을 삭제할까요?",
     "deleteConfirmDescription": "이 측정을 삭제해요. 잠시 동안은 되돌릴 수 있어요.",
     "deleteConfirmDescriptionSynced": "이 측정값이 삭제됩니다. 연결된 서비스에서 가져온 값이므로 그곳에서도 삭제하지 않으면 다음 동기화 때 다시 돌아옵니다. 삭제 후 잠시 동안 되돌릴 수 있습니다.",
-    "previousPage": "이전 쪽",
-    "nextPage": "다음 쪽",
-    "firstPage": "첫 쪽",
-    "lastPage": "마지막 쪽",
-    "pageNumber": "쪽 번호",
-    "pageOfTotal": "/ {total}쪽",
-    "pagination": "쪽 이동",
     "dailyTotalCaption": "({count, plural, other {#개}} 샘플)",
     "openMetricInsights": "{type} 인사이트 열기",
     "sleepNapCaption": "낮잠 {count, plural, other {#회}} 포함",
@@ -1243,12 +1245,6 @@
     "shortTypeHeartRateVariability": "심박변이도 (SDNN)",
     "deleteMatchingAction": "일치하는 항목 모두 삭제",
     "deleteMatchingConsequence": "삭제한 측정값은 그대로 삭제되며, 동기화로도 다시 돌아오지 않습니다.",
-    "deleteMatchingType": "유형",
-    "deleteMatchingSource": "출처",
-    "deleteMatchingPeriod": "기간",
-    "deleteMatchingPeriodValue": "{from}~{to}",
-    "deleteMatchingTypesMany": "{count, plural, other {#개 유형}}",
-    "deleteMatchingSourcesMany": "{count, plural, other {#개 출처}}",
     "deleteMatchingNone": "여기에는 삭제할 수 있는 항목이 없습니다.",
     "deleteMatchingChanged": "일치하는 항목이 바뀌었습니다. 새 개수를 확인하세요.",
     "deleteMatchingError": "측정값을 삭제하지 못했습니다",
@@ -1316,9 +1312,6 @@
     "invalidTimestamp": "올바른 시각을 선택해 주세요.",
     "deleteConfirmTitle": "기록을 삭제할까요?",
     "deleteConfirmDescription": "이 기분 기록을 삭제해요. 잠깐 동안은 되돌릴 수 있어요.",
-    "pageInfo": "{total}쪽 중 {page}쪽",
-    "previousPage": "이전 쪽",
-    "nextPage": "다음 쪽",
     "loginRequired": "기분 기록을 보려면 로그인해 주세요.",
     "noteCollapse": "메모 접기",
     "noteExpand": "메모 전체 보기",
@@ -5291,7 +5284,6 @@
     },
     "intradayPulse": {
       "title": "하루 동안의 맥박",
-      "caption": "10분 단위로 평균했어요.",
       "hourlyNote": "이 날짜는 시간별 평균으로 보여줘요. 최근 며칠은 10분 단위까지 자세히 볼 수 있어요.",
       "empty": "이 날짜는 심박수 측정값이 적어서 아직 흐름을 보여줄 수 없어요.",
       "coverageOne": "{hours}시간 동안 모은 측정값 1개를 기준으로 했어요.",
@@ -5427,7 +5419,6 @@
       },
       "breakdown": {
         "title": "최근 7일",
-        "source": "Android 사용 데이터 기준입니다. 디지털 웰빙과 약간 다르게 집계될 수 있습니다.",
         "evening": "21시 이후, 하루 평균",
         "unlocks": "하루 잠금 해제 횟수",
         "categories": "카테고리별",
@@ -6402,7 +6393,6 @@
           "title": "기본 위치 목록",
           "description": "도시 단위의 대략적인 위치예요. 정밀한 이동 경로는 저장하지 않아요. 설정한 날짜부터, 위치 기간이 적용되지 않는 날에는 이곳의 날씨와 일조 시간을 가져와요.",
           "none": "아직 저장한 기본 위치가 없어요.",
-          "since": "{date}부터 날씨를 기록해요. 그 이전 날짜는 위치 기간을 추가하기 전까지 비어 있어요.",
           "activeSince": "{date}부터 사용 중",
           "activate": "사용하기",
           "activated": "사용 중인 위치를 바꿨어요",
@@ -11324,13 +11314,9 @@
       "printed": "원래 단위({unit}): {range}"
     },
     "match": {
-      "viaAlias": "전에 고른 이름으로 연결됨",
-      "viaCatalog": "흔히 쓰는 약어로 인식됨",
       "chooseLabel": "연결할 항목",
       "suggestionOption": "{name} ({unit})",
-      "newMarkerOption": "새 바이오마커",
-      "rememberHint": "다음 결과지를 위해 이 이름을 기억해요.",
-      "chooseHint": "이미 기록 중인 바이오마커라면 골라 주세요."
+      "newMarkerOption": "새 바이오마커"
     },
     "aliases": {
       "title": "다른 표기",
@@ -11394,8 +11380,7 @@
       "interval": "연간 변화의 95% 구간: {lo}~{hi} {unit}."
     },
     "unit": {
-      "none": "단위 없음",
-      "noneHint": "INR이나 콜레스테롤/HDL 같은 비율 또는 지수에 사용해요."
+      "none": "단위 없음"
     },
     "filter": {
       "searchPlaceholder": "바이오마커 검색…",

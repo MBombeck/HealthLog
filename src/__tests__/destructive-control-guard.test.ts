@@ -340,7 +340,7 @@ const REGISTRY: DestructiveEntry[] = [
     destroys:
       "a saved home that is not active; the days it counted for keep their own copy of the place",
     recovery: "permanent",
-    confirm: ["ConfirmButton"],
+    confirm: ["ConfirmDialog"],
   },
   {
     file: "components/settings/web-push-card.tsx",
