@@ -24,6 +24,7 @@ import {
 import { serialiseBiomarker } from "@/lib/labs/biomarker-dto";
 import {
   checkMarkerUnits,
+  lockMarker,
   replaceMarkerUnits,
   unitsByMarker,
   unitsOf,
@@ -472,6 +473,9 @@ export const PUT = apiHandler(
     let restamped = 0;
     let reconverted = 0;
     const updated = await prisma.$transaction(async (tx) => {
+      // An edit that sends no column of the marker itself (units only) writes
+      // no row of it, so nothing would hold two such edits apart.
+      await lockMarker(tx, user.id, id);
       const row = await tx.biomarker.update({ where: { id }, data });
       if (namesFirstUnit) {
         restamped = await stampFirstUnit(tx, user.id, id, row.unit);
