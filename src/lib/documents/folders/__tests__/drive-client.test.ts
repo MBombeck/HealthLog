@@ -49,7 +49,7 @@ describe("the service account's token", () => {
     // The key file named another token endpoint; it was never dialled.
     expect(
       drive.state.requests.every(
-        (r) => !r.url.startsWith("https://attacker.example"),
+        (r) => new URL(r.url).origin !== "https://attacker.example",
       ),
     ).toBe(true);
   });

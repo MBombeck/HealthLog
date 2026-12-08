@@ -221,7 +221,9 @@ export function createFakeDrive(publicKeyPem: string) {
       state.validTokens.clear();
     },
     downloads(): number {
-      return state.requests.filter((r) => r.url.includes("alt=media")).length;
+      return state.requests.filter(
+        (r) => new URL(r.url).searchParams.get("alt") === "media",
+      ).length;
     },
   };
 }
