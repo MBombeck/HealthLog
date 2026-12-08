@@ -13,7 +13,7 @@ import {
   useScoreRows,
 } from "@/components/insights/recovery/device-score-rows";
 import type { ScoreDetailId } from "@/lib/insights/score-detail/types";
-import { metricHref } from "@/lib/links/hrefs";
+import { metricHref } from "@/lib/links/metric-hrefs";
 
 /**
  * `/insights/scores/<metric>` — a score's own page, one page for every

@@ -5,7 +5,8 @@
  */
 import { isLastNight } from "@/lib/sleep/last-night";
 import { formatDurationMinutes } from "@/lib/i18n/duration";
-import { metricHref, pageHref } from "@/lib/links/hrefs";
+import { pageHref } from "@/lib/links/hrefs";
+import { metricHref } from "@/lib/links/metric-hrefs";
 import { metricName } from "@/lib/measurements/type-label-keys";
 import { scoreShortLabel } from "@/lib/scores/registry";
 import type {

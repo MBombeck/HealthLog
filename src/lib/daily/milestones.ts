@@ -29,7 +29,8 @@
  */
 import type { MeasurementType } from "@/generated/prisma/client";
 import type { ServerTranslator } from "@/lib/i18n/server-translator";
-import { metricHref, pageHref } from "@/lib/links/hrefs";
+import { pageHref } from "@/lib/links/hrefs";
+import { metricHref } from "@/lib/links/metric-hrefs";
 import { MIN_IN_RUN, type StreakResult } from "@/lib/insights/streak-detector";
 import { shiftDateKey } from "@/lib/tz/format";
 

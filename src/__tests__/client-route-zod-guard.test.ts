@@ -178,9 +178,9 @@ describe("client routes without the schema library", () => {
   }
 
   it("sees a zod import where one is", () => {
-    expect(staticClosure("src/lib/links/hrefs.ts").has(SUB_PAGE_TABLE)).toBe(
-      true,
-    );
+    expect(
+      staticClosure("src/lib/links/metric-hrefs.ts").has(SUB_PAGE_TABLE),
+    ).toBe(true);
     // The schema module is zod by definition; walked as a client entry it
     // must be reported, or the walk above proves nothing.
     const probe = join(ROOT, "src/lib/validations/inbound-documents.ts");

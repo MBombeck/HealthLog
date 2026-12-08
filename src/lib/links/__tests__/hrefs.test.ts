@@ -24,12 +24,12 @@ import {
   dayHref,
   labDayHref,
   labHref,
-  metricHref,
   moodDayHref,
   pageHref,
   recordHref,
   webHref,
 } from "../hrefs";
+import { metricHref } from "../metric-hrefs";
 
 const APP = join(process.cwd(), "src/app");
 

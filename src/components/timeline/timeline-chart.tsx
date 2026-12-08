@@ -23,7 +23,7 @@
  * overlapped.
  */
 import type { IsoWeekday } from "@/lib/week-start";
-import { metricHref } from "@/lib/links/hrefs";
+import { metricHref } from "@/lib/links/metric-hrefs";
 import Link from "next/link";
 import { SeriesPointTips } from "./series-point-tips";
 import {

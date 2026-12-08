@@ -44,7 +44,8 @@ import {
 } from "@/lib/insights/derived/coincident-deviation";
 import type { ModuleKey } from "@/lib/modules/registry";
 import type { MorningFloor } from "@/lib/daily/morning-floor";
-import { metricHref, pageHref } from "@/lib/links/hrefs";
+import { pageHref } from "@/lib/links/hrefs";
+import { metricHref } from "@/lib/links/metric-hrefs";
 import {
   currentVitals,
   type TodayRestMode,
