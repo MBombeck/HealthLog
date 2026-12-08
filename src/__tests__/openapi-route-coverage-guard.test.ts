@@ -192,6 +192,15 @@ const REASONS = {
    * second source of truth that can only be wrong.
    */
   wellKnown: "format fixed by an external specification",
+  /**
+   * Called by the clients that ship with the server, over a channel the
+   * contract does not describe: the Telegram Mini App bootstrap arrives with
+   * `initData` signed by the bot rather than with a session or a Bearer token,
+   * and a workout download answers with the provider's binary FIT bytes. A
+   * client reading the spec constructs neither.
+   */
+  shippedClientChannel:
+    "called by the shipped clients with a bot-signed payload or binary bytes",
 } as const;
 
 type ExemptionKind = keyof typeof REASONS;
@@ -209,6 +218,8 @@ interface Exemption {
  * a new verb has to justify it rather than inherit somebody else's reason.
  */
 const UNPUBLISHED: Readonly<Record<string, Exemption>> = {
+  "/api/auth/telegram": { kind: "shippedClientChannel", methods: ["POST"] },
+  "/api/workouts/{id}/fit": { kind: "shippedClientChannel", methods: ["GET"] },
   "/api/admin/ai-quality": { kind: "adminConsole", methods: ["GET"] },
   "/api/admin/ai-settings": { kind: "adminConsole", methods: ["GET", "PUT"] },
   "/api/admin/app-logs": { kind: "adminConsole", methods: ["GET"] },

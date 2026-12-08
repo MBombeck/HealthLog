@@ -13,6 +13,10 @@
  * the chat-id → user mapping lives).
  */
 import { prisma } from "@/lib/db";
+import {
+  TRACKED_INTAKE_EVENT_WHERE,
+  TRACKED_INTAKE_WHERE,
+} from "@/lib/medications/intake-tracking";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { wallClockInTz } from "@/lib/tz/wall-clock";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
@@ -188,7 +192,7 @@ export async function todaySlots(
   const dayIndex = Math.floor(start.getTime() / (24 * 60 * 60 * 1000));
 
   const meds = await prisma.medication.findMany({
-    where: { userId, active: true, trackIntake: true, asNeeded: false },
+    where: { userId, active: true, ...TRACKED_INTAKE_WHERE, asNeeded: false },
     select: {
       id: true,
       name: true,
@@ -484,7 +488,7 @@ export async function adherence(
       userId,
       deletedAt: null,
       scheduledFor: { gte: since, lt: now },
-      medication: { trackIntake: true },
+      ...TRACKED_INTAKE_EVENT_WHERE,
     },
     select: { takenAt: true, skipped: true },
   });

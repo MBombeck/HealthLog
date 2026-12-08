@@ -86,7 +86,7 @@ function dayAnchor(day: string, tz: string | undefined): Date | null {
 function scoreValue(v: number | null): number | null {
   // Garmin marks "not enough data" with negative sentinels (-1, -2).
   if (v === null || v < 0 || v > 100) return null;
-  return Math.round(v);
+  return importValue(v, 0);
 }
 
 /** One day of `v2/dailysummaries`. A day the watch recorded nothing maps to nothing. */
@@ -123,7 +123,7 @@ export function mapGarminDailySummary(
   const steps = num(d.movement?.steps?.value);
   push(
     "ACTIVITY_STEPS",
-    steps !== null && steps >= 0 ? Math.round(steps) : null,
+    steps !== null && steps >= 0 ? importValue(steps, 0) : null,
     "steps",
     "steps",
   );
@@ -137,7 +137,7 @@ export function mapGarminDailySummary(
   const floors = num(d.movement?.floorsAscended?.value);
   push(
     "FLIGHTS_CLIMBED",
-    floors !== null && floors >= 0 ? Math.round(floors) : null,
+    floors !== null && floors >= 0 ? importValue(floors, 0) : null,
     "flights",
     "floors",
   );
@@ -151,7 +151,7 @@ export function mapGarminDailySummary(
   const rhr = num(d.heartRate?.restingValue);
   push(
     "RESTING_HEART_RATE",
-    rhr !== null && rhr > 0 ? Math.round(rhr) : null,
+    rhr !== null && rhr > 0 ? importValue(rhr, 0) : null,
     "bpm",
     "rhr",
   );
@@ -189,14 +189,14 @@ export function mapGarminDailySummary(
   const moderate = num(d.intensityMinutes?.moderate);
   push(
     "MODERATE_ACTIVITY_MINUTES",
-    moderate !== null && moderate >= 0 ? Math.round(moderate) : null,
+    moderate !== null && moderate >= 0 ? importValue(moderate, 0) : null,
     "minutes",
     "intensity_moderate",
   );
   const vigorous = num(d.intensityMinutes?.vigorous);
   push(
     "VIGOROUS_ACTIVITY_MINUTES",
-    vigorous !== null && vigorous >= 0 ? Math.round(vigorous) : null,
+    vigorous !== null && vigorous >= 0 ? importValue(vigorous, 0) : null,
     "minutes",
     "intensity_vigorous",
   );
@@ -495,7 +495,7 @@ export function mapGarminFitnessAge(
   return [
     {
       type: "FITNESS_AGE",
-      value: importValue(Math.round(value * 10) / 10),
+      value: importValue(value, 1),
       unit: "years",
       measuredAt,
       externalId: `fitness_age:${day}`,
@@ -574,7 +574,7 @@ export function mapGarminFoodLog(
     if (!(total > 0)) continue;
     out.push({
       type,
-      value: importValue(Math.round(total * 10) / 10),
+      value: importValue(total, 1),
       unit,
       measuredAt,
       externalId: `food:${day}:${tag}`,

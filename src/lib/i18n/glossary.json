@@ -12944,6 +12944,1363 @@
         "ru": [],
         "zh-CN": []
       }
+    },
+    {
+      "id": "metric.extracellularWater",
+      "description": "Local fork metric: measurements.typeExtracellularWater (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "Extrazelluläres Wasser"
+        },
+        "en": {
+          "name": "Extracellular water"
+        },
+        "es": {
+          "name": "Agua extracelular"
+        },
+        "fr": {
+          "name": "Eau extracellulaire"
+        },
+        "it": {
+          "name": "Acqua extracellulare"
+        },
+        "ko": {
+          "name": "세포외 수분"
+        },
+        "nl": {
+          "name": "Extracellulair water"
+        },
+        "pl": {
+          "name": "Woda zewnątrzkomórkowa"
+        },
+        "pt-BR": {
+          "name": "Água extracelular"
+        },
+        "ru": {
+          "name": "Внеклеточная вода"
+        },
+        "zh-CN": {
+          "name": "细胞外水分"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeExtracellularWater",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.intracellularWater",
+      "description": "Local fork metric: measurements.typeIntracellularWater (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "Intrazelluläres Wasser"
+        },
+        "en": {
+          "name": "Intracellular water"
+        },
+        "es": {
+          "name": "Agua intracelular"
+        },
+        "fr": {
+          "name": "Eau intracellulaire"
+        },
+        "it": {
+          "name": "Acqua intracellulare"
+        },
+        "ko": {
+          "name": "세포내 수분"
+        },
+        "nl": {
+          "name": "Intracellulair water"
+        },
+        "pl": {
+          "name": "Woda wewnątrzkomórkowa"
+        },
+        "pt-BR": {
+          "name": "Água intracelular"
+        },
+        "ru": {
+          "name": "Внутриклеточная вода"
+        },
+        "zh-CN": {
+          "name": "细胞内水分"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeIntracellularWater",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.basalMetabolicRate",
+      "description": "Local fork metric: measurements.typeBasalMetabolicRate (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "Grundumsatz"
+        },
+        "en": {
+          "name": "Basal metabolic rate"
+        },
+        "es": {
+          "name": "Tasa metabólica basal"
+        },
+        "fr": {
+          "name": "Métabolisme de base"
+        },
+        "it": {
+          "name": "Metabolismo basale"
+        },
+        "ko": {
+          "name": "기초 대사량"
+        },
+        "nl": {
+          "name": "Basaalmetabolisme"
+        },
+        "pl": {
+          "name": "Podstawowa przemiana materii"
+        },
+        "pt-BR": {
+          "name": "Taxa metabólica basal"
+        },
+        "ru": {
+          "name": "Базальный метаболизм"
+        },
+        "zh-CN": {
+          "name": "基础代谢率"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeBasalMetabolicRate",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.metabolicAge",
+      "description": "Local fork metric: measurements.typeMetabolicAge (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "Stoffwechselalter"
+        },
+        "en": {
+          "name": "Metabolic age"
+        },
+        "es": {
+          "name": "Edad metabólica"
+        },
+        "fr": {
+          "name": "Âge métabolique"
+        },
+        "it": {
+          "name": "Età metabolica"
+        },
+        "ko": {
+          "name": "대사 나이"
+        },
+        "nl": {
+          "name": "Metabolische leeftijd"
+        },
+        "pl": {
+          "name": "Wiek metaboliczny"
+        },
+        "pt-BR": {
+          "name": "Idade metabólica"
+        },
+        "ru": {
+          "name": "Метаболический возраст"
+        },
+        "zh-CN": {
+          "name": "代谢年龄"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeMetabolicAge",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.nerveResponseScore",
+      "description": "Local fork metric: measurements.typeNerveResponseScore (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "Nervenreaktion"
+        },
+        "en": {
+          "name": "Nerve response score"
+        },
+        "es": {
+          "name": "Puntuación de respuesta nerviosa"
+        },
+        "fr": {
+          "name": "Score de réponse nerveuse"
+        },
+        "it": {
+          "name": "Punteggio di risposta nervosa"
+        },
+        "ko": {
+          "name": "신경 반응 점수"
+        },
+        "nl": {
+          "name": "Zenuwresponsscore"
+        },
+        "pl": {
+          "name": "Ocena reakcji nerwowej"
+        },
+        "pt-BR": {
+          "name": "Pontuação de resposta nervosa"
+        },
+        "ru": {
+          "name": "Нервный отклик"
+        },
+        "zh-CN": {
+          "name": "神经反应评分"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeNerveResponseScore",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.lightActivityMinutes",
+      "description": "Local fork metric: measurements.typeLightActivityMinutes (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "Leichte Aktivität"
+        },
+        "en": {
+          "name": "Light activity"
+        },
+        "es": {
+          "name": "Actividad ligera"
+        },
+        "fr": {
+          "name": "Activité légère"
+        },
+        "it": {
+          "name": "Attività leggera"
+        },
+        "ko": {
+          "name": "가벼운 활동"
+        },
+        "nl": {
+          "name": "Lichte activiteit"
+        },
+        "pl": {
+          "name": "Aktywność lekka"
+        },
+        "pt-BR": {
+          "name": "Atividade leve"
+        },
+        "ru": {
+          "name": "Лёгкая активность"
+        },
+        "zh-CN": {
+          "name": "轻度活动"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeLightActivityMinutes",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.moderateActivityMinutes",
+      "description": "Local fork metric: measurements.typeModerateActivityMinutes (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "Mäßige Aktivität"
+        },
+        "en": {
+          "name": "Moderate activity"
+        },
+        "es": {
+          "name": "Actividad moderada"
+        },
+        "fr": {
+          "name": "Activité modérée"
+        },
+        "it": {
+          "name": "Attività moderata"
+        },
+        "ko": {
+          "name": "보통 활동"
+        },
+        "nl": {
+          "name": "Matige activiteit"
+        },
+        "pl": {
+          "name": "Aktywność umiarkowana"
+        },
+        "pt-BR": {
+          "name": "Atividade moderada"
+        },
+        "ru": {
+          "name": "Умеренная активность"
+        },
+        "zh-CN": {
+          "name": "中度活动"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeModerateActivityMinutes",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.vigorousActivityMinutes",
+      "description": "Local fork metric: measurements.typeVigorousActivityMinutes (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "Intensive Aktivität"
+        },
+        "en": {
+          "name": "Vigorous activity"
+        },
+        "es": {
+          "name": "Actividad intensa"
+        },
+        "fr": {
+          "name": "Activité intense"
+        },
+        "it": {
+          "name": "Attività intensa"
+        },
+        "ko": {
+          "name": "격렬한 활동"
+        },
+        "nl": {
+          "name": "Intensieve activiteit"
+        },
+        "pl": {
+          "name": "Aktywność intensywna"
+        },
+        "pt-BR": {
+          "name": "Atividade intensa"
+        },
+        "ru": {
+          "name": "Интенсивная активность"
+        },
+        "zh-CN": {
+          "name": "剧烈活动"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeVigorousActivityMinutes",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.stressLevelMax",
+      "description": "Local fork metric: measurements.typeStressLevelMax (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "Stresslevel (Spitze)"
+        },
+        "en": {
+          "name": "Stress level (peak)"
+        },
+        "es": {
+          "name": "Nivel de estrés (pico)"
+        },
+        "fr": {
+          "name": "Niveau de stress (pic)"
+        },
+        "it": {
+          "name": "Livello di stress (picco)"
+        },
+        "ko": {
+          "name": "스트레스 수준 (최고)"
+        },
+        "nl": {
+          "name": "Stressniveau (piek)"
+        },
+        "pl": {
+          "name": "Poziom stresu (szczyt)"
+        },
+        "pt-BR": {
+          "name": "Nível de estresse (pico)"
+        },
+        "ru": {
+          "name": "Уровень стресса (пик)"
+        },
+        "zh-CN": {
+          "name": "压力水平（峰值）"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeStressLevelMax",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.sleepStress",
+      "description": "Local fork metric: measurements.typeSleepStress (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "Schlafstress"
+        },
+        "en": {
+          "name": "Sleep stress"
+        },
+        "es": {
+          "name": "Estrés durante el sueño"
+        },
+        "fr": {
+          "name": "Stress pendant le sommeil"
+        },
+        "it": {
+          "name": "Stress durante il sonno"
+        },
+        "ko": {
+          "name": "수면 스트레스"
+        },
+        "nl": {
+          "name": "Slaapstress"
+        },
+        "pl": {
+          "name": "Stres podczas snu"
+        },
+        "pt-BR": {
+          "name": "Estresse durante o sono"
+        },
+        "ru": {
+          "name": "Стресс во сне"
+        },
+        "zh-CN": {
+          "name": "睡眠压力"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeSleepStress",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.bodyBatteryLow",
+      "description": "Local fork metric: measurements.typeBodyBatteryLow (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "Body Battery (niedrig)"
+        },
+        "en": {
+          "name": "Body Battery (low)"
+        },
+        "es": {
+          "name": "Body Battery (bajo)"
+        },
+        "fr": {
+          "name": "Body Battery (faible)"
+        },
+        "it": {
+          "name": "Body Battery (minimo)"
+        },
+        "ko": {
+          "name": "바디 배터리 (낮음)"
+        },
+        "nl": {
+          "name": "Body Battery (laag)"
+        },
+        "pl": {
+          "name": "Body Battery (niski)"
+        },
+        "pt-BR": {
+          "name": "Body Battery (baixa)"
+        },
+        "ru": {
+          "name": "Body Battery (минимум)"
+        },
+        "zh-CN": {
+          "name": "身体电量（低）"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeBodyBatteryLow",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.bodyBatteryCharged",
+      "description": "Local fork metric: measurements.typeBodyBatteryCharged (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "Body Battery aufgeladen"
+        },
+        "en": {
+          "name": "Body Battery charged"
+        },
+        "es": {
+          "name": "Body Battery cargada"
+        },
+        "fr": {
+          "name": "Body Battery rechargée"
+        },
+        "it": {
+          "name": "Body Battery ricaricata"
+        },
+        "ko": {
+          "name": "바디 배터리 충전"
+        },
+        "nl": {
+          "name": "Body Battery opgeladen"
+        },
+        "pl": {
+          "name": "Body Battery naładowany"
+        },
+        "pt-BR": {
+          "name": "Body Battery carregada"
+        },
+        "ru": {
+          "name": "Body Battery (заряд)"
+        },
+        "zh-CN": {
+          "name": "身体电量已充电"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeBodyBatteryCharged",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.bodyBatteryDrained",
+      "description": "Local fork metric: measurements.typeBodyBatteryDrained (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "Body Battery entladen"
+        },
+        "en": {
+          "name": "Body Battery drained"
+        },
+        "es": {
+          "name": "Body Battery agotada"
+        },
+        "fr": {
+          "name": "Body Battery déchargée"
+        },
+        "it": {
+          "name": "Body Battery consumata"
+        },
+        "ko": {
+          "name": "바디 배터리 소모"
+        },
+        "nl": {
+          "name": "Body Battery ontladen"
+        },
+        "pl": {
+          "name": "Body Battery rozładowany"
+        },
+        "pt-BR": {
+          "name": "Body Battery esgotada"
+        },
+        "ru": {
+          "name": "Body Battery (расход)"
+        },
+        "zh-CN": {
+          "name": "身体电量已消耗"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeBodyBatteryDrained",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.hrvWeeklyAverage",
+      "description": "Local fork metric: measurements.typeHrvWeeklyAverage (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "HRV-Wochendurchschnitt"
+        },
+        "en": {
+          "name": "HRV weekly average"
+        },
+        "es": {
+          "name": "Promedio semanal de VFC"
+        },
+        "fr": {
+          "name": "Moyenne hebdomadaire de la VFC"
+        },
+        "it": {
+          "name": "Media settimanale VFC"
+        },
+        "ko": {
+          "name": "HRV 주간 평균"
+        },
+        "nl": {
+          "name": "HRV weekgemiddelde"
+        },
+        "pl": {
+          "name": "Średnia tygodniowa HRV"
+        },
+        "pt-BR": {
+          "name": "Média semanal de VFC"
+        },
+        "ru": {
+          "name": "HRV (среднее за неделю)"
+        },
+        "zh-CN": {
+          "name": "HRV 周平均值"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeHrvWeeklyAverage",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.fitnessAge",
+      "description": "Local fork metric: measurements.typeFitnessAge (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "Fitnessalter"
+        },
+        "en": {
+          "name": "Fitness age"
+        },
+        "es": {
+          "name": "Edad física"
+        },
+        "fr": {
+          "name": "Âge de forme physique"
+        },
+        "it": {
+          "name": "Età fitness"
+        },
+        "ko": {
+          "name": "피트니스 나이"
+        },
+        "nl": {
+          "name": "Fitheidsleeftijd"
+        },
+        "pl": {
+          "name": "Wiek sprawnościowy"
+        },
+        "pt-BR": {
+          "name": "Idade física"
+        },
+        "ru": {
+          "name": "Фитнес-возраст"
+        },
+        "zh-CN": {
+          "name": "体能年龄"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeFitnessAge",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.sleepNap",
+      "description": "Local fork metric: measurements.typeSleepNap (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "Nickerchen"
+        },
+        "en": {
+          "name": "Nap"
+        },
+        "es": {
+          "name": "Siesta"
+        },
+        "fr": {
+          "name": "Sieste"
+        },
+        "it": {
+          "name": "Pisolino"
+        },
+        "ko": {
+          "name": "낮잠"
+        },
+        "nl": {
+          "name": "Dutje"
+        },
+        "pl": {
+          "name": "Drzemka"
+        },
+        "pt-BR": {
+          "name": "Cochilo"
+        },
+        "ru": {
+          "name": "Дневной сон"
+        },
+        "zh-CN": {
+          "name": "小睡"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeSleepNap",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.spo2DayAverage",
+      "description": "Local fork metric: measurements.typeSpo2DayAverage (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "SpO2 (Tagesdurchschnitt)"
+        },
+        "en": {
+          "name": "SpO2 (day average)"
+        },
+        "es": {
+          "name": "SpO2 (promedio diario)"
+        },
+        "fr": {
+          "name": "SpO2 (moyenne journalière)"
+        },
+        "it": {
+          "name": "SpO2 (media giornaliera)"
+        },
+        "ko": {
+          "name": "SpO2 (일 평균)"
+        },
+        "nl": {
+          "name": "SpO2 (daggemiddelde)"
+        },
+        "pl": {
+          "name": "SpO2 (średnia dzienna)"
+        },
+        "pt-BR": {
+          "name": "SpO2 (média diária)"
+        },
+        "ru": {
+          "name": "SpO2 (среднее за день)"
+        },
+        "zh-CN": {
+          "name": "SpO2（日间平均值）"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeSpo2DayAverage",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.spo2Lowest",
+      "description": "Local fork metric: measurements.typeSpo2Lowest (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "SpO2 (niedrigster Wert)"
+        },
+        "en": {
+          "name": "SpO2 (lowest)"
+        },
+        "es": {
+          "name": "SpO2 (mínimo)"
+        },
+        "fr": {
+          "name": "SpO2 (valeur la plus basse)"
+        },
+        "it": {
+          "name": "SpO2 (minimo)"
+        },
+        "ko": {
+          "name": "SpO2 (최저)"
+        },
+        "nl": {
+          "name": "SpO2 (laagste)"
+        },
+        "pl": {
+          "name": "SpO2 (najniższy)"
+        },
+        "pt-BR": {
+          "name": "SpO2 (mais baixa)"
+        },
+        "ru": {
+          "name": "SpO2 (минимум)"
+        },
+        "zh-CN": {
+          "name": "SpO2（最低值）"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeSpo2Lowest",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.energyConsumed",
+      "description": "Local fork metric: measurements.typeEnergyConsumed (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "Aufgenommene Kalorien"
+        },
+        "en": {
+          "name": "Calories eaten"
+        },
+        "es": {
+          "name": "Calorías ingeridas"
+        },
+        "fr": {
+          "name": "Calories consommées"
+        },
+        "it": {
+          "name": "Calorie assunte"
+        },
+        "ko": {
+          "name": "섭취 칼로리"
+        },
+        "nl": {
+          "name": "Gegeten calorieën"
+        },
+        "pl": {
+          "name": "Spożyte kalorie"
+        },
+        "pt-BR": {
+          "name": "Calorias ingeridas"
+        },
+        "ru": {
+          "name": "Калории (съедено)"
+        },
+        "zh-CN": {
+          "name": "摄入热量"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeEnergyConsumed",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.protein",
+      "description": "Local fork metric: measurements.typeProtein (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "Protein"
+        },
+        "en": {
+          "name": "Protein"
+        },
+        "es": {
+          "name": "Proteínas"
+        },
+        "fr": {
+          "name": "Protéines"
+        },
+        "it": {
+          "name": "Proteine"
+        },
+        "ko": {
+          "name": "단백질"
+        },
+        "nl": {
+          "name": "Eiwit"
+        },
+        "pl": {
+          "name": "Białko"
+        },
+        "pt-BR": {
+          "name": "Proteína"
+        },
+        "ru": {
+          "name": "Белки"
+        },
+        "zh-CN": {
+          "name": "蛋白质"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeProtein",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.carbohydrates",
+      "description": "Local fork metric: measurements.typeCarbohydrates (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "Kohlenhydrate"
+        },
+        "en": {
+          "name": "Carbohydrates"
+        },
+        "es": {
+          "name": "Carbohidratos"
+        },
+        "fr": {
+          "name": "Glucides"
+        },
+        "it": {
+          "name": "Carboidrati"
+        },
+        "ko": {
+          "name": "탄수화물"
+        },
+        "nl": {
+          "name": "Koolhydraten"
+        },
+        "pl": {
+          "name": "Węglowodany"
+        },
+        "pt-BR": {
+          "name": "Carboidratos"
+        },
+        "ru": {
+          "name": "Углеводы"
+        },
+        "zh-CN": {
+          "name": "碳水化合物"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeCarbohydrates",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.dietaryFat",
+      "description": "Local fork metric: measurements.typeDietaryFat (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "Fett"
+        },
+        "en": {
+          "name": "Fat"
+        },
+        "es": {
+          "name": "Grasas"
+        },
+        "fr": {
+          "name": "Lipides"
+        },
+        "it": {
+          "name": "Grassi"
+        },
+        "ko": {
+          "name": "지방"
+        },
+        "nl": {
+          "name": "Vet"
+        },
+        "pl": {
+          "name": "Tłuszcz"
+        },
+        "pt-BR": {
+          "name": "Gordura"
+        },
+        "ru": {
+          "name": "Жиры"
+        },
+        "zh-CN": {
+          "name": "脂肪"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeDietaryFat",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.dietaryFiber",
+      "description": "Local fork metric: measurements.typeDietaryFiber (Garmin/Withings extras).",
+      "terms": {
+        "de": {
+          "name": "Ballaststoffe"
+        },
+        "en": {
+          "name": "Fiber"
+        },
+        "es": {
+          "name": "Fibra"
+        },
+        "fr": {
+          "name": "Fibres"
+        },
+        "it": {
+          "name": "Fibre"
+        },
+        "ko": {
+          "name": "식이섬유"
+        },
+        "nl": {
+          "name": "Vezels"
+        },
+        "pl": {
+          "name": "Błonnik"
+        },
+        "pt-BR": {
+          "name": "Fibra"
+        },
+        "ru": {
+          "name": "Клетчатка"
+        },
+        "zh-CN": {
+          "name": "膳食纤维"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeDietaryFiber",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "es": [],
+        "fr": [],
+        "it": [],
+        "ko": [],
+        "nl": [],
+        "pl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
     }
   ],
   "allow": [

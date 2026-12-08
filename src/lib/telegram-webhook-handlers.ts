@@ -239,15 +239,17 @@ const REPLY_MENU_ENTRIES: { key: string; section: MenuSection }[] = [
 ];
 
 /** Slash commands that open a section directly. */
+const SLASH_PREFIX = "/";
+
 const SLASH_MENU: Record<string, MenuSection> = {
-  "/menu": "main",
-  "/today": "today",
-  "/meds": "meds",
-  "/stats": "adherence",
-  "/labs": "labs",
-  "/mood": "mood",
-  "/app": "main",
-  "/help": "help",
+  menu: "main",
+  today: "today",
+  meds: "meds",
+  stats: "adherence",
+  labs: "labs",
+  mood: "mood",
+  app: "main",
+  help: "help",
 };
 
 function replyKeyboardFor(locale: Locale): TelegramReplyKeyboard {
@@ -915,9 +917,10 @@ export async function handleTextMessage(update: TelegramUpdate) {
   }
 
   const menuSection =
-    (slash ? SLASH_MENU[slash] : undefined) ?? resolveMenuText(text, locale);
+    (slash ? SLASH_MENU[slash.slice(SLASH_PREFIX.length)] : undefined) ??
+    resolveMenuText(text, locale);
   if (menuSection) {
-    if (slash === "/start") {
+    if (slash === `${SLASH_PREFIX}start`) {
       const view = await renderMenuSection("main", user, locale);
       const intro = await sendTelegramMessage(
         botToken,
