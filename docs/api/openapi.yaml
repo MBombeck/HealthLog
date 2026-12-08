@@ -50542,10 +50542,10 @@ components:
                 environment.invalid, environment.no_home, environment.range_too_large, environment.travel.not_found,
                 environment.travel_suggestion.not_found; export — export.selection.empty, export.selection.unknown_leaf;
                 familyHistory — familyHistory.invalid; feedback — feedback.body.invalid; garmin — garmin.key_refused,
-                garmin.rate_limited, garmin.unreachable; glp1 — glp1.doseChange.deleted; health_score_config —
-                health_score_config.invalid, health_score_config.too_narrow; health-card — health-card.empty-result,
-                health-card.invalid, health-card.issuer-unavailable, health-card.item-not-found,
-                health-card.name-missing, health-card.rate-limited; health-connect —
+                garmin.not_connected, garmin.rate_limited, garmin.unreachable; glp1 — glp1.doseChange.deleted;
+                health_score_config — health_score_config.invalid, health_score_config.too_narrow; health-card —
+                health-card.empty-result, health-card.invalid, health-card.issuer-unavailable,
+                health-card.item-not-found, health-card.name-missing, health-card.rate-limited; health-connect —
                 health-connect.batch.idempotency_key_required, health-connect.batch.invalid,
                 health-connect.batch.too_large, health-connect.device_token_required, health-connect.device_unpaired,
                 health-connect.pair.api_disabled, health-connect.pair.code_invalid, health-connect.pair.install_taken,
@@ -50648,13 +50648,14 @@ components:
                 vaccination.encounter-not-found, vaccination.identity-required, vaccination.invalid,
                 vaccination.link.invalid, vaccination.not-found, vaccination.practitioner-not-found; workout —
                 workout.batch.invalid, workout.batch.payload_too_large, workout.batch.source_not_permitted,
-                workout.batch.too_large; (unprefixed) — about_me_conflict, ai_response_truncated, coach_prefs_conflict,
-                dashboard_layout_conflict, empty_file, health_score_config_conflict, insights_layout_conflict,
-                invalid_base_updated_at, json_carries_no_intake_time, json_not_an_array, medication_layout_conflict,
-                missing_required_columns, modules_conflict, mood_tag_layout_conflict, not_configured,
-                notification_prefs_conflict, oidc_only, private_origin_not_approved, private_origin_not_grantable,
-                rate_limited_self, sync_in_progress, too_many_rows, unreadable_json, upstream_invalid_json,
-                vapid_not_configured"
+                workout.batch.too_large, workout.no_garmin_file; (unprefixed) — about_me_conflict,
+                ai_response_truncated, coach_prefs_conflict, dashboard_layout_conflict, empty_file,
+                health_score_config_conflict, insights_layout_conflict, invalid_base_updated_at, invalid_init_data,
+                json_carries_no_intake_time, json_not_an_array, medication_layout_conflict, missing_required_columns,
+                modules_conflict, mood_tag_layout_conflict, not_configured, notification_prefs_conflict, oidc_only,
+                private_origin_not_approved, private_origin_not_grantable, rate_limited, rate_limited_self,
+                stale_init_data, sync_in_progress, telegram_not_linked, too_many_rows, unreadable_json,
+                upstream_invalid_json, vapid_not_configured"
               type: string
             capability:
               description: "On an AI refusal: the capability that is unavailable, one of the keys of `AiCapabilities` (`coach`,
