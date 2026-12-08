@@ -36,6 +36,7 @@
         "src/lib/export/awards-backup-schema.ts",
         "src/lib/export/coach-backup-schema.ts",
         "src/lib/export/document-filing-backup-schema.ts",
+        "src/lib/export/document-folders-backup-schema.ts",
         "src/lib/export/documents-backup-schema.ts",
         "src/lib/export/ecg-backup-schema.ts",
         "src/lib/export/environment-backup-schema.ts",

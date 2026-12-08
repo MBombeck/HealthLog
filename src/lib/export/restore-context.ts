@@ -117,6 +117,7 @@ export const RESTORE_CLEARED_KEYS = [
   "mealEntries",
   "syncExclusions",
   "screenTimeDays",
+  "documentFolderSources",
 ] as const;
 
 export type RestoreClearedKey = (typeof RESTORE_CLEARED_KEYS)[number];

@@ -7838,6 +7838,64 @@
       "moduleOffExplainer": "Os documentos estão desativados, então a conexão abaixo não é usada. Você ainda pode removê-la.",
       "tokenNewAddress": "Um endereço novo precisa do token de API de novo."
     },
+    "documentFolders": {
+      "drive": {
+        "title": "Pasta do Google Drive",
+        "folder": "Pasta",
+        "folderPlaceholder": "Link ou ID da pasta",
+        "key": "Chave da conta de serviço",
+        "keyChoose": "Escolher arquivo da chave",
+        "keySaved": "Chave salva"
+      },
+      "server": {
+        "title": "Pasta neste servidor",
+        "folder": "Pasta",
+        "folderPlaceholder": "Caminho"
+      },
+      "readNow": "Ler agora",
+      "readStarted": "Lendo a pasta agora.",
+      "saved": "Pasta salva.",
+      "removed": "Pasta removida.",
+      "remove": "Remover",
+      "removeTitle": "Remover esta pasta?",
+      "removeBody": "O HealthLog deixa de lê-la e esquece a chave. Os documentos já importados permanecem.",
+      "outcome": {
+        "imported": "{count, plural, one {# novos} other {# novos}}",
+        "nothingNew": "nada novo",
+        "morePending": "{count, plural, one {# novos, mais a seguir} other {# novos, mais a seguir}}",
+        "authRefused": "chave recusada",
+        "apiDisabled": "API do Drive desativada",
+        "keyMissing": "chave ausente",
+        "folderNotFound": "pasta não encontrada ou não compartilhada",
+        "notAFolder": "não é uma pasta",
+        "rateLimited": "o Google pediu para desacelerar",
+        "upstreamError": "o Drive respondeu com erro",
+        "unreachable": "Drive inacessível",
+        "rootMissing": "pasta indisponível",
+        "quotaExceeded": "armazenamento de documentos cheio",
+        "unknown": "desconhecido"
+      },
+      "error": {
+        "invalidFolder": "Informe um link ou ID de pasta do Drive.",
+        "invalidKey": "Este não é um arquivo de chave de conta de serviço.",
+        "keyRequired": "Escolha o arquivo da chave da conta de serviço.",
+        "authRefused": "O Google recusou esta chave.",
+        "apiDisabled": "A API do Google Drive está desativada no projeto da chave.",
+        "folderNotFound": "Pasta não encontrada. Compartilhe-a com a conta de serviço.",
+        "notAFolder": "Isto é um arquivo, não uma pasta.",
+        "rootMissing": "Esta pasta não está disponível no servidor.",
+        "rateLimited": "Muitas tentativas. Tente mais tarde.",
+        "upstreamError": "O Google Drive respondeu com erro. Tente mais tarde.",
+        "unreachable": "Não foi possível acessar o Google Drive.",
+        "saveFailed": "Não foi possível salvar a pasta.",
+        "readFailed": "Não foi possível ler a pasta agora.",
+        "removeFailed": "Não foi possível remover a pasta.",
+        "loadFailed": "Não foi possível carregar as pastas.",
+        "invalidPath": "Esta pasta não está dentro da raiz de pastas do servidor.",
+        "serverNotFound": "Pasta não encontrada."
+      },
+      "guide": "Configurar pastas de documentos"
+    },
     "emailChangePassword": "Digite sua senha atual para alterar o endereço de e-mail.",
     "reproof": {
       "description": "Isto compartilha ou exporta os seus dados de saúde. Confirme que é você para continuar.",
@@ -8080,7 +8138,7 @@
         "nightscout": "Glicose contínua",
         "dawarich": "Lugares e rotas como contexto",
         "healthConnectFolder": "Exportação do Health Connect do WebDAV ou Nextcloud",
-        "documentSources": "Documentos do Paperless-ngx ou Papra",
+        "documentSources": "Documentos do Paperless-ngx, Papra, Google Drive ou de uma pasta do servidor",
         "telegram": "Um chat do Telegram pelo seu bot",
         "ntfy": "Um tópico do ntfy",
         "webPush": "Este navegador",
@@ -12828,7 +12886,8 @@
       "share": "Compartilhar",
       "labValuesLink": "Ver {count, plural, one {# resultado laboratorial} other {# resultados laboratoriais}}",
       "saved": "Alterações salvas",
-      "saving": "Salvando…"
+      "saving": "Salvando…",
+      "sourceServerFolder": "uma pasta deste servidor"
     },
     "dropOverlay": {
       "title": "Solte arquivos para enviar",
