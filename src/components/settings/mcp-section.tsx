@@ -146,9 +146,7 @@ function McpConnectionsCard() {
                   <span className="font-medium">
                     {t("settings.mcp.connectionLastUsed")}:
                   </span>{" "}
-                  {conn.lastUsedAt
-                    ? fmt.dateTime(conn.lastUsedAt)
-                    : t("settings.mcp.connectionNeverUsed")}
+                  {conn.lastUsedAt ? fmt.dateTime(conn.lastUsedAt) : "—"}
                 </p>
                 <ConfirmButton
                   label={t("settings.mcp.connectionRevoke")}
@@ -424,9 +422,7 @@ function McpTokensCard() {
                       <span className="font-medium">
                         {t("settings.tokenTableLastUsed")}:
                       </span>{" "}
-                      {tok.lastUsedAt
-                        ? fmt.dateTime(tok.lastUsedAt)
-                        : t("settings.tokenNeverUsed")}
+                      {tok.lastUsedAt ? fmt.dateTime(tok.lastUsedAt) : "—"}
                     </p>
                     <ConfirmButton
                       label={t("settings.tokenRevokeAction")}

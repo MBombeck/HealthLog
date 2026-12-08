@@ -301,15 +301,14 @@ function ShareLinksCard() {
                               </Badge>
                             </div>
                             {/* A link whose frozen scope predates the
-                                selection model. It served a scope nobody
-                                chose, so it was closed; the owner re-mints
-                                above with the label, window and expiry still
-                                in front of them. */}
-                            <p className="text-muted-foreground text-xs">
-                              {link.needsReselection
-                                ? t("settings.sharing.reselectReason")
-                                : `${t("settings.sharing.accessCount")}: ${link.accessCount}`}
-                            </p>
+                                selection model served a scope nobody chose,
+                                so it was closed. Its badge and the re-select
+                                action say so; the reason is in the docs. */}
+                            {link.needsReselection ? null : (
+                              <p className="text-muted-foreground text-xs">
+                                {`${t("settings.sharing.accessCount")}: ${link.accessCount}`}
+                              </p>
+                            )}
                           </div>
                           {link.needsReselection ? (
                             <div

@@ -154,6 +154,28 @@ export const GET = apiHandler(async (request: NextRequest) => {
 
 export const POST = apiHandler(withIdempotency<[NextRequest]>(postLabResult));
 
+/**
+ * The audit breadcrumb of a refused create. Free-text `analyte` / `unit` /
+ * `note` could land verbatim in a Zod issue message, so values are stripped
+ * from it. v1.36.x — through `auditLog()`, the only writer that stamps
+ * `actorUserId`: a bare `prisma.auditLog.create` files a delegate's malformed
+ * payload as if the owner had typed it.
+ */
+function auditInvalidCreate(
+  userId: string,
+  issues: Parameters<typeof sanitiseZodIssues>[0],
+): void {
+  const auditIssues = sanitiseZodIssues(issues, {
+    stripValuesFromMessage: true,
+  });
+  void auditLog("labs.create.validation-failed", {
+    userId,
+    details: { issues: auditIssues },
+  }).catch(() => {
+    /* swallow — the 422 response is the contract */
+  });
+}
+
 async function postLabResult(request: NextRequest) {
   // v1.36.x — a delegated write. The free-text path may MINT a biomarker, and
   // it mints it under `user.id`: the marker joins the record's catalogue, not
@@ -169,22 +191,7 @@ async function postLabResult(request: NextRequest) {
       action: "labs.create.validation-failed",
       countIssues: true,
       errorCode: "labs.create.invalid",
-      onInvalid: (error) => {
-        // Free-text `analyte` / `unit` / `note` could land verbatim in a Zod
-        // issue message — strip values from the audit-ledger breadcrumb.
-        const auditIssues = sanitiseZodIssues(error.issues, {
-          stripValuesFromMessage: true,
-        });
-        // v1.36.x — through `auditLog()`, the only writer that stamps
-        // `actorUserId`. A bare `prisma.auditLog.create` files a delegate's
-        // malformed payload as if the owner had typed it.
-        void auditLog("labs.create.validation-failed", {
-          userId: user.id,
-          details: { issues: auditIssues },
-        }).catch(() => {
-          /* swallow — the 422 response is the contract */
-        });
-      },
+      onInvalid: (error) => auditInvalidCreate(user.id, error.issues),
     },
   );
   if (!parsed.ok) return parsed.error;

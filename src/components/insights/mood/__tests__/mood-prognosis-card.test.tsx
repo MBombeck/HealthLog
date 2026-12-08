@@ -101,7 +101,8 @@ describe("<MoodPrognosisView>", () => {
 
   it("says which day it is about when that day is not today", () => {
     const stale = render(present({ current: false, ageDays: 4 }));
-    expect(stale).toContain('data-slot="mood-prognosis-age"');
+    // The statement names the day; no second line repeats it.
+    expect(stale).not.toContain('data-slot="mood-prognosis-age"');
     // Rendered through the account's own date-order preference rather than as
     // the raw day key — under this render's `en` locale and the default AUTO
     // preference that is month-first. The assertion is on the formatted form

@@ -289,6 +289,34 @@ function nothingSaved(rejectedFields: SanitisedZodIssue[]): ApplyProfileError {
 }
 
 /**
+ * The column writes for the patient-identity fields (v1.7.0). Plaintext for
+ * fullName / insurerName (the insurance number is sealed, in
+ * {@link insuranceUpdates}). An empty string collapses to null so the export
+ * cover and the FHIR Patient omit the line entirely.
+ */
+function identityUpdates(
+  data: Partial<ExtendedProfileInput>,
+): Record<string, unknown> {
+  const updates: Record<string, unknown> = {};
+  if (data.fullName !== undefined) {
+    updates.fullName =
+      data.fullName === null || data.fullName === "" ? null : data.fullName;
+  }
+  if (data.insurerName !== undefined) {
+    updates.insurerName =
+      data.insurerName === null || data.insurerName === ""
+        ? null
+        : data.insurerName;
+  }
+  // v1.8.6 — IKNR plaintext (matches insurerName). The Zod transform
+  // already mapped empty → null, so a null here means "clear it".
+  if (data.insurerIkNumber !== undefined) {
+    updates.insurerIkNumber = data.insurerIkNumber ?? null;
+  }
+  return updates;
+}
+
+/**
  * The column writes for the insurance fields `applyInsuranceRule` let
  * through: the number sealed, the country and the group number as they are.
  */
@@ -654,25 +682,7 @@ export async function applyProfileUpdate(
   if (data.moodReminderEnabled !== undefined) {
     updates.moodReminderEnabled = data.moodReminderEnabled;
   }
-  // v1.7.0 — patient-identity fields. Plaintext for fullName/insurerName;
-  // the insurance number is encrypted at rest. An empty string collapses to null so the
-  // export cover + FHIR Patient omit the line entirely.
-  if (data.fullName !== undefined) {
-    updates.fullName =
-      data.fullName === null || data.fullName === "" ? null : data.fullName;
-  }
-  if (data.insurerName !== undefined) {
-    updates.insurerName =
-      data.insurerName === null || data.insurerName === ""
-        ? null
-        : data.insurerName;
-  }
-  // v1.8.6 — IKNR plaintext (matches insurerName). The Zod transform
-  // already mapped empty → null, so a null here means "clear it".
-  if (data.insurerIkNumber !== undefined) {
-    updates.insurerIkNumber = data.insurerIkNumber ?? null;
-  }
-  Object.assign(updates, insuranceUpdates(data));
+  Object.assign(updates, identityUpdates(data), insuranceUpdates(data));
 
   // v1.4.18 — capture the prior locale so we can emit a separate
   // `settings.locale.update` audit row when the locale actually
