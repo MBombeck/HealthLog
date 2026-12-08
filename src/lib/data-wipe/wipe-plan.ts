@@ -166,6 +166,8 @@ export const WIPE_MODELS = [
   // cascade from the marker; named before it so their counts read true.
   "BiomarkerAlias",
   "BiomarkerMerge",
+  // A marker's further units; cascade from the marker too.
+  "BiomarkerUnit",
   "Biomarker",
   "CustomMetricEntry",
   "MenstrualCycle",

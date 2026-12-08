@@ -78,6 +78,11 @@ const DECISIONS: Record<string, Decision> = {
   },
   meal_entries_user_id_source_external_id_key: { reason: CAME_WITH_TABLE },
   screen_time_days_user_id_day_key: { reason: CAME_WITH_TABLE },
+  // The restore also keeps the first of two spellings of one unit
+  // (`restoreLabMarkers`), so a hand-edited file cannot trip it either.
+  biomarker_units_biomarker_id_unit_normalised_key: {
+    reason: CAME_WITH_TABLE,
+  },
   document_folder_sources_user_id_kind_key: {
     reason:
       "The restore clears the account's folders first and writes one per kind, dropping a second of a kind in a hand-edited file.",

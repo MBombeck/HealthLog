@@ -5,7 +5,7 @@ import { useTranslations } from "@/lib/i18n/context";
 
 import type { LabResultDto } from "./types";
 import { useLabNumber } from "./use-lab-format";
-import { withLabUnit } from "@/lib/labs/dimensionless";
+import { labUnitDisplay, withLabUnit } from "@/lib/labs/dimensionless";
 
 /**
  * The reference window a reading's own report printed, shown wherever that
@@ -76,7 +76,7 @@ export function SourceRangeNote({
       {reading.printedReferenceText && reading.sourceUnit
         ? `, ${t("labs.sourceRange.printed", {
             range: reading.printedReferenceText,
-            unit: reading.sourceUnit,
+            unit: labUnitDisplay(reading.sourceUnit),
           })}`
         : null}
       {reading.referenceDivergesFromCatalog && catalog

@@ -4,7 +4,7 @@ import { RangeBar } from "@/components/targets/range-bar";
 import { cn } from "@/lib/utils";
 
 import { useLabNumber } from "./use-lab-format";
-import { labUnitText, withLabUnit } from "@/lib/labs/dimensionless";
+import { labUnitDisplay, withLabUnit } from "@/lib/labs/dimensionless";
 
 /**
  * v1.37.34 — compact reference-range visualization for saved lab readings.
@@ -63,7 +63,7 @@ export function LabReferenceRangeBar({
         value={value}
         min={min}
         max={max}
-        unit={labUnitText(unit)}
+        unit={labUnitDisplay(unit)}
         compact
         tone="lab"
         formatValue={labNumber}

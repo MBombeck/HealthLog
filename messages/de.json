@@ -11269,7 +11269,6 @@
       "errorUnit": "Bitte eine Einheit angeben.",
       "errorUnitMismatch": "Dieser Marker wird in {markerUnit} geführt. Ändere die Einheit, falls der Befund falsch gelesen wurde, oder wähle den Wert ab.",
       "unitDiffersBadge": "Geführt in {markerUnit}; dieser Befund nennt {unit}",
-      "unitConvertedBadge": "Wird als {value} {markerUnit} gespeichert, umgerechnet aus {statedValue} {unit}",
       "savedPartialUnitToast": "{count, plural, one {# Laborwert} other {# Laborwerte}} gespeichert. Nicht gespeichert, weil die Einheit von der des Markers abweicht: {analytes}",
       "savedNothingUnitToast": "Nichts gespeichert: Die Einheit weicht bei {analytes} von der des Markers ab",
       "saveFailed": "Werte konnten nicht gespeichert werden. Bitte erneut versuchen.",
@@ -11328,6 +11327,17 @@
       "addLabel": "Weiterer Name für diesen Biomarker",
       "add": "Hinzufügen",
       "alsoWritten": "Auch geschrieben als {aliases}"
+    },
+    "units": {
+      "title": "Weitere Einheiten",
+      "unitLabel": "Einheit",
+      "factorLabel": "Faktor",
+      "factorLine": "1 {unit} = {factor} {markerUnit}",
+      "add": "Hinzufügen",
+      "remove": "{unit} entfernen",
+      "sameAsMarker": "{unit} ist schon die Einheit dieses Biomarkers.",
+      "duplicate": "{unit} steht schon in der Liste.",
+      "saveError": "Die Einheiten konnten nicht gespeichert werden. Versuche es erneut."
     },
     "merge": {
       "open": "Zusammenführen",

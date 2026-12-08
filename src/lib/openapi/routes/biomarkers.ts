@@ -55,7 +55,7 @@ const createBiomarkerRequest = createBiomarkerSchema.meta({
 const updateBiomarkerRequest = updateBiomarkerSchema.meta({
   id: "UpdateBiomarkerRequest",
   description:
-    "Partial edit of a biomarker. An omitted key leaves the column untouched; an explicit `null` on `context` / `panel` / a bound clears it. Set `hidden` to drop / restore the marker in the active list + lab-entry pickers. A rename that collides with another of the caller's markers is rejected 409.",
+    "Partial edit of a biomarker. An omitted key leaves the column untouched; an explicit `null` on `context` / `panel` / a bound clears it. Set `hidden` to drop / restore the marker in the active list + lab-entry pickers. A rename that collides with another of the caller's markers is rejected 409. Since v1.51 `units` (0..10) replaces the marker's set of further units, each `{ unit, factor }` with a positive factor into the marker's unit; omitted leaves them, and a unit change that omits them drops them, since each factor pointed into the old unit. 422 `biomarkers.units.marker_unit_unset` when the marker has no unit, `biomarkers.units.same_as_marker_unit` or `biomarkers.units.duplicate` (`meta.unit` names it) for a unit that is the marker's own or listed twice.",
 });
 
 const biomarkerRow = z
@@ -75,6 +75,12 @@ const biomarkerRow = z
       .optional()
       .describe(
         "v1.43 — other spellings that resolve to this marker (folded in by a merge, chosen at an import, or typed on the marker), sorted, without the marker's own name. Absent on older servers.",
+      ),
+    units: z
+      .array(z.object({ unit: z.string(), factor: z.number() }))
+      .optional()
+      .describe(
+        "v1.51 — further units readings may arrive in, oldest first, each with the factor the person set: one `unit` is `factor` of the marker's `unit`. A reading in one of them is stored converted by that factor, with the printed value and unit kept as `sourceValue` / `sourceUnit`; a unit added or a factor corrected writes the marker's stored readings in that unit again from their `sourceValue` (a reading stored as printed in it is converted and keeps the printed figure). Absent on older servers.",
       ),
     createdAt: z.string(),
     updatedAt: z.string(),
