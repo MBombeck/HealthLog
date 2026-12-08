@@ -117,4 +117,29 @@ describe("runtime package pins", () => {
       `pg_dump --version | grep -q "(PostgreSQL) ${clientMajor}\\."`,
     );
   });
+
+  // A newer pg_restore opens with settings an older server rejects (#1431):
+  // 17 and newer set `transaction_timeout`, which Postgres 16 lacks. So the
+  // oldest major an install may run its own database on has its own client,
+  // under its own major, named in PG_CLIENT_BIN_DIRS where the dump and
+  // restore code looks for it.
+  it("ships the 16 client beside the newest and names it to the dump code", () => {
+    const pg16 = froms().find((f) => f.stage === "pgclient16");
+    expect(pg16, "the Dockerfile has a pgclient16 stage").toBeDefined();
+    expect(pg16!.image).toMatch(
+      /^postgres:16\.\d+-trixie@sha256:[0-9a-f]{64}$/,
+    );
+    const runner = runnerInstructions();
+    expect(runner).toContain(
+      "COPY --from=pgclient16 /out/bin/ /usr/lib/postgresql/16/bin/",
+    );
+    expect(runner).toContain(
+      "ENV PG_CLIENT_BIN_DIRS=/usr/lib/postgresql/16/bin",
+    );
+    for (const tool of ["pg_dump", "pg_restore"]) {
+      expect(runner).toContain(
+        `/usr/lib/postgresql/16/bin/${tool} --version | grep -q "(PostgreSQL) 16\\."`,
+      );
+    }
+  });
 });

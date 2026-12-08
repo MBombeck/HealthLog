@@ -8,14 +8,17 @@
  * descriptor non-blocking, and the dump before migrating gates every boot
  * that migrates: a spurious failure there stops a working install.
  *
- * Every `runTool("pg_dump" | "pg_restore", [...])` call therefore names its
- * output file, restores into a database (no output), or asks for the
- * version. A new call that does none of these fails here.
+ * Every `runTool(...)` call of these tools therefore names its output file,
+ * restores into a database (no output), or asks for the version. A new call
+ * that does none of these fails here. The tool is named three ways: a
+ * literal (`"pg_restore"` for the listing), the copy the client check chose
+ * for the server's major (`pgDump.path`, `pgRestore.path`, #1431), or the
+ * `tool` parameter of the version query.
  *
- * Limit, stated: the matcher sees calls whose tool is a string literal and
- * whose arguments are an array literal; a tool name or argument list built
- * elsewhere and passed in is not matched. The floor below makes a matcher
- * that finds nothing fail rather than pass.
+ * Limit, stated: the matcher sees calls whose tool is one of those three
+ * shapes and whose arguments are an array literal; a tool or argument list
+ * built elsewhere and passed in is not matched. The floor below makes a
+ * matcher that finds nothing fail rather than pass.
  */
 import { describe, expect, it } from "vitest";
 
@@ -26,7 +29,8 @@ const SOURCES = [
   "scripts/db-restore.mjs",
 ];
 
-const CALL = /runTool\(\s*"(pg_dump|pg_restore)",\s*\[([\s\S]*?)\]/g;
+const CALL =
+  /runTool\(\s*("(?:pg_dump|pg_restore)"|pgDump\.path|pgRestore\.path|tool),\s*\[([\s\S]*?)\]/g;
 
 describe("database dump tool output", () => {
   it("every pg_dump / pg_restore call writes to a named file, a database, or only its version", () => {
@@ -41,7 +45,7 @@ describe("database dump tool output", () => {
         ).toBe(true);
       }
     }
-    // pg_dump twice (archive, version), pg_restore twice (listing, restore).
+    // The archive, the version query, the listing and the restore.
     expect(calls).toBeGreaterThanOrEqual(4);
   });
 
