@@ -13,6 +13,8 @@ import {
   assertClientServesServer,
   clientMajorFromVersionLine,
   clientServerMismatch,
+  installedClients,
+  pickClient,
   serverMajorFromVersionNum,
 } from "../dump-core.mjs";
 import { clientTooOldIn } from "../dump-problems";
@@ -142,10 +144,22 @@ describe("the check before a tool runs", () => {
         ? { rows: [] }
         : { rows: [{ v: `${Math.floor(n / 10000)}.0`, n }] },
   });
+  /** One client on PATH answering `line`. */
+  const only = (tool: string, line: string | null) => async () => [
+    { path: tool, versionLine: line },
+  ];
+  /** The image's pair: the newest on PATH, the 16 client beside it. */
+  const image = (tool: string) => async () => [
+    { path: tool, versionLine: `${tool} (PostgreSQL) 19.0` },
+    {
+      path: `/usr/lib/postgresql/16/bin/${tool}`,
+      versionLine: `${tool} (PostgreSQL) 16.16`,
+    },
+  ];
 
   it("refuses a server newer than the client, before the tool is run", async () => {
     const error = await assertClientServesServer(server(200000), "pg_dump", {
-      versionLine: async () => "pg_dump (PostgreSQL) 19.1",
+      clients: only("pg_dump", "pg_dump (PostgreSQL) 19.1"),
     }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ClientTooOldError);
     expect((error as ClientTooOldError).clientMajor).toBe(19);
@@ -159,22 +173,88 @@ describe("the check before a tool runs", () => {
     for (const n of [160004, 180006, 190001]) {
       await expect(
         assertClientServesServer(server(n), "pg_restore", {
-          versionLine: async () => "pg_restore (PostgreSQL) 19.1",
+          clients: only("pg_restore", "pg_restore (PostgreSQL) 19.1"),
         }),
-      ).resolves.toMatchObject({ clientMajor: 19 });
+      ).resolves.toMatchObject({ clientMajor: 19, path: "pg_restore" });
     }
   });
 
   it("lets the tool run when either major cannot be read", async () => {
     await expect(
       assertClientServesServer(server(null), "pg_dump", {
-        versionLine: async () => "pg_dump (PostgreSQL) 19.1",
+        clients: only("pg_dump", "pg_dump (PostgreSQL) 19.1"),
       }),
-    ).resolves.toEqual({ clientMajor: 19, serverMajor: null });
+    ).resolves.toMatchObject({ clientMajor: 19, serverMajor: null });
     await expect(
       assertClientServesServer(server(200000), "pg_dump", {
-        versionLine: async () => null,
+        clients: only("pg_dump", null),
       }),
-    ).resolves.toEqual({ clientMajor: null, serverMajor: 20 });
+    ).resolves.toMatchObject({ clientMajor: null, serverMajor: 20 });
+  });
+
+  // `pg_restore` 17 and newer open with `SET transaction_timeout`, which
+  // Postgres 16 rejects, so a 16 server gets the 16 client.
+  it.each([
+    [160004, 16, "/usr/lib/postgresql/16/bin/pg_restore"],
+    [170002, 19, "pg_restore"],
+    [180006, 19, "pg_restore"],
+    [190000, 19, "pg_restore"],
+  ])("server %i runs the client of major %i", async (n, major, path) => {
+    await expect(
+      assertClientServesServer(server(n), "pg_restore", {
+        clients: image("pg_restore"),
+      }),
+    ).resolves.toMatchObject({ clientMajor: major, path });
+  });
+
+  it("takes a client that reads the archive, even above the server's major", async () => {
+    await expect(
+      assertClientServesServer(server(160004), "pg_restore", {
+        clients: image("pg_restore"),
+        atLeast: 19,
+      }),
+    ).resolves.toMatchObject({ clientMajor: 19, path: "pg_restore" });
+  });
+
+  it("falls back to the tool on PATH when the server major is unknown", async () => {
+    await expect(
+      assertClientServesServer(server(null), "pg_dump", {
+        clients: image("pg_dump"),
+      }),
+    ).resolves.toMatchObject({ clientMajor: 19, path: "pg_dump" });
+  });
+});
+
+describe("the clients an environment carries", () => {
+  it("is the tool on PATH alone without PG_CLIENT_BIN_DIRS", async () => {
+    const clients = await installedClients("hl-no-such-tool", {});
+    expect(clients.map((c) => c.path)).toEqual(["hl-no-such-tool"]);
+  });
+
+  it("adds one copy per named directory, after the one on PATH", async () => {
+    const clients = await installedClients("hl-no-such-tool", {
+      PG_CLIENT_BIN_DIRS: "/opt/a/bin: /opt/b/bin :",
+    });
+    expect(clients.map((c) => c.path)).toEqual([
+      "hl-no-such-tool",
+      "/opt/a/bin/hl-no-such-tool",
+      "/opt/b/bin/hl-no-such-tool",
+    ]);
+    expect(clients.every((c) => c.versionLine === null)).toBe(true);
+  });
+
+  it("picks the oldest major not below the need, and PATH when none fits", () => {
+    const clients = [
+      { path: "a", versionLine: "pg_dump (PostgreSQL) 19.0" },
+      { path: "b", versionLine: "pg_dump (PostgreSQL) 16.16" },
+      { path: "c", versionLine: "pg_dump (PostgreSQL) 17.7" },
+      { path: "d", versionLine: null },
+    ];
+    expect(pickClient(clients, 15).path).toBe("b");
+    expect(pickClient(clients, 16).path).toBe("b");
+    expect(pickClient(clients, 17).path).toBe("c");
+    expect(pickClient(clients, 18).path).toBe("a");
+    expect(pickClient(clients, 20).path).toBe("a");
+    expect(pickClient(clients, null).path).toBe("a");
   });
 });
