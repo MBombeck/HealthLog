@@ -11273,7 +11273,6 @@
     "units": {
       "title": "其他单位",
       "unitLabel": "单位",
-      "unitPlaceholder": "例如：mil/mm3",
       "factorLabel": "系数",
       "factorLine": "1 {unit} = {factor} {markerUnit}",
       "add": "添加",

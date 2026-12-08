@@ -11273,7 +11273,6 @@
     "units": {
       "title": "Andere eenheden",
       "unitLabel": "Eenheid",
-      "unitPlaceholder": "bijv. mil/mm3",
       "factorLabel": "Omrekenfactor",
       "factorLine": "1 {unit} = {factor} {markerUnit}",
       "add": "Toevoegen",

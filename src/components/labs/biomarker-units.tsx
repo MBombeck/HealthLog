@@ -14,13 +14,12 @@
  * the way the aliases next door do. The scan review takes a factor on the row
  * itself (`use-ocr-marker-units.ts`).
  */
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Plus, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { ApiError, apiPut } from "@/lib/api/api-fetch";
 import { useTranslations } from "@/lib/i18n/context";
 import { labUnitDisplay, markerHasNoUnit } from "@/lib/labs/dimensionless";
@@ -110,7 +109,6 @@ export function BiomarkerUnits({
   canEdit: boolean;
 }) {
   const { t } = useTranslations();
-  const fieldId = useId();
   // The sheet holds the marker it opened with; the saved set comes back on
   // the response and is shown from there.
   const [units, setUnits] = useState<MarkerUnitFactor[]>(
@@ -190,49 +188,30 @@ export function BiomarkerUnits({
             submit([...units, { unit, factor }]);
           }}
         >
-          <div className="grid grid-cols-2 gap-2">
-            <div className="min-w-0 space-y-1">
-              <Label htmlFor={`${fieldId}-unit`} className="text-xs">
-                {t("labs.units.unitLabel")}
-              </Label>
-              <Input
-                id={`${fieldId}-unit`}
-                value={unitDraft}
-                onChange={(event) => setUnitDraft(event.target.value)}
-                maxLength={MARKER_UNIT_MAX}
-                placeholder={t("labs.units.unitPlaceholder")}
-                aria-invalid={clash || undefined}
-              />
-            </div>
-            <div className="min-w-0 space-y-1">
-              <Label htmlFor={`${fieldId}-factor`} className="text-xs">
-                {t("labs.units.factorLabel")}
-              </Label>
-              <Input
-                id={`${fieldId}-factor`}
-                inputMode="decimal"
-                value={factorDraft}
-                onChange={(event) => setFactorDraft(event.target.value)}
-              />
-            </div>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <p
-              className="text-muted-foreground min-w-0 text-xs tabular-nums"
-              data-slot="biomarker-unit-preview"
-            >
-              {unit !== "" && factor !== null && !clash ? (
-                <FactorLine
-                  unit={unit}
-                  factor={factor}
-                  markerUnit={marker.unit}
-                />
-              ) : null}
-            </p>
+          {/* One row, like the spellings above: unit, factor, add. */}
+          <div className="flex items-center gap-2">
+            <Input
+              value={unitDraft}
+              onChange={(event) => setUnitDraft(event.target.value)}
+              maxLength={MARKER_UNIT_MAX}
+              placeholder={t("labs.units.unitLabel")}
+              aria-label={t("labs.units.unitLabel")}
+              aria-invalid={clash || undefined}
+              className="min-w-0 flex-1"
+            />
+            <Input
+              inputMode="decimal"
+              value={factorDraft}
+              onChange={(event) => setFactorDraft(event.target.value)}
+              placeholder={t("labs.units.factorLabel")}
+              aria-label={t("labs.units.factorLabel")}
+              className="w-24 shrink-0"
+            />
             <Button
               type="submit"
               variant="outline"
-              className="shrink-0"
+              size="sm"
+              className="min-h-11 shrink-0 sm:min-h-9"
               disabled={
                 save.isPending || unit === "" || factor === null || clash
               }
@@ -248,6 +227,18 @@ export function BiomarkerUnits({
               {t("labs.units.add")}
             </Button>
           </div>
+          {unit !== "" && factor !== null && !clash ? (
+            <p
+              className="text-muted-foreground text-xs tabular-nums"
+              data-slot="biomarker-unit-preview"
+            >
+              <FactorLine
+                unit={unit}
+                factor={factor}
+                markerUnit={marker.unit}
+              />
+            </p>
+          ) : null}
           {clash ? (
             <p className="text-destructive text-xs">
               {sameLabUnit(unit, marker.unit)
