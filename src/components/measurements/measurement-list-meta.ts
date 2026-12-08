@@ -43,16 +43,15 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { MEASUREMENT_TYPE_LABEL_KEYS as TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-keys";
+import { LABEL_KEY_BY_TYPE_NAME } from "@/lib/measurements/type-label-key-table";
 
 /**
  * The label key of every measurement type. One table, owned by
- * `src/lib/measurements/type-label-keys.ts`; this module used to carry a
+ * `src/lib/measurements/type-label-key-table.ts`; this module used to carry a
  * second copy of it, which every page with the measurement list shipped
  * twice.
  */
-export const MEASUREMENT_TYPE_LABEL_KEYS: Record<string, string> =
-  TYPE_LABEL_KEYS;
+export const MEASUREMENT_TYPE_LABEL_KEYS = LABEL_KEY_BY_TYPE_NAME;
 
 export const MEASUREMENT_TYPE_ICONS: Record<string, LucideIcon> = {
   WEIGHT: Scale,

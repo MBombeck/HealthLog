@@ -13,7 +13,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ExternalLink, Loader2, Trash2 } from "lucide-react";
 
-import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/components/measurements/measurement-list-meta";
+import { LABEL_KEY_BY_TYPE_NAME as MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-key-table";
 import { dayBoundaryIso } from "@/components/measurements/list/list-model";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { Button } from "@/components/ui/button";

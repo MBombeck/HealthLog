@@ -11,7 +11,7 @@
  * data, so it reads as body text (`text-sm`, foreground), not as muted meta.
  */
 
-import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/components/measurements/measurement-list-meta";
+import { LABEL_KEY_BY_TYPE_NAME as MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-key-table";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { IntegrationStatusViewModel } from "./shared";
 

@@ -23,7 +23,7 @@ import type { ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
 
 import { formatRelative } from "./format-relative";
-import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/components/measurements/measurement-list-meta";
+import { LABEL_KEY_BY_TYPE_NAME as MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-key-table";
 import { useTranslations } from "@/lib/i18n/context";
 import type { MetricFreshnessEntry } from "@/lib/integrations/sync-verdict";
 import { cn } from "@/lib/utils";
