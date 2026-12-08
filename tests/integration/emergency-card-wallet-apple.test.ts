@@ -200,7 +200,7 @@ function passJson(bytes: Uint8Array) {
       voided: boolean;
       passTypeIdentifier: string;
       barcodes?: Array<{ message: string }>;
-      posterGeneric: { primaryFields: Array<{ value: string }> };
+      posterGeneric: { primaryFields: Array<{ key: string; value: string }> };
     },
   };
 }
@@ -457,11 +457,7 @@ describe("with the operator's own Pass Type ID", () => {
       .map((f) => new TextDecoder().decode(f))
       .join("\n");
     expect(text).not.toContain("/e/hlm_");
-    const front = (
-      json as unknown as {
-        posterGeneric: { primaryFields: Array<{ key: string; value: string }> };
-      }
-    ).posterGeneric.primaryFields;
+    const front = json.posterGeneric.primaryFields;
     expect(front.map((f) => f.key)).toEqual(["name", "medications", "contact"]);
     expect(front.find((f) => f.key === "medications")?.value).toBe("Ramipril");
     // The contact's line is too long for the front: its number stays.

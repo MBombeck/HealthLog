@@ -237,6 +237,7 @@ function passJson(bytes: Uint8Array) {
   ) as {
     voided: boolean;
     barcodes?: unknown[];
+    generic: { secondaryFields: Array<{ key: string }> };
   };
 }
 
@@ -486,10 +487,7 @@ describe("keeping the pass current", () => {
       await serials("DEVICEA", String(before.contentChangedAt.getTime()))
     ).body as { serialNumbers: string[] };
     expect(listed.serialNumbers).toEqual([serial]);
-    const fetched = passJson((await fetchPass(serial, auth)).bytes) as {
-      barcodes?: unknown[];
-      generic: { secondaryFields: Array<{ key: string }> };
-    };
+    const fetched = passJson((await fetchPass(serial, auth)).bytes);
     expect(fetched.barcodes).toBeUndefined();
     expect(fetched.generic.secondaryFields.map((f) => f.key)).toContain(
       "allergy",
