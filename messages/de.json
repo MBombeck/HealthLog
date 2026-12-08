@@ -3426,6 +3426,9 @@
         "lean_body_mass": "Magermasse",
         "bone_mass": "Knochenmasse",
         "total_body_water": "Körperwasser",
+        "extracellular_water": "Extrazelluläres Wasser",
+        "intracellular_water": "Intrazelluläres Wasser",
+        "nerve_response_score": "Nervenreaktion",
         "bmi": "BMI",
         "visceral_fat": "Viszeralfett",
         "glucose": "Glukose",
@@ -3878,6 +3881,9 @@
         "workoutsBody": "Trainings sind die strukturierten Einheiten, die deine Geräte mit Art, Dauer und Energie aufzeichnen. Ihre Erfassung zeigt, wie sich regelmäßiges Training über Wochen summiert und wie es mit deinen anderen Gesundheitssignalen zusammenhängt.",
         "respiratoryRateBody": "Die Atemfrequenz ist die Anzahl der Atemzüge pro Minute. In Ruhe atmen die meisten Erwachsenen etwa zwölf- bis zwanzigmal pro Minute; ein anhaltender Anstieg kann mit Krankheit, Anstrengung oder Stress einhergehen.",
         "bodyWaterBody": "Das Gesamtkörperwasser ist der Anteil deines Körpergewichts, der aus Flüssigkeit in und um die Zellen besteht. Es schwankt mit Flüssigkeitshaushalt, Ernährung und Aktivität, daher sagt der Trend über Wochen mehr aus als ein einzelner Wert.",
+        "extracellularWaterBody": "Extrazelluläres Wasser ist der Teil deines Körperwassers außerhalb der Zellen, im Blutplasma und in der Flüssigkeit zwischen den Zellen. Zusammen mit dem intrazellulären Wasser ergibt es dein Gesamtkörperwasser. Sein Anteil steigt, wenn der Körper Flüssigkeit einlagert, daher sagt der Trend über Wochen mehr als ein einzelner Wert.",
+        "intracellularWaterBody": "Intrazelluläres Wasser ist der Teil deines Körperwassers, der in den Zellen gebunden ist. Es folgt deiner fettfreien Masse, vor allem den Muskeln, und ergibt zusammen mit dem extrazellulären Wasser dein Gesamtkörperwasser. Der Trend über Wochen sagt mehr als ein einzelner Wert.",
+        "nerveResponseScoreBody": "Die Nervenreaktion stammt von den Fußelektroden der Withings Body Scan. Sie misst, wie die kleinen Nerven in deinen Füßen auf ein schwaches elektrisches Signal antworten. Der Verlauf sagt mehr als ein einzelner Wert.",
         "boneMassBody": "Die Knochenmasse ist das geschätzte Gewicht der Mineralien in deinem Skelett. Waagengestützte Schätzungen sind ungefähr, doch ein gleichbleibender oder steigender Trend unterstützt die langfristige Knochenstärke.",
         "fatFreeMassBody": "Die fettfreie Masse ist alles in deinem Körper, das kein Fett ist: Muskeln, Knochen, Organe und Wasser. Sie zu halten oder aufzubauen, während das Gewicht sinkt, deutet meist auf eine gesündere Körperzusammensetzung hin.",
         "fatMassBody": "Die Fettmasse ist das Gesamtgewicht des Körperfetts. Etwas Fett ist für Hormone und Energiespeicher unverzichtbar, doch zu viel (besonders am Bauch) erhöht das langfristige Gesundheitsrisiko (WHO 2024).",
@@ -4369,7 +4375,37 @@
         "description": "Körperwasserwerte erscheinen hier, sobald eine Körperanalysewaage synchronisiert."
       }
     },
+    "extracellularWater": {
+      "title": "Extrazelluläres Wasser",
+      "description": "Dein extrazelluläres Wasser im Zeitverlauf, in Kilogramm.",
+      "chartTitle": "Extrazelluläres Wasser",
+      "emptyState": {
+        "title": "Noch keine Daten",
+        "description": "Werte erscheinen hier, sobald ein kompatibles Withings-Gerät synchronisiert."
+      }
+    },
+    "intracellularWater": {
+      "title": "Intrazelluläres Wasser",
+      "description": "Dein intrazelluläres Wasser im Zeitverlauf, in Kilogramm.",
+      "chartTitle": "Intrazelluläres Wasser",
+      "emptyState": {
+        "title": "Noch keine Daten",
+        "description": "Werte erscheinen hier, sobald ein kompatibles Withings-Gerät synchronisiert."
+      }
+    },
+    "nerveResponseScore": {
+      "title": "Nervenreaktion",
+      "description": "Deine Nervenreaktion im Zeitverlauf.",
+      "chartTitle": "Nervenreaktion",
+      "emptyState": {
+        "title": "Noch keine Daten",
+        "description": "Werte erscheinen hier, sobald ein kompatibles Withings-Gerät synchronisiert."
+      }
+    },
     "navTotalBodyWater": "Körperwasser",
+    "navExtracellularWater": "Extrazelluläres Wasser",
+    "navIntracellularWater": "Intrazelluläres Wasser",
+    "navNerveResponseScore": "Nervenreaktion",
     "boneMass": {
       "title": "Knochenmasse",
       "description": "Deine Knochenmasse im Zeitverlauf, in Kilogramm.",

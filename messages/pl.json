@@ -3426,6 +3426,9 @@
         "lean_body_mass": "Beztłuszczowa masa ciała",
         "bone_mass": "Masa kostna",
         "total_body_water": "Woda w organizmie",
+        "extracellular_water": "Woda zewnątrzkomórkowa",
+        "intracellular_water": "Woda wewnątrzkomórkowa",
+        "nerve_response_score": "Ocena reakcji nerwowej",
         "bmi": "BMI",
         "visceral_fat": "Tłuszcz trzewny",
         "glucose": "Glukoza",
@@ -3878,6 +3881,9 @@
         "workoutsBody": "Treningi to ustrukturyzowane sesje ćwiczeń rejestrowane przez Twoje urządzenia, wraz z typem, czasem trwania i energią. Ich śledzenie pokazuje, jak regularny trening kumuluje się przez tygodnie i jak wiąże się z innymi sygnałami zdrowotnymi.",
         "respiratoryRateBody": "Częstość oddechów to liczba wdechów na minutę. W spoczynku większość dorosłych oddycha około dwunastu do dwudziestu razy na minutę; utrzymujący się wzrost może towarzyszyć chorobie, wysiłkowi lub stresowi.",
         "bodyWaterBody": "Całkowita woda w organizmie to udział płynów w masie ciała, wewnątrz i wokół komórek. Zmienia się wraz z nawodnieniem, posiłkami i aktywnością, więc trend w ciągu tygodni mówi więcej niż pojedynczy pomiar.",
+        "extracellularWaterBody": "Woda zewnątrzkomórkowa to część wody w organizmie znajdująca się poza komórkami, w osoczu krwi i w płynie między komórkami. Razem z wodą wewnątrzkomórkową tworzy całkowitą wodę w organizmie. Jej udział rośnie, gdy organizm zatrzymuje płyny, dlatego trend z kilku tygodni mówi więcej niż pojedynczy odczyt.",
+        "intracellularWaterBody": "Woda wewnątrzkomórkowa to część wody w organizmie zawarta wewnątrz komórek. Podąża za beztłuszczową masą ciała, przede wszystkim mięśniami, i razem z wodą zewnątrzkomórkową tworzy całkowitą wodę w organizmie. Trend z kilku tygodni mówi więcej niż pojedynczy odczyt.",
+        "nerveResponseScoreBody": "Ocena reakcji nerwowej pochodzi z elektrod stóp wagi Withings Body Scan. Mierzy, jak drobne nerwy w stopach reagują na słaby sygnał elektryczny. Przebieg mówi więcej niż pojedynczy odczyt.",
         "boneMassBody": "Masa kostna to szacowana waga minerałów w szkielecie. Pomiary z wagi są przybliżone, ale stabilny lub rosnący trend sprzyja długotrwałej wytrzymałości kości.",
         "fatFreeMassBody": "Masa beztłuszczowa to wszystko w ciele, co nie jest tłuszczem: mięśnie, kości, narządy i woda. Utrzymanie lub jej budowanie przy spadku wagi zwykle wskazuje na zdrowszy skład ciała.",
         "fatMassBody": "Masa tłuszczowa to łączna waga tłuszczu w ciele. Pewna ilość tłuszczu jest niezbędna dla hormonów i magazynowania energii, ale jego nadmiar (zwłaszcza w okolicy brzucha) zwiększa długoterminowe ryzyko zdrowotne (WHO 2024).",
@@ -4369,7 +4375,37 @@
         "description": "Odczyty wody pojawią się tutaj po synchronizacji wagi analitycznej."
       }
     },
+    "extracellularWater": {
+      "title": "Woda zewnątrzkomórkowa",
+      "description": "Twoja woda zewnątrzkomórkowa w czasie, w kilogramach.",
+      "chartTitle": "Woda zewnątrzkomórkowa",
+      "emptyState": {
+        "title": "Brak danych",
+        "description": "Odczyty pojawią się tutaj po synchronizacji zgodnego urządzenia Withings."
+      }
+    },
+    "intracellularWater": {
+      "title": "Woda wewnątrzkomórkowa",
+      "description": "Twoja woda wewnątrzkomórkowa w czasie, w kilogramach.",
+      "chartTitle": "Woda wewnątrzkomórkowa",
+      "emptyState": {
+        "title": "Brak danych",
+        "description": "Odczyty pojawią się tutaj po synchronizacji zgodnego urządzenia Withings."
+      }
+    },
+    "nerveResponseScore": {
+      "title": "Ocena reakcji nerwowej",
+      "description": "Twoja ocena reakcji nerwowej w czasie.",
+      "chartTitle": "Ocena reakcji nerwowej",
+      "emptyState": {
+        "title": "Brak danych",
+        "description": "Odczyty pojawią się tutaj po synchronizacji zgodnego urządzenia Withings."
+      }
+    },
     "navTotalBodyWater": "Woda w organizmie",
+    "navExtracellularWater": "Woda zewnątrzkomórkowa",
+    "navIntracellularWater": "Woda wewnątrzkomórkowa",
+    "navNerveResponseScore": "Ocena reakcji nerwowej",
     "boneMass": {
       "title": "Masa kostna",
       "description": "Twoja masa kostna w czasie, w kilogramach.",

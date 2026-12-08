@@ -55,6 +55,9 @@ export const COACH_SOURCE_MEASUREMENT_TYPES: Readonly<
   lean_body_mass: ["LEAN_BODY_MASS"],
   bone_mass: ["BONE_MASS"],
   total_body_water: ["TOTAL_BODY_WATER"],
+  extracellular_water: ["EXTRACELLULAR_WATER"],
+  intracellular_water: ["INTRACELLULAR_WATER"],
+  nerve_response_score: ["NERVE_RESPONSE_SCORE"],
   bmi: ["BODY_MASS_INDEX"],
   visceral_fat: ["VISCERAL_FAT"],
   // ── metabolic — built via the dedicated glucose branch ──

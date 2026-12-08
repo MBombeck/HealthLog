@@ -320,7 +320,12 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     export: ["export.selection.empty", "export.selection.unknown_leaf"],
     familyHistory: ["familyHistory.invalid"],
     feedback: ["feedback.body.invalid"],
-    garmin: ["garmin.key_refused", "garmin.rate_limited", "garmin.unreachable"],
+    garmin: [
+      "garmin.key_refused",
+      "garmin.not_connected",
+      "garmin.rate_limited",
+      "garmin.unreachable",
+    ],
     glp1: ["glp1.doseChange.deleted"],
     health_score_config: [
       "health_score_config.invalid",
@@ -664,6 +669,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "workout.batch.payload_too_large",
       "workout.batch.source_not_permitted",
       "workout.batch.too_large",
+      "workout.no_garmin_file",
     ],
     "(unprefixed)": [
       "about_me_conflict",

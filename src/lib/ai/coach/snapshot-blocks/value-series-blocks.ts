@@ -125,6 +125,24 @@ const VALUE_BLOCKS: readonly ValueBlock[] = [
     type: "TOTAL_BODY_WATER",
   },
   {
+    metric: "extracellular_water",
+    source: "extracellular_water",
+    snapshotKey: "extracellularWater",
+    type: "EXTRACELLULAR_WATER",
+  },
+  {
+    metric: "intracellular_water",
+    source: "intracellular_water",
+    snapshotKey: "intracellularWater",
+    type: "INTRACELLULAR_WATER",
+  },
+  {
+    metric: "nerve_response_score",
+    source: "nerve_response_score",
+    snapshotKey: "nerveResponseScore",
+    type: "NERVE_RESPONSE_SCORE",
+  },
+  {
     metric: "bmi",
     source: "bmi",
     snapshotKey: "bodyMassIndex",

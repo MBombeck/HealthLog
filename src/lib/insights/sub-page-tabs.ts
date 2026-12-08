@@ -48,6 +48,18 @@ export const SUB_PAGE_TABS: Record<
     labelKey: "insights.navTotalBodyWater",
     metric: "TOTAL_BODY_WATER",
   },
+  "extracellular-water": {
+    labelKey: "insights.navExtracellularWater",
+    metric: "EXTRACELLULAR_WATER",
+  },
+  "intracellular-water": {
+    labelKey: "insights.navIntracellularWater",
+    metric: "INTRACELLULAR_WATER",
+  },
+  "nerve-response": {
+    labelKey: "insights.navNerveResponseScore",
+    metric: "NERVE_RESPONSE_SCORE",
+  },
   "bone-mass": { labelKey: "insights.navBoneMass", metric: "BONE_MASS" },
   "fat-free-mass": {
     labelKey: "insights.navFatFreeMass",

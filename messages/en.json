@@ -3426,6 +3426,9 @@
         "lean_body_mass": "Lean body mass",
         "bone_mass": "Bone mass",
         "total_body_water": "Body water",
+        "extracellular_water": "Extracellular water",
+        "intracellular_water": "Intracellular water",
+        "nerve_response_score": "Nerve response score",
         "bmi": "BMI",
         "visceral_fat": "Visceral fat",
         "glucose": "Glucose",
@@ -3878,6 +3881,9 @@
         "workoutsBody": "Workouts are the structured exercise sessions your devices record, with type, duration, and energy. Tracking them shows how regular training accumulates over weeks and how it relates to your other health signals.",
         "respiratoryRateBody": "Respiratory rate is the number of breaths you take per minute. As general guidance, at rest most adults breathe 12–20 times a minute (American Lung Association); it is meaningful only truly at rest or asleep. A sustained rise of about +3 above your own nightly baseline can be an early illness signal; clinical escalation cutoffs are hospital tools, not self-alarms.",
         "bodyWaterBody": "Total body water is the share of your body weight made up of fluid, inside and around your cells. It shifts with hydration, food, and activity, so the trend over weeks tells you more than any single reading.",
+        "extracellularWaterBody": "Extracellular water is the part of your body water outside the cells, in the blood plasma and the fluid between the cells. With intracellular water it makes up your total body water. Its share rises when the body holds on to fluid, so the trend over weeks tells you more than any single reading.",
+        "intracellularWaterBody": "Intracellular water is the part of your body water held inside the cells. It follows your lean tissue, muscle above all, and with extracellular water it makes up your total body water. The trend over weeks tells you more than any single reading.",
+        "nerveResponseScoreBody": "The nerve response score comes from the foot electrodes of the Withings Body Scan. It reads how the small nerves in your feet respond to a mild electrical signal. The trend over time says more than any single reading.",
         "boneMassBody": "Bone mass is the estimated weight of the mineral in your skeleton. Scale-based estimates are approximate, but a steady or rising trend supports long-term bone strength.",
         "fatFreeMassBody": "Fat-free mass is everything in your body that is not fat: muscle, bone, organs, and water. Holding or building it while losing weight usually signals healthier body composition.",
         "fatMassBody": "Fat mass is the total weight of fat in your body. Some fat is essential for hormones and energy storage, but too much, especially around the abdomen, raises long-term health risk (WHO 2024).",
@@ -4369,7 +4375,37 @@
         "description": "Body-water readings appear here once a connected body-composition scale syncs."
       }
     },
+    "extracellularWater": {
+      "title": "Extracellular water",
+      "description": "Your extracellular water over time, in kilograms.",
+      "chartTitle": "Extracellular water",
+      "emptyState": {
+        "title": "No extracellular-water data yet",
+        "description": "Extracellular-water readings appear here once a compatible Withings device syncs."
+      }
+    },
+    "intracellularWater": {
+      "title": "Intracellular water",
+      "description": "Your intracellular water over time, in kilograms.",
+      "chartTitle": "Intracellular water",
+      "emptyState": {
+        "title": "No intracellular-water data yet",
+        "description": "Intracellular-water readings appear here once a compatible Withings device syncs."
+      }
+    },
+    "nerveResponseScore": {
+      "title": "Nerve response score",
+      "description": "Your nerve response score over time.",
+      "chartTitle": "Nerve response score",
+      "emptyState": {
+        "title": "No nerve-response data yet",
+        "description": "Nerve-response readings appear here once a compatible Withings device syncs."
+      }
+    },
     "navTotalBodyWater": "Body water",
+    "navExtracellularWater": "Extracellular water",
+    "navIntracellularWater": "Intracellular water",
+    "navNerveResponseScore": "Nerve response score",
     "boneMass": {
       "title": "Bone mass",
       "description": "Your bone mass over time, in kilograms.",

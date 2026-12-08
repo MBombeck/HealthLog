@@ -68,6 +68,8 @@ const FEATURE_KEY_PATHS: Record<string, ServerFeature> = {
 
 /** Paths added since v1.49.0 that no client gates on, each with its reason. */
 const NO_FEATURE_KEY: Record<string, string> = {
+  "/api/export/workouts/{id}/fit":
+    "A download link on the web's workout page, which ships with the server it calls; the native apps offer no FIT download.",
   "/api/auth/password-strength":
     "Advisory only: the web forms' strength meter. A client facing an older server shows no meter and loses nothing, because the password is scored again on submit.",
   "/api/documents/folders":

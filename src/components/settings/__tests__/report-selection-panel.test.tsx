@@ -191,7 +191,7 @@ describe("<HealthRecordExportPanel> — the first run", () => {
     // state.
     expect(groupChip(html, "identity")).toBe("0/3");
     expect(groupChip(html, "vitals")).toBe("0/11");
-    expect(groupChip(html, "body")).toBe("0/12");
+    expect(groupChip(html, "body")).toBe("0/15");
     expect(groupChip(html, "labs")).toBe("0/1");
     // Imaging is its own group beside the labs, not a condition.
     expect(groupChip(html, "imaging")).toBe("0/1");
@@ -200,7 +200,7 @@ describe("<HealthRecordExportPanel> — the first run", () => {
     // IMMUNIZATIONS.
     expect(groupChip(html, "history")).toBe("0/6");
     expect(groupChip(html, "cardio")).toBe("0/18");
-    expect(groupChip(html, "activity")).toBe("0/29");
+    expect(groupChip(html, "activity")).toBe("0/31");
     expect(groupChip(html, "sleepRecovery")).toBe("0/20");
     expect(groupChip(html, "mobility")).toBe("0/11");
     expect(groupChip(html, "environment")).toBe("0/7");
@@ -280,7 +280,7 @@ describe("<HealthRecordExportPanel> — a repeat run", () => {
     // A shape the server cannot read is not consent to anything, so the panel
     // treats it as a first run: nothing selected, Generate refused, the
     // standard-report button one click away.
-    expect(groupChip(html, "body")).toBe("0/12");
+    expect(groupChip(html, "body")).toBe("0/15");
     expect(generateDisabled(html)).toBe(true);
     expect(html).toContain('data-testid="report-apply-standard-export"');
   });

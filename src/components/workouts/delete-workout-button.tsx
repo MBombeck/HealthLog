@@ -103,7 +103,7 @@ export function DeleteWorkoutButton({ workout }: { workout: { id: string } }) {
         title={t("insights.workouts.manual.deleteLabel")}
         onClick={() => setOpen(true)}
         className={cn(
-          "text-muted-foreground hover:text-foreground relative size-10",
+          "text-muted-foreground hover:text-foreground relative",
           "before:absolute before:-inset-1.5 before:content-['']",
         )}
       >

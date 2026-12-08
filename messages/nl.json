@@ -3426,6 +3426,9 @@
         "lean_body_mass": "Vetvrije lichaamsmassa",
         "bone_mass": "Botmassa",
         "total_body_water": "Lichaamsvocht",
+        "extracellular_water": "Extracellulair water",
+        "intracellular_water": "Intracellulair water",
+        "nerve_response_score": "Zenuwresponsscore",
         "bmi": "BMI",
         "visceral_fat": "Visceraal vet",
         "glucose": "Glucose",
@@ -3878,6 +3881,9 @@
         "workoutsBody": "Trainingen zijn de gestructureerde sportsessies die je apparaten vastleggen, met soort, duur en energie. Door ze bij te houden zie je hoe regelmatig trainen zich over weken opbouwt en hoe het samenhangt met je andere gezondheidssignalen.",
         "respiratoryRateBody": "Ademhalingsfrequentie is het aantal ademhalingen per minuut. Als algemene richtlijn ademen de meeste volwassenen in rust 12–20 keer per minuut (American Lung Association); de waarde is alleen zinvol in echte rust of tijdens de slaap. Een aanhoudende stijging van ongeveer +3 boven je eigen nachtelijke basiswaarde kan een vroeg signaal van ziekte zijn; klinische escalatiegrenzen zijn hulpmiddelen voor ziekenhuizen, geen alarmen voor jezelf.",
         "bodyWaterBody": "Lichaamsvocht is het deel van je lichaamsgewicht dat uit vocht bestaat, in en rond je cellen. Het verschuift met vochtinname, eten en activiteit, dus de trend over weken zegt meer dan een losse meting.",
+        "extracellularWaterBody": "Extracellulair water is het deel van je lichaamswater buiten de cellen, in het bloedplasma en het vocht tussen de cellen. Samen met intracellulair water vormt het je totale lichaamswater. Het aandeel stijgt als het lichaam vocht vasthoudt, dus de trend over weken zegt meer dan één meting.",
+        "intracellularWaterBody": "Intracellulair water is het deel van je lichaamswater dat in de cellen zit. Het volgt je vetvrije massa, vooral spieren, en vormt samen met extracellulair water je totale lichaamswater. De trend over weken zegt meer dan één meting.",
+        "nerveResponseScoreBody": "De zenuwresponsscore komt van de voetelektroden van de Withings Body Scan. Hij meet hoe de kleine zenuwen in je voeten reageren op een zwak elektrisch signaal. Het verloop zegt meer dan één meting.",
         "boneMassBody": "Botmassa is het geschatte gewicht van de mineralen in je skelet. Schattingen van een weegschaal zijn bij benadering, maar een stabiele of stijgende trend ondersteunt sterke botten op lange termijn.",
         "fatFreeMassBody": "Vetvrije massa is alles in je lichaam wat geen vet is: spieren, botten, organen en water. Als je die behoudt of opbouwt terwijl je afvalt, wijst dat meestal op een gezondere lichaamssamenstelling.",
         "fatMassBody": "Vetmassa is het totale gewicht aan vet in je lichaam. Een deel van het vet is onmisbaar voor hormonen en energieopslag, maar te veel, vooral rond de buik, verhoogt het gezondheidsrisico op lange termijn (WHO 2024).",
@@ -4369,7 +4375,37 @@
         "description": "Metingen van lichaamswater verschijnen hier zodra een gekoppelde lichaamssamenstellingsweegschaal synchroniseert."
       }
     },
+    "extracellularWater": {
+      "title": "Extracellulair water",
+      "description": "Je extracellulair water in de loop van de tijd, in kilogram.",
+      "chartTitle": "Extracellulair water",
+      "emptyState": {
+        "title": "Nog geen gegevens over extracellulair water",
+        "description": "Metingen van extracellulair water verschijnen hier zodra een compatibel Withings-apparaat synchroniseert."
+      }
+    },
+    "intracellularWater": {
+      "title": "Intracellulair water",
+      "description": "Je intracellulair water in de loop van de tijd, in kilogram.",
+      "chartTitle": "Intracellulair water",
+      "emptyState": {
+        "title": "Nog geen gegevens over intracellulair water",
+        "description": "Metingen van intracellulair water verschijnen hier zodra een compatibel Withings-apparaat synchroniseert."
+      }
+    },
+    "nerveResponseScore": {
+      "title": "Zenuwresponsscore",
+      "description": "Je zenuwresponsscore in de loop van de tijd.",
+      "chartTitle": "Zenuwresponsscore",
+      "emptyState": {
+        "title": "Nog geen gegevens over de zenuwresponsscore",
+        "description": "Metingen van de zenuwresponsscore verschijnen hier zodra een compatibel Withings-apparaat synchroniseert."
+      }
+    },
     "navTotalBodyWater": "Lichaamswater",
+    "navExtracellularWater": "Extracellulair water",
+    "navIntracellularWater": "Intracellulair water",
+    "navNerveResponseScore": "Zenuwresponsscore",
     "boneMass": {
       "title": "Botmassa",
       "description": "Je botmassa in de loop van de tijd, in kilogram.",

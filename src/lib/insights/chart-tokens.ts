@@ -185,6 +185,13 @@ export const ALLOWED_CHART_TOKENS = [
   // Wheelchair activity. One series per type.
   "metric:WHEELCHAIR_PUSHES",
   "metric:WHEELCHAIR_DISTANCE",
+  // Garmin and Withings: the body-water split, the Body Scan nerve reading and
+  // the intensity minutes. Continuous series through the generic renderer.
+  "metric:EXTRACELLULAR_WATER",
+  "metric:INTRACELLULAR_WATER",
+  "metric:NERVE_RESPONSE_SCORE",
+  "metric:MODERATE_ACTIVITY_MINUTES",
+  "metric:VIGOROUS_ACTIVITY_MINUTES",
   "metric:ROWING_SPEED",
   "metric:RUNNING_SPEED",
   "metric:RUNNING_POWER",

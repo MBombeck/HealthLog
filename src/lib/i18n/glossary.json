@@ -8978,6 +8978,301 @@
       }
     },
     {
+      "id": "metric.extracellularWater",
+      "description": "The Extracellular water metric (EXTRACELLULAR_WATER).",
+      "terms": {
+        "de": {
+          "name": "Extrazelluläres Wasser"
+        },
+        "en": {
+          "name": "Extracellular water"
+        },
+        "fr": {
+          "name": "Eau extracellulaire"
+        },
+        "es": {
+          "name": "Agua extracelular"
+        },
+        "it": {
+          "name": "Acqua extracellulare"
+        },
+        "pl": {
+          "name": "Woda zewnątrzkomórkowa"
+        },
+        "ko": {
+          "name": "세포외 수분"
+        },
+        "nl": {
+          "name": "Extracellulair water"
+        },
+        "pt-BR": {
+          "name": "Água extracelular"
+        },
+        "ru": {
+          "name": "Внеклеточная вода"
+        },
+        "zh-CN": {
+          "name": "细胞外水分"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeExtracellularWater",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.intracellularWater",
+      "description": "The Intracellular water metric (INTRACELLULAR_WATER).",
+      "terms": {
+        "de": {
+          "name": "Intrazelluläres Wasser"
+        },
+        "en": {
+          "name": "Intracellular water"
+        },
+        "fr": {
+          "name": "Eau intracellulaire"
+        },
+        "es": {
+          "name": "Agua intracelular"
+        },
+        "it": {
+          "name": "Acqua intracellulare"
+        },
+        "pl": {
+          "name": "Woda wewnątrzkomórkowa"
+        },
+        "ko": {
+          "name": "세포내 수분"
+        },
+        "nl": {
+          "name": "Intracellulair water"
+        },
+        "pt-BR": {
+          "name": "Água intracelular"
+        },
+        "ru": {
+          "name": "Внутриклеточная вода"
+        },
+        "zh-CN": {
+          "name": "细胞内水分"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeIntracellularWater",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.nerveResponseScore",
+      "description": "The Nerve response score metric (NERVE_RESPONSE_SCORE).",
+      "terms": {
+        "de": {
+          "name": "Nervenreaktion"
+        },
+        "en": {
+          "name": "Nerve response score"
+        },
+        "fr": {
+          "name": "Score de réponse nerveuse"
+        },
+        "es": {
+          "name": "Puntuación de respuesta nerviosa"
+        },
+        "it": {
+          "name": "Punteggio di risposta nervosa"
+        },
+        "pl": {
+          "name": "Ocena reakcji nerwowej"
+        },
+        "ko": {
+          "name": "신경 반응 점수"
+        },
+        "nl": {
+          "name": "Zenuwresponsscore"
+        },
+        "pt-BR": {
+          "name": "Pontuação de resposta nervosa"
+        },
+        "ru": {
+          "name": "Нервный отклик"
+        },
+        "zh-CN": {
+          "name": "神经反应评分"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeNerveResponseScore",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.moderateActivityMinutes",
+      "description": "The Moderate activity metric (MODERATE_ACTIVITY_MINUTES).",
+      "terms": {
+        "de": {
+          "name": "Mäßige Aktivität"
+        },
+        "en": {
+          "name": "Moderate activity"
+        },
+        "fr": {
+          "name": "Activité modérée"
+        },
+        "es": {
+          "name": "Actividad moderada"
+        },
+        "it": {
+          "name": "Attività moderata"
+        },
+        "pl": {
+          "name": "Aktywność umiarkowana"
+        },
+        "ko": {
+          "name": "보통 활동"
+        },
+        "nl": {
+          "name": "Matige activiteit"
+        },
+        "pt-BR": {
+          "name": "Atividade moderada"
+        },
+        "ru": {
+          "name": "Умеренная активность"
+        },
+        "zh-CN": {
+          "name": "中度活动"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeModerateActivityMinutes",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
+      "id": "metric.vigorousActivityMinutes",
+      "description": "The Vigorous activity metric (VIGOROUS_ACTIVITY_MINUTES).",
+      "terms": {
+        "de": {
+          "name": "Intensive Aktivität"
+        },
+        "en": {
+          "name": "Vigorous activity"
+        },
+        "fr": {
+          "name": "Activité intense"
+        },
+        "es": {
+          "name": "Actividad intensa"
+        },
+        "it": {
+          "name": "Attività intensa"
+        },
+        "pl": {
+          "name": "Aktywność intensywna"
+        },
+        "ko": {
+          "name": "격렬한 활동"
+        },
+        "nl": {
+          "name": "Intensieve activiteit"
+        },
+        "pt-BR": {
+          "name": "Atividade intensa"
+        },
+        "ru": {
+          "name": "Интенсивная активность"
+        },
+        "zh-CN": {
+          "name": "剧烈活动"
+        }
+      },
+      "anchors": [
+        {
+          "key": "measurements.typeVigorousActivityMinutes",
+          "form": "name",
+          "match": "exact"
+        }
+      ],
+      "forbidden": {
+        "de": [],
+        "en": [],
+        "fr": [],
+        "es": [],
+        "it": [],
+        "pl": [],
+        "ko": [],
+        "nl": [],
+        "pt-BR": [],
+        "ru": [],
+        "zh-CN": []
+      }
+    },
+    {
       "id": "metric.rowingSpeed",
       "description": "The Rowing speed metric (ROWING_SPEED).",
       "terms": {

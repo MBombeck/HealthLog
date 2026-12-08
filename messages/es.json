@@ -3426,6 +3426,9 @@
         "lean_body_mass": "Masa corporal magra",
         "bone_mass": "Masa ósea",
         "total_body_water": "Agua corporal",
+        "extracellular_water": "Agua extracelular",
+        "intracellular_water": "Agua intracelular",
+        "nerve_response_score": "Puntuación de respuesta nerviosa",
         "bmi": "IMC",
         "visceral_fat": "Grasa visceral",
         "glucose": "Glucosa",
@@ -3878,6 +3881,9 @@
         "workoutsBody": "Los entrenamientos son las sesiones de ejercicio estructurado que registran tus dispositivos, con tipo, duración y energía. Registrarlos muestra cómo el entrenamiento regular se acumula a lo largo de las semanas y cómo se relaciona con tus otras señales de salud.",
         "respiratoryRateBody": "La frecuencia respiratoria es el número de respiraciones que haces por minuto. En reposo, la mayoría de los adultos respiran entre doce y veinte veces por minuto; un aumento sostenido puede acompañar a una enfermedad, el esfuerzo o el estrés.",
         "bodyWaterBody": "El agua corporal total es la parte de tu peso compuesta por líquido, dentro y alrededor de las células. Varía con la hidratación, la comida y la actividad, así que la tendencia a lo largo de semanas dice más que una sola medición.",
+        "extracellularWaterBody": "El agua extracelular es la parte de tu agua corporal que está fuera de las células, en el plasma sanguíneo y en el líquido entre las células. Junto con el agua intracelular forma tu agua corporal total. Su proporción sube cuando el cuerpo retiene líquido, así que la tendencia de varias semanas dice más que una sola lectura.",
+        "intracellularWaterBody": "El agua intracelular es la parte de tu agua corporal que se encuentra dentro de las células. Sigue a tu masa magra, sobre todo al músculo, y junto con el agua extracelular forma tu agua corporal total. La tendencia de varias semanas dice más que una sola lectura.",
+        "nerveResponseScoreBody": "La puntuación de respuesta nerviosa procede de los electrodos para los pies de la Withings Body Scan. Mide cómo responden los pequeños nervios de tus pies a una señal eléctrica suave. La evolución dice más que una sola lectura.",
         "boneMassBody": "La masa ósea es el peso estimado del mineral de tu esqueleto. Las estimaciones de la báscula son aproximadas, pero una tendencia estable o al alza favorece la fortaleza ósea a largo plazo.",
         "fatFreeMassBody": "La masa libre de grasa es todo lo que en tu cuerpo no es grasa: músculo, hueso, órganos y agua. Mantenerla o aumentarla mientras pierdes peso suele indicar una composición corporal más sana.",
         "fatMassBody": "La masa grasa es el peso total de la grasa de tu cuerpo. Algo de grasa es esencial para las hormonas y la reserva de energía, pero un exceso (sobre todo en el abdomen) eleva el riesgo para la salud a largo plazo (WHO 2024).",
@@ -4369,7 +4375,37 @@
         "description": "Las lecturas de agua corporal aparecen aquí cuando una báscula de composición se sincroniza."
       }
     },
+    "extracellularWater": {
+      "title": "Agua extracelular",
+      "description": "Tu agua extracelular en el tiempo, en kilogramos.",
+      "chartTitle": "Agua extracelular",
+      "emptyState": {
+        "title": "Aún no hay datos",
+        "description": "Las lecturas aparecen aquí cuando un dispositivo Withings compatible se sincroniza."
+      }
+    },
+    "intracellularWater": {
+      "title": "Agua intracelular",
+      "description": "Tu agua intracelular en el tiempo, en kilogramos.",
+      "chartTitle": "Agua intracelular",
+      "emptyState": {
+        "title": "Aún no hay datos",
+        "description": "Las lecturas aparecen aquí cuando un dispositivo Withings compatible se sincroniza."
+      }
+    },
+    "nerveResponseScore": {
+      "title": "Puntuación de respuesta nerviosa",
+      "description": "Tu puntuación de respuesta nerviosa en el tiempo.",
+      "chartTitle": "Puntuación de respuesta nerviosa",
+      "emptyState": {
+        "title": "Aún no hay datos",
+        "description": "Las lecturas aparecen aquí cuando un dispositivo Withings compatible se sincroniza."
+      }
+    },
     "navTotalBodyWater": "Agua corporal",
+    "navExtracellularWater": "Agua extracelular",
+    "navIntracellularWater": "Agua intracelular",
+    "navNerveResponseScore": "Puntuación de respuesta nerviosa",
     "boneMass": {
       "title": "Masa ósea",
       "description": "Tu masa ósea en el tiempo, en kilogramos.",

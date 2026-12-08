@@ -61,6 +61,8 @@ const MEASTYPE_FEATURE: Record<number, WithingsPlanFeature> = {
   91: "pulseWaveVelocity",
   123: "vo2Max",
   155: "vascularAge",
+  168: "bodyWater",
+  169: "bodyWater",
   170: "visceralFat",
 };
 

@@ -72,6 +72,10 @@ const SUB_PAGE_METRIC = {
   "body-fat": ["BODY_FAT"],
   // v1.7.0 — Withings / Apple body-composition tail.
   "body-water": ["TOTAL_BODY_WATER"],
+  // The Withings Body Scan's body-water split and its feet nerve reading.
+  "extracellular-water": ["EXTRACELLULAR_WATER"],
+  "intracellular-water": ["INTRACELLULAR_WATER"],
+  "nerve-response": ["NERVE_RESPONSE_SCORE"],
   "bone-mass": ["BONE_MASS"],
   "fat-free-mass": ["FAT_FREE_MASS"],
   "fat-mass": ["FAT_MASS"],
@@ -209,6 +213,9 @@ export const SUB_PAGE_GROUP: Partial<Record<SubPageSlug, SubPageGroup>> = {
   bmi: "body",
   "body-fat": "body",
   "body-water": "body",
+  "extracellular-water": "body",
+  "intracellular-water": "body",
+  "nerve-response": "body",
   "bone-mass": "body",
   "fat-free-mass": "body",
   "fat-mass": "body",

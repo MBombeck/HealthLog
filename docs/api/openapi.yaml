@@ -3160,6 +3160,66 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "422": *a4
         "429": *a5
+  /api/export/workouts/{id}/fit:
+    get:
+      tags:
+        - Export
+      summary: Download a Garmin workout's original FIT file
+      description: "The device's own activity file for a workout synced from Garmin, fetched from Garmin on demand and never
+        stored. Garmin hands out a one-member ZIP; the route unwraps it and answers the bare `.fit`, the same file the
+        FIT import takes. Own record only: the id is narrowed by the account, so another account's id answers 404. A
+        workout from any other source, or one without a numeric Garmin activity id, answers 422
+        `workout.no_garmin_file`; an account whose Garmin connection is gone answers 409 `garmin.not_connected`, and one
+        whose stored key Garmin refuses answers 422 `garmin.key_refused`. The download is capped at the FIT import's
+        upload limit. Gated on the `workouts` module. `Content-Disposition: attachment` with `garmin-<activityId>.fit`.
+        Shares the `export:<userId>` bucket (10 per hour). Audits as `user.export.workout_fit`. Cookie or full-access
+        Bearer auth."
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+            description: The workout id.
+          required: true
+          description: The workout id.
+      responses:
+        "200":
+          description: "The FIT file. `application/vnd.ant.fit`, served as an attachment, `Cache-Control: private, no-store`."
+          content:
+            application/vnd.ant.fit:
+              schema:
+                type: string
+                format: binary
+        "401": *a1
+        "403": *a9
+        "404":
+          description: No workout with this id in the account. An unknown id and another account's id are indistinguishable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: Garmin is not connected (`garmin.not_connected`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422": *a4
+        "429": *a5
+        "502":
+          description: Garmin did not hand out a file, or the file it handed out holds no FIT file.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "503":
+          description: Garmin asked to slow down; try again later.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
   /api/auth/claim/sso:
     post:
       security: []
@@ -6029,6 +6089,11 @@ paths:
               - SLEEP_DEBT
               - WHEELCHAIR_PUSHES
               - WHEELCHAIR_DISTANCE
+              - EXTRACELLULAR_WATER
+              - INTRACELLULAR_WATER
+              - NERVE_RESPONSE_SCORE
+              - MODERATE_ACTIVITY_MINUTES
+              - VIGOROUS_ACTIVITY_MINUTES
               - SCREEN_TIME
               - SCREEN_TIME_EVENING
               - PHONE_UNLOCKS
@@ -7272,6 +7337,11 @@ paths:
               - SLEEP_DEBT
               - WHEELCHAIR_PUSHES
               - WHEELCHAIR_DISTANCE
+              - EXTRACELLULAR_WATER
+              - INTRACELLULAR_WATER
+              - NERVE_RESPONSE_SCORE
+              - MODERATE_ACTIVITY_MINUTES
+              - VIGOROUS_ACTIVITY_MINUTES
               - SCREEN_TIME
               - SCREEN_TIME_EVENING
               - PHONE_UNLOCKS
@@ -7429,6 +7499,11 @@ paths:
               - SLEEP_DEBT
               - WHEELCHAIR_PUSHES
               - WHEELCHAIR_DISTANCE
+              - EXTRACELLULAR_WATER
+              - INTRACELLULAR_WATER
+              - NERVE_RESPONSE_SCORE
+              - MODERATE_ACTIVITY_MINUTES
+              - VIGOROUS_ACTIVITY_MINUTES
               - SCREEN_TIME
               - SCREEN_TIME_EVENING
               - PHONE_UNLOCKS
@@ -34478,7 +34553,7 @@ components:
               type: number
               const: 2
             leaves:
-              maxItems: 140
+              maxItems: 145
               type: array
               items:
                 type: string
@@ -34541,7 +34616,7 @@ components:
               type: number
               const: 2
             leaves:
-              maxItems: 140
+              maxItems: 145
               type: array
               items:
                 type: string
@@ -35517,6 +35592,11 @@ components:
             - SLEEP_DEBT
             - WHEELCHAIR_PUSHES
             - WHEELCHAIR_DISTANCE
+            - EXTRACELLULAR_WATER
+            - INTRACELLULAR_WATER
+            - NERVE_RESPONSE_SCORE
+            - MODERATE_ACTIVITY_MINUTES
+            - VIGOROUS_ACTIVITY_MINUTES
             - SCREEN_TIME
             - SCREEN_TIME_EVENING
             - PHONE_UNLOCKS
@@ -35989,6 +36069,11 @@ components:
         - SLEEP_DEBT
         - WHEELCHAIR_PUSHES
         - WHEELCHAIR_DISTANCE
+        - EXTRACELLULAR_WATER
+        - INTRACELLULAR_WATER
+        - NERVE_RESPONSE_SCORE
+        - MODERATE_ACTIVITY_MINUTES
+        - VIGOROUS_ACTIVITY_MINUTES
         - SCREEN_TIME
         - SCREEN_TIME_EVENING
         - PHONE_UNLOCKS
@@ -37952,6 +38037,11 @@ components:
             - SLEEP_DEBT
             - WHEELCHAIR_PUSHES
             - WHEELCHAIR_DISTANCE
+            - EXTRACELLULAR_WATER
+            - INTRACELLULAR_WATER
+            - NERVE_RESPONSE_SCORE
+            - MODERATE_ACTIVITY_MINUTES
+            - VIGOROUS_ACTIVITY_MINUTES
             - SCREEN_TIME
             - SCREEN_TIME_EVENING
             - PHONE_UNLOCKS
@@ -38537,7 +38627,7 @@ components:
           type: number
           const: 2
         leaves:
-          maxItems: 140
+          maxItems: 145
           type: array
           items:
             type: string
@@ -39014,6 +39104,9 @@ components:
                   - lean_body_mass
                   - bone_mass
                   - total_body_water
+                  - extracellular_water
+                  - intracellular_water
+                  - nerve_response_score
                   - bmi
                   - visceral_fat
                   - glucose
@@ -39217,7 +39310,7 @@ components:
               - order
         tiles:
           minItems: 1
-          maxItems: 65
+          maxItems: 68
           type: array
           items:
             type: object
@@ -39236,6 +39329,9 @@ components:
                   - bmi
                   - body-fat
                   - body-water
+                  - extracellular-water
+                  - intracellular-water
+                  - nerve-response
                   - bone-mass
                   - fat-free-mass
                   - fat-mass
@@ -47149,6 +47245,9 @@ components:
             - activeEnergy
             - bloodGlucose
             - totalBodyWater
+            - extracellularWater
+            - intracellularWater
+            - nerveResponseScore
             - boneMass
             - flightsClimbed
             - walkingRunningDistance
@@ -47360,6 +47459,9 @@ components:
               - activeEnergy
               - bloodGlucose
               - totalBodyWater
+              - extracellularWater
+              - intracellularWater
+              - nerveResponseScore
               - boneMass
               - flightsClimbed
               - walkingRunningDistance
@@ -48427,7 +48529,7 @@ components:
                 additionalProperties: false
             tiles:
               minItems: 1
-              maxItems: 65
+              maxItems: 68
               type: array
               items:
                 type: object
@@ -48446,6 +48548,9 @@ components:
                       - bmi
                       - body-fat
                       - body-water
+                      - extracellular-water
+                      - intracellular-water
+                      - nerve-response
                       - bone-mass
                       - fat-free-mass
                       - fat-mass
@@ -50404,10 +50509,10 @@ components:
                 environment.invalid, environment.no_home, environment.range_too_large, environment.travel.not_found,
                 environment.travel_suggestion.not_found; export — export.selection.empty, export.selection.unknown_leaf;
                 familyHistory — familyHistory.invalid; feedback — feedback.body.invalid; garmin — garmin.key_refused,
-                garmin.rate_limited, garmin.unreachable; glp1 — glp1.doseChange.deleted; health_score_config —
-                health_score_config.invalid, health_score_config.too_narrow; health-card — health-card.empty-result,
-                health-card.invalid, health-card.issuer-unavailable, health-card.item-not-found,
-                health-card.name-missing, health-card.rate-limited; health-connect —
+                garmin.not_connected, garmin.rate_limited, garmin.unreachable; glp1 — glp1.doseChange.deleted;
+                health_score_config — health_score_config.invalid, health_score_config.too_narrow; health-card —
+                health-card.empty-result, health-card.invalid, health-card.issuer-unavailable,
+                health-card.item-not-found, health-card.name-missing, health-card.rate-limited; health-connect —
                 health-connect.batch.idempotency_key_required, health-connect.batch.invalid,
                 health-connect.batch.too_large, health-connect.device_token_required, health-connect.device_unpaired,
                 health-connect.pair.api_disabled, health-connect.pair.code_invalid, health-connect.pair.install_taken,
@@ -50510,13 +50615,13 @@ components:
                 vaccination.encounter-not-found, vaccination.identity-required, vaccination.invalid,
                 vaccination.link.invalid, vaccination.not-found, vaccination.practitioner-not-found; workout —
                 workout.batch.invalid, workout.batch.payload_too_large, workout.batch.source_not_permitted,
-                workout.batch.too_large; (unprefixed) — about_me_conflict, ai_response_truncated, coach_prefs_conflict,
-                dashboard_layout_conflict, empty_file, health_score_config_conflict, insights_layout_conflict,
-                invalid_base_updated_at, json_carries_no_intake_time, json_not_an_array, medication_layout_conflict,
-                missing_required_columns, modules_conflict, mood_tag_layout_conflict, not_configured,
-                notification_prefs_conflict, oidc_only, private_origin_not_approved, private_origin_not_grantable,
-                rate_limited_self, sync_in_progress, too_many_rows, unreadable_json, upstream_invalid_json,
-                vapid_not_configured"
+                workout.batch.too_large, workout.no_garmin_file; (unprefixed) — about_me_conflict,
+                ai_response_truncated, coach_prefs_conflict, dashboard_layout_conflict, empty_file,
+                health_score_config_conflict, insights_layout_conflict, invalid_base_updated_at,
+                json_carries_no_intake_time, json_not_an_array, medication_layout_conflict, missing_required_columns,
+                modules_conflict, mood_tag_layout_conflict, not_configured, notification_prefs_conflict, oidc_only,
+                private_origin_not_approved, private_origin_not_grantable, rate_limited_self, sync_in_progress,
+                too_many_rows, unreadable_json, upstream_invalid_json, vapid_not_configured"
               type: string
             capability:
               description: "On an AI refusal: the capability that is unavailable, one of the keys of `AiCapabilities` (`coach`,
@@ -55186,6 +55291,11 @@ components:
                   - PHONE_UNLOCKS
                   - WHEELCHAIR_PUSHES
                   - WHEELCHAIR_DISTANCE
+                  - EXTRACELLULAR_WATER
+                  - INTRACELLULAR_WATER
+                  - NERVE_RESPONSE_SCORE
+                  - MODERATE_ACTIVITY_MINUTES
+                  - VIGOROUS_ACTIVITY_MINUTES
               value:
                 type: number
               valueMin:
@@ -56031,6 +56141,11 @@ components:
                             - PHONE_UNLOCKS
                             - WHEELCHAIR_PUSHES
                             - WHEELCHAIR_DISTANCE
+                            - EXTRACELLULAR_WATER
+                            - INTRACELLULAR_WATER
+                            - NERVE_RESPONSE_SCORE
+                            - MODERATE_ACTIVITY_MINUTES
+                            - VIGOROUS_ACTIVITY_MINUTES
                         - type: "null"
                     biomarkerName:
                       anyOf:
@@ -59176,6 +59291,11 @@ components:
                   - PHONE_UNLOCKS
                   - WHEELCHAIR_PUSHES
                   - WHEELCHAIR_DISTANCE
+                  - EXTRACELLULAR_WATER
+                  - INTRACELLULAR_WATER
+                  - NERVE_RESPONSE_SCORE
+                  - MODERATE_ACTIVITY_MINUTES
+                  - VIGOROUS_ACTIVITY_MINUTES
               fromAt:
                 anyOf:
                   - type: string
@@ -59850,6 +59970,11 @@ components:
                   - PHONE_UNLOCKS
                   - WHEELCHAIR_PUSHES
                   - WHEELCHAIR_DISTANCE
+                  - EXTRACELLULAR_WATER
+                  - INTRACELLULAR_WATER
+                  - NERVE_RESPONSE_SCORE
+                  - MODERATE_ACTIVITY_MINUTES
+                  - VIGOROUS_ACTIVITY_MINUTES
               dateKey:
                 type: string
                 pattern: ^\d{4}-\d{2}-\d{2}$
@@ -61184,6 +61309,11 @@ components:
                       - PHONE_UNLOCKS
                       - WHEELCHAIR_PUSHES
                       - WHEELCHAIR_DISTANCE
+                      - EXTRACELLULAR_WATER
+                      - INTRACELLULAR_WATER
+                      - NERVE_RESPONSE_SCORE
+                      - MODERATE_ACTIVITY_MINUTES
+                      - VIGOROUS_ACTIVITY_MINUTES
                   - type: "null"
               intervalDays:
                 anyOf:
@@ -61437,6 +61567,11 @@ components:
                   - PHONE_UNLOCKS
                   - WHEELCHAIR_PUSHES
                   - WHEELCHAIR_DISTANCE
+                  - EXTRACELLULAR_WATER
+                  - INTRACELLULAR_WATER
+                  - NERVE_RESPONSE_SCORE
+                  - MODERATE_ACTIVITY_MINUTES
+                  - VIGOROUS_ACTIVITY_MINUTES
               metricSlot:
                 type:
                   - string
@@ -68787,6 +68922,11 @@ components:
             - SLEEP_DEBT
             - WHEELCHAIR_PUSHES
             - WHEELCHAIR_DISTANCE
+            - EXTRACELLULAR_WATER
+            - INTRACELLULAR_WATER
+            - NERVE_RESPONSE_SCORE
+            - MODERATE_ACTIVITY_MINUTES
+            - VIGOROUS_ACTIVITY_MINUTES
             - SCREEN_TIME
             - SCREEN_TIME_EVENING
             - PHONE_UNLOCKS
@@ -69094,6 +69234,11 @@ components:
             - SLEEP_DEBT
             - WHEELCHAIR_PUSHES
             - WHEELCHAIR_DISTANCE
+            - EXTRACELLULAR_WATER
+            - INTRACELLULAR_WATER
+            - NERVE_RESPONSE_SCORE
+            - MODERATE_ACTIVITY_MINUTES
+            - VIGOROUS_ACTIVITY_MINUTES
             - SCREEN_TIME
             - SCREEN_TIME_EVENING
             - PHONE_UNLOCKS
@@ -80388,6 +80533,9 @@ components:
               - lean_body_mass
               - bone_mass
               - total_body_water
+              - extracellular_water
+              - intracellular_water
+              - nerve_response_score
               - bmi
               - visceral_fat
               - glucose
@@ -80437,6 +80585,9 @@ components:
               - lean_body_mass
               - bone_mass
               - total_body_water
+              - extracellular_water
+              - intracellular_water
+              - nerve_response_score
               - bmi
               - visceral_fat
               - glucose
@@ -80765,6 +80916,9 @@ components:
         - lean_body_mass
         - bone_mass
         - total_body_water
+        - extracellular_water
+        - intracellular_water
+        - nerve_response_score
         - bmi
         - visceral_fat
         - glucose
@@ -81068,6 +81222,9 @@ components:
                     - lean_body_mass
                     - bone_mass
                     - total_body_water
+                    - extracellular_water
+                    - intracellular_water
+                    - nerve_response_score
                     - bmi
                     - visceral_fat
                     - glucose
@@ -81180,6 +81337,9 @@ components:
                       - lean_body_mass
                       - bone_mass
                       - total_body_water
+                      - extracellular_water
+                      - intracellular_water
+                      - nerve_response_score
                       - bmi
                       - visceral_fat
                       - glucose
@@ -81387,6 +81547,9 @@ components:
                     - lean_body_mass
                     - bone_mass
                     - total_body_water
+                    - extracellular_water
+                    - intracellular_water
+                    - nerve_response_score
                     - bmi
                     - visceral_fat
                     - glucose
@@ -81474,6 +81637,9 @@ components:
                       - lean_body_mass
                       - bone_mass
                       - total_body_water
+                      - extracellular_water
+                      - intracellular_water
+                      - nerve_response_score
                       - bmi
                       - visceral_fat
                       - glucose
@@ -82439,7 +82605,7 @@ components:
             additionalProperties: false
         tiles:
           minItems: 1
-          maxItems: 65
+          maxItems: 68
           type: array
           items:
             type: object
@@ -82458,6 +82624,9 @@ components:
                   - bmi
                   - body-fat
                   - body-water
+                  - extracellular-water
+                  - intracellular-water
+                  - nerve-response
                   - bone-mass
                   - fat-free-mass
                   - fat-mass
@@ -110247,6 +110416,9 @@ components:
               - activeEnergy
               - bloodGlucose
               - totalBodyWater
+              - extracellularWater
+              - intracellularWater
+              - nerveResponseScore
               - boneMass
               - flightsClimbed
               - walkingRunningDistance
@@ -110551,6 +110723,9 @@ components:
               - activeEnergy
               - bloodGlucose
               - totalBodyWater
+              - extracellularWater
+              - intracellularWater
+              - nerveResponseScore
               - boneMass
               - flightsClimbed
               - walkingRunningDistance

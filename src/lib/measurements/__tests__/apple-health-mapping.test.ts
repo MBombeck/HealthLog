@@ -117,6 +117,15 @@ const MEASUREMENT_TYPES_WITHOUT_HK_COUNTERPART = new Set<MeasurementType>([
   "SCREEN_TIME",
   "SCREEN_TIME_EVENING",
   "PHONE_UNLOCKS",
+  // Garmin and Withings: the Body Scan's body-water split and its Nerve
+  // Response Score, and the day's moderate and vigorous minutes. They ingest
+  // server-side; HealthKit has no identifier for any of them (its exercise
+  // time is one undivided total). No HK mapping by design.
+  "EXTRACELLULAR_WATER",
+  "INTRACELLULAR_WATER",
+  "NERVE_RESPONSE_SCORE",
+  "MODERATE_ACTIVITY_MINUTES",
+  "VIGOROUS_ACTIVITY_MINUTES",
 ]);
 
 describe("APPLE_HEALTH_TYPE_MAP", () => {

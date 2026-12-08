@@ -189,6 +189,8 @@ export const UNSCOPED_REVIEWED_TYPES: ReadonlySet<MeasurementType> =
     "MUSCLE_MASS",
     "BONE_MASS",
     "TOTAL_BODY_WATER",
+    "EXTRACELLULAR_WATER",
+    "INTRACELLULAR_WATER",
     "VISCERAL_FAT",
     // Ambient activity volume (not workout sessions).
     "ACTIVITY_STEPS",
@@ -206,6 +208,8 @@ export const UNSCOPED_REVIEWED_TYPES: ReadonlySet<MeasurementType> =
     // v1.44 — the exercise and stand rings are ambient movement like steps,
     // not workout sessions.
     "EXERCISE_MINUTES",
+    "MODERATE_ACTIVITY_MINUTES",
+    "VIGOROUS_ACTIVITY_MINUTES",
     "STAND_MINUTES",
     "STAND_HOURS",
     // Gait / mobility.
@@ -224,6 +228,8 @@ export const UNSCOPED_REVIEWED_TYPES: ReadonlySet<MeasurementType> =
     "WALKING_HEART_RATE_AVERAGE",
     "PULSE_WAVE_VELOCITY",
     "VASCULAR_AGE",
+    // The Body Scan's feet reading: a nerve measure with no module home.
+    "NERVE_RESPONSE_SCORE",
     "AVERAGE_HEART_RATE",
     "MAX_HEART_RATE",
     // v1.25 clinical signals.
