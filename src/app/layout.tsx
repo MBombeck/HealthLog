@@ -15,7 +15,7 @@ import { toAccountSeed, type AccountSeed } from "@/lib/auth/account-seed";
 import { ACCOUNT_SEED_REQUEST_HEADER } from "@/lib/http/page-cache-headers";
 import { MonitoringBootstrap } from "@/components/monitoring/bootstrap";
 import { getPublicMonitoringSettings } from "@/lib/monitoring-settings";
-import { TelegramWebAppBootstrap } from "@/components/telegram/telegram-webapp-bootstrap";
+import { TelegramWebAppMount } from "@/components/telegram/telegram-webapp-mount";
 import { WebVitalsReporter } from "@/components/monitoring/web-vitals-reporter";
 import { resolveInitialLocale } from "@/lib/i18n/resolve-initial-locale";
 import { isKeyMismatch } from "@/lib/boot/key-mismatch-state";
@@ -155,7 +155,7 @@ export default async function RootLayout({
             below does nothing when `window.Telegram` is absent. */}
         <Script
           id="telegram-web-app"
-          strategy="beforeInteractive"
+          strategy="afterInteractive"
           nonce={nonce}
           src="/vendor/telegram-web-app.js"
         />
@@ -176,7 +176,7 @@ export default async function RootLayout({
                 }
               }
             />
-            <TelegramWebAppBootstrap />
+            <TelegramWebAppMount />
             <WebVitalsReporter />
             {/* `DEMO_MODE` is a server-only env var; the proxy uses it to
               block mutations. Resolve it here (server component) and
