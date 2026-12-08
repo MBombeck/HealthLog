@@ -349,8 +349,6 @@ const eslintConfig = defineConfig([
         "error",
         {
           allow: {
-            "src/lib/insights/metric-catalog.ts":
-              "reads SUB_PAGE_TABS, which is declared inside the client tab strip component together with its labels and order",
             "src/lib/insights/target-adjust-context.tsx":
               "a React provider that renders TargetEditSheet; it belongs under components but has importers across 21 insight pages",
             "src/lib/errors/error-toast.tsx":

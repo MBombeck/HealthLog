@@ -21,11 +21,11 @@ import { prisma } from "@/lib/db";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { buildCoachSnapshot } from "@/lib/ai/coach/snapshot";
 import type {
-  CoachProvenanceMetric,
   CoachScope,
   CoachScopeSource,
   CoachScopeWindow,
 } from "@/lib/ai/coach/types";
+import type { CoachProvenanceMetric } from "@/lib/ai/coach/provenance-metric";
 import {
   COACH_SOURCE_SNAPSHOT_KEY,
   COACH_SOURCE_DOMAIN_LABEL,

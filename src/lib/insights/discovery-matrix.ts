@@ -36,6 +36,10 @@
  */
 import type { MeasurementType } from "@/generated/prisma/client";
 import {
+  type DailySeriesPoint,
+  type NamedSeries,
+} from "@/lib/insights/correlation-discovery";
+import {
   ALCOHOL_CHANNEL_KEY,
   DISCOVERY_BEHAVIOURS,
   DISCOVERY_OUTCOMES,
@@ -49,9 +53,7 @@ import {
   MOVEMENT_AWAY_CHANNEL_KEY,
   WORKOUT_MINUTES_CHANNEL_KEY,
   SYMPTOM_SEVERITY_CHANNEL_KEY,
-  type DailySeriesPoint,
-  type NamedSeries,
-} from "@/lib/insights/correlation-discovery";
+} from "@/lib/insights/correlation-channels";
 import {
   buildMeasurementDailySeries,
   fetchAlcoholSeries,

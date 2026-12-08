@@ -91,14 +91,16 @@ import {
   enqueueBootTimeRollupBackfill,
 } from "../full-backfill";
 import {
-  ROLLUP_RECOMPUTE_QUEUE,
   _resetEnsureUserRollupsFreshInFlightForTests,
   collapseToTypeDayKeys,
-  enqueueRollupRecompute,
   ensureUserRollupsFresh,
   recomputeBucketsForMeasurement,
   recomputeUserRollups,
 } from "../measurement-rollups";
+import {
+  ROLLUP_RECOMPUTE_QUEUE,
+  enqueueRollupRecompute,
+} from "../rollup-recompute-queue";
 
 beforeEach(() => {
   queryRaw.mockReset();

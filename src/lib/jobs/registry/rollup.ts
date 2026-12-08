@@ -61,7 +61,7 @@ import {
 import {
   ROLLUP_RECOMPUTE_CONCURRENCY,
   ROLLUP_RECOMPUTE_QUEUE,
-} from "@/lib/rollups/measurement-rollups";
+} from "@/lib/rollups/rollup-recompute-queue";
 import {
   MOOD_ROLLUP_FULL_BACKFILL_CONCURRENCY,
   MOOD_ROLLUP_FULL_BACKFILL_QUEUE,

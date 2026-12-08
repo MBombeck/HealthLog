@@ -14,7 +14,7 @@
 import type { Job } from "pg-boss";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { RollupRecomputePayload } from "@/lib/rollups/measurement-rollups";
+import type { RollupRecomputePayload } from "@/lib/rollups/rollup-recompute-queue";
 
 import { callRoute } from "../kit/call-route";
 import { makeMeasurement, makeSession, makeUser } from "../kit/factories";

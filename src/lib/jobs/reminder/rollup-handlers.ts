@@ -63,10 +63,8 @@ import {
   sendRollupFullBackfillContinuation,
   type RollupFullBackfillPayload,
 } from "@/lib/rollups/full-backfill";
-import {
-  recomputeUserRollups,
-  type RollupRecomputePayload,
-} from "@/lib/rollups/measurement-rollups";
+import { recomputeUserRollups } from "@/lib/rollups/measurement-rollups";
+import { type RollupRecomputePayload } from "@/lib/rollups/rollup-recompute-queue";
 import { auditRecentRollupDays } from "@/lib/rollups/rollup-audit";
 import {
   recomputeUserMoodRollups,

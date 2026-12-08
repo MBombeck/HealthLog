@@ -78,11 +78,11 @@ import {
   hourlyStatsExternalId,
 } from "./dense-intraday-retention";
 import { HEALTH_STORE_DENSE_TYPES } from "./dense-intraday-sources";
+import { recomputeBucketsForMeasurement } from "@/lib/rollups/measurement-rollups";
 import {
   bucketSpan,
   enqueueRollupRecompute,
-  recomputeBucketsForMeasurement,
-} from "@/lib/rollups/measurement-rollups";
+} from "@/lib/rollups/rollup-recompute-queue";
 
 /**
  * The daily-grain suffix a pre-hourly fold row carries after

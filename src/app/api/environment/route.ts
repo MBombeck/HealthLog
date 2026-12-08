@@ -23,6 +23,7 @@ import { apiSuccess } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
 import { requireModuleEnabled } from "@/lib/modules/gate";
 import { prisma } from "@/lib/db";
+import type { Prisma } from "@/generated/prisma/client";
 import { OPEN_METEO_ATTRIBUTION } from "@/lib/environment/open-meteo";
 import { isAirQualityOperatorDisabled } from "@/lib/environment/open-meteo-air-quality";
 import { environmentAttributionLines } from "@/lib/environment/air-quality-contract";
@@ -34,6 +35,68 @@ import { ENVIRONMENT_FETCH_QUEUE } from "@/lib/jobs/environment-fetch";
 import { readQueueFailureForUser } from "@/lib/jobs/job-failures";
 
 export const dynamic = "force-dynamic";
+
+/** The newest stored day, as the overview reads it. */
+const LATEST_DAY_SELECT = {
+  date: true,
+  fetchedAt: true,
+  tempMin: true,
+  tempMax: true,
+  apparentMax: true,
+  pm25Mean: true,
+  pm10Mean: true,
+  no2Mean: true,
+  o3Max8h: true,
+  eaqiMax: true,
+  uvIndexMax: true,
+  dustMax: true,
+  pollenAlderMax: true,
+  pollenBirchMax: true,
+  pollenGrassMax: true,
+  pollenMugwortMax: true,
+  pollenOliveMax: true,
+  pollenRagweedMax: true,
+  aqFetchedAt: true,
+} satisfies Prisma.EnvironmentContextSelect;
+
+/**
+ * The newest stored day for the dashboard chips. Its air-quality part only
+ * while the part is on, and only once it was fetched: an unfetched day says
+ * nothing, which is not the same as clean air.
+ */
+function latestDayView(
+  latest: Prisma.EnvironmentContextGetPayload<{
+    select: typeof LATEST_DAY_SELECT;
+  }>,
+  airActive: boolean,
+) {
+  return {
+    date: latest.date,
+    tempMin: latest.tempMin,
+    tempMax: latest.tempMax,
+    apparentMax: latest.apparentMax,
+    airQuality:
+      airActive && latest.aqFetchedAt
+        ? {
+            pm25Mean: latest.pm25Mean,
+            pm10Mean: latest.pm10Mean,
+            no2Mean: latest.no2Mean,
+            o3Max8h: latest.o3Max8h,
+            eaqiMax: latest.eaqiMax,
+            uvIndexMax: latest.uvIndexMax,
+            dustMax: latest.dustMax,
+            pollen: {
+              alder: latest.pollenAlderMax,
+              birch: latest.pollenBirchMax,
+              grass: latest.pollenGrassMax,
+              mugwort: latest.pollenMugwortMax,
+              olive: latest.pollenOliveMax,
+              ragweed: latest.pollenRagweedMax,
+            },
+          }
+        : null,
+  };
+}
 
 export const GET = apiHandler(async () => {
   const { user } = await requireAuth();
@@ -76,27 +139,7 @@ export const GET = apiHandler(async () => {
     prisma.environmentContext.findFirst({
       where: { userId: user.id },
       orderBy: { date: "desc" },
-      select: {
-        date: true,
-        fetchedAt: true,
-        tempMin: true,
-        tempMax: true,
-        apparentMax: true,
-        pm25Mean: true,
-        pm10Mean: true,
-        no2Mean: true,
-        o3Max8h: true,
-        eaqiMax: true,
-        uvIndexMax: true,
-        dustMax: true,
-        pollenAlderMax: true,
-        pollenBirchMax: true,
-        pollenGrassMax: true,
-        pollenMugwortMax: true,
-        pollenOliveMax: true,
-        pollenRagweedMax: true,
-        aqFetchedAt: true,
-      },
+      select: LATEST_DAY_SELECT,
     }),
     // A day "carries air quality" when the feed returned hourly values for
     // it; a day fetched with nothing in it (outside the feed) does not count.
@@ -165,37 +208,7 @@ export const GET = apiHandler(async () => {
     (latestAir?.date ?? latest?.date ?? new Date().toISOString()).slice(0, 4),
   );
 
-  const latestDay = latest
-    ? {
-        date: latest.date,
-        tempMin: latest.tempMin,
-        tempMax: latest.tempMax,
-        apparentMax: latest.apparentMax,
-        // The air-quality part of the day only while the part is on, and
-        // only once it was fetched: an unfetched day says nothing, which is
-        // not the same as clean air.
-        airQuality:
-          airActive && latest.aqFetchedAt
-            ? {
-                pm25Mean: latest.pm25Mean,
-                pm10Mean: latest.pm10Mean,
-                no2Mean: latest.no2Mean,
-                o3Max8h: latest.o3Max8h,
-                eaqiMax: latest.eaqiMax,
-                uvIndexMax: latest.uvIndexMax,
-                dustMax: latest.dustMax,
-                pollen: {
-                  alder: latest.pollenAlderMax,
-                  birch: latest.pollenBirchMax,
-                  grass: latest.pollenGrassMax,
-                  mugwort: latest.pollenMugwortMax,
-                  olive: latest.pollenOliveMax,
-                  ragweed: latest.pollenRagweedMax,
-                },
-              }
-            : null,
-      }
-    : null;
+  const latestDay = latest ? latestDayView(latest, airActive) : null;
 
   annotate({
     action: { name: "environment.overview.read" },

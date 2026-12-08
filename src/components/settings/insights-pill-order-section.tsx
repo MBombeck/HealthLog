@@ -43,7 +43,7 @@ import {
   SUB_PAGE_MANAGER_GROUP_SLUGS,
   type ManagerGroup,
 } from "@/lib/insights/sub-page-metric";
-import { SUB_PAGE_TABS } from "@/components/insights/insights-tab-strip";
+import { SUB_PAGE_TABS } from "@/lib/insights/sub-page-tabs";
 import { apiPut } from "@/lib/api/api-fetch";
 import {
   readUpdatedAtToken,
