@@ -32,8 +32,8 @@ import {
 import {
   lockMeasurementUser,
   reconcileExternalMeasurement,
-  type MeasurementReconciliationVerdict,
 } from "@/lib/measurements/reconcile-external-measurement";
+import { type MeasurementReconciliationVerdict } from "@/lib/measurements/reconcile-contract";
 import { classifyRangeRejection } from "@/lib/measurements/plausibility-gate";
 import {
   FOLDED_WINDOW_REASON,

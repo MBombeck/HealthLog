@@ -8,11 +8,11 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { PrismaClient } from "@/generated/prisma/client";
 
+import { reconcileExternalMeasurementsInChunks } from "../reconcile-external-measurement";
 import {
-  reconcileExternalMeasurementsInChunks,
   type ExternalMeasurementWrite,
   type MeasurementReconciliationVerdict,
-} from "../reconcile-external-measurement";
+} from "../reconcile-contract";
 
 function entry(i: number): ExternalMeasurementWrite {
   return {

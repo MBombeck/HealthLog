@@ -16,11 +16,8 @@ import {
   type CoarseTimelineTail,
 } from "../snapshot-series";
 import type { RegisterBlock } from "../series-condense";
-import type {
-  CoachProvenance,
-  CoachProvenanceMetric,
-  CoachScopeSource,
-} from "../types";
+import type { CoachProvenance, CoachScopeSource } from "../types";
+import type { CoachProvenanceMetric } from "../provenance-metric";
 
 interface CoreMetricsBlockContext {
   sources: ReadonlySet<CoachScopeSource>;

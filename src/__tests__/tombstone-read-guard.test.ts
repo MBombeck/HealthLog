@@ -45,7 +45,7 @@ const SCOPES = [
 
 /** `model@file` → why this read includes deleted rows. */
 const ALLOWED: Record<string, string> = {
-  "measurement@lib/rollups/measurement-rollups.ts":
+  "measurement@lib/rollups/measurement-rollup-reads.ts":
     "Freshness probe on updatedAt: a delete bumps it and must invalidate the rollup.",
   "measurement@lib/insights/feature-cache.ts":
     "Input fingerprint on updatedAt: a soft delete bumps it and must invalidate the cached feature read.",

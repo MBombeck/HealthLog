@@ -23,6 +23,9 @@
  *     `minDaysPerWeek` distinct active measurement days. Rewards the
  *     boring, clinically useful habit of measuring most days of the
  *     week, week after week, without demanding a perfect daily streak.
+ *
+ *   - `selfContextCompleteCount` — whether every self-report field of the
+ *     health profile is filled in (presence only, nothing is decrypted).
  */
 import { type IsoWeekday, weekStartOfDateKey } from "@/lib/week-start";
 import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
@@ -133,4 +136,25 @@ export function getWeeklyConsistency(
   }
 
   return { longestRunWeeks, completionDayKey };
+}
+
+/** The health-profile fields the self-report badge reads, as ciphertext. */
+export interface SelfContextFields {
+  aboutMeEncrypted: unknown;
+  conditionsEncrypted: unknown;
+  allergiesEncrypted: unknown;
+  coachFocusEncrypted: unknown;
+}
+
+/** Every self-report field is filled in. Presence only; nothing is decrypted. */
+export function isSelfContextComplete(
+  profile: SelfContextFields | null,
+): boolean {
+  return (
+    profile !== null &&
+    profile.aboutMeEncrypted !== null &&
+    profile.conditionsEncrypted !== null &&
+    profile.allergiesEncrypted !== null &&
+    profile.coachFocusEncrypted !== null
+  );
 }

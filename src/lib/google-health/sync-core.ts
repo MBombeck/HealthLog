@@ -33,10 +33,8 @@ import {
 } from "./backfill-progress";
 import { userDayKey } from "@/lib/tz/format";
 import { isP2002 } from "@/lib/prisma-errors";
-import {
-  reconcileExternalMeasurement,
-  type MeasurementReconciliationVerdict,
-} from "@/lib/measurements/reconcile-external-measurement";
+import { reconcileExternalMeasurement } from "@/lib/measurements/reconcile-external-measurement";
+import { type MeasurementReconciliationVerdict } from "@/lib/measurements/reconcile-contract";
 import { verdictChangedRows } from "@/lib/measurements/reconcile-rules";
 import { dropImplausibleMeasurements } from "@/lib/measurements/plausibility-gate";
 import { withoutFoldedSamples } from "@/lib/measurements/folded-window";

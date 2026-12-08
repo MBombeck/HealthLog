@@ -4,10 +4,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import { eventStorage } from "@/lib/logging/context";
 import { WideEventBuilder } from "@/lib/logging/event-builder";
 import { RANGE_REJECTED_META_KEY } from "../plausibility-gate";
-import {
-  reconcileExternalMeasurement,
-  type ExternalMeasurementWrite,
-} from "../reconcile-external-measurement";
+import { reconcileExternalMeasurement } from "../reconcile-external-measurement";
+import { type ExternalMeasurementWrite } from "../reconcile-contract";
 import { verdictChangedRows } from "../reconcile-rules";
 
 function desired(

@@ -49,10 +49,8 @@ import type { SyncWriteResult } from "@/lib/outcome/written-outcome";
 import { maybeEnqueueMorningRefresh } from "@/lib/daily/morning-refresh-trigger";
 import { walkPages } from "@/lib/integrations/page-walk";
 import { narrowedBackfillWindowDays } from "@/lib/jobs/integration-backfill-retry";
-import {
-  MeasurementReconciliationError,
-  reconcileExternalMeasurements,
-} from "@/lib/measurements/reconcile-external-measurement";
+import { reconcileExternalMeasurements } from "@/lib/measurements/reconcile-external-measurement";
+import { MeasurementReconciliationError } from "@/lib/measurements/reconcile-contract";
 import { verdictChangedRows } from "@/lib/measurements/reconcile-rules";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
