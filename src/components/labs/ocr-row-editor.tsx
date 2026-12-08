@@ -217,7 +217,7 @@ export function OcrRowEditor({
                   ? (markerLookup(row.biomarkerId)?.name ?? row.analyte)
                   : null
               }
-              matchKind={row.matchKind}
+              analyte={row.analyte}
               suggestions={row.suggestions}
               chosenId={row.chosenBiomarkerId}
               onChoose={(suggestion) =>

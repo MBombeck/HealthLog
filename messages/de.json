@@ -78,7 +78,16 @@
       "running": "Läuft",
       "done": "Fertig"
     },
-    "optionalMark": "(optional)"
+    "optionalMark": "(optional)",
+    "pagination": {
+      "label": "Seiten",
+      "pageNumber": "Seitenzahl",
+      "pageOfTotal": "von {total}",
+      "first": "Erste Seite",
+      "previous": "Vorherige Seite",
+      "next": "Nächste Seite",
+      "last": "Letzte Seite"
+    }
   },
   "apiErrors": {
     "measurement": {
@@ -1069,9 +1078,6 @@
     "deleteConfirmTitle": "Messwert löschen?",
     "deleteConfirmDescription": "Dieser Messwert wird gelöscht. Direkt danach kannst du das kurz rückgängig machen.",
     "deleteConfirmDescriptionSynced": "Dieser Messwert wird gelöscht. Er stammt aus einem verbundenen Dienst, deshalb holt ihn die nächste Synchronisierung zurück, wenn er dort nicht ebenfalls gelöscht wird. Direkt danach kannst du das kurz rückgängig machen.",
-    "pageInfo": "Seite {page} von {total}",
-    "previousPage": "Vorherige Seite",
-    "nextPage": "Nächste Seite",
     "dailyTotalCaption": "({count, plural, one {# Einzelwert} other {# Einzelwerte}})",
     "openMetricInsights": "{type} in Insights öffnen",
     "sleepNapCaption": "inkl. {count, plural, one {# Nickerchen} other {# Nickerchen}}",
@@ -1239,12 +1245,6 @@
     "shortTypeHeartRateVariability": "HRV (SDNN)",
     "deleteMatchingAction": "Alle Treffer löschen",
     "deleteMatchingConsequence": "Gelöschte Messwerte bleiben gelöscht, auch ein Sync bringt sie nicht zurück.",
-    "deleteMatchingType": "Typ",
-    "deleteMatchingSource": "Quelle",
-    "deleteMatchingPeriod": "Zeitraum",
-    "deleteMatchingPeriodValue": "{from} bis {to}",
-    "deleteMatchingTypesMany": "{count, plural, one {# Typ} other {# Typen}}",
-    "deleteMatchingSourcesMany": "{count, plural, one {# Quelle} other {# Quellen}}",
     "deleteMatchingNone": "Hier lässt sich nichts löschen.",
     "deleteMatchingChanged": "Die Treffer haben sich geändert. Bitte die neue Anzahl prüfen.",
     "deleteMatchingError": "Die Messwerte konnten nicht gelöscht werden",
@@ -1312,9 +1312,6 @@
     "invalidTimestamp": "Wähle einen gültigen Zeitpunkt.",
     "deleteConfirmTitle": "Eintrag löschen?",
     "deleteConfirmDescription": "Dieser Stimmungseintrag wird gelöscht. Direkt danach kannst du das kurz rückgängig machen.",
-    "pageInfo": "Seite {page} von {total}",
-    "previousPage": "Vorherige Seite",
-    "nextPage": "Nächste Seite",
     "loginRequired": "Bitte anmelden, um Stimmungseinträge zu sehen.",
     "noteCollapse": "Notiz einklappen",
     "noteExpand": "Notiz vollständig anzeigen",
@@ -4222,7 +4219,7 @@
         "saveError": "Das Training konnte nicht gespeichert werden",
         "deleteLabel": "Training löschen",
         "deleteConfirmTitle": "Dieses Training löschen?",
-        "deleteConfirmDescription": "Das Training wird endgültig entfernt, und auch ein späterer Sync bringt es nicht zurück.",
+        "deleteConfirmDescription": "Das Training bleibt gelöscht, auch ein Sync bringt es nicht zurück.",
         "deleted": "Training gelöscht",
         "deleteError": "Das Training konnte nicht gelöscht werden",
         "errors": {
@@ -5287,7 +5284,6 @@
     },
     "intradayPulse": {
       "title": "Puls über den Tag",
-      "caption": "Gemittelt in 10-Minuten-Schritten.",
       "hourlyNote": "Stündlicher Durchschnitt für diesen Tag; aktuelle Tage zeigen das volle 10-Minuten-Detail.",
       "empty": "Für diesen Tag noch nicht genug Pulswerte, um den Tagesverlauf zu zeigen.",
       "coverageOne": "Basierend auf 1 Messung über {hours} h.",
@@ -5423,7 +5419,6 @@
       },
       "breakdown": {
         "title": "Letzte 7 Tage",
-        "source": "Nach Android-Nutzungsdaten. Digital Wellbeing zählt teils etwas anders.",
         "evening": "Nach 21 Uhr, pro Tag",
         "unlocks": "Entsperrungen pro Tag",
         "categories": "Nach Kategorie",
@@ -6384,7 +6379,6 @@
         "searchPlaceholder": "Stadt suchen",
         "search": "Suchen",
         "searchError": "Ort konnte nicht gesucht werden.",
-        "use": "Verwenden",
         "select": "Auswählen",
         "saveError": "Änderung konnte nicht gespeichert werden.",
         "homeSaved": "Heimatort gespeichert",
@@ -6396,11 +6390,19 @@
         "endDate": "Enddatum",
         "storedDays": "{count, plural, one {# Tag} other {# Tage}} Wetter gespeichert.",
         "home": {
-          "title": "Heimatort",
+          "title": "Heimatorte",
           "description": "Ein grober Standort auf Stadtebene, niemals eine genaue Spur. Wetter und Tageslicht werden für diesen Ort an Tagen ohne Ortszeitraum abgerufen, ab dem Tag der Festlegung.",
-          "current": "Aktuell: {label}",
-          "none": "Noch kein Heimatort festgelegt.",
-          "since": "Wetter wird ab {date} erfasst. Frühere Tage bleiben leer, bis du einen Ortszeitraum hinzufügst."
+          "none": "Noch kein Heimatort gespeichert.",
+          "activeSince": "Aktiv seit {date}",
+          "activate": "Aktivieren",
+          "activated": "Aktiver Heimatort gewechselt",
+          "add": "Hinzufügen",
+          "removed": "Heimatort entfernt",
+          "idCopied": "ID kopiert",
+          "copyId": "ID für Automationen kopieren",
+          "remove": "Heimatort entfernen",
+          "removeConfirmTitle": "Diesen Heimatort entfernen?",
+          "removeConfirmBody": "Tage, für die er schon galt, behalten ihr Wetter."
         },
         "travel": {
           "title": "Ortszeiträume",
@@ -8110,12 +8112,14 @@
         "mcpRead": "MCP, lesen",
         "mcpWrite": "MCP, schreiben",
         "fhir": "FHIR",
-        "profile": "Profil"
+        "profile": "Profil",
+        "homes": "Heimatort wechseln"
       },
       "scopeInfo": {
         "measurements": "Trägt Messwerte, Werte eigener Metriken und tägliche Nährstoffsummen in deine Akte ein. Lesen, ändern oder löschen kann es nichts.",
         "workouts": "Trägt neue Trainings in deine Akte ein. Lesen, ändern oder löschen kann es nichts.",
-        "documents": "Legt neue Dokumente in deine Ablage. Auflisten, öffnen, ändern oder löschen kann es nichts."
+        "documents": "Legt neue Dokumente in deine Ablage. Auflisten, öffnen, ändern oder löschen kann es nichts.",
+        "homes": "Wechselt deinen aktiven Heimatort zu einem gespeicherten. Deine Heimatorte oder sonst etwas lesen kann es nicht."
       },
       "create": {
         "failed": "Das Token konnte nicht erstellt werden. Bitte versuche es erneut.",
@@ -8148,6 +8152,9 @@
       "rangeConsequence": "Schon gespeicherte Werte aus diesem Zeitraum werden endgültig gelöscht.",
       "docs": "So funktioniert das Ausschließen",
       "error": "Die Änderung konnte nicht gespeichert werden"
+    },
+    "homesToken": {
+      "namePlaceholder": "Name, z. B. Home Assistant"
     }
   },
   "admin": {
@@ -11248,13 +11255,9 @@
       "printed": "angegeben in {unit}: {range}"
     },
     "match": {
-      "viaAlias": "über einen Namen, den du früher zugeordnet hast",
-      "viaCatalog": "als übliche Abkürzung erkannt",
       "chooseLabel": "Gehört zu",
       "suggestionOption": "{name} ({unit})",
-      "newMarkerOption": "Ein neuer Biomarker",
-      "rememberHint": "Der Name wird für den nächsten Befund gemerkt.",
-      "chooseHint": "Wähle einen Biomarker, wenn du ihn schon erfasst."
+      "newMarkerOption": "Ein neuer Biomarker"
     },
     "aliases": {
       "title": "Auch geschrieben als",
@@ -11333,8 +11336,7 @@
       "interval": "95-%-Intervall der jährlichen Veränderung: {lo} bis {hi} {unit}."
     },
     "unit": {
-      "none": "Keine Einheit",
-      "noneHint": "Für einen Quotienten oder Index wie INR oder Cholesterin/HDL."
+      "none": "Keine Einheit"
     },
     "filter": {
       "searchPlaceholder": "Biomarker suchen…",

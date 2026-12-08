@@ -1560,6 +1560,50 @@ export async function seedEveryTwoEndedModel(
       }),
     },
   });
+  // Two saved homes, Berlin active since a switch in June, Hamburg before
+  // it. The day rows carry their own sealed copy of the place.
+  const berlin = sealLocation({ lat: 52.5, lon: 13.4, label: "Berlin" });
+  const hamburg = sealLocation({ lat: 53.6, lon: 10, label: "Hamburg" });
+  const berlinHome = await prisma.environmentHome.create({
+    data: {
+      userId: OWNER_ID,
+      locationEncrypted: berlin,
+      timezone: "Europe/Berlin",
+      createdAt: AT("2026-03-01T09:00:00.000Z"),
+    },
+  });
+  const hamburgHome = await prisma.environmentHome.create({
+    data: {
+      userId: OWNER_ID,
+      locationEncrypted: hamburg,
+      timezone: "Europe/Berlin",
+      createdAt: AT("2026-01-01T09:00:00.000Z"),
+    },
+  });
+  await prisma.environmentHomeDay.createMany({
+    data: [
+      {
+        userId: OWNER_ID,
+        date: "2026-01-01",
+        homeId: hamburgHome.id,
+        locationEncrypted: hamburg,
+        timezone: "Europe/Berlin",
+        activatedAt: AT("2026-01-01T09:00:00.000Z"),
+      },
+      {
+        userId: OWNER_ID,
+        date: "2026-06-21",
+        homeId: berlinHome.id,
+        locationEncrypted: berlin,
+        timezone: "Europe/Berlin",
+        activatedAt: AT("2026-06-21T18:30:00.000Z"),
+      },
+    ],
+  });
+  await prisma.user.update({
+    where: { id: OWNER_ID },
+    data: { environmentActiveHomeId: berlinHome.id },
+  });
   await prisma.environmentContext.createMany({
     data: [
       {

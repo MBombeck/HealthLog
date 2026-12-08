@@ -78,7 +78,16 @@
       "running": "En curso",
       "done": "Hecho"
     },
-    "optionalMark": "(opcional)"
+    "optionalMark": "(opcional)",
+    "pagination": {
+      "label": "Páginas",
+      "pageNumber": "Número de página",
+      "pageOfTotal": "de {total}",
+      "first": "Primera página",
+      "previous": "Página anterior",
+      "next": "Página siguiente",
+      "last": "Última página"
+    }
   },
   "apiErrors": {
     "measurement": {
@@ -1069,9 +1078,6 @@
     "deleteConfirmTitle": "¿Eliminar medición?",
     "deleteConfirmDescription": "Esta medición se eliminará. Justo después podrás deshacerlo durante un breve momento.",
     "deleteConfirmDescriptionSynced": "Esta medición se eliminará. Procede de un servicio conectado, así que la próxima sincronización la traerá de vuelta salvo que también se elimine allí. Podrás deshacerlo durante un momento.",
-    "pageInfo": "Página {page} de {total}",
-    "previousPage": "Página anterior",
-    "nextPage": "Página siguiente",
     "dailyTotalCaption": "({count, plural, one {# muestra} other {# muestras}})",
     "openMetricInsights": "Abrir análisis de {type}",
     "sleepNapCaption": "incl. {count, plural, one {# siesta} other {# siestas}}",
@@ -1239,12 +1245,6 @@
     "shortTypeHeartRateVariability": "VFC (SDNN)",
     "deleteMatchingAction": "Eliminar todas las coincidencias",
     "deleteMatchingConsequence": "Las mediciones eliminadas siguen eliminadas y ninguna sincronización las recupera.",
-    "deleteMatchingType": "Tipo",
-    "deleteMatchingSource": "Fuente",
-    "deleteMatchingPeriod": "Periodo",
-    "deleteMatchingPeriodValue": "{from} a {to}",
-    "deleteMatchingTypesMany": "{count, plural, one {# tipo} other {# tipos}}",
-    "deleteMatchingSourcesMany": "{count, plural, one {# fuente} other {# fuentes}}",
     "deleteMatchingNone": "Aquí no hay nada que se pueda eliminar.",
     "deleteMatchingChanged": "Las coincidencias han cambiado. Revisa el nuevo número.",
     "deleteMatchingError": "No se pudieron eliminar las mediciones",
@@ -1312,9 +1312,6 @@
     "invalidTimestamp": "Selecciona una fecha y hora válidas.",
     "deleteConfirmTitle": "¿Eliminar entrada?",
     "deleteConfirmDescription": "Esta entrada de estado de ánimo se eliminará. Justo después podrás deshacerlo durante un breve momento.",
-    "pageInfo": "Página {page} de {total}",
-    "previousPage": "Página anterior",
-    "nextPage": "Página siguiente",
     "loginRequired": "Inicia sesión para ver tus estados de ánimo.",
     "noteCollapse": "Contraer nota",
     "noteExpand": "Mostrar nota completa",
@@ -5287,7 +5284,6 @@
     },
     "intradayPulse": {
       "title": "Pulso del día",
-      "caption": "Promediado en intervalos de 10 minutos.",
       "hourlyNote": "Mostrando el promedio por hora de este día. Los días recientes muestran el detalle completo de 10 minutos.",
       "empty": "Aún no hay suficientes lecturas para este día para mostrar su forma.",
       "coverageOne": "Basado en 1 lectura a lo largo de {hours} h.",
@@ -5423,7 +5419,6 @@
       },
       "breakdown": {
         "title": "Últimos 7 días",
-        "source": "Según los datos de uso de Android. Bienestar digital puede contar algo distinto.",
         "evening": "Después de las 21:00, por día",
         "unlocks": "Desbloqueos por día",
         "categories": "Por categoría",
@@ -6384,7 +6379,6 @@
         "searchPlaceholder": "Buscar una ciudad",
         "search": "Buscar",
         "searchError": "No se pudo buscar ese lugar.",
-        "use": "Usar",
         "select": "Seleccionar",
         "saveError": "No se pudo guardar el cambio.",
         "homeSaved": "Ubicación principal guardada",
@@ -6396,11 +6390,19 @@
         "endDate": "Fecha de fin",
         "storedDays": "{count, plural, one {# día de tiempo almacenado.} other {# días de tiempo almacenados.}}",
         "home": {
-          "title": "Ubicación principal",
+          "title": "Ubicaciones principales",
           "description": "Una ubicación aproximada a nivel de ciudad, nunca un rastro preciso. El tiempo y la luz diurna se obtienen para este lugar en los días sin un periodo de ubicación, desde la fecha en que lo configuras.",
-          "current": "Actual: {label}",
-          "none": "Aún no hay ubicación principal.",
-          "since": "Tiempo registrado desde {date}. Los días anteriores quedan vacíos hasta que añadas un periodo de ubicación."
+          "none": "Aún no hay ubicaciones guardadas.",
+          "activeSince": "Activa desde {date}",
+          "activate": "Activar",
+          "activated": "Ubicación activa cambiada",
+          "add": "Añadir",
+          "removed": "Ubicación eliminada",
+          "idCopied": "ID copiado",
+          "copyId": "Copiar ID para automatizaciones",
+          "remove": "Eliminar ubicación",
+          "removeConfirmTitle": "¿Eliminar esta ubicación?",
+          "removeConfirmBody": "Los días en que ya contó conservan su tiempo."
         },
         "travel": {
           "title": "Periodos de ubicación",
@@ -8110,12 +8112,14 @@
         "mcpRead": "MCP, lectura",
         "mcpWrite": "MCP, escritura",
         "fhir": "FHIR",
-        "profile": "Perfil"
+        "profile": "Perfil",
+        "homes": "Cambio de ubicación"
       },
       "scopeInfo": {
         "measurements": "Añade valores medidos, valores de métricas propias y totales diarios de nutrientes a tu historial. No puede leer, cambiar ni borrar nada.",
         "workouts": "Añade entrenamientos nuevos a tu historial. No puede leer, cambiar ni borrar nada.",
-        "documents": "Añade documentos nuevos a tu archivo. No puede listar, abrir, cambiar ni borrar nada."
+        "documents": "Añade documentos nuevos a tu archivo. No puede listar, abrir, cambiar ni borrar nada.",
+        "homes": "Cambia tu ubicación activa a una que hayas guardado. No puede leer tus ubicaciones ni nada más."
       },
       "create": {
         "failed": "No se pudo crear el token. Inténtalo de nuevo.",
@@ -8148,6 +8152,9 @@
       "rangeConsequence": "Las mediciones ya guardadas de estas fechas se eliminan definitivamente.",
       "docs": "Cómo funciona excluir datos",
       "error": "No se pudo guardar el cambio"
+    },
+    "homesToken": {
+      "namePlaceholder": "Nombre, p. ej. Home Assistant"
     }
   },
   "admin": {
@@ -11248,13 +11255,9 @@
       "printed": "indicado en {unit}: {range}"
     },
     "match": {
-      "viaAlias": "por un nombre que elegiste antes",
-      "viaCatalog": "reconocido como una abreviatura habitual",
       "chooseLabel": "Pertenece a",
       "suggestionOption": "{name} ({unit})",
-      "newMarkerOption": "Un biomarcador nuevo",
-      "rememberHint": "Este nombre se recordará para el próximo informe.",
-      "chooseHint": "Elige un biomarcador si ya lo registras."
+      "newMarkerOption": "Un biomarcador nuevo"
     },
     "aliases": {
       "title": "También escrito como",
@@ -11333,8 +11336,7 @@
       "interval": "Intervalo del 95 % del cambio anual: de {lo} a {hi} {unit}."
     },
     "unit": {
-      "none": "Sin unidad",
-      "noneHint": "Para un cociente o un índice como el INR o colesterol/HDL."
+      "none": "Sin unidad"
     },
     "filter": {
       "searchPlaceholder": "Buscar biomarcadores…",

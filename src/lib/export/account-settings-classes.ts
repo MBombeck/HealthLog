@@ -79,6 +79,11 @@ export const USER_COLUMNS_OUTSIDE_SETTINGS = {
   deletionPurgeAt: "OPERATIONAL",
   deletionRequestedById: "OPERATIONAL",
 
+  // The id of a saved home row on this host. Not carried as a setting: the
+  // environment section carries the saved homes with an `active` flag and
+  // names the active one again on the restored rows (`restoreHomes`).
+  environmentActiveHomeId: "OPERATIONAL",
+
   // ── Credentials ───────────────────────────────────────────────────────────
   passwordHash: "CREDENTIAL",
   oidcIssuer: "CREDENTIAL",
@@ -181,6 +186,9 @@ export const USER_COLUMNS_OUTSIDE_SETTINGS = {
   // Same for Garmin: a restored account reads its Garmin history again.
   garminBackfillProgress: "OPERATIONAL",
   garminBackfillCompletedAt: "OPERATIONAL",
+  // The phone's screen-time app switch as it last stated it; the phone
+  // states it again with its next send on any host.
+  screenTimeAppLevel: "OPERATIONAL",
   // A note about this host's removal of a Fitbit connection; another host
   // never held one, so the note does not travel.
   fitbitRemovalNoticeAt: "OPERATIONAL",

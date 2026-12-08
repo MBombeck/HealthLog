@@ -78,7 +78,16 @@
       "running": "Bezig",
       "done": "Klaar"
     },
-    "optionalMark": "(optioneel)"
+    "optionalMark": "(optioneel)",
+    "pagination": {
+      "label": "Pagina's",
+      "pageNumber": "Paginanummer",
+      "pageOfTotal": "van {total}",
+      "first": "Eerste pagina",
+      "previous": "Vorige pagina",
+      "next": "Volgende pagina",
+      "last": "Laatste pagina"
+    }
   },
   "apiErrors": {
     "measurement": {
@@ -1069,9 +1078,6 @@
     "deleteConfirmTitle": "Meting verwijderen?",
     "deleteConfirmDescription": "Deze meting wordt verwijderd. Je kunt dit daarna nog even ongedaan maken.",
     "deleteConfirmDescriptionSynced": "Deze meting wordt verwijderd. Ze komt van een gekoppelde dienst, dus de volgende synchronisatie haalt haar terug tenzij ze daar ook wordt verwijderd. Je kunt dit daarna nog even ongedaan maken.",
-    "pageInfo": "Pagina {page} van {total}",
-    "previousPage": "Vorige pagina",
-    "nextPage": "Volgende pagina",
     "dailyTotalCaption": "({count, plural, one {# meting} other {# metingen}})",
     "openMetricInsights": "Inzichten voor {type} openen",
     "sleepNapCaption": "incl. {count, plural, one {# dutje} other {# dutjes}}",
@@ -1239,12 +1245,6 @@
     "shortTypeHeartRateVariability": "HRV (SDNN)",
     "deleteMatchingAction": "Alle resultaten verwijderen",
     "deleteMatchingConsequence": "Verwijderde metingen blijven verwijderd, en geen synchronisatie brengt ze terug.",
-    "deleteMatchingType": "Type",
-    "deleteMatchingSource": "Bron",
-    "deleteMatchingPeriod": "Periode",
-    "deleteMatchingPeriodValue": "{from} tot {to}",
-    "deleteMatchingTypesMany": "{count, plural, one {# type} other {# typen}}",
-    "deleteMatchingSourcesMany": "{count, plural, one {# bron} other {# bronnen}}",
     "deleteMatchingNone": "Hier valt niets te verwijderen.",
     "deleteMatchingChanged": "De resultaten zijn veranderd. Controleer het nieuwe aantal.",
     "deleteMatchingError": "De metingen konden niet worden verwijderd",
@@ -1312,9 +1312,6 @@
     "invalidTimestamp": "Kies een geldig tijdstip.",
     "deleteConfirmTitle": "Registratie verwijderen?",
     "deleteConfirmDescription": "Deze stemmingsregistratie wordt verwijderd. Je kunt dit daarna nog even ongedaan maken.",
-    "pageInfo": "Pagina {page} van {total}",
-    "previousPage": "Vorige pagina",
-    "nextPage": "Volgende pagina",
     "loginRequired": "Log in om stemmingsregistraties te bekijken.",
     "noteCollapse": "Notitie inklappen",
     "noteExpand": "Volledige notitie tonen",
@@ -5287,7 +5284,6 @@
     },
     "intradayPulse": {
       "title": "Hartslag die dag",
-      "caption": "Gemiddeld in stappen van 10 minuten.",
       "hourlyNote": "Je ziet het uurgemiddelde van deze dag; recente dagen tonen het volledige detail per 10 minuten.",
       "empty": "Nog niet genoeg hartslagmetingen voor deze dag om het verloop te tonen.",
       "coverageOne": "Gebaseerd op 1 meting over {hours} u.",
@@ -5423,7 +5419,6 @@
       },
       "breakdown": {
         "title": "Laatste 7 dagen",
-        "source": "Volgens de gebruiksgegevens van Android. Digitaal welzijn kan iets anders tellen.",
         "evening": "Na 21:00, per dag",
         "unlocks": "Ontgrendelingen per dag",
         "categories": "Per categorie",
@@ -6384,7 +6379,6 @@
         "searchPlaceholder": "Zoek een stad",
         "search": "Zoeken",
         "searchError": "Zoeken naar die plaats is mislukt.",
-        "use": "Gebruiken",
         "select": "Selecteren",
         "saveError": "Je wijziging kon niet worden opgeslagen.",
         "homeSaved": "Thuislocatie opgeslagen",
@@ -6396,11 +6390,19 @@
         "endDate": "Einddatum",
         "storedDays": "{count, plural, one {# dag} other {# dagen}} weergegevens opgeslagen.",
         "home": {
-          "title": "Thuislocatie",
+          "title": "Thuislocaties",
           "description": "Een grove locatie op stadsniveau, nooit een exact spoor. Weer en daglicht worden voor deze plaats opgehaald op dagen waarvoor geen locatieperiode geldt, vanaf de datum waarop je de locatie instelt.",
-          "current": "Huidig: {label}",
-          "none": "Nog geen thuislocatie ingesteld.",
-          "since": "Weer wordt bijgehouden vanaf {date}. Eerdere dagen blijven leeg tot je een locatieperiode toevoegt."
+          "none": "Nog geen thuislocatie opgeslagen.",
+          "activeSince": "Actief sinds {date}",
+          "activate": "Activeren",
+          "activated": "Actieve thuislocatie gewisseld",
+          "add": "Toevoegen",
+          "removed": "Thuislocatie verwijderd",
+          "idCopied": "ID gekopieerd",
+          "copyId": "ID voor automatiseringen kopiëren",
+          "remove": "Thuislocatie verwijderen",
+          "removeConfirmTitle": "Deze thuislocatie verwijderen?",
+          "removeConfirmBody": "Dagen waarvoor ze al gold, houden hun weer."
         },
         "travel": {
           "title": "Locatieperiodes",
@@ -8110,12 +8112,14 @@
         "mcpRead": "MCP, lezen",
         "mcpWrite": "MCP, schrijven",
         "fhir": "FHIR",
-        "profile": "Profiel"
+        "profile": "Profiel",
+        "homes": "Thuislocatie wisselen"
       },
       "scopeInfo": {
         "measurements": "Voegt meetwaarden, waarden van eigen metrieken en dagtotalen van voedingsstoffen toe aan je dossier. Het kan niets lezen, wijzigen of verwijderen.",
         "workouts": "Voegt nieuwe trainingen toe aan je dossier. Het kan niets lezen, wijzigen of verwijderen.",
-        "documents": "Voegt nieuwe documenten toe aan je kluis. Het kan niets tonen, openen, wijzigen of verwijderen."
+        "documents": "Voegt nieuwe documenten toe aan je kluis. Het kan niets tonen, openen, wijzigen of verwijderen.",
+        "homes": "Wisselt je actieve thuislocatie naar een opgeslagen locatie. Het kan je locaties en verder niets lezen."
       },
       "create": {
         "failed": "Het token kon niet worden aangemaakt. Probeer het opnieuw.",
@@ -8148,6 +8152,9 @@
       "rangeConsequence": "Metingen die al voor deze datums zijn opgeslagen, worden definitief verwijderd.",
       "docs": "Zo werkt het weglaten van gegevens",
       "error": "De wijziging kon niet worden opgeslagen"
+    },
+    "homesToken": {
+      "namePlaceholder": "Naam, bijv. Home Assistant"
     }
   },
   "admin": {
@@ -11248,13 +11255,9 @@
       "printed": "zoals opgegeven in {unit}: {range}"
     },
     "match": {
-      "viaAlias": "via een naam die je eerder hebt gekozen",
-      "viaCatalog": "herkend als gangbare afkorting",
       "chooseLabel": "Hoort bij",
       "suggestionOption": "{name} ({unit})",
-      "newMarkerOption": "Een nieuwe biomarker",
-      "rememberHint": "Deze naam wordt onthouden voor het volgende rapport.",
-      "chooseHint": "Kies een biomarker als je deze al bijhoudt."
+      "newMarkerOption": "Een nieuwe biomarker"
     },
     "aliases": {
       "title": "Ook geschreven als",
@@ -11333,8 +11336,7 @@
       "interval": "95%-interval van de jaarlijkse verandering: {lo} tot {hi} {unit}."
     },
     "unit": {
-      "none": "Geen eenheid",
-      "noneHint": "Voor een verhouding of index zoals INR of cholesterol/HDL."
+      "none": "Geen eenheid"
     },
     "filter": {
       "searchPlaceholder": "Biomarkers zoeken…",

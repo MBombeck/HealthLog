@@ -78,7 +78,16 @@
       "running": "W toku",
       "done": "Gotowe"
     },
-    "optionalMark": "(opcjonalnie)"
+    "optionalMark": "(opcjonalnie)",
+    "pagination": {
+      "label": "Strony",
+      "pageNumber": "Numer strony",
+      "pageOfTotal": "z {total}",
+      "first": "Pierwsza strona",
+      "previous": "Poprzednia strona",
+      "next": "Następna strona",
+      "last": "Ostatnia strona"
+    }
   },
   "apiErrors": {
     "measurement": {
@@ -1069,9 +1078,6 @@
     "deleteConfirmTitle": "Usunąć pomiar?",
     "deleteConfirmDescription": "Ten pomiar zostanie usunięty. Zaraz po usunięciu możesz to przez chwilę cofnąć.",
     "deleteConfirmDescriptionSynced": "Ten pomiar zostanie usunięty. Pochodzi z połączonej usługi, więc następna synchronizacja go przywróci, jeśli nie zostanie usunięty również tam. Przez krótką chwilę możesz to cofnąć.",
-    "pageInfo": "Strona {page} z {total}",
-    "previousPage": "Poprzednia strona",
-    "nextPage": "Następna strona",
     "dailyTotalCaption": "({count, plural, one {# pomiar} few {# pomiary} many {# pomiarów} other {# pomiaru}})",
     "openMetricInsights": "Otwórz analizę {type}",
     "sleepNapCaption": "w tym {count, plural, one {# drzemka} few {# drzemki} many {# drzemek} other {# drzemki}}",
@@ -1239,12 +1245,6 @@
     "shortTypeHeartRateVariability": "HRV (SDNN)",
     "deleteMatchingAction": "Usuń wszystkie wyniki",
     "deleteMatchingConsequence": "Usunięte pomiary pozostają usunięte i żadna synchronizacja ich nie przywróci.",
-    "deleteMatchingType": "Typ",
-    "deleteMatchingSource": "Źródło",
-    "deleteMatchingPeriod": "Okres",
-    "deleteMatchingPeriodValue": "od {from} do {to}",
-    "deleteMatchingTypesMany": "{count, plural, one {# typ} few {# typy} many {# typów} other {# typu}}",
-    "deleteMatchingSourcesMany": "{count, plural, one {# źródło} few {# źródła} many {# źródeł} other {# źródła}}",
     "deleteMatchingNone": "Nie ma tu nic do usunięcia.",
     "deleteMatchingChanged": "Wyniki się zmieniły. Sprawdź nową liczbę.",
     "deleteMatchingError": "Nie udało się usunąć pomiarów",
@@ -1312,9 +1312,6 @@
     "invalidTimestamp": "Wybierz poprawną datę i godzinę.",
     "deleteConfirmTitle": "Usunąć wpis?",
     "deleteConfirmDescription": "Ten wpis nastroju zostanie usunięty. Zaraz po usunięciu możesz to przez chwilę cofnąć.",
-    "pageInfo": "Strona {page} z {total}",
-    "previousPage": "Poprzednia strona",
-    "nextPage": "Następna strona",
     "loginRequired": "Zaloguj się, aby zobaczyć wpisy nastroju.",
     "noteCollapse": "Zwiń notatkę",
     "noteExpand": "Pokaż całą notatkę",
@@ -5287,7 +5284,6 @@
     },
     "intradayPulse": {
       "title": "Tętno z dnia",
-      "caption": "Uśrednione w krokach co 10 minut.",
       "hourlyNote": "Pokazano średnią godzinową dla tego dnia. Ostatnie dni pokazują pełny, 10-minutowy szczegół.",
       "empty": "Za mało pomiarów z tego dnia, aby pokazać jego przebieg.",
       "coverageOne": "Na podstawie 1 pomiaru w ciągu {hours} h.",
@@ -5423,7 +5419,6 @@
       },
       "breakdown": {
         "title": "Ostatnie 7 dni",
-        "source": "Według danych o użyciu Androida. Cyfrowa równowaga może liczyć nieco inaczej.",
         "evening": "Po 21:00, dziennie",
         "unlocks": "Odblokowania dziennie",
         "categories": "Według kategorii",
@@ -6384,7 +6379,6 @@
         "searchPlaceholder": "Szukaj miasta",
         "search": "Szukaj",
         "searchError": "Nie udało się wyszukać tego miejsca.",
-        "use": "Użyj",
         "select": "Wybierz",
         "saveError": "Nie udało się zapisać zmiany.",
         "homeSaved": "Zapisano lokalizację domową",
@@ -6396,11 +6390,19 @@
         "endDate": "Data końcowa",
         "storedDays": "Zapisano pogodę z {count, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}.",
         "home": {
-          "title": "Lokalizacja domowa",
+          "title": "Lokalizacje domowe",
           "description": "Przybliżona lokalizacja na poziomie miasta, nigdy dokładny ślad. Pogoda i światło dzienne są pobierane dla tego miejsca w dni bez okresu lokalizacji, od dnia jego ustawienia.",
-          "current": "Obecnie: {label}",
-          "none": "Nie ustawiono jeszcze lokalizacji domowej.",
-          "since": "Pogoda zapisywana od {date}. Wcześniejsze dni pozostają puste, dopóki nie dodasz okresu lokalizacji."
+          "none": "Nie zapisano jeszcze lokalizacji domowej.",
+          "activeSince": "Aktywna od {date}",
+          "activate": "Ustaw jako aktywną",
+          "activated": "Zmieniono aktywną lokalizację",
+          "add": "Dodaj",
+          "removed": "Usunięto lokalizację",
+          "idCopied": "Skopiowano ID",
+          "copyId": "Kopiuj ID dla automatyzacji",
+          "remove": "Usuń lokalizację",
+          "removeConfirmTitle": "Usunąć tę lokalizację?",
+          "removeConfirmBody": "Dni, dla których już obowiązywała, zachowują swoją pogodę."
         },
         "travel": {
           "title": "Okresy lokalizacji",
@@ -8110,12 +8112,14 @@
         "mcpRead": "MCP, odczyt",
         "mcpWrite": "MCP, zapis",
         "fhir": "FHIR",
-        "profile": "Profil"
+        "profile": "Profil",
+        "homes": "Zmiana lokalizacji"
       },
       "scopeInfo": {
         "measurements": "Dodaje pomiary, wartości własnych metryk i dzienne sumy składników do twojej dokumentacji. Nie może niczego odczytać, zmienić ani usunąć.",
         "workouts": "Dodaje nowe treningi do twojej dokumentacji. Nie może niczego odczytać, zmienić ani usunąć.",
-        "documents": "Dodaje nowe dokumenty do twojego archiwum. Nie może niczego wyświetlić, otworzyć, zmienić ani usunąć."
+        "documents": "Dodaje nowe dokumenty do twojego archiwum. Nie może niczego wyświetlić, otworzyć, zmienić ani usunąć.",
+        "homes": "Zmienia aktywną lokalizację domową na jedną z zapisanych. Nie może odczytać twoich lokalizacji ani niczego innego."
       },
       "create": {
         "failed": "Nie udało się utworzyć tokena. Spróbuj ponownie.",
@@ -8148,6 +8152,9 @@
       "rangeConsequence": "Pomiary już zapisane z tych dat zostaną trwale usunięte.",
       "docs": "Jak działa pomijanie danych",
       "error": "Nie udało się zapisać zmiany"
+    },
+    "homesToken": {
+      "namePlaceholder": "Nazwa, np. Home Assistant"
     }
   },
   "admin": {
@@ -11248,13 +11255,9 @@
       "printed": "podano w {unit}: {range}"
     },
     "match": {
-      "viaAlias": "według nazwy, którą wybrałeś wcześniej",
-      "viaCatalog": "rozpoznano jako popularny skrót",
       "chooseLabel": "Należy do",
       "suggestionOption": "{name} ({unit})",
-      "newMarkerOption": "Nowy biomarker",
-      "rememberHint": "Ta nazwa zostanie zapamiętana na następny wynik.",
-      "chooseHint": "Wybierz biomarker, jeśli już go śledzisz."
+      "newMarkerOption": "Nowy biomarker"
     },
     "aliases": {
       "title": "Zapisywany też jako",
@@ -11333,8 +11336,7 @@
       "interval": "95% przedział rocznej zmiany: od {lo} do {hi} {unit}."
     },
     "unit": {
-      "none": "Bez jednostki",
-      "noneHint": "Dla ilorazu lub wskaźnika, np. INR albo cholesterol/HDL."
+      "none": "Bez jednostki"
     },
     "filter": {
       "searchPlaceholder": "Szukaj biomarkerów…",

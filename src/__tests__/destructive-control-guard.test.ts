@@ -336,6 +336,13 @@ const REGISTRY: DestructiveEntry[] = [
     confirm: ["ConfirmButton"],
   },
   {
+    file: "components/settings/environment-homes-card.tsx",
+    destroys:
+      "a saved home that is not active; the days it counted for keep their own copy of the place",
+    recovery: "permanent",
+    confirm: ["ConfirmDialog"],
+  },
+  {
     file: "components/settings/web-push-card.tsx",
     destroys: "the browser push subscription row",
     recovery: "restorable",

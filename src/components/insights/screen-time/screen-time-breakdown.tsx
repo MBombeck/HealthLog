@@ -5,12 +5,7 @@ import { Smartphone } from "lucide-react";
 import { ChartSkeleton } from "@/components/charts/chart-skeleton";
 import { ChartErrorState } from "@/components/charts/chart-error-state";
 import { TileHeader } from "@/components/insights/tile-header";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { formatDurationMinutes } from "@/lib/i18n/duration";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { useScreenTimeDays } from "@/lib/queries/use-screen-time";
@@ -121,10 +116,10 @@ function Bars({
 }
 
 /**
- * Beneath the screen-time chart: the evening share and the unlocks, and what
- * the week's minutes went to, by app category and, when the phone sends
- * them, by app. Numbers from Android's usage data, which can differ slightly
- * from Digital Wellbeing.
+ * Beneath the screen-time chart, one card each: the evening share and the
+ * unlocks, what the week's minutes went to by app category and, when the
+ * phone sends them, by app. That the figures are Android's usage data, which
+ * Digital Wellbeing may count slightly differently, is the docs' job.
  */
 export function ScreenTimeBreakdown() {
   const { t } = useTranslations();
@@ -149,44 +144,51 @@ export function ScreenTimeBreakdown() {
   if (days.length === 0) return null;
   const week = summariseWeek(days);
 
+  const hasFigures = week.eveningAvg !== null || week.unlocksAvg !== null;
+
+  // One card per part, each with its own title: no subheadings inside a card.
   return (
-    <Card data-slot="screen-time-breakdown">
-      <CardHeader>
-        <TileHeader icon={Smartphone} title={title} titleAs="h2" />
-        <CardDescription>
-          {t("insights.screenTime.breakdown.source")}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-5">
-        {week.eveningAvg !== null || week.unlocksAvg !== null ? (
-          <dl className="grid grid-cols-2 gap-3">
-            {week.eveningAvg !== null ? (
-              <div>
-                <dt className="text-muted-foreground text-xs">
-                  {t("insights.screenTime.breakdown.evening")}
-                </dt>
-                <dd className="text-lg font-semibold tabular-nums">
-                  {minutes(Math.round(week.eveningAvg))}
-                </dd>
-              </div>
-            ) : null}
-            {week.unlocksAvg !== null ? (
-              <div>
-                <dt className="text-muted-foreground text-xs">
-                  {t("insights.screenTime.breakdown.unlocks")}
-                </dt>
-                <dd className="text-lg font-semibold tabular-nums">
-                  {fmt.number(Math.round(week.unlocksAvg), 0)}
-                </dd>
-              </div>
-            ) : null}
-          </dl>
-        ) : null}
-        {week.categories.length > 0 ? (
-          <section className="space-y-2">
-            <h3 className="text-sm font-medium">
-              {t("insights.screenTime.breakdown.categories")}
-            </h3>
+    <>
+      {hasFigures ? (
+        <Card data-slot="screen-time-breakdown">
+          <CardHeader>
+            <TileHeader icon={Smartphone} title={title} titleAs="h2" />
+          </CardHeader>
+          <CardContent>
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
+              {week.eveningAvg !== null ? (
+                <div>
+                  <dt className="text-muted-foreground text-xs">
+                    {t("insights.screenTime.breakdown.evening")}
+                  </dt>
+                  <dd className="text-lg font-semibold tabular-nums">
+                    {minutes(Math.round(week.eveningAvg))}
+                  </dd>
+                </div>
+              ) : null}
+              {week.unlocksAvg !== null ? (
+                <div>
+                  <dt className="text-muted-foreground text-xs">
+                    {t("insights.screenTime.breakdown.unlocks")}
+                  </dt>
+                  <dd className="text-lg font-semibold tabular-nums">
+                    {fmt.number(Math.round(week.unlocksAvg), 0)}
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+          </CardContent>
+        </Card>
+      ) : null}
+      {week.categories.length > 0 ? (
+        <Card data-slot="screen-time-categories">
+          <CardHeader>
+            <TileHeader
+              title={t("insights.screenTime.breakdown.categories")}
+              titleAs="h2"
+            />
+          </CardHeader>
+          <CardContent>
             <Bars
               label={minutes}
               rows={week.categories.map(([key, m]) => ({
@@ -195,17 +197,22 @@ export function ScreenTimeBreakdown() {
                 minutes: m,
               }))}
             />
-          </section>
-        ) : null}
-        {week.apps.length > 0 ? (
-          <section className="space-y-2" data-slot="screen-time-apps">
-            <h3 className="text-sm font-medium">
-              {t("insights.screenTime.breakdown.apps")}
-            </h3>
+          </CardContent>
+        </Card>
+      ) : null}
+      {week.apps.length > 0 ? (
+        <Card data-slot="screen-time-apps">
+          <CardHeader>
+            <TileHeader
+              title={t("insights.screenTime.breakdown.apps")}
+              titleAs="h2"
+            />
+          </CardHeader>
+          <CardContent>
             <Bars label={minutes} rows={week.apps} />
-          </section>
-        ) : null}
-      </CardContent>
-    </Card>
+          </CardContent>
+        </Card>
+      ) : null}
+    </>
   );
 }

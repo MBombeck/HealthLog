@@ -87,7 +87,7 @@ describe("the scan review's marker choice (D1223)", () => {
     expect(html).toMatch(/<option value="" selected="">/);
   });
 
-  it("names the matched marker and how it was found", () => {
+  it("names the matched marker when the report prints another name", () => {
     const [row] = seedReviewRows(
       [
         {
@@ -104,9 +104,26 @@ describe("the scan review's marker choice (D1223)", () => {
     );
     const html = render(row);
     expect(html).toContain("Links to existing Alkaline Phosphatase");
-    expect(html).toContain("recognized as a common abbreviation");
+    expect(html).not.toContain("recognized as a common abbreviation");
     expect(html).not.toContain('data-slot="ocr-row-marker-choice"');
-    expect(render(row, "de")).toContain("als übliche Abkürzung erkannt");
+  });
+
+  it("says nothing when the marker carries the printed name", () => {
+    const [row] = seedReviewRows(
+      [
+        {
+          ...dto,
+          analyte: "Alkaline phosphatase",
+          biomarkerId: "bm-alp",
+          matchKind: "name",
+          suggestions: [],
+          biomarkerMatch: "existing",
+          markerUnit: "U/L",
+        },
+      ],
+      null,
+    );
+    expect(render(row)).not.toContain('data-slot="ocr-row-marker-matched"');
   });
 
   it("files a chosen row under the marker, judged in its unit", () => {

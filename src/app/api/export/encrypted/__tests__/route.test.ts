@@ -59,6 +59,8 @@ vi.mock("@/lib/db", () => ({
     environmentContext: { findMany: vi.fn().mockResolvedValue([]) },
     environmentTravelLocation: { findMany: vi.fn().mockResolvedValue([]) },
     dawarichDay: { findMany: vi.fn().mockResolvedValue([]) },
+    environmentHome: { findMany: vi.fn().mockResolvedValue([]) },
+    environmentHomeDay: { findMany: vi.fn().mockResolvedValue([]) },
     coachConversation: { findMany: vi.fn().mockResolvedValue([]) },
     moodTagCategory: { findMany: vi.fn().mockResolvedValue([]) },
     moodTagHidden: { findMany: vi.fn().mockResolvedValue([]) },

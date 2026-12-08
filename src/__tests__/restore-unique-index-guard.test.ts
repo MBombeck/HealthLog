@@ -83,6 +83,8 @@ const DECISIONS: Record<string, Decision> = {
   biomarker_units_biomarker_id_unit_normalised_key: {
     reason: CAME_WITH_TABLE,
   },
+  // The restore also keeps the first entry of a day and drops a repeat.
+  environment_home_days_user_id_date_key: { reason: CAME_WITH_TABLE },
 };
 
 const UNIQUE_INDEX =
