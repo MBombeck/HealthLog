@@ -28,27 +28,30 @@ import {
 import { todaySlots, type TodaySlot } from "@/lib/telegram-bot-menu";
 import { getUserTodayBounds, localHmAsUtc } from "@/lib/tz/local-day";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { envOr } from "@/lib/env";
 
 /** Local hour the digest goes out. Default 23:00. */
 function digestHour(): number {
-  const raw = Number((process.env.TELEGRAM_DIGEST_HOUR ?? "23").trim());
+  const raw = Number(envOr("TELEGRAM_DIGEST_HOUR", "23"));
   return Number.isInteger(raw) && raw >= 0 && raw <= 23 ? raw : 23;
 }
 
 /** Local hour after which the digest counts as stale (never sent). */
 function digestDeadHour(): number {
-  const raw = Number((process.env.TELEGRAM_DIGEST_DEAD_HOUR ?? "1").trim());
+  const raw = Number(envOr("TELEGRAM_DIGEST_DEAD_HOUR", "1"));
   return Number.isInteger(raw) && raw >= 0 && raw <= 23 ? raw : 1;
 }
 
 function localHour(now: Date, tz: string): number {
-  return Number(
-    new Intl.DateTimeFormat("en-GB", {
-      timeZone: tz,
-      hour: "2-digit",
-      hour12: false,
-    }).format(now),
-  ) % 24;
+  return (
+    Number(
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone: tz,
+        hour: "2-digit",
+        hour12: false,
+      }).format(now),
+    ) % 24
+  );
 }
 
 /** `YYYY-MM-DD` of `now` in `tz`. */
@@ -116,7 +119,8 @@ export async function sendEveningDigest(
 ): Promise<DigestOutcome> {
   const now = options.now ?? new Date();
   const chatId = user.telegramChatId;
-  if (!chatId || !user.telegramBotToken) return { status: "unreachable", pending: 0 };
+  if (!chatId || !user.telegramBotToken)
+    return { status: "unreachable", pending: 0 };
 
   const tz = user.timezone || DEFAULT_TIMEZONE;
   const dateStr = localDateString(now, tz);
@@ -194,7 +198,9 @@ export async function sendEveningDigest(
  * 23:00 digest lands at 23:00–23:14 — inside the window in which the message
  * is still useful.
  */
-export async function maybeSendEveningDigest(now: Date = new Date()): Promise<void> {
+export async function maybeSendEveningDigest(
+  now: Date = new Date(),
+): Promise<void> {
   const hour = digestHour();
   const dead = digestDeadHour();
   if (dead === hour) return;
@@ -282,10 +288,11 @@ export async function markDosesTaken(input: {
           skipped: false,
           isExplicitTaken: true,
           isExplicitSkip: false,
-          idempotencyKey: `telegram:digest:${dose.medicationId}:${dose.at.toISOString()}`.slice(
-            0,
-            128,
-          ),
+          idempotencyKey:
+            `telegram:digest:${dose.medicationId}:${dose.at.toISOString()}`.slice(
+              0,
+              128,
+            ),
           createSource: "REMINDER",
           attributionSource: "AUTO",
         });

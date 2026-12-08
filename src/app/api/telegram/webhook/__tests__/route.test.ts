@@ -564,7 +564,10 @@ describe("Telegram webhook — text-message dispatch", () => {
     expect(text).toMatch(/available commands/i);
   });
 
-  it("ignores unrelated text — never calls sendTelegramMessage", async () => {
+  // The bot is a client now: free text that is none of its own keywords goes
+  // to the Coach agent and is answered in plain language, instead of being
+  // dropped in silence. Nothing is booked on that path.
+  it("hands unrelated text to the Coach agent — one reply, no dose booked", async () => {
     const update = {
       update_id: 201,
       message: {
@@ -575,7 +578,7 @@ describe("Telegram webhook — text-message dispatch", () => {
     };
     const res = await POST(tgRequest(update));
     expect(res.status).toBe(200);
-    expect(sendTelegramMessage).not.toHaveBeenCalled();
+    expect(sendTelegramMessage).toHaveBeenCalledTimes(1);
     expect(prisma.medicationIntakeEvent.create).not.toHaveBeenCalled();
   });
 
@@ -623,7 +626,8 @@ describe("Telegram webhook — text-message dispatch", () => {
       }),
     );
     expect(res.status).toBe(200);
-    expect(sendTelegramMessage).not.toHaveBeenCalled();
+    // Prose is not a command: the Coach agent answers it.
+    expect(sendTelegramMessage).toHaveBeenCalledTimes(1);
   });
 
   it.each([

@@ -20,14 +20,13 @@
  *
  * Switch back to the upstream anchoring with REMINDER_PHASE_ANCHOR=end.
  */
+import { envOr } from "@/lib/env";
 
 export type StartPhaseName = "GREEN" | "YELLOW" | "ORANGE" | "RED";
 
 /** Which anchoring the worker uses. Default: the dose time, not the span end. */
 export function reminderPhaseAnchor(): "start" | "end" {
-  const raw = (process.env.REMINDER_PHASE_ANCHOR ?? "start")
-    .trim()
-    .toLowerCase();
+  const raw = envOr("REMINDER_PHASE_ANCHOR", "start").toLowerCase();
   return raw === "end" ? "end" : "start";
 }
 
@@ -48,7 +47,7 @@ function positiveOr(value: number | undefined, fallback: number): number {
  * `REMINDER_ESCALATION_MINUTES="30,120,240"` (default).
  */
 export function escalationMinutes(): Escalation {
-  const parsed = (process.env.REMINDER_ESCALATION_MINUTES ?? "30,120,240")
+  const parsed = envOr("REMINDER_ESCALATION_MINUTES", "30,120,240")
     .split(",")
     .map((part) => Number(part.trim()));
   const pending = positiveOr(parsed[0], 30);
@@ -89,7 +88,10 @@ function bundleFor(locale: string | null | undefined): Bundle {
 }
 
 /** `{title, body}` per phase and bundle; `{elapsed}` is the minutes past due. */
-const COPY: Record<Bundle, Record<StartPhaseName, { title: string; body: string }>> = {
+const COPY: Record<
+  Bundle,
+  Record<StartPhaseName, { title: string; body: string }>
+> = {
   ru: {
     GREEN: { title: "💊 Пора принять: {name}", body: "💊 Пора принять" },
     YELLOW: {

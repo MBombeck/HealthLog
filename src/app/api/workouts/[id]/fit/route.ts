@@ -14,6 +14,7 @@ import { annotate } from "@/lib/logging/context";
 import { prisma } from "@/lib/db";
 import { GarminSession, isGarminKeyRefusal } from "@/lib/garmin/client";
 import { getGarminCredentials } from "@/lib/garmin/credentials";
+import { requireModuleEnabled } from "@/lib/modules/gate";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -21,6 +22,10 @@ export const GET = apiHandler(
   async (_request: NextRequest, { params }: RouteParams) => {
     const { user } = await requireAuth();
     const { id } = await params;
+
+    // The file belongs to the workouts surface: gate it like the detail route.
+    const gate = await requireModuleEnabled(user.id, "workouts");
+    if (!gate.enabled) return gate.response;
 
     const workout = await prisma.workout.findFirst({
       where: { id, userId: user.id },
@@ -34,9 +39,10 @@ export const GET = apiHandler(
     }
 
     const creds = await getGarminCredentials(user.id);
-    if (!creds) return apiError("Garmin is not connected", 409, {
-      errorCode: "garmin.not_connected",
-    });
+    if (!creds)
+      return apiError("Garmin is not connected", 409, {
+        errorCode: "garmin.not_connected",
+      });
 
     const session = new GarminSession({
       userId: user.id,
@@ -49,7 +55,7 @@ export const GET = apiHandler(
         "activityDownload",
         `/download-service/files/activity/${workout.externalId}`,
         32 * 1024 * 1024,
-        );
+      );
       if (!bytes) return apiError("Garmin returned no file", 502);
       annotate({ action: { name: "workout.fit_download" } });
       return new Response(bytes.slice().buffer as ArrayBuffer, {

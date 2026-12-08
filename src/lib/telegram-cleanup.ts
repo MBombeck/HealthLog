@@ -11,6 +11,7 @@
  */
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { prisma as defaultPrisma } from "@/lib/db";
+import { envOr } from "@/lib/env";
 
 /**
  * Auto-delete delay for interactive-flow prompts + answers. ~30 minutes
@@ -78,7 +79,7 @@ async function writeScheduledDeletions(
 
 /** The hour (local) at which the bot's leftovers are swept. Default 01:00. */
 function cleanupHour(): number {
-  const raw = Number((process.env.TELEGRAM_CLEANUP_HOUR ?? "1").trim());
+  const raw = Number(envOr("TELEGRAM_CLEANUP_HOUR", "1"));
   return Number.isInteger(raw) && raw >= 0 && raw <= 23 ? raw : 1;
 }
 
@@ -144,7 +145,14 @@ export function nextCleanupInstant(
   const offsetToday = zoneOffsetMinutes(from, tz);
   // The next local occurrence: today if the hour is still ahead, else tomorrow.
   const dayShift = now.hour < hour ? 0 : 1;
-  const naive = Date.UTC(now.year, now.month - 1, now.day + dayShift, hour, 0, 0);
+  const naive = Date.UTC(
+    now.year,
+    now.month - 1,
+    now.day + dayShift,
+    hour,
+    0,
+    0,
+  );
   const candidate = new Date(naive - offsetToday * 60_000);
   // A DST switch between now and the target can move the wall clock by an
   // hour; re-derive the offset at the candidate so the sweep still lands on

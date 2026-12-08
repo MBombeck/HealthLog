@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 
+import { apiFetchRaw } from "@/lib/api/api-fetch";
+
 /**
  * Sign the Mini App in as the account its bot chat is paired with.
  *
@@ -55,7 +57,9 @@ export function TelegramWebAppBootstrap() {
 
     void (async () => {
       try {
-        const response = await fetch("/api/auth/telegram", {
+        // A deliberate Response-level call: the answer's only useful part
+        // is whether the session cookie was set, and a refusal needs no body.
+        const response = await apiFetchRaw("/api/auth/telegram", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ initData }),

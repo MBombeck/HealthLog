@@ -17,10 +17,11 @@ import type { Locale } from "@/lib/i18n/config";
 import { prisma } from "@/lib/db";
 import { getEvent } from "@/lib/logging/context";
 import { editMessageText, sendTelegramMessage } from "@/lib/telegram";
+import { envOr } from "@/lib/env";
 
 /** How long a Telegram turn may run before it gives up. */
 function agentTimeoutMs(): number {
-  const raw = Number(process.env.TELEGRAM_AGENT_TIMEOUT_SECONDS ?? "600");
+  const raw = Number(envOr("TELEGRAM_AGENT_TIMEOUT_SECONDS", "600"));
   return Number.isFinite(raw) && raw > 0 ? raw * 1000 : 600_000;
 }
 
@@ -43,7 +44,10 @@ export function toTelegramHtml(markdown: string): string {
   let text = escapeHtml(markdown.trim());
   text = text.replace(/^#{1,6}\s*(.+)$/gm, "<b>$1</b>");
   text = text.replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>");
-  text = text.replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, "$1<i>$2</i>");
+  text = text.replace(
+    /(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g,
+    "$1<i>$2</i>",
+  );
   text = text.replace(/`([^`\n]+)`/g, "<code>$1</code>");
   return text;
 }
@@ -57,7 +61,8 @@ export function splitForTelegram(text: string): string[] {
     const candidate = current === "" ? line : `${current}\n${line}`;
     if (candidate.length > TELEGRAM_CHUNK) {
       if (current !== "") chunks.push(current);
-      current = line.length > TELEGRAM_CHUNK ? line.slice(0, TELEGRAM_CHUNK) : line;
+      current =
+        line.length > TELEGRAM_CHUNK ? line.slice(0, TELEGRAM_CHUNK) : line;
     } else {
       current = candidate;
     }
@@ -219,9 +224,15 @@ export function replyWithAgent(input: {
 
     if (placeholder.ok && placeholder.messageId) {
       const [first, ...rest] = chunks;
-      await editMessageText(input.botToken, input.chatId, placeholder.messageId, first, {
-        parseMode: "HTML",
-      });
+      await editMessageText(
+        input.botToken,
+        input.chatId,
+        placeholder.messageId,
+        first,
+        {
+          parseMode: "HTML",
+        },
+      );
       for (const chunk of rest) {
         await sendTelegramMessage(input.botToken, input.chatId, chunk, {
           parseMode: "HTML",

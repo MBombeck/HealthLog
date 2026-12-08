@@ -671,7 +671,7 @@ export function proxy(request: NextRequest) {
   // Security headers. Framing is refused by the CSP's `frame-ancestors`; a
   // browser that reads it ignores X-Frame-Options, kept for older ones.
   response.headers.set("X-Content-Type-Options", "nosniff");
-  response.headers.set("X-Frame-Options", isServeRoute ? "SAMEORIGIN" : "SAMEORIGIN");
+  response.headers.set("X-Frame-Options", isServeRoute ? "SAMEORIGIN" : "DENY");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   response.headers.set(
     "Permissions-Policy",
@@ -685,7 +685,6 @@ export function proxy(request: NextRequest) {
   // frame the app.
   const telegramFrameAncestors =
     "https://web.telegram.org https://*.telegram.org";
-
 
   // Paths whose credential is the URL itself (share view, invite, feed).
   setPathCredentialHeaders(pathname, response.headers);
