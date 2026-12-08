@@ -104,6 +104,14 @@ export function reconvertedReading(
 /**
  * Write the marker's stored readings again under its units; returns how many
  * changed. Runs inside the edit's transaction, after the set is stored.
+ *
+ * Each write is conditioned on the row still holding what was read. An edit
+ * of a reading that lands between the read and the write (a corrected value
+ * clears `sourceValue`) would otherwise be overwritten with the old printed
+ * value times the factor, and the person's number would be gone. Postgres
+ * re-checks the condition against the newest committed row once a concurrent
+ * writer's lock is released, so a reading changed in the meantime is left
+ * as that edit wrote it.
  */
 export async function reconvertMarkerReadings(
   tx: Prisma.TransactionClient,
@@ -133,8 +141,22 @@ export async function reconvertMarkerReadings(
   for (const row of rows) {
     const next = reconvertedReading(row, marker.unit, units);
     if (!next) continue;
-    await tx.labResult.update({ where: { id: row.id }, data: next });
-    changed += 1;
+    const { count } = await tx.labResult.updateMany({
+      where: {
+        id: row.id,
+        userId,
+        biomarkerId: marker.id,
+        deletedAt: null,
+        value: row.value,
+        unit: row.unit,
+        sourceValue: row.sourceValue,
+        sourceUnit: row.sourceUnit,
+        sourceReferenceLow: row.sourceReferenceLow,
+        sourceReferenceHigh: row.sourceReferenceHigh,
+      },
+      data: next,
+    });
+    changed += count;
   }
   return changed;
 }
