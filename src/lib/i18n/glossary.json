@@ -13422,37 +13422,37 @@
       "description": "Local fork metric: measurements.typeStressLevelMax (Garmin/Withings extras).",
       "terms": {
         "de": {
-          "name": "Stresslevel (Spitze)"
+          "name": "Stressspitze"
         },
         "en": {
-          "name": "Stress level (peak)"
+          "name": "Stress peak"
         },
         "es": {
-          "name": "Nivel de estrés (pico)"
+          "name": "Pico de estrés"
         },
         "fr": {
-          "name": "Niveau de stress (pic)"
+          "name": "Pic de stress"
         },
         "it": {
-          "name": "Livello di stress (picco)"
+          "name": "Picco di stress"
         },
         "ko": {
-          "name": "스트레스 수준 (최고)"
+          "name": "스트레스 최고치"
         },
         "nl": {
-          "name": "Stressniveau (piek)"
+          "name": "Stresspiek"
         },
         "pl": {
-          "name": "Poziom stresu (szczyt)"
+          "name": "Szczyt stresu"
         },
         "pt-BR": {
-          "name": "Nível de estresse (pico)"
+          "name": "Pico de estresse"
         },
         "ru": {
-          "name": "Уровень стресса (пик)"
+          "name": "Пик стресса"
         },
         "zh-CN": {
-          "name": "压力水平（峰值）"
+          "name": "压力峰值"
         }
       },
       "anchors": [
@@ -13540,37 +13540,37 @@
       "description": "Local fork metric: measurements.typeBodyBatteryLow (Garmin/Withings extras).",
       "terms": {
         "de": {
-          "name": "Body Battery (niedrig)"
+          "name": "Niedriger Akkustand"
         },
         "en": {
-          "name": "Body Battery (low)"
+          "name": "Battery level low"
         },
         "es": {
-          "name": "Body Battery (bajo)"
+          "name": "Nivel bajo de batería"
         },
         "fr": {
-          "name": "Body Battery (faible)"
+          "name": "Niveau de batterie bas"
         },
         "it": {
-          "name": "Body Battery (minimo)"
+          "name": "Livello batteria basso"
         },
         "ko": {
-          "name": "바디 배터리 (낮음)"
+          "name": "배터리 잔량 낮음"
         },
         "nl": {
-          "name": "Body Battery (laag)"
+          "name": "Laag accuniveau"
         },
         "pl": {
-          "name": "Body Battery (niski)"
+          "name": "Niski poziom baterii"
         },
         "pt-BR": {
-          "name": "Body Battery (baixa)"
+          "name": "Nível baixo de bateria"
         },
         "ru": {
-          "name": "Body Battery (минимум)"
+          "name": "Низкий заряд"
         },
         "zh-CN": {
-          "name": "身体电量（低）"
+          "name": "电量偏低"
         }
       },
       "anchors": [
@@ -13599,37 +13599,37 @@
       "description": "Local fork metric: measurements.typeBodyBatteryCharged (Garmin/Withings extras).",
       "terms": {
         "de": {
-          "name": "Body Battery aufgeladen"
+          "name": "Akkuzugewinn"
         },
         "en": {
-          "name": "Body Battery charged"
+          "name": "Battery charge gained"
         },
         "es": {
-          "name": "Body Battery cargada"
+          "name": "Carga ganada"
         },
         "fr": {
-          "name": "Body Battery rechargée"
+          "name": "Charge gagnée"
         },
         "it": {
-          "name": "Body Battery ricaricata"
+          "name": "Carica guadagnata"
         },
         "ko": {
-          "name": "바디 배터리 충전"
+          "name": "충전량 증가"
         },
         "nl": {
-          "name": "Body Battery opgeladen"
+          "name": "Accuwinst"
         },
         "pl": {
-          "name": "Body Battery naładowany"
+          "name": "Wzrost baterii"
         },
         "pt-BR": {
-          "name": "Body Battery carregada"
+          "name": "Carga ganha"
         },
         "ru": {
-          "name": "Body Battery (заряд)"
+          "name": "Прирост заряда"
         },
         "zh-CN": {
-          "name": "身体电量已充电"
+          "name": "电量增益"
         }
       },
       "anchors": [
@@ -13658,37 +13658,37 @@
       "description": "Local fork metric: measurements.typeBodyBatteryDrained (Garmin/Withings extras).",
       "terms": {
         "de": {
-          "name": "Body Battery entladen"
+          "name": "Akkuschwund"
         },
         "en": {
-          "name": "Body Battery drained"
+          "name": "Battery drain"
         },
         "es": {
-          "name": "Body Battery agotada"
+          "name": "Descarga de batería"
         },
         "fr": {
-          "name": "Body Battery déchargée"
+          "name": "Décharge de batterie"
         },
         "it": {
-          "name": "Body Battery consumata"
+          "name": "Consumo batteria"
         },
         "ko": {
-          "name": "바디 배터리 소모"
+          "name": "방전량"
         },
         "nl": {
-          "name": "Body Battery ontladen"
+          "name": "Accuverbruik"
         },
         "pl": {
-          "name": "Body Battery rozładowany"
+          "name": "Spadek baterii"
         },
         "pt-BR": {
-          "name": "Body Battery esgotada"
+          "name": "Consumo de bateria"
         },
         "ru": {
-          "name": "Body Battery (расход)"
+          "name": "Расход заряда"
         },
         "zh-CN": {
-          "name": "身体电量已消耗"
+          "name": "电量消耗"
         }
       },
       "anchors": [
@@ -14189,37 +14189,37 @@
       "description": "Local fork metric: measurements.typeDietaryFat (Garmin/Withings extras).",
       "terms": {
         "de": {
-          "name": "Fett"
+          "name": "Fett in der Nahrung"
         },
         "en": {
-          "name": "Fat"
+          "name": "Fat in food"
         },
         "es": {
-          "name": "Grasas"
+          "name": "Grasa de los alimentos"
         },
         "fr": {
-          "name": "Lipides"
+          "name": "Matières grasses alimentaires"
         },
         "it": {
-          "name": "Grassi"
+          "name": "Grassi alimentari"
         },
         "ko": {
-          "name": "지방"
+          "name": "식품 지방"
         },
         "nl": {
-          "name": "Vet"
+          "name": "Vet in voeding"
         },
         "pl": {
-          "name": "Tłuszcz"
+          "name": "Tłuszcz w pożywieniu"
         },
         "pt-BR": {
-          "name": "Gordura"
+          "name": "Gordura dos alimentos"
         },
         "ru": {
-          "name": "Жиры"
+          "name": "Жир в пище"
         },
         "zh-CN": {
-          "name": "脂肪"
+          "name": "食物脂肪"
         }
       },
       "anchors": [

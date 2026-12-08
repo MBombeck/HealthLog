@@ -321,6 +321,18 @@ export const VALUE_RANGES: Record<string, { min: number; max: number }> = {
   CARBOHYDRATES: { min: 0, max: 2000 },
   DIETARY_FAT: { min: 0, max: 1000 },
   DIETARY_FIBER: { min: 0, max: 300 },
+  // Local fork — the remaining Garmin/Withings extras. The two water
+  // compartments are kg of water (the scale's own unit), the metabolic
+  // figures are kcal/day and years, the nerve score is a 0–100 index, and
+  // the activity-minute buckets are minutes within a day.
+  EXTRACELLULAR_WATER: { min: 0, max: 100 },
+  INTRACELLULAR_WATER: { min: 0, max: 200 },
+  BASAL_METABOLIC_RATE: { min: 500, max: 5000 },
+  METABOLIC_AGE: { min: 10, max: 120 },
+  NERVE_RESPONSE_SCORE: { min: 0, max: 100 },
+  LIGHT_ACTIVITY_MINUTES: { min: 0, max: 1440 },
+  MODERATE_ACTIVITY_MINUTES: { min: 0, max: 1440 },
+  VIGOROUS_ACTIVITY_MINUTES: { min: 0, max: 1440 },
   TRAINING_READINESS: { min: 0, max: 100 },
   ACUTE_TRAINING_LOAD: { min: 0, max: 3000 },
   // Grip strength kg — a child can read in the single digits, an elite athlete

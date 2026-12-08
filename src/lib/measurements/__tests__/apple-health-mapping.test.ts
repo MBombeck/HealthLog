@@ -53,6 +53,35 @@ const MEASUREMENT_TYPES_WITHOUT_HK_COUNTERPART = new Set<MeasurementType>([
   // user's already-stored signals; HealthKit ships no identifier for them
   // and they are never ingested, so they have no HK mapping by design.
   "RECOVERY_SCORE",
+  // Local fork — the Garmin/Withings extras. HealthKit ships no identifier for
+  // any of them: the body-battery split, the sleep-stress and stress-peak
+  // figures, the readiness/age estimates, the segmental water split, the food
+  // diary macros and the Garmin activity-minute buckets all arrive through the
+  // vendor APIs (or the ingest token) and never as an HKQuantitySample.
+  "STRESS_LEVEL_MAX",
+  "SLEEP_STRESS",
+  "BODY_BATTERY_LOW",
+  "BODY_BATTERY_CHARGED",
+  "BODY_BATTERY_DRAINED",
+  "HRV_WEEKLY_AVERAGE",
+  "FITNESS_AGE",
+  "METABOLIC_AGE",
+  "BASAL_METABOLIC_RATE",
+  "NERVE_RESPONSE_SCORE",
+  "EXTRACELLULAR_WATER",
+  "INTRACELLULAR_WATER",
+  "SPO2_DAY_AVERAGE",
+  "SPO2_LOWEST",
+  "SLEEP_NAP",
+  "LIGHT_ACTIVITY_MINUTES",
+  "MODERATE_ACTIVITY_MINUTES",
+  "VIGOROUS_ACTIVITY_MINUTES",
+  "ENERGY_CONSUMED",
+  "PROTEIN",
+  "CARBOHYDRATES",
+  "DIETARY_FAT",
+  "DIETARY_FIBER",
+
   "STRESS_SCORE",
   "STRAIN_SCORE",
   // v1.11.0 — WHOOP-native score classes. These ingest server-side from the

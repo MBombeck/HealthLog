@@ -40,6 +40,14 @@ const API_ROOT = resolve(__dirname, "..");
  * reason below always covers everything it claims to cover.
  */
 const DELIBERATELY_OPEN: Record<string, { count: number; reason: string }> = {
+  // Local fork — the Telegram Mini App posts `initData` out of the Telegram
+  // WebApp SDK, whose payload we do not own; only the signed string is read,
+  // so unknown sibling keys are ignored rather than rejected.
+  "auth/telegram/route.ts": {
+    count: 1,
+    reason:
+      "Telegram Mini App sign-in: the body comes from the Telegram WebApp SDK, only the signed `initData` string is read, and rejecting unknown keys would break older clients.",
+  },
   "wallet/apple/v1/log/route.ts": {
     count: 1,
     reason:

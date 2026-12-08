@@ -75,13 +75,22 @@ describe("as-needed compliance exclusion — source pins (v1.16.11, #316)", () =
   }
 
   it("the reminder tick carries the same predicate", () => {
-    const source = readFileSync(
+    // The tick reads its candidates through `readRemindableMedications`, which
+    // is where the excluding query lives after the fork split the file to stay
+    // under the size ratchet; the pin follows the predicate to that module and
+    // checks the tick still goes through it rather than querying on its own.
+    const tick = readFileSync(
       resolve(
         process.cwd(),
         "src/lib/jobs/reminder/medication-reminder-check.ts",
       ),
       "utf8",
     );
-    expect(hasExcludingFindMany(source)).toBe(true);
+    const reader = readFileSync(
+      resolve(process.cwd(), "src/lib/jobs/reminder/remindable-medications.ts"),
+      "utf8",
+    );
+    expect(tick).toContain("loadRemindableMedications");
+    expect(hasExcludingFindMany(reader)).toBe(true);
   });
 });
