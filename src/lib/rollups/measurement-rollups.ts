@@ -35,9 +35,7 @@
  */
 import { prisma } from "@/lib/db";
 import { enqueueWhenBossReady } from "@/lib/jobs/boss-ready";
-import { annotate } from "@/lib/logging/context";
 import {
-  readCanonicalRollupBuckets,
   REGRESSION_X_ORIGIN_DAYS,
   utcBucketEnd,
   utcBucketStart,
