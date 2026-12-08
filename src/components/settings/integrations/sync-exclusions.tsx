@@ -13,7 +13,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ExternalLink, Loader2, Trash2 } from "lucide-react";
 
-import { LABEL_KEY_BY_TYPE_NAME as MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-key-table";
+import { MEASUREMENT_TYPE_LABEL_KEYS as LABEL_KEY_TABLE } from "@/lib/measurements/type-label-key-table";
 import { dayBoundaryIso } from "@/components/measurements/list/list-model";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,10 @@ import {
 } from "@/lib/query-keys";
 
 import { DOCS_GUIDES_BASE } from "./setup-guide-link";
+
+/** The label table, read by a type name that arrives as a plain string. */
+const MEASUREMENT_TYPE_LABEL_KEYS: Readonly<Record<string, string>> =
+  LABEL_KEY_TABLE;
 
 /** The integrations whose readings the rules apply to, by their source. */
 export const SYNC_EXCLUSION_SOURCE_BY_KEY: Partial<

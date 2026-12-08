@@ -23,10 +23,14 @@ import type { ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
 
 import { formatRelative } from "./format-relative";
-import { LABEL_KEY_BY_TYPE_NAME as MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-key-table";
+import { MEASUREMENT_TYPE_LABEL_KEYS as LABEL_KEY_TABLE } from "@/lib/measurements/type-label-key-table";
 import { useTranslations } from "@/lib/i18n/context";
 import type { MetricFreshnessEntry } from "@/lib/integrations/sync-verdict";
 import { cn } from "@/lib/utils";
+
+/** The label table, read by a type name that arrives as a plain string. */
+const MEASUREMENT_TYPE_LABEL_KEYS: Readonly<Record<string, string>> =
+  LABEL_KEY_TABLE;
 
 /** The pseudo-type carrying a source's newest workout. */
 const WORKOUT_TYPE = "WORKOUTS";

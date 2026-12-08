@@ -158,7 +158,3 @@ export const MEASUREMENT_TYPE_LABEL_KEYS: Record<MeasurementType, string> = {
   WAIST_CIRCUMFERENCE: "measurements.typeWaistCircumference",
   WAIST_TO_HEIGHT: "measurements.typeWaistToHeight",
 };
-
-/** The same table, read by a type name that arrives as a plain string. */
-export const LABEL_KEY_BY_TYPE_NAME: Readonly<Record<string, string>> =
-  MEASUREMENT_TYPE_LABEL_KEYS;
