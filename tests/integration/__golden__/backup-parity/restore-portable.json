@@ -2604,38 +2604,50 @@
         "mergedAt": "2026-05-07T15:46:00.000Z"
       }
     ],
+    "BiomarkerUnit": [
+      {
+        "id": "<id:109>",
+        "userId": "round-trip-owner",
+        "biomarkerId": "<id:25>",
+        "unit": "µg/L",
+        "unitNormalised": "µg/L",
+        "factor": 1,
+        "createdAt": "<now>",
+        "updatedAt": "<now>"
+      }
+    ],
     "LabResultDocumentLink": [],
     "EncounterMedicationLink": [
       {
-        "id": "<id:109>",
+        "id": "<id:110>",
         "encounterId": "<id:66>",
         "medicationId": "<id:7>",
         "userId": "round-trip-owner",
-        "createdAt": "2026-05-07T19:04:00.000Z"
+        "createdAt": "2026-05-07T20:44:00.000Z"
       }
     ],
     "EncounterVaccinationLink": [
       {
-        "id": "<id:110>",
+        "id": "<id:111>",
         "encounterId": "<id:66>",
         "vaccinationId": "<id:70>",
         "userId": "round-trip-owner",
-        "createdAt": "2026-05-07T20:44:00.000Z"
+        "createdAt": "2026-05-07T22:24:00.000Z"
       }
     ],
     "MedicationDocumentLink": [],
     "MedicationConditionLink": [
       {
-        "id": "<id:111>",
+        "id": "<id:112>",
         "medicationId": "<id:7>",
         "episodeId": "<id:30>",
         "userId": "round-trip-owner",
-        "createdAt": "2026-05-08T00:04:00.000Z"
+        "createdAt": "2026-05-08T01:44:00.000Z"
       }
     ],
     "AccountGrant": [
       {
-        "id": "<id:112>",
+        "id": "<id:113>",
         "grantorId": "round-trip-owner",
         "granteeId": "parity-delegate",
         "access": "READ",
@@ -3669,6 +3681,12 @@
           {
             "name": "Ferr.",
             "source": "IMPORT_CHOICE"
+          }
+        ],
+        "units": [
+          {
+            "unit": "µg/L",
+            "factor": 1
           }
         ]
       }
@@ -4794,14 +4812,14 @@
       {
         "encounterId": "<id:21>",
         "medicationId": "<id:5>",
-        "createdAt": "2026-05-07T19:04:00.000Z"
+        "createdAt": "2026-05-07T20:44:00.000Z"
       }
     ],
     "encounterVaccinationLinks": [
       {
         "encounterId": "<id:21>",
         "vaccinationId": "<id:24>",
-        "createdAt": "2026-05-07T20:44:00.000Z"
+        "createdAt": "2026-05-07T22:24:00.000Z"
       }
     ],
     "medicationDocumentLinks": [],
@@ -4809,7 +4827,7 @@
       {
         "medicationId": "<id:5>",
         "episodeId": "<id:14>",
-        "createdAt": "2026-05-08T00:04:00.000Z"
+        "createdAt": "2026-05-08T01:44:00.000Z"
       }
     ],
     "mealEntries": [
