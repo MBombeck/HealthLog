@@ -26,13 +26,14 @@ export function parsePageInput(raw: string, totalPages: number): number | null {
 }
 
 /**
- * First, previous, a page field, next and last. A long import leaves tens of
+ * The pager of a paged list (measurements, mood): first, previous, a page
+ * field, next and last. One shape for every list. A long import leaves tens of
  * thousands of pages, so stepping one at a time is not a way to get anywhere:
  * the field takes a page number (Enter or leaving the field jumps), and the
  * two outer buttons go to either end. One row at 390 px: the field and its
  * "of N" on the left, the four buttons on the right.
  */
-export function MeasurementListPagination({
+export function ListPagination({
   page,
   totalPages,
   goToPage,
@@ -70,8 +71,8 @@ export function MeasurementListPagination({
 
   return (
     <nav
-      aria-label={t("measurements.pagination")}
-      data-slot="measurement-list-pagination"
+      aria-label={t("common.pagination.label")}
+      data-slot="list-pagination"
       className="flex items-center justify-between gap-2"
     >
       <form
@@ -85,7 +86,7 @@ export function MeasurementListPagination({
           type="text"
           inputMode="numeric"
           enterKeyHint="go"
-          aria-label={t("measurements.pageNumber")}
+          aria-label={t("common.pagination.pageNumber")}
           data-slot="measurement-list-page-input"
           className="w-16 text-center tabular-nums"
           value={value}
@@ -94,7 +95,9 @@ export function MeasurementListPagination({
           onFocus={(e) => e.currentTarget.select()}
         />
         <span className="whitespace-nowrap tabular-nums">
-          {t("measurements.pageOfTotal", { total: fmt.integer(totalPages) })}
+          {t("common.pagination.pageOfTotal", {
+            total: fmt.integer(totalPages),
+          })}
         </span>
       </form>
       <div className="flex shrink-0 gap-1">
@@ -103,36 +106,36 @@ export function MeasurementListPagination({
           size="icon"
           disabled={atStart}
           onClick={() => jumpTo(1)}
-          aria-label={t("measurements.firstPage")}
+          aria-label={t("common.pagination.first")}
         >
-          <ChevronsLeft className="h-4 w-4" />
+          <ChevronsLeft className="size-4" />
         </Button>
         <Button
           variant="ghost"
           size="icon"
           disabled={atStart}
           onClick={() => jumpTo(page - 1)}
-          aria-label={t("measurements.previousPage")}
+          aria-label={t("common.pagination.previous")}
         >
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft className="size-4" />
         </Button>
         <Button
           variant="ghost"
           size="icon"
           disabled={atEnd}
           onClick={() => jumpTo(page + 1)}
-          aria-label={t("measurements.nextPage")}
+          aria-label={t("common.pagination.next")}
         >
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight className="size-4" />
         </Button>
         <Button
           variant="ghost"
           size="icon"
           disabled={atEnd}
           onClick={() => jumpTo(totalPages)}
-          aria-label={t("measurements.lastPage")}
+          aria-label={t("common.pagination.last")}
         >
-          <ChevronsRight className="h-4 w-4" />
+          <ChevronsRight className="size-4" />
         </Button>
       </div>
     </nav>

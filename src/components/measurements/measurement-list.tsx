@@ -32,7 +32,7 @@ import {
 import { MeasurementCardList } from "./list/measurement-card-list";
 import { MeasurementEditSheet } from "./list/measurement-edit-sheet";
 import { MeasurementFilterRail } from "./list/measurement-filter-rail";
-import { MeasurementListPagination } from "./list/measurement-list-pagination";
+import { ListPagination } from "@/components/ui/list-pagination";
 import { MeasurementTable } from "./list/measurement-table";
 import type { Measurement } from "./list/list-model";
 import type { MeasurementRowContext } from "./list/row-actions";
@@ -261,7 +261,7 @@ export function MeasurementList({
         />
 
         {totalPages > 1 && (
-          <MeasurementListPagination
+          <ListPagination
             page={page}
             totalPages={totalPages}
             goToPage={goToPage}

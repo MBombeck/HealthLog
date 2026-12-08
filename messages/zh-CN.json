@@ -78,7 +78,16 @@
       "running": "运行中",
       "done": "完成"
     },
-    "optionalMark": "（可选）"
+    "optionalMark": "（可选）",
+    "pagination": {
+      "label": "分页",
+      "pageNumber": "页码",
+      "pageOfTotal": "共 {total}页",
+      "first": "第一页",
+      "previous": "上一页",
+      "next": "下一页",
+      "last": "最后一页"
+    }
   },
   "apiErrors": {
     "measurement": {
@@ -1069,13 +1078,6 @@
     "deleteConfirmTitle": "删除这条测量？",
     "deleteConfirmDescription": "这条测量将被删除。之后短暂时间内可以撤销。",
     "deleteConfirmDescriptionSynced": "这条测量将被删除。它来自已连接的服务，除非在那里也删除，否则下次同步会把它带回来。之后短暂时间内可以撤销。",
-    "previousPage": "上一页",
-    "nextPage": "下一页",
-    "firstPage": "第一页",
-    "lastPage": "最后一页",
-    "pageNumber": "页码",
-    "pageOfTotal": "共 {total}页",
-    "pagination": "分页",
     "dailyTotalCaption": "（{count, plural, other {#个采样}}）",
     "openMetricInsights": "打开{type}洞察",
     "sleepNapCaption": "含 {count, plural, other {#次小睡}}",
@@ -1243,12 +1245,6 @@
     "shortTypeHeartRateVariability": "HRV（SDNN）",
     "deleteMatchingAction": "删除所有匹配项",
     "deleteMatchingConsequence": "已删除的测量值会保持删除，同步也不会把它们带回来。",
-    "deleteMatchingType": "类型",
-    "deleteMatchingSource": "来源",
-    "deleteMatchingPeriod": "时间段",
-    "deleteMatchingPeriodValue": "{from} 至 {to}",
-    "deleteMatchingTypesMany": "{count, plural, other {#种类型}}",
-    "deleteMatchingSourcesMany": "{count, plural, other {#个来源}}",
     "deleteMatchingNone": "这里没有可以删除的内容。",
     "deleteMatchingChanged": "匹配项已变化，请查看新的数量。",
     "deleteMatchingError": "无法删除这些测量值",
@@ -1316,9 +1312,6 @@
     "invalidTimestamp": "请选择有效的时间。",
     "deleteConfirmTitle": "删除这条记录？",
     "deleteConfirmDescription": "这条心情记录将被删除。之后短暂时间内可以撤销。",
-    "pageInfo": "第 {page}页，共 {total}页",
-    "previousPage": "上一页",
-    "nextPage": "下一页",
     "loginRequired": "请登录后查看心情记录。",
     "noteCollapse": "收起备注",
     "noteExpand": "显示完整备注",
@@ -5291,7 +5284,6 @@
     },
     "intradayPulse": {
       "title": "一天中的脉搏",
-      "caption": "按 10分钟步长平均。",
       "hourlyNote": "这一天显示每小时的均值；最近的日子会显示完整的 10分钟明细。",
       "empty": "这一天的心率读数还不足以显示其走势。",
       "coverageOne": "依据 {hours}小时内的 1次读数。",
@@ -5427,7 +5419,6 @@
       },
       "breakdown": {
         "title": "最近7天",
-        "source": "依据 Android 使用情况数据。数字健康的统计可能略有不同。",
         "evening": "21:00 后，每天",
         "unlocks": "每天解锁次数",
         "categories": "按类别",
@@ -6402,7 +6393,6 @@
           "title": "家庭位置列表",
           "description": "一个粗略到城市级的位置，绝不是精确轨迹。在没有位置时段覆盖的日子，从你设定之日起，天气与日照按该地点获取。",
           "none": "还没有保存家庭位置。",
-          "since": "天气自 {date} 起追踪。此前日子保持为空，直到你添加位置时段。",
           "activeSince": "自 {date} 起使用",
           "activate": "设为当前",
           "activated": "已切换当前家庭位置",
@@ -11266,13 +11256,9 @@
       "printed": "按 {unit} 给出：{range}"
     },
     "match": {
-      "viaAlias": "通过你此前设定的名称",
-      "viaCatalog": "识别为常见缩写",
       "chooseLabel": "归属于",
       "suggestionOption": "{name}（{unit}）",
-      "newMarkerOption": "新建一项生物标志物",
-      "rememberHint": "这个名称会被记住，用于下次化验单。",
-      "chooseHint": "如果这是你已在追踪的指标，请选择它。"
+      "newMarkerOption": "新建一项生物标志物"
     },
     "aliases": {
       "title": "其他写法",
@@ -11336,8 +11322,7 @@
       "interval": "年度变化的 95% 区间：{lo} 至 {hi} {unit}。"
     },
     "unit": {
-      "none": "无单位",
-      "noneHint": "用于比值或指数，例如 INR 或胆固醇/HDL。"
+      "none": "无单位"
     },
     "filter": {
       "searchPlaceholder": "搜索生物标志物……",

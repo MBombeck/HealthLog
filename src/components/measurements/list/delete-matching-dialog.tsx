@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -19,7 +18,7 @@ import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, apiPost } from "@/lib/api/api-fetch";
 import { showErrorToast } from "@/lib/errors/error-toast";
-import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { useTranslations } from "@/lib/i18n/context";
 import {
   invalidateKeys,
   measurementDependentKeys,
@@ -27,8 +26,6 @@ import {
   refetchInactiveDailyReads,
 } from "@/lib/query-keys";
 
-import { MEASUREMENT_TYPE_LABEL_KEYS } from "../measurement-list-meta";
-import { formatMeasurementSource } from "./list-model";
 import type { MeasurementListFilters } from "./use-measurement-list-filters";
 
 /** The list's filters as "Delete all matching" sends them. */
@@ -90,8 +87,8 @@ export function deleteMatchingBody(filter: DeleteMatchingFilter) {
 
 /**
  * "Delete all matching" (#1815): asks the server what the list's filters
- * match, shows how many readings of what, from where and for which dates,
- * and deletes them on the server by the filter. The delete carries the count
+ * match and names the count in the title, like the selection's delete
+ * dialog; the filters themselves stay visible behind it. It deletes them on the server by the filter. The delete carries the count
  * shown; when a sync changed the match in between, the server refuses and the
  * dialog shows the new count instead.
  */
@@ -105,7 +102,6 @@ export function DeleteMatchingDialog({
   filter: DeleteMatchingFilter;
 }) {
   const { t } = useTranslations();
-  const fmt = useFormatters();
   const queryClient = useQueryClient();
   const previewKey = queryKeys.measurementsDeleteMatchingPreview(filter);
 
@@ -160,11 +156,6 @@ export function DeleteMatchingDialog({
     remove.mutate(data.count);
   }
 
-  const typeLabel = (type: string) =>
-    MEASUREMENT_TYPE_LABEL_KEYS[type]
-      ? t(MEASUREMENT_TYPE_LABEL_KEYS[type])
-      : type;
-
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent data-slot="delete-matching-dialog">
@@ -181,42 +172,12 @@ export function DeleteMatchingDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         {preview.isLoading ? (
-          <div className="space-y-2" data-slot="delete-matching-loading">
-            <Skeleton className="h-5 w-full" />
-            <Skeleton className="h-5 w-full" />
-            <Skeleton className="h-5 w-full" />
-          </div>
-        ) : data ? (
-          data.count === 0 ? (
-            <p className="text-sm">{t("measurements.deleteMatchingNone")}</p>
-          ) : (
-            <dl className="divide-y border-y" data-slot="delete-matching-facts">
-              <Fact label={t("measurements.deleteMatchingType")}>
-                {data.types.length <= 2
-                  ? data.types.map(typeLabel).join(", ")
-                  : t("measurements.deleteMatchingTypesMany", {
-                      count: String(data.types.length),
-                    })}
-              </Fact>
-              <Fact label={t("measurements.deleteMatchingSource")}>
-                {data.sources.length <= 2
-                  ? data.sources
-                      .map((s) => formatMeasurementSource(s, t))
-                      .join(", ")
-                  : t("measurements.deleteMatchingSourcesMany", {
-                      count: String(data.sources.length),
-                    })}
-              </Fact>
-              {data.earliest && data.latest ? (
-                <Fact label={t("measurements.deleteMatchingPeriod")}>
-                  {t("measurements.deleteMatchingPeriodValue", {
-                    from: fmt.date(new Date(data.earliest)),
-                    to: fmt.date(new Date(data.latest)),
-                  })}
-                </Fact>
-              ) : null}
-            </dl>
-          )
+          <Skeleton
+            className="h-5 w-full"
+            data-slot="delete-matching-loading"
+          />
+        ) : data && data.count === 0 ? (
+          <p className="text-sm">{t("measurements.deleteMatchingNone")}</p>
         ) : null}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={remove.isPending}>
@@ -236,16 +197,5 @@ export function DeleteMatchingDialog({
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-  );
-}
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex min-h-11 items-center justify-between gap-4 py-2">
-      <dt className="text-muted-foreground text-sm">{label}</dt>
-      <dd className="min-w-0 text-right text-sm font-medium tabular-nums">
-        {children}
-      </dd>
-    </div>
   );
 }

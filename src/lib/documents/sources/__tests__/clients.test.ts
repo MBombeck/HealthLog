@@ -257,20 +257,29 @@ describe("Paperless-ngx", () => {
     expect((err as DocumentSourceError).code).toBe("badResponse");
   });
 
-  it("reads a document's details and downloads the original, within the cap", async () => {
-    serve({
-      "/paperless/api/documents/41/download/": () =>
-        new Response(new Uint8Array([37, 80, 68, 70]), {
-          headers: { "content-disposition": 'attachment; filename="x.pdf"' },
-        }),
+  /** Paperless serves `/download/` for both versions; `?original=true` picks. */
+  function paperlessDoc(archived: string | null) {
+    return {
+      "/paperless/api/documents/41/download/": (url: URL) =>
+        new Response(
+          new Uint8Array(url.searchParams.has("original") ? [1] : [2]),
+          {
+            headers: { "content-disposition": 'attachment; filename="x.pdf"' },
+          },
+        ),
       "/paperless/api/documents/41/": () =>
         json({
           id: 41,
           title: "Blood test",
           created: "2025-03-04",
-          original_file_name: "labor.pdf",
+          original_file_name: "labor.jpg",
+          archived_file_name: archived,
         }),
-    });
+    };
+  }
+
+  it("takes the archived PDF/A when Paperless has one, within the cap", async () => {
+    serve(paperlessDoc("2025-03-04 Blood test.pdf"));
     const client = sourceClient(PAPERLESS);
     await expect(client.document("41")).resolves.toEqual({
       title: "Blood test",
@@ -278,18 +287,40 @@ describe("Paperless-ngx", () => {
       filename: "labor.pdf",
     });
     const file = await client.download("41", 1024);
-    expect([...file.bytes]).toEqual([37, 80, 68, 70]);
+    expect([...file.bytes]).toEqual([2]);
     expect(file.filename).toBe("x.pdf");
     const download = calledUrls().at(-1);
-    expect(download?.searchParams.get("original")).toBe("true");
+    expect(download?.pathname).toBe("/paperless/api/documents/41/download/");
+    expect(download?.searchParams.has("original")).toBe(false);
+    expect(
+      calledUrls().some((u) =>
+        u.searchParams.get("fields")?.includes("archived_file_name"),
+      ),
+    ).toBe(true);
+  });
+
+  it("falls back to the original when Paperless has no archived version", async () => {
+    serve(paperlessDoc(null));
+    const client = sourceClient(PAPERLESS);
+    await expect(client.document("41")).resolves.toMatchObject({
+      filename: "labor.jpg",
+    });
+    const file = await client.download("41", 1024);
+    expect([...file.bytes]).toEqual([1]);
+    expect(calledUrls().at(-1)?.searchParams.get("original")).toBe("true");
   });
 
   it("refuses a download larger than the vault accepts, declared or not", async () => {
+    const meta = {
+      "/paperless/api/documents/41/": () =>
+        json({ id: 41, archived_file_name: "a.pdf" }),
+    };
     serve({
       "/paperless/api/documents/41/download/": () =>
         new Response(new Uint8Array(2048), {
           headers: { "content-length": "2048" },
         }),
+      ...meta,
     });
     expect(
       await failure(sourceClient(PAPERLESS).download("41", 1024)),
@@ -306,6 +337,7 @@ describe("Paperless-ngx", () => {
             },
           }),
         ),
+      ...meta,
     });
     expect(
       await failure(sourceClient(PAPERLESS).download("41", 1024)),

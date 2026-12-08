@@ -18,6 +18,7 @@
  * organization-scoped ones (`/api/organizations/{id}/documents`, `/tags`,
  * `/documents/{id}`, `/documents/{id}/file`).
  */
+import { annotate } from "@/lib/logging/context";
 import { DOCUMENT_TITLE_MAX } from "@/lib/validations/inbound-documents";
 
 import {
@@ -26,6 +27,7 @@ import {
   sourceJson,
   type SourceTarget,
 } from "./http";
+import { paperlessFile } from "./paperless-file";
 import {
   DOCUMENT_PICKER_MAX_TAGS,
   DOCUMENT_PICKER_PAGE_SIZE,
@@ -193,6 +195,17 @@ function paperless(connection: SourceConnection): SourceClient {
     }
   }
 
+  async function documentJson(sourceId: string, fields: string) {
+    const { body, response } = await sourceJson(
+      target,
+      `/api/documents/${encodeURIComponent(sourceId)}/?fields=${fields}`,
+    );
+    checkVersion(response);
+    const doc = asRecord(body);
+    if (!doc) throw shapeError();
+    return doc;
+  }
+
   async function tagMap(): Promise<Map<string, string>> {
     const tags = await listTags();
     return new Map(tags.map((tag) => [tag.id, tag.name]));
@@ -306,30 +319,36 @@ function paperless(connection: SourceConnection): SourceClient {
 
     async document(sourceId) {
       requireId("PAPERLESS", sourceId);
-      const { body, response } = await sourceJson(
-        target,
-        `/api/documents/${encodeURIComponent(sourceId)}/?fields=id,title,created,added,original_file_name`,
+      const doc = await documentJson(
+        sourceId,
+        "id,title,created,added,original_file_name,archived_file_name",
       );
-      checkVersion(response);
-      const doc = asRecord(body);
-      if (!doc) throw shapeError();
-      const filename = asText(doc.original_file_name);
       return {
-        title: titleOf(asText(doc.title), filename, `Paperless ${sourceId}`),
+        title: titleOf(
+          asText(doc.title),
+          asText(doc.original_file_name),
+          `Paperless ${sourceId}`,
+        ),
         date: dayOf(doc.created) ?? dayOf(doc.added),
-        filename,
+        filename: paperlessFile(sourceId, doc).filename,
       };
     },
 
     async download(sourceId, maxFileBytes) {
       requireId("PAPERLESS", sourceId);
-      // The original, not the archived PDF/A: the same bytes a Paperless
-      // workflow or the import script sends, so they dedup against each other.
-      return sourceDownload(
-        download,
-        `/api/documents/${encodeURIComponent(sourceId)}/download/?original=true`,
-        maxFileBytes,
+      // The archived PDF/A when Paperless has one, the original otherwise
+      // (`./paperless-file.ts`). Re-sends still dedup on the source key.
+      const file = paperlessFile(
+        sourceId,
+        await documentJson(
+          sourceId,
+          "id,original_file_name,archived_file_name",
+        ),
       );
+      annotate({
+        meta: { paperlessFile: file.version, paperlessFellBack: file.fellBack },
+      });
+      return sourceDownload(download, file.path, maxFileBytes);
     },
   };
 }
