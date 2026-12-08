@@ -6,6 +6,7 @@ import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
+import { ListPagination } from "@/components/ui/list-pagination";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -41,14 +42,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Loader2,
-  Plus,
-  Smile,
-  Trash2,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import { Loader2, Plus, Smile, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTableSort } from "@/hooks/use-table-sort";
@@ -854,38 +848,11 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground text-sm">
-              {t("mood.pageInfo", {
-                page: String(page),
-                total: String(totalPages),
-              })}
-            </span>
-            <div className="flex gap-1">
-              {/* v1.15.13 — match the measurements list's 44px pagination
-                  target (was `size="sm"`, below the WCAG 2.5.5 floor). */}
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-11"
-                disabled={page <= 1}
-                onClick={() => goToPage((p) => p - 1)}
-                aria-label={t("mood.previousPage")}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-11"
-                disabled={page >= totalPages}
-                onClick={() => goToPage((p) => p + 1)}
-                aria-label={t("mood.nextPage")}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
+          <ListPagination
+            page={page}
+            totalPages={totalPages}
+            goToPage={goToPage}
+          />
         )}
       </div>
 

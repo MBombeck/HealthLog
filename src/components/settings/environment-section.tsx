@@ -285,7 +285,6 @@ export function EnvironmentSection() {
         homes={data?.homes ?? []}
         activeHomeId={data?.activeHomeId ?? null}
         activeSince={home?.since ?? null}
-        firstHomeDay={data?.firstHomeDay ?? null}
         onChanged={invalidate}
       />
 

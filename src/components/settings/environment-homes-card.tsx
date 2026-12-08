@@ -3,30 +3,25 @@
 /**
  * Settings → Environment → Homes (v1.51, #1759).
  *
- * The saved homes, the active one marked, and the city search that adds one.
+ * The saved homes, the active one dated, and the city search that adds one.
  * The first home becomes active at once; any later one is switched to with
- * "Make active", here or through the API with the home's id (copied from its
- * row, whose copy button says what the id is for). How a switch counts is
- * the docs' job, not a hint here.
+ * "Make active" in its row's menu, or through the API with the home's id
+ * (copied from the same menu). Which days count for which home is the docs'
+ * job, not a hint here.
  */
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Copy, MapPin, Trash2 } from "lucide-react";
+import { MapPin } from "lucide-react";
 
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { Button } from "@/components/ui/button";
-import { ConfirmButton } from "@/components/ui/confirm-button";
+import { ActionMenu } from "@/components/ui/action-menu";
+import { ConfirmDialog } from "@/components/ui/confirm-button";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
-import { StatusChip } from "@/components/ui/status-chip";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/api-fetch";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
@@ -52,19 +47,15 @@ export function EnvironmentHomesCard({
   homes,
   activeHomeId,
   activeSince,
-  firstHomeDay,
   onChanged,
 }: {
   homes: SavedHomeDTO[];
   activeHomeId: string | null;
   /** ISO instant the active home was activated. */
   activeSince: string | null;
-  /** First UTC day a home counted for. */
-  firstHomeDay: string | null;
   onChanged: () => void;
 }) {
   const { t } = useTranslations();
-  const fmt = useFormatters();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<GeocodeResult[]>([]);
   // Whether a search finished for the current query, so a search without a
@@ -165,13 +156,6 @@ export function EnvironmentHomesCard({
             title={t("settings.sections.environment.home.none")}
           />
         )}
-        {firstHomeDay ? (
-          <p className="text-muted-foreground text-xs">
-            {t("settings.sections.environment.home.since", {
-              date: fmt.dateShortSmartCalendar(firstHomeDay),
-            })}
-          </p>
-        ) : null}
         <form
           className="flex gap-2"
           onSubmit={(e) => {
@@ -230,7 +214,11 @@ export function EnvironmentHomesCard({
   );
 }
 
-/** One saved home: its name, whether it is active, and what can be done. */
+/**
+ * One saved home: its name, since when it is active, and its "⋯" (make
+ * active, copy its id for an automation, remove), the token list's row shape.
+ * The active home is the one with a date; it carries no chip beside it.
+ */
 function SavedHomeRow({
   home,
   active,
@@ -248,10 +236,8 @@ function SavedHomeRow({
 }) {
   const { t } = useTranslations();
   const fmt = useFormatters();
+  const [confirming, setConfirming] = useState(false);
   const label = home.label ?? `${home.lat}, ${home.lon}`;
-  // Outside the button tag, so the height ratchet reads the button alone.
-  const removeIcon = <Trash2 className="size-4" aria-hidden />;
-  const copyLabel = t("settings.sections.environment.home.copyId");
 
   async function copyId() {
     try {
@@ -264,12 +250,12 @@ function SavedHomeRow({
 
   return (
     <li
-      className="flex items-center gap-2 py-2"
+      className="flex min-h-14 items-center gap-2 py-2"
       data-slot="environment-home-row"
       data-active={active}
     >
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm">{label}</span>
+        <span className="block truncate text-sm font-medium">{label}</span>
         {active && activeSince ? (
           <span className="text-muted-foreground block text-xs">
             {t("settings.sections.environment.home.activeSince", {
@@ -278,51 +264,46 @@ function SavedHomeRow({
           </span>
         ) : null}
       </span>
-      {active ? (
-        <StatusChip tone="active" />
-      ) : (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={busy}
-          onClick={onActivate}
-        >
-          {t("settings.sections.environment.home.activate")}
-        </Button>
-      )}
-      <TooltipProvider delayDuration={150}>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={`${copyLabel}: ${label}`}
-              onClick={() => void copyId()}
-            >
-              <Copy className="size-4" aria-hidden />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{copyLabel}</TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-      {active ? null : (
-        <ConfirmButton
-          slot="home-remove"
-          destructive
-          size="icon"
-          variant="ghost"
-          ariaLabel={t("settings.sections.environment.home.remove")}
-          label=""
-          icon={removeIcon}
-          pending={busy}
+      <ActionMenu
+        quiet
+        slot="environment-home-menu"
+        disabled={busy}
+        label={`${t("common.moreOptions")}: ${label}`}
+      >
+        {active ? null : (
+          <DropdownMenuItem onSelect={onActivate}>
+            {t("settings.sections.environment.home.activate")}
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem onSelect={() => void copyId()}>
+          {t("settings.sections.environment.home.copyId")}
+        </DropdownMenuItem>
+        {active ? null : (
+          <DropdownMenuItem
+            variant="destructive"
+            onSelect={() => setConfirming(true)}
+          >
+            {t("settings.sections.environment.home.remove")}
+          </DropdownMenuItem>
+        )}
+      </ActionMenu>
+      {confirming ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setConfirming(false);
+          }}
           title={t("settings.sections.environment.home.removeConfirmTitle")}
           body={t("settings.sections.environment.home.removeConfirmBody")}
           confirmLabel={t("settings.sections.environment.home.remove")}
-          onConfirm={onRemove}
+          destructive
+          slot="home-remove"
+          onConfirm={() => {
+            setConfirming(false);
+            onRemove();
+          }}
         />
-      )}
+      ) : null}
     </li>
   );
 }
