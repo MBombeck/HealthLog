@@ -30,7 +30,8 @@
  * the card primitives themselves under `src/components/ui/`.
  *
  * The paragraphs not yet moved over are counted per file in the `allow`
- * option. A file with more than its number fails, and so does a file with
+ * option, which eslint.config.mjs reads from `allowances/no-free-hint.json`.
+ * A file with more than its number fails, and so does a file with
  * fewer, until the number is lowered or the entry removed: the map only
  * shrinks.
  *
@@ -182,7 +183,7 @@ module.exports = {
       freeHint:
         "A muted <{{element}}> with translated text inside <{{card}}>. Explanatory text belongs in the sanctioned hint element (InfoPopover or the shared hint slot of the card) so it counts against the per-route explainer budget; content stays in foreground text.",
       staleAllow:
-        "This file has {{found}} free hint paragraph(s) inside cards and an allowance of {{allowed}}. Lower the number in the rule's `allow` map in eslint.config.mjs, or remove the entry.",
+        "This file has {{found}} free hint paragraph(s) inside cards and an allowance of {{allowed}}. Lower the number in eslint-plugins/healthlog/allowances/no-free-hint.json, or remove the entry.",
     },
   },
   create(context) {
