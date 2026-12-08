@@ -1,4 +1,5 @@
 import { z } from "zod/v4";
+import { isMedicationActiveAt } from "@/lib/medications/medication-active";
 import { resolveDosesAt } from "@/lib/medications/dose-state/today";
 import { wireDoseState } from "@/lib/medications/dose-state/resolve";
 import { fenceUserText } from "@/lib/ai/coach/data-fence";
@@ -90,7 +91,7 @@ export const getMedicationScheduleTool: McpToolDefinition = {
       return MODULE_DISABLED;
     }
     const now = new Date();
-    const [user, medications] = await Promise.all([
+    const [user, switchedOn] = await Promise.all([
       prisma.user.findUnique({
         where: { id: ctx.userId },
         select: { timezone: true },
@@ -101,6 +102,11 @@ export const getMedicationScheduleTool: McpToolDefinition = {
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       }),
     ]);
+    const userTz = user?.timezone || DEFAULT_TIMEZONE;
+    // #1952 — a course whose end date has passed is not an active medication.
+    const medications = switchedOn.filter((m) =>
+      isMedicationActiveAt(m, now, userTz),
+    );
 
     if (medications.length === 0) {
       annotate({
@@ -109,8 +115,6 @@ export const getMedicationScheduleTool: McpToolDefinition = {
       });
       return { present: false };
     }
-
-    const userTz = user?.timezone || DEFAULT_TIMEZONE;
 
     // Same feeder reads + horizon the medications list route / dashboard
     // builder use, so the open-overdue detection matches the in-app cards.
