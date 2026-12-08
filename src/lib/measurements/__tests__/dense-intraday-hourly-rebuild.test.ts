@@ -24,8 +24,6 @@ const { recomputeBucketsForMeasurement, enqueueRollupRecompute, bucketSpan } =
   }));
 vi.mock("@/lib/rollups/measurement-rollups", () => ({
   recomputeBucketsForMeasurement,
-}));
-vi.mock("@/lib/rollups/rollup-recompute-queue", () => ({
   enqueueRollupRecompute,
   bucketSpan,
 }));

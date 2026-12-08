@@ -163,8 +163,8 @@ export function defineRequestClockCases(expectedZone: string): void {
 
     it("cuts every window of the rollup path on the request's clock", async () => {
       const rollups = await vi.importActual<
-        typeof import("@/lib/rollups/measurement-rollups")
-      >("@/lib/rollups/measurement-rollups");
+        typeof import("@/lib/rollups/measurement-rollup-reads")
+      >("@/lib/rollups/measurement-rollup-reads");
       await rollups.ensureUserRollupsFresh(userId);
       await settleBackgroundTasks();
       await expectWindows("rollup");

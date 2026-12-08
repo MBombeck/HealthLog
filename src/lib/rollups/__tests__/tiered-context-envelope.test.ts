@@ -20,7 +20,7 @@ vi.mock("@/lib/measurements/day-aggregates", async () => ({
   ).fakeReadDayAggregates,
 }));
 
-vi.mock("../measurement-rollups", () => ({
+vi.mock("../measurement-rollup-reads", () => ({
   readRollupBuckets: mocks.readRollupBuckets,
   ensureUserRollupsFresh: mocks.ensureUserRollupsFresh,
 }));
