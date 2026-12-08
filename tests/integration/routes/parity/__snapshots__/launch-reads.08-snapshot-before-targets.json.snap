@@ -2357,6 +2357,328 @@
             "slope30": null,
             "avg30LastMonth": null,
             "avg30LastYear": null
+          },
+          "STRESS_LEVEL_MAX": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "SLEEP_STRESS": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "BODY_BATTERY_LOW": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "BODY_BATTERY_CHARGED": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "BODY_BATTERY_DRAINED": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "HRV_WEEKLY_AVERAGE": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "FITNESS_AGE": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "SLEEP_NAP": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "SPO2_DAY_AVERAGE": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "SPO2_LOWEST": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "ENERGY_CONSUMED": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "PROTEIN": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "CARBOHYDRATES": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "DIETARY_FAT": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "DIETARY_FIBER": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "EXTRACELLULAR_WATER": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "INTRACELLULAR_WATER": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "BASAL_METABOLIC_RATE": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "METABOLIC_AGE": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "NERVE_RESPONSE_SCORE": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "LIGHT_ACTIVITY_MINUTES": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "MODERATE_ACTIVITY_MINUTES": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
+          },
+          "VIGOROUS_ACTIVITY_MINUTES": {
+            "count": 0,
+            "latest": null,
+            "min": null,
+            "max": null,
+            "mean": null,
+            "median": null,
+            "avg7": null,
+            "avg30": null,
+            "slope7": null,
+            "slope30": null,
+            "avg30LastMonth": null,
+            "avg30LastYear": null
           }
         },
         "lastSeenByType": {
@@ -2510,7 +2832,30 @@
           "WHEELCHAIR_DISTANCE": null,
           "SCREEN_TIME": null,
           "SCREEN_TIME_EVENING": null,
-          "PHONE_UNLOCKS": null
+          "PHONE_UNLOCKS": null,
+          "STRESS_LEVEL_MAX": null,
+          "SLEEP_STRESS": null,
+          "BODY_BATTERY_LOW": null,
+          "BODY_BATTERY_CHARGED": null,
+          "BODY_BATTERY_DRAINED": null,
+          "HRV_WEEKLY_AVERAGE": null,
+          "FITNESS_AGE": null,
+          "SLEEP_NAP": null,
+          "SPO2_DAY_AVERAGE": null,
+          "SPO2_LOWEST": null,
+          "ENERGY_CONSUMED": null,
+          "PROTEIN": null,
+          "CARBOHYDRATES": null,
+          "DIETARY_FAT": null,
+          "DIETARY_FIBER": null,
+          "EXTRACELLULAR_WATER": null,
+          "INTRACELLULAR_WATER": null,
+          "BASAL_METABOLIC_RATE": null,
+          "METABOLIC_AGE": null,
+          "NERVE_RESPONSE_SCORE": null,
+          "LIGHT_ACTIVITY_MINUTES": null,
+          "MODERATE_ACTIVITY_MINUTES": null,
+          "VIGOROUS_ACTIVITY_MINUTES": null
         },
         "mood": {
           "summary": {
@@ -3364,6 +3709,121 @@
             "basis": "metric_default"
           },
           "PHONE_UNLOCKS": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "STRESS_LEVEL_MAX": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "SLEEP_STRESS": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "BODY_BATTERY_LOW": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "BODY_BATTERY_CHARGED": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "BODY_BATTERY_DRAINED": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "HRV_WEEKLY_AVERAGE": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "FITNESS_AGE": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "SLEEP_NAP": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "SPO2_DAY_AVERAGE": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "SPO2_LOWEST": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "ENERGY_CONSUMED": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "PROTEIN": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "CARBOHYDRATES": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "DIETARY_FAT": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "DIETARY_FIBER": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "EXTRACELLULAR_WATER": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "INTRACELLULAR_WATER": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "BASAL_METABOLIC_RATE": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "METABOLIC_AGE": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "NERVE_RESPONSE_SCORE": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "LIGHT_ACTIVITY_MINUTES": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "MODERATE_ACTIVITY_MINUTES": {
+            "direction": "neutral",
+            "targetPosition": null,
+            "basis": "metric_default"
+          },
+          "VIGOROUS_ACTIVITY_MINUTES": {
             "direction": "neutral",
             "targetPosition": null,
             "basis": "metric_default"
